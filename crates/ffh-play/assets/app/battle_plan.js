@@ -406,8 +406,15 @@ function forecastPanel(ctx, { mineIn, theirsIn, theirsOut }) {
   const body = [];
   if (fc) {
     const lost = fc.lost_x100 ?? [0, 0];
+    const winPct = Math.max(0, Math.min(100, (fc.attackers_win_permille ?? 0) / 10));
     body.push(
       h("div.bt-row", h("span.bt-h4", "Forecast"), h("span.dim.small", `${fc.runs} simulated battles`)),
+      h(
+        "div.bt-oddsbar",
+        { title: `Win odds: ${Math.round(winPct)}% attacker · ${Math.round(100 - winPct)}% defender` },
+        h("span.bt-odds-you", { style: { width: `${winPct.toFixed(1)}%` } }),
+        h("span.bt-odds-mid", { "aria-hidden": "true" }),
+      ),
       h("div.bt-kv", h("span.dim", "You lose"), h("span", h("b.you", (lost[me] / 100).toFixed(1)), h("span.dim", ` of ${mineIn.length} in the line`))),
       h("div.bt-kv", h("span.dim", "They lose"), h("span", h("b.them", (lost[1 - me] / 100).toFixed(1)), h("span.dim", ` of ${theirsIn.length} in the line`))),
       h("div.bt-kv", h("span.dim", "Their line wiped out"), h("b", pct(fc.line_wiped_permille ?? 0))),

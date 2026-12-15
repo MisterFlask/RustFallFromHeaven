@@ -17,7 +17,7 @@ import { openModal, ask } from "./modals.js";
 import { run } from "./commands.js";
 import { YIELD_COLORS } from "./tiles.js";
 import { look, uiIcon, typeIcon, barEl, pix } from "./look.js";
-import { focusOn, isoSkin, isoIcon, queueIcon, refreshCityPanel } from "./isoui.js";
+import { focusOn, isoSkin, hd2dSkin, isoIcon, queueIcon, refreshCityPanel } from "./isoui.js";
 import { plotState } from "./citywork.js";
 import { infoTip, moodTip, roomText } from "./infotips.js";
 import { garrisonView, waypointView } from "./armies.js";
@@ -182,27 +182,39 @@ export async function openCity(id, { popup = false } = {}) {
       emit("city-overlay", { id: c.id, x: c.x, y: c.y, owner: c.owner, plots: c.plots, onPlot: (p) => cityId === c.id && workable(p) && task("TASK_CHANGE_WORKING_PLOT", p.i), tipOf: (p) => plotTipNodes(p, mine, c) });
     }
   };
-  m.setButtons(
-    popup
-      ? [
-          {
-            label: "Open city",
-            title: "Open the city screen. The prompt is set aside for this turn.",
-            onClick: () => {
-              // Closed first: the city screen's dialog shares the tag and would close it as null.
-              result = "later";
-              m.close("later");
-              openCity(cityId);
+  if (overlay && hd2dSkin()) {
+    const head = m.el.querySelector(".modal-head");
+    const h2 = head?.querySelector("h2");
+    if (head && h2) {
+      const prev = h("button.city-nav.prev", { title: "The previous city [End]", "aria-label": "Previous city", onclick: () => go(-1) }, "‹ Prev");
+      const next = h("button.city-nav.next", { title: "The next city [Home]", "aria-label": "Next city", onclick: () => go(1) }, "Next ›");
+      head.insertBefore(prev, h2);
+      h2.after(next);
+    }
+    m.setButtons([]);
+  } else {
+    m.setButtons(
+      popup
+        ? [
+            {
+              label: "Open city",
+              title: "Open the city screen. The prompt is set aside for this turn.",
+              onClick: () => {
+                // Closed first: the city screen's dialog shares the tag and would close it as null.
+                result = "later";
+                m.close("later");
+                openCity(cityId);
+              },
             },
-          },
-          { label: "Later", value: "later", title: "Leave the city idle for now. End turn lists idle cities." },
-        ]
-      : [
-          { label: "Previous city", onClick: () => go(-1), title: "The previous city [End]" },
-          { label: "Next city", onClick: () => go(1), title: "The next city [Home]" },
-          { label: "Close", value: null },
-        ],
-  );
+            { label: "Later", value: "later", title: "Leave the city idle for now. End turn lists idle cities." },
+          ]
+        : [
+            { label: "Previous city", onClick: () => go(-1), title: "The previous city [End]" },
+            { label: "Next city", onClick: () => go(1), title: "The next city [Home]" },
+            { label: "Close", value: null },
+          ],
+    );
+  }
   load();
   if (!popup) screenGo = go;
   const v = await m.done;

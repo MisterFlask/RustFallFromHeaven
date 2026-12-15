@@ -1,17 +1,16 @@
-/* The HD-2D map's interface (docs/HD2D.md §9): the isometric interface (iso.css, isoui.js) dressed
-   as a storybook strategy game's (the owner's reference, 2026-11-28): panels of carved dark wood in
-   gilt frames with rounded corners, lit from the upper left, a stud and leaves at the large panels'
-   corners; warm cream lettering in a book serif (Vollkorn, embedded: fonts/, its licence
-   fonts/OFL.txt); rounded gold-rimmed tiles for the buttons and icons; darker inset plates inside
-   the panels; lists lit by a warm gold band that fades to the right. The frames are vector
-   (inline SVG border-images), so they stay crisp at the panels' 80% and on a 2x screen.
-   On a desktop the panels are drawn at 80%, so the map, not the panels, holds the screen.
+/* The HD-2D map's interface (Proposal C: Obsidian & Filigree): translucent obsidian-slate panels
+   framed by fine burnished-gold hairlines with tiny corner diamond flourishes, luminous ivory book
+   serif lettering (Vollkorn, embedded in fonts/), native-scale desktop sizing (no CSS zoom hack),
+   an open left edge with a hanging top-left faction pennant, a top-right circular Research
+   Medallion above a domain-grouped right-edge advisor crest rail, a bottom-left minimap + lens
+   column, and a compact bottom-right unit command card paired directly beside a glowing circular
+   End Turn medallion. Battle screens (#battle) and the City Overlay harmonize in the same
+   obsidian-and-filigree language.
 
    Everything here is under html.iso.hd2d (main.js syncSkin sets .hd2d over the HD-2D map; isoui.js
-   .iso). The battle screens keep the isometric skin's pixel look (iso.css #battle). */
+   sets .iso). The deprecated isometric fallback (html.iso:not(.hd2d)) keeps iso.css untouched. */
 
-/* The lettering: Vollkorn (SIL OFL 1.1), regular, italic, semibold (the skin's ordinary bold) and
-   bold (titles). */
+/* The lettering: Vollkorn (SIL OFL 1.1), regular, italic, semibold and bold. */
 @font-face { font-family: "Vollkorn"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/vollkorn-latin-400-normal.woff2") format("woff2"); }
 @font-face { font-family: "Vollkorn"; font-style: italic; font-weight: 400; font-display: swap; src: url("fonts/vollkorn-latin-400-italic.woff2") format("woff2"); }
 @font-face { font-family: "Vollkorn"; font-style: normal; font-weight: 600; font-display: swap; src: url("fonts/vollkorn-latin-600-normal.woff2") format("woff2"); }
@@ -19,539 +18,981 @@
 
 html.iso.hd2d {
   --iso-font: "Vollkorn", "Palatino Linotype", "Book Antiqua", Palatino, "Iowan Old Style", Georgia, serif;
-  /* gold, light to dark, and the near-black brown that outlines it */
-  --hd-gold-lt: #fbe6a6;
-  --hd-gold-mid: #e6bf68;
-  --hd-gold: #c9973a;
-  --hd-gold-dk: #8a5f1e;
-  --hd-outline: #170d05;
-  --hd-ink: #f3e6c8;
-  --hd-dim: #bfae8c;
-  --hd-off: #7d6f58;
-  /* gold rules: a line, and a fainter one */
-  --hd-line: rgba(230, 191, 104, 0.55);
-  --hd-faint: rgba(230, 191, 104, 0.22);
-  /* an inset plate's fill */
-  --hd-strip: rgba(15, 8, 3, 0.55);
-  /* a tile (a button) in its states, and the band that lights a row pointed at */
-  --hd-fill: linear-gradient(180deg, #4b331e, #2a1a0e);
-  --hd-fill-hover: linear-gradient(180deg, #644529, #3a2513);
-  --hd-fill-down: linear-gradient(180deg, #1f1309, #382413);
-  --hd-fill-off: linear-gradient(180deg, #3a332b, #28221b);
-  --hd-fill-gold: linear-gradient(180deg, #7a5524, #45300f);
-  --hd-band: linear-gradient(90deg, rgba(240, 200, 120, 0.22), rgba(240, 200, 120, 0.09) 55%, rgba(240, 200, 120, 0.01));
-  --hd-glow: 0 0 8px rgba(255, 200, 110, 0.42);
-  /* the wood */
-  --iso-navy-top: rgba(61, 41, 23, 0.96);
-  --iso-navy-bot: rgba(35, 22, 12, 0.96);
-  --iso-deep: rgba(18, 10, 4, 0.9);
-  --iso-tile-top: #4b331e;
-  --iso-tile-bot: #2a1a0e;
-  --iso-tile-lit: #7a5524;
+  /* Burnished gold ramp & obsidian outline */
+  --hd-gold-lt: #f5df9c;
+  --hd-gold-mid: #d9b25c;
+  --hd-gold: #b88c38;
+  --hd-gold-dk: #75561d;
+  --hd-outline: #070a12;
+  /* Typography & semantic ink */
+  --hd-ink: #f2ede2;
+  --hd-dim: #9aa7be;
+  --hd-off: #636f85;
+  --hd-arcane: #7bc6f2;
+  --hd-arcane-glow: rgba(102, 188, 245, 0.45);
+  /* Gold hairlines */
+  --hd-line: rgba(217, 178, 92, 0.56);
+  --hd-faint: rgba(217, 178, 92, 0.2);
+  /* Inset plate & interactive surfaces */
+  --hd-strip: rgba(6, 9, 17, 0.62);
+  --hd-fill: linear-gradient(180deg, rgba(31, 40, 60, 0.94), rgba(16, 22, 36, 0.96));
+  --hd-fill-hover: linear-gradient(180deg, rgba(48, 60, 88, 0.96), rgba(24, 32, 52, 0.98));
+  --hd-fill-down: linear-gradient(180deg, rgba(13, 18, 30, 0.98), rgba(24, 32, 50, 0.96));
+  --hd-fill-off: linear-gradient(180deg, rgba(24, 28, 38, 0.85), rgba(15, 18, 26, 0.88));
+  --hd-fill-gold: linear-gradient(180deg, #8a6523, #4c3510);
+  --hd-band: linear-gradient(90deg, rgba(217, 178, 92, 0.2), rgba(217, 178, 92, 0.08) 58%, rgba(217, 178, 92, 0));
+  --hd-glow: 0 0 10px rgba(245, 223, 156, 0.36);
+  /* Obsidian-slate panel fills */
+  --iso-navy-top: rgba(17, 23, 37, 0.92);
+  --iso-navy-bot: rgba(10, 14, 24, 0.95);
+  --iso-deep: rgba(7, 10, 18, 0.92);
+  --iso-tile-top: #1f283c;
+  --iso-tile-bot: #111726;
+  --iso-tile-lit: #7a581f;
   --iso-ink: var(--hd-ink);
   --iso-dim: var(--hd-dim);
   --iso-gold: var(--hd-gold-mid);
   --iso-gold-lt: var(--hd-gold-lt);
-  --iso-good: #a6d47a;
-  --iso-bad: #f08a5c;
-  --iso-warn: #f2c14e;
-  /* style.css's neutrals, which the screens draw their own boxes with: browns, not navy */
-  --c-void: #120a04; --c-soot: #22160c; --c-coal: #36251a; --c-iron: #5a4430; --c-slate: #7a6448; --c-ash: #9c8a6c;
-  --kw-ground: #2a1a0e;
+  --iso-good: #89d88b;
+  --iso-bad: #f07c6b;
+  --iso-warn: #f0be52;
+  --iso-top-h: 42px;
+  --iso-gap: 12px;
+  /* style.css neutral tokens harmonized to obsidian slate */
+  --c-void: #080b13; --c-soot: #111725; --c-coal: #1b2438; --c-iron: #35425c; --c-slate: #52627f; --c-ash: #8290a8;
+  --kw-ground: #131928;
+  --inspired: #c8a6f4;
 }
-/* The frames, gilt (iso.css draws every box with these): set on the page's parts rather than the
-   root, so the battle screens keep their pixel frames. Each is a vector border-image (slice /
-   image width / outset) whose corner slice holds the rounded corner, and `-w` its band, the box's
-   border width; the boxes' border-radius matches the art, so the background and the shadow follow
-   the curve. panel: R 12, a hairline 9 px in, a stud and two leaves at each corner; tip: R 8, for
-   tooltips; tile and its states: R 7; primary: R 10; bar: R 4; inset: a plate's edge. */
-html.iso.hd2d body > :not(#battle) {
-  --iso-panel: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fbe6a6'/><stop offset='0.32' stop-color='%23e6bf68'/><stop offset='0.62' stop-color='%23c9973a'/><stop offset='1' stop-color='%238a5f1e'/></linearGradient></defs><rect x='0.5' y='0.5' width='47' height='47' rx='11.5' fill='none' stroke='%23170d05' stroke-width='1'/><rect x='3' y='3' width='42' height='42' rx='9' fill='none' stroke='url(%23g)' stroke-width='4'/><rect x='1.3' y='1.3' width='45.4' height='45.4' rx='10.7' fill='none' stroke='%23fff4cf' stroke-width='0.6' stroke-opacity='0.55'/><rect x='5.5' y='5.5' width='37' height='37' rx='6.5' fill='none' stroke='%23170d05' stroke-width='1' stroke-opacity='0.9'/><rect x='9.45' y='9.45' width='29.1' height='29.1' rx='2.55' fill='none' stroke='%23e6bf68' stroke-width='0.9' stroke-opacity='0.6'/><g id='o'><path d='M12.5 9.4 Q16.5 6.6 21.5 9.4 Q16.5 12 12.5 9.4Z M9.4 12.5 Q6.6 16.5 9.4 21.5 Q12 16.5 9.4 12.5Z' fill='%23e6bf68' stroke='%23170d05' stroke-width='0.5'/><path d='M10 5 L15 10 L10 15 L5 10Z' fill='url(%23g)' stroke='%23170d05' stroke-width='0.8'/><circle cx='10' cy='10' r='1.3' fill='%23fff4cf'/></g><use href='%23o' transform='translate(48 0) scale(-1 1)'/><use href='%23o' transform='translate(0 48) scale(1 -1)'/><use href='%23o' transform='translate(48 48) scale(-1 -1)'/></svg>") 22 / 22px / 0 stretch;
-  --iso-panel-w: 6px;
-  --iso-tip: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fbe6a6'/><stop offset='0.32' stop-color='%23e6bf68'/><stop offset='0.62' stop-color='%23c9973a'/><stop offset='1' stop-color='%238a5f1e'/></linearGradient></defs><rect x='0.5' y='0.5' width='23' height='23' rx='7.5' fill='none' stroke='%23170d05' stroke-width='1'/><rect x='1.5' y='1.5' width='21' height='21' rx='6.5' fill='none' stroke='url(%23g)' stroke-width='1'/><rect x='2.5' y='2.5' width='19' height='19' rx='5.5' fill='none' stroke='%23170d05' stroke-width='1' stroke-opacity='0.9'/><rect x='5.3' y='5.3' width='13.4' height='13.4' rx='2.7' fill='none' stroke='%23e6bf68' stroke-width='0.6' stroke-opacity='0.35'/></svg>") 10 / 10px / 0 stretch;
-  --iso-tip-w: 3px;
-  --iso-tile: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23efcf82'/><stop offset='0.4' stop-color='%23c9973a'/><stop offset='1' stop-color='%236e4a16'/></linearGradient></defs><rect x='0.5' y='0.5' width='19' height='19' rx='6.5' fill='none' stroke='%23170d05' stroke-width='1'/><rect x='1.5' y='1.5' width='17' height='17' rx='5.5' fill='none' stroke='url(%23g)' stroke-width='1'/><rect x='2.5' y='2.5' width='15' height='15' rx='4.5' fill='none' stroke='%23170d05' stroke-width='1' stroke-opacity='0.9'/></svg>") 8 / 8px / 0 stretch;
-  --iso-tile-w: 3px;
-  --iso-tile-hover: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fff6d6'/><stop offset='0.35' stop-color='%23fbe6a6'/><stop offset='0.7' stop-color='%23e6bf68'/><stop offset='1' stop-color='%23b0802c'/></linearGradient></defs><rect x='0.5' y='0.5' width='19' height='19' rx='6.5' fill='none' stroke='%23170d05' stroke-width='1'/><rect x='1.5' y='1.5' width='17' height='17' rx='5.5' fill='none' stroke='url(%23g)' stroke-width='1'/><rect x='2.5' y='2.5' width='15' height='15' rx='4.5' fill='none' stroke='%23170d05' stroke-width='1' stroke-opacity='0.9'/></svg>") 8 / 8px / 0 stretch;
-  --iso-tile-down: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%237a5418'/><stop offset='0.5' stop-color='%23a87a2e'/><stop offset='1' stop-color='%23d6a74c'/></linearGradient></defs><rect x='0.5' y='0.5' width='19' height='19' rx='6.5' fill='none' stroke='%23170d05' stroke-width='1'/><rect x='1.5' y='1.5' width='17' height='17' rx='5.5' fill='none' stroke='url(%23g)' stroke-width='1'/><rect x='2.5' y='2.5' width='15' height='15' rx='4.5' fill='none' stroke='%23170d05' stroke-width='1' stroke-opacity='0.9'/></svg>") 8 / 8px / 0 stretch;
-  --iso-tile-off: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%238f826a'/><stop offset='0.5' stop-color='%236d604c'/><stop offset='1' stop-color='%23463c2e'/></linearGradient></defs><rect x='0.5' y='0.5' width='19' height='19' rx='6.5' fill='none' stroke='%23170d05' stroke-width='1'/><rect x='1.5' y='1.5' width='17' height='17' rx='5.5' fill='none' stroke='url(%23g)' stroke-width='1'/><rect x='2.5' y='2.5' width='15' height='15' rx='4.5' fill='none' stroke='%23170d05' stroke-width='1' stroke-opacity='0.9'/></svg>") 8 / 8px / 0 stretch;
-  --iso-tile-danger: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23ffc6a2'/><stop offset='0.4' stop-color='%23f08a5c'/><stop offset='1' stop-color='%239a3a1c'/></linearGradient></defs><rect x='0.5' y='0.5' width='19' height='19' rx='6.5' fill='none' stroke='%23170d05' stroke-width='1'/><rect x='1.5' y='1.5' width='17' height='17' rx='5.5' fill='none' stroke='url(%23g)' stroke-width='1'/><rect x='2.5' y='2.5' width='15' height='15' rx='4.5' fill='none' stroke='%23170d05' stroke-width='1' stroke-opacity='0.9'/></svg>") 8 / 8px / 0 stretch;
-  --iso-primary: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fff6d6'/><stop offset='0.3' stop-color='%23fbe6a6'/><stop offset='0.6' stop-color='%23e6bf68'/><stop offset='1' stop-color='%23a8762a'/></linearGradient></defs><rect x='0.5' y='0.5' width='29' height='29' rx='9.5' fill='none' stroke='%23170d05' stroke-width='1'/><rect x='2' y='2' width='26' height='26' rx='8' fill='none' stroke='url(%23g)' stroke-width='2'/><rect x='1.3' y='1.3' width='27.4' height='27.4' rx='8.7' fill='none' stroke='%23fff4cf' stroke-width='0.6' stroke-opacity='0.55'/><rect x='3.5' y='3.5' width='23' height='23' rx='6.5' fill='none' stroke='%23170d05' stroke-width='1' stroke-opacity='0.9'/><rect x='6.85' y='6.85' width='16.3' height='16.3' rx='3.15' fill='none' stroke='%23fbe6a6' stroke-width='0.7' stroke-opacity='0.55'/></svg>") 12 / 12px / 0 stretch;
-  --iso-primary-w: 4px;
-  --iso-bar: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23e6bf68'/><stop offset='1' stop-color='%238a5f1e'/></linearGradient></defs><rect x='0.4' y='0.4' width='13.2' height='13.2' rx='3.6' fill='none' stroke='%23170d05' stroke-width='0.8'/><rect x='1.4' y='1.4' width='11.2' height='11.2' rx='2.6' fill='none' stroke='url(%23g)' stroke-width='1.2'/></svg>") 5 / 5px / 0 stretch;
+
+/* Vector hairline filigree frames (crisp at 1x and 2x DPR, clean thin borders without chunky bevels) */
+html.iso.hd2d body > * {
+  --iso-panel: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23f5df9c'/><stop offset='0.45' stop-color='%23d9b25c'/><stop offset='1' stop-color='%238c6825'/></linearGradient></defs><rect x='0.75' y='0.75' width='34.5' height='34.5' rx='5.5' fill='none' stroke='%23070a12' stroke-width='1.5'/><rect x='1.75' y='1.75' width='32.5' height='32.5' rx='4.5' fill='none' stroke='url(%23g)' stroke-width='1.2'/><rect x='4.5' y='4.5' width='27' height='27' rx='2' fill='none' stroke='%23d9b25c' stroke-width='0.6' stroke-opacity='0.34'/><g id='d'><path d='M5 2.4 L7.6 5 L5 7.6 L2.4 5 Z' fill='%23f5df9c' stroke='%23070a12' stroke-width='0.6'/></g><use href='%23d' transform='translate(36 0) scale(-1 1)'/><use href='%23d' transform='translate(0 36) scale(1 -1)'/><use href='%23d' transform='translate(36 36) scale(-1 -1)'/></svg>") 12 / 12px / 0 stretch;
+  --iso-panel-w: 2px;
+  --iso-tip: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23f5df9c'/><stop offset='0.5' stop-color='%23d9b25c'/><stop offset='1' stop-color='%23856220'/></linearGradient></defs><rect x='0.5' y='0.5' width='23' height='23' rx='5.5' fill='none' stroke='%23070a12' stroke-width='1'/><rect x='1.5' y='1.5' width='21' height='21' rx='4.5' fill='none' stroke='url(%23g)' stroke-width='1'/></svg>") 8 / 8px / 0 stretch;
+  --iso-tip-w: 2px;
+  --iso-tile: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23d9b25c' stop-opacity='0.85'/><stop offset='1' stop-color='%2375561d' stop-opacity='0.8'/></linearGradient></defs><rect x='0.5' y='0.5' width='19' height='19' rx='5.5' fill='none' stroke='%23070a12' stroke-width='1'/><rect x='1.5' y='1.5' width='17' height='17' rx='4.5' fill='none' stroke='url(%23g)' stroke-width='1'/></svg>") 7 / 7px / 0 stretch;
+  --iso-tile-w: 2px;
+  --iso-tile-hover: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fff6d8'/><stop offset='0.45' stop-color='%23f5df9c'/><stop offset='1' stop-color='%23c4963c'/></linearGradient></defs><rect x='0.5' y='0.5' width='19' height='19' rx='5.5' fill='none' stroke='%23070a12' stroke-width='1'/><rect x='1.5' y='1.5' width='17' height='17' rx='4.5' fill='none' stroke='url(%23g)' stroke-width='1.1'/></svg>") 7 / 7px / 0 stretch;
+  --iso-tile-down: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><rect x='0.5' y='0.5' width='19' height='19' rx='5.5' fill='none' stroke='%23070a12' stroke-width='1'/><rect x='1.5' y='1.5' width='17' height='17' rx='4.5' fill='none' stroke='%23a67d30' stroke-width='1'/></svg>") 7 / 7px / 0 stretch;
+  --iso-tile-off: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><rect x='0.5' y='0.5' width='19' height='19' rx='5.5' fill='none' stroke='%23070a12' stroke-width='1'/><rect x='1.5' y='1.5' width='17' height='17' rx='4.5' fill='none' stroke='%234c576e' stroke-width='0.9'/></svg>") 7 / 7px / 0 stretch;
+  --iso-tile-danger: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23ffb9ab'/><stop offset='0.45' stop-color='%23e86f5c'/><stop offset='1' stop-color='%238c2d20'/></linearGradient></defs><rect x='0.5' y='0.5' width='19' height='19' rx='5.5' fill='none' stroke='%23070a12' stroke-width='1'/><rect x='1.5' y='1.5' width='17' height='17' rx='4.5' fill='none' stroke='url(%23g)' stroke-width='1.1'/></svg>") 7 / 7px / 0 stretch;
+  --iso-primary: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fff6d6'/><stop offset='0.45' stop-color='%23f5df9c'/><stop offset='1' stop-color='%23b58732'/></linearGradient></defs><rect x='0.5' y='0.5' width='27' height='27' rx='7.5' fill='none' stroke='%23070a12' stroke-width='1'/><rect x='1.6' y='1.6' width='24.8' height='24.8' rx='6.4' fill='none' stroke='url(%23g)' stroke-width='1.4'/><rect x='4' y='4' width='20' height='20' rx='4' fill='none' stroke='%23f5df9c' stroke-width='0.6' stroke-opacity='0.42'/></svg>") 10 / 10px / 0 stretch;
+  --iso-primary-w: 2px;
+  --iso-bar: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'><rect x='0.5' y='0.5' width='13' height='13' rx='3.5' fill='none' stroke='%23070a12' stroke-width='1'/><rect x='1.3' y='1.3' width='11.4' height='11.4' rx='2.7' fill='none' stroke='%23b88c38' stroke-width='0.9'/></svg>") 5 / 5px / 0 stretch;
   --iso-bar-w: 2px;
-  --iso-inset: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><defs></defs><rect x='0.5' y='0.5' width='19' height='19' rx='6.5' fill='none' stroke='%23e6bf68' stroke-width='1' stroke-opacity='0.28'/><rect x='1.5' y='1.5' width='17' height='17' rx='5.5' fill='none' stroke='%230a0502' stroke-width='1' stroke-opacity='0.8'/></svg>") 8 / 8px / 0 stretch;
+  --iso-inset: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'><rect x='0.5' y='0.5' width='19' height='19' rx='5.5' fill='none' stroke='%23d9b25c' stroke-width='0.8' stroke-opacity='0.24'/><rect x='1.4' y='1.4' width='17.2' height='17.2' rx='4.6' fill='none' stroke='%23050810' stroke-width='0.9' stroke-opacity='0.75'/></svg>") 7 / 7px / 0 stretch;
   --iso-inset-w: 2px;
-  --iso-grain: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='160'><filter id='w' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='0.008 0.09' numOctaves='3' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.98  0 0 0 0 0.78  0 0 0 0 0.5  0.4 0 0 0 -0.22'/></filter><filter id='d' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='0.004 0.06' numOctaves='3' seed='23' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.05  0 0 0 0 0.02  0 0 0 0 0  -0.75 0 0 0 0.34'/></filter><rect width='320' height='160' filter='url(%23w)'/><rect width='320' height='160' filter='url(%23d)'/></svg>");
-  --iso-grain-size: 320px 160px;
+  /* Subtle dark-slate sheen (no streaky horizontal woodgrain) */
+  --iso-grain: radial-gradient(ellipse at 22% 0%, rgba(120, 155, 215, 0.06), transparent 62%);
+  --iso-grain-size: 100% 100%;
 }
 
-html.iso.hd2d body { -webkit-font-smoothing: auto; font-smooth: auto; text-shadow: 0 1px 1px rgba(10, 5, 2, 0.85); }
-/* Lining figures, on every element (iso.css's `font` shorthands reset it). */
+html.iso.hd2d body {
+  font: 15px/20px var(--iso-font);
+  -webkit-font-smoothing: antialiased;
+  font-smooth: auto;
+  text-shadow: 0 1px 1px rgba(4, 7, 14, 0.72);
+}
 html.iso.hd2d body, html.iso.hd2d body * { font-variant-numeric: lining-nums; }
-html.iso.hd2d ::selection { background: #7a5524; color: #fff; }
-html.iso.hd2d * { scrollbar-color: #8a5f1e rgba(15, 8, 3, 0.35); scrollbar-width: thin; }
-html.iso.hd2d ::-webkit-scrollbar-track { background: rgba(15, 8, 3, 0.35); }
-html.iso.hd2d ::-webkit-scrollbar-thumb { background: #8a5f1e; border: 0; border-radius: 4px; }
-html.iso.hd2d ::-webkit-scrollbar-thumb:hover { background: var(--hd-gold); }
+html.iso.hd2d ::selection { background: rgba(184, 140, 56, 0.55); color: #fff; }
+html.iso.hd2d * { scrollbar-color: rgba(184, 140, 56, 0.65) rgba(6, 9, 17, 0.4); scrollbar-width: thin; }
+html.iso.hd2d ::-webkit-scrollbar-track { background: rgba(6, 9, 17, 0.4); }
+html.iso.hd2d ::-webkit-scrollbar-thumb { background: rgba(184, 140, 56, 0.65); border: 0; border-radius: 4px; }
+html.iso.hd2d ::-webkit-scrollbar-thumb:hover { background: var(--hd-gold-mid); }
 html.iso.hd2d code, html.iso.hd2d pre, html.iso.hd2d textarea.raw { text-shadow: none; }
+html.iso.hd2d #mapwrap { background: #070a12; }
 
-/* Under the map's canvas until its first frame (r3d/map3d.js): the dark of the backdrop MapView
-   drew meanwhile (map.js holdBackdrop), not the isometric map's sky. */
-html.iso.hd2d #mapwrap { background: #07080a; }
+/* --- typography & bespoke inline accents ------------------------------------------------- */
 
-/* --- type -------------------------------------------------------------------------------- */
-
-/* The ordinary bold is the semibold face; titles take the bold. */
 html.iso.hd2d :is(b, strong, th, .kw, .iso-desc-title) { font-weight: 600; }
-html.iso.hd2d h2 { color: #fff4dc; letter-spacing: 0.01em; font-weight: 700; }
-html.iso.hd2d h3 { color: #fff4dc; letter-spacing: 0.01em; font-weight: 600; }
-html.iso.hd2d :is(.iso-title, .iso-name, .modal-head h2, #iso-corner #end-turn) { font-weight: 700; }
-html.iso.hd2d .iso-name .coords { font-weight: 400; color: var(--hd-dim); }
-/* A section's heading: gold, letter-spaced, over a gold rule that fades out to the right. */
+html.iso.hd2d h2 { color: #fbf4e4; letter-spacing: 0.02em; font: 700 20px/24px var(--iso-font); }
+html.iso.hd2d h3 { color: #fbf4e4; letter-spacing: 0.01em; font: 600 16px/20px var(--iso-font); }
+html.iso.hd2d :is(.iso-title, .iso-name, .modal-head h2) { font-weight: 700; }
+html.iso.hd2d .iso-name .coords { font-weight: 400; color: var(--hd-dim); font-size: 13px; }
 html.iso.hd2d h4 {
-  color: var(--hd-gold-mid); letter-spacing: 0.06em; padding: 0 2px 3px; margin: 10px 0 6px;
-  background: linear-gradient(90deg, rgba(230, 191, 104, 0.75), rgba(230, 191, 104, 0.25) 60%, rgba(230, 191, 104, 0)) no-repeat bottom / 100% 1px;
+  color: var(--hd-gold-mid); font: 600 13px/18px var(--iso-font); letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 0 2px 3px; margin: 10px 0 6px;
+  background: linear-gradient(90deg, rgba(217, 178, 92, 0.65), rgba(217, 178, 92, 0.18) 60%, rgba(217, 178, 92, 0)) no-repeat bottom / 100% 1px;
 }
-html.iso.hd2d kbd { color: var(--hd-dim); }
-/* The controller's button legend and the Start and Back labels (style.css), in this skin's browns. */
-html.iso.hd2d .pad-prompt, html.iso.hd2d body.pad-mode #end-turn::after, html.iso.hd2d body.pad-mode #btn-menu::after { background: rgba(35, 22, 12, 0.9); border-color: var(--hd-gold); color: var(--hd-ink); }
-html.iso.hd2d .pad-legend kbd.pad-key { background: var(--hd-outline); }
-html.iso.hd2d button.link { color: var(--hd-gold-mid); text-decoration: underline; text-decoration-color: rgba(230, 191, 104, 0.6); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+html.iso.hd2d kbd { font: 400 12px/16px var(--iso-font); color: var(--hd-dim); }
+html.iso.hd2d .page-text { font-size: 15px; line-height: 21px; }
+html.iso.hd2d .small { font-size: 13px; line-height: 18px; }
+html.iso.hd2d button.link { color: var(--hd-gold-mid); text-decoration: underline; text-decoration-color: rgba(217, 178, 92, 0.45); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 html.iso.hd2d button.link:hover:not([disabled]) { color: var(--hd-gold-lt); text-decoration-color: var(--hd-gold-lt); }
-html.iso.hd2d .badge { border: 1px solid var(--hd-line); border-radius: 6px; background: rgba(15, 8, 3, 0.6); color: var(--hd-gold-mid); }
-html.iso.hd2d .chip { border: 1px solid var(--hd-faint); border-radius: 6px; background: rgba(15, 8, 3, 0.55); }
+html.iso.hd2d .badge { font: 600 12px/16px var(--iso-font); border: 1px solid var(--hd-line); border-radius: 5px; background: rgba(7, 10, 18, 0.72); color: var(--hd-gold-mid); padding: 1px 6px; }
+html.iso.hd2d .chip { font: 400 13px/18px var(--iso-font); border: 1px solid var(--hd-faint); border-radius: 5px; background: rgba(7, 10, 18, 0.62); padding: 1px 7px; }
 
-/* --- panels ------------------------------------------------------------------------------ */
+/* Refined calculated-number underline (replaces harsh bright dotted underline) */
+html.iso.hd2d .calc,
+html.iso.hd2d .cards-known .card-name,
+html.iso.hd2d .waypoint-pick summary {
+  text-decoration: none;
+  border-bottom: 1px dotted rgba(217, 178, 92, 0.55);
+}
+html.iso.hd2d .calc:hover { border-bottom-color: var(--hd-gold-lt); }
 
-html.iso.hd2d #top > .group,
+/* Custom obsidian-and-gold checkboxes & radio buttons (eliminates browser-default blue inputs) */
+html.iso.hd2d input[type="checkbox"],
+html.iso.hd2d input[type="radio"] {
+  -webkit-appearance: none; appearance: none;
+  width: 16px; height: 16px; flex: none; margin: 0 6px 0 0; padding: 0;
+  border: 1.5px solid var(--hd-line); border-image: none;
+  background: rgba(7, 10, 18, 0.85); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7);
+  vertical-align: -3px; cursor: pointer; position: relative; transition: border-color 120ms, background 120ms;
+}
+html.iso.hd2d input[type="checkbox"] { border-radius: 4px; }
+html.iso.hd2d input[type="radio"] { border-radius: 50%; }
+html.iso.hd2d input[type="checkbox"]:hover:not([disabled]),
+html.iso.hd2d input[type="radio"]:hover:not([disabled]) { border-color: var(--hd-gold-lt); }
+html.iso.hd2d input[type="checkbox"]:checked {
+  background: var(--hd-fill-gold); border-color: var(--hd-gold-lt);
+  background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'><path d='M2.2 6.3 L4.8 8.9 L9.8 3.2' fill='none' stroke='%23fff8e4' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-repeat: no-repeat; background-position: center; background-size: 11px 11px;
+}
+html.iso.hd2d input[type="radio"]:checked {
+  border-color: var(--hd-gold-lt);
+  background: radial-gradient(circle at center, var(--hd-gold-lt) 0 36%, rgba(7, 10, 18, 0.9) 42%);
+}
+html.iso.hd2d input[type="checkbox"][disabled],
+html.iso.hd2d input[type="radio"][disabled] { opacity: 0.42; cursor: default; }
+
+/* Controller button legend */
+html.iso.hd2d .pad-prompt, html.iso.hd2d body.pad-mode #end-turn::after, html.iso.hd2d body.pad-mode #btn-menu::after { background: rgba(14, 19, 32, 0.94); border-color: var(--hd-gold); color: var(--hd-ink); }
+html.iso.hd2d .pad-legend kbd.pad-key { background: var(--hd-outline); }
+
+/* --- panels & inset surfaces ------------------------------------------------------------- */
+
 html.iso.hd2d #side,
 html.iso.hd2d #bottom,
 html.iso.hd2d #iso-city,
 html.iso.hd2d .modal,
 html.iso.hd2d .modal.city-overlay :is(.modal-head, .city-summary, .city-col, .modal-buttons) {
-  border-radius: 12px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.6);
+  border-radius: 7px;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.56), 0 1px 2px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(8px);
 }
-html.iso.hd2d .modal.city-overlay { box-shadow: none; border-radius: 0; }
-/* A dialog is opaque: at the panels' 0.96 the lettering of a panel under it showed through as a
-   ghost. */
-html.iso.hd2d .modal { --iso-navy-top: rgb(61, 41, 23); --iso-navy-bot: rgb(35, 22, 12); }
-/* A tooltip lies over the panels' text as often as over the map: nearly opaque, in a thinner frame
-   (and the toasts with it). */
+html.iso.hd2d .modal.city-overlay { box-shadow: none; border-radius: 0; backdrop-filter: none; }
+/* Dialogs stay opaque so map/panel lettering never ghosts through them. */
+html.iso.hd2d .modal { --iso-navy-top: rgb(16, 22, 36); --iso-navy-bot: rgb(10, 14, 24); backdrop-filter: none; }
 html.iso.hd2d .tooltip,
 html.iso.hd2d .toast {
-  --iso-navy-top: rgba(61, 41, 23, 0.98); --iso-navy-bot: rgba(35, 22, 12, 0.98);
-  border-width: var(--iso-tip-w); border-image: var(--iso-tip); border-radius: 8px;
+  --iso-navy-top: rgba(16, 22, 36, 0.97); --iso-navy-bot: rgba(9, 13, 22, 0.98);
+  border-width: var(--iso-tip-w); border-image: var(--iso-tip); border-radius: 6px;
   background: var(--iso-grain) 0 0 / var(--iso-grain-size), linear-gradient(180deg, var(--iso-navy-top), var(--iso-navy-bot));
   background-clip: padding-box;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.62);
+  font-size: 14px; line-height: 19px; padding: 7px 11px; max-width: 380px;
 }
-/* A number by its parts (infotips.js `partsList`): a group's head over a gold rule. */
+html.iso.hd2d .tooltip :is(.tip-effects, .tip-strategy, .tip-hint, .odds, .mods) { font-size: 14px; line-height: 19px; }
+html.iso.hd2d .tooltip:has(> .unit-card) { max-width: min(640px, calc(100vw - 16px)); }
+html.iso.hd2d .parts-list { font-size: 14px; line-height: 19px; }
 html.iso.hd2d .parts-list .pl-head { border-bottom: 1px solid var(--hd-faint); color: var(--hd-gold-mid); }
 html.iso.hd2d .parts-list .pl-n { font-variant-numeric: lining-nums tabular-nums; }
-html.iso.hd2d #iso-corner canvas.minimap { border-radius: 12px; background: #120a04; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); }
-/* The plates inside a panel: darker, rounded, a dark inner edge under a faint gold hairline. */
 html.iso.hd2d :is(.iso-plate, .iso-desc, input, select, textarea, pre.report) {
-  border-radius: 7px; background: var(--hd-strip); background-clip: padding-box;
-  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.45);
+  border-radius: 6px; background: var(--hd-strip); background-clip: padding-box;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.5);
+  font-size: 14px; line-height: 19px;
 }
 html.iso.hd2d :is(input, select, textarea):focus-visible { outline: 1px solid var(--hd-gold-mid); outline-offset: 1px; }
-html.iso.hd2d select option { background: #2a1a0e; color: var(--hd-ink); }
-/* The portrait and the city's picture: in a gilt rim. */
-html.iso.hd2d :is(.iso-portrait, .iso-picture) { border-width: var(--iso-tile-w); border-image: var(--iso-tile-hover); border-radius: 7px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
-/* The portrait that opens the unit's card, and the gallery's tiles: a glow on hover. */
-html.iso.hd2d .iso-portrait.opens:is(:hover, :focus-visible) { outline: 0; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), var(--hd-glow); }
+html.iso.hd2d select option { background: #101626; color: var(--hd-ink); }
+html.iso.hd2d :is(.iso-portrait, .iso-picture) {
+  position: relative;
+  border-width: var(--iso-tile-w); border-image: var(--iso-tile-hover); border-radius: 6px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+}
+html.iso.hd2d .iso-portrait.opens:is(:hover, :focus-visible) { outline: 0; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55), var(--hd-glow); }
+/* Subtle info badge on clickable unit portraits */
+.portrait-card-cue { display: none; }
+html.iso.hd2d .portrait-card-cue {
+  display: inline-grid; place-items: center; position: absolute; right: 3px; top: 3px;
+  width: 17px; height: 17px; border-radius: 50%;
+  background: rgba(10, 14, 24, 0.88); border: 1px solid var(--hd-gold-mid);
+  color: var(--hd-gold-lt); font: 700 11px/1 var(--iso-font); font-style: italic;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65); pointer-events: none;
+}
+html.iso.hd2d .iso-portrait.opens:hover .portrait-card-cue { background: var(--hd-fill-gold); color: #fff; border-color: #fff6d6; }
 html.iso.hd2d .iso-gallery button.unit-chip.portrait:hover:not([disabled]) { border-color: var(--hd-gold-lt); box-shadow: 0 0 0 1px var(--hd-outline), var(--hd-glow); }
-html.iso.hd2d img.leader-portrait { border-radius: 7px; }
+html.iso.hd2d img.leader-portrait { border-radius: 6px; }
 html.iso.hd2d img.leader-portrait[data-size="small"] { border: 1px solid var(--hd-line); border-radius: 5px; }
 
-/* A divider: a gold rule fading out to the right, a small diamond where it starts. */
-html.iso.hd2d .iso-rule { height: 1px; margin: 7px 4px 7px 12px; background: linear-gradient(90deg, rgba(230, 191, 104, 0.8), rgba(230, 191, 104, 0.3) 70%, rgba(230, 191, 104, 0)); }
+/* Divider: burnished gold hairline with a tiny diamond */
+html.iso.hd2d .iso-rule { height: 1px; margin: 6px 4px 6px 10px; background: linear-gradient(90deg, rgba(217, 178, 92, 0.72), rgba(217, 178, 92, 0.22) 70%, rgba(217, 178, 92, 0)); }
 html.iso.hd2d .iso-rule::after { display: none; }
-html.iso.hd2d .iso-rule::before { left: -10px; top: -3px; width: 6px; height: 6px; background: var(--hd-gold-mid); border: 0; box-shadow: 0 0 0 1px var(--hd-outline); transform: rotate(45deg); }
+html.iso.hd2d .iso-rule::before { left: -8px; top: -2.5px; width: 5px; height: 5px; background: var(--hd-gold-mid); border: 0; box-shadow: 0 0 0 1px var(--hd-outline); transform: rotate(45deg); }
 html.iso.hd2d .tip-unique {
-  background: linear-gradient(90deg, var(--hd-line), rgba(230, 191, 104, 0)) no-repeat top / 100% 1px,
-    linear-gradient(90deg, var(--hd-line), rgba(230, 191, 104, 0)) no-repeat bottom / 100% 1px;
+  background: linear-gradient(90deg, var(--hd-line), rgba(217, 178, 92, 0)) no-repeat top / 100% 1px,
+    linear-gradient(90deg, var(--hd-line), rgba(217, 178, 92, 0)) no-repeat bottom / 100% 1px;
 }
-html.iso.hd2d .tip-combat { background: linear-gradient(90deg, var(--hd-line), rgba(230, 191, 104, 0)) no-repeat top / 100% 1px; }
+html.iso.hd2d .tip-combat { background: linear-gradient(90deg, var(--hd-line), rgba(217, 178, 92, 0)) no-repeat top / 100% 1px; }
 
-/* --- dialogs: the title over a double gold rule with a diamond, a round gilt close button -- */
+/* --- buttons ----------------------------------------------------------------------------- */
 
-html.iso.hd2d #modals .backdrop { background: rgba(20, 12, 6, 0.55); }
-@keyframes hd2d-backdrop-in { from { background-color: rgba(20, 12, 6, 0); } }
+html.iso.hd2d button {
+  border-radius: 6px; background: var(--hd-fill); background-clip: padding-box; color: var(--hd-ink);
+  font: 400 14px/18px var(--iso-font); padding: 4px 10px; gap: 6px;
+}
+html.iso.hd2d button:hover:not([disabled]) { background: var(--hd-fill-hover); background-clip: padding-box; color: #fff; box-shadow: var(--hd-glow); }
+html.iso.hd2d button:active:not([disabled]) { background: var(--hd-fill-down); background-clip: padding-box; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.65); color: var(--hd-dim); }
+html.iso.hd2d button[disabled] { background: var(--hd-fill-off); background-clip: padding-box; color: var(--hd-off); text-shadow: none; }
+html.iso.hd2d button[disabled] :is(.iso-icon, .iso-sprite) { filter: grayscale(0.9) brightness(0.55); }
+html.iso.hd2d button:focus-visible { outline: 1.5px solid rgba(245, 223, 156, 0.8); outline-offset: 2px; }
+html.iso.hd2d button.primary:not([disabled]) { background: var(--hd-fill-gold); background-clip: padding-box; color: #fff9ea; font-weight: 600; }
+html.iso.hd2d button.primary:hover:not([disabled]) { background: linear-gradient(180deg, #a67a2c, #5d4012); background-clip: padding-box; box-shadow: var(--hd-glow); }
+html.iso.hd2d button.danger:not([disabled]) { color: #ffd9d0; }
+html.iso.hd2d button.danger:hover:not([disabled]) { box-shadow: 0 0 10px rgba(240, 124, 107, 0.45); }
+html.iso.hd2d button.small { font-size: 13px; padding: 2px 7px; }
+html.iso.hd2d :is(button.link, button.close, button.stat) { background: none; box-shadow: none; }
+html.iso.hd2d button.stat { border-radius: 5px; }
+html.iso.hd2d button.stat:hover:not([disabled]) { background: var(--hd-band); }
+html.iso.hd2d :is(button.option.chosen, button.build.current, button.civic.chosen, .trade-item.on, .tap-mode button.on, #iso-corner .layers button.active) {
+  border-image: var(--iso-tile-hover); background: var(--hd-fill-gold); background-clip: padding-box; color: #fff9ea;
+  box-shadow: 0 0 8px rgba(245, 223, 156, 0.34);
+}
+html.iso.hd2d button.civic.current { box-shadow: inset 3px 0 0 var(--iso-good); }
+html.iso.hd2d button.civic.chosen.current { box-shadow: inset 3px 0 0 var(--iso-good), 0 0 8px rgba(245, 223, 156, 0.34); }
+html.iso.hd2d :is(.unit-row:hover, .unit-row.selected, tr.clickable:hover td) { background: var(--hd-band); }
+html.iso.hd2d .unit-row.selected { box-shadow: inset 3px 0 0 var(--hd-gold-mid); }
+html.iso.hd2d .unit-stats { font-size: 14px; }
+
+/* --- dialogs ----------------------------------------------------------------------------- */
+
+html.iso.hd2d #modals .backdrop { background: rgba(5, 8, 16, 0.62); }
+@keyframes hd2d-backdrop-in { from { background-color: rgba(5, 8, 16, 0); } }
 html.iso.hd2d #modals .backdrop { animation-name: hd2d-backdrop-in; }
 @media (min-width: 761px) and (min-height: 521px) {
-  html.iso.hd2d #modals .backdrop:has(> .modal.build-prompt) { background: rgba(20, 12, 6, 0.18); }
+  html.iso.hd2d #modals .backdrop:has(> .modal.build-prompt) { background: rgba(5, 8, 16, 0.22); }
 }
 html.iso.hd2d .modal-head {
-  justify-content: center; padding: 8px 64px 16px; margin: 0 0 4px;
+  justify-content: center; padding: 10px 56px 14px; margin: 0 0 4px;
   background:
-    no-repeat center bottom 1px / 12px 12px url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'><path d='M6 0.8L11.2 6 6 11.2 0.8 6z' fill='%23e6bf68' stroke='%23170d05' stroke-width='1'/><path d='M6 3.2L8.8 6 6 8.8 3.2 6z' fill='%23fbe6a6'/></svg>"),
-    linear-gradient(90deg, rgba(230, 191, 104, 0), rgba(230, 191, 104, 0.85) 18%, rgba(230, 191, 104, 0.85) 82%, rgba(230, 191, 104, 0)) no-repeat center bottom 8px / calc(100% - 24px) 1px,
-    linear-gradient(90deg, rgba(230, 191, 104, 0), rgba(230, 191, 104, 0.45) 18%, rgba(230, 191, 104, 0.45) 82%, rgba(230, 191, 104, 0)) no-repeat center bottom 5px / calc(100% - 24px) 1px;
+    no-repeat center bottom 0px / 10px 10px url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'><path d='M6 0.8L11.2 6 6 11.2 0.8 6z' fill='%23d9b25c' stroke='%23070a12' stroke-width='1'/><path d='M6 3.2L8.8 6 6 8.8 3.2 6z' fill='%23f5df9c'/></svg>"),
+    linear-gradient(90deg, rgba(217, 178, 92, 0), rgba(217, 178, 92, 0.72) 18%, rgba(217, 178, 92, 0.72) 82%, rgba(217, 178, 92, 0)) no-repeat center bottom 5px / calc(100% - 24px) 1px;
 }
-html.iso.hd2d .modal-head h2 { text-align: center; font-size: 26px; line-height: 30px; letter-spacing: 0.02em; }
-/* The close cross and the help mark: small round buttons with a gilt rim. */
+html.iso.hd2d .modal-head h2 { text-align: center; font-size: 21px; line-height: 25px; letter-spacing: 0.02em; }
 html.iso.hd2d .modal-head :is(.close, .info) {
-  display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; margin: 0;
-  border: 2px solid transparent; border-image: none; border-radius: 50%;
+  display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; margin: 0;
+  border: 1.5px solid transparent; border-image: none; border-radius: 50%;
   background: var(--hd-fill) padding-box, linear-gradient(135deg, var(--hd-gold-lt), var(--hd-gold) 50%, var(--hd-gold-dk)) border-box;
-  box-shadow: 0 0 0 1px var(--hd-outline), 0 2px 4px rgba(0, 0, 0, 0.5);
-  color: var(--hd-gold-lt); font: 600 20px/1 var(--iso-font);
+  box-shadow: 0 0 0 1px var(--hd-outline), 0 2px 5px rgba(0, 0, 0, 0.55);
+  color: var(--hd-gold-lt); font: 600 16px/1 var(--iso-font);
 }
-html.iso.hd2d .modal-head .close { right: 12px; top: 9px; }
-html.iso.hd2d .modal-head .info { right: 50px; top: 9px; font-size: 17px; }
+html.iso.hd2d .modal-head .close { right: 10px; top: 9px; }
+html.iso.hd2d .modal-head .info { right: 44px; top: 9px; font-size: 14px; font-style: italic; }
 html.iso.hd2d .modal-head :is(.close, .info):hover {
   color: #fff; border-color: transparent;
   background: var(--hd-fill-hover) padding-box, linear-gradient(135deg, #fff6d6, var(--hd-gold-lt) 50%, var(--hd-gold)) border-box;
   box-shadow: 0 0 0 1px var(--hd-outline), var(--hd-glow);
 }
-html.iso.hd2d .modal.city-overlay .modal-head { padding: 4px 48px 14px; }
-html.iso.hd2d .modal.city-overlay .modal-head .close { top: 6px; right: 8px; }
-html.iso.hd2d .modal-buttons { padding: 10px 14px 10px; }
+html.iso.hd2d .modal-body { padding: 8px 16px; }
+html.iso.hd2d .modal-buttons { padding: 8px 16px 10px; }
 html.iso.hd2d table.scores th, html.iso.hd2d table.scores td { border-bottom: 1px solid var(--hd-faint); }
 html.iso.hd2d .modal thead th { background: var(--hd-strip); color: var(--hd-gold-mid); font-weight: 600; }
-/* The new game's civilizations. */
-html.iso.hd2d .civ-list { background: var(--hd-strip); border: 1px solid var(--hd-faint); border-radius: 7px; }
+html.iso.hd2d .civ-list { background: var(--hd-strip); border: 1px solid var(--hd-faint); border-radius: 6px; }
 html.iso.hd2d #modals button.civ-item { background: none; border-radius: 0; }
 html.iso.hd2d #modals button.civ-item:hover:not([disabled]) { background: var(--hd-band); box-shadow: none; }
 html.iso.hd2d #modals button.civ-item.chosen { background: var(--hd-band); box-shadow: inset 3px 0 0 var(--hd-gold-mid); color: #fff; }
 html.iso.hd2d #modals button.leader-card.chosen { border-image: var(--iso-tile-hover); background: var(--hd-band), var(--hd-fill-gold); background-clip: padding-box; }
-html.iso.hd2d .civ-summary { background: var(--hd-strip); border-left: 2px solid var(--hd-line); border-radius: 0 7px 7px 0; }
+html.iso.hd2d .civ-summary { background: var(--hd-strip); border-left: 1.5px solid var(--hd-line); border-radius: 0 6px 6px 0; }
 html.iso.hd2d .help-topics { border-right: 1px solid var(--hd-faint); }
-html.iso.hd2d .help-group-name { color: var(--hd-gold-mid); letter-spacing: 0.04em; }
+html.iso.hd2d .help-group-name { color: var(--hd-gold-mid); letter-spacing: 0.05em; }
 html.iso.hd2d .help-topic { border: 0; border-radius: 0; }
 html.iso.hd2d .help-topic:hover { background: var(--hd-band); }
 html.iso.hd2d .help-topic.on { color: #fff; background: var(--hd-band); box-shadow: inset 3px 0 0 var(--hd-gold-mid); }
 html.iso.hd2d .help-article h3 { color: var(--hd-gold-lt); }
-html.iso.hd2d .tree-scroll { background: rgba(18, 10, 4, 0.78); border: 1px solid var(--hd-faint); border-radius: 7px; }
-html.iso.hd2d .mode-hint { background: var(--hd-strip); border: 1px solid var(--hd-line); border-radius: 7px; }
-html.iso.hd2d .toast.error { --iso-navy-top: rgba(122, 38, 20, 0.97); --iso-navy-bot: rgba(78, 20, 10, 0.97); border-image: var(--iso-tile-danger); }
+html.iso.hd2d .mode-hint { background: var(--hd-strip); border: 1px solid var(--hd-line); border-radius: 6px; }
+html.iso.hd2d .toast.error { --iso-navy-top: rgba(96, 26, 22, 0.97); --iso-navy-bot: rgba(56, 14, 12, 0.98); border-image: var(--iso-tile-danger); }
+html.iso.hd2d label.field > span { font-size: 14px; color: var(--hd-dim); }
+html.iso.hd2d .ng-about { font-size: 15px; line-height: 20px; }
 
-/* --- buttons: rounded tiles with a gilt rim ------------------------------------------------ */
+/* --- title screen ------------------------------------------------------------------------ */
 
-html.iso.hd2d button { border-radius: 7px; background: var(--hd-fill); background-clip: padding-box; color: var(--hd-ink); }
-html.iso.hd2d button:hover:not([disabled]) { background: var(--hd-fill-hover); background-clip: padding-box; color: #fff; box-shadow: var(--hd-glow); }
-html.iso.hd2d button:active:not([disabled]) { background: var(--hd-fill-down); background-clip: padding-box; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6); color: var(--hd-dim); }
-html.iso.hd2d button[disabled] { background: var(--hd-fill-off); background-clip: padding-box; color: var(--hd-off); text-shadow: none; }
-html.iso.hd2d button[disabled] :is(.iso-icon, .iso-sprite) { filter: grayscale(0.9) brightness(0.55) sepia(0.25); }
-html.iso.hd2d button:focus-visible { outline: 2px solid rgba(251, 230, 166, 0.75); outline-offset: 2px; }
-html.iso.hd2d button.primary:not([disabled]) { background: var(--hd-fill-gold); background-clip: padding-box; color: #fff8e6; }
-html.iso.hd2d button.primary:hover:not([disabled]) { background: linear-gradient(180deg, #92682e, #523913); background-clip: padding-box; box-shadow: var(--hd-glow); }
-html.iso.hd2d button.danger:not([disabled]) { color: #ffd9c8; }
-html.iso.hd2d button.danger:hover:not([disabled]) { box-shadow: 0 0 8px rgba(240, 120, 80, 0.5); }
-html.iso.hd2d :is(button.link, button.close, button.stat) { background: none; box-shadow: none; }
-html.iso.hd2d button.stat { border-radius: 6px; }
-html.iso.hd2d button.stat:hover:not([disabled]) { background: var(--hd-band); }
-/* What is chosen: the bright rim and a gold-tinted fill. */
-html.iso.hd2d :is(button.option.chosen, button.build.current, button.civic.chosen, .trade-item.on, .tap-mode button.on, #iso-corner .layers button.active) {
-  border-image: var(--iso-tile-hover); background: var(--hd-fill-gold); background-clip: padding-box; color: #fff8e6;
-  box-shadow: 0 0 6px rgba(255, 200, 110, 0.3);
-}
-html.iso.hd2d button.civic.current { box-shadow: inset 4px 0 0 var(--iso-good); }
-html.iso.hd2d button.civic.chosen.current { box-shadow: inset 4px 0 0 var(--iso-good), 0 0 6px rgba(255, 200, 110, 0.3); }
-
-/* Lists: a row pointed at or picked is lit by the band; the picked one has a gold mark. */
-html.iso.hd2d :is(.unit-row:hover, .unit-row.selected, tr.clickable:hover td) { background: var(--hd-band); }
-html.iso.hd2d .unit-row.selected { box-shadow: inset 3px 0 0 var(--hd-gold-mid); }
-
-/* --- the title screen's menu: wooden plaques, the first (Resume, Continue) the primary ------- */
-
-/* The logo: the skin's bold in gilt, in place of the pixel capitals (title.js keeps its own text in
-   the heading for a reader; it is only moved out of sight). */
-html.iso.hd2d .title-logo { position: relative; font: 700 68px/1.05 var(--iso-font); letter-spacing: 0.01em; filter: drop-shadow(0 3px 0 rgba(23, 13, 5, 0.9)) drop-shadow(0 0 22px rgba(255, 196, 96, 0.3)); }
+html.iso.hd2d .title-logo { position: relative; font: 700 66px/1.06 var(--iso-font); letter-spacing: 0.015em; filter: drop-shadow(0 3px 0 rgba(7, 10, 18, 0.92)) drop-shadow(0 0 26px rgba(245, 223, 156, 0.28)); }
 html.iso.hd2d .title-logo > * { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 html.iso.hd2d .title-logo::before {
   content: "Erebus Goes To Hell"; text-shadow: none;
-  background: linear-gradient(180deg, #fff3c4 0%, var(--hd-gold-lt) 30%, var(--hd-gold-mid) 58%, #a8741f 100%);
+  background: linear-gradient(180deg, #fff7d8 0%, var(--hd-gold-lt) 34%, var(--hd-gold-mid) 62%, #9a7024 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
 }
-/* (On one line beside the picture, as the pixel logo stood; wrapped in a phone's column.) */
 @media (min-width: 761px) { html.iso.hd2d .title-logo { white-space: nowrap; } }
 @media (max-width: 760px) { html.iso.hd2d .title-logo { font-size: 38px; text-wrap: balance; } }
-html.iso.hd2d .title-subtitle { color: var(--hd-gold-lt); text-shadow: 0 2px 0 rgba(23, 13, 5, 0.9); }
-/* The shade the menu stands on: the wood's dark brown, not the isometric skin's navy. */
+html.iso.hd2d .title-subtitle { color: var(--hd-gold-lt); text-shadow: 0 2px 0 rgba(7, 10, 18, 0.9); }
 html.iso.hd2d .title-shade {
   background:
-    linear-gradient(90deg, rgba(22, 13, 6, 0.94) 0%, rgba(22, 13, 6, 0.84) 24%, rgba(22, 13, 6, 0.34) 44%, rgba(22, 13, 6, 0) 58%),
-    radial-gradient(ellipse at 62% 55%, rgba(22, 13, 6, 0) 40%, rgba(22, 13, 6, 0.5) 100%);
+    linear-gradient(90deg, rgba(8, 11, 20, 0.94) 0%, rgba(8, 11, 20, 0.84) 24%, rgba(8, 11, 20, 0.34) 46%, rgba(8, 11, 20, 0) 60%),
+    radial-gradient(ellipse at 62% 55%, rgba(8, 11, 20, 0) 40%, rgba(8, 11, 20, 0.52) 100%);
 }
-@media (max-width: 760px) { html.iso.hd2d .title-shade { background: rgba(22, 13, 6, 0.8); } }
-html.iso.hd2d .title-menu { gap: 8px; width: min(380px, 100%); }
+@media (max-width: 760px) { html.iso.hd2d .title-shade { background: rgba(8, 11, 20, 0.84); } }
+html.iso.hd2d .title-menu { gap: 8px; width: min(360px, 100%); }
 html.iso.hd2d button.title-item {
-  min-height: 52px; padding-left: 22px; font-size: 24px; line-height: 28px; border-radius: 10px;
-  background: var(--iso-grain) 0 0 / var(--iso-grain-size), linear-gradient(180deg, var(--iso-navy-top), var(--iso-navy-bot)); background-clip: padding-box;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  min-height: 48px; padding-left: 20px; font-size: 20px; line-height: 24px; border-radius: 7px;
+  background: var(--iso-grain), linear-gradient(180deg, rgba(20, 27, 44, 0.95), rgba(11, 15, 26, 0.97)); background-clip: padding-box;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
 }
 html.iso.hd2d button.title-item:hover:not([disabled]) {
-  background: var(--iso-grain) 0 0 / var(--iso-grain-size), linear-gradient(180deg, rgba(92, 62, 34, 0.97), rgba(50, 32, 16, 0.97)); background-clip: padding-box;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45), var(--hd-glow);
+  background: var(--iso-grain), linear-gradient(180deg, rgba(38, 50, 76, 0.97), rgba(18, 25, 42, 0.98)); background-clip: padding-box;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), var(--hd-glow);
 }
 html.iso.hd2d button.title-item.primary:not([disabled]) {
-  background: var(--iso-grain) 0 0 / var(--iso-grain-size), linear-gradient(180deg, rgba(110, 76, 32, 0.97), rgba(58, 38, 14, 0.97)); background-clip: padding-box;
+  background: linear-gradient(180deg, rgba(132, 96, 34, 0.96), rgba(66, 46, 14, 0.98)); background-clip: padding-box;
 }
 html.iso.hd2d button.title-item.primary:hover:not([disabled]) {
-  background: var(--iso-grain) 0 0 / var(--iso-grain-size), linear-gradient(180deg, rgba(140, 98, 42, 0.97), rgba(72, 48, 18, 0.97)); background-clip: padding-box;
+  background: linear-gradient(180deg, rgba(164, 120, 44, 0.98), rgba(86, 60, 18, 0.98)); background-clip: padding-box;
 }
 html.iso.hd2d button.title-item[disabled] { background: var(--hd-fill-off); background-clip: padding-box; box-shadow: none; }
-html.iso.hd2d button.title-item small { color: var(--hd-dim); font-size: 17px; line-height: 20px; }
+html.iso.hd2d button.title-item small { color: var(--hd-dim); font-size: 14px; line-height: 18px; }
 
-/* --- the advisors' rail: a column of gold-rimmed tiles a few px in from the left edge; the one
-   pointed at opens into its label (iso.css) --------------------------------------------------- */
+/* --- desktop Proposal C layout (Obsidian & Filigree) ------------------------------------- */
 
-html.iso.hd2d #iso-rail { left: 6px; gap: 4px; }
-html.iso.hd2d #iso-rail button { width: 48px; height: 48px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45); }
-html.iso.hd2d #iso-rail button:is(:hover:not([disabled]), :focus-visible) {
-  width: auto; min-width: 48px; padding: 0 16px 0 9px; gap: 8px; font-size: 19px; line-height: 22px;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45), var(--hd-glow);
+@media (min-width: 761px) and (min-height: 521px) {
+  /* 1. Sleek full-width translucent obsidian top bar */
+  html.iso.hd2d #top {
+    top: 0; left: 0; right: 0; gap: 0; row-gap: 0; padding: 0 12px; min-height: 42px;
+    align-items: center; flex-wrap: nowrap;
+    background: linear-gradient(180deg, rgba(15, 21, 35, 0.93), rgba(9, 13, 23, 0.88));
+    border-bottom: 1px solid var(--hd-line);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(10px);
+    pointer-events: auto;
+  }
+  html.iso.hd2d #top > .group {
+    height: 40px; border: 0; border-image: none; background: none; box-shadow: none; border-radius: 0;
+    padding: 0 10px; gap: 14px; font-size: 14px; line-height: 18px;
+  }
+  html.iso.hd2d #top > .group .iso-icon { width: 20px; height: 20px; }
+  /* Empire telemetry on the left, Turn & compact utility icons on the right */
+  html.iso.hd2d #empire { order: 1; padding-left: 2px; gap: 14px; }
+  html.iso.hd2d #empire .stat { gap: 5px; }
+  html.iso.hd2d #empire .stat .dim { color: var(--hd-dim); }
+  html.iso.hd2d #empire :is(.num, .stat) { font-variant-numeric: lining-nums tabular-nums; }
+  html.iso.hd2d #empire .num { font-weight: 600; color: #fffaf0; }
+  html.iso.hd2d #empire .stat.research .warn { color: var(--hd-arcane); font-style: italic; text-decoration: underline; text-decoration-color: rgba(123, 198, 242, 0.55); text-underline-offset: 3px; }
+  html.iso.hd2d #empire :is(.stat.research, .stat.inspired, button.stat.armageddon, button.stat.sliders) { border: 0; border-radius: 5px; padding: 3px 6px; }
+  html.iso.hd2d #empire .slider-item { gap: 3px; }
+  html.iso.hd2d #empire .slider-item + .slider-item { margin-left: 6px; }
+  html.iso.hd2d #world-actions { order: 2; padding: 0 6px; gap: 6px; }
+  html.iso.hd2d #world-actions .world-action {
+    height: 28px; padding: 0 10px 0 6px; font-size: 13px; border-radius: 999px;
+    border: 1px solid var(--hd-line); border-image: none;
+    background: rgba(24, 34, 54, 0.85);
+  }
+  html.iso.hd2d #world-actions .world-action .iso-icon { width: 18px; height: 18px; }
+  html.iso.hd2d #world-actions .world-action:hover:not([disabled]) { border-color: var(--hd-gold-lt); background: var(--hd-fill-gold); }
+  /* Phase (Turn counter + spectator/autoplay controls) sits cleanly on the right before utility icons */
+  html.iso.hd2d #phase { order: 8; margin-left: auto; margin-right: 4px; padding: 0 10px; gap: 10px; border-right: 1px solid var(--hd-faint); height: 26px; }
+  html.iso.hd2d #phase .turn { font-weight: 600; color: var(--hd-gold-lt); letter-spacing: 0.02em; }
+  html.iso.hd2d #phase .turn .dim { color: var(--hd-dim); font-weight: 400; }
+  html.iso.hd2d #phase-text { max-width: 260px; font-size: 13px; }
+  /* System buttons: whisper-clean minimalist ghost icons at far top-right */
+  html.iso.hd2d #menu { order: 9; margin-left: 4px; padding: 0; gap: 2px; align-items: center; }
+  html.iso.hd2d #menu button {
+    width: 30px; height: 30px; border: 1px solid transparent; border-image: none; border-radius: 6px;
+    background: transparent; box-shadow: none; opacity: 0.82; transition: opacity 120ms, background 120ms, border-color 120ms;
+  }
+  html.iso.hd2d #menu button .iso-icon { width: 18px; height: 18px; }
+  html.iso.hd2d #menu button:hover:not([disabled]) {
+    opacity: 1; background: rgba(217, 178, 92, 0.14); border-color: var(--hd-line); box-shadow: none;
+  }
+
+  /* World rituals: compact centered floating pill ribbon below the top bar (never forces a 2nd full-width header row) */
+  html.iso.hd2d #top > #rituals.has-rows {
+    position: fixed; top: 48px; left: 50%; transform: translateX(-50%); z-index: 5;
+    flex: none; width: auto; max-width: min(700px, calc(100vw - 520px)); height: auto; min-height: 0;
+    padding: 4px 12px; gap: 10px; border-radius: 999px;
+    border: 1px solid var(--hd-line); border-image: none;
+    background: linear-gradient(180deg, rgba(16, 22, 36, 0.93), rgba(10, 14, 24, 0.95));
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(8px);
+  }
+  html.iso.hd2d #rituals.has-rows .ritual-head { flex-direction: row; align-items: center; gap: 8px; }
+  html.iso.hd2d #rituals .ritual-title { font: 600 12px/16px var(--iso-font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--hd-gold-mid); }
+  html.iso.hd2d #rituals .ritual-all { font: 400 12px/16px var(--iso-font); }
+  html.iso.hd2d #rituals .ritual-row { padding: 1px 10px; font: 400 13px/16px var(--iso-font); border-left: 1px solid var(--hd-faint); border-radius: 0; box-shadow: none; }
+  html.iso.hd2d #rituals .ritual-row:first-child { border-left: 0; }
+  html.iso.hd2d #rituals .ritual-row:hover:not([disabled]) { background: var(--hd-band); }
+  html.iso.hd2d #rituals .ritual-row .ritual-l1, html.iso.hd2d #rituals .ritual-row .ritual-l2 { gap: 5px; }
+
+  /* 2. Top-left hanging faction pennant (Proposal C signature) */
+  html.iso.hd2d #hd-pennant {
+    position: fixed; top: 42px; left: 14px; z-index: 5; pointer-events: auto;
+  }
+  html.iso.hd2d #hd-pennant[hidden] { display: none; }
+  html.iso.hd2d button.hd-pennant-btn {
+    display: flex; align-items: flex-start; gap: 10px; padding: 0 14px 0 0; margin: 0;
+    border: 0; border-image: none; background: none; box-shadow: none; border-radius: 0; text-align: left; cursor: pointer;
+  }
+  html.iso.hd2d button.hd-pennant-btn:hover { background: none; box-shadow: none; }
+  html.iso.hd2d .hd-pennant-flag {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    width: 40px; height: 58px; flex: none; padding-bottom: 10px; box-sizing: border-box;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 32%, rgba(0, 0, 0, 0.32) 100%),
+      var(--civ-col, #234a8a);
+    clip-path: polygon(0 0, 100% 0, 100% 78%, 50% 100%, 0 78%);
+    filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.6));
+    transition: transform 140ms ease, filter 140ms ease;
+  }
+  html.iso.hd2d .hd-pennant-flag::before {
+    content: ""; position: absolute; inset: 0 3px 4px;
+    border-left: 1.5px solid rgba(245, 223, 156, 0.85);
+    border-right: 1.5px solid rgba(245, 223, 156, 0.85);
+    pointer-events: none;
+  }
+  html.iso.hd2d button.hd-pennant-btn:hover .hd-pennant-flag {
+    transform: translateY(2px);
+    filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 8px rgba(245, 223, 156, 0.32));
+  }
+  html.iso.hd2d .hd-pennant-star {
+    color: #fff8e4; font: 700 18px/1 var(--iso-font);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85), 0 0 8px rgba(245, 223, 156, 0.5);
+  }
+  html.iso.hd2d .hd-pennant-text {
+    display: flex; flex-direction: column; gap: 1px; margin-top: 6px; padding: 5px 12px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, rgba(11, 16, 28, 0.92), rgba(11, 16, 28, 0.78) 82%, rgba(11, 16, 28, 0.25));
+    border: 1px solid rgba(217, 178, 92, 0.36); border-right-color: transparent;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(6px);
+  }
+  html.iso.hd2d button.hd-pennant-btn:hover .hd-pennant-text { border-color: var(--hd-gold-lt); border-right-color: rgba(217, 178, 92, 0.25); }
+  html.iso.hd2d .hd-pennant-civ { color: #fbf4e4; font: 600 15px/18px var(--iso-font); white-space: nowrap; }
+  html.iso.hd2d .hd-pennant-align { color: var(--hd-gold-lt); font-weight: 400; font-size: 13px; }
+  html.iso.hd2d .hd-pennant-sub { color: #c4cfdf; font: 400 12px/15px var(--iso-font); white-space: nowrap; }
+
+  /* Turn report / Chronicle: sleek collapsed pill tucked cleanly below the top-left pennant */
+  html.iso.hd2d #bottom {
+    left: 14px; top: 108px; width: min(440px, 36vw); max-height: 44vh; padding: 4px 8px;
+  }
+  html.iso.hd2d body.bottom-closed #bottom {
+    width: auto; padding: 2px 6px; border-radius: 999px;
+    border: 1px solid var(--hd-line); border-image: none;
+    background: linear-gradient(180deg, rgba(16, 22, 36, 0.86), rgba(10, 14, 24, 0.9));
+  }
+  /* When folded, show only the active tab (Turn report) so Flags / Game files never clutter the map */
+  html.iso.hd2d body.bottom-closed #bottom-tabs button[data-tab]:not(.active) { display: none; }
+  html.iso.hd2d #bottom-tabs button {
+    border-radius: 5px; box-shadow: none; font-size: 13px; line-height: 18px; padding: 2px 7px;
+  }
+  html.iso.hd2d #bottom-tabs button:hover:not([disabled]) { background: var(--hd-band); box-shadow: none; }
+  html.iso.hd2d #bottom-tabs button.active { color: var(--hd-gold-lt); box-shadow: inset 0 -1.5px 0 var(--hd-gold-mid); }
+  html.iso.hd2d body.bottom-closed #bottom-tabs button.active { box-shadow: none; color: var(--hd-ink); }
+  html.iso.hd2d #bottom-tabs button.unread::after {
+    content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%;
+    background: var(--hd-gold-lt); box-shadow: 0 0 6px var(--hd-gold-mid); vertical-align: 1px;
+  }
+
+  /* 3. Top-right circular Research Medallion */
+  html.iso.hd2d #hd-research-dock {
+    position: fixed; top: 52px; right: 12px; z-index: 5;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+    pointer-events: none;
+  }
+  html.iso.hd2d #hd-research-dock[hidden] { display: none; }
+  html.iso.hd2d #hd-research-dock > * { pointer-events: auto; }
+  html.iso.hd2d button.hd-research-medallion {
+    display: flex; align-items: center; gap: 10px; padding: 5px 14px 5px 6px;
+    border-radius: 999px; border: 1px solid var(--hd-line); border-image: none;
+    background: linear-gradient(180deg, rgba(18, 25, 42, 0.93), rgba(10, 14, 24, 0.96));
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.52);
+    backdrop-filter: blur(8px);
+    text-align: left; max-width: 260px;
+  }
+  html.iso.hd2d button.hd-research-medallion:hover:not([disabled]) {
+    border-color: var(--hd-gold-lt);
+    background: linear-gradient(180deg, rgba(28, 39, 64, 0.96), rgba(15, 22, 38, 0.98));
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), var(--hd-glow);
+  }
+  html.iso.hd2d button.hd-research-medallion.needed {
+    border-color: rgba(123, 198, 242, 0.85);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.52), 0 0 14px rgba(102, 188, 245, 0.35);
+  }
+  html.iso.hd2d .hd-res-orb {
+    position: relative; width: 42px; height: 42px; flex: none;
+    display: inline-grid; place-items: center; border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, rgba(44, 86, 138, 0.62), rgba(10, 16, 30, 0.96) 72%);
+    box-shadow: inset 0 0 8px rgba(102, 188, 245, 0.28);
+  }
+  html.iso.hd2d .hd-res-orb .iso-icon { width: 22px; height: 22px; position: relative; z-index: 1; }
+  html.iso.hd2d .hd-res-ring { position: absolute; inset: 0; width: 42px; height: 42px; transform: rotate(-90deg); }
+  html.iso.hd2d .hd-res-ring circle { fill: none; stroke-width: 2.6; stroke-linecap: round; }
+  html.iso.hd2d .hd-res-ring .hd-res-track { stroke: rgba(217, 178, 92, 0.22); }
+  html.iso.hd2d .hd-res-ring .hd-res-next { stroke: rgba(123, 198, 242, 0.34); }
+  html.iso.hd2d .hd-res-ring .hd-res-fill { stroke: var(--hd-arcane); filter: drop-shadow(0 0 3px var(--hd-arcane-glow)); }
+  html.iso.hd2d .hd-res-body { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+  html.iso.hd2d .hd-res-eyebrow { font: 600 10px/12px var(--iso-font); letter-spacing: 0.1em; text-transform: uppercase; color: var(--hd-dim); }
+  html.iso.hd2d .hd-res-tech { font: 600 14px/17px var(--iso-font); color: #f6f2e8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html.iso.hd2d .hd-res-tech.warn { color: var(--hd-arcane); font-style: italic; }
+  html.iso.hd2d .hd-res-turns { font-weight: 400; color: var(--hd-gold-lt); font-size: 13px; }
+  html.iso.hd2d #hd-research-dock #inspired-button {
+    padding: 2px 10px; border-radius: 999px; border: 1px solid rgba(200, 166, 244, 0.45);
+    background: rgba(18, 16, 36, 0.9); font-size: 12px; color: var(--inspired);
+  }
+  html.iso.hd2d #hd-research-dock #inspired-button:hover { border-color: var(--inspired); box-shadow: 0 0 8px rgba(200, 166, 244, 0.35); }
+
+  /* 4. Right-edge domain-grouped Advisor Crest Rail (replaces left edge totem pole) */
+  html.iso.hd2d #iso-rail {
+    left: auto; right: 12px; top: 114px; gap: 4px;
+    align-items: flex-end;
+  }
+  /* Research is already the circular medallion directly above the rail */
+  html.iso.hd2d #iso-rail #btn-research { display: none; }
+  html.iso.hd2d #iso-rail button {
+    width: 35px; height: 35px; border-radius: 999px; flex-direction: row-reverse;
+    border: 1.5px solid var(--hd-line); border-image: none;
+    background: linear-gradient(180deg, rgba(20, 27, 44, 0.92), rgba(11, 15, 26, 0.95));
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(6px);
+    transition: border-color 120ms, background 120ms, box-shadow 120ms;
+  }
+  html.iso.hd2d #iso-rail button .iso-icon { width: 20px; height: 20px; }
+  html.iso.hd2d #iso-rail button:is(:hover:not([disabled]), :focus-visible) {
+    width: auto; min-width: 35px; padding: 0 7px 0 13px; gap: 8px;
+    font-size: 14px; line-height: 18px; font-weight: 600; color: #fffaf0;
+    border-color: var(--hd-gold-lt);
+    background: linear-gradient(90deg, rgba(28, 39, 64, 0.97), rgba(16, 23, 40, 0.97));
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6), var(--hd-glow);
+  }
+  /* Subtle visual break between Realm / Arcana / War / Foreign domain groups */
+  html.iso.hd2d #iso-rail button[data-group="arcana"]:first-of-type,
+  html.iso.hd2d #iso-rail button[data-group="realm"] + button[data-group="arcana"],
+  html.iso.hd2d #iso-rail button[data-group="arcana"] + button[data-group="war"],
+  html.iso.hd2d #iso-rail button[data-group="war"] + button[data-group="foreign"] {
+    margin-top: 7px;
+  }
+  html.iso.hd2d #iso-rail button.attention::after, html.iso.hd2d #menu button.attention::after {
+    top: 1px; right: 1px; width: 9px; height: 9px; border: 1.5px solid var(--hd-gold-lt); border-radius: 50%; outline: 1px solid var(--hd-outline);
+  }
+
+  /* Quick City Panel: sleek optional card tucked cleanly beside the right rail, well above the bottom-right card */
+  html.iso.hd2d #iso-city {
+    right: 58px; top: 114px; width: 244px;
+    max-height: calc(100vh - 320px); padding: 6px 10px 8px; gap: 4px;
+    font-size: 13px; line-height: 17px;
+  }
+  html.iso.hd2d #iso-city .iso-picture { height: 76px; }
+  html.iso.hd2d #iso-city .iso-stat > .iso-icon,
+  html.iso.hd2d #iso-city .iso-yield > .iso-icon { width: 20px; height: 20px; }
+  html.iso.hd2d #iso-city .iso-yield, html.iso.hd2d #iso-city .iso-qrow { min-height: 24px; gap: 6px; }
+  html.iso.hd2d #iso-city .iso-yields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 6px; }
+  html.iso.hd2d #iso-city .iso-yields .label { display: none; }
+  html.iso.hd2d #iso-city .iso-yields .iso-mood { display: contents; }
+  html.iso.hd2d #iso-city .iso-bar { width: 132px !important; }
+  @media (max-height: 920px) {
+    html.iso.hd2d #iso-city .iso-picture { display: none; }
+  }
+  @media (max-width: 1120px) {
+    html.iso.hd2d #iso-city { display: none; }
+  }
+
+  /* 5. Bottom-left Minimap + flush vertical Lens/Zoom medallion column */
+  html.iso.hd2d #iso-corner {
+    left: 12px; right: auto; bottom: 12px; width: auto;
+    display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto;
+    grid-template-areas: "mini layers" "mini zoom";
+    gap: 5px 6px; align-items: start; pointer-events: none;
+  }
+  html.iso.hd2d #iso-corner > * { pointer-events: auto; }
+  html.iso.hd2d #iso-corner canvas.minimap {
+    grid-area: mini; width: 244px; height: 178px;
+    border-radius: 7px; background: #070a12;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.58);
+  }
+  html.iso.hd2d #iso-corner .layers {
+    grid-area: layers; flex-direction: column; gap: 3px; align-self: start;
+  }
+  html.iso.hd2d #iso-corner .zoom {
+    grid-area: zoom; flex-direction: column; gap: 3px; align-self: end; justify-self: start;
+  }
+  html.iso.hd2d #iso-corner .layers button {
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 1px solid var(--hd-line); border-image: none;
+    background: linear-gradient(180deg, rgba(20, 27, 44, 0.92), rgba(11, 15, 26, 0.95));
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  }
+  html.iso.hd2d #iso-corner .layers button .iso-icon { width: 15px; height: 15px; }
+  html.iso.hd2d #iso-corner .zoom button {
+    width: 24px; height: 20px; border-radius: 6px;
+    border: 1px solid var(--hd-line); border-image: none;
+    background: linear-gradient(180deg, rgba(20, 27, 44, 0.92), rgba(11, 15, 26, 0.95));
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  }
+  html.iso.hd2d #iso-corner .zoom button .iso-icon { width: 14px; height: 14px; }
+  html.iso.hd2d #iso-corner .layers button.active {
+    border-color: var(--hd-gold-lt); background: var(--hd-fill-gold);
+    box-shadow: 0 0 8px rgba(245, 223, 156, 0.4);
+  }
+
+  /* 6. Bottom-right Glowing Circular End-Turn Medallion + Co-Located Compact Unit Card */
+  html.iso.hd2d #iso-corner #end-turn {
+    position: fixed; right: 14px; bottom: 14px; z-index: 6;
+    width: 88px; height: 88px; padding: 6px; border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    border: 2px solid transparent; border-image: none;
+    background:
+      radial-gradient(circle at 38% 30%, rgba(164, 122, 46, 0.95), rgba(82, 58, 18, 0.97) 60%, rgba(34, 24, 10, 0.98)) padding-box,
+      linear-gradient(135deg, #fff6d4, var(--hd-gold-lt) 40%, var(--hd-gold) 70%, var(--hd-gold-dk)) border-box;
+    box-shadow: 0 0 0 2px var(--hd-outline), 0 8px 24px rgba(0, 0, 0, 0.65), inset 0 0 12px rgba(255, 240, 190, 0.25);
+    color: #fff9ea; text-align: center; overflow: visible;
+  }
+  html.iso.hd2d #iso-corner #end-turn .iso-icon { width: 26px; height: 26px; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7)); }
+  html.iso.hd2d #iso-corner #end-turn .end-turn-text {
+    font: 700 11px/12px var(--iso-font); letter-spacing: 0.08em; text-transform: uppercase;
+    color: #fff9ea; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  }
+  html.iso.hd2d #iso-corner #end-turn:hover:not([disabled]) {
+    background:
+      radial-gradient(circle at 38% 30%, rgba(196, 148, 58, 0.98), rgba(102, 72, 22, 0.98) 60%, rgba(44, 30, 12, 0.98)) padding-box,
+      linear-gradient(135deg, #fffbe8, var(--hd-gold-lt) 45%, var(--hd-gold)) border-box;
+    box-shadow: 0 0 0 2px var(--hd-outline), 0 8px 26px rgba(0, 0, 0, 0.65), 0 0 20px rgba(245, 223, 156, 0.55);
+  }
+  html.iso.hd2d #iso-corner #end-turn.end-turn-message:not([disabled]) {
+    box-shadow: 0 0 0 2px var(--hd-outline), 0 8px 26px rgba(0, 0, 0, 0.65), 0 0 22px rgba(245, 223, 156, 0.65);
+  }
+  html.iso.hd2d #iso-corner #end-turn[disabled] {
+    background:
+      radial-gradient(circle at 40% 35%, rgba(30, 36, 50, 0.92), rgba(14, 18, 28, 0.96)) padding-box,
+      linear-gradient(135deg, #5a657d, #31394a) border-box;
+    color: var(--hd-off);
+  }
+  html.iso.hd2d #iso-corner #end-turn.blocked:not([disabled]),
+  html.iso.hd2d #iso-corner #end-turn.raid-cap:not([disabled]) {
+    background:
+      radial-gradient(circle at 38% 30%, rgba(154, 56, 42, 0.96), rgba(82, 24, 18, 0.98)) padding-box,
+      linear-gradient(135deg, #ffd4c6, #f07c6b 50%, #8a2c20) border-box;
+  }
+  /* Floating circular pending-action count badge on the orb's top-right rim */
+  html.iso.hd2d #end-turn .end-turn-badge {
+    position: absolute; top: -2px; right: -2px; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box;
+    display: inline-grid; place-items: center; border-radius: 999px;
+    background: #101626; border: 1.5px solid var(--hd-gold-lt);
+    color: var(--hd-gold-lt); font: 700 12px/1 var(--iso-font);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+  }
+  /* Floating blocker pill above the End Turn orb when a cast/perk blocks ending turn */
+  html.iso.hd2d #end-turn .end-turn-why {
+    position: absolute; bottom: calc(100% + 8px); right: 0; white-space: nowrap;
+    padding: 3px 9px; border-radius: 6px;
+    background: rgba(18, 12, 16, 0.95); border: 1px solid rgba(240, 124, 107, 0.75);
+    color: #ffb8ac; font: 600 12px/16px var(--iso-font); letter-spacing: 0; text-transform: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+  }
+
+  /* Compact Bottom-Right Unit Selection Card directly beside the End Turn orb */
+  html.iso.hd2d #side {
+    left: auto; right: 114px; bottom: 14px;
+    max-width: calc(100vw - 414px);
+    padding: 8px 10px;
+  }
+  html.iso.hd2d .iso-card { max-height: min(36vh, 248px); gap: 10px; align-items: stretch; }
+  html.iso.hd2d .iso-portrait { width: 74px; height: 92px; }
+  html.iso.hd2d .iso-card-mid { width: 220px; gap: 4px; }
+  html.iso.hd2d .iso-card-mid.has-gallery { width: 320px; }
+  html.iso.hd2d .iso-name { font-size: 15px; line-height: 19px; }
+  html.iso.hd2d .iso-plate { padding: 4px 8px; gap: 2px 10px; }
+  html.iso.hd2d .iso-statline { min-height: 22px; gap: 5px; font-size: 13px; line-height: 17px; }
+  html.iso.hd2d .iso-statline .iso-icon { width: 18px; height: 18px; }
+  html.iso.hd2d .iso-statline.engage-stat .value { font-size: 12px; line-height: 16px; color: var(--hd-gold-lt); }
+  html.iso.hd2d .iso-card-right { min-width: 196px; max-width: 540px; gap: 6px; }
+  html.iso.hd2d .iso-orders { gap: 5px; }
+  html.iso.hd2d .iso-orders > .iso-tiles + .iso-tiles > :first-child { margin-left: 6px; }
+  html.iso.hd2d button.action.tile { width: 44px; height: 44px; border-radius: 6px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
+  html.iso.hd2d button.action.tile .iso-icon { width: 28px; height: 28px; }
+  html.iso.hd2d .iso-build { width: 32px; height: 32px; }
+  html.iso.hd2d .iso-desc { min-height: 0; padding: 4px 8px; font-size: 13px; line-height: 17px; }
+  /* Multi-unit strip floats neatly above the bottom-right card, right-aligned */
+  html.iso.hd2d .iso-strip {
+    left: auto; right: 0; max-width: calc(100vw - 414px);
+    justify-content: flex-end;
+  }
+  /* Toasts: centered cleanly in the open upper sky */
+  html.iso.hd2d #toasts { top: 56px; left: 50%; right: auto; transform: translateX(-50%); max-width: 520px; }
 }
-html.iso.hd2d #iso-rail button.attention::after, html.iso.hd2d #menu button.attention::after {
-  top: 3px; right: 3px; width: 9px; height: 9px; border: 1.5px solid var(--hd-gold-lt); border-radius: 50%; outline: 1px solid var(--hd-outline);
-}
-html.iso.hd2d #bottom { left: calc(var(--iso-gap) + 50px); }
-@media (max-height: 880px) {
-  html.iso.hd2d #iso-rail button { width: 44px; height: 44px; }
-  html.iso.hd2d #bottom { left: calc(var(--iso-gap) + 46px); }
-}
 
-/* --- the top bar, the report, the card, the corner --------------------------------------- */
-
-html.iso.hd2d #top { column-gap: 5px; }
-html.iso.hd2d #phase { margin-right: 0; }
-html.iso.hd2d #phase .turn { font-weight: 700; color: #fff4dc; }
-html.iso.hd2d #phase .turn .dim { color: #fff4dc; }
-/* The bar's prompt: italic and underlined, research in sky blue. */
-html.iso.hd2d #empire .stat.research .warn { color: #86c8ea; font-style: italic; text-decoration: underline; text-decoration-color: rgba(134, 200, 234, 0.55); text-underline-offset: 3px; }
-html.iso.hd2d #empire :is(.stat.research, .stat.inspired, button.stat.armageddon) { border: 0; border-radius: 6px; }
-/* Inspiration's mark (style.css --inspired), lighter on the brown panels. */
-html.iso.hd2d { --inspired: #c4a0f0; }
-html.iso.hd2d #empire :is(.num, .stat) { font-variant-numeric: lining-nums tabular-nums; }
-/* World rituals: gold rules between the chips, not iso.css's navy. */
-html.iso.hd2d #rituals .ritual-row, html.iso.hd2d .ritual-entry { border-left-color: var(--hd-faint); }
-html.iso.hd2d .ritual-entry.mine { border-left-color: var(--hd-gold-mid); }
-html.iso.hd2d #rituals .ritual-row { border-radius: 0; box-shadow: none; }
-html.iso.hd2d #rituals .ritual-row:hover:not([disabled]) { background: var(--hd-band); }
-html.iso.hd2d :is(.uc-td.none, .uc-sep) { color: var(--hd-off); }
-/* The report's tabs: a plaque hanging under the bar, the open tab marked in gold. */
-html.iso.hd2d #bottom-tabs button { border-radius: 5px; box-shadow: none; }
-html.iso.hd2d #bottom-tabs button:hover:not([disabled]) { background: var(--hd-band); box-shadow: none; }
-html.iso.hd2d #bottom-tabs button.active { color: var(--hd-gold-lt); box-shadow: inset 0 -2px 0 var(--hd-gold-mid); }
-/* The system buttons (top right): rounded tiles. */
-html.iso.hd2d #menu { gap: 5px; }
-html.iso.hd2d #menu button { border-radius: 8px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45); }
-html.iso.hd2d #menu button:hover:not([disabled]) { box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45), var(--hd-glow); }
-
-html.iso.hd2d .iso-bar { height: 14px; border-radius: 4px; background: #120a04; background-clip: padding-box; }
-html.iso.hd2d .iso-bar .fill { border-radius: 2px; background: linear-gradient(180deg, #a9dcff, #4f9ae0); }
-html.iso.hd2d .iso-bar.food .fill { background: linear-gradient(180deg, #cdeba0, #74b04a); }
-html.iso.hd2d .iso-bar.hp .fill { background: linear-gradient(180deg, #cdeba0, #63b04a); }
-html.iso.hd2d .iso-bar.low .fill, html.iso.hd2d .iso-bar.hp_low .fill { background: linear-gradient(180deg, #ffb7a3, #d65a42); }
-html.iso.hd2d .iso-bar.production .fill { background: linear-gradient(180deg, #ffd9a6, #d98a3a); }
-html.iso.hd2d .iso-bar .next { background: repeating-linear-gradient(90deg, rgba(120, 180, 240, 0.45) 0 2px, transparent 2px 4px); }
-
-/* The card's stack buttons (All, Group, Split, Next, ...): pills with a gilt rim (drawn in CSS: a
-   border-image's corner cannot follow a pill's radius), Next the emphasized one. */
+/* Stack tool pills inside the unit card */
+html.iso.hd2d .iso-card .iso-tools { gap: 4px; }
 html.iso.hd2d .iso-card .iso-tools button:not(.link):not(.close) {
-  border: 2px solid transparent; border-image: none; border-radius: 999px; padding: 0 12px; line-height: 24px;
-  background: var(--hd-fill) padding-box, linear-gradient(135deg, var(--hd-gold-mid), var(--hd-gold) 45%, #6e4a16) border-box;
-  box-shadow: 0 0 0 1px var(--hd-outline);
+  border: 1px solid var(--hd-line); border-image: none; border-radius: 999px;
+  padding: 1px 10px; font-size: 12px; line-height: 19px;
+  background: rgba(20, 27, 44, 0.9); box-shadow: none;
 }
 html.iso.hd2d .iso-card .iso-tools button:not(.link):not(.close):hover:not([disabled]) {
-  background: var(--hd-fill-hover) padding-box, linear-gradient(135deg, #fff6d6, var(--hd-gold-lt) 45%, #b0802c) border-box;
-  box-shadow: 0 0 0 1px var(--hd-outline), var(--hd-glow);
-}
-html.iso.hd2d .iso-card .iso-tools button:not(.link):not(.close):active:not([disabled]) {
-  background: var(--hd-fill-down) padding-box, linear-gradient(135deg, #7a5418, #a87a2e 50%, #d6a74c) border-box;
-  box-shadow: 0 0 0 1px var(--hd-outline), inset 0 2px 4px rgba(0, 0, 0, 0.6);
-}
-html.iso.hd2d .iso-card .iso-tools button:not(.link):not(.close)[disabled] {
-  background: var(--hd-fill-off) padding-box, linear-gradient(135deg, #8f826a, #6d604c 50%, #463c2e) border-box;
+  border-color: var(--hd-gold-lt); background: var(--hd-fill-hover); box-shadow: var(--hd-glow);
 }
 html.iso.hd2d .iso-card .iso-tools button[title^="Next unit"]:not([disabled]) {
-  background: var(--hd-fill-gold) padding-box, linear-gradient(135deg, #fff6d6, var(--hd-gold-lt) 40%, #b0802c) border-box;
-  font-weight: 700; color: #fff8e6;
+  border-color: var(--hd-gold-lt); background: var(--hd-fill-gold); font-weight: 700; color: #fff9ea;
 }
-html.iso.hd2d button.action.tile { border-radius: 8px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4); }
-html.iso.hd2d button.action.tile:hover:not([disabled]) { box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4), var(--hd-glow); }
+html.iso.hd2d button.action.tile:hover:not([disabled]) { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), var(--hd-glow); }
 
-/* The plot's units: small rounded tiles. */
-html.iso.hd2d button.unit-chip { border: 2px solid #8a5f1e; border-radius: 7px; background: linear-gradient(180deg, rgba(75, 51, 30, 0.94), rgba(42, 26, 14, 0.94)); background-clip: padding-box; box-shadow: 0 0 0 1px var(--hd-outline); }
-html.iso.hd2d button.unit-chip:hover:not([disabled]) { border-color: var(--hd-gold-lt); background: linear-gradient(180deg, rgba(100, 69, 41, 0.95), rgba(58, 37, 19, 0.95)); background-clip: padding-box; box-shadow: 0 0 0 1px var(--hd-outline), var(--hd-glow); }
-html.iso.hd2d button.unit-chip.selected { border-color: var(--hd-gold-lt); background: linear-gradient(180deg, rgba(120, 84, 40, 0.96), rgba(66, 42, 18, 0.96)); background-clip: padding-box; box-shadow: 0 0 0 1px var(--hd-outline), var(--hd-glow); }
+/* Unit chips & seals */
+html.iso.hd2d button.unit-chip { border: 1.5px solid var(--hd-line); border-radius: 6px; background: rgba(14, 20, 34, 0.94); background-clip: padding-box; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
+html.iso.hd2d button.unit-chip:hover:not([disabled]) { border-color: var(--hd-gold-lt); background: rgba(34, 46, 74, 0.96); box-shadow: 0 0 0 1px var(--hd-outline), var(--hd-glow); }
+html.iso.hd2d button.unit-chip.selected { border-color: var(--hd-gold-lt); background: linear-gradient(180deg, rgba(114, 84, 30, 0.95), rgba(54, 38, 14, 0.96)); box-shadow: 0 0 0 1px var(--hd-outline), var(--hd-glow); }
 html.iso.hd2d .iso-seal { box-shadow: 0 0 0 1px var(--hd-outline); }
-html.iso.hd2d .iso-seal:not(.bad) { background: radial-gradient(circle at 35% 30%, #3f6fae, #173563); }
-html.iso.hd2d .strip-num { background: rgba(35, 22, 12, 0.95); border-radius: 3px; }
+html.iso.hd2d .iso-seal:not(.bad) { background: radial-gradient(circle at 35% 30%, #3d6cb0, #16305c); }
+html.iso.hd2d .strip-num { background: rgba(12, 17, 29, 0.96); border: 1px solid var(--hd-faint); border-radius: 3px; }
 
-/* End turn: the corner's plaque in the primary frame; brighter when the turn waits on a word. */
-html.iso.hd2d #iso-corner #end-turn { font-size: 26px; letter-spacing: 0.02em; border-radius: 10px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); }
-html.iso.hd2d #iso-corner #end-turn:not([disabled]) {
-  background: var(--iso-grain) 0 0 / var(--iso-grain-size), linear-gradient(180deg, rgba(92, 64, 30, 0.97), rgba(46, 30, 12, 0.97)); background-clip: padding-box;
-}
-html.iso.hd2d #iso-corner #end-turn:hover:not([disabled]) {
-  background: var(--iso-grain) 0 0 / var(--iso-grain-size), linear-gradient(180deg, rgba(120, 84, 38, 0.97), rgba(60, 40, 16, 0.97)); background-clip: padding-box;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45), var(--hd-glow);
-}
-html.iso.hd2d #iso-corner #end-turn.end-turn-message:not([disabled]) {
-  background: var(--iso-grain) 0 0 / var(--iso-grain-size), linear-gradient(180deg, rgba(160, 112, 44, 0.97), rgba(88, 58, 20, 0.97)); background-clip: padding-box; color: #fff;
-}
-html.iso.hd2d #iso-corner #end-turn[disabled] { border-image: var(--iso-tile-off); border-width: var(--iso-tile-w); }
-html.iso.hd2d #end-turn .end-turn-why { font: italic 400 16px/18px var(--iso-font); color: var(--iso-bad); letter-spacing: 0; }
-/* The map's layers and zoom: rounded tiles; the shown layer chosen. */
-/* Seven tiles across the corner's 312 px (48 px ones ran past the screen's edge). */
-html.iso.hd2d #iso-corner :is(.layers, .zoom) { gap: 4px; }
-html.iso.hd2d #iso-corner :is(.layers, .zoom) button { width: 40px; height: 40px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45); }
-html.iso.hd2d #iso-corner :is(.layers, .zoom) button .iso-icon { width: 28px; height: 28px; }
+/* Progress bars */
+html.iso.hd2d .iso-bar { height: 11px; border-radius: 4px; background: #070a12; background-clip: padding-box; }
+html.iso.hd2d .iso-bar .fill { border-radius: 2px; background: linear-gradient(180deg, #9ad6ff, #428fd6); }
+html.iso.hd2d .iso-bar.food .fill { background: linear-gradient(180deg, #b8e896, #5fa342); }
+html.iso.hd2d .iso-bar.hp .fill { background: linear-gradient(180deg, #b8e896, #52a040); }
+html.iso.hd2d .iso-bar.low .fill, html.iso.hd2d .iso-bar.hp_low .fill { background: linear-gradient(180deg, #ffb4a2, #d4523c); }
+html.iso.hd2d .iso-bar.production .fill { background: linear-gradient(180deg, #ffd89a, #d18130); }
+html.iso.hd2d .iso-bar .next { background: repeating-linear-gradient(90deg, rgba(123, 198, 242, 0.45) 0 2px, transparent 2px 4px); }
 
-/* --- the screens' own boxes --------------------------------------------------------------- */
+/* --- streamlined City Overlay (HD-2D) ---------------------------------------------------- */
 
-/* The techs keep their measured boxes, lettered small. */
-html.iso.hd2d button.tech { border: 1px solid var(--hd-faint); border-radius: 5px; background: rgba(42, 26, 14, 0.96); font: 400 12px/12px var(--iso-font); text-shadow: none; box-shadow: none; }
+/* Hide world chrome (including top bar, pennant & research dock) while inspecting a city */
+html.iso.hd2d body:has(.modal.city-overlay) :is(#top, #hd-pennant, #hd-research-dock, #side, #iso-city, #iso-rail, #bottom, #iso-corner) { display: none; }
+html.iso.hd2d .modal.city-overlay .modal-head {
+  top: 10px; min-width: 380px; padding: 7px 46px 9px 14px;
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  background: var(--iso-grain), linear-gradient(180deg, var(--iso-navy-top), var(--iso-navy-bot));
+}
+html.iso.hd2d .modal.city-overlay .modal-head h2 { font-size: 20px; line-height: 24px; margin: 0 4px; }
+html.iso.hd2d .modal.city-overlay .modal-head button.city-nav {
+  padding: 2px 10px; font-size: 13px; line-height: 18px; border-radius: 999px;
+  border: 1px solid var(--hd-line); border-image: none; background: rgba(20, 28, 46, 0.9);
+  color: var(--hd-gold-lt);
+}
+html.iso.hd2d .modal.city-overlay .modal-head button.city-nav:hover { border-color: var(--hd-gold-lt); background: var(--hd-fill-hover); color: #fff; }
+html.iso.hd2d .modal.city-overlay .modal-head .close { top: 8px; right: 10px; }
+html.iso.hd2d .modal.city-overlay .city-summary { top: 60px; padding: 5px 14px; font-size: 13px; }
+html.iso.hd2d .modal.city-overlay .city-col {
+  top: 10px !important; bottom: 10px; width: 328px; padding: 8px 12px 12px; gap: 8px;
+}
+html.iso.hd2d .modal.city-overlay .modal-buttons:empty { display: none; }
+html.iso.hd2d .modal.city-overlay .gives,
+html.iso.hd2d .modal.city-overlay .ccounts,
+html.iso.hd2d .modal.city-overlay .locked-line { font-size: 13px; }
+html.iso.hd2d button.cperson { background: rgba(8, 12, 22, 0.72); border: 1px solid var(--hd-faint); border-radius: 6px; color: var(--hd-ink); }
+html.iso.hd2d button.cperson:hover:not([disabled]) { background: var(--hd-band); border-color: var(--hd-gold-lt); }
+html.iso.hd2d button.slot.full, html.iso.hd2d button.slot.full:hover:not([disabled]) { background: #0a101e; border: 1.5px solid var(--hd-arcane); }
+html.iso.hd2d button.slot.open { border: 1.5px dashed rgba(217, 178, 92, 0.45); color: var(--hd-dim); }
+html.iso.hd2d button.slot.open:hover:not([disabled]) { border-color: var(--hd-gold-lt); color: var(--hd-gold-lt); }
+html.iso.hd2d :is(button.cperson, button.slot) { box-shadow: none; }
+html.iso.hd2d .cplot { border: 1px solid var(--hd-faint); border-radius: 5px; background: rgba(16, 22, 36, 0.92); box-shadow: none; font-size: 14px; }
+html.iso.hd2d .cplot.worked { background: rgba(34, 58, 36, 0.94); border-color: var(--iso-good); }
+html.iso.hd2d .cplot.centre { background: rgba(84, 62, 24, 0.94); border-color: var(--hd-gold-mid); }
+
+/* --- harmonized Formation Battle screens (HD-2D Obsidian & Filigree) --------------------- */
+
+/* Visual win-odds tug-of-war meter (works in both HD-2D and iso) */
+#battle .bt-oddsbar {
+  position: relative; height: 8px; margin: 5px 0 6px; border-radius: 999px; overflow: hidden;
+  background: linear-gradient(90deg, #b83b36, #d95a4e);
+  border: 1px solid rgba(217, 178, 92, 0.45);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.65);
+}
+#battle .bt-oddsbar .bt-odds-you {
+  position: absolute; left: 0; top: 0; bottom: 0;
+  background: linear-gradient(90deg, #3c78d8, #72b0ff);
+  transition: width 220ms ease;
+}
+#battle .bt-oddsbar .bt-odds-mid {
+  position: absolute; left: 50%; top: 0; bottom: 0; width: 1.5px; transform: translateX(-50%);
+  background: rgba(255, 246, 214, 0.85);
+}
+
+/* Override the royal-blue pixel battle chrome under HD-2D */
+html.iso.hd2d #battle {
+  --b-ink: var(--hd-ink);
+  --b-dim: var(--hd-dim);
+  --b-mute: var(--hd-off);
+  --b-gold: var(--hd-gold-mid);
+  --b-gold-lt: var(--hd-gold-lt);
+  --b-good: var(--iso-good);
+  --b-bad: var(--iso-bad);
+  --b-warn: var(--iso-warn);
+  --b-you: #86bdf9;
+  --b-them: #f28d7e;
+  --b-outline: #070a12;
+  background: radial-gradient(ellipse 75% 75% at 50% 46%, rgba(8, 12, 22, 0.78), rgba(5, 8, 16, 0.93) 72%, rgba(3, 5, 11, 0.97));
+  font: 16px/21px var(--iso-font);
+  -webkit-font-smoothing: antialiased;
+}
+html.iso.hd2d #battle .small { font-size: 13px; line-height: 17px; }
+html.iso.hd2d #battle .bt-h3 { font: 700 18px/22px var(--iso-font); color: #fbf4e4; }
+html.iso.hd2d #battle .bt-h3.you { color: var(--b-you); }
+html.iso.hd2d #battle .bt-h3.them { color: var(--b-them); }
+html.iso.hd2d #battle .bt-h4 { font: 600 14px/18px var(--iso-font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--hd-gold-mid); }
+html.iso.hd2d #battle .bt-h4.you { color: var(--b-you); }
+html.iso.hd2d #battle .bt-h4.them { color: var(--b-them); }
+html.iso.hd2d #battle .bt-pnl {
+  border-width: var(--iso-panel-w); border-image: var(--iso-panel); border-radius: 7px;
+  background: var(--iso-grain), linear-gradient(180deg, rgba(17, 23, 37, 0.94), rgba(10, 14, 24, 0.96));
+  background-clip: padding-box; padding: 8px 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.58);
+}
+html.iso.hd2d #battle .bt-ribbon {
+  background: linear-gradient(180deg, rgba(108, 28, 32, 0.95), rgba(62, 15, 18, 0.97));
+  background-clip: padding-box;
+}
+html.iso.hd2d #battle .bt-rule {
+  height: 1px; margin: 6px 0;
+  background: linear-gradient(90deg, rgba(217, 178, 92, 0.65), rgba(217, 178, 92, 0.12));
+}
+html.iso.hd2d #battle .bt-btn {
+  border-width: var(--iso-tile-w); border-image: var(--iso-tile); border-radius: 6px;
+  background: var(--hd-fill); background-clip: padding-box;
+  font: 600 14px/20px var(--iso-font); padding: 4px 12px; color: var(--hd-ink);
+  transition: background 120ms, box-shadow 120ms;
+}
+html.iso.hd2d #battle .bt-btn:hover:not([disabled]) {
+  border-image: var(--iso-tile-hover); background: var(--hd-fill-hover); color: #fff; box-shadow: var(--hd-glow);
+}
+html.iso.hd2d #battle .bt-btn.on {
+  border-image: var(--iso-tile-hover); background: var(--hd-fill-gold); color: #fff9ea;
+}
+html.iso.hd2d #battle .bt-btn.primary {
+  border-width: var(--iso-primary-w); border-image: var(--iso-primary);
+  background: var(--hd-fill-gold); color: #fff9ea; font-weight: 700; padding: 5px 16px;
+}
+html.iso.hd2d #battle .bt-btn.primary:hover:not([disabled]) {
+  background: linear-gradient(180deg, #a67a2c, #5d4012); box-shadow: var(--hd-glow);
+}
+html.iso.hd2d #battle .bt-btn[disabled] {
+  border-image: var(--iso-tile-off); background: var(--hd-fill-off); color: var(--hd-off);
+}
+html.iso.hd2d #battle .bt-btn.sm { font-size: 13px; padding: 2px 9px; }
+html.iso.hd2d #battle .bt-bench {
+  background: rgba(8, 12, 22, 0.65); border: 1px solid var(--hd-faint); border-radius: 6px;
+  padding: 4px 8px; outline: 0;
+}
+html.iso.hd2d #battle .bt-bench:hover, html.iso.hd2d #battle .bt-bench:focus-visible {
+  background: var(--hd-band), rgba(24, 34, 56, 0.85); border-color: var(--hd-gold-mid);
+}
+html.iso.hd2d #battle .bt-chip { font-size: 13px; line-height: 17px; border-radius: 4px; outline: 1px solid var(--hd-outline); padding: 1px 6px; }
+html.iso.hd2d #battle .bt-chip.you { background: rgba(34, 72, 134, 0.85); }
+html.iso.hd2d #battle .bt-chip.them { background: rgba(112, 30, 32, 0.85); }
+html.iso.hd2d #battle .bt-tag { font-size: 14px; line-height: 18px; border-radius: 4px; background: rgba(10, 14, 24, 0.9); outline: 1px solid var(--hd-line); }
+html.iso.hd2d #battle .bt-banner .bt-ribbonword { font: 700 18px/22px var(--iso-font); letter-spacing: 0.14em; }
+html.iso.hd2d #battle .bt-phase { font: 600 16px/20px var(--iso-font); color: var(--hd-gold-lt); }
+html.iso.hd2d #battle ol.bt-log { font-size: 13px; line-height: 18px; }
+html.iso.hd2d #battle ol.bt-log li.head { font-size: 12px; letter-spacing: 0.1em; }
+html.iso.hd2d #battle img.leader-portrait { border: 1.5px solid var(--hd-line); border-radius: 6px; background: rgba(8, 12, 22, 0.8); }
+html.iso.hd2d #battle .bt-head { border-radius: 4px; background-color: #101728; outline: 1px solid var(--hd-line); }
+html.iso.hd2d #battle table.bt-rows { font-size: 13px; line-height: 17px; }
+html.iso.hd2d #battle .bt-tip { border-image: var(--iso-tip); border-width: var(--iso-tip-w); }
+/* Also hide HD-2D docks when battle is open */
+body.battle-open :is(#hd-pennant, #hd-research-dock),
+body.battle-open :is(#hd-pennant, #hd-research-dock) * { visibility: hidden !important; }
+
+/* --- Tech Tree & Inspector (Obsidian & Filigree) ----------------------------------------- */
+
+html.iso.hd2d button.tech { border: 1px solid var(--hd-faint); border-radius: 5px; background: rgba(16, 22, 36, 0.96); font: 400 12px/13px var(--iso-font); text-shadow: none; box-shadow: none; }
 html.iso.hd2d button.tech .tech-sub, html.iso.hd2d button.tech .tech-pct { font-size: 12px; line-height: 14px; }
 html.iso.hd2d button.tech .tech-name { font-weight: 600; }
-html.iso.hd2d button.tech.has { background: rgba(48, 58, 26, 0.96); border-color: #93b866; }
-html.iso.hd2d button.tech.researching { background: rgba(112, 80, 30, 0.96); border-color: var(--hd-gold-lt); }
+html.iso.hd2d button.tech.has { background: rgba(24, 52, 32, 0.96); border-color: var(--iso-good); }
+html.iso.hd2d button.tech.researching { background: rgba(26, 60, 102, 0.96); border-color: var(--hd-arcane); }
 html.iso.hd2d button.tech.can { border-color: var(--hd-gold); }
-html.iso.hd2d button.tech.can-now:not(.researching) { background: rgba(92, 64, 22, 0.96); border: 2px solid var(--hd-gold-mid); }
+html.iso.hd2d button.tech.can-now:not(.researching) { background: rgba(74, 54, 18, 0.96); border: 1.5px solid var(--hd-gold-mid); }
 html.iso.hd2d button.tech.can-now.queued { border-style: dashed; }
 html.iso.hd2d button.tech.can-now:not(.researching) .tech-name { color: var(--hd-gold-lt); }
 html.iso.hd2d button.tech.queued { border: 1px dashed var(--hd-gold-lt); }
-html.iso.hd2d button.tech.later { background: rgba(28, 18, 10, 0.96); }
-html.iso.hd2d button.tech:hover:not([disabled]) { background: var(--hd-band), rgba(58, 38, 20, 0.96); box-shadow: var(--hd-glow); }
+html.iso.hd2d button.tech.later { background: rgba(12, 16, 26, 0.96); }
+html.iso.hd2d button.tech:hover:not([disabled]) { background: var(--hd-band), rgba(28, 38, 60, 0.96); box-shadow: var(--hd-glow); }
 html.iso.hd2d .tap-mode.tree-modes button.on { border-image: var(--iso-tile-hover); background: var(--hd-fill-gold); background-clip: padding-box; color: #fff; }
-html.iso.hd2d .tree-lines path { stroke: rgba(230, 210, 170, 0.7); }
-html.iso.hd2d .tree-lines path.have { stroke: rgba(166, 212, 122, 0.9); }
+html.iso.hd2d .tree-lines path { stroke: rgba(176, 194, 224, 0.55); }
+html.iso.hd2d .tree-lines path.have { stroke: rgba(137, 216, 139, 0.88); }
 html.iso.hd2d .tree.focus .tree-lines path.lit { stroke: var(--hd-gold-lt); }
-html.iso.hd2d .tree.focus .tree-lines path.lit.next { stroke: #86c8ea; }
-html.iso.hd2d .tree-lane { border-top-color: rgba(230, 191, 104, 0.1); }
-html.iso.hd2d .tree-lane.odd { background: rgba(230, 191, 104, 0.04); }
-html.iso.hd2d .tree-lane-name { font: 400 12px/16px var(--iso-font); color: var(--hd-dim); background: rgba(24, 14, 6, 0.85); }
+html.iso.hd2d .tree.focus .tree-lines path.lit.next { stroke: var(--hd-arcane); }
+html.iso.hd2d .tree-lane { border-top-color: rgba(217, 178, 92, 0.1); }
+html.iso.hd2d .tree-lane.odd { background: rgba(217, 178, 92, 0.03); }
+html.iso.hd2d .tree-lane-name { font: 400 12px/16px var(--iso-font); color: var(--hd-dim); background: rgba(10, 14, 24, 0.88); }
 html.iso.hd2d .modal.techtree { border-radius: 0; }
 html.iso.hd2d .modal.wide.techtree { border: 0; border-image: none; border-radius: 0; box-shadow: none; }
 html.iso.hd2d .modal.techtree > .modal-head { padding: 6px 56px 12px; margin: 0; }
-html.iso.hd2d .modal.techtree > .modal-head h2 { font-size: 22px; line-height: 26px; }
-html.iso.hd2d .modal.techtree .research-head { background: rgba(24, 14, 7, 0.92); border-bottom-color: var(--hd-faint); }
-html.iso.hd2d .modal.techtree .tree-search-input { background: rgba(14, 8, 4, 0.85); border-color: var(--hd-line); color: var(--hd-ink); border-radius: 5px; }
-html.iso.hd2d .modal.techtree .tree-scroll { background: radial-gradient(ellipse at 35% 30%, rgba(44, 27, 13, 0.55), rgba(16, 9, 4, 0.94)); border: 0; border-radius: 0; }
-html.iso.hd2d .modal.techtree .tree-lanes-bar { background: rgba(20, 11, 5, 0.72); border-bottom-color: var(--hd-faint); }
-html.iso.hd2d .modal.techtree .tree-legend { background: rgba(20, 11, 5, 0.85); border-top-color: var(--hd-faint); color: var(--hd-dim); }
+html.iso.hd2d .modal.techtree > .modal-head h2 { font-size: 20px; line-height: 24px; }
+html.iso.hd2d .modal.techtree .research-head { background: rgba(12, 17, 29, 0.95); border-bottom-color: var(--hd-faint); }
+html.iso.hd2d .modal.techtree .tree-search-input { background: rgba(7, 10, 18, 0.9); border-color: var(--hd-line); color: var(--hd-ink); border-radius: 5px; }
+html.iso.hd2d .modal.techtree .tree-scroll { background: radial-gradient(ellipse at 35% 30%, rgba(22, 32, 54, 0.55), rgba(8, 11, 20, 0.96)); border: 0; border-radius: 0; }
+html.iso.hd2d .modal.techtree .tree-lanes-bar { background: rgba(10, 14, 24, 0.82); border-bottom-color: var(--hd-faint); }
+html.iso.hd2d .modal.techtree .tree-legend { background: rgba(10, 14, 24, 0.9); border-top-color: var(--hd-faint); color: var(--hd-dim); }
 html.iso.hd2d .modal.techtree button.tree-lane-pill,
 html.iso.hd2d .modal.techtree button.tree-current-pill,
 html.iso.hd2d .modal.techtree button.tree-queue-chip { background: var(--hd-strip); border: 1px solid var(--hd-faint); color: var(--hd-ink); border-image: none; }
 html.iso.hd2d .modal.techtree button.tree-lane-pill:hover,
 html.iso.hd2d .modal.techtree button.tree-current-pill:hover,
-html.iso.hd2d .modal.techtree button.tree-queue-chip:hover { border-color: var(--hd-gold-mid); background: var(--hd-band), rgba(58, 38, 20, 0.85); color: #fff; box-shadow: none; }
-html.iso.hd2d .modal.techtree button.tree-queue-chip.active { border-color: var(--hd-gold-lt); color: var(--hd-gold-lt); background: rgba(112, 80, 30, 0.55); }
-html.iso.hd2d .modal.techtree .tree-search-results { background: var(--iso-grain) 0 0 / var(--iso-grain-size), linear-gradient(180deg, rgb(61, 41, 23), rgb(35, 22, 12)); border-color: var(--hd-line); }
-html.iso.hd2d .modal.techtree .ti-sidebar { background: var(--iso-grain) 0 0 / var(--iso-grain-size), linear-gradient(180deg, #372414, #1e1209); border-left: 1px solid var(--hd-line); box-shadow: -1px 0 0 var(--hd-outline), inset 1px 0 0 rgba(251, 230, 166, 0.12); }
-html.iso.hd2d .modal.techtree .ti-tray { background: #1b1108; border-left: 1px solid var(--hd-line); }
-html.iso.hd2d .modal.techtree .ti-crumb-bar { background: rgba(16, 9, 4, 0.88); border-bottom-color: var(--hd-faint); }
-html.iso.hd2d .modal.techtree .ti-pane { background: var(--iso-grain) 0 0 / var(--iso-grain-size), linear-gradient(180deg, #322011, #190f07); border-right-color: var(--hd-line); }
-html.iso.hd2d .modal.techtree button.ti-spine { background: linear-gradient(180deg, #2d1c0f, #170d06); border-right: 1px solid var(--hd-line); border-radius: 0; border-image: none; color: var(--hd-dim); }
-html.iso.hd2d .modal.techtree button.ti-spine:hover { background: linear-gradient(180deg, #4b3119, #25160a); color: var(--hd-gold-lt); box-shadow: none; }
-html.iso.hd2d .modal.techtree .ti-head { background: rgba(20, 12, 6, 0.42); border-bottom-color: var(--hd-faint); }
+html.iso.hd2d .modal.techtree button.tree-queue-chip:hover { border-color: var(--hd-gold-mid); background: var(--hd-band), rgba(28, 38, 60, 0.9); color: #fff; box-shadow: none; }
+html.iso.hd2d .modal.techtree button.tree-queue-chip.active { border-color: var(--hd-gold-lt); color: var(--hd-gold-lt); background: rgba(112, 80, 30, 0.52); }
+html.iso.hd2d .modal.techtree .tree-search-results { background: linear-gradient(180deg, rgb(18, 25, 42), rgb(10, 14, 24)); border-color: var(--hd-line); }
+html.iso.hd2d .modal.techtree .ti-sidebar { background: linear-gradient(180deg, #131a2c, #0b101d); border-left: 1px solid var(--hd-line); box-shadow: -1px 0 0 var(--hd-outline), inset 1px 0 0 rgba(245, 223, 156, 0.08); }
+html.iso.hd2d .modal.techtree .ti-tray { background: #0c111e; border-left: 1px solid var(--hd-line); }
+html.iso.hd2d .modal.techtree .ti-crumb-bar { background: rgba(8, 12, 22, 0.92); border-bottom-color: var(--hd-faint); }
+html.iso.hd2d .modal.techtree .ti-pane { background: linear-gradient(180deg, #121828, #0a0e1a); border-right-color: var(--hd-line); }
+html.iso.hd2d .modal.techtree button.ti-spine { background: linear-gradient(180deg, #12192a, #090d17); border-right: 1px solid var(--hd-line); border-radius: 0; border-image: none; color: var(--hd-dim); }
+html.iso.hd2d .modal.techtree button.ti-spine:hover { background: linear-gradient(180deg, #1f2b46, #111829); color: var(--hd-gold-lt); box-shadow: none; }
+html.iso.hd2d .modal.techtree .ti-head { background: rgba(8, 12, 22, 0.55); border-bottom-color: var(--hd-faint); }
 html.iso.hd2d .modal.techtree .ti-plate,
 html.iso.hd2d .modal.techtree .ti-stat-cell { background: var(--hd-strip); border-color: var(--hd-faint); }
-html.iso.hd2d .modal.techtree .ti-sec-head { color: var(--hd-gold-mid); border-bottom: 0; background: linear-gradient(90deg, rgba(230, 191, 104, 0.72), rgba(230, 191, 104, 0.2) 65%, rgba(230, 191, 104, 0)) no-repeat bottom / 100% 1px; padding-bottom: 3px; }
+html.iso.hd2d .modal.techtree .ti-sec-head { color: var(--hd-gold-mid); border-bottom: 0; background: linear-gradient(90deg, rgba(217, 178, 92, 0.65), rgba(217, 178, 92, 0.18) 65%, rgba(217, 178, 92, 0)) no-repeat bottom / 100% 1px; padding-bottom: 3px; }
 html.iso.hd2d .modal.techtree button.ti-unlock-card,
-html.iso.hd2d .modal.techtree button.ti-ref-row { background: var(--hd-strip); border: 1px solid rgba(230, 191, 104, 0.2); border-image: none; color: var(--hd-ink); }
+html.iso.hd2d .modal.techtree button.ti-ref-row { background: var(--hd-strip); border: 1px solid rgba(217, 178, 92, 0.2); border-image: none; color: var(--hd-ink); }
 html.iso.hd2d .modal.techtree button.ti-unlock-card:hover,
-html.iso.hd2d .modal.techtree button.ti-ref-row:hover { border-color: var(--hd-gold-mid); background: var(--hd-band), rgba(45, 29, 14, 0.85); color: #fff; box-shadow: 0 0 8px rgba(251, 230, 166, 0.22); }
+html.iso.hd2d .modal.techtree button.ti-ref-row:hover { border-color: var(--hd-gold-mid); background: var(--hd-band), rgba(24, 34, 56, 0.9); color: #fff; box-shadow: 0 0 8px rgba(245, 223, 156, 0.2); }
 html.iso.hd2d .modal.techtree button.ti-unlock-card.active-ref,
-html.iso.hd2d .modal.techtree button.ti-ref-row.active-ref { border-color: var(--hd-gold-lt); background: linear-gradient(90deg, rgba(132, 94, 34, 0.44), rgba(24, 14, 6, 0.82)); box-shadow: inset 3px 0 0 var(--hd-gold-lt), 0 0 10px rgba(251, 230, 166, 0.28); color: #fff; }
+html.iso.hd2d .modal.techtree button.ti-ref-row.active-ref { border-color: var(--hd-gold-lt); background: linear-gradient(90deg, rgba(132, 94, 34, 0.4), rgba(14, 20, 34, 0.85)); box-shadow: inset 3px 0 0 var(--hd-gold-lt), 0 0 10px rgba(245, 223, 156, 0.24); color: #fff; }
 html.iso.hd2d .modal.techtree .ti-ico-box,
-html.iso.hd2d .modal.techtree .ti-ico-sm { background: linear-gradient(180deg, #4b331e, #24150a); border-color: rgba(230, 191, 104, 0.42); }
-html.iso.hd2d .modal.techtree button.ti-dep-pill { background: rgba(20, 12, 6, 0.78); border-color: var(--hd-line); border-image: none; color: var(--hd-ink); }
-html.iso.hd2d .modal.techtree button.ti-dep-pill.next { border-color: rgba(134, 200, 234, 0.55); color: #d6eefb; }
-html.iso.hd2d .modal.techtree button.ti-dep-pill:hover { border-color: var(--hd-gold-lt); background: rgba(94, 65, 26, 0.75); color: #fff; box-shadow: none; }
+html.iso.hd2d .modal.techtree .ti-ico-sm { background: linear-gradient(180deg, #1f2a42, #101626); border-color: rgba(217, 178, 92, 0.38); }
+html.iso.hd2d .modal.techtree button.ti-dep-pill { background: rgba(10, 15, 26, 0.85); border-color: var(--hd-line); border-image: none; color: var(--hd-ink); }
+html.iso.hd2d .modal.techtree button.ti-dep-pill.next { border-color: rgba(123, 198, 242, 0.55); color: #d6eefb; }
+html.iso.hd2d .modal.techtree button.ti-dep-pill:hover { border-color: var(--hd-gold-lt); background: rgba(44, 58, 86, 0.85); color: #fff; box-shadow: none; }
 html.iso.hd2d .modal.techtree button.ti-crumb { background: transparent; border-color: transparent; border-image: none; color: var(--hd-dim); }
-html.iso.hd2d .modal.techtree button.ti-crumb:hover { background: rgba(122, 85, 36, 0.3); border-color: var(--hd-faint); color: var(--hd-gold-lt); box-shadow: none; }
-html.iso.hd2d .modal.techtree button.ti-crumb.current { background: rgba(122, 85, 36, 0.45); border-color: var(--hd-line); color: #fff6dc; }
+html.iso.hd2d .modal.techtree button.ti-crumb:hover { background: rgba(122, 85, 36, 0.28); border-color: var(--hd-faint); color: var(--hd-gold-lt); box-shadow: none; }
+html.iso.hd2d .modal.techtree button.ti-crumb.current { background: rgba(122, 85, 36, 0.42); border-color: var(--hd-line); color: #fff6dc; }
 html.iso.hd2d .modal.techtree .ti-help-effects { color: var(--hd-ink); }
 html.iso.hd2d .modal.techtree .ti-strategy { color: var(--hd-dim); }
-html.iso.hd2d .modal.techtree .tree-swatch.has { background: #3a4d1e; border-color: #93b866; }
-html.iso.hd2d .modal.techtree .tree-swatch.researching { background: #70501e; border-color: var(--hd-gold-lt); }
-html.iso.hd2d .modal.techtree .tree-swatch.can { background: #583d16; border-color: var(--hd-gold-mid); }
-html.iso.hd2d .modal.techtree .tree-swatch.queued { background: #342614; border-color: var(--hd-gold-lt); }
-html.iso.hd2d .modal.techtree .tree-swatch.later { background: #191009; border-color: var(--hd-faint); }
-html.iso.hd2d button.tech.selected { border-color: #fff3c4 !important; box-shadow: 0 0 0 2px var(--hd-outline), 0 0 0 4px var(--hd-gold-mid), 0 0 20px rgba(251, 230, 166, 0.5) !important; }
-html.iso.hd2d .cplot { border: 1px solid var(--hd-faint); border-radius: 5px; background: rgba(36, 22, 12, 0.92); box-shadow: none; }
-html.iso.hd2d .cplot.worked { background: rgba(48, 62, 26, 0.94); border-color: #93b866; }
-html.iso.hd2d .cplot.centre { background: rgba(92, 64, 26, 0.94); border-color: var(--hd-gold-mid); }
+html.iso.hd2d .modal.techtree .tree-swatch.has { background: #1e4228; border-color: var(--iso-good); }
+html.iso.hd2d .modal.techtree .tree-swatch.researching { background: #1c4476; border-color: var(--hd-arcane); }
+html.iso.hd2d .modal.techtree .tree-swatch.can { background: #523b16; border-color: var(--hd-gold-mid); }
+html.iso.hd2d .modal.techtree .tree-swatch.queued { background: #262218; border-color: var(--hd-gold-lt); }
+html.iso.hd2d .modal.techtree .tree-swatch.later { background: #101522; border-color: var(--hd-faint); }
+html.iso.hd2d button.tech.selected { border-color: #fff3c4 !important; box-shadow: 0 0 0 2px var(--hd-outline), 0 0 0 4px var(--hd-gold-mid), 0 0 20px rgba(245, 223, 156, 0.45) !important; }
 html.iso.hd2d .unlock { background: var(--hd-strip); border-radius: 5px; }
-/* The city screen's tokens keep their own shapes. */
-html.iso.hd2d :is(button.cperson, button.slot) { box-shadow: none; }
 
-/* --- sizes --------------------------------------------------------------------------------- */
+/* Ritual entries, Unit cards, Wellspring menu, Keywords & reminders */
+html.iso.hd2d #rituals .ritual-row, html.iso.hd2d .ritual-entry { border-left-color: var(--hd-faint); }
+html.iso.hd2d .ritual-entry.mine { border-left-color: var(--hd-gold-mid); }
+html.iso.hd2d :is(.uc-td.none, .uc-sep) { color: var(--hd-off); }
+html.iso.hd2d .unit-card { width: 560px; font: 400 14px/19px var(--iso-font); }
+html.iso.hd2d .uc-name { font: 700 18px/22px var(--iso-font); }
+html.iso.hd2d .uc-stat-v { font-size: 17px; line-height: 21px; }
+html.iso.hd2d .uc-stat-k, html.iso.hd2d .uc-label, html.iso.hd2d .uc-th { font-size: 12px; line-height: 15px; }
+html.iso.hd2d button:is(.place-spell, .place-chip) { background: rgba(16, 22, 36, 0.96); border: 1px solid var(--hd-faint); text-shadow: none; box-shadow: none; }
+html.iso.hd2d button:is(.place-spell, .place-chip):hover:not([disabled]) { border-color: var(--hd-gold-mid); background: var(--hd-band), rgba(26, 36, 56, 0.96); }
+html.iso.hd2d button.place-tier { background: none; color: var(--hd-gold-mid); box-shadow: none; }
+html.iso.hd2d .tip-side { width: 268px; }
+html.iso.hd2d .reminder {
+  font: 400 13px/18px var(--iso-font); color: var(--hd-ink);
+  border: var(--iso-tip-w) solid transparent; border-image: var(--iso-tip); border-radius: 6px;
+  background: var(--iso-grain), linear-gradient(180deg, rgba(16, 22, 36, 0.97), rgba(9, 13, 22, 0.98)); background-clip: padding-box;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+}
+html.iso.hd2d .reminder-name { font: 600 12px/16px var(--iso-font); letter-spacing: 0.1em; color: var(--hd-gold-mid); }
+html.iso.hd2d .kw-chip { font: 600 12px/16px var(--iso-font); background: rgba(8, 12, 22, 0.72); border-color: var(--hd-line); color: var(--hd-gold-mid); border-radius: 4px; }
+html.iso.hd2d .kw-chip:hover { border-color: var(--hd-gold-lt); }
 
-@media (min-width: 761px) and (min-height: 521px) {
-  html.iso.hd2d #top,
-  html.iso.hd2d #side,
-  html.iso.hd2d #bottom,
-  html.iso.hd2d #iso-city,
-  html.iso.hd2d #iso-corner,
-  html.iso.hd2d #iso-rail { zoom: 0.8; }
-  /* The top bar's bottom is measured in the page's pixels (isoui.js: --iso-top, --iso-top1), and a
-     length inside a panel drawn at 0.8 counts 0.8 of one: uncompensated, the panels under a bar of
-     two rows (a ritual in progress) stood over its second row, and under one row touched it. */
-  html.iso.hd2d #iso-rail, html.iso.hd2d #bottom { top: calc(var(--iso-top1) / 0.8 + 8px); }
-  html.iso.hd2d #iso-city {
-    top: calc(var(--iso-top) / 0.8 + 8px);
-    max-height: calc(100% - var(--iso-top) / 0.8 - 22px - var(--iso-corner-h, 330px) / 0.8);
-  }
-  /* A tooltip stands beside those panels: its lettering near theirs (20px at 0.8), not a quarter
-     larger. */
-  html.iso.hd2d .tooltip, html.iso.hd2d .tooltip :is(.tip-effects, .tip-strategy, .tip-hint, .odds, .mods) { font-size: 17px; line-height: 21px; }
-  html.iso.hd2d .tooltip { max-width: 400px; }
-  /* The unit card is its own width (iso.css: 620px), wider than that: held to 400px its right
-     half stood outside the tooltip, without a ground and under the reminder boxes. */
-  html.iso.hd2d .tooltip:has(> .unit-card) { max-width: calc(100vw - 8px); }
-  /* The card's numbers: the serif runs wider than the sans this column was measured for, and the
-     battle line broke in three. */
-  html.iso.hd2d .iso-card-mid { width: 312px; }
-  /* The gallery (iso.css): six tiles and a squad's gap a row. */
-  html.iso.hd2d .iso-card-mid.has-gallery { width: 380px; }
-  /* At 0.8 the card's width runs up to the minimap's column (its lengths are scaled too). */
-  html.iso.hd2d #side { max-width: calc(125vw - 2.5 * var(--iso-gap) - 352px); }
-  html.iso.hd2d .iso-strip { max-width: calc(125vw - 2.5 * var(--iso-gap) - 352px); }
-}
-/* The card on a wide screen (iso.css): the dress's pill buttons and serif description box are
-   taller than iso.css's, so the card may be too: three rows of tiles fit above the description
-   box (a worker's builds, its automations and Delete), and more scroll in the orders' own area. */
-@media (min-width: 761px) and (min-height: 521px) {
-  html.iso.hd2d .iso-card { max-height: min(44vh, 308px); }
-}
-/* The toasts between the report's panel and the city panel's column, both at 0.8 (iso.css). */
-@media (min-width: 1100px) and (min-height: 521px) {
-  html.iso.hd2d #toasts { left: calc((var(--iso-gap) + 50px + min(480px, 40vw)) * 0.8 + 12px); right: calc((var(--iso-gap) + 324px) * 0.8); }
-}
+/* --- compact / phone screens (Obsidian & Filigree responsive) ---------------------------- */
+
 @media (max-width: 760px), (max-height: 520px) {
-  /* Thinner frames on a phone: the tooltips' rim on the panels too, no corner ornaments. */
-  html.iso.hd2d body > :not(#battle) { --iso-panel: var(--iso-tip); --iso-panel-w: var(--iso-tip-w); }
-  html.iso.hd2d :is(#top > .group, #side, #bottom, .modal, #iso-corner canvas.minimap, body.menu-open #menu) { border-radius: 8px; }
-  /* End turn shares the bottom bar with the layers: the skin's own size, not the desktop plaque's. */
-  html.iso.hd2d #iso-corner #end-turn { font-size: 20px; line-height: 20px; padding: 0 10px; }
-  /* A radius-3 city's 7x7 plots across a phone. */
+  html.iso.hd2d body > * { --iso-panel: var(--iso-tip); --iso-panel-w: var(--iso-tip-w); }
+  html.iso.hd2d :is(#top > .group, #side, #bottom, .modal, #iso-corner canvas.minimap, body.menu-open #menu) { border-radius: 7px; }
+  html.iso.hd2d #top > .group {
+    border: var(--iso-tip-w) solid transparent; border-image: var(--iso-tip);
+    background: var(--iso-grain), linear-gradient(180deg, var(--iso-navy-top), var(--iso-navy-bot));
+    background-clip: padding-box;
+  }
+  html.iso.hd2d #hd-pennant, html.iso.hd2d #hd-research-dock { display: none; }
+  html.iso.hd2d #iso-corner #end-turn {
+    font-size: 16px; line-height: 18px; padding: 0 12px; border-radius: 7px;
+    background: var(--hd-fill-gold); border: 1.5px solid var(--hd-gold-lt); border-image: none;
+  }
+  html.iso.hd2d #top > #rituals { padding: 2px 8px; min-height: 36px; height: auto; }
+  html.iso.hd2d #rituals .ritual-row { font-size: 13px; line-height: 16px; padding: 2px 8px; }
   html.iso.hd2d .cplot { font: 400 12px/13px var(--iso-font); }
-  html.iso.hd2d :is(#empire, #top > #rituals.has-rows)::after { background: linear-gradient(90deg, rgba(35, 22, 12, 0), var(--iso-navy-bot) 85%); }
+  html.iso.hd2d :is(#empire, #top > #rituals.has-rows)::after { background: linear-gradient(90deg, rgba(10, 14, 24, 0), var(--iso-navy-bot) 85%); }
+  html.iso.hd2d #bottom-tabs button { font-size: 14px; }
 }
 @media (max-width: 760px) {
-  /* The card's name line as tall as the fold button in its corner, so the numbers start under it. */
-  html.iso.hd2d .iso-name { min-height: 42px; }
+  html.iso.hd2d .iso-name { min-height: 38px; }
 }
-/* Wellspring's menu (place.js): small chips. */
-html.iso.hd2d button:is(.place-spell, .place-chip) { background: rgba(42, 26, 14, 0.96); border: 1px solid var(--hd-faint); text-shadow: none; box-shadow: none; }
-html.iso.hd2d button:is(.place-spell, .place-chip):hover:not([disabled]) { border-color: var(--hd-gold-mid); background: var(--hd-band), rgba(58, 38, 20, 0.96); }
-html.iso.hd2d button.place-tier { background: none; color: var(--hd-gold-mid); box-shadow: none; }
-
-/* Keywords and reminder text (style.css): the boxes as small wooden cards with a gilt rim. */
-html.iso.hd2d .tip-side { width: 290px; }
-html.iso.hd2d .reminder {
-  font: 400 16px/20px var(--iso-font); color: var(--hd-ink);
-  border: var(--iso-tip-w) solid transparent; border-image: var(--iso-tip); border-radius: 8px;
-  background: var(--iso-grain) 0 0 / var(--iso-grain-size), linear-gradient(180deg, rgba(61, 41, 23, 0.98), rgba(35, 22, 12, 0.98)); background-clip: padding-box;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-}
-html.iso.hd2d .reminder-name { font: 600 13px/17px var(--iso-font); letter-spacing: 0.1em; color: var(--hd-gold-mid); }
-html.iso.hd2d .kw-chip { font: 600 14px/18px var(--iso-font); background: rgba(15, 8, 3, 0.6); border-color: var(--hd-line); color: var(--hd-gold-mid); }
-html.iso.hd2d .kw-chip:hover { border-color: var(--hd-gold-lt); }

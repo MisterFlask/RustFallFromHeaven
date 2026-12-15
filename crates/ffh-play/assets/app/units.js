@@ -11,7 +11,7 @@ import { run, actionCommand, sending } from "./commands.js";
 import { plotDistance, plotIndex, humanize } from "./tiles.js";
 import { render as markup } from "./markup.js";
 import { look, iconEl, unitIcon, barEl, pix, typeIcon, promotionIcon, uiIcon } from "./look.js";
-import { isoSkin, isoIcon, spellIconName, actionIcon, portrait, isoBar, focusOn, unitFigure, updateInsets } from "./isoui.js";
+import { isoSkin, hd2dSkin, isoIcon, spellIconName, actionIcon, portrait, isoBar, focusOn, unitFigure, updateInsets } from "./isoui.js";
 import { effectsOf, infoTip, partsList } from "./infotips.js";
 import { exploreShort, exploreFull } from "./explore.js";
 import { battleTerrain, openPlan, preferredRow, flashBattle, engageBrief, keywordReminders } from "./engagements.js";
@@ -1534,26 +1534,43 @@ function isoAction(a, key, extra) {
   const listed = listedAction(a);
   const label = actionLabel(a) + extra;
   const help = helpOf(a);
+  const hd2d = hd2dSkin();
   // A finger cannot point at an order to read it: on a touch screen the orders say what they are.
   // (A disabled order that says why: the reason alone, as the card's box holds two lines.)
   const boxHelp = !a.enabled && a.why ? `[COLOR_NEGATIVE_TEXT]${a.why}[COLOR_REVERT]` : help;
-  if (!coarse()) descs.set(a, description(a, label, key, listed ? "" : boxHelp));
+  if (!coarse() && !hd2d) descs.set(a, description(a, label, key, listed ? "" : boxHelp));
   const show = () => describe(a);
+  const tileTip =
+    hd2d && !listed
+      ? () =>
+          [
+            h("div.tip-title", label, key ? h("kbd", key) : null, a.enabled ? null : h("span.dim", " (not now)")),
+            !a.enabled && a.why ? h("div.tip-requires", markup(a.why)) : null,
+            help && (a.enabled || !a.why) ? h("div.tip-effects", markup(help)) : null,
+            calcTip(a.calc),
+          ].filter(Boolean)
+      : null;
+  const tip =
+    listed && a.kind === "upgrade"
+      ? upgradeTip(a, label, key)
+      : listed && help
+        ? [h("div.tip-title", label, key ? h("kbd", key) : null), h("div.tip-effects", markup(help)), calcTip(a.calc)]
+        : tileTip;
   return h(
     `button.action${listed ? ".listed" : ".tile"}${isDelete(a) ? ".danger" : ""}`,
     {
       disabled: !a.enabled,
       "data-kind": a.kind,
       "data-type": actionType(a),
-      title: listed && help ? null : `${label}${key ? ` [${key}]` : ""}`,
+      title: tip ? null : `${label}${key ? ` [${key}]` : ""}`,
       // (A calculation, `calc`: the Raid order's take, under the help.)
-      tip: listed && a.kind === "upgrade" ? upgradeTip(a, label, key) : listed && help ? [h("div.tip-title", label, key ? h("kbd", key) : null), h("div.tip-effects", markup(help)), calcTip(a.calc)] : null,
+      tip,
       "aria-label": label,
       onclick: () => doAction(a),
-      onmouseenter: show,
-      onfocus: show,
-      onmouseleave: () => describe(null),
-      onblur: () => describe(null),
+      onmouseenter: hd2d ? null : show,
+      onfocus: hd2d ? null : show,
+      onmouseleave: hd2d ? null : () => describe(null),
+      onblur: hd2d ? null : () => describe(null),
     },
     !listed ? actionIcon(a, 40) : LISTED.includes(a.kind) ? isoIcon(listedIcon(a), { px: 16 }) : actionIcon(a, 32),
     listed ? h("span", label) : null,
@@ -2330,10 +2347,12 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
     if (del.length) tiles.push(h("div.iso-tiles", { "data-section": "Delete", title: null }, del.map(actionButton)));
   }
   let state = [hint, way, ...[status].flat()].filter(Boolean);
-  // On a touch screen the box holds only the selection's state (a plot pick, done for the turn).
+  // On a touch screen or in HD-2D (where order tiles use floating tooltips), the box shows only an
+  // active state (a plot pick, waypoint, or done for the turn), reclaiming card height when idle.
   const touch = coarse();
-  if (!state.length && !touch) state = [h("div.iso-desc-text.dim", "Hover an order to inspect it. Right-click a tile to move.")];
-  const desc = state.length ? h("div.iso-desc", h("div.iso-desc-one.shown", state), [...descs.values()]) : null;
+  const hd2d = hd2dSkin();
+  if (!state.length && !touch && !hd2d) state = [h("div.iso-desc-text.dim", "Hover an order to inspect it. Right-click a tile to move.")];
+  const desc = state.length ? h("div.iso-desc", h("div.iso-desc-one.shown", state), hd2d ? null : [...descs.values()]) : null;
   // One unit: its name (and where the portrait is hidden, a link to its card); several: how many.
   const name = d ? (d.name ?? dname("UnitType", d.type)) : `${S.sel.units.length} of ${own.length} units`;
   const open = d ? () => openUnitCard(d.id) : null;

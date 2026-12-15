@@ -44,6 +44,11 @@ export function isoSkin() {
   return skin.on;
 }
 
+/** Whether the HD-2D obsidian-and-filigree interface is active. */
+export function hd2dSkin() {
+  return skin.on && document.documentElement.classList.contains("hd2d");
+}
+
 const spriteUrl = (key) => new URL(Object.hasOwn(CARDS, key) ? `./r3d/hd2d/art/${key}.png` : `./iso/${key}.png`, import.meta.url).href;
 
 // ---------------------------------------------------------------------------------------------
@@ -284,7 +289,7 @@ export function portrait(type, owner, { tip = null, onOpen = null } = {}) {
       },
     });
   }
-  return h("div.iso-portrait", attrs, unitFigure(type, owner, 84));
+  return h("div.iso-portrait", attrs, unitFigure(type, owner, 84), onOpen ? h("span.portrait-card-cue", { "aria-hidden": "true" }, "i") : null);
 }
 
 /** Unit type `type`'s map figure for `owner`, fitted into `px` CSS px; null without a sprite. */
@@ -466,23 +471,23 @@ export function installFrames() {
 // ---------------------------------------------------------------------------------------------
 // The skin on and off: the page's elements rearranged
 
-/** The advisor buttons the left rail takes (the reference's map, helmet and castle), with their
- *  icons; the rest of the menu stays in the top bar as icon buttons. */
+/** The advisor buttons the rail takes, ordered and grouped by domain (`realm`, `arcana`, `war`,
+ *  `foreign`), with their icons; the rest of the menu stays in the top bar as icon buttons. */
 const RAIL = [
-  ["btn-research", "research"],
-  ["btn-techs", "techs"],
-  ["btn-cities", "cities"],
-  ["btn-civics", "civics"],
-  ["btn-religion", "religion"],
-  ["btn-armies", "units"],
-  ["btn-governors", "promo_command"],
-  ["btn-vassals", "building_hall_of_kings"],
-  ["btn-houses", "building_hall_of_kings"],
-  ["btn-diplo", "diplomacy"],
-  ["btn-crusades", "attack"],
-  ["btn-seas", "promo_navigation"],
-  ["btn-rituals", "spell"],
-  ["btn-trade", "commerce"],
+  ["btn-research", "research", "arcana"],
+  ["btn-cities", "cities", "realm"],
+  ["btn-civics", "civics", "realm"],
+  ["btn-governors", "promo_command", "realm"],
+  ["btn-trade", "commerce", "realm"],
+  ["btn-techs", "techs", "arcana"],
+  ["btn-religion", "religion", "arcana"],
+  ["btn-rituals", "spell", "arcana"],
+  ["btn-armies", "units", "war"],
+  ["btn-crusades", "attack", "war"],
+  ["btn-seas", "promo_navigation", "war"],
+  ["btn-diplo", "diplomacy", "foreign"],
+  ["btn-vassals", "building_hall_of_kings", "foreign"],
+  ["btn-houses", "building_hall_of_kings", "foreign"],
 ];
 const SYSTEM = [
   ["btn-tools", "settings"],
@@ -553,6 +558,10 @@ export function updateInsets() {
     v.insets = upright
       ? { top: Math.ceil(below) + 4, left: 0, right: 0, bottom: Math.ceil(bar + Math.max(card, Math.min(0.4 * vh, 320))) + 8 }
       : { top: Math.ceil(below) + 4, left: 0, right: 352, bottom: sideBottom };
+  } else if (hd2dSkin()) {
+    // Proposal C (Obsidian & Filigree): open left edge, slim right crest rail, bottom-left minimap,
+    // compact bottom-right unit card beside the End Turn medallion.
+    v.insets = { top: Math.ceil(top) + 10, left: 18, right: 64, bottom: Math.ceil(Math.max(card, 160)) + 18 };
   } else {
     v.insets = { top: Math.ceil(top) + 8, left: 70, right: 332, bottom: Math.ceil(Math.max(card, 200)) + 20 };
   }
@@ -571,15 +580,71 @@ function ensure(id, parent, tag = "div") {
   return el;
 }
 
-/** The advisors' buttons: on the rail at the left, or on a phone (dom.js `compactScreen`) first
- *  in the menu, which folds into its ☰ button there (iso.css), so no rail covers the map. */
+/** The advisors' buttons: on the rail (right edge in HD-2D, left edge in iso), or on a phone
+ *  (dom.js `compactScreen`) first in the menu, which folds into its ☰ button there (iso.css). */
 function placeRail() {
   const rail = document.getElementById("iso-rail");
   const menu = document.getElementById("menu");
-  const buttons = RAIL.map(([id]) => document.getElementById(id)).filter(Boolean);
+  const buttons = RAIL.map(([id, , group]) => {
+    const b = document.getElementById(id);
+    if (b) b.dataset.group = group;
+    return b;
+  }).filter(Boolean);
   // Their homes in order (`restore` puts them back last first, each before the next).
   for (const b of buttons) if (!homes.has(b)) homes.set(b, { parent: b.parentElement, next: b.nextSibling });
   (compactScreen() ? menu : rail)?.prepend(...buttons);
+}
+
+let pennantKey = null;
+
+/** Top-left hanging faction pennant (HD-2D Proposal C): shows the civilization's colour, name,
+ *  alignment and leader. Click opens Civics; Shift-click centres on the capital. */
+export function renderPennant(m) {
+  const el = document.getElementById("hd-pennant");
+  if (!el) return;
+  if (!hd2dSkin() || !m || compactScreen()) {
+    el.hidden = true;
+    pennantKey = null;
+    return;
+  }
+  const civ = m.civ !== null && m.civ !== undefined ? dname("CivilizationType", m.civ) : "";
+  const align = m.alignment !== null && m.alignment !== undefined ? dname("AlignmentType", m.alignment) : "";
+  const leader = m.leader !== null && m.leader !== undefined ? dname("LeaderHeadType", m.leader) : (m.name ?? "");
+  const religion = m.state_religion !== null && m.state_religion !== undefined ? dname("ReligionType", m.state_religion) : "";
+  const col = T.playerColor(m.player, isBarbarian(m.player));
+  const key = `${m.player}|${civ}|${align}|${leader}|${religion}|${col}`;
+  el.hidden = false;
+  if (key === pennantKey && el.childElementCount) return;
+  pennantKey = key;
+  const sub = [leader, religion].filter(Boolean).join(" · ");
+  const capital = () => [...(S.cities?.values?.() ?? [])].find((c) => c.owner === m.player && c.capital) ?? [...(S.cities?.values?.() ?? [])].find((c) => c.owner === m.player);
+  const emblem = civ ? civ.slice(0, 1).toUpperCase() : "✦";
+  fill(
+    el,
+    h(
+      "button.hd-pennant-btn",
+      {
+        title: `${civ}${align ? ` · ${align}` : ""}${sub ? `\n${sub}` : ""}\nClick: Civics [F3] · Shift-click: centre on capital`,
+        "aria-label": `${civ}${align ? `, ${align}` : ""}`,
+        onclick: (ev) => {
+          if (ev.shiftKey) {
+            const cap = capital();
+            if (cap) emit("center", cap.x, cap.y);
+          } else emit("open-screen", "civics");
+        },
+      },
+      h(
+        "span.hd-pennant-flag",
+        { style: { "--civ-col": col }, "aria-hidden": "true" },
+        h("span.hd-pennant-star", emblem),
+      ),
+      h(
+        "span.hd-pennant-text",
+        h("span.hd-pennant-civ", civ || "Empire", align ? h("span.hd-pennant-align", ` · ${align}`) : null),
+        sub ? h("span.hd-pennant-sub", sub) : null,
+      ),
+    ),
+  );
 }
 
 /** Turns the skin on or off for MapView `view` (main.js, on every renderer change). */
@@ -593,21 +658,28 @@ export function setIsoSkin(on, view) {
   if (!on) {
     restore();
     // Take back what the skin added: the static buttons' icons (the 2D art letters a button with
-    // one text child only), the folded report, the city panel.
+    // one text child only), the folded report, the city panel, the HD-2D docks.
     for (const im of document.querySelectorAll("button > img.iso-only")) im.remove();
     document.body.classList.toggle("bottom-closed", !!skin.bottomWasClosed);
-    const city = document.getElementById("iso-city");
-    if (city) {
-      city.hidden = true;
-      city.replaceChildren();
+    for (const id of ["iso-city", "hd-pennant", "hd-research-dock"]) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.hidden = true;
+        el.replaceChildren();
+      }
     }
     cityKey = null;
+    pennantKey = null;
     updateInsets();
     return true;
   }
   installIsoFont().then((ok) => ok && root.classList.add("iso-font"));
   installFrames();
   const mapwrap = document.getElementById("mapwrap");
+  const pennant = ensure("hd-pennant", mapwrap, "div");
+  pennant.hidden = true;
+  const resDock = ensure("hd-research-dock", mapwrap, "div");
+  resDock.hidden = true;
   const rail = ensure("iso-rail", mapwrap, "nav");
   rail.setAttribute("aria-label", "Advisors");
   const corner = ensure("iso-corner", mapwrap);
@@ -621,6 +693,7 @@ export function setIsoSkin(on, view) {
       if (!skin.on) return;
       placeRail();
       updateInsets();
+      emit("hud-relayout");
     });
   }
   for (const [id, icon] of SYSTEM) dress(document.getElementById(id), icon, 32);

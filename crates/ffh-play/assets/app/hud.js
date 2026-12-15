@@ -4,12 +4,12 @@
 
 import { S, on, info, dname, tname, turns, playerName, me, emit, endTurnMessage, scoreText, fairShareText, goldBreakdown, observing, isBarbarian } from "./state.js";
 import { playerColor } from "./tiles.js";
-import { h, fill } from "./dom.js";
+import { h, fill, compactScreen } from "./dom.js";
 import { render as markup } from "./markup.js";
 import { look, pix, pixable, iconEl, uiIcon, barEl } from "./look.js";
 import { openCount, run } from "./commands.js";
 import { renderSpectatorBar, renderAutoplayBar, flagsView } from "./tools.js";
-import { isoSkin, isoIcon, spellIconName } from "./isoui.js";
+import { isoSkin, hd2dSkin, isoIcon, spellIconName, renderPennant } from "./isoui.js";
 import { effectsOf, partsList } from "./infotips.js";
 import { remindersNode } from "./keywords.js";
 import { endTurnTitle } from "./raid_war_view.js";
@@ -21,6 +21,8 @@ import { modalOpen } from "./modals.js";
 import { openArmageddonScreen } from "./armageddon.js";
 import { deckSections, nextCardLine } from "./armageddon_view.js";
 import { renderRituals } from "./rituals.js";
+
+on("hud-relayout", () => renderTop());
 
 /** The parts of `#phase`: the phase line (redrawn each render), the spectator bar and the
  *  autoplay bar (each its own slot; `display: contents`, so #phase lays out their children). */
@@ -226,22 +228,35 @@ export function renderTop() {
     setTimeout(done, 1200); // in case the animation is interrupted and animationend never fires
   }
   if (st.phase !== undefined) lastPhase = st.phase;
+  const hd2dDesktop = hd2dSkin() && !compactScreen();
   const end = document.getElementById("end-turn");
   if (end) {
     end.disabled = st.phase !== "human";
     const n = observing() ? 0 : openCount();
     // "(1 open)" keeps together where the label wraps (a phone's bottom bar).
     const label = observing() ? "Next turn" : n ? `End turn (${n}\u00a0open)` : "End turn";
+    const orbLabel = observing() ? "Next turn" : "End turn";
     // A pending world spell with a valid target (docs/CARDS.md, "World rituals"): the turn does
     // not end before it is cast; the button says why under its label, and its click opens the cast.
     const due = !observing() && st.phase === "human" ? v?.pending?.cast_due : null;
     const specialty = !observing() && st.phase === "human" && v?.pending?.specialties?.length;
     const why = specialty ? "Choose a city perk first." : due?.label;
-    const skinKey = `${label}|${!!look.art}|${isoSkin()}|${why ?? ""}`;
+    const skinKey = `${hd2dDesktop ? orbLabel : label}|${n}|${!!look.art}|${isoSkin()}|${hd2dDesktop}|${why ?? ""}`;
     if (end.dataset.label !== skinKey) {
       end.dataset.label = skinKey;
-      fill(end, look.art || isoSkin() ? iconEl("icon16/turn") : null, look.art ? pix(label, { font: "vigil", smallCaps: true }) : label, why ? h("span.end-turn-why", why) : null);
+      if (hd2dDesktop) {
+        fill(
+          end,
+          iconEl("icon16/turn"),
+          h("span.end-turn-text", orbLabel),
+          n ? h("span.end-turn-badge", { "aria-hidden": "true" }, String(n)) : null,
+          why ? h("span.end-turn-why", why) : null,
+        );
+      } else {
+        fill(end, look.art || isoSkin() ? iconEl("icon16/turn") : null, look.art ? pix(label, { font: "vigil", smallCaps: true }) : label, why ? h("span.end-turn-why", why) : null);
+      }
     }
+    end.setAttribute("aria-label", why ? `${label}: ${why}` : label);
     // Civ4's end-turn message: no group waits, so Enter (or Space) ends the turn; else Enter
     // selects the next group.
     const msg = endTurnMessage();
@@ -268,8 +283,14 @@ export function renderTop() {
   renderWorldActions(m, st);
   // World rituals (docs/CARDS.md): every civilization's ritual in progress and charge held.
   renderRituals();
+  renderPennant(m);
+  const resDock = document.getElementById("hd-research-dock");
   if (!m) {
     fill(info);
+    if (resDock) {
+      resDock.hidden = true;
+      fill(resDock);
+    }
     return;
   }
   const r = m.research;
@@ -279,6 +300,16 @@ export function renderTop() {
   const iso = isoSkin();
   const rate = (n) => (iso ? `(${n >= 0 ? "+" : ""}${n})` : `${n >= 0 ? "+" : ""}${n}`);
   const signed = (n) => `${n >= 0 ? "+" : ""}${n}`;
+  const researchInDock = hd2dDesktop && !!resDock;
+  if (resDock) {
+    if (researchInDock) {
+      resDock.hidden = false;
+      fill(resDock, researchMedallion(r, pct, next), inspiredButton(m));
+    } else {
+      resDock.hidden = true;
+      fill(resDock);
+    }
+  }
   const items = [
     h(
       "span.stat.gold",
@@ -287,22 +318,24 @@ export function renderTop() {
       tweenNum("gold", m.gold),
       small(rate(m.gold_rate), m.gold_rate < 0 ? ".warn" : ".dim"),
     ),
-    sep(),
-    h(
-      "button.stat.research",
-      {
-        id: "research-button",
-        title: "Research: choose what to research",
-        "aria-label": r ? `Research: ${dname("TechType", r.tech)}, ${r.progress}/${r.cost}, ${turns(r.turns)}` : "Research: none chosen",
-        onclick: () => document.dispatchEvent(new CustomEvent("ffh-research")),
-      },
-      ic(r ? "icon16/research" : "icon16/research_needed", "⚗", "Research"),
-      r ? small(dname("TechType", r.tech)) : h("span.warn", pix("choose research")),
-      r ? tweenBar("research", r.progress, r.cost, next, r.tech) : null,
-      r ? h("span.dim", { title: "Turns to finish this tech" }, small(turns(r.turns))) : null,
-    ),
+    !researchInDock ? sep() : null,
+    !researchInDock
+      ? h(
+          "button.stat.research",
+          {
+            id: "research-button",
+            title: "Research: choose what to research",
+            "aria-label": r ? `Research: ${dname("TechType", r.tech)}, ${r.progress}/${r.cost}, ${turns(r.turns)}` : "Research: none chosen",
+            onclick: () => document.dispatchEvent(new CustomEvent("ffh-research")),
+          },
+          ic(r ? "icon16/research" : "icon16/research_needed", "⚗", "Research"),
+          r ? small(dname("TechType", r.tech)) : h("span.warn", pix("choose research")),
+          r ? tweenBar("research", r.progress, r.cost, next, r.tech) : null,
+          r ? h("span.dim", { title: "Turns to finish this tech" }, small(turns(r.turns))) : null,
+        )
+      : null,
     // Inspiration (docs/PORTING.md, "Inspiration"): the Inspired techs still to research.
-    inspiredButton(m),
+    !researchInDock ? inspiredButton(m) : null,
     sep(),
     h(
       "button.stat.sliders",
@@ -350,6 +383,53 @@ export function renderTop() {
   const scoreTip = [h("div.tip-title", `Score ${scoreText(m.score)}`), h("div", "Your share of the world: the average of your shares of all people, all land and all knowledge."), m.civs_alive ? h("div.tip-hint", `With ${m.civs_alive} civilizations alive, a fair share is ${fairShareText(m.civs_alive)}.`) : null];
   items.push(sep(), h("span.stat.dim.score", { tip: scoreTip, role: "group", "aria-label": `Score: ${scoreText(m.score)} of the world` }, iso ? iconEl("icon16/score") ?? small("Score") : small("Score"), tweenNum("score", m.score, "", scoreText)));
   fill(info, items);
+}
+
+/** Circular SVG progress ring for the HD-2D top-right Research Medallion. */
+function researchRing(pct, next) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("class", "hd-res-ring");
+  svg.setAttribute("viewBox", "0 0 44 44");
+  svg.setAttribute("aria-hidden", "true");
+  const C = 2 * Math.PI * 19;
+  const circle = (cls, frac) => {
+    const el = document.createElementNS(ns, "circle");
+    el.setAttribute("cx", "22");
+    el.setAttribute("cy", "22");
+    el.setAttribute("r", "19");
+    el.setAttribute("class", cls);
+    if (frac !== undefined) {
+      el.setAttribute("stroke-dasharray", `${C.toFixed(1)}`);
+      el.setAttribute("stroke-dashoffset", `${(C * (1 - Math.max(0, Math.min(1, frac)))).toFixed(1)}`);
+    }
+    return el;
+  };
+  svg.append(circle("hd-res-track"));
+  if (next !== null && next !== undefined && next > pct) svg.append(circle("hd-res-next", next));
+  if (pct > 0) svg.append(circle("hd-res-fill", pct));
+  return svg;
+}
+
+/** Top-right circular Research Medallion (HD-2D Proposal C): keeps #research-button id & aria. */
+function researchMedallion(r, pct, next) {
+  return h(
+    `button.stat.research.hd-research-medallion${r ? "" : ".needed"}`,
+    {
+      id: "research-button",
+      title: r ? `Research: ${dname("TechType", r.tech)} (${r.progress}/${r.cost}, ${turns(r.turns)}). Click: tech tree [F6]` : "Research: choose what to research [F6]",
+      "aria-label": r ? `Research: ${dname("TechType", r.tech)}, ${r.progress}/${r.cost}, ${turns(r.turns)}` : "Research: none chosen",
+      onclick: () => document.dispatchEvent(new CustomEvent("ffh-research")),
+    },
+    h("span.hd-res-orb", researchRing(r ? pct : 0, r ? next : null), ic(r ? "icon16/research" : "icon16/research_needed", "⚗", "Research")),
+    h(
+      "span.hd-res-body",
+      h("span.hd-res-eyebrow", "Research"),
+      r
+        ? h("span.hd-res-tech", dname("TechType", r.tech), h("span.hd-res-turns", ` · ${turns(r.turns)}`))
+        : h("span.hd-res-tech.warn", "Choose research"),
+    ),
+  );
 }
 
 /** The top bar's Inspired techs (`m.inspired`: drawn and not known yet), none while there are
