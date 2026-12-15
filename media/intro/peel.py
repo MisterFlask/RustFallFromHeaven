@@ -168,7 +168,7 @@ def main():
     ap.add_argument("--redo", action="append", default=[], metavar="LAYER[:matte|:plate]",
                     help="ask the model again for this layer (give one still)")
     ap.add_argument("--process", action="store_true", help="no model calls; rebuild from work/")
-    ap.add_argument("--set", default="ink", choices=["ink", "hd2d"], help="which set of stills")
+    ap.add_argument("--set", default="ink", choices=render.SETS, help="which set of stills")
     args = ap.parse_args()
     render.use_set(args.set)
     stills = pick(load_spec(), args.stills)

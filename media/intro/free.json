@@ -1,0 +1,110 @@
+{
+  "comment": "The free set: the intro painted again from the script alone. The image model is shown the two leader-portrait style anchors and the words below, and no picture of the ink stills, so every composition is its own. The lifeboats beat is three full-frame stills here, not one triptych. Look values are as in hd2d.json. Per still: 'shot' is the picture described in words, written from the narration it accompanies ('line'); 'foreground' and 'background' say which parts are crisp pixel art and which the softer backdrop; 'focus' and 'particles' are for render.py.",
+  "grid": [
+    480,
+    270
+  ],
+  "cell": 6,
+  "dof": 7.0,
+  "bloom": 0.5,
+  "king": "a gaunt old king with a grey beard and a battered iron crown, in a dark red cloak with a fur collar over blackened plate armour",
+  "stills": {
+    "01_the_transmission": {
+      "focus": 1.0,
+      "particles": "dust",
+      "line": "The Amurites say that as reality tears, a voice can bleed backward through time. I do not understand their craft; only that my hour is spent, and this is all I have left.",
+      "shot": "night in a ruined throne hall. {king} sits hunched at a small wooden table in the lower left of the picture, seen from behind his shoulder, writing a letter with a quill by the light of one candle. Beyond him the far wall of the hall has fallen away, and through the breach the night sky is torn open by a huge jagged violet rift that sheds cold light",
+      "foreground": "the king, his table, the candle and the letter",
+      "background": "the ruined hall, the breach in its wall and the violet rift in the sky",
+      "accent": "violet"
+    },
+    "02_the_thaw": {
+      "focus": 1.0,
+      "particles": "snow",
+      "line": "When the ice let go of the world, we came down from the hills and called it a beginning.",
+      "shot": "the first dawn after an age of ice. A band of fur-clad men, women and children with spears, bundles and a shaggy ox stands on a snowy rock outcrop in the lower left, seen from behind, looking out and down. Below them a vast valley is thawing: meltwater rivers, the first green grass and bare trees between retreating walls of blue ice, and one thin thread of smoke from a first camp far below, under a pale gold sunrise",
+      "foreground": "the people, the ox and the rock outcrop they stand on",
+      "background": "the thawing valley, the ice walls, the mountains and the sunrise",
+      "accent": "ice blue"
+    },
+    "03_the_failure": {
+      "focus": 0.6,
+      "particles": "embers",
+      "line": "I tried the sword. I was good at it. Not good enough.",
+      "shot": "a lost battlefield at dusk. A single great notched longsword is driven upright into the churned mud at the centre of the picture, a dented crowned helmet hanging from its hilt. Around it the mud is strewn with broken shields and arrows; far behind, a field of fallen banners and one burning siege tower under a low crimson sky",
+      "foreground": "the sword with the helmet on its hilt, and the mud and wreckage near it",
+      "background": "the far battlefield, the burning siege tower and the crimson sky",
+      "accent": "crimson"
+    },
+    "04_the_descent": {
+      "focus": 0.8,
+      "particles": "embers",
+      "line": "Then the sea gave up Carcosa, the Black City, the one place the ending would not reach.",
+      "shot": "a night sea heaving apart as an immense black city rises out of it in the centre of the picture: tiers of obsidian walls and needle spires, seawater pouring off them in white cataracts, weed hanging from the battlements, no light in any window. Far behind it along the horizon the mainland burns, cities aflame under an amber sky filled with smoke",
+      "foreground": "the black city and the sea breaking around its base",
+      "background": "the burning mainland, the amber sky and the smoke",
+      "accent": "amber",
+      "soft": [
+        "city"
+      ]
+    },
+    "05_the_realization": {
+      "focus": 1.0,
+      "particles": "dust",
+      "line": "From that hour, every soul alive knew the world had one season left.",
+      "shot": "a silent crowd on a grey shingle shore, seen from behind: peasants, soldiers, a mother holding a child, a priest, all standing still and staring out to sea. A few large figures stand close to the viewer along the bottom of the picture, the rest of the crowd smaller on the beach beyond them. Far out on the horizon, small and black against a sickly yellow sky, stands the silhouette of the black city of spires",
+      "foreground": "the people on the shore",
+      "background": "the sea, the yellow sky and the distant black city",
+      "accent": "sickly yellow"
+    },
+    "06a_the_tower": {
+      "focus": 0.7,
+      "particles": "dust",
+      "line": "A tower raised to bend reality: the wizards' answer, and like all their answers, ruinous.",
+      "shot": "an impossibly tall wizards' tower of dark stone stands in the centre of the picture on a blasted plain at night. The air around its crown is bent like glass: the stars smear into rings, violet lightning crawls up its sides, and broken slabs of earth and masonry float upward around it. At its foot stand a few tiny robed figures with staffs",
+      "foreground": "the tower, the lightning on it, the floating rubble and the robed figures at its foot",
+      "background": "the blasted plain and the warped night sky",
+      "accent": "violet"
+    },
+    "06b_the_altar": {
+      "focus": 0.7,
+      "particles": "dust",
+      "line": "An altar to the gods who made us, mortared in the blood of prophets.",
+      "shot": "inside a vast dark temple, a massive altar of pale stone blocks stands on a stepped dais in the centre of the picture. Dark blood runs in every mortar line between its blocks and down the steps. Hooded priests kneel on the steps with bowed heads, braziers burn at either side, and one shaft of pale light falls on the altar from high above",
+      "foreground": "the altar, the dais steps, the kneeling priests and the braziers",
+      "background": "the dark temple columns and the shaft of light",
+      "accent": "blood red"
+    },
+    "06c_the_city": {
+      "focus": 0.7,
+      "particles": "dust",
+      "line": "A city so storied that even the end could not bear to erase it.",
+      "shot": "a legendary golden city crowns a hill in the centre of the picture: domes, bell towers, libraries and long banners, every window lit warm. All around it the land is dark and dead and a black storm fills the sky, but the storm parts in a ring above the city and leaves it standing in its own golden light",
+      "foreground": "the golden city and the hill it stands on",
+      "background": "the dead dark land and the black storm parting above",
+      "accent": "gold"
+    },
+    "07_the_pact": {
+      "focus": 0.8,
+      "particles": "embers",
+      "line": "My kingdom could not hold a lifeboat. We were too weak. I was too weak. So I signed.",
+      "shot": "the same ruined throne hall. {king} kneels on the cracked floor in the lower left, his head bowed and one hand raised toward a contract, a long parchment scroll with a red wax seal that hangs in the air before him wreathed in flame. Behind the scroll, filling the dark of the hall, looms the vast shadow of a horned demon in the smoke, seen only as a silhouette with two burning eyes",
+      "foreground": "the kneeling king and the burning contract",
+      "background": "the ruined hall, the smoke and the demon's shadow",
+      "accent": "hellfire orange",
+      "soft": [
+        "demon"
+      ]
+    },
+    "08_title_screen": {
+      "focus": 0.5,
+      "particles": "embers",
+      "line": "Be better than I was. Be faster. Or drag the rest of them down with you.",
+      "shot": "a title card on black. The game's title in two lines of heavy, cracked stone lettering, EREBUS large in pale bone-white above and GOES TO HELL in burning red below, under a battered iron crown wreathed in flame, with drifting embers and smoke on a black background",
+      "foreground": "the lettering and the burning crown",
+      "background": "the black, smoky background with embers",
+      "accent": "hellfire red",
+      "text": "The only text in the picture is the two lines EREBUS and GOES TO HELL, spelled exactly so."
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "logo": {
+    "coverage_pct": 29.7,
+    "cut_shift_px": [
+      0,
+      0
+    ],
+    "cut_diff": 1.7,
+    "plate_shift_px": [
+      0,
+      0
+    ],
+    "plate_diff_outside": 2.7,
+    "plate_changed_outside_pct": 0.7,
+    "plate_diff_inside": 36.0,
+    "flags": []
+  }
+}

@@ -14,10 +14,11 @@ painted out). The layer's pixels are the picture's own under the matte; the plat
 around the hole the layer leaves. The camera of layers.json then moves each plane by its depth: near
 planes zoom and slide more than far ones.
 
-There are two sets of stills: `ink` (stills/, as handed over) and `hd2d` (stills_hd2d/, repainted by
-restyle.py). The hd2d set is drawn with the look of hd2d.json, after the game's map: every plane is
-reduced to a true pixel grid, planes away from the focus depth are blurred as by a lens, bright
-things glow, pixel-sized particles drift, and the corners darken.
+There are three sets of stills: `ink` (stills/, as handed over), `hd2d` (stills_hd2d/, the ink stills
+repainted by restyle.py) and `free` (stills_free/, painted from words alone, with its own
+layers_free.json). The hd2d and free sets are drawn with the look of <set>.json, after the game's
+map: every plane is reduced to a true pixel grid, planes away from the focus depth are blurred as by
+a lens, bright things glow, pixel-sized particles drift, and the corners darken.
 
 Needs Pillow, numpy and ffmpeg.
 """
@@ -38,13 +39,18 @@ def use_set(name):
     SET = name
 
 
+SETS = ["ink", "hd2d", "free"]
+
+
 def load_spec():
-    return json.loads((HERE / "layers.json").read_text())
+    """Layers and camera moves: layers_<set>.json for a set with its own compositions, else layers.json."""
+    own = HERE / f"layers_{SET}.json"
+    return json.loads((own if own.exists() else HERE / "layers.json").read_text())
 
 
 def load_look():
-    """The look of the current set: hd2d.json for the hd2d set, nothing for ink."""
-    return json.loads((HERE / "hd2d.json").read_text()) if SET == "hd2d" else None
+    """The look and the painter's words of the current set (<set>.json); the ink set has none."""
+    return None if SET == "ink" else json.loads((HERE / f"{SET}.json").read_text())
 
 
 def still_dir(still):
@@ -329,7 +335,7 @@ def render(still, spec, args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("stills", nargs="*", help="id prefixes (01, 05_the ...); default: all")
-    ap.add_argument("--set", default="ink", choices=["ink", "hd2d"], help="which set of stills")
+    ap.add_argument("--set", default="ink", choices=SETS, help="which set of stills")
     ap.add_argument("--width", type=int, default=0, help="output width (default: layers.json's)")
     ap.add_argument("--flat", action="store_true", help="render the unpeeled still with the same move")
     ap.add_argument("--frames", action="store_true", help="also save the first and last frame")

@@ -1,0 +1,50 @@
+{
+  "king": {
+    "coverage_pct": 10.8,
+    "cut_shift_px": [
+      0,
+      0
+    ],
+    "cut_diff": 1.7,
+    "plate_shift_px": [
+      0,
+      0
+    ],
+    "plate_diff_outside": 1.3,
+    "plate_changed_outside_pct": 0.4,
+    "plate_diff_inside": 29.0,
+    "flags": []
+  },
+  "contract": {
+    "coverage_pct": 3.2,
+    "cut_shift_px": [
+      0,
+      0
+    ],
+    "cut_diff": 3.7,
+    "plate_shift_px": [
+      0,
+      0
+    ],
+    "plate_diff_outside": 1.7,
+    "plate_changed_outside_pct": 0.5,
+    "plate_diff_inside": 106.3,
+    "flags": []
+  },
+  "demon": {
+    "coverage_pct": 10.5,
+    "cut_shift_px": [
+      0,
+      0
+    ],
+    "cut_diff": 4.0,
+    "plate_shift_px": [
+      0,
+      0
+    ],
+    "plate_diff_outside": 2.0,
+    "plate_changed_outside_pct": 2.0,
+    "plate_diff_inside": 13.3,
+    "flags": []
+  }
+}

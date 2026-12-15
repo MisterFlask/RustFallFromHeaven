@@ -29,7 +29,7 @@ def caption(img, text):
 
 def frames_of(still, out, fps, buildup):
     planes, look = fit_planes(build_stack(still), out), render.load_look()
-    title = still["id"][3:].replace("_", " ")
+    title = still["id"].split("_", 1)[1].replace("_", " ")
     # the build-up is seen through the move's first camera; the triptych, whose move starts on one
     # panel, is built up in full view
     cam = {"focus": [.5, .5], "at": [.5, .5], "zoom": 1.0, "truck": [0, 0], "spot": [0, 0, 1, 1], "dim": 0.0} \
@@ -50,7 +50,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("stills", nargs="*", help="id prefixes; default: all")
     ap.add_argument("--width", type=int, default=1280)
-    ap.add_argument("--set", default="ink", choices=["ink", "hd2d"], help="which set of stills")
+    ap.add_argument("--set", default="ink", choices=render.SETS, help="which set of stills")
     ap.add_argument("--moves-only", action="store_true", help="skip the plane-by-plane build-up")
     args = ap.parse_args()
     render.use_set(args.set)

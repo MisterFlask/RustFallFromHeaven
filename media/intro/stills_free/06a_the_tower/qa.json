@@ -1,0 +1,18 @@
+{
+  "tower": {
+    "coverage_pct": 7.3,
+    "cut_shift_px": [
+      0,
+      0
+    ],
+    "cut_diff": 5.3,
+    "plate_shift_px": [
+      0,
+      0
+    ],
+    "plate_diff_outside": 3.0,
+    "plate_changed_outside_pct": 1.6,
+    "plate_diff_inside": 44.7,
+    "flags": []
+  }
+}

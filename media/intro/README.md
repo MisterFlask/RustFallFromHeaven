@@ -4,13 +4,18 @@ The eight stills of the *Erebus Goes To Hell* intro, peeled into parallax layers
 peels them and knits them back together under a moving camera. This is material for the edit, not
 the edit: there is no narration, score or final timing here yet.
 
-There are two sets of the same eight pictures, with the same layers and the same camera moves:
+There are three sets of pictures:
 
-- **ink** (`stills/`): the stills as handed over, in the inked Darkest Dungeon manner.
-- **hd2d** (`stills_hd2d/`): each still repainted as HD pixel art in the manner of the game's leader
-  portraits, and composited with the game's HD-2D look (see "The HD-2D set" below).
+- **ink** (`stills/`): the eight stills as handed over, in the inked Darkest Dungeon manner.
+- **hd2d** (`stills_hd2d/`): each ink still repainted as HD pixel art in the manner of the game's
+  leader portraits, and composited with the game's HD-2D look (see "The HD-2D set" below). Same
+  compositions, layers and camera moves as the ink set.
+- **free** (`stills_free/`): the same style and look, painted from the script alone: the image model
+  never sees an ink still, so the compositions are its own (see "The free set" below). Ten stills,
+  with their own layers and camera moves (`layers_free.json`).
 
-`peel.py`, `render.py` and `demo.py` take `--set hd2d`; without it they work on the ink set.
+`peel.py`, `render.py` and `demo.py` take `--set hd2d` or `--set free`; without it they work on the
+ink set.
 
 ```
 handoff/             The script and storyboard as handed over (script.txt, storyboard.json, ...)
@@ -18,9 +23,12 @@ layers.json          Per still: its layers (nearest first, with depth) and a tes
 peel.py              Asks Nano Banana 3 for each layer's matte and plate; writes checks and review sheets
 render.py            Composites the layers under the camera into out/<id>.mp4
 demo.py              One video that builds each still up plane by plane, then moves it (out/peel_demo.mp4)
-restyle.py           Repaints the ink stills as HD pixel art into stills_hd2d/<id>/source.jpg
+restyle.py           Paints the hd2d set (from the ink stills' layouts) and the free set (from words)
 hd2d.json            The hd2d set: pixel grid, lens and glow, and per still its focus, particles and description
+free.json            The free set: the same, with each shot described from the narration it accompanies
+layers_free.json     The free set's layers and camera moves (layers.json's format)
 stills_hd2d/<id>/    The repainted still and its layers, laid out as stills/<id>/
+stills_free/<id>/    The free set's still and its layers, laid out as stills/<id>/
 stills/<id>/
   source.jpg         The still as handed over (2720x1530; they were JPEGs named .png)
   matte_<layer>.png  Where the layer is (8-bit alpha)
@@ -77,7 +85,35 @@ the ink stills (faces, the number of travellers, the shape of a banner). The let
 still is drawn by the model; it is spelled right in the kept take and must be read again after any
 redo.
 
+## The free set
+
+A second way to get the game's style, with no picture of the ink stills in the loop. `free.json`
+describes each shot in words, written from the line of narration it sits under; `restyle.py --set
+free` gives the model those words and the two leader-portrait anchors, and the model composes the
+picture. All ten were kept as first takes.
+
+What is different from the hd2d set:
+
+- **Ten stills, not eight.** The lifeboats beat is three full-frame shots (`06a` the tower, `06b`
+  the altar, `06c` the city) where the ink set has one triptych whose panels are too narrow to fill
+  the frame.
+- **The king is a character.** `free.json` holds one description of him (`king`) that goes into
+  both shots he is in, so the man writing in 01 is the man kneeling in 07.
+- **The pact has a third plane.** The demon behind the contract is its own layer, between the
+  contract and the hall.
+- **Its own layers and cameras.** `layers_free.json` was written after the pictures were made, since
+  the layer descriptions and focus points depend on what the model painted. Repainting a still means
+  reading its entry there again.
+
+```bash
+python3 media/intro/restyle.py --set free 07 --redo  # paint one shot again (needs GEMINI_API_KEY)
+python3 media/intro/peel.py --set free               # peel the free set
+python3 media/intro/demo.py --set free --moves-only  # all ten camera moves -> out/moves_free.mp4
+```
+
 ## The layers
+
+The table is the ink and hd2d sets'; the free set's layers are in `layers_free.json`.
 
 | Still | Layers (nearest first) | Notes |
 |---|---|---|

@@ -1,0 +1,18 @@
+{
+  "near_crowd": {
+    "coverage_pct": 21.9,
+    "cut_shift_px": [
+      0,
+      0
+    ],
+    "cut_diff": 4.3,
+    "plate_shift_px": [
+      0,
+      0
+    ],
+    "plate_diff_outside": 1.0,
+    "plate_changed_outside_pct": 0.0,
+    "plate_diff_inside": 32.0,
+    "flags": []
+  }
+}

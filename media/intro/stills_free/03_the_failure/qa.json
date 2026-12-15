@@ -1,0 +1,18 @@
+{
+  "sword": {
+    "coverage_pct": 5.9,
+    "cut_shift_px": [
+      0,
+      0
+    ],
+    "cut_diff": 4.3,
+    "plate_shift_px": [
+      0,
+      0
+    ],
+    "plate_diff_outside": 3.0,
+    "plate_changed_outside_pct": 0.6,
+    "plate_diff_inside": 48.3,
+    "flags": []
+  }
+}

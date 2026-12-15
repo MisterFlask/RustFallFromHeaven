@@ -1,0 +1,416 @@
+{
+ "comment": "Layers and camera moves of the free set (stills_free/): the same format as layers.json, for the compositions the image model made from free.json's words.",
+ "output": {
+  "width": 1920,
+  "height": 1080,
+  "fps": 30
+ },
+ "stills": [
+  {
+   "id": "01_the_transmission",
+   "seconds": 6,
+   "layers": [
+    {
+     "name": "king",
+     "depth": 1.0,
+     "subject": "the seated old king with his crown, fur collar, cloak and armour, the wooden chair he sits on, and the wooden table with the candle, the inkwell, the quill and the papers on it",
+     "behind": "the cracked stone floor with its rubble, the broken wall and columns, and the ruins under the violet sky"
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "focus": [
+      0.58,
+      0.4
+     ],
+     "zoom": 1.03,
+     "truck": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "focus": [
+      0.58,
+      0.4
+     ],
+     "zoom": 1.11,
+     "truck": [
+      -0.01,
+      -0.003
+     ]
+    }
+   ]
+  },
+  {
+   "id": "02_the_thaw",
+   "seconds": 6,
+   "layers": [
+    {
+     "name": "band",
+     "depth": 1.0,
+     "subject": "the snowy rock outcrop along the left side and the bottom of the picture, together with every person and child standing on it, their spears and packs, and the ox",
+     "behind": "the thawing valley with its river, the ice walls and the mountains, continuing where the outcrop was"
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "focus": [
+      0.6,
+      0.55
+     ],
+     "zoom": 1.05,
+     "truck": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "focus": [
+      0.6,
+      0.55
+     ],
+     "zoom": 1.11,
+     "truck": [
+      -0.012,
+      -0.004
+     ]
+    }
+   ]
+  },
+  {
+   "id": "03_the_failure",
+   "seconds": 6,
+   "layers": [
+    {
+     "name": "sword",
+     "depth": 0.6,
+     "shadow": true,
+     "subject": "the great sword standing upright in the mud at the centre of the picture, with the crowned helmet and the torn red cloth hanging from its hilt",
+     "behind": "the muddy battlefield with its wreckage, the far hills and the crimson sky"
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "focus": [
+      0.5,
+      0.4
+     ],
+     "zoom": 1.0,
+     "truck": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 0.08,
+     "focus": [
+      0.5,
+      0.4
+     ],
+     "zoom": 1.05,
+     "truck": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "focus": [
+      0.5,
+      0.4
+     ],
+     "zoom": 1.08,
+     "truck": [
+      0.005,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "04_the_descent",
+   "seconds": 6,
+   "layers": [
+    {
+     "name": "city",
+     "depth": 0.8,
+     "subject": "the black city on its rock rising out of the sea in the centre of the picture, together with the waterfalls pouring off it and the white spray and breaking waves around its base",
+     "behind": "the open dark sea running to the horizon, the burning cities on the far shore, and the amber sky full of smoke"
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "focus": [
+      0.5,
+      0.45
+     ],
+     "zoom": 1.1,
+     "truck": [
+      0,
+      -0.01
+     ]
+    },
+    {
+     "t": 1,
+     "focus": [
+      0.5,
+      0.45
+     ],
+     "zoom": 1.04,
+     "truck": [
+      0,
+      0.006
+     ]
+    }
+   ]
+  },
+  {
+   "id": "05_the_realization",
+   "seconds": 6,
+   "layers": [
+    {
+     "name": "near_crowd",
+     "depth": 1.0,
+     "subject": "the four large figures closest to the viewer along the bottom of the picture: the hooded woman holding a child at the left, the hooded figure in the purple robe with the crooked staff, the armoured soldier with the spear, and the man in the brown tunic at the right",
+     "behind": "the shingle beach with the smaller people of the crowd standing on it, the surf and the sea"
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "focus": [
+      0.63,
+      0.24
+     ],
+     "zoom": 1.1,
+     "truck": [
+      0.006,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "focus": [
+      0.63,
+      0.24
+     ],
+     "zoom": 1.02,
+     "truck": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "06a_the_tower",
+   "seconds": 4,
+   "layers": [
+    {
+     "name": "tower",
+     "depth": 0.7,
+     "subject": "the tall dark tower in the centre of the picture with the violet lightning crawling on it, and the slabs of rock floating in the air around it",
+     "behind": "the blasted plain, the far hills, and the night sky with its violet spiral"
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "focus": [
+      0.72,
+      0.38
+     ],
+     "zoom": 1.02,
+     "truck": [
+      0,
+      0.004
+     ]
+    },
+    {
+     "t": 1,
+     "focus": [
+      0.72,
+      0.38
+     ],
+     "zoom": 1.1,
+     "truck": [
+      0,
+      -0.004
+     ]
+    }
+   ]
+  },
+  {
+   "id": "06b_the_altar",
+   "seconds": 4,
+   "layers": [
+    {
+     "name": "altar",
+     "depth": 0.7,
+     "subject": "the pale stone altar on its stepped dais with the blood running down it, together with the hooded priests kneeling on and beside the steps",
+     "behind": "the temple floor, the columns and arches, and the shaft of light from above"
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "focus": [
+      0.52,
+      0.6
+     ],
+     "zoom": 1.02,
+     "truck": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "focus": [
+      0.52,
+      0.6
+     ],
+     "zoom": 1.1,
+     "truck": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "06c_the_city",
+   "seconds": 4,
+   "layers": [
+    {
+     "name": "city",
+     "depth": 0.7,
+     "subject": "the golden city and the walled hill it stands on, in the centre of the picture",
+     "behind": "the dark dead land around it, the far hills, and the storm sky with the shaft of light"
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "focus": [
+      0.68,
+      0.5
+     ],
+     "zoom": 1.02,
+     "truck": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "focus": [
+      0.68,
+      0.5
+     ],
+     "zoom": 1.1,
+     "truck": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "07_the_pact",
+   "seconds": 6,
+   "layers": [
+    {
+     "name": "king",
+     "depth": 1.0,
+     "shadow": true,
+     "subject": "the kneeling old king with his crown, fur collar, cloak and armour",
+     "behind": "the cracked stone floor with its rubble and the ruined hall"
+    },
+    {
+     "name": "contract",
+     "depth": 0.6,
+     "subject": "the floating parchment scroll with its red wax seal and all the flames on it",
+     "behind": "the dark ruined hall and the smoke"
+    },
+    {
+     "name": "demon",
+     "depth": 0.3,
+     "subject": "the huge horned demon of black smoke with its burning eyes, its body and its reaching clawed arms",
+     "behind": "the dark ruined hall with its arches and columns, and drifting grey smoke"
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "focus": [
+      0.5,
+      0.42
+     ],
+     "zoom": 1.0,
+     "truck": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "focus": [
+      0.5,
+      0.42
+     ],
+     "zoom": 1.09,
+     "truck": [
+      0.005,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "08_title_screen",
+   "seconds": 6,
+   "layers": [
+    {
+     "name": "logo",
+     "depth": 0.5,
+     "subject": "the title lettering EREBUS GOES TO HELL and the burning iron crown above it",
+     "behind": "the black, smoky background with its faint ruined towers and drifting embers"
+    }
+   ],
+   "camera": [
+    {
+     "t": 0,
+     "focus": [
+      0.5,
+      0.5
+     ],
+     "zoom": 1.08,
+     "truck": [
+      0,
+      0
+     ]
+    },
+    {
+     "t": 1,
+     "focus": [
+      0.5,
+      0.5
+     ],
+     "zoom": 1.0,
+     "truck": [
+      0,
+      0
+     ]
+    }
+   ]
+  }
+ ]
+}
