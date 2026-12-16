@@ -116,8 +116,7 @@ function pickSquad(ctx, s) {
   plan(ctx);
 }
 
-/** "Attacking: Squad I / Squad II" (the one the plan fights with lit; a click picks another) and
- *  "Defending: their Squad N". */
+/** "Fighting: Squad I / Squad II" (the one the plan fights with lit; a click picks another). */
 function squadLines(ctx) {
   const pv = P.pv;
   const list = pv.squads ?? [];
@@ -127,7 +126,7 @@ function squadLines(ctx) {
     out.push(
       h(
         "div.bt-row.wrap.small.bt-squads",
-        h("span.dim", "Squad: "),
+        h("span.dim", "Fighting: "),
         list.map((s, i) =>
           btn(squadLabel(s, several), {
             cls: "sm",
@@ -150,12 +149,13 @@ function assaultEl(pv) {
   return a ? h("div.small.bt-assault", { title: a.title }, a.text) : null;
 }
 
-/** "Squad: their Squad N" (the squad that answers the attack, as the real fight picks it). */
+/** "Fighting: Squad N" (the defending squad that answers the attack, as the real fight picks it). */
 function defSquadLine() {
   const d = P.pv?.def_squad;
+  if (!d) return null;
   // (A squad the rules have not numbered yet: units that arrived since their owner's last turn.)
-  const named = d?.number ? `their Squad ${roman(d.number)}` : P.def?.size ? "their squad" : null;
-  return named ? h("div.bt-row.wrap.small.bt-def-squad", { title: "Of their squads that fought the fewest battles this turn, the one with the best result against yours." }, h("span.dim", "Squad: "), h("b", named)) : null;
+  const named = d.number ? `Squad ${roman(d.number)}` : P.def?.size ? "Unassigned" : null;
+  return named ? h("div.bt-row.wrap.small.bt-def-squad", { title: "Of their squads that fought the fewest battles this turn, the one with the best result against yours." }, h("span.dim", "Fighting: "), h("b", named)) : null;
 }
 
 // ---------------------------------------------------------------------------------------------
