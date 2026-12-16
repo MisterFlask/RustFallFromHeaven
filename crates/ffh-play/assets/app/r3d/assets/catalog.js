@@ -66,6 +66,10 @@
 
 export const CATALOG = {};
 
+/** MOCKUP (hd2d config.js townFit): a town keeps within its own plot -- its reach capped so that
+ *  its wall, towers and houses all stand inside the plot's edges. Set by the mode as it dresses. */
+export const TOWN_FIT = { on: false };
+
 /** Merges a module's entries; later modules override earlier ones per entry. */
 export function extendCatalog(entries) {
   Object.assign(CATALOG, entries);

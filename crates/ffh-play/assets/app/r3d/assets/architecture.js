@@ -58,7 +58,7 @@
 // woodshed, store, kitchen garden, a rick and log pile -- in the human builders' palette).
 
 import { recipe, buildAsset, hasRecipe } from "./registry.js";
-import { extendCatalog } from "./catalog.js";
+import { extendCatalog, TOWN_FIT } from "./catalog.js";
 import { MAT, FLOATS } from "../mesh.js";
 import { pal, jitter } from "./palette.js";
 import { noise3 } from "../noise.js";
@@ -4630,8 +4630,11 @@ function roomAt(room, x, z) {
  *  counts one size larger. */
 export function cityReach(size, walls, capital) {
   const s = Math.max(1, size ?? 1) + (capital ? 1 : 0);
-  const R = walls ? Math.min(0.85, 0.34 + s * 0.04) : Math.min(0.78, 0.33 + s * 0.035);
+  let R = walls ? Math.min(0.85, 0.34 + s * 0.04) : Math.min(0.78, 0.33 + s * 0.035);
   const k = 1.06 + 0.36 * Math.max(0, Math.min(1, (s - 2) / 10));
+  // MOCKUP (catalog.js TOWN_FIT): within the plot -- a wall ring 0.4 from the centre leaves its
+  // towers inside the plot's edge; an open town grows from 0.32 to 0.43 with its size.
+  if (TOWN_FIT.on) R = walls ? 0.4 : Math.min(0.43, 0.31 + s * 0.012);
   return { R, k };
 }
 
@@ -4667,7 +4670,7 @@ const LAY = {
 const LAYOUTS = new Map();
 function cityLayoutMemo(ctx) {
   if (ctx.seed === undefined || ctx.seed === null) return cityLayout(ctx);
-  const key = [ctx.civ, ctx.family, ctx.size, !!ctx.capital, !!ctx.walls, ctx.seed, ctx.x, ctx.y, JSON.stringify(ctx.coast ?? null), JSON.stringify(ctx.keep ?? null), JSON.stringify(ctx.garrison ?? null)];
+  const key = [ctx.chunk ?? 1, TOWN_FIT.on, ctx.civ, ctx.family, ctx.size, !!ctx.capital, !!ctx.walls, ctx.seed, ctx.x, ctx.y, JSON.stringify(ctx.coast ?? null), JSON.stringify(ctx.keep ?? null), JSON.stringify(ctx.garrison ?? null)];
   if (typeof ctx.height === "function")
     for (let i = 0; i < 9; i++) {
       const a = (i * TAU) / 8, d = i ? 0.62 : 0;
@@ -4697,6 +4700,9 @@ function cityLayoutMemo(ctx) {
   return out;
 }
 
+/** MOCKUP (TOWN_FIT): how much taller a fully grown town's buildings stand, by kind. */
+const TALL = { "bld.house": 1.0, "bld.hall": 0.9, "bld.tower": 1.6, "bld.keep": 0.9, "bld.walltower": 1.3, "bld.wall": 0.8, "bld.gate": 0.8 };
+
 /** A settlement's layout around its plot centre (the catalog's `city`). */
 function cityLayout(ctx) {
   const r = ctx.r;
@@ -4707,7 +4713,14 @@ function cityLayout(ctx) {
   const walls = !!ctx.walls;
   // The town's reach and building scale (cityReach); `q` stretches the plan's distances (the
   // square, the halls, the landmark) with the reach, `k` the buildings and what stands by them.
-  const { R: reach, k } = cityReach(size, walls, ctx.capital);
+  // MOCKUP (hd2d config.js townChunk): the buildings larger within the same reach, so fewer of them.
+  const { R: reach, k: k0 } = cityReach(size, walls, ctx.capital);
+  // MOCKUP (catalog.js TOWN_FIT): a town that cannot spread grows up and fills in. `tall` is how
+  // far it has grown (0 at size 2, 1 at 15): its buildings' footprints shrink as it does,
+  // so more of them stand in the same ground, closer together, and they rise (TALL, below).
+  const tall = TOWN_FIT.on ? Math.max(0, Math.min(1, (size + (ctx.capital ? 1 : 0) - 2) / 13)) : 0;
+  const k = TOWN_FIT.on ? (ctx.chunk ?? 1) * (1.15 - 0.5 * tall) : k0 * (ctx.chunk ?? 1);
+  const gapK = k * (1 - 0.7 * tall);
   const Rw = walls ? reach : 0;
   const Rmax = walls ? Rw - 0.03 * k : reach;
   const q = Math.max(1, Rmax / 0.42);
@@ -4760,7 +4773,7 @@ function cityLayout(ctx) {
     }
   const deep = woods >= 3.5;
   // (An elven great tree grows less with the town: its crown spreads over the houses.)
-  const lmScale = (ctx.capital ? (f === "human" || sub === "gothic" ? 1.1 : 1) : Math.min(0.92, 0.7 + size * 0.025)) * (deep ? 1.12 : 1) * (f === "tribal" ? 0.8 : 1) * (f === "elven" ? Math.min(k, 1.12) : k);
+  const lmScale = (ctx.capital ? (f === "human" || sub === "gothic" ? 1.1 : 1) : Math.min(0.92, 0.7 + size * 0.025)) * (deep ? 1.12 : 1) * (f === "tribal" ? 0.8 : 1) * (f === "elven" ? Math.min(k, 1.12) : TOWN_FIT.on ? (ctx.chunk ?? 1) * (0.85 + 0.1 * tall) : k);
   const lm = { x: r.range(-0.05, 0.05), z: (ctx.capital ? r.range(-0.12, -0.09) : r.range(-0.14, -0.1)) * q };
   // A small city gets a vertical landmark a TOWN improvement never has (F10): a low keep, so it
   // reads as a city, not a cluster of houses. A tribal camp keeps its moot hall.
@@ -4854,7 +4867,7 @@ function cityLayout(ctx) {
   // (The infernal spire-houses are slender: a little bigger, so the town keeps its mass.)
   const fam = f === "infernal" && sub !== "gothic" ? 1.15 : 1;
   for (let n = 0; n < N.houses; n++) items.push({ asset: "bld.house", variant: hv[n % 6], scale: r.range(0.93, 1.05) * hsc * fam });
-  plan.pack(items, camp ? { heart: [sq.x, sq.z], gap: L.gap * k, jitter: 0.25, cands: 160, rmin: 0.1 * q, rows: false, rim: walls, faceHeart: true } : { heart: [sq.x, sq.z - 0.06 * q], gap: L.gap * k, jitter: L.jitter, cands: 200, rmin: 0.06 * q, rim: walls, eaves: (L.eaves ?? 0) * k, giveUp: 3 });
+  plan.pack(items, camp ? { heart: [sq.x, sq.z], gap: L.gap * gapK, jitter: 0.25, cands: 160, rmin: 0.1 * q, rows: false, rim: walls, faceHeart: true } : { heart: [sq.x, sq.z - 0.06 * q], gap: L.gap * gapK, jitter: L.jitter, cands: 200, rmin: 0.06 * q, rim: walls, eaves: (L.eaves ?? 0) * k, giveUp: 3 });
   // Trees among an elven town's houses (the vegetation's, when it is loaded).
   if (L.trees) {
     const dark = sub === "dark";
@@ -4883,7 +4896,7 @@ function cityLayout(ctx) {
     // along the wall), then the yards on a grid of the spots left.
     const smalls = [];
     for (let n = 0; n < Math.round(4 + size * 0.8); n++) smalls.push({ asset: "bld.house", variant: hv[(n + 3) % 6], scale: r.range(0.66, 0.76) * hsc * fam });
-    plan.pack(smalls, { heart: [sq.x, sq.z - 0.06 * q], gap: L.gap * k, jitter: L.jitter, cands: 110, rmin: 0.06 * q, rim: walls, eaves: (L.eaves ?? 0) * k, giveUp: 3 });
+    plan.pack(smalls, { heart: [sq.x, sq.z - 0.06 * q], gap: L.gap * gapK, jitter: L.jitter, cands: 110, rmin: 0.06 * q, rim: walls, eaves: (L.eaves ?? 0) * k, giveUp: 3 });
     const human = f === "human" || sub === "gothic";
     const trees = human && sub !== "gothic" && size >= 4 ? (sub === "north" ? ["tree.pine"] : sub === "arcane" ? ["tree.birch", "tree.pine"] : ["tree.pine", "tree.oak", "tree.pine"]).filter((t) => hasRecipe(t)) : [];
     const most = Math.min(3, Math.floor(size / 4));
@@ -4941,6 +4954,17 @@ function cityLayout(ctx) {
       }
     }
   }
+  // MOCKUP (TOWN_FIT): the most populous towns stand tallest -- houses and halls up to twice
+  // their height (more toward the middle, so the roofs mound up to the keep), towers and the keep
+  // with them, the wall a little.
+  if (tall > 0) {
+    for (const p of out) {
+      const g = TALL[p.asset];
+      if (!g) continue;
+      const mid = p.asset === "bld.house" || p.asset === "bld.hall" ? 1 + 0.5 * tall * Math.max(0, 1 - Math.hypot(p.x, p.z) / Math.max(0.2, reach)) : 1;
+      p.sy = (p.sy ?? p.scale ?? 1) * (1 + g * tall) * mid;
+    }
+  }
   return out;
 }
 
@@ -4968,6 +4992,10 @@ const LINE_BINS = 128;
  *  Planned before the houses, which keep inside it (`at`). Returns {V: corners [x, z] (V[N-1] to
  *  V[0] is the gate's), at(x, z): the line's distance from the centre toward (x, z)}. */
 function wallLine(r, R, height = null, k = 1, { lim = null, stands = [] } = {}) {
+  // MOCKUP (catalog.js TOWN_FIT): the wall keeps within the plot -- it does not go out round the
+  // garrison's stand (the figures stand before it), and its corners stay a tower's width inside
+  // the plot's edges.
+  if (TOWN_FIT.on) stands = [];
   const N = Math.max(8, Math.round((TAU * R) / (0.2 * k)));
   const D = TAU / N;
   const ang = [];
@@ -5006,6 +5034,10 @@ function wallLine(r, R, height = null, k = 1, { lim = null, stands = [] } = {}) 
   const V = rad.map((rr, i) => {
     const a = ang[i];
     if (lim) rr = Math.min(rr, lim(Math.sin(a), Math.cos(a)));
+    if (TOWN_FIT.on) {
+      const B = 0.485 - 0.045 * k;
+      return [Math.max(-B, Math.min(B, Math.sin(a) * rr)), Math.max(-B, Math.min(B, Math.cos(a) * rr))];
+    }
     return [Math.sin(a) * rr, Math.cos(a) * rr];
   });
   // The line's radius by direction: where the ray meets the segment spanning it, binned
@@ -5039,6 +5071,7 @@ function wallLine(r, R, height = null, k = 1, { lim = null, stands = [] } = {}) 
  *  in water or where `ok` says no (townGround), across a slope too steep to wall (the cliff is the
  *  wall there) or where a figure would still stand in it. */
 function wallRing(out, P, line, height = null, k = 1, { ok = null, stands = [] } = {}) {
+  if (TOWN_FIT.on) stands = [];
   const wet = (x, z) => (!!height && height(x, z) < 0.005) || (!!ok && !ok(x, z));
   const steep = (p, q) => !!height && Math.abs(height(p[0], p[1]) - height(q[0], q[1])) > 0.07 * k;
   const V = line.V, N = V.length;
@@ -5192,6 +5225,7 @@ extendCatalog({
   city: (ctx) => cityLayoutMemo(ctx),
   cityReach: (ctx) => {
     const { R, k } = cityReach(ctx.size, !!ctx.walls, !!ctx.capital);
+    if (TOWN_FIT.on) return R + 0.03;
     return R + (ctx.walls ? 0.04 * k : 0.03);
   },
   settlement: (type, ctx) => settlementOf(type, ctx),

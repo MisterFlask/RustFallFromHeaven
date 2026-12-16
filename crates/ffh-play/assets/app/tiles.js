@@ -275,10 +275,17 @@ export const PLAYER_COLORS = [
   "#8fb83a", "#6b6bd6", "#c97f5a", "#4fa3a3", "#b8b8b8", "#d6d65b", "#7f4fd6", "#5bd6a0",
 ];
 
+/** The colours the players of this game were given (state.js setView: each its civilization's
+ *  own, a second player of a civilization another: flags.js assignColors), by player id. */
+let assigned = new Map();
+export function setPlayerColors(map) {
+  assigned = map ?? new Map();
+}
+
 export function playerColor(id, barbarian = false) {
   if (barbarian) return "#5a1010";
   if (id === null || id === undefined || id < 0) return "#777";
-  return PLAYER_COLORS[id % PLAYER_COLORS.length];
+  return assigned.get(id) ?? PLAYER_COLORS[id % PLAYER_COLORS.length];
 }
 
 /** A short label for a name: the initials of two or more words ("Great Commander" -> "GC"),

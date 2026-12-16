@@ -123,6 +123,13 @@ export const HD2D = {
   townLight: 0.5,
   townClearing: 0.5,
   townBanners: 0.6,
+  // MOCKUP (towns as 3D geometry, compared with the kit's cards): 0 the kit's cards, 1 the 3D
+  // renderer's modelled town as it is, 2 the modelled town with pixel-art surfaces (PIXEL_TOWN).
+  townModel: 0,
+  // (MOCKUP: the modelled town's buildings this much larger within the same reach, so fewer.)
+  townChunk: 1,
+  // (MOCKUP: a town keeps within its own plot; the 3D mockups always do.)
+  townFit: 0,
 };
 
 export const DEFAULTS_HD2D = { ...DEFAULTS, ...HD2D, preset: "hd2d" };
@@ -142,6 +149,9 @@ export const PANEL_HD2D = [
   ["townLight", "Towns: lit and outlined", "range", 0, 1, 0.05],
   ["townClearing", "Towns: clearing and fields", "range", 0, 1, 0.05],
   ["townBanners", "Towns: banners over the roofs", "range", 0, 1, 0.05],
+  ["townModel", "Towns: 3D (mockup: 0 cards, 1 models, 2 pixel models, 3 3D walls + cards)", "range", 0, 3, 1],
+  ["townChunk", "Towns: 3D building size (mockup)", "range", 1, 2, 0.1],
+  ["townFit", "Towns: keep within the tile (mockup)", "range", 0, 1, 1],
   ["lean", "Sprites face the camera", "range", 0, 1, 0.05],
   ["pitch", "Camera pitch (degrees)", "range", 28, 52, 1],
   ["fov", "Lens (field of view)", "range", 20, 36, 1],

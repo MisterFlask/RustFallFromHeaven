@@ -2,7 +2,8 @@
 // DOM). The server computes everything: this holds what it sent (status, view, map, static
 // data) with lookups, the selection, and what the player has set aside this turn.
 
-import { humanize, plotIndex } from "./tiles.js";
+import { humanize, plotIndex, setPlayerColors } from "./tiles.js";
+import { assignColors } from "./flags.js";
 
 export const S = {
   /** `/api/data`: `{kinds, tables: {Kind: [{type, name, ...}]}}`. */
@@ -129,6 +130,9 @@ export function setView(view) {
   for (const c of view.cities) S.cities.set(c.id, c);
   for (const p of view.players) S.players.set(p.id, p);
   for (const o of view.owners ?? []) S.owners.set(o.id, o);
+  // Each player's colour: its civilization's own (flags.js), another for a second player of it.
+  const civOf = (p) => (typeof p.civ === "number" ? tname("CivilizationType", p.civ) : p.civ ?? null)?.replace(/^CIVILIZATION_/, "").toLowerCase() ?? null;
+  setPlayerColors(assignColors(view.players.map((p) => ({ id: p.id, civ: civOf(p), barbarian: !!p.barbarian }))));
 }
 
 export function setMap(map) {

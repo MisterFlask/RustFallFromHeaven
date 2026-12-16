@@ -27,8 +27,9 @@ import { CARDS, IMPROVEMENTS, RESOURCES } from "./art/index.js";
 import { standHeight, hexRgb } from "../dress.js";
 import { MANA } from "../assets/palette.js";
 import { drawnImprovement, improvementContainsMana } from "../../mana-art.js";
-import { CATALOG } from "../assets/catalog.js";
+import { CATALOG, TOWN_FIT } from "../assets/catalog.js";
 import { clamp } from "../math.js";
+import { drawFlag } from "../../flags.js";
 import { M } from "./mood.js";
 
 /** World units per art pixel: figures (a 96 x 120 unit canvas is 0.46 x 0.58 of a plot), cities (a
@@ -375,59 +376,17 @@ function first(atlas, keys) {
   return null;
 }
 
-/** The owner's banner as a sprite (drawn here, so the colour stays a runtime choice): a gonfalon on
- *  a pole -- the cloth in the owner's colour with a pale charge and gold trim, hanging from a
- *  crossbar under a gold finial. 40 x 150 art px, its pole's foot the card's base. */
-export function bannerKey(atlas, css) {
-  const key = `banner:${css}`;
+/** The owner's banner as a sprite (drawn here, so the colour stays a runtime choice): its
+ *  civilization's flag (flags.js: each its own cloth, field and charge) in the owner's colour, on a
+ *  pole under a gold finial. 40 x 150 art px, its pole's foot the card's base. */
+export function bannerKey(atlas, css, civ = null) {
+  const key = `banner:${civ ?? ""}:${css}`;
   if (atlas.has(key)) return key;
   const W = 40, H = 150;
   const c = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(W, H) : Object.assign(document.createElement("canvas"), { width: W, height: H });
-  // (In memory: a 2D canvas on the GPU is read back to upload.)
-  const g = c.getContext("2d", { willReadFrequently: true });
-  const px = (x, y, w, h, col) => {
-    g.fillStyle = col;
-    g.fillRect(x, y, w, h);
-  };
-  const [r, gg, b] = hexRgb(cssHex(css)).map((v) => v * 255);
-  const shade = (k) => `rgb(${Math.round(r * k)},${Math.round(gg * k)},${Math.round(b * k)})`;
-  // Pole and finial.
-  px(4, 8, 4, 142, "#4a2c14");
-  px(4, 8, 1, 142, "#8a5a2c");
-  px(3, 2, 6, 6, "#f0c040");
-  px(4, 1, 4, 1, "#fff0a0");
-  px(3, 7, 6, 1, "#8a5a10");
-  // Crossbar.
-  px(4, 12, 32, 3, "#6a4018");
-  px(34, 11, 3, 5, "#f0c040");
-  // The cloth, a swallow tail at its foot.
-  const top = 15, bottom = 92, L = 9, R = 35;
-  for (let y = top; y < bottom; y++) {
-    const notch = y > bottom - 14 ? Math.round(((y - (bottom - 14)) / 14) * 7) : 0;
-    for (let x = L; x < R; x++) {
-      const mid = (L + R) / 2;
-      if (notch && Math.abs(x + 0.5 - mid) < notch) continue;
-      const edge = x === L || x === R - 1 || y === top;
-      const fold = (x - L) % 9 < 2 ? 0.86 : 1;
-      px(x, y, 1, 1, edge ? "#e8b838" : shade(fold * (y < top + 3 ? 1.12 : 1)));
-    }
-  }
-  // The charge: a pale four-pointed star in a ring.
-  const cx = 22, cy = 44;
-  const pale = "#f4eedc";
-  for (let k = -9; k <= 9; k++) {
-    const t = 9 - Math.abs(k);
-    px(cx + k, cy - Math.floor(t / 4), 1, Math.floor(t / 2) + 1, pale);
-    px(cx - Math.floor(t / 4), cy + k, Math.floor(t / 2) + 1, 1, pale);
-  }
-  px(cx - 2, cy - 2, 5, 5, pale);
-  g.strokeStyle = "rgba(244,238,220,0.9)";
-  g.lineWidth = 1;
-  g.beginPath();
-  g.arc(cx + 0.5, cy + 0.5, 12, 0, Math.PI * 2);
-  g.stroke();
-  // Gold trim across the cloth's foot.
-  px(L, 70, R - L, 2, "#e8b838");
+  // (In memory: a 2D canvas on the GPU is read back to upload.) The civilization's flag in the
+  // owner's colour (flags.js: its cloth, field and charge).
+  drawFlag(c.getContext("2d", { willReadFrequently: true }), civ, cssHex(css));
   atlas.put(key, c);
   return key;
 }
@@ -670,6 +629,9 @@ function townKit(city) {
 function townShape(city, scale = 1) {
   const reach = CATALOG.cityReach?.({ size: city.size ?? 1, walls: !!city.walls, capital: !!city.capital }) ?? 0.5;
   // A larger town (config.js townScale) spreads as far as its pieces grow.
+  // MOCKUP (catalog.js TOWN_FIT): within the plot -- the cards' feet in an ellipse that leaves
+  // half a house's width to the plot's side edges.
+  if (TOWN_FIT.on) return { cz: -0.04, rx: Math.min(0.36, reach - 0.04), rz: Math.min(0.3, reach * 0.74) };
   return { cz: -0.05 * scale, rx: (reach + 0.06) * scale, rz: reach * 0.78 * scale };
 }
 
@@ -729,14 +691,23 @@ function dressTown(world, map, atlas, env, city, kit, list) {
   // Two upright cards at about the same depth must not overlap (they would cut into each other);
   // one well in front of another may hide its lower part (roofs behind roofs, a dense town), not
   // all of it.
+  // (MOCKUP, TOWN_FIT: a town that cannot spread packs closer as it grows.)
+  const pack = TOWN_FIT.on ? 1 - 0.45 * clamp((size - 2) / 13, 0, 1) : 1;
   const clear = (lx, lz, w) => placed.every((p) => {
     const dx = Math.abs(lx - p.lx), dz = Math.abs(lz - p.lz), half = (w + p.w) / 2;
-    return dz < 0.06 * S ? dx > half * 0.9 : dz < 0.15 * S ? dx > half * 0.35 : true;
+    return dz < 0.06 * S * pack ? dx > half * 0.9 * pack : dz < 0.15 * S * pack ? dx > half * 0.35 * pack : true;
   });
   const put = (key, lx, lz, o = {}) => {
     const art = atlas.info(key);
     const s = (o.scale ?? 1) * S;
     const w = art.w * PX.prop * s;
+    // MOCKUP (TOWN_FIT): no card past the plot's side edges -- a piece that must stand (the
+    // landmark, the wall) is moved in, any other is not placed.
+    if (TOWN_FIT.on) {
+      const lim = Math.max(0, 0.49 - w / 2);
+      if (o.force) lx = clamp(lx, -lim, lim);
+      else if (Math.abs(lx) > lim) return false;
+    }
     if (!o.force && (!clear(lx, lz, w) || !groundOk(lx, lz))) return false;
     const mx = x + 0.5 + lx, my = y + 0.5 - lz;
     placed.push({ lx, lz, w });
@@ -748,6 +719,8 @@ function dressTown(world, map, atlas, env, city, kit, list) {
   // village's hall, a town's keep, a great city's palace over everything.
   const lmScale = Math.min(1.18, (size <= 3 ? 0.78 : size <= 8 ? 1 : 1.12) + (city.capital && size > 3 ? 0.06 : 0));
   let lm = null;
+  // (MOCKUP, TOWN_FIT: the landmark no wider than 0.86 of the plot.)
+  const lmFit = kit.landmark && TOWN_FIT.on ? Math.min(lmScale, 0.86 / (atlas.info(kit.landmark).w * PX.prop)) : lmScale;
   if (kit.landmark) {
     // At the back, or as near it as there is dry ground (a river along the plot's back edge): stepped
     // toward the front, at the plot's centre if nowhere else.
@@ -760,8 +733,8 @@ function dressTown(world, map, atlas, env, city, kit, list) {
         break;
       }
     }
-    lm = { lx, lz, w: atlas.info(kit.landmark).w * PX.prop * lmScale * S };
-    put(kit.landmark, lx, lz, { scale: lmScale, force: true });
+    lm = { lx, lz, w: atlas.info(kit.landmark).w * PX.prop * lmFit * S };
+    put(kit.landmark, lx, lz, { scale: lmFit, force: true });
   }
   // The towers at the back corners.
   const towers = size >= 9 ? 2 : size >= 4 ? 1 : 0;
@@ -783,7 +756,7 @@ function dressTown(world, map, atlas, env, city, kit, list) {
   // ripple, take the figures' rim and keep their colours under the moods.)
   const flags = env?.town?.banners ?? 0;
   if (flags > 0) {
-    const bk = bannerKey(atlas, css);
+    const bk = bannerKey(atlas, css, kit.civ);
     const team = hexRgb(cssHex(css));
     const flag = (lx, lz, k, n) => {
       const mx = x + 0.5 + lx, my = y + 0.5 - lz;
@@ -795,8 +768,8 @@ function dressTown(world, map, atlas, env, city, kit, list) {
   }
   // The walls: segments round an ellipse just outside the houses', corner towers at its sides and
   // corners, the gate at the front middle.
-  if (city.walls && kit.wall.length) {
-    const wx = rx + 0.02, wz = rz + 0.03;
+  if (city.walls && kit.wall.length && env?.town?.model !== 3) {
+    const wx = rx + (TOWN_FIT.on ? 0 : 0.02), wz = rz + 0.03;
     const at = (deg) => [wx * Math.cos((deg * Math.PI) / 180), cz + wz * Math.sin((deg * Math.PI) / 180)];
     const post = (keys, deg) => {
       const [lx, lz] = at(deg);
@@ -1149,8 +1122,12 @@ export function dressSpriteStatic(world, map, atlas, env = null, moods = null, c
     const at = (lx, lz) => [x + 0.5 + lx, y + 0.5 - lz];
     const city = cityAt.get(i);
     if (city) {
-      const kit = townKit(city);
-      const key = kit ? null : first(atlas, ISO_TABLES.citySprites(city.size ?? 1, civShortName(city.owner)));
+      // MOCKUP (config.js townModel): the town as the 3D dressing's model, not the kit's cards.
+      // (3, the hybrid: the kit's houses and landmark as cards inside the 3D dressing's wall ring.)
+      const mode = env?.town?.model ?? 0;
+      const modelled = mode === 1 || mode === 2;
+      const kit = modelled ? null : townKit(city);
+      const key = kit || modelled ? null : first(atlas, ISO_TABLES.citySprites(city.size ?? 1, civShortName(city.owner)));
       if (kit) dressTown(world, map, atlas, env, city, kit, list);
       else if (key) {
         // No kit for its family: the isometric settlement, its foot on the plot's front edge (its
@@ -1160,12 +1137,12 @@ export function dressSpriteStatic(world, map, atlas, env = null, moods = null, c
         // A town: graded lighter than the land (it keeps its colours), its windows and fires lit.
         list.push(card(key, art, PX.city, mx, H(x + 0.5, y + 0.5), -my, { id: idOf(`c${city.id}`), bias: BIAS.building, vis: [x + 0.5, y + 0.5], town: true, glow: 1.1 }));
       }
-      if (kit || key) {
+      if (kit || key || modelled) {
         const css = teamCss(city.owner);
-        const bk = bannerKey(atlas, css);
+        const bk = bannerKey(atlas, css, civShortName(city.owner));
         const [bx, by] = at(...onLand(world, x, y, ...BANNER_SPOT));
         list.push(card(bk, atlas.info(bk), PX.banner, bx, H(bx, by), -by, { anchor: 5.5 / 40, banner: true, team: hexRgb(cssHex(css)), bias: BIAS.unit, id: idOf(`cb${city.id}`), phase: hashf(city.id, 5) }));
-        claims.city.add(i);
+        if (mode === 0) claims.city.add(i);
       }
     }
     // A deposit whose mana counts for its owner (the `mana_on` layer) stands as its sphere's shrine.
@@ -1309,7 +1286,7 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
     // The HUD's anchor: over the front row's middle.
     const anchor = { x: front.reduce((s, r) => s + r.x, 0) / front.length, y: front.reduce((s, r) => s + r.y, 0) / front.length, z: front[0].z, height };
     // The banner behind the group's left, its cloth above the figures' heads.
-    const bk = bannerKey(atlas, css);
+    const bk = bannerKey(atlas, css, civShortName(top.owner));
     let bx, by;
     if (figs.length === 1) {
       bx = u0.x + 0.5 + spot[0] - Math.min(0.3, figs[0].art.w * PX.unit * 0.42);

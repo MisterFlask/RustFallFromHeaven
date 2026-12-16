@@ -598,6 +598,25 @@ void main() {
   }
   // A town takes about half the grade: it keeps its colours, its fires their heat.
   if (!figure && src.a > 0.93) col = mix(src.rgb, col, 0.45);
+  // MOCKUP (config.js townModel 2): a modelled town's pixel-art outline, as the cards carry theirs.
+  // Its pixels (the keep mask 0.97, PROP_FS PIXEL_TOWN) go dark where what lies beside them is
+  // well behind (the silhouette, a roof before the wall behind it), and a little darker along a
+  // crease (a wall's corner, the eaves).
+  if (src.a > 0.962 && src.a < 0.985) {
+    ivec2 pc = ivec2(gl_FragCoord.xy);
+    ivec2 sz = textureSize(uND, 0);
+    int st = max(1, sz.y / 800);
+    float thr = nd.w * (2.0 * uTan.y / float(sz.y)) * float(st) * 3.5;
+    float edge = 0.0, crease = 0.0;
+    for (int k = 0; k < 4; k++) {
+      ivec2 dv = (k == 0 ? ivec2(1, 0) : k == 1 ? ivec2(-1, 0) : k == 2 ? ivec2(0, 1) : ivec2(0, -1)) * st;
+      vec4 q = texelFetch(uND, clamp(pc + dv, ivec2(0), sz - 1), 0);
+      float dz = (q.w <= 0.0 ? 1e3 : q.w) - nd.w;
+      edge = max(edge, smoothstep(thr, thr * 1.6, dz));
+      if (k == 0 || k == 3) crease = max(crease, step(0.45, 1.0 - dot(q.xyz, nd.xyz)) * step(abs(dz), thr));
+    }
+    col *= mix(1.0, 0.3, edge) * mix(1.0, 0.78, crease * (1.0 - edge));
+  }
   // A figure keeps its own colours: of the grade, it takes a quarter of the change in value only.
   if (figure) col = src.rgb * mix(1.0, lum(col) / max(lum(src.rgb), 1e-3), 0.25);
   col = mix(col, src.rgb, cloud);

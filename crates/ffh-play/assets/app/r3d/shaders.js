@@ -2167,6 +2167,64 @@ void main() {
   // measured as the cut measures it, against the view's axis, so the rim's glow stays put too).
   float facing = abs(dot(n, camBack()));
   if (kind == 3) alb = srgb(vTeam.rgb) * (0.38 + 1.25 * lum(vColor)) * vTint.rgb;
+#ifdef PIXEL_TOWN
+  // MOCKUP (hd2d config.js townModel 2): the modelled buildings' surfaces as pixel art. A grid of
+  // texels lies on every face in the object's own space (PIXEL_TX a plot: about the figures'
+  // density), each texel one flat colour -- its material's pattern (stone courses, shingles,
+  // planks, plaster's flecks, by the face's slope and its baked colour), its light taken at the
+  // texel's centre and laid in a few steps. The derivatives are taken here, outside any branch.
+  const float PIXEL_TX = 220.0;
+  bool pix = vTeam.a < 0.5 && !leafy && kind != 4 && kind != 6;
+  vec3 pan = abs(nO);
+  bool ptop = pan.y > 0.92;
+  vec2 pt = (ptop ? vObj.xz : vec2(pan.x > pan.z ? vObj.z : vObj.x, vObj.y)) * PIXEL_TX;
+  vec2 pdx = dFdx(pt), pdy = dFdy(pt);
+  vec3 wdx = dFdx(vWorld), wdy = dFdy(vWorld);
+  vec2 pcell = floor(pt);
+  // Texels a screen pixel: the patterns fade out as they pass under a pixel (no shimmer far out).
+  float pfade = 1.0 - smoothstep(0.8, 1.9, max(length(pdx), length(pdy)));
+  vec3 pixW = vWorld;
+  vec3 pixAlb = alb;
+  if (pix) {
+    float det = pdx.x * pdy.y - pdx.y * pdy.x;
+    vec2 d = pcell + 0.5 - pt;
+    if (abs(det) > 1e-7) {
+      vec2 s = clamp(vec2(d.x * pdy.y - d.y * pdy.x, d.y * pdx.x - d.x * pdx.y) / det, vec2(-1.5), vec2(1.5));
+      pixW = vWorld + wdx * s.x + wdy * s.y;
+    }
+    float amx = max(alb.r, max(alb.g, alb.b)), amn = min(alb.r, min(alb.g, alb.b));
+    float asat = (amx - amn) / max(amx, 1e-3);
+    float seed = vTint.a * 97.0;
+    float h = hash12(pcell + seed);
+    float m = 1.0;
+    if (!ptop && pan.y > 0.18) {
+      // A roof: courses of shingles three texels deep, staggered, each its own tone, a dark line
+      // under each course.
+      float row = floor(pcell.y / 3.0), ry = pcell.y - row * 3.0;
+      float sx = pcell.x + row * 2.0, col4 = floor(sx / 4.0), rx = sx - col4 * 4.0;
+      m = 1.0 + (hash12(vec2(col4, row) + seed) - 0.5) * 0.3;
+      if (ry < 0.5) m *= 0.62;
+      else if (rx < 0.5) m *= 0.8;
+      else if (ry > 1.5) m *= 1.08;
+    } else if (!ptop && asat < 0.22 && amx > 0.1) {
+      // Stone: courses four texels high of blocks six long, mortar between, each block its tone.
+      float row = floor(pcell.y / 4.0), ry = pcell.y - row * 4.0;
+      float sx = pcell.x + row * 3.0, col6 = floor(sx / 6.0), rx = sx - col6 * 6.0;
+      m = 1.0 + (hash12(vec2(col6, row) + seed) - 0.5) * 0.26;
+      if (ry < 0.5 || rx < 0.5) m *= 0.68;
+      else if (ry > 2.5) m *= 1.07;
+    } else if (!ptop && amx < 0.16) {
+      // Timber: planks three texels wide, the grain along them.
+      float px3 = floor(pcell.x / 3.0);
+      m = 1.0 + (hash12(vec2(px3, 7.0) + seed) - 0.5) * 0.3 + (h - 0.5) * 0.12;
+      if (pcell.x - px3 * 3.0 < 0.5) m *= 0.7;
+    } else {
+      // Plaster, earth, flat tops: a few darker and lighter flecks.
+      m = h > 0.9 ? 0.86 : h < 0.1 ? 1.08 : 1.0;
+    }
+    pixAlb = alb * mix(1.0, m, pfade);
+  }
+#endif
   // Pigment variation in the object's own space (stays on the object); the brush marks below
   // carry the finer variation, so the fine pigment steps back as they come in.
 #ifdef NO_FINE_PIGMENT
@@ -2206,6 +2264,13 @@ void main() {
     jit = tone * mix(0.5, 0.7, matte) * (1.0 - vTeam.a);
     alb *= 1.0 + tone * 0.6;
   }
+#ifdef PIXEL_TOWN
+  if (pix) {
+    alb = pixAlb;
+    tone = 0.0;
+    jit = 0.0;
+  }
+#endif
   float ao = vMat.w;
   // The inside of a cluster, seen through the gaps at its rim: the crown's depth, its leaves at a
   // middle value whatever the belly of the cluster has baked in (that would read as a black hole).
@@ -2222,7 +2287,11 @@ void main() {
     col = e * 1.2;
   } else {
     float sun;
+#ifdef PIXEL_TOWN
+    vec3 L = lightAtJ(n, pix ? pixW : vWorld, ao, jit * uStylize, sun);
+#else
     vec3 L = lightAtJ(n, vWorld, ao, jit * uStylize, sun);
+#endif
     col = alb * L;
     // Broken colour: a light mark leans warm, a dark one cool (sky in the shade) -- strongly in
     // foliage (sunlit leaves against blue-green depths), gently elsewhere.
@@ -2267,6 +2336,16 @@ void main() {
     // get a gentler version (flat-painted planes); units none, so they keep their modelling.
     // Matte props keep more of the marks' variation inside a step (a lower amount).
     float amt = (crown ? 0.85 : mix(0.55, 0.45, matte) * (1.0 - vTeam.a)) * uBrush * uStylize;
+#ifdef PIXEL_TOWN
+    if (pix) {
+      // A few flat values (three steps a stop), the steps' edges dithered two texels by two.
+      amt = 0.0;
+      float Lp = max(lum(col), 1e-5);
+      float bay = (mod(pcell.x, 2.0) * 2.0 + mod(pcell.x + pcell.y, 2.0) * 1.0) / 4.0 - 0.375;
+      float qp = log2(Lp) * 3.0 + bay * 0.7 * pfade;
+      col *= exp2((floor(qp) + 0.5) / 3.0) / Lp;
+    }
+#endif
     if (amt > 0.0) {
       float S = crown ? 2.0 : 1.5;
       float Lc = max(lum(col), 1e-5);
@@ -2286,6 +2365,11 @@ void main() {
   // smear a line of grass away); crowns keep part of their own leaf marks (they are the paint
   // there, world-anchored, and the screen-space filter would smear them back into soft balls).
   oColor = vec4(col, blade ? 1.0 : max(vTeam.a, crown ? 0.45 * uBrush : 0.0));
+#ifdef PIXEL_TOWN
+  // (The keep mask 0.97: a town's, about half graded by the moods, and the mark the mood pass
+  // draws these models' outline by -- hd2d/shaders.js MOOD_FS.)
+  if (pix) oColor.a = 0.97;
+#endif
   vec3 vn = normalize((uView * vec4(nG, 0.0)).xyz);
   oND = vec4(vn, -(uView * vec4(vWorld, 1.0)).z);
   // Crowns write their object id negated (it was the retired ink outlines' cue to merge a crown's

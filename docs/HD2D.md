@@ -16,7 +16,7 @@ Phase 1 answers one question: **do today's sprites hold up in a lit 3D world?** 
 and no image model was used. The answer is in §2; the gaps that new art would close are in §10.
 
 Contents: 1 running it · 2 the answer · 3 architecture · 4 what is reused · 5 the sprites ·
-5b the mode's own art · 5c towns from a kit of cards · 5d towns that stand out · 6 light, moods and the post passes · 7 the lab and tools · 8 on a real GPU · 9 cities and the camera · 9b the board under the picture ·
+5b the mode's own art · 5c towns from a kit of cards · 5d towns that stand out · 5h flags and colours · 5i mockups: 3D towns · 6 light, moods and the post passes · 7 the lab and tools · 8 on a real GPU · 9 cities and the camera · 9b the board under the picture ·
 10 the gaps to the reference · 11 configuration · 12 removing it · 13 limitations and next steps ·
 14 provenance.
 
@@ -891,6 +891,92 @@ as a face; the parchment's chunks past the map's edge left stale after a reveal;
 face where a scarp met the shore; the map 5 to 10% darker (the ramps were lifted, the haze's slab
 raised with the land); roads without contrast on grass; hills as separate discs (their crowns
 join now); the faces as paving (redrawn).
+
+## 5h. Flags, and each civilization's colours (2026-12-16)
+
+Every banner on the map (a city's, the pennants over its roofs, a stack's) was one design, a
+four-pointed star in a ring, in a colour taken from the player's slot. Each civilization now flies
+its own flag in its own colour (`assets/app/flags.js`).
+
+* **The flag** (`CIV_FLAGS`, `drawFlag`): a cloth (its foot a swallow tail, a point, square, round,
+  three tails, fangs or ragged), a field divided between the owner's colour and the
+  civilization's second colour (a chief, a bordure, halves, a stripe, bars, a bend, a chevron,
+  lozenges, a dark foot) and a charge 15 art pixels wide -- the Bannor's sword, the Khazad's hammer
+  and anvil, the Lanun's anchor, the Illians' snowflake, the Doviello's claw marks, the
+  Svartalfar's spider and so on, the barbarians' skull on a ragged cloth. The old star is the
+  Grigori's. `hd2d/dress.js` `bannerKey(atlas, css, civ)` draws it into the banner sprite.
+* **Recolourable.** The design is drawn from the owner's colour, not painted in fixed ones: the
+  field takes it, and `flagOf` keeps the other two apart from it -- a second colour too like the
+  field gives way to a darker or paler tone of it, an ink that would not read on it to cream or
+  soot. So two leaders of one civilization fly the same flag in different colours.
+* **Each civilization's colour** (`CIV_FLAGS.<civ>.color`, `assignColors`, state.js `setView`,
+  tiles.js `playerColor`): a player takes its civilization's own colour -- the Bannor crimson, the
+  Ljosalfar leaf green, the Illians ice blue, the Calabim wine, the Svartalfar dusk purple -- so
+  borders, plates and flags say who a neighbour is without reading a name. A player whose
+  civilization's colour is taken, or too like one already given (two reds on one map), takes the
+  spare colour furthest from all those given (`SPARE_COLORS`), in player order: deterministic. A
+  player whose civilization is not known to the client takes a spare. The barbarians stay dark red.
+  The colours are a proposal, shown with the flags in [hd2d/flags.png](hd2d/flags.png).
+
+## 5i. Mockups: towns as 3D geometry, towns within their tile (2026-12-16)
+
+The owner is weighing actual 3D cities against the kit's cards (§5c), and asked that a city not
+reach past its own tile. Three panel switches render the alternatives on the same scenes; none
+changes the default look. They are for the comparison only, and go when one answer is chosen.
+
+* **`townModel`**: 0 the kit's cards; 1 the 3D dressing's modelled town as it was built for the
+  retired 3D mode (`assets/architecture.js`: a plan of streets, a keep, halls, houses, a wall ring
+  with towers and a gate, eleven families); 2 the same models with pixel-art surfaces
+  (`PIXEL_TOWN`, shaders.js `PROP_FS`): a grid of texels 220 a plot in the object's own space, each
+  one flat colour -- stone courses, shingles, planks, plaster's flecks, by the face's slope and
+  its baked colour -- its light taken at the texel's centre and laid in three steps a stop, the
+  patterns fading as they pass under a screen pixel, and a dark one-pixel outline at the
+  silhouette and along creases, drawn in the mood pass from the depth and normals; 3 a hybrid, the
+  modelled wall ring round the kit's card houses and landmark.
+* **`townChunk`** (1 to 2): the modelled buildings that much larger within the same reach, so
+  fewer of them: a town of a few large buildings reads at the gameplay zoom where one of forty
+  small ones is texture.
+* **`townFit`** (the 3D mockups always): a town keeps within its own plot (`catalog.js`
+  `TOWN_FIT`). The reach is capped (a wall ring 0.4 of a plot from the centre, an open town 0.32 to
+  0.43 by size), the wall no longer goes out round the garrison's stand and its corners are kept a
+  tower's width inside the plot's edges, the towns are not scaled up (`townScale` is left out), and
+  no card stands past the plot's side edges (the landmark at most 0.86 of a plot wide). What it
+  cannot do for the cards: a landmark three quarters of a plot tall, seen from 40°, covers most of
+  the plot behind it wherever it stands. The modelled keep is about a third of a plot tall and
+  stays inside its plot on the screen too.
+* **A populous town is denser and taller** (owner, 2026-12-16; `cityLayout`, fitted towns only).
+  The footprint cannot grow past the plot, so the population shows upward and inward: `tall` runs
+  0 at size 2 to 1 at size 15 (a capital counts one more). The houses' footprint shrinks with it
+  (1.15 down to 0.65 of `townChunk`) and the gaps between lots close to 0.3, so more buildings
+  stand in the same ring; every building is stretched upward (`TALL`: a house up to twice its
+  height, a tower 2.6 times, the keep 1.9, the wall 1.8), and houses and halls half as much again
+  toward the centre, so the skyline rises to the keep. The fitted cards pack closer with size
+  (`dressTown`'s overlap rule relaxed by up to 45%), but a card cannot be made taller without
+  redrawing it.
+
+The sheets are in `docs/hd2d/`: `city-3d-game.jpg` (a turn-200 game at the play zoom),
+`city-3d-close.jpg` (all five variants close up), `city-3d-families.jpg` (eight civilizations by
+size), `city-3d-grow.jpg` (the size ladder) and `city-3d-top.jpg` (from above, against the grid).
+What they show:
+
+* **Keeping a town within its tile fixes most of what was wrong with the cards.** Today's towns
+  reach two tiles and more; neighbours' walls and roofs run into one another and a large town
+  reads as a heap of layered cutouts. Fitted, each is a compact, bright, legible place, and in the
+  real game at the play zoom the fitted cards are the clearest of the three.
+* **Only the models show population inside a tile.** Fitted cards at sizes 9, 13 and 18 are nearly
+  the same picture; the models at those sizes are visibly denser and taller. Cards would need a
+  taller tier of drawn pieces to say the same.
+* **The models are the only towns that are places**: a wall that goes round, shadows that fall
+  across the streets, a silhouette for each family from every angle. They also keep to the tile on
+  the screen, where a card landmark covers the tile behind.
+* **The models lose colour and detail to the cards.** At the play zoom a texel is a third of a
+  screen pixel, so the pixel surfaces are invisible and the town is its massing, outline and
+  colour; the dark families (Calabim, Sheaim) sink into dark ground where the cards' drawn
+  highlights hold. The elven canopy is blobs. That is an art pass on the models, not a fault of
+  the approach.
+* **The hybrid is the weakest**: two media in one town.
+
+The choice is the owner's.
 
 ## 6. Light, moods and the post passes
 
