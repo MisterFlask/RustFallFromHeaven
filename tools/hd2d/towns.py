@@ -9,6 +9,10 @@ carded as crates/ffh-play/assets/app/r3d/hd2d/art/<piece>.png. `k=PIECE` overrid
 k-th object cut from the sheet is PIECE; `k=-` skips it) when the model laid a sheet out otherwise;
 `--grow N` joins parts of one object up to N pixels apart (a floating crystal, a flag) into it.
 Then run `art.py index`. Needs Pillow and numpy.
+
+Retired 2026-12-16: the HD-2D towns are the modelled towns (docs/HD2D.md §5c), and the 121 cards
+this made are kept out of the client in tools/hd2d/town-cards/ (the pixel-style dataset of
+tools/pixel-lora reads them there). A card made now lands in the client's art again.
 """
 import json
 import sys

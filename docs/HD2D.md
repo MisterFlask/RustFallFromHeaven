@@ -102,8 +102,8 @@ the land. Each city is now a town composed of many cards from a kit of pixel-art
 for this camera by OpenAI's `gpt-image-2.5-sunburst` (§5c): its civilization's landmark at the back,
 its family's houses packed round it, more and further out as it grows, walls with towers and a gate
 round a walled city, every piece at the prop cards' density, lit, shaded and in its owner's colour.
-[hd2d/towns.jpg](hd2d/towns.jpg) shows it before and after (software renders). It is one of two
-answers being compared: a parallel one builds the towns as 3D geometry with pixel-art textures.
+[hd2d/towns.jpg](hd2d/towns.jpg) shows it before and after (software renders). The other answer,
+towns as 3D geometry with pixel-art surfaces, replaced it on 2026-12-16 (§5c, §5i).
 
 **The sixth batch** made those towns stand out at the gameplay zoom, where they had read less than
 the old bright cards (§5d): four switches -- the towns larger, lit and outlined, on a clearing in
@@ -293,8 +293,9 @@ column of each sphere).
   above the figures' heads; it ripples. The team ring widens with the squad. Each unit's figure
   glides when that unit walks, as the 3D figures do; a figure that last walked west is mirrored (the
   art faces right).
-* **Settlements and buildings**: a city is a town composed of the kit's cards (batch 5, §5c), with
-  the owner's banner at its front-left (before batch 5, and still for a family without the kit, it
+* **Settlements and buildings**: a city is the modelled town of §5c (until 2026-12-16 a town
+  composed of the kit's cards), with
+  the owner's banner at its front-left (before batch 5 it
   was its civilization's village, town or castle sprite by size, `iso.js` `citySprites`, its card's
   foot on the plot's front edge so its painted ground lay over the plot); its garrison is the same
   squad as on open ground, at 80% (figures and spacing), in front of it, at the front-left corner or,
@@ -340,7 +341,7 @@ column of each sphere).
   structure or marker is modelled under it); trees keep out of a town's reach as before.
 * Scale (`dress.js` `PX`): a unit's 96 × 120 canvas is 0.46 × 0.58 of a plot, a 192-wide
   settlement 1.7 plots (as the reference's towns, which span about two tiles; the prop cards keep
-  clear of its footprint; the kit's towns, §5c, stand at the props' scale instead), other buildings 0.73, resources' canvases 0.81 (their props about 0.3),
+  clear of its footprint; a city has been no card since batch 5, §5c), other buildings 0.73, resources' canvases 0.81 (their props about 0.3),
   banners 0.8 tall, a lone prop 0.0031 a plot an art pixel (a 150 px oak about 0.47 of a plot; in
   a wood 0.58 of that, about 0.27; the woods' oaks and pines drawn by code, §5b, 45 px cards
   about a third of a plot tall), the props
@@ -511,7 +512,70 @@ does for the isometric sprites. No unit art changed.
   (`RIVER_HALF` + 0.01-0.055), smaller stones, pebbles and now and then reeds. One a cell of 0.17
   plot at most, on a global grid, so neighbouring plots never stack theirs.
 
-## 5c. Towns from a kit of cards (batch 5)
+## 5c. Towns: modelled, pixel-surfaced, within their tile (2026-12-16)
+
+A city is the 3D dressing's modelled town (`r3d/assets/architecture.js` `cityLayout`): a plan of
+streets, a landmark (a keep, a great tree, a moot hall), halls, towers and houses, and round a
+walled city a wall ring with towers and a gate, in eleven families and sub-styles
+(`CIV_FAMILY`). The owner chose it over the kit of cards below after the mockups of §5i ("3D plus
+art pass"). The mode adds three things to the models.
+
+* **Pixel surfaces** (`PIXEL_TOWN`, `r3d/shaders.js` `PROP_FS`; always on in this mode,
+  `MapHd2d.propDefines`). A grid of texels 220 a plot in the object's own space, each one flat
+  colour: stone courses, roof shingles, planks, plaster's flecks, and clumps of foliage on a tree's
+  crown (a lit cap, a dark skirt), chosen by the face's slope and its baked colour. Light is taken
+  at the texel's centre and laid in three steps a stop with a dither; the patterns fade as a texel
+  passes under a screen pixel. Dark pigments are lifted (up to 1.7 times below a luminance of
+  0.09), colours are 18% more saturated and the shade has a floor (0.26 of the sun's and sky's
+  light), so the dark families (Calabim, Sheaim, Svartalfar, Infernal) keep their palette and
+  still read on dark ground.
+* **An outline** (`hd2d/shaders.js` `MOOD_FS`, from the depth and normals of what the prop shader
+  marked, keep mask 0.97): one dark pixel at the side and bottom silhouette edges, a light rim
+  along the top edges, a fainter dark line along creases. A town takes 30% of the region's grade.
+* **The owner's banner** as a card at its front-left (`dressSpriteStatic`), in the civilization's
+  flag (§5h). The models carry the owner's colour on roofs, awnings and pennants themselves.
+
+**Within the tile** (the owner's rule; `cityReach`, the scale contract of docs/R3D.md §6). A wall
+ring stands 0.4 of a plot from the centre, its corners kept a tower's width inside the plot's edges
+and never bulging round the garrison; an open town has 0.37 to 0.43 of a plot by size. The props
+keep out of that reach and out of the lane to its gate (`townShape`, `cityNear`); the land's trees
+stay the mode's cards (`claims.trees`), so the layout's own trees are dropped.
+
+**A populous town is denser and taller** (the owner; `cityLayout`). The footprint cannot grow past
+the plot, so the population shows inward and upward. `tall` runs 0 at size 2 to 1 at size 15 (a
+capital counts one more).
+
+* Buildings are built 1.7 times their modelled size in a village and 0.85 times in a metropolis
+  (`CHUNK` 1.3 x (1.3 - 0.65 `tall`)): a village is a few large buildings, which read at the play
+  zoom where forty small ones are texture; a great city is many, close-built. The gaps between
+  lots close with it (to 0.3).
+* Every building is stretched upward with `tall` (`TALL`: a house up to twice its height, towers,
+  halls and the keep 1.9 times, walls 1.6), houses and halls up to 35% more toward the centre, so
+  the roofs mound up to the keep.
+* Each kind has a height limit that rises with `tall` (`HIGH`, in plots: a house 0.3 to 0.42, a
+  hall 0.34 to 0.5, a tower 0.46 to 0.8, the keep 0.5 to 0.86, a wall 0.11 to 0.18). A keep or a
+  tower more than a fifth over its limit is built smaller, whole, so it is never a pencil; an
+  elven great tree, as wide as it is tall, takes 0.88 of the keep's limit and so stays over its
+  own tile.
+* A village is never its landmark alone: where the garrison's ground, a river or a great tree's
+  roots leave no room for a full house, three smaller ones stand close in.
+
+`test/hd2d.test.mjs` holds the rules: every building inside its plot's edges, a wall ring with a
+gate and towers for a walled city, more houses and houses taller for their width as the town
+grows, the same state the same town. Sheets: [hd2d/towns-3d.jpg](hd2d/towns-3d.jpg)
+(sixteen civilizations at sizes 3, 7, 11 and 16, at the play zoom),
+[hd2d/towns-3d-top.jpg](hd2d/towns-3d-top.jpg) (from above, against the plots' corner marks) and
+[hd2d/towns-3d-game.jpg](hd2d/towns-3d-game.jpg) (a turn-200 game at the play zoom and nearer).
+
+**What it costs.** A town is geometry, where it was a dozen or two cards: the dressing and the
+prop pass carry it. `tools/r3d-huge.mjs` (the Huge revealed map) is the gate for that.
+
+### The kit of cards (batch 5; retired 2026-12-16)
+
+What follows is the record of the towns this replaced. Its code (`dressTown`, the per-owner card
+variants) is gone; its 121 cards are kept out of the client in `tools/hd2d/town-cards/`, where the
+pixel-style dataset of `tools/pixel-lora` reads them, and `tools/hd2d/towns.py` and `towns.json`
+remain as the way they were made.
 
 The fifth batch closes §10's second gap, "cities drawn for this camera". The isometric settlement
 sprite was drawn for a 2:1 view along a plot's diagonal, at 0.0088 of a plot an art pixel; the land
@@ -623,6 +687,11 @@ buildings drawn for this camera, each its own card.
 
 ## 5d. Towns that stand out (batch 6)
 
+(Of the four switches below, two remain with the modelled towns of §5c: `townLight`, now only the
+brighter, wider pools of light on the ground round a town, and `townClearing`. `townScale` went
+with the rule that a town keeps within its tile, `townBanners` with the cards; the models fly
+their own pennants. The rest of this section is the record of the card towns.)
+
 The owner liked the kit's towns, but at the gameplay zoom they stood out less than the old bright
 isometric cards. Four ways to make them stand out were tried, each a switch in the panel
 (`config.js`; 0 or 1 turns it off, for one page `?r3d={"townBanners":0}`):
@@ -663,8 +732,9 @@ isometric cards. Four ways to make them stand out were tried, each a switch in t
   towns and the plates behind them; hence one over the landmark, and pennants only on a great city's
   towers.
 
-**The default** combines them: size 1.25, lit 0.5, clearing 0.5, banners 0.6. The `plain` preset
-turns all four off; any of them can be turned off in the panel. A change to any of them redresses
+**The default** combined them: size 1.25, lit 0.5, clearing 0.5, banners 0.6 (today: lit 0.5,
+clearing 0.5). The `plain` preset
+turns them off; any of them can be turned off in the panel. A change to any of them redresses
 the map (`MapHd2d.setConfig`).
 
 ## 5e. Bespoke map sites and resources
@@ -920,9 +990,10 @@ its own flag in its own colour (`assets/app/flags.js`).
 
 ## 5i. Mockups: towns as 3D geometry, towns within their tile (2026-12-16)
 
-The owner is weighing actual 3D cities against the kit's cards (§5c), and asked that a city not
-reach past its own tile. Three panel switches render the alternatives on the same scenes; none
-changes the default look. They are for the comparison only, and go when one answer is chosen.
+The owner weighed actual 3D cities against the kit's cards, and asked that a city not reach past
+its own tile. Three panel switches rendered the alternatives on the same scenes. The owner chose
+"3D plus art pass"; the switches are removed and §5c describes the towns as they now are. This
+section is the record of the comparison (its numbers are the mockups', not today's).
 
 * **`townModel`**: 0 the kit's cards; 1 the 3D dressing's modelled town as it was built for the
   retired 3D mode (`assets/architecture.js`: a plan of streets, a keep, halls, houses, a wall ring
@@ -976,7 +1047,11 @@ What they show:
   the approach.
 * **The hybrid is the weakest**: two media in one town.
 
-The choice is the owner's.
+**The art pass** that followed the choice (§5c has the values): foliage texels on the crowns in
+place of smooth blobs, the light top rim in the outline, the dark pigments' lift and the shade's
+floor for the dark families, height limits by kind so that the stretch for size never makes a
+pencil tower and the elven great tree stays over its tile, larger buildings and a little more
+ground for villages, and at least three houses beside a village's landmark.
 
 ## 6. Light, moods and the post passes
 
@@ -1204,15 +1279,15 @@ another).
   its head alone, one with squads its strongest squad with the units in no squad beside it (an
   escorted settler, selected or not), one figure per unit with its own sprite, the
   front row before the rows behind, no two on one spot, a large unit two cells wide, one banner,
-  deterministic, on `scene=squads`; `squadSpots`' rows, stagger and file; cities, buildings and resources are claimed
-  as cards, a city a town of the kit's cards at the props' density in its owner's colour; towns
-  grow with their size, walled ones have walls, a gate and towers, deterministic; no houses stand
+  deterministic, on `scene=squads`; `squadSpots`' rows, stagger and file; buildings and resources are claimed
+  as cards, a city stands as its modelled town under its owner's banner card; towns keep within
+  their plots and grow denser and taller, walled ones have walls, a gate and towers, deterministic; no houses stand
   round a town and bare plots carry no huts, hay or fences; nothing stands on, and no mood comes
   from, an unrevealed plot).
 * **Art**: `tools/hd2d/draw.py` (the props drawn by code), `tools/hd2d/trees.py` (the woods' trees), `tools/hd2d/rocks.py` (stones and haystacks), `tools/hd2d/ground.py` (the ground's tiles, §5g; `--sheet OUT.png` for a look at them) and `tools/hd2d/cliffs.py` (the faces' strips, §5f), `tools/hd2d/local_props.py` (the image
   model's, through a local ComfyUI, §5b), `tools/hd2d/gen.py` (sheets from OpenAI's
   `gpt-image-2.5-sunburst`, pinned to its 2026-09-08 snapshot -- gpt-image-1 was shut down on
-  2026-10-23 -- the prop sheets of nine and the town kit's sheets of `tools/hd2d/towns.json`, with
+  2026-10-23 -- the prop sheets of nine and the retired town kit's sheets of `tools/hd2d/towns.json`, with
   `--ref` images to match an accepted sheet's style; cut apart by `art.py split SHEET PREFIX`, or
   for the town kit by `tools/hd2d/towns.py`, §5c), `tools/hd2d/art.py
   prop SRC NAME HEIGHT [DEEPEN]` (an object on white to a card), `index` (writes
@@ -1434,7 +1509,7 @@ sits in the land; at 50° it starts to read as a card standing on the ground (it
 longer matches the terrain's foreshortening); at 60° it plainly is one. **The steepest camera the
 settlement sprites tolerate is about 45°**, so the mode's camera kept between 30 and 42° at every
 zoom until 2026-11-28. That limit was measured on the isometric city sprites; the towns are since
-composed of the kit's cards, which have no painted ground (§5c), and the works that still have one
+modelled (§5c), and the works that still have one
 are draped on the land (§5). The camera now passes 45° only below about 70 px a plot, where a
 work's card is under 50 px wide.
 
@@ -1530,7 +1605,9 @@ distance each closes:
    match the trees' and the target's detail. `tools/hd2d/gen.py` asks for them in sheets of nine
    (`gpt-image-2.5-sunburst`, billed by token: $5 a million text tokens in, $8 image in, $30 image
    out; `art.py split` cuts a sheet apart).
-2. **Cities drawn for this camera** (new art): closed by batch 5's town kit (§5c). What remains:
+2. **Cities drawn for this camera** (new art): closed by batch 5's town kit, and again by the
+   modelled towns that replaced it (§5c), whose walls do run into the view. What remained with
+   the kit:
    the pieces are flat cards, so a wall ring's sides are segments standing one behind another
    rather than a wall running into the view. The landmark cannot exceed the atlas's 256-texel
    layer at the props' density, about 0.8 of a plot; the reference's palace is somewhat taller
@@ -1549,8 +1626,8 @@ distance each closes:
 ## 11. Configuration
 
 `r3d/hd2d/config.js`: the `hd2d` preset (the 3D renderer's painterly switches with: a lower camera,
-`pitch` 42 and `fov` 30; `grid` 0.2 drawn as corner marks, `gridTicks` 1, §9b; the towns' switches, §5d: `townScale` 1.25, `townLight` 0.5,
-`townClearing` 0.5, `townBanners` 0.6; deeper shade, `stylize` 0.7, `ssao` 0.85; `brightness` 1.3,
+`pitch` 42 and `fov` 30; `grid` 0.2 drawn as corner marks, `gridTicks` 1, §9b; the towns' switches, §5d: `townLight` 0.5,
+`townClearing` 0.5; deeper shade, `stylize` 0.7, `ssao` 0.85; `brightness` 1.3,
 `saturation` 1.3 and `contrast` 1.1 (the brighter map, §6), `vignette` 0.18, `haze`
 0.1, `mist` 0.08, `clouds` 0.3, `glow` 1.0) and the mode's own switches: `tiltShift` (0.3), `mood` (1), `landGrade` (1, the land's palette, §6), `bloom` (0.8, from a lower threshold),
 `beams` (1), `borderGlow` (1), `borderTint` (1, §9b), `contact` (1), `lean` (1). `LIGHT` gives little sky and ground fill
@@ -1642,7 +1719,7 @@ fences are drawn by code (`tools/hd2d/draw.py`), as are the woods' oaks, pines a
 haystacks (`tools/hd2d/rocks.py`, the same recipe). `tools/hd2d/gen.py`
 asks OpenAI's `gpt-image-2.5-sunburst` (snapshot 2026-09-08) for sheets of props on a transparent
 background (cut apart by `art.py split`, then carded by `prop`). **The town kit**
-(`art/town_*.png`, §5c) was drawn by `gpt-image-2.5-sunburst-2026-09-08` through `gen.py` (prompts
+(retired; `tools/hd2d/town-cards/town_*.png`, §5c) was drawn by `gpt-image-2.5-sunburst-2026-09-08` through `gen.py` (prompts
 in `tools/hd2d/towns.json`, usage in `tools/hd2d/usage.jsonl`) and carded by `tools/hd2d/towns.py`;
 under OpenAI's terms its outputs belong to the user.
 **Licence:** FLUX 3 Image Klein is under the FLUX Kommunity License — non-commercial use, with a

@@ -10,6 +10,8 @@ from PIL import Image
 TRIGGER = "pxlhd2d"
 OUT = r"C:\ai-lora\pixel_hd2d\dataset"
 HD2D = r"C:\dev\RustFallFromHeaven\.claude\worktrees\hd2d-phase1\crates\ffh-play\assets\app\r3d\hd2d\art"
+# (The town cards are no longer the client's art: the HD-2D towns are modelled, docs/HD2D.md §5c.)
+TOWNS = r"C:\dev\RustFallFromHeaven\tools\hd2d\town-cards"
 UNITS = r"C:\dev\RustFallFromHeaven\tools\m7\roster\units"
 EFFECTS = r"C:\ai-lora\pixel_hd2d\effects_raw\sunburst"
 CANVAS = 1024
@@ -58,13 +60,14 @@ def main():
         n += 1
     # Landmarks, buildings, trees, props
     art = sorted(f for f in os.listdir(HD2D) if f.endswith(".png") and not f.startswith("gnd_"))
-    picks = [f for f in art if f.startswith("town_lm_")][:10]
-    picks += [f for f in art if f.startswith("tree_")][::2]
-    picks += random.sample([f for f in art if f.startswith("town_") and not f.startswith("town_lm_")], 6)
-    picks += [f for f in art if re.match(r"(crystal|rock|bush|well|altar|obelisk|lantern|hut|ruin|lava_rock|falls)_1", f)]
-    for f in picks:
+    towns = sorted(f for f in os.listdir(TOWNS) if f.endswith(".png"))
+    picks = [(TOWNS, f) for f in towns if f.startswith("town_lm_")][:10]
+    picks += [(HD2D, f) for f in art if f.startswith("tree_")][::2]
+    picks += [(TOWNS, f) for f in random.sample([f for f in towns if not f.startswith("town_lm_")], 6)]
+    picks += [(HD2D, f) for f in art if re.match(r"(crystal|rock|bush|well|altar|obelisk|lantern|hut|ruin|lava_rock|falls)_1", f)]
+    for src, f in picks:
         subj = a(words(f[:-4]) + (" fortress landmark building" if f.startswith("town_lm_") else ""))
-        save("art_" + f[:-4], place(Image.open(os.path.join(HD2D, f)), "white"),
+        save("art_" + f[:-4], place(Image.open(os.path.join(src, f)), "white"),
              f"{TRIGGER}, {subj}, isolated game sprite on a plain white background")
         n += 1
     # Effects (already pixel-styled, on black)

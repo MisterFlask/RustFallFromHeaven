@@ -477,12 +477,14 @@ recipe("tree.oak", { variants: 8, build(mb, r, { variant, param }) { /* model wi
   and conifers 0.36-0.45 but placed at 1.2-1.3x (on the map a broadleaf stands ~0.38-0.46, a conifer
   ~0.43-0.52, x0.75-1.25 in woods and x0.8-1.15 in the open), a grass tuft ~0.11, a bush ~0.1 tall
   and 0.15 across, great ancient trees 0.8-1.1, houses ~0.15, keeps 0.3-0.4, towers 0.4-0.55,
-  resource markers 0.10-0.20. A city reaches `CATALOG.cityReach` from its plot centre, growing
-  with its size s (+1 for a capital): a wall ring at min(0.85, 0.34 + 0.04 s), an unwalled town at
-  min(0.78, 0.33 + 0.035 s), its buildings scaled 1.06-1.42 (size 2: ~0.4; size 6: ~0.54; a walled
-  size-9 capital ~0.79 with its wall; a size-12+ capital ~0.9), so a great town spills onto its
-  neighbours' plots; their trees, clutter, rocks and bank dressing keep out of its reach (`dress.js`
-  `ctx.inTown`), it grows only where it has room (`townRoom`, 64 rays from its centre): it keeps
+  resource markers 0.10-0.20. A city reaches `CATALOG.cityReach` from its plot centre and keeps
+  within its own plot (the owner's rule, 2026-12-16; docs/HD2D.md §5c): a wall ring at 0.4, an
+  unwalled town at min(0.43, 0.36 + 0.008 s) for its size s (+1 for a capital). What it cannot
+  spread it builds up and fills in: its buildings are scaled 1.7 (a village) down to 0.85 (size
+  15+) and stretched upward with size, each kind within a height limit (a keep 0.5-0.86, a tower
+  0.46-0.8, a house 0.3-0.42). (Until then a great town spilled onto its neighbours' plots: a wall
+  ring at min(0.85, 0.34 + 0.04 s).) The trees, clutter, rocks and bank dressing keep out of its
+  reach (`dress.js` `ctx.inTown`), it stands only where it has room (`townRoom`, 64 rays from its centre): it keeps
   to revealed plots on the map, out of a river's water and off its neighbours' fields and buildings
   (and half the ground toward a neighbouring city), its wall pulling in along a bank or a hedge;
   houses, towers and trees on or in front of a unit's ring on a neighbouring plot are dropped from the

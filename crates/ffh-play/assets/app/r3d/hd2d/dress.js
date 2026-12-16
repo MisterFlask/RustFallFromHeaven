@@ -36,7 +36,7 @@ import { M } from "./mood.js";
 /** World units per art pixel: figures (a 96 x 120 unit canvas is 0.46 x 0.58 of a plot), cities (a
  *  192-wide settlement 1.15 plots: its painted ground spans the plot), the other buildings, the
  *  resources' props, the banners. */
-export const PX = { unit: 0.0048, city: 0.0088, building: 0.0038, resource: 0.0042, banner: 0.0053, prop: 0.0031 };
+export const PX = { unit: 0.0048, building: 0.0038, resource: 0.0042, banner: 0.0053, prop: 0.0031 };
 
 /** Bespoke HD-2D sites first; established works and mana nodes keep their art.
  *  Static dressing and unit clearance must use the same standing footprint. */

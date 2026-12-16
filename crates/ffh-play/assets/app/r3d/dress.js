@@ -150,9 +150,9 @@ export function dressStatic(world, map, plots = null, env = staticEnv(world)) {
   const byPlot = new Map();
   const w = world.w;
   const { cityAt, unitAt } = env;
-  // What a mode stands there as sprites instead (the HD-2D mode, hd2d/dress.js): its city, its
-  // standing improvement or its resource marker is not modelled, nor (claims.trees, .flora,
-  // .rocks) the land's trees, plants and rocks.
+  // What a mode stands there as sprites instead (the HD-2D mode, hd2d/dress.js): its standing
+  // improvement or its resource marker is not modelled, nor (claims.trees, .flora, .rocks) the
+  // land's trees, plants and rocks. (A city is modelled in every mode.)
   const claims = env.claims ?? null;
   const H = (mx, my) => world.heightAt(mx, my);
   const visit = plots ?? Array.from({ length: w * world.h }, (_, k) => k);
