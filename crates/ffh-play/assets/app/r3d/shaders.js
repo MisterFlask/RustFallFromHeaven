@@ -2168,7 +2168,7 @@ void main() {
   float facing = abs(dot(n, camBack()));
   if (kind == 3) alb = srgb(vTeam.rgb) * (0.38 + 1.25 * lum(vColor)) * vTint.rgb;
 #ifdef PIXEL_TOWN
-  // MOCKUP (hd2d config.js townModel 2): the modelled buildings' surfaces as pixel art. A grid of
+  // The HD-2D mode's towns (docs/HD2D.md §5c): the modelled buildings' surfaces as pixel art. A grid of
   // texels lies on every face in the object's own space (PIXEL_TX a plot: about the figures'
   // density), each texel one flat colour -- its material's pattern (stone courses, shingles,
   // planks, plaster's flecks, by the face's slope and its baked colour), its light taken at the

@@ -5,10 +5,11 @@
 // of its head unit (stacks.js stackFigures: the strongest squad on the plot, or the selected unit's),
 // one figure per unit standing in its formation (`squadSpots`), with the land units in no squad (a
 // settler, a worker) in a file beside it, under the owner's banner; a ship or a carried unit is one
-// figure; a city is a town composed of the
-// kit's cards (§5c: its landmark, houses, towers and walls); a standing improvement and a resource
-// are cards (a tribal village is five huts). The 3D models of what these replace are not placed (`claims`, read by
-// ../dress.js); forests, rocks, fields, flat improvements and the land stay the 3D renderer's.
+// figure; a city is the 3D dressing's modelled town (§5c: assets/architecture.js, pixel-surfaced)
+// under its owner's banner card; a standing improvement and a resource are cards (a tribal village
+// is five huts). The 3D models of what these replace are not placed (`claims`, read by
+// ../dress.js); a town's trees are the land's cards; fields, flat improvements and the land stay
+// the 3D renderer's.
 //
 // Records (hd2d/sprites.js packs them): { key, x, y, z (the base point, world), w, h (the card,
 // world units), anchor (0..1 across the card: where the base point is), flip, banner, shadow (a
@@ -27,7 +28,7 @@ import { CARDS, IMPROVEMENTS, RESOURCES } from "./art/index.js";
 import { standHeight, hexRgb } from "../dress.js";
 import { MANA } from "../assets/palette.js";
 import { drawnImprovement, improvementContainsMana } from "../../mana-art.js";
-import { CATALOG, TOWN_FIT } from "../assets/catalog.js";
+import { CATALOG } from "../assets/catalog.js";
 import { clamp } from "../math.js";
 import { drawFlag } from "../../flags.js";
 import { M } from "./mood.js";
@@ -597,221 +598,12 @@ const GLOWS = {
   brazier: 1.4, holy_shrine: 1.0, ash_vent: 1.4, ash_mound: 1.1, red_lantern: 1.4, mine_entrance: 0.8,
 };
 
-/** The town kit's architecture families (tools/hd2d/towns.json, docs/HD2D.md §5c), by the short
- *  name of a civilization (iso.js civShortName): the 3D renderer's families (architecture.js
- *  CIV_FAMILY), its sub-styles families of their own. */
-const TOWN_FAMILY = {
-  bannor: "human", elohim: "human", mercurians: "human", kuriotates: "human", grigori: "human", hippus: "human", balseraphs: "human",
-  amurites: "arcane", sidar: "arcane", illians: "north", doviello: "north", ljosalfar: "elven", svartalfar: "darkelf",
-  khazad: "dwarven", luchuirp: "dwarven", calabim: "gothic", infernal: "infernal", sheaim: "infernal",
-  clan_of_embers: "tribal", barbarian: "tribal", malakim: "desert", lanun: "coastal",
-};
-
-/** A city's town kit: its family and the card kinds it is built from (a family's
- *  town_<family>_house_1.., tower, wall, gate, corner; the civilization's landmark town_lm_<civ>),
- *  or null while the family has no cards (the town then stands as the isometric sprite). */
-const kits = new Map();
-function townKit(city) {
-  const civ = civShortName(city.owner);
-  if (kits.has(civ)) return kits.get(civ);
-  const fam = TOWN_FAMILY[civ] ?? "human";
-  const k = (piece) => variants(`town_${fam}_${piece}`);
-  const lm = variants(`town_lm_${civ}`);
-  const kit = k("house").length ? { fam, civ, house: k("house"), tower: k("tower"), wall: k("wall"), gate: k("gate"), corner: k("corner"), landmark: lm.length ? lm[0] : null } : null;
-  kits.set(civ, kit);
-  return kit;
-}
-
 /** How far a town reaches round its plot centre (plot-local, z toward the camera): an ellipse
- *  about (0, cz), rx across and rz deep, from the 3D renderer's reach (CATALOG.cityReach: a village
- *  keeps to its plot, a great walled capital spills to about 0.9), so the HUD's plate, which stands
- *  just in front of that reach, stays in front of the town. */
-function townShape(city, scale = 1) {
-  const reach = CATALOG.cityReach?.({ size: city.size ?? 1, walls: !!city.walls, capital: !!city.capital }) ?? 0.5;
-  // A larger town (config.js townScale) spreads as far as its pieces grow.
-  // MOCKUP (catalog.js TOWN_FIT): within the plot -- the cards' feet in an ellipse that leaves
-  // half a house's width to the plot's side edges.
-  if (TOWN_FIT.on) return { cz: -0.04, rx: Math.min(0.36, reach - 0.04), rz: Math.min(0.3, reach * 0.74) };
-  return { cz: -0.05 * scale, rx: (reach + 0.06) * scale, rz: reach * 0.78 * scale };
-}
-
-/** The pieces of a town as card records: the civilization's landmark at the back centre rising
- *  over the roofs, the family's towers at its back corners (a town has one, a city two), houses
- *  packed irregularly round them -- more and further out as it grows, the taller ones behind -- and
- *  for a walled city a ring of wall segments with corner towers and a gate at its front. Each piece
- *  is its own card at the prop cards' density (PX.prop): lit, shaded and depth-sorted as props are.
- *  Deterministic from the city's id; pieces keep off water, rivers, roads, the garrison's and the
- *  banner's spots, and neighbouring plots that are unknown or hold something. */
-function dressTown(world, map, atlas, env, city, kit, list) {
-  const x = city.x, y = city.y;
-  const r = rng(hash32(city.id * 7919 + 4099));
-  const size = city.size ?? 1;
-  // Larger towns (config.js townScale): every piece and the spread between them.
-  const S = env?.town?.scale ?? 1;
-  const { cz, rx, rz } = townShape(city, S);
-  const css = teamCss(city.owner);
-  // Only a piece with the owner-colour band (art.py index) needs its owner's variant.
-  const own = (key) => (atlas.owned && CARDS[key]?.band ? atlas.owned(key, css) : key);
-  const id = idOf(`c${city.id}`);
-  const vis = [x + 0.5, y + 0.5];
-  const placed = [];
-  const garrison = garrisonSpot(world, x, y);
-  // Where a piece may stand (plot-local lx east, lz toward the camera).
-  const groundOk = (lx, lz) => {
-    const mx = x + 0.5 + lx, my = y + 0.5 - lz;
-    const j = world.index(Math.floor(mx), Math.floor(my));
-    if (j < 0) return false;
-    const kind = world.kind[j];
-    if (kind === KIND.VOID || kind === KIND.OCEAN || kind === KIND.COAST || kind === KIND.ICE || world.isWater(j)) return false;
-    if (world.heightAt(mx, my) < SEA + 0.01) return false;
-    if (world.riverCells.size && world.riverDist(mx, my) < RIVER_HALF + 0.05) return false;
-    if (j !== y * world.w + x) {
-      // A neighbour's plot: open land with nothing of its own on it.
-      if (kind === KIND.PEAK || map.city[j] >= 0 || map.improvement[j] >= 0) return false;
-      if (env?.unitAt?.has(j)) {
-        const ux = Math.floor(mx) + 0.5 + SPOT[0], uy = Math.floor(my) + 0.5 - SPOT[1];
-        if (Math.hypot(mx - ux, my - uy) < 0.3) return false;
-      }
-    }
-    // Roads run from the plot centre to its neighbours': keep a lane along each.
-    if (map.route[y * world.w + x] >= 0) {
-      for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) {
-          const n = world.index(x + dx, y + dy);
-          if ((!dx && !dy) || n < 0 || map.route[n] < 0) continue;
-          const ex = dx, ez = -dy, t = clamp((lx * ex + lz * ez) / (ex * ex + ez * ez), 0, 1);
-          if (Math.hypot(lx - ex * t, lz - ez * t) < 0.07) return false;
-        }
-      }
-    }
-    // The garrison's and the banner's spots stay clear.
-    if (Math.hypot(lx - garrison[0], lz - garrison[1]) < 0.13) return false;
-    return Math.hypot(lx - BANNER_SPOT[0], lz - BANNER_SPOT[1]) >= 0.09;
-  };
-  // Two upright cards at about the same depth must not overlap (they would cut into each other);
-  // one well in front of another may hide its lower part (roofs behind roofs, a dense town), not
-  // all of it.
-  // (MOCKUP, TOWN_FIT: a town that cannot spread packs closer as it grows.)
-  const pack = TOWN_FIT.on ? 1 - 0.45 * clamp((size - 2) / 13, 0, 1) : 1;
-  const clear = (lx, lz, w) => placed.every((p) => {
-    const dx = Math.abs(lx - p.lx), dz = Math.abs(lz - p.lz), half = (w + p.w) / 2;
-    return dz < 0.06 * S * pack ? dx > half * 0.9 * pack : dz < 0.15 * S * pack ? dx > half * 0.35 * pack : true;
-  });
-  const put = (key, lx, lz, o = {}) => {
-    const art = atlas.info(key);
-    const s = (o.scale ?? 1) * S;
-    const w = art.w * PX.prop * s;
-    // MOCKUP (TOWN_FIT): no card past the plot's side edges -- a piece that must stand (the
-    // landmark, the wall) is moved in, any other is not placed.
-    if (TOWN_FIT.on) {
-      const lim = Math.max(0, 0.49 - w / 2);
-      if (o.force) lx = clamp(lx, -lim, lim);
-      else if (Math.abs(lx) > lim) return false;
-    }
-    if (!o.force && (!clear(lx, lz, w) || !groundOk(lx, lz))) return false;
-    const mx = x + 0.5 + lx, my = y + 0.5 - lz;
-    placed.push({ lx, lz, w });
-    list.push(card(own(key), art, PX.prop * s, mx, world.heightAt(mx, my) - 0.006, -my, { id, bias: BIAS.building, vis, town: true, shadow: true, glow: 1.1, flip: !!o.flip }));
-    return true;
-  };
-  const inEllipse = (a, b) => [a * rx, cz + b * rz];
-  // The landmark, back centre, growing with the town (within the props' own spread of scales): a
-  // village's hall, a town's keep, a great city's palace over everything.
-  const lmScale = Math.min(1.18, (size <= 3 ? 0.78 : size <= 8 ? 1 : 1.12) + (city.capital && size > 3 ? 0.06 : 0));
-  let lm = null;
-  // (MOCKUP, TOWN_FIT: the landmark no wider than 0.86 of the plot.)
-  const lmFit = kit.landmark && TOWN_FIT.on ? Math.min(lmScale, 0.86 / (atlas.info(kit.landmark).w * PX.prop)) : lmScale;
-  if (kit.landmark) {
-    // At the back, or as near it as there is dry ground (a river along the plot's back edge): stepped
-    // toward the front, at the plot's centre if nowhere else.
-    const lx = r.range(-0.05, 0.05);
-    let lz = 0;
-    for (let k = 0; k <= 8; k++) {
-      const z = cz - rz * 0.42 + k * 0.06 * S;
-      if (groundOk(lx, z)) {
-        lz = z;
-        break;
-      }
-    }
-    lm = { lx, lz, w: atlas.info(kit.landmark).w * PX.prop * lmFit * S };
-    put(kit.landmark, lx, lz, { scale: lmFit, force: true });
-  }
-  // The towers at the back corners.
-  const towers = size >= 9 ? 2 : size >= 4 ? 1 : 0;
-  const side = r.sign();
-  const towerAt = [];
-  for (let k = 0; k < towers && kit.tower.length; k++) {
-    const s = k ? -side : side;
-    for (let tries = 0; tries < 8; tries++) {
-      const at = inEllipse(s * r.range(0.5, 0.72), r.range(-0.55, -0.15));
-      if (put(r.pick(kit.tower), ...at, { flip: r() < 0.5 })) {
-        towerAt.push(at);
-        break;
-      }
-    }
-  }
-  // Banners over the roofs (config.js townBanners): the owner's colour flying from behind the
-  // landmark, higher than anything in the town, and from behind each tower -- as the look target's
-  // towns fly theirs, readable from afar. (Drawn by code, so the colour is the owner's own; they
-  // ripple, take the figures' rim and keep their colours under the moods.)
-  const flags = env?.town?.banners ?? 0;
-  if (flags > 0) {
-    const bk = bannerKey(atlas, css, kit.civ);
-    const team = hexRgb(cssHex(css));
-    const flag = (lx, lz, k, n) => {
-      const mx = x + 0.5 + lx, my = y + 0.5 - lz;
-      list.push(card(bk, atlas.info(bk), PX.banner * k, mx, world.heightAt(mx, my), -my, { anchor: 5.5 / 40, banner: true, team, bias: 0.06, id: idOf(`ct${city.id}:${n}`), phase: hashf(city.id, 13 + n) }));
-    };
-    // One over the landmark; a great city's towers fly pennants too.
-    if (lm) flag(lm.lx + lm.w * 0.18, lm.lz - 0.03 * S, 0.7 + 0.4 * flags, 0);
-    if (size >= 9) towerAt.forEach(([lx, lz], n) => flag(lx + 0.03 * S, lz - 0.03 * S, 0.55 + 0.2 * flags, n + 1));
-  }
-  // The walls: segments round an ellipse just outside the houses', corner towers at its sides and
-  // corners, the gate at the front middle.
-  if (city.walls && kit.wall.length && env?.town?.model !== 3) {
-    const wx = rx + (TOWN_FIT.on ? 0 : 0.02), wz = rz + 0.03;
-    const at = (deg) => [wx * Math.cos((deg * Math.PI) / 180), cz + wz * Math.sin((deg * Math.PI) / 180)];
-    const post = (keys, deg) => {
-      const [lx, lz] = at(deg);
-      if (keys.length && groundOk(lx, lz)) put(keys[0], lx, lz, { force: true });
-    };
-    post(kit.gate, 90);
-    // (Not at the back corners, where the family's towers stand: the landmark would be crowded.)
-    const corners = [0, 35, 145, 180];
-    for (const deg of corners) post(kit.corner, deg);
-    // Between the posts, a segment every 0.24 or so of the ring (on its sides, where the ring runs
-    // into the view, they stand one behind another).
-    const ring = [0, 35, 90, 145, 180, 360];
-    for (let k = 0; k + 1 < ring.length; k++) {
-      const a = ring[k], b = ring[k + 1];
-      let len = 0;
-      for (let d = a; d < b; d += 5) {
-        const [x0, z0] = at(d), [x1, z1] = at(d + 5);
-        len += Math.hypot(x1 - x0, z1 - z0);
-      }
-      const n = Math.max(1, Math.round(len / (0.24 * S)));
-      for (let m = 1; m <= n; m++) {
-        const [lx, lz] = at(a + ((b - a) * m) / (n + 1));
-        if (groundOk(lx, lz)) put(r.pick(kit.wall), lx, lz, { force: true });
-      }
-    }
-  }
-  // The houses: rejection sampling in the ellipse, the tall ones toward the back.
-  const want = Math.min(26, Math.round(4 + size * 1.6 + (city.capital ? 2 : 0)));
-  const byHeight = [...kit.house].sort((a, b) => atlas.info(a).h - atlas.info(b).h);
-  let n = 0;
-  for (let tries = 0; tries < want * 30 && n < want; tries++) {
-    const a = r.range(-1, 1), b = r.range(-1, 1);
-    if (a * a + b * b > 1) continue;
-    // Behind (b < 0) more often the taller houses, in front the lower ones (well mixed: the two
-    // that carry the owner's colour are not all at the back); right before the landmark only the
-    // lowest, so its lower storeys show.
-    const [lx, lz] = inEllipse(a * (city.walls ? 0.9 : 1), b * (city.walls ? 0.86 : 1));
-    const t = clamp(0.5 - b * 0.3 + r.range(-0.45, 0.45), 0, 0.999);
-    const before = lm && Math.abs(lx - lm.lx) < lm.w * 0.3 && lz > lm.lz && lz < lm.lz + 0.35 * S;
-    const key = byHeight[before ? 0 : Math.floor(t * byHeight.length)];
-    if (put(key, lx, lz, { flip: r() < 0.5, scale: r.range(0.9, 1.06) })) n++;
-  }
+ *  about (0, cz), rx across and rz deep, from the modelled town's reach (CATALOG.cityReach: within
+ *  its plot). The land's cards keep off it. */
+function townShape(city) {
+  const reach = CATALOG.cityReach?.({ size: city.size ?? 1, walls: !!city.walls, capital: !!city.capital }) ?? 0.45;
+  return { cz: 0, rx: reach, rz: reach };
 }
 
 /** What may stand on a town's clearing (config.js townClearing): low things and the fields. */
@@ -831,12 +623,9 @@ const FARMED = /FARM|PASTURE|COTTAGE|HAMLET|VILLAGE|PLANTATION|WINERY/;
 function dressProps(world, map, atlas, env, moods, civs, list, sites) {
   const w = world.w;
   const H = (mx, my) => world.heightAt(mx, my);
-  /** A town of the kit's shape (townShape), by its plot: worked out once a dressing. */
+  /** A town's shape (townShape), by its plot: worked out once a dressing. */
   const shapeAt = new Map();
-  const townScale = env.town?.scale ?? 1;
-  for (const c of S.cities.values()) {
-    if (townKit(c)) shapeAt.set(c.y * w + c.x, townShape(c, townScale));
-  }
+  for (const c of S.cities.values()) shapeAt.set(c.y * w + c.x, townShape(c));
   // A town on a clearing keeps tall vegetation farther from its buildings.
   const clearing = env.town?.clearing ?? 0;
   const margin = (kindKey) => (clearing > 0 && !LOW.has(kindKey) ? 0.6 * clearing : 0);
@@ -847,15 +636,13 @@ function dressProps(world, map, atlas, env, moods, civs, list, sites) {
         if (j < 0 || map.city[j] < 0) continue;
         const ex = lx - dx, ez = lz + dy;
         const shape = shapeAt.get(j);
-        if (shape) {
-          // A town of the kit: its reach (townShape) and a little round it.
-          const { cz, rx, rz } = shape;
-          const ax = rx + 0.06 + m, az = rz + 0.1 + m;
-          if ((ex * ex) / (ax * ax) + ((ez - cz) * (ez - cz)) / (az * az) < 1) return true;
-          // And a lane before its middle: the way to its gate, where the HUD's plate stands.
-          if (Math.abs(ex) < 0.24 && ez > cz && ez < cz + rz + 0.45) return true;
-          // A settlement's card spans about 1.7 plots; keep its footprint (round its plot) clear.
-        } else if ((ex * ex) / (0.95 * 0.95) + ((ez - 0.15) * (ez - 0.15)) / (0.75 * 0.75) < 1) return true;
+        if (!shape) continue;
+        // The town's reach and a little round it.
+        const { cz, rx, rz } = shape;
+        const ax = rx + 0.06 + m, az = rz + 0.08 + m;
+        if ((ex * ex) / (ax * ax) + ((ez - cz) * (ez - cz)) / (az * az) < 1) return true;
+        // And a lane before its middle: the way to its gate, where the HUD's plate stands.
+        if (Math.abs(ex) < 0.24 && ez > cz && ez < cz + rz + 0.45) return true;
       }
     }
     return false;
@@ -1099,7 +886,7 @@ function resourceClearings(world, atlas, props, resources) {
 export function dressSpriteStatic(world, map, atlas, env = null, moods = null, civs = null) {
   const list = [];
   const beams = [];
-  const claims = { city: new Set(), improvement: new Set(), bonus: new Set() };
+  const claims = { improvement: new Set(), bonus: new Set() };
   const sites = new Map();
   for (let i = 0; i < map.improvement.length; i++) {
     const site = (map.improvement[i] >= 0 || map.mana_on?.[i] === 1) && world.kind[i] !== KIND.VOID ? standingSite(world, map, atlas, i) : null;
@@ -1122,28 +909,11 @@ export function dressSpriteStatic(world, map, atlas, env = null, moods = null, c
     const at = (lx, lz) => [x + 0.5 + lx, y + 0.5 - lz];
     const city = cityAt.get(i);
     if (city) {
-      // MOCKUP (config.js townModel): the town as the 3D dressing's model, not the kit's cards.
-      // (3, the hybrid: the kit's houses and landmark as cards inside the 3D dressing's wall ring.)
-      const mode = env?.town?.model ?? 0;
-      const modelled = mode === 1 || mode === 2;
-      const kit = modelled ? null : townKit(city);
-      const key = kit || modelled ? null : first(atlas, ISO_TABLES.citySprites(city.size ?? 1, civShortName(city.owner)));
-      if (kit) dressTown(world, map, atlas, env, city, kit, list);
-      else if (key) {
-        // No kit for its family: the isometric settlement, its foot on the plot's front edge (its
-        // painted ground then lies over the plot).
-        const art = atlas.info(key);
-        const [mx, my] = at(0, 0.5);
-        // A town: graded lighter than the land (it keeps its colours), its windows and fires lit.
-        list.push(card(key, art, PX.city, mx, H(x + 0.5, y + 0.5), -my, { id: idOf(`c${city.id}`), bias: BIAS.building, vis: [x + 0.5, y + 0.5], town: true, glow: 1.1 }));
-      }
-      if (kit || key || modelled) {
-        const css = teamCss(city.owner);
-        const bk = bannerKey(atlas, css, civShortName(city.owner));
-        const [bx, by] = at(...onLand(world, x, y, ...BANNER_SPOT));
-        list.push(card(bk, atlas.info(bk), PX.banner, bx, H(bx, by), -by, { anchor: 5.5 / 40, banner: true, team: hexRgb(cssHex(css)), bias: BIAS.unit, id: idOf(`cb${city.id}`), phase: hashf(city.id, 5) }));
-        if (mode === 0) claims.city.add(i);
-      }
+      // The town itself is the 3D dressing's model (../dress.js); its owner's banner is a card.
+      const css = teamCss(city.owner);
+      const bk = bannerKey(atlas, css, civShortName(city.owner));
+      const [bx, by] = at(...onLand(world, x, y, ...BANNER_SPOT));
+      list.push(card(bk, atlas.info(bk), PX.banner, bx, H(bx, by), -by, { anchor: 5.5 / 40, banner: true, team: hexRgb(cssHex(css)), bias: BIAS.unit, id: idOf(`cb${city.id}`), phase: hashf(city.id, 5) }));
     }
     // A deposit whose mana counts for its owner (the `mana_on` layer) stands as its sphere's shrine.
     const imp = drawnImprovement(map.improvement[i] >= 0 ? tname("ImprovementType", map.improvement[i]) : null, map.bonus[i] >= 0 ? tname("BonusType", map.bonus[i]) : null, map.mana_on?.[i] === 1);

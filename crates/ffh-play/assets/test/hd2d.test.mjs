@@ -360,24 +360,20 @@ test("the figures that breathe have their idle strips, and stand where their spr
   }
 });
 
-test("cities, standing improvements and resources stand as cards, and the 3D dressing leaves them", () => {
+test("a city stands as its modelled town under its owner's banner card", async () => {
+  const { dressStatic, staticEnv } = await import("../app/r3d/dress.js");
   const s = hd2d(data);
   const w = scene(s);
   const { list, claims } = dressSpriteStatic(w, s.map, atlas);
-  assert.equal(claims.city.size, St.S.cities.size);
   for (const r of list) assert.ok(atlas.has(r.key), r.key);
-  // A city is a town of the kit's cards (docs/HD2D.md §5c), not the isometric settlement.
-  assert.ok(!list.some((r) => r.key.startsWith("bld_city")), "a city stood as the isometric sprite");
-  const town = list.filter((r) => plain(r.key).startsWith("town_"));
-  assert.ok(town.some((r) => plain(r.key) === "town_lm_ljosalfar"), "the Ljosalfar capital has its landmark");
-  assert.ok(town.some((r) => plain(r.key).startsWith("town_elven_house_")), "and its family's houses");
-  for (const r of town) {
-    // At the prop cards' density (PX.prop), within the props' own spread of scales (a house a
-    // little larger or smaller, a village's landmark smaller and a great city's larger).
-    const k = r.w / (CARDS[plain(r.key)].w * PX.prop);
-    assert.ok(k > 0.77 && k < 1.19, `${r.key} at ${k} of the props' density`);
-    assert.equal(r.key.includes("@"), !!CARDS[plain(r.key)].band, "a town's pieces with the owner-colour band take their owner's colour");
-    assert.ok(r.town && r.shadow, "a town's pieces are lit as towns and cast shadows");
+  // The town is the 3D dressing's (docs/HD2D.md §5c): no card of the mode's stands for it.
+  assert.ok(!list.some((r) => r.key.startsWith("bld_city") || plain(r.key).startsWith("town_")), "a city stood as a card");
+  const cities = [...St.S.cities.values()];
+  assert.equal(list.filter((r) => r.banner && r.key.startsWith("banner:")).length >= cities.length, true, "each city flies its owner's banner");
+  const models = dressStatic(w, s.map, null, { ...staticEnv(w), claims }).list;
+  for (const c of cities) {
+    const mine = models.filter((it) => it.plot === c.y * w.w + c.x && it.asset.startsWith("bld."));
+    assert.ok(mine.length >= 3, `${c.name ?? c.id}: ${mine.length} modelled buildings`);
   }
 });
 
@@ -481,49 +477,51 @@ test("a wood opens before a site's card, and a stack stands before it", () => {
   }
 });
 
-test("towns grow with their size, walled cities have walls, a gate and towers, deterministic", () => {
-  const civs = ["CIVILIZATION_CALABIM", "CIVILIZATION_LJOSALFAR", "CIVILIZATION_KHAZAD"];
-  const s = settlements(data, civs, [2, 6, 12], [], { walls: 8 });
+test("towns keep within their plots and grow denser and taller, walled cities have a wall ring, deterministic", async () => {
+  const { dressStatic, staticEnv } = await import("../app/r3d/dress.js");
+  const civs = ["CIVILIZATION_CALABIM", "CIVILIZATION_LJOSALFAR", "CIVILIZATION_KHAZAD", "CIVILIZATION_BANNOR"];
+  const s = settlements(data, civs, [2, 8, 16], [], { walls: 8 });
   const w = scene(s);
-  const env = { unitAt: new Set(), cityAt: new Map() };
-  const { list } = dressSpriteStatic(w, s.map, atlas, env, null);
-  const pieces = (c) => list.filter((r) => r.id && plain(r.key).startsWith("town_") && Math.hypot(r.x - c.x - 0.5, -r.z - c.y - 0.5) < 1.1 && r.vis?.[0] === c.x + 0.5 && r.vis?.[1] === c.y + 0.5);
+  const env = { ...staticEnv(w), claims: { improvement: new Set(), bonus: new Set(), trees: true, flora: true, rocks: true } };
+  const { list } = dressStatic(w, s.map, null, env);
+  const parts = (c) => list.filter((it) => it.plot === c.y * w.w + c.x && it.asset.startsWith("bld."));
   for (const civ of civs) {
     const short = civ.replace("CIVILIZATION_", "").toLowerCase();
     const mine = [...St.S.cities.values()].filter((c) => St.S.players.get(c.owner)?.civ === data.tables.CivilizationType.findIndex((t) => t.type === civ)).sort((a, b) => a.size - b.size);
     assert.equal(mine.length, 3, civ);
-    const counts = mine.map((c) => pieces(c).filter((r) => /_house_/.test(plain(r.key))).length);
-    assert.ok(counts[0] >= 3 && counts[0] < counts[1] && counts[1] < counts[2], `${short}: houses by size ${counts}`);
     for (const c of mine) {
-      const p = pieces(c).map((r) => plain(r.key));
-      assert.ok(p.includes(`town_lm_${short}`), `${short} ${c.size}: its landmark`);
-      const walls = p.filter((k) => /_wall_/.test(k)).length;
-      if (c.walls) {
-        assert.ok(walls >= 6 && p.some((k) => /_gate_/.test(k)) && p.filter((k) => /_corner_/.test(k)).length >= 4, `${short} ${c.size}: walls ${walls}`);
-      } else assert.equal(walls, 0, `${short} ${c.size}: no walls`);
+      const p = parts(c);
+      // Within the plot: every building's place inside its edges (the owner's rule, 2026-12-16).
+      for (const it of p) assert.ok(Math.abs(it.x - c.x - 0.5) < 0.5 && Math.abs(-it.z - c.y - 0.5) < 0.5, `${short} ${c.size}: ${it.asset} at ${(it.x - c.x - 0.5).toFixed(2)}, ${(-it.z - c.y - 0.5).toFixed(2)}`);
+      const walls = p.filter((it) => it.asset === "bld.wall").length;
+      if (c.walls) assert.ok(walls >= 5 && p.some((it) => it.asset === "bld.gate") && p.filter((it) => it.asset === "bld.walltower").length >= 3, `${short} ${c.size}: walls ${walls}`);
+      else assert.equal(walls, 0, `${short} ${c.size}: no walls`);
+      assert.ok(!list.some((it) => it.plot === c.y * w.w + c.x && it.asset.startsWith("tree.")), "a town's trees are the land's cards");
     }
+    // The populous town is the denser and the taller (the owner, 2026-12-16).
+    const houses = mine.map((c) => parts(c).filter((it) => it.asset === "bld.house").length);
+    assert.ok(houses[0] >= 1 && houses[0] < houses[2], `${short}: houses by size ${houses}`);
+    const height = mine.map((c) => Math.max(...parts(c).filter((it) => it.asset === "bld.house").map((it) => it.sy ?? it.scale ?? 1)));
+    assert.ok(height[0] < height[1] && height[1] < height[2], `${short}: the houses' height by size ${height.map((h) => h.toFixed(2))}`);
   }
-  assert.deepEqual(dressSpriteStatic(w, s.map, atlas, env, null).list, list, "the same state, the same town");
+  assert.deepEqual(dressStatic(w, s.map, null, env).list, list, "the same state, the same town");
 });
 
-test("towns stand out: larger, on a clearing, under their owner's banners, as the panel asks", () => {
+test("a town stands on a clearing, as the panel asks", () => {
   const civs = ["CIVILIZATION_KHAZAD"];
   const s = settlements(data, civs, [12], [], { walls: 8 });
   const w = scene(s);
   const plainEnv = { unitAt: new Set(), cityAt: new Map() };
-  const env = { ...plainEnv, town: { scale: 1.25, clearing: 1, banners: 1 } };
+  const env = { ...plainEnv, town: { clearing: 1 } };
   const plainList = dressSpriteStatic(w, s.map, atlas, plainEnv, null).list;
   const { list } = dressSpriteStatic(w, s.map, atlas, env, null);
   const [c] = St.S.cities.values();
-  const lm = (l) => l.find((r) => plain(r.key) === "town_lm_khazad");
-  assert.ok(Math.abs(lm(list).w / lm(plainList).w - 1.25) < 1e-9, "a larger town's landmark is larger by the town's scale");
-  // A banner flies over the landmark (beside the city's own at its front-left).
-  const flags = (l) => l.filter((r) => r.banner && Math.hypot(r.x - c.x - 0.5, -r.z - c.y - 0.5) < 1.2).length;
-  assert.ok(flags(list) >= flags(plainList) + 2, `banners over the town: ${flags(list)} against ${flags(plainList)}`);
-  // On a clearing, nothing tall (trees, bushes, rocks) stands near it, and fields lie round it.
+  // On a clearing, nothing tall (trees, bushes, rocks) stands near it, and no fields are added.
   const near = (r) => Math.hypot(r.x - c.x - 0.5, -r.z - c.y - 0.5) < 1.3;
   const tall = (l) => l.filter((r) => near(r) && /^(tree|bush|rock)_/.test(r.key)).length;
   assert.ok(tall(list) < tall(plainList) || tall(plainList) === 0, `tall props near the town: ${tall(list)} against ${tall(plainList)}`);
+  // No card of the land's stands inside the town itself.
+  assert.ok(!list.some((r) => r.id === 0.0002 && Math.hypot(r.x - c.x - 0.5, -r.z - c.y - 0.5) < 0.35), "a prop inside the town");
   assert.equal(list.filter((r) => /^(garden|hay|fence)_/.test(r.key)).length, plainList.filter((r) => /^(garden|hay|fence)_/.test(r.key)).length, "a clearing does not add farmland to bare plots");
   assert.deepEqual(dressSpriteStatic(w, s.map, atlas, env, null).list, list, "the same state, the same town");
 });
@@ -606,9 +604,6 @@ test("bare terrain stays free of houses and agricultural clutter, regions keep t
   const { moods } = plotMoods(w, s.map);
   const { list } = dressSpriteStatic(w, s.map, atlas, { unitAt: new Set(), cityAt: new Map() }, moods);
   const n = (kind) => list.filter((r) => r.key.startsWith(`${kind}_`)).length;
-  // City buildings stay in cities; bare neighbouring plots receive no houses.
-  const ring = list.filter((r) => r.id === 0.0002 && /^town_\w+_house_/.test(plain(r.key)));
-  assert.equal(ring.length, 0, "no decorative houses outside city plots");
   for (const r of list.filter((r) => r.id === 0.0002 && /^(hut|hay|fence)_/.test(plain(r.key)))) {
     const i = Math.floor(-r.z) * w.w + Math.floor(r.x);
     assert.ok(s.map.improvement[i] >= 0, `clutter on bare plot: ${r.key} at ${i}`);
@@ -618,7 +613,7 @@ test("bare terrain stays free of houses and agricultural clutter, regions keep t
   assert.ok(n("bones") + n("vent") >= 4, "hell has its bones and vents");
   // Houses only round towns: within two plots of a city.
   const cities = [...St.S.cities.values()];
-  for (const r of list.filter((r) => r.key.startsWith("hut") || /^town_\w+_house_/.test(plain(r.key)))) {
+  for (const r of list.filter((r) => r.key.startsWith("hut"))) {
     assert.ok(cities.some((c) => Math.abs(Math.floor(r.x) - c.x) <= 2 && Math.abs(Math.floor(-r.z) - c.y) <= 2), `a house far from any town at ${r.x}, ${-r.z}`);
   }
 });

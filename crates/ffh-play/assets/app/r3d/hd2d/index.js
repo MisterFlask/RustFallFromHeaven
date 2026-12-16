@@ -21,7 +21,6 @@ import { Hd2dPasses } from "./passes.js";
 import { dressSpriteStatic, dressSpriteUnits } from "./dress.js";
 import { plotMoods, moodEmitters } from "./mood.js";
 import { staticEnv } from "../dress.js";
-import { TOWN_FIT } from "../assets/catalog.js";
 import { MAT, bakeLayer } from "../materials.js";
 import { GROUNDS } from "./art/index.js";
 import { me } from "../../state.js";
@@ -273,7 +272,7 @@ export class MapHd2d extends Map3D {
   /** What the mode compiles out of the props' and the water's programs (LITE_PROP, LITE_WATER), to
    *  shorten Direct3D's compile of them at the first frame (docs/R3D.md §11.1, docs/HD2D.md §8). */
   propDefines() {
-    return (this.cfg.townModel ?? 0) >= 2 ? { ...LITE_PROP, PIXEL_TOWN: 1 } : { ...LITE_PROP };
+    return { ...LITE_PROP, PIXEL_TOWN: 1 };
   }
 
   waterDefines() {
@@ -360,13 +359,8 @@ export class MapHd2d extends Map3D {
    *  static cards, the beams and the mood channel are made with it. */
   dressEnv(world) {
     const env = staticEnv(world);
-    // How the towns stand out (config.js townScale, townClearing, townBanners; townLight is mostly
-    // the cards' shader's).
-    // MOCKUP: towns within their own plot (config.js townFit; the 3D mockups always): no larger
-    // scale then, the reach capped (catalog.js TOWN_FIT).
-    const fit = (this.cfg.townFit ?? 0) > 0 || (this.cfg.townModel ?? 0) > 0;
-    TOWN_FIT.on = fit;
-    env.town = { fit, scale: fit ? 1 : this.cfg.townScale ?? 1, clearing: this.cfg.townClearing ?? 0, banners: this.cfg.townBanners ?? 0, model: this.cfg.townModel ?? 0, chunk: this.cfg.townChunk ?? 1 };
+    // How the towns stand out (config.js townClearing; townLight is the ground's light pools).
+    env.town = { clearing: this.cfg.townClearing ?? 0 };
     this.moods = plotMoods(world, this.view.map);
     const st = dressSpriteStatic(world, this.view.map, this.sprites.atlas, env, this.moods.moods, this.moods.civs);
     env.claims = st.claims;
@@ -381,7 +375,7 @@ export class MapHd2d extends Map3D {
 
   /** A change to how the towns are dressed (their size, clearing or light pools) redresses the map. */
   setConfig(cfg) {
-    const redress = ["townScale", "townClearing", "townLight", "townBanners", "townModel", "townChunk", "townFit"].some((k) => cfg[k] !== this.cfg[k]);
+    const redress = ["townClearing", "townLight"].some((k) => cfg[k] !== this.cfg[k]);
     super.setConfig(cfg);
     if (redress) this.viewSeen = null;
   }

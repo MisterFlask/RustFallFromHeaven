@@ -326,24 +326,22 @@ export function dressStatic(world, map, plots = null, env = staticEnv(world)) {
         const family = CATALOG.family?.(civ, city) ?? "human";
         const team = hexRgb(teamColour(city.owner));
         const cr = rng(hash32(city.id * 977 + 13));
-        const cctx = { r: cr, size: city.size ?? 1, capital: !!city.capital, walls: !!city.walls, family, civ, seed: city.id, height: (dx, dz) => H(x + 0.5 + dx, y + 0.5 - dz), world, x, y, coast: ctx.coast, river: ctx.river, chunk: env.town?.model ? env.town.chunk ?? 1 : 1, ...townGround(world, map, cityAt, x, y) };
-        let parts = claims?.city.has(i) ? [] : clearOfUnits(CATALOG.city?.(cctx) ?? basicCity(cctx), unitsRound(world, env, x, y));
-        // MOCKUP (hd2d config.js townModel): no modelled trees among the cards' (the mode's trees
-        // are cards); 3, the hybrid: only the wall ring is modelled, round the kit's card houses.
-        if (env.town?.model) {
+        const cctx = { r: cr, size: city.size ?? 1, capital: !!city.capital, walls: !!city.walls, family, civ, seed: city.id, height: (dx, dz) => H(x + 0.5 + dx, y + 0.5 - dz), world, x, y, coast: ctx.coast, river: ctx.river, ...townGround(world, map, cityAt, x, y) };
+        let parts = clearOfUnits(CATALOG.city?.(cctx) ?? basicCity(cctx), unitsRound(world, env, x, y));
+        // Where the land's trees are cards (the HD-2D mode: claims.trees), so are a town's: none
+        // modelled among its houses.
+        if (claims?.trees) {
           const emit = parts.emit;
-          parts = parts.filter((p) => !/^tree\./.test(p.asset) && (env.town.model !== 3 || /^bld\.(wall|gate|walltower)$/.test(p.asset)));
-          parts.emit = env.town.model === 3 ? [] : emit;
+          parts = parts.filter((p) => !/^tree\./.test(p.asset));
+          parts.emit = emit;
         }
         for (const e of parts.emit ?? []) emitters.push({ ...e, x: x + 0.5 + (e.dx ?? 0), y: H(x + 0.5 + (e.dx ?? 0), y + 0.5 - (e.dz ?? 0)) + (e.dy ?? 0.2), z: -(y + 0.5 - (e.dz ?? 0)) });
         const cid = idOf(`city${city.id}`);
-        // MOCKUP (hd2d config.js townModel): the modelled town as large as the mode's towns (townScale).
-        const TS = env.town?.model ? env.town.scale ?? 1 : 1;
         for (const p of parts) {
-          const [mx, my] = at(p.x * TS, p.z * TS);
-          out.push(inst(pick(p.asset, "basic.house"), mx, H(mx, my) + (p.lift ?? -0.005), -my, { variant: p.variant ?? 0, param: p.param ?? family, yaw: p.yaw ?? 0, scale: (p.scale ?? 1) * TS, sx: p.sx, sy: p.sy, sz: p.sz, team, plot: i, id: p.id ?? cid, tint: p.tint }));
+          const [mx, my] = at(p.x, p.z);
+          out.push(inst(pick(p.asset, "basic.house"), mx, H(mx, my) + (p.lift ?? -0.005), -my, { variant: p.variant ?? 0, param: p.param ?? family, yaw: p.yaw ?? 0, scale: p.scale ?? 1, sx: p.sx, sy: p.sy, sz: p.sz, team, plot: i, id: p.id ?? cid, tint: p.tint }));
         }
-        if (!claims?.city.has(i) && env.town?.model !== 3) for (const e of CATALOG.emitters?.("city", cctx) ?? []) emitters.push({ ...e, x: x + 0.5 + (e.dx ?? 0), y: H(x + 0.5, y + 0.5) + (e.dy ?? 0.2), z: -(y + 0.5 - (e.dz ?? 0)) });
+        for (const e of CATALOG.emitters?.("city", cctx) ?? []) emitters.push({ ...e, x: x + 0.5 + (e.dx ?? 0), y: H(x + 0.5, y + 0.5) + (e.dy ?? 0.2), z: -(y + 0.5 - (e.dz ?? 0)) });
         cities.push({ city, x: x + 0.5, y: H(x + 0.5, y + 0.5), z: -(y + 0.5) });
       }
     }
