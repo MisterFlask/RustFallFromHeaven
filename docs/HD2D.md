@@ -567,8 +567,12 @@ grows, the same state the same town. Sheets: [hd2d/towns-3d.jpg](hd2d/towns-3d.j
 [hd2d/towns-3d-top.jpg](hd2d/towns-3d-top.jpg) (from above, against the plots' corner marks) and
 [hd2d/towns-3d-game.jpg](hd2d/towns-3d-game.jpg) (a turn-200 game at the play zoom and nearer).
 
-**What it costs.** A town is geometry, where it was a dozen or two cards: the dressing and the
-prop pass carry it. `tools/r3d-huge.mjs` (the Huge revealed map) is the gate for that.
+**What it costs.** A town is geometry, where it was a dozen or two cards. Measured on a turn-200
+game with 58 cities (`tools/r3d-perf.mjs`, SwiftShader, two runs, against the card towns with
+`--assets`): at 40 px a plot 174k prop triangles and 786 draws where the cards had 131k and 544,
+a frame 2085 ms against 2005 (the scene pass 930 against 889); at 96 px a plot 134k against 83k
+triangles, a frame 2428 ms against 2500 (within the runs' spread); the dressing 472 ms against
+498. `tools/r3d-huge.mjs` (the Huge revealed map) draws its frame in 4.9 s of its 30.
 
 ### The kit of cards (batch 5; retired 2026-12-16)
 
