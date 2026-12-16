@@ -16,13 +16,14 @@
 // poses"; made by anim-sprint/lib/impact_cards.py). A unit without a death strip falls in a white
 // flash, breaks up into blocks blown away from the enemy and leaves its remains on the ground.
 
+import { h } from "./dom.js";
 import { SPRITES } from "./iso/sprites.js";
 import { unitSpriteKeys, ISO_TABLES } from "./iso.js";
-import { tyName, tyIdx, ROWS, groundTags } from "./battle_log.js";
+import { tyName, tyIdx, ROWS, groundTags, sideIdentity } from "./battle_log.js";
 import { KEY_POSES } from "./key_poses.js";
 import { FX } from "./battle_spellfx.js";
 import { civDye, dyeFor } from "./r3d/hd2d/civdye.js";
-import { bannerIn, ownerColor, darken, rgbOf, BANNER_FOOT } from "./banner.js";
+import { bannerIn, ownerColor, darken, rgbOf, BANNER_FOOT, sideBadge } from "./banner.js";
 import { CIV_DYES } from "./r3d/hd2d/civdye.js";
 
 export const FRAME_W = 1280;
@@ -1431,4 +1432,33 @@ export function hpBar(hp, max, { w = 48 } = {}) {
   v.style.background = hpColor(q);
   bar.append(v);
   return bar;
+}
+
+/** A prominent role pill naming who is attacking or defending (`side`: 0 attacker, 1 defender;
+ *  `past`: "Attacker" / "Defender" for the report and tooltips, else "Attacking" / "Defending"). */
+export function roleBadge(side, { past = false, compact = false } = {}) {
+  const att = side === 0;
+  const label = past ? (att ? "Attacker" : "Defender") : att ? "Attacking" : "Defending";
+  return h(`span.bt-role.${att ? "attacker" : "defender"}${compact ? ".compact" : ""}`, uiIcon(att ? "attack" : "fortify", compact ? 12 : 14), h("span", label));
+}
+
+/** A battle side's top-corner identity panel: always Attacker (`side === 0`) on top-left and
+ *  Defender (`side === 1`) on top-right so each panel stands directly above its army on the
+ *  battlefield. Prominently displays the role (`Attacking`/`Defending` or `Attacker`/`Defender`),
+ *  a `You` marker on the viewer's side, the side's flag and leader portrait, and the leader's
+ *  name and civilization, followed by any screen-specific `body` rows. */
+export function sidePanel(model, side, { color = null, past = false, size = 56 } = {}, ...body) {
+  const id = sideIdentity(model, side);
+  const right = side === 1;
+  const role = roleBadge(side, { past });
+  const you = id.isYou ? h("span.bt-you-tag", "You") : null;
+  const roleRow = h("div.bt-role-row", ...(right ? [you, role] : [role, you]));
+  const leaderRow = h("div.bt-leader-row", h(`span.bt-leader${id.tone ? `.${id.tone}` : ""}`, id.title), id.civ ? h("span.bt-civ", id.civ) : null);
+  const cls = `div.bt-pnl.${right ? "bt-tr" : "bt-tl"}.bt-sidepnl.${right ? "bt-defender.right" : "bt-attacker"}${id.isYou ? ".is-you" : ""}`;
+  return h(
+    cls,
+    { "data-side": side, style: color ? { "--side-col": color } : null },
+    sideBadge(model?.sides?.[side], { right, size, color, title: id.portraitTitle }),
+    h("div.bt-sidebody", roleRow, leaderRow, ...body),
+  );
 }

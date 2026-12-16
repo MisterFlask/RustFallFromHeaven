@@ -18,10 +18,10 @@
 
 import { h } from "./dom.js";
 import { withCalc } from "./calc.js";
-import { initialState, applyEvent, logLines, viewerSide, resultWords, fates, headOf, uname, PRESS_ON } from "./battle_log.js";
-import { loadArt, unitXY, cellXY, pic, deadPic, faceFlip, animated, keyPoses, unitCard, unitShot, figOf, pixGlyph, GLYPH, btn, add, partsEl, CHUNK, CAM_1X, WATCH_ZOOM, watchCam, camLerp } from "./battle_stage.js";
+import { initialState, applyEvent, logLines, viewerSide, resultWords, fates, headOf, uname, sideIdentity, PRESS_ON } from "./battle_log.js";
+import { loadArt, unitXY, cellXY, pic, deadPic, faceFlip, animated, keyPoses, unitCard, unitShot, figOf, pixGlyph, GLYPH, btn, add, partsEl, sidePanel, CHUNK, CAM_1X, WATCH_ZOOM, watchCam, camLerp } from "./battle_stage.js";
 import { Snap, breath, LEAD, zoomLimits } from "./battle_snap.js";
-import { sideBadge, darken } from "./banner.js";
+import { darken } from "./banner.js";
 
 export const NAME = "watch";
 /** The zoom the screen is watched at (battle.js `fit` supersamples the canvas for it). */
@@ -376,16 +376,13 @@ function barFill(side) {
 
 function sideBox(side) {
   const L = W.log;
-  const label = L.sides?.[side]?.label ?? (side === W.me ? "You" : "Them");
-  const right = side !== W.me;
-  return pnl(
-    `${right ? "tr" : "tl"}.bt-sidepnl${right ? ".right" : ""}`,
-    sideBadge(L.sides?.[side], { right, color: W.ctx.stage.cols[side][0] }),
-    h(
-      "div.bt-sidebody",
-      h("div.bt-row.wrap", { style: { rowGap: "0" } }, h(`span.bt-h3.${right ? "them" : "you"}`, label), h(`span.dim#bt-n${side}`)),
-      h("div.bt-sbar", h(`i#bt-sb${side}`, { style: { background: barFill(side) } })),
-    ),
+  const id = sideIdentity(L, side);
+  return sidePanel(
+    L,
+    side,
+    { color: W.ctx.stage.cols[side][0], size: 54 },
+    h("div.bt-meta-row.small", id.force ? [h("b.bt-force", id.force), h("span.dim", "·")] : null, h(`span.dim#bt-n${side}`)),
+    h("div.bt-sbar", h(`i#bt-sb${side}`, { style: { background: barFill(side) } })),
   );
 }
 
@@ -422,7 +419,8 @@ function renderUI(ctx) {
   const ui = ctx.ui;
   ui.replaceChildren();
   ctx.ov.replaceChildren();
-  add(ui, sideBox(W.me), sideBox(1 - W.me));
+  // Attacker (0) always on top-left above the left line, Defender (1) always on top-right above the right line.
+  add(ui, sideBox(0), sideBox(1));
   add(ui, h("div.bt-pnl.bt-mid.bt-phase#bt-head", { "aria-live": "polite" }));
   W.logEl = h("ol.bt-log#bt-log", { "aria-live": "polite" });
   add(ui, logPanel());

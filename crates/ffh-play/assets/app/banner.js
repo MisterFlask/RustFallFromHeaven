@@ -112,12 +112,12 @@ export function sideLeader(side) {
 /** A battle side's badge for its panel: its flag in `color` (the side's battle colour) and its
  *  leader's portrait (each left out when there is none); `right`: mirrored, for the panel on the
  *  right. */
-export function sideBadge(side, { right = false, size = 52, color = null } = {}) {
+export function sideBadge(side, { right = false, size = 52, color = null, title = null } = {}) {
   const p = side?.player;
   const fg = color ?? (p === null || p === undefined ? null : ownerColor(p));
   const flag = fg ? flagChip(fg) : null;
   const leader = sideLeader(side);
-  const port = leader === null ? null : leaderPortrait(leader, { size });
+  const port = leader === null ? null : leaderPortrait(leader, { size, title: title ?? undefined });
   if (!flag && !port) return null;
   const parts = right ? [port, flag] : [flag, port];
   return h("div.bt-badge", parts.filter(Boolean));
