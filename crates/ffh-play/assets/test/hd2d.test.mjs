@@ -501,8 +501,11 @@ test("towns keep within their plots and grow denser and taller, walled cities ha
     // The populous town is the denser and the taller (the owner, 2026-12-16).
     const houses = mine.map((c) => parts(c).filter((it) => it.asset === "bld.house").length);
     assert.ok(houses[0] >= 1 && houses[0] < houses[2], `${short}: houses by size ${houses}`);
-    const height = mine.map((c) => Math.max(...parts(c).filter((it) => it.asset === "bld.house").map((it) => it.sy ?? it.scale ?? 1)));
-    assert.ok(height[0] < height[1] && height[1] < height[2], `${short}: the houses' height by size ${height.map((h) => h.toFixed(2))}`);
+    // (Taller for their width as the town fills in, and the largest town's the tallest outright.)
+    const hs = mine.map((c) => parts(c).filter((it) => it.asset === "bld.house"));
+    const slim = hs.map((h) => Math.max(...h.map((it) => it.sy / it.sx)));
+    const height = hs.map((h) => Math.max(...h.map((it) => it.sy)));
+    assert.ok(slim[0] < slim[1] && slim[1] < slim[2] && height[0] < height[2], `${short}: the houses' height for their width ${slim.map((h) => h.toFixed(2))}, outright ${height.map((h) => h.toFixed(2))}`);
   }
   assert.deepEqual(dressStatic(w, s.map, null, env).list, list, "the same state, the same town");
 });

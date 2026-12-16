@@ -4629,7 +4629,7 @@ function roomAt(room, x, z) {
  *  up and fills in (cityLayout `tall`). A capital counts one size larger. */
 export function cityReach(size, walls, capital) {
   const s = Math.max(1, size ?? 1) + (capital ? 1 : 0);
-  return { R: walls ? 0.4 : Math.min(0.43, 0.31 + s * 0.012) };
+  return { R: walls ? 0.4 : Math.min(0.43, 0.36 + s * 0.008) };
 }
 
 /** How large a town's buildings are built (cityLayout): fewer, larger buildings read at the
@@ -4698,8 +4698,13 @@ function cityLayoutMemo(ctx) {
   return out;
 }
 
-/** How much taller a fully grown town's buildings stand, by kind (cityLayout `tall`). */
-const TALL = { "bld.house": 1.0, "bld.hall": 0.9, "bld.tower": 1.6, "bld.keep": 0.9, "bld.walltower": 1.3, "bld.wall": 0.8, "bld.gate": 0.8 };
+/** How much taller a fully grown town's buildings stand, by kind (cityLayout `tall`), and how tall
+ *  each kind may stand at all (plot units: in the smallest town, in the greatest). The limit keeps
+ *  a village's skyline to half a plot and a great city's under one, and the families' heights
+ *  together: an elven great tree (1.4 plots as modelled) and a dwarven
+ *  hold (a third of a plot) both end as their town's tallest thing, at the same height. */
+const TALL = { "bld.house": 1.0, "bld.hall": 0.9, "bld.tower": 0.9, "bld.keep": 0.9, "bld.walltower": 0.9, "bld.wall": 0.6, "bld.gate": 0.6 };
+const HIGH = { "bld.house": [0.3, 0.42], "bld.hall": [0.34, 0.5], "bld.tower": [0.46, 0.8], "bld.keep": [0.5, 0.86], "bld.walltower": [0.26, 0.44], "bld.wall": [0.11, 0.18], "bld.gate": [0.22, 0.34] };
 
 /** A settlement's layout around its plot centre (the catalog's `city`). */
 function cityLayout(ctx) {
@@ -4717,7 +4722,7 @@ function cityLayout(ctx) {
   // buildings' footprints shrink as it does, so more of them stand in the same ground, closer
   // together, and they rise (TALL, below).
   const tall = Math.max(0, Math.min(1, (size + (ctx.capital ? 1 : 0) - 2) / 13));
-  const k = CHUNK * (1.15 - 0.5 * tall);
+  const k = CHUNK * (1.3 - 0.65 * tall);
   const gapK = k * (1 - 0.7 * tall);
   const Rw = walls ? reach : 0;
   const Rmax = walls ? Rw - 0.03 * k : reach;
@@ -4865,7 +4870,15 @@ function cityLayout(ctx) {
   // (The infernal spire-houses are slender: a little bigger, so the town keeps its mass.)
   const fam = f === "infernal" && sub !== "gothic" ? 1.15 : 1;
   for (let n = 0; n < N.houses; n++) items.push({ asset: "bld.house", variant: hv[n % 6], scale: r.range(0.93, 1.05) * hsc * fam });
-  plan.pack(items, camp ? { heart: [sq.x, sq.z], gap: L.gap * gapK, jitter: 0.25, cands: 160, rmin: 0.1 * q, rows: false, rim: walls, faceHeart: true } : { heart: [sq.x, sq.z - 0.06 * q], gap: L.gap * gapK, jitter: L.jitter, cands: 200, rmin: 0.06 * q, rim: walls, eaves: (L.eaves ?? 0) * k, giveUp: 3 });
+  let homes = plan.pack(items, camp ? { heart: [sq.x, sq.z], gap: L.gap * gapK, jitter: 0.25, cands: 160, rmin: 0.1 * q, rows: false, rim: walls, faceHeart: true } : { heart: [sq.x, sq.z - 0.06 * q], gap: L.gap * gapK, jitter: L.jitter, cands: 200, rmin: 0.06 * q, rim: walls, eaves: (L.eaves ?? 0) * k, giveUp: 3 }).filter((p) => p.asset === "bld.house").length;
+  // A village is never its landmark alone: where the garrison's ground, a river or a great tree's
+  // roots leave no room for a full house, three smaller ones stand close in.
+  for (const small of [0.78, 0.62, 0.5]) {
+    if (homes >= 3) break;
+    const few = [];
+    for (let n = homes; n < 3; n++) few.push({ asset: "bld.house", variant: hv[n % 6], scale: hsc * fam * small });
+    homes += plan.pack(few, { heart: [sq.x, sq.z], gap: 0.006 * k, jitter: camp ? 0.25 : L.jitter, cands: 260, rmin: 0, rows: !camp, rim: walls, faceHeart: camp }).length;
+  }
   // Trees among an elven town's houses (the vegetation's, when it is loaded).
   if (L.trees) {
     const dark = sub === "dark";
@@ -4952,16 +4965,22 @@ function cityLayout(ctx) {
       }
     }
   }
-  // The most populous towns stand tallest -- houses and halls up to twice
-  // their height (more toward the middle, so the roofs mound up to the keep), towers and the keep
-  // with them, the wall a little.
-  if (tall > 0) {
-    for (const p of out) {
-      const g = TALL[p.asset];
-      if (!g) continue;
-      const mid = p.asset === "bld.house" || p.asset === "bld.hall" ? 1 + 0.5 * tall * Math.max(0, 1 - Math.hypot(p.x, p.z) / Math.max(0.2, reach)) : 1;
-      p.sy = (p.sy ?? p.scale ?? 1) * (1 + g * tall) * mid;
-    }
+  // The most populous towns stand tallest -- houses and halls up to twice their height (more
+  // toward the middle, so the roofs mound up to the keep), towers and the keep with them, the
+  // wall a little -- each kind within its limit (HIGH): a keep or a tower much taller than
+  // that as modelled is built smaller, whole.
+  for (const p of out) {
+    const g = TALL[p.asset];
+    if (g === undefined) continue;
+    const h = buildAsset(p.asset, p.variant ?? 0, p.param ?? "").hi[1];
+    const mid = p.asset === "bld.house" || p.asset === "bld.hall" ? 1 + 0.35 * tall * Math.max(0, 1 - Math.hypot(p.x, p.z) / Math.max(0.2, reach)) : 1;
+    const [lo, hi] = HIGH[p.asset];
+    // (An elven great tree a little lower: its crown is as wide as it is tall.)
+    const limit = (lo + (hi - lo) * tall) * mid * (f === "elven" && p.asset === "bld.keep" ? 0.88 : 1);
+    const whole = p.asset === "bld.keep" || p.asset === "bld.tower";
+    if (whole && h * (p.scale ?? 1) > limit * 1.2) p.scale = (limit * 1.2) / h;
+    // (A house or a wall over its limit is built a little squat, not smaller: at most a fifth.)
+    p.sy = Math.max(0.8 * (p.scale ?? 1), Math.min(h * (p.scale ?? 1) * (1 + g * tall) * mid, limit) / h);
   }
   return out;
 }

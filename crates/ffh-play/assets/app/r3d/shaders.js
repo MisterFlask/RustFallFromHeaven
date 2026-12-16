@@ -2174,7 +2174,7 @@ void main() {
   // planks, plaster's flecks, by the face's slope and its baked colour), its light taken at the
   // texel's centre and laid in a few steps. The derivatives are taken here, outside any branch.
   const float PIXEL_TX = 220.0;
-  bool pix = vTeam.a < 0.5 && !leafy && kind != 4 && kind != 6;
+  bool pix = vTeam.a < 0.5 && !blade && kind != 4 && kind != 6;
   vec3 pan = abs(nO);
   bool ptop = pan.y > 0.92;
   vec2 pt = (ptop ? vObj.xz : vec2(pan.x > pan.z ? vObj.z : vObj.x, vObj.y)) * PIXEL_TX;
@@ -2197,7 +2197,15 @@ void main() {
     float seed = vTint.a * 97.0;
     float h = hash12(pcell + seed);
     float m = 1.0;
-    if (!ptop && pan.y > 0.18) {
+    if (crown) {
+      // Foliage (an elven town's canopies): clumps of leaves three texels across, each its own
+      // tone, a dark gap here and there between them and a few lit leaves.
+      float crow = floor(pcell.y / 3.0);
+      vec2 cl = vec2(floor((pcell.x + crow * 2.0) / 3.0), crow);
+      m = 0.8 + 0.42 * hash12(cl + seed);
+      if (h > 0.87) m *= 0.58;
+      else if (h < 0.09) m *= 1.3;
+    } else if (!ptop && pan.y > 0.18) {
       // A roof: courses of shingles three texels deep, staggered, each its own tone, a dark line
       // under each course.
       float row = floor(pcell.y / 3.0), ry = pcell.y - row * 3.0;
@@ -2223,6 +2231,11 @@ void main() {
       m = h > 0.9 ? 0.86 : h < 0.1 ? 1.08 : 1.0;
     }
     pixAlb = alb * mix(1.0, m, pfade);
+    // Dark pigments lifted and every colour a little fuller: a town reads at the play zoom by
+    // its values, and a slate roof or an obsidian wall near black is a hole in the map there.
+    float pl = lum(pixAlb);
+    pixAlb *= 1.0 + 0.7 * (1.0 - smoothstep(0.0, 0.09, pl));
+    pixAlb = max(mix(vec3(lum(pixAlb)), pixAlb, 1.18), vec3(0.0));
   }
 #endif
   // Pigment variation in the object's own space (stays on the object); the brush marks below
@@ -2289,6 +2302,12 @@ void main() {
     float sun;
 #ifdef PIXEL_TOWN
     vec3 L = lightAtJ(n, pix ? pixW : vWorld, ao, jit * uStylize, sun);
+    if (pix) {
+      // A town is never in deep shade: its shaded faces keep a quarter of the open ground's
+      // light (the hue of the shade kept), so a keep's lee and a street under a tower still read.
+      float lf = max(lum(L), 1e-4), lo = 0.26 * lum(uSunColor * 0.85 + mix(uGroundColor, uSkyColor, 0.75));
+      L *= max(1.0, lo / lf);
+    }
 #else
     vec3 L = lightAtJ(n, vWorld, ao, jit * uStylize, sun);
 #endif
