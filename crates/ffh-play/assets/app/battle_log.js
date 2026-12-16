@@ -45,7 +45,7 @@
 //                 "Improvement" (improvement: the
 //                 attacker, on a plot whose improvement narrows it: a card's Trench), delta}
 //   lanes: [attacker's lanes, defender's lanes]
-//   sides: [SideSnap, SideSnap]: {player, shown_player, civ, leader (its leader, for the side panels' portrait), label, lanes, ordered (its formation was given by
+//   sides: [SideSnap, SideSnap]: {player, shown_player, civ, leader (its leader, for the side panels' portrait), leader_name (resolved leader name, null for barbarians), label, lanes, ordered (its formation was given by
 //     the rules' caller (the lab, tests), not the auto formation's)} (`player`: the real one on the viewer's side, the one the viewer saw on the
 //     other: hidden nationality)
 //   fighters: [Fighter]: both lines, and the units of both sides on the two plots that stayed out of them (the
@@ -136,7 +136,7 @@
 // ---------------------------------------------------------------------------------------------
 
 import { charmEffect } from "./battle_spellfx.js";
-import { info, tname, tidx, dname } from "./state.js";
+import { S, me, info, tname, tidx, dname } from "./state.js";
 import { humanize } from "./tiles.js";
 
 // ---------------------------------------------------------------------------------------------
@@ -279,6 +279,82 @@ export const oneRound = (params) => params?.rounds === 1;
 /** The side the viewer is on (0 when the log says nothing: an attack of the viewer's). */
 export function viewerSide(log) {
   return log?.viewer_side ?? 0;
+}
+
+/** Whether side `side` (0 attacker, 1 defender) is the viewer's own side: true only when the
+ *  battle involves the viewer on that side (false for both sides when `viewer_side` is null, as
+ *  in observer or debug-reveal views). A preview without `viewer_side` is the viewer's attack (0). */
+export function isViewerSide(model, side) {
+  const v = model?.viewer_side === undefined ? 0 : model.viewer_side;
+  return v === side;
+}
+
+/** Side `side` (0 attacker, 1 defender)'s role, leader, civilization, and force label for the
+ *  battle screens: `{side, role ("Attacker" | "Defender"), action ("Attacking" | "Defending"),
+ *  isYou, observer, tone ("you" | "them" | ""), leader, civ, force, title, portraitTitle,
+ *  barbarian}`. Pure: reads `S.players`, `S.owners`, and `me()` as fallbacks when `leader_name`
+ *  or `leader` is absent (dev fixtures, older logs). */
+export function sideIdentity(model, side, { players = S.players, owners = S.owners, self = me() } = {}) {
+  const s = model?.sides?.[side] ?? null;
+  const role = side === 0 ? "Attacker" : "Defender";
+  const action = side === 0 ? "Attacking" : "Defending";
+  const observer = model?.viewer_side === null;
+  const isYou = isViewerSide(model, side);
+  const tone = isYou ? "you" : observer ? "" : "them";
+  const p = s?.player;
+  const pl = p === null || p === undefined ? null : self?.player === p ? self : (players?.get?.(p) ?? null);
+  const own = p === null || p === undefined ? null : (owners?.get?.(p) ?? null);
+  const l = s?.leader !== null && s?.leader !== undefined ? s.leader : (pl?.leader ?? null);
+  const lType = tyName("LeaderHeadType", l);
+  const c = s?.shown_civ ?? s?.civ ?? (pl && l !== null && pl.leader !== null && tyIdx("LeaderHeadType", pl.leader) === tyIdx("LeaderHeadType", l) ? pl.civ : null);
+  const cType = tyName("CivilizationType", c);
+
+  let leader = null;
+  let barbarian = false;
+  if (typeof s?.leader_name === "string" && s.leader_name.trim()) {
+    leader = s.leader_name.trim();
+  } else if (s?.leader_name === null) {
+    leader = "Barbarians";
+    barbarian = true;
+  } else if (lType === "LEADER_BARBARIAN") {
+    if (pl && !pl.barbarian && pl.name) leader = pl.name;
+    else {
+      leader = "Barbarians";
+      barbarian = true;
+    }
+  } else if (l !== null && l !== undefined) {
+    if (pl?.name && pl.leader !== null && pl.leader !== undefined && tyIdx("LeaderHeadType", pl.leader) === tyIdx("LeaderHeadType", l)) leader = pl.name;
+    else leader = tyLabel("LeaderHeadType", l);
+  } else if (cType === "CIVILIZATION_BARBARIAN") {
+    leader = "Barbarians";
+    barbarian = true;
+  } else if (own?.leader) {
+    leader = own.leader;
+  } else if (pl?.name) {
+    leader = pl.name;
+    barbarian = !!pl.barbarian;
+  }
+
+  // A crusade Host carries LEADER_BARBARIAN with its target's civ for city-capture rules: hide the
+  // target civ beside the Host's own name so it never reads like the target's own army.
+  const crusadeHost = !barbarian && lType === "LEADER_BARBARIAN";
+  let civ = null;
+  if (!barbarian && !crusadeHost) {
+    if (c !== null && c !== undefined && cType !== "CIVILIZATION_BARBARIAN") civ = tyLabel("CivilizationType", c);
+    else if (own?.civ) civ = own.civ;
+    if (civ && leader && civ.toLowerCase() === leader.toLowerCase()) civ = null;
+  }
+
+  const raw = typeof s?.label === "string" && s.label.trim() ? s.label.trim() : null;
+  const genericForce =
+    !raw ||
+    (isYou && /^your force$/i.test(raw)) ||
+    (barbarian && /^barbarians?( force)?$/i.test(raw)) ||
+    (civ && raw.toLowerCase() === `${civ.toLowerCase()} force`);
+  const force = genericForce ? null : raw;
+  const title = leader ?? raw ?? role;
+  const portraitTitle = leader ? (civ ? `${leader} (${civ})` : leader) : title;
+  return { side, role, action, isYou, observer, tone, leader, civ, force, title, portraitTitle, barbarian };
 }
 
 /** Fighter `b`'s name: "Axeman 2" when its side has more than one of that name (numbered in the

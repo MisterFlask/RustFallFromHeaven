@@ -5,9 +5,8 @@
 // preview), none is worked out by the client.
 
 import { h, toast } from "./dom.js";
-import { uname, ROWS, actionAt, actionText, reachText, specials, oneRound, slotSum, rowsLine, placeOf, slotsUsed, stat, hpOf, tyLabel, assaultLine } from "./battle_log.js";
-import { sideBadge } from "./banner.js";
-import { loadArt, unitXY, figBox, pic, faceFlip, headChip, uiIcon, btn, add, groundLine, FRAME_W, FRAME_H } from "./battle_stage.js";
+import { uname, ROWS, actionAt, actionText, reachText, specials, oneRound, slotSum, rowsLine, placeOf, slotsUsed, stat, hpOf, tyLabel, assaultLine, sideIdentity } from "./battle_log.js";
+import { loadArt, unitXY, figBox, pic, faceFlip, headChip, uiIcon, btn, add, groundLine, roleBadge, sidePanel, FRAME_W, FRAME_H } from "./battle_stage.js";
 import { roman } from "./squads.js";
 
 export const NAME = "plan";
@@ -117,8 +116,7 @@ function pickSquad(ctx, s) {
   plan(ctx);
 }
 
-/** "Attacking: Squad I / Squad II" (the one the plan fights with lit; a click picks another) and
- *  "Defending: their Squad N". */
+/** "Fighting: Squad I / Squad II" (the one the plan fights with lit; a click picks another). */
 function squadLines(ctx) {
   const pv = P.pv;
   const list = pv.squads ?? [];
@@ -128,7 +126,7 @@ function squadLines(ctx) {
     out.push(
       h(
         "div.bt-row.wrap.small.bt-squads",
-        h("span.dim", "Attacking: "),
+        h("span.dim", "Fighting: "),
         list.map((s, i) =>
           btn(squadLabel(s, several), {
             cls: "sm",
@@ -151,12 +149,13 @@ function assaultEl(pv) {
   return a ? h("div.small.bt-assault", { title: a.title }, a.text) : null;
 }
 
-/** "Defending: their Squad N" (the squad that answers the attack, as the real fight picks it). */
+/** "Fighting: Squad N" (the defending squad that answers the attack, as the real fight picks it). */
 function defSquadLine() {
   const d = P.pv?.def_squad;
+  if (!d) return null;
   // (A squad the rules have not numbered yet: units that arrived since their owner's last turn.)
-  const named = d?.number ? `their Squad ${roman(d.number)}` : P.def?.size ? "their squad" : null;
-  return named ? h("div.bt-row.wrap.small.bt-def-squad", { title: "Of their squads that fought the fewest battles this turn, the one with the best result against yours." }, h("span.dim", "Defending: "), h("b", named)) : null;
+  const named = d.number ? `Squad ${roman(d.number)}` : P.def?.size ? "Unassigned" : null;
+  return named ? h("div.bt-row.wrap.small.bt-def-squad", { title: "Of their squads that fought the fewest battles this turn, the one with the best result against yours." }, h("span.dim", "Fighting: "), h("b", named)) : null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -253,8 +252,9 @@ export function unitInfo(pv, f, { pos, fc } = {}) {
     return h(`tr${pos && pos.row === r ? ".here" : ""}`, h("th", ROWS[r]), h("td", actionText(f, r)), h("td.dim", n ? reachText(kind, pv.ground, pv.params) : ""));
   });
   const per = fc?.per?.find((p) => p.b === f.b);
+  const id = sideIdentity(pv, f.side);
   return [
-    h("div.bt-row", h(`span.bt-chip.tiny.${f.side === me ? "you" : "them"}`, f.side === 0 ? "Attacker" : "Defender"), h("b", uname(pv, f.b)), f.level > 1 ? h("span.dim.small", `level ${f.level}`) : null),
+    h("div.bt-row.wrap", roleBadge(f.side, { past: true, compact: true }), id.leader ? [h(`span.small.${id.tone || "dim"}`, id.leader), h("span.dim.small", "·")] : null, h("b", uname(pv, f.b)), f.level > 1 ? h("span.dim.small", `level ${f.level}`) : null),
     f.large ? h("div.small", "Large") : null,
     h("div.small", h("span.amber", `ATK ${stat(f.a_x100)}`), " · ", h("span.frost", `DEF ${stat(f.dv_x100)}`), f.ma_x100 >= 10 ? ` · MAG ${stat(f.ma_x100)}` : "", ` · MDEF ${stat(f.md_x100)} · ${hpOf(f.hp_start)} of ${f.max_hp} HP · speed ${f.speed}`),
     (f.promotions ?? []).length ? h("div.small.dim", f.promotions.map((p) => tyLabel("PromotionType", p)).join(", ")) : null,
@@ -321,46 +321,49 @@ function render(ctx) {
   const F = P.F;
   // the pointer's layer over the board (under the panels): tooltips only
   add(ov, h("div.bt-board", { onmousemove: onMove, onmouseleave: () => ((P.hover = null), hideTip()), onclick: onClick }));
-  const where = pv.plot?.city?.name ?? (pv.sides?.[1 - me]?.label ? `the ${pv.sides[1 - me].label}` : "the tile");
+  const att = sideIdentity(pv, me);
+  const def = sideIdentity(pv, 1 - me);
   const used = slotsUsed(P.place, F);
   const mineIn = F.filter((f) => f.side === me && P.place.has(f.b));
   const mineOut = F.filter((f) => f.side === me && !P.place.has(f.b));
   const theirsIn = F.filter((f) => f.side !== me && P.def.has(f.b));
   const theirsOut = F.filter((f) => f.side !== me && !P.def.has(f.b));
-  // ---- top left: the attack, your side
+  // ---- top left: the attacker (your side)
   add(
     ui,
-    pnl(
-      "tl.bt-sidepnl",
-      sideBadge(pv.sides?.[me], { color: ctx.stage.cols[me][0] }),
-      h(
-        "div.bt-sidebody",
-        h("div.bt-h3.bt-title", uiIcon("attack", 16), ` Attack ${where}`),
-        h("div.bt-h3.you", pv.sides?.[me]?.label ?? "Your army"),
-        h("div.small.dim", `${used} of ${pv.slots[me].total}${pv.slots[me].river_only ? ` (+${pv.slots[me].river_only} river)` : ""} slots · ${pv.lanes[me]} lanes`),
-        // A squad's places do not change (frontage is gone); an old plan's changes still read.
-        (pv.slots[me].changes ?? []).some((c) => c.delta) ? h("div.small.dim", { title: "Why this many slots" }, slotSum(pv.slots[me])) : null,
-        assaultEl(pv),
-        squadLines(ctx),
-      ),
+    sidePanel(
+      pv,
+      me,
+      { color: ctx.stage.cols[me][0] },
+      h("div.bt-meta-row.small", att.force ? [h("b.bt-force", att.force), h("span.dim", "·")] : null, h("span.dim", `${used} of ${pv.slots[me].total}${pv.slots[me].river_only ? ` (+${pv.slots[me].river_only} river)` : ""} slots · ${pv.lanes[me]} lanes`)),
+      // A squad's places do not change (frontage is gone); an old plan's changes still read.
+      (pv.slots[me].changes ?? []).some((c) => c.delta) ? h("div.small.dim", { title: "Why this many slots" }, slotSum(pv.slots[me])) : null,
+      assaultEl(pv),
+      squadLines(ctx),
     ),
   );
-  // ---- top right: their side, the ground
+  // ---- top centre: battle location and ground rules
+  const city = pv.plot?.city?.name;
   add(
     ui,
-    pnl(
-      "tr.bt-sidepnl.right",
-      sideBadge(pv.sides?.[1 - me], { right: true, color: ctx.stage.cols[1 - me][0] }),
-      h(
-        "div.bt-sidebody",
-        h("div.bt-h3.them", pv.sides?.[1 - me]?.label ?? where),
-        h("div.small.dim", `${slotsUsed(P.def, F)} of ${pv.slots[1 - me].total} slots · ${pv.lanes[1 - me]} lanes`),
-        defSquadLine(),
-        theirsOut.length
-          ? h("div.bt-row.wrap.small", { title: pv.plot?.city ? "In a city, defenders hold out until none are left" : "Losing the battle pushes them back with the line" }, h("span.dim", `${theirsOut.length} more waiting on the tile`), theirsOut.slice(0, 8).map((f) => tipped(f, headChip(f, pv.sides, { w: 22, h: 22, flip: true }))))
-          : null,
-        groundLine(pv.ground, pv.plot, pv.params),
-      ),
+    h(
+      "div.bt-pnl.bt-mid.bt-plan-head",
+      h("div.bt-plan-title", uiIcon("attack", 15), city ? ` Attack on ${city}` : ` Battle at (${pv.plot?.x ?? "?"}, ${pv.plot?.y ?? "?"})`),
+      groundLine(pv.ground, pv.plot, pv.params),
+    ),
+  );
+  // ---- top right: the defender
+  add(
+    ui,
+    sidePanel(
+      pv,
+      1 - me,
+      { color: ctx.stage.cols[1 - me][0] },
+      h("div.bt-meta-row.small", def.force ? [h("b.bt-force", def.force), h("span.dim", "·")] : null, h("span.dim", `${slotsUsed(P.def, F)} of ${pv.slots[1 - me].total} slots · ${pv.lanes[1 - me]} lanes`)),
+      defSquadLine(),
+      theirsOut.length
+        ? h("div.bt-row.wrap.small.bt-waiting", { title: pv.plot?.city ? "In a city, defenders hold out until none are left" : "Losing the battle pushes them back with the line" }, h("span.dim", `${theirsOut.length} more waiting on the tile`), theirsOut.slice(0, 8).map((f) => tipped(f, headChip(f, pv.sides, { w: 22, h: 22, flip: true }))))
+        : null,
     ),
   );
   // ---- bottom left: the pool's other units (what the auto formation left out), the rule

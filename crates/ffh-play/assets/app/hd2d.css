@@ -866,10 +866,44 @@ html.iso.hd2d #battle .bt-chip.you { background: rgba(34, 72, 134, 0.85); }
 html.iso.hd2d #battle .bt-chip.them { background: rgba(112, 30, 32, 0.85); }
 html.iso.hd2d #battle .bt-tag { font-size: 14px; line-height: 18px; border-radius: 4px; background: rgba(10, 14, 24, 0.9); outline: 1px solid var(--hd-line); }
 html.iso.hd2d #battle .bt-banner .bt-ribbonword { font: 700 18px/22px var(--iso-font); letter-spacing: 0.14em; }
+html.iso.hd2d #battle .bt-banner-meta { border-top-color: rgba(245, 223, 156, 0.24); color: #e8dac0; }
 html.iso.hd2d #battle .bt-phase { font: 600 16px/20px var(--iso-font); color: var(--hd-gold-lt); }
 html.iso.hd2d #battle ol.bt-log { font-size: 13px; line-height: 18px; }
 html.iso.hd2d #battle ol.bt-log li.head { font-size: 12px; letter-spacing: 0.1em; }
 html.iso.hd2d #battle img.leader-portrait { border: 1.5px solid var(--hd-line); border-radius: 6px; background: rgba(8, 12, 22, 0.8); }
+html.iso.hd2d #battle .bt-sidepnl { padding: 7px 13px; }
+html.iso.hd2d #battle .bt-role {
+  font: 700 12px/15px var(--iso-font); letter-spacing: 0.11em; padding: 2px 9px 2px 6px;
+  border-radius: 4px; outline: 0;
+}
+html.iso.hd2d #battle .bt-role.attacker {
+  background: linear-gradient(180deg, rgba(162, 56, 28, 0.94), rgba(102, 28, 14, 0.96));
+  border: 1px solid rgba(246, 184, 96, 0.78); color: #ffecc2;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 184, 0.26), 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+html.iso.hd2d #battle .bt-role.defender {
+  background: linear-gradient(180deg, rgba(36, 74, 118, 0.94), rgba(18, 42, 74, 0.96));
+  border: 1px solid rgba(154, 204, 246, 0.75); color: #e2f2ff;
+  box-shadow: inset 0 1px 0 rgba(210, 236, 255, 0.24), 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+html.iso.hd2d #battle .bt-role.compact { font-size: 11px; line-height: 14px; padding: 1px 6px 1px 4px; }
+html.iso.hd2d #battle .bt-you-tag {
+  font: 700 11px/14px var(--iso-font); letter-spacing: 0.12em; padding: 2px 7px; border-radius: 4px; outline: 0;
+  background: rgba(138, 101, 35, 0.44); border: 1px solid var(--hd-gold-lt); color: var(--hd-gold-lt);
+}
+html.iso.hd2d #battle .bt-you-tag.compact { font-size: 10px; line-height: 13px; padding: 1px 5px; }
+html.iso.hd2d #battle .bt-leader {
+  font: 700 20px/23px var(--iso-font); color: #fbf4e4; letter-spacing: 0.01em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72);
+}
+html.iso.hd2d #battle .bt-leader.you { color: var(--b-you); }
+html.iso.hd2d #battle .bt-leader.them { color: var(--b-them); }
+html.iso.hd2d #battle .bt-civ { font: 600 13px/16px var(--iso-font); color: var(--hd-gold-mid); letter-spacing: 0.02em; }
+html.iso.hd2d #battle .bt-force { font-weight: 600; color: var(--hd-ink); }
+html.iso.hd2d #battle .bt-plan-head { padding: 5px 16px 6px; }
+html.iso.hd2d #battle .bt-plan-title { font: 700 16px/20px var(--iso-font); color: #fbf4e4; }
+html.iso.hd2d #battle .bt-side-head .bt-h4 { text-transform: none; letter-spacing: 0.01em; font-size: 15px; line-height: 18px; }
+html.iso.hd2d #battle .bt-br-foot { border-top: 1px solid var(--hd-faint); }
 html.iso.hd2d #battle .bt-head { border-radius: 4px; background-color: #101728; outline: 1px solid var(--hd-line); }
 html.iso.hd2d #battle table.bt-rows { font-size: 13px; line-height: 17px; }
 html.iso.hd2d #battle .bt-tip { border-image: var(--iso-tip); border-width: var(--iso-tip-w); }

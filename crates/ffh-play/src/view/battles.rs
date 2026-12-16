@@ -747,9 +747,15 @@ fn side_label(v: &Viewer, r: &BattleReport, s: Side, player: PlayerId) -> String
     }
 }
 
+/// Player `player`'s leader name as the battle screens show it (their player name — custom name
+/// or crusade Host name included — or `None` for the barbarians, who have no named leader).
+fn side_leader_name(g: &Game, player: PlayerId) -> Option<String> {
+    (!g.player_is_barbarian(player)).then(|| crate::view::player_name(g, player))
+}
+
 /// Report `r`'s summary as the viewer may see it (the battle lists, the toasts, the command's
-/// reply): where, when, the sides (player, civilization, label, slots, lanes, committed, sat out,
-/// fallen by type, escaped, standing), the outcome, and whether its log is kept.
+/// reply): where, when, the sides (player, civilization, leader, leader name, label, slots, lanes,
+/// committed, sat out, fallen by type, escaped, standing), the outcome, and whether its log is kept.
 pub fn summary_json(v: &Viewer, r: &BattleReport) -> Json {
     let g = v.g;
     let me = viewer_side(v, r);
@@ -760,6 +766,7 @@ pub fn summary_json(v: &Viewer, r: &BattleReport) -> Json {
             "player" => player,
             "civ" => Json::opt_idx(g.player_get_civilization_type(player)),
             "leader" => Json::opt_idx(g.player_get_leader_type(player)),
+            "leader_name" => side_leader_name(g, player),
             "label" => side_label(v, r, s, player),
             "slots" => side.slots,
             "lanes" => side.lanes,
@@ -883,6 +890,7 @@ pub fn battle_log(v: &Viewer, id: u32) -> Result<Json, QueryErr> {
             "shown_player" => side.shown_player,
             "civ" => Json::opt_idx(g.player_get_civilization_type(player)),
             "leader" => Json::opt_idx(g.player_get_leader_type(player)),
+            "leader_name" => side_leader_name(g, player),
             "label" => side_label(v, r, s, player),
             "lanes" => log.lanes[side_ix(s)],
             "ordered" => log.ordered[side_ix(s)],
@@ -1027,8 +1035,8 @@ pub fn engage_preview(v: &Viewer, by: &EngageBy, to: (i32, i32), squad: Option<S
         None => format!("{} force", g.player_get_civilization_adjective(def_player)),
     };
     let sides = crate::jarr![
-        crate::jobj! { "player" => h, "civ" => Json::opt_idx(g.player_get_civilization_type(h)), "leader" => Json::opt_idx(g.player_get_leader_type(h)), "label" => "Your force", "lanes" => pv.lanes[0] },
-        crate::jobj! { "player" => def_player, "civ" => Json::opt_idx(g.player_get_civilization_type(def_player)), "leader" => Json::opt_idx(g.player_get_leader_type(def_player)), "label" => def_label, "lanes" => pv.lanes[1] },
+        crate::jobj! { "player" => h, "civ" => Json::opt_idx(g.player_get_civilization_type(h)), "leader" => Json::opt_idx(g.player_get_leader_type(h)), "leader_name" => side_leader_name(g, h), "label" => "Your force", "lanes" => pv.lanes[0] },
+        crate::jobj! { "player" => def_player, "civ" => Json::opt_idx(g.player_get_civilization_type(def_player)), "leader" => Json::opt_idx(g.player_get_leader_type(def_player)), "leader_name" => side_leader_name(g, def_player), "label" => def_label, "lanes" => pv.lanes[1] },
     ];
     // The forecast, its fighters by index (none for a refused formation: the plan is the auto
     // formation's, not the one asked for).

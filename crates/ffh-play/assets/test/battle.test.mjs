@@ -13,11 +13,21 @@ import { setData } from "../app/state.js";
 import { FIXTURES } from "../app/battle_fixture.js";
 
 setData({
-  kinds: ["UnitType", "SpellType", "FeatureType"],
+  kinds: ["UnitType", "SpellType", "FeatureType", "LeaderHeadType", "CivilizationType"],
   tables: {
     UnitType: [{ type: "UNIT_AXEMAN", name: "Axeman" }],
     SpellType: [{ type: "SPELL_MAELSTROM", name: "Maelstrom" }],
     FeatureType: [{ type: "FEATURE_FOREST", name: "Forest" }],
+    LeaderHeadType: [
+      { type: "LEADER_CARDITH", name: "Cardith Lorda" },
+      { type: "LEADER_FLAUROS", name: "Flauros" },
+      { type: "LEADER_BARBARIAN", name: "Barbarian" },
+    ],
+    CivilizationType: [
+      { type: "CIVILIZATION_GRIGORI", name: "Grigori" },
+      { type: "CIVILIZATION_CALABIM", name: "Calabim" },
+      { type: "CIVILIZATION_BARBARIAN", name: "Barbarian State" },
+    ],
   },
 });
 
@@ -463,4 +473,73 @@ test("the assault on a city: the plan's line, its rule, and Press on only after 
   // a battle not fought from the plan just now: opened from a report, a marker, the turn's queue
   assert.equal(L.pressOnOffered(null, log), false);
   assert.equal(L.pressOnOffered({ log: structuredClone(field), press_on: true }, log), false);
+});
+
+test("sideIdentity: role, leader, civilization, viewer side, barbarians, and crusade hosts", () => {
+  // Dev fixture (attacking Strages): resolves Cardith Lorda and Flauros from LeaderHeadType names
+  const cityPv = FIXTURES.city.preview;
+  const att = L.sideIdentity(cityPv, 0);
+  const def = L.sideIdentity(cityPv, 1);
+  assert.equal(att.role, "Attacker");
+  assert.equal(att.action, "Attacking");
+  assert.equal(att.isYou, true);
+  assert.equal(att.tone, "you");
+  assert.equal(att.leader, "Cardith Lorda");
+  assert.equal(att.civ, "Grigori");
+  assert.equal(att.force, "1st Army");
+  assert.equal(def.role, "Defender");
+  assert.equal(def.action, "Defending");
+  assert.equal(def.isYou, false);
+  assert.equal(def.tone, "them");
+  assert.equal(def.leader, "Flauros");
+  assert.equal(def.civ, "Calabim");
+  assert.equal(def.force, "Strages");
+
+  // Defending view (viewer_side: 1): Attacker (0) is enemy, Defender (1) is you
+  const defending = {
+    viewer_side: 1,
+    sides: [
+      { player: 1, civ: 1, leader: 1, leader_name: "Flauros", label: "Calabim force" },
+      { player: 0, civ: 0, leader: 0, leader_name: "Cardith Lorda", label: "Prespur" },
+    ],
+  };
+  const dAtt = L.sideIdentity(defending, 0);
+  const dDef = L.sideIdentity(defending, 1);
+  assert.deepEqual([dAtt.role, dAtt.isYou, dAtt.tone, dAtt.leader, dAtt.civ, dAtt.force], ["Attacker", false, "them", "Flauros", "Calabim", null]);
+  assert.deepEqual([dDef.role, dDef.isYou, dDef.tone, dDef.leader, dDef.civ, dDef.force], ["Defender", true, "you", "Cardith Lorda", "Grigori", "Prespur"]);
+
+  // Observer / debug reveal (viewer_side: null): neither side is you, tone stays neutral
+  const obs = { ...defending, viewer_side: null };
+  assert.equal(L.isViewerSide(obs, 0), false);
+  assert.equal(L.isViewerSide(obs, 1), false);
+  assert.equal(L.sideIdentity(obs, 0).tone, "");
+  assert.equal(L.sideIdentity(obs, 1).tone, "");
+
+  // Barbarians: shown as "Barbarians" with no duplicated civ or generic "Barbarian force" label
+  const barb = {
+    viewer_side: 0,
+    sides: [
+      { player: 0, civ: 0, leader: 0, leader_name: "Cardith Lorda", label: "Your force" },
+      { player: 18, civ: 2, leader: 2, leader_name: null, label: "Barbarian force" },
+    ],
+  };
+  const bAtt = L.sideIdentity(barb, 0);
+  const bDef = L.sideIdentity(barb, 1);
+  assert.equal(bAtt.force, null);
+  assert.deepEqual([bDef.leader, bDef.civ, bDef.force, bDef.barbarian], ["Barbarians", null, null, true]);
+
+  // Barbarian city keeps the city name as force
+  const barbCity = { ...barb, sides: [barb.sides[0], { ...barb.sides[1], label: "Braduk the Burning" }] };
+  assert.equal(L.sideIdentity(barbCity, 1).force, "Braduk the Burning");
+
+  // Crusade Host: LEADER_BARBARIAN with its own leader_name suppresses the target's civ
+  const crusade = {
+    viewer_side: 1,
+    sides: [
+      { player: 9, civ: 1, leader: 2, leader_name: "Crusade against Flauros", label: "Calabim force" },
+      { player: 1, civ: 1, leader: 1, leader_name: "Flauros", label: "Strages" },
+    ],
+  };
+  const cAtt = L.sideIdentity(crusade, 0);
+  assert.deepEqual([cAtt.leader, cAtt.civ, cAtt.barbarian], ["Crusade against Flauros", null, false]);
 });

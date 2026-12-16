@@ -54,7 +54,7 @@ fn int(j: &Json, key: &str) -> i64 {
 const LOG: &[&str] = &[
     "v", "id", "turn", "viewer_side", "plot", "from", "ground", "params", "slots", "lanes", "sides", "fighters", "pairs", "events", "after", "forecast", "outcome", "summary",
 ];
-const SIDE: &[&str] = &["player", "shown_player", "civ", "leader", "label", "lanes", "ordered"];
+const SIDE: &[&str] = &["player", "shown_player", "civ", "leader", "leader_name", "label", "lanes", "ordered"];
 const FIGHTER: &[&str] = &[
     "b", "unit", "illusion", "summoner", "on_kill", "unit_type", "name", "owner", "side", "lane", "row", "large", "level", "xp", "hero", "promotions", "max_hp", "hp_start", "hp_battle", "speed",
     "first_strikes", "chance_first_strikes", "rolled_first_strikes", "actions", "bonus_action", "spell", "accuracy", "evasion", "crit", "anti_flank", "flanker", "withdraw_pct",
@@ -67,7 +67,7 @@ const PARAMS: &[&str] = &["rounds", "bolt_pct", "splash_pct", "first_strike_spee
 const OUTCOME: &[&str] = &["result", "rounds", "plot_taken", "city_captured", "moved_in", "defenders_left", "pushed", "hp_lost", "loser", "decided_by", "calc", "lines_down", "sides"];
 const LINE: &[&str] = &["committed", "sat_out", "fallen", "escaped", "standing"];
 const SUMMARY: &[&str] = &["id", "turn", "x", "y", "from", "place", "city", "viewer_side", "result", "rounds", "plot_taken", "city_captured", "defenders_left", "pushed", "hp_lost", "loser", "decided_by", "has_log", "sides"];
-const SUMMARY_SIDE: &[&str] = &["player", "civ", "leader", "label", "slots", "lanes", "used", "committed", "sat_out", "lost", "lost_types", "escaped", "standing", "shore"];
+const SUMMARY_SIDE: &[&str] = &["player", "civ", "leader", "leader_name", "label", "slots", "lanes", "used", "committed", "sat_out", "lost", "lost_types", "escaped", "standing", "shore"];
 const PLAN: &[&str] = &[
     "plot", "from", "ground", "params", "slots", "lanes", "sides", "fighters", "formation", "auto_formation", "squads", "squad", "def_squad", "reserve", "def_formation", "def_reserve", "summons",
     "starving", "shore", "shore_unseen", "forecast", "assault", "declare_war", "plunder", "errors",
@@ -153,6 +153,11 @@ fn the_staged_engagement_is_fought_through_engage_and_its_log_has_the_screens_fi
     assert_eq!(formation, arr(&pv, "auto_formation"), "no formation given: the auto formation");
     assert_eq!(arr(&pv, "fighters").len(), st.units.len() + st.defenders.len());
     assert_eq!(arr(&pv, "slots").len(), 2);
+    for side in arr(&pv, "sides") {
+        let p = ffh_core::ids::PlayerId(int(&side, "player") as u8);
+        let want = (!s.g.player_is_barbarian(p)).then(|| ffh_play::view::player_name(&s.g, p));
+        assert_eq!(side.get("leader_name").and_then(Json::as_str), want.as_deref(), "{side:?}");
+    }
     assert_eq!(keys(pv.get("ground").unwrap()), sorted(GROUND));
     assert_eq!(keys(pv.get("params").unwrap()), sorted(PARAMS));
     for f in arr(&pv, "fighters") {
