@@ -131,6 +131,71 @@ pub enum SpellRefusal {
     NoEffect(NoEffect),
 }
 
+impl SpellRefusal {
+    /// This game's: whether the refusal is of the moment, not of the place or of the unit: the
+    /// immobile timer, the turn's cast, the gold, the player's disabled spellcasting, and a
+    /// spell's own requirement that refused because the caster has no movement or has attacked
+    /// this turn. The unit panel lists a spell refused only for such a reason, disabled
+    /// ([`Game::unit_cast_refusal_fresh`]), and hides one refused for any other.
+    pub fn is_momentary(self) -> bool {
+        use crate::ffh::spell_unmet::SpellUnmet;
+        match self {
+            SpellRefusal::Immobile(_) | SpellRefusal::HasCast | SpellRefusal::Gold(_) | SpellRefusal::Disabled => true,
+            SpellRefusal::Requirement(r) => matches!(r, SpellUnmet::CannotMove | SpellUnmet::HasAttacked),
+            SpellRefusal::InBoats
+            | SpellRefusal::CityGuard
+            | SpellRefusal::BattleOnly
+            | SpellRefusal::Aura
+            | SpellRefusal::WonderOnly
+            | SpellRefusal::Promotion(_)
+            | SpellRefusal::UnitClass(_)
+            | SpellRefusal::Unit(_)
+            | SpellRefusal::UnitCombat(_)
+            | SpellRefusal::Building(_)
+            | SpellRefusal::BuildingOwned(_)
+            | SpellRefusal::Civilization(_)
+            | SpellRefusal::Corporation(_)
+            | SpellRefusal::Improvement(_)
+            | SpellRefusal::UnitReligion(_)
+            | SpellRefusal::StateReligion(_)
+            | SpellRefusal::Tech(_)
+            | SpellRefusal::AlreadyConverted(_)
+            | SpellRefusal::NoWorldSpells
+            | SpellRefusal::CastOnce
+            | SpellRefusal::Placed
+            | SpellRefusal::RitualCharge(_)
+            | SpellRefusal::SlaveTrade
+            | SpellRefusal::Equipment
+            | SpellRefusal::Level(_)
+            | SpellRefusal::NotAlive
+            | SpellRefusal::Duration
+            | SpellRefusal::PromotionInStack(_)
+            | SpellRefusal::UnitInStack(_)
+            | SpellRefusal::Feature(..)
+            | SpellRefusal::Water
+            | SpellRefusal::Borders
+            | SpellRefusal::City
+            | SpellRefusal::Population(_)
+            | SpellRefusal::NotCast
+            | SpellRefusal::CreateUnit(_)
+            | SpellRefusal::CreateBuilding(_)
+            | SpellRefusal::NoTarget
+            | SpellRefusal::NoEffect(_) => false,
+        }
+    }
+}
+
+/// The mode of the cast gate (`Game::unit_cast_refusal_with`).
+#[derive(Clone, Copy)]
+struct CastCheck {
+    /// C++ `bTestVisible`: a spell with `display_when_disabled` passes once its prerequisites do.
+    test_visible: bool,
+    /// A targeted spell needs a valid target.
+    with_targets: bool,
+    /// The checks of the moment are left out ([`Game::unit_cast_refusal_fresh`]).
+    fresh: bool,
+}
+
 /// Why a spell cannot create its unit here (`Game::unit_create_unit_refusal`), a check of C++
 /// `CvUnit::canCreateUnit`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -336,27 +401,36 @@ impl Game {
     /// C++ non-const; changes nothing (the FfH `req*` Python requirement functions have no side
     /// effects). The spell's `PyRequirement` goes through `crate::ffh`.
     pub fn unit_can_cast(&self, u: UnitId, spell: SpellType, test_visible: bool) -> bool {
-        self.unit_can_cast_with(u, spell, test_visible, true)
+        self.unit_cast_refusal_with(u, spell, CastCheck { test_visible, with_targets: true, fresh: false }).is_none()
     }
 
     /// This game's: [`Self::unit_can_cast`] without asking a targeted spell (`SpellInfo::target`)
     /// whether it has a valid target: for a caller that lists the targets itself
     /// (`unit_spell_targets`), once rather than for every unit it tries.
     pub fn unit_can_cast_untargeted(&self, u: UnitId, spell: SpellType, test_visible: bool) -> bool {
-        self.unit_can_cast_with(u, spell, test_visible, false)
+        self.unit_cast_refusal_with(u, spell, CastCheck { test_visible, with_targets: false, fresh: false }).is_none()
     }
 
     /// Why unit `u` cannot cast `spell` ([`Self::unit_can_cast`]): the first check of C++
     /// `CvUnit::canCast` that fails, in its order; `None` when it can.
     pub fn unit_cast_refusal(&self, u: UnitId, spell: SpellType, test_visible: bool) -> Option<SpellRefusal> {
-        self.unit_cast_refusal_with(u, spell, test_visible, true)
+        self.unit_cast_refusal_with(u, spell, CastCheck { test_visible, with_targets: true, fresh: false })
     }
 
-    fn unit_can_cast_with(&self, u: UnitId, spell: SpellType, test_visible: bool, with_targets: bool) -> bool {
-        self.unit_cast_refusal_with(u, spell, test_visible, with_targets).is_none()
+    /// This game's: why unit `u` could not cast `spell` where it stands even if it were fresh
+    /// (the unit panel lists a spell only where this is `None` or momentary,
+    /// [`SpellRefusal::is_momentary`]). The full gate ([`Self::unit_cast_refusal`] without
+    /// `test_visible`, targets required) with the checks of the moment left out: the immobile
+    /// timer, the turn's cast, the gold and the player's disabled spellcasting. A spell's own
+    /// requirement can still refuse for the moment (no movement, has attacked:
+    /// [`SpellRefusal::is_momentary`]); for a targeted spell its targets are then asked all the
+    /// same, and none gives [`SpellRefusal::NoTarget`].
+    pub fn unit_cast_refusal_fresh(&self, u: UnitId, spell: SpellType) -> Option<SpellRefusal> {
+        self.unit_cast_refusal_with(u, spell, CastCheck { test_visible: false, with_targets: true, fresh: true })
     }
 
-    fn unit_cast_refusal_with(&self, u: UnitId, spell: SpellType, test_visible: bool, with_targets: bool) -> Option<SpellRefusal> {
+    fn unit_cast_refusal_with(&self, u: UnitId, spell: SpellType, check: CastCheck) -> Option<SpellRefusal> {
+        let CastCheck { test_visible, with_targets, fresh } = check;
         let d = self.d;
         let info = &d.spells[spell];
         let unit = &self.units[u];
@@ -365,7 +439,7 @@ impl Game {
         let unit_plot = self.unit_plot_opt(u);
         let plot = || unit_plot.expect("CvUnit::canCast: unit is not on the map");
 
-        if self.unit_get_immobile_timer(u) > 0 {
+        if !fresh && self.unit_get_immobile_timer(u) > 0 {
             return Some(SpellRefusal::Immobile(self.unit_get_immobile_timer(u)));
         }
         // This game's (docs/NAVAL.md, 3.2): no casting in boats.
@@ -518,7 +592,7 @@ impl Game {
         if info.caster_no_duration && unit.duration != 0 {
             return Some(SpellRefusal::Duration);
         }
-        if self.players[owner].disable_spellcasting > 0 && !info.ability {
+        if !fresh && self.players[owner].disable_spellcasting > 0 && !info.ability {
             return Some(SpellRefusal::Disabled);
         }
         if let Some(promotion) = info.promotion_in_stack_prereq {
@@ -559,7 +633,7 @@ impl Game {
                 return Some(SpellRefusal::Feature(feature_prereq1, info.feature_or_prereq2));
             }
         }
-        if !info.ignore_has_casted && unit.has_casted {
+        if !fresh && !info.ignore_has_casted && unit.has_casted {
             return Some(SpellRefusal::HasCast);
         }
         if info.adjacent_to_water_only && !self.plot_is_adjacent_to_water(plot()) {
@@ -586,7 +660,7 @@ impl Game {
             if info.convert_unit_type.is_some() {
                 cost += (cost * self.players[owner].upgrade_cost_modifier) / 100;
             }
-            if self.players[owner].gold < cost {
+            if !fresh && self.players[owner].gold < cost {
                 return Some(SpellRefusal::Gold(cost));
             }
         }
@@ -610,12 +684,20 @@ impl Game {
         }
         // This game's: a targeted spell needs a valid target (docs/DECKS.md, "Remote targeting").
         if info.target.is_some() {
+            let mut unmet = None;
             if !info.py_requirement.is_empty() {
                 if let Some(r) = self.py_cast_unmet(u, spell) {
-                    return Some(SpellRefusal::Requirement(r));
+                    // (Fresh: a momentary requirement waits on the targets.)
+                    if !(fresh && SpellRefusal::Requirement(r).is_momentary()) {
+                        return Some(SpellRefusal::Requirement(r));
+                    }
+                    unmet = Some(SpellRefusal::Requirement(r));
                 }
             }
-            return (with_targets && self.unit_spell_targets(u, spell).is_empty()).then_some(SpellRefusal::NoTarget);
+            if with_targets && self.unit_spell_targets(u, spell).is_empty() {
+                return Some(SpellRefusal::NoTarget);
+            }
+            return unmet;
         }
         if !info.py_requirement.is_empty() {
             // Python `canCast(pCaster, eSpell)` decides alone once the XML prereqs pass.
@@ -2575,6 +2657,72 @@ mod tests {
         let plot = g.map.plot_idx(x, y).unwrap();
         g.map.plots[plot].units.push(u);
         u
+    }
+
+    /// The fresh cast gate leaves out the checks of the moment only, and they do not mask a
+    /// refusal of the place: a Khazad melee unit's Create Battering Ram (a forest, Engineering).
+    #[test]
+    fn fresh_cast_gate_skips_only_the_moment() {
+        let mut g = test_game();
+        let d = g.d;
+        let p0 = PlayerId(0);
+        g.setup.players[0].civ = Some(d.t::<CivilizationType>("CIVILIZATION_KHAZAD"));
+        let team = g.players[p0].team;
+        g.teams[team].has_tech[d.t::<TechType>("TECH_ENGINEERING")] = true;
+        let ram = d.t::<SpellType>("SPELL_CREATE_BATTERING_RAM");
+        let forest = d.t::<FeatureType>("FEATURE_FOREST");
+        let u = add_unit(&mut g, p0, "UNIT_AXEMAN", 1, 1);
+        let plot = g.map.plot_idx(1, 1).unwrap();
+
+        // Off the forest: the place refuses, fresh or not; the flag lets `test_visible` pass.
+        let off = Some(SpellRefusal::Feature(forest, None));
+        assert_eq!(g.unit_cast_refusal(u, ram, false), off);
+        assert_eq!(g.unit_cast_refusal_fresh(u, ram), off);
+        assert!(g.unit_can_cast(u, ram, true));
+        // Held in place off the forest: the full gate names the timer, the fresh one the place.
+        g.units[u].immobile_timer = 2;
+        assert_eq!(g.unit_cast_refusal(u, ram, false), Some(SpellRefusal::Immobile(2)));
+        assert_eq!(g.unit_cast_refusal_fresh(u, ram), off);
+
+        // On the forest: refused only for the moment, then castable.
+        g.map.plots[plot].feature_type = Some(forest);
+        assert_eq!(g.unit_cast_refusal(u, ram, false), Some(SpellRefusal::Immobile(2)));
+        assert_eq!(g.unit_cast_refusal_fresh(u, ram), None);
+        g.units[u].immobile_timer = 0;
+        g.units[u].has_casted = true;
+        assert_eq!(g.unit_cast_refusal(u, ram, false), Some(SpellRefusal::HasCast));
+        assert_eq!(g.unit_cast_refusal_fresh(u, ram), None);
+        g.units[u].has_casted = false;
+        assert_eq!(g.unit_cast_refusal(u, ram, false), None);
+        assert_eq!(g.unit_cast_refusal_fresh(u, ram), None);
+
+        // A prerequisite of the unit is never left out.
+        g.teams[team].has_tech[d.t::<TechType>("TECH_ENGINEERING")] = false;
+        assert_eq!(g.unit_cast_refusal_fresh(u, ram), Some(SpellRefusal::Tech(d.t::<TechType>("TECH_ENGINEERING"))));
+    }
+
+    /// Which refusals are of the moment.
+    #[test]
+    fn momentary_refusals() {
+        use crate::ffh::spell_unmet::SpellUnmet;
+        let d = ffh_data::global();
+        for r in [SpellRefusal::Immobile(1), SpellRefusal::HasCast, SpellRefusal::Gold(50), SpellRefusal::Disabled, SpellRefusal::Requirement(SpellUnmet::CannotMove), SpellRefusal::Requirement(SpellUnmet::HasAttacked)] {
+            assert!(r.is_momentary(), "{r:?}");
+        }
+        for r in [
+            SpellRefusal::NoTarget,
+            SpellRefusal::City,
+            SpellRefusal::Borders,
+            SpellRefusal::Water,
+            SpellRefusal::NotCast,
+            SpellRefusal::Feature(d.t::<FeatureType>("FEATURE_FOREST"), None),
+            SpellRefusal::Promotion(d.t::<PromotionType>("PROMOTION_LIFE3")),
+            SpellRefusal::NoEffect(NoEffect::Nothing),
+            SpellRefusal::Requirement(SpellUnmet::NotInCity),
+            SpellRefusal::Requirement(SpellUnmet::CasterHas(d.t::<PromotionType>("PROMOTION_HIDDEN"))),
+        ] {
+            assert!(!r.is_momentary(), "{r:?}");
+        }
     }
 
     #[test]

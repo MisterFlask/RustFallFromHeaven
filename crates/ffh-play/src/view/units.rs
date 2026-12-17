@@ -348,16 +348,23 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
         let info = &d.spells[s];
         let help = crate::names::text(d, &info.base.help);
         let mut extra = crate::jobj! { "spell" => Json::idx(s), "global" => info.global, "once" => info.once, "causes_war" => info.causes_war, "help" => if help == info.base.help { "" } else { help } };
+        // The selected units for which the spell is relevant here ([`spell_relevant_here`]): the
+        // spell is listed only for a selection with one, and its reason is one of theirs.
+        let relevant: Vec<UnitId> = units.iter().copied().filter(|&u| spell_relevant_here(g, u, s)).collect();
         // A spell cast at a distance (docs/CARDS.md): its targets, for the first selected unit
         // that can cast it; the command is `cast_at` (at its first target, for the client to
         // replace).
         if info.target.is_some() {
-            if selection::is_busy(g, units) || !units.iter().any(|&u| g.unit_can_cast_untargeted(u, s, true)) {
-                continue;
+            let Some(&first) = relevant.first() else { continue };
+            let busy = selection::is_busy(g, units);
+            let caster = (!busy).then(|| relevant.iter().copied().find(|&u| g.unit_can_cast_untargeted(u, s, false))).flatten();
+            let shown = caster.unwrap_or(first);
+            let targets = g.unit_spell_targets(shown, s);
+            let (enabled, cmd) = targeted_action(v, shown, s, caster.is_some(), &targets, &mut extra);
+            if busy {
+                // (The selection's combat, which the caster's own reason does not see.)
+                extra.set("why", crate::view::reasons::command_refusal(g, units, CommandType::COMMAND_CAST, k, -1));
             }
-            let caster = units.iter().copied().find(|&u| g.unit_can_cast_untargeted(u, s, false));
-            let targets = caster.map(|u| g.unit_spell_targets(u, s)).unwrap_or_default();
-            let (enabled, cmd) = targeted_action(v, caster.unwrap_or(units[0]), s, caster.is_some(), &targets, &mut extra);
             push("spell", enabled, cmd, extra);
             continue;
         }
@@ -373,16 +380,15 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
             push("spell", false, command_cmd(units, CommandType::COMMAND_CAST, k, -1), extra);
             continue;
         }
-        if !selection::can_do_command(g, units, CommandType::COMMAND_CAST, k, -1, true) {
+        if relevant.is_empty() {
             continue;
         }
         let enabled = selection::can_do_command(g, units, CommandType::COMMAND_CAST, k, -1, false);
-        // A spell shown but not castable now says why:
-        // the refusal of the first selected unit that could ever cast it (the selection's
-        // combat first).
+        // A spell shown but not castable now says why: the refusal of the first selected unit
+        // for which it is relevant here (the selection's combat first).
         if !enabled && extra.get("why").is_none() {
-            let who: &[UnitId] = match units.iter().position(|&u| g.unit_can_cast(u, s, true)) {
-                Some(i) if !selection::is_busy(g, units) => &units[i..=i],
+            let who: &[UnitId] = match relevant.first() {
+                Some(u) if !selection::is_busy(g, units) => std::slice::from_ref(u),
                 _ => units,
             };
             let why = crate::view::reasons::command_refusal(g, who, CommandType::COMMAND_CAST, k, -1);
@@ -392,7 +398,7 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
         }
         // Explore Lair: the odds for the selected units that can cast it (each explores in turn).
         if info.py_result.starts_with("spellExploreLair") {
-            let casters: Vec<UnitId> = units.iter().copied().filter(|&u| g.unit_can_cast(u, s, true)).collect();
+            let casters: Vec<UnitId> = relevant.clone();
             if let Some(explore) = crate::view::explore::explore_json(v, plot, &casters) {
                 extra.set("explore", explore);
             }
@@ -507,6 +513,15 @@ fn summon_choices(g: &Game, h: PlayerId, units: &[UnitId]) -> Vec<(SpellType, bo
     }
     out.sort_by_key(|&(s, _)| std::cmp::Reverse(g.d.battle_summon_strength(s)));
     out
+}
+
+/// Whether the unit panel lists spell `s` for unit `u` (the owner's request of 2026-12-17: a spell
+/// the place makes irrelevant is not shown): `u` could cast it where it stands if it were fresh
+/// (`Game::unit_cast_refusal_fresh` passes, or refuses only for the moment:
+/// `SpellRefusal::is_momentary`), and it is in no trade route (whose caravans take no orders).
+/// The unit panel shows such a spell disabled while a momentary check refuses it.
+pub fn spell_relevant_here(g: &Game, u: UnitId, s: SpellType) -> bool {
+    !g.unit_in_route(u) && g.unit_cast_refusal_fresh(u, s).is_none_or(|r| r.is_momentary())
 }
 
 fn targeted_action(v: &Viewer, caster: UnitId, s: SpellType, can: bool, targets: &[ffh_core::structs::SpellTarget], extra: &mut Json) -> (bool, Json) {
