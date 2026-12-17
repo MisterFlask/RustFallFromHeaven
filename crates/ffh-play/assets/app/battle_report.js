@@ -6,15 +6,17 @@ import { h } from "./dom.js";
 import { withCalc } from "./calc.js";
 import { finalState, fates, resultWords, logLines, viewerSide, uname, hpOf, xpBy, shoreShots, shoreText, oneRound, sideIdentity, PRESS_ON } from "./battle_log.js";
 import { loadArt, unitXY, pic, deadPic, faceFlip, animated, headChip, btn, add, partsEl, hpBar, groundLine, roleBadge, sidePanel } from "./battle_stage.js";
+import { SPEEDS } from "./battle_watch.js";
 
 export const NAME = "report";
 
-const R = { ctx: null, log: null, st: null, ready: false };
+const R = { ctx: null, log: null, st: null, speed: 1, ready: false };
 
 export async function enter(ctx, log) {
   R.ctx = ctx;
   R.ready = false;
   R.log = log;
+  R.speed = 1;
   ctx.stage.me = viewerSide(log);
   await loadArt({ fighters: log.fighters, plot: log.plot, from: log.from, sides: log.sides });
   if (R.log !== log) return;
@@ -28,9 +30,18 @@ export function leave() {
   R.ready = false;
 }
 
+function setSpeed(ctx, s) {
+  R.speed = s;
+  render(ctx);
+}
+
 export function key(ctx, ev) {
   if (ev.key === "Escape" || ev.key === "Enter") {
     ctx.close();
+    return true;
+  }
+  if (R.ready && "1234".includes(ev.key) && ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+    setSpeed(ctx, SPEEDS[Number(ev.key) - 1]);
     return true;
   }
   if (R.ready && ev.key.toUpperCase() === PRESS_ON.key && !ev.ctrlKey && !ev.metaKey && !ev.altKey && ctx.pressOn?.(R.log)) {
@@ -176,9 +187,14 @@ function fatesPanel(ctx, L, fs) {
       "div.bt-br-foot",
       h("div.small.bt-tile-out", o.plot_taken ? h("b.goldlt", L.plot?.city ? `${L.plot.city.name} captured.` : "Tile captured.") : h("span", { title: "Defenders hold out until eliminated; the tile falls when none remain." }, h("b", `${left} defender${left === 1 ? "" : "s"}`), " remaining on the tile.")),
       h(
+        "div.bt-row.bt-end.bt-spd-row",
+        h("span.dim.small", "Speed"),
+        SPEEDS.map((s, k) => btn(`${s}×`, { cls: "sm", on: R.speed === s, key: `speed${s}`, title: `Replay at ${s}× [${k + 1}]`, onclick: () => setSpeed(ctx, s) })),
+      ),
+      h(
         "div.bt-row.bt-end",
         ctx.pressOn?.(L) ? btn(PRESS_ON.label, { key: "press-on", title: PRESS_ON.title, onclick: () => ctx.pressOnward() }) : null,
-        btn("Replay", { key: "replay", title: "Watch it again", onclick: () => ctx.toWatch(L) }),
+        btn("Replay", { key: "replay", title: `Watch it again at ${R.speed}×`, onclick: () => ctx.toWatch(L, { speed: R.speed }) }),
         btn("Continue", { cls: "primary", key: "continue", title: "Back to the map [Enter]", onclick: () => ctx.close() }),
       ),
       queue,

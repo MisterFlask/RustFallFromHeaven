@@ -925,8 +925,11 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
 }
 #battle .bt-banner-meta .bt-ground { display: inline; }
 #battle .bt-side-head { row-gap: 2px; column-gap: 6px; margin-bottom: 2px; }
-#battle .bt-br-foot { flex: none; margin-top: 4px; padding-top: 5px; border-top: 2px solid rgba(240, 180, 67, 0.35); }
-#battle .bt-tile-out { margin-bottom: 5px; }
+#battle .bt-br-foot { flex: none; margin-top: 4px; padding-top: 4px; border-top: 2px solid rgba(240, 180, 67, 0.35); }
+#battle .bt-tile-out { margin-bottom: 4px; }
+#battle .bt-spd-row { margin-bottom: 4px; }
+#battle .bt-spd-row .bt-btn { font-size: 16px; line-height: 18px; border-width: 6px; padding: 0 5px; }
+#battle[data-screen="report"] .bt-br { max-height: 312px; }
 #battle .bt-sidepnl .bt-sbar { margin: 4px 0 2px; }
 /* watched closer, the field reaches further out: the canvas dissolves nearer its edges */
 #battle[data-screen="watch"] canvas.bt-stage {

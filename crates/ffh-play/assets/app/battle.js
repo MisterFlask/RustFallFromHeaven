@@ -61,7 +61,7 @@ const ctx = {
   prefs,
   reduced: () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
   toPlan: (opts) => show(planScreen, opts),
-  toWatch: (log) => show(watchScreen, log),
+  toWatch: (log, opts) => show(watchScreen, log, opts),
   toReport: (log) => show(reportScreen, log),
   /** The stage's zoom changed (`Stage.zoom`): the canvas supersampled for it. */
   refit: () => fit(),

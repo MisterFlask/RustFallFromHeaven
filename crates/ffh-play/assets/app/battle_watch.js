@@ -30,12 +30,12 @@ export const ZOOM = WATCH_ZOOM;
 /** The camera's move in at the start (ms of replay time at 1x): the first action waits for it. */
 const CAM_MS = 900;
 
-const SPEEDS = [1, 2, 4, 8];
+export const SPEEDS = [1, 2, 4, 8];
 
 // `manual`: the clock moves only by `dev.advance` (the clips' frames), not by the page's frames.
-const W = { cam: null, camMs: 0, camT0: 0, ctx: null, log: null, F: null, me: 0, lines: [], st: null, disp: null, vis: [], fx: [], pend: [], cur: null, i: 0, clock: 0, wall: 0, snap: null, playing: true, stepping: false, speed: 2, done: false, doneAt: 0, autoReport: false, ready: false, anim: null, logEl: null, shown: 0, manual: false };
+const W = { cam: null, camMs: 0, camT0: 0, ctx: null, log: null, F: null, me: 0, lines: [], st: null, disp: null, vis: [], fx: [], pend: [], cur: null, i: 0, clock: 0, wall: 0, snap: null, playing: true, stepping: false, speed: 1, done: false, doneAt: 0, autoReport: false, ready: false, anim: null, logEl: null, shown: 0, manual: false };
 
-export async function enter(ctx, log) {
+export async function enter(ctx, log, opts = null) {
   W.ctx = ctx;
   W.ready = false;
   W.log = log;
@@ -53,8 +53,8 @@ export async function enter(ctx, log) {
   W.camMs = ctx.reduced() ? 0 : CAM_MS;
   W.anim = animated(log.sides);
   W.lines = logLines(log);
-  // 1x by default: the snap's beats are timed at 1x (the spike the owner chose played at 1x)
-  W.speed = SPEEDS.includes(ctx.prefs.get("speed", 1)) ? ctx.prefs.get("speed", 1) : 1;
+  // 1x by default: every combat starts at 1x unless a replay explicitly asks for another speed.
+  W.speed = SPEEDS.includes(opts?.speed) ? opts.speed : 1;
   W.snap = new Snap(snapEnv(ctx, log));
   W.clock = 0;
   W.wall = performance.now();
@@ -470,7 +470,6 @@ const pressOn = () => W.done && !!W.ctx?.pressOn?.(W.log);
 
 function setSpeed(s) {
   W.speed = s;
-  W.ctx.prefs.set("speed", s);
   renderControls();
 }
 
