@@ -493,12 +493,23 @@ spread, the great-person missions; go-to and route-to and the other modes that n
 it then; the valid targets are outlined); builds with their turns; spells with their help;
 promotions; upgrades with their price; load, unload, wake, cancel, delete. The sections follow
 Civ4's button order (Orders, Build, Great person, Religion, Cargo, Spells, Promotions,
-Upgrades). "Promote…" lists the promotions with their help, "details" by Spells lists every
-spell with its help and whether it can be cast now. A great person shows the card it holds
+Upgrades). "Promote…" lists the promotions with their help, "details" by Spells lists the listed
+spells with their help and whether each can be cast now. A great person shows the card it holds
 (docs/CARDS.md): its name, suit and band, its needs with the ones your team knows, and whether it
 can be discovered now (its help in the tooltip; a "card" badge on the unit's row and tooltip); its
 Discover action names the card ("Discover: Abjurer") and, while it cannot be cast, says what is
 missing ("Needs Astronomy."). Units in a transport are listed under it.
+A spell is listed where a selected unit could cast it if it were fresh, and enabled when one can
+cast it now (the owner's request, 2026-12-17: "hide Icebreak and similar when contextually
+irrelevant"; `view/units.rs` `spell_relevant_here`, `Game::unit_cast_refusal_fresh`). Listed
+disabled, with the reason: the unit is held in place, has cast this turn, has no movement or has
+attacked this turn, the gold is short, the player's spellcasting is disabled, or the selection is
+in combat. Not listed: every other refusal, of the place (no valid target, not in a city, the
+wrong feature, outside the borders, not next to water, the needed unit not in the stack, no
+effect here) or of the unit (a prerequisite it lacks). The split between the checks of the moment
+and those of the place is the implementer's reading of the request. The Discover action of a
+card's holder and Pack Up in an outpost are shown with their reasons as before; the world actions
+in the top bar keep their own rule.
 On the isometric and HD-2D maps the selection's card has a portrait for every selected unit, and
 a click on one opens that unit's card (the owner's request, 2026-11-29: "give portraits for all
 the units in the description widget and allow the user to click on one to see all its

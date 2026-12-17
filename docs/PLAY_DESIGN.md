@@ -747,7 +747,10 @@ in clear, idiomatic strategy-game UI English (Civ IV/V, Slay the Spire, Into the
   * great-person missions;
   * load and unload (with a transport picker);
   * upgrades with price, promotions;
-  * spells, castable or greyed, with help;
+  * spells, castable or greyed, with help; a spell the place refuses is not listed, one refused
+    only for the moment (held, has cast, no movement, has attacked, gold, spellcasting disabled,
+    combat) is greyed (the owner's request, 2026-12-17; the split is the implementer's reading,
+    docs/HUMAN.md "Units");
   * delete, gift, wake, cancel.
 * Confirmations: declare war on move, war spell, global spell, delete.
 * Cycling over ready groups in `group_cycle` order.
