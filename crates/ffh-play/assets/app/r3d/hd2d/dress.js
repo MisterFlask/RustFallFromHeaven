@@ -77,6 +77,25 @@ const BONUS_SPOT = [-0.26, 0.2];
 const BUILT_BONUS_SPOT = [-0.28, 0.1];
 /** Where a city's banner stands (plot-local): at its front-left. */
 const BANNER_SPOT = [-0.44, 0.38];
+/** The civilizations whose cities stand as one painted card instead of the 3D dressing's modelled
+ *  town (docs/HD2D.md §5c), by the owner's civilization type: the card's key without its tier,
+ *  `<key>_1` (size 3 and under), `_2` (up to 8), `_3` (9 and over), as iso.js citySprites tiers. */
+const CITY_CARDS = { CIVILIZATION_KHAZAD: "city_khazad" };
+/** Where a city card's foot stands (plot-local x east, z toward the viewer, as BANNER_SPOT). */
+const CITY_CARD_SPOT = [0.06, 0.05];
+/** A city card's width in plots, by tier (village, town, city); its height follows its art. */
+const CITY_CARD_WIDTH = [0.59, 0.75, 0.84];
+/** The city card of a city (`{key, art, tier}`), or null where its owner's civilization has none
+ *  or the atlas lacks it (the city then stays the modelled town). */
+function cityCard(atlas, city) {
+  const owner = S.players.get(city.owner);
+  const base = owner ? CITY_CARDS[tname("CivilizationType", owner.civ)] : null;
+  if (!base) return null;
+  const size = city.size ?? 1;
+  const tier = size <= 3 ? 0 : size <= 8 ? 1 : 2;
+  const key = first(atlas, [`${base}_${tier + 1}`]);
+  return key ? { key, art: atlas.info(key), tier } : null;
+}
 /** Where a city's garrison stands (plot-local): in front of the city's card (whose foot is on the
  *  plot's front edge), the first of a few spots out of a river, else the one furthest from it. */
 const GARRISON = [[-0.27, 0.36], [0.27, 0.36], [-0.1, 0.42], [0.12, 0.42]];
@@ -886,7 +905,7 @@ function resourceClearings(world, atlas, props, resources) {
 export function dressSpriteStatic(world, map, atlas, env = null, moods = null, civs = null) {
   const list = [];
   const beams = [];
-  const claims = { improvement: new Set(), bonus: new Set() };
+  const claims = { improvement: new Set(), bonus: new Set(), city: new Set() };
   const sites = new Map();
   for (let i = 0; i < map.improvement.length; i++) {
     const site = (map.improvement[i] >= 0 || map.mana_on?.[i] === 1) && world.kind[i] !== KIND.VOID ? standingSite(world, map, atlas, i) : null;
@@ -909,7 +928,16 @@ export function dressSpriteStatic(world, map, atlas, env = null, moods = null, c
     const at = (lx, lz) => [x + 0.5 + lx, y + 0.5 - lz];
     const city = cityAt.get(i);
     if (city) {
-      // The town itself is the 3D dressing's model (../dress.js); its owner's banner is a card.
+      // The town itself is the 3D dressing's model (../dress.js), or one painted card where its
+      // owner's civilization has one (CITY_CARDS: the plot is then claimed from the model); its
+      // owner's banner is a card. (The card at BIAS.building: the banner and the garrison before
+      // it, the land's props by their depth.)
+      const cc = cityCard(atlas, city);
+      if (cc) {
+        const [cx, cy] = at(...CITY_CARD_SPOT);
+        list.push(card(cc.key, cc.art, CITY_CARD_WIDTH[cc.tier] / cc.art.w, cx, H(cx, cy), -cy, { bias: BIAS.building, id: idOf(`city${city.id}`), vis: [x + 0.5, y + 0.5] }));
+        claims.city.add(i);
+      }
       const css = teamCss(city.owner);
       const bk = bannerKey(atlas, css, civShortName(city.owner));
       const [bx, by] = at(...onLand(world, x, y, ...BANNER_SPOT));

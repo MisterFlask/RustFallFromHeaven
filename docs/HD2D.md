@@ -535,6 +535,33 @@ art pass"). The mode adds three things to the models.
 * **The owner's banner** as a card at its front-left (`dressSpriteStatic`), in the civilization's
   flag (§5h). The models carry the owner's colour on roofs, awnings and pennants themselves.
 
+**The Khazad's painted cities (2026-12-17).** A city owned by the Khazad is not modelled: it
+stands as one painted card (`hd2d/dress.js` `CITY_CARDS`, `cityCard`), chosen by its size as the
+isometric map's city sprites are (iso.js `citySprites`): `city_khazad_1` at size 3 and under,
+`city_khazad_2` up to 8, `city_khazad_3` from 9. The owner asked for it ("make these the Khazad
+cities instead of our current designs"). The card's foot stands at `CITY_CARD_SPOT` (plot-local
+0.06, 0.05) and its width is `CITY_CARD_WIDTH` (0.59, 0.75 and 0.84 of a plot by tier: the cities'
+sizes against the banner in the owner's pictures), at
+`BIAS.building`, so the banner and the garrison draw before it and the land's props sort by depth;
+these values are the implementer's defaults. `dressSpriteStatic` adds the city's plot to
+`claims.city`, and the 3D dressing then places nothing of the town there: no buildings, no
+emitters of its own (the painting has its smoke and fires). Kept: the banner card, the garrison's
+spot, the city's entry in `cities` (its HUD plate and its light pool) and everything keyed on
+`cityReach` (the props and trees keeping clear of the town). No longer shown: walls, capital
+status and growth within a tier. Without the card in the atlas the city stays the modelled town,
+and so it is in the 3D mode without HD-2D. The Luchuirp, who share the dwarven family, keep the
+modelled town.
+
+The cards are cut from three pictures of the map with the city painted in, which the owner
+supplied (`tools/hd2d/city-src/khazad_N.webp`), by `tools/hd2d/citycut.py`: an outline traced by
+hand over each picture, moved up to three pixels by the picture's colours (the land's greens, water
+and pale ground are not the city), the picture's own ground kept as a feathered apron at the
+walls' foot, the selection ring that crossed a pennant's pole and the village's wall painted over,
+and the pennants (yellow in the pictures, the colour of the player they were made on) recoloured
+to the Khazad's. A card is scaled to one atlas layer (256 pixels; the pictures' cities are 265 to
+372 across), so at the nearest zoom it is softer than the picture. Sheet:
+[hd2d/khazad-cities.jpg](hd2d/khazad-cities.jpg).
+
 **Within the tile** (the owner's rule; `cityReach`, the scale contract of docs/R3D.md §6). A wall
 ring stands 0.4 of a plot from the centre, its corners kept a tower's width inside the plot's edges
 and never bulging round the garrison; an open town has 0.37 to 0.43 of a plot by size. The props

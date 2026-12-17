@@ -152,7 +152,7 @@ export function dressStatic(world, map, plots = null, env = staticEnv(world)) {
   const { cityAt, unitAt } = env;
   // What a mode stands there as sprites instead (the HD-2D mode, hd2d/dress.js): its standing
   // improvement or its resource marker is not modelled, nor (claims.trees, .flora, .rocks) the
-  // land's trees, plants and rocks. (A city is modelled in every mode.)
+  // land's trees, plants and rocks, nor (claims.city) a city it stands as a painted card.
   const claims = env.claims ?? null;
   const H = (mx, my) => world.heightAt(mx, my);
   const visit = plots ?? Array.from({ length: w * world.h }, (_, k) => k);
@@ -319,8 +319,10 @@ export function dressStatic(world, map, plots = null, env = staticEnv(world)) {
         if (map.river[i] & 1) bridge(x, y - 1, x + 0.5, y, 0);
         if (map.river[i] & 2) bridge(x + 1, y, x + 1, y + 0.5, Math.PI / 2);
       }
-      // A settlement.
-      if (city) {
+      // A settlement. (A city the HD-2D mode stands as a painted card, claims.city, keeps only its
+      // entry in `cities`: its HUD plate and light pool.)
+      if (city && claims?.city?.has(i)) cities.push({ city, x: x + 0.5, y: H(x + 0.5, y + 0.5), z: -(y + 0.5) });
+      else if (city) {
         const owner = S.players.get(city.owner);
         const civ = owner ? tname("CivilizationType", owner.civ) : null;
         const family = CATALOG.family?.(civ, city) ?? "human";

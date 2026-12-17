@@ -366,8 +366,12 @@ test("a city stands as its modelled town under its owner's banner card", async (
   const w = scene(s);
   const { list, claims } = dressSpriteStatic(w, s.map, atlas);
   for (const r of list) assert.ok(atlas.has(r.key), r.key);
-  // The town is the 3D dressing's (docs/HD2D.md §5c): no card of the mode's stands for it.
-  assert.ok(!list.some((r) => r.key.startsWith("bld_city") || plain(r.key).startsWith("town_")), "a city stood as a card");
+  // The town is the 3D dressing's (docs/HD2D.md §5c): no card of the mode's stands for it. (Only
+  // the Khazad's cities are painted cards, and the scene has none.)
+  const khazad = data.tables.CivilizationType.findIndex((t) => t.type === "CIVILIZATION_KHAZAD");
+  assert.ok(![...St.S.players.values()].some((p) => p.civ === khazad), "the scene has no Khazad city");
+  assert.ok(!list.some((r) => r.key.startsWith("bld_city") || r.key.startsWith("city_") || plain(r.key).startsWith("town_")), "a city stood as a card");
+  assert.equal(claims.city.size, 0);
   const cities = [...St.S.cities.values()];
   assert.equal(list.filter((r) => r.banner && r.key.startsWith("banner:")).length >= cities.length, true, "each city flies its owner's banner");
   const models = dressStatic(w, s.map, null, { ...staticEnv(w), claims }).list;
@@ -375,6 +379,40 @@ test("a city stands as its modelled town under its owner's banner card", async (
     const mine = models.filter((it) => it.plot === c.y * w.w + c.x && it.asset.startsWith("bld."));
     assert.ok(mine.length >= 3, `${c.name ?? c.id}: ${mine.length} modelled buildings`);
   }
+});
+
+test("a Khazad city stands as one painted card by its size; the Luchuirp keep the modelled town", async () => {
+  const { dressStatic, staticEnv } = await import("../app/r3d/dress.js");
+  const civs = ["CIVILIZATION_KHAZAD", "CIVILIZATION_LUCHUIRP"];
+  const s = settlements(data, civs, [2, 5, 12], [], { walls: 8 });
+  const w = scene(s);
+  const { list, claims } = dressSpriteStatic(w, s.map, atlas);
+  const env = { ...staticEnv(w), claims };
+  const models = dressStatic(w, s.map, null, env);
+  const civOf = (c) => data.tables.CivilizationType[St.S.players.get(c.owner).civ].type;
+  const cities = [...St.S.cities.values()];
+  assert.equal(cities.length, 6);
+  for (const c of cities) {
+    const i = c.y * w.w + c.x;
+    const here = list.filter((r) => /^city_/.test(r.key) && r.vis?.[0] === c.x + 0.5 && r.vis?.[1] === c.y + 0.5);
+    const parts = models.list.filter((it) => it.plot === i && it.asset.startsWith("bld."));
+    assert.ok(models.cities.some((e) => e.city.id === c.id), `${c.name}: listed in cities (its plate and light pool)`);
+    assert.ok(list.some((r) => r.banner && r.key.startsWith("banner:") && Math.floor(r.x) === c.x && Math.floor(-r.z) === c.y), `${c.name}: its banner`);
+    if (civOf(c) === "CIVILIZATION_KHAZAD") {
+      const tier = c.size <= 3 ? 1 : c.size <= 8 ? 2 : 3;
+      assert.deepEqual(here.map((r) => r.key), [`city_khazad_${tier}`], `${c.name}: its card`);
+      assert.ok(claims.city.has(i), `${c.name}: claimed`);
+      assert.equal(parts.length, 0, `${c.name}: no modelled building`);
+      assert.equal(models.byPlot.get(i).emitters.length, 0, `${c.name}: no town smoke of the model's`);
+    } else {
+      assert.equal(here.length, 0, `${c.name}: no card`);
+      assert.ok(!claims.city.has(i));
+      assert.ok(parts.length >= 3, `${c.name}: ${parts.length} modelled buildings`);
+    }
+  }
+  // Without the HD-2D mode's claims (the 3D mode), the Khazad's towns are modelled.
+  const plainModels = dressStatic(w, s.map, null, staticEnv(w)).list;
+  for (const c of cities) assert.ok(plainModels.filter((it) => it.plot === c.y * w.w + c.x && it.asset.startsWith("bld.")).length >= 3, `${c.name}: modelled in 3D`);
 });
 
 test("landmarks, lairs and formerly shared resource markers use their own HD-2D art", () => {
