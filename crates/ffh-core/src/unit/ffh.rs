@@ -134,14 +134,15 @@ pub enum SpellRefusal {
 impl SpellRefusal {
     /// This game's: whether the refusal is of the moment, not of the place or of the unit: the
     /// immobile timer, the turn's cast, the gold, the player's disabled spellcasting, and a
-    /// spell's own requirement that refused because the caster has no movement or has attacked
-    /// this turn. The unit panel lists a spell refused only for such a reason, disabled
+    /// spell's own requirement that refused for this turn only (the caster has attacked, its
+    /// commander or its equipment's holder has cast, the storm has moved). `CannotMove` is not
+    /// one: its only source tests the unit type's moves. The unit panel lists a spell refused only for such a reason, disabled
     /// ([`Game::unit_cast_refusal_fresh`]), and hides one refused for any other.
     pub fn is_momentary(self) -> bool {
         use crate::ffh::spell_unmet::SpellUnmet;
         match self {
             SpellRefusal::Immobile(_) | SpellRefusal::HasCast | SpellRefusal::Gold(_) | SpellRefusal::Disabled => true,
-            SpellRefusal::Requirement(r) => matches!(r, SpellUnmet::CannotMove | SpellUnmet::HasAttacked),
+            SpellRefusal::Requirement(r) => matches!(r, SpellUnmet::HasAttacked | SpellUnmet::CommanderHasCast | SpellUnmet::HolderHasCast | SpellUnmet::StormMoved),
             SpellRefusal::InBoats
             | SpellRefusal::CityGuard
             | SpellRefusal::BattleOnly
@@ -422,7 +423,7 @@ impl Game {
     /// [`SpellRefusal::is_momentary`]). The full gate ([`Self::unit_cast_refusal`] without
     /// `test_visible`, targets required) with the checks of the moment left out: the immobile
     /// timer, the turn's cast, the gold and the player's disabled spellcasting. A spell's own
-    /// requirement can still refuse for the moment (no movement, has attacked:
+    /// requirement can still refuse for the moment (has attacked, its commander has cast:
     /// [`SpellRefusal::is_momentary`]); for a targeted spell its targets are then asked all the
     /// same, and none gives [`SpellRefusal::NoTarget`].
     pub fn unit_cast_refusal_fresh(&self, u: UnitId, spell: SpellType) -> Option<SpellRefusal> {
@@ -2706,7 +2707,7 @@ mod tests {
     fn momentary_refusals() {
         use crate::ffh::spell_unmet::SpellUnmet;
         let d = ffh_data::global();
-        for r in [SpellRefusal::Immobile(1), SpellRefusal::HasCast, SpellRefusal::Gold(50), SpellRefusal::Disabled, SpellRefusal::Requirement(SpellUnmet::CannotMove), SpellRefusal::Requirement(SpellUnmet::HasAttacked)] {
+        for r in [SpellRefusal::Immobile(1), SpellRefusal::HasCast, SpellRefusal::Gold(50), SpellRefusal::Disabled, SpellRefusal::Requirement(SpellUnmet::HasAttacked), SpellRefusal::Requirement(SpellUnmet::CommanderHasCast), SpellRefusal::Requirement(SpellUnmet::HolderHasCast), SpellRefusal::Requirement(SpellUnmet::StormMoved)] {
             assert!(r.is_momentary(), "{r:?}");
         }
         for r in [
@@ -2719,6 +2720,7 @@ mod tests {
             SpellRefusal::Promotion(d.t::<PromotionType>("PROMOTION_LIFE3")),
             SpellRefusal::NoEffect(NoEffect::Nothing),
             SpellRefusal::Requirement(SpellUnmet::NotInCity),
+            SpellRefusal::Requirement(SpellUnmet::CannotMove),
             SpellRefusal::Requirement(SpellUnmet::CasterHas(d.t::<PromotionType>("PROMOTION_HIDDEN"))),
         ] {
             assert!(!r.is_momentary(), "{r:?}");

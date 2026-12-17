@@ -502,8 +502,8 @@ missing ("Needs Astronomy."). Units in a transport are listed under it.
 A spell is listed where a selected unit could cast it if it were fresh, and enabled when one can
 cast it now (the owner's request, 2026-12-17: "hide Icebreak and similar when contextually
 irrelevant"; `view/units.rs` `spell_relevant_here`, `Game::unit_cast_refusal_fresh`). Listed
-disabled, with the reason: the unit is held in place, has cast this turn, has no movement or has
-attacked this turn, the gold is short, the player's spellcasting is disabled, or the selection is
+disabled, with the reason: the unit is held in place, has cast this turn, has attacked this turn
+(or its commander or its equipment's holder has cast), the gold is short, the player's spellcasting is disabled, or the selection is
 in combat. Not listed: every other refusal, of the place (no valid target, not in a city, the
 wrong feature, outside the borders, not next to water, the needed unit not in the stack, no
 effect here) or of the unit (a prerequisite it lacks). The split between the checks of the moment
