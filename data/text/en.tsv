@@ -14771,3 +14771,7 @@ TXT_KEY_BUILDING_FREE_MANA_SPHERES	[ICON_BULLET]Provides 1 of every mana sphere 
 TXT_KEY_BUILDING_LIFEBOAT	[ICON_BULLET]On completion: +%d1 to the Armageddon Counter\n[ICON_BULLET]Its city is a [KW=KEYWORD_LIFEBOAT]lifeboat[\KW]
 TXT_KEY_PROJECT_HYBOREMS_CONTRACT	Hyborem's Contract
 TXT_KEY_PROJECT_HYBOREMS_CONTRACT_HELP	Requires the Ashen Veil as state religion and the Infernals in the game.\nOn completion, permanently:\n[ICON_BULLET]You win only the Demonic victory, with the Infernals, the Scorched Host, and the Sheaim: nobody who can win by holding a [KW=KEYWORD_LIFEBOAT]lifeboat[\KW] holds one when the timer runs out.\n[ICON_BULLET]You cannot win by holding a lifeboat.\n[ICON_BULLET]You can raze your own cities.
+TXT_KEY_BUILDING_STANDING_STONES	The Standing Stones
+TXT_KEY_BUILDING_PATRIAN_KILN	The Patrian Kiln
+TXT_KEY_BUILDING_FIRST_HEARTH	The First Hearth
+TXT_KEY_BUILDING_WAYFARERS_CAIRN	The Wayfarer's Cairn

@@ -68,9 +68,9 @@ fn loads_without_warnings() {
 #[test]
 fn table_sizes() {
     assert_eq!(d().special_buildings.len(), 1);
-    assert_eq!(d().building_classes.len() - ffh_data::card_entry_count("building_classes"), 127);
-    // 170 FFH2 buildings, less four stages of the Altar of the Luonnotar.
-    assert_eq!(d().buildings.len() - ffh_data::card_entry_count("buildings"), 166);
+    assert_eq!(d().building_classes.len() - ffh_data::card_entry_count("building_classes"), 131);
+    // 170 FFH2 buildings, less four stages of the Altar of the Luonnotar, plus four root-tech early wonders.
+    assert_eq!(d().buildings.len() - ffh_data::card_entry_count("buildings"), 170);
     // 29 leader traits and 42 perk traits (docs/ROLLED_PERKS.md; applied by nothing).
     assert_eq!(d().traits.len() - ffh_data::card_entry_count("traits"), 29 + 42);
     assert_eq!(d().civilizations.len() - ffh_data::card_entry_count("civilizations"), 23);
@@ -273,6 +273,32 @@ fn palisade_production_traits_and_defense() {
     assert_eq!(b.defense_modifier, 10);
     assert_eq!(b.production_cost, 40);
     assert!(b.center_in_city);
+}
+
+#[test]
+fn early_root_tech_wonders() {
+    let cases = [
+        ("BUILDING_STANDING_STONES", "TECH_ANCIENT_CHANTS", 150, ["BONUS_MARBLE", "BONUS_INCENSE"]),
+        ("BUILDING_PATRIAN_KILN", "TECH_CRAFTING", 160, ["BONUS_GOLD", "BONUS_WINE"]),
+        ("BUILDING_FIRST_HEARTH", "TECH_AGRICULTURE", 160, ["BONUS_WHEAT", "BONUS_COW"]),
+        ("BUILDING_WAYFARERS_CAIRN", "TECH_EXPLORATION", 150, ["BONUS_DEER", "BONUS_FUR"]),
+    ];
+    for (name, prereq, cost, bonuses) in cases {
+        let b = building(name);
+        let bc = &d().building_classes[b.building_class_type.unwrap()];
+        assert_eq!(bc.max_global_instances, 1, "{name} should be a World Wonder");
+        assert_eq!(b.prereq_and_tech, Some(tech(prereq)), "{name} tech");
+        assert_eq!(b.production_cost, cost, "{name} cost");
+        for bon in bonuses {
+            assert_eq!(b.bonus_production_modifier[bonus(bon)], 100, "{name} double speed with {bon}");
+        }
+    }
+    assert_eq!(building("BUILDING_STANDING_STONES").free_building_class, Some(bct("BUILDINGCLASS_MONUMENT")));
+    assert_eq!(building("BUILDING_PATRIAN_KILN").worker_speed_modifier, 50);
+    assert_eq!(building("BUILDING_FIRST_HEARTH").global_population_change, 1);
+    assert_eq!(building("BUILDING_FIRST_HEARTH").global_health, 1);
+    assert_eq!(building("BUILDING_WAYFARERS_CAIRN").free_promotion, Some(d().t::<PromotionType>("PROMOTION_MOBILITY1")));
+    assert_eq!(building("BUILDING_WAYFARERS_CAIRN").extra_free_promotion, Some(d().t::<PromotionType>("PROMOTION_SENTRY")));
 }
 
 #[test]

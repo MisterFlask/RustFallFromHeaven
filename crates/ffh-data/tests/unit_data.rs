@@ -537,8 +537,10 @@ fn builds_feature_structs() {
     assert_eq!(road.route, Some(d.t::<RouteType>("ROUTE_ROAD")));
     assert_eq!(road.improvement, None);
     assert_eq!(road.time, 200);
-    assert_eq!(road.tech_prereq, Some(d.t::<TechType>("TECH_EXPLORATION")));
+    assert_eq!(road.tech_prereq, None);
     assert!(road.feature_tech.iter().all(|t| t.is_none()));
+    let camp = &d.builds[d.t::<BuildType>("BUILD_CAMP")];
+    assert_eq!(camp.tech_prereq, Some(d.t::<TechType>("TECH_EXPLORATION")));
 
     assert!(d.builds[d.t::<BuildType>("BUILD_FISHING_BOATS")].kill);
 }

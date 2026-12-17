@@ -7,7 +7,6 @@
   {
     "type": "BUILD_ROAD",
     "description": "TXT_KEY_BUILD_ROAD",
-    "prereq_tech": "TECH_EXPLORATION",
     "time": 200,
     "route_type": "ROUTE_ROAD",
     "feature_structs": "",
@@ -313,7 +312,7 @@
   {
     "type": "BUILD_CAMP",
     "description": "TXT_KEY_BUILD_CAMP",
-    "prereq_tech": "TECH_HUNTING",
+    "prereq_tech": "TECH_EXPLORATION",
     "time": 400,
     "improvement_type": "IMPROVEMENT_CAMP",
     "feature_structs": "",

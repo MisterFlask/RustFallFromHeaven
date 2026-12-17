@@ -1017,5 +1017,37 @@
     "max_team_instances": -1,
     "max_player_instances": -1,
     "default_building": "BUILDING_THE_NEXUS"
+  },
+  {
+    "type": "BUILDINGCLASS_STANDING_STONES",
+    "description": "TXT_KEY_BUILDING_STANDING_STONES",
+    "max_global_instances": 1,
+    "max_team_instances": -1,
+    "max_player_instances": -1,
+    "default_building": "BUILDING_STANDING_STONES"
+  },
+  {
+    "type": "BUILDINGCLASS_PATRIAN_KILN",
+    "description": "TXT_KEY_BUILDING_PATRIAN_KILN",
+    "max_global_instances": 1,
+    "max_team_instances": -1,
+    "max_player_instances": -1,
+    "default_building": "BUILDING_PATRIAN_KILN"
+  },
+  {
+    "type": "BUILDINGCLASS_FIRST_HEARTH",
+    "description": "TXT_KEY_BUILDING_FIRST_HEARTH",
+    "max_global_instances": 1,
+    "max_team_instances": -1,
+    "max_player_instances": -1,
+    "default_building": "BUILDING_FIRST_HEARTH"
+  },
+  {
+    "type": "BUILDINGCLASS_WAYFARERS_CAIRN",
+    "description": "TXT_KEY_BUILDING_WAYFARERS_CAIRN",
+    "max_global_instances": 1,
+    "max_team_instances": -1,
+    "max_player_instances": -1,
+    "default_building": "BUILDING_WAYFARERS_CAIRN"
   }
 ]

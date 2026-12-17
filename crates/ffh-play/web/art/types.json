@@ -1132,7 +1132,11 @@
 {"type":"BUILDING_PALACE_PATRIANS","cls":"BUILDINGCLASS_PALACE","wonder":"NATIONAL","religion":"NONE","defense":0,"graphical":0},
 {"type":"BUILDING_SECOND_SKY","cls":"BUILDINGCLASS_SECOND_SKY","wonder":"NATIONAL","religion":"NONE","defense":0,"graphical":0},
 {"type":"BUILDING_SPIRE_OF_THE_ARCHMAGI","cls":"BUILDINGCLASS_SPIRE_OF_THE_ARCHMAGI","wonder":"NATIONAL","religion":"NONE","defense":0,"graphical":0},
-{"type":"BUILDING_THUNDERHEAD_TOWER","cls":"BUILDINGCLASS_THUNDERHEAD_TOWER","wonder":"NONE","religion":"NONE","defense":0,"graphical":0}
+{"type":"BUILDING_THUNDERHEAD_TOWER","cls":"BUILDINGCLASS_THUNDERHEAD_TOWER","wonder":"NONE","religion":"NONE","defense":0,"graphical":0},
+{"type":"BUILDING_STANDING_STONES","cls":"BUILDINGCLASS_STANDING_STONES","wonder":"WORLD","religion":"NONE","defense":0,"graphical":0},
+{"type":"BUILDING_PATRIAN_KILN","cls":"BUILDINGCLASS_PATRIAN_KILN","wonder":"WORLD","religion":"NONE","defense":0,"graphical":0},
+{"type":"BUILDING_FIRST_HEARTH","cls":"BUILDINGCLASS_FIRST_HEARTH","wonder":"WORLD","religion":"NONE","defense":0,"graphical":0},
+{"type":"BUILDING_WAYFARERS_CAIRN","cls":"BUILDINGCLASS_WAYFARERS_CAIRN","wonder":"WORLD","religion":"NONE","defense":0,"graphical":0}
 ],
 "unitcombat": [
 {"type":"UNITCOMBAT_RECON"},
