@@ -1737,7 +1737,7 @@ mod tests {
         // The game's own classes (the cards' come after them, docs/CARDS.md).
         let own = d.building_classes.len() - ffh_data::card_entry_count("building_classes");
         let count = |f: fn(&GameData, BuildingClassType) -> bool| d.building_classes.keys().filter(|&c| c.idx() < own && f(d, c)).count();
-        assert_eq!((count(is_world_wonder_class), count(is_team_wonder_class), count(is_national_wonder_class)), (38, 0, 16));
+        assert_eq!((count(is_world_wonder_class), count(is_team_wonder_class), count(is_national_wonder_class)), (42, 0, 16));
 
         let bane = d.t::<ProjectType>("PROJECT_BANE_DIVINE");
         assert!(is_world_project(d, bane) && !is_team_project(d, bane) && is_limited_project(d, bane));
