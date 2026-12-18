@@ -6,11 +6,11 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 |---|---|---|---|---|---|---|---|
 | [Sphere spells (arcane)](#sphere-spells-arcane) | 72 | 1 | 36 | 14 | 6 | 4 | 11 |
 | [Battle spells](#battle-spells) | 50 |  | 40 |  |  |  | 10 |
-| [World spells](#world-spells) | 24 | 22 |  | 2 |  |  |  |
+| [World spells](#world-spells) | 23 | 21 |  | 2 |  |  |  |
 | [Unit, hero, religion and civilization spells](#unit-hero-religion-and-civilization-spells) | 48 | 7 | 11 | 6 | 6 | 18 |  |
 | [Abilities](#abilities) | 127 | 8 | 10 | 31 | 25 | 53 |  |
 
-**Currency (2026-12-10, `cc57295`).** Current at `cc57295`: the list of entries (320 spells, and
+**Currency (2026-12-10, `cc57295`).** Current at `cc57295`: the list of entries (320 spells, less Icebreak, an order of ships since 2026-12-17, and
 the Luchuirp's Upgrade ritual, which has no spell), the Battle spells section (added), the entries
 for Fireball, Maelstrom, Wither, Contagion and Crown of Brilliance (battle spells since 2026-11-05),
 the bound summons and auras (2026-12-08), the Wonder-only spells, Resurrection, and the AI text
@@ -1702,18 +1702,9 @@ untargeted one (`world_spells::ready_for_ritual`) now decides when it starts the
 
 **What it does.** Cast at a water plot the Illians have seen, within 5 plots of their borders or of Sea Ice. Every water plot within 2 plots of it becomes Sea Ice, permanently: flat land of snow, without its feature, improvement or route (its resource stays, unused). Sea Ice yields nothing and takes no city, improvement or route. Land units cross it at a move cost of 1; ships cannot enter it. A ship the water froze under stays and may leave to the water next to it; its cargo may unload. It replaces FFH2's Stasis (docs/PORTING.md, "Changes from FFH2").
 
-**Playing it well.** A bridge for an army: freeze a strait to walk onto another landmass, or a bay to land beside an enemy city its navy guarded. Ice cast from ice reaches farther, so two casts cross a wider sea. It also shuts harbours: a coastal city whose water freezes loses its sea. Any ship can break it again (Icebreak), so freeze where the enemy has no ships near, and cross before they come.
+**Playing it well.** A bridge for an army: freeze a strait to walk onto another landmass, or a bay to land beside an enemy city its navy guarded. Ice cast from ice reaches farther, so two casts cross a wider sea. It also shuts harbours: a coastal city whose water freezes loses its sea. Any ship can break it again (the Break ice order of ships, not a spell: docs/HUMAN.md, "Sea Ice"), so freeze where the enemy has no ships near, and cross before they come.
 
 **AI: Directed.** Cast the turn its cast is pending (`civs/illians.rs`): at the valid target closest to the nearest city of another civilization on another landmass than the Illian capital's, else at the one nearest the capital.
-
-### Icebreak (`SPELL_ICEBREAK`)
-*Spell · any ship of any civilization · target: a plot · 2 turns*
-
-**What it does.** Cast at an adjacent Sea Ice plot with no unit on it (a ship standing on Sea Ice alone may cast it at its own plot). The ship cannot move for 2 turns; then, if no unit other than the ship stands on the plot, it becomes water again: Coast if a plot next to it is land that is not Sea Ice, else Ocean.
-
-**Playing it well.** Cut an ice bridge behind an army that crossed, or reopen a harbour. A unit stepping onto the plot before the 2 turns end keeps it frozen.
-
-**AI: Directed.** A ship that ends its turn idle next to (or on) Sea Ice within 4 plots of one of its own cities breaks it (`ffh-ai/src/sea_ice.rs`).
 
 ### Veil of Night (`SPELL_VEIL_OF_NIGHT`)
 *World spell, Svartalfar · once a game · any Svartalfar unit · AI weight 300*

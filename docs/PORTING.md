@@ -743,10 +743,15 @@ flag.
   route and keeps its resource, yields nothing (no city works it), takes no city, improvement,
   route or feature, and whose terrain does not change; land units cross it at a cost of 1; ships
   do not enter it, but a ship the water froze under stays and leaves to the water next to it, and
-  its cargo may unload. **Icebreak** (`SPELL_ICEBREAK`), new: any ship, at an adjacent Sea Ice
-  plot with no unit on it (or the Sea Ice it stands on, alone), held 2 turns (the spell's delay;
-  `Unit::delayed_spell_target` keeps a delayed spell's target); then, if no other unit stands
-  there, the plot is water again (Coast next to land that is not Sea Ice, else Ocean). The
+  its cargo may unload. **Break ice**, new: an order of ships, not a spell (the owner's decision,
+  2026-12-17; it was the spell Icebreak, `SPELL_ICEBREAK`, until then; save format 92): any ship,
+  at an adjacent Sea Ice plot with no unit on it (or the Sea Ice it stands on, alone), needing no
+  movement points, refused to a ship held in place; the ship is held 2 turns
+  (`BREAK_ICE_TURNS`, `Unit::breaking_ice` keeps the plot; `Game::unit_break_ice`); when the hold
+  ends, if the plot is still Sea Ice and no unit other than the ship stands there, the plot is
+  water again (Coast next to land that is not Sea Ice, else Ocean). Being an order, the spell-only
+  conditions no longer apply to it: no "has cast" state is set or needed, and spell immunity and a
+  player's disabled spellcasting do not stop it (the last never did: Icebreak was an ability). The
   engine's `disable_production` / `disable_research` timers stay (nothing sets them now).
 - **World rituals** (docs/CARDS.md, "World rituals"; the owner's decision, 2026-11-11; save format
   37): a civilization's world spell is no longer cast once a game, free. Each of the 21 has a
