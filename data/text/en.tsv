@@ -11814,8 +11814,8 @@ TXT_KEY_SPELL_SPRING_PEDIA	[TAB]The young ones, the aspirants, think that power 
 TXT_KEY_SPELL_SPRINT	Sprint
 TXT_KEY_SPELL_FROZEN_PASSAGE	Frozen Passage
 TXT_KEY_SPELL_FROZEN_PASSAGE_HELP	Target: a water plot you have seen, within 5 plots of your borders or of Sea Ice. Water plots within 2 plots of it become Sea Ice, permanently.
-TXT_KEY_SPELL_ICEBREAK	Icebreak
-TXT_KEY_SPELL_ICEBREAK_HELP	Target: an adjacent Sea Ice plot with no unit on it. After 2 turns the plot becomes water. The ship cannot move meanwhile.
+TXT_KEY_ORDER_BREAK_ICE	Break ice
+TXT_KEY_ORDER_BREAK_ICE_HELP	Target: an adjacent Sea Ice plot with no unit on it. After 2 turns the plot becomes water. The ship cannot move meanwhile.
 TXT_KEY_SEA_ICE	Sea Ice
 TXT_KEY_SEA_ICE_HELP	Land units cross it. Ships cannot enter it. Yields 0. No city or improvement.
 TXT_KEY_SPELL_STATE_RELIGION_PREREQ	[ICON_BULLET]Player must have the [LINK=literal]%s1_religion[\LINK] state religion

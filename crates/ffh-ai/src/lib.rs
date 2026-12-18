@@ -254,7 +254,7 @@ impl Controller for Ai {
             armies::reinforce(g, p); // muster stationary main army and place remaining empire orders
         }
         squads::turn(g, p); // and for the battles it defends
-        ext::end_turn(g, p, v.barbarian); // content that acts once the units have moved; Icebreak near our cities
+        ext::end_turn(g, p, v.barbarian); // content that acts once the units have moved; Break ice near our cities
         casting::end_turn(g, &v);
         // Spells may have summoned units or used moves: make sure nothing is left ready.
         units::finalize(g, p);

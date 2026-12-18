@@ -437,7 +437,7 @@ persist_struct!(Unit {
     immune_to_defensive_strike, immune_to_fear, immune_to_magic, invisible, only_defensive,
     see_invisible, summoner, target_weakest_unit, target_weakest_unit_counter, twincast,
     water_walking, better_defender_than_percent, combat_heal_percent,
-    combat_limit, combat_percent_in_borders, combat_percent_global_counter, delayed_spell, delayed_spell_target, duration,
+    combat_limit, combat_percent_in_borders, combat_percent_global_counter, delayed_spell, delayed_spell_target, breaking_ice, duration,
     free_promotion_pick, gold_from_combat, invisible_type, race, religion, resist, resist_modify,
     scenario_counter, spell_caster_xp, spell_damage_modify, total_damage_type_attack,
     work_rate_modify, bonus_affinity, bonus_affinity_amount, damage_type_attack, damage_type_resist,

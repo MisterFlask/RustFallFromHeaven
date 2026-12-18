@@ -62,8 +62,9 @@ fn table_sizes() {
     // (Less Mother Lode, River of Blood, Wild Hunt, Gifts of Nantosuelta and Arcane Lacuna, and
     // this game's Steer the Storm, The Delve, Enter the Delve, Name the Tithe, The Cull and
     // Wellspring: docs/PORTING.md, "Changes from FFH2".)
-    // (Stasis became Frozen Passage, and SPELL_ICEBREAK is this game's.)
-    assert_eq!(own(d.spells.len(), "spells"), 320);
+    // (Stasis became Frozen Passage. This game's Icebreak spell became the ships' Break ice
+    // order, not a spell.)
+    assert_eq!(own(d.spells.len(), "spells"), 319);
     // 35 less the 17 mana node builds (docs/PORTING.md, "Changes from FFH2").
     assert_eq!(own(d.builds.len(), "builds"), 18);
     assert_eq!(d.special_units.len(), 3);

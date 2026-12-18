@@ -12,10 +12,13 @@
 //!   takes no feature and its terrain does not change (the plot setters). Land units cross it at
 //!   a cost of 1 (`plot_movement_cost`); ships do not enter it (it is land), but a ship the water
 //!   froze under stays (`plot_is_valid_domain_for_location`) and leaves to the water next to it.
-//! - **Icebreak** (`SPELL_ICEBREAK`): any ship, at an adjacent Sea Ice plot with no unit on it (or
-//!   the Sea Ice it stands on, alone). The spell's `delay` holds the ship 2 turns
-//!   (`Unit::delayed_spell_target` keeps the plot); then, if no other unit stands there, the plot
-//!   is water again: Coast next to land that is not Sea Ice, else Ocean.
+//! - **Break ice** (an order of ships, not a spell: the owner's decision, 2026-12-17): any ship,
+//!   at an adjacent Sea Ice plot with no unit on it (or the Sea Ice it stands on, alone;
+//!   [`Game::unit_break_ice_targets`]). It needs no movement points; a ship held in place cannot
+//!   start it ([`BreakIceRefusal`]). The ship is held [`BREAK_ICE_TURNS`] turns
+//!   (`Unit::breaking_ice` keeps the plot, [`Game::unit_break_ice`]); when the hold ends, if the
+//!   plot is still Sea Ice and no unit but the ship stands on it, it is water again: Coast next
+//!   to land that is not Sea Ice, else Ocean ([`Game::unit_finish_break_ice`]).
 //!
 //! The water and land change goes through `plot_set_plot_type_with` without erasing the plot
 //! (its units and resource stay) and without the per-plot area update; the areas are recalculated
@@ -38,13 +41,12 @@ pub const FROZEN_PASSAGE_RADIUS: i32 = 2;
 pub fn find_spell(name: &str) -> Option<SpellFn> {
     let f: SpellFn = match name {
         "spellFrozenPassage" => spell_frozen_passage,
-        "spellIcebreak" => spell_icebreak,
         _ => return None,
     };
     Some(f)
 }
 
-/// `PyRequirement` functions (none: the targets gate both spells).
+/// `PyRequirement` functions (none: the targets gate the spell).
 pub fn find_req(_name: &str) -> Option<ReqFn> {
     None
 }
@@ -53,7 +55,6 @@ pub fn find_req(_name: &str) -> Option<ReqFn> {
 pub fn find_targets(name: &str) -> Option<TargetsFn> {
     let f: TargetsFn = match name {
         "targetsFrozenPassage" => targets_frozen_passage,
-        "targetsIcebreak" => targets_icebreak,
         _ => return None,
     };
     Some(f)
@@ -143,42 +144,81 @@ fn spell_frozen_passage(g: &mut Game, caster: UnitId, _call: &PyCall) {
     g.log.msg_to_at(turn, to, (x, y), LogMark::Event, || format!("Frozen Passage: {n} water plots within {FROZEN_PASSAGE_RADIUS} plots of ({x}, {y}) become Sea Ice"));
 }
 
-/// The Icebreak targets of unit `u` standing on plot `at`: the adjacent Sea Ice plots with no
-/// unit on them, and `at` itself when it is Sea Ice with no other unit on it.
-pub fn icebreak_targets_at(g: &Game, u: UnitId, at: PlotIdx) -> Vec<PlotIdx> {
-    if g.unit_get_domain_type(u) != DomainType::DOMAIN_SEA {
-        return Vec::new();
-    }
-    plots_within(g, at, 1)
-        .into_iter()
-        .filter(|&q| {
-            let plot = &g.map.plots[q];
-            plot.sea_ice && if q == at { plot.units.iter().all(|&o| o == u) } else { plot.units.is_empty() }
-        })
-        .collect()
-}
+/// How many turns the Break ice order holds its ship before the plot thaws.
+pub const BREAK_ICE_TURNS: i32 = 2;
 
-/// `targetsIcebreak(pCaster)`.
-fn targets_icebreak(g: &Game, caster: UnitId, _call: &PyCall) -> Vec<SpellTarget> {
-    let Some(at) = g.unit_plot_opt(caster) else { return Vec::new() };
-    icebreak_targets_at(g, caster, at).into_iter().map(SpellTarget::Plot).collect()
-}
-
-/// `spellIcebreak(pCaster)`: cast at the end of its delay (`SpellInfo::delay`); the plot thaws if
-/// it is still Sea Ice and no unit but the caster stands on it.
-fn spell_icebreak(g: &mut Game, caster: UnitId, _call: &PyCall) {
-    let Some(SpellTarget::Plot(t)) = g.spell_target else { return };
-    if !g.map.plots[t].sea_ice || g.map.plots[t].units.iter().any(|&o| o != caster) {
-        return;
-    }
-    g.plot_thaw_sea_ice(t);
-    let p = g.units.get(caster).map(|u| u.owner);
-    let turn = g.game_turn();
-    let (x, y) = g.map.xy(t);
-    g.log.msg_at(turn, p, (x, y), || format!("Icebreak: ({x}, {y}) is water again"));
+/// Why a unit cannot break the ice of a plot ([`Game::unit_break_ice_refusal`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BreakIceRefusal {
+    /// Only ships break ice.
+    NotShip,
+    /// The unit is held in place for this many turns (breaking ice already, or held otherwise).
+    Held(i32),
+    /// The plot is not one of the unit's targets ([`Game::unit_break_ice_targets`]).
+    NotTarget,
 }
 
 impl Game {
+    /// The plots ship `u` may break the ice of where it stands: the adjacent Sea Ice plots with no
+    /// unit on them, and its own plot when it is Sea Ice with no other unit on it (in plot order;
+    /// none for a unit that is not a ship). Whether it is held in place now is not asked
+    /// ([`Game::unit_break_ice_refusal`]).
+    pub fn unit_break_ice_targets(&self, u: UnitId) -> Vec<PlotIdx> {
+        if self.unit_get_domain_type(u) != DomainType::DOMAIN_SEA {
+            return Vec::new();
+        }
+        let Some(at) = self.unit_plot_opt(u) else { return Vec::new() };
+        plots_within(self, at, 1)
+            .into_iter()
+            .filter(|&q| {
+                let plot = &self.map.plots[q];
+                plot.sea_ice && if q == at { plot.units.iter().all(|&o| o == u) } else { plot.units.is_empty() }
+            })
+            .collect()
+    }
+
+    /// Why unit `u` cannot start breaking the ice of plot `t` now, if it cannot: not a ship, held
+    /// in place, or `t` not among [`Game::unit_break_ice_targets`].
+    pub fn unit_break_ice_refusal(&self, u: UnitId, t: PlotIdx) -> Option<BreakIceRefusal> {
+        if self.unit_get_domain_type(u) != DomainType::DOMAIN_SEA {
+            return Some(BreakIceRefusal::NotShip);
+        }
+        let held = self.unit_get_immobile_timer(u);
+        if held > 0 {
+            return Some(BreakIceRefusal::Held(held));
+        }
+        if !self.unit_break_ice_targets(u).contains(&t) {
+            return Some(BreakIceRefusal::NotTarget);
+        }
+        None
+    }
+
+    /// Ship `u` starts breaking the ice of plot `t` (the Break ice order): it is held
+    /// [`BREAK_ICE_TURNS`] turns, then the plot thaws ([`Game::unit_finish_break_ice`]). Refused,
+    /// nothing changes.
+    pub fn unit_break_ice(&mut self, u: UnitId, t: PlotIdx) -> Result<(), BreakIceRefusal> {
+        if let Some(r) = self.unit_break_ice_refusal(u, t) {
+            return Err(r);
+        }
+        self.units[u].breaking_ice = Some(t);
+        self.unit_change_immobile_timer(u, BREAK_ICE_TURNS);
+        Ok(())
+    }
+
+    /// The hold of ship `u` breaking the ice of plot `t` has ended (`unit_set_immobile_timer`, which
+    /// has cleared `Unit::breaking_ice`): the plot thaws if it is still Sea Ice and no unit but the
+    /// ship stands on it.
+    pub(crate) fn unit_finish_break_ice(&mut self, u: UnitId, t: PlotIdx) {
+        if !self.map.plots[t].sea_ice || self.map.plots[t].units.iter().any(|&o| o != u) {
+            return;
+        }
+        self.plot_thaw_sea_ice(t);
+        let p = self.units.get(u).map(|unit| unit.owner);
+        let turn = self.game_turn();
+        let (x, y) = self.map.xy(t);
+        self.log.msg_at(turn, p, (x, y), || format!("Break ice: ({x}, {y}) is water again"));
+    }
+
     /// Is plot `t` Sea Ice?
     #[inline]
     pub fn plot_is_sea_ice(&self, t: PlotIdx) -> bool {

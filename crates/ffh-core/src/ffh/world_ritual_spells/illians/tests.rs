@@ -1,4 +1,4 @@
-//! Frozen Passage, Sea Ice and Icebreak, in a world built by hand (`illians.rs`).
+//! Frozen Passage, Sea Ice and the Break ice order, in a world built by hand (`illians.rs`).
 
 use super::*;
 use crate::map::{Map, MapInitData};
@@ -10,21 +10,17 @@ const THEM: PlayerId = PlayerId(1);
 /// Every name the data uses resolves.
 #[test]
 fn registered_names_resolve() {
-    for name in ["spellFrozenPassage", "spellIcebreak"] {
-        assert!(find_spell(name).is_some(), "{name}");
-        assert!(crate::ffh::world_ritual_spells::find_spell(name).is_some(), "{name}");
-    }
-    for name in ["targetsFrozenPassage", "targetsIcebreak"] {
-        assert!(find_targets(name).is_some(), "{name}");
-    }
+    assert!(find_spell("spellFrozenPassage").is_some());
+    assert!(crate::ffh::world_ritual_spells::find_spell("spellFrozenPassage").is_some());
+    assert!(find_targets("targetsFrozenPassage").is_some());
     let d = ffh_data::global();
     assert!(d.ty::<SpellType>("SPELL_STASIS").is_none(), "Stasis is gone");
+    assert!(d.ty::<SpellType>("SPELL_ICEBREAK").is_none(), "Break ice is an order, not a spell");
     assert!(d.ty::<ProjectType>("PROJECT_RITUAL_STASIS").is_none());
     let ritual = d.t::<ProjectType>("PROJECT_RITUAL_FROZEN_PASSAGE");
     assert_eq!(d.projects[ritual].production_cost, 150);
     let spell = d.t::<SpellType>("SPELL_FROZEN_PASSAGE");
     assert!(d.spells[spell].global && d.spells[spell].ritual_charge == Some(ritual));
-    assert_eq!(d.spells[d.t::<SpellType>("SPELL_ICEBREAK")].delay, 2);
 }
 
 /// A 24x12 map: two grassland continents, x 2..=8 and x 15..=21 at y 3..=8, coast around them;
@@ -265,76 +261,105 @@ fn a_ship_the_water_froze_under_stays_and_leaves_to_the_water() {
 }
 
 #[test]
-fn icebreak_takes_two_turns_and_thaws_to_coast_or_ocean() {
+fn break_ice_takes_two_turns_and_thaws_to_coast_or_ocean() {
     let mut g = game();
     let d = g.d;
-    let ib = spell(&g, "SPELL_ICEBREAK");
     let row = bridge(&mut g);
     // Any civilization's ship: a Bannor galley.
     let boat = unit(&mut g, THEM, "UNIT_GALLEY", 11, 4);
     let soldier = unit(&mut g, US, "UNIT_WARRIOR", 12, 5);
-    let targets = g.unit_spell_targets(boat, ib);
-    assert!(targets.contains(&SpellTarget::Plot(plot(&g, 10, 5))) && targets.contains(&SpellTarget::Plot(plot(&g, 11, 5))));
-    assert!(!targets.contains(&SpellTarget::Plot(plot(&g, 12, 5))), "a unit stands on it");
-    assert!(!targets.contains(&SpellTarget::Plot(plot(&g, 13, 5))), "not adjacent");
-    let warrior_targets = g.unit_spell_targets(soldier, ib);
-    assert!(warrior_targets.is_empty(), "ships only");
-    g.unit_cast_at(boat, ib, SpellTarget::Plot(plot(&g, 11, 5)));
-    assert_eq!(g.unit_get_immobile_timer(boat), 2, "held two turns");
-    assert!(g.map.plots[plot(&g, 11, 5)].sea_ice);
-    g.unit_change_immobile_timer(boat, -1);
-    assert!(g.map.plots[plot(&g, 11, 5)].sea_ice, "after one turn: still ice");
-    g.unit_change_immobile_timer(boat, -1);
+    let targets = g.unit_break_ice_targets(boat);
+    assert!(targets.contains(&plot(&g, 10, 5)) && targets.contains(&plot(&g, 11, 5)));
+    assert!(!targets.contains(&plot(&g, 12, 5)), "a unit stands on it");
+    assert!(!targets.contains(&plot(&g, 13, 5)), "not adjacent");
+    // It needs no movement points.
+    g.units[boat].moves = 0;
     let mid = plot(&g, 11, 5);
+    assert_eq!(g.unit_break_ice(boat, mid), Ok(()));
+    assert_eq!(g.unit_get_immobile_timer(boat), BREAK_ICE_TURNS, "held two turns");
+    assert_eq!(g.units[boat].breaking_ice, Some(mid));
+    assert!(g.map.plots[mid].sea_ice);
+    g.unit_change_immobile_timer(boat, -1);
+    assert!(g.map.plots[mid].sea_ice, "after one turn: still ice");
+    g.unit_change_immobile_timer(boat, -1);
     assert!(g.plot_is_water(mid) && !g.map.plots[mid].sea_ice, "after two: water");
     assert_eq!(g.map.plots[mid].terrain_type, Some(d.t::<TerrainType>("TERRAIN_OCEAN")), "no land but ice next to it");
-    assert_eq!(g.units[boat].delayed_spell, None);
+    assert_eq!(g.units[boat].breaking_ice, None);
+    assert!(!g.units[boat].has_casted, "an order: no cast");
     assert_areas_consistent(&g);
     assert_ne!(g.map.plots[plot(&g, 2, 5)].area, g.map.plots[plot(&g, 21, 5)].area, "the bridge is cut");
+    let _ = soldier;
     // Next to the land: Coast.
     let boat2 = unit(&mut g, THEM, "UNIT_GALLEY", 9, 4);
-    g.unit_cast_at(boat2, ib, SpellTarget::Plot(row[0]));
+    g.unit_break_ice(boat2, row[0]).expect("a target");
     g.unit_change_immobile_timer(boat2, -2);
     assert_eq!(g.map.plots[row[0]].terrain_type, Some(d.t::<TerrainType>("TERRAIN_COAST")));
     assert_areas_consistent(&g);
     // A unit that steps on the plot meanwhile keeps it frozen.
     let boat3 = unit(&mut g, THEM, "UNIT_GALLEY", 10, 6);
     let target = plot(&g, 10, 5);
-    g.unit_cast_at(boat3, ib, SpellTarget::Plot(target));
+    g.unit_break_ice(boat3, target).expect("a target");
     let w2 = unit(&mut g, US, "UNIT_WARRIOR", 10, 5);
     g.unit_change_immobile_timer(boat3, -2);
     assert!(g.map.plots[target].sea_ice, "occupied at the end: no thaw");
     assert!(g.units.contains(w2));
+    assert_eq!(g.units[boat3].breaking_ice, None, "the hold is over");
+}
+
+#[test]
+fn break_ice_refusals() {
+    let mut g = game();
+    bridge(&mut g);
+    let soldier = unit(&mut g, US, "UNIT_WARRIOR", 8, 5);
+    let ice = plot(&g, 10, 5);
+    assert!(g.unit_break_ice_targets(soldier).is_empty(), "ships only");
+    assert_eq!(g.unit_break_ice_refusal(soldier, ice), Some(BreakIceRefusal::NotShip));
+    // Occupied ice is no target.
+    let boat = unit(&mut g, THEM, "UNIT_GALLEY", 12, 4);
+    let on_it = unit(&mut g, US, "UNIT_WARRIOR", 12, 5);
+    assert!(!g.unit_break_ice_targets(boat).contains(&plot(&g, 12, 5)));
+    assert_eq!(g.unit_break_ice_refusal(boat, plot(&g, 12, 5)), Some(BreakIceRefusal::NotTarget));
+    assert_eq!(g.unit_break_ice(boat, plot(&g, 12, 5)), Err(BreakIceRefusal::NotTarget));
+    assert_eq!(g.units[boat].breaking_ice, None, "refused: nothing changes");
+    let _ = on_it;
+    // No ice next to it: no target.
+    let far = unit(&mut g, THEM, "UNIT_GALLEY", 11, 0);
+    assert!(g.unit_break_ice_targets(far).is_empty());
+    assert_eq!(g.unit_break_ice_refusal(far, ice), Some(BreakIceRefusal::NotTarget));
+    // Held in place (breaking ice already): refused until the hold ends.
+    let ok = plot(&g, 11, 5);
+    g.unit_break_ice(boat, ok).expect("a target");
+    assert_eq!(g.unit_break_ice_refusal(boat, plot(&g, 13, 5)), Some(BreakIceRefusal::Held(BREAK_ICE_TURNS)));
+    assert!(g.unit_break_ice_targets(boat).contains(&plot(&g, 13, 5)), "the targets do not ask");
 }
 
 #[test]
 fn a_ship_alone_on_sea_ice_may_break_its_own_plot() {
     let mut g = game();
-    let ib = spell(&g, "SPELL_ICEBREAK");
     let ship = unit(&mut g, US, "UNIT_TRIREME", 11, 5);
     bridge(&mut g);
     let at = plot(&g, 11, 5);
-    assert!(g.unit_spell_targets(ship, ib).contains(&SpellTarget::Plot(at)));
+    assert!(g.unit_break_ice_targets(ship).contains(&at));
     let other = unit(&mut g, US, "UNIT_WARRIOR", 11, 5);
-    assert!(!g.unit_spell_targets(ship, ib).contains(&SpellTarget::Plot(at)), "not with another unit there");
+    assert!(!g.unit_break_ice_targets(ship).contains(&at), "not with another unit there");
     g.unit_kill(other, false, None);
-    g.unit_cast_at(ship, ib, SpellTarget::Plot(at));
+    g.unit_break_ice(ship, at).expect("its own plot");
     g.unit_change_immobile_timer(ship, -2);
     assert!(g.plot_is_water(at) && g.units.contains(ship) && g.unit_plot(ship) == at);
     assert_areas_consistent(&g);
 }
 
 #[test]
-fn a_frozen_plot_and_a_pending_icebreak_survive_save_and_load() {
+fn a_frozen_plot_and_a_pending_break_survive_save_and_load() {
     let mut g = game();
-    let ib = spell(&g, "SPELL_ICEBREAK");
     bridge(&mut g);
     let boat = unit(&mut g, THEM, "UNIT_GALLEY", 11, 4);
     let at = plot(&g, 11, 5);
-    g.unit_cast_at(boat, ib, SpellTarget::Plot(at));
+    g.unit_break_ice(boat, at).expect("a target");
     let mut h = Game::load(g.d, &g.save()).expect("load");
     assert!(h.map.plots[at].sea_ice && !h.plot_is_water(at));
-    assert_eq!(h.units[boat].delayed_spell_target, Some(SpellTarget::Plot(at)));
+    assert_eq!(h.units[boat].breaking_ice, Some(at));
+    assert_eq!(h.unit_get_immobile_timer(boat), BREAK_ICE_TURNS);
     h.unit_change_immobile_timer(boat, -2);
-    assert!(h.plot_is_water(at), "the loaded game finishes the icebreak");
+    assert!(h.plot_is_water(at), "the loaded game finishes the break");
 }

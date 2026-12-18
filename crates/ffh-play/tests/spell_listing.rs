@@ -156,39 +156,6 @@ fn a_targeted_spell_without_a_target_is_not_listed() {
     assert!(why(&a).ends_with("has cast this turn."), "{a}");
 }
 
-/// Icebreak (no prerequisite: its targets are Sea Ice next to a ship): hidden on a land unit and
-/// on a ship away from Sea Ice, listed next to it. (Icebreak is to be replaced; this test goes
-/// with it.)
-#[test]
-fn icebreak_is_listed_only_next_to_sea_ice() {
-    let mut s = duel_as(63, "CIVILIZATION_LANUN");
-    let d = s.g.d;
-    let ice = d.t::<SpellType>("SPELL_ICEBREAK");
-    let land = free_land_by_capital(&s);
-    let warrior = unit_at(&mut s, "UNIT_WARRIOR", land);
-    assert!(spell_entry(&s, &[warrior], ice).is_none(), "listed on a land unit");
-
-    // A ship on open water, with no Sea Ice anywhere.
-    for q in s.g.map.plot_ids() {
-        s.g.map.plots[q].sea_ice = false;
-    }
-    let sea = s
-        .g
-        .map
-        .plot_ids()
-        .find(|&q| s.g.plot_is_water(q) && !s.g.plot_is_lake(q) && s.g.map.plots[q].units.is_empty() && s.g.map.plots[q].plot_city.is_none() && s.g.plot_xy(s.g.map.xy(q).0, s.g.map.xy(q).1, 1, 0).is_some_and(|n| s.g.plot_is_water(n) && s.g.map.plots[n].units.is_empty()))
-        .expect("open water");
-    let ship = unit_at(&mut s, "UNIT_TRIREME", sea);
-    assert!(spell_entry(&s, &[ship], ice).is_none(), "listed away from Sea Ice");
-
-    // Sea Ice next to it: listed and enabled.
-    let (x, y) = s.g.map.xy(sea);
-    let next = s.g.plot_xy(x, y, 1, 0).unwrap();
-    s.g.map.plots[next].sea_ice = true;
-    let a = spell_entry(&s, &[ship], ice).expect("listed next to Sea Ice");
-    assert!(enabled(&a), "{a}");
-}
-
 /// Nothing castable is hidden: for every unit of the human's and every spell, a spell the full
 /// gate lets it cast passes the fresh gate, and the unit panel lists it enabled.
 #[test]

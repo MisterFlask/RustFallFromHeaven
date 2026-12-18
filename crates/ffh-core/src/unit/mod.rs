@@ -451,9 +451,12 @@ pub struct Unit {
     pub combat_percent_global_counter: i32,
     /// C++ `m_iDelayedSpell` (`getDelayedSpell`, `setDelayedSpell`).
     pub delayed_spell: Option<SpellType>,
-    /// This game's: the target of a targeted delayed spell (Icebreak), cast at it when the
-    /// immobile timer runs out (`unit_set_immobile_timer`).
+    /// This game's: the target of a targeted delayed spell (Resurrection's choice), cast at it
+    /// when the immobile timer runs out (`unit_set_immobile_timer`).
     pub delayed_spell_target: Option<crate::structs::SpellTarget>,
+    /// This game's: the Sea Ice plot this ship is breaking (the Break ice order,
+    /// `ffh::world_ritual_spells::illians`); it thaws when the immobile timer runs out.
+    pub breaking_ice: Option<PlotIdx>,
     /// C++ `m_iDuration` (`getDuration`, `setDuration`): turns left for summons (0 = permanent).
     pub duration: i32,
     /// C++ `m_iFreePromotionPick` (`getFreePromotionPick`).
@@ -753,6 +756,7 @@ impl Unit {
             combat_percent_global_counter: 0,
             delayed_spell: None,
             delayed_spell_target: None,
+            breaking_ice: None,
             duration: 0,
             free_promotion_pick: 0,
             gold_from_combat: info.gold_from_combat,

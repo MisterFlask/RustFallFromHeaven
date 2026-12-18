@@ -258,7 +258,11 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 90: a battle event's `charmed` (the fighters a charm or hex landed on).
 /// - 91: building tiers removed: `City::building_tiers` and `PackedCity::tiers` gone; the tier
 ///   variants gone from the buildings table (the cards' buildings come right after FFH2's).
-pub const FORMAT_VERSION: u32 = 92;
+/// - 92: True Wonders replace the Great Person cards (docs/PORTING.md, "The decks / True
+///   Wonders").
+/// - 93: Break ice is an order of ships, not a spell (docs/PORTING.md, "Changes from FFH2"):
+///   `Unit::breaking_ice`; `SPELL_ICEBREAK` gone from the spells table.
+pub const FORMAT_VERSION: u32 = 93;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]

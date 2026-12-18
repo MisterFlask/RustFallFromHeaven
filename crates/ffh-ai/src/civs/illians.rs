@@ -218,7 +218,7 @@ fn ritual(g: &Game, c: CityId) -> Option<Choice> {
 
 #[cfg(test)]
 mod tests {
-    //! Frozen Passage's targets, the ritual's gate and the Illians' Icebreak, in worlds built by
+    //! Frozen Passage's targets, the ritual's gate and the Illians' Break ice, in worlds built by
     //! hand: one landmass (x 2..=17, y 3..=8, `testkit`), cut by a strait where a test needs two.
 
     use super::*;
@@ -355,8 +355,12 @@ mod tests {
             g.players[p].turn_active = true;
             crate::sea_ice::end_turn(&mut g, p);
         }
-        assert!(g.units[theirs].delayed_spell.is_some(), "the Bannor break it");
-        assert!(g.units[ours].delayed_spell.is_none(), "the Illians keep it");
+        assert_eq!(g.units[theirs].breaking_ice, Some(plot(&g, 11, 5)), "the Bannor break it");
+        assert_eq!(g.unit_get_immobile_timer(theirs), ice::BREAK_ICE_TURNS, "held while it breaks");
+        assert_eq!(g.units[ours].breaking_ice, None, "the Illians keep it");
         assert!(g.map.plots[plot(&g, 9, 5)].sea_ice);
+        // The hold ends: the ice by the Bannor is water again.
+        g.unit_change_immobile_timer(theirs, -ice::BREAK_ICE_TURNS);
+        assert!(g.plot_is_water(plot(&g, 11, 5)) && !g.map.plots[plot(&g, 11, 5)].sea_ice);
     }
 }

@@ -2955,20 +2955,6 @@
     "button": "Art/Interface/Buttons/Spells/Stasis.dds"
   },
   {
-    "type": "SPELL_ICEBREAK",
-    "description": "TXT_KEY_SPELL_ICEBREAK",
-    "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
-    "help": "TXT_KEY_SPELL_ICEBREAK_HELP",
-    "allow_ai": true,
-    "target": "plot",
-    "has_casted": true,
-    "ability": true,
-    "delay": 2,
-    "py_targets": "targetsIcebreak(pCaster)",
-    "py_result": "spellIcebreak(pCaster)",
-    "button": "Art/Interface/Buttons/Promotions/Water1.dds"
-  },
-  {
     "type": "SPELL_STEAL",
     "description": "TXT_KEY_SPELL_STEAL",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",

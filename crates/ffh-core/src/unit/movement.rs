@@ -1382,9 +1382,14 @@ impl Game {
             self.units[u].immobile_timer = value;
             // (setInfoBarDirty: interface)
             if self.unit_get_immobile_timer(u) == 0 {
+                // This game's Break ice order: the hold is over, the plot thaws.
+                if let Some(t) = self.units[u].breaking_ice.take() {
+                    self.unit_finish_break_ice(u, t);
+                }
                 if let Some(spell) = self.units[u].delayed_spell {
                     self.tel_cast_reason(u, "delayed", 0);
-                    // A targeted delayed spell (Icebreak) is cast at the target it was cast at.
+                    // A targeted delayed spell (Resurrection's choice) is cast at the target it
+                    // was cast at.
                     match self.units[u].delayed_spell_target {
                         Some(target) => self.with_spell_target(Some(target), |g| g.unit_cast(u, spell)),
                         None => self.unit_cast(u, spell),
