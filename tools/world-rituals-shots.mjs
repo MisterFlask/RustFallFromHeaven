@@ -182,6 +182,26 @@ const textShot = (page, sel, name) => tipShot(page, sel, name, { only: true, pad
 
 /** An order's tile and its text: under the HD-2D skin its rich tooltip, else (the isometric
  *  skin) the card's description box, which shows the order pointed at. */
+// An element's box in CSS px.
+async function rectOf(page, sel) {
+  const r = await page.evaluate((sel) => {
+    const b = document.querySelector(sel)?.getBoundingClientRect();
+    return b ? { x: b.left, y: b.top, w: b.width, h: b.height } : null;
+  }, sel);
+  if (!r) throw new Error(`nothing matches ${sel}`);
+  return r;
+}
+
+// The screenshot clip around some boxes, padded and kept inside the page.
+function frame(page, boxes, pad) {
+  const { width: vw, height: vh } = page.viewportSize();
+  const x0 = Math.max(0, Math.floor(Math.min(...boxes.map((b) => b.x)) - pad));
+  const y0 = Math.max(0, Math.floor(Math.min(...boxes.map((b) => b.y)) - pad));
+  const x1 = Math.min(vw, Math.ceil(Math.max(...boxes.map((b) => b.x + b.w)) + pad));
+  const y1 = Math.min(vh, Math.ceil(Math.max(...boxes.map((b) => b.y + b.h)) + pad));
+  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+}
+
 async function orderShot(page, sel, name) {
   await page.evaluate((sel) => {
     const e = document.querySelector(sel);
@@ -513,18 +533,32 @@ async function shotsIce3d(bin, saves, pw) {
           return best;
         });
         if (!s) throw new Error("no Sea Ice plot on screen");
+        // Nothing selected: the tooltip is the plot alone, without a move preview.
+        await page.evaluate(() => window.ffh.units.select([]));
         await page.mouse.move(s.x, s.y);
         await until(() => page.evaluate(() => /Sea Ice/.test(document.querySelector(".tooltip:not([hidden])")?.textContent ?? "")), "the plot tooltip", 120000, 500);
         await sleep(20000);
-        await page.screenshot({ path: path.join(OUT, "sea-ice-map.png"), clip: { x: 140, y: 150, width: 500, height: 400 }, timeout: 300000 });
-        console.log("sea-ice-map.png: 500 x 400 CSS px");
+        // Framed by what is on screen, not by fixed numbers: the ice plot and its whole tooltip.
+        const tip = await rectOf(page, ".tooltip:not([hidden])");
+        const mapClip = frame(page, [{ x: s.x - 200, y: s.y - 150, w: 400, h: 340 }, tip], 8);
+        await page.screenshot({ path: path.join(OUT, "sea-ice-map.png"), clip: mapClip, timeout: 300000 });
+        console.log(`sea-ice-map.png: ${mapClip.width} x ${mapClip.height} CSS px`);
         // The ship selected: Break ice among its orders.
         await page.mouse.move(300, 690);
         await page.evaluate((id) => window.ffh.units.select([id]), st.ship);
         await until(() => page.evaluate(() => !!document.querySelector('#unit-panel button.action[data-type="BREAK_ICE"]')), "Break ice offered", 120000, 500);
         await sleep(30000);
-        await page.screenshot({ path: path.join(OUT, "sea-ice-icebreak.png"), clip: { x: 110, y: 190, width: 480, height: 530 }, timeout: 300000 });
-        console.log("sea-ice-icebreak.png: 480 x 530 CSS px");
+        // The ship on the map and the Break ice button in its panel.
+        const btn = await rectOf(page, '#unit-panel button.action[data-type="BREAK_ICE"]');
+        const ship = await page.evaluate((id) => {
+          const u = (window.ffh.S.view.units ?? []).find((u) => u.id === id);
+          return u ? window.ffh.mapView.screenOf(u.x, u.y) : null;
+        }, st.ship);
+        const parts = [{ x: btn.x - 150, y: btn.y - 110, w: btn.w + 300, h: btn.h + 130 }];
+        if (ship) parts.push({ x: ship.x - 150, y: ship.y - 170, w: 300, h: 240 });
+        const orderClip = frame(page, parts, 0);
+        await page.screenshot({ path: path.join(OUT, "sea-ice-icebreak.png"), clip: orderClip, timeout: 300000 });
+        console.log(`sea-ice-icebreak.png: ${orderClip.width} x ${orderClip.height} CSS px`);
       },
       { query: "?renderer=hd2d&force3d=1", ready: open3d },
     );
