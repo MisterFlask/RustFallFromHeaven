@@ -378,6 +378,45 @@ export function renderTop() {
   if (m.golden_age > 0) items.push(sep(), h("span.stat.good", { title: `Golden age: ${turns(m.golden_age)}`, "aria-label": `Golden age: ${turns(m.golden_age)}`, role: "group" }, ic("icon16/golden_age", "", "Golden age"), small(`Golden age ${m.golden_age}`)));
   const stasis = Object.entries(m.stasis ?? {}).filter(([, n]) => n > 0);
   if (stasis.length) items.push(sep(), h("span.stat.warn", ic("icon16/stasis", "", "Stasis"), small(`Stasis: ${stasis.map(([k, n]) => `${k} ${n}`).join(", ")}`)));
+  if (m.muster_pool) {
+    const mp = m.muster_pool;
+    const label = mp.levy_percent > 0 ? `Muster −${mp.levy_percent}%` : "Muster paused";
+    const queueRows = (mp.queue ?? []).map((q) =>
+      h("div", q.paused ? `${q.name} (${q.city ?? "city"}): paused (${q.paused})` : `${q.rank}. ${q.name} (${q.city ?? "city"}): ${q.picks} left · ${q.turns < 0 ? "no production" : turns(q.turns)}`),
+    );
+    const tip = [
+      h("div.tip-title", mp.levy_percent > 0 ? `Muster pool (${mp.levy_percent}% levy)` : "Muster pool (paused)"),
+      h("div", mp.text),
+      queueRows.length ? h("div.tip-effects", queueRows) : null,
+      calcTip(mp.calc),
+      h("div.tip-hint", "Click: the Armies screen [F5]"),
+    ].filter(Boolean);
+    items.push(
+      sep(),
+      h(
+        `button.stat.muster-pool${mp.levy_percent > 0 ? "" : ".warn"}`,
+        { id: "muster-pool-button", tip, "aria-label": label, onclick: () => emit("open-screen", "armies") },
+        small(label),
+      ),
+    );
+  }
+  if (m.soldier_upkeep?.over > 0) {
+    const su = m.soldier_upkeep;
+    const label = `Soldiers ${su.counted}/${su.allowance} (+${su.cost}g)`;
+    const tip = [
+      h("div.tip-title", "Soldier upkeep past allowance"),
+      calcTip(su.calc),
+      h("div.tip-hint", "Click: the Armies screen [F5]"),
+    ].filter(Boolean);
+    items.push(
+      sep(),
+      h(
+        "button.stat.warn.soldier-upkeep",
+        { id: "soldier-upkeep-button", tip, "aria-label": label, onclick: () => emit("open-screen", "armies") },
+        small(label),
+      ),
+    );
+  }
   const idle = v.pending?.ai_groups_idle?.length ?? 0;
   if (idle) items.push(sep(), h("span.stat.dim", { title: "Automated and FfH AI-controlled units: the AI moves them during your turn" }, ic("icon16/ai_idle", "", "Automated groups to move"), small(`${idle} automated group${idle > 1 ? "s" : ""} to move`)));
   const scoreTip = [h("div.tip-title", `Score ${scoreText(m.score)}`), h("div", "Your share of the world: the average of your shares of all people, all land and all knowledge."), m.civs_alive ? h("div.tip-hint", `With ${m.civs_alive} civilizations alive, a fair share is ${fairShareText(m.civs_alive)}.`) : null];

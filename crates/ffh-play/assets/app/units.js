@@ -30,6 +30,7 @@ import { guardTipText } from "./guard_view.js";
 import { openEstablish, openRefit } from "./trade.js";
 import { caravanTipLines } from "./trade_view.js";
 import { squadBoard, squadName, roman, stripGroups, setSquadUnitTip } from "./squads.js";
+import { openMuster, confirmDropPoolMuster } from "./armies.js";
 
 // ---- The sea's rules, in the help display (docs/NAVAL.md, sections 3 and 10) ------------------
 
@@ -566,6 +567,12 @@ export async function moveTo(x, y, { plan = false } = {}) {
   if (S.sel.x === x && S.sel.y === y) return;
   if (plan && (await planAttack(x, y))) return;
   if (!S.sel) return;
+  const armyId = selectionArmy(S.sel);
+  const army = armyId !== null ? armyById(armyId) : null;
+  if (army?.commissioned && army.station?.kind === "muster" && (army.muster?.progress ?? 0) > 0) {
+    if (!(await confirmDropPoolMuster(army.name, army.muster.progress, "Move army and end muster?", "Move & drop muster"))) return;
+  }
+  if (!S.sel) return;
   await run({ c: "move", units: S.sel.units, x, y, append: false });
 }
 
@@ -642,6 +649,19 @@ export async function doAction(a) {
   if (a.kind === "spell" && a.target_kind) return castTargeted(a);
   // Trade (docs/TRADE.md 3.2): Establish route opens its dialog (trade.js), which sends the order.
   if (a.kind === "trade") return a.trade === "refit" ? openRefit(a.unit, a.route) : openEstablish(a.unit);
+  // Muster (docs/MUSTER.md): open the Muster dialog right from the unit panel.
+  if (a.kind === "army" && a.army === "muster") return openMuster(a.army_id, () => refreshGroup());
+  if (a.kind === "army" && (a.pool_progress ?? 0) > 0) {
+    const id = selectionArmy(S.sel);
+    const name = (id !== null ? armyById(id)?.name : null) ?? "This army";
+    const [title, label] =
+      a.army === "decommission"
+        ? ["Remove commission?", "Remove & drop muster"]
+        : a.army === "join"
+          ? ["Merge army and drop muster?", "Merge & drop muster"]
+          : ["End muster?", "End muster"];
+    if (!(await confirmDropPoolMuster(name, a.pool_progress, title, label))) return;
+  }
   if (a.kind === "target") {
     if (!a.any && (a.targets ?? []).length === 0) {
       toast("No target in range.", "error");
@@ -1490,7 +1510,7 @@ const actionType = (a) =>
 /** The kinds the isometric card lists as labelled buttons rather than icon tiles (their icons
  *  would all look alike), with the icon each label carries. */
 const LISTED = ["spell", "promotion", "upgrade", "army", "trade"];
-const ARMY_ICONS = { form: "units", split: "units", join: "units", garrison: "defense", disband: "disband", upgrade: "upgrade", raid: "plunder", stop_raid: "cancel", escort_caravan: "commerce", stop_escort: "cancel" };
+const ARMY_ICONS = { form: "units", split: "units", join: "units", garrison: "defense", disband: "disband", upgrade: "upgrade", raid: "plunder", stop_raid: "cancel", escort_caravan: "commerce", stop_escort: "cancel", muster: "production", end_muster: "cancel", commission: "civics", decommission: "cancel" };
 const listedIcon = (a) => (a.kind === "spell" ? spellIconName(a.spell) : a.kind === "promotion" ? "promote" : a.kind === "army" ? (ARMY_ICONS[a.army] ?? "units") : a.kind === "trade" ? "commerce" : "upgrade");
 
 /** Whether the card lists action `a` as a labelled button: spells, promotions, upgrades and army
@@ -1700,9 +1720,10 @@ function armyBadge(u) {
   return null;
 }
 
-/** Squads (docs/ENGAGEMENTS.md, "Squads"): the unit's squad as a badge ("II"), or null. */
+/** Squads (docs/ENGAGEMENTS.md, "Squads"): the unit's squad as a badge ("II" or "Next"), or null. */
 function squadBadge(u) {
   if (!u.squad) return null;
+  if (u.squad.dealt) return h("span.badge.squad", { title: "Next battle squad (dealt automatically for this commissioned army)" }, "Next");
   return h("span.badge.squad", { title: `${squadName(u.squad)}: ${u.squad.auto ? "Auto" : "Hand-set"}` }, roman(u.squad.num));
 }
 
@@ -1759,11 +1780,14 @@ export async function openPlotSquads(x, y) {
 function wireStripDrag(strip) {
   let drag = null;
   let swallow = false;
-  const groupAt = (x, y) => document.elementFromPoint(x, y)?.closest?.(".strip-squad[data-squad]") ?? null;
+  const groupAt = (x, y) => {
+    const g = document.elementFromPoint(x, y)?.closest?.(".strip-squad[data-squad]") ?? null;
+    return g && g.dataset.dealt !== "1" ? g : null;
+  };
   strip.addEventListener("pointerdown", (e) => {
     const chip = e.target.closest(".unit-chip[data-unit]");
     const from = chip?.closest(".strip-squad[data-squad]");
-    if (!chip || !from || e.button > 0) return;
+    if (!chip || !from || from.dataset.dealt === "1" || e.button > 0) return;
     drag = { unit: Number(chip.dataset.unit), from: from.dataset.squad, x: e.clientX, y: e.clientY, on: false, ghost: null, chip, over: null };
   });
   strip.addEventListener("pointermove", (e) => {
@@ -1870,19 +1894,29 @@ function armyLine() {
   if (!a) return null;
   const n = a.units.length;
   const fleet = a.domain === "sea";
+  const places = a.places ?? n;
+  const cap = a.commission_places ?? null;
+  const overCap = a.commissioned && cap !== null && places > cap;
   return h(
     "div.army-line",
     h("b", a.name),
     // Military State (docs/MUSTER.md, section 5).
     a.commissioned ? h("span.badge.commissioned", { title: "This army holds a commission." }, "Commissioned") : null,
     h("span.dim", ` · ${n} ${fleet ? "ship" : "unit"}${n === 1 ? "" : "s"}`),
+    a.commissioned && cap !== null
+      ? h(
+          `span.army-places${overCap ? ".warn" : ".dim"}`,
+          { title: overCap ? `Over the ${cap}-place commission cap: extra soldiers count toward the upkeep curve.` : `Commission covers up to ${cap} places (a large unit counts 2).` },
+          ` · ${places}/${cap} places`,
+        )
+      : null,
     // A fleet's standing order (docs/NAVAL.md, 7.2); a land army's Raid (docs/RAIDS.md, 8).
     fleet && a.station?.text ? h("div.dim.fleet-station-line", a.station.text) : null,
     !fleet && a.station?.kind === "raid" ? h("span.warn.raid-station-line", ` · ${a.station.text}`) : null,
     // Trade (docs/TRADE.md 4.4): a land army's Escort of a caravan, and why it waits.
     !fleet && a.station?.kind === "escort" ? h("div.dim.escort-station-line", a.station.text) : null,
     // Muster (docs/MUSTER.md): a land army mustering in a city.
-    !fleet && a.station?.kind === "muster" ? h("div.dim.muster-station-line", a.station.text) : null,
+    !fleet && a.station?.kind === "muster" ? h(`div.${a.station.paused ? "warn" : "dim"}.muster-station-line`, a.station.text) : null,
     a.station?.kind === "escort" && a.station.wait ? h("div.warn.escort-wait", a.station.wait) : null,
     a.disband_to ? h("span.dim", ` · disbanding to ${a.disband_to}`) : null,
     a.waypoint_units?.length ? h("span.dim", ` · on the way: ${a.waypoint_units.length}`) : null,
@@ -2314,14 +2348,25 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
   const grouped = (units, chip) => {
     const groups = r?.squads?.length ? stripGroups(units, r.squads) : null;
     if (!groups) return { nodes: units.map(chip), squads: false };
-    const nodes = groups.map((g) =>
-      h(
+    const hasDealt = groups.some((g) => g.squad?.dealt);
+    const nodes = groups.map((g) => {
+      const dealt = !!g.squad?.dealt;
+      const isReserve = !g.squad && hasDealt && g.units.some((u) => armyById(u.army)?.commissioned);
+      const cls = dealt ? "dealt" : isReserve ? "reserve" : g.squad ? "" : "none";
+      const label = dealt
+        ? h("span.strip-num", { title: `Next battle squad${several ? ` (${g.squad.body})` : ""}: dealt automatically for this commissioned army.` }, "Next")
+        : g.squad
+          ? h("span.strip-num", { title: `${squadName(g.squad)}${several ? ` (${g.squad.body})` : ""}: ${g.squad.auto ? "Auto" : "Hand-set"}. Drag a unit onto another squad to move it there.` }, roman(g.squad.num))
+          : isReserve
+            ? h("span.strip-num", { title: "Reserve units of this commissioned army, dealt as fresh squads at each battle." }, "Reserve")
+            : null;
+      return h(
         "div.strip-squad",
-        { "data-squad": g.squad?.id ?? undefined, class: g.squad ? "" : "none" },
-        g.squad ? h("span.strip-num", { title: `${squadName(g.squad)}${several ? ` (${g.squad.body})` : ""}: ${g.squad.auto ? "Auto" : "Hand-set"}. Drag a unit onto another squad to move it there.` }, roman(g.squad.num)) : null,
+        { "data-squad": g.squad?.id ?? undefined, "data-dealt": dealt ? "1" : undefined, class: cls },
+        label,
         h("div.strip-units", g.units.map(chip)),
-      ),
-    );
+      );
+    });
     return { nodes, squads: true };
   };
   const selected = ordered.filter((u) => S.sel.units.includes(u.id));

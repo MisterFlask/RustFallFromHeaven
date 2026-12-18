@@ -103,9 +103,10 @@ function planSquad() {
   return P.pv?.squads?.[P.pv.squad] ?? null;
 }
 
-/** A squad's name in the plan: "Squad II" (and its body, when the squads are of several). */
+/** A squad's name in the plan: "Squad II" (and its body, when the squads are of several), or
+ *  "Next battle" for a commissioned army's dealt squad. */
 function squadLabel(s, several) {
-  const name = s.number ? `Squad ${roman(s.number)}` : "Unassigned";
+  const name = s.dealt ? "Next battle" : s.number ? `Squad ${roman(s.number)}` : "Unassigned";
   return several && s.body ? `${name} (${s.body})` : name;
 }
 
@@ -122,7 +123,17 @@ function squadLines(ctx) {
   const list = pv.squads ?? [];
   const several = new Set(list.map((s) => s.body)).size > 1;
   const out = [];
-  if (list.length) {
+  if (list.length === 1 && list[0].dealt) {
+    out.push(
+      h(
+        "div.bt-row.wrap.small.bt-squads",
+        { title: "Commissioned army: a fresh battle squad is dealt automatically from your freshest units at each battle." },
+        h("span.dim", "Fighting: "),
+        h("b", "Next battle"),
+        h("span.dim", " (commissioned)"),
+      ),
+    );
+  } else if (list.length) {
     out.push(
       h(
         "div.bt-row.wrap.small.bt-squads",
@@ -386,7 +397,12 @@ function render(ctx) {
       h("div.bt-row", h("span.bt-h4", "Not in the line"), h("span.dim.small", `${mineIn.length} of ${mineIn.length + mineOut.length} in the line`)),
       benchRows.length ? h("div.bt-benchlist", benchRows) : h("div.dim.small", "Every unit is in the line."),
       h("div.bt-rule"),
-      h("div.small.dim", "One squad attacks, one squad defends. Your squad stands as its squad board sets it (Squads… in the unit panel, the Armies screen [F5])."),
+      h(
+        "div.small.dim",
+        planSquad()?.dealt
+          ? "One squad attacks, one squad defends. Commissioned armies deal a fresh squad automatically at each battle."
+          : "One squad attacks, one squad defends. Your squad stands as its squad board sets it (Squads… in the unit panel, the Armies screen [F5]).",
+      ),
     ),
   );
   // ---- bottom right: the forecast, Attack

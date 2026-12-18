@@ -528,10 +528,20 @@ pub fn command_refusal(g: &Game, units: &[UnitId], command: CommandType, data1: 
             _ => "No selected unit is loaded.".to_string(),
         };
     }
-    if command == CommandType::COMMAND_PROMOTION && units.iter().any(|&x| g.unit_promotion_is_automatic(x)) {
+    if command == CommandType::COMMAND_PROMOTION && !units.is_empty() && units.iter().all(|&x| g.unit_promotion_is_automatic(x)) {
         return crate::command::AUTOMATIC_PROMOTIONS.to_string();
     }
-    let u = units.iter().copied().find(|&x| g.unit_can_do_command(x, command, data1, data2, true, false)).unwrap_or(units[0]);
+    let u = if command == CommandType::COMMAND_PROMOTION {
+        units
+            .iter()
+            .copied()
+            .filter(|&x| !g.unit_promotion_is_automatic(x))
+            .find(|&x| g.unit_can_do_command(x, command, data1, data2, true, false))
+            .or_else(|| units.iter().copied().find(|&x| !g.unit_promotion_is_automatic(x)))
+            .unwrap_or(units[0])
+    } else {
+        units.iter().copied().find(|&x| g.unit_can_do_command(x, command, data1, data2, true, false)).unwrap_or(units[0])
+    };
     let name = unit_label(g, u);
     if g.unit_in_route(u) {
         return "A caravan of a trade route takes no orders.".to_string();

@@ -371,20 +371,28 @@ As built (`crates/ffh-play`; docs/HUMAN.md has the commands, the view's fields a
 `docs/shots/muster/`, made by `tools/muster-shots.mjs` on a new game and on the stages `muster`
 and `muster-civic`).
 
-- **Armies screen**: its head shows `Commissions: 1 / 3` (under the civic) and the soldiers' line
-  (`Soldiers: 41 counted. Allowance: 35. Upkeep: +21 gold per turn.`), each with its calculation
-  in a tooltip. Each land army's card has `Muster` (disabled with the refusal as its reason) and,
-  under the civic, `Commission` (disabled with the rules' reason) or `Remove commission`. A
-  commissioned army is marked `Commissioned`; its card has no squad board: `Squads are formed at
-  each battle.`, its units as a list, and `Next battle:` with the squad dealt now, read only.
-  Where an army, a fleet or a unit on its way is reads `in Kwythellar`, `near Kwythellar` or `on
-  the map`.
+- **Armies screen**: its head shows `Commissions: 1 / 3` (under the civic), the soldiers' line
+  (`Soldiers: 41 counted. Allowance: 35. Upkeep: +21 gold per turn.`), and the active muster pool
+  queue while any pool muster is active or paused, each with its calculation in a tooltip.
+  Commissioned armies sort first; each land army's card shows its commission places (`9/20 places`,
+  warned when over cap), `Muster` (disabled with the refusal as its reason), and, under the civic,
+  `Commission` or `Remove commission` (confirming when dropping invested pool progress). A
+  commissioned army is marked `Commissioned`; its card shows `Next battle:` read only and folds its
+  unit roster (`Units (N)`). Where an army, a fleet or a unit on its way is reads `in Kwythellar`,
+  `near Kwythellar` or `on the map`.
 - **Muster dialog**: the army's units by type; who pays (`Paid by: Ithralia.` or `Paid by: the
-  pool. Every city gives 30% of its production.`, the pool's calculation in its tooltip) and, from
-  the pool, `Places: 11 of 20.`; each unit the city can train with its turns (the pool's: `no
-  production` when the cities give nothing), and why not for one it cannot; the picks so far,
-  each removable; `Muster` and `End muster`. A command whose picks cannot all be placed is
-  refused with the rules' sentence (`Game::army_muster_command_refusal`).
+  pool. Every city gives 30% of its production.`, the pool's calculation in its tooltip); paused
+  status when the city is besieged, in occupation, or in disorder; pool queue rank when multiple
+  commissioned armies muster; invested pool progress; live `Places: 11 + 3 of 20.` tracking that
+  disables `+` at commission place or unit-class limits; each trainable unit with standalone
+  per-unit turns; active orders (with queue-adjusted turns when behind an older pool muster), each
+  removable; `Muster` and `End muster` (confirming when dropping invested pool progress). A command
+  whose picks cannot all be placed is refused with the rules' sentence
+  (`Game::army_muster_command_refusal`).
+- **Top bar (HUD)**: while a pool levy is active (or paused), a clickable `Muster −30%` pill opens
+  the Armies screen and shows the pool breakdown and queue in its tooltip; while counted soldiers
+  exceed the allowance, a clickable `Soldiers 41/35 (+21g)` warning pill opens the Armies screen
+  with the upkeep calculation.
 - **City screen**: a muster pick in the queue is labelled with its army (`Muster: 2nd Army`);
   while the city gives to the pool its production says `Muster pool: -7 per turn.`.
 - **Finance**: the curve's gold is a line of its own, `soldiers past the allowance`, with its
@@ -393,10 +401,19 @@ and `muster-civic`).
   cities.`); the preview says `3 armies will be commissioned.` when adopting it and `3
   commissions will end.` when leaving it. `Commission` is a keyword (`data/json/keywords.jsonc`)
   whose reminder holds what a commissioned army is.
-- **Squad boards**: a commissioned army's squad is read only (`Next battle`); the squad commands
-  refuse it (`A commissioned army's squads are formed at each battle.`).
-- **Unit panel**: a commissioned army says so; a unit whose promotions are automatic is offered
-  no promotion (`Promotions are automatic in a commissioned army.`).
+- **Squad boards & Battle plan**: a commissioned army's dealt squad is read only (`Next battle`,
+  with reserve count and no editing bar or `New squad` drop zone when no hand-managed squads are
+  present); the squad commands refuse it (`A commissioned army's squads are formed at each
+  battle.`). The battle plan labels a commissioned army's attacking squad `Next battle
+  (commissioned)`.
+- **Unit panel**: a commissioned army shows its `Commissioned` badge and places (`9/20 places`),
+  groups its strip/gallery into non-draggable `Next` and `Reserve`, and offers `Muster…`,
+  `End muster`, `Commission` / `Remove commission` directly in the Army section (confirming before
+  a move, cancel, decommission, or merge discards invested pool progress). Pressing `Group` on a
+  tile with a commissioned and an uncommissioned army preserves the commissioned army. Selecting a
+  commissioned army that includes an arcane caster or hero offers `Promote…` for those manual
+  units while skipping auto-promoted soldiers (`Promotions are automatic in a commissioned army.`
+  when every selected unit is automatic).
 - No screen shows tile coordinates for any of it.
 
 ## 11. Not in this build

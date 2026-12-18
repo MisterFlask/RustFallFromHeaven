@@ -162,10 +162,44 @@ impl Game {
         None
     }
 
+    /// The places army `a`'s units currently fill (a large unit 2).
+    pub fn army_places(&self, a: ArmyId) -> i32 {
+        self.army_units(a).iter().map(|&u| self.unit_squad_places(u)).sum()
+    }
+
     /// The places army `a`'s units and its pool picks fill (a large unit 2).
     pub fn army_muster_places(&self, a: ArmyId) -> i32 {
-        let units: i32 = self.army_units(a).iter().map(|&u| self.unit_squad_places(u)).sum();
-        units + self.armies[a].muster_picks.iter().map(|&(t, _)| 1 + self.d.units[t].large as i32).sum::<i32>()
+        self.army_places(a) + self.armies[a].muster_picks.iter().map(|&(t, _)| 1 + self.d.units[t].large as i32).sum::<i32>()
+    }
+
+    /// Production cost of one unit of type `unit` in the city army `a` stands in (0 if not in one).
+    pub fn army_muster_unit_cost(&self, a: ArmyId, unit: UnitType) -> i32 {
+        let Some(c) = self.army_own_city(a) else { return 0 };
+        self.city_production_needed_unit(c, unit)
+    }
+
+    /// Remaining instances of `unit`'s class that `a`'s owner may still queue/muster before hitting
+    /// world, team, or national unit limits; `None` if unlimited.
+    pub fn army_muster_unit_class_room(&self, a: ArmyId, unit: UnitType) -> Option<i32> {
+        let p = self.armies.get(a)?.owner;
+        let team = self.players[p].team;
+        let class = class_of(self.d, unit);
+        let uc = &self.d.unit_classes[class];
+        let mut room: Option<i32> = None;
+        let mut cap = |r: i32| {
+            let r = r.max(0);
+            room = Some(room.map_or(r, |cur| cur.min(r)));
+        };
+        if crate::utils::is_world_unit_class(self.d, class) {
+            cap(uc.max_global_instances - (self.unit_class_created_count[class] + self.team_get_unit_class_making(team, class)));
+        }
+        if crate::utils::is_team_unit_class(self.d, class) {
+            cap(uc.max_team_instances - (self.teams[team].unit_class_count[class] + self.team_get_unit_class_making(team, class)));
+        }
+        if crate::utils::is_national_unit_class(self.d, class) && !crate::utils::is_soft_limited_unit_class(self.d, class) {
+            cap(uc.max_player_instances - (self.players[p].unit_class_count[class] + self.players[p].unit_class_making[class]));
+        }
+        room
     }
 
     /// Whether army `a` musters from the pool (docs/MUSTER.md, section 6): it is commissioned.
@@ -188,12 +222,22 @@ impl Game {
 
     /// The turns until the pool pays `cost` more production into a muster of player `p`
     /// (at `MUSTER_POOL_PERCENT`, at least 1); -1 when the pool would give nothing.
-    fn muster_pool_turns(&self, p: PlayerId, cost: i32) -> i32 {
+    pub fn muster_pool_turns(&self, p: PlayerId, cost: i32) -> i32 {
         let pool = self.player_muster_pool_full(p);
         if pool <= 0 {
             return -1;
         }
         ((cost.max(0) + pool - 1) / pool).max(1)
+    }
+
+    /// Standalone turns to train one unit of type `unit` for army `a`: from the full pool for a
+    /// commissioned army, or from the city it stands in otherwise (-1 if no production or no city).
+    pub fn army_muster_unit_turns(&self, a: ArmyId, unit: UnitType) -> i32 {
+        let Some(c) = self.army_own_city(a) else { return -1 };
+        if self.army_muster_from_pool(a) {
+            return self.muster_pool_turns(self.armies[a].owner, self.city_production_needed_unit(c, unit));
+        }
+        self.city_production_turns_left_unit(c, unit, 0)
     }
 
     /// The turns the city army `a` stands in needs to train one unit of type `unit` (as the city
@@ -609,6 +653,24 @@ impl Game {
         self.city_is_besieged(c) || self.city_is_occupation(c) || self.city_is_disorder(c)
     }
 
+    /// Why army `a`'s pool muster is currently paused (`besieged`, `in occupation`, or `in
+    /// disorder`), or `None` if it is not a paused pool muster.
+    pub fn army_muster_paused(&self, a: ArmyId) -> Option<&'static str> {
+        if !self.army_muster_from_pool(a) || self.armies[a].muster_picks.is_empty() {
+            return None;
+        }
+        let c = self.army_muster_city(a)?;
+        if self.city_is_besieged(c) {
+            Some("besieged")
+        } else if self.city_is_occupation(c) {
+            Some("in occupation")
+        } else if self.city_is_disorder(c) {
+            Some("in disorder")
+        } else {
+            None
+        }
+    }
+
     /// Player `p`'s active musters from the pool, the oldest first (`muster_since`, then the
     /// army's id): commissioned armies with picks whose muster holds and is not paused.
     pub fn player_pool_musters(&self, p: PlayerId) -> Vec<ArmyId> {
@@ -623,9 +685,36 @@ impl Game {
         musters
     }
 
+    /// Army `a`'s 1-based position in its owner's active pool queue and the queue length, or `None`
+    /// if it is not actively mustering from the pool.
+    pub fn army_muster_pool_position(&self, a: ArmyId) -> Option<(usize, usize)> {
+        let p = self.armies.get(a)?.owner;
+        let list = self.player_pool_musters(p);
+        let pos = list.iter().position(|&x| x == a)?;
+        Some((pos + 1, list.len()))
+    }
+
+    /// Remaining production needed by active pool musters older than army `a` (ahead of it in the
+    /// pool queue). If `a` is not yet mustering from the pool, returns the total remaining need of
+    /// all currently active pool musters.
+    pub fn army_muster_pool_ahead_cost(&self, a: ArmyId) -> i32 {
+        let Some(army) = self.armies.get(a) else { return 0 };
+        if !army.commissioned {
+            return 0;
+        }
+        let mut ahead = 0;
+        for b in self.player_pool_musters(army.owner) {
+            if b == a {
+                break;
+            }
+            ahead += self.army_muster_need(b);
+        }
+        ahead
+    }
+
     /// What army `a`'s muster from the pool still needs: its picks' cost in its city less its
     /// progress (0 when it does not muster).
-    fn army_muster_need(&self, a: ArmyId) -> i32 {
+    pub fn army_muster_need(&self, a: ArmyId) -> i32 {
         let Some(c) = self.army_muster_city(a) else { return 0 };
         let army = &self.armies[a];
         let cost: i32 = army.muster_picks.iter().map(|&(t, _)| self.city_production_needed_unit(c, t)).sum();

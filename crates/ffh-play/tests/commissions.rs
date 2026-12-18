@@ -393,6 +393,9 @@ fn a_unit_mustered_from_the_pool_joins_its_army_in_a_steady_game() {
         assert!(turns > 0, "seed {seed}: the pool gives something");
         ok(&mut s, Command::ArmyMuster { army: a, units: vec![w] });
         assert_eq!(s.g.armies[a].station, Station::Muster(c));
+        let hud = s.query(&ffh_play::query::Query::View).unwrap();
+        let me_mp = hud.get("me").unwrap().get("muster_pool").unwrap();
+        assert!(int(me_mp, "levy_percent") > 0, "seed {seed}: {me_mp}");
         for _ in 0..turns + 3 {
             if s.g.armies[a].station == Station::None {
                 break;
@@ -410,4 +413,67 @@ fn a_unit_mustered_from_the_pool_joins_its_army_in_a_steady_game() {
         assert_eq!(s.g.units[new[0]].unit_type, w);
         assert!(s.g.armies[a].muster_picks.is_empty());
     }
+}
+
+#[test]
+fn mage_inside_commissioned_army_can_be_promoted_with_whole_army_selected() {
+    let (mut g, c, a) = game();
+    adopt(&mut g);
+    assert!(g.armies[a].commissioned);
+    let (x, y) = (g.cities[c].x, g.cities[c].y);
+    let adept_ty = g.d.t::<UnitType>("UNIT_ADEPT");
+    let adept = g.player_init_unit(H, adept_ty, x, y, None, None);
+    g.army_join(H, &[adept], a).unwrap();
+    g.units[adept].experience = 10;
+    g.unit_test_promotion_ready(adept);
+    g.player_army_sync(H);
+    assert!(g.units[adept].promotion_ready);
+    assert!(!g.unit_promotion_is_automatic(adept));
+    let all = g.army_units(a);
+    assert!(all.contains(&adept) && all.iter().any(|&u| g.unit_promotion_is_automatic(u)));
+    // Whole army selected: promotions are offered for the mage and apply only to the mage.
+    let actions = view::units::actions(&Viewer::new(&g, H, false), &all);
+    let promo = actions
+        .iter()
+        .find(|j| j.get("kind").and_then(Json::as_str) == Some("promotion") && j.get("enabled").and_then(Json::as_bool) == Some(true))
+        .expect("whole commissioned army offers promotions for its mage");
+    let pr = promo.get("promotion").and_then(Json::as_i64).unwrap() as i32;
+    let pr_ty = PromotionType::from_usize(pr as usize);
+    assert!(!g.units[adept].has_promotion[pr_ty]);
+    let cmd = Command::DoCommand { units: all.clone(), command: CommandType::COMMAND_PROMOTION, data1: pr, data2: -1, alt: false, confirmed: false };
+    run(&mut g, &cmd).unwrap();
+    assert!(g.units[adept].has_promotion[pr_ty]);
+}
+
+#[test]
+fn unit_panel_exposes_muster_and_commission_actions_and_hud_summary() {
+    let (mut g, c, a) = game();
+    let w = warrior(&g);
+    g.city_change_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 20);
+    // Before Military State: Muster… is offered on the unit panel in a friendly city, no Commission.
+    let units = g.army_units(a);
+    let acts = view::units::actions(&Viewer::new(&g, H, false), &units);
+    assert!(acts.iter().any(|j| j.get("army").and_then(Json::as_str) == Some("muster") && flag(j, "enabled")), "{acts:?}");
+    assert!(!acts.iter().any(|j| matches!(j.get("army").and_then(Json::as_str), Some("commission" | "decommission"))));
+    // Under Military State: Remove commission is offered on the commissioned army, and starting a
+    // pool muster exposes End muster, Armies pool summary, and HUD muster_pool summary.
+    adopt(&mut g);
+    run(&mut g, &Command::ArmyMuster { army: a, units: vec![w, w] }).unwrap();
+    let acts = view::units::actions(&Viewer::new(&g, H, false), &g.army_units(a));
+    assert!(acts.iter().any(|j| j.get("army").and_then(Json::as_str) == Some("decommission") && flag(j, "enabled")));
+    assert!(acts.iter().any(|j| j.get("army").and_then(Json::as_str) == Some("end_muster") && flag(j, "enabled")));
+    let scr = screen(&g);
+    let pool = scr.get("pool").expect("pool summary on Armies screen");
+    assert!(int(pool, "levy_percent") > 0, "{pool}");
+    assert_eq!(arr(pool, "queue").len(), 1);
+    let card_a = card(&g, a);
+    assert_eq!(int(&card_a, "places"), 7);
+    assert_eq!(int(&card_a, "commission_places"), g.player_commission_places(H) as i64);
+    let summary = view::armies::pool_summary(&Viewer::new(&g, H, false));
+    assert!(int(&summary, "levy_percent") > 0, "{summary}");
+    // Muster dialog options carry standalone unit_turns and places.
+    let m = view::armies::muster(&Viewer::new(&g, H, false), a).unwrap();
+    let wo = arr(&m, "options").into_iter().find(|o| int(o, "type") == w.idx() as i64).unwrap();
+    assert_eq!(int(&wo, "unit_turns"), g.army_muster_unit_turns(a, w) as i64);
+    assert_eq!(int(&wo, "places"), 1);
 }

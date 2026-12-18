@@ -1778,8 +1778,8 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                 CommandType::COMMAND_PROMOTION => {
                     in_range("promotion", *data1, d.promotions.len())?;
                     // Military State (docs/MUSTER.md, section 8): the rules promote a commissioned
-                    // army's soldiers.
-                    if units.iter().any(|&u| g.unit_promotion_is_automatic(u)) {
+                    // army's soldiers, while arcane casters and heroes keep manual promotions.
+                    if !units.is_empty() && units.iter().all(|&u| g.unit_promotion_is_automatic(u)) {
                         return Err(cannot(AUTOMATIC_PROMOTIONS));
                     }
                 }
@@ -3061,6 +3061,9 @@ pub fn apply(g: &mut Game, h: PlayerId, action: &Action) {
                         }
                     }
                 } else {
+                    if *command == CommandType::COMMAND_PROMOTION && g.unit_promotion_is_automatic(u) {
+                        continue;
+                    }
                     g.unit_do_command(u, *command, *data1, *data2);
                 }
             }

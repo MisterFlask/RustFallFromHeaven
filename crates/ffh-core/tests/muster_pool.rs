@@ -307,3 +307,30 @@ fn a_pool_muster_survives_a_save() {
     assert_eq!(h.players[P0].unit_class_making, w.g.players[P0].unit_class_making);
     assert_eq!(h.save(), bytes);
 }
+
+#[test]
+fn pool_queue_paused_and_unit_turns_queries() {
+    let mut w = world();
+    let warrior = w.ty("UNIT_WARRIOR");
+    let a = { let c = w.home; commissioned(&mut w, c, 2) };
+    let b = { let c = w.port; commissioned(&mut w, c, 2) };
+    w.g.army_muster(P0, a, &[warrior; 3], None).unwrap();
+    w.g.army_muster(P0, b, &[warrior; 2], None).unwrap();
+    // Standalone unit turns do not grow as picks accumulate.
+    let full = w.g.player_muster_pool_full(P0);
+    let c = cost(&w, w.home, "UNIT_WARRIOR");
+    assert_eq!(w.g.army_muster_unit_turns(a, warrior), ((c + full - 1) / full).max(1));
+    assert_eq!(w.g.army_muster_unit_cost(a, warrior), c);
+    assert_eq!(w.g.army_muster_unit_class_room(a, warrior), None);
+    // Queue order: a is #1 of 2, b is #2 of 2 with a's remaining need ahead of it.
+    assert_eq!(w.g.army_muster_pool_position(a), Some((1, 2)));
+    assert_eq!(w.g.army_muster_pool_position(b), Some((2, 2)));
+    assert_eq!(w.g.army_muster_pool_ahead_cost(a), 0);
+    assert_eq!(w.g.army_muster_pool_ahead_cost(b), w.g.army_muster_need(a));
+    // Paused reason: siege on b's city.
+    assert_eq!(w.g.army_muster_paused(b), None);
+    w.g.cities[w.port].besieged_by_bombard = true;
+    assert_eq!(w.g.army_muster_paused(b), Some("besieged"));
+    assert_eq!(w.g.army_muster_pool_position(a), Some((1, 1)));
+    assert_eq!(w.g.army_muster_pool_position(b), None);
+}

@@ -140,6 +140,14 @@ fn layout_json(g: &Game, owner: PlayerId, l: &SquadLayout, num: u32) -> Json {
         .into_iter()
         .map(|s| crate::jobj! { "cell" => s.cell, "type" => Json::idx(s.unit_type), "caster" => s.caster, "large" => g.d.units[s.unit_type].large })
         .collect();
+    let dealt = l.squad.is_some_and(|s| g.squad_is_dealt(s)) || matches!(l.body, SquadBody::Army(a) if g.army_squads_dealt(a));
+    let reserve: i32 = match l.body {
+        SquadBody::Army(a) if dealt && g.armies.contains(a) => {
+            let in_line = l.units().iter().filter(|&&(u, _)| g.units.get(u).is_some_and(|unit| unit.army == Some(a))).count();
+            g.army_units(a).len().saturating_sub(in_line) as i32
+        }
+        _ => 0,
+    };
     crate::jobj! {
         "id" => l.squad,
         "num" => num,
@@ -149,7 +157,8 @@ fn layout_json(g: &Game, owner: PlayerId, l: &SquadLayout, num: u32) -> Json {
         "city" => city,
         "auto" => !l.hand_set,
         // A commissioned army's squad (docs/MUSTER.md, section 7): dealt at each battle, read only.
-        "dealt" => l.squad.is_some_and(|s| g.squad_is_dealt(s)) || matches!(l.body, SquadBody::Army(a) if g.army_squads_dealt(a)),
+        "dealt" => dealt,
+        "reserve" => reserve,
         "places" => places,
         "max_places" => max_places,
         "cells" => Json::Arr(l.cells.iter().map(|&c| Json::from(c)).collect()),

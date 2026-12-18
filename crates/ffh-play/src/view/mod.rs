@@ -237,6 +237,23 @@ pub fn me(v: &Viewer) -> Json {
         "sea_range" => crate::view::sea::team_range(g, v.team),
         // The empire's own actions (the top bar's buttons): its world spell.
         "world_actions" => crate::view::units::world_actions(v),
+        // Military State / soldier upkeep (docs/MUSTER.md): surfaced in the top bar while a pool
+        // levy is active or soldiers exceed the allowance.
+        "muster_pool" => armies::pool_summary(v),
+        "soldier_upkeep" => {
+            let t = g.player_soldier_tally(h);
+            if t.over > 0 {
+                crate::jobj! {
+                    "counted" => t.counted,
+                    "allowance" => t.allowance,
+                    "over" => t.over,
+                    "cost" => t.cost,
+                    "calc" => g.player_soldier_upkeep_calc(h),
+                }
+            } else {
+                Json::Null
+            }
+        },
         // Player options by PlayerOptionType index (`set_option` changes a few of them).
         "options" => pl.options.iter().copied().collect::<Vec<bool>>(),
         "ai_auto_play" => g.ai_auto_play,

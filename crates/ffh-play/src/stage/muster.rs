@@ -103,7 +103,7 @@ pub fn muster(dir: &Path, kind: &str) -> Result<Json, String> {
                 g.plot_distance(x, y, x0, y0) == 2 && !g.plot_is_water(q) && !g.plot_is_impassable(q) && g.map.plots[q].units.is_empty() && g.map.plots[q].plot_city.is_none()
             })
             .ok_or("no plot for a field army")?;
-        let a = army(g, h, q, &["UNIT_WARRIOR"; 15])?;
+        let a = army(g, h, q, &["UNIT_WARRIOR"; 19])?;
         g.armies[a].name = if i == 0 { "2nd Army".to_string() } else { "3rd Army".to_string() };
         field.push(a);
     }

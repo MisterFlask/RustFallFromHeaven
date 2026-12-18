@@ -211,3 +211,24 @@ fn automatic_promotion() {
     w.g.units[u].has_promotion[hero] = true;
     assert!(!w.g.unit_promotion_is_automatic(u));
 }
+
+#[test]
+fn grouping_preserves_commissioned_army() {
+    let mut w = world();
+    // An older uncommissioned lone unit on the tile, plus a newer commissioned legion.
+    let old = w.army(1, 10, 6);
+    let legion = w.army(4, 10, 6);
+    w.adopt();
+    assert!(!w.g.armies[old].commissioned && w.g.armies[legion].commissioned);
+    // Grouping the legion's units into the older unit's selection group (as Civ4 Group does).
+    let old_grp = w.g.armies[old].group.unwrap();
+    for u in w.g.army_units(legion) {
+        w.g.unit_join_group(u, Some(old_grp), true);
+    }
+    w.g.player_army_sync(P0);
+    // The commissioned legion survives and keeps its commission.
+    assert!(w.g.armies.contains(legion) && w.g.armies[legion].commissioned);
+    assert!(!w.g.armies.contains(old));
+    assert_eq!(w.g.army_units(legion).len(), 5);
+    ffh_harness::check::check(&w.g);
+}

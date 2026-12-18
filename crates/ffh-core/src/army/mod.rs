@@ -316,8 +316,16 @@ impl Game {
             if own_city.is_some() && members.iter().all(|&u| self.units[u].army.is_none()) {
                 continue;
             }
-            // Its army: the first not yet claimed among its units', else a new one.
-            let a = match members.iter().filter_map(|&u| self.units[u].army).find(|a| self.armies.contains(*a) && !claimed.contains(a) && self.armies[*a].domain == domain) {
+            // Its army: prefer an unclaimed commissioned army (so Civ4's Group does not silently
+            // drop a commission when combining a legion with an older uncommissioned army), else
+            // the first unclaimed army among its units', else a new one.
+            let ok = |a: &ArmyId| self.armies.contains(*a) && !claimed.contains(a) && self.armies[*a].domain == domain;
+            let a = match members
+                .iter()
+                .filter_map(|&u| self.units[u].army)
+                .find(|a| ok(a) && self.armies[*a].commissioned)
+                .or_else(|| members.iter().filter_map(|&u| self.units[u].army).find(ok))
+            {
                 Some(a) => a,
                 None => self.army_create(p, domain),
             };

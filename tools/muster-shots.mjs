@@ -148,16 +148,22 @@ async function shotsCommissions(browser, bin, saves) {
     const card = `.army-card[data-army="${st.army}"]`;
     await until(() => page.evaluate((s) => !!document.querySelector(`${s} .next-battle .sq-card`) && !!document.querySelector(".army-head .soldier-line"), card), "the Armies screen's head and the commissioned card", 90000);
     await sleep(800);
-    // The screen as it is: the head's two lines, then the commissioned army's card.
-    await page.evaluate(() => document.querySelector(".army-head").scrollIntoView({ block: "start" }));
+    // The screen as it is: the head's lines, then the top (commissioned) army's card.
+    await page.evaluate(() => {
+      const body = document.querySelector('.modal[data-tag="armies"] .modal-body');
+      if (body) body.scrollTop = 0;
+    });
     await sleep(400);
     const top = await page.evaluate(() => document.querySelector(".army-list .army-card").dataset.army);
-    await shoot(page, await boxOf(page, [".army-head", `.army-card[data-army="${top}"]`], 6), "armies-commissions.png");
-    // The commissioned army's card, further down the list.
+    await shoot(page, await boxOf(page, ['.modal[data-tag="armies"] .modal-head', ".army-head", `.army-card[data-army="${top}"]`], 6), "armies-commissions.png");
+    // The commissioned army's card.
     await page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: "start" }), card);
     await sleep(400);
     await shoot(page, await boxOf(page, [card], 6), "armies-commissioned-card.png");
-    await page.evaluate(() => document.querySelector(".army-head").scrollIntoView({ block: "start" }));
+    await page.evaluate(() => {
+      const body = document.querySelector('.modal[data-tag="armies"] .modal-body');
+      if (body) body.scrollTop = 0;
+    });
     await sleep(400);
     // Each head line's calculation (the tooltip opens below the line, over the card).
     await hover(page, ".army-head .soldier-line");
@@ -166,19 +172,44 @@ async function shotsCommissions(browser, bin, saves) {
     await page.evaluate(() => void window.ffh.openScreen("armies"));
     await until(() => page.evaluate(() => !!document.querySelector(".army-head .commission-line")), "the Armies screen's head", 90000);
     await sleep(500);
-    await page.evaluate(() => document.querySelector(".army-head").scrollIntoView({ block: "start" }));
+    await page.evaluate(() => {
+      const body = document.querySelector('.modal[data-tag="armies"] .modal-body');
+      if (body) body.scrollTop = 0;
+    });
     await sleep(300);
     await hover(page, ".army-head .commission-line");
     await shoot(page, await boxOf(page, [".army-head", ...TIP], 6), "armies-commissions-calc.png");
     await clear(page);
-    // The Muster dialog of the commissioned army.
+    // The Muster dialog of the commissioned army (with two picks staged to show live places/turns).
     await page.evaluate(() => void window.ffh.openScreen("armies"));
     await until(() => page.evaluate((s) => !!document.querySelector(`${s} button.muster-open`), card), "the card's Muster", 60000);
     await sleep(500);
     await press(`${card} button.muster-open`);
     await until(() => page.evaluate(() => !!document.querySelector('.modal[data-tag="muster"] .muster-places')), "the pool's Muster dialog", 60000);
-    await sleep(600);
+    await sleep(400);
+    await page.evaluate(() => {
+      const plus = document.querySelector('.modal[data-tag="muster"] .muster-option button:not(:disabled)');
+      if (plus) {
+        plus.click();
+        plus.click();
+      }
+    });
+    await sleep(400);
     await shoot(page, await boxOf(page, ['.modal[data-tag="muster"]'], 4), "muster-dialog-pool.png");
+    await clear(page);
+    // The unit panel for the selected commissioned army (Next/Reserve gallery, Muster…, Remove commission)
+    // and the top HUD bar (Muster pool levy & Soldier upkeep warning pills).
+    await page.evaluate((armyId) => {
+      const a = (window.ffh.S.view.armies ?? []).find((x) => x.id === armyId);
+      if (a) window.ffh.units.select(a.units, { center: true });
+    }, st.army);
+    await until(() => page.evaluate(() => !!document.querySelector('#unit-panel button.action[data-type="muster"]') && !!document.querySelector("#muster-pool-button")), "the commissioned army unit panel and HUD pills", 60000);
+    await page.evaluate(() => {
+      if (document.body.classList.contains("pad-map")) document.querySelector("#side-toggle")?.click();
+    });
+    await sleep(600);
+    await shoot(page, await boxOf(page, ["#side"], 4), "muster-unit-panel.png");
+    await shoot(page, await boxOf(page, ["#top"], 2), "hud-military-state.png");
     await clear(page);
     // The finance screen's gold lines.
     await page.evaluate(() => void window.ffh.openScreen("finance"));

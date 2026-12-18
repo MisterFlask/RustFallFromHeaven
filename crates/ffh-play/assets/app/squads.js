@@ -130,6 +130,7 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false }) {
         h("div.sq-head", h("span.sq-name", squadName(s)), h("span.sq-badge.dealt", { title: "A commissioned army's squads are formed at each battle." }, "Next battle"), h("span.sq-count", { title: "Places: a large unit counts 2." }, `${s.places}/${s.max_places ?? 5}`)),
         bodies.size > 1 ? h("div.sq-body.dim", s.body) : null,
         readOnlyGrid(s, unitOf),
+        (s.reserve ?? 0) > 0 ? h("div.sq-foot.dim.small", `+${s.reserve} in reserve · dealt fresh at each battle`) : null,
       );
     }
     const cells = [];
@@ -212,8 +213,8 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false }) {
   const all = free.length > 0 && free.every((s) => ticked.has(s.id));
   const n = free.filter((s) => ticked.has(s.id)).length;
   const guardCards = guarded.map((s) => guardCard(s, unitOf));
-  if (!list.length) {
-    root.append(h("div.sq-list", guardCards));
+  if (!free.length) {
+    root.append(h("div.sq-list", list.map(card), guardCards));
     return root;
   }
   root.append(

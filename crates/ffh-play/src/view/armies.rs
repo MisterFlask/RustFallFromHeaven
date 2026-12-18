@@ -45,15 +45,29 @@ pub fn station_view(v: &Viewer, a: ArmyId) -> Json {
     }
 }
 
-/// The Muster order (docs/MUSTER.md) as a standing order's line: `kind: "muster"`, `city`, and
-/// `text` (`Mustering in Ithralia: 2 units left.`).
+/// The Muster order (docs/MUSTER.md) as a standing order's line: `kind: "muster"`, `city`,
+/// `paused` (why a pool muster is paused, or null), `queue_pos` / `queue_len` (when multiple pool
+/// musters are active), and `text` (`Mustering in Ithralia: 2 units left.`).
 fn muster_station(v: &Viewer, a: ArmyId) -> Json {
     let g = v.g;
     let Station::Muster(c) = g.armies[a].station else { return Json::Null };
     let name = if g.cities.contains(c) { city_name(g, c) } else { "a city".to_string() };
     let left = g.army_muster_picks(a).len();
-    let text = format!("Mustering in {name}: {left} unit{} left.", if left == 1 { "" } else { "s" });
-    crate::jobj! { "kind" => "muster", "city" => c, "text" => text }
+    let paused = g.army_muster_paused(a);
+    let pos = g.army_muster_pool_position(a);
+    let mut text = format!("Mustering in {name}: {left} unit{} left", if left == 1 { "" } else { "s" });
+    if let Some(why) = paused {
+        text.push_str(&format!(" (paused: {why})"));
+    } else if let Some((rank, total)) = pos.filter(|&(_, total)| total > 1) {
+        text.push_str(&format!(" ({rank} of {total} in pool)"));
+    }
+    text.push('.');
+    let mut j = crate::jobj! { "kind" => "muster", "city" => c, "text" => text, "paused" => paused };
+    if let Some((rank, total)) = pos {
+        j.set("queue_pos", rank as i32);
+        j.set("queue_len", total as i32);
+    }
+    j
 }
 
 /// The city of the human's that army `a` stands in, if any.
@@ -93,24 +107,50 @@ pub fn place_text(v: &Viewer, plot: PlotIdx) -> String {
     }
 }
 
-/// Army `a`'s picks in its city's queue: `{index, type, turns}` (`index` in the queue, what
-/// `army_muster_remove` takes).
+/// Army `a`'s picks in its city's queue: `{index, type, turns, queue_turns}` (`index` in the
+/// queue, what `army_muster_remove` takes; `queue_turns` includes older pool musters ahead of `a`
+/// when applicable).
 fn muster_picks(v: &Viewer, a: ArmyId) -> Json {
-    Json::Arr(v.g.army_muster_picks(a).into_iter().map(|(i, t, turns)| crate::jobj! { "index" => i, "type" => Json::idx(t), "turns" => turns }).collect())
+    let g = v.g;
+    let pool = g.army_muster_from_pool(a);
+    let ahead = if pool { g.army_muster_pool_ahead_cost(a) } else { 0 };
+    let owner = g.armies[a].owner;
+    let mut cum = -g.armies[a].muster_progress + ahead;
+    let city = g.army_muster_city(a);
+    Json::Arr(
+        g.army_muster_picks(a)
+            .into_iter()
+            .map(|(i, t, turns)| {
+                let mut j = crate::jobj! { "index" => i, "type" => Json::idx(t), "turns" => turns };
+                if pool && ahead > 0 {
+                    if let Some(c) = city {
+                        cum += g.city_production_needed_unit(c, t);
+                        j.set("queue_turns", g.muster_pool_turns(owner, cum));
+                    }
+                }
+                j
+            })
+            .collect(),
+    )
 }
 
 /// A land army's Muster fields (docs/MUSTER.md, section 10): `can` and `refusal` (the rules'
 /// `army_muster_refusal`), `city` and `city_name` (the city of the human's it stands in; null in
 /// none), `active` (it holds the order), `paid_by`, `picks`. A commissioned army musters from the
 /// pool (section 6): `pool` true, `places` (`Places: 14 of 20.`: its units and picks, of the
-/// commission's) and `pool_calc` (the pool's calculation: a line per city, then the total);
-/// `pool` false and the other two null otherwise.
+/// commission's), `places_used`, `places_cap`, `progress`, `need`, `pool_rate`, `ahead_cost`,
+/// `paused`, `queue_pos`, `queue_len`, and `pool_calc`; `pool` false otherwise.
 fn muster_json(v: &Viewer, a: ArmyId) -> Json {
     let g = v.g;
+    let owner = g.armies[a].owner;
     let refusal = g.army_muster_refusal(a);
     let c = muster_where(v, a);
     let pool = g.army_muster_from_pool(a);
-    crate::jobj! {
+    let places_used = g.army_muster_places(a);
+    let places_cap = g.player_commission_places(owner);
+    let paused = g.army_muster_paused(a);
+    let pos = g.army_muster_pool_position(a);
+    let mut j = crate::jobj! {
         "can" => refusal.is_none(),
         "refusal" => refusal,
         "city" => c,
@@ -119,9 +159,26 @@ fn muster_json(v: &Viewer, a: ArmyId) -> Json {
         "paid_by" => muster_paid_by(v, a, c),
         "picks" => muster_picks(v, a),
         "pool" => pool,
-        "places" => if pool { Json::from(format!("Places: {} of {}.", g.army_muster_places(a), g.player_commission_places(g.armies[a].owner))) } else { Json::Null },
-        "pool_calc" => if pool { Json::from(g.player_muster_pool_calc(g.armies[a].owner)) } else { Json::Null },
+        "places" => if pool { Json::from(format!("Places: {places_used} of {places_cap}.")) } else { Json::Null },
+        "places_used" => places_used,
+        "places_cap" => if pool { Json::from(places_cap) } else { Json::Null },
+        "progress" => if pool { g.armies[a].muster_progress } else { 0 },
+        "first_cost" => if pool {
+            g.armies[a].muster_picks.first().and_then(|&(t, _)| c.map(|city| g.city_production_needed_unit(city, t))).unwrap_or(0)
+        } else {
+            0
+        },
+        "need" => if pool { g.army_muster_need(a) } else { 0 },
+        "pool_rate" => if pool { g.player_muster_pool_full(owner) } else { 0 },
+        "ahead_cost" => if pool { g.army_muster_pool_ahead_cost(a) } else { 0 },
+        "paused" => paused,
+        "pool_calc" => if pool { Json::from(g.player_muster_pool_calc(owner)) } else { Json::Null },
+    };
+    if let Some((rank, total)) = pos {
+        j.set("queue_pos", rank as i32);
+        j.set("queue_len", total as i32);
     }
+    j
 }
 
 /// A land army's commission (docs/MUSTER.md, section 5), null while its owner holds no military
@@ -139,11 +196,75 @@ fn commission_json(v: &Viewer, a: ArmyId) -> Json {
     }
 }
 
+/// Summary of player `p`'s empire-wide muster pool while any commissioned army holds a pool muster
+/// (active or paused); `Json::Null` when none does. Shared by the Armies screen head and the HUD.
+pub fn pool_summary(v: &Viewer) -> Json {
+    let g = v.g;
+    let h = v.h;
+    let active = g.player_pool_musters(h);
+    let paused: Vec<(ArmyId, &'static str)> = g.players[h]
+        .armies
+        .iter()
+        .copied()
+        .filter_map(|a| g.army_muster_paused(a).map(|why| (a, why)))
+        .collect();
+    if active.is_empty() && paused.is_empty() {
+        return Json::Null;
+    }
+    let levy = g.players[h].muster_levy_percent;
+    let full_rate = g.player_muster_pool_full(h);
+    let mut cum = 0;
+    let mut queue: Vec<Json> = active
+        .iter()
+        .enumerate()
+        .map(|(i, &a)| {
+            let need = g.army_muster_need(a);
+            cum += need;
+            let city = g.army_muster_city(a).map(|c| city_name(g, c));
+            crate::jobj! {
+                "army" => a,
+                "name" => g.armies[a].name.as_str(),
+                "city" => city,
+                "picks" => g.armies[a].muster_picks.len() as i32,
+                "turns" => g.muster_pool_turns(h, cum),
+                "rank" => (i + 1) as i32,
+                "paused" => Json::Null,
+            }
+        })
+        .collect();
+    for (a, why) in &paused {
+        let city = g.army_muster_city(*a).map(|c| city_name(g, c));
+        queue.push(crate::jobj! {
+            "army" => *a,
+            "name" => g.armies[*a].name.as_str(),
+            "city" => city,
+            "picks" => g.armies[*a].muster_picks.len() as i32,
+            "turns" => -1,
+            "rank" => Json::Null,
+            "paused" => *why,
+        });
+    }
+    let text = if levy > 0 {
+        let names: Vec<&str> = active.iter().map(|&a| g.armies[a].name.as_str()).collect();
+        format!("Muster pool: {levy}% of each city's production ({full_rate}/turn full) → {}.", names.join(" → "))
+    } else {
+        "Muster pool: paused (0% levy).".to_string()
+    };
+    crate::jobj! {
+        "levy_percent" => levy,
+        "rate" => full_rate,
+        "active" => active.len() as i32,
+        "paused" => paused.len() as i32,
+        "text" => text,
+        "calc" => g.player_muster_pool_calc(h),
+        "queue" => Json::Arr(queue),
+    }
+}
+
 /// The Armies screen's head (docs/MUSTER.md, section 10): `commissions` (null without the civic:
-/// `{used, cap, text: "Commissions: 1 / 3", calc}`) and `soldiers` (the upkeep curve, section 4:
-/// `{soldiers, counted, allowance, over, cost, text: "Soldiers: 41 counted. Allowance: 35. Upkeep:
-/// +21 gold per turn.", calc}`; the gold before the handicap's percents, as the calculation).
-fn head_json(v: &Viewer) -> (Json, Json) {
+/// `{used, cap, text: "Commissions: 1 / 3", calc}`), `soldiers` (the upkeep curve, section 4),
+/// and `pool` (active/paused empire muster pool summary, or null).
+fn head_json(v: &Viewer) -> (Json, Json, Json) {
     let g = v.g;
     let h = v.h;
     let commissions = if g.player_commission_civic(h).is_some() {
@@ -162,14 +283,14 @@ fn head_json(v: &Viewer) -> (Json, Json) {
         "text" => format!("Soldiers: {} counted. Allowance: {}. Upkeep: +{} gold per turn.", t.counted, t.allowance, t.cost),
         "calc" => g.player_soldier_upkeep_calc(h),
     };
-    (commissions, soldiers)
+    (commissions, soldiers, pool_summary(v))
 }
 
 /// `muster {army}`: the Muster dialog of the human's land army `army` (docs/MUSTER.md, section
 /// 10): its `name`, the `muster` fields ([`muster_json`]), `station` (its line while it musters,
 /// else null), `by_type` (its units by type, `{type, count}`, in the order its units have) and
 /// `options`: every soldier the city it stands in could train (the city screen's unit list, army
-/// units only), `{type, turns, refusal}` (`refusal` null when it may be picked now).
+/// units only), `{type, turns, unit_turns, cost, places, class, class_room, refusal}`.
 pub fn muster(v: &Viewer, a: ArmyId) -> Result<Json, crate::query::QueryErr> {
     use crate::query::QueryErr;
     let g = v.g;
@@ -192,7 +313,19 @@ pub fn muster(v: &Viewer, a: ArmyId) -> Result<Json, crate::query::QueryErr> {
             .units
             .keys()
             .filter(|&t| g.unit_type_is_army_unit(t) && g.city_offers_unit(c, t) && g.city_can_train(c, t, false, true, false, false))
-            .map(|t| crate::jobj! { "type" => Json::idx(t), "turns" => g.army_muster_turns(a, t), "refusal" => g.army_muster_pick_refusal(a, t) })
+            .map(|t| {
+                let class = g.d.units[t].unit_class_type.map(Json::idx).unwrap_or(Json::Null);
+                crate::jobj! {
+                    "type" => Json::idx(t),
+                    "turns" => g.army_muster_turns(a, t),
+                    "unit_turns" => g.army_muster_unit_turns(a, t),
+                    "cost" => g.army_muster_unit_cost(a, t),
+                    "places" => 1 + g.d.units[t].large as i32,
+                    "class" => class,
+                    "class_room" => g.army_muster_unit_class_room(a, t),
+                    "refusal" => g.army_muster_pick_refusal(a, t),
+                }
+            })
             .collect(),
         _ => Vec::new(),
     };
@@ -221,6 +354,7 @@ fn army_json(v: &Viewer, a: ArmyId, screen: bool) -> Json {
     }
     let plot = g.army_plot(a);
     let units = g.army_units(a);
+    let places = g.army_places(a);
     // Upgrade all: the units with an upgrade (given the gold) and its total price.
     let upgrades: Vec<(UnitId, ffh_data::UnitType)> = units.iter().filter_map(|&u| g.unit_best_upgrade(u, true).map(|t| (u, t))).collect();
     let mut j = crate::jobj! {
@@ -228,6 +362,7 @@ fn army_json(v: &Viewer, a: ArmyId, screen: bool) -> Json {
         "name" => army.name.as_str(),
         "group" => army.group,
         "units" => units,
+        "places" => places,
         // Held in an invested city (docs/SIEGES.md): why it moves only to attack.
         "held" => siege_hold_text(g, a),
         "x" => plot.map(|p| g.map.xy(p).0),
@@ -240,6 +375,9 @@ fn army_json(v: &Viewer, a: ArmyId, screen: bool) -> Json {
     j.set("place", plot.map(|p| place_text(v, p)));
     // Military State (docs/MUSTER.md, section 5).
     j.set("commissioned", army.commissioned);
+    if army.commissioned {
+        j.set("commission_places", g.player_commission_places(army.owner));
+    }
     j.set("commission", commission_json(v, a));
     army_waypoint_fields(v, a, &mut j);
     // Its Raid order (docs/RAIDS.md, section 8): `kind` none or raid, its `text`.
@@ -373,11 +511,14 @@ pub fn screen(v: &Viewer) -> Json {
     let live: Vec<ArmyId> = g.players[h].armies.iter().copied().filter(|&a| g.armies.contains(a)).collect();
     let seas: Vec<Json> = g.fleet_patrol_seas(h).into_iter().map(|s| crate::jobj! { "id" => s.idx(), "name" => g.map.seas[s.idx()].name.as_str() }).collect();
     let targets: Vec<Json> = live.iter().map(|&a| crate::jobj! { "army" => a, "name" => g.armies[a].name.as_str(), "fleet" => g.army_is_fleet(a) }).collect();
-    let (commissions, soldiers) = head_json(v);
+    let (commissions, soldiers, pool) = head_json(v);
+    let mut land: Vec<ArmyId> = live.iter().copied().filter(|&a| !g.army_is_fleet(a)).collect();
+    land.sort_by_key(|&a| (!g.armies[a].commissioned, std::cmp::Reverse(g.army_places(a)), a));
     crate::jobj! {
         "commissions" => commissions,
         "soldiers" => soldiers,
-        "armies" => Json::Arr(live.iter().filter(|&&a| !g.army_is_fleet(a)).map(|&a| army_json(v, a, true)).collect()),
+        "pool" => pool,
+        "armies" => Json::Arr(land.into_iter().map(|a| army_json(v, a, true)).collect()),
         "fleets" => Json::Arr(live.iter().filter(|&&a| g.army_is_fleet(a)).map(|&a| army_json(v, a, true)).collect()),
         "seas" => Json::Arr(seas),
         "escort_targets" => Json::Arr(targets),

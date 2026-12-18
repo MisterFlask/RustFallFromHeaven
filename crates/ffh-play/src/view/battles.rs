@@ -1085,6 +1085,7 @@ pub fn engage_preview(v: &Viewer, by: &EngageBy, to: (i32, i32), squad: Option<S
             "squad" => s.squad,
             "number" => s.number,
             "body" => squad_body_label(g, s.body),
+            "dealt" => s.squad.is_some_and(|sq| g.squad_is_dealt(sq)) || matches!(s.body, ffh_core::army::SquadBody::Army(a) if g.army_squads_dealt(a)),
             "formation" => formation_json(&s.places),
         }).collect()),
         "squad" => pv.squad,

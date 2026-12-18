@@ -138,9 +138,10 @@ pub fn can_do_command(g: &Game, units: &[UnitId], command: CommandType, data1: i
         return false;
     }
     // Military State (docs/MUSTER.md, section 8): the rules promote a commissioned army's
-    // soldiers; the selection offers no promotion while it holds one.
-    if command == CommandType::COMMAND_PROMOTION && units.iter().any(|&u| g.unit_promotion_is_automatic(u)) {
-        return false;
+    // soldiers, while arcane casters and heroes keep hand-picked promotions. A mixed selection
+    // (such as a commissioned army holding a mage) still offers promotions for its manual units.
+    if command == CommandType::COMMAND_PROMOTION {
+        return units.iter().any(|&u| !g.unit_promotion_is_automatic(u) && g.unit_can_do_command(u, command, data1, data2, test_visible, false));
     }
     units.iter().any(|&u| g.unit_can_do_command(u, command, data1, data2, test_visible, false))
 }
