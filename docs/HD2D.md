@@ -555,11 +555,13 @@ modelled town.
 The cards are cut from three pictures of the map with the city painted in, which the owner
 supplied (`tools/hd2d/city-src/khazad_N.webp`), by `tools/hd2d/citycut.py`: an outline traced by
 hand over each picture, moved up to three pixels by the picture's colours (the land's greens, water
-and pale ground are not the city), the picture's own ground kept as a feathered apron at the
-walls' foot, the selection ring that crossed a pennant's pole and the village's wall painted over,
-and the pennants (yellow in the pictures, the colour of the player they were made on) recoloured
-to the Khazad's. A card is scaled to one atlas layer (256 pixels; the pictures' cities are 265 to
-372 across), so at the nearest zoom it is softer than the picture. Sheet:
+and pale ground are not the city), a faint dark shade in place of the picture's ground at the
+walls' foot of the town and the great city, the selection ring that crossed a pennant's pole and
+the village's wall painted over, and the pennants (yellow in the pictures, the colour of the
+player they were made on) recoloured to the Khazad's own (the implementer's choices: a second
+Khazad player's pennants keep the first's colour). A card is scaled to one atlas layer (256
+pixels; the pictures' cities are 265 to 380 across), so at the nearest zoom it is softer than the
+picture. Sheet:
 [hd2d/khazad-cities.jpg](hd2d/khazad-cities.jpg).
 
 **Within the tile** (the owner's rule; `cityReach`, the scale contract of docs/R3D.md §6). A wall
