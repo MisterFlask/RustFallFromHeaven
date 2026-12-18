@@ -744,7 +744,7 @@ flag.
   route or feature, and whose terrain does not change; land units cross it at a cost of 1; ships
   do not enter it, but a ship the water froze under stays and leaves to the water next to it, and
   its cargo may unload. **Break ice**, new: an order of ships, not a spell (the owner's decision,
-  2026-12-17; it was the spell Icebreak, `SPELL_ICEBREAK`, until then; save format 92): any ship,
+  2026-12-17; it was the spell Icebreak, `SPELL_ICEBREAK`, until then; save format 93): any ship,
   at an adjacent Sea Ice plot with no unit on it (or the Sea Ice it stands on, alone), needing no
   movement points, refused to a ship held in place; the ship is held 2 turns
   (`BREAK_ICE_TURNS`, `Unit::breaking_ice` keeps the plot; `Game::unit_break_ice`); when the hold

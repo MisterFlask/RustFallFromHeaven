@@ -508,9 +508,8 @@ disabled, with the reason: the unit is held in place, has cast this turn, has at
 in combat. Not listed: every other refusal, of the place (no valid target, not in a city, the
 wrong feature, outside the borders, not next to water, the needed unit not in the stack, no
 effect here) or of the unit (a prerequisite it lacks). The split between the checks of the moment
-and those of the place is the implementer's reading of the request. The Discover action of a
-card's holder and Pack Up in an outpost are shown with their reasons as before; the world actions
-in the top bar keep their own rule.
+and those of the place is the implementer's reading of the request. Pack Up in an outpost
+is shown with its reason as before; the world actions in the top bar keep their own rule.
 On the isometric and HD-2D maps the selection's card has a portrait for every selected unit, and
 a click on one opens that unit's card (the owner's request, 2026-11-29: "give portraits for all
 the units in the description widget and allow the user to click on one to see all its
