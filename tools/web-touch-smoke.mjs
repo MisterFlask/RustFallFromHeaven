@@ -172,6 +172,10 @@ async function run(pw, bin, phone) {
       }, [x, y]);
       await page.touchscreen.tap(p.x, p.y);
     };
+    // (From no selection: with other units selected, a tap on units of ours elsewhere is their
+    // move's preview, units.js `click`; the game starts with a stack selected.)
+    await ev(() => window.ffh.units.select([]));
+    await page.waitForTimeout(250);
     for (let i = 0; i < 3 && !(await ev((id) => window.ffh.S.sel?.units.includes(id), unit.id)); i++) {
       await tapPlot(unit.x, unit.y);
       await page.waitForTimeout(250);
