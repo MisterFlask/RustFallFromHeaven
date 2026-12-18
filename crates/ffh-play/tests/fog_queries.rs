@@ -92,7 +92,16 @@ fn check(g: &Game, h: PlayerId, fought: &[UnitId], what: &str, j: &Json) -> usiz
                 }
                 n += check(g, h, fought, &format!("{what}.{k}"), v);
             }
-            if let (Some(Json::Int(x)), Some(Json::Int(y))) = (j.get("x"), j.get("y")) {
+            // The city screen lists every plot of the city's radius; one the human has not
+            // revealed says so and carries nothing else (as the map's unrevealed plots).
+            let unrevealed_city_plot = what == "city.plots" && matches!(j.get("revealed"), Some(Json::Bool(false)));
+            if unrevealed_city_plot {
+                for k in ["owner", "worked_by", "yields"] {
+                    assert!(matches!(j.get(k), None | Some(Json::Null)), "{what}: an unrevealed plot shows its `{k}`: {j}");
+                }
+                assert!(matches!(j.get("can_alter"), Some(Json::Bool(false))), "{what}: an unrevealed plot can be altered: {j}");
+            }
+            if let (false, Some(Json::Int(x)), Some(Json::Int(y))) = (unrevealed_city_plot, j.get("x"), j.get("y")) {
                 if let Some(p) = g.map.plot_xy(*x as i32, *y as i32) {
                     n += 1;
                     assert!(g.map.plots[p].revealed[team], "{what}: plot ({x}, {y}) is unrevealed: {j}");

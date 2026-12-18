@@ -828,6 +828,10 @@ fn the_session_follows_the_human_to_another_slot() {
     // Turns as the AI civilization, until the timer brings the human back.
     let mut turns = 0;
     while s.human == ai {
+        // A city perk offered meanwhile blocks even a forced end of turn: take the first option.
+        for p in s.pending().specialties {
+            ok(&mut s, Command::ChooseSpecialty { city: p.city, option: 0 });
+        }
         ok(&mut s, Command::EndTurn { force: true, declare_war: false });
         assert_eq!(s.advance(&mut |_| {}), Stop::Human);
         turns += 1;

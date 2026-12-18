@@ -306,7 +306,9 @@ pub fn city(v: &Viewer, c: CityId) -> Result<Json, QueryErr> {
             "x" => pl.x,
             "y" => pl.y,
             "revealed" => v.plot_revealed(p),
-            "owner" => v.plot_owner(p),
+            // As the map sends it: nothing on a plot the viewer has not revealed (its revealed
+            // owner can be set from an adjacent visible plot).
+            "owner" => v.plot_owner(p).filter(|_| v.plot_revealed(p)),
             "worked" => g.city_is_working_plot(c, p),
             // A click on it works it or stops working it (`alterWorkingPlot`); else, on our
             // plot, it takes the plot from the city working it (the working override).

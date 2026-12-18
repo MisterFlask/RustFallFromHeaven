@@ -1174,8 +1174,9 @@ mod tests {
         // iDefense 10, Defender leaders at double speed, no tech.
         let palisade = says("BUILDING_PALISADE", &["+10% city defence", "Double production speed for Defender leaders"]);
         assert!(!palisade.contains("Requires"), "{palisade}");
-        // iHealth 1, iHealRateChange 10, +1 health with Reagents.
-        says("BUILDING_HERBALIST", &["[ICON_BULLET]+1[ICON_HEALTHY]", "Heals Units Extra 10% Damage/Turn", "+1[ICON_HEALTHY] from Reagents", "Requires Agriculture"]);
+        // iHealth 1, iHealRateChange 10, +1 health with Reagents; no tech (a turn-0 build).
+        let herbalist = says("BUILDING_HERBALIST", &["[ICON_BULLET]+1[ICON_HEALTHY]", "Heals Units Extra 10% Damage/Turn", "+1[ICON_HEALTHY] from Reagents"]);
+        assert!(!herbalist.contains("Requires"), "{herbalist}");
         // The research building: +25% research, a Sage (scientist) slot, Philosophical, Writing.
         let library = says("BUILDING_LIBRARY", &["Can turn 1 Citizen into Sage", "Double production speed for Philosophical leaders", "Requires Writing"]);
         assert!(library.starts_with("[ICON_BULLET]+25%[ICON_RESEARCH]"), "{library}");
