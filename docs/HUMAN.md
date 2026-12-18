@@ -500,8 +500,9 @@ can be discovered now (its help in the tooltip; a "card" badge on the unit's row
 Discover action names the card ("Discover: Abjurer") and, while it cannot be cast, says what is
 missing ("Needs Astronomy."). Units in a transport are listed under it.
 A spell is listed where a selected unit could cast it if it were fresh, and enabled when one can
-cast it now (the owner's request, 2026-12-17: "hide Icebreak and similar when contextually
-irrelevant"; `view/units.rs` `spell_relevant_here`, `Game::unit_cast_refusal_fresh`). Icebreak
+cast it now (the owner's request, 2026-12-17: hide Icebreak and its like where the context makes
+them irrelevant; which refusals count as the moment and which as the place is a default, not the
+owner's; `view/units.rs` `spell_relevant_here`, `Game::unit_cast_refusal_fresh`). Icebreak
 itself then became the ships' Break ice order (section "Sea Ice"), listed by the same rule. Listed
 disabled, with the reason: the unit is held in place, has cast this turn, has attacked this turn
 (or its commander or its equipment's holder has cast), the gold is short, the player's spellcasting is disabled, or the selection is
