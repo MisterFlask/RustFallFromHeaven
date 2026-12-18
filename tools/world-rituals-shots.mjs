@@ -414,12 +414,12 @@ async function unitAction(page, id, type) {
   return sel;
 }
 
-// ---- `stage ice` on the isometric map: Sea Ice, Icebreak, Frozen Passage ----
+// ---- `stage ice` on the isometric map: Sea Ice, the Break ice order, Frozen Passage ----
 async function shotsIce(browser, bin, saves) {
   await onStage(browser, bin, saves, "ice", async (page, st) => {
     await dropToasts(page);
     await textShot(page, await worldActionSel(page, "SPELL_FROZEN_PASSAGE"), "text-frozen-passage.png");
-    const sel = await unitAction(page, st.ship, "SPELL_ICEBREAK");
+    const sel = await unitAction(page, st.ship, "BREAK_ICE");
     await textShot(page, sel, "text-icebreak.png");
     // The patch, the walker on it, and the plot's tooltip.
     await page.evaluate(([x, y]) => window.ffh.mapView.centerOn(x, y, { animate: false }), st.target);
@@ -498,10 +498,10 @@ async function shotsIce3d(bin, saves, pw) {
         await sleep(20000);
         await page.screenshot({ path: path.join(OUT, "sea-ice-map.png"), clip: { x: 140, y: 150, width: 500, height: 400 }, timeout: 300000 });
         console.log("sea-ice-map.png: 500 x 400 CSS px");
-        // The ship selected: Icebreak among its actions.
+        // The ship selected: Break ice among its orders.
         await page.mouse.move(300, 690);
         await page.evaluate((id) => window.ffh.units.select([id]), st.ship);
-        await until(() => page.evaluate(() => !!document.querySelector('#unit-panel button.action[data-type="SPELL_ICEBREAK"]')), "Icebreak offered", 120000, 500);
+        await until(() => page.evaluate(() => !!document.querySelector('#unit-panel button.action[data-type="BREAK_ICE"]')), "Break ice offered", 120000, 500);
         await sleep(30000);
         await page.screenshot({ path: path.join(OUT, "sea-ice-icebreak.png"), clip: { x: 110, y: 190, width: 480, height: 530 }, timeout: 300000 });
         console.log("sea-ice-icebreak.png: 480 x 530 CSS px");

@@ -1356,7 +1356,7 @@ pub fn outpost(dir: &Path) -> Result<StagedOutpost, String> {
 /// A saved game (a duel, the human the Illians) at a human control point with Sea Ice (the
 /// Illians' Frozen Passage, `ffh_core::ffh::world_ritual_spells::illians`): a patch cast near the
 /// coastal capital where it touches the land on two sides, a warrior of the human standing on it
-/// (`walker`), a trireme of the human on the water next to it (`ship`, Icebreak offered), and a
+/// (`walker`), a trireme of the human on the water next to it (`ship`, Break ice offered), and a
 /// charge of Frozen Passage held (the top bar's world action).
 pub struct StagedIce {
     pub save: PathBuf,

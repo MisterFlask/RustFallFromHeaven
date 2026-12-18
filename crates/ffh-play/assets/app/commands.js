@@ -226,7 +226,8 @@ async function answerConfirm(c, confirm) {
 export function actionCommand(action, x, y) {
   const c = { ...action.cmd };
   if (action.kind !== "target") return c;
-  if (c.c === "move") return { ...c, x, y };
+  // (A go-to, and this game's Break ice order, take the plot as `x`, `y`.)
+  if (c.c === "move" || c.c === "break_ice") return { ...c, x, y };
   return { ...c, data1: x, data2: y };
 }
 

@@ -496,6 +496,11 @@ pub fn unit_json(v: &Viewer, u: UnitId) -> Json {
         j.set("squad", squads::unit_squad(g, u));
         // The sea (docs/NAVAL.md): in boats, and a warship's wear (the Sea layer's pip).
         sea::unit_fields(g, u, &mut j);
+        // The Break ice order under way: its line (`Breaking ice: 2 turns.`).
+        if unit.breaking_ice.is_some() {
+            let n = g.unit_get_immobile_timer(u);
+            j.set("breaking_ice", format!("Breaking ice: {}.", if n == 1 { "1 turn".to_string() } else { format!("{n} turns") }));
+        }
     }
     // Engagement combat: its role, A, Dv and max HP (`hp` / `max_hp` stay the duel's percent).
     battles::unit_fields(g, u, &mut j);

@@ -308,6 +308,16 @@ pub fn cast_refusal(g: &Game, u: UnitId, spell: SpellType) -> String {
     command_refusal(g, &[u], CommandType::COMMAND_CAST, spell.idx() as i32, -1)
 }
 
+/// Why unit `u` cannot start the Break ice order at a plot, as a sentence.
+pub fn break_ice_refusal_text(g: &Game, u: UnitId, r: ffh_core::ffh::world_ritual_spells::illians::BreakIceRefusal) -> String {
+    use ffh_core::ffh::world_ritual_spells::illians::BreakIceRefusal;
+    match r {
+        BreakIceRefusal::NotShip => "Only ships break ice.".to_string(),
+        BreakIceRefusal::Held(n) => format!("{} is held in place: {}.", unit_label(g, u), turns(n)),
+        BreakIceRefusal::NotTarget => "Not a valid target: an adjacent Sea Ice plot with no unit on it.".to_string(),
+    }
+}
+
 // ---------------------------------------------------------------------------------- cities
 
 /// Why city `c` cannot use hurry `hurry` now: the checks of `city_can_hurry` (ffh-core's

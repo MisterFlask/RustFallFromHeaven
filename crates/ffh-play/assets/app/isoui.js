@@ -176,6 +176,8 @@ const MODE_ICONS = {
   INTERFACEMODE_GO_TO: "goto", INTERFACEMODE_GO_TO_TYPE: "goto", INTERFACEMODE_GO_TO_ALL: "goto", INTERFACEMODE_ROUTE_TO: "road",
   INTERFACEMODE_AIRLIFT: "goto", INTERFACEMODE_RECON: "explore", INTERFACEMODE_PARADROP: "goto", INTERFACEMODE_AIRBOMB: "bombard",
   INTERFACEMODE_RANGE_ATTACK: "rangeattack", INTERFACEMODE_AIRSTRIKE: "bombard", INTERFACEMODE_REBASE: "goto",
+  // This game's Break ice order (the art of the spell it was).
+  BREAK_ICE: "spell_icebreak",
 };
 const COMMAND_ICONS = {
   COMMAND_PROMOTION: "promote", COMMAND_UPGRADE: "upgrade", COMMAND_AUTOMATE: "automate", COMMAND_AUTOMATE_SPELL: "spell",

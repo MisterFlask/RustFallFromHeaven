@@ -291,6 +291,13 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
         push("target", !raid_only, cmd, extra);
     }
 
+    // The Break ice order (docs/PORTING.md, "Changes from FFH2"): a `target` action of its own
+    // mode, listed with the orders only where a selected ship has a target (none: not listed);
+    // disabled, with the reason, while the ship is held in place.
+    if let Some((enabled, cmd, extra)) = break_ice_action(v, units) {
+        push("target", enabled, cmd, extra);
+    }
+
     // Commands without data.
     for i in 0..CommandType::NUM {
         let c = CommandType::from_usize(i);
@@ -477,7 +484,9 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
         }
         for j in &mut out {
             let held = match j.get("kind").and_then(Json::as_str) {
-                Some("mission" | "target" | "load" | "automate") => true,
+                // (Break ice is no work: the player's, as the spells.)
+                Some("target") => j.get("mode").and_then(Json::as_str) != Some(BREAK_ICE_MODE),
+                Some("mission" | "load" | "automate") => true,
                 Some("command") => j.get("command").and_then(Json::as_i64).is_some_and(|c| crate::command::worker_locked_command(CommandType::from_usize(c as usize))),
                 _ => false,
             };
@@ -513,6 +522,37 @@ fn summon_choices(g: &Game, h: PlayerId, units: &[UnitId]) -> Vec<(SpellType, bo
     }
     out.sort_by_key(|&(s, _)| std::cmp::Reverse(g.d.battle_summon_strength(s)));
     out
+}
+
+/// The `mode` of the Break ice order's `target` action.
+pub const BREAK_ICE_MODE: &str = "BREAK_ICE";
+
+/// The Break ice order of a selection (`target` action fields: `mode` [`BREAK_ICE_MODE`], `label`,
+/// `help`, `targets` `[[x, y], ...]`, `why` when disabled), with whether it is enabled and its
+/// `break_ice` command (at its first target; the client puts the picked one in). For the first
+/// selected ship with a target where it stands, preferring one that can start it now; `None`
+/// when no selected ship has a target (a land unit, a ship away from Sea Ice).
+fn break_ice_action(v: &Viewer, units: &[UnitId]) -> Option<(bool, Json, Json)> {
+    let g = v.g;
+    let d = g.d;
+    let ships: Vec<(UnitId, Vec<PlotIdx>)> = units.iter().filter(|&&u| !g.unit_in_route(u)).map(|&u| (u, g.unit_break_ice_targets(u))).filter(|(_, t)| !t.is_empty()).collect();
+    let (ship, targets) = ships.iter().find(|(u, t)| g.unit_break_ice_refusal(*u, t[0]).is_none()).or(ships.first())?.clone();
+    let busy = selection::is_busy(g, units);
+    let refusal = g.unit_break_ice_refusal(ship, targets[0]);
+    let (x, y) = g.map.xy(targets[0]);
+    let mut extra = crate::jobj! {
+        "mode" => BREAK_ICE_MODE,
+        "label" => crate::names::text(d, "TXT_KEY_ORDER_BREAK_ICE"),
+        "help" => crate::names::text(d, "TXT_KEY_ORDER_BREAK_ICE_HELP"),
+        "targets" => Json::Arr(targets.iter().map(|&t| { let (tx, ty) = g.map.xy(t); crate::jarr![tx, ty] }).collect()),
+    };
+    if busy {
+        extra.set("why", "A selected unit is in combat.");
+    } else if let Some(r) = refusal {
+        extra.set("why", crate::view::reasons::break_ice_refusal_text(g, ship, r));
+    }
+    let cmd = Command::BreakIce { unit: ship, x, y }.to_json();
+    Some((!busy && refusal.is_none(), cmd, extra))
 }
 
 /// Whether the unit panel lists spell `s` for unit `u` (the owner's request of 2026-12-17: a spell

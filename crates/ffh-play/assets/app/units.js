@@ -638,7 +638,7 @@ async function atControl(st) {
 export async function doAction(a) {
   if (!a.enabled) return;
   if (a.cmd?.units && unitsKey(a.cmd.units) !== unitsKey(S.sel?.units)) return;
-  if (a.cmd?.c === "cast_at" && !(S.sel?.units ?? []).includes(a.cmd.unit)) return;
+  if ((a.cmd?.c === "cast_at" || a.cmd?.c === "break_ice") && !(S.sel?.units ?? []).includes(a.cmd.unit)) return;
   if (a.kind === "spell" && a.target_kind) return castTargeted(a);
   // Trade (docs/TRADE.md 3.2): Establish route opens its dialog (trade.js), which sends the order.
   if (a.kind === "trade") return a.trade === "refit" ? openRefit(a.unit, a.route) : openEstablish(a.unit);
@@ -647,6 +647,8 @@ export async function doAction(a) {
       toast("No target in range.", "error");
       return;
     }
+    // Break ice with one target breaks it at once; with several, the plot is picked.
+    if (a.cmd?.c === "break_ice" && a.targets.length === 1) return run(actionCommand(a, a.targets[0][0], a.targets[0][1]));
     setMode({ kind: "target", action: a });
     return;
   }
@@ -1380,7 +1382,8 @@ function actionLabel(a) {
       return dname("MissionType", a.mission);
     }
     case "target":
-      return humanize(a.mode.replace(/^INTERFACEMODE_/, "MODE_"));
+      // (This game's own orders carry their label: Break ice.)
+      return a.label ?? humanize(a.mode.replace(/^INTERFACEMODE_/, "MODE_"));
     case "command":
       return dname("CommandType", a.command);
     case "load":
@@ -1476,6 +1479,8 @@ function ownHelp(a) {
   if (a.kind === "mission" && tname("MissionType", a.mission) === "MISSION_BUILD") return info("BuildType", a.data1)?.help ?? "";
   if (a.kind === "mission") return (declaresWar(a) ? null : a.help) ?? info("MissionType", a.mission)?.help ?? "";
   if (a.kind === "command") return info("CommandType", a.command)?.help ?? "";
+  // (This game's own orders carry their help: Break ice.)
+  if (a.kind === "target") return a.help ?? "";
   return "";
 }
 
@@ -1834,6 +1839,8 @@ function stateChips(u) {
     armyBadge(u),
     u.summon_turns ? h("span.badge", `${u.summon_turns} turns left`) : null,
     summonBadge(u),
+    // The Break ice order under way (`Breaking ice: 2 turns.`).
+    u.breaking_ice ? h("span.badge.breaking-ice", u.breaking_ice) : null,
     u.cargo?.length ? h("span.badge", `${u.cargo.length} aboard`) : null,
     u.transport !== null && u.transport !== undefined ? h("span.badge", "aboard") : null,
     act ? h("span.badge", humanize(act)) : null,
@@ -2097,6 +2104,7 @@ function unitRow(u, selected) {
       roleBadge(u),
       u.summon_turns ? h("span.badge", { title: "A summoned unit: turns left" }, `${u.summon_turns}t`) : null,
       summonBadge(u),
+      u.breaking_ice ? h("span.badge.breaking-ice", u.breaking_ice) : null,
       u.cargo?.length ? h("span.badge", { title: "Units on board" }, `${u.cargo.length} aboard`) : null,
       cardBadge(u),
     ),
