@@ -132,7 +132,7 @@ fn break_ice_is_an_order_listed_only_next_to_sea_ice() {
     // Held: listed, disabled, with the reason; the command is refused the same way.
     let a = break_ice(&s, &[ship]).expect("listed while held");
     assert!(!enabled(&a), "{a}");
-    assert_eq!(why(&a), "Trireme is held in place: 2 turns.", "{a}");
+    assert_eq!(why(&a), "Trireme is breaking ice: 2 turns.", "{a}");
     assert!(s.execute(&cmd).is_err(), "a held ship starts no second break");
 
     // Two turns later the plot is water and the order is gone.

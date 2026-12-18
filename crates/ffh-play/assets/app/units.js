@@ -2227,6 +2227,9 @@ export function renderPanel() {
   // The sea (docs/NAVAL.md section 10): range, wear, in boats.
   const sea = seaLines(S.sel.units.map((id) => details.get(id)));
   if (sea) status.push(sea);
+  // The Break ice order under way (`Breaking ice: 2 turns.`).
+  const breaking = S.sel.units.map((id) => (details.get(id) ?? S.units.get(id))?.breaking_ice).find(Boolean);
+  if (breaking) status.push(h("div.breaking-ice-line", breaking));
   // Trade (docs/TRADE.md 9): a Caravan's route, where it is bound, its plunder; no orders.
   const tradeInfo = lead ? details.get(lead.id)?.trade : null;
   if (tradeInfo?.lines?.length) status.push(h("div.trade-lines", tradeInfo.lines.map((t, i) => h(`div${i ? ".trade-line" : ".trade-route-line"}`, t))));

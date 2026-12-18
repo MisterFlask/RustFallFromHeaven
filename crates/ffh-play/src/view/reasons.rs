@@ -313,6 +313,8 @@ pub fn break_ice_refusal_text(g: &Game, u: UnitId, r: ffh_core::ffh::world_ritua
     use ffh_core::ffh::world_ritual_spells::illians::BreakIceRefusal;
     match r {
         BreakIceRefusal::NotShip => "Only ships break ice.".to_string(),
+        // (Held by its own Break ice order: said so.)
+        BreakIceRefusal::Held(n) if g.units[u].breaking_ice.is_some() => format!("{} is breaking ice: {}.", unit_label(g, u), turns(n)),
         BreakIceRefusal::Held(n) => format!("{} is held in place: {}.", unit_label(g, u), turns(n)),
         BreakIceRefusal::NotTarget => "Not a valid target: an adjacent Sea Ice plot with no unit on it.".to_string(),
     }

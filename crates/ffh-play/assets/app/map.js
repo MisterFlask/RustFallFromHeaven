@@ -272,11 +272,14 @@ export class MapView {
       if (this.overlay.city) return this.cityClick(this.plotAt(ev, { ground: true }));
       const p = this.plotAt(ev);
       if (!p) return;
+      // While a plot is being picked (an interface mode: units.js `setMode` sets the overlay's
+      // targets), the click is the pick, whatever marker or sea name is drawn there.
+      const picking = this.overlay.targets !== null;
       // A battle's marker (engagement combat) opens the battle, not the plot.
-      const b = this.battleAt(ev);
+      const b = picking ? null : this.battleAt(ev);
       if (b && this.h.battleClick) return this.h.battleClick(b);
       // A sea's name or badge on the Sea layer opens the sea's panel (docs/NAVAL.md 10).
-      const sea = this.seaAt(ev);
+      const sea = picking ? null : this.seaAt(ev);
       if (sea !== null && this.h.seaClick) return this.h.seaClick(sea);
       // A tap on a plate's mark (a capital's star) shows its
       // tooltip, as a mouse's hover does, and nothing else.
