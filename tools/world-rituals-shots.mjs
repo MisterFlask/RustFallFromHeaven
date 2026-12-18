@@ -180,6 +180,25 @@ async function tipShot(page, sel, name, { only = false, ...opts } = {}) {
 /** The text of an effect: the tooltip of `sel`, alone. */
 const textShot = (page, sel, name) => tipShot(page, sel, name, { only: true, pad: 2 });
 
+/** An order's tile and its text: under the HD-2D skin its rich tooltip, else (the isometric
+ *  skin) the card's description box, which shows the order pointed at. */
+async function orderShot(page, sel, name) {
+  await page.evaluate((sel) => {
+    const e = document.querySelector(sel);
+    const r = e.getBoundingClientRect();
+    const at = { clientX: r.left + 8, clientY: r.top > innerHeight / 2 ? r.top + 4 : r.bottom - 6 };
+    e.dispatchEvent(new MouseEvent("mouseenter", { ...at, bubbles: false }));
+    e.dispatchEvent(new MouseEvent("mouseover", { ...at, bubbles: true }));
+    e.dispatchEvent(new MouseEvent("mousemove", { ...at, bubbles: true }));
+  }, sel);
+  const tip = ".tooltip.richtip:not([hidden])";
+  await until(() => page.evaluate((tip) => !!document.querySelector(tip) || !!document.querySelector("#unit-panel .iso-desc-one.shown .iso-desc-title"), tip), `the text of ${sel}`, 10000);
+  await sleep(300);
+  const rich = await page.evaluate((tip) => !!document.querySelector(tip), tip);
+  await crop(page, [sel, rich ? tip : "#unit-panel .iso-desc"], name, { maxW: 560, pad: 2 });
+  await unhover(page, sel);
+}
+
 /** Runs `f` with the page at a phone-like width (the dialogs then fit a narrow crop). */
 async function narrow(page, f) {
   await page.setViewportSize({ width: 500, height: VIEW.height });
@@ -419,8 +438,9 @@ async function shotsIce(browser, bin, saves) {
   await onStage(browser, bin, saves, "ice", async (page, st) => {
     await dropToasts(page);
     await textShot(page, await worldActionSel(page, "SPELL_FROZEN_PASSAGE"), "text-frozen-passage.png");
+    // (An order's tile, not a listed spell: its text is a tooltip under HD-2D, else the card's box.)
     const sel = await unitAction(page, st.ship, "BREAK_ICE");
-    await textShot(page, sel, "text-icebreak.png");
+    await orderShot(page, sel, "text-icebreak.png");
     // The patch, the walker on it, and the plot's tooltip.
     await page.evaluate(([x, y]) => window.ffh.mapView.centerOn(x, y, { animate: false }), st.target);
     await sleep(1500);
