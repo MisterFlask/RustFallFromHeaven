@@ -95,23 +95,24 @@ export function unlockRow(x, max = 6) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Great-person cards (docs/CARDS.md): techs a great person discovers, outside the tree.
+// True Wonders (docs/CARDS.md): capturable wonders housed in cities.
 
-/** The cards the player knows (entries of the `techs` query that are cards), and those its great
- *  people hold (the view's units' `card`), each with its help as a tooltip; null when there are
- *  none. */
+/** The True Wonders the player's empire holds (entries of the `techs` query that are wonders,
+ *  paired with the city housing each), each with its help as a tooltip; null when none. */
 export function cardsLine(t) {
   const known = (t.techs ?? []).filter((x) => x.has && info("TechType", x.tech)?.card);
   const mine = me()?.player;
-  const held = [...(S.units?.values?.() ?? [])].filter((u) => u.owner === mine && u.card !== null && u.card !== undefined);
-  if (!known.length && !held.length) return null;
-  const card = (tech, extra = "") => h("span.card-name", { tip: infoTip("TechType", tech, { title: `Card: ${dname("TechType", tech)}` }) }, `${dname("TechType", tech)}${extra}`);
+  const cityOf = new Map();
+  for (const c of S.cities?.values?.() ?? []) {
+    if (c.owner === mine && c.wonder !== null && c.wonder !== undefined) cityOf.set(c.wonder, c.name);
+  }
+  if (!known.length) return null;
+  const wonder = (tech) => {
+    const cname = cityOf.get(tech);
+    return h("span.card-name", { tip: infoTip("TechType", tech, { title: `✦ True Wonder: ${dname("TechType", tech)}` }) }, `${dname("TechType", tech)}${cname ? ` (${cname})` : ""}`);
+  };
   const list = (items) => items.flatMap((x, i) => (i ? [", ", x] : [x]));
-  return h(
-    "div.cards-known",
-    known.length ? h("div", "Cards known: ", list(known.map((x) => card(x.tech)))) : h("div.dim", "Cards known: none."),
-    held.length ? h("div", "Cards held by your great people: ", list(held.map((u) => card(u.card, ` (${dname("UnitType", u.type)} at ${u.x}, ${u.y})`)))) : null,
-  );
+  return h("div.cards-known", h("div", "✦ True Wonders held: ", list(known.map((x) => wonder(x.tech)))));
 }
 
 // ---------------------------------------------------------------------------------------------

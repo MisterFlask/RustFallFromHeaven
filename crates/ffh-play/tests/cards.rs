@@ -180,49 +180,48 @@ fn astral_leap_is_cast_from_a_selected_unit_in_a_city() {
 }
 
 #[test]
-fn a_held_card_shows_in_the_unit_panel_with_its_discover_action() {
+fn a_true_wonder_shows_on_its_city_and_transfers_on_capture() {
     let mut s = duel(34);
     let d = s.g.d;
     let h = s.human;
-    let c = s.g.players[h].cities[0];
-    let (cx, cy) = (s.g.cities[c].x, s.g.cities[c].y);
-    let civ = s.g.player_get_civilization_type(h).unwrap();
-    let sage = d.civ_unit(civ, d.t::<UnitClassType>("UNITCLASS_SCIENTIST")).expect("a sage");
-    let u = s.g.player_init_unit(h, sage, cx, cy, None, None);
-    let card = d.t::<TechType>("TECH_CARD_STARMETAL_METEOR");
-    s.g.units[u].card = Some(card);
-    // The view's unit names its card.
+    let barbarian = s.g.barbarian_player();
+    let wonder = d.t::<TechType>("TECH_CARD_ELEMENTAL_FOUNDRY");
+    // Ensure a barbarian stronghold with Elemental Foundry exists and is revealed to the human.
+    let plot = s
+        .g
+        .map
+        .plot_ids()
+        .find(|&t| !s.g.plot_is_water(t) && !s.g.plot_is_impassable(t) && !s.g.plot_is_city(t, false, None))
+        .expect("land");
+    let (bx, by) = s.g.map.xy(plot);
+    s.g.player_found(barbarian, bx, by);
+    let barb_city = s.g.map.plots[plot].plot_city.unwrap();
+    s.g.city_set_population(barb_city, 2);
+    s.g.cities[barb_city].wonder = Some(wonder);
+    let team = s.g.players[h].team;
+    s.g.plot_set_revealed(plot, team, true, false, None, false);
+
+    // Map view and plot query expose the True Wonder and its tier.
     let view = s.query(&Query::View).unwrap();
-    let unit = arr(&view, "units").iter().find(|x| x.get("id").and_then(Json::as_i64) == Some(u.0 as i64)).unwrap();
-    assert_eq!(unit.get("card").and_then(Json::as_i64), Some(card.idx() as i64));
-    // The panel: the card's needs (unknown), and the Discover action named for it, disabled with
-    // what it lacks.
-    let group = |s: &Session| s.query(&Query::Group { units: vec![u] }).unwrap();
-    let gq = group(&s);
-    let detail = arr(&gq, "units")[0].get("card_detail").cloned().unwrap();
-    assert_eq!(detail.get("tech").and_then(Json::as_i64), Some(card.idx() as i64));
-    assert_eq!(detail.get("discoverable"), Some(&Json::Bool(false)));
-    assert_eq!(detail.get("why").and_then(Json::as_str), Some("Needs Astronomy."));
-    let discover = d.t::<SpellType>("SPELL_DISCOVER_CARD");
-    let action = |gq: &Json| arr(gq, "actions").iter().find(|a| a.get("spell").and_then(Json::as_i64) == Some(discover.idx() as i64)).cloned();
-    let a = action(&gq).expect("the Discover action shows while its needs are missing");
-    assert_eq!(a.get("label").and_then(Json::as_str), Some("Discover: Starmetal Meteor"));
-    assert!(!flag(&a, "enabled"));
-    assert_eq!(a.get("why").and_then(Json::as_str), Some("Needs Astronomy."));
-    // With its needs known it can be discovered.
-    learn(&mut s, "TECH_ASTRONOMY");
-    let gq = group(&s);
-    assert_eq!(arr(&gq, "units")[0].get("card_detail").and_then(|x| x.get("discoverable")), Some(&Json::Bool(true)));
-    let a = action(&gq).unwrap();
-    assert!(flag(&a, "enabled") && a.get("why").is_none());
-    let cmd = Command::from_json(d, a.get("cmd").unwrap()).unwrap();
-    assert!(matches!(s.execute(&cmd), Ok(CmdOk::Applied { .. })));
-    assert!(s.g.teams[s.g.players[h].team].has_tech[card], "the card is discovered");
-    // The card tech's help says what the card is.
+    let city = arr(&view, "cities").iter().find(|x| x.get("id").and_then(Json::as_i64) == Some(barb_city.0 as i64)).unwrap();
+    assert_eq!(city.get("wonder").and_then(Json::as_i64), Some(wonder.idx() as i64));
+    assert_eq!(city.get("wonder_band").and_then(Json::as_i64), Some(2));
+    let pq = s.query(&Query::Plot { x: bx, y: by, units: Vec::new(), squads: false }).unwrap();
+    assert_eq!(pq.get("city").and_then(|c| c.get("wonder")).and_then(Json::as_i64), Some(wonder.idx() as i64));
+
+    // Capturing the stronghold grants the True Wonder tech and exposes it on the city screen.
+    s.g.player_acquire_city(h, barb_city, true, false, true);
+    let cap_city = s.g.map.plots[plot].plot_city.unwrap();
+    assert!(s.g.teams[team].has_tech[wonder]);
+    let cq = s.query(&Query::City { city: cap_city }).unwrap();
+    assert_eq!(cq.get("wonder").and_then(Json::as_i64), Some(wonder.idx() as i64));
+    assert_eq!(cq.get("wonder_band").and_then(Json::as_i64), Some(2));
+
+    // The wonder tech's help describes it as a True Wonder.
     let data = s.query(&Query::Data).unwrap();
-    let entry = &arr(data.get("tables").unwrap(), "TechType")[card.idx()];
+    let entry = &arr(data.get("tables").unwrap(), "TechType")[wonder.idx()];
     let effects = entry.get("effects").and_then(Json::as_str).unwrap();
-    assert!(effects.contains("Card: Sage, band II") && effects.contains("Needs: Astronomy") && effects.contains("Enables spell"), "{effects}");
+    assert!(effects.contains("True Wonder (Tier II)") && effects.contains("controls its city"), "{effects}");
 }
 
 #[test]
@@ -352,7 +351,8 @@ fn the_staged_cards_save_has_card_spells_a_held_card_and_a_revealed_slot() {
         let a = world_action(&s, spell).expect("a card spell in the top bar");
         assert!(flag(&a, "enabled"), "{}", s.g.d.spells[spell].base.type_);
     }
-    assert_eq!(s.g.units[st.bard].card, Some(s.g.d.t::<TechType>("TECH_CARD_ANOINTED_CHAMPION")));
+    let capital = s.g.players[s.human].capital_city.unwrap();
+    assert_eq!(s.g.cities[capital].wonder, Some(s.g.d.t::<TechType>("TECH_CARD_ELEMENTAL_FOUNDRY")));
     assert!(s.g.doom.slots.iter().any(|x| x.threshold == 30 && x.revealed));
 }
 

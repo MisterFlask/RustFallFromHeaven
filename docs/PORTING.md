@@ -1277,14 +1277,15 @@ flag.
   Fields (the improvements marked `field`) are raided through their city, not pillaged: see the
   Raids entry above. Save format 69 (the crews' state removed).
 
-- **The decks** (docs/CARDS.md; the owner's design, docs/DECKS.md, 2026-11-07; save format 19, 20 since the
-  Gathering's vassals are ordinary ones):
-  - **Great-person cards.** A Sage (Great Scientist), Prophet, Engineer, Merchant or Bard (Great
-    Artist) is born holding a secret tech, a card drawn from one world deck: its suit's cards of
-    the lowest band left in the deck (the player's era band until 2026-11-10). Once its owner
-    knows the card's needs, the great person can discover it (`SPELL_DISCOVER_CARD`, using it up), and the card's content opens. A card whose great
-    person dies or is used another way goes back into the deck. Card techs are never researched
-    or traded. A card's world spell is cast once a game by the team that knows the card, with
+- **The decks / True Wonders** (docs/CARDS.md, docs/EXILED_CARDS.md; save format 92):
+  - **True Wonders in barbarian strongholds** (2026-12-17; replaced great-person cards, suits, and
+    `SPELL_DISCOVER_CARD`). At map generation (`place_wonder_strongholds`), `(alive_civs + 2).clamp(3, 12)`
+    barbarian strongholds of Tiers I, II, and III spawn across the map with garrison-locked
+    defenders (`UNITAI_CITY_DEFENSE`), each housing one unique persistent True Wonder (`City::wonder`,
+    drawn from the 74 non-world-spell cards; the 30 one-shot world spells and new-civ spawners are
+    exiled to `docs/EXILED_CARDS.md`). Holding the city grants its wonder tech to a non-barbarian
+    team; losing or razing the city revokes it (and reverts any civic gated on it). Card techs are
+    never researched or traded.
     its own flag, never the civilization's world spell. Some spells are cast at a distance (a plot, city, unit, player or
     option chosen). Each card is listed in docs/CARDS.md section 5.
   - **The Armageddon deck.** FFH2's fixed Armageddon events become cards dealt face down to the

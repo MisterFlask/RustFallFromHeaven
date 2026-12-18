@@ -215,10 +215,13 @@ impl Game {
         let d = self.d;
 
         // The Armageddon ending (docs/ARMAGEDDON_ENDING.md): a destroyed city is no lifeboat.
-        if !changing_hands {
+        let destroyed_wonder = if !changing_hands {
             let (plot, name) = (self.city_plot(c), self.cities[c].name.clone());
             self.armageddon_city_destroyed(plot, &name);
-        }
+            self.cities[c].wonder.map(|w| (w, self.cities[c].owner, self.players[self.cities[c].owner].team, name, (self.cities[c].x, self.cities[c].y)))
+        } else {
+            None
+        };
 
         // This game's trade (docs/TRADE.md, 3.4): the routes from it end; those into it end unless
         // it changes hands.
@@ -350,6 +353,10 @@ impl Game {
 
         if update_plot_groups {
             self.update_plot_groups();
+        }
+
+        if let Some((w, owner, owner_team, cname, pos)) = destroyed_wonder {
+            self.team_sync_wonder(owner_team, w, Some(owner), &cname, Some(pos));
         }
 
         // Interface: selection buttons dirty bit for the active player.

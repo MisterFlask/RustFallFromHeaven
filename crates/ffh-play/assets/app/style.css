@@ -540,6 +540,17 @@ button.link.inspired-tech { color: var(--inspired); }
 .mod-chip.mod-feature { border-color: var(--good); color: var(--good); }
 .mod-total { color: var(--c-vellum, inherit); font-weight: 600; white-space: nowrap; }
 .tip-mods { margin: 4px 0; }
+.tip-wonder { color: #ffe494; font-weight: 700; margin: 2px 0; text-shadow: 0 0 6px rgba(244, 198, 78, 0.35); }
+.section.city-wonder {
+  border: 1px solid #d4a644;
+  background: linear-gradient(180deg, rgba(66, 44, 16, 0.55), rgba(28, 18, 10, 0.65));
+  box-shadow: 0 0 12px rgba(244, 198, 78, 0.22);
+  border-radius: 4px;
+  padding: 6px 10px;
+}
+.section.city-wonder h4 { color: #ffe494; margin: 0 0 4px; }
+.section.city-wonder .wonder-title { color: #fff1c2; font-weight: 700; }
+.section.city-wonder .wonder-note { color: #e2c47a; font-size: 12px; margin-top: 3px; }
 button.tech .tech-mult { color: var(--c-vellum); }
 button.tech:is(.inspired, .inspired-target) .tech-mult { color: var(--inspired); }
 .build-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px; }

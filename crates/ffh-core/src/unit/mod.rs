@@ -591,10 +591,6 @@ pub struct Unit {
     /// Not in C++: on a crusade Host's unit, who lent it and its contribution value
     /// (docs/CRUSADE.md).
     pub lent: Option<crate::crusade::LentRecord>,
-    /// Not in C++: the card a great person was born with (docs/DECKS.md, "The deck as built"),
-    /// discovered with `SPELL_DISCOVER_CARD`; back in the deck if the unit dies or is used
-    /// another way.
-    pub card: Option<TechType>,
     /// Not in C++: on a City Caravan, the city it carries (docs/CARDS.md, Wheeled City).
     pub packed_city: Option<crate::ffh::cards::map_rules::PackedCity>,
     /// Not in C++: a caster's summon called into a battle (docs/ENGAGEMENTS.md, "Summons"): it
@@ -814,7 +810,6 @@ impl Unit {
             battle_heal_turn: -1,
             xp_carry: 0,
             lent: None,
-            card: None,
             packed_city: None,
             battle_summon: false,
             sea_turns: 0,

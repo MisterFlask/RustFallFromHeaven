@@ -782,6 +782,8 @@ mod tests {
     #[test]
     fn the_sky_falls_on_the_ten_largest_cities() {
         let mut g = game(2);
+        let barb = g.barbarian_player();
+        g.player_kill_cities(barb);
         let p0 = civ(&g, 0);
         let land = open_land(&g);
         let step = land.len() / 12;

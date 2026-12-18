@@ -103,51 +103,6 @@ fn tech_list(d: &GameData, techs: &[TechType], or: bool) -> String {
     }
 }
 
-/// Why the human's team cannot discover `card` now, for people (`None`: it can): the needs it
-/// lacks, or that it knows the card.
-pub fn card_why_not(v: &Viewer, card: TechType) -> Option<String> {
-    let g = v.g;
-    let d = g.d;
-    if g.teams[v.team].has_tech[card] {
-        return Some("Your team knows this card.".into());
-    }
-    let info = &d.techs[card];
-    let known = |t: TechType| g.team_is_has_tech(v.team, Some(t));
-    let and: Vec<TechType> = info.prereq_and_techs.iter().copied().filter(|&t| !known(t)).collect();
-    let or_missing = !info.prereq_or_techs.is_empty() && !info.prereq_or_techs.iter().any(|&t| known(t));
-    match (and.is_empty(), or_missing) {
-        (true, false) => None,
-        (false, false) => Some(format!("Needs {}.", tech_list(d, &and, false))),
-        (true, true) => Some(format!("Needs {}.", tech_list(d, &info.prereq_or_techs, true))),
-        (false, true) => Some(format!("Needs {}, and {}.", tech_list(d, &and, false), tech_list(d, &info.prereq_or_techs, true))),
-    }
-}
-
-/// The card `card` a great person of the human's holds, as the unit panel shows it: its suit
-/// (the great person's class), band (1 to 3), alignment and faith, its needs with whether the
-/// team knows each (`needs`: all of them; `needs_one_of`: one of them), whether the team knows the
-/// card, whether it can be discovered now and, when not, why (`why`).
-pub fn card_json(v: &Viewer, card: TechType) -> Json {
-    let g = v.g;
-    let d = g.d;
-    let info = &d.techs[card];
-    let c = info.card.as_ref();
-    let need = |&t: &TechType| crate::jobj! { "tech" => Json::idx(t), "known" => g.team_is_has_tech(v.team, Some(t)) };
-    let why = card_why_not(v, card);
-    crate::jobj! {
-        "tech" => Json::idx(card),
-        "suit" => Json::opt_idx(c.map(|c| c.suit)),
-        "band" => c.map_or(Json::Null, |c| Json::from(c.band)),
-        "alignment" => Json::opt_idx(c.and_then(|c| c.alignment)),
-        "religion" => Json::opt_idx(c.and_then(|c| c.religion)),
-        "needs" => Json::Arr(info.prereq_and_techs.iter().map(need).collect()),
-        "needs_one_of" => Json::Arr(info.prereq_or_techs.iter().map(need).collect()),
-        "known" => g.teams[v.team].has_tech[card],
-        "discoverable" => why.is_none(),
-        "why" => why,
-    }
-}
-
 /// The Armageddon deck as the human knows it (`me.doom`): null before the deal or with the
 /// counter off; else `{counter, slots}`, each slot `{threshold, state}` with `state` `fired`,
 /// `revealed` (shown to everyone), `seen` (not revealed, but the human sees it ahead:
@@ -263,27 +218,5 @@ mod tests {
         let (c, stage) = g.doom_slot_card(i30).expect("a card is dealt at 30");
         assert_eq!(slot(&j, 30).get("card").and_then(Json::as_str), Some(c.key));
         assert_eq!(slot(&j, 30).get("stage").and_then(Json::as_i64), Some(stage as i64));
-    }
-
-    #[test]
-    fn a_held_card_names_its_needs() {
-        let mut g = game();
-        let d = g.d;
-        let h = PlayerId(0);
-        let v = Viewer::new(&g, h, false);
-        let card = d.t::<TechType>("TECH_CARD_STARMETAL_METEOR");
-        let j = card_json(&v, card);
-        assert_eq!(j.get("discoverable"), Some(&Json::Bool(false)));
-        assert_eq!(j.get("why").and_then(Json::as_str), Some("Needs Astronomy."));
-        let astronomy = d.t::<TechType>("TECH_ASTRONOMY");
-        let needs = j.get("needs").and_then(Json::as_arr).unwrap();
-        assert_eq!(needs[0].get("tech").and_then(Json::as_i64), Some(astronomy.idx() as i64));
-        assert_eq!(needs[0].get("known"), Some(&Json::Bool(false)));
-        let team = g.players[h].team;
-        g.team_set_has_tech(team, astronomy, true, Some(h), false, false);
-        let v = Viewer::new(&g, h, false);
-        let j = card_json(&v, card);
-        assert_eq!(j.get("discoverable"), Some(&Json::Bool(true)));
-        assert_eq!(j.get("why"), Some(&Json::Null));
     }
 }

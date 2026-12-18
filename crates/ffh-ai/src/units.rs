@@ -300,8 +300,14 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
             continue;
         }
         // A barbarian garrison on a lair holds it and never leaves: a start den's pack
-        // (docs/MAPGEN.md, "Start dens"), a Goblin Fort's archer.
-        if v.barbarian && role == Role::Garrison && g.plot_lair_spawn_unit(g.unit_plot(head)).is_some() {
+        // (docs/MAPGEN.md, "Start dens"), a Goblin Fort's archer. A barbarian stronghold's
+        // city-defense garrison (True Wonders, docs/CARDS.md) holds its city the same way.
+        let head_plot = g.unit_plot(head);
+        if v.barbarian
+            && ((role == Role::Garrison && g.plot_lair_spawn_unit(head_plot).is_some())
+                || (g.units[head].ai_type == Some(UnitAIType::UNITAI_CITY_DEFENSE)
+                    && g.map.plots[head_plot].plot_city.is_some_and(|c| g.cities[c].owner == p)))
+        {
             hold(g, grp);
             continue;
         }
@@ -941,7 +947,12 @@ fn band_goes(g: &Game, v: &View, here: PlotIdx, q: PlotIdx, from: PlotIdx, when:
 /// not garrisons)?
 fn is_raiders(g: &Game, grp: GroupId) -> bool {
     let Some(h) = g.group_get_head_unit(grp) else { return false };
-    g.player_is_barbarian(g.groups[grp].owner) && role_of(g, h) == Role::Army && g.unit_get_domain_type(h) == DomainType::DOMAIN_LAND && !g.unit_is_animal(h) && g.d.units[g.units[h].unit_type].fights()
+    g.player_is_barbarian(g.groups[grp].owner)
+        && g.units[h].ai_type != Some(UnitAIType::UNITAI_CITY_DEFENSE)
+        && role_of(g, h) == Role::Army
+        && g.unit_get_domain_type(h) == DomainType::DOMAIN_LAND
+        && !g.unit_is_animal(h)
+        && g.d.units[g.units[h].unit_type].fights()
 }
 
 /// The places `units` fill in a squad (a large unit counts two).

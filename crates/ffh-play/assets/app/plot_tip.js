@@ -11,7 +11,7 @@ export function unitRows(units, known = new Map()) {
   for (const u0 of units) {
     const u = { ...u0, ...(known.get(u0.id) ?? {}) };
     const health = u.hp < u.max_hp ? Math.round((100 * u.hp) / u.max_hp) : 100;
-    const own = Boolean(u.wounds || (u.card !== null && u.card !== undefined) || u.caravan);
+    const own = Boolean(u.wounds || u.caravan);
     const key = own ? null : `${u.owner}|${u.type}|${u.name ?? ""}|${u.level}|${health}`;
     const same = key && rows.find((r) => r.key === key);
     const f = u.force ?? 0;

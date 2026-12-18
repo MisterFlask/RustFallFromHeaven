@@ -234,9 +234,8 @@ pub fn summon_spheres(g: &Game, p: PlayerId) -> bool {
     SUMMON_SPHERES.iter().any(|f| f(g, p))
 }
 
-/// Techs content needs researched, pulled toward by `research::goal_bonus`: the needs of the
-/// cards our great people hold.
-const RESEARCH_NEEDS: &[fn(&Game, PlayerId) -> Vec<TechType>] = &[crate::cards::needed_techs];
+/// Techs content needs researched, pulled toward by `research::goal_bonus`.
+const RESEARCH_NEEDS: &[fn(&Game, PlayerId) -> Vec<TechType>] = &[];
 
 /// [`RESEARCH_NEEDS`] for player `p`, in list order.
 pub fn research_needs(g: &Game, p: PlayerId) -> Vec<TechType> {
@@ -550,12 +549,8 @@ pub enum GreatPerson {
     Free,
 }
 
-/// A great person's content: the card it holds (docs/DECKS.md), discovered or waited for.
-const GREAT_PERSON: &[fn(&mut Game, UnitId) -> GreatPerson] = &[|g, u| match crate::cards::great_person_card(g, u) {
-    crate::cards::CardPlan::Discovered => GreatPerson::Used,
-    crate::cards::CardPlan::Wait => GreatPerson::Wait,
-    crate::cards::CardPlan::Ignore => GreatPerson::Free,
-}];
+/// A great person's content hooks.
+const GREAT_PERSON: &[fn(&mut Game, UnitId) -> GreatPerson] = &[];
 
 /// The first of [`GREAT_PERSON`]'s answers for great person `u` that is not [`GreatPerson::Free`].
 pub fn great_person(g: &mut Game, u: UnitId) -> GreatPerson {
@@ -586,9 +581,8 @@ pub fn may_cast(g: &Game, p: PlayerId, spell: SpellType) -> bool {
     MAY_CAST.iter().all(|f| f(g, p, spell))
 }
 
-/// Spells content casts itself, which the generic end-of-turn choice leaves alone: a great
-/// person's Discover Card (`cards::great_person_card`).
-const OWN_SPELL: &[fn(&GameData, SpellType) -> bool] = &[|d, s| s == crate::cards::discover_spell(d)];
+/// Spells content casts itself, which the generic end-of-turn choice leaves alone.
+const OWN_SPELL: &[fn(&GameData, SpellType) -> bool] = &[];
 
 /// Is `spell` content's own ([`OWN_SPELL`])?
 pub fn own_spell(d: &GameData, spell: SpellType) -> bool {

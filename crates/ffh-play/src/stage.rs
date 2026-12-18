@@ -128,7 +128,7 @@ pub fn capture(dir: &Path) -> Result<StagedCapture, String> {
     let d = ffh_data::global();
     let mut s = duel_at(dir, 11, 4)?;
     let h = s.human;
-    let (c, owner) = s.g.cities.iter().find(|(_, c)| c.owner != h).map(|(id, c)| (id, c.owner)).ok_or("no AI city")?;
+    let (c, owner) = s.g.cities.iter().find(|(_, c)| c.owner != h && !s.g.player_is_barbarian(c.owner)).map(|(id, c)| (id, c.owner)).ok_or("no AI city")?;
     let g = &mut s.g;
     g.city_set_population(c, 3);
     let city_plot = g.city_plot(c);
@@ -641,7 +641,6 @@ pub fn cards(dir: &Path) -> Result<StagedCards, String> {
     let civ = g.player_get_civilization_type(h).ok_or("no civilization")?;
     let bard_type = d.civ_unit(civ, d.t::<UnitClassType>("UNITCLASS_ARTIST")).ok_or("no Great Bard")?;
     let bard = g.player_init_unit(h, bard_type, x, y, None, None);
-    g.units[bard].card = Some(d.t::<TechType>("TECH_CARD_ANOINTED_CHAMPION"));
     if !g.doom.dealt {
         g.doom_deal();
     }
@@ -651,6 +650,7 @@ pub fn cards(dir: &Path) -> Result<StagedCards, String> {
     // Tower of Mastery needs and the altar's first stage; the rival, not met yet, the altar's
     // second.
     let capital = g.players[h].capital_city.ok_or("no capital")?;
+    g.cities[capital].wonder = Some(d.t::<TechType>("TECH_CARD_ELEMENTAL_FOUNDRY"));
     for b in ["BUILDING_TOWER_OF_DIVINATION", "BUILDING_ALTAR_OF_THE_LUONNOTAR"] {
         g.city_set_num_real_building(capital, d.t::<BuildingType>(b), 1);
     }
@@ -880,7 +880,7 @@ fn engagement_of(dir: &Path, kind: &str, promote: &[(usize, &str)]) -> Result<St
     let h = s.human;
     let g = &mut s.g;
     let capital = *g.players[h].cities.first().ok_or("no city of the human's")?;
-    let (city, owner) = g.cities.iter().find(|(_, c)| c.owner != h).map(|(id, c)| (id, c.owner)).ok_or("no AI city")?;
+    let (city, owner) = g.cities.iter().find(|(_, c)| c.owner != h && !g.player_is_barbarian(c.owner)).map(|(id, c)| (id, c.owner)).ok_or("no AI city")?;
     g.city_set_population(city, 3);
     let city_plot = g.city_plot(city);
     for u in g.map.plots[city_plot].units.clone() {

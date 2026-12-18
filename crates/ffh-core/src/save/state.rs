@@ -447,7 +447,7 @@ persist_struct!(Unit {
     extra_terrain_defense_percent, extra_feature_attack_percent, extra_feature_defense_percent,
     extra_unit_combat_modifier, ai_birthmark, ai_type, ai_groupflag, ai_origin_x, ai_origin_y,
     ai_suicide_summon, ai_allowed_perm_defense, ai_allowed_patrol, ai_allowed_explore, army, waypoint,
-    squad, squad_cell, fought_turn, fought, stat_flat, stat_pct, attacks_made, assault, battle_heal_turn, xp_carry, lent, card, packed_city,
+    squad, squad_cell, fought_turn, fought, stat_flat, stat_pct, attacks_made, assault, battle_heal_turn, xp_carry, lent, packed_city,
     battle_summon, sea_turns, sea_out_of_range, intercepted, shore_fired, reinforced, wounds, route,
     aura_promotions, bound_summon, summon_released, summon_lost,
 });
@@ -510,7 +510,7 @@ persist_struct!(City {
     ai_emphasize_avoid_unhealthy_citizens_count, waypoint, direct_rule, role, role_overridden,
     specialty, specialty_class, specialty_mana, specialty_options, specialty_draft_turn,
     free_bonus_choices, muster_production, ritual_charges,
-    outpost, lane_cut_turns, lane, sally, raid_percent, raid_turns, raid_stripped,
+    outpost, lane_cut_turns, lane, sally, raid_percent, raid_turns, raid_stripped, wonder,
 });
 use crate::raid::Sally;
 persist_enum!(Sally { 0 => Never, 1 => Favoured, 2 => Always });

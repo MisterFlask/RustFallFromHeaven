@@ -4,60 +4,28 @@ The great-person deck of secret techs and the Armageddon deck: how they work in 
 how a card is added. The design, the owner's verdicts and every card's spec are in
 `docs/DECKS.md` and `docs/DECKS_ROUND8.md`; this file is the implementation.
 
-## 1. The great-person deck
+## 1. True Wonders in barbarian strongholds
 
-**A card is a tech** with a `card_suit` (`TechInfo::card`, `crates/ffh-data/src/infos/civics.rs`).
-A card tech is never researched or traded: the reader forces `disable` and `!trade`.
+*(2026-12-17: replaced the great-person card deck. Suits, `Unit::card`, and `SPELL_DISCOVER_CARD` are removed; the 30 one-shot world spells and new-civ spawners are exiled to `docs/EXILED_CARDS.md`.)*
 
-- **Suit:** `card_suit` is the unit class of the great person that draws it:
+**A True Wonder is a card tech** (`TechInfo::card.is_some()`) with a persistent empire or city effect (`ffh_core::deck::is_true_wonder`: excludes cards whose spells are `once` or `global`). It is never researched or traded (`disable` is forced).
 
-  | Suit | Class |
-  |---|---|
-  | Sage | `UNITCLASS_SCIENTIST` |
-  | Prophet | `UNITCLASS_PROPHET` |
-  | Engineer | `UNITCLASS_ENGINEER` |
-  | Merchant | `UNITCLASS_MERCHANT` |
-  | Bard | `UNITCLASS_ARTIST` |
+- **Tier (`band`, 1 to 3):** sets the strength of the barbarian stronghold that houses the wonder at map generation (`Game::place_wonder_strongholds`, `crates/ffh-core/src/deck/mod.rs`).
+- **Faith (`card_religion`):** claiming a wonder with a faith spreads that religion to three of the conqueror's cities without it, the most populous first.
 
-- **Band:** the card's `band`, 1, 2 or 3 (shown I, II, III): the order in which the deck deals
-  its cards.
-- **Needs:** the tech's `and_pre_reqs` / `or_pre_reqs`, the ordinary techs its content needs. A
-  card is discovered only once its owner knows them.
-- **Alignment:** `card_alignment` (`ALIGNMENT_GOOD`, `ALIGNMENT_EVIL`) limits who draws it;
-  `card_block_alignment` keeps one alignment from drawing it (a [good or neutral] card blocks
-  `ALIGNMENT_EVIL`, an [evil or neutral] card `ALIGNMENT_GOOD`).
-- **Faith:** `card_religion` names a religion card. It is drawn whatever the drawer's
-  religion; discovering it spreads the religion to three of the owner's cities without it, the
-  most populous first.
+**Strongholds at map generation** (`Game::place_wonder_strongholds`, called from `set_initial_items`, skipped under `GAMEOPTION_NO_BARBARIANS`):
+- Places `(alive_civs + 2).clamp(3, 12)` unique barbarian strongholds split across Tiers I, II, and III, spaced away from starting plots and each other.
+- Each stronghold houses one unique True Wonder (`City::wonder`) and is staffed with garrison-locked defenders (`UNITAI_CITY_DEFENSE`, held in the city by `ffh-ai/src/units.rs`):
+  - **Tier I:** pop 2, Palisade, 2 Warriors + 1 Archer (City Garrison I).
+  - **Tier II:** pop 4, Walls, 2 Axemen + 2 Archers + 1 Adept (Combat I, City Garrison I).
+  - **Tier III:** pop 6, Walls + Mage Guild, 2 Champions + 1 Hill Giant + 2 Longbowmen + 1 Mage (Combat II, City Garrison II).
 
-**Content gates on the card tech.** A card's units, buildings, promotions, spells, civics,
-improvements and projects name the card tech as their tech prerequisite (`prereq_tech`,
-`tech_prereq`, ...). Rules code tests `team_is_has_tech(team, Some(card))`. Since the card
-cannot be discovered before its needs, nothing else needs to require them.
+**True Wonder ownership** (`Game::team_sync_wonder`):
+- Content gates on the wonder tech through `prereq_tech` / `team_is_has_tech`.
+- Holding a city with `City::wonder == Some(w)` grants `w` to a non-barbarian team (`player_acquire_city_as`). Barbarians guard strongholds without claiming their empire-wide tech.
+- Losing the city (capture, transfer, or razing in `city_kill_as`) revokes `w` from the old team if it holds no other copy, and reverts any civic whose `tech_prereq == Some(w)` to that category's default civic.
 
-**The deal** (`crates/ffh-core/src/deck/mod.rs`):
-- A great person of a suit is dealt a card at birth (`player_init_unit` ->
-  `deck_deal_to_unit`). It is held in `Unit::card`.
-- The deck has no state of its own. A card is in it while no team knows the card and no living
-  unit holds it. A card whose great person dies, or is used another way, is back in the deck.
-- **Draw:** from the cards of the suit still in the deck that the player's alignment may draw,
-  those of the lowest band among them: the deck is dealt in band order, whoever draws. One
-  `soren_rand_num` over the candidates in id order.
-
-**Discover:** `SPELL_DISCOVER_CARD` (`data/json/cards/000_deck.jsonc`). Its requirement is
-`unit_can_discover_card`; its result is `unit_discover_card` (the team learns the card, the
-religion spreads); `sacrifice_caster` uses the great person up.
-
-**AI** (`crates/ffh-ai/src/cards.rs`):
-- A great person discovers its card as soon as it can.
-- The card's missing needs pull research (`research::goal_bonus`, `CARD_SCORE`).
-- A great person under 30 turns old whose needs are at most two near techs away waits in the
-  capital. Otherwise it is used the old way, and its card goes back into the deck.
-- Each card's own content needs its own AI use. That goes in `ffh-ai`, next to the system it
-  belongs to (production, casting, research). A card batch's own AI (when to cast its world
-  spells and at what, which rituals to build) goes in a module of its own, `ffh-ai/src/cards_<batch>.rs`,
-  with its turn function added to `ext::CONTENT_TURN` (run once a turn, after the empire decisions).
-  A rules change is not gated on the AI (CLAUDE.md, "AI changes").
+**AI:** each card's own content acts through `ffh-ai` next to the system it belongs to (`ext::CONTENT_TURN`, production, casting). Great-person card holding/discovery AI is removed.
 
 ## 2. A card's files
 

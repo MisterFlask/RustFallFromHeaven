@@ -350,7 +350,13 @@ pub fn plot(v: &Viewer, x: i32, y: i32, units: &[UnitId], squads: bool) -> Resul
         "owner" => v.plot_owner(p),
         "river" => river_bits(v, p),
         "river_side" => g.plot_is_river(p),
-        "city" => pl.plot_city.filter(|&c| v.city_revealed(c)).map(|c| crate::jobj! { "id" => c, "name" => city_name(g, c), "owner" => g.cities[c].owner }),
+        "city" => pl.plot_city.filter(|&c| v.city_revealed(c)).map(|c| crate::jobj! {
+            "id" => c,
+            "name" => city_name(g, c),
+            "owner" => g.cities[c].owner,
+            "wonder" => Json::opt_idx(g.cities[c].wonder),
+            "wonder_band" => g.cities[c].wonder.map(|w| ffh_core::deck::wonder_band(d, w)),
+        }),
         "move_cost" => base_move_cost(v, p),
     };
     // Sea Ice (the Illians' Frozen Passage): its name and its rule.

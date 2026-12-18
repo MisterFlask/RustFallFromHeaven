@@ -138,10 +138,28 @@ impl Game {
         best
     }
 
-    /// The guards of player `p`'s cities in area `area` (the barbarians' density counts leave them
-    /// out, docs/SIEGES.md).
+    /// The guards (and, for barbarians, stronghold `UNITAI_CITY_DEFENSE` garrisons) of player
+    /// `p`'s cities in area `area` (the barbarians' density counts leave them out, docs/SIEGES.md,
+    /// docs/CARDS.md).
     pub fn area_city_guards(&self, area: AreaId, p: PlayerId) -> i32 {
-        self.players[p].cities.iter().filter(|&&c| self.cities.contains(c) && self.city_area(c) == area).map(|&c| self.city_guard_units(c).len() as i32).sum()
+        let barb = self.player_is_barbarian(p);
+        self.players[p]
+            .cities
+            .iter()
+            .filter(|&&c| self.cities.contains(c) && self.city_area(c) == area)
+            .map(|&c| {
+                let plot = self.city_plot(c);
+                self.map.plots[plot]
+                    .units
+                    .iter()
+                    .filter(|&&u| {
+                        self.units[u].owner == p
+                            && (self.unit_is_city_guard(u)
+                                || (barb && self.cities[c].wonder.is_some() && self.units[u].ai_type == Some(UnitAIType::UNITAI_CITY_DEFENSE)))
+                    })
+                    .count() as i32
+            })
+            .sum()
     }
 
     /// Player `p`'s city guards (units of a guard type), wherever they stand.

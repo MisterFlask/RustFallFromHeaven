@@ -111,35 +111,17 @@ pub fn band_name(band: i32) -> &'static str {
     ["I", "II", "III"][(band.clamp(1, 3) - 1) as usize]
 }
 
-/// The lines that say what card `t` is: its suit and band, its needs (with `known`, whether the
-/// player's team knows each), who draws it and its faith.
-fn card_lines(d: &GameData, t: TechType, b: &mut String, known: Option<&dyn Fn(TechType) -> bool>) {
+/// The lines that say what True Wonder `t` is: its tier and capture rule, plus its faith if any.
+fn card_lines(d: &GameData, t: TechType, b: &mut String, _known: Option<&dyn Fn(TechType) -> bool>) {
     let info = &d.techs[t];
     let Some(card) = &info.card else { return };
-    let tech = |x: TechType| {
-        let name = names::display(d, x).into_owned();
-        match known {
-            Some(k) if k(x) => format!("{name} (known)"),
-            _ => name,
-        }
-    };
     b.push_str(NEWLINE);
-    b.push_str(&format!("[ICON_BULLET]Card: {}, band {}", suit_name(d, card.suit), band_name(card.band)));
-    if !info.prereq_and_techs.is_empty() {
-        b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]Needs: {}", info.prereq_and_techs.iter().map(|&x| tech(x)).collect::<Vec<_>>().join(", ")));
-    }
-    if !info.prereq_or_techs.is_empty() {
-        b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]Needs one of: {}", info.prereq_or_techs.iter().map(|&x| tech(x)).collect::<Vec<_>>().join(", ")));
-    }
-    if let Some(a) = card.alignment {
-        b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]Drawn by {} civilizations only", names::display(d, a)));
-    }
+    b.push_str(&format!("[ICON_BULLET]True Wonder (Tier {})", band_name(card.band)));
+    b.push_str(NEWLINE);
+    b.push_str("[ICON_BULLET]Active while your team controls its city; lost if the city is captured or razed.");
     if let Some(r) = card.religion {
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]Discovering it spreads {} to three of your cities", names::display(d, r)));
+        b.push_str(&format!("[ICON_BULLET]Claiming it spreads {} to three of your cities.", names::display(d, r)));
     }
 }
 

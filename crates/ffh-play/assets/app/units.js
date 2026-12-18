@@ -1099,6 +1099,10 @@ function showTip() {
   const city = cityAt(x, y);
   if (city) {
     lines.push(h("div.tip-city", `${city.capital ? "★ " : ""}${city.name}`, h("span.dim", ` (${playerName(city.owner)}${city.size !== null && city.size !== undefined ? `, size ${city.size}` : ""}${guardTipText(city)})`), city.besieged ? h("span.bad", " besieged") : null));
+    if (city.wonder !== null && city.wonder !== undefined) {
+      const tier = city.wonder_band ? ` (Tier ${["I", "II", "III"][Math.min(2, Math.max(0, city.wonder_band - 1))]})` : "";
+      lines.push(h("div.tip-wonder", `✦ True Wonder: ${dname("TechType", city.wonder)}${tier}`));
+    }
     if (city.siege) lines.push(h(`div.tip-siege${city.siege.state === "starvation" ? ".bad" : ".warn"}`, `Siege turn ${city.siege.turn}. ${city.siege.text}`));
     // Raids (docs/RAIDS.md, section 8): contested, overrun or stripped (its text names the state).
     if (city.raid) lines.push(h(`div.tip-raid.${raidTone(city.raid)}`, city.raid.text));
@@ -1133,8 +1137,6 @@ function showTip() {
             ...named(e),
             // A hero's Wounds (one for each time it died and returned).
             u.wounds ? h("div.warn", u.wounds.text) : null,
-            // A great person of ours holding a card (docs/CARDS.md).
-            u.card !== null && u.card !== undefined ? h("div.tip-card", `Card: ${dname("TechType", u.card)}`) : null,
             // Trade (docs/TRADE.md 9): a caravan's route and what killing it brings.
             u.caravan ? h("div.tip-caravan", caravanTipLines(u).join(" ")) : null,
           ),

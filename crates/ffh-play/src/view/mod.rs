@@ -392,6 +392,8 @@ pub fn cities(v: &Viewer) -> Json {
             "y" => city.y,
             "name" => city_name(g, c),
             "capital" => g.city_is_capital(c),
+            "wonder" => Json::opt_idx(city.wonder),
+            "wonder_band" => city.wonder.map(|w| ffh_core::deck::wonder_band(g.d, w)),
             "visible" => visible,
             "size" => visible.then_some(city.population),
             "specialty" => visible.then(|| city.specialty.map(|s| g.specialty_text(s, city.specialty_class, city.specialty_mana))).flatten(),
@@ -483,8 +485,6 @@ pub fn unit_json(v: &Viewer, u: UnitId) -> Json {
                 "chosen" => unit.bound_summon == Some(sp),
             });
         }
-        // A great person's card (docs/CARDS.md).
-        j.set("card", Json::opt_idx(unit.card));
         // This game's armies (docs/ARMIES.md): its army, or the city whose garrison it is in.
         j.set("army", unit.army);
         j.set("garrison", g.unit_garrison_city(u));

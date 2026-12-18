@@ -1656,11 +1656,15 @@ async function stagedCards(bin, saves) {
   await until2(`(() => { const r = document.querySelector(${q(screen)}).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; })()`, "the Armageddon screen inside the window");
   await shot("armageddon-deck");
   await closeDialog("Armageddon");
-  await selectUnit(st.bard);
-  await until2(`/Card: Anointed Champion/.test(document.querySelector("#unit-panel .card-line")?.textContent ?? "")`, "the held card in the unit panel");
-  const discover = '#unit-panel button.action[data-type="SPELL_DISCOVER_CARD"]';
-  await until2(`(() => { const e = document.querySelector(${q(discover)}); return !!e && e.disabled && /Discover: Anointed Champion/.test(e.textContent); })()`, "the Discover action named for its card, disabled");
-  await shot("held-card");
+  // True Wonder housed in the capital (docs/CARDS.md): shown in the city screen.
+  const wcity = await S("S.view.cities.find((c) => c.owner === S.view.me.player && c.wonder !== null) || null");
+  if (!wcity) throw new Error("staged cards save has no True Wonder city");
+  const wp = await plotPos(wcity.x, wcity.y);
+  await b.dblclick(wp.x, wp.y);
+  await dialog(wcity.name);
+  await until2(`/True Wonder/.test(document.querySelector(".section.city-wonder")?.textContent ?? "") && /Elemental Foundry/.test(document.querySelector(".section.city-wonder")?.textContent ?? "")`, "the True Wonder section in the city screen");
+  await shot("true-wonder");
+  await closeDialog(wcity.name);
   // Legacy of Kings: a trait from a list, then the card spell's confirmation.
   const spent = (spell) => `window.ffh.S.view.me.world_actions.some((a) => a.spell === ${spell} && a.cast)`;
   await click(`#world-actions button.world-action[data-spell="${st.legacy}"]`);

@@ -9,7 +9,6 @@ use crate::ffh::dispatch::*;
 
 pub mod battle_magic;
 pub mod battle_more;
-pub mod deck;
 pub mod deck_ui;
 pub mod economy;
 pub mod map_rules;
@@ -34,7 +33,6 @@ fn none<T>(_: &str) -> Option<T> {
 
 /// Every card module's lookups, searched in order.
 const MODULES: &[Lookups] = &[
-    Lookups { spell: deck::find_spell, req: deck::find_req, targets: none, unit_fn: none },
     Lookups { spell: map_rules::find_spell, req: map_rules::find_req, targets: none, unit_fn: none },
     Lookups { spell: world_spells::find_spell, req: world_spells::find_req, targets: world_spells::find_targets, unit_fn: none },
     Lookups { spell: deck_ui::find_spell, req: none, targets: deck_ui::find_targets, unit_fn: none },

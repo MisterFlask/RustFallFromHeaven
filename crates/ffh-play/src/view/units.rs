@@ -337,7 +337,6 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
 
     // Spells. World spells are the empire's, not the selection's: they are cast from the top
     // bar's world actions ([`world_actions`]).
-    let discover = d.ty::<SpellType>("SPELL_DISCOVER_CARD");
     for s in d.spells.keys() {
         let k = s.idx() as i32;
         // A card's world spell (`once`) is the empire's too (docs/CARDS.md), unless the unit
@@ -362,9 +361,6 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
             push("spell", enabled, cmd, extra);
             continue;
         }
-        // Discovering a great person's card (docs/CARDS.md): shown for a selection holding a card
-        // even while its needs are missing, named for its card, with what it lacks.
-        let holder = (Some(s) == discover).then(|| units.iter().copied().find(|&u| g.units[u].card.is_some())).flatten();
         // Wheeled City's Pack Up in an outpost of ours that holds its building (docs/NAVAL.md, 9.2):
         // shown disabled, with the reason.
         let pack_why = (info.py_requirement.starts_with("reqPackUp"))
@@ -377,24 +373,11 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
             push("spell", false, command_cmd(units, CommandType::COMMAND_CAST, k, -1), extra);
             continue;
         }
-        if !selection::can_do_command(g, units, CommandType::COMMAND_CAST, k, -1, true) && holder.is_none() {
+        if !selection::can_do_command(g, units, CommandType::COMMAND_CAST, k, -1, true) {
             continue;
         }
         let enabled = selection::can_do_command(g, units, CommandType::COMMAND_CAST, k, -1, false);
-        if let Some((h, card)) = holder.and_then(|u| g.units[u].card.map(|c| (u, c))) {
-            extra.set("label", format!("Discover: {}", crate::names::display(d, card)));
-            extra.set("card", Json::idx(card));
-            if !enabled {
-                // The card's needs, else what the cast gate refused for the holder (the
-                // selection's combat first).
-                let why = crate::view::cards::card_why_not(v, card).unwrap_or_else(|| {
-                    let who: &[UnitId] = if selection::is_busy(g, units) { units } else { std::slice::from_ref(&h) };
-                    crate::view::reasons::command_refusal(g, who, CommandType::COMMAND_CAST, k, -1)
-                });
-                extra.set("why", why);
-            }
-        }
-        // A spell shown but not castable now says why (the card holder's reason is set above):
+        // A spell shown but not castable now says why:
         // the refusal of the first selected unit that could ever cast it (the selection's
         // combat first).
         if !enabled && extra.get("why").is_none() {
@@ -817,8 +800,6 @@ pub fn unit_details(v: &Viewer, u: UnitId) -> Json {
     j.set("cargo", Json::Arr(g.map.plots[g.unit_plot(u)].units.iter().filter(|&&c| g.units[c].transport_unit == Some(u)).map(|&c| Json::from(c)).collect()));
     j.set("cargo_space", unit.cargo_capacity);
     j.set("has_casted", unit.has_casted);
-    // A great person's card (docs/CARDS.md): what it is, its needs, whether it can be discovered.
-    j.set("card_detail", unit.card.map(|c| crate::view::cards::card_json(v, c)));
     // The sea (docs/NAVAL.md, section 10): range, wear, in boats (null for a land unit on land).
     j.set("sea", crate::view::sea::unit_panel(v, u));
     // Trade (docs/TRADE.md, section 9): a Caravan's route, its state, its plunder (null otherwise).

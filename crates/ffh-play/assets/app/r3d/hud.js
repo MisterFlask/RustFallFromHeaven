@@ -19,7 +19,7 @@ import { tradeLines, tradeShown } from "../trade.js";
 import { stackWear, drawWearPip, drawHarbourMark } from "../sea.js";
 import { outpostTag } from "../lanes.js";
 import { drawMarksR3d } from "../marks.js";
-import { starHit } from "../plates.js";
+import { starHit, wonderHit } from "../plates.js";
 import { forceShort, stackForce, viewForces } from "../stacks.js";
 import { CARDS, RESOURCES } from "./hd2d/art/index.js";
 import { ISO_TABLES } from "../iso.js";
@@ -480,6 +480,40 @@ function drawHudParts(r3d, cam) {
       g.fill();
       g.stroke();
       plateHits.push(starHit(city, x + sizeR + 1, y - fs * 0.35, fs * 0.42));
+    }
+    // True Wonders (docs/CARDS.md): a distinct golden ribbon above the city plate so barbarian
+    // strongholds and captured Wonder cities stand out immediately on the HD-2D map.
+    if (city.wonder !== null && city.wonder !== undefined) {
+      const wfs = Math.max(9, Math.min(13, Math.round(fs * 0.86)));
+      const tier = city.wonder_band ? ["I", "II", "III"][Math.min(2, Math.max(0, city.wonder_band - 1))] : "";
+      const wname = ts >= 36 ? `✦ ${dname("TechType", city.wonder)}${tier ? ` · ${tier}` : ""}` : `✦${tier ? ` ${tier}` : ""}`;
+      g.font = `700 ${wfs}px ${FONT}`;
+      const wtw = g.measureText(wname).width;
+      const wpad = Math.max(6, Math.round(wfs * 0.6));
+      const ww = wtw + wpad * 2;
+      const wh = wfs + 7;
+      const wx = p.x - ww / 2;
+      const wy = y - wh - (city.capital ? Math.max(6, Math.round(fs * 0.48)) : 4);
+      g.save();
+      g.shadowColor = "rgba(244, 198, 78, 0.72)";
+      g.shadowBlur = 9;
+      const grad = g.createLinearGradient(wx, wy, wx, wy + wh);
+      grad.addColorStop(0, "rgba(62, 42, 16, 0.94)");
+      grad.addColorStop(1, "rgba(30, 18, 10, 0.94)");
+      g.fillStyle = grad;
+      roundRect(g, wx, wy, ww, wh, wh / 2);
+      g.fill();
+      g.restore();
+      g.lineWidth = 1.6;
+      g.strokeStyle = "#f4c85a";
+      roundRect(g, wx, wy, ww, wh, wh / 2);
+      g.stroke();
+      g.font = `700 ${wfs}px ${FONT}`;
+      g.fillStyle = "#ffe89e";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(wname, p.x, wy + wh / 2 + 0.5);
+      plateHits.push(wonderHit(city, wx, wy, wx + ww, wy + wh));
     }
     g.globalAlpha = 1;
   }

@@ -144,10 +144,6 @@ pub fn spell_unmet_text(g: &Game, u: UnitId, _spell: SpellType, r: SpellUnmet) -
         SpellUnmet::HolderHasCast => "The holder of the equipment has cast this turn.".to_string(),
         SpellUnmet::UnitKeeps(t, p) => format!("{} keeps {}.", display(d, t), display(d, p)),
 
-        SpellUnmet::NoCard => format!("{name} holds no card."),
-        SpellUnmet::CardKnown(t) => format!("You know {} already.", display(d, t)),
-        SpellUnmet::CardNeeds(t) => format!("Requires the needs of {}.", display(d, t)),
-
         SpellUnmet::Missing(s) => sought_text(g, s),
     }
 }
@@ -332,7 +328,7 @@ mod tests {
         let snow = d.t::<TerrainType>("TERRAIN_SNOW");
         let desert = d.t::<TerrainType>("TERRAIN_DESERT");
         let shrine = d.t::<BuildingType>("BUILDING_SHRINE_OF_SIRONA");
-        let tech = d.t::<TechType>("TECH_MYSTICISM");
+        let _tech = d.t::<TechType>("TECH_MYSTICISM");
         let sought = [
             Sought::UnitWithout(wolf, hidden),
             Sought::Units(wolf, 2),
@@ -471,9 +467,6 @@ mod tests {
             SpellUnmet::CommanderHasCast,
             SpellUnmet::HolderHasCast,
             SpellUnmet::UnitKeeps(wolf, hidden),
-            SpellUnmet::NoCard,
-            SpellUnmet::CardKnown(tech),
-            SpellUnmet::CardNeeds(tech),
         ];
         v.extend(sought.map(SpellUnmet::Missing));
         v
@@ -565,10 +558,7 @@ mod tests {
             | SpellUnmet::TitheInProgress
             | SpellUnmet::CommanderHasCast
             | SpellUnmet::HolderHasCast
-            | SpellUnmet::UnitKeeps(..)
-            | SpellUnmet::NoCard
-            | SpellUnmet::CardKnown(_)
-            | SpellUnmet::CardNeeds(_) => {}
+            | SpellUnmet::UnitKeeps(..) => {}
             SpellUnmet::Missing(s) => match s {
                 Sought::UnitWithout(..)
                 | Sought::Units(..)

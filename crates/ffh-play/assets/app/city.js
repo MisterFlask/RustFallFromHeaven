@@ -501,6 +501,21 @@ function moodView(c) {
   );
 }
 
+function wonderView(c) {
+  if (c.wonder === null || c.wonder === undefined) return null;
+  const name = dname("TechType", c.wonder);
+  const tier = c.wonder_band ? `Tier ${["I", "II", "III"][Math.min(2, Math.max(0, c.wonder_band - 1))]}` : "";
+  const e = info("TechType", c.wonder);
+  return h(
+    "section.section.city-wonder",
+    { "aria-label": "True Wonder", tip: infoTip("TechType", c.wonder, { title: `✦ True Wonder: ${name}` }) },
+    h("h4", `✦ True Wonder${tier ? ` · ${tier}` : ""}`),
+    h("div.wonder-title", name),
+    e?.help ? h("div.small", markup(e.help)) : null,
+    h("div.wonder-note", "Active while your team controls this city; lost if captured or razed."),
+  );
+}
+
 function specialtyView(c, reload) {
   if (c.outpost) return null;
   const pending = c.specialty_pending && c.owner === me()?.player;
@@ -674,7 +689,7 @@ function growthView(c) {
 /** The city's yields at a glance: size, food (grown less eaten, the growth bar, when it grows),
  *  production (the current build's bar and turns), then where the commerce goes. */
 function summaryView(c, reload, overlay = false) {
-  return h("div.city-summary", summaryRow(c), overlay ? null : specialtyView(c, reload), commerceView(c));
+  return h("div.city-summary", summaryRow(c), overlay ? null : wonderView(c), overlay ? null : specialtyView(c, reload), commerceView(c));
 }
 
 /** The summary's first row: the size, food (surplus, growth) and production. With `prompt` (the
@@ -994,7 +1009,7 @@ function productionView(c, choose, remove, tap) {
 function promptView(c, { choose, remove, tap, reload }) {
   const locked = !!c.governance?.governed;
   return [
-    h("div.city-summary.prompt-summary", summaryRow(c, { prompt: true }), specialtyView(c, reload)),
+    h("div.city-summary.prompt-summary", summaryRow(c, { prompt: true }), wonderView(c), specialtyView(c, reload)),
     queueView(c, remove, { compact: true }),
     locked ? h("p.dim.governed-note", "Empire orders: units, wonders, palaces and rituals. The governor builds the rest.") : chooseModes(tap, true, c.queue.some((o) => o.muster)),
     h("div.prompt-builds", buildLists(c, choose)),
@@ -1005,7 +1020,7 @@ function screen(c, { task, choose, remove, overlay, tap, reload, close }) {
   // On the map (the isometric interface) the plots are worked there: citywork.js draws the
   // citizens on them; the dialog shows them as a grid.
   const plots = overlay ? null : plotGrid(c, task);
-  const left = h("div.city-col", siegeView(c), raidView(c), overlay ? specialtyView(c, reload) : null, plots, citizensView(c, task), moodView(c), growthView(c), routesView(c), buildingsView(c, reload));
+  const left = h("div.city-col", siegeView(c), raidView(c), overlay ? wonderView(c) : null, overlay ? specialtyView(c, reload) : null, plots, citizensView(c, task), moodView(c), growthView(c), routesView(c), buildingsView(c, reload));
   // What to build first; then the orders, the garrison and the waypoint (armies.js) and the
   // governance.
   // An outpost builds nothing and has no governor: its lane and Raise to city instead.

@@ -2030,7 +2030,16 @@ function plateTipNodes(hit) {
   const mine = me()?.player ?? null;
   // A capital's owner's civilization.
   const owner = city.owner === mine ? me() : S.players.get(city.owner);
-  const tip = plateTip(hit.kind, city, { civ: owner?.civ !== null && owner?.civ !== undefined ? dname("CivilizationType", owner.civ) : null });
+  const wonderName = city.wonder !== null && city.wonder !== undefined ? dname("TechType", city.wonder) : null;
+  const wonderTier = city.wonder_band ? ["I", "II", "III"][Math.min(2, Math.max(0, city.wonder_band - 1))] : null;
+  const wonderInfo = city.wonder !== null && city.wonder !== undefined ? S.data?.tables?.TechType?.[city.wonder] : null;
+  const wonderHelp = wonderInfo?.help ? wonderInfo.help.replace(/\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim() : null;
+  const tip = plateTip(hit.kind, city, {
+    civ: owner?.civ !== null && owner?.civ !== undefined ? dname("CivilizationType", owner.civ) : null,
+    wonderName,
+    wonderTier,
+    wonderHelp,
+  });
   if (!tip) return null;
   const div = (cls, text, colour) => {
     const e = Object.assign(document.createElement("div"), { className: cls, textContent: text });

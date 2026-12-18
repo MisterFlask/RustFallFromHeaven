@@ -319,6 +319,9 @@ pub struct City {
     pub raid_turns: i32,
     /// Turns left until a stripped countryside recovers (0: not stripped; section 6).
     pub raid_stripped: i32,
+    /// This game's True Wonders (docs/CARDS.md): the wonder tech housed in this city, active
+    /// while a non-barbarian team holds the city and transferred on capture.
+    pub wonder: Option<TechType>,
 }
 
 impl City {
@@ -542,6 +545,7 @@ impl City {
             raid_percent: 0,
             raid_turns: 0,
             raid_stripped: 0,
+            wonder: None,
         }
     }
 

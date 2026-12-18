@@ -11,6 +11,11 @@ export function starHit(city, cx, cy, r) {
   return { kind: "star", city: city.id, x0: cx - r, y0: cy - r, x1: cx + r, y1: cy + r };
 }
 
+/** The box of a True Wonder badge on `city`'s plate. */
+export function wonderHit(city, x0, y0, x1, y1) {
+  return { kind: "wonder", city: city.id, x0, y0, x1, y1 };
+}
+
 /** The mark under (`x`, `y`) among `hits` (the last drawn first: it is on top), `pad` px of slack
  *  round each (a finger's tap); null when none. */
 export function plateHitAt(hits, x, y, pad = 0) {
@@ -21,15 +26,24 @@ export function plateHitAt(hits, x, y, pad = 0) {
   return null;
 }
 
-/** The tooltip of plate mark `kind` (`star`) on `city` (the view's city), as `{title, lines:
- *  [{text, colour?}], reminders: [{keyword} | {attitude}]}` (the keywords' and the attitudes'
- *  reminders to show with it); null when there is nothing to say. `ctx`: `civ` (the owner's
- *  civilization).
- *  - star: `Capital of the Svartalfar.` */
-export function plateTip(kind, city, { civ = null } = {}) {
+/** The tooltip of plate mark `kind` (`star`, `wonder`) on `city` (the view's city), as `{title,
+ *  lines: [{text, colour?}], reminders: [{keyword} | {attitude}]}` (the keywords' and the
+ *  attitudes' reminders to show with it); null when there is nothing to say. `ctx`: `civ` (the
+ *  owner's civilization), `wonderName`, `wonderTier`, `wonderHelp`.
+ *  - star: `Capital of the Svartalfar.`
+ *  - wonder: `✦ True Wonder: Elemental Foundry (Tier II)` */
+export function plateTip(kind, city, { civ = null, wonderName = null, wonderTier = null, wonderHelp = null } = {}) {
   switch (kind) {
     case "star":
       return city && civ ? { title: `Capital of the ${civ}.`, lines: [], reminders: [] } : null;
+    case "wonder": {
+      if (!city || !wonderName) return null;
+      const tier = wonderTier ? ` (Tier ${wonderTier})` : "";
+      const lines = [];
+      if (wonderHelp) lines.push({ text: wonderHelp });
+      lines.push({ text: "Active while your team controls this city; lost if captured or razed.", colour: "#e8c878" });
+      return { title: `✦ True Wonder: ${wonderName}${tier}`, lines, reminders: [] };
+    }
   }
   return null;
 }

@@ -367,6 +367,9 @@ impl Game {
 
         self.init_free_units();
 
+        // This game's True Wonders (docs/CARDS.md): barbarian strongholds of tiered strength.
+        self.place_wonder_strongholds();
+
         // AI: CvPlayerAI::AI_updateFoundValues() for every alive player (refreshes the AI
         // found-value caches of plots and areas; no rules effect).
         for p in self.player_ids() {

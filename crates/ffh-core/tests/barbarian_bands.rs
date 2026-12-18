@@ -210,7 +210,7 @@ fn a_turn_creates_the_needed_units_in_bands() {
         let area = &g.map.areas[a];
         let divisor = if area.water { handicap.unowned_water_tiles_per_barbarian_unit } else { handicap.unowned_tiles_per_barbarian_unit } / 2;
         if divisor > 0 {
-            let have = area.units_per_player[barbarian] - area.animals_per_player[barbarian];
+            let have = area.units_per_player[barbarian] - area.animals_per_player[barbarian] - g.area_city_guards(a, barbarian);
             needed.insert(a, g.area_get_num_unowned_tiles(a) / divisor - have);
         }
     }

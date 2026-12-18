@@ -188,7 +188,11 @@ fn starts_are_brought_to_a_floor_of_the_median() {
     let mut exempt = 0;
     let mut total = 0;
     for (world, civs, seed) in CASES.iter().copied().chain([("WORLDSIZE_STANDARD", 7, 11), ("WORLDSIZE_LARGE", 9, 12), ("WORLDSIZE_HUGE", 11, 13)]) {
-        let (g, ms) = game(world, civs, seed, &[]);
+        let (mut g, ms) = game(world, civs, seed, &[]);
+        // Measure the start equalizer's score on the same city-free landmass it ran on (before
+        // barbarian wonder strongholds change `area.num_cities`).
+        let barb = g.barbarian_player();
+        g.player_kill_cities(barb);
         let all: Vec<i32> = g.civ_player_ids().map(|p| found(&g, p)).collect();
         let m0 = {
             let mut v = all.clone();

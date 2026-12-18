@@ -182,14 +182,6 @@ pub enum SpellUnmet {
     /// This unit keeps this promotion (its equipment is its own).
     UnitKeeps(UnitType, PromotionType),
 
-    // The great person's card.
-    /// The caster holds no card.
-    NoCard,
-    /// The caster's team knows the card already.
-    CardKnown(TechType),
-    /// The caster's team lacks the card's needs.
-    CardNeeds(TechType),
-
     /// What the requirement looked for and did not find.
     Missing(Sought),
 }

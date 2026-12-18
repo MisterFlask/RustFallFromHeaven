@@ -17,7 +17,12 @@ fn generated(seed: u32) -> Game {
 
 /// A 12x10 grassland with player 0's city at (5, 5) and no unit; no technology granted.
 fn bare_world() -> Game {
-    let mut g = generated(7);
+    let d = ffh_data::global();
+    let mut setup = GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 7);
+    setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = true;
+    let mut g = Game::new(d, setup);
+    g.map_script = std::sync::Arc::new(FractalMapScript::default());
+    g.game_init();
     for u in g.units.iter().map(|(u, _)| u).collect::<Vec<_>>() {
         if g.units.contains(u) {
             g.unit_kill(u, false, None);

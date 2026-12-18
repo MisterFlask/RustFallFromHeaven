@@ -484,6 +484,9 @@ impl Game {
         let specialty = (self.cities[old_city].specialty, self.cities[old_city].specialty_class, self.cities[old_city].specialty_options.clone(), self.cities[old_city].specialty_draft_turn, self.cities[old_city].specialty_mana);
         // This game's outposts (docs/NAVAL.md, 9.2): a taken outpost stays an outpost.
         let was_outpost = self.cities[old_city].outpost;
+        // This game's True Wonders (docs/CARDS.md): transferred with the city.
+        let wonder = self.cities[old_city].wonder;
+        let old_team = self.players[old_owner].team;
         let siege = (self.cities[old_city].siege_turns, self.cities[old_city].siege_relief_turns);
         let building_original_owner = self.cities[old_city].building_original_owner.clone();
         let building_original_time = self.cities[old_city].building_original_time.clone();
@@ -567,6 +570,11 @@ impl Game {
         self.city_set_name(new_city, &name, false);
         self.cities[new_city].never_lost = false;
         self.city_change_defense_damage(new_city, damage);
+        if let Some(w) = wonder {
+            self.cities[new_city].wonder = Some(w);
+            self.team_sync_wonder(old_team, w, Some(old_owner), &name, Some((city_x, city_y)));
+            self.team_sync_wonder(team, w, Some(p), &name, Some((city_x, city_y)));
+        }
 
         //FfH: Added by Kael 07/05/2008
         if let Some(civ) = civ {
