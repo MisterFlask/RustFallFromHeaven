@@ -317,7 +317,7 @@ pub fn city(v: &Viewer, c: CityId) -> Result<Json, QueryErr> {
             // `city_can_alter_working_plot`: the centre automates the citizens), on a plot the
             // viewer has seen.
             "can_alter" => v.plot_revealed(p) && g.city_can_alter_working_plot(c, i),
-            "worked_by" => pl.working_city.filter(|&w| w != c && v.city_revealed(w)),
+            "worked_by" => pl.working_city.filter(|&w| w != c && v.plot_revealed(p) && v.city_revealed(w)),
             "override" => pl.working_city_override,
             "yields" => if v.plot_visible(p) { Json::from(pl.yields.to_vec()) } else { Json::Null },
         });

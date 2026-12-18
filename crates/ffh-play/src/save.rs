@@ -54,7 +54,8 @@ pub fn log_entry_json(e: &LogEntry) -> Json {
     crate::report::entry_fields(j, e)
 }
 
-fn log_entry_from(j: &Json) -> Result<LogEntry, FieldError> {
+/// Reads [`log_entry_json`]: the message with its plot, mark and tag.
+pub fn log_entry_from(j: &Json) -> Result<LogEntry, FieldError> {
     let at = match j.opt_value("at")? {
         Some(a) => match (a.at(0).and_then(Json::as_i64), a.at(1).and_then(Json::as_i64)) {
             (Some(x), Some(y)) => Some((x as i32, y as i32)),

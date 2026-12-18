@@ -739,7 +739,7 @@ impl Report {
             .req_arr("messages")
             .ok()?
             .iter()
-            .map(|m| Some(LogEntry::new(m.req("t").ok()?, m.opt("player").ok()?, m.req("text").ok()?)))
+            .map(|m| crate::save::log_entry_from(m).ok())
             .collect::<Option<Vec<_>>>()?;
         let items = Json::Obj(j.as_obj()?.iter().filter(|(k, _)| !matches!(k.as_str(), "from_turn" | "turn" | "lines" | "messages")).cloned().collect());
         Some(Report { from_turn: j.req("from_turn").ok()?, turn: j.req("turn").ok()?, items, lines: j.req("lines").ok()?, messages })
