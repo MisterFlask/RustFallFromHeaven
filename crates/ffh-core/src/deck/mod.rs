@@ -19,10 +19,62 @@ use crate::ids::*;
 use crate::log::{LogMark, LogTag};
 use ffh_data::*;
 
-/// Whether `tech` is an active True Wonder (a card tech with a persistent benefit, not an exiled
-/// one-shot world spell or new-civ spawner).
+/// Card techs exiled from the True Wonder pool for being over-gated, dull stat sticks,
+/// high-micro, or city-local defense buildings that clash with capturable strongholds
+/// (docs/EXILED_CARDS.md).
+const EXILED_WONDERS: &[&str] = &[
+    // Over-gated / dead on arrival
+    "TECH_CARD_GOLEMS_OF_THE_EARTHMOTHER",
+    "TECH_CARD_TEMPLAR",
+    "TECH_CARD_PILLAR_OF_DAWN",
+    // Non-national city-local defense buildings
+    "TECH_CARD_UNCONQUERED_CITY",
+    "TECH_CARD_MOAT",
+    "TECH_CARD_THUNDERHEAD_TOWER",
+    "TECH_CARD_HARBOR_CHAIN",
+    "TECH_CARD_LAST_STAND_HYMN",
+    // Plain stat sticks / spreadsheet civics
+    "TECH_CARD_ACADEMY_OF_WAR",
+    "TECH_CARD_ADMIRALTY",
+    "TECH_CARD_SANCTIFIED_STEEL",
+    "TECH_CARD_AGARES_WELL",
+    "TECH_CARD_STOICISM",
+    "TECH_CARD_GOLD_STANDARD",
+    "TECH_CARD_MUSTER",
+    // Fiddly / micro-heavy / gimmicky
+    "TECH_CARD_PIONEERS",
+    "TECH_CARD_TRENCH",
+    "TECH_CARD_WAYSIDE_SHRINES",
+    "TECH_CARD_TIDECALL_OF_DANALIN",
+    "TECH_CARD_WHEELED_CITY",
+];
+
+/// Whether `tech` is an active True Wonder (a card tech with a persistent benefit, excluding
+/// one-shot world spells, new-civ spawners, and the exiled Tier C cards in docs/EXILED_CARDS.md).
 pub fn is_true_wonder(d: &GameData, tech: TechType) -> bool {
-    d.techs[tech].card.is_some() && !d.spells.iter().any(|s| s.tech_prereq == Some(tech) && (s.once || s.global))
+    d.techs[tech].card.is_some()
+        && !d.spells.iter().any(|s| s.tech_prereq == Some(tech) && (s.once || s.global))
+        && !EXILED_WONDERS.contains(&d.techs[tech].base.type_.as_str())
+}
+
+/// The National or World Wonder building housed directly inside a True Wonder's stronghold, if
+/// `tech` unlocks one (`max_player_instances == 1 || max_global_instances == 1`). Such buildings
+/// are pre-built in the barbarian stronghold at mapgen, cannot be built elsewhere while placed,
+/// and are always preserved when the city is captured.
+pub fn wonder_building(d: &GameData, tech: TechType) -> Option<BuildingType> {
+    if !is_true_wonder(d, tech) {
+        return None;
+    }
+    d.buildings.keys().find(|&b| {
+        let info = &d.buildings[b];
+        if info.prereq_and_tech != Some(tech) {
+            return false;
+        }
+        info.building_class_type.is_some_and(|bc| {
+            let cls = &d.building_classes[bc];
+            cls.max_player_instances == 1 || cls.max_global_instances == 1
+        })
+    })
 }
 
 /// The strength tier (1, 2, or 3) of a True Wonder (`CardInfo::band`).
@@ -268,6 +320,11 @@ impl Game {
                 self.city_set_num_real_building(c, b, 1);
             }
         }
+        // If this True Wonder is a National or World Wonder building, house it directly inside
+        // the stronghold (before syncing guards, so Living Walls upgrades guards to Treants).
+        if let Some(wb) = self.cities[c].wonder.and_then(|w| wonder_building(d, w)) {
+            self.city_set_num_real_building(c, wb, 1);
+        }
         self.city_sync_guard_type(c);
 
         for &(uname, count) in defenders {
@@ -308,10 +365,10 @@ mod tests {
     }
 
     #[test]
-    fn true_wonder_pool_excludes_one_shot_world_spells() {
+    fn true_wonder_pool_excludes_one_shot_world_spells_and_exiled_tier_c() {
         let d = ffh_data::global();
         let wonders: Vec<TechType> = d.techs.keys().filter(|&t| is_true_wonder(d, t)).collect();
-        assert!(wonders.len() >= 70, "expected ~74 True Wonders, got {}", wonders.len());
+        assert_eq!(wonders.len(), 54, "expected 54 curated True Wonders, got {}", wonders.len());
         for &t in &wonders {
             assert!(d.techs[t].disable, "{}: a True Wonder is not researched", d.techs[t].base.type_);
             assert!((1..=3).contains(&wonder_band(d, t)), "{}: band is 1..=3", d.techs[t].base.type_);
@@ -324,7 +381,11 @@ mod tests {
         // Spot-check exiled vs kept.
         assert!(!is_true_wonder(d, d.t::<TechType>("TECH_CARD_STARMETAL_METEOR")));
         assert!(!is_true_wonder(d, d.t::<TechType>("TECH_CARD_PATRIAN_AWAKENING")));
+        assert!(!is_true_wonder(d, d.t::<TechType>("TECH_CARD_GOLEMS_OF_THE_EARTHMOTHER")));
+        assert!(!is_true_wonder(d, d.t::<TechType>("TECH_CARD_ACADEMY_OF_WAR")));
+        assert!(!is_true_wonder(d, d.t::<TechType>("TECH_CARD_UNCONQUERED_CITY")));
         assert!(is_true_wonder(d, d.t::<TechType>("TECH_CARD_ELEMENTAL_FOUNDRY")));
+        assert!(is_true_wonder(d, d.t::<TechType>("TECH_CARD_LIVING_WALLS")));
         assert!(is_true_wonder(d, d.t::<TechType>("TECH_CARD_MAGOCRACY")));
     }
 
@@ -340,6 +401,9 @@ mod tests {
             assert!(is_true_wonder(g.d, w));
             assert!(!seen.contains(&w), "each wonder is unique on the map");
             seen.push(w);
+            if let Some(wb) = wonder_building(g.d, w) {
+                assert!(g.city_num_building(c, wb) > 0, "stronghold {} holds its wonder building directly", g.cities[c].name);
+            }
             let plot = g.city_plot(c);
             let defenders = g.map.plots[plot]
                 .units
@@ -396,5 +460,40 @@ mod tests {
         // Razing the city removes the wonder from Player 1 too.
         g.city_kill(c1, true);
         assert!(!g.teams[t1].has_tech[magocracy]);
+    }
+
+    #[test]
+    fn wonder_national_building_is_pre_built_in_stronghold_and_survives_capture() {
+        let mut g = game();
+        let d = g.d;
+        let barbarian = g.barbarian_player();
+        let p0 = PlayerId(0);
+        let t0 = g.players[p0].team;
+        let sky = d.t::<TechType>("TECH_CARD_SECOND_SKY");
+        let sky_bldg = wonder_building(d, sky).expect("The Second Sky has a National Wonder building");
+        assert_eq!(sky_bldg, d.t::<BuildingType>("BUILDING_SECOND_SKY"));
+
+        let plot = g
+            .map
+            .plot_ids()
+            .find(|&t| !g.plot_is_water(t) && !g.plot_is_impassable(t) && !g.plot_is_city(t, false, None))
+            .expect("land");
+        let (x, y) = g.map.xy(plot);
+        g.player_found(barbarian, x, y);
+        let barb_city = g.map.plots[plot].plot_city.unwrap();
+        g.cities[barb_city].wonder = Some(sky);
+        g.staff_wonder_stronghold(barb_city, 1);
+        assert_eq!(g.city_num_building(barb_city, sky_bldg), 1, "pre-built in stronghold");
+
+        // Capturing the stronghold preserves BUILDING_SECOND_SKY (despite never_capture: true),
+        // blocks constructing a second copy elsewhere, and reveals all sites to the conqueror.
+        g.player_acquire_city(p0, barb_city, true, false, true);
+        let c0 = g.map.plots[plot].plot_city.unwrap();
+        assert_eq!(g.city_num_building(c0, sky_bldg), 1, "wonder building survives capture");
+        assert!(!g.player_can_construct(p0, sky_bldg, false, false, false), "cannot construct a duplicate");
+        let any_site = g.map.plot_ids().find(|&q| crate::ffh::cards::world_spells_2::is_site(&g, q));
+        if let Some(site) = any_site {
+            assert!(g.map.plots[site].revealed[t0], "capturing The Second Sky reveals sites");
+        }
     }
 }

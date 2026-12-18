@@ -651,7 +651,7 @@ pub fn cards(dir: &Path) -> Result<StagedCards, String> {
     // second.
     let capital = g.players[h].capital_city.ok_or("no capital")?;
     g.cities[capital].wonder = Some(d.t::<TechType>("TECH_CARD_ELEMENTAL_FOUNDRY"));
-    for b in ["BUILDING_TOWER_OF_DIVINATION", "BUILDING_ALTAR_OF_THE_LUONNOTAR"] {
+    for b in ["BUILDING_ELEMENTAL_FOUNDRY", "BUILDING_TOWER_OF_DIVINATION", "BUILDING_ALTAR_OF_THE_LUONNOTAR"] {
         g.city_set_num_real_building(capital, d.t::<BuildingType>(b), 1);
     }
     let rival = g.civ_player_ids().find(|&p| p != h && g.players[p].alive).and_then(|p| g.players[p].capital_city).ok_or("the rival has no capital")?;

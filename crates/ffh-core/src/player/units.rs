@@ -997,6 +997,9 @@ impl Game {
             if !self.team_is_has_tech(team, Some(tech)) {
                 return Some(PlayerConstructRefusal::Tech(tech));
             }
+            if crate::deck::wonder_building(d, tech) == Some(building) && self.wonder_placed(tech) {
+                return Some(PlayerConstructRefusal::NoProductionCost);
+            }
         }
 
         for &tech in &info.prereq_and_techs {

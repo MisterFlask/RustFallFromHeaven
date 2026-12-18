@@ -1287,9 +1287,12 @@ flag.
     `SPELL_DISCOVER_CARD`). At map generation (`place_wonder_strongholds`), `(alive_civs + 2).clamp(3, 12)`
     barbarian strongholds of Tiers I, II, and III spawn across the map with garrison-locked
     defenders (`UNITAI_CITY_DEFENSE`), each housing one unique persistent True Wonder (`City::wonder`,
-    drawn from the 74 non-world-spell cards; the 30 one-shot world spells and new-civ spawners are
-    exiled to `docs/EXILED_CARDS.md`). Holding the city grants its wonder tech to a non-barbarian
-    team; losing or razing the city revokes it (and reverts any civic gated on it). Card techs are
+    drawn from the 54 curated persistent cards; 30 one-shot world spells/new-civ spawners and 20
+    Tier C cards are exiled to `docs/EXILED_CARDS.md`). Any True Wonder that unlocks a National or
+    World Wonder building (`wonder_building`) is pre-built directly inside its stronghold, cannot
+    be built elsewhere while placed, and is always preserved on capture (firing on-acquisition
+    hooks such as The Second Sky's site reveal). Holding the city grants its wonder tech to a
+    non-barbarian team; losing or razing the city revokes it (and reverts any civic gated on it). Card techs are
     never researched or traded.
     its own flag, never the civilization's world spell. Some spells are cast at a distance (a plot, city, unit, player or
     option chosen). Each card is listed in docs/CARDS.md section 5.

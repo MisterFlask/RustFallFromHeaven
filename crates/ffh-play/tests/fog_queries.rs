@@ -104,7 +104,12 @@ fn check(g: &Game, h: PlayerId, fought: &[UnitId], what: &str, j: &Json) -> usiz
             if let (false, Some(Json::Int(x)), Some(Json::Int(y))) = (unrevealed_city_plot, j.get("x"), j.get("y")) {
                 if let Some(p) = g.map.plot_xy(*x as i32, *y as i32) {
                     n += 1;
-                    assert!(g.map.plots[p].revealed[team], "{what}: plot ({x}, {y}) is unrevealed: {j}");
+                    if j.get("revealed") == Some(&Json::Bool(false)) {
+                        assert_eq!(j.get("yields"), Some(&Json::Null), "{what}: unrevealed plot ({x}, {y}) leaked yields: {j}");
+                        assert_eq!(j.get("can_alter"), Some(&Json::Bool(false)), "{what}: unrevealed plot ({x}, {y}) is alterable: {j}");
+                    } else {
+                        assert!(g.map.plots[p].revealed[team], "{what}: plot ({x}, {y}) is unrevealed: {j}");
+                    }
                 }
             }
         }

@@ -1,8 +1,12 @@
 # Exiled Cards (Not in the True Wonder Pool)
 
-When Great Person cards (suits + `SPELL_DISCOVER_CARD`) were scrapped in favour of **True Wonders** housed in barbarian strongholds (2026-12-17, `docs/CARDS.md`), the 74 persistent-effect cards (buildings, units, promotions, improvements, civics, rituals, and empire passives) became capturable True Wonders (`ffh_core::deck::is_true_wonder`).
+When Great Person cards (suits + `SPELL_DISCOVER_CARD`) were scrapped in favour of **True Wonders** housed in barbarian strongholds (2026-12-17, `docs/CARDS.md`), **54 high-impact persistent cards** became capturable True Wonders (`ffh_core::deck::is_true_wonder`), with National/World Wonder buildings held directly inside their stronghold (`wonder_building`).
 
-The 30 cards below are **one-shot world spells** or **new-civilization spawners** (`SpellInfo::once` or `SpellInfo::global`). They do not fit a capturable True Wonder (where the benefit transfers with city ownership and is revoked if the city is lost), so they are excluded from barbarian stronghold spawning and unreachable in normal games. Their data and rules remain intact in `data/json/cards/` and `crates/ffh-core/src/ffh/cards/` so they can be repurposed later (for example, as epic lair relics, world rituals, or Armageddon events).
+The **50 cards** below are excluded from barbarian stronghold spawning and unreachable in normal games:
+- **30 one-shot world spells and new-civilization spawners** (`SpellInfo::once` or `SpellInfo::global`), which do not fit a capturable city wonder.
+- **20 Tier C persistent cards** (`EXILED_WONDERS` in `crates/ffh-core/src/deck/mod.rs`) trimmed for being over-gated, plain stat sticks, high-micro, or non-national city-defense buildings that clash with capturable strongholds.
+
+Their data and rules remain intact in `data/json/cards/` and `crates/ffh-core/src/ffh/cards/` so they can be repurposed later (for example, as epic lair relics, world rituals, or events).
 
 ## New-civilization spawners (8)
 
@@ -43,3 +47,28 @@ The 30 cards below are **one-shot world spells** or **new-civilization spawners*
 | The Plagiarist's Lens | III | `sage_plagiarists_lens.jsonc` | Copied another civ's card once; obsolete without GP cards |
 | Seal of Binding | III | `sage_seal_of_binding.jsonc` | Holds a world unit/hero for 20 turns once; candidate for Arcane ritual |
 | Starmetal Meteor | II | `sage_starmetal_meteor.jsonc` | Drops a Mithril meteor once; candidate for Astronomy ritual / event |
+
+## Trimmed Tier C persistent cards (20)
+
+| Card | Tier | File | Reason Exiled |
+|---|---|---|---|
+| Golems of the Earthmother | III | `prophet_golems_of_the_earthmother.jsonc` | Over-gated (Runes state religion + Holy City + Mithril Working + Mithril) |
+| Templar | II | `prophet_templar.jsonc` | Over-gated (Order-exclusive Crusader promotion only) |
+| Pillar of Dawn | III | `prophet_pillar_of_dawn.jsonc` | Too slow/expensive (500🔨 doubling ritual for local healing) |
+| The Unconquered City | II | `bard_unconquered_city.jsonc` | Conceptually incompatible with a capturable stronghold (lost on capture) |
+| Moat | I | `engineer_moat.jsonc` | Non-national city-local defense building |
+| Thunderhead Tower | II | `sage_thunderhead_tower.jsonc` | Non-national city-local defense building |
+| Harbor Chain | II | `engineer_harbor_chain.jsonc` | Non-national coastal city-local defense building |
+| Last Stand Hymn | II | `bard_last_stand_hymn.jsonc` | Non-national city-local defense building |
+| Academy of War | II | `bard_academy_of_war.jsonc` | Plain stat stick (+5 XP land units) |
+| Admiralty | II | `merchant_admiralty.jsonc` | Plain stat stick (+5 XP naval units) |
+| Sanctified Steel | II | `prophet_sanctified_steel.jsonc` | Plain stat stick (Demon/Undead Slaying) |
+| Agares's Well | II | `prophet_agares_well.jsonc` | Minor utility (+1 chosen mana, +3 AC) |
+| Stoicism | II | `sage_stoicism.jsonc` | Spreadsheet civic (no war weariness, −15% culture) |
+| Gold Standard | III | `merchant_gold_standard.jsonc` | Spreadsheet civic (2g/hammer rush, −20% research) |
+| Muster | II | `bard_muster.jsonc` | Passive hammer-to-XP process |
+| Pioneers | I | `engineer_pioneers.jsonc` | Worker-speed utility, low excitement |
+| Trench | I | `engineer_trench.jsonc` | Worker-micro tile defense improvement |
+| Wayside Shrines | I | `prophet_wayside_shrines.jsonc` | Minor road healing convenience |
+| Tidecall of Danalin | II | `prophet_tidecall_of_danalin.jsonc` | Slow/gimmicky 150🔨 single-tile sinking ritual |
+| Wheeled City | III | `engineer_wheeled_city.jsonc` | Gimmicky city-packing mechanic |

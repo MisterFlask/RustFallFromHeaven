@@ -805,7 +805,13 @@ fn the_session_follows_the_human_to_another_slot() {
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     to_turn(&mut s, 3);
     let h = s.human;
-    let (c, ai) = s.g.cities.iter().find(|(_, c)| c.owner != h).map(|(id, c)| (id, c.owner)).expect("an AI city");
+    let (c, ai) = s
+        .g
+        .cities
+        .iter()
+        .find(|(_, c)| c.owner != h && !s.g.player_is_barbarian(c.owner))
+        .map(|(id, c)| (id, c.owner))
+        .expect("an AI city");
     let (cx, cy) = (s.g.cities[c].x, s.g.cities[c].y);
     let gibbon = d.units.keys().find(|&u| d.units[u].unit_class_type == d.ty("UNITCLASS_GIBBON")).expect("the Gibbon Goetia");
     let u = s.g.player_init_unit(h, gibbon, cx, cy, None, None);

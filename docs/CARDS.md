@@ -6,23 +6,24 @@ how a card is added. The design, the owner's verdicts and every card's spec are 
 
 ## 1. True Wonders in barbarian strongholds
 
-*(2026-12-17: replaced the great-person card deck. Suits, `Unit::card`, and `SPELL_DISCOVER_CARD` are removed; the 30 one-shot world spells and new-civ spawners are exiled to `docs/EXILED_CARDS.md`.)*
+*(2026-12-17/18: replaced the great-person card deck. Suits, `Unit::card`, and `SPELL_DISCOVER_CARD` are removed; 50 cards — 30 one-shot world spells/new-civ spawners and 20 trimmed Tier C cards — are exiled to `docs/EXILED_CARDS.md`, leaving 54 active True Wonders.)*
 
-**A True Wonder is a card tech** (`TechInfo::card.is_some()`) with a persistent empire or city effect (`ffh_core::deck::is_true_wonder`: excludes cards whose spells are `once` or `global`). It is never researched or traded (`disable` is forced).
+**A True Wonder is a card tech** (`TechInfo::card.is_some()`) in the curated persistent pool (`ffh_core::deck::is_true_wonder`). It is never researched or traded (`disable` is forced).
 
 - **Tier (`band`, 1 to 3):** sets the strength of the barbarian stronghold that houses the wonder at map generation (`Game::place_wonder_strongholds`, `crates/ffh-core/src/deck/mod.rs`).
+- **Direct National/World Wonder buildings (`wonder_building`):** any True Wonder that unlocks a National or World Wonder building (`max_player_instances == 1 || max_global_instances == 1` — e.g. *Wall of the Kings*, *Orrery of Ceridwen*, *Elemental Foundry*, *The Second Sky*, *Living Walls*, *Arcane Fortress*, *Hall of Judgment*, *Prize Courts*, *Spire of the Archmagi*, *Maponos's Cradle*, *Homunculus Vats*, *The Gilded Legion*) is **pre-built directly inside the barbarian stronghold** at mapgen, cannot be constructed elsewhere while placed, and is **always preserved on capture** (firing on-acquisition hooks such as *The Second Sky*'s site reveal and resetting *The Gilded Legion*'s chosen civ).
 - **Faith (`card_religion`):** claiming a wonder with a faith spreads that religion to three of the conqueror's cities without it, the most populous first.
 
 **Strongholds at map generation** (`Game::place_wonder_strongholds`, called from `set_initial_items`, skipped under `GAMEOPTION_NO_BARBARIANS`):
-- Places `(alive_civs + 2).clamp(3, 12)` unique barbarian strongholds split across Tiers I, II, and III, spaced away from starting plots and each other.
-- Each stronghold houses one unique True Wonder (`City::wonder`) and is staffed with garrison-locked defenders (`UNITAI_CITY_DEFENSE`, held in the city by `ffh-ai/src/units.rs`):
+- Places `(alive_civs + 2).clamp(3, 12)` unique barbarian strongholds split across Tiers I, II, and III, spaced away from starting plots (≥ 8 tiles) and each other.
+- Each stronghold houses one unique True Wonder (`City::wonder`, plus its National/World Wonder building if any) and is staffed with garrison-locked defenders (`UNITAI_CITY_DEFENSE`, held in the city by `ffh-ai/src/units.rs`):
   - **Tier I:** pop 2, Palisade, 2 Warriors + 1 Archer (City Garrison I).
   - **Tier II:** pop 4, Walls, 2 Axemen + 2 Archers + 1 Adept (Combat I, City Garrison I).
   - **Tier III:** pop 6, Walls + Mage Guild, 2 Champions + 1 Hill Giant + 2 Longbowmen + 1 Mage (Combat II, City Garrison II).
 
 **True Wonder ownership** (`Game::team_sync_wonder`):
-- Content gates on the wonder tech through `prereq_tech` / `team_is_has_tech`.
-- Holding a city with `City::wonder == Some(w)` grants `w` to a non-barbarian team (`player_acquire_city_as`). Barbarians guard strongholds without claiming their empire-wide tech.
+- Content gates on the wonder tech through `prereq_tech` / `team_is_has_tech` (or directly on the preserved wonder building inside the stronghold).
+- Holding a city with `City::wonder == Some(w)` grants `w` to a non-barbarian team (`player_acquire_city_as`). Barbarians guard strongholds without claiming their empire-wide tech (though pre-built defensive buildings like *Living Walls* and *Arcane Fortress* actively defend the stronghold).
 - Losing the city (capture, transfer, or razing in `city_kill_as`) revokes `w` from the old team if it holds no other copy, and reverts any civic whose `tech_prereq == Some(w)` to that category's default civic.
 
 **AI:** each card's own content acts through `ffh-ai` next to the system it belongs to (`ext::CONTENT_TURN`, production, casting). Great-person card holding/discovery AI is removed.

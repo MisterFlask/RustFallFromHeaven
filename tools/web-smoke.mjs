@@ -2329,7 +2329,7 @@ async function warStart(bin) {
     await b.eval(`(() => {
       const set = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event("change")); };
       set("ng-map_script", "Fractal"); set("ng-sea_level", "SEALEVEL_MEDIUM"); set("ng-opponents", "3");
-      set("ng-world", "WORLDSIZE_TINY"); set("ng-seed", "5");
+      set("ng-world", "WORLDSIZE_TINY"); set("ng-seed", "2");
     })()`);
     // The war start sits in the closed "Debug" fold after the victory conditions.
     await b.eval(`document.getElementById("ng-debug").open = true`);

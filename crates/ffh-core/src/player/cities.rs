@@ -588,17 +588,21 @@ impl Game {
             self.city_set_culture_times100(new_city, i, culture[i], false, false);
         }
 
+        let wonder_bldg = wonder.and_then(|w| crate::deck::wonder_building(d, w));
         let our_civ = civ_of(self, p);
         for building in d.buildings.keys() {
             let mut num = 0;
 
             if num_real_building[building] > 0 {
+                let is_wonder_bldg = wonder_bldg == Some(building);
                 let building_class = building_class_of(d, building);
                 let new_building =
-                    if is_world_wonder_class(d, building_class) { Some(building) } else { d.civ_building(our_civ, building_class) };
+                    if is_wonder_bldg || is_world_wonder_class(d, building_class) { Some(building) } else { d.civ_building(our_civ, building_class) };
 
                 if let Some(new_building) = new_building {
-                    if trade || !d.buildings[building].never_capture {
+                    if is_wonder_bldg {
+                        num += num_real_building[building];
+                    } else if trade || !d.buildings[building].never_capture {
                         if !self.player_is_production_maxed_building_class(p, building_class_of(d, new_building), true)
                             && self.city_is_valid_building_location(new_city, new_building)
                         {
@@ -624,6 +628,14 @@ impl Game {
                         building_original_owner[building],
                         building_original_time[building],
                     );
+                    if is_wonder_bldg && num > 0 && !self.team_is_barbarian(team) {
+                        // True Wonder: The Second Sky reveals all sites to the new owner's team.
+                        if d.buildings[new_building].reveals_sites {
+                            crate::ffh::cards::world_spells_2::team_reveal_sites(self, team);
+                        }
+                        // True Wonder: The Gilded Legion resets its chosen civ for the conqueror.
+                        self.cities[new_city].legion_civ = None;
+                    }
                 }
             }
         }
