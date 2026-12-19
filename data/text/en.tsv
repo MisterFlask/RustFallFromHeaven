@@ -14760,7 +14760,7 @@ TXT_KEY_KEYWORD_GUARD_REMINDER	Every city has a guard squad matching its owner's
 TXT_KEY_KEYWORD_MANA	Mana
 TXT_KEY_KEYWORD_MANA_REMINDER	A mana resource counts for the owner of its plot once the owner knows its technology. It needs no improvement and no route. Its plot takes no improvement.
 TXT_KEY_KEYWORD_INSPIRED	Inspired
-TXT_KEY_KEYWORD_INSPIRED_REMINDER	An Inspired tech and the unknown techs still needed to reach it are researched 200% faster. Each civilization draws 3 Inspired techs on turn 25 and every 50 turns after (Normal speed). Research done is kept when they change.
+TXT_KEY_KEYWORD_INSPIRED_REMINDER	An Inspired tech and the unknown techs still needed to reach it are researched 100% faster. Each civilization draws 3 Inspired techs on turn 25 and every 50 turns after (Normal speed). Research done is kept when they change.
 TXT_KEY_VICTORY_TIME_PEDIA	The turn limit (400 turns at Normal speed) comes before the Armageddon counter reaches 100.\nThe Elohim win if they are in the game. Otherwise the highest score wins.\nA vassal never wins.
 TXT_KEY_VICTORY_MORTAL	Mortal
 TXT_KEY_VICTORY_MORTAL_PEDIA	Hold a [KW=KEYWORD_LIFEBOAT]lifeboat[\KW] when Armageddon's timer runs out.\nEvery civilization that holds one wins. Allies do not.\nNot for the Infernals, the Scorched Host, or a civilization of Hyborem's Contract.

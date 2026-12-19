@@ -1947,7 +1947,7 @@ flag.
     turn counts are). When one opens, each living civilization with a city draws its own 3
     Inspired techs (`INSPIRATION_COUNT`) with the game's random numbers, at the start of its turn.
   - An Inspired tech and every unknown tech still needed to reach it (its chain) research
-    `INSPIRATION_PERCENT` (200) percent faster until the next window; with a unique feature's
+    `INSPIRATION_PERCENT` (100) percent faster until the next window; with a unique feature's
     bonus on the same tech both apply, multiplied. A tech whose alternative prerequisites are all
     unknown has all of them in the chain; once one is known the others leave it. Research done is
     kept when a window closes. There is nothing to choose: the player decides which sprint to
@@ -1967,7 +1967,7 @@ flag.
 
   The owner's decisions (2026-12-05): per player; 3 techs; turn 25, then every 50 turns; a tech
   and its prerequisite chain; no branches, sizes by the research left; no two with the same
-  prerequisite; a different three each window. My defaults, open to the owner: the 200%, the
+  prerequisite; a different three each window. My defaults, open to the owner: the
   15-45% band and its commerce measure, the speed scaling, the exclusion of religion techs and of
   chains through one, that "the same prerequisite" counts known prerequisites too, and that only
   the last window's drawn techs (not their chains) are barred from the next draw. The tech tree

@@ -209,7 +209,7 @@
   "INSPIRATION_FIRST_TURN": 25,
   "INSPIRATION_WINDOW_TURNS": 50,
   "INSPIRATION_COUNT": 3,
-  "INSPIRATION_PERCENT": 200,
+  "INSPIRATION_PERCENT": 100,
   "INSPIRATION_BAND_MIN_PERCENT": 15,
   "INSPIRATION_BAND_MAX_PERCENT": 45,
   // ==== Anarchy and advanced start: values FFH2 read from a table of game settings that is gone

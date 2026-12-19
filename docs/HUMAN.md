@@ -764,10 +764,10 @@ every tech whose research Inspiration multiplies (an Inspired tech and the techs
 is lit violet: a violet wash over its state's colours, a lilac rim, a glow that breathes and a
 band of light that crosses it every few seconds, a column after the one before (still under
 "reduce motion"); an Inspired tech also has a glowing ★. The legend has the ★ ("Inspired") and the
-violet ("Inspiration: research x3") while Inspired techs are left; the head's line names the Inspired techs (each a link
+violet ("Inspiration: research x2") while Inspired techs are left; the head's line names the Inspired techs (each a link
 to it in the tree, with its chain's turns) and the turn of the next draw ("Next Inspired draw: turn
 N" before the first), its "Inspired" pointing to the keyword's reminder; the details sidebar says
-"★ Inspired" or "Inspired: on the way to X", and the research multipliers "Inspired ×3". The prerequisite lines are faint, those between two bands fainter, and a
+"★ Inspired" or "Inspired: on the way to X", and the research multipliers "Inspired ×2". The prerequisite lines are faint, those between two bands fainter, and a
 line that passes columns by runs along a row gap, not through boxes; pointing
 at a tech (on touch, the first tap) lights its whole path and the techs it leads to and dims the
 rest. The head says what is being researched and in how many turns; the tree opens scrolled to

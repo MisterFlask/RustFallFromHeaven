@@ -1034,7 +1034,7 @@ that never deliberately chose siege at all.
 ### Inspiration (no AI of its own yet)
 
 The rule: docs/PORTING.md, "Inspiration" (each window draws 3 Inspired techs per civilization; an
-Inspired tech and its chain research 200% faster until the next window). Nothing is chosen, and
+Inspired tech and its chain research 100% faster until the next window). Nothing is chosen, and
 the AI has no step for it yet (left out on 2026-12-05 because other AI work was under way in
 another session): the research score sees the faster research on chain techs through
 `tech_plan::effective_left` (`player_tech_research_bonus_percent`), and nothing more. The research
