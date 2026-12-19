@@ -371,49 +371,49 @@ As built (`crates/ffh-play`; docs/HUMAN.md has the commands, the view's fields a
 `docs/shots/muster/`, made by `tools/muster-shots.mjs` on a new game and on the stages `muster`
 and `muster-civic`).
 
-- **Armies screen**: its head shows `Commissions: 1 / 3` (under the civic), the soldiers' line
-  (`Soldiers: 41 counted. Allowance: 35. Upkeep: +21 gold per turn.`), and the active muster pool
-  queue while any pool muster is active or paused, each with its calculation in a tooltip.
-  Commissioned armies sort first; each land army's card shows its commission places (`9/20 places`,
-  warned when over cap), `Muster` (disabled with the refusal as its reason), and, under the civic,
-  `Commission` or `Remove commission` (confirming when dropping invested pool progress). A
-  commissioned army is marked `Commissioned`; its card shows `Next battle:` read only and folds its
-  unit roster (`Units (N)`). Where an army, a fleet or a unit on its way is reads `in Kwythellar`,
-  `near Kwythellar` or `on the map`.
-- **Muster dialog**: the army's units by type; who pays (`Paid by: Ithralia.` or `Paid by: the
-  pool. Every city gives 30% of its production.`, the pool's calculation in its tooltip); paused
+- **Armies screen**: its head shows `Armies: 1 / 3` (under Military State), the soldiers' line
+  (`Soldiers: 42 counted. Allowance: 35. Upkeep: +28 gold per turn.`), and the active muster pool
+  queue while any pool muster is active or paused, each with its calculation in a tooltip. Under
+  Military State, formal **Armies** (`Armies (N)`) and hand-managed **Squads** (`Squads (M)`) are
+  listed in separate sections above Fleets and Garrisons. Default land groups are named `1st Squad`,
+  `2nd Squad`, … and promote automatically to `1st Army`, `2nd Army`, … when formed into an army
+  (preserving custom names). Each card shows `Muster` (disabled with the refusal as its reason) and,
+  under Military State, `Form army` or `Dissolve army` (confirming when dropping invested pool
+  progress). An **Army** card is marked `Army`, shows its place cap (`9/16 places`, warned when over
+  cap), shows `Next battle:` read only, and folds its unit roster (`Units (N)`). Where an army, a
+  squad, a fleet or a unit on its way is reads `in Kwythellar`, `near Kwythellar` or `on the map`.
+- **Muster dialog**: the army/squad's units by type; who pays (`Paid by: Ithralia.` or `Paid by:
+  the pool. Every city gives 30% of its production.`, the pool's calculation in its tooltip); paused
   status when the city is besieged, in occupation, or in disorder; pool queue rank when multiple
-  commissioned armies muster; invested pool progress; live `Places: 11 + 3 of 20.` tracking that
-  disables `+` at commission place or unit-class limits; each trainable unit with standalone
-  per-unit turns; active orders (with queue-adjusted turns when behind an older pool muster), each
-  removable; `Muster` and `End muster` (confirming when dropping invested pool progress). A command
-  whose picks cannot all be placed is refused with the rules' sentence
-  (`Game::army_muster_command_refusal`).
+  armies muster; invested pool progress; live `Places: 11 + 2 of 16.` tracking that disables `+` at
+  army place or unit-class limits; each trainable unit with standalone per-unit turns; active orders
+  (with queue-adjusted turns when behind an older pool muster), each removable; `Muster` and
+  `End muster` (confirming when dropping invested pool progress). A command whose picks cannot all
+  be placed is refused with the rules' sentence (`Game::army_muster_command_refusal`).
 - **Top bar (HUD)**: while a pool levy is active (or paused), a clickable `Muster −30%` pill opens
   the Armies screen and shows the pool breakdown and queue in its tooltip; while counted soldiers
-  exceed the allowance, a clickable `Soldiers 41/35 (+21g)` warning pill opens the Armies screen
+  exceed the allowance, a clickable `Soldiers 42/35 (+28g)` warning pill opens the Armies screen
   with the upkeep calculation.
-- **City screen**: a muster pick in the queue is labelled with its army (`Muster: 2nd Army`);
+- **City screen**: a muster pick in the queue is labelled with its squad (`Muster: 2nd Squad`);
   while the city gives to the pool its production says `Muster pool: -7 per turn.`.
 - **Finance**: the curve's gold is a line of its own, `soldiers past the allowance`, with its
   calculation in a tooltip.
-- **Civics**: Military State's tooltip lists its commissions (`Commissions: 2 + 1 per 3
-  cities.`); the preview says `3 armies will be commissioned.` when adopting it and `3
-  commissions will end.` when leaving it. `Commission` is a keyword (`data/json/keywords.jsonc`)
-  whose reminder holds what a commissioned army is.
-- **Squad boards & Battle plan**: a commissioned army's dealt squad is read only (`Next battle`,
-  with reserve count and no editing bar or `New squad` drop zone when no hand-managed squads are
-  present); the squad commands refuse it (`A commissioned army's squads are formed at each
-  battle.`). The battle plan labels a commissioned army's attacking squad `Next battle
-  (commissioned)`.
-- **Unit panel**: a commissioned army shows its `Commissioned` badge and places (`9/20 places`),
-  groups its strip/gallery into non-draggable `Next` and `Reserve`, and offers `Muster…`,
-  `End muster`, `Commission` / `Remove commission` directly in the Army section (confirming before
-  a move, cancel, decommission, or merge discards invested pool progress). Pressing `Group` on a
-  tile with a commissioned and an uncommissioned army preserves the commissioned army. Selecting a
-  commissioned army that includes an arcane caster or hero offers `Promote…` for those manual
-  units while skipping auto-promoted soldiers (`Promotions are automatic in a commissioned army.`
-  when every selected unit is automatic).
+- **Civics**: Military State's tooltip lists its armies cap (`Armies: 2 + 1 per 3 cities.`); the
+  preview says `3 armies will be formed.` when adopting it and `3 armies will be dissolved.` when
+  leaving it. `Army` is a keyword (`KEYWORD_COMMISSION` in `data/json/keywords.jsonc`) whose
+  reminder holds what a formal army is.
+- **Squad boards & Battle plan**: an army's dealt squad is read only (`Next battle`, with reserve
+  count and no editing bar or `New squad` drop zone when no hand-managed squads are present); the
+  squad commands refuse it (`An army's squads are formed at each battle.`). The battle plan labels
+  an army's attacking squad `Next battle (army)`.
+- **Unit panel**: when a whole Army or Squad is selected on HD-2D, the card header shows its name,
+  `Army` badge, places (`9/16 places`), and standing order directly at the top; an army groups its
+  strip/gallery into non-draggable `Next` and `Reserve`, and offers `Muster…`, `End muster`,
+  `Form army` / `Dissolve army`, and `Absorb <Squad>` directly in the panel (confirming before a
+  move, cancel, dissolve, or merge discards invested pool progress). Pressing `Group` on a tile with
+  an army and a squad preserves the army. Selecting an army that includes an arcane caster or hero
+  offers `Promote…` for those manual units while skipping auto-promoted soldiers (`Promotions are
+  automatic in an army.` when every selected unit is automatic).
 - No screen shows tile coordinates for any of it.
 
 ## 11. Not in this build

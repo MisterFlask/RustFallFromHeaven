@@ -171,7 +171,7 @@ fn picks_lead_a_hand_run_city_and_go_behind_earlier_picks() {
     w.g.army_muster(P0, a, &[warrior], None).unwrap();
     assert_eq!(w.g.armies[a].station, Station::Muster(w.home));
     assert_eq!(w.g.army_muster_city(a), Some(w.home));
-    assert!(w.told(&format!("1st Army musters in {}.", w.city_name(w.home))));
+    assert!(w.told(&format!("1st Squad musters in {}.", w.city_name(w.home))));
     assert_eq!(w.g.groups[grp].activity_type, ActivityType::ACTIVITY_SLEEP);
     w.g.army_muster(P0, a, &[warrior], None).unwrap();
     w.g.army_muster(P0, a, &[warrior], None).unwrap();
@@ -231,7 +231,7 @@ fn delivery_joins_the_army_not_the_waypoint_and_the_last_ends_the_order() {
     assert_eq!(w.g.units[u].waypoint, None, "a pick never follows the waypoint");
     assert_eq!(w.g.unit_garrison_city(u), None);
     assert!(w.g.units[u].experience >= 4, "trained as the city trains: its experience");
-    assert!(w.told("Warrior joined the 1st Army."));
+    assert!(w.told("Warrior joined the 1st Squad."));
     assert_eq!(w.g.armies[a].station, Station::Muster(w.home), "a pick left");
     // An ordinary order of a soldier still follows the waypoint.
     w.g.city_push_order(w.home, OrderType::ORDER_TRAIN, warrior.i(), -1, false, false, true, false);
@@ -242,7 +242,7 @@ fn delivery_joins_the_army_not_the_waypoint_and_the_last_ends_the_order() {
     let v = w.finish(w.home, "UNIT_WARRIOR", 0);
     assert_eq!(w.g.units[v].army, Some(a));
     assert_eq!(w.g.armies[a].station, Station::None);
-    assert!(w.told(&format!("1st Army: muster complete in {}.", w.city_name(w.home))));
+    assert!(w.told(&format!("1st Squad: muster complete in {}.", w.city_name(w.home))));
     assert_ne!(w.g.groups[grp.unwrap()].activity_type, ActivityType::ACTIVITY_SLEEP, "it waits for orders");
     assert_eq!(w.g.army_units(a).len(), 4);
     w.g.player_army_sync(P0);
@@ -275,7 +275,7 @@ fn a_move_order_ends_it_and_withdraws_the_picks_keeping_the_production() {
     assert_eq!(w.g.armies[a].station, Station::None);
     assert!(!w.any_pick());
     assert_eq!(w.g.cities[w.home].unit_production[warrior], 5, "the production stays with the unit type");
-    assert!(w.told(&format!("1st Army: muster ended in {} (a move order). 2 orders withdrawn.", w.city_name(w.home))));
+    assert!(w.told(&format!("1st Squad: muster ended in {} (a move order). 2 orders withdrawn.", w.city_name(w.home))));
 }
 
 #[test]
@@ -289,7 +289,7 @@ fn its_owner_ends_it_or_removes_picks() {
     assert_eq!(w.g.army_muster_picks(a).iter().map(|&(i, t, _)| (i, t)).collect::<Vec<_>>(), vec![(0, scout)]);
     w.g.army_muster_remove(P0, a, 0).unwrap();
     assert_eq!(w.g.armies[a].station, Station::None);
-    assert!(w.told(&format!("1st Army: muster ended in {} (no orders left).", w.city_name(w.home))));
+    assert!(w.told(&format!("1st Squad: muster ended in {} (no orders left).", w.city_name(w.home))));
     // Ended by its owner: one order withdrawn.
     w.g.army_muster(P0, a, &[warrior], None).unwrap();
     w.g.army_set_station(P0, a, Station::None).unwrap();

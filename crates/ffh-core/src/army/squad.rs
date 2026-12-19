@@ -62,7 +62,7 @@ use crate::ids::*;
 
 /// The squad commands' refusal for a commissioned army's squad and units (docs/MUSTER.md,
 /// section 7).
-pub const SQUADS_DEALT: &str = "A commissioned army's squads are formed at each battle.";
+pub const SQUADS_DEALT: &str = "An army's squads are formed at each battle.";
 
 /// Lanes of a squad's grid (and of each side of a battle).
 pub const SQUAD_LANES: u8 = 3;

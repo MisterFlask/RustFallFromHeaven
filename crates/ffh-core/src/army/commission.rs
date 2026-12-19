@@ -92,7 +92,7 @@ impl Game {
         (self.player_commission_candidates(p).len() as i32).min(self.commission_cap_under_civic(p))
     }
 
-    /// The cap's calculation for a tooltip: `Commissions: 2 + 7 cities / 3 = 4.` (empty without
+    /// The cap's calculation for a tooltip: `Armies: 2 + 7 cities / 3 = 4.` (empty without
     /// the civic).
     pub fn player_commission_cap_calc(&self, p: PlayerId) -> Vec<String> {
         if self.player_commission_civic(p).is_none() {
@@ -101,15 +101,15 @@ impl Game {
         let d = &self.d.defines;
         let cities = self.players[p].cities.len();
         let noun = if cities == 1 { "city" } else { "cities" };
-        vec![format!("Commissions: {} + {cities} {noun} / {} = {}.", d.commission_base, d.commission_cities.max(1), self.player_commission_cap(p))]
+        vec![format!("Armies: {} + {cities} {noun} / {} = {}.", d.commission_base, d.commission_cities.max(1), self.player_commission_cap(p))]
     }
 
-    /// Player `p`'s commissioned armies.
+    /// Player `p`'s armies (under Military State).
     pub fn player_commissions(&self, p: PlayerId) -> i32 {
         self.players[p].armies.iter().filter(|&&a| self.armies.get(a).is_some_and(|ar| ar.commissioned)).count() as i32
     }
 
-    /// The name of a civic that gives commissions (for the refusal without one).
+    /// The name of a civic that allows forming armies (for the refusal without one).
     fn commission_civic_name(&self) -> String {
         match self.d.civics.keys().find(|&c| self.d.civics[c].commissions) {
             Some(c) => self.d.text.name(&self.d.civics[c].base.description).to_string(),
@@ -117,71 +117,77 @@ impl Game {
         }
     }
 
-    /// Why army `a` cannot be given a commission now; `None` if it can.
+    /// Why group `a` cannot form an army now; `None` if it can.
     pub fn army_commission_refusal(&self, a: ArmyId) -> Option<String> {
-        let Some(army) = self.armies.get(a) else { return Some("No such army.".into()) };
+        let Some(army) = self.armies.get(a) else { return Some("No such squad.".into()) };
         let p = army.owner;
         if self.player_commission_civic(p).is_none() {
             return Some(format!("Requires {}.", self.commission_civic_name()));
         }
         if army.domain != ArmyDomain::Land {
-            return Some("A fleet holds no commission.".into());
+            return Some("A fleet cannot form an army.".into());
         }
         if army.disband_to.is_some() {
-            return Some("The army is disbanding.".into());
+            return Some("The squad is disbanding.".into());
         }
         if self.player_is_crusade_host(p) {
-            return Some("A crusade's Host holds no commission.".into());
+            return Some("A crusade's Host cannot form an army.".into());
         }
         if army.commissioned {
-            return Some("The army is commissioned.".into());
+            return Some("Already an army.".into());
         }
         let (used, cap) = (self.player_commissions(p), self.player_commission_cap(p));
         if used >= cap {
-            return Some(format!("Commissions: {used} of {cap} in use."));
+            return Some(format!("Armies: {used} of {cap} in use."));
         }
         None
     }
 
-    /// Player `p` gives army `a` a commission ([`Game::army_commission_refusal`]): its muster
+    /// Player `p` forms an army from squad `a` ([`Game::army_commission_refusal`]): its muster
     /// under way ends, then its pending promotions are picked.
     pub fn army_commission(&mut self, p: PlayerId, a: ArmyId) -> MusterResult {
         if !self.armies.contains(a) || self.armies[a].owner != p {
-            return Err("No such army.".into());
+            return Err("No such squad.".into());
         }
         if let Some(why) = self.army_commission_refusal(a) {
             return Err(why);
         }
         self.army_commission_set(a, true);
         let (turn, at, name) = (self.game_turn(), self.army_xy(a), self.armies[a].name.clone());
-        self.log.msg_at(turn, Some(p), at, || format!("{name}: commissioned."));
+        self.log.msg_at(turn, Some(p), at, || format!("{name} formed."));
         self.player_commission_promotions(p);
         Ok(())
     }
 
-    /// Player `p` takes army `a`'s commission back: its muster from the pool under way ends (its
-    /// picks and progress dropped).
+    /// Player `p` dissolves army `a` back into squads: its muster from the pool under way ends
+    /// (its picks and progress dropped).
     pub fn army_decommission(&mut self, p: PlayerId, a: ArmyId) -> MusterResult {
         if !self.armies.contains(a) || self.armies[a].owner != p {
             return Err("No such army.".into());
         }
         if !self.armies[a].commissioned {
-            return Err("The army holds no commission.".into());
+            return Err("Not an army.".into());
         }
-        self.army_commission_set(a, false);
         let (turn, at, name) = (self.game_turn(), self.army_xy(a), self.armies[a].name.clone());
-        self.log.msg_at(turn, Some(p), at, || format!("{name}: commission ended."));
+        self.army_commission_set(a, false);
+        self.log.msg_at(turn, Some(p), at, || format!("{name} dissolved."));
         Ok(())
     }
 
-    /// Army `a` gains (`on`) or loses its commission: its muster under way ends first.
+    /// Group `a` becomes an army (`on`) or dissolves back into squads: its muster under way ends
+    /// first, and a default `"Nth Squad"` / `"Nth Army"` name updates to match (custom names stay).
     fn army_commission_set(&mut self, a: ArmyId, on: bool) {
         if self.armies[a].commissioned == on {
             return;
         }
-        self.army_muster_end(a, if on { "commissioned" } else { "its commission ended" });
+        self.army_muster_end(a, if on { "formed into an army" } else { "army dissolved" });
         self.armies[a].commissioned = on;
         let p = self.armies[a].owner;
+        if on && Self::is_default_ordinal_name(&self.armies[a].name, "Squad") {
+            self.armies[a].name = self.next_ordinal_name(p, "Army");
+        } else if !on && Self::is_default_ordinal_name(&self.armies[a].name, "Army") {
+            self.armies[a].name = self.next_ordinal_name(p, "Squad");
+        }
         self.tel_commission(p, if on { "given" } else { "ended" });
         self.player_muster_update_levy(p);
         // Its squads follow (squad.rs): the army's one dealt record, or ordinary squads again.
@@ -189,8 +195,8 @@ impl Game {
     }
 
     /// Player `p`'s civics changed (`player_set_civics`): `had` whether it held the military
-    /// civic before. Gained: its largest land armies of two or more units are commissioned up to
-    /// the cap. Lost: every commission is dropped. Each with one message.
+    /// civic before. Gained: its largest land squads of two or more units form armies up to
+    /// the cap. Lost: every army is dissolved back into squads. Each with one message.
     pub(crate) fn player_commission_civic_changed(&mut self, p: PlayerId, had: bool) {
         let has = self.player_commission_civic(p).is_some();
         if had == has {
@@ -209,13 +215,13 @@ impl Game {
             self.player_commission_promotions(p);
             if given > 0 {
                 let noun = if given == 1 { "army" } else { "armies" };
-                self.log.msg(turn, Some(p), || format!("{civic}: {given} {noun} commissioned."));
+                self.log.msg(turn, Some(p), || format!("{civic}: {given} {noun} formed."));
             }
         } else {
             let ended = self.player_drop_commissions(p);
             if ended > 0 {
-                let noun = if ended == 1 { "commission" } else { "commissions" };
-                self.log.msg(turn, Some(p), || format!("{civic} left: {ended} {noun} ended."));
+                let noun = if ended == 1 { "army" } else { "armies" };
+                self.log.msg(turn, Some(p), || format!("{civic} left: {ended} {noun} dissolved."));
             }
         }
     }

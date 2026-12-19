@@ -490,7 +490,7 @@ fn invalid(s: impl Into<String>) -> CmdErr {
 
 /// The promote command's refusal for a unit whose promotions the rules pick (docs/MUSTER.md,
 /// section 8: `Game::unit_promotion_is_automatic`).
-pub const AUTOMATIC_PROMOTIONS: &str = "Promotions are automatic in a commissioned army.";
+pub const AUTOMATIC_PROMOTIONS: &str = "Promotions are automatic in an army.";
 
 /// The refusal to cancel a vassal deal, and the note on its row (docs/VASSALS.md).
 pub const VASSAL_PERMANENT: &str = "A vassal agreement is permanent.";
@@ -2082,7 +2082,7 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
         Command::ArmyDecommission { army } => {
             army_of(g, h, *army)?;
             if !g.armies[*army].commissioned {
-                return Err(cannot("The army holds no commission."));
+                return Err(cannot("Not an army."));
             }
             Plan::Apply(Action::Army(cmd.clone()))
         }

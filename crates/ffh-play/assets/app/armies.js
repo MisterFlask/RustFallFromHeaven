@@ -146,7 +146,7 @@ export function musterPendingState(r, pending) {
   const optionRefusal = (o) => {
     if (o.refusal) return o.refusal;
     if (placesCap !== null && totalPlaces + (o.places ?? 1) > placesCap) {
-      return `A commission covers ${placesCap} places. Selected units would fill ${totalPlaces + (o.places ?? 1)}.`;
+      return `An army covers ${placesCap} places. Selected units would fill ${totalPlaces + (o.places ?? 1)}.`;
     }
     if (o.class !== null && o.class !== undefined && o.class_room !== null && o.class_room !== undefined) {
       const picked = pendingByClass.get(o.class) ?? 0;
@@ -305,7 +305,7 @@ export async function openMuster(armyId, changed = () => {}) {
         await act({ c: "army_station", army: armyId, station: null });
       };
       m.setButtons([
-        { label: "Muster", primary: true, disabled: !pending.length || !r.can || st.overCap, title: r.can ? (st.overCap ? `Exceeds ${st.placesCap} commission places` : pending.length ? "Order the picked units" : "Pick units with +") : r.refusal, onClick: send },
+        { label: "Muster", primary: true, disabled: !pending.length || !r.can || st.overCap, title: r.can ? (st.overCap ? `Exceeds ${st.placesCap} army places` : pending.length ? "Order the picked units" : "Pick units with +") : r.refusal, onClick: send },
         r.active ? { label: "End muster", title: r.pool ? END_POOL_MUSTER : END_MUSTER, onClick: endMuster } : null,
         { label: "Close", value: null },
       ].filter(Boolean));
@@ -600,7 +600,8 @@ export async function openArmies({ select, centerOn } = {}) {
       const one = n === 1;
       const where = city && city.owner === me()?.player ? `${one ? "joins" : "join"} the garrison of ${city.name}` : `${one ? "marches" : "march"} to the nearest of your cities and ${one ? "joins" : "join"} its garrison`;
       const fleet = a.domain === "sea";
-      const v = await ask(fleet ? "Disband the fleet?" : "Disband the army?", fleet ? `Disband the ${a.name}? Its ${one ? "ship" : `${n} ships`} ${city && city.owner === me()?.player ? "stay in port" : "sail to the nearest of your ports"}, in no fleet.` : `Disband the ${a.name}? Its ${one ? "unit" : `${n} units`} ${where}.`, [
+      const kind = fleet ? "fleet" : a.commissioned ? "army" : "squad";
+      const v = await ask(`Disband the ${kind}?`, fleet ? `Disband the ${a.name}? Its ${one ? "ship" : `${n} ships`} ${city && city.owner === me()?.player ? "stay in port" : "sail to the nearest of your ports"}, in no fleet.` : `Disband the ${a.name}? Its ${one ? "unit" : `${n} units`} ${where}.`, [
         { label: "Disband", value: true, primary: true, danger: true },
         { label: "Cancel", value: null },
       ]);
@@ -612,11 +613,12 @@ export async function openArmies({ select, centerOn } = {}) {
       centerOn?.(u.x, u.y);
       select?.([u.id]);
     };
-    const armies = r.armies.map((a) => {
+    const landCard = (a) => {
       const n = a.units.length;
       const places = a.places ?? n;
       const cap = a.commission_places ?? null;
       const overCap = a.commissioned && cap !== null && places > cap;
+      const kind = a.commissioned ? "army" : "squad";
       const go = () => {
         if (a.x === null) return;
         m.close(null);
@@ -627,8 +629,8 @@ export async function openArmies({ select, centerOn } = {}) {
         if (a.commissioned && !(await confirmDropPoolMuster(a.name, a.muster?.progress ?? 0))) return;
         act({ c: "army_station", army: a.id, station: null });
       };
-      const decommission = async () => {
-        if (a.station?.kind === "muster" && !(await confirmDropPoolMuster(a.name, a.muster?.progress ?? 0, "Remove commission?", "Remove & drop muster"))) return;
+      const dissolve = async () => {
+        if (a.station?.kind === "muster" && !(await confirmDropPoolMuster(a.name, a.muster?.progress ?? 0, "Dissolve army?", "Dissolve & drop muster"))) return;
         act({ c: "army_decommission", army: a.id });
       };
       return h(
@@ -640,7 +642,7 @@ export async function openArmies({ select, centerOn } = {}) {
             value: a.name,
             maxlength: 40,
             "aria-label": "Name",
-            title: "Rename the army (Enter)",
+            title: `Rename the ${kind} (Enter)`,
             onchange: (ev) => {
               const name = ev.target.value.trim();
               if (name && name !== a.name) act({ c: "army_rename", army: a.id, name });
@@ -650,12 +652,12 @@ export async function openArmies({ select, centerOn } = {}) {
           a.commissioned && cap !== null
             ? h(
                 `span.army-places${overCap ? ".warn" : ".dim"}`,
-                { title: overCap ? `Over the ${cap}-place commission cap: extra soldiers count toward the upkeep curve.` : `Commission covers up to ${cap} places (a large unit counts 2).` },
+                { title: overCap ? `Over the ${cap}-place army cap: extra soldiers count toward the upkeep curve.` : `Army covers up to ${cap} places (a large unit counts 2).` },
                 ` · ${places}/${cap} places`,
               )
             : null,
-          a.commissioned ? h("span.badge.commissioned", { title: "This army holds a commission." }, "Commissioned") : null,
-          a.x !== null ? h("button.link.small.army-place", { onclick: go, title: "Select the army on the map" }, a.place ?? "on the map") : null,
+          a.commissioned ? h("span.badge.commissioned", { title: "Formal army under Military State: upkeep-exempt within its cap, musters from the pool, auto-deals battle squads, and auto-promotes soldiers." }, "Army") : null,
+          a.x !== null ? h("button.link.small.army-place", { onclick: go, title: `Select the ${kind} on the map` }, a.place ?? "on the map") : null,
           a.disband_to ? h("span.dim", ` · disbanded: marching to ${a.disband_to}`) : null,
         ),
         h("div.dim", composition(a.units) || "—"),
@@ -674,27 +676,29 @@ export async function openArmies({ select, centerOn } = {}) {
           a.muster
             ? h(
                 "button.small.muster-open",
-                { disabled: !a.muster.can, title: a.muster.can ? (a.muster.paid_by ?? "Train units into the army") : a.muster.refusal, onclick: () => openMuster(a.id, load) },
+                { disabled: !a.muster.can, title: a.muster.can ? (a.muster.paid_by ?? `Train units into the ${kind}`) : a.muster.refusal, onclick: () => openMuster(a.id, load) },
                 "Muster",
               )
             : null,
           h(
             "button.small",
-            { disabled: !a.upgrades, onclick: () => act({ c: "army_upgrade", army: a.id }), title: a.upgrades ? "Upgrade every unit that can, the most experienced first, while the gold lasts" : "No unit of the army has an upgrade" },
+            { disabled: !a.upgrades, onclick: () => act({ c: "army_upgrade", army: a.id }), title: a.upgrades ? "Upgrade every unit that can, the most experienced first, while the gold lasts" : `No unit of the ${kind} has an upgrade` },
             a.upgrades ? `Upgrade all: ${a.upgrades} (${a.upgrade_price} gold)` : "Upgrade all",
           ),
-          // Military State (docs/MUSTER.md, section 5): Commission / Remove commission.
+          // Military State (docs/MUSTER.md, section 5): Form army / Dissolve army.
           a.commission
             ? a.commission.commissioned
-              ? h("button.small.decommission", { onclick: decommission, title: a.station?.kind === "muster" ? "Take the commission back (ends active pool muster and drops its progress)" : "Take the commission back" }, "Remove commission")
-              : h("button.small.commission", { disabled: !!a.commission.refusal, title: a.commission.refusal ?? "Give the army a commission", onclick: () => act({ c: "army_commission", army: a.id }) }, "Commission")
+              ? h("button.small.decommission", { onclick: dissolve, title: a.station?.kind === "muster" ? "Dissolve this army back into squads (ends active pool muster and drops its progress)" : "Dissolve this army back into hand-managed squads" }, "Dissolve army")
+              : h("button.small.commission", { disabled: !!a.commission.refusal, title: a.commission.refusal ?? "Form an army from this squad", onclick: () => act({ c: "army_commission", army: a.id }) }, "Form army")
             : null,
-          a.disband_to ? null : h("button.small.danger", { onclick: () => disband(a), title: "Its units march to the nearest of your cities and join the garrison there" }, "Disband"),
+          a.disband_to ? null : h("button.small.danger", { onclick: () => disband(a), title: "Its units march to the nearest of your cities and join its garrison there" }, "Disband"),
         ),
         ...waypointCard(a, r.garrisons, act, goUnit),
         a.commissioned ? dealtView(a) : squadsView(a, load),
       );
-    });
+    };
+    const formalArmies = r.armies.filter((a) => a.commissioned).map(landCard);
+    const squadsList = r.armies.filter((a) => !a.commissioned).map(landCard);
     // Fleets (docs/NAVAL.md, section 7).
     const fleets = (r.fleets ?? []).map((f) => {
       const n = f.units.length;
@@ -750,7 +754,7 @@ export async function openArmies({ select, centerOn } = {}) {
         guardsLine(gr.guards),
       ),
     );
-    // Military State (docs/MUSTER.md, section 10): commissions in use, soldiers' curve, and active
+    // Military State (docs/MUSTER.md, section 10): armies in use, soldiers' curve, and active
     // muster pool summary.
     const head = h(
       "div.army-head",
@@ -758,10 +762,13 @@ export async function openArmies({ select, centerOn } = {}) {
       r.soldiers ? withCalc(h("div.soldier-line", r.soldiers.text), r.soldiers.calc) : null,
       r.pool ? withCalc(h(`div.pool-line${r.pool.levy_percent > 0 ? "" : ".warn"}`, r.pool.text), r.pool.calc) : null,
     );
+    const showArmiesSection = !!r.commissions || formalArmies.length > 0;
     m.setBody(
       head,
-      h("h4", `Armies (${r.armies.length})`),
-      armies.length ? h("div.army-list", armies) : h("p.dim", "None."),
+      showArmiesSection ? h("h4", `Armies (${formalArmies.length})`) : null,
+      showArmiesSection ? (formalArmies.length ? h("div.army-list", formalArmies) : h("p.dim", "None.")) : null,
+      h("h4", `Squads (${squadsList.length})`),
+      squadsList.length ? h("div.army-list.squad-list", squadsList) : h("p.dim", "None."),
       h("h4", `Fleets (${fleets.length})`),
       fleets.length ? h("div.army-list.fleet-list", fleets) : h("p.dim", "None."),
       h("h4", "Garrisons"),

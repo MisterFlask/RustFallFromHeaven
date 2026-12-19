@@ -104,7 +104,7 @@ pub fn muster(dir: &Path, kind: &str) -> Result<Json, String> {
             })
             .ok_or("no plot for a field army")?;
         let a = army(g, h, q, &["UNIT_WARRIOR"; 19])?;
-        g.armies[a].name = if i == 0 { "2nd Army".to_string() } else { "3rd Army".to_string() };
+        g.armies[a].name = if i == 0 { "2nd Squad".to_string() } else { "3rd Squad".to_string() };
         field.push(a);
     }
     g.player_army_sync(h);

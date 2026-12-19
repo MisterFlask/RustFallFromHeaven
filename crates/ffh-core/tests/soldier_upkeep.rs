@@ -92,6 +92,6 @@ fn a_commissioned_army_is_left_out_up_to_its_places() {
     assert_eq!((t.soldiers, t.commissioned_free, t.counted, t.cost), (42, 39, 3, 0));
     assert_eq!(
         w.g.player_soldier_upkeep_calc(P0),
-        ["Soldiers: 42.", "In commissioned armies (20 places each): 39.", "Counted: 42 − 39 = 3.", "Allowance: 35.", "Past it: 0."]
+        ["Soldiers: 42.", "In armies (20 places each): 39.", "Counted: 42 − 39 = 3.", "Allowance: 35.", "Past it: 0."]
     );
 }

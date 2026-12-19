@@ -126,10 +126,10 @@ function squadLines(ctx) {
     out.push(
       h(
         "div.bt-row.wrap.small.bt-squads",
-        { title: "Commissioned army: a fresh battle squad is dealt automatically from your freshest units at each battle." },
+        { title: "Army: a fresh battle squad is dealt automatically from your freshest units at each battle." },
         h("span.dim", "Fighting: "),
         h("b", "Next battle"),
-        h("span.dim", " (commissioned)"),
+        h("span.dim", " (army)"),
       ),
     );
   } else if (list.length) {
@@ -393,7 +393,7 @@ function render(ctx) {
       h(
         "div.small.dim",
         planSquad()?.dealt
-          ? "One squad attacks, one squad defends. Commissioned armies deal a fresh squad automatically at each battle."
+          ? "One squad attacks, one squad defends. Armies deal a fresh squad automatically at each battle."
           : "One squad attacks, one squad defends. Your squad stands as its squad board sets it (Squads… in the unit panel, the Armies screen [F5]).",
       ),
     ),

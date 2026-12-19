@@ -188,7 +188,7 @@ fn a_unit_trained_with_an_army_waypoint_walks_there_and_joins_it() {
     assert_eq!(w.g.armies[army].group, grp, "the army keeps its group");
     assert_eq!(w.g.units[u].group, grp);
     assert_eq!(w.g.army_units(army).len(), 3);
-    assert!(w.told("Warrior joined the 1st Army."));
+    assert!(w.told("Warrior joined the 1st Squad."));
     assert!(w.g.army_waypoint_units(army).is_empty());
 }
 
@@ -230,7 +230,7 @@ fn an_army_in_the_city_takes_the_unit_at_once() {
     assert_eq!(w.g.units[u].waypoint, None);
     assert_eq!(w.g.units[u].army, Some(army));
     assert_eq!(w.g.units[u].group, w.g.armies[army].group);
-    assert!(w.told("Warrior joined the 1st Army."));
+    assert!(w.told("Warrior joined the 1st Squad."));
 }
 
 #[test]
@@ -410,8 +410,8 @@ fn an_army_destroyed_or_disbanded_clears_its_waypoints_and_a_merged_one_hands_th
     assert_eq!(w.g.cities[w.home].waypoint, None);
     assert_eq!(w.g.units[u].waypoint, None);
     assert!(w.g.groups[w.g.units[u].group.unwrap()].mission_queue.is_empty());
-    assert!(w.told("waypoint cleared. The 1st Army is gone."));
-    assert!(w.told("Warrior: the 1st Army is gone. It waits for orders."));
+    assert!(w.told("waypoint cleared. The 1st Squad is gone."));
+    assert!(w.told("Warrior: the 1st Squad is gone. It waits for orders."));
     // Disbanded (it walks to a city: it stays an army a while, but no waypoint).
     let army = w.army(1, 12, 6);
     w.g.city_set_waypoint(P0, w.home, Some(Waypoint::Army(army))).unwrap();

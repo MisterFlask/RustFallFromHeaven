@@ -120,13 +120,13 @@ fn the_commands_and_their_refusals() {
     let (mut g, _, a) = game();
     // Outside the civic: the rules' refusal, and no commission on the card.
     assert_eq!(refused(run(&mut g, &Command::ArmyCommission { army: a })), "Requires Military State.");
-    assert_eq!(refused(run(&mut g, &Command::ArmyDecommission { army: a })), "The army holds no commission.");
+    assert_eq!(refused(run(&mut g, &Command::ArmyDecommission { army: a })), "Not an army.");
     assert_eq!(card(&g, a).get("commission"), Some(&Json::Null));
     assert!(!flag(&card(&g, a), "commissioned"));
     adopt(&mut g);
-    // Adopting it commissioned the largest army (ours: seven units).
+    // Adopting it formed the largest squad into an army (ours: seven units).
     assert!(g.armies[a].commissioned);
-    assert_eq!(refused(run(&mut g, &Command::ArmyCommission { army: a })), "The army is commissioned.");
+    assert_eq!(refused(run(&mut g, &Command::ArmyCommission { army: a })), "Already an army.");
     run(&mut g, &Command::ArmyDecommission { army: a }).unwrap();
     assert!(!g.armies[a].commissioned);
     let c = card(&g, a).get("commission").cloned().unwrap();
@@ -176,7 +176,7 @@ fn the_squad_and_promote_commands_refuse_a_commissioned_army() {
     let pr = g.d.promotions.keys().next().unwrap();
     let cmd = Command::DoCommand { units: vec![member], command: CommandType::COMMAND_PROMOTION, data1: pr.idx() as i32, data2: -1, alt: false, confirmed: false };
     assert_eq!(refused(run(&mut g, &cmd)), command::AUTOMATIC_PROMOTIONS);
-    assert_eq!(command::AUTOMATIC_PROMOTIONS, "Promotions are automatic in a commissioned army.");
+    assert_eq!(command::AUTOMATIC_PROMOTIONS, "Promotions are automatic in an army.");
     for k in g.d.promotions.keys() {
         assert!(!ffh_play::selection::can_do_command(&g, &[member], CommandType::COMMAND_PROMOTION, k.idx() as i32, -1, true));
     }
@@ -188,7 +188,7 @@ fn the_squad_and_promote_commands_refuse_a_commissioned_army() {
 #[test]
 fn the_screen_head_and_cards_under_and_outside_the_civic() {
     let (mut g, c, a) = game();
-    // Outside: no commissions line; the soldiers' line, with its calculation.
+    // Outside: no armies cap line; the soldiers' line, with its calculation.
     let s = screen(&g);
     assert_eq!(s.get("commissions"), Some(&Json::Null));
     let soldiers = s.get("soldiers").cloned().unwrap();
@@ -199,17 +199,17 @@ fn the_screen_head_and_cards_under_and_outside_the_civic() {
     // The place reads by the city, never by coordinates.
     let name = view::city_name(&g, c);
     assert_eq!(text(&card(&g, a), "place"), format!("in {name}"));
-    // Under the civic: `Commissions: 1 / 2` with the cap's calculation.
+    // Under the civic: `Armies: 1 / 2` with the cap's calculation.
     adopt(&mut g);
     let s = screen(&g);
     let cm = s.get("commissions").cloned().unwrap();
     let (used, cap) = (g.player_commissions(H), g.player_commission_cap(H));
-    assert_eq!(text(&cm, "text"), format!("Commissions: {used} / {cap}"));
-    assert_eq!(lines(&cm, "calc"), ["Commissions: 2 + 1 city / 3 = 2."]);
-    // The soldiers' calculation counts the commissioned army out (Warfare: 4 squads x 4 = 16).
+    assert_eq!(text(&cm, "text"), format!("Armies: {used} / {cap}"));
+    assert_eq!(lines(&cm, "calc"), ["Armies: 2 + 1 city / 3 = 2."]);
+    // The soldiers' calculation counts the army out (Warfare: 4 squads x 4 = 16).
     let calc = lines(s.get("soldiers").unwrap(), "calc");
-    assert!(calc.iter().any(|l| l.starts_with("In commissioned armies (16 places each): ")), "{calc:?}");
-    // Its card: commissioned, the next battle's squad.
+    assert!(calc.iter().any(|l| l.starts_with("In armies (16 places each): ")), "{calc:?}");
+    // Its card: formal army, the next battle's squad.
     let j = card(&g, a);
     assert!(flag(&j, "commissioned"));
     assert_eq!(arr(&j, "squads").len(), 1);
@@ -260,9 +260,9 @@ fn the_muster_dialog_of_a_muster_from_the_pool() {
     let levy = g.city_muster_levy(c);
     assert!(levy > 0);
     assert_eq!(int(city.get("production").unwrap(), "muster_pool"), levy as i64);
-    // Past the commission's places: the whole command is refused.
+    // Past the army's places: the whole command is refused.
     let many = vec![w; 12];
-    assert_eq!(refused(run(&mut g, &Command::ArmyMuster { army: a, units: many })), "A commission covers 16 places. This army and its orders hold 9.");
+    assert_eq!(refused(run(&mut g, &Command::ArmyMuster { army: a, units: many })), "An army covers 16 places. This army and its orders hold 9.");
     assert_eq!(g.armies[a].muster_picks.len(), 2);
     // A pick taken off by its position.
     run(&mut g, &Command::ArmyMusterRemove { army: a, index: 1 }).unwrap();
@@ -275,7 +275,7 @@ fn the_finance_lines_show_the_curve() {
     let gp = view::gold_parts(&g, H);
     assert_eq!(int(&gp, "soldiers"), 0);
     assert_eq!(gp.get("soldiers_calc"), Some(&Json::Null));
-    // Forty Warriors in an army of their own outside the capital: past the allowance.
+    // Forty Warriors in a squad of their own outside the capital: past the allowance.
     let c = g.players[H].cities[0];
     let plot = g.city_plot(c);
     let (cx, cy) = (g.cities[c].x, g.cities[c].y);
@@ -304,16 +304,16 @@ fn the_civics_preview_says_what_adopting_and_leaving_do() {
     let proposed = p.get("proposed").cloned().unwrap();
     let n = g.player_commissions_on_adoption(H);
     assert!(n >= 1);
-    assert_eq!(text(&proposed, "commission_change"), format!("{n} {} will be commissioned.", if n == 1 { "army" } else { "armies" }));
-    // Its help names the commissions and the keyword; no free units percent.
+    assert_eq!(text(&proposed, "commission_change"), format!("{n} {} will be formed.", if n == 1 { "army" } else { "armies" }));
+    // Its help names the armies cap and the keyword; no free units percent.
     let help = view::help::civic::effects_without_requirements(g.d, ms);
-    assert!(help.contains("[KW=KEYWORD_COMMISSION]Commissions[\\KW]: 2 + 1 per 3 cities."), "{help}");
+    assert!(help.contains("[KW=KEYWORD_COMMISSION]Armies[\\KW]: 2 + 1 per 3 cities."), "{help}");
     assert!(!help.to_lowercase().contains("free unit"), "{help}");
     let entry = view::data::data(g.d).get("tables").and_then(|t| t.get("CivicType")).and_then(Json::as_arr).unwrap()[ms.idx()].clone();
     let keys: Vec<&str> = entry.get("reminders").and_then(Json::as_arr).unwrap().iter().filter_map(|r| r.get("key").and_then(Json::as_str)).collect();
     assert_eq!(keys, ["KEYWORD_COMMISSION"]);
     let strategy = text(&entry, "strategy");
-    assert!(strategy.contains("Commissions[\\KW]: 2 + 1 per 3 cities"), "{strategy}");
+    assert!(strategy.contains("Armies[\\KW]: 2 + 1 per 3 cities"), "{strategy}");
     // The keyword's reminder: one line per rule, its numbers the defines'.
     let k = g.d.t::<KeywordType>("KEYWORD_COMMISSION");
     let r = view::keywords::reminder(g.d, k);
@@ -321,7 +321,7 @@ fn the_civics_preview_says_what_adopting_and_leaving_do() {
     assert_eq!(r.lines().count(), 5, "{r}");
     assert!(r.contains(&format!("Covers {} squads (up to {} places)", df.commission_squads, df.commission_squads * df.engagement_squad_places)), "{r}");
     assert!(r.contains(&format!("every city gives {}% of its production", df.muster_pool_percent)), "{r}");
-    // Leaving it: every commission ends.
+    // Leaving it: every army is dissolved.
     adopt(&mut g);
     let held = g.player_commissions(H);
     assert!(held >= 1);
@@ -329,7 +329,7 @@ fn the_civics_preview_says_what_adopting_and_leaving_do() {
     let other = g.d.civics.keys().find(|&c| c != ms && g.d.civics[c].civic_option_type == Some(option)).unwrap();
     let p = view::player::civics(&Viewer::new(&g, H, false), &[other]);
     let proposed = p.get("proposed").cloned().unwrap();
-    assert_eq!(text(&proposed, "commission_change"), format!("{held} {} will end.", if held == 1 { "commission" } else { "commissions" }));
+    assert_eq!(text(&proposed, "commission_change"), format!("{held} {} will be dissolved.", if held == 1 { "army" } else { "armies" }));
     // No change of the civic: no line.
     let p = view::player::civics(&Viewer::new(&g, H, false), &[ms]);
     assert_eq!(p.get("proposed").unwrap().get("commission_change"), Some(&Json::Null));

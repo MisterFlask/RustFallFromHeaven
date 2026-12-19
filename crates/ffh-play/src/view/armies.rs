@@ -269,7 +269,7 @@ fn head_json(v: &Viewer) -> (Json, Json, Json) {
     let h = v.h;
     let commissions = if g.player_commission_civic(h).is_some() {
         let (used, cap) = (g.player_commissions(h), g.player_commission_cap(h));
-        crate::jobj! { "used" => used, "cap" => cap, "text" => format!("Commissions: {used} / {cap}"), "calc" => g.player_commission_cap_calc(h) }
+        crate::jobj! { "used" => used, "cap" => cap, "text" => format!("Armies: {used} / {cap}"), "calc" => g.player_commission_cap_calc(h) }
     } else {
         Json::Null
     };

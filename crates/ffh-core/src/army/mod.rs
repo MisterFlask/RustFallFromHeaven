@@ -205,16 +205,37 @@ impl Game {
         self.group_plot(g)
     }
 
-    /// A new army of `p`, named "Nth Army" with the lowest N none of its armies has (a fleet:
-    /// "Nth Fleet", numbered apart from the armies).
+    /// Whether `name` is an auto-generated default name (`"1st Squad"`, `"2nd Army"`, ...).
+    pub(crate) fn is_default_ordinal_name(name: &str, kind: &str) -> bool {
+        let Some(prefix) = name.strip_suffix(&format!(" {kind}")) else {
+            return false;
+        };
+        let Some(digits) = prefix
+            .strip_suffix("st")
+            .or_else(|| prefix.strip_suffix("nd"))
+            .or_else(|| prefix.strip_suffix("rd"))
+            .or_else(|| prefix.strip_suffix("th"))
+        else {
+            return false;
+        };
+        !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())
+    }
+
+    /// Lowest unused ordinal name `"Nth {kind}"` among player `p`'s land/sea groups.
+    pub(crate) fn next_ordinal_name(&self, p: PlayerId, kind: &str) -> String {
+        let taken: BTreeSet<String> = self.players[p].armies.iter().map(|&a| self.armies[a].name.clone()).collect();
+        (1..).map(|n| format!("{} {kind}", ordinal(n))).find(|n| !taken.contains(n)).expect("a free name")
+    }
+
+    /// A new group of `p`: land groups start as `"Nth Squad"` (promoted to `"Nth Army"` when
+    /// formed into an army under Military State); fleets start as `"Nth Fleet"`, numbered apart.
     fn army_create(&mut self, p: PlayerId, domain: ArmyDomain) -> ArmyId {
         self.players[p].army_count += 1;
-        let taken: BTreeSet<String> = self.players[p].armies.iter().map(|&a| self.armies[a].name.clone()).collect();
         let kind = match domain {
-            ArmyDomain::Land => "Army",
+            ArmyDomain::Land => "Squad",
             ArmyDomain::Sea => "Fleet",
         };
-        let name = (1..).map(|n| format!("{} {kind}", ordinal(n))).find(|n| !taken.contains(n)).expect("a free name");
+        let name = self.next_ordinal_name(p, kind);
         let turn = self.game_turn();
         let a = self.armies.insert_with(|id| Army { id, owner: p, name, group: None, target_size: 0, disband_to: None, formed_turn: turn, domain, station: Station::None, carried: false, commissioned: false, muster_picks: Vec::new(), muster_progress: 0, muster_since: 0 });
         self.players[p].armies.push(a);

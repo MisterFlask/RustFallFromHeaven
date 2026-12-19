@@ -644,7 +644,9 @@ async function atControl(st) {
  *  ones (a reply that came late) is not sent. */
 export async function doAction(a) {
   if (!a.enabled) return;
-  if (a.cmd?.units && unitsKey(a.cmd.units) !== unitsKey(S.sel?.units)) return;
+  if (a.kind === "army" && a.army === "absorb") {
+    if (a.cmd?.army !== selectionArmy(S.sel)) return;
+  } else if (a.cmd?.units && unitsKey(a.cmd.units) !== unitsKey(S.sel?.units)) return;
   if ((a.cmd?.c === "cast_at" || a.cmd?.c === "break_ice") && !(S.sel?.units ?? []).includes(a.cmd.unit)) return;
   if (a.kind === "spell" && a.target_kind) return castTargeted(a);
   // Trade (docs/TRADE.md 3.2): Establish route opens its dialog (trade.js), which sends the order.
@@ -656,9 +658,9 @@ export async function doAction(a) {
     const name = (id !== null ? armyById(id)?.name : null) ?? "This army";
     const [title, label] =
       a.army === "decommission"
-        ? ["Remove commission?", "Remove & drop muster"]
+        ? ["Dissolve army?", "Dissolve & drop muster"]
         : a.army === "join"
-          ? ["Merge army and drop muster?", "Merge & drop muster"]
+          ? ["Dissolve army and merge?", "Merge & drop muster"]
           : ["End muster?", "End muster"];
     if (!(await confirmDropPoolMuster(name, a.pool_progress, title, label))) return;
   }
@@ -1510,7 +1512,7 @@ const actionType = (a) =>
 /** The kinds the isometric card lists as labelled buttons rather than icon tiles (their icons
  *  would all look alike), with the icon each label carries. */
 const LISTED = ["spell", "promotion", "upgrade", "army", "trade"];
-const ARMY_ICONS = { form: "units", split: "units", join: "units", garrison: "defense", disband: "disband", upgrade: "upgrade", raid: "plunder", stop_raid: "cancel", escort_caravan: "commerce", stop_escort: "cancel", muster: "production", end_muster: "cancel", commission: "civics", decommission: "cancel" };
+const ARMY_ICONS = { form: "units", split: "units", join: "units", absorb: "units", garrison: "defense", disband: "disband", upgrade: "upgrade", raid: "plunder", stop_raid: "cancel", escort_caravan: "commerce", stop_escort: "cancel", muster: "production", end_muster: "cancel", commission: "civics", decommission: "cancel" };
 const listedIcon = (a) => (a.kind === "spell" ? spellIconName(a.spell) : a.kind === "promotion" ? "promote" : a.kind === "army" ? (ARMY_ICONS[a.army] ?? "units") : a.kind === "trade" ? "commerce" : "upgrade");
 
 /** Whether the card lists action `a` as a labelled button: spells, promotions, upgrades and army
@@ -1715,7 +1717,7 @@ function armyBadge(u) {
   }
   if (u.waypoint) return h("span.badge.waypoint", { title: `Waypoint: ${u.waypoint}` }, "waypoint");
   const a = armyById(u.army);
-  if (a) return h("span.badge.army", { title: a.commissioned ? `${a.name} (commissioned)` : a.name }, a.name);
+  if (a) return h("span.badge.army", { title: a.commissioned ? `${a.name} (army)` : a.name }, a.name);
   if (u.garrison !== null && u.garrison !== undefined) return h("span.badge.garrison", { title: `In the garrison of ${S.cities.get(u.garrison)?.name ?? "the city"}` }, "garrison");
   return null;
 }
@@ -1723,7 +1725,7 @@ function armyBadge(u) {
 /** Squads (docs/ENGAGEMENTS.md, "Squads"): the unit's squad as a badge ("II" or "Next"), or null. */
 function squadBadge(u) {
   if (!u.squad) return null;
-  if (u.squad.dealt) return h("span.badge.squad", { title: "Next battle squad (dealt automatically for this commissioned army)" }, "Next");
+  if (u.squad.dealt) return h("span.badge.squad", { title: "Next battle squad (dealt automatically for this army)" }, "Next");
   return h("span.badge.squad", { title: `${squadName(u.squad)}: ${u.squad.auto ? "Auto" : "Hand-set"}` }, roman(u.squad.num));
 }
 
@@ -1901,12 +1903,12 @@ function armyLine() {
     "div.army-line",
     h("b", a.name),
     // Military State (docs/MUSTER.md, section 5).
-    a.commissioned ? h("span.badge.commissioned", { title: "This army holds a commission." }, "Commissioned") : null,
+    a.commissioned ? h("span.badge.commissioned", { title: "Formal army under Military State: upkeep-exempt within its cap, musters from the pool, auto-deals battle squads, and auto-promotes soldiers." }, "Army") : null,
     h("span.dim", ` · ${n} ${fleet ? "ship" : "unit"}${n === 1 ? "" : "s"}`),
     a.commissioned && cap !== null
       ? h(
           `span.army-places${overCap ? ".warn" : ".dim"}`,
-          { title: overCap ? `Over the ${cap}-place commission cap: extra soldiers count toward the upkeep curve.` : `Commission covers up to ${cap} places (a large unit counts 2).` },
+          { title: overCap ? `Over the ${cap}-place army cap: extra soldiers count toward the upkeep curve.` : `Army covers up to ${cap} places (a large unit counts 2).` },
           ` · ${places}/${cap} places`,
         )
       : null,
@@ -2354,11 +2356,11 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
       const isReserve = !g.squad && hasDealt && g.units.some((u) => armyById(u.army)?.commissioned);
       const cls = dealt ? "dealt" : isReserve ? "reserve" : g.squad ? "" : "none";
       const label = dealt
-        ? h("span.strip-num", { title: `Next battle squad${several ? ` (${g.squad.body})` : ""}: dealt automatically for this commissioned army.` }, "Next")
+        ? h("span.strip-num", { title: `Next battle squad${several ? ` (${g.squad.body})` : ""}: dealt automatically for this army.` }, "Next")
         : g.squad
           ? h("span.strip-num", { title: `${squadName(g.squad)}${several ? ` (${g.squad.body})` : ""}: ${g.squad.auto ? "Auto" : "Hand-set"}. Drag a unit onto another squad to move it there.` }, roman(g.squad.num))
           : isReserve
-            ? h("span.strip-num", { title: "Reserve units of this commissioned army, dealt as fresh squads at each battle." }, "Reserve")
+            ? h("span.strip-num", { title: "Reserve units of this army, dealt as fresh squads at each battle." }, "Reserve")
             : null;
       return h(
         "div.strip-squad",
@@ -2383,6 +2385,8 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
   const chips = stripUnits.length ? grouped(stripUnits, (u) => unitChip(withDetails(u), { selected: S.sel.units.includes(u.id) })) : null;
   const strip = chips ? h("div.iso-strip", { role: "group", "aria-label": one ? "The units here" : "The units here not selected" }, h("span.strip-label", one ? "Here" : "Not selected"), chips.nodes) : null;
   if (strip && chips.squads) wireStripDrag(strip);
+  const selArmyId = selectionArmy(S.sel);
+  const selArmy = selArmyId !== null ? armyById(selArmyId) : null;
   const tiles = [];
   const listed = [];
   descs.clear();
@@ -2398,21 +2402,28 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
       const ls = acts.filter((a) => listedAction(a));
       if (tl.length) tiles.push(h("div.iso-tiles", { "data-section": title, title: null }, tl.map(actionButton)));
       if (ls.length) {
+        const heading = title === "Army" ? (selArmy?.domain === "sea" ? "Fleet" : selArmy?.commissioned ? "Army" : "Squad") : title;
         const more = title === "Spells" ? h("button.link.small", { onclick: () => openSpells(), title: "Every spell with its description" }, "details") : null;
-        listed.push(h("div.iso-listed", h("h4", title, more ? " " : null, more), h("div.actions", ls.map(actionButton))));
+        listed.push(h("div.iso-listed", h("h4", heading, more ? " " : null, more), h("div.actions", ls.map(actionButton))));
       }
     }
     if (del.length) tiles.push(h("div.iso-tiles", { "data-section": "Delete", title: null }, del.map(actionButton)));
   }
-  let state = [hint, way, ...[status].flat()].filter(Boolean);
+  // If every selected unit belongs to one Army or Squad, surface its header (name, badge, places,
+  // and standing order) right at the top of the HD-2D card rather than buried in `.iso-desc`.
+  const armyStatus = status.find((el) => el?.classList?.contains("army-line")) ?? null;
+  const descStatus = armyStatus ? status.filter((el) => el !== armyStatus) : status;
+  let state = [hint, way, ...[descStatus].flat()].filter(Boolean);
   // On a touch screen or in HD-2D (where order tiles use floating tooltips), the box shows only an
   // active state (a plot pick, waypoint, or done for the turn), reclaiming card height when idle.
   const touch = coarse();
   const hd2d = hd2dSkin();
   if (!state.length && !touch && !hd2d) state = [h("div.iso-desc-text.dim", "Hover an order to inspect it. Right-click a tile to move.")];
   const desc = state.length ? h("div.iso-desc", h("div.iso-desc-one.shown", state), hd2d ? null : [...descs.values()]) : null;
-  // One unit: its name (and where the portrait is hidden, a link to its card); several: how many.
-  const name = d ? (d.name ?? dname("UnitType", d.type)) : `${S.sel.units.length} of ${own.length} units`;
+  // One unit: its name (and where the portrait is hidden, a link to its card); several: its army/squad
+  // name if the selection is one group, else how many.
+  const name = d ? (d.name ?? dname("UnitType", d.type)) : selArmy ? `${selArmy.name}` : `${S.sel.units.length} of ${own.length} units`;
+  const multiCount = !d && selArmy ? h("span.dim", ` · ${S.sel.units.length} of ${own.length} units`) : null;
   const open = d ? () => openUnitCard(d.id) : null;
   const detailsLink = d ? h("button.link.small.unit-details", { title: "Its unit card", onclick: open }, "details") : null;
   const face = d ? portrait(d.type, d.owner, { tip: () => shortTip(d, touchy() ? "Tap: its card." : "Click: its card."), onOpen: open }) : null;
@@ -2424,7 +2435,8 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
       h(
         "div.iso-card-mid",
         { class: gallery ? "has-gallery" : undefined },
-        h("h3.iso-name", name, h("span.dim.coords", ` (${x}, ${y})`), detailsLink, h("button.close.deselect", { title: "Deselect [Esc]", "aria-label": "Deselect", onclick: () => clearSelection() }, "×")),
+        h("h3.iso-name", name, multiCount, h("span.dim.coords", ` (${x}, ${y})`), detailsLink, h("button.close.deselect", { title: "Deselect [Esc]", "aria-label": "Deselect", onclick: () => clearSelection() }, "×")),
+        armyStatus,
         plate,
         seals,
         gallery,

@@ -238,11 +238,11 @@ pub fn civics(v: &Viewer, with: &[CivicType]) -> Json {
         let commission_change = match (g.player_commission_civic(h).is_some(), commission_after) {
             (false, true) => {
                 let n = g.player_commissions_on_adoption(h);
-                Json::from(format!("{n} {} will be commissioned.", if n == 1 { "army" } else { "armies" }))
+                Json::from(format!("{n} {} will be formed.", if n == 1 { "army" } else { "armies" }))
             }
             (true, false) => {
                 let n = g.player_commissions(h);
-                Json::from(format!("{n} {} will end.", if n == 1 { "commission" } else { "commissions" }))
+                Json::from(format!("{n} {} will be dissolved.", if n == 1 { "army" } else { "armies" }))
             }
             _ => Json::Null,
         };

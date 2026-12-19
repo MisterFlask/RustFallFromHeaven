@@ -723,19 +723,26 @@ fn army_actions(v: &Viewer, units: &[UnitId], plot: PlotIdx) -> Vec<(bool, Json,
         out.push((enabled, cmd.to_json(), crate::jobj! { "army" => action, "label" => label, "help" => help }));
     };
     let fleet = g.unit_army_domain(units[0]) == Some(ffh_core::army::ArmyDomain::Sea);
-    let noun = if fleet { "fleet" } else { "army" };
+    let noun = if fleet { "fleet" } else { "squad" };
     let first = g.units[units[0]].army;
-    // The army all the selected units are in, if one.
+    // The army or squad all the selected units are in, if one.
     let one = first.filter(|_| units.iter().all(|&u| g.units[u].army == first));
     let whole = one.is_some_and(|a| g.army_units(a).len() == units.len());
     let city = g.map.plots[plot].plot_city.filter(|&c| g.cities[c].owner == h);
+    let is_army = one.is_some_and(|a| g.armies[a].commissioned);
     match one {
         Some(_) if !whole => add(&mut out,
             true,
             Command::ArmySplit { units: units.to_vec() },
             "split",
             format!("Split into a new {noun}"),
-            if fleet { "The selected ships leave their fleet and form a new one here." } else { "The selected units leave their army and form a new one here." },
+            if fleet {
+                "The selected ships leave their fleet and form a new one here."
+            } else if is_army {
+                "The selected units leave this army and form a new squad here."
+            } else {
+                "The selected units leave their squad and form a new one here."
+            },
         ),
         Some(_) => {}
         None => add(&mut out,
@@ -743,7 +750,7 @@ fn army_actions(v: &Viewer, units: &[UnitId], plot: PlotIdx) -> Vec<(bool, Json,
             Command::ArmyForm { units: units.to_vec() },
             "form",
             format!("Form a new {noun}"),
-            if fleet { "The selected ships leave their fleets and form a new fleet, which moves as one." } else { "The selected units leave their armies or garrison and form a new army, which moves as one." },
+            if fleet { "The selected ships leave their fleets and form a new fleet, which moves as one." } else { "The selected units leave their squads or garrison and form a new squad, which moves as one." },
         ),
     }
     for &b in &g.players[h].armies {
@@ -751,24 +758,51 @@ fn army_actions(v: &Viewer, units: &[UnitId], plot: PlotIdx) -> Vec<(bool, Json,
             continue;
         }
         let name = &g.armies[b].name;
+        // When a whole Army is selected on a tile with a Squad, offer absorbing the Squad into the
+        // Army directly so the player doesn't have to flip selection to merge stragglers.
+        if !fleet && whole && is_army && !g.armies[b].commissioned {
+            let Some(a) = one else { continue };
+            let b_units = g.army_units(b);
+            if !b_units.is_empty() {
+                add(
+                    &mut out,
+                    true,
+                    Command::ArmyJoin { units: b_units, army: a },
+                    "absorb",
+                    format!("Absorb the {name}"),
+                    "The squad joins this army; units on their way to it follow.",
+                );
+            }
+        }
         let (label, help) = if whole {
-            let losing_commission = one.is_some_and(|a| g.armies[a].commissioned) && !g.armies[b].commissioned;
+            let losing_army = is_army && !g.armies[b].commissioned;
             let losing_muster = one.is_some_and(|a| g.army_muster_from_pool(a) && g.army_muster_city(a).is_some());
             let base = if fleet {
                 "The whole fleet joins the other; the ships on their way to it follow.".to_string()
-            } else if losing_commission && losing_muster {
-                "The whole army joins the other; ends this army's commission and drops its active muster.".to_string()
-            } else if losing_commission {
-                "The whole army joins the other; ends this army's commission.".to_string()
+            } else if losing_army && losing_muster {
+                "Merges this army into the squad, dissolving the army and dropping its active pool muster.".to_string()
+            } else if losing_army {
+                "Merges this army into the squad, dissolving the army back into hand-managed squads.".to_string()
+            } else if g.armies[b].commissioned {
+                "All units join the army; units on their way follow.".to_string()
             } else {
-                "The whole army joins the other; the units on their way to it follow.".to_string()
+                "All units join the other squad; units on their way follow.".to_string()
             };
             (format!("Merge into the {name}"), base)
         } else {
-            (format!("Join the {name}"), if fleet { "The selected ships join that fleet.".to_string() } else { "The selected units join that army.".to_string() })
+            (
+                format!("Join the {name}"),
+                if fleet {
+                    "The selected ships join that fleet.".to_string()
+                } else if g.armies[b].commissioned {
+                    "The selected units join that army.".to_string()
+                } else {
+                    "The selected units join that squad.".to_string()
+                },
+            )
         };
         let mut extra = crate::jobj! { "army" => "join", "label" => label, "help" => help };
-        if whole && one.is_some_and(|a| g.armies[a].commissioned) && !g.armies[b].commissioned {
+        if whole && is_army && !g.armies[b].commissioned {
             extra.set("ends_commission", true);
             if let Some(a) = one.filter(|&a| g.army_muster_from_pool(a) && g.army_muster_city(a).is_some()) {
                 extra.set("pool_progress", g.armies[a].muster_progress);
@@ -783,7 +817,7 @@ fn army_actions(v: &Viewer, units: &[UnitId], plot: PlotIdx) -> Vec<(bool, Json,
                 Command::ArmyGarrison { units: units.to_vec() },
                 "garrison",
                 format!("Join the garrison of {}", crate::view::city_name(g, c)),
-                "The selected units stay in the city as its garrison; a garrison unit that leaves the city forms an army again.",
+                "The selected units stay in the city as its garrison; a garrison unit that leaves the city forms a squad again.",
             );
         }
     }
@@ -803,8 +837,8 @@ fn army_actions(v: &Viewer, units: &[UnitId], plot: PlotIdx) -> Vec<(bool, Json,
                 "The fleet's ships sail to the nearest of your ports; there they are ships in no fleet.",
             );
         } else {
-            // Muster (docs/MUSTER.md): offered right on the unit panel whenever the army stands in
-            // one of your cities (or holds an active muster), avoiding a detour to F5.
+            // Muster (docs/MUSTER.md): offered right on the unit panel whenever the army/squad
+            // stands in one of your cities (or holds an active muster), avoiding a detour to F5.
             let mustering = g.army_muster_city(a).is_some();
             if (city.is_some() || mustering) && g.armies[a].disband_to.is_none() {
                 let refusal = g.army_muster_refusal(a);
@@ -813,7 +847,11 @@ fn army_actions(v: &Viewer, units: &[UnitId], plot: PlotIdx) -> Vec<(bool, Json,
                     "army" => "muster",
                     "army_id" => a,
                     "label" => "Muster…",
-                    "help" => if paid.is_empty() { "Train units directly into this army.".to_string() } else { paid },
+                    "help" => if paid.is_empty() {
+                        if g.armies[a].commissioned { "Train units directly into this army.".to_string() } else { "Train units directly into this squad.".to_string() }
+                    } else {
+                        paid
+                    },
                 };
                 if let Some(why) = refusal {
                     extra.set("why", why);
@@ -836,17 +874,17 @@ fn army_actions(v: &Viewer, units: &[UnitId], plot: PlotIdx) -> Vec<(bool, Json,
                 }
                 out.push((true, Command::ArmyStation { army: a, station: ffh_core::army::Station::None }.to_json(), extra));
             }
-            // Military State (docs/MUSTER.md, section 5): Commission / Remove commission directly
-            // from the selected army.
+            // Military State (docs/MUSTER.md, section 5): Form army / Dissolve army directly from
+            // the selected squad or army.
             if g.armies[a].commissioned || g.player_commission_civic(h).is_some() {
                 if g.armies[a].commissioned {
                     let mut extra = crate::jobj! {
                         "army" => "decommission",
-                        "label" => "Remove commission",
+                        "label" => "Dissolve army",
                         "help" => if mustering {
-                            "Take the commission back. Ends the active pool muster and discards its progress."
+                            "Dissolve this army back into hand-managed squads. Ends the active pool muster and discards its progress."
                         } else {
-                            "Take the commission back. Squads become hand-managed again."
+                            "Dissolve this army back into hand-managed squads."
                         },
                     };
                     if mustering {
@@ -858,8 +896,8 @@ fn army_actions(v: &Viewer, units: &[UnitId], plot: PlotIdx) -> Vec<(bool, Json,
                     let refusal = g.army_commission_refusal(a);
                     let mut extra = crate::jobj! {
                         "army" => "commission",
-                        "label" => "Commission",
-                        "help" => "Give this army a commission: exempt from the soldier upkeep curve, musters from the pool, auto-deals battle squads, and auto-promotes soldiers.",
+                        "label" => "Form army",
+                        "help" => "Form an army from this squad: exempt from the soldier upkeep curve, musters from the pool, auto-deals battle squads, and auto-promotes soldiers.",
                     };
                     if let Some(why) = refusal.as_deref() {
                         extra.set("why", why);
@@ -877,7 +915,11 @@ fn army_actions(v: &Viewer, units: &[UnitId], plot: PlotIdx) -> Vec<(bool, Json,
                         Some(c) => format!("Disband: march to {}", crate::view::city_name(g, c)),
                         None => "Disband (no city to go to)".into(),
                     },
-                    "The army's units march to the nearest of your cities and join its garrison there.",
+                    if g.armies[a].commissioned {
+                        "The army's units march to the nearest of your cities and join its garrison there."
+                    } else {
+                        "The squad's units march to the nearest of your cities and join its garrison there."
+                    },
                 );
             }
         }

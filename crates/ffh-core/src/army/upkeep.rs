@@ -122,7 +122,7 @@ impl Game {
             counted += &format!(" − {}", t.garrison_free);
         }
         if t.commissioned_free > 0 {
-            lines.push(format!("In commissioned armies ({} places each): {}.", self.player_commission_places(p), t.commissioned_free));
+            lines.push(format!("In armies ({} places each): {}.", self.player_commission_places(p), t.commissioned_free));
             counted += &format!(" − {}", t.commissioned_free);
         }
         if t.garrison_free > 0 || t.commissioned_free > 0 {

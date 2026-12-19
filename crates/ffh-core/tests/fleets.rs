@@ -135,7 +135,7 @@ fn a_lone_warship_at_sea_is_a_fleet_in_port_it_is_not() {
     assert_eq!(w.g.armies[f].domain, ArmyDomain::Sea);
     assert_eq!(w.name(at_sea), "1st Fleet");
     assert_eq!(w.army(in_port), None, "a ship in port in no fleet is simply a ship");
-    assert_eq!(w.name(soldier), "1st Army", "numbered apart from the fleets");
+    assert_eq!(w.name(soldier), "1st Squad", "numbered apart from the fleets");
     assert_eq!(w.g.armies[w.army(soldier).unwrap()].domain, ArmyDomain::Land);
     // The ship in port leaves it: a fleet of its own.
     w.step(in_port, 6, 1);

@@ -18,10 +18,10 @@ fn the_cap_grows_with_cities() {
     w.adopt();
     assert_eq!(w.g.player_commission_civic(P0), Some(w.military_state()));
     assert_eq!(w.g.player_commission_cap(P0), 2);
-    assert_eq!(w.g.player_commission_cap_calc(P0), ["Commissions: 2 + 2 cities / 3 = 2."]);
+    assert_eq!(w.g.player_commission_cap_calc(P0), ["Armies: 2 + 2 cities / 3 = 2."]);
     w.g.player_init_city(P0, 12, 6, true, true);
     assert_eq!(w.g.player_commission_cap(P0), 3);
-    assert_eq!(w.g.player_commission_cap_calc(P0), ["Commissions: 2 + 3 cities / 3 = 3."]);
+    assert_eq!(w.g.player_commission_cap_calc(P0), ["Armies: 2 + 3 cities / 3 = 3."]);
     // The barbarians hold none.
     assert_eq!(w.g.player_commission_cap(w.g.barbarian_player()), 0);
 }
@@ -30,34 +30,38 @@ fn the_cap_grows_with_cities() {
 fn the_command_and_its_refusals() {
     let mut w = world();
     let a = w.army(3, 10, 6);
+    assert_eq!(w.g.armies[a].name, "1st Squad");
     assert_eq!(w.g.army_commission_refusal(a), Some("Requires Military State.".to_string()));
     assert!(w.g.army_commission(P0, a).is_err());
     w.adopt();
-    // (Adopting commissioned it, the largest army.)
+    // (Adopting formed it into an army, the largest squad, promoting its default name.)
     assert!(w.g.armies[a].commissioned);
-    assert_eq!(w.g.army_commission_refusal(a), Some("The army is commissioned.".to_string()));
+    assert_eq!(w.g.armies[a].name, "1st Army");
+    assert_eq!(w.g.army_commission_refusal(a), Some("Already an army.".to_string()));
     w.g.army_decommission(P0, a).unwrap();
     assert!(!w.g.armies[a].commissioned);
-    assert!(w.told("1st Army: commission ended."));
+    assert_eq!(w.g.armies[a].name, "1st Squad");
+    assert!(w.told("1st Army dissolved."));
     assert!(w.g.army_decommission(P0, a).is_err());
     w.g.army_commission(P0, a).unwrap();
     assert!(w.g.armies[a].commissioned);
-    assert!(w.told("1st Army: commissioned."));
+    assert_eq!(w.g.armies[a].name, "1st Army");
+    assert!(w.told("1st Army formed."));
     // A fleet.
     let ship = w.unit("UNIT_TRIREME", 10, 1);
     w.g.player_army_sync(P0);
     let fleet = w.g.units[ship].army.expect("a fleet");
-    assert_eq!(w.g.army_commission_refusal(fleet), Some("A fleet holds no commission.".to_string()));
-    // A lone unit may hold one (no size refusal); the cap: 2.
+    assert_eq!(w.g.army_commission_refusal(fleet), Some("A fleet cannot form an army.".to_string()));
+    // A lone unit may form one (no size refusal); the cap: 2.
     let lone = w.army(1, 14, 6);
     assert_eq!(w.g.army_commission_refusal(lone), None);
     w.g.army_commission(P0, lone).unwrap();
     let third = w.army(2, 16, 6);
-    assert_eq!(w.g.army_commission_refusal(third), Some("Commissions: 2 of 2 in use.".to_string()));
-    // A disbanding army.
+    assert_eq!(w.g.army_commission_refusal(third), Some("Armies: 2 of 2 in use.".to_string()));
+    // A disbanding squad.
     w.g.army_disband(P0, third).unwrap();
     w.g.army_decommission(P0, lone).unwrap();
-    assert_eq!(w.g.army_commission_refusal(third), Some("The army is disbanding.".to_string()));
+    assert_eq!(w.g.army_commission_refusal(third), Some("The squad is disbanding.".to_string()));
     ffh_harness::check::check(&w.g);
 }
 
@@ -73,7 +77,7 @@ fn giving_a_commission_ends_a_muster_paid_by_the_city() {
     w.g.army_commission(P0, a).unwrap();
     assert_eq!(w.g.armies[a].station, Station::None);
     assert!(!w.g.cities[w.home].order_queue.iter().any(|o| o.muster.is_some()));
-    assert!(w.told("(commissioned). 1 order withdrawn."));
+    assert!(w.told("(formed into an army). 1 order withdrawn."));
     ffh_harness::check::check(&w.g);
 }
 
@@ -93,18 +97,18 @@ fn adopting_commissions_the_largest_armies_and_leaving_drops_them() {
     assert_eq!(w.g.player_commissions_on_adoption(P0), 0);
     assert!(w.g.armies[five].commissioned && w.g.armies[old_three].commissioned && w.g.armies[new_three].commissioned);
     assert!(!w.g.armies[lone].commissioned);
-    assert!(w.told("Military State: 3 armies commissioned."));
+    assert!(w.told("Military State: 3 armies formed."));
     // With a cap of 2, the older of two armies of one size goes first.
     w.leave();
     assert_eq!(w.g.player_commissions(P0), 0);
-    assert!(w.told("Military State left: 3 commissions ended."));
+    assert!(w.told("Military State left: 3 armies dissolved."));
     let third_city = w.g.players[P0].cities[2];
     w.g.player_acquire_city(PlayerId(1), third_city, false, true, true);
     assert_eq!(w.g.player_commissions_on_adoption(P0), 2);
     w.adopt();
     assert!(w.g.armies[five].commissioned && w.g.armies[old_three].commissioned);
     assert!(!w.g.armies[new_three].commissioned && !w.g.armies[lone].commissioned);
-    assert!(w.told("Military State: 2 armies commissioned."));
+    assert!(w.told("Military State: 2 armies formed."));
     ffh_harness::check::check(&w.g);
 }
 
@@ -142,7 +146,7 @@ fn losing_a_city_removes_no_commission() {
     assert_eq!(w.g.player_commissions(P0), 3);
     assert!(armies.iter().all(|&a| w.g.armies[a].commissioned));
     let more = w.army(2, 30, 6);
-    assert_eq!(w.g.army_commission_refusal(more), Some("Commissions: 3 of 2 in use.".to_string()));
+    assert_eq!(w.g.army_commission_refusal(more), Some("Armies: 3 of 2 in use.".to_string()));
     // The turn's check: without the civic, none is held (here set by hand).
     w.g.player_commission_turn(P0);
     assert_eq!(w.g.player_commissions(P0), 3);

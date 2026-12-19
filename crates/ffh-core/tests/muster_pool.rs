@@ -205,7 +205,7 @@ fn the_class_count_the_bound_and_the_end() {
     let warrior = w.ty("UNIT_WARRIOR");
     let a = { let c = w.home; commissioned(&mut w, c, 17) };
     // All or nothing: a fourth pick would make 21 places.
-    let over = Some("A commission covers 20 places. This army and its orders hold 17.".to_string());
+    let over = Some("An army covers 20 places. This army and its orders hold 17.".to_string());
     assert_eq!(w.g.army_muster_command_refusal(a, &[warrior; 4]), over);
     assert_eq!(w.g.army_muster_command_refusal(a, &[warrior; 3]), None);
     assert_eq!(w.g.army_muster_command_refusal(a, &[]), Some("No units picked.".to_string()));
@@ -216,7 +216,7 @@ fn the_class_count_the_bound_and_the_end() {
     w.g.army_muster(P0, a, &[warrior; 2], None).unwrap();
     assert_eq!(w.making("UNIT_WARRIOR"), 2);
     w.g.army_muster(P0, a, &[warrior], None).unwrap();
-    assert_eq!(w.g.army_muster_pick_refusal(a, warrior), Some("A commission covers 20 places. This army and its orders hold 20.".to_string()));
+    assert_eq!(w.g.army_muster_pick_refusal(a, warrior), Some("An army covers 20 places. This army and its orders hold 20.".to_string()));
     assert_eq!(w.making("UNIT_WARRIOR"), 3);
     // Removing a pick keeps the progress; removing the last ends the muster.
     w.g.armies[a].muster_progress = 5;
@@ -232,7 +232,7 @@ fn the_class_count_the_bound_and_the_end() {
     w.g.army_muster(P0, a, &[warrior], None).unwrap();
     w.g.army_decommission(P0, a).unwrap();
     assert!(w.g.armies[a].muster_picks.is_empty() && w.g.armies[a].station == Station::None);
-    assert!(w.told("(its commission ended). 1 order dropped."));
+    assert!(w.told("(army dissolved). 1 order dropped."));
     assert_eq!(w.making("UNIT_WARRIOR"), 0);
     // A city-paid muster's picks are queued; the same army commissioned again musters from the
     // pool.
