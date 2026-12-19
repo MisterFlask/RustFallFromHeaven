@@ -206,7 +206,7 @@ def print_report(results, at, label='', cached=()):
         print('          overseas %s | ships %s | cities alone %s, shared %s | religions founded %s' % (
             row['overseas'], row['ships'], row['alone'], row['shared'], row['religions']))
         if row['goals'] != '-':
-            print('          victory goals: %s | towers %s | best city culture %s per mille of the culture lifeboat's floor | culture slider %s' % (
+            print("          victory goals: %s | towers %s | best city culture %s per mille of the culture lifeboat's floor | culture slider %s" % (
                 row['goals'], row['towers'], row['culture_floor'], row['culture_pct']))
     tot = totals(results)
     print('events: captured civ<-civ %(captured_civ)d, civ<-barb %(captured_from_barb)d, barb<-civ %(captured_by_barb)d, '

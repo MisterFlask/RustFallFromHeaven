@@ -18,7 +18,8 @@
 //!   picks: empire orders naming their army, docs/MUSTER.md);
 //! - [`set_governed`]: `Game::player_set_city_governed` (a city handed to its governor drops its
 //!   orders that may not be empire orders, docs/GOVERNORS.md);
-//! - [`barbarian_list`]: `Game::cf_barb_city_production` (FfH's barbarian city list).
+//! - [`barbarian_list`]: `Game::cf_barb_city_production` (FfH's barbarian city list; a True
+//!   Wonder stronghold does not use it: `production::choose` pushes its garrison through [`push`]).
 //!
 //! (`Game::city_clear_order_queue` is called by unit tests only.)
 //!
@@ -43,7 +44,7 @@ use ffh_data::*;
 pub enum Writer {
     /// `production::choose`: the city's own choice when the rules ask (the ladder, or its
     /// governor's choice in a governed city), its fallback, a process giving way to a fresh choice,
-    /// a barbarian city's list.
+    /// a barbarian city's list, a True Wonder stronghold's garrison.
     Production,
     /// `production::emergency`: a ship for a settler waiting in port; a city in danger switching
     /// to a defender (its own orders cleared and chosen again; a city run by hand drops its muster

@@ -82,6 +82,55 @@ pub fn wonder_band(d: &GameData, tech: TechType) -> i32 {
     d.techs[tech].card.as_ref().map_or(0, |c| c.band)
 }
 
+/// What a barbarian True Wonder stronghold of one strength tier is given at map generation
+/// ([`stronghold_tier`]).
+pub struct StrongholdTier {
+    /// The city's population.
+    pub pop: i32,
+    /// Buildings placed in it (type names).
+    pub buildings: &'static [&'static str],
+    /// Its defenders (unit type name, count), created in this order as `UNITAI_CITY_DEFENSE`.
+    pub defenders: &'static [(&'static str, usize)],
+    /// Promotions every defender is given (type names).
+    pub promos: &'static [&'static str],
+}
+
+impl StrongholdTier {
+    /// The number of defenders the tier places.
+    pub fn num_defenders(&self) -> i32 {
+        self.defenders.iter().map(|&(_, n)| n as i32).sum()
+    }
+}
+
+/// The stronghold staffing of tier `band` (1, 2, or 3; any other band is staffed as tier 3).
+pub fn stronghold_tier(band: i32) -> StrongholdTier {
+    match band {
+        1 => StrongholdTier {
+            pop: 2,
+            buildings: &["BUILDING_PALISADE"],
+            defenders: &[("UNIT_WARRIOR", 2), ("UNIT_ARCHER", 1)],
+            promos: &["PROMOTION_CITY_GARRISON1"],
+        },
+        2 => StrongholdTier {
+            pop: 4,
+            buildings: &["BUILDING_WALLS"],
+            defenders: &[("UNIT_AXEMAN", 2), ("UNIT_ARCHER", 2), ("UNIT_ADEPT", 1)],
+            promos: &["PROMOTION_COMBAT1", "PROMOTION_CITY_GARRISON1"],
+        },
+        _ => StrongholdTier {
+            pop: 6,
+            buildings: &["BUILDING_WALLS", "BUILDING_MAGE_GUILD"],
+            defenders: &[("UNIT_CHAMPION", 2), ("UNIT_HILL_GIANT", 1), ("UNIT_LONGBOWMAN", 2), ("UNIT_MAGE", 1)],
+            promos: &["PROMOTION_COMBAT2", "PROMOTION_CITY_GARRISON2"],
+        },
+    }
+}
+
+/// The archers FfH's `onCityBuilt` gives every barbarian city as `UNITAI_CITY_DEFENSE`
+/// (`Game::ev_city_built`): part of a stronghold's staff (the test
+/// `stronghold_garrison_equals_staff` holds the two together).
+pub const BARBARIAN_FOUNDING_ARCHERS: i32 = 2;
+
 /// The default (starting, tech-free) civic of `option`, used to revert a player's civic when
 /// their team loses the True Wonder that enabled it.
 fn default_civic_for_option(d: &GameData, option: CivicOptionType) -> Option<CivicType> {
@@ -95,6 +144,34 @@ impl Game {
     #[inline]
     pub fn city_wonder(&self, c: CityId) -> Option<TechType> {
         self.cities[c].wonder
+    }
+
+    /// The staff of city `c` as a True Wonder stronghold, the garrison map generation gives it:
+    /// its tier's defenders ([`stronghold_tier`]), the handicap's `barbarian_initial_defenders`
+    /// (`player_found`) and the archers every barbarian city is founded with
+    /// ([`BARBARIAN_FOUNDING_ARCHERS`]). `None` when `c` holds no True Wonder.
+    pub fn city_stronghold_staff(&self, c: CityId) -> Option<i32> {
+        let wonder = self.cities[c].wonder?;
+        Some(stronghold_tier(wonder_band(self.d, wonder)).num_defenders() + self.d.handicaps[self.handicap].barbarian_initial_defenders + BARBARIAN_FOUNDING_ARCHERS)
+    }
+
+    /// Whether unit `u` belongs to the garrison of city `c` as a barbarian True Wonder
+    /// stronghold: `c` holds a True Wonder and is barbarian, `u` is its owner's, holds the city
+    /// (`UNITAI_CITY_DEFENSE`) and is no city guard. (`u` is not checked to stand in `c`.)
+    pub fn unit_is_stronghold_garrison(&self, c: CityId, u: UnitId) -> bool {
+        let owner = self.cities[c].owner;
+        self.cities[c].wonder.is_some()
+            && self.player_is_barbarian(owner)
+            && self.units[u].owner == owner
+            && self.units[u].ai_type == Some(UnitAIType::UNITAI_CITY_DEFENSE)
+            && !self.unit_is_city_guard(u)
+    }
+
+    /// The garrison of city `c` as a barbarian True Wonder stronghold: the units on its plot
+    /// that [`Game::unit_is_stronghold_garrison`] counts (0 for any other city).
+    pub fn city_stronghold_garrison(&self, c: CityId) -> i32 {
+        let plot = self.city_plot(c);
+        self.map.plots[plot].units.iter().filter(|&&u| self.unit_is_stronghold_garrison(c, u)).count() as i32
     }
 
     /// Whether `wonder` is already housed in any living city in the world.
@@ -293,26 +370,7 @@ impl Game {
         let barbarian = self.barbarian_player();
         let (x, y) = (self.cities[c].x, self.cities[c].y);
 
-        let (pop, buildings, defenders, promos): (i32, &[&str], &[(&str, usize)], &[&str]) = match band {
-            1 => (
-                2,
-                &["BUILDING_PALISADE"],
-                &[("UNIT_WARRIOR", 2), ("UNIT_ARCHER", 1)],
-                &["PROMOTION_CITY_GARRISON1"],
-            ),
-            2 => (
-                4,
-                &["BUILDING_WALLS"],
-                &[("UNIT_AXEMAN", 2), ("UNIT_ARCHER", 2), ("UNIT_ADEPT", 1)],
-                &["PROMOTION_COMBAT1", "PROMOTION_CITY_GARRISON1"],
-            ),
-            _ => (
-                6,
-                &["BUILDING_WALLS", "BUILDING_MAGE_GUILD"],
-                &[("UNIT_CHAMPION", 2), ("UNIT_HILL_GIANT", 1), ("UNIT_LONGBOWMAN", 2), ("UNIT_MAGE", 1)],
-                &["PROMOTION_COMBAT2", "PROMOTION_CITY_GARRISON2"],
-            ),
-        };
+        let StrongholdTier { pop, buildings, defenders, promos } = stronghold_tier(band);
 
         self.city_set_population(c, pop);
         for &bname in buildings {
@@ -411,6 +469,45 @@ mod tests {
                 .filter(|&&u| g.units[u].owner == barbarian && g.units[u].ai_type == Some(UnitAIType::UNITAI_CITY_DEFENSE))
                 .count();
             assert!(defenders >= 3, "stronghold {} is staffed with garrison defenders", g.cities[c].name);
+        }
+    }
+
+    /// The staff is the garrison map generation places: every stronghold of a fresh game, and one
+    /// founded and staffed by hand for each band, has a garrison equal to its staff. A barbarian
+    /// city without a True Wonder has no staff and no garrison.
+    #[test]
+    fn stronghold_garrison_equals_staff() {
+        let mut g = game();
+        let d = g.d;
+        let barbarian = g.barbarian_player();
+        let placed: Vec<CityId> = g.players[barbarian].cities.iter().copied().filter(|&c| g.cities[c].wonder.is_some()).collect();
+        assert!(!placed.is_empty());
+        for &c in &placed {
+            assert_eq!(Some(g.city_stronghold_garrison(c)), g.city_stronghold_staff(c), "stronghold {}", g.cities[c].name);
+        }
+        let free_plot = |g: &Game| {
+            g.map
+                .plot_ids()
+                .find(|&t| !g.plot_is_water(t) && !g.plot_is_impassable(t) && g.player_can_found(barbarian, g.map.xy(t).0, g.map.xy(t).1, false))
+                .expect("a free land plot")
+        };
+        let plot = free_plot(&g);
+        let (x, y) = g.map.xy(plot);
+        g.player_found(barbarian, x, y);
+        let plain = g.map.plots[plot].plot_city.expect("founded");
+        assert_eq!(g.city_stronghold_staff(plain), None);
+        assert_eq!(g.city_stronghold_garrison(plain), 0);
+        for band in 1..=3 {
+            let wonder = d.techs.keys().find(|&t| is_true_wonder(d, t) && wonder_band(d, t) == band && !g.wonder_placed(t)).expect("a free wonder");
+            let plot = free_plot(&g);
+            let (x, y) = g.map.xy(plot);
+            g.player_found(barbarian, x, y);
+            let c = g.map.plots[plot].plot_city.expect("founded");
+            g.cities[c].wonder = Some(wonder);
+            g.staff_wonder_stronghold(c, band);
+            let staff = g.city_stronghold_staff(c).unwrap();
+            assert_eq!(staff, stronghold_tier(band).num_defenders() + d.handicaps[g.handicap].barbarian_initial_defenders + BARBARIAN_FOUNDING_ARCHERS);
+            assert_eq!(g.city_stronghold_garrison(c), staff, "band {band}");
         }
     }
 

@@ -1294,6 +1294,9 @@ flag.
     hooks such as The Second Sky's site reveal). Holding the city grants its wonder tech to a
     non-barbarian team; losing or razing the city revokes it (and reverts any civic gated on it). Card techs are
     never researched or traded.
+    A stronghold trains only what refills the garrison it was founded with, and never the
+    Acheron or Tumtum (2026-12-18, a default of the AI work, not the owner's decision; docs/CARDS.md
+    section 1): as a barbarian city it had trained FfH2's barbarian list without end from turn 0.
     its own flag, never the civilization's world spell. Some spells are cast at a distance (a plot, city, unit, player or
     option chosen). Each card is listed in docs/CARDS.md section 5.
   - **The Armageddon deck.** FFH2's fixed Armageddon events become cards dealt face down to the

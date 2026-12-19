@@ -142,7 +142,6 @@ impl Game {
     /// `p`'s cities in area `area` (the barbarians' density counts leave them out, docs/SIEGES.md,
     /// docs/CARDS.md).
     pub fn area_city_guards(&self, area: AreaId, p: PlayerId) -> i32 {
-        let barb = self.player_is_barbarian(p);
         self.players[p]
             .cities
             .iter()
@@ -153,9 +152,7 @@ impl Game {
                     .units
                     .iter()
                     .filter(|&&u| {
-                        self.units[u].owner == p
-                            && (self.unit_is_city_guard(u)
-                                || (barb && self.cities[c].wonder.is_some() && self.units[u].ai_type == Some(UnitAIType::UNITAI_CITY_DEFENSE)))
+                        self.units[u].owner == p && (self.unit_is_city_guard(u) || self.unit_is_stronghold_garrison(c, u))
                     })
                     .count() as i32
             })

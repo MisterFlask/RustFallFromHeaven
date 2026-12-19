@@ -32,6 +32,114 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Strongholds train only their garrison (2026-12-18; kept: the barbarian AI's answer to a new rule)
+
+**What the games showed.** The scorecard on master (`fee88b8c`, `vital_signs.py`, 24 Quick games
+of six, seeds 1-24): 239 cities fell to barbarians (10.0 a game), 83% of them with no soldier in
+the city when the siege began; the same seeds gave 106 on 2026-12-14. Three revisions on those
+seeds (`ai_metrics.py`, per game):
+
+| | `09c5ee32` (12-14) | `c43f2ecf` (before the strongholds) | `fee88b8c` (master) |
+|---|---|---|---|
+| cities captured by barbarians | 4.5 | 2.9 | 9.25 |
+| cities founded | 59.4 | 58.9 | 45.1 |
+| cities a civilization took from another | 12.96 | 11.17 | 7.88 |
+| wars declared | 16.9 | 16.8 | 10.5 |
+| civilizations eliminated | 1.54 | 1.33 | 1.88 |
+| barbarian military units at turn 50 / 100 | 47 / 57 | 44 / 54 | 145 / 188 |
+| a civilization's cities / population / military at turn 100 | 4.6 / 20.6 / 12.9 | 4.8 / 22.5 / 13.9 | 3.7 / 17.5 / 10.9 |
+
+The step is the True Wonder strongholds (`b64d53cb`, 2026-12-17; docs/CARDS.md, section 1):
+eight barbarian cities stand on the map from turn 0, and `production::choose_by` gave them FfH2's
+barbarian city list like any barbarian town. That list always trains a unit, and every unit on it
+but the archers is a raider. A Warrior costs 16 hammers at Quick: in seed 1 the barbarians held
+26 Warriors at turn 10, 84 at turn 50 and 121 at turn 75, leaving as bands
+(docs/BARBARIANS.md) from the first turn they may. The strongholds themselves stood behind 10-16
+units at turn 50 and 15-27 at turn 150: 48 of 192 were ever taken by a civilization, the first at
+turn 85, the median at turn 162. The list also puts its unique unit first: a stronghold was
+ordered to train the Acheron on turn 0 in every one of the 24 games (before the strongholds he
+came with the first barbarian town, in the middle of the game).
+
+**Variants** (one binary with a throwaway switch on what a stronghold trains, seeds 1-24, per
+game):
+
+| | master: the list | nothing | A: the list, only below the tier's defenders | B: the list, from the barbarians' first turn |
+|---|---|---|---|---|
+| cities captured by barbarians | 9.25 | 4.33 | 3.62 | 10.08 |
+| cities founded | 45.1 | 49.8 | 49.6 | 46.8 |
+| cities a civilization took from another | 7.88 | 9.54 | 8.67 | 7.12 |
+| wars declared | 10.5 | 13.5 | 13.5 | 11.1 |
+| civilizations eliminated | 1.88 | 1.25 | 0.88 | 1.5 |
+| barbarian military units at turn 50 / 100 | 145 / 188 | 85 / 81 | 88 / 89 | 122 / 177 |
+| a civilization's cities / population / military at turn 100 | 3.7 / 17.5 / 10.9 | 4.6 / 21.9 / 14.8 | 4.6 / 22.0 / 14.9 | 3.9 / 19.0 / 12.1 |
+| a civilization's population at turn 200 | 23.3 | 33.9 | 33.0 | 28.5 |
+
+B changes nothing: the flood is not a matter of the first turns, eight cities training raiders
+without pause is. Nothing and A give the civilizations the same world; A is the one that lets a
+stronghold worn down by an attack that failed stand up again, so a True Wonder is not won by
+feeding it one Warrior a turn.
+
+**Kept** (`production::stronghold`): a stronghold trains only what refills the garrison it was
+founded with (`Game::city_stronghold_garrison` below `Game::city_stronghold_staff`: the tier's
+defenders and the two archers every barbarian city is founded with), the list's pick as a
+garrison unit; its garrison full, it trains nothing. It never trains the list's unique units: the
+Acheron and Tumtum are born in barbarian towns again (the Acheron ordered in 23 of the 24 games,
+between turn 44 and 113).
+Barbarian towns that are not strongholds are unchanged. Two things differ from the switch's A,
+which counted only the tier's defenders as staff (a stronghold refilled after its third loss, not
+its first) and let a stronghold short of its garrison train the Acheron; the kept rule was
+measured again.
+
+**Where it fired** (telemetry, the same 24 games; A is the switch's variant):
+
+| | master | A | kept |
+|---|---|---|---|
+| cities fallen to barbarians | 239 | 87 | 92 |
+| ... on distinct city plots; plots that fell twice or more (their falls) | 181; 35 (93) | 71; 14 (30) | 75; 13 (30) |
+| barbarian sieges of a civilization's city; share that took it | 827; 29% | 390; 22% | 410; 22% |
+| cities fallen to civilizations | 106 | 111 | 131 |
+| strongholds taken by a civilization, of 192 | 48 | 81 | 90 |
+| ... by assault / by Rantine's Convert City / by neither | 11 / 11 / 26 | 36 / 13 / 32 | 36 / 16 / 38 |
+| ... first turn; median turn; before turn 100 | 85; 162; 4 | 69; 143; 13 | 69; 147; 11 |
+| raid wars whose party arrived | 43% | 55% | 52% |
+| muster picks delivered | 22% | 44% | 35% |
+| a civilization's population at turn 100 / 200 | 17.5 / 23.3 | 22.0 / 33.0 | 21.5 / 31.7 |
+| research at turn 100 / 200 | 47.0 / 115.2 | 49.7 / 152.2 | 49.4 / 138.3 |
+
+The kept rule against master, per game (`ai_metrics.py`): cities captured by barbarians 9.25 ->
+3.83, founded 45.1 -> 49.7, taken by a civilization from another 7.88 -> 9.46, wars 10.5 -> 14.7,
+eliminated 1.88 -> 1.13, barbarian military units at turn 50 / 100: 145 / 188 -> 88 / 100.
+Turn time (seeds 1-12, four games at a time, each side twice): the first 40 turns 16.1 -> 13.3 ms a
+turn, the first 100 turns 30.6 -> 28.3, the whole game 80.4 -> 89.7 (+11%). The cost is in the
+late game; its cause was not profiled. Likely the larger civilizations and their wars (a third
+more population at turn 200, 40% more wars), but `c43f2ecf`, before the strongholds, ran the
+same seeds at 81.1 with a world as full, so the eight barbarian cities and the barbarian units
+still standing (100 at turn 100 against 54 then) may be part of it.
+
+**Whose call.** That strongholds exist and what they hold is a rule on master (`b64d53cb`); what
+they train is not written in it (docs/CARDS.md said "staffed with garrison-locked defenders" and
+nothing about raiders). The garrison rule is this session's default for the barbarian AI, not the owner's
+decision. It sets how hard the first hundred turns are for a human as well: 88 barbarian military
+units at turn 50 against master's 145, and 44 before there were strongholds.
+
+**Left open, from the same games.**
+- More strongholds change hands without an assault than by one (54 of 90 against 36). 16 were
+  Rantine's Convert City (the Clan's hero). The other 38 are acquisitions the telemetry calls
+  `other` with no converting spell cast that turn: a barbarian city going over to a neighbour's
+  culture at its first revolt, most likely (not traced to the revolt itself). A True Wonder comes
+  with the city either way; whether one should be won by culture is the owner's question.
+- `campaign::city_value` does not read `City::wonder`: a stronghold is worth what any barbarian
+  town of its size is (plus 300 where the wonder's building is a World Wonder). The civilizations
+  do campaign against strongholds as against barbarian towns (under A, a first campaign against a
+  barbarian city between turn 38 and 107 in every game), so this was not built.
+- The barbarian falls that remain (92) come from turn 75 on, to bands of five of strength 11:
+  in 51 the owner's whole army was worth less than half the band, and 75 cities had no soldier
+  beside their guards.
+- Cities that came back from the barbarians by revolt fell to them again more often than those
+  retaken by assault (under A: 12 of 79 against 5 of 66; 7 of the 12 within ten turns).
+- `ai_metrics.py` had a syntax error from 2026-12-14 (`3aa5956f`: an apostrophe inside a
+  single-quoted string): the guardrail could not run on master until this change.
+
 ## The Tower of Mastery from two lesser towers (2026-12-14; rules change, AI kept reasonable)
 
 **The rules** (the owner; docs/PORTING.md, docs/ARMAGEDDON_ENDING.md): the Tower of Mastery

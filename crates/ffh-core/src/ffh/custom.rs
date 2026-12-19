@@ -854,10 +854,36 @@ impl Game {
     }
 
     /// `BarbCityProduction(pCity)` (barbarian city production, from CvGameUtils
-    /// `AI_chooseProduction`): trains the highest-valued unit the city can build (Acheron and
-    /// Tumtum first while unique, then tier-2 then tier-1 units). False for human owners or when
-    /// nothing can be trained; true if a production order was pushed.
+    /// `AI_chooseProduction`): trains [`Game::cf_barb_city_unit`]'s pick (the unique units
+    /// included), as [`Game::cf_barb_unit_ai`]. False for human owners or when nothing can be
+    /// trained; true if a production order was pushed.
     pub fn cf_barb_city_production(&mut self, city: CityId) -> bool {
+        // UI: TXT_KEY_MESSAGE_START_PRODUCTION_ACHERON when the last unit looked up is the Acheron.
+        if let Some(unit) = self.cf_barb_city_unit(city, true) {
+            let unit_ai = self.cf_barb_unit_ai(unit);
+            self.city_push_order(city, OrderType::ORDER_TRAIN, unit.i(), unit_ai.i(), false, false, false, false);
+            return true;
+        }
+        false
+    }
+
+    /// The unit AI `BarbCityProduction` trains `unit` with: `UNITAI_CITY_DEFENSE` for an archer,
+    /// else `UNITAI_ATTACK_CITY`.
+    pub fn cf_barb_unit_ai(&self, unit: UnitType) -> UnitAIType {
+        let d = self.d;
+        if d.units[unit].unit_combat_type == Some(d.t::<UnitCombatType>("UNITCOMBAT_ARCHER")) {
+            d.t::<UnitAIType>("UNITAI_CITY_DEFENSE")
+        } else {
+            d.t::<UnitAIType>("UNITAI_ATTACK_CITY")
+        }
+    }
+
+    /// The unit `BarbCityProduction` picks for `city`: the highest-valued unit the city can train
+    /// (with `uniques`, Acheron and Tumtum first while none was ever created; then tier-2 then
+    /// tier-1 units). `uniques` false leaves the two unique units out: a True Wonder stronghold's
+    /// garrison (docs/CARDS.md, section 1). It draws the list's three scores from the game RNG
+    /// (after the early outs). `None` for a human owner or when nothing can be trained.
+    pub fn cf_barb_city_unit(&mut self, city: CityId, uniques: bool) -> Option<UnitType> {
         const PROD: [&str; 13] = [
             "UNITCLASS_WARRIOR",
             "UNITCLASS_ADEPT",
@@ -890,10 +916,10 @@ impl Game {
         let d = self.d;
         let owner = self.cities[city].owner;
         if self.players[owner].human {
-            return false;
+            return None;
         }
         // A city owner always has a civilization (C++ would index the civ infos with -1).
-        let Some(civ) = self.player_get_civilization_type(owner) else { return false };
+        let civ = self.player_get_civilization_type(owner)?;
 
         let mut value = [0i32; PROD.len()];
         value[AXEMAN] = 19500;
@@ -903,11 +929,12 @@ impl Game {
         value[WARRIOR] = 19002;
 
         let tumtum = d.t::<UnitClassType>("UNITCLASS_TUMTUM");
-        if self.player_get_unit_class_count_plus_making(owner, tumtum) == 0 && self.unit_class_created_count[tumtum] == 0 {
+        if uniques && self.player_get_unit_class_count_plus_making(owner, tumtum) == 0 && self.unit_class_created_count[tumtum] == 0 {
             value[TUMTUM] = 100000;
         }
         let acheron = d.t::<UnitClassType>("UNITCLASS_ACHERON");
-        if !self.is_option(GameOptionType::GAMEOPTION_NO_ACHERON)
+        if uniques
+            && !self.is_option(GameOptionType::GAMEOPTION_NO_ACHERON)
             && self.unit_class_created_count[acheron] == 0
             && self.player_get_unit_class_count_plus_making(owner, acheron) == 0
         {
@@ -949,17 +976,7 @@ impl Game {
                 }
             }
         }
-        // UI: TXT_KEY_MESSAGE_START_PRODUCTION_ACHERON when the last unit looked up is the Acheron.
-        if let Some(unit) = best_building {
-            let unit_ai = if d.units[unit].unit_combat_type == Some(d.t::<UnitCombatType>("UNITCOMBAT_ARCHER")) {
-                d.t::<UnitAIType>("UNITAI_CITY_DEFENSE")
-            } else {
-                d.t::<UnitAIType>("UNITAI_ATTACK_CITY")
-            };
-            self.city_push_order(city, OrderType::ORDER_TRAIN, unit.i(), unit_ai.i(), false, false, false, false);
-            return true;
-        }
-        false
+        best_building
     }
 
     // ---- helpers (Python helpers / Cy* wrapper behaviour not declared elsewhere) ----

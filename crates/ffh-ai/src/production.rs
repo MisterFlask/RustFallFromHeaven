@@ -2,7 +2,9 @@
 //! Python): a priority list -- garrison, emergency defense, the first worker, settlers while
 //! good sites remain, minimal army, more workers, buildings by marginal value per turn of
 //! production, army to its target, casters, missionaries -- then a process. Whatever happens,
-//! a city is never left without an order (`fallback`).
+//! a city is never left without an order (`fallback`). Barbarian cities train from FfH's fixed
+//! list instead; a barbarian True Wonder stronghold trains only what refills its garrison, and
+//! may be left without an order ([`stronghold`], docs/CARDS.md section 1).
 
 use std::sync::OnceLock;
 
@@ -43,6 +45,11 @@ pub(crate) fn choose_by(ai: &Ai, g: &mut Game, c: CityId, w: Writer) {
         None => {}
     }
     if g.player_is_barbarian(p) {
+        // A True Wonder stronghold trains only its garrison (docs/CARDS.md, section 1).
+        if g.cities[c].wonder.is_some() {
+            stronghold(g, c, w);
+            return;
+        }
         // FfH barbarian cities pick from a fixed list (CustomFunctions.BarbCityProduction).
         if alloc::barbarian_list(g, w, c) {
             return;
@@ -79,6 +86,24 @@ pub(crate) fn choose_by(ai: &Ai, g: &mut Game, c: CityId, w: Writer) {
             push(g, c, choice, w);
         }
     }
+}
+
+/// What a barbarian True Wonder stronghold `c` trains when asked (docs/CARDS.md, section 1), in
+/// place of FfH's barbarian list without end: while its garrison
+/// (`Game::city_stronghold_garrison`) is below its staff (`Game::city_stronghold_staff`: the
+/// garrison it was founded with), the list's pick without the list's two unique units, as
+/// `UNITAI_CITY_DEFENSE`, so it joins the garrison; else nothing: the queue stays empty and the
+/// rules ask again next turn. (The Acheron and Tumtum are born in barbarian towns, as they were
+/// before there were strongholds: the list put the Acheron in a stronghold on turn 0 of every
+/// game.)
+fn stronghold(g: &mut Game, c: CityId, w: Writer) {
+    if !g.city_stronghold_staff(c).is_some_and(|staff| g.city_stronghold_garrison(c) < staff) {
+        return;
+    }
+    let Some(unit) = g.cf_barb_city_unit(c, false) else { return };
+    let choice = Choice::Train(unit, UnitAIType::UNITAI_CITY_DEFENSE);
+    g.tel_decision(g.cities[c].owner, "production", type_name(g, choice), "stronghold_garrison", 0, String::new);
+    push(g, c, choice, w);
 }
 
 /// The type name of what a choice makes (telemetry).
@@ -2034,5 +2059,71 @@ mod tests {
         assert!(threat * 2 <= new_power * 3);
         assert!(!trains_garrison(&g, c), "one soldier beside the guards holds against moderate threat");
     }
-}
 
+    /// A barbarian city at (6, 5) of a game with barbarians, its queue empty.
+    fn barbarian_city(seed: u32) -> (Game, CityId) {
+        let mut g = crate::testkit::one_landmass_game(seed);
+        g.setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = false;
+        let b = g.barbarian_player();
+        let c = g.player_init_city(b, 6, 5, true, true);
+        g.city_clear_order_queue(c);
+        (g, c)
+    }
+
+    /// Makes city `c` a band-1 True Wonder stronghold whose garrison (Warriors holding the city) is
+    /// `short` units below its staff.
+    fn stronghold_short_by(g: &mut Game, c: CityId, short: i32) {
+        let d = g.d;
+        let wonder = d.techs.keys().find(|&t| ffh_core::deck::is_true_wonder(d, t) && ffh_core::deck::wonder_band(d, t) == 1).unwrap();
+        g.cities[c].wonder = Some(wonder);
+        let b = g.cities[c].owner;
+        let (x, y) = (g.cities[c].x, g.cities[c].y);
+        let warrior = d.t::<UnitType>("UNIT_WARRIOR");
+        let n = g.city_stronghold_staff(c).unwrap() - short;
+        for _ in 0..n {
+            g.player_init_unit(b, warrior, x, y, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        }
+        // (The city's guards stand there too and are not counted.)
+        assert_eq!(g.city_stronghold_garrison(c), n);
+    }
+
+    /// A stronghold whose garrison equals its staff trains nothing.
+    #[test]
+    fn a_full_stronghold_trains_nothing() {
+        let (mut g, c) = barbarian_city(31);
+        stronghold_short_by(&mut g, c, 0);
+        choose(&crate::Ai::new(), &mut g, c);
+        assert!(g.cities[c].order_queue.is_empty(), "no order: {:?}", g.cities[c].order_queue);
+    }
+
+    /// A stronghold one unit short of its staff trains one unit of the list as a city defender:
+    /// a unit the list itself would send out as a raider, and not the Acheron, which the list
+    /// would put first here.
+    #[test]
+    fn a_stronghold_short_of_its_staff_trains_a_defender() {
+        let (mut g, c) = barbarian_city(31);
+        stronghold_short_by(&mut g, c, 1);
+        let acheron = g.d.t::<UnitType>("UNIT_ACHERON");
+        assert!(g.city_can_train(c, acheron, true, false, false, false), "the list would train the Acheron here");
+        assert_eq!(g.unit_class_created_count[g.d.t::<UnitClassType>("UNITCLASS_ACHERON")], 0);
+        choose(&crate::Ai::new(), &mut g, c);
+        let q = &g.cities[c].order_queue;
+        assert_eq!(q.len(), 1, "{q:?}");
+        assert_eq!(q[0].order_type, OrderType::ORDER_TRAIN);
+        let unit = UnitType::from_usize(q[0].data1 as usize);
+        assert_ne!(unit, acheron);
+        assert_eq!(g.cf_barb_unit_ai(unit), UnitAIType::UNITAI_ATTACK_CITY, "a unit the list makes a raider");
+        assert_eq!(q[0].data2, UnitAIType::UNITAI_CITY_DEFENSE.i());
+    }
+
+    /// A barbarian city without a True Wonder still trains from FfH's list.
+    #[test]
+    fn a_plain_barbarian_city_trains_from_the_list() {
+        let (mut g, c) = barbarian_city(31);
+        assert_eq!(g.city_stronghold_staff(c), None);
+        choose(&crate::Ai::new(), &mut g, c);
+        let q = &g.cities[c].order_queue;
+        assert!(!q.is_empty());
+        assert_eq!(q[0].order_type, OrderType::ORDER_TRAIN);
+    }
+}

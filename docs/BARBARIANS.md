@@ -31,7 +31,9 @@ and ships stay single.
   one animal, as in FFH2. Other callers of `plot_spawn_lair_unit` (the doom card, Explore Lair's
   results, the start dens' packs) are unchanged.
 - **Barbarian cities** train their own units (FFH2's `BarbCityProduction`). **Their raiders
-  muster** in the city and set out as a band (the barbarian AI, below).
+  muster** in the city and set out as a band (the barbarian AI, below). A True Wonder stronghold
+  is the exception: it trains only what refills the garrison it was founded with, and never the
+  list's unique units (docs/CARDS.md, section 1).
 
 The lairs and the barbarian cities are where most barbarians come from: the lairs' gate lets
 them fill an area to one barbarian per 6 unowned plots, the wilderness quota is one per 50 (at

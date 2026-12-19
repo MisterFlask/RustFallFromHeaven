@@ -4835,6 +4835,39 @@ itself; `autopsy.py`, `calibration.py`):
    behind from which turn, peace not made, vassalage not taken) is the next autopsy's question,
    not yet counted.
 
+**The baseline of 2026-12-18** (seeds 1-24, 6 civs, standard map, Quick, the standard AI against
+itself, after "Strongholds train only their garrison", docs/AI_LOG.md; `vital_signs.py`; the games
+end by the Armageddon ending near turn 218). What goes wrong, by how often:
+
+- **131 cities fell to civilizations** (5.5 a game): 52% `outclassed`, 23% `empty`, 18%
+  `army_away`. A siege by a civilization takes the city in 76% of cases, at a median of 0 turns
+  after the first battle; where the owner's soldiers were under 20% of the force on the first day
+  (126 of 172 sieges) it fell in 88%. In 78 of the 131 the owner had more strength outside the
+  city than the captor had at it.
+- **92 cities fell to barbarians** (3.8 a game), 88 of them after turn 75, to bands of about
+  five units of strength 11: 75 had no soldier beside their guards. The median fall comes 9 turns
+  after the first battle, and in 55 the soldiers that would have made 30% of the force at the
+  city stood elsewhere (31 within 5 plots, 17 in the field, 7 in other cities); in 19 the owner
+  had none. The relief job's city-turns: `outmatched`
+  33%, `none_in_reach` 31%, `filled` 18%, `short` 14%, `enough` 5%.
+- **Muster picks**: 553 ordered, 35% delivered, 214 dropped.
+- **Raid wars**: 95 declared; 32 ended quiet, the party arriving in 1 of those.
+- **Governments**: City States 214 adoptions, Aristocracy 109; God King, Theocracy, Republic and
+  Magocracy never, in 24 games.
+- **The army at war**: 48% of its unit-turns in cities, 40% outside cities and outside enemy land.
+- **Estimates**: the war gate (`war_takes_city`) says yes to 95% of wars and 48% of those take a
+  city within 40 turns. "This city falls" (`holds3_now`) at 90-100% is followed by a fall in 22%:
+  it assumes the attack comes (item 2 above, still open). The attack forecasts are usable:
+  `attack3` skill +0.47 (90-100% predicted: 98.0% won, n 7,688), `strike3` +0.38; `assault3`
+  +0.03.
+- **Strongholds**: 90 of 192 taken by a civilization, the median at turn 147: 36 by assault, 16
+  by Rantine's Convert City, 38 by neither (a revolt to a neighbour's culture, most likely).
+
+What works: an engagement the AI starts takes the plot in 65% and is repulsed in 6%; every game
+has a vassal (41 capitulations, 16 vassals in peace); 751 caravan routes established of 891 asked;
+casters stand idle with a spell to cast in 9% of their turns; population 21.5 at turn 100 and
+31.7 at 200, research 49 and 138.
+
 ## Tools
 
 For A/B tests compare `legacy_score`, techs, cities, research and the like, not `score`: the
