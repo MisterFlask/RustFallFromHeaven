@@ -9,7 +9,7 @@
 // sends commands (commands.js). The look (look.js) is the original pixel art the server embeds
 // (docs/ART.md): the map's art renderer and the interface's bitmap type, frames and icons, loaded
 // beside the game data; until it has loaded (or when it cannot, or with `?renderer=flat` for the
-// map) the client draws as before. `window.ffh` exposes the state for the headless smoke test.
+// map) the client draws as before. `window.ffh` exposes the state for the screenshot tools.
 
 import * as api from "./api.js";
 import { S, setData, setView, setMap, on, emit, resetDismissed, clearDismissed, popupQueue, endTurnMessage, cycleCity, observing, eventMarkers } from "./state.js";

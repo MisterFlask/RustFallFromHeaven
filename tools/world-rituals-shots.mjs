@@ -14,7 +14,7 @@
 //
 // It stages `ffh-play stage rituals`, `rituals-pending`, `tithe`, `ice`,
 // `ritual-civ:CIVILIZATION_X`, `ritual-due:CIVILIZATION_AMURITES` and `ritual-notech:CIVILIZATION_AMURITES`, serves each with `ffh-play serve --load`, and drives the page with
-// Playwright's Chromium (as tools/web-smoke.mjs). The map is the isometric one (headless Chromium
+// Playwright's Chromium. The map is the isometric one (headless Chromium
 // without WebGL in software falls back to it), the look a player gets without a GPU fast enough for
 // the HD-2D map; the interface is the same. `ice3d` and `wellspring3d` (Wellspring's placement on
 // the turn its ritual completes: the prompt and the marked plots, the menu of mana types, a spell's,

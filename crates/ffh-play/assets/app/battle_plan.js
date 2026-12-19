@@ -507,7 +507,7 @@ function forecastPanel(ctx, { mineIn, theirsIn, theirsOut }) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Hooks for the screenshot and smoke scripts
+// Hooks for the screenshot scripts
 
 /** Client coordinates of a field (world) point, through the stage's camera. */
 function clientOf(x, y) {

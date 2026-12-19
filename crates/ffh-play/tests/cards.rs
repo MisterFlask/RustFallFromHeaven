@@ -337,7 +337,7 @@ fn the_ending_lists_the_progress_toward_each_lifeboat() {
     assert_eq!(text(&r[0], "note"), "");
 }
 
-/// `ffh-play stage cards` (the browser smoke test's situation): the saved game loads with the two
+/// `ffh-play stage cards`: the saved game loads with the two
 /// card spells offered in the top bar, the Great Bard holding its card and the slot 30 revealed.
 #[test]
 fn the_staged_cards_save_has_card_spells_a_held_card_and_a_revealed_slot() {

@@ -1302,12 +1302,6 @@ another).
 * `--gpu` on Windows: `FFH_CHROMIUM_CHANNEL=chrome` (Playwright's own Chromium may be refused:
   "spawn UNKNOWN") and `FFH_ANGLE=vulkan` (§8); `--gpu` now also passes
   `--force_high_performance_gpu`, without which a laptop's integrated GPU draws.
-* Browser smoke test (`tools/web-smoke.mjs`): the default renderer is the HD-2D map (or, under
-  software WebGL2, its isometric fallback), and Options offers HD-2D and flat only; a
-  `?renderer=hd2d&force3d=1` step — the frame is drawn and not blank, the units stand as cards,
-  plots picked through the relief, click-select, hover, zoom, pan, the political layer, the city
-  screen, back to the flat map and to HD-2D again, and a lost WebGL context falls back to the
-  isometric map.
 * Node tests: `assets/test/hd2d.test.mjs` (every unit type has a sprite; a stack without squads is
   its head alone, one with squads its strongest squad with the units in no squad beside it (an
   escorted settler, selected or not), one figure per unit with its own sprite, the

@@ -1484,8 +1484,7 @@ recoloured, 16 added), the terrain textures and hills, the ground and light pass
 borders, the unit figures (cut from the atlases and composed) on their team rings, the stack marks,
 the city kit, every map object (features, peaks, landmarks, improvements, lairs, resources), the
 icons and the UI chrome. `tools/check.sh` passes (every module parses, the unit tests pass, every
-sprite and rule validates, every game type resolves); the client's `tools/web-check.sh` and the
-headless `tools/web-smoke.mjs` pass with it, and so does the Rust suite (the art is embedded at
+sprite and rule validates, every game type resolves); the client's `tools/web-check.sh` passes with it, and so does the Rust suite (the art is embedded at
 build time).
 
 ### 16.1 Coverage

@@ -368,8 +368,8 @@ not FFH2's.
   It runs on any map type.
 - `--map NAME` on `ffh autoplay|bench|stats|save|far-shores|map-probe` (any name
   `mapscript::map_script_named` accepts; Fractal by default; `ffh save` + `ffh resume` keep it),
-  on `ffh-play serve|agent` (sets the new game's `map_script`), on `tools/r3d-huge.mjs` and on
-  `tools/web-site-smoke.mjs`; `ai_metrics.py --map`.
+  on `ffh-play serve|agent` (sets the new game's `map_script`) and on `tools/r3d-huge.mjs`;
+  `ai_metrics.py --map`.
 - `MARCHES_SIZE=3 MARCHES_SEED=1 [MARCHES_CIVS=n] cargo test --release -p ffh-core marches_dump --
   --ignored --nocapture`: one layout as ASCII (`World::ascii`), with its attempt count.
 - `node tools/marches-shots.mjs --bin FFH_PLAY --out DIR [--seed N] [--world WORLDSIZE_X]
@@ -590,5 +590,4 @@ These are initial map-generation rules, not restrictions on later spells or disc
 The selected script is saved and restored without changing the binary save format. Geometry
 checks cover the two land areas, relative usable size, ocean gap and repeatability. Full game
 checks cover human/observer starts, resource exclusivity after normalization, biome validity,
-climate/sea levels and save/load. `tools/web-site-smoke.mjs --map ErebusTerra` exercises the
-WebAssembly version through the real new-game form, turns, saving and reloading.
+climate/sea levels and save/load.

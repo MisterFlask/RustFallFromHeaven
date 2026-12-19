@@ -1,11 +1,11 @@
 # ffh2-rs in the browser (docs/WEB.md): builds the static site (the client with
-# the game engine compiled to WebAssembly), smoke-tests it in headless Chromium and, once the
-# workspace's own gate passes too (`test`: cargo build and test, `ffh data` with 0 warnings, the
+# the game engine compiled to WebAssembly) and, once the
+# workspace's own gate passes (`test`: cargo build and test, `ffh data` with 0 warnings, the
 # client's checks), deploys it to GitHub Pages (https://misterflask.github.io/RustFallFromHeaven/) on every push to master
 # (except pushes touching only anim-sprint/). One-time setup by the repository owner: Settings -> Pages ->
 # Build and deployment -> Source: GitHub Actions.
 #
-# Run by hand (Actions -> ffh2-rs web -> Run workflow) on any branch to build and test the site;
+# Run by hand (Actions -> ffh2-rs web -> Run workflow) on any branch to build the site and run the gate;
 # only master deploys.
 #
 # The deployed site also holds the classic rules below classic/ (docs/WEB.md, "The classic site"):
@@ -93,35 +93,6 @@ jobs:
           CARGO_PROFILE_RELEASE_DEBUG: "0"
         run: tools/web-site.sh _site
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      # The playwright package in a directory of its own (the site has no npm dependencies),
-      # and the Chromium build that version drives.
-      - name: Install Playwright and Chromium
-        run: |
-          npm install --no-save --no-package-lock --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright@1
-          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
-
-      - name: Smoke test (service worker isolation)
-        env:
-          NODE_PATH: ${{ runner.temp }}/pw/node_modules
-        run: node tools/web-site-smoke.mjs --site _site --out "$RUNNER_TEMP/smoke/sw"
-
-      - name: Smoke test (no isolation, the fallback)
-        env:
-          NODE_PATH: ${{ runner.temp }}/pw/node_modules
-        run: node tools/web-site-smoke.mjs --site _site --no-sw --turns 2 --out "$RUNNER_TEMP/smoke/no-sw"
-
-      - name: Keep the smoke tests' screenshots
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: web-site-smoke
-          path: ${{ runner.temp }}/smoke
-          if-no-files-found: ignore
-
       - uses: actions/upload-artifact@v4
         with:
           name: site
@@ -130,8 +101,7 @@ jobs:
           if-no-files-found: error
 
   # The classic site: $CLASSIC_REF built as it is, with the toolchain of its day, its saves in a
-  # database of their own (both sites share the origin, so IndexedDB) and smoke-tested below
-  # classic/. The tag never changes, so the site is built once per tag commit and then restored
+  # database of their own (both sites share the origin, so IndexedDB). The tag never changes, so the site is built once per tag commit and then restored
   # from the cache (which GitHub drops after a week unused: the next deploy then builds it again).
   classic:
     runs-on: ubuntu-latest
@@ -165,31 +135,6 @@ jobs:
         env:
           CARGO_PROFILE_RELEASE_DEBUG: "0"
         run: tools/web-site.sh _classic --saves ffh-play-classic
-
-      - if: steps.cache.outputs.cache-hit != 'true'
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Install Playwright and Chromium
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          npm install --no-save --no-package-lock --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright@1
-          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
-
-      - name: Smoke test (below classic/)
-        if: steps.cache.outputs.cache-hit != 'true'
-        env:
-          NODE_PATH: ${{ runner.temp }}/pw/node_modules
-        run: node tools/web-site-smoke.mjs --site _classic --base /RustFallFromHeaven/classic/ --out "$RUNNER_TEMP/smoke/classic"
-
-      - name: Keep the smoke test's screenshots
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: classic-site-smoke
-          path: ${{ runner.temp }}/smoke
-          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
         with:

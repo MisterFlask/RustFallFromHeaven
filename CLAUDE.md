@@ -25,7 +25,7 @@ crates/ffh-harness    Shared runner infra: child processes, worker pool, panic c
 crates/ffh-stress     `ffh-stress` binary: settings-matrix crash/invariant testing
 crates/ffh-play       `ffh-play`: human play session, JSONL agent, HTTP server & browser client
 crates/ffh-web        WebAssembly build of the engine + static site page side (docs/WEB.md)
-tools/                Checks, smoke tests, screenshot scripts, art/music pipelines, agents/ (docs/AGENTS.md)
+tools/                Checks, screenshot scripts, art/music pipelines, agents/ (docs/AGENTS.md)
 docs/                 Design, architecture, AI, UI, renderer, and per-system docs
 anim-sprint/          M7 unit sprite animations (its own project; anim-sprint/ANIMATING_UNITS.md)
 ```
@@ -87,13 +87,13 @@ anim-sprint/          M7 unit sprite animations (its own project; anim-sprint/AN
   1. Build & tests: `tools/agents/build-tree.sh --test` (or `cargo build --release && cargo test --release` on a standalone machine).
   2. Data check (`0 warnings`): `<built>/ffh data` (or `cargo run --release -q -p ffh-cli -- data`).
   3. Client syntax & unit tests: `bash tools/web-check.sh`.
-  4. Browser smoke test (before pushing `master`): `node tools/web-smoke.mjs --bin <built>/ffh-play`.
-  5. **Shader / renderer-sync changes (mandatory at every tier):**
+  4. **Shader / renderer-sync changes (mandatory at every tier):**
      `node tools/r3d-huge.mjs --bin <built>/ffh-play` (add `--layer sea` for map layers) — Huge
      revealed HD-2D map must draw a complete frame within 30 s on SwiftShader (10 s with `--gpu`)
      with zero console errors. See `docs/R3D.md` §10.2 for visual review tiers and batching.
-  6. **Transport / web host / `crates/ffh-web` changes:**
-     `tools/web-site.sh OUT && node tools/web-site-smoke.mjs --site OUT`.
+  5. **Transport / web host / `crates/ffh-web` changes:** the site builds (`tools/web-site.sh OUT`).
+  There are no browser smoke tests (removed at the owner's request, 2026-12-18): no check drives
+  the page in a browser before a merge or a deploy.
 - **Merging to `master`** (owner's standing permission): once all applicable gate checks pass,
   merge to `master` (fast-forward when possible) and push without asking (also push any feature
   branch you were asked to develop on). CI deploys `master` to the public site.

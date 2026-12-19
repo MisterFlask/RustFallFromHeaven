@@ -203,7 +203,7 @@ owner's call, 2026-11-01). The rules live in the help display (help.js: the top 
 "Crusades and the call to arms", "Lending units and the spoils", "The Host and the Crusades
 advisor", "Allied loans of troops"); each dialog's (i) opens it at its topic (modals.js `help`),
 so the dialogs hold only the decision at hand. A Host's units name their lender in the plot and stack lists. `ffh-play stage crusade DIR` saves a game with a call waiting, for
-trying it; `tools/web-smoke.mjs` drives it in the classic interface and in the HD-2D map.
+trying it.
 
 ## Self-play measures
 

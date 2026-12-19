@@ -315,7 +315,7 @@ export async function openDevBattle(name) {
   await openBattlePlan(fixtureSource(fx, { press }));
 }
 
-/** Hooks for the screenshot and smoke scripts (`window.ffh.battle`). */
+/** Hooks for the screenshot scripts (`window.ffh.battle`). */
 export const dev = {
   open: openDevBattle,
   openReport: openBattleReport,

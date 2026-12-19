@@ -98,7 +98,7 @@ const AFTER: &[(&str, &[&str])] = &[
     ("Cast", &["kind", "actor", "spell", "fx", "targets", "effect", "hits"]),
 ];
 
-/// The staged engagement (the smoke test's): the plan with its forecast, the attack through
+/// The staged engagement (`ffh-play stage engagement`): the plan with its forecast, the attack through
 /// `engage`, its report in the command's reply, the battle list, the message's link and the battle
 /// log in the server's shapes.
 #[test]

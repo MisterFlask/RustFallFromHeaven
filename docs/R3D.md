@@ -38,7 +38,7 @@ node tools/r3d-lab.mjs --serve             # open /lab/lab.html?scene=showcase
   where the painterly pipeline would run at seconds per frame and look like a frozen tab, §14), the
   client says so and draws the isometric map. `map3d.js` reads the renderer through
   `WEBGL_debug_renderer_info` and refuses a software one; `?force3d=1` overrides the guard (used by
-  the `tools/web-smoke.mjs` HD-2D step and by the `r3d-lab`/`r3d-compare`/`r3d-perf` tools, which
+  the `r3d-lab`/`r3d-compare`/`r3d-perf` tools, which
   render under software GL on purpose). When the renderer string is hidden by the browser the guard
   cannot tell and does not block.
 * The **HD-2D mode** (docs/HD2D.md, the default map) is this renderer with the isometric map's
@@ -697,13 +697,6 @@ A played game at turn 44 (visible land, remembered land under the mist, the clou
   `node tools/r3d-lab.mjs --out a.png --query "scene=showcase&ts=96"`; `--shots FILE` for many;
   `--serve` to open it in a browser; `--stability` for the panning test (§11);
   `r3d-lab/compile.html` for each program's compile times (§11.1).
-* **Browser smoke test** (`tools/web-smoke.mjs`, run by `tools/web-check.sh --browser`): the
-  `?renderer=hd2d` step checks the frame is drawn and not blank, that picking through the relief
-  finds every in-view plot under its own screen point (or, where nearer ground such as a peak
-  hides that point under the map's low camera, the ground that hides it), click-select, hover, the zoom steps, pan, the
-  political layer, the city screen, switching back to the flat map and to HD-2D again, and a lost
-  context's fallback to the isometric map;
-  the plain URL's step, the default's start (or, under software GL, its fallback).
 * **Web test** (`tests/web.rs`): every module is embedded and reached (the on-demand import counts).
 * **Node tests** (`assets/test/r3d.test.mjs`, run by `tools/web-check.sh`): the ground is seamless
   across a wrapping map's seam and a pure function of the map; unrevealed plots shape nothing

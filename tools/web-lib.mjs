@@ -1,4 +1,5 @@
-// Shared by the web smoke tests (tools/web-api-smoke.mjs, tools/web-smoke.mjs): finding the
+// Shared by the node smoke client (tools/web-api-smoke.mjs) and the browser tools (the
+// screenshot scripts, tools/r3d-*.mjs): finding the
 // `ffh-play` binary, starting `ffh-play serve` on a free port with its own saves directory, and
 // command-line flags.
 
@@ -29,7 +30,7 @@ export function parseArgs(argv, known) {
   return out;
 }
 
-/** A smoke test that cannot run here (no browser, no playwright package): says so loudly and
+/** A tool that cannot run here (no browser, no playwright package): says so loudly and
  *  returns the exit code. Locally a skip passes (0); under CI (`$CI` set, as GitHub Actions does)
  *  it fails (1), so a missing browser never passes for a passed check. */
 export function skipped(name, why) {

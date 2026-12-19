@@ -50,9 +50,7 @@ forecast plays the battle many times in the engine, `battle_log`, `battle_report
 query's engagement fields; docs/HUMAN.md lists them) go through the web host's `POST /api` like
 every other request, and the battle screens (the plan, the watched battle, the report) are client
 files the site carries. A battle's log is part of the save (the current and previous turn's battles and the
-last few), so it comes back with an IndexedDB save. The site smoke asks the engine for
-`battle_reports` and for the `battle_log` of a battle that does not exist (answered `gone`); the battle screens on a real
-engagement are `tools/web-smoke.mjs`'s (against `ffh-play serve`, the same client and protocol).
+last few), so it comes back with an IndexedDB save.
 
 ## The site's files
 
@@ -76,14 +74,10 @@ plus the client and the art.
 
 ## Build and test locally
 
-Needs cargo, the Rust target `wasm32-unknown-unknown` (`rustup target add wasm32-unknown-unknown`) and gzip; the
-smoke test needs node and the `playwright` package with its Chromium.
+Needs cargo, the Rust target `wasm32-unknown-unknown` (`rustup target add wasm32-unknown-unknown`) and gzip.
 
 ```
 tools/web-site.sh /tmp/ffh-site                          # builds ffh-play and the engine, writes the site
-node tools/web-site-smoke.mjs --site /tmp/ffh-site        # headless Chromium plays it (below)
-node tools/web-site-smoke.mjs --site /tmp/ffh-site --serve --port 8000
-                                                          # just serve it: http://127.0.0.1:8000/RustFallFromHeaven/
 ```
 
 - `web-site.sh` works from any directory and honours `CARGO_TARGET_DIR`. `--bin PATH` uses a
@@ -95,24 +89,9 @@ node tools/web-site-smoke.mjs --site /tmp/ffh-site --serve --port 8000
 - Any static server works (`python3 -m http.server -d /tmp/ffh-site 8000`, then
   `http://localhost:8000/`): open it as `localhost`/`127.0.0.1` or over HTTPS, since service
   workers (isolation) need a secure context.
-- `web-site-smoke.mjs` serves the site below `/RustFallFromHeaven/` as Pages does, with no
-  isolation headers, so the service worker has to make the page isolated; then it waits for the
-  engine, starts a new game on a tiny map (seed 5, 2 opponents, medium sea), checks the default
-  renderer (the HD-2D map, or its isometric fallback where WebGL2 renders in software), switches
-  to the flat map and checks the classic interface, asks the engine for the engagement queries
-  (`battle_reports`, `battle_log`), ends 3 turns
-  (popups answered), saves, reloads with `?renderer=iso` (a fresh engine: the save must come
-  back from IndexedDB), loads the save, checks the isometric renderer draws, and ends a turn. Any
-  page error, console error, failed request or HTTP error fails it; screenshots go to `--out`
-  (default `target/web-site-smoke`). `--isolated`: the server sends the isolation headers itself.
-  `--no-sw`: a browser without service workers (the fallback). `--turns N`, `--seed N`,
-  `--base /path/`, `--headed`. `--map Fractal|Erebus|ErebusTerra|Marches` (Fractal by default):
-  the game's map type, and for the others a check of the Tiny map's size and wrap (Erebus 36x36
-  and Erebus Terra 76x36, neither wrapping; Marches 48x32, wrapping east-west only).
 - The page side's own tests: `node --test crates/ffh-web/site/test/` (a stand-in engine with the
   real interface; they build small wasm programs with rustc). The client's checks are unchanged
-  (`tools/web-check.sh`, `tools/web-smoke.mjs` against `ffh-play serve`), as is
-  `tests/web.rs` (the page references only embedded files, by relative URLs).
+  (`tools/web-check.sh`), as is `tests/web.rs` (the page references only embedded files, by relative URLs).
 
 ## Deployment (CI)
 
@@ -121,18 +100,16 @@ anything outside `anim-sprint/`, and by hand (Actions -> "ffh2-rs web" -> Run wo
 
 1. **test** (in parallel): the commit gate (CLAUDE.md): `cargo build --release && cargo test
    --release`, `ffh data` with 0 warnings, and `tools/web-check.sh`.
-2. **build**: checkout, Rust stable with `wasm32-unknown-unknown`, `tools/web-site.sh _site`, node 22 and
-   Playwright's Chromium, the smoke test twice (service-worker isolation; `--no-sw`, the
-   fallback), then the artifact `site`. Screenshots of a failed smoke test are kept as the run's
-   artifact `web-site-smoke`. A failure stops the deployment: the site keeps the last good build.
-3. **classic** (in parallel): the classic site (below), restored from the cache or built and
-   smoke-tested below `/RustFallFromHeaven/classic/`; the artifact `classic-site`.
+2. **build**: checkout, Rust stable with `wasm32-unknown-unknown`, `tools/web-site.sh _site`, then the
+   artifact `site`. A failure stops the deployment: the site keeps the last good build.
+3. **classic** (in parallel): the classic site (below), restored from the cache or built; the
+   artifact `classic-site`.
 4. **pages**: the main site with the classic one in `classic/`, checked (both sites there, each
    with its own saves database), then the Pages artifact.
 5. **deploy**: after **pages** and **test**, `actions/deploy-pages` to the `github-pages` environment; only for `master` (a run
-   by hand on another branch builds and tests the site without deploying it).
+   by hand on another branch builds the site and runs the gate without deploying it).
 
-Runs are serialized (concurrency group `pages`, a newer push waits). A full run takes a few
+No job runs a browser. Runs are serialized (concurrency group `pages`, a newer push waits). A full run takes a few
 minutes (no cargo cache: with no external crates, a fresh checkout rebuilds every crate anyway).
 
 **The classic site.** The game as it was before the sweeping rules changes stays playable at

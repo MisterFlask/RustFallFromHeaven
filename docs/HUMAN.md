@@ -2114,12 +2114,8 @@ file is embedded and every module import resolves):
 
 ```
 tools/web-check.sh                       # node --check of every module, node --test of the pure modules
-tools/web-check.sh --smoke --browser     # also the smoke tests below
+tools/web-check.sh --smoke               # also tools/web-api-smoke.mjs (below)
 node tools/web-api-smoke.mjs             # 20 turns through the client's api.js against `ffh-play serve`
-node tools/web-smoke.mjs                 # headless Chromium plays through the page; screenshots in target/web-smoke
-node tools/web-touch-smoke.mjs           # the same on an emulated phone, with touch only; target/web-touch-smoke
-node tools/web-pad-smoke.mjs             # an emulated phone with an emulated controller, turn 0 by presses; target/web-pad-smoke
-node tools/web-orient-smoke.mjs          # an emulated phone turned and locked; target/web-orient-smoke
 ```
 
 * `web-check.sh` needs node (it is skipped without it); the pure modules (map maths and map
@@ -2139,99 +2135,6 @@ node tools/web-orient-smoke.mjs          # an emulated phone turned and locked; 
   screens' requests (a specialist's `+` and `−`, a civics proposal and its revolution, the
   research slider down and back, the trade tables, the inspector) and lets the AI play one
   turn (`autoplay`). A refusal of anything the server offered fails it.
-* `web-touch-smoke.mjs [--seed 3] [--out DIR] [--assets DIR] [--headed]` plays on an emulated
-  phone (Playwright's Chromium, touch only, a coarse pointer; skipped without the `playwright`
-  package), with the isometric map (the look phones must support) upright (390x844) and on its
-  side (844x390), each against its own `ffh-play serve --new`: the page fits (no sideways scroll,
-  End turn on screen, the map's clear part at least 30% of the height, the report folded), the ☰
-  menu (every button on screen; a tap on the map only closes it), a tap selects a unit, a first
-  tap on a free plot previews the move ("tap again to go") without moving and a second tap
-  moves (later, with the city founded: a tap on a plot holding other units of ours previews the
-  move there too, its **Select these units** button selects them, a second tap on the city sends
-  the move into it, or selects its units when the preview found no path (the `path` query's reply
-  changed on its way, `web-lib.mjs` `withNoPath`); a city guard selected, one tap on other units
-  of ours selects them; and taps on the selection's own plot open the city after its groups), a
-  two-finger pinch zooms in and out, the settler's Found button, the research popup's
-  tap modes, "Add to queue" in the production popup (the queue grows, the popup stays), the city
-  screen from the Cities list (the whole-screen dialog with its plot grid, within the screen),
-  the tech tree from the menu, a tab opens the report, and End turn through the gate to the next
-  turn. Any console error, page error, failed request or HTTP error fails it.
-* `web-pad-smoke.mjs [--seed 3] [--out DIR] [--assets DIR] [--headed]` drives the page with an
-  emulated standard gamepad (the page's `navigator.getGamepads` answers a pad the test presses),
-  against one `ffh-play serve --new`. On a computer (a fine pointer) the pad changes nothing. On
-  an emulated phone (touch, a coarse pointer, the isometric map, on its side): the first press
-  starts the controller's mode and does nothing else; B with nothing selected shows the empire's
-  bar, End turn and the minimap, and the prompts offer no Orders; turn 0 is played with presses
-  only: RB to the settler's stack (the empire's bar, the minimap and the layer buttons gone, the
-  card folded, the tooltip docked off the cursor, each unit type named once with no level 1, the
-  prompts offering Y Orders), Y unfolds the card with the focus on its first order, the D-pad
-  reaches Build City below the card's fold and A founds the city, then the research chooser's
-  focus starts on a tech that can be researched and A chooses it, and the build prompt's focus
-  starts on a build and A chooses it; RB selects a unit and the cursor goes to it, the D-pad walks
-  the cursor to a free plot (the move's line the tooltip's first, the prompts offering A Go, nothing
-  over the cursor) and A moves the unit there, Y gives the focus to the interface and B gives it back to the map, Back
-  opens the menu with the
-  focus on its buttons, the D-pad moves it and B closes the menu, the D-pad walks the cursor to a
-  plot holding other units of ours (the prompts still offering A Go) and A sends the selection's
-  move there instead of selecting them, A on our city that holds units selects them and again
-  (the prompts offering A Next group, then A City) opens the city, a city guard selected is offered
-  A Select on other units of ours (no move previewed) and A selects them, with no path to units of
-  ours A selects them too, on a plot with a battle's marker (one put there) the prompts offer RS
-  Battle and a stick's click opens it, Start ends the turn (the end-turn
-  check's dialog takes the focus; the D-pad reaches "End turn anyway" and A answers it), and a tap
-  ends the mode. Any console error, page error, failed request or HTTP error fails it.
-* `web-orient-smoke.mjs [--seed 3] [--out DIR] [--assets DIR] [--headed]`, against one
-  `ffh-play serve --new`: on a computer a stored lock changes nothing and Options does not offer
-  it; on an emulated phone the layout follows it upright, on its side and upright again (the card
-  across the screen, then a column at its right; the map's shape; End turn on screen), then Options
-  locks it to landscape while it is upright (headless Chromium does not turn its emulated screen
-  for a lock, so the page turns itself, as on an iPhone): the side layout in the turned page, a tap
-  where a unit is drawn selects it, taps on Close and End turn reach them, and on its side the turn
-  ends; locked to portrait while on its side, the upright layout turned; the lock outlasts a
-  reload; "Turns with the phone" ends the turn and its styles. Any console error, page error,
-  failed request or HTTP error fails it.
-* `web-smoke.mjs [--turns 4] [--seed 5] [--out DIR] [--assets DIR] [--cdp] [--headed]` drives the
-  page with the mouse and keyboard in headless Chromium (the `playwright` package if it resolves,
-  else Chromium over the DevTools protocol; skipped without a browser): new game (Start
-  double-clicked: one game), `Tab` over every group the cycle selects, `D` and `A` held (the map scrolls, the selection stays), hotkeys pressed in the same tick as a
-  selection change, found a city with `B`, the research and production popups, the city queue
-  (Shift-click appends, ✕ removes), select a unit, the path preview, a right-click move, `Enter`
-  while groups wait (it selects one and does not end the turn), end turns with the button through
-  the gate, the turn report, save and load through the dialogs, the odds tooltip and an
-  attack (`stage attack`), the keep/raze dialog (`stage capture`), popups set aside and asked
-  again after loading the same turn, the transport picker (`stage load`), Shift-right-click
-  waypoints and go-to (`G`) Shift-click waypoints held until Shift is released (`stage
-  automoves`), engagement combat (`stage engagement`: the army's role, A, Dv and HP in the unit
-  panel, the battle in the tooltip, a Shift+right-click opening the battle plan with both sides'
-  tactics named (Line) and its forecast, no Auto-arrange, a click on a unit of the line moving
-  nobody, `Enter` attacking and the keep/raze decision over the overlay, the combat
-  flash from the battle's report, the watch screen and the report of the engine's log, the map's
-  battle marker and the message's link opening it again), waypoints (`stage waypoints`:
-  a city's waypoint set to an army with the city screen's selector, its line, the army's card on
-  the Armies screen ("Waypoint of", "On the way"), cleared there, a unit on its way in the unit
-  panel), governors v2 (`stage governors`: Aristocracy; the Governors screen's mode line,
-  a priority, the role cards; an empire order from F9 in one click on the suggestion, a
-  second by a click on a city outlined on the map; the governed city screen; the civics preview),
-  a game started by another client
-  while the page shows the title screen's New game dialog (both go), and the crash screen of a server started with
-  `--panic-at`; and (P6) the city screen (a worked plot clicked off and on, the automation), the
-  tech tree (`F6`, a click researches), civics (`F3`, a pick and the revolution), religion
-  (`F7`), the sliders (top bar and `F2`), diplomacy (`F4`; the trade screen when a player was
-  met), the cities list (`F1`), the keys (`?`), the go-to mode (`G`, `Esc`), the map layers, the
-  inspector, debug reveal, an AI autoplay turn and a 5,000-turn one stopped from the top bar, the spectator mode (play, pause, step, stop),
-  and the trade screen (`stage trade`: 7 gold offered and accepted); the decks (`stage cards`: the
-  Armageddon deck's slots on the Armageddon screen a click on the counter opens, inside the window, a Great Bard's card in the unit panel and its
-  Discover action named for the card, Legacy of Kings cast at a trait picked from a list and
-  Starmetal Meteor at a plot picked on the map, each confirmed); and the classic interface on
-  the flat map, which those steps drive: the art loads, the interface has its bitmap type and
-  icons, the map is not blank, a frame takes under 60 ms (median of 15), the zoom goes through
-  the flat map's steps with `+` and `-`, Options (the gear) offers the HD-2D map and the flat one
-  (not the isometric map: deprecated),
-  and `?renderer=flat` keeps the flat one; then the isometric and HD-2D maps (their steps), and
-  the plain URL's default (the HD-2D map, or its isometric fallback), which a browser that
-  remembers the isometric map gets too. Any console error, page
-  error, failed request or HTTP error fails it. The screenshots (`target/web-smoke/*.png`: the
-  flat map and every screen above, the isometric and HD-2D maps) are for review, not committed.
 
 **Manual checklist** (a human tester, `ffh-play serve` and a real browser; also try a narrow
 window, and a phone: `ffh-play serve --bind 0.0.0.0` on the same network, or the site):

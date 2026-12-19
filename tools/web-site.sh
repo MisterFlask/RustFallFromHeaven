@@ -20,8 +20,7 @@
 # gzips the engine and the data pack (web/ffh.wasm.gz, web/data.pak.gz; the plain pack is
 # removed), and writes web/version.txt (the commit and its date) and .nojekyll.
 #
-# Serve OUT with any static server (`node tools/web-site-smoke.mjs --site OUT` tests it in
-# headless Chromium). Works from any directory. Needs cargo, the Rust target wasm32-unknown-unknown
+# Serve OUT with any static server. Works from any directory. Needs cargo, the Rust target wasm32-unknown-unknown
 # (`rustup target add wasm32-unknown-unknown`), gzip; git for version.txt.
 set -euo pipefail
 

@@ -202,7 +202,7 @@ function fatesPanel(ctx, L, fs) {
   );
 }
 
-/** Hooks for the screenshot and smoke scripts. */
+/** Hooks for the screenshot scripts. */
 export const dev = {
   get ready() {
     return R.ready;

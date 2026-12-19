@@ -198,11 +198,8 @@ renders each voice the piece uses alone. A script driving a browser reads the sa
 `node tools/music-lint.mjs` reads the notes themselves (above): run it on a new piece before
 rendering it.
 
-`tools/web-smoke.mjs` checks the player in the real client: the music is playing after the first
-click, Options switches it off (the slider disabled) and on again, then chooses the second piece in
-the list and Vigil again, the music playing after each. Every browser tool starts
-Chrome with `--mute-audio` (`tools/web-lib.mjs` `chromiumLaunch` and the smoke tests' own
-launches), so a test run makes no sound; the page's audio context runs all the same.
+Every browser tool starts Chrome with `--mute-audio` (`tools/web-lib.mjs` `chromiumLaunch` and the
+tools' own launches), so a run makes no sound; the page's audio context runs all the same.
 
 ### Measured
 

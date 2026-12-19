@@ -1,9 +1,9 @@
 //! The browser client's files (design §7 P5): every file of `assets/` is embedded and served
 //! with its type, the page and the modules only reference embedded files (a module that is
 //! added but not listed in `http::ASSETS`, or an import of a missing one, fails here, without a
-//! browser), and the staged situations the browser smoke test uses (`ffh-play stage`) hold
-//! what they promise. The client's own checks need node and a browser and are not part of
-//! `cargo test`: `tools/web-check.sh`, `tools/web-api-smoke.mjs`, `tools/web-smoke.mjs`.
+//! browser), and the staged situations the screenshot tools use (`ffh-play stage`) hold
+//! what they promise. The client's own checks need node and are not part of
+//! `cargo test`: `tools/web-check.sh`, `tools/web-api-smoke.mjs`.
 
 mod common;
 
@@ -299,7 +299,7 @@ fn the_staged_attack_shows_odds() {
 }
 
 /// `stage trade` (P6): a civilization met at peace, gold both ways in the trade tables, and a gift
-/// of gold accepted (the browser smoke test's trade screen).
+/// of gold accepted (the trade screen's staged situation).
 #[test]
 fn the_staged_trade_has_gold_both_ways() {
     let tmp = TempDir::new("web-stage-trade");

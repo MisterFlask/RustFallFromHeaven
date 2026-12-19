@@ -549,7 +549,7 @@ function syncBanner() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Hooks for the screenshot and smoke scripts
+// Hooks for the screenshot scripts
 
 export const dev = {
   pause() {

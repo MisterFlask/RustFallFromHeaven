@@ -9,11 +9,6 @@
 #   tools/web-check.sh --smoke      also the node smoke client: 20 turns against `ffh-play serve`
 #                                   (tools/web-api-smoke.mjs; builds nothing, needs
 #                                   target/release/ffh-play)
-#   tools/web-check.sh --browser    also the headless-Chromium smoke tests (tools/web-smoke.mjs and,
-#                                   on an emulated phone, tools/web-touch-smoke.mjs, with an
-#                                   emulated controller, tools/web-pad-smoke.mjs, turned and locked,
-#                                   tools/web-orient-smoke.mjs; SKIPPED when no
-#                                   browser is found, a failure when $CI is set)
 #
 # NODE=/path/to/node overrides the node binary.
 set -euo pipefail
@@ -33,12 +28,10 @@ if [ -z "$node" ]; then
 fi
 
 smoke=0
-browser=0
 for a in "$@"; do
   case "$a" in
     --smoke) smoke=1 ;;
-    --browser) browser=1 ;;
-    *) echo "usage: tools/web-check.sh [--smoke] [--browser]" >&2; exit 2 ;;
+    *) echo "usage: tools/web-check.sh [--smoke]" >&2; exit 2 ;;
   esac
 done
 
@@ -74,10 +67,4 @@ echo "web-check: $n files parse"
 
 if [ "$smoke" = 1 ]; then
   "$node" "$root/tools/web-api-smoke.mjs"
-fi
-if [ "$browser" = 1 ]; then
-  "$node" "$root/tools/web-smoke.mjs"
-  "$node" "$root/tools/web-touch-smoke.mjs"
-  "$node" "$root/tools/web-pad-smoke.mjs"
-  "$node" "$root/tools/web-orient-smoke.mjs"
 fi

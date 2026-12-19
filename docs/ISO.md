@@ -4,20 +4,13 @@
 map's fallback.** A player can no longer choose it: Options offers the HD-2D map (docs/HD2D.md) and
 the flat, sprite-less debug renderer, and a browser that remembers "Isometric 2.5D" from before
 gets the HD-2D map. It draws in two cases only: where the HD-2D map cannot run (no WebGL2, a
-software one, shaders too slow, a lost context), and on a page opened with `?renderer=iso`, which
-the smoke tests use (a headless browser renders WebGL in software, where the HD-2D map takes
-seconds a frame).
+software one, shaders too slow, a lost context), and on a page opened with `?renderer=iso`.
 
 **The renderer is to be removed** (the owner's decision, 2026-11-29, asked whether its code should
-stay as the fallback). The removal is built but not on master. It waits on two branches:
-`hd2d-smokes` moves the touch, pad, orientation and site smoke tests from `?renderer=iso` to the
-HD-2D map forced under software WebGL, and `iso-removal`, on top of it, deletes the map; the flat
-map then draws where the HD-2D map cannot run. Both of those choices are Claude's defaults, not the
-owner's words. It waits because the first version of the tests' move failed on the CI runner,
-where the forced HD-2D map did not start within its 180 s (f92cb566, reverted in 09fcb388): the
-removal takes away the only page those tests can run on without WebGL, so it does not land before
-they pass on the runner (the "ffh2-rs web" workflow, run by hand on `hd2d-smokes`). Until then the
-map is hidden from players and its code is kept; nothing new should be built on it.
+stay as the fallback). The removal is built but not on master, on the branch `iso-removal`: it
+deletes the map, and the flat map then draws where the HD-2D map cannot run. That choice is
+Claude's default, not the owner's words. Until it lands the map is hidden from players and its
+code is kept; nothing new should be built on it.
 
 Not removed, whatever happens: the sprites (`assets/app/iso/`), the
 tables that choose them (`iso.js`: `ISO_TABLES`, `unitSpriteKeys`, `civShortName`, `ownerBand`) and
