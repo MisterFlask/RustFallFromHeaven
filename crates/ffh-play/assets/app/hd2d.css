@@ -414,7 +414,7 @@ html.iso.hd2d .title-status:empty { display: none; }
   }
 }
 /* On compact landscape screens and squarer tablets, crop the panorama further left
-   so Basium's wings clear the menu through the full camera drift. */
+   so the cliffs and the castle clear the menu through the full camera drift. */
 @media (orientation: landscape) and (max-width: 1200px), (orientation: landscape) and (max-aspect-ratio: 4/3) {
   html.iso.hd2d .title-picture { left: 43%; translate: -43% -58%; }
   html.iso.hd2d .title-column { left: 3%; transform: translateY(-52%); }

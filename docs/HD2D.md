@@ -1640,11 +1640,10 @@ icons use smooth scaling alone to preserve thin marks.
 ### Title, civilizations and advisors
 
 The portrait in `app/iso/leader_basium.png` defines Basium's shaven head, smooth silver armour,
-straight sword, white wrap and six wings with eyes among the feathers. The figure on the cliff
-(`app/title/basium.webp`) and the panorama (`app/title/hd2d.webp`) move together. The WebGL
-fire in `title_doom.js` samples only the landscape. The lower copy of the figure picks up colour
-from the valley or fire, with the original at 78% opacity above it. The crop keeps his boots on
-the meadow as the controls move. Reduced motion keeps the daylight view still.
+straight sword, white wrap and six wings with eyes among the feathers. The title screen shows the
+panorama (`app/title/hd2d.webp`) with no figure on it (the owner's request, 2026-12-19). The
+WebGL fire in `title_doom.js` is drawn over the panorama and drifts with it. The crop keeps the
+meadow in the foreground above the credits. Reduced motion keeps the daylight view still.
 
 In `advisors.css`, `data-realm` selects the same home landscape for a civilization in setup,
 diplomacy and its city screen. `modals.js` assigns themed headings to the other full advisors.

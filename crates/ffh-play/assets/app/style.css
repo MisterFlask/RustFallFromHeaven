@@ -1713,32 +1713,13 @@ html.art:not(.iso) select { border-image: var(--nine-frame-inset-nofill, var(--n
 #title-screen[hidden] { display: none; }
 #title-screen.leaving { opacity: 0; pointer-events: none; }
 .title-backdrop { position: absolute; inset: 0; overflow: hidden; background: #0a1122; }
-/* Cover for the painted 1672 x 941 landscape, with room to drift. Keep the figure's boots
-   planted at the same coordinates on the meadow at every viewport shape and motion setting. */
+/* Cover for the painted 1672 x 941 landscape, with room to drift. */
 .title-picture {
   position: absolute; width: max(106vw, 188.35vh); aspect-ratio: 1672 / 941;
-  /* In a wide crop the boots are 23% of the picture below the pivot. Keep them above the credits. */
+  /* In a wide crop the meadow is 23% of the picture below the pivot. Keep it above the credits. */
   left: 65%; top: min(58%, calc(83% - 106vw * 941 / 1672 * .23)); translate: -65% -58%; user-select: none;
 }
 .title-scene { width: 100%; height: 100%; display: block; }
-.title-basium {
-  --figure: url("title/basium.webp") center bottom / contain no-repeat;
-  position: absolute; left: 47.9%; bottom: 19%; width: 12%; aspect-ratio: 502 / 544;
-}
-/* Contact at the two soles (27% and 63% across the figure), cast shadow away from the sun. */
-.title-basium::before {
-  content: ""; position: absolute; inset: 94% 0 -7% -55%; transform: rotate(-5deg);
-  background: radial-gradient(ellipse 12% 20% at 53% 43%, #140b0acf 15%, transparent),
-              radial-gradient(ellipse 14% 20% at 76% 66%, #140b0acf 15%, transparent),
-              radial-gradient(ellipse 49% 35% at 43% 45%, #140e08aa 12%, transparent);
-}
-/* Keep .title-basium in the picture's stacking context. The lower copy borrows just
-   the local colour of the valley or fire. The upper keeps the original silver plate. */
-.title-basium .title-reflection, .title-basium::after {
-  position: absolute; inset: 0; background: var(--figure);
-}
-.title-basium .title-reflection { mix-blend-mode: luminosity; }
-.title-basium::after { content: ""; opacity: .78; }
 .title-backdrop.drifting .title-picture { animation: title-drift 60s ease-in-out infinite alternate; }
 .title-doom { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 600ms ease; }
 .title-doom.shown { opacity: 1; }

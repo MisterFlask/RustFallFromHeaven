@@ -1,8 +1,8 @@
 // The title screen: the game's front page. It shows at boot while the client connects, stays when
 // there is no game (Continue, New game, Load game, How to play, Options), fades out when a game is
-// running, and comes back from the game menu's "Main menu" (then with Resume). The valley,
-// the time-lapse of the world falling to Hell (title_doom.js) and the angel above it share one
-// drifting frame. The front page needs no game and works without WebGL.
+// running, and comes back from the game menu's "Main menu" (then with Resume). The valley and
+// the time-lapse of the world falling to Hell over it (title_doom.js) share one drifting frame.
+// The front page needs no game and works without WebGL.
 
 import * as api from "./api.js";
 import { S } from "./state.js";
@@ -58,8 +58,7 @@ export function initTitle(handlers) {
   el = document.getElementById("title-screen");
   if (!el) return;
   const scene = h("img.title-scene", { src: BACKDROP, alt: "", decoding: "async", draggable: "false" });
-  const figure = h("div.title-basium", h("div.title-reflection"));
-  const backdrop = h("div.title-backdrop", { "aria-hidden": "true" }, h("div.title-picture", scene, figure));
+  const backdrop = h("div.title-backdrop", { "aria-hidden": "true" }, h("div.title-picture", scene));
   el.replaceChildren(
     backdrop,
     h("div.title-shade", { "aria-hidden": "true" }),

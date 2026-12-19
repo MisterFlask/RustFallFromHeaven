@@ -5,8 +5,7 @@
 // rise; ahead of it the light turns to dusk and the sky reddens. A WebGL pass over the picture
 // (`title/hd2d.webp`): no game, no map renderer. Not under prefers-reduced-motion or a software
 // WebGL (the picture stays as it is, title.js), and it starts over each time the screen shows,
-// already under way (the owner's request, 2026-12-08). Basium stands in a separate layer over
-// the meadow, so he reflects some of the firelight without turning to ash (style.css).
+// already under way (the owner's request, 2026-12-08).
 
 /** Seconds of the time-lapse to spread to the whole picture, and how far it has spread (0..1)
  *  when the screen opens. */
@@ -40,7 +39,7 @@ float cracks(vec2 p){
 float lumOf(vec3 c){ return dot(c, vec3(.299,.587,.114)); }
 
 void main(){
-  // The picture, this pass and Basium are cover-fitted and moved together in style.css.
+  // The picture and this pass are cover-fitted and moved together in style.css.
   float ar = uRes.x/uRes.y;
   vec2 sp = vec2(v.x, 1.-v.y);
   vec3 c = texture2D(uTex, sp).rgb;
@@ -151,7 +150,7 @@ export function titleDoom(img) {
   gl.enableVertexAttribArray(at);
   gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
   const u = { res: gl.getUniformLocation(prog, "uRes"), t: gl.getUniformLocation(prog, "uT"), time: gl.getUniformLocation(prog, "uTime") };
-  img.after(canvas); // Between the painting and Basium, in the same drifting picture.
+  img.after(canvas); // Over the painting, in the same drifting picture.
 
   let texture = false;
   const upload = () => {
