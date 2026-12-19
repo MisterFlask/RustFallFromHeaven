@@ -1522,7 +1522,7 @@ export const PORTRAIT_FRAMES = {
   masker: [54, 55, 44], meshabber: [57, 44, 61], meteor: [51, 80, 78], militia: [50, 62, 36],
   mistform: [49, 51, 40], mithril_golem: [62, 44, 52], mobius_witch: [46, 55, 42], mokka: [50, 63, 38],
   myconid: [58, 69, 54], novice: [42, 59, 37], nullstone_golem: [52, 31, 43], ogre_warchief: [65, 28, 56],
-  ophanim: [57, 44, 53], orthus: [57, 58, 46], palace_guard: [61, 45, 43], paramander: [45, 50, 45],
+  ophanim: [57, 44, 53], orthus: [57, 58, 46], palace_guard: [50, 49, 40], paramander: [45, 50, 45],
   phalanx: [50, 49, 43], pit_beast: [89, 83, 53], polar_bear: [73, 78, 44], priest_of_kilmorph: [42, 56, 39],
   priest_of_leaves: [41, 59, 39], priest_of_the_empyrean: [42, 51, 36], priest_of_the_order: [49, 55, 37],
   priest_of_the_overlords: [43, 57, 38], priest_of_winter: [46, 57, 40], puppet_loki: [47, 57, 44],

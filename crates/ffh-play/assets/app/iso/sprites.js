@@ -2605,7 +2605,7 @@ export const SPRITES = {
   unit_ogre_warchief: { w: 117, h: 122, box: [0, 0, 117, 120] },
   unit_ophanim: { w: 113, h: 124, box: [0, 3, 113, 122] },
   unit_orthus: { w: 96, h: 120, box: [1, 14, 96, 118] },
-  unit_palace_guard: { w: 110, h: 120, box: [22, 20, 87, 118] },
+  unit_palace_guard: { w: 110, h: 120, box: [24, 20, 85, 118] },
   unit_paladin: { w: 96, h: 120, box: [5, 30, 91, 118] },
   unit_palisade_guard: { w: 102, h: 120, box: [24, 26, 77, 118] },
   unit_paramander: { w: 102, h: 120, box: [0, 28, 102, 118] },
