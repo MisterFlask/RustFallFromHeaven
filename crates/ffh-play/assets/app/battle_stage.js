@@ -23,7 +23,8 @@ import { tyName, tyIdx, ROWS, groundTags, sideIdentity } from "./battle_log.js";
 import { KEY_POSES } from "./key_poses.js";
 import { FX } from "./battle_spellfx.js";
 import { civDye, dyeFor } from "./r3d/hd2d/civdye.js";
-import { bannerIn, ownerColor, darken, rgbOf, BANNER_FOOT, sideBadge } from "./banner.js";
+import { bannerIn, ownerColor, darken, rgbOf, BANNER_FOOT, sideBadge, sideLeader } from "./banner.js";
+import { portraitKey } from "./portraits.js";
 import { CIV_DYES } from "./r3d/hd2d/civdye.js";
 
 export const FRAME_W = 1280;
@@ -388,6 +389,28 @@ export function gateArt(plot, sides) {
 
 function cityKey(plot, sides) {
   return ISO_TABLES.citySprites(plot.city.size ?? 4, cityCiv(plot, sides)).find((k) => SPRITES[k]) ?? "bld_city";
+}
+
+// Only the main roster has reaction art. Never request missing frames for breakaway leaders.
+const REACTIVE_PORTRAITS = new Set([
+  "alexis", "amelanchier", "arendel", "arturus", "auric", "barbarian", "basium", "beeri", "capria", "cardith",
+  "cassiel", "charadon", "dain", "decius", "einion", "ethne", "faeryl", "falamar", "flauros", "garrim",
+  "hannah", "hyborem", "jonas", "kandros", "keelyn", "mahala", "os_gabella", "perpentach", "random",
+  "rhoanna", "sabathiel", "sandalphon", "sheelba", "tasunke", "tebryn", "thessa", "valledia", "varn",
+].map((name) => `leader_${name}`));
+
+export function reactionPortraitKey(side) {
+  const key = portraitKey(tyName("LeaderHeadType", sideLeader(side)));
+  return REACTIVE_PORTRAITS.has(key) ? key : null;
+}
+
+/** Preload the watch panel's three faces. Keep the regular crop on load failure. */
+export async function loadLeaderFaces(side) {
+  const key = reactionPortraitKey(side);
+  if (!key) return null;
+  const frame = (mood) => loadImage(`${key}_${mood}`, new URL(`./fx/${key}_${mood}.webp`, import.meta.url).href);
+  const [neutral, smug, dismay] = await Promise.all([sprite(`${key}_face`), frame("smug"), frame("dismay")]);
+  return neutral ? { neutral: neutral.src, smug: smug?.src ?? neutral.src, dismay: dismay?.src ?? neutral.src } : null;
 }
 
 /** Loads the art a battle needs: the board's tiles, overlays and scenery, every fighter's sprite

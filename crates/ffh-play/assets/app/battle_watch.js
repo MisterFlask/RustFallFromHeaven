@@ -18,8 +18,8 @@
 
 import { h } from "./dom.js";
 import { withCalc } from "./calc.js";
-import { initialState, applyEvent, logLines, viewerSide, resultWords, fates, headOf, uname, sideIdentity, PRESS_ON } from "./battle_log.js";
-import { loadArt, unitXY, cellXY, pic, deadPic, faceFlip, animated, keyPoses, unitCard, unitShot, figOf, pixGlyph, GLYPH, btn, add, partsEl, sidePanel, CHUNK, CAM_1X, WATCH_ZOOM, WATCH_BAND, watchCam, camLerp } from "./battle_stage.js";
+import { initialState, applyEvent, leaderReactions, verdictReactions, logLines, viewerSide, resultWords, fates, headOf, uname, sideIdentity, PRESS_ON } from "./battle_log.js";
+import { loadArt, loadLeaderFaces, unitXY, cellXY, pic, deadPic, faceFlip, animated, keyPoses, unitCard, unitShot, figOf, pixGlyph, GLYPH, btn, add, partsEl, sidePanel, CHUNK, CAM_1X, WATCH_ZOOM, WATCH_BAND, watchCam, camLerp } from "./battle_stage.js";
 import { Snap, breath, LEAD, zoomLimits } from "./battle_snap.js";
 import { darken } from "./banner.js";
 
@@ -33,7 +33,7 @@ const CAM_MS = 900;
 export const SPEEDS = [1, 2, 4, 8];
 
 // `manual`: the clock moves only by `dev.advance` (the clips' frames), not by the page's frames.
-const W = { cam: null, camMs: 0, camT0: 0, ctx: null, log: null, F: null, me: 0, lines: [], st: null, disp: null, vis: [], fx: [], pend: [], cur: null, i: 0, clock: 0, wall: 0, snap: null, playing: true, stepping: false, speed: 1, done: false, doneAt: 0, autoReport: false, ready: false, anim: null, logEl: null, shown: 0, manual: false };
+const W = { cam: null, camMs: 0, camT0: 0, ctx: null, log: null, faces: [], F: null, me: 0, lines: [], st: null, disp: null, vis: [], fx: [], pend: [], cur: null, i: 0, clock: 0, wall: 0, snap: null, playing: true, stepping: false, speed: 1, done: false, doneAt: 0, autoReport: false, ready: false, anim: null, logEl: null, shown: 0, manual: false };
 
 export async function enter(ctx, log, opts = null) {
   W.ctx = ctx;
@@ -42,8 +42,9 @@ export async function enter(ctx, log, opts = null) {
   W.F = log.fighters;
   W.me = viewerSide(log);
   ctx.stage.me = W.me;
-  await loadArt({ fighters: log.fighters, plot: log.plot, from: log.from, sides: log.sides });
+  const [, faces] = await Promise.all([loadArt(log), Promise.all(log.sides.map(loadLeaderFaces))]);
   if (W.log !== log) return;
+  W.faces = faces;
   ctx.stage.setBoard(log);
   W.cam = watchCam(ctx.stage.G, !!log.plot?.city);
   if (ctx.stage.zoom !== W.cam.z) {
@@ -175,7 +176,9 @@ function beginEvent(now) {
   const e = W.log.events[W.i];
   if (!e) return finish(W.wall, true);
   const P = W.snap.begin(e, now, W.i);
-  W.cur = { e, impact: now + P.impact, fates: now + (P.snap ? P.fates : P.impact), end: now + P.end, applied: false };
+  // Return to neutral as the pair breaks contact. Keep a killing blow through the fall.
+  const release = now + (P.snap && !P.kill ? P.impact + P.hold : P.end);
+  W.cur = { e, release, impact: now + P.impact, fates: now + (P.snap ? P.fates : P.impact), end: now + P.end, applied: false };
 }
 
 /** A word floating up from fighter `b` (an action with no blow: afraid, no target). */
@@ -192,6 +195,7 @@ function applyImpact(now) {
   applyEvent(W.st, e, W.F);
   W.cur.applied = true;
   W.i++;
+  syncFaces(leaderReactions(e, W.F));
   if (e.kind === "Afraid") {
     W.disp.status[e.target] = W.st.status[e.target];
     float(e.target, "afraid", "miss", now);
@@ -265,6 +269,11 @@ function tick(now) {
   }
   if (!W.cur.applied && now >= W.cur.impact) applyImpact(now);
   settle(now);
+  if (W.cur?.applied && now >= W.cur.release) {
+    // A neutral flash between fast cuts is distracting. A single step holds the reaction for inspection.
+    if (W.speed <= 2 && !W.stepping && W.i < W.log.events.length) syncFaces(["neutral", "neutral"]);
+    W.cur.release = Infinity;
+  }
   if (W.cur?.applied && now >= W.cur.end) {
     W.cur = null;
     const stepped = W.stepping;
@@ -521,6 +530,16 @@ function syncLog() {
   el.scrollTop = el.scrollHeight;
 }
 
+/** Update only the two watch portraits. The badge, its title and the panel layout stay put. */
+function syncFaces(moods) {
+  W.faces.forEach((faces, side) => {
+    if (!faces) return;
+    const img = W.ctx.ui.querySelector(`.bt-sidepnl[data-side="${side}"] .leader-portrait`);
+    const src = faces[moods[side]];
+    if (img && img.src !== src) img.src = src;
+  });
+}
+
 /** Each side's standing units (a death or an escape counts once it shows) and their HP. */
 function syncTop() {
   for (const side of [0, 1]) {
@@ -549,6 +568,7 @@ function syncBanner() {
   const has = document.getElementById("bt-banner");
   if (!W.done) return has?.remove();
   if (has) return;
+  syncFaces(verdictReactions(W.log.outcome));
   const rw = resultWords(W.log);
   add(W.ctx.ui, h("div.bt-pnl.bt-banner.bt-ribbon#bt-banner", h(`span.bt-ribbonword.${rw.good ? "goldlt" : "bad"}`, rw.ribbon), withCalc(h("div.small", rw.line), rw.calc)));
 }

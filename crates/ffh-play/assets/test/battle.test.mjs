@@ -47,6 +47,31 @@ test("types resolve by index or by name; a fighter's rows in words", () => {
   assert.equal(L.kindKey("whatever"), "None");
 });
 
+test("leaders react to the side hurt, or favor the dodger on a clean miss", () => {
+  const fighters = [{ side: 1 }, { side: 0 }, { side: 1 }];
+  const faces = (e) => L.leaderReactions(e, fighters);
+  const dodge = { target: 0, miss: true, dmg: 0 };
+  assert.deepEqual(faces({ hits: [dodge] }), ["dismay", "smug"]);
+  assert.deepEqual(faces({ hits: [dodge, { target: 2, dmg: 420 }] }), ["smug", "dismay"]);
+  assert.deepEqual(faces({ kind: "Building", hits: [{ target: 1, dmg: 100 }] }), ["dismay", "smug"]);
+  assert.deepEqual(faces({ hits: [{ target: 0, withdrew: true }] }), ["smug", "dismay"]);
+  assert.deepEqual(faces({ hits: [{ target: 1, crit: true, killed: true }] }), ["dismay", "smug"]);
+  assert.deepEqual(faces({ kind: "Afraid", target: 0 }), ["smug", "dismay"]);
+  assert.deepEqual(faces({ charm: { enemy: true }, charmed: [1] }), ["dismay", "smug"]);
+  assert.deepEqual(faces({ heal: { target: 1, amount: 600 } }), ["smug", "neutral"]);
+  assert.deepEqual(faces({ entered: [{ unit: 2 }] }), ["neutral", "smug"]);
+  assert.deepEqual(faces({ hits: [{ target: 1, dmg: 0 }] }), ["neutral", "neutral"]);
+  assert.deepEqual(faces({ kind: "Heal", note: "NoOneHurt" }), ["neutral", "neutral"]);
+});
+
+test("the verdict follows the losing side even when the tile holds, and a draw is neutral", () => {
+  assert.deepEqual(L.verdictReactions({ loser: 1, plot_taken: false }), ["smug", "dismay"]);
+  assert.deepEqual(L.verdictReactions({ loser: 0 }), ["dismay", "smug"]);
+  assert.deepEqual(L.verdictReactions({ loser: null }), ["neutral", "neutral"]);
+  assert.deepEqual(L.verdictReactions({ plot_taken: true }), ["smug", "dismay"]);
+  assert.deepEqual(L.verdictReactions({ plot_taken: false }), ["dismay", "smug"]);
+});
+
 test("names: several of a name numbered in the fighters' order, sides", () => {
   const axes = field.fighters.filter((f) => f.side === 0 && f.name === "Axeman");
   assert.equal(axes.length, 2);

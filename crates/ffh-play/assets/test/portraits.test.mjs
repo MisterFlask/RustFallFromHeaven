@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { portraitKey } from "../app/portraits.js";
 import { SPRITES } from "../app/iso/sprites.js";
+import { reactionPortraitKey } from "../app/battle_stage.js";
 
 const DATA = new URL("../../../../data/json/", import.meta.url);
 
@@ -17,6 +18,18 @@ test("every playable leader has a portrait", () => {
   assert.deepEqual(leaders.filter((l) => !portraitKey(l)), [], "leaders without a portrait");
   const png = (k) => fs.existsSync(new URL(`../app/iso/${k}.png`, import.meta.url));
   assert.deepEqual(leaders.filter((l) => !png(portraitKey(l))), [], "portraits listed but not exported");
+
+  for (const leader of leaders) {
+    const key = reactionPortraitKey({ leader });
+    assert.equal(key, portraitKey(leader));
+    assert.ok(png(`${key}_face`));
+    for (const mood of ["smug", "dismay"]) {
+      const file = new URL(`../app/fx/${key}_${mood}.webp`, import.meta.url);
+      assert.equal(fs.readFileSync(file).toString("ascii", 8, 12), "WEBP", `${leader} ${mood}`);
+    }
+  }
+  assert.equal(reactionPortraitKey({ leader: "LEADER_AELWEN_MANY_VOWS" }), null);
+  assert.equal(reactionPortraitKey({ leader: "LEADER_NOBODY" }), null);
 });
 
 test("a leader type's portrait key", () => {

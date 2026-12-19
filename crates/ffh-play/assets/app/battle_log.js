@@ -658,6 +658,35 @@ export function slotsUsed(place, fighters) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Leader portraits in the replay. Side order is always attacker, defender, even for a spectator.
+
+const setbackFor = (side) => side === 0 ? ["dismay", "smug"] : side === 1 ? ["smug", "dismay"] : ["neutral", "neutral"];
+
+/** The whole action lands at once. A hit takes precedence over a dodge in the same volley.
+ *  Use the target's side so opening fire without a fighter as its actor works too. */
+export function leaderReactions(e, fighters) {
+  const side = (b) => fighters[b]?.side;
+  const hits = e.hits ?? [];
+  const hurt = hits.find((h) => !h.miss && (h.dmg > 0 || h.killed || h.withdrew));
+  if (hurt) return setbackFor(side(hurt.target));
+  if (hits.length && hits.every((h) => h.miss)) return setbackFor(1 - side(hits[0].target));
+  if (e.kind === "Afraid") return setbackFor(side(e.target));
+  if (e.kind === "Starvation") return setbackFor(side(e.units?.[0]));
+  if (e.note === "Held" || e.note === "Skipped") return setbackFor(side(e.actor));
+  if (e.charm?.enemy && e.charmed?.length) return setbackFor(side(e.charmed[0]));
+
+  // A successful heal, revival or friendly charm is good news for just that leader.
+  const ally = e.heal?.amount > 0 ? e.heal.target : e.entered?.[0]?.unit ?? e.charmed?.[0];
+  return [0, 1].map((s) => s === side(ally) ? "smug" : "neutral");
+}
+
+/** Match the verdict ribbon, including older logs where only taking the tile won the battle. */
+export function verdictReactions(outcome) {
+  if (outcome?.loser !== undefined) return setbackFor(outcome.loser);
+  return setbackFor(outcome?.plot_taken === undefined ? null : outcome.plot_taken ? 1 : 0);
+}
+
+// ---------------------------------------------------------------------------------------------
 // The log folded: the state after any number of events
 
 /** The state before the first event: each fighter's HP, status ("on": in the line; "out": not in

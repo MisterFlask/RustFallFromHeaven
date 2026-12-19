@@ -1240,7 +1240,13 @@ fades, larger over a splash's group; anim-sprint/ANIMATING_UNITS.md, "Impact car
 ranger stays on his cell and his hawk strikes for him (his card), splash targets snap together, a knock-back eases
 back a row on the return, an escape leaves after it; no shake, no impact frame and no close-up
 under reduced motion; each side's
-standing units, with its flag and its leader's portrait; the log beside it, a ticker of its last
+standing units, with its flag and its leader's portrait. On contact the leader whose unit
+takes damage or leaves the line looks dismayed, and the other looks smug. A clean dodge
+reverses the reaction. A heal or friendly charm cheers just its own side. The regular portraits
+return between blows at 1× and 2×. Stepping holds the expression, as do fast cuts until the
+next impact. The verdict shows the winning and losing expressions, or neutral faces on a draw.
+These extra portraits (`app/fx/leader_<key>_{smug,dismay}.webp`) cover the main roster.
+The log beside the field is a ticker of its last
 lines (More, or `L`, opens it whole; the choice is kept), under pass headers ("Pass N": a battle is one round; round and pass headers in a battle of more rounds), a unit's speed before its line,
 an action's line on its contact frame (a starving side's line before the battle, "Starving: Axeman,
 Archer: -25% damage dealt.", with "starving" over each of them; each side's tactic under its
