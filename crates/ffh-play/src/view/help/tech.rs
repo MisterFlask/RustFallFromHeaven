@@ -106,22 +106,18 @@ pub fn suit_name(d: &GameData, suit: UnitClassType) -> String {
     name.strip_prefix("Great ").unwrap_or(&name).to_string()
 }
 
-/// A card's band for people: "I", "II" or "III".
-pub fn band_name(band: i32) -> &'static str {
-    ["I", "II", "III"][(band.clamp(1, 3) - 1) as usize]
-}
-
-/// The lines that say what True Wonder `t` is: its tier and capture rule, plus its faith if any.
+/// The lines that say what kind of technology card tech `t` is (the code's "True Wonder",
+/// docs/CARDS.md, section 1): one held with a city, the keyword whose reminder holds the rule
+/// (`KEYWORD_HELD_WITH_CITY`); plus its faith if any. The player is not shown the code's name for
+/// it, and not its band: that is the tier of the stronghold that holds it, named there.
 fn card_lines(d: &GameData, t: TechType, b: &mut String, _known: Option<&dyn Fn(TechType) -> bool>) {
     let info = &d.techs[t];
     let Some(card) = &info.card else { return };
     b.push_str(NEWLINE);
-    b.push_str(&format!("[ICON_BULLET]True Wonder (Tier {})", band_name(card.band)));
-    b.push_str(NEWLINE);
-    b.push_str("[ICON_BULLET]Active while your team controls its city; lost if the city is captured or razed.");
+    b.push_str("[ICON_BULLET]Technology [KW=KEYWORD_HELD_WITH_CITY]held with a city[\\KW]");
     if let Some(r) = card.religion {
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]Claiming it spreads {} to three of your cities.", names::display(d, r)));
+        b.push_str(&format!("[ICON_BULLET]Gaining it spreads {} to three of your cities.", names::display(d, r)));
     }
 }
 

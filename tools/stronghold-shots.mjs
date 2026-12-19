@@ -1,29 +1,38 @@
 #!/usr/bin/env node
-// Screenshots of a True Wonder stronghold (docs/CARDS.md, section 1; keywords.jsonc
-// KEYWORD_STRONGHOLD; CLAUDE.md, "Show UI changes in a screenshot"): the HD-2D map
+// Screenshots of a stronghold and of the technology held with its city (docs/CARDS.md, section 1;
+// keywords.jsonc KEYWORD_STRONGHOLD, KEYWORD_HELD_WITH_CITY; CLAUDE.md, "Show UI changes in a
+// screenshot"): the HD-2D map
 // (`?renderer=hd2d&force3d=1`; SwiftShader here unless --gpu), crops at deviceScaleFactor 2.
 //
 //   node tools/stronghold-shots.mjs --bin <built>/ffh-play [--out docs/shots/strongholds]
-//                                   [--assets crates/ffh-play/assets] [--gpu]
+//                                   [--assets crates/ffh-play/assets] [--view 844x390] [--gpu]
 //
-// `stage stronghold` (a barbarian city holding a tier-II True Wonder, Rantine of the Clan of
+// `stage stronghold` (a barbarian city of tier II holding a technology, Rantine of the Clan of
 // Embers standing in it):
-// - stronghold-tooltip.png: the city's plot tooltip, its True Wonder line, the Stronghold keyword
-//   and the Stronghold reminder beside it;
-// - stronghold-plate.png: the tooltip of the HD-2D city plate's True Wonder mark, with its
-//   Stronghold line and reminder;
+// - stronghold-tooltip.png: the city's plot tooltip, its technology line, the Stronghold keyword
+//   and tier, and the two reminders beside it;
+// - stronghold-plate.png: the tooltip of the HD-2D city plate's technology mark, with its
+//   Stronghold line and the reminders;
 // - rantine-convert.png: Rantine selected, the Convert City action's tooltip (its help's two
-//   bullets) with the Stronghold reminder beside it.
+//   bullets) with the reminders beside it;
+// then Rantine casts it (he is consumed, the city is the player's):
+// - held-city.png: the city screen's section of the technology held with the city, its tooltip
+//   and the Held with a city reminder;
+// - held-research.png: the research screen's line of the technologies held with cities.
 
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { ROOT, parseArgs, findBin, tempDir, startServer, stage, until, skipped, chromiumLaunch } from "./web-lib.mjs";
 
-const args = parseArgs(process.argv.slice(2), { bin: "value", out: "value", assets: "value", gpu: "flag" });
+const args = parseArgs(process.argv.slice(2), { bin: "value", out: "value", assets: "value", view: "value", gpu: "flag" });
 const OUT = path.resolve(args.out ?? path.join(ROOT, "docs", "shots", "strongholds"));
 const ASSETS = path.resolve(args.assets ?? path.join(ROOT, "crates", "ffh-play", "assets"));
-const VIEW = { width: 1100, height: 1000 };
+// The window: 1100 x 1000, or --view WxH (844x390: a phone held sideways).
+const VIEW = (() => {
+  const m = /^(\d+)x(\d+)$/.exec(args.view ?? "");
+  return m ? { width: Number(m[1]), height: Number(m[2]) } : { width: 1100, height: 1000 };
+})();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const frame = () => (args.gpu ? 2500 : 30000);
 let errors = 0;
@@ -89,12 +98,15 @@ async function tipText(page) {
   return page.evaluate(() => [...document.querySelectorAll(".tooltip:not([hidden]), .tip-side:not([hidden])")].map((t) => t.innerText.replace(/\s*\n\s*/g, " / ")).join(" | "));
 }
 
-/** Fails unless the Stronghold reminder box is shown (not hidden, not `no-room`). */
-async function reminderShown(page) {
-  const ok = await page.evaluate(() =>
-    [...document.querySelectorAll(".tip-side:not([hidden]):not(.no-room) .reminder[data-keyword='KEYWORD_STRONGHOLD']")].some((e) => e.getClientRects().length && e.getBoundingClientRect().width > 0),
-  );
-  if (!ok) throw new Error("the Stronghold reminder box is not shown");
+/** Fails unless the reminder box of each of `keys` is shown (not hidden, not `no-room`). */
+async function reminderShown(page, keys = ["KEYWORD_STRONGHOLD", "KEYWORD_HELD_WITH_CITY"]) {
+  for (const key of keys) {
+    const ok = await page.evaluate(
+      (key) => [...document.querySelectorAll(`.tip-side:not([hidden]):not(.no-room) .reminder[data-keyword='${key}']`)].some((e) => e.getClientRects().length && e.getBoundingClientRect().width > 0),
+      key,
+    );
+    if (!ok) throw new Error(`the ${key} reminder box is not shown`);
+  }
 }
 
 async function hideTips(page) {
@@ -140,7 +152,7 @@ async function onStage(browser, bin, saves, kind, fn) {
 async function cityOnScreen(page, st) {
   await page.evaluate(() => window.ffh.units.clearSelection?.());
   for (let i = 0; i < 2; i++) {
-    await page.evaluate(([x, y]) => window.ffh.mapView.centerOn(x, y - 3, { animate: false }), [st.x, st.y]);
+    await page.evaluate(([x, y, up]) => window.ffh.mapView.centerOn(x, y - up, { animate: false }), [st.x, st.y, VIEW.height < 600 ? 1 : 3]);
     await sleep(frame());
   }
   const p = await screenOf(page, st.x, st.y);
@@ -211,12 +223,71 @@ async function convertTip(page, st, name) {
   await hideTips(page);
 }
 
+/** Rantine (selected, his actions shown) casts Convert City: the city on the stronghold's plot is
+ *  the player's. Returns its id (a converted city is a new city). */
+async function convert(page, st) {
+  await page.click('.action[data-type="SPELL_CONVERT_CITY_RANTINE"]');
+  let id = null;
+  await until(
+    async () => {
+      // A confirmation, if the action asks for one.
+      await page.evaluate(() => document.querySelector(".modal .buttons button.primary, .modal button.primary")?.click());
+      id = await page.evaluate(([x, y]) => {
+        const S = window.ffh.S;
+        const c = S.view.cities.find((c) => c.x === x && c.y === y);
+        return c && c.owner === S.view.me.player ? c.id : null;
+      }, [st.x, st.y]);
+      return id !== null;
+    },
+    "the converted city",
+    60000,
+    500,
+  );
+  await sleep(frame());
+  await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
+  return id;
+}
+
+/** The player's city `id` that holds the technology: its screen's section with its tooltip and
+ *  reminder; then the research screen's line of the technologies held with cities. */
+async function heldShots(page, id) {
+  await page.evaluate((id) => window.ffh.emit("open-city", id), id);
+  const sel = ".modal.city-screen .section.city-wonder";
+  await until(() => page.evaluate((s) => !!document.querySelector(s), sel), "the city screen's technology section", 60000, 250);
+  await sleep(1500);
+  const r = await page.evaluate((s) => {
+    const e = document.querySelector(s);
+    e.scrollIntoView({ block: "center" });
+    const b = e.getBoundingClientRect();
+    return { x: b.left + b.width / 2, y: b.top + Math.min(b.height / 2, 14) };
+  }, sel);
+  await page.mouse.move(r.x - 3, r.y);
+  await page.mouse.move(r.x, r.y);
+  await until(() => page.evaluate(() => /held with a city/i.test([...document.querySelectorAll(".tooltip:not([hidden])")].map((t) => t.textContent).join(" "))), "the technology's tooltip", 30000, 250);
+  await sleep(800);
+  await reminderShown(page, ["KEYWORD_HELD_WITH_CITY"]);
+  await shoot(page, await boxOf(page, [sel, ".tooltip:not([hidden])", ".tip-side:not([hidden])"], 8), "held-city.png");
+  console.log(`  ${await page.evaluate((s) => document.querySelector(s).innerText.replace(/\s*\n\s*/g, " / "), sel)}`);
+  console.log(`  ${await tipText(page)}`);
+  await hideTips(page);
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press("Escape");
+    await sleep(300);
+  }
+  await page.evaluate(() => void window.ffh.openScreen("research"));
+  await until(() => page.evaluate(() => !!document.querySelector(".cards-known")), "the research screen's line", 60000, 250);
+  await sleep(1500);
+  await shoot(page, await boxOf(page, [".cards-known"], 8), "held-research.png");
+  console.log(`  ${await page.evaluate(() => document.querySelector(".cards-known").innerText.replace(/\s*\n\s*/g, " / "))}`);
+}
+
 async function shots(browser, bin, saves) {
   await onStage(browser, bin, saves, "stronghold", async (page, st) => {
     const c = await page.evaluate((id) => window.ffh.S.view.cities.find((c) => c.id === id), st.city);
     if (!c?.stronghold) throw new Error(`the staged city is not a stronghold: ${JSON.stringify(c)}`);
     await plotTips(page, st);
     await convertTip(page, st, "rantine-convert.png");
+    await heldShots(page, await convert(page, st));
   });
 }
 

@@ -223,11 +223,21 @@
     "description": "TXT_KEY_KEYWORD_BOUND_SUMMON",
     "reminder": "TXT_KEY_KEYWORD_BOUND_SUMMON_REMINDER"
   },
-  // A barbarian city that holds a True Wonder (docs/CARDS.md, section 1): the plot tooltip of
-  //     such a city (crates/ffh-play/assets/app/units.js) and Rantine's Convert City help name it.
+  // A barbarian city that holds a technology no one researches (docs/CARDS.md, section 1): the
+  //     plot tooltip of such a city (crates/ffh-play/assets/app/units.js) and Rantine's Convert
+  //     City help name it.
   {
     "type": "KEYWORD_STRONGHOLD",
     "description": "TXT_KEY_KEYWORD_STRONGHOLD",
-    "reminder": "TXT_KEY_KEYWORD_STRONGHOLD_REMINDER"
+    "reminder": "TXT_KEY_KEYWORD_STRONGHOLD_REMINDER",
+    "implies": ["KEYWORD_HELD_WITH_CITY"]
+  },
+  // A technology that is never researched: the team of the civilization that controls its city
+  //     knows it (docs/CARDS.md, section 1; the code's "True Wonder", a name the player is not
+  //     shown). Marked by such a technology's effects (crates/ffh-play/src/view/help/tech.rs).
+  {
+    "type": "KEYWORD_HELD_WITH_CITY",
+    "description": "TXT_KEY_KEYWORD_HELD_WITH_CITY",
+    "reminder": "TXT_KEY_KEYWORD_HELD_WITH_CITY_REMINDER"
   }
 ]

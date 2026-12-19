@@ -510,11 +510,12 @@ function drawHudParts(r3d, cam) {
       g.stroke();
       plateHits.push(starHit(city, x + sizeR + 1, y - fs * 0.35, fs * 0.42));
     }
-    // True Wonders (docs/CARDS.md): a distinct golden ribbon above the city plate so barbarian
-    // strongholds and captured Wonder cities stand out immediately on the HD-2D map.
+    // The technology held with the city (docs/CARDS.md, section 1): a distinct golden ribbon above
+    // the city plate so barbarian strongholds and the cities that hold one stand out immediately on
+    // the HD-2D map. The tier is the stronghold's (its garrison): a civilization's city shows none.
     if (city.wonder !== null && city.wonder !== undefined) {
       const wfs = Math.max(9, Math.min(13, Math.round(fs * 0.86)));
-      const tier = city.wonder_band ? ["I", "II", "III"][Math.min(2, Math.max(0, city.wonder_band - 1))] : "";
+      const tier = city.stronghold && city.wonder_band ? ["I", "II", "III"][Math.min(2, Math.max(0, city.wonder_band - 1))] : "";
       const wname = ts >= 36 ? `✦ ${dname("TechType", city.wonder)}${tier ? ` · ${tier}` : ""}` : `✦${tier ? ` ${tier}` : ""}`;
       g.font = `700 ${wfs}px ${FONT}`;
       const wtw = g.measureText(wname).width;

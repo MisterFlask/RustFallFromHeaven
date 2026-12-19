@@ -67,8 +67,9 @@ const FRAGMENTS: &[(&str, &[&str])] = &[
     // Auras (docs/PORTING.md, "Spells without micromanagement").
     ("KEYWORD_AURA", &["on the caster's tile gain", "until your next turn"]),
     ("KEYWORD_BOUND_SUMMON", &["moves with it", "at full health", "returns at the start"]),
-    // True Wonder strongholds (docs/CARDS.md, section 1).
-    ("KEYWORD_STRONGHOLD", &["holds a true wonder", "only by capture", "never revolts to culture", "refill its garrison"]),
+    // Strongholds and the technologies held with cities (docs/CARDS.md, section 1).
+    ("KEYWORD_STRONGHOLD", &["barbarian city that holds a technology", "only by capture", "never revolts to culture", "refill its garrison", "tier i to iii"]),
+    ("KEYWORD_HELD_WITH_CITY", &["controls the city that holds it", "removed from the game if"]),
 ];
 
 /// The forbidden pieces of every keyword: its fragments and each sentence of its reminder text.

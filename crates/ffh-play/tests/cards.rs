@@ -225,11 +225,42 @@ fn a_true_wonder_shows_on_its_city_and_transfers_on_capture() {
     let city = arr(&view, "cities").iter().find(|x| x.get("id").and_then(Json::as_i64) == Some(cap_city.0 as i64)).unwrap();
     assert_eq!(city.get("stronghold").and_then(Json::as_bool), Some(false));
 
-    // The wonder tech's help describes it as a True Wonder.
+    // The tech's effects name it a technology held with a city, the keyword whose reminder holds
+    // the rule; the player is not shown the code's name for it ("True Wonder"), and the rule is
+    // not restated in the effects.
     let data = s.query(&Query::Data).unwrap();
     let entry = &arr(data.get("tables").unwrap(), "TechType")[wonder.idx()];
     let effects = entry.get("effects").and_then(Json::as_str).unwrap();
-    assert!(effects.contains("True Wonder (Tier II)") && effects.contains("controls its city"), "{effects}");
+    assert!(effects.contains("Technology [KW=KEYWORD_HELD_WITH_CITY]held with a city[\\KW]"), "{effects}");
+    assert!(!effects.to_lowercase().contains("wonder (tier") && !effects.contains("True Wonder") && !effects.contains("controls"), "{effects}");
+    let keys: Vec<&str> = arr(entry, "reminders").iter().filter_map(|r| r.get("key").and_then(Json::as_str)).collect();
+    assert_eq!(keys, ["KEYWORD_HELD_WITH_CITY"], "{effects}");
+    // A stronghold's reminder is shown with the held technology's.
+    let spell = &arr(data.get("tables").unwrap(), "SpellType")[d.t::<SpellType>("SPELL_CONVERT_CITY_RANTINE").idx()];
+    let keys: Vec<&str> = arr(spell, "reminders").iter().filter_map(|r| r.get("key").and_then(Json::as_str)).collect();
+    assert_eq!(keys, ["KEYWORD_STRONGHOLD", "KEYWORD_HELD_WITH_CITY"]);
+}
+
+/// No text the player reads names a "True Wonder": that is the code's and the docs' name for a
+/// technology held with a city (the owner's rule, 2026-12-19: no internal jargon in what the
+/// player is shown). Every text of the data and every entry's effects.
+#[test]
+fn no_text_names_a_true_wonder() {
+    let d = ffh_data::global();
+    for (key, text) in d.text.entries() {
+        assert!(!text.to_lowercase().contains("true wonder"), "{key}: {text}");
+    }
+    let data = ffh_play::view::data::data(d);
+    let tables = data.get("tables").unwrap();
+    for kind in ["TechType", "KeywordType", "SpellType", "BuildingType", "UnitType", "CivicType"] {
+        for e in arr(tables, kind) {
+            for field in ["effects", "help", "reminder", "name"] {
+                if let Some(t) = e.get(field).and_then(Json::as_str) {
+                    assert!(!t.to_lowercase().contains("true wonder"), "{kind} {field}: {t}");
+                }
+            }
+        }
+    }
 }
 
 #[test]
@@ -417,4 +448,10 @@ fn the_staged_stronghold_is_converted_by_rantine_who_is_consumed() {
     let pq = s.query(&Query::Plot { x, y, units: Vec::new(), squads: false }).unwrap();
     assert_eq!(pq.get("city").and_then(|c| c.get("stronghold")).and_then(Json::as_bool), Some(false), "a civilization's wonder city is no stronghold");
     s.query(&Query::View).unwrap();
+    // The player's log says what was gained, in the game's words (a technology, with its city).
+    let told = format!("Technology gained with {}: {}.", s.g.d.text.name(&s.g.cities[city].name), s.g.d.text.name(&s.g.d.techs[wonder].base.description));
+    let log = s.query(&Query::Log { since: 0 }).unwrap();
+    let texts: Vec<&str> = arr(&log, "entries").iter().filter_map(|e| e.get("text").and_then(Json::as_str)).collect();
+    assert!(texts.contains(&told.as_str()), "{told}: {texts:?}");
+    assert!(!texts.iter().any(|t| t.to_lowercase().contains("true wonder")), "{texts:?}");
 }

@@ -216,9 +216,9 @@ impl Game {
             if self.log.enabled {
                 let target = actor.or_else(|| self.team_get_leader_id(team));
                 if let Some(pos) = at {
-                    self.log.msg_marked(turn, target, pos, LogMark::City, LogTag::None, || format!("True Wonder claimed: {wname} ({city_name})!"));
+                    self.log.msg_marked(turn, target, pos, LogMark::City, LogTag::None, || format!("Technology gained with {city_name}: {wname}."));
                 } else {
-                    self.log.msg(turn, target, || format!("True Wonder claimed: {wname} ({city_name})!"));
+                    self.log.msg(turn, target, || format!("Technology gained with {city_name}: {wname}."));
                 }
             }
         } else if !should_have && has {
@@ -238,9 +238,9 @@ impl Game {
             if self.log.enabled {
                 let target = actor.or_else(|| self.team_get_leader_id(team));
                 if let Some(pos) = at {
-                    self.log.msg_marked(turn, target, pos, LogMark::City, LogTag::None, || format!("True Wonder lost: {wname} ({city_name})."));
+                    self.log.msg_marked(turn, target, pos, LogMark::City, LogTag::None, || format!("Technology lost with {city_name}: {wname}."));
                 } else {
-                    self.log.msg(turn, target, || format!("True Wonder lost: {wname} ({city_name})."));
+                    self.log.msg(turn, target, || format!("Technology lost with {city_name}: {wname}."));
                 }
             }
         }

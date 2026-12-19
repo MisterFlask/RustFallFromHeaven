@@ -530,18 +530,19 @@ function moodView(c) {
   );
 }
 
+/** The technology held with city `c` (docs/CARDS.md, section 1; the player is not shown the
+ *  code's name for it): its name and help. The rule that it is held with the city is the
+ *  keyword's (KEYWORD_HELD_WITH_CITY), in the reminder box of the section's tooltip. */
 function wonderView(c) {
   if (c.wonder === null || c.wonder === undefined) return null;
   const name = dname("TechType", c.wonder);
-  const tier = c.wonder_band ? `Tier ${["I", "II", "III"][Math.min(2, Math.max(0, c.wonder_band - 1))]}` : "";
   const e = info("TechType", c.wonder);
   return h(
     "section.section.city-wonder",
-    { "aria-label": "True Wonder", tip: infoTip("TechType", c.wonder, { title: `✦ True Wonder: ${name}` }) },
-    h("h4", `✦ True Wonder${tier ? ` · ${tier}` : ""}`),
+    { "aria-label": "Technology held with this city", tip: infoTip("TechType", c.wonder, { title: `✦ Technology: ${name}` }) },
+    h("h4", "✦ Technology held with this city"),
     h("div.wonder-title", name),
     e?.help ? h("div.small", markup(e.help)) : null,
-    h("div.wonder-note", "Active while your team controls this city; lost if captured or razed."),
   );
 }
 

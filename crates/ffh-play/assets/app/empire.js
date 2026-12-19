@@ -95,10 +95,12 @@ export function unlockRow(x, max = 6) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// True Wonders (docs/CARDS.md): capturable wonders housed in cities.
+// The technologies held with cities (docs/CARDS.md, section 1; the code's "True Wonders", a name
+// the player is not shown): never researched, known while the team controls the city.
 
-/** The True Wonders the player's empire holds (entries of the `techs` query that are wonders,
- *  paired with the city housing each), each with its help as a tooltip; null when none. */
+/** The technologies the player's empire holds with its cities (entries of the `techs` query that
+ *  are card techs, paired with the city holding each), each with its help as a tooltip; null when
+ *  none. */
 export function cardsLine(t) {
   const known = (t.techs ?? []).filter((x) => x.has && info("TechType", x.tech)?.card);
   const mine = me()?.player;
@@ -109,10 +111,10 @@ export function cardsLine(t) {
   if (!known.length) return null;
   const wonder = (tech) => {
     const cname = cityOf.get(tech);
-    return h("span.card-name", { tip: infoTip("TechType", tech, { title: `✦ True Wonder: ${dname("TechType", tech)}` }) }, `${dname("TechType", tech)}${cname ? ` (${cname})` : ""}`);
+    return h("span.card-name", { tip: infoTip("TechType", tech, { title: `✦ Technology: ${dname("TechType", tech)}` }) }, `${dname("TechType", tech)}${cname ? ` (${cname})` : ""}`);
   };
   const list = (items) => items.flatMap((x, i) => (i ? [", ", x] : [x]));
-  return h("div.cards-known", h("div", "✦ True Wonders held: ", list(known.map((x) => wonder(x.tech)))));
+  return h("div.cards-known", h("div", "✦ Technologies held with cities: ", list(known.map((x) => wonder(x.tech)))));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -987,7 +989,7 @@ export async function openTechTree({ popup = false } = {}) {
             showResearchNotes = !showResearchNotes;
             ev.currentTarget.setAttribute("aria-expanded", String(showResearchNotes));
           },
-        }, [queueChips ? `Queue (${waiting.length})` : null, inspired ? `Inspired (${inspiredLeft(insp).length})` : null, cards ? "Wonders" : null].filter(Boolean).join(" · "))
+        }, [queueChips ? `Queue (${waiting.length})` : null, inspired ? `Inspired (${inspiredLeft(insp).length})` : null, cards ? "Held with cities" : null].filter(Boolean).join(" · "))
       : null;
 
     m.setBody(

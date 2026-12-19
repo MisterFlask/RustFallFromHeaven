@@ -550,7 +550,6 @@ button.link.inspired-tech { color: var(--inspired); }
 }
 .section.city-wonder h4 { color: #ffe494; margin: 0 0 4px; }
 .section.city-wonder .wonder-title { color: #fff1c2; font-weight: 700; }
-.section.city-wonder .wonder-note { color: #e2c47a; font-size: 12px; margin-top: 3px; }
 button.tech .tech-mult { color: var(--c-vellum); }
 button.tech:is(.inspired, .inspired-target) .tech-mult { color: var(--inspired); }
 .build-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px; }

@@ -23,13 +23,21 @@ test("a capital's star: its civilization", () => {
   assert.equal(P.plateTip("shield", capital, { civ: "Svartalfar" }), null, "no other mark");
 });
 
-test("a True Wonder's mark: a barbarian city that holds it is a Stronghold", () => {
-  const ctx = { wonderName: "Elemental Foundry", wonderTier: "II" };
+test("the mark of a technology held with a city: a barbarian city that holds it is a Stronghold", () => {
+  const ctx = { wonderName: "Elemental Foundry", wonderTier: "II", wonderHelp: "Allows the Elemental Foundry." };
   const held = P.plateTip("wonder", { id: 9, wonder: 3 }, ctx);
-  assert.equal(held.title, "✦ True Wonder: Elemental Foundry (Tier II)");
-  assert.deepEqual(held.reminders, []);
-  assert.ok(!held.lines.some((l) => l.text === "Stronghold"));
+  assert.equal(held.title, "✦ Technology: Elemental Foundry");
+  assert.deepEqual(held.lines.map((l) => l.text), ["Allows the Elemental Foundry.", "Held with this city"], "a civilization's city: no tier");
+  assert.deepEqual(held.reminders, [{ keyword: "KEYWORD_HELD_WITH_CITY" }]);
   const stronghold = P.plateTip("wonder", { id: 9, wonder: 3, stronghold: true }, ctx);
-  assert.ok(stronghold.lines.some((l) => l.text === "Stronghold"));
-  assert.deepEqual(stronghold.reminders, [{ keyword: "KEYWORD_STRONGHOLD" }]);
+  assert.equal(stronghold.title, held.title);
+  assert.deepEqual(stronghold.lines.map((l) => l.text), ["Allows the Elemental Foundry.", "Held with this city", "Stronghold (tier II)"]);
+  assert.deepEqual(stronghold.reminders, [{ keyword: "KEYWORD_STRONGHOLD" }, { keyword: "KEYWORD_HELD_WITH_CITY" }]);
+  // The words the player is shown: the game's own (a technology), never the code's name for it,
+  // and the rule is the keywords' reminder text, not a line here.
+  for (const tip of [held, stronghold]) {
+    const text = [tip.title, ...tip.lines.map((l) => l.text)].join(" ");
+    assert.ok(!/wonder/i.test(text), text);
+    assert.ok(!/controls this city|razed/i.test(text), text);
+  }
 });

@@ -11,7 +11,7 @@ export function starHit(city, cx, cy, r) {
   return { kind: "star", city: city.id, x0: cx - r, y0: cy - r, x1: cx + r, y1: cy + r };
 }
 
-/** The box of a True Wonder badge on `city`'s plate. */
+/** The box of the badge of the technology held with `city`, on its plate. */
 export function wonderHit(city, x0, y0, x1, y1) {
   return { kind: "wonder", city: city.id, x0, y0, x1, y1 };
 }
@@ -31,22 +31,23 @@ export function plateHitAt(hits, x, y, pad = 0) {
  *  attitudes' reminders to show with it); null when there is nothing to say. `ctx`: `civ` (the
  *  owner's civilization), `wonderName`, `wonderTier`, `wonderHelp`.
  *  - star: `Capital of the Svartalfar.`
- *  - wonder: `✦ True Wonder: Elemental Foundry (Tier II)`; a stronghold's adds `Stronghold`. */
+ *  - wonder (the technology held with the city; the player is not shown the code's name for it):
+ *    `✦ Technology: Elemental Foundry`, its help, `Held with this city`; a stronghold's adds
+ *    `Stronghold (tier II)`. The rules are the keywords' reminders, not lines here. */
 export function plateTip(kind, city, { civ = null, wonderName = null, wonderTier = null, wonderHelp = null } = {}) {
   switch (kind) {
     case "star":
       return city && civ ? { title: `Capital of the ${civ}.`, lines: [], reminders: [] } : null;
     case "wonder": {
       if (!city || !wonderName) return null;
-      const tier = wonderTier ? ` (Tier ${wonderTier})` : "";
       const lines = [];
       if (wonderHelp) lines.push({ text: wonderHelp });
-      // A barbarian city that holds it (the view's `stronghold`): no team has the wonder, so the
-      // rule is stated without "your team"; then the keyword and its reminder.
-      const held = city.stronghold ? "Active for the team that controls this city; removed if the city is razed." : "Active while your team controls this city; lost if captured or razed.";
-      lines.push({ text: held, colour: "#e8c878" });
-      if (city.stronghold) lines.push({ text: "Stronghold" });
-      return { title: `✦ True Wonder: ${wonderName}${tier}`, lines, reminders: city.stronghold ? [{ keyword: "KEYWORD_STRONGHOLD" }] : [] };
+      lines.push({ text: "Held with this city", colour: "#e8c878" });
+      // A barbarian city that holds it (the view's `stronghold`): the keyword and its tier, which
+      // is the stronghold's (its garrison), so a civilization's city does not show one.
+      if (city.stronghold) lines.push({ text: `Stronghold${wonderTier ? ` (tier ${wonderTier})` : ""}` });
+      const reminders = city.stronghold ? [{ keyword: "KEYWORD_STRONGHOLD" }, { keyword: "KEYWORD_HELD_WITH_CITY" }] : [{ keyword: "KEYWORD_HELD_WITH_CITY" }];
+      return { title: `✦ Technology: ${wonderName}`, lines, reminders };
     }
   }
   return null;
