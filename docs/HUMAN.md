@@ -512,8 +512,8 @@ is shown with its reason as before; the world actions in the top bar keep their 
 On the isometric and HD-2D maps the selection's card has a portrait for every selected unit, and
 a click on one opens that unit's card (the owner's request, 2026-11-29: "give portraits for all
 the units in the description widget and allow the user to click on one to see all its
-characteristics"; `units.js` `renderCard`). Several selected: the selected units in the card, the
-others in the strip; one selected: every unit of the plot in the strip, the selected one lit.
+characteristics"; `units.js` `renderCard`). Whatever is selected, the strip holds every unit of
+the plot, the selected ones lit (below).
 Several units selected:
 in place of one unit's portrait and numbers, a gallery of the selected units' portraits (each its
 figure on the painted meadow, with its health, a pip for its moves, a mark for a promotion
@@ -525,15 +525,20 @@ on the focused one; on a phone, where the big portrait is hidden, the name line'
 opens that unit's Unit Card in a dialog (`openUnitCard`, below); Ctrl-click on a gallery tile
 takes the unit out of the selection, and dragging it onto another squad's group moves it there.
 The plot's units of yours are a strip of icons standing over the card, as Civ4's unit buttons
-(click: its group; Ctrl-click: add it; drag onto another squad), inside the card under the gallery
-on a phone. With one unit selected the strip holds all of them, grouped by squad with the units in
-no squad after the squads, the selected one lit, labelled `Here` (2026-12-07, the owner's report:
-with an escorted settler selected, the strip showed its squad and not the settler); with several,
-the ones not selected, labelled `Not selected`. No strip when the plot holds one unit of yours or
-every unit is selected.
+(click: its group; Ctrl-click: add it, or take a lit one out; drag onto another squad). The strip
+holds all of them whatever is selected, grouped by squad with the units in no squad after the
+squads, the selected ones lit (the owner's decision, 2026-12-19: "the strip should always show the
+whole tile"; until then a selected squad left the strip for the card's gallery while a selected
+settler stayed in it, lit, which dated from the owner's report of 2026-12-07: with an escorted
+settler selected, the strip showed its squad and not the settler). No strip when the plot holds
+one unit of yours. On a phone the strip is inside the card under the gallery, labelled, and does
+not repeat the gallery's units (the implementer's choice, for the room): `Here` with one unit
+selected (all of them, it lit), `Not selected` with several (the others; no strip when every unit
+is selected).
 A portrait's or a chip's tooltip is short: the unit's name, `Level L · m/M moves` (with
 `· H% health` when it is hurt), and what a click does (`Click: its card. Ctrl-click: take it out
-of the selection.`, `Click: select its group. Ctrl-click: add it to the selection.`; `Tap: ...`
+of the selection.`, `Click: select its group. Ctrl-click: add it to the selection.`, on a lit
+chip `Click: select its group. Ctrl-click: take it out of the selection.`; `Tap: ...`
 on a touch screen). The full card is never a hover on the selection's card.
 With the art, the panel's head shows the lead unit's figure in its owner's colours, each row its
 combat class, strength, health bar, moves and level, the lead unit's promotions are seals under

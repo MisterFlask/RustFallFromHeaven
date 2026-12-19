@@ -266,7 +266,7 @@ fills the page and the interface floats over it.
   "Units"); the stack buttons over its orders as icon tiles in one flow, over
   a description of the one pointed at with its key and help (a box as large as the largest of
   them, so pointing moves nothing); spells, promotions and upgrades as labelled buttons. The
-  plot's units that are not selected stand over the card as a strip of icons on the map (Civ4's
+  plot's units, the selected ones lit, stand over the card as a strip of icons on the map (Civ4's
   unit buttons; `units.js` `unitChip`): each its figure with its health under it, a pip for its
   moves (green: all left, amber: some, dark red: spent) and a corner mark (a promotion waiting,
   else automated or its activity); the gallery's tiles carry the same marks. Their tooltips are

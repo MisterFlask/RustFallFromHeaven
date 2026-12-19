@@ -330,8 +330,9 @@ html.iso .iso-listed h4 { margin: 0 0 4px; }
 
 /* The plot's units (units.js unitChip; Civ4's unit buttons): each its figure on a dark tile, its
    health under it, a pip for its moves, a mark for its state. The selected ones are the card's
-   gallery (portraits on the painted meadow); the others the strip, over the card on a wide screen
-   and in it, under the gallery, on a small one (its label then says what it holds). */
+   gallery (portraits on the painted meadow). The strip is the plot, every unit of ours on it with
+   the selected ones lit: over the card on a wide screen; in it, under the gallery and without the
+   gallery's units, on a small one (its label then says what it holds). */
 html.iso .iso-strip { display: flex; flex-wrap: wrap; gap: 4px; }
 html.iso .iso-strip > .strip-label { display: none; }
 html.iso .iso-gallery { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; }
@@ -1163,6 +1164,12 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
   html.iso .iso-gallery:not(.dense) .unit-chip.portrait .figure { zoom: 0.71; }
   html.iso .iso-strip { margin-top: 4px; }
   html.iso .iso-strip > .strip-label { display: block; flex: 1 1 100%; font-size: 14px; line-height: 16px; color: var(--iso-dim); }
+  /* Under a gallery the strip does not draw the gallery's units again (the two together are the
+     plot; the implementer's choice for the small screen): a squad, or the strip, with no other
+     unit to show goes with them. */
+  html.iso .iso-card-mid.has-gallery .iso-strip .unit-chip.selected,
+  html.iso .iso-card-mid.has-gallery .iso-strip .strip-squad:not(:has(.unit-chip:not(.selected))),
+  html.iso .iso-card-mid.has-gallery .iso-strip:not(:has(.unit-chip:not(.selected))) { display: none; }
   html.iso .iso-card-right { flex: 1 1 100%; min-width: 0; max-width: none; gap: 6px; }
   html.iso .iso-name { display: flex; align-items: center; gap: 6px; }
   html.iso .iso-name .deselect { margin-left: auto; }

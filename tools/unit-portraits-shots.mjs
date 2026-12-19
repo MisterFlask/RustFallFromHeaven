@@ -7,16 +7,17 @@
 //                                       [--assets crates/ffh-play/assets] [--seed N] [--gpu]
 //
 // - all.png: every unit of the start plot selected: the card's gallery of portraits, grouped by
-//   squad, with a little of the map above.
-// - one-squad.png: one army's group selected: its portraits in the card, the other units of the
-//   plot in the strip over it.
-// - one-unit.png: one unit selected: its big portrait, its numbers.
+//   squad, the strip of the plot's units over the card (all lit), with a little of the map above.
+// - one-squad.png: one army's group selected: its portraits in the card, every unit of the plot
+//   in the strip over it, the group's lit.
+// - one-unit.png: one unit selected: its big portrait, its numbers, the strip with it lit.
 // - modal.png: a tile clicked: that unit's card in its dialog, the reminders beside it.
 // - tip.png: a tile hovered: the short tooltip.
 // - dense.png: the gallery of more than 12 (the start's tiles cloned in the page to 26: the dense
 //   size and the gallery's own scroll; the plot holds 6: the Settler and the field squad).
 // - phone-all.png, phone-squad.png, phone-one.png, phone-modal.png: every unit, one army (the
-//   others in the card's strip, labelled), one unit (the name line's `details`) and the dialog at
+//   others in the card's strip, labelled: the strip is under the gallery there and leaves its
+//   units out), one unit (the name line's `details`) and the dialog at
 //   844 x 390 (a phone on its side), whole frames.
 // - phone-upright.png: every unit selected at 390 x 844, whole frame.
 
@@ -189,7 +190,7 @@ async function wide(browser, url) {
     });
     console.log(`dense gallery: ${dense.scrolls ? "scrolls" : "does not scroll"} (${dense.h} of ${dense.sh} px)`);
     await shoot(page, await boxOf(page, ["#side"], 6), "dense.png");
-    // (2) One army's group: its portraits in the card, the rest in the strip.
+    // (2) One army's group: its portraits in the card, the plot's units in the strip, the group's lit.
     const group = await page.evaluate((settler) => {
       const S = window.ffh.S;
       const u = [...S.units.values()].find((u) => u.owner === S.view.me.player && u.id !== settler && u.x === S.units.get(settler).x && u.y === S.units.get(settler).y && u.army !== null && u.army !== undefined);
@@ -197,7 +198,7 @@ async function wide(browser, url) {
     }, at.settler);
     if (group === null) throw new Error("no army on the start plot");
     await selectAndWait(page, { group }, "the card with one army");
-    await until(() => page.evaluate(() => !!document.querySelector("#unit-panel .iso-strip .unit-chip")), "the strip of the others", 30000);
+    await until(() => page.evaluate(() => !!document.querySelector("#unit-panel .iso-strip .unit-chip")), "the strip of the plot's units", 30000);
     await sleep(frame());
     await calm(page);
     const side = await boxOf(page, ["#side", "#unit-panel .iso-strip"], 6);

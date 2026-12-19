@@ -557,7 +557,7 @@ function dress(el, icon, px) {
 const MAP_PANELS = ["top", "bottom", "side", "iso-city", "iso-corner", "end-turn", "iso-rail", "hd-pennant", "hd-research-dock"];
 
 /** The panels' reach into the map (MapView.insets): the top bar, the rail, the right-hand
- *  column, and the selection's card with the strip of the units not selected over it (at least its usual
+ *  column, and the selection's card with the strip of the plot's units over it (at least its usual
  *  height, so a unit selected under where the card is about to appear is brought clear of it).
  *  On a phone on its side with a controller commanding units, the bottom bar's buttons are hidden
  *  (iso.css, gamepad.js `pad-command`) and the map reaches down to the button legend. */
@@ -572,7 +572,7 @@ export function updateInsets() {
   const side = document.getElementById("side");
   // getClientRects: a fixed element has no offsetParent even when shown.
   const shown = (el) => (el && el.getClientRects().length ? el.getBoundingClientRect() : null);
-  // The card, and the strip of the units not selected standing over it on a wide screen (units.js).
+  // The card, and the strip of the plot's units standing over it on a wide screen (units.js).
   const sideBox = shown(side);
   const stripBox = shown(side?.querySelector(".iso-strip"));
   const card = sideBox ? Math.max(sideBox.height, stripBox ? sideBox.bottom - stripBox.top : 0) : 0;

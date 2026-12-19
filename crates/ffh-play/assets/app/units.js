@@ -2040,8 +2040,9 @@ function automated(u) {
  *  corner mark (a promotion waiting, else automated or what it is doing); a unit aboard a
  *  transport dashed. `portrait`: a tile of the card's gallery (the selected units: the figure on
  *  the painted meadow; a click opens its card, Ctrl-click takes it out of the selection), else a
- *  chip of the strip (the units not selected: a click selects its group, Ctrl-click adds it). Its
- *  tooltip is short (`shortTip`); the whole card is the gallery's dialog. */
+ *  chip of the strip (the plot's units, `selected` lit: a click selects its group, Ctrl-click adds
+ *  it to the selection or takes a lit one out). Its tooltip is short (`shortTip`); the whole card
+ *  is the gallery's dialog. */
 function unitChip(u, { portrait = false, px = portrait ? 48 : 34, selected = false } = {}) {
   const name = u.name ?? dname("UnitType", u.type);
   const act = activityOf(u);
@@ -2061,7 +2062,7 @@ function unitChip(u, { portrait = false, px = portrait ? 48 : 34, selected = fal
       class: [u.transport !== null && u.transport !== undefined ? "cargo" : "", selected ? "selected" : ""].filter(Boolean).join(" ") || undefined,
       "aria-label": portrait ? `${name}: its unit card` : name,
       "aria-pressed": portrait ? undefined : selected ? "true" : "false",
-      tip: () => shortTip(u, portrait ? (touchy() ? "Tap: its card." : TILE_HINT) : touchy() ? "Tap: select its group." : CHIP_HINT),
+      tip: () => shortTip(u, portrait ? (touchy() ? "Tap: its card." : TILE_HINT) : touchy() ? "Tap: select its group." : selected ? LIT_CHIP_HINT : CHIP_HINT),
       onclick: portrait ? (ev) => pickTile(u, ev) : (ev) => pickUnit(u, ev),
     },
     unitFigure(u.type, u.owner, px) ?? h("span.chip-abbr", name.slice(0, 2)),
@@ -2082,9 +2083,10 @@ export function ratingShort(u) {
   return "";
 }
 
-/** What a click on a chip of the strip does (the units not selected), and on a tile of the gallery
- *  (the selected ones). */
+/** What a click on a chip of the strip does (the plot's units; a lit one is selected), and on a
+ *  tile of the gallery (the selected ones). */
 const CHIP_HINT = "Click: select its group. Ctrl-click: add it to the selection.";
+const LIT_CHIP_HINT = "Click: select its group. Ctrl-click: take it out of the selection.";
 const TILE_HINT = "Click: its card. Ctrl-click: take it out of the selection.";
 
 /** The short tooltip of a unit on the selection's card (a tile, a chip, the portrait): its name;
@@ -2326,9 +2328,9 @@ export function renderPanel() {
  *  Several selected: a gallery of their portraits, grouped by squad (a click on one opens its
  *  card). Then the stack's buttons over its orders as icon tiles, over a description of the one
  *  pointed at (spells, promotions and upgrades as labelled buttons under them). The plot's units of
- *  ours are a strip of icons over the card (Civ4's): with one selected all of them, it lit; with
- *  several, the ones not selected. On a small screen the strip stays in the card, under the gallery
- *  (iso.css). */
+ *  ours are a strip of icons over the card (Civ4's): all of them, the selected ones lit, whatever
+ *  is selected. On a small screen the strip stays in the card, under the gallery, without the
+ *  gallery's units (iso.css). */
 function renderCard({ own, ordered, r, details, lead, promotions, tools, status, hint, way, others, x, y }) {
   const city = cityAt(x, y);
   if (city && city.owner === me()?.player) focusOn(city.id);
@@ -2385,18 +2387,20 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
     return { nodes, squads: true };
   };
   const selected = ordered.filter((u) => S.sel.units.includes(u.id));
-  const rest = ordered.filter((u) => !S.sel.units.includes(u.id));
   // A gallery of more than 12 takes the chip's size (iso.css `.dense`).
   const dense = selected.length > 12;
   const portraits = !one && selected.length ? grouped(selected, (u) => unitChip(withDetails(u), { portrait: true, px: dense ? 34 : 48 })) : null;
   const gallery = portraits ? h(`div.iso-gallery${dense ? ".dense" : ""}`, { role: "group", "aria-label": "The selected units" }, portraits.nodes) : null;
   if (gallery && portraits.squads) wireStripDrag(gallery);
-  // With one unit selected (its portrait), the strip holds every unit of the plot, the selected one
-  // lit, so a unit in no squad (a settler) shows beside the squads it stands with; with several
-  // (the gallery), the others.
-  const stripUnits = one ? (ordered.length > 1 ? ordered : []) : rest;
+  // The strip is the plot: every unit of ours on it, grouped by squad, the selected ones lit, the
+  // same units whatever is selected (the owner's decision, 2026-12-19: a selected squad left the
+  // strip and a selected settler stayed in it), so a unit in no squad (a settler) shows beside the
+  // squads it stands with. No strip for a plot with one unit of ours. On a small screen the strip
+  // is in the card under the gallery, and the gallery's units are not drawn in it again (iso.css):
+  // there its label says which it holds.
+  const stripUnits = ordered.length > 1 ? ordered : [];
   const chips = stripUnits.length ? grouped(stripUnits, (u) => unitChip(withDetails(u), { selected: S.sel.units.includes(u.id) })) : null;
-  const strip = chips ? h("div.iso-strip", { role: "group", "aria-label": one ? "The units here" : "The units here not selected" }, h("span.strip-label", one ? "Here" : "Not selected"), chips.nodes) : null;
+  const strip = chips ? h("div.iso-strip", { role: "group", "aria-label": "The units here" }, h("span.strip-label", one ? "Here" : "Not selected"), chips.nodes) : null;
   if (strip && chips.squads) wireStripDrag(strip);
   const selArmyId = selectionArmy(S.sel);
   const selArmy = selArmyId !== null ? armyById(selArmyId) : null;
