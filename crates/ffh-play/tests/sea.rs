@@ -54,6 +54,9 @@ fn world() -> World {
     let (p0, p1) = (PlayerId(0), PlayerId(1));
     let (t0, t1) = (g.players[p0].team, g.players[p1].team);
     g.team_meet(t0, t1, false);
+    for t in [t0, t1] {
+        g.team_set_has_tech(t, d.t("TECH_SAILING"), true, None, false, false);
+    }
     g.players[p0].turn_active = true;
     World { g, p0, p1 }
 }
@@ -149,6 +152,13 @@ fn the_path_preview_says_where_boats_and_range_begin() {
     w.port();
     let u = w.unit(w.p0, "UNIT_WARRIOR", 10, 2);
     let mut finder = PathFinder::new(FinderKind::Path);
+    let t = w.g.players[w.p0].team;
+    let sailing = w.g.d.t::<TechType>("TECH_SAILING");
+    w.g.team_set_has_tech(t, sailing, false, None, false, false);
+    let blocked = view::units::path(&w.v(), &mut finder, &[u], 10, 1, 0).unwrap();
+    assert_eq!(blocked.get("ok").and_then(Json::as_bool), Some(false));
+    assert_eq!(blocked.get("needs_sailing").and_then(Json::as_bool), Some(true));
+    w.g.team_set_has_tech(t, sailing, true, None, false, false);
     let v = w.v();
     let p = view::units::path(&v, &mut finder, &[u], 16, 1, 0).expect("a path");
     assert_eq!(p.get("ok").and_then(Json::as_bool), Some(true), "{p}");
@@ -202,6 +212,9 @@ fn the_combat_preview_shows_wear_and_boats() {
     let theirs = w.unit(w.p1, "UNIT_WARRIOR", 10, 2);
     w.g.unit_move(theirs, w.at(10, 1));
     assert!(w.g.unit_is_in_boats(theirs));
+    let foreign = view::unit_json(&w.v(), theirs);
+    assert_eq!(foreign.get("boats").and_then(Json::as_bool), Some(true));
+    assert!(foreign.get("wear").is_none() && foreign.get("moves").is_none());
     let v = w.v();
     let c = view::units::combat(&v, &[galley], 10, 1).expect("a preview");
     assert_eq!(c.get("valid").and_then(Json::as_bool), Some(true), "{c}");

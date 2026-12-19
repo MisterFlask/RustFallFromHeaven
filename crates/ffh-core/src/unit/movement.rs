@@ -324,12 +324,11 @@ impl Game {
                     && !self.unit_walks_on_water(u, plot)
                 {
                     if !self.plot_is_city(plot, false, None) || 0 == d.defines.land_units_can_attack_water_cities {
-                        let aboard = !ignore_load && self.unit_is_human(u) && !self.plot_is_water(self.unit_plot(u)) && self.unit_can_load(u, plot);
-                        // This game's (docs/NAVAL.md, 3.2): a player's land unit steps onto water
-                        // in boats (or aboard a ship of its team with room there); it never
-                        // attacks onto water.
+                        // Sailing unlocks boats. Boarding a real transport from shore is
+                        // independent of that unlock for both human and AI groups.
                         let boats = !attack && self.unit_can_use_boats(u);
-                        if !aboard && !boats {
+                        let aboard = !ignore_load && !attack && !self.plot_is_water(self.unit_plot(u)) && self.unit_can_load(u, plot);
+                        if !boats && !aboard {
                             return false;
                         }
                     }

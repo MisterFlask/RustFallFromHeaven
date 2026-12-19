@@ -69,8 +69,10 @@ the sea three things:
 
 ### 3.2 Boats: land units cross water
 
-Any land unit that can move may step from land onto a water plot and stand there **in boats**. No
-transport is built, no tech is needed **(default)**. Settlers and heroes too **(default)**.
+Once a team knows **Sailing**, its land units, including settlers and heroes, can enter water
+**in boats** without building a transport. Each step in boats requires Sailing. A unit already
+at sea in an older save can still land. Boarding a ship, flying, water walking, Causeways and
+Ferries follow their own rules.
 
 - A land unit on a water plot that is not cargo of a ship is in boats. A unit that steps onto a
   water plot where a ship of its owner has room for it is loaded as before; otherwise it is in

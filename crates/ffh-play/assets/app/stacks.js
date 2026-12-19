@@ -84,6 +84,9 @@ export function summonFigures(units, rank) {
 export function stackFigures(units, head, beside = (u) => u.transport === null || u.transport === undefined) {
   if (!head) return [];
   if (!beside(head)) return [head];
+  // Squads have no formation at sea. Show up to three boats of three, keeping the
+  // selected passenger first and each owner's units under their own flag.
+  if (head.boats) return [head, ...units.filter((u) => u !== head && u.boats && u.owner === head.owner && beside(u)).slice(0, 8)];
   let rank = head.stand ? head.stand.rank : null;
   if (rank === null) for (const u of units) if (u.stand && beside(u) && (rank === null || u.stand.rank < rank)) rank = u.stand.rank;
   const squad = rank === null ? [] : units.filter((u) => u.stand && u.stand.rank === rank).concat(summonFigures(units, rank)).sort((a, b) => a.stand.cell - b.stand.cell);

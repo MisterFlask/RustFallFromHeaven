@@ -450,6 +450,77 @@ export function bannerKey(atlas, css, civ = null) {
   return key;
 }
 
+/** A shallow rowing boat, seen broadside. The near gunwale covers the passengers' boots.
+ *  Cache one hull per team colour, like the flags, independent of the units riding in it. */
+function boatKey(atlas, css) {
+  const key = `boat:${css}`;
+  if (atlas.has(key)) return key;
+  const c = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(144, 52) : Object.assign(document.createElement("canvas"), { width: 144, height: 52 });
+  const g = c.getContext("2d", { willReadFrequently: true });
+  const ink = "#301d24", gold = "#edac4b", sun = "#ffe49a", foam = "#d2fffa";
+  const poly = (colour, ...pts) => {
+    g.fillStyle = colour;
+    g.beginPath();
+    for (let i = 0; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]);
+    g.closePath();
+    g.fill();
+  };
+  // The wake, dark keel, clinker planks, and a painted strake between brass rails.
+  poly("#449eaf", 0,42, 45,38, 113,36, 143,41, 114,46, 78,48, 19,46);
+  poly(ink, 5,7, 16,10, 30,15, 58,18, 101,17, 123,12, 133,1, 141,1, 138,12, 128,28, 114,40, 98,44, 36,44, 21,37, 12,25);
+  poly("#774026", 11,14, 38,21, 98,21, 130,13, 122,28, 109,39, 89,42, 35,41, 23,34);
+  poly("#bd6834", 17,25, 38,31, 95,32, 122,26, 117,32, 94,36, 39,35, 21,31);
+  poly(ink, 19,28, 38,33, 93,34, 119,30, 112,34, 92,36, 37,35, 22,31);
+  poly("#e59949", 25,34, 52,38, 83,38, 74,39, 38,39);
+  poly(ink, 10,13, 36,19, 98,20, 133,11, 127,24, 100,31, 37,30, 16,25);
+  poly(css, 12,14, 36,20, 98,21, 132,12, 127,22, 100,28, 37,27, 16,23);
+  poly(gold, 8,10, 32,16, 58,20, 99,19, 126,13, 135,4, 138,4, 134,13, 123,18, 99,23, 40,23, 11,15);
+  poly(sun, 10,11, 36,17, 75,20, 42,20, 11,13);
+  poly(gold, 16,22, 37,27, 99,28, 128,21, 126,23, 99,29, 37,28, 17,23);
+  poly(sun, 131,9, 135,3, 138,3, 136,8);
+  // Two oars slant aft into the water. Small broken lines of foam curl round the bow.
+  for (const x of [50, 96]) {
+    poly(ink, x-2,18, x+10,9, x+13,12, x+5,21, x+5,25, x-10,38, x-13,43, x-25,50, x-29,46, x-21,37, x-16,35, x-3,24);
+    poly(gold, x,19, x+10,11, x+11,12, x+4,19);
+    poly("#c7803b", x+1,21, x+3,23, x-13,38, x-16,42, x-25,47, x-26,46, x-19,38, x-15,37);
+    poly(sun, x-1,20, x+3,20, x+3,23, x-1,24);
+    poly("#ffd17b", x-4,26, x-17,40, x-24,45, x-19,39);
+  }
+  poly(foam, 3,41, 16,39, 24,42, 11,42);
+  poly(foam, 75,46, 105,43, 118,37, 126,38, 138,34, 128,41, 115,42, 109,45);
+  poly("#8ddeda", 27,48, 48,45, 65,46, 48,48);
+  poly(foam, 112,48, 132,44, 124,48);
+  atlas.put(key, c);
+  return key;
+}
+
+/** Seat the visible passengers in order, up to three abreast. Stagger extra boats so the
+ *  passengers behind show between heads. */
+function boatSpots(figs) {
+  const rows = Math.ceil(figs.length / 3);
+  const seats = Math.ceil(figs.length / rows);
+  const span = rows === 1 ? 1 : rows === 2 ? 0.86 : 0.72;
+  return figs.map((_, n) => {
+    const row = Math.floor(n / seats), seat = n % seats;
+    const count = Math.min(seats, figs.length - row * seats);
+    const centre = rows === 1 ? 0 : row % 2 ? 0.095 : -0.095;
+    const dx = (seat - (count - 1) / 2) * 0.215 * span;
+    const scale = span * (count === 1 ? 0.8 : count === 2 ? 0.75 : 0.71);
+    const oz = ((rows - 1) / 2 - row) * (rows < 3 ? 0.37 : 0.245);
+    // Lengthen the bench for more passengers without raising the rail over their heads.
+    const hull = seat === 0 ? { offset: -dx, width: (0.46 + count * 0.15) * span, height: 0.215 * span } : null;
+    return { ox: centre + dx, oz, row, scale, hull };
+  });
+}
+
+/** Expand the lead passenger's card after movement interpolation, keeping its boat
+ *  attached even on the very first step off the coast. Both have the same pick id. */
+export function boatCard(r) {
+  const { key, width, height, offset } = r.hull;
+  return { ...r, key, x: r.x + offset, y: SEA, w: width, h: height,
+    bias: r.bias + 0.035, shadow: true, glow: 0 };
+}
+
 /** A sea's buoy as a sprite (the Sea layer, docs/NAVAL.md 10): a tarred float with a gold band, a
  *  pole and the holder's banner -- as the owner's banner, smaller -- or, for a contested sea, two
  *  poles crossed over the float, yours on the left and the other party's on the right. 56 x 120
@@ -1170,7 +1241,8 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
     // One figure per unit of the head's squad and of the units in no squad beside it (stacks.js
     // stackFigures: land units that are not carried stand together), each its own sprite; one the
     // atlas has no sprite for is left out.
-    const beside = (u) => (u.transport === null || u.transport === undefined) && domOf(u) === "DOMAIN_LAND";
+    const boating = !!top.boats;
+    const beside = (u) => !!u.boats === boating && (u.transport === null || u.transport === undefined) && domOf(u) === "DOMAIN_LAND";
     const figs = [];
     for (const f of stackFigures(units, top, beside)) {
       // (A shared figure in its civilization's dye, civdye.js.)
@@ -1182,12 +1254,12 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
     if (!figs.length) continue;
     const onCity = map.city[i] >= 0;
     const settler = !onCity && !world.isWater(i) && figs.find((f) => f.dom === "DOMAIN_LAND" && tname("UnitType", f.u.art ?? f.u.type) === "UNIT_SETTLER");
-    const spots = caravanSpots(figs, settler);
+    const spots = boating ? boatSpots(figs) : caravanSpots(figs, settler);
     // A city's garrison stands at its front, so it does not crowd the town's walls and gate: at the
     // front-left corner, else the front-right or the front's middle, out of a river; the squad there
     // is drawn smaller and closer (SQUAD.city).
     const k = onCity ? SQUAD.city : 1;
-    const reach = Math.max(settler ? 0.27 : 0, ...spots.map((p) => Math.abs(p.ox) * k));
+    const reach = Math.max(settler ? 0.27 : 0, ...spots.map((p) => p.hull ? Math.abs(p.ox + p.hull.offset) + p.hull.width / 2 : Math.abs(p.ox) * k));
     const dom = domOf(top);
     const site = onCity ? null : siteArt(world, map, atlas, i);
     let spot = onCity ? garrisonSpot(world, u0.x, u0.y) : world.feat[i] === FEAT.VOLCANO ? VOLCANO_SPOT : site ? builtSpot(site, !site.hill) : SPOT;
@@ -1225,13 +1297,18 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
       const lx = spot[0] + p.ox * k, lz = spot[1] + p.oz * k;
       const mx = u0.x + 0.5 + lx, my = u0.y + 0.5 - lz;
       const ground = Math.max(SEA, standHeight(world, mx, my, 0.06));
-      const y = f.dom === "DOMAIN_SEA" ? SEA - DRAFT : f.dom === "DOMAIN_AIR" ? ground + 0.12 : ground;
+      const y = f.u.boats ? SEA + 0.035 : f.dom === "DOMAIN_SEA" ? SEA - DRAFT : f.dom === "DOMAIN_AIR" ? ground + 0.12 : ground;
       const fcss = teamCss(f.u.owner);
       // (A caster's bound summon glows: it is the caster's, not a unit of its own.)
       const r = card(f.key, f.art, PX.unit * p.scale * k, mx, y, -my, { shadow: true, team: fcss === css ? team : hexRgb(cssHex(fcss)), bias: (onCity ? BIAS.garrison : BIAS.unit) + (p.row === 0 ? SQUAD.front : (frontOz - p.oz) * k * SQUAD.lift), id: idOf(`u${top.id}`), phase: hashf(f.u.id, 3), glow: f.u.summon ? SUMMON_GLOW : 0 });
       // (Keyed by the unit: each unit's figure walks when that unit moves, map3d.js startTweens.)
       r.uid = String(f.u.id);
-      r.ground = f.dom !== "DOMAIN_SEA" && f.dom !== "DOMAIN_AIR";
+      r.ground = !f.u.boats && f.dom !== "DOMAIN_SEA" && f.dom !== "DOMAIN_AIR";
+      if (f.u.boats) {
+        r.embarked = true;
+        r.shadow = false;
+        if (p.hull) r.hull = { ...p.hull, key: boatKey(atlas, fcss) };
+      }
       list.push(r);
       if (f === settler) {
         const wagon = settlerWagon(civShortName(f.u.owner));
@@ -1250,12 +1327,18 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
       if (p.row === 0) front.push(r);
       height = Math.max(height, r.h * 0.85);
     });
-    // The HUD's anchor: over the front row's middle.
+    // The HUD's anchor: over the front row's middle. With boats, clear the row
+    // behind it too, so the force tag never hides passengers in a second boat.
     const anchor = { x: front.reduce((s, r) => s + r.x, 0) / front.length, y: front.reduce((s, r) => s + r.y, 0) / front.length, z: front[0].z, height };
+    if (boating) anchor.z = -(u0.y + 0.5) + spot[1] + spots.at(-1).oz;
     // The banner behind the group's left, its cloth above the figures' heads.
     const bk = bannerKey(atlas, css, civShortName(top.owner));
     let bx, by;
-    if (settler) {
+    if (boating) {
+      const lead = spots[0];
+      bx = u0.x + 0.5 + spot[0] + lead.ox + lead.hull.offset - lead.hull.width * 0.41;
+      by = u0.y + 0.5 - (spot[1] + lead.oz - 0.045);
+    } else if (settler) {
       // Fly the standard above the escort. The force tag sits over the cart.
       const [fx, fz] = onLand(world, u0.x, u0.y, spot[0] - 0.165, spot[1] - 0.245, 0, true);
       bx = u0.x + 0.5 + fx;
@@ -1270,9 +1353,9 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
       by = u0.y + 0.5 - (spot[1] + (back - 0.03) * k);
     }
     const bg = Math.max(SEA, world.heightAt(bx, by));
-    const b = card(bk, atlas.info(bk), PX.banner * k, bx, dom === "DOMAIN_SEA" ? SEA : bg, -by, { anchor: 5.5 / 40, banner: true, team, bias: BIAS.unit, id: idOf(`ub${top.id}`), phase: hashf(top.id, 7) });
+    const b = card(bk, atlas.info(bk), PX.banner * k * (boating ? 0.78 : 1), bx, boating || dom === "DOMAIN_SEA" ? SEA : bg, -by, { anchor: 5.5 / 40, banner: true, team, bias: BIAS.unit, id: idOf(`ub${top.id}`), phase: hashf(top.id, 7) });
     b.uid = `${top.id}:b`;
-    b.ground = dom !== "DOMAIN_SEA";
+    b.ground = !boating && dom !== "DOMAIN_SEA";
     list.push(b);
     stacks.push({ units, top, x: u0.x, y: u0.y, k: i, anchor, onCity, picked: sel.includes(top.id), team: css, spot, mark: st?.state?.mark ?? null, hero: st?.state?.hero ?? false, moves: st?.state?.moves, reach });
   }

@@ -55,13 +55,6 @@ fn plural(n: i32, one: &str) -> String {
     format!("{n} {one}{}", if n == 1 { "" } else { "s" })
 }
 
-/// The fields of one of the human's own units in the view: `boats` (in boats now) and `wear` (its
-/// wear in percent of strength, 0 for none or not a warship).
-pub fn unit_fields(g: &Game, u: UnitId, j: &mut Json) {
-    j.set("boats", g.unit_is_in_boats(u));
-    j.set("wear", g.unit_sea_wear_percent(u));
-}
-
 /// The unit panel's sea lines for one of the human's units (docs/NAVAL.md, section 10), or null:
 /// `{boats, range, of, out, wear, turns, free_turns, lines}` (`range`: the plot's steps from the
 /// nearest port, null on land or beyond reach; `of`: the team's range, null without a range rule;

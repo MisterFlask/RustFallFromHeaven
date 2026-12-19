@@ -106,6 +106,12 @@ test("a stack with squads: its head is the strongest squad's front unit, its fig
   assert.deepEqual(St.stackFigures([], null), []);
 });
 
+test("passengers keep the selected unit first across three boats without mixing owners or ships", () => {
+  const crew = Array.from({ length: 11 }, (_, id) => ({ id, boats: true, owner: 1 }));
+  const units = [{ id: 11, owner: 1 }, { id: 12, owner: 2, boats: true }, ...crew];
+  assert.deepEqual(St.stackFigures(units, crew[10]).map((u) => u.id), [10, 0, 1, 2, 3, 4, 5, 6, 7]);
+});
+
 test("the units in no squad beside a stack's squad: at most LOOSE_FIGURES, only those that stand beside", () => {
   const squad = [
     { id: 1, owner: 0, stand: { rank: 0, cell: 1 } },

@@ -1060,8 +1060,8 @@ flag.
   water steps of one (Optics and Astronomy +4 each). A ship or a unit in boats out of range at its
   owner's turn start loses 15% of its full HP (this kills) and does not heal; the barbarians,
   animals, cargo and a team with no city are exempt. The Galley and the Trireme lose their ocean
-  ban. *Boats*: a player's land unit (not a barbarian, not an animal) may step onto water; not
-  carried by a ship there, it is in boats: one water plot a turn (the Lanun two), landing ends its
+  ban. *Boats*: once its team knows Sailing, a player's land unit (excluding barbarians and animals)
+  may enter water in boats without a transport. It moves one water plot a turn (the Lanun two), landing ends its
   moves, it defends with strength 1 and no modifier (no first strikes, withdrawal or defensive
   strike), cannot attack or enter a plot with an enemy unit or city, cannot attack onto water from
   land, does not heal, fortify, cast, build, pillage or found, sees 1 plot (a land unit at sea,

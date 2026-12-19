@@ -313,8 +313,9 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
             b.push_str(&txt(d, key, &[]));
         }
     }
-    // This game's cards (docs/CARDS.md): movement rules a card tech gives its team.
+    // Movement rules granted by research and cards.
     for (gives, line) in [
+        (t == d.t("TECH_SAILING"), "Land units can cross water in small boats without a transport"),
         (info.peak_movement, "Your land units can enter peaks (3 moves); on a peak they get +50% defence and sight 3"),
         (info.strait_crossing, "Your land units can enter a one-plot strait (a water plot with land on two opposite sides) as if it were land"),
         (

@@ -19,7 +19,7 @@ import { clamp, smoothstep } from "../math.js";
 import { STORE, LIGHT, doomLight, doomOf, DEFAULTS_HD2D, PRESETS_HD2D, PANEL_HD2D, TERRAIN_LEAN, TERRAIN_STANDIN, CLIFF } from "./config.js";
 import { SpriteLayer } from "./sprites.js";
 import { Hd2dPasses } from "./passes.js";
-import { dressSpriteStatic, dressSpriteUnits } from "./dress.js";
+import { boatCard, dressSpriteStatic, dressSpriteUnits } from "./dress.js";
 import { plotMoods, moodEmitters } from "./mood.js";
 import { staticEnv } from "../dress.js";
 import { MAT, bakeLayer } from "../materials.js";
@@ -510,7 +510,12 @@ export class MapHd2d extends Map3D {
    *  stays empty. */
   setUnits(list) {
     if (this.scene.layers.units.length) this.scene.setInstances("units", []);
-    const out = list.map((it) => (it.yaw !== undefined && it.yaw < -0.35 && !it.banner ? { ...it, flip: true } : it));
+    const out = [];
+    for (const it of list) {
+      const r = it.yaw < -0.35 && !it.banner ? { ...it, flip: true } : it;
+      out.push(r);
+      if (r.hull) out.push(boatCard(r));
+    }
     this.sprites.set("units", out);
   }
 

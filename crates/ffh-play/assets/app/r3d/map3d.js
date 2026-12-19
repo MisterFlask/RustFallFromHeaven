@@ -810,10 +810,10 @@ export class Map3D {
           const heading = Math.atan2(dx, dz);
           const lim = (100 * Math.PI) / 180;
           this.facing.set(it.uid, Math.max(-lim, Math.min(lim, heading)));
-          if (motion) this.tweens.set(it.uid, { fx: it.x - dx, fz: it.z - dz, fy: prev.y, t0: now, dur: 380 + d * 120 });
+          if (motion) this.tweens.set(it.uid, { fx: it.x - dx, fz: it.z - dz, prev, t0: now, dur: 380 + d * 120 });
         }
       }
-      this.lastPos.set(it.uid, { x: it.x, y: it.y, z: it.z });
+      this.lastPos.set(it.uid, it);
     }
   }
 
@@ -831,9 +831,11 @@ export class Map3D {
           const e = t * t * (3 - 2 * t);
           const x = tw.fx + (it.x - tw.fx) * e;
           const z = tw.fz + (it.z - tw.fz) * e;
-          // On foot over the ground's relief; ships and fliers straight between their heights.
-          const y = it.ground && this.world ? Math.max(SEA, standHeight(this.world, x, -z, it.foot)) : tw.fy + (it.y - tw.fy) * e;
-          o = { ...o, x, z, y: y + (it.ground ? Math.abs(Math.sin(t * Math.PI * 3)) * 0.012 : 0) };
+          // Change appearance at the shore. The boat glides at sea level while the
+          // walker follows the relief on the land half of the step.
+          if (tw.prev.embarked !== it.embarked && t < 0.5) o = { ...tw.prev, id: it.id, yaw: f };
+          const y = o.embarked ? o.y : o.ground && this.world ? Math.max(SEA, standHeight(this.world, x, -z, o.foot)) : tw.prev.y + (it.y - tw.prev.y) * e;
+          o = { ...o, x, z, y: y + (o.ground ? Math.abs(Math.sin(t * Math.PI * 3)) * 0.012 : 0) };
         }
       }
       out.push(o);

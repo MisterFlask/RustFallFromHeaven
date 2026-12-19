@@ -11,7 +11,7 @@
 //! full HP (this kills) and does not heal ([`Game::player_update_sea`]). Exempt: the barbarians,
 //! animals, units carried by a ship, and a team with no city (range is not traced at all).
 //!
-//! **Boats.** A land unit of a player (not the barbarians, not an animal) may step onto a water
+//! **Boats.** With Sailing, a player's land unit (not a barbarian or animal) may step onto a water
 //! plot; not carried by a ship there, it is in boats ([`Game::unit_is_in_boats`]): each water plot
 //! it enters costs its whole turn split `EMBARKED_MOVES` + its civilization's
 //! `embarked_moves_change` ways (`Game::plot_movement_cost`), it defends with strength
@@ -281,9 +281,18 @@ impl Game {
     // ---------------------------------------------------------------------------------------
     // Boats (3.2)
 
-    /// Whether land unit `u` may use boats at all: a land unit of a player, not an animal.
-    pub fn unit_can_use_boats(&self, u: UnitId) -> bool {
+    /// Only ordinary land units can embark. A real transport has its own loading rules.
+    fn unit_boat_eligible(&self, u: UnitId) -> bool {
         self.unit_get_domain_type(u) == DomainType::DOMAIN_LAND && !self.unit_is_barbarian(u) && !self.unit_is_animal(u)
+    }
+
+    /// Permission to enter a water tile in boats, including the next step at sea.
+    pub fn unit_can_use_boats(&self, u: UnitId) -> bool {
+        self.unit_boat_eligible(u) && self.team_has_sailing(self.unit_get_team(u))
+    }
+
+    pub fn team_has_sailing(&self, team: TeamId) -> bool {
+        self.team_is_has_tech(team, Some(self.d.t("TECH_SAILING")))
     }
 
     /// Whether unit `u` on `plot` would be at sea as a land unit: a land unit, `plot` water it
@@ -295,13 +304,14 @@ impl Game {
             && !self.unit_walks_on_water(u, plot)
     }
 
-    /// Whether unit `u` would be in boats on `plot`: a unit that may use boats
-    /// ([`Game::unit_can_use_boats`]), at sea as a land unit there ([`Game::unit_needs_boats`]) and
-    /// not carried by a ship (its current state).
+    /// A unit already at sea (e.g. an older save) keeps its boat and its restrictions even
+    /// without Sailing. It can land, but cannot move to another water tile in boats.
     /// A caravan of a route is never in boats (docs/TRADE.md, 4.1: it keeps its guard on water).
     pub fn unit_in_boats_at(&self, u: UnitId, plot: PlotIdx) -> bool {
         self.plot_is_water(plot)
-            && self.units[u].route.is_none() && !self.unit_is_cargo(u) && self.unit_needs_boats(u, plot) && self.unit_can_use_boats(u)
+            && self.units[u].route.is_none() && !self.unit_is_cargo(u) && self.unit_needs_boats(u, plot)
+            && self.unit_boat_eligible(u)
+            && (self.unit_plot_opt(u) == Some(plot) || self.team_has_sailing(self.unit_get_team(u)))
     }
 
     /// Whether unit `u` is in boats now (docs/NAVAL.md, 3.2): a land unit on a water plot, not

@@ -67,6 +67,7 @@ fn world() -> World {
     let (p0, p1) = (PlayerId(0), PlayerId(1));
     let (t0, t1) = (g.players[p0].team, g.players[p1].team);
     g.team_meet(t0, t1, false);
+    g.team_set_has_tech(t0, d.t("TECH_SAILING"), true, Some(p0), false, false);
     g.team_declare_war(t0, t1, false, None);
     g.players[p0].turn_active = true;
     let port = g.player_init_city(p0, 5, 2, true, true);

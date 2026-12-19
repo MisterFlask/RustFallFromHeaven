@@ -1142,6 +1142,7 @@ pub fn sea(dir: &Path) -> Result<StagedSea, String> {
             continue;
         }
         let team = g.players[h].team;
+        g.team_set_has_tech(team, d.t("TECH_SAILING"), true, Some(h), false, false);
         let (cx, cy) = (g.cities[capital].x, g.cities[capital].y);
         for q in g.map.plot_ids() {
             let (x, y) = g.map.xy(q);

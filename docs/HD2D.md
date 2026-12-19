@@ -347,6 +347,10 @@ column of each sphere).
   (`LOOSE_FIGURES`; the selected one first), so a settler and its escort both show whichever is
   selected (2026-12-07, the owner's report: an escorted settler was invisible on the map). A ship
   or a carried unit does not stand with land units: selected, it is drawn alone.
+  At sea, units have no squad formation. The view's `boats` flag seats up to nine figures
+  in rowing boats, three per boat, with the selected passenger first. Each hull follows its
+  lead passenger and shares the stack's pick id. The figures
+  change at the shoreline during movement. Real ships, water walkers and fliers keep their art.
   Where the figures stand (`squadSpots`, constants `SQUAD`): only the formation's non-empty rows
   are drawn, the front row nearest the camera, each further row one step behind, the rows centred in
   depth on the stack's spot. A row's figures stand side by side in lane order, centred, one cell

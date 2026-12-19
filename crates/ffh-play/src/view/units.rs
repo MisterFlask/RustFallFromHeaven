@@ -1074,8 +1074,12 @@ pub fn path(v: &Viewer, finder: &mut PathFinder, units: &[UnitId], x: i32, y: i3
         lines.extend(more.into_iter().map(Json::from));
         sea.set("lines", Json::Arr(lines));
     }
+    // Only explain a known water tile. An unexplored destination must not give away the coast.
+    let needs_sailing = !ok && v.plot_revealed(to) && g.plot_is_water(to) && !g.team_has_sailing(v.team)
+        && units.iter().any(|&u| g.unit_needs_boats(u, to) && !g.unit_is_animal(u) && !g.unit_can_load(u, to));
     Ok(crate::jobj! {
         "ok" => ok,
+        "needs_sailing" => needs_sailing,
         "turns" => if ok { finder.path_turns().map(Json::from).unwrap_or(Json::Null) } else { Json::Null },
         "nodes" => Json::Arr(nodes),
         "declare_war_team" => war,

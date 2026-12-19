@@ -56,6 +56,9 @@ fn world_as(civ0: Option<&str>) -> World {
     let (p0, p1) = (PlayerId(0), PlayerId(1));
     let (t0, t1) = (g.players[p0].team, g.players[p1].team);
     g.team_meet(t0, t1, false);
+    for t in [t0, t1] {
+        g.team_set_has_tech(t, d.t("TECH_SAILING"), true, None, false, false);
+    }
     g.players[p0].turn_active = true;
     let port = g.player_init_city(p0, 5, 2, true, true);
     World { g, p0, p1, port }
@@ -235,6 +238,39 @@ fn attrition_spares_cargo_animals_and_teams_without_cities() {
 }
 
 // ---- Boats (3.2) ----
+
+#[test]
+fn sailing_unlocks_boats_for_the_researching_team_only() {
+    use ffh_core::defs::MOVE_BOATS;
+    let mut w = world();
+    let sailing = w.g.d.t::<TechType>("TECH_SAILING");
+    w.g.team_set_has_tech(w.t0(), sailing, false, None, false, false);
+    let u = w.unit(w.p0, "UNIT_WARRIOR", 10, 2);
+    let other = w.unit(w.p1, "UNIT_SETTLER", 12, 2);
+    let grp = w.g.units[u].group.unwrap();
+    let (shore, sea) = (w.at(10, 2), w.at(10, 1));
+    assert!(!w.g.unit_can_use_boats(u));
+    assert!(!w.g.unit_can_move_into(u, sea, false, false, false));
+    assert!(!w.g.unit_can_move_through(u, sea));
+    assert!(w.g.group_find_path(grp, shore, sea, MOVE_BOATS).is_none());
+    assert!(w.g.unit_can_move_into(other, w.at(12, 1), false, false, false));
+    w.g.players[w.p0].human = true;
+    assert!(w.g.group_find_path(grp, shore, sea, 0).is_none());
+    // A ship can still pick up the unit, but cannot serve as a path across open water.
+    w.unit(w.p0, "UNIT_GALLEON", 11, 1);
+    assert!(w.g.unit_can_move_into(u, w.at(11, 1), false, false, false));
+    assert!(!w.g.unit_can_move_through(u, w.at(11, 1)));
+    w.g.team_set_has_tech(w.t0(), sailing, true, None, false, false);
+    assert!(w.g.group_find_path(grp, shore, sea, 0).is_some());
+    w.g.unit_move(u, sea);
+    assert!(w.g.unit_is_in_boats(u));
+    // An older save may already have a unit at sea without Sailing.
+    w.g.team_set_has_tech(w.t0(), sailing, false, None, false, false);
+    w.rest(u);
+    assert!(w.g.unit_is_in_boats(u));
+    assert!(!w.g.unit_can_move_into(u, w.at(10, 0), false, false, false));
+    assert!(w.g.unit_can_move_into(u, shore, false, false, false));
+}
 
 #[test]
 fn a_land_unit_enters_water_in_boats_one_plot_a_turn() {

@@ -18,7 +18,7 @@ const { CARDS, GROUNDS, IMPROVEMENTS, RESOURCES } = await import("../app/r3d/hd2
 const { unitSpriteKeys, civShortName } = await import("../app/iso.js");
 const { stackFigures } = await import("../app/stacks.js");
 const { dyeFor } = await import("../app/r3d/hd2d/civdye.js");
-const { dressSpriteStatic, dressSpriteUnits, PX, SQUAD, squadSpots, WONDER, SITE_VIEW, standingSite } = await import("../app/r3d/hd2d/dress.js");
+const { boatCard, dressSpriteStatic, dressSpriteUnits, PX, SQUAD, squadSpots, WONDER, SITE_VIEW, standingSite } = await import("../app/r3d/hd2d/dress.js");
 const { IDLE, IDLE_FRAME, idleCard } = await import("../app/r3d/hd2d/sprites.js");
 const { plotMoods, moodEmitters, M, CIV_MOOD, RELIGION_MOOD, combine } = await import("../app/r3d/hd2d/mood.js");
 const { CLIFF } = await import("../app/r3d/hd2d/config.js");
@@ -29,7 +29,7 @@ const { riverPoints, riverLevel, riverFall, cascadeFeet } = await import("../app
  *  banners, which are drawn by code in the browser. */
 const plain = (k) => k.split(/[@~]/)[0];
 const atlas = {
-  has: (k) => Object.hasOwn(SPRITES, plain(k)) || Object.hasOwn(CARDS, plain(k)) || k.startsWith("banner:"),
+  has: (k) => Object.hasOwn(SPRITES, plain(k)) || Object.hasOwn(CARDS, plain(k)) || k.startsWith("banner:") || k.startsWith("boat:"),
   info: (k) => SPRITES[plain(k)] ?? CARDS[plain(k)] ?? { w: 40, h: 150, box: [0, 0, 40, 150] },
   owned: (k, css) => `${k}@${css}`,
   dyed: (k, civ) => `${k}~${civ}`,
@@ -637,6 +637,62 @@ test("stones stand in the shallows along a shore and open ground is filled with 
     assert.ok(n >= 2, `grass tufts on (${x}, 0): ${n}`);
   }
   assert.deepEqual(dressSpriteStatic(w, map, atlas, env, null).list, list, "the same state, the same cards");
+});
+
+test("boats carry the visible squad and settler, leaving real ships and water walkers alone", () => {
+  const map = buildMap(data, Array(7).fill("--------"));
+  const types = ["UNIT_WARRIOR", "UNIT_SCOUT", "UNIT_ARCHER", "UNIT_SETTLER"];
+  const view = buildView(data, {
+    players: [{ civ: "CIVILIZATION_BANNOR" }],
+    units: [...types.map((type) => ({ type, x: 3, y: 3 })),
+      { type: "UNIT_GALLEY", x: 5, y: 3 }, { type: "UNIT_WARRIOR", x: 1, y: 3 }],
+  });
+  for (const u of view.units) u.boats = u.x === 3;
+  const world = scene({ map, view });
+  const { list, stacks } = dressSpriteUnits(world, map, atlas);
+  const crew = list.filter((r) => r.embarked);
+  assert.deepEqual(crew.map((r) => r.key), view.units.slice(0, 4).map(spriteOf));
+  assert.ok(crew.every((r) => !r.ground && !r.shadow));
+  assert.ok(!list.some((r) => r.key.startsWith("wagon_")));
+  const hulls = crew.filter((r) => r.hull).map(boatCard);
+  assert.equal(hulls.length, 2);
+  assert.equal(stacks.find((s) => s.x === 3).anchor.z, Math.min(...hulls.map((b) => b.z)));
+  for (const p of crew) {
+    const boat = hulls.find((r) => r.z === p.z);
+    assert.ok(boat.key.startsWith("boat:") && boat.id === p.id);
+    assert.ok(boat.y === 0 && boat.bias > p.bias && Math.abs(boat.x - p.x) < boat.w / 2);
+    assert.ok(boat.x - boat.w / 2 >= 3 && boat.x + boat.w / 2 <= 4);
+  }
+});
+
+test("a lone passenger boards at the shore, glides with the boat and walks again on landing", async () => {
+  const { Map3D } = await import("../app/r3d/map3d.js");
+  const map = buildMap(data, [".......", ".......", "-------", "-------", "-------"]);
+  const view = buildView(data, { players: [{ civ: "CIVILIZATION_BANNOR" }], units: [{ type: "UNIT_WARRIOR", x: 3, y: 3 }] });
+  const mv = Object.create(Map3D.prototype);
+  mv.view = { reduceMotion: () => false };
+  const unit = view.units[0], id = String(unit.id);
+  function move(y, boats) {
+    Object.assign(unit, { y, boats });
+    mv.world = scene({ map, view });
+    mv.unitList = dressSpriteUnits(mv.world, map, atlas).list;
+    mv.startTweens(mv.unitList);
+  }
+  function at(t) {
+    const { t0, dur } = mv.tweens.get(id);
+    return mv.tweened(t0 + t * dur).find((r) => r.uid === id);
+  }
+  move(3, false);
+  move(2, true);
+  assert.ok(at(0.25).ground && !at(0.25).hull);
+  assert.ok(at(0.75).hull);
+  move(1, true);
+  const p = at(0.5);
+  assert.equal(boatCard(p).z, p.z);
+  assert.equal(boatCard(p).y, 0);
+  move(3, false);
+  assert.ok(at(0.25).hull);
+  assert.ok(at(0.75).ground && !at(0.75).hull);
 });
 
 test("a starting wagon keeps both wheels on the bank when a river runs down the right of the plot", () => {

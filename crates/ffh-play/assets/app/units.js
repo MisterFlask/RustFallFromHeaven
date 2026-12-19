@@ -62,7 +62,7 @@ addHelp({
       h("h4", "Boats"),
       h(
         "ul",
-        h("li", `A land unit may step onto water where no ship of yours has room for it: it is in boats. Entering water ends its moves; ${q("embarked_moves", (v) => `${v} water plot${v === 1 ? "" : "s"} a turn`, "a limited number of water plots a turn")}${boatsMore}.`),
+        h("li", `After you research Sailing, land units board small boats automatically when they enter water without a transport. They can cross ${q("embarked_moves", (v) => `${v} water tile${v === 1 ? "" : "s"} per turn`, "a limited number of water tiles per turn")}${boatsMore}.`),
         h("li", `In boats: ${q("embarked_strength", (v) => `strength ${v}`, "a fixed strength")} with no modifier, cannot attack or enter a plot with an enemy, does not heal, fortify, cast, build or found. It can move, wait or be deleted.`),
         h("li", "An army in boats is supplied while in range of a port."),
       ),
@@ -1202,7 +1202,7 @@ function actionLines(x, y) {
   if (!path && !preview.loaded && pathExpected(x, y)) out.push(h("div.tip-path.pending", "Move: …"));
   if (path && S.sel) {
     // An army held in an invested city (docs/SIEGES.md): it moves only to attack.
-    if (!path.ok) out.push(h("div.warn.tip-held", path.held ?? "No path"));
+    if (!path.ok) out.push(h("div.warn.tip-held", path.held ?? (path.needs_sailing ? "Research Sailing to cross water in boats." : "No path")));
     else {
       const bits = [`${turns(path.turns)}`];
       if (path.attack) bits.push("attack");

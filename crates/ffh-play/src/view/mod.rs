@@ -478,6 +478,8 @@ pub fn unit_json(v: &Viewer, u: UnitId) -> Json {
         "y" => unit.y,
         "hp" => g.unit_curr_hit_points(u),
         "max_hp" => g.unit_max_hit_points(u),
+        // The map shows the passengers of every visible boat, including foreign ones.
+        "boats" => g.unit_is_in_boats(u),
         // In a besieged city of its own: no heal from the city (docs/SIEGES.md).
         "besieged" => g.unit_plot_opt(u).and_then(|p| g.map.plots[p].plot_city).is_some_and(|c| g.cities.contains(c) && g.city_team(c) == g.unit_get_team(u) && g.city_is_besieged(c)),
         "siege" => g.unit_plot_opt(u).and_then(|p| g.map.plots[p].plot_city).map(|c| sieges::city(v, c)).unwrap_or(Json::Null),
@@ -520,8 +522,8 @@ pub fn unit_json(v: &Viewer, u: UnitId) -> Json {
         // Squads (docs/ENGAGEMENTS.md, "Squads"): its squad, its number on the plot, its cell and
         // whether the squad is Auto (null: in no squad).
         j.set("squad", squads::unit_squad(g, u));
-        // The sea (docs/NAVAL.md): in boats, and a warship's wear (the Sea layer's pip).
-        sea::unit_fields(g, u, &mut j);
+        // A warship's wear (the Sea layer's pip).
+        j.set("wear", g.unit_sea_wear_percent(u));
         // The Break ice order under way: its line (`Breaking ice: 2 turns.`).
         if unit.breaking_ice.is_some() {
             let n = g.unit_get_immobile_timer(u);
