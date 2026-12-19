@@ -1982,12 +1982,16 @@ pub fn reconsider_deals(g: &mut Game, p: PlayerId) {
     }
 }
 
-/// C++ `AI_conquerCity`: raze small, distant conquests we could not hold.
+/// C++ `AI_conquerCity`: raze small, distant conquests we could not hold. Never a city that
+/// holds a True Wonder: razing it removes the wonder from the game (docs/CARDS.md, section 1).
 pub fn raze_conquered_city(g: &Game, p: PlayerId, c: CityId) -> bool {
     if let Some(raze) = crate::ending::raze_captured(g, p, c) {
         return raze;
     }
     let city = &g.cities[c];
+    if city.wonder.is_some() {
+        return false;
+    }
     if city.population > 2 || g.player_is_barbarian(p) || crate::ext::keeps_conquests(g, p) { // trait-play
         return false;
     }
@@ -2001,6 +2005,24 @@ pub fn raze_conquered_city(g: &Game, p: PlayerId, c: CityId) -> bool {
 mod tests {
     use super::*;
     use crate::testkit::one_landmass_game;
+
+    /// A small, distant conquest that holds a True Wonder is kept, whatever the answer without
+    /// the wonder: razing it would remove the wonder from the game.
+    #[test]
+    fn a_true_wonder_conquest_is_never_razed() {
+        let mut g = one_landmass_game(19);
+        let d = g.d;
+        let wonder = d.techs.keys().find(|&t| ffh_core::deck::is_true_wonder(d, t)).expect("a True Wonder");
+        for (p, y) in [(PlayerId(0), 4), (PlayerId(1), 7)] {
+            g.player_init_city(p, 3, y, true, true);
+            let far = g.player_init_city(p, 16, y, true, true);
+            assert!(g.plot_distance(3, y, 16, y) > 10 && g.cities[far].population <= 2, "a small city far from the player's other");
+            let plain = raze_conquered_city(&g, p, far);
+            g.cities[far].wonder = Some(wonder);
+            assert!(!raze_conquered_city(&g, p, far), "player {} keeps it (without the wonder: raze = {plain})", p.0);
+            g.cities[far].wonder = None;
+        }
+    }
 
     #[test]
     fn the_trust_spell_raises_attitudes() {

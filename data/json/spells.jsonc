@@ -545,7 +545,7 @@
     "type": "SPELL_CONVERT_CITY_RANTINE",
     "description": "TXT_KEY_SPELL_CONVERT_CITY",
     "civilopedia": "TXT_KEY_SPELL_CONVERT_CITY_PEDIA",
-    "help": "TXT_KEY_SPELL_CONVERT_CITY_HELP",
+    "help": "TXT_KEY_SPELL_CONVERT_CITY_RANTINE_HELP",
     "unit_class_prereq": "UNITCLASS_RANTINE",
     "allow_ai": true,
     "in_city_only": true,

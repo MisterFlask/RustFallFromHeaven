@@ -410,6 +410,10 @@ pub fn cultural_annexation_ok(g: &Game, caster: UnitId, c: CityId) -> bool {
     if g.city_team(c) == team || g.city_is_capital(c) || !g.map.plots[plot].revealed[team] {
         return false;
     }
+    // A True Wonder stronghold changes hands only by capture (docs/CARDS.md, section 1).
+    if g.city_is_stronghold(c) {
+        return false;
+    }
     if !within_range_of_borders(g, p, plot, ANNEX_RANGE) {
         return false;
     }

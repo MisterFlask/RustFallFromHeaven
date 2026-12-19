@@ -22,3 +22,14 @@ test("a capital's star: its civilization", () => {
   assert.equal(P.plateTip("star", capital, {}), null);
   assert.equal(P.plateTip("shield", capital, { civ: "Svartalfar" }), null, "no other mark");
 });
+
+test("a True Wonder's mark: a barbarian city that holds it is a Stronghold", () => {
+  const ctx = { wonderName: "Elemental Foundry", wonderTier: "II" };
+  const held = P.plateTip("wonder", { id: 9, wonder: 3 }, ctx);
+  assert.equal(held.title, "✦ True Wonder: Elemental Foundry (Tier II)");
+  assert.deepEqual(held.reminders, []);
+  assert.ok(!held.lines.some((l) => l.text === "Stronghold"));
+  const stronghold = P.plateTip("wonder", { id: 9, wonder: 3, stronghold: true }, ctx);
+  assert.ok(stronghold.lines.some((l) => l.text === "Stronghold"));
+  assert.deepEqual(stronghold.reminders, [{ keyword: "KEYWORD_STRONGHOLD" }]);
+});

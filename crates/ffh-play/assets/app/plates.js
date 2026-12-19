@@ -31,7 +31,7 @@ export function plateHitAt(hits, x, y, pad = 0) {
  *  attitudes' reminders to show with it); null when there is nothing to say. `ctx`: `civ` (the
  *  owner's civilization), `wonderName`, `wonderTier`, `wonderHelp`.
  *  - star: `Capital of the Svartalfar.`
- *  - wonder: `✦ True Wonder: Elemental Foundry (Tier II)` */
+ *  - wonder: `✦ True Wonder: Elemental Foundry (Tier II)`; a stronghold's adds `Stronghold`. */
 export function plateTip(kind, city, { civ = null, wonderName = null, wonderTier = null, wonderHelp = null } = {}) {
   switch (kind) {
     case "star":
@@ -41,8 +41,12 @@ export function plateTip(kind, city, { civ = null, wonderName = null, wonderTier
       const tier = wonderTier ? ` (Tier ${wonderTier})` : "";
       const lines = [];
       if (wonderHelp) lines.push({ text: wonderHelp });
-      lines.push({ text: "Active while your team controls this city; lost if captured or razed.", colour: "#e8c878" });
-      return { title: `✦ True Wonder: ${wonderName}${tier}`, lines, reminders: [] };
+      // A barbarian city that holds it (the view's `stronghold`): no team has the wonder, so the
+      // rule is stated without "your team"; then the keyword and its reminder.
+      const held = city.stronghold ? "Active for the team that controls this city; removed if the city is razed." : "Active while your team controls this city; lost if captured or razed.";
+      lines.push({ text: held, colour: "#e8c878" });
+      if (city.stronghold) lines.push({ text: "Stronghold" });
+      return { title: `✦ True Wonder: ${wonderName}${tier}`, lines, reminders: city.stronghold ? [{ keyword: "KEYWORD_STRONGHOLD" }] : [] };
     }
   }
   return null;

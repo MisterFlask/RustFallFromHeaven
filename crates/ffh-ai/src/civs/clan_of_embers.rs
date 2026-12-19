@@ -9,7 +9,8 @@
 //! - **Rantine** (hero) can cast Convert City in a barbarian city whose barbarian units are no
 //!   stronger than him (base strength): the city becomes ours, without war. The Clan is at peace
 //!   with the barbarians (`TRAIT_BARBARIAN`), so its armies never go there; [`ClanOfEmbers::unit`]
-//!   walks Rantine to the nearest such city while no civ war needs him.
+//!   walks Rantine to the nearest such city while no civ war needs him. Converting a True Wonder
+//!   stronghold consumes him, so he takes one only when no plain barbarian city is in reach.
 //! - **For the Horde** (world spell, barbarian player with 60+ units): half the barbarian orcs
 //!   become ours where they stand. Cast at war or while preparing one, when the units have a war
 //!   to fight ([`ClanOfEmbers::spell_value`]).
@@ -22,6 +23,7 @@ use ffh_data::*;
 
 use super::CivPlay;
 use crate::production::Choice;
+use crate::reach::Reached;
 use crate::units::{alive, hold, move_to};
 use crate::view::View;
 use crate::Ai;
@@ -39,6 +41,11 @@ impl CivPlay for ClanOfEmbers {
     }
 
     fn spell_value(&self, g: &Game, u: UnitId, spell: SpellType, value: i32) -> i32 {
+        // Convert City in a stronghold consumes Rantine: only [`rantine`] decides that, never
+        // the generic casting (where its AI weight of 1000 would cast it wherever he stands).
+        if g.d.spells[spell].base.type_ == "SPELL_CONVERT_CITY_RANTINE" {
+            return if stronghold_at(g, g.unit_plot(u)) { 0 } else { value };
+        }
         if g.d.spells[spell].base.type_ != "SPELL_FOR_THE_HORDE" {
             return value;
         }
@@ -62,44 +69,125 @@ impl CivPlay for ClanOfEmbers {
     }
 }
 
-/// Rantine: to the nearest barbarian city he can convert, and cast there. Only while no civ is at
-/// war with us (his place is then with the army) and he is healthy.
+/// Whether the city on plot `q` is a True Wonder stronghold (a barbarian city holding a True
+/// Wonder): converting it consumes Rantine.
+fn stronghold_at(g: &Game, q: PlotIdx) -> bool {
+    g.map.plots[q].plot_city.is_some_and(|c| g.cities.contains(c) && g.city_is_stronghold(c))
+}
+
+/// Rantine's target among `reach` (nearest first): a barbarian city revealed to `team` whose
+/// visible barbarian units rate no higher than `strength`. The nearest that is not a True Wonder
+/// stronghold; a stronghold, which consumes him (docs/CARDS.md, section 1), only when no such
+/// plain city is in reach (a default, not measured).
+pub(crate) fn rantine_target(g: &Game, team: TeamId, strength: i32, reach: &[Reached]) -> Option<Reached> {
+    let barb = g.barbarian_player();
+    let convertible = |r: &&Reached| {
+        let q = r.plot;
+        let pl = &g.map.plots[q];
+        g.plot_is_city(q, false, None)
+            && pl.owner == Some(barb)
+            && pl.revealed[team]
+            && pl.units.iter().all(|&o| g.units[o].owner != barb || !g.plot_is_visible(q, team) || g.unit_rating(o) <= strength)
+    };
+    let mut cities = reach.iter().filter(convertible);
+    let first = cities.clone().next().copied();
+    cities.find(|r| !stronghold_at(g, r.plot)).copied().or(first)
+}
+
+/// Rantine: to the nearest barbarian city he can convert, and cast there; plain barbarian cities
+/// first, a True Wonder stronghold (which consumes him) only when none is in reach
+/// ([`rantine_target`]; a default, not measured). He travels only while no civ is at war with us
+/// (his place is then with the army) and he is healthy.
 fn rantine(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     let p = v.p;
     let Some(spell) = g.d.ty::<SpellType>("SPELL_CONVERT_CITY_RANTINE") else { return false };
+    let strength = g.unit_rating(u);
     if g.unit_can_cast(u, spell, false) {
-        crate::trace!(g, p, "rantine: convert city at {:?}", g.map.xy(g.unit_plot(u)));
-        g.tel_cast_reason(u, "rantine_convert", 0);
-        g.unit_cast(u, spell);
-        if alive(g, grp) && g.group_ready_to_move(grp, true) {
-            hold(g, grp);
+        let here = g.unit_plot(u);
+        let stronghold = stronghold_at(g, here);
+        // In a stronghold he casts only when no plain barbarian city he can convert is in reach.
+        let plain_elsewhere = stronghold && {
+            let reach = v.flood.run(g, u, 15, false);
+            rantine_target(g, v.team, strength, &reach).is_some_and(|r| !stronghold_at(g, r.plot))
+        };
+        if !plain_elsewhere {
+            crate::trace!(g, p, "rantine: convert city at {:?}", g.map.xy(here));
+            g.tel_cast_reason(u, "rantine_convert", stronghold as i64);
+            g.unit_cast(u, spell);
+            if alive(g, grp) && g.group_ready_to_move(grp, true) {
+                hold(g, grp);
+            }
+            return true;
         }
-        return true;
     }
     let barb = g.barbarian_player();
     if !v.civ_enemies.is_empty() || g.at_war(v.team, g.players[barb].team) || g.units[u].damage > 20 {
         return false;
     }
-    let strength = g.unit_rating(u);
     let reach = v.flood.run(g, u, 15, false);
-    let target = reach.iter().find(|r| {
-        let q = r.plot;
-        let pl = &g.map.plots[q];
-        g.plot_is_city(q, false, None)
-            && pl.owner == Some(barb)
-            && pl.revealed[v.team]
-            && pl.units.iter().all(|&o| g.units[o].owner != barb || !g.plot_is_visible(q, v.team) || g.unit_rating(o) <= strength)
-    });
-    let Some(r) = target.copied() else { return false };
+    let Some(r) = rantine_target(g, v.team, strength, &reach) else { return false };
     crate::trace!(g, p, "rantine at {:?}: to barbarian city {:?} ({} turns)", g.map.xy(g.unit_plot(u)), g.map.xy(r.plot), r.turns);
     move_to(g, grp, r.plot, 0);
     if alive(g, grp) && g.units.contains(u) && g.unit_plot(u) == r.plot && g.unit_can_cast(u, spell, false) {
         crate::trace!(g, p, "rantine: convert city at {:?}", g.map.xy(r.plot));
-        g.tel_cast_reason(u, "rantine_convert", 0);
+        let stronghold = stronghold_at(g, r.plot);
+        g.tel_cast_reason(u, "rantine_convert", stronghold as i64);
         g.unit_cast(u, spell);
     }
     if alive(g, grp) && g.group_ready_to_move(grp, true) {
         hold(g, grp);
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Rantine heads for a plain barbarian city before a nearer stronghold, and for the
+    /// stronghold when it is the only convertible city in reach.
+    #[test]
+    fn rantine_prefers_a_plain_barbarian_city_to_a_stronghold() {
+        let mut g = crate::testkit::one_landmass_game(7);
+        let d = g.d;
+        g.setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = false;
+        let b = g.barbarian_player();
+        let team = g.players[PlayerId(0)].team;
+        let strong = g.player_init_city(b, 6, 5, true, true);
+        let plain = g.player_init_city(b, 12, 5, true, true);
+        let wonder = d.techs.keys().find(|&t| ffh_core::deck::is_true_wonder(d, t)).unwrap();
+        g.cities[strong].wonder = Some(wonder);
+        assert!(g.city_is_stronghold(strong) && !g.city_is_stronghold(plain));
+        let (sp, pp) = (g.city_plot(strong), g.city_plot(plain));
+        g.map.plots[sp].revealed[team] = true;
+        g.map.plots[pp].revealed[team] = true;
+        let near = Reached { plot: sp, turns: 1 };
+        let far = Reached { plot: pp, turns: 4 };
+
+        let t = rantine_target(&g, team, i32::MAX, &[near, far]).expect("a target");
+        assert_eq!(t.plot, pp, "the plain city first");
+        let t = rantine_target(&g, team, i32::MAX, &[near]).expect("a target");
+        assert_eq!(t.plot, sp, "the stronghold when it is the only one");
+        // Unrevealed cities are not targets.
+        g.map.plots[pp].revealed[team] = false;
+        let t = rantine_target(&g, team, i32::MAX, &[near, far]).expect("a target");
+        assert_eq!(t.plot, sp);
+
+        // The generic casting never spends him on a stronghold: Convert City is worth nothing
+        // there, and its usual value in a plain barbarian city. (At peace with the barbarians,
+        // as the Clan is, so standing in their cities takes nothing.)
+        let barb_team = g.barbarian_team();
+        g.teams[team].barbarian_ally = true;
+        if g.at_war(team, barb_team) {
+            g.team_make_peace(team, barb_team, false);
+        }
+        let spell = d.t::<SpellType>("SPELL_CONVERT_CITY_RANTINE");
+        let rantine = d.t::<UnitType>("UNIT_RANTINE");
+        let in_strong = g.player_init_unit(PlayerId(0), rantine, 6, 5, None, None);
+        let in_plain = g.player_init_unit(PlayerId(0), rantine, 12, 5, None, None);
+        assert_eq!(g.cities[strong].owner, b);
+        assert_eq!(g.cities[plain].owner, b);
+        assert_eq!(ClanOfEmbers.spell_value(&g, in_strong, spell, 50), 0);
+        assert_eq!(ClanOfEmbers.spell_value(&g, in_plain, spell, 50), 50);
+    }
 }

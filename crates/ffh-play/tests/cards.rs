@@ -206,8 +206,11 @@ fn a_true_wonder_shows_on_its_city_and_transfers_on_capture() {
     let city = arr(&view, "cities").iter().find(|x| x.get("id").and_then(Json::as_i64) == Some(barb_city.0 as i64)).unwrap();
     assert_eq!(city.get("wonder").and_then(Json::as_i64), Some(wonder.idx() as i64));
     assert_eq!(city.get("wonder_band").and_then(Json::as_i64), Some(2));
+    // A barbarian wonder city is a stronghold (KEYWORD_STRONGHOLD).
+    assert_eq!(city.get("stronghold").and_then(Json::as_bool), Some(true));
     let pq = s.query(&Query::Plot { x: bx, y: by, units: Vec::new(), squads: false }).unwrap();
     assert_eq!(pq.get("city").and_then(|c| c.get("wonder")).and_then(Json::as_i64), Some(wonder.idx() as i64));
+    assert_eq!(pq.get("city").and_then(|c| c.get("stronghold")).and_then(Json::as_bool), Some(true));
 
     // Capturing the stronghold grants the True Wonder tech and exposes it on the city screen.
     s.g.player_acquire_city(h, barb_city, true, false, true);
@@ -216,6 +219,11 @@ fn a_true_wonder_shows_on_its_city_and_transfers_on_capture() {
     let cq = s.query(&Query::City { city: cap_city }).unwrap();
     assert_eq!(cq.get("wonder").and_then(Json::as_i64), Some(wonder.idx() as i64));
     assert_eq!(cq.get("wonder_band").and_then(Json::as_i64), Some(2));
+    // Held by a civilization, it is no longer a stronghold.
+    assert_eq!(cq.get("stronghold").and_then(Json::as_bool), Some(false));
+    let view = s.query(&Query::View).unwrap();
+    let city = arr(&view, "cities").iter().find(|x| x.get("id").and_then(Json::as_i64) == Some(cap_city.0 as i64)).unwrap();
+    assert_eq!(city.get("stronghold").and_then(Json::as_bool), Some(false));
 
     // The wonder tech's help describes it as a True Wonder.
     let data = s.query(&Query::Data).unwrap();
@@ -376,4 +384,37 @@ fn the_world_spell_is_listed_while_its_cast_is_pending() {
     assert!(flag(&a, "pending") && !flag(&a, "enabled"), "untargeted: it takes effect by itself: {a:?}");
     let other = d.t::<SpellType>("SPELL_RALLY");
     assert!(world_action(&s, other).is_none(), "another civilization's is not listed");
+}
+
+/// `ffh-play stage stronghold` (docs/CARDS.md, section 1): the human casts Convert City with
+/// Rantine in the stronghold through the unit's command. The city and its True Wonder are the
+/// human's, Rantine is consumed, and the views answer afterwards.
+#[test]
+fn the_staged_stronghold_is_converted_by_rantine_who_is_consumed() {
+    let dir = common::TempDir::new("stage-stronghold");
+    let st = ffh_play::stage::stronghold(&dir.0).expect("staged");
+    let int = |k: &str| st.get(k).and_then(Json::as_i64).unwrap_or_else(|| panic!("{k}"));
+    let save = std::path::PathBuf::from(st.get("save").and_then(Json::as_str).expect("save"));
+    let (bytes, sidecar) = ffh_play::save::read_bundle(&save).unwrap();
+    let opts = SessionOptions { journal: false, ..SessionOptions::default() };
+    let mut s = Session::load(&bytes, sidecar.as_ref(), Arc::new(AdvisorAnswerer), opts).unwrap();
+    let (rantine, spell) = (UnitId(int("rantine") as _), SpellType::from_usize(int("spell") as usize));
+    let (x, y) = (int("x") as i32, int("y") as i32);
+    let plot = s.g.map.plot_xy(x, y).unwrap();
+    let before = s.g.map.plots[plot].plot_city.unwrap();
+    assert!(s.g.city_is_stronghold(before), "the staged city is a stronghold");
+    let wonder = s.g.cities[before].wonder.unwrap();
+
+    let r = s.execute(&Command::DoCommand { units: vec![rantine], command: CommandType::COMMAND_CAST, data1: spell.idx() as i32, data2: -1, alt: false, confirmed: false });
+    assert!(matches!(r, Ok(CmdOk::Applied { .. })), "{r:?}");
+
+    let h = s.human;
+    let city = s.g.map.plots[plot].plot_city.unwrap();
+    assert_eq!(s.g.cities[city].owner, h, "the city is the caster's");
+    assert_eq!(s.g.cities[city].wonder, Some(wonder));
+    assert!(s.g.teams[s.g.players[h].team].has_tech[wonder], "and its True Wonder with it");
+    assert!(!s.g.units.contains(rantine) || s.g.units[rantine].death_delay, "Rantine is consumed");
+    let pq = s.query(&Query::Plot { x, y, units: Vec::new(), squads: false }).unwrap();
+    assert_eq!(pq.get("city").and_then(|c| c.get("stronghold")).and_then(Json::as_bool), Some(false), "a civilization's wonder city is no stronghold");
+    s.query(&Query::View).unwrap();
 }

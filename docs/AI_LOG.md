@@ -32,6 +32,60 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Strongholds change hands only by capture (2026-12-19; a rules change, the AI's answer ad hoc)
+
+The rule and whose call each part is: docs/CARDS.md, section 1 ("How a stronghold changes hands").
+A barbarian city that holds a True Wonder no longer revolts to culture, Rantine is consumed when
+he converts one, and Loki's Disrupt and Hyborem's Whisper pass it over. Setup: seeds 1-24, six
+civilizations, Standard map, Quick, 300 turns; before = master `aa55ce99`; each game replayed with
+its log (`FFH_LOG=all`) so that a change of hands is read from the revolt's own line, not inferred.
+
+**How the 192 strongholds (8 a game: 3 tier I, 3 tier II, 2 tier III) first changed hands.**
+
+| | before | with the rule |
+|---|---|---|
+| changed hands | 90 | 55 |
+| by culture revolt | 38 | 0 |
+| by Rantine's Convert City | 16 | 4 |
+| by assault | 36 | 51 |
+| tier I / II / III taken | 45 / 35 / 10 | 32 / 15 / 8 |
+| tier III taken by assault | 2 | 8 |
+| units the attacker lost for a tier I / II / III | 7.2 / 5.3 / 11 | 6.5 / 6.2 / 8 |
+| median turn of an assault's capture | 136 | 167 |
+
+The 38 that the entry below left untraced were all culture revolts, the first on turn 81: a
+barbarian city flips at its first revolt, with no garrison test. Every assault is fought within
+one turn (a median of 9 battles of 3 attackers each on the day the city falls). The 13 players at
+peace with the barbarians (the Clan under Sheelba or Jonas, the Doviello under Charadon) took none
+by culture before and none by assault in either set: the AI never declares war on the barbarians
+(the rules do not forbid it). The Clan's 16 conversions fall to 4 because Rantine is spent by the
+first.
+
+**The AI's answer** (ad hoc, as a rules change allows; neither went through the loop):
+- Rantine converts plain barbarian cities first and a stronghold only when no plain one he can
+  convert is in reach (`civs::clan_of_embers::rantine_target`); the generic caster never spends
+  him on one (`ClanOfEmbers::spell_value`).
+- A conquest that holds a True Wonder is never razed (`diplomacy::raze_conquered_city`). This was
+  the chain's next link: with no revolt, a stronghold inside a civilization's borders starves to
+  size 1 or 2, and the AI razed 4 of the strongholds it then took (of 21 razings), True Wonder and
+  all. Before the rule it razed none: those cities had flipped. With the fix: 0 of 17.
+
+**Guardrail** (`ai_metrics.py`, per 24 games, before | with the rule): cities taken from
+barbarians 161 | 122, lost to barbarians 92 | 102, civ from civ 227 | 226, founded 1192 | 1203,
+wars 352 | 353, eliminated 27 | 33; at turn 200 population 31.7 | 31.9, military 31.0 | 32.8,
+research 138 | 152, barbarian cities 6.6 | 8.6. Flat but for what the rule means to change, and
+for the eliminations, which rose and were not followed: of the civilizations that end with no
+city, the last city went to a civilization's assault in 19 | 25 and to the barbarians' in 9 | 8.
+Turn time 101 | 87 ms (the two sides under different loads; no slowdown).
+
+**Left open.**
+- `campaign::city_value` still does not read `City::wonder`. A bonus for the wonder was not
+  added: `choose_target` drops its best target when it is beyond the force in reach, so a large
+  bonus on a tier III would more often leave the army with no target than send it there. An AI
+  that seeks True Wonders is a question for the loop (count first: 137 of 192 stand at the end).
+- Tier II and III mostly stand: 57 of 72 and 40 of 48 are never taken.
+- An AI at peace with the barbarians never declares war on them for a stronghold (above).
+
 ## Strongholds train only their garrison (2026-12-18; kept: the barbarian AI's answer to a new rule)
 
 **What the games showed.** The scorecard on master (`fee88b8c`, `vital_signs.py`, 24 Quick games
@@ -128,6 +182,7 @@ units at turn 50 against master's 145, and 44 before there were strongholds.
   `other` with no converting spell cast that turn: a barbarian city going over to a neighbour's
   culture at its first revolt, most likely (not traced to the revolt itself). A True Wonder comes
   with the city either way; whether one should be won by culture is the owner's question.
+  (Answered 2026-12-19, the entry above: all 38 were revolts, and a stronghold no longer revolts.)
 - `campaign::city_value` does not read `City::wonder`: a stronghold is worth what any barbarian
   town of its size is (plus 300 where the wonder's building is a World Wonder). The civilizations
   do campaign against strongholds as against barbarian towns (under A, a first campaign against a

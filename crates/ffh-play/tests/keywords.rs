@@ -67,6 +67,8 @@ const FRAGMENTS: &[(&str, &[&str])] = &[
     // Auras (docs/PORTING.md, "Spells without micromanagement").
     ("KEYWORD_AURA", &["on the caster's tile gain", "until your next turn"]),
     ("KEYWORD_BOUND_SUMMON", &["moves with it", "at full health", "returns at the start"]),
+    // True Wonder strongholds (docs/CARDS.md, section 1).
+    ("KEYWORD_STRONGHOLD", &["holds a true wonder", "only by capture", "never revolts to culture", "refill its garrison"]),
 ];
 
 /// The forbidden pieces of every keyword: its fragments and each sentence of its reminder text.

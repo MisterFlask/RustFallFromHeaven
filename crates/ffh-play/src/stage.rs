@@ -1522,6 +1522,74 @@ pub fn guards(dir: &Path) -> Result<Json, String> {
     Ok(crate::jobj! { "stage" => "guards", "save" => paths.save.display().to_string(), "turn" => turn, "capital" => capital, "cx" => cx, "cy" => cy, "city" => city, "x" => x, "y" => y, "damaged" => damaged, "guards" => g_ids(&guards[..guards.len() - 1]) })
 }
 
+/// A True Wonder stronghold (docs/CARDS.md, section 1; `KEYWORD_STRONGHOLD`): a saved game at a
+/// human control point (turn 4 of a duel as the Clan of Embers, seed 11, at peace with the
+/// barbarians) where a barbarian city (`city`, at `x`, `y`, 3 to 5 plots from the capital) holds a
+/// tier-II True Wonder, garrisoned by two barbarian Warriors, and Rantine (`rantine`) stands in it,
+/// ready, able to cast Convert City (`spell`).
+pub fn stronghold(dir: &Path) -> Result<Json, String> {
+    let d = ffh_data::global();
+    let mut s = duel_as(dir, 11, 4, Some("CIVILIZATION_CLAN_OF_EMBERS"))?;
+    let h = s.human;
+    let g = &mut s.g;
+    let barbarian = g.barbarian_player();
+    let (ht, bt) = (g.players[h].team, g.players[barbarian].team);
+    if g.teams[ht].at_war[bt] {
+        g.team_make_peace(ht, bt, true);
+    }
+    if g.teams[ht].at_war[bt] {
+        return Err("no peace with the barbarians".into());
+    }
+    let capital = *g.players[h].cities.first().ok_or("no city")?;
+    let (cx, cy) = (g.cities[capital].x, g.cities[capital].y);
+    let area = g.map.plots[g.city_plot(capital)].area;
+    let (x, y) = g
+        .map
+        .plot_ids()
+        .map(|q| g.map.xy(q))
+        .filter(|&(x, y)| (3..=5).contains(&g.plot_distance(x, y, cx, cy)))
+        .filter(|&(x, y)| g.map.plot_xy(x, y).is_some_and(|q| g.map.plots[q].area == area && g.map.plots[q].units.is_empty()) && g.player_can_found(h, x, y, false))
+        .min_by_key(|&(x, y)| (g.plot_distance(x, y, cx, cy), x, y))
+        .ok_or("no city site 3 to 5 plots from the capital")?;
+    let city = g.player_init_city(barbarian, x, y, true, true);
+    // A tier-II True Wonder no other city holds.
+    let held: Vec<TechType> = g.cities.iter().filter_map(|(_, c)| c.wonder).collect();
+    let wonder = d
+        .techs
+        .keys()
+        .find(|&t| ffh_core::deck::is_true_wonder(d, t) && ffh_core::deck::wonder_band(d, t) == 2 && !held.contains(&t))
+        .ok_or("no tier-II True Wonder free")?;
+    g.cities[city].wonder = Some(wonder);
+    g.city_set_population(city, 3);
+    for _ in 0..2 {
+        g.player_init_unit(barbarian, d.t::<UnitType>("UNIT_WARRIOR"), x, y, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+    }
+    let rantine = g.player_init_unit(h, d.t::<UnitType>("UNIT_RANTINE"), x, y, None, None);
+    let plot = g.unit_plot(rantine);
+    g.plot_set_revealed(plot, ht, true, false, None, false);
+    let spell = d.t::<SpellType>("SPELL_CONVERT_CITY_RANTINE");
+    if !g.unit_can_cast(rantine, spell, false) {
+        let ratings: Vec<(String, i32)> = g.map.plots[plot].units.iter().map(|&u| (d.units[g.units[u].unit_type].base.type_.clone(), g.unit_rating(u))).collect();
+        return Err(format!("Rantine cannot cast Convert City in the stronghold: {ratings:?}"));
+    }
+    g.player_army_sync(h);
+    g.player_squad_sync(h);
+    // Keep unrelated research and build prompts out of the scene.
+    if let Some(t) = g.d.techs.keys().find(|&t| g.player_can_research(h, t)) {
+        g.player_push_research(h, t, true);
+    }
+    for c in g.players[h].cities.clone() {
+        if !g.city_is_production(c) {
+            if let Some(u) = g.d.units.keys().find(|&u| g.city_can_train(c, u, false, false, false, false)) {
+                g.city_push_order(c, OrderType::ORDER_TRAIN, u.idx() as i32, -1, false, false, false, false);
+            }
+        }
+    }
+    let turn = g.game_turn();
+    let paths = s.save("stronghold").map_err(|e| format!("save: {e:?}"))?;
+    Ok(crate::jobj! { "stage" => "stronghold", "save" => paths.save.display().to_string(), "turn" => turn, "capital" => capital, "city" => city, "x" => x, "y" => y, "rantine" => rantine, "spell" => Json::idx(spell), "wonder" => Json::idx(wonder) })
+}
+
 /// Unit ids as a JSON array.
 fn g_ids(units: &[UnitId]) -> Json {
     Json::Arr(units.iter().map(|&u| Json::from(u)).collect())

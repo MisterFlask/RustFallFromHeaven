@@ -1297,6 +1297,14 @@ flag.
     A stronghold trains only what refills the garrison it was founded with, and never the
     Acheron or Tumtum (2026-12-18, a default of the AI work, not the owner's decision; docs/CARDS.md
     section 1): as a barbarian city it had trained FfH2's barbarian list without end from turn 0.
+    A stronghold changes hands only by capture (2026-12-19; docs/CARDS.md section 1). In FFH2 a
+    barbarian city revolts to the civilization whose culture leads on its plot, with no garrison
+    test; a stronghold never revolts, Loki's Disrupt never flips one and Hyborem's Whisper never
+    gives one (the card spell Cultural Annexation, not in the data now, could not either;
+    defaults of the 2026-12-19 review, on the owner's direction that a stronghold need some
+    commitment: 54 of 90 strongholds taken in 24 games had needed no fight). Rantine's
+    Convert City still takes one and consumes him (the owner's rule, 2026-12-19); converting any
+    other barbarian city leaves him alive, as in FFH2.
     its own flag, never the civilization's world spell. Some spells are cast at a distance (a plot, city, unit, player or
     option chosen). Each card is listed in docs/CARDS.md section 5.
   - **The Armageddon deck.** FFH2's fixed Armageddon events become cards dealt face down to the

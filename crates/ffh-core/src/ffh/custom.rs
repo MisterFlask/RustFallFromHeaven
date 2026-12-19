@@ -583,7 +583,9 @@ impl Game {
         for p in self.player_ids() {
             if self.players[p].alive && self.player_get_civilization_type(p) != Some(infernal) {
                 for &city in &self.players[p].cities {
-                    if self.cities[city].has_religion[veil] && !self.city_is_capital(city) {
+                    // A True Wonder stronghold changes hands only by capture (docs/CARDS.md,
+                    // section 1): Hyborem's Whisper does not take it.
+                    if self.cities[city].has_religion[veil] && !self.city_is_capital(city) && !self.city_is_stronghold(city) {
                         let mut valid = true;
                         let mut value = self.cities[city].population * 100;
                         value += py_div(self.city_culture(city, p), 3);

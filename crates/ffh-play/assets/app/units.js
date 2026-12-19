@@ -1127,6 +1127,9 @@ function showTip() {
       const tier = city.wonder_band ? ` (Tier ${["I", "II", "III"][Math.min(2, Math.max(0, city.wonder_band - 1))]})` : "";
       lines.push(h("div.tip-wonder", `✦ True Wonder: ${dname("TechType", city.wonder)}${tier}`));
     }
+    // A barbarian city that holds a True Wonder (the view's `stronghold`): the keyword's name, its
+    // rule in the side box (keywords.jsonc KEYWORD_STRONGHOLD).
+    if (city.stronghold) lines.push(h("div.tip-stronghold", h("span.kw", "Stronghold")), remindersNode(keywordReminders(["KEYWORD_STRONGHOLD"])));
     if (city.siege) lines.push(h(`div.tip-siege${city.siege.state === "starvation" ? ".bad" : ".warn"}`, `Siege turn ${city.siege.turn}. ${city.siege.text}`));
     // Raids (docs/RAIDS.md, section 8): contested, overrun or stripped (its text names the state).
     if (city.raid) lines.push(h(`div.tip-raid.${raidTone(city.raid)}`, city.raid.text));
@@ -1481,6 +1484,11 @@ function helpOf(a) {
   return [why, war, ownHelp(a)].filter(Boolean).join("[NEWLINE]");
 }
 
+/** The reminder boxes of the keywords a spell action's help marks (`[KW=..]`: Rantine's
+ *  Stronghold), from the data's `reminders` of the spell; the tooltip's side boxes. Null for any
+ *  other kind. */
+const actionReminders = (a) => (a.kind === "spell" ? remindersNode(info("SpellType", a.spell)?.reminders) : null);
+
 /** Whether order `a` declares war (`war`: the team; `help`: `Declares war on the Bannor.`). */
 const declaresWar = (a) => a.war !== undefined && a.war !== null && !!a.help;
 
@@ -1536,7 +1544,7 @@ function actionButton(a) {
       "data-type": actionType(a),
       // The help as a rich tooltip (its bullets and colours kept), else the key as the title.
       title: help ? null : key ? `[${key}]` : null,
-      tip: a.kind === "upgrade" ? upgradeTip(a, actionLabel(a) + extra, key) : help ? [h("div.tip-title", actionLabel(a), key ? h("kbd", key) : null), h("div.tip-effects", markup(help)), calcTip(a.calc)] : null,
+      tip: a.kind === "upgrade" ? upgradeTip(a, actionLabel(a) + extra, key) : help ? [h("div.tip-title", actionLabel(a), key ? h("kbd", key) : null), h("div.tip-effects", markup(help)), calcTip(a.calc), actionReminders(a)] : null,
       onclick: () => doAction(a),
     },
     a.kind === "promotion" ? promotionIcon(a.promotion, { u: 1 }) : null,
@@ -1583,7 +1591,7 @@ function isoAction(a, key, extra) {
     listed && a.kind === "upgrade"
       ? upgradeTip(a, label, key)
       : listed && help
-        ? [h("div.tip-title", label, key ? h("kbd", key) : null), h("div.tip-effects", markup(help)), calcTip(a.calc)]
+        ? [h("div.tip-title", label, key ? h("kbd", key) : null), h("div.tip-effects", markup(help)), calcTip(a.calc), actionReminders(a)]
         : tileTip;
   return h(
     `button.action${listed ? ".listed" : ".tile"}${isDelete(a) ? ".danger" : ""}`,

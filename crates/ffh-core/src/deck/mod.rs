@@ -155,14 +155,19 @@ impl Game {
         Some(stronghold_tier(wonder_band(self.d, wonder)).num_defenders() + self.d.handicaps[self.handicap].barbarian_initial_defenders + BARBARIAN_FOUNDING_ARCHERS)
     }
 
+    /// Whether city `c` is a stronghold: a barbarian city that holds a True Wonder. It changes
+    /// hands only by capture, or by Rantine's Convert City, which consumes him (docs/CARDS.md,
+    /// section 1).
+    pub fn city_is_stronghold(&self, c: CityId) -> bool {
+        self.cities[c].wonder.is_some() && self.player_is_barbarian(self.cities[c].owner)
+    }
+
     /// Whether unit `u` belongs to the garrison of city `c` as a barbarian True Wonder
     /// stronghold: `c` holds a True Wonder and is barbarian, `u` is its owner's, holds the city
     /// (`UNITAI_CITY_DEFENSE`) and is no city guard. (`u` is not checked to stand in `c`.)
     pub fn unit_is_stronghold_garrison(&self, c: CityId, u: UnitId) -> bool {
-        let owner = self.cities[c].owner;
-        self.cities[c].wonder.is_some()
-            && self.player_is_barbarian(owner)
-            && self.units[u].owner == owner
+        self.city_is_stronghold(c)
+            && self.units[u].owner == self.cities[c].owner
             && self.units[u].ai_type == Some(UnitAIType::UNITAI_CITY_DEFENSE)
             && !self.unit_is_city_guard(u)
     }
@@ -557,6 +562,150 @@ mod tests {
         // Razing the city removes the wonder from Player 1 too.
         g.city_kill(c1, true);
         assert!(!g.teams[t1].has_tech[magocracy]);
+    }
+
+    /// A barbarian city founded by hand on a free land plot (founding distances respected).
+    fn found_barbarian_city(g: &mut Game) -> CityId {
+        let barbarian = g.barbarian_player();
+        let plot = g
+            .map
+            .plot_ids()
+            .find(|&t| !g.plot_is_water(t) && !g.plot_is_impassable(t) && g.player_can_found(barbarian, g.map.xy(t).0, g.map.xy(t).1, false))
+            .expect("a free land plot");
+        let (x, y) = g.map.xy(plot);
+        g.player_found(barbarian, x, y);
+        g.map.plots[plot].plot_city.expect("founded")
+    }
+
+    /// A barbarian True Wonder stronghold founded and staffed by hand (band 1).
+    fn found_stronghold(g: &mut Game) -> CityId {
+        let d = g.d;
+        let c = found_barbarian_city(g);
+        let wonder = d.techs.keys().find(|&t| is_true_wonder(d, t) && wonder_band(d, t) == 1 && !g.wonder_placed(t)).expect("a free wonder");
+        g.cities[c].wonder = Some(wonder);
+        g.staff_wonder_stronghold(c, 1);
+        c
+    }
+
+    /// Gives player `p` the plot's culture by far, within its culture range.
+    fn culture_to(g: &mut Game, plot: PlotIdx, p: PlayerId) {
+        let level = g.d.culture_levels.keys().next().unwrap();
+        g.map.plots[plot].culture_range_cities[p][level] += 1;
+        g.map.plots[plot].culture[p] = 1_000_000;
+        assert_eq!(g.plot_calculate_cultural_owner(plot), Some(p));
+    }
+
+    #[test]
+    fn city_is_stronghold_only_while_barbarian_and_holding_a_wonder() {
+        let mut g = game();
+        let plain = found_barbarian_city(&mut g);
+        assert!(!g.city_is_stronghold(plain));
+        let c = found_stronghold(&mut g);
+        assert!(g.city_is_stronghold(c));
+        let plot = g.city_plot(c);
+        g.player_acquire_city(PlayerId(0), c, true, false, true);
+        let c0 = g.map.plots[plot].plot_city.unwrap();
+        assert!(g.cities[c0].wonder.is_some());
+        assert!(!g.city_is_stronghold(c0), "a civilization's wonder city is no stronghold");
+    }
+
+    /// Change from FFH2: a stronghold never revolts from culture (its garrison stays, no
+    /// occupation), while a plain barbarian city in the same situation flips.
+    #[test]
+    fn stronghold_never_revolts_but_a_plain_barbarian_city_flips() {
+        let mut g = game();
+        let barbarian = g.barbarian_player();
+        let p0 = PlayerId(0);
+
+        let c = found_stronghold(&mut g);
+        let plot = g.city_plot(c);
+        let wonder = g.cities[c].wonder;
+        let garrison: Vec<UnitId> = g.map.plots[plot].units.clone();
+        assert!(!garrison.is_empty());
+        culture_to(&mut g, plot, p0);
+        for _ in 0..500 {
+            g.plot_do_culture(plot);
+        }
+        let now = g.map.plots[plot].plot_city.expect("still a city");
+        assert_eq!(g.cities[now].owner, barbarian, "the stronghold is still the barbarians'");
+        assert_eq!(g.cities[now].wonder, wonder);
+        for &u in &garrison {
+            assert!(g.units.contains(u) && g.unit_plot(u) == plot, "the garrison stays in the city");
+        }
+        assert_eq!(g.cities[now].occupation_timer, 0);
+
+        let plain = found_barbarian_city(&mut g);
+        let plot = g.city_plot(plain);
+        culture_to(&mut g, plot, p0);
+        for _ in 0..500 {
+            g.plot_do_culture(plot);
+            if g.map.plots[plot].plot_city.is_some_and(|x| g.cities[x].owner == p0) {
+                break;
+            }
+        }
+        let now = g.map.plots[plot].plot_city.expect("still a city");
+        assert_eq!(g.cities[now].owner, p0, "a plain barbarian city flips to the culture's owner");
+    }
+
+    /// A Rantine of player 0 (at peace with the barbarians, as the Clan of Embers is) in
+    /// barbarian city `c`, the barbarian units that out-rate him removed; casts Convert City and
+    /// returns him.
+    fn rantine_converts(g: &mut Game, c: CityId) -> UnitId {
+        let d = g.d;
+        let p0 = PlayerId(0);
+        let t0 = g.players[p0].team;
+        let barb_team = g.barbarian_team();
+        g.teams[t0].barbarian_ally = true;
+        if g.at_war(t0, barb_team) {
+            g.team_make_peace(t0, barb_team, false);
+        }
+        let plot = g.city_plot(c);
+        let (x, y) = g.map.xy(plot);
+        let rantine = g.player_init_unit(p0, d.t::<UnitType>("UNIT_RANTINE"), x, y, None, None);
+        for u in g.map.plots[plot].units.clone() {
+            if g.units.contains(u) && g.units[u].owner != p0 && g.unit_rating(u) > g.unit_rating(rantine) {
+                g.unit_kill(u, false, None);
+            }
+        }
+        let spell = d.t::<SpellType>("SPELL_CONVERT_CITY_RANTINE");
+        assert!(g.unit_can_cast(rantine, spell, false), "Rantine can convert the city: {:?}", g.unit_cast_refusal(rantine, spell, false));
+        g.unit_cast(rantine, spell);
+        let now = g.map.plots[plot].plot_city.expect("still a city");
+        assert_eq!(g.cities[now].owner, p0, "the city is converted");
+        rantine
+    }
+
+    /// Change from FFH2 (the owner's rule, 2026-12-19): converting a stronghold consumes Rantine;
+    /// a plain barbarian city is converted as before and he lives.
+    #[test]
+    fn rantine_is_consumed_by_a_stronghold_but_not_by_a_plain_city() {
+        let mut g = game();
+        let t0 = g.players[PlayerId(0)].team;
+
+        let c = found_stronghold(&mut g);
+        let wonder = g.cities[c].wonder.unwrap();
+        let rantine = rantine_converts(&mut g, c);
+        assert!(g.teams[t0].has_tech[wonder], "his team holds the wonder's tech");
+        assert!(!g.units.contains(rantine) || g.units[rantine].death_delay, "Rantine is consumed");
+
+        let plain = found_barbarian_city(&mut g);
+        let rantine = rantine_converts(&mut g, plain);
+        assert!(g.units.contains(rantine) && !g.units[rantine].death_delay, "Rantine lives");
+    }
+
+    /// Hyborem's Whisper does not take a stronghold.
+    #[test]
+    fn ashen_veil_pick_skips_strongholds() {
+        let mut g = game();
+        let veil = g.d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL");
+        let c = found_stronghold(&mut g);
+        g.cities[c].has_religion[veil] = true;
+        assert!(!g.city_is_capital(c));
+        assert_eq!(g.cf_get_ashen_veil_city(1), None);
+        let plain = found_barbarian_city(&mut g);
+        g.cities[plain].has_religion[veil] = true;
+        assert!(!g.city_is_capital(plain));
+        assert_eq!(g.cf_get_ashen_veil_city(1), Some(plain));
     }
 
     #[test]

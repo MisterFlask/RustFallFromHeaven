@@ -356,6 +356,7 @@ pub fn plot(v: &Viewer, x: i32, y: i32, units: &[UnitId], squads: bool) -> Resul
             "owner" => g.cities[c].owner,
             "wonder" => Json::opt_idx(g.cities[c].wonder),
             "wonder_band" => g.cities[c].wonder.map(|w| ffh_core::deck::wonder_band(d, w)),
+            "stronghold" => crate::view::is_stronghold(g, c),
         }),
         "move_cost" => base_move_cost(v, p),
     };

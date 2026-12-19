@@ -460,6 +460,7 @@ pub fn city(v: &Viewer, c: CityId) -> Result<Json, QueryErr> {
         "capital" => g.city_is_capital(c),
         "wonder" => Json::opt_idx(city.wonder),
         "wonder_band" => city.wonder.map(|w| ffh_core::deck::wonder_band(g.d, w)),
+        "stronghold" => crate::view::is_stronghold(g, c),
         "founded" => city.game_turn_founded,
         "culture_level" => Json::opt_idx(city.culture_level),
         "culture" => g.city_culture(c, city.owner),

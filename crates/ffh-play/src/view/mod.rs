@@ -92,6 +92,12 @@ pub fn city_name(g: &Game, c: CityId) -> String {
     crate::names::text(g.d, &g.cities[c].name).to_string()
 }
 
+/// Whether city `c` is a stronghold (`KEYWORD_STRONGHOLD`; the rules' `Game::city_is_stronghold`):
+/// a barbarian city that holds a True Wonder. A civilization's wonder city is not one.
+pub fn is_stronghold(g: &Game, c: CityId) -> bool {
+    g.city_is_stronghold(c)
+}
+
 /// The city nearest plot (x, y) among `cities` (by plot distance; ties: the first listed) and
 /// whether (x, y) is that city's own plot: how a place is named for people, instead of its
 /// coordinates ("in Prespur", "near Prespur").
@@ -411,6 +417,7 @@ pub fn cities(v: &Viewer) -> Json {
             "capital" => g.city_is_capital(c),
             "wonder" => Json::opt_idx(city.wonder),
             "wonder_band" => city.wonder.map(|w| ffh_core::deck::wonder_band(g.d, w)),
+            "stronghold" => is_stronghold(g, c),
             "visible" => visible,
             "size" => visible.then_some(city.population),
             "specialty" => visible.then(|| city.specialty.map(|s| g.specialty_text(s, city.specialty_class, city.specialty_mana))).flatten(),

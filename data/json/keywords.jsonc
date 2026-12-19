@@ -222,5 +222,12 @@
     "type": "KEYWORD_BOUND_SUMMON",
     "description": "TXT_KEY_KEYWORD_BOUND_SUMMON",
     "reminder": "TXT_KEY_KEYWORD_BOUND_SUMMON_REMINDER"
+  },
+  // A barbarian city that holds a True Wonder (docs/CARDS.md, section 1): the plot tooltip of
+  //     such a city (crates/ffh-play/assets/app/units.js) and Rantine's Convert City help name it.
+  {
+    "type": "KEYWORD_STRONGHOLD",
+    "description": "TXT_KEY_KEYWORD_STRONGHOLD",
+    "reminder": "TXT_KEY_KEYWORD_STRONGHOLD_REMINDER"
   }
 ]

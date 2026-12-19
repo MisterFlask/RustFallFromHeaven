@@ -1094,7 +1094,14 @@ fn req_convert_city_rantine(g: &Game, caster: UnitId, _call: &PyCall) -> Option<
 fn spell_convert_city_rantine(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let Some(c) = caster_city(g, caster) else { return };
     let p = g.units[caster].owner;
+    // Change from FFH2 (the owner's rule, 2026-12-19): converting a True Wonder stronghold
+    // consumes Rantine; a plain barbarian city is converted as before. Read before the
+    // acquisition, which replaces the city.
+    let stronghold = g.city_is_stronghold(c);
     g.player_acquire_city(p, c, false, false, true);
+    if stronghold && g.units.contains(caster) {
+        g.unit_kill(caster, true, None);
+    }
 }
 
 /// `spellCreateBatteringRam(caster)`.
@@ -1421,8 +1428,9 @@ fn spell_disrupt(g: &mut Game, caster: UnitId, _call: &PyCall) {
         g.city_change_culture(c, p2, -rnd, true, true);
     }
     // Change from FFH2: the conversion is a flip from culture, so "No City Flipping From
-    // Culture" stops it too (the culture loss and the anger stay; docs/PORTING.md).
-    if g.city_culture(c, p2) < 1 && !g.is_option(GameOptionType::GAMEOPTION_NO_CITY_FLIPPING) {
+    // Culture" stops it too (the culture loss and the anger stay; docs/PORTING.md). A True
+    // Wonder stronghold never flips: it changes hands only by capture (docs/CARDS.md, section 1).
+    if g.city_culture(c, p2) < 1 && !g.is_option(GameOptionType::GAMEOPTION_NO_CITY_FLIPPING) && !g.city_is_stronghold(c) {
         g.player_acquire_city(p, c, false, false, true);
         g.players[p2].ai_attitude_extra[p] -= 4;
     }
