@@ -57,8 +57,9 @@ nothing by changing owner. It has no techs, no research and no costs (commerce g
 sacked wealth), no events and no diplomacy. It is at war with the target, the target's vassals
 and the barbarians, set directly (no declaration cascade: no defensive pacts or vassal chains
 reach it), and at peace with everyone else: nobody can declare war on it and it never makes
-peace before dissolution. It has open borders with its lenders and the victim, heals there as at
-home, and learns each lender's map when it lends. At dissolution the slot dies, its culture is
+peace before dissolution. It has open borders with its lenders and the victim (for a vassal,
+with its master and so with the master's every vassal: open borders belong to the bloc,
+docs/VASSALS.md 6.1), heals there as at home, and learns each lender's map when it lends. At dissolution the slot dies, its culture is
 wiped from the map, and the slot is free for the next crusade. Hosts are not scored and not
 counted as civilizations.
 

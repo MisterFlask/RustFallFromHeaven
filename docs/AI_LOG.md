@@ -139,6 +139,11 @@ units at turn 50 against master's 145, and 44 before there were strongholds.
   retaken by assault (under A: 12 of 79 against 5 of 66; 7 of the 12 within ten turns).
 - `ai_metrics.py` had a syntax error from 2026-12-14 (`3aa5956f`: an apostrophe inside a
   single-quoted string): the guardrail could not run on master until this change.
+- The fuller world reached a rules bug more often: `ffh-stress` (handicap, options, speed and
+  world matrices, seed 1, 200 turns: 76 games) failed its invariant "a vassal's open borders
+  agree with its master's" in 1 game on master and in 4 distinct games with the garrison rule. A
+  crusade Host was given passage through a lending vassal's lands alone; it is now given to the
+  vassal's bloc (docs/CRUSADE.md), and the 76 games pass.
 
 ## The Tower of Mastery from two lesser towers (2026-12-14; rules change, AI kept reasonable)
 

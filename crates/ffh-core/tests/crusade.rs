@@ -164,6 +164,26 @@ fn lending_transfers_ownership_records_the_lender_removes_upkeep_and_declares_wa
     assert!(!g.player_can_trade_item(A, T, &peace, false), "no separate peace while units serve");
 }
 
+/// A vassal that lends gives the Host passage through its whole bloc: its master's open borders
+/// with the Host agree with its own, both ways (docs/VASSALS.md, 6.1).
+#[test]
+fn a_vassals_passage_for_the_host_is_its_masters_too() {
+    let mut g = game(Arc::new(Script::default()));
+    let (ta, tb, tt) = (g.players[A].team, g.players[B].team, g.players[T].team);
+    g.team_set_vassal(ta, tb, true, false);
+    // (A vassal fights its master's wars and declares none of its own.)
+    g.team_declare_war(tb, tt, false, None);
+    assert!(g.at_war(ta, tt));
+    let id = call(&mut g, &[A]);
+    let u = unit(&mut g, A, "UNIT_WARRIOR", 3, 4);
+    g.crusade_lend(id, A, &[u]).expect("the vassal can lend");
+    let host = g.players[host_of(&g, id)].team;
+    for t in [ta, tb] {
+        assert!(g.team_is_open_borders(t, host), "team {} is open to the Host", t.0);
+        assert!(g.team_is_open_borders(host, t), "the Host is open to team {}", t.0);
+    }
+}
+
 #[test]
 fn lending_is_refused_when_the_lender_could_not_declare_war() {
     let mut g = game(Arc::new(Script::default()));

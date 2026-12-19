@@ -115,11 +115,17 @@ impl Game {
     }
 
     /// Passage for the Host of crusade `idx` through team `t`'s lands (a lender or the victim).
+    /// Open borders belong to a bloc (docs/VASSALS.md, 6.1): for a vassal the passage is granted
+    /// with its master, which opens it with every vassal of that master (`team_set_open_borders`);
+    /// granted with the vassal alone, the vassal's open borders disagreed with its master's. (A
+    /// master the Host is at war with grants none: the vassal's own lands only.)
     pub(crate) fn crusade_grant_passage(&mut self, idx: usize, t: TeamId) {
         let host = self.players[self.crusades[idx].host].team;
         if host == t {
             return;
         }
+        let leader = self.team_bloc_leader(t);
+        let t = if leader != host && !self.at_war(host, leader) { leader } else { t };
         self.team_meet(host, t, false);
         if !self.teams[host].open_borders[t] {
             self.team_set_open_borders(host, t, true);
