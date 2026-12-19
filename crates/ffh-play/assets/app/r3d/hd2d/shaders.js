@@ -14,7 +14,7 @@ import { SCENE_OUT } from "../shaders.js";
  *    iPosRot  base x, y, z, layer of the sprite array
  *    iScale   width, height (world units), phase, flags (1 flip, 2 banner, 4 shadow caster,
  *             8 fade the painted ground at the foot, 16 scenery, 32 an idle strip: four frames, two to a layer from this one, the
- *             second below the first -- hd2d/sprites.js IDLE)
+ *             second below the first -- hd2d/sprites.js IDLE, 64 draped, 128 painted city)
  *    iTint    u extent, v extent (of the 256-texel layer; a frame's), object id, glow
  *    iTeam    owner colour, depth bias (toward the eye, world units)
  *    aExtra   (instanced) anchor across the card (0..1: where the base point is), the map point
@@ -47,7 +47,7 @@ flat out float vId;
 flat out float vGlow;
 out vec3 vTint;
 flat out float vVis;
-flat out float vRim;
+flat out float vKeep;
 flat out float vFade;
 out float vDepth;
 invariant gl_Position;
@@ -127,8 +127,10 @@ void main() {
   vTeam = iTeam;
   vId = iTint.z;
   vGlow = iTint.w;
-  // Figures and banners take the rim; buildings' cards carry their own painted edges.
-  vRim = iTeam.a > 0.05 ? 0.85 : 0.0;
+  // Figures and banners get a rim. A painted city takes the town's lighter colour grade,
+  // below the 0.97 mask for modelled towns so it keeps its own painted edges.
+  bool city = (flags & 128) != 0;
+  vKeep = iTeam.a > 0.05 ? 1.0 : city ? 0.95 : 0.9;
   vFade = (flags & 8) != 0 ? 0.2 : 0.0;
   // In sight or remembered as the plot it stands for (a building's foot is on the plot's edge).
   vVis = texture(uVis, (aExtra.w > 0.5 ? aExtra.yz : vec2(iPosRot.x, -iPosRot.z)) / uMapSize).r;
@@ -149,8 +151,8 @@ void main() {
     vec3 pool = texture(uLight, vec2(iPosRot.x, -iPosRot.z) / uMapSize).rgb;
     vec3 here = uSunColor * k * mix(0.32, 1.0, sun) + amb + pool * 0.25;
     vTint = clamp(here / full, vec3(0.3), vec3(1.15));
-    // Read the figures' cloth even in a forest. Let scenery keep the deep blue shadows.
-    if (vRim > 0.0) vTint = max(vTint, vec3(0.78, 0.8, 0.92));
+    // Read cloth and painted roofs even in a forest. Let scenery keep the deep blue shadows.
+    if (vKeep > 0.93) vTint = max(vTint, vec3(0.78, 0.8, 0.92));
     else if (scenery) {
       float canopy = smoothstep(0.15, 0.60, h);
       vec3 shade = mix(vec3(0.58, 0.74, 1.18), vec3(1.06, 1.01, 0.91), sun);
@@ -213,7 +215,7 @@ flat in float vId;
 flat in float vGlow;
 in vec3 vTint;
 flat in float vVis;
-flat in float vRim;
+flat in float vKeep;
 flat in float vFade;
 in float vDepth;
 uniform float uExposure;
@@ -224,7 +226,7 @@ void main() {
   oLink = vec4(0.0);
   // Derivatives first, before any discard (undefined in a quad where some pixels have left).
   vec2 ex = dFdx(vUv), ey = dFdy(vUv);
-  vec4 t = spriteTexel(vUv, vLayer, vRim > 0.0);
+  vec4 t = spriteTexel(vUv, vLayer, vKeep > 0.93);
   if (t.a < 0.5) discard;
   // A building's painted ground thins out toward the card's foot (a dither fixed to the art's own
   // texels, so it holds still as the view moves): it melts into the 3D land instead of ending in
@@ -233,7 +235,7 @@ void main() {
   vec3 c = t.rgb / t.a;
   // A dark rim one screen pixel wide inside the silhouette (from the alpha a pixel away, at the
   // card's own mip level), so a figure reads on any ground, a busy wood included, at any zoom.
-  if (vRim > 0.0) {
+  if (vKeep > 0.99) {
     float edge = 0.0, sunward = 0.0;
     for (int i = 0; i < 4; i++) {
       vec2 o = i == 0 ? ex : i == 1 ? -ex : i == 2 ? ey : -ey;
@@ -241,14 +243,12 @@ void main() {
       edge = max(edge, rim);
       if (i == 1 || i == 2) sunward = max(sunward, rim);
     }
-    c = mix(c, c * vec3(0.2, 0.16, 0.23), edge * vRim);
+    c = mix(c, c * vec3(0.2, 0.16, 0.23), edge * 0.85);
     c += vec3(0.34, 0.23, 0.08) * sunward;
   }
   // The art's colours, in the light where it stands, then veiled where only remembered (fogOfWar).
   vec3 lin = srgb(c) * vTint;
-  // The keep mask: 1 for figures and banners (the moods leave them their colours), 0.9 for
-  // buildings and props (graded as the land). (A modelled town's is 0.97: ../shaders.js PROP_FS.)
-  oColor = vec4(fogOfWar(invFilmic(lin) / uExposure, vVis), vRim > 0.0 ? 1.0 : 0.9);
+  oColor = vec4(fogOfWar(invFilmic(lin) / uExposure, vVis), vKeep);
   oND = vec4(0.0, 0.0, 1.0, vDepth);
   // Glowing sprites (mana, gems, crystals): their bright, saturated pixels feed the bloom.
   float sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
@@ -611,7 +611,7 @@ void main() {
     col *= 1.0 - smoothstep(0.3, 0.85, length(vc)) * 0.2 * d;
     col = mix(land, col, sea);
   }
-  // A town takes about half the grade: it keeps its colours, its fires their heat.
+  // Painted (0.95) and modelled (0.97) towns take 30% of the grade.
   if (!figure && src.a > 0.93) col = mix(src.rgb, col, 0.3);
   // A modelled town's pixel-art outline, as the cards carry theirs.
   // Its pixels (the keep mask 0.97, PROP_FS PIXEL_TOWN) go dark where what lies beside or below

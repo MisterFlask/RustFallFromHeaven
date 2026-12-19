@@ -16,7 +16,7 @@ Phase 1 answers one question: **do today's sprites hold up in a lit 3D world?** 
 and no image model was used. The answer is in §2; the gaps that new art would close are in §10.
 
 Contents: 1 running it · 2 the answer · 3 architecture · 4 what is reused · 5 the sprites ·
-5b the mode's own art · 5c towns from a kit of cards · 5d towns that stand out · 5h flags and colours · 5i mockups: 3D towns · 6 light, moods and the post passes · 7 the lab and tools · 8 on a real GPU · 9 cities and the camera · 9b the board under the picture ·
+5b the mode's own art · 5c painted cities and their fallback · 5d towns that stand out · 5h flags and colours · 5i mockups: 3D towns · 6 light, moods and the post passes · 7 the lab and tools · 8 on a real GPU · 9 cities and the camera · 9b the board under the picture ·
 10 the gaps to the reference · 11 configuration · 12 removing it · 13 limitations and next steps ·
 14 provenance.
 
@@ -189,10 +189,9 @@ normal map.
 
 #### Towns and battle poses
 
-* The Kuriotates and Sheaim join the Khazad in using painted settlements (§5c). Each has three
-  sizes, with separate walled and open versions for the two new families. Size and capital status
-  affect their footprint. Other cities continue to use the building kit, also the fallback for an
-  absent card. Garrison badges sit outboard of the gate. Production, population and warnings occupy
+* Every civilization has painted villages, towns and cities (§5c). The skyline grows with
+  population, and building walls adds a gate and a perimeter. The Khazad paintings already
+  include walls. Garrison badges sit outboard of the gate. Production, population and warnings occupy
   the short city panel. **Details** unfolds the yields and queue in the space above the unit strip.
 * The full-screen battle pauses the terrain render loop until it closes. The two halves of the
   field use their plots' terrain. Five paintings, the map's tree cutouts and a gate for the city's
@@ -239,7 +238,7 @@ assets/app/
       dress.js    which card stands where: unit groups and banners, cities, buildings, resources,
                   light beams, the Sea layer's buoys (docs/R3D.md §5.3); the claims
       mood.js     the per-plot mood channel and its particles
-      sprites.js  the sprite atlas (a texture array) and the card instance buffers
+      sprites.js  the sprite and city texture arrays and the card instance buffers
       civdye.js   the civilizations' dyes of shared unit figures (§5)
       passes.js   the pipeline extension
       shaders.js  the cards, their shadows and ghosts, the beams, the post passes
@@ -290,6 +289,8 @@ column of each sphere).
   layer at its top-left (the 2x2 city, 384 wide, at two thirds), premultiplied (so the mipmaps
   average colour and coverage together: no dark fringe) and mipmapped; the array doubles when full.
   Banners are drawn by code into the same array (the owner's colour stays a runtime choice).
+  Painted cities use a separate texture array with the same format. The first frame waits
+  for both sets of images together, subject to the same time limit.
 * **Idle figures**: a unit sprite with an anim-sprint idle (`sprites.js` `IDLE`: 145 of them, the
   generic adept, axeman, champion, horseman, phalanx, settler, swordsman, warrior and worker, the
   goblin, lizardman, ogre, paladin and skeleton, the heroes Donal, Guybrush, Hyborem, Losha and
@@ -320,8 +321,8 @@ column of each sphere).
   the depth toward the eye: figures (0.26; a city's garrison 0.4) stand before the card of the
   building they stand at, resources (0.08) before the ground they lie on.
 * **Sprite sampling.** Enlarged cards use sharp bilinear sampling. Each source pixel has a
-  flat centre and blends at the edge. Figures, standards and resources narrow that blend from
-  one screen pixel to 0.55 as the camera approaches. This preserves small outlines while allowing
+  flat centre and blends at the edge. Figures, standards, resources and painted cities narrow
+  that blend from one screen pixel to 0.55 as the camera approaches. This preserves small outlines while allowing
   fractional camera movement. Smaller cards use trilinear filtering, with a slightly finer mip
   for those same foreground sprites at play zoom. The bias fades away between 2.5 and 5 source
   pixels per screen pixel to keep distant stacks stable. A coverage cutoff of 0.5 lets cards
@@ -387,8 +388,8 @@ column of each sphere).
   the layout changes so label placement needs no DOM queries during drawing. Resource pins
   are drawn at device resolution and copied to whole device pixels to avoid resampling the
   miniature a second time.
-* **Settlements and buildings.** Most cities use the modelled towns of §5c. The Khazad,
-  Kuriotates and Sheaim use painted cards when available (`CITY_CARDS`). The owner's banner
+* **Settlements and buildings.** Cities use paintings chosen by civilization, population and
+  walls (§5c), with a modelled town for any missing painting. The owner's banner
   stands at the front left. The garrison uses the open-ground formation at 80% scale, including
   spacing. It stands at the front left, or moves to the right or centre to avoid a river.
   On the left its formation is mirrored so the rear ranks step away from the houses. The
@@ -425,14 +426,12 @@ column of each sphere).
   sprite bounds, across neighbouring plots too: trees' crowns, bushes, rocks and shore props keep
   off their silhouettes over the camera's 30–42° pitch range. The check uses the resource's actual
   position beside an improvement, accounts for hills and map wrapping, and leaves the rest of the
-  dressing unchanged. Resource sprites take their own plot's fog visibility. A town's card (batch 4: keep mask 0.95)
-  takes about half the moods' and the land palette's grade, so it keeps its own colours, and its
-  warm lights (windows, fires, braziers: orange to yellow, not its red roofs or blue domes) glow. Mana and gems glow (their bright, saturated pixels
+  dressing unchanged. Resource sprites take their own plot's fog visibility. Towns take 30%
+  of the region's colour grade (§5c). Mana and gems glow (their bright, saturated pixels
   feed the bloom). What a card stands for is **claimed** from the 3D dressing (no house, wall,
   structure or marker is modelled under it); trees keep out of a town's reach as before.
-* Scale (`dress.js` `PX`): a unit's 96 × 120 canvas is 0.46 × 0.58 of a plot, a 192-wide
-  settlement 1.7 plots (as the reference's towns, which span about two tiles; the prop cards keep
-  clear of its footprint; a city has been no card since batch 5, §5c), other buildings 0.73, resources' canvases 0.81 (their props about 0.3),
+* Scale (`dress.js` `PX`) gives a unit's 96 × 120 canvas 0.46 × 0.58 of a plot, a settlement up
+  to one plot wide (§5c), other buildings 0.73, resources' canvases 0.81 (their props about 0.3),
   banners 0.8 tall, a lone prop 0.0031 a plot an art pixel (a 150 px oak about 0.47 of a plot; in
   a wood 0.58 of that, about 0.27; the woods' oaks and pines drawn by code, §5b, 45 px cards
   about a third of a plot tall), the props
@@ -603,9 +602,60 @@ does for the isometric sprites. No unit art changed.
   (`RIVER_HALF` + 0.01-0.055), smaller stones, pebbles and now and then reeds. One a cell of 0.17
   plot at most, on a global grid, so neighbouring plots never stack theirs.
 
-## 5c. Towns: modelled, pixel-surfaced, within their tile (2026-12-16)
+## 5c. Painted cities by civilization (2026-12-19)
 
-A city is the 3D dressing's modelled town (`r3d/assets/architecture.js` `cityLayout`): a plan of
+All 33 civilizations that can own cities have their own skyline, including those introduced
+by cards. A landmark carries through the three sizes. For example, the Grigori clock
+above a village door grows into the town's clock tower and then the centre of a civic palace.
+
+| Population | Painting | Base width in plots | Khazad width |
+| --- | --- | --- | --- |
+| 1–3 | Village | 0.67 | 0.59 |
+| 4–8 | Town | 0.83 | 0.75 |
+| 9+ | City | 0.96 | 0.84 |
+
+`cityCard` in `hd2d/dress.js` looks up `city_<civ>_<tier>` or `city_<civ>_walls_<tier>`
+in the sprite atlas, using the owner's civilization and a tier from 1 to 3. The atlas
+loads each painting on first use. `SpriteLayer` batches all painted cities in one draw per
+map copy. Their 195 possible layers fit in a separate array even at WebGL2's minimum of
+256 layers per texture, leaving the main array for figures, flags and scenery.
+The Khazad keep the fixed scale and walls of their three
+original paintings. Other cities grow by 0.014 of a plot per extra population in a tier
+(up to 0.07) and capitals gain 0.04. The total width stays within one plot. `cityFoot`
+leaves room for the guard on the left, narrows the town beside a river and moves the
+gate back from the water across its front.
+
+`dressSpriteStatic` adds a painted town to `claims.city`, suppressing the model's buildings
+and smoke. The banner, garrison, nameplate, light pool and clearing remain. Fog of war
+uses the plot centre even when the gate moves. The city flag (bit 128) gives roofs a
+minimum light level in shade and a keep mask of 0.95. The town takes 30% of the regional
+grade and keeps its painted outline. If the exact key is absent, just that city uses the
+model below. The lab's 3D mode always uses the models.
+
+The 30 new sets were made with built-in image generation, one transparent sheet per
+civilization with three open cities above their walled counterparts. The individual PNGs
+in `hd2d/art/` are the shipped artwork, each at most 256 × 256 pixels. After changing them
+run `python tools/hd2d/art.py index`. The tests in `assets/test/hd2d.test.mjs` check both
+wall states against the base and card civilization tables. For a comparison in the lab use
+`scene=cities&renderer=hd2d&civs=CIVILIZATION_GRIGORI,CIVILIZATION_LANUN&sizes=1,6,12`.
+Set `walls=0` to fortify all three sizes or `walls=100` to see the open versions.
+
+**The original Khazad paintings (2026-12-17).**
+The cards are cut from three pictures of the map with the city painted in, which the owner
+supplied (`tools/hd2d/city-src/khazad_N.webp`), by `tools/hd2d/citycut.py`: an outline traced by
+hand over each picture, moved up to three pixels by the picture's colours (the land's greens, water
+and pale ground are not the city), a faint dark shade in place of the picture's ground at the
+walls' foot of the town and the great city, the selection ring that crossed a pennant's pole and
+the village's wall painted over, and the pennants (yellow in the pictures, the colour of the
+player they were made on) recoloured to the Khazad's own (the implementer's choices: a second
+Khazad player's pennants keep the first's colour). A card is scaled to one atlas layer (256
+pixels; the pictures' cities are 265 to 380 across), so at the nearest zoom it is softer than the
+picture. Sheet:
+[hd2d/khazad-cities.jpg](hd2d/khazad-cities.jpg).
+
+### Modelled towns (2026-12-16)
+
+The 3D dressing's `r3d/assets/architecture.js` `cityLayout` builds a plan of
 streets, a landmark (a keep, a great tree, a moot hall), halls, towers and houses, and round a
 walled city a wall ring with towers and a gate, in eleven families and sub-styles
 (`CIV_FAMILY`). The owner chose it over the kit of cards below after the mockups of §5i ("3D plus
@@ -625,35 +675,6 @@ art pass"). The mode adds three things to the models.
   along the top edges, a fainter dark line along creases. A town takes 30% of the region's grade.
 * **The owner's banner** as a card at its front-left (`dressSpriteStatic`), in the civilization's
   flag (§5h). The models carry the owner's colour on roofs, awnings and pennants themselves.
-
-**The Khazad's painted cities (2026-12-17).** A city owned by the Khazad is not modelled: it
-stands as one painted card (`hd2d/dress.js` `CITY_CARDS`, `cityCard`), chosen by its size as the
-isometric map's city sprites are (iso.js `citySprites`): `city_khazad_1` at size 3 and under,
-`city_khazad_2` up to 8, `city_khazad_3` from 9. The owner asked for it ("make these the Khazad
-cities instead of our current designs"). The card's foot stands at `CITY_CARD_SPOT` (plot-local
-0.06, 0.05) and its width is set by `CITY_CARDS.khazad` (0.59, 0.75 and 0.84 of a plot by tier: the cities'
-sizes against the banner in the owner's pictures), at
-`BIAS.building`, so the banner and the garrison draw before it and the land's props sort by depth;
-these values are the implementer's defaults. `dressSpriteStatic` adds the city's plot to
-`claims.city`, and the 3D dressing then places nothing of the town there: no buildings, no
-emitters of its own (the painting has its smoke and fires). Kept: the banner card, the garrison's
-spot, the city's entry in `cities` (its HUD plate and its light pool) and everything keyed on
-`cityReach` (the props and trees keeping clear of the town). No longer shown: walls, capital
-status and growth within a tier. Without the card in the atlas the city stays the modelled town,
-and so it is in the 3D mode without HD-2D. The Luchuirp, who share the dwarven family, keep the
-modelled town.
-
-The cards are cut from three pictures of the map with the city painted in, which the owner
-supplied (`tools/hd2d/city-src/khazad_N.webp`), by `tools/hd2d/citycut.py`: an outline traced by
-hand over each picture, moved up to three pixels by the picture's colours (the land's greens, water
-and pale ground are not the city), a faint dark shade in place of the picture's ground at the
-walls' foot of the town and the great city, the selection ring that crossed a pennant's pole and
-the village's wall painted over, and the pennants (yellow in the pictures, the colour of the
-player they were made on) recoloured to the Khazad's own (the implementer's choices: a second
-Khazad player's pennants keep the first's colour). A card is scaled to one atlas layer (256
-pixels; the pictures' cities are 265 to 380 across), so at the nearest zoom it is softer than the
-picture. Sheet:
-[hd2d/khazad-cities.jpg](hd2d/khazad-cities.jpg).
 
 **Within the tile** (the owner's rule; `cityReach`, the scale contract of docs/R3D.md §6). A wall
 ring stands 0.4 of a plot from the centre, its corners kept a tower's width inside the plot's edges
@@ -1396,8 +1417,8 @@ another).
   escorted settler, selected or not), one figure per unit with its own sprite, the
   front row before the rows behind, no two on one spot, a large unit two cells wide, one banner,
   deterministic, on `scene=squads`; `squadSpots`' rows, stagger and file; buildings and resources are claimed
-  as cards, a city stands as its modelled town under its owner's banner card; towns keep within
-  their plots and grow denser and taller, walled ones have walls, a gate and towers, deterministic; no houses stand
+  as cards, each civilization has three sizes of painted city and a model fallback under its
+  owner's banner, and towns stay within their plots. Modelled walls have a gate and towers. No houses stand
   round a town and bare plots carry no huts, hay or fences; nothing stands on, and no mood comes
   from, an unrevealed plot).
 * **Art**: `tools/hd2d/draw.py` (the props drawn by code), `tools/hd2d/trees.py` (the woods' trees), `tools/hd2d/rocks.py` (stones and haystacks), `tools/hd2d/ground.py` (the ground's tiles, §5g; `--sheet OUT.png` for a look at them) and `tools/hd2d/cliffs.py` (the faces' strips, §5f), `tools/hd2d/local_props.py` (the image
@@ -1644,9 +1665,9 @@ Rendered at 30, 40, 50 and 60° ([hd2d/city-pitch.jpg](hd2d/city-pitch.jpg)): at
 sits in the land; at 50° it starts to read as a card standing on the ground (its painted ground no
 longer matches the terrain's foreshortening); at 60° it plainly is one. **The steepest camera the
 settlement sprites tolerate is about 45°**, so the mode's camera kept between 30 and 42° at every
-zoom until 2026-11-28. That limit was measured on the isometric city sprites; the towns are since
-modelled (§5c), and the works that still have one
-are draped on the land (§5). The camera now passes 45° only below about 70 px a plot, where a
+zoom until 2026-11-28. That limit was measured on the isometric city sprites. The current
+paintings fit a single plot (§5c) and many improvements drape over the land (§5).
+The camera now passes 45° only below about 70 px a plot, where a
 work's card is under 50 px wide.
 
 The one exception is the city screen (2026-11-21, the owner's request): while it is open the camera
@@ -1828,9 +1849,9 @@ site and mana cards (the isometric map and its interface: `iso.js`, `isoui.js`, 
   west, so their painted light then comes from the upper right.
   An idle figure's contact shadow is a 96-wide sprite's (the card is the 160-wide frame), a little
   narrow under Hyborem (105).
-* **The sprite array** holds one sprite a 256-texel layer, however small (an idle strip two): the town kit adds up to
-  10 layers a civilization in play (7 or so of them owner variants), on top of the props, figures,
-  buildings and banners. A game of many civilizations can pass 256 layers, and the array then
+* **The main sprite array** holds one sprite per 256-texel layer, however small (an idle
+  strip takes two). The city paintings have their own array (§5c). A game with many distinct
+  figures and props can still pass 256 layers in the main array, which then
   doubles to 512 (about 180 MB of texture with mipmaps, capped at the GPU's limit). Packing small
   cards several to a layer would need an offset per card in the instance data.
 * **The terrain pass's loose ends** (§5f, §5g): a river's mouth over the land's face; a scarp only

@@ -5,8 +5,8 @@
 // of its head unit (stacks.js stackFigures: the strongest squad on the plot, or the selected unit's),
 // one figure per unit standing in its formation (`squadSpots`), with the land units in no squad (a
 // settler, a worker) in a file beside it, under the owner's banner; a ship or a carried unit is one
-// figure; a city is the 3D dressing's modelled town (§5c: assets/architecture.js, pixel-surfaced)
-// under its owner's banner card; a standing improvement and a resource are cards (a tribal village
+// figure; a city is a painting by civilization, size and walls (§5c), with a modelled town as
+// fallback, under its owner's banner; a standing improvement and a resource are cards (a tribal village
 // is five huts). The 3D models of what these replace are not placed (`claims`, read by
 // ../dress.js); a town's trees are the land's cards; fields, flat improvements and the land stay
 // the 3D renderer's.
@@ -85,33 +85,39 @@ const BONUS_SPOT = [-0.26, 0.2];
 const BUILT_BONUS_SPOT = [-0.28, 0.1];
 /** Where a city's banner stands (plot-local): at its front-left. */
 const BANNER_SPOT = [-0.44, 0.38];
-/** The civilizations whose cities stand as one painted card instead of the 3D dressing's modelled
- *  town (docs/HD2D.md §5c). Width in plots for village, town and city, as iso.js citySprites. */
-const CITY_CARDS = {
-  khazad: [0.59, 0.75, 0.84],
-  kuriotates: [0.71, 0.91, 1.08],
-  sheaim: [0.71, 0.91, 1.08],
-};
-/** Where a city card's foot stands (plot-local x east, z toward the viewer, as BANNER_SPOT). */
-const CITY_CARD_SPOT = [0.06, 0.05];
+/** Widths in plots. The supplied Khazad paintings have their own scale and built-in walls. */
+const CITY_WIDTH = [0.67, 0.83, 0.96];
+const KHAZAD_WIDTH = [0.59, 0.75, 0.84];
 /** Missing art leaves the modelled town in place. The local player carries their
  *  civilization on view.me, like the other cards in this dressing. */
 function cityCard(atlas, city) {
   const civ = civShortName(city.owner);
-  const widths = CITY_CARDS[civ];
-  if (!widths) return null;
+  if (!civ) return null;
   const size = city.size ?? 1;
   const tier = size <= 3 ? 0 : size <= 8 ? 1 : 2;
-  const walls = city.walls && civ !== "khazad" ? "_walls" : "";
+  const khazad = civ === "khazad";
+  const walls = city.walls && !khazad ? "_walls" : "";
   const key = `city_${civ}${walls}_${tier + 1}`;
   if (!atlas.has(key)) return null;
-  // Small gains within a tier keep growing towns legible. Retain the supplied Khazad scale.
-  const growth = Math.min(0.09, Math.max(0, size - [1, 4, 9][tier]) * 0.018);
-  const width = widths[tier] + (civ === "khazad" ? 0 : growth + (city.capital ? 0.06 : 0));
+  const growth = Math.min(0.07, Math.max(0, size - [1, 4, 9][tier]) * 0.014);
+  const width = khazad ? KHAZAD_WIDTH[tier] : Math.min(1, CITY_WIDTH[tier] + growth + (city.capital ? 0.04 : 0));
   return { key, art: atlas.info(key), width };
 }
-/** Where a city's garrison stands (plot-local): in front of the city's card (whose foot is on the
- *  plot's front edge), the first of a few spots out of a river, else the one furthest from it. */
+/** Fit the painting between the banks. At a river on both sides keep enough space for a
+ *  readable skyline. Leave room on the left for the garrison where the plot allows it. */
+function cityFoot(world, x, y, width) {
+  const inset = (u) => world.riverCells.size ? Math.min(0.12, Math.max(0, RIVER_HALF - world.riverDist(x + u, y + 0.5))) : 0;
+  const left = -0.5 + inset(0), right = 0.5 - inset(1);
+  width *= right - left;
+  const dx = clamp(0.06, left + width / 2, right - width / 2);
+  let dz = width * 0.26;
+  // A river across the front of the plot can otherwise swallow the gate.
+  while (dz > 0.05 && world.riverCells.size && world.riverDist(x + 0.5 + dx, y + 0.5 - dz) < RIVER_BANK) dz -= 0.04;
+  return [...onLand(world, x, y, dx, dz), width];
+}
+
+/** Where a city's garrison stands (plot-local): in front of the city's card, the first of a
+ *  few spots out of a river, else the one furthest from it. */
 const GARRISON = [[-0.27, 0.36], [0.27, 0.36], [-0.1, 0.42], [0.12, 0.42]];
 function garrisonSpot(world, x, y) {
   if (!world.riverCells.size) return GARRISON[0];
@@ -1134,14 +1140,15 @@ export function dressSpriteStatic(world, map, atlas, env = null, moods = null, c
     const at = (lx, lz) => [x + 0.5 + lx, y + 0.5 - lz];
     const city = cityAt.get(i);
     if (city) {
-      // The town itself is the 3D dressing's model (../dress.js), or one painted card where its
-      // owner's civilization has one (CITY_CARDS: the plot is then claimed from the model); its
-      // owner's banner is a card. (The card at BIAS.building: the banner and the garrison before
-      // it, the land's props by their depth.)
+      // Claim only the buildings. The 3D dressing keeps the plate and light pool, and the
+      // banner and garrison stand before the painting. Use the plot centre for visibility.
       const cc = cityCard(atlas, city);
       if (cc) {
-        const [cx, cy] = at(...CITY_CARD_SPOT);
-        list.push(card(cc.key, cc.art, cc.width / cc.art.w, cx, H(cx, cy), -cy, { bias: BIAS.building, id: idOf(`city${city.id}`), vis: [x + 0.5, y + 0.5] }));
+        const [dx, dz, width] = cityFoot(world, x, y, cc.width);
+        const [cx, cy] = at(dx, dz);
+        list.push(card(cc.key, cc.art, width / cc.art.w, cx, H(cx, cy), -cy, {
+          city: true, bias: BIAS.building, id: idOf(`city${city.id}`), vis: [x + 0.5, y + 0.5],
+        }));
         claims.city.add(i);
       }
       const css = teamCss(city.owner);

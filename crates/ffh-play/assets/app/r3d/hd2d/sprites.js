@@ -1,6 +1,6 @@
 // The HD-2D mode's sprites on the GPU (docs/HD2D.md): the isometric renderer's pixel art
 // (assets/app/iso/*.png, indexed by iso/sprites.js) and the mode's own prop cards (hd2d/art/*.png,
-// indexed by hd2d/art/index.js: trees, bushes, rocks, crystals) in one texture array, a sprite a layer, and the
+// indexed by hd2d/art/index.js) in texture arrays, a sprite a layer, and the
 // cards that stand them in the 3D world, built from the records hd2d/dress.js makes. Drawn by the
 // HD-2D passes (hd2d/passes.js) in the scene, the sun's shadow map and the overlays.
 //
@@ -177,6 +177,8 @@ export const IDLE_FLAG = 32;
 /** A card drawn draped (SPRITE_VS): its record's `drape` is a grid of vertices in the world
  *  (dress.js `drapeGrid`), drawn as triangles of their own rather than as an instanced quad. */
 export const DRAPE_FLAG = 64;
+/** Painted cities take the town's share of the regional colour grade (SPRITE_VS, MOOD_FS). */
+const CITY_FLAG = 128;
 /** A draped vertex: aPos (3), aWorld (4), then the card's instance floats. */
 const DRAPED_FLOATS = 7 + FLOATS;
 
@@ -219,7 +221,7 @@ function recoloured(im, paint) {
  *  the work queued before it -- a frame being drawn, a shader compiling at its first draw on
  *  Direct3D (docs/R3D.md §11.1). */
 export class SpriteAtlas {
-  constructor(gl, onload) {
+  constructor(gl, onload, initialLayers = 64) {
     this.gl = gl;
     this.onload = onload;
     /** key -> { layer, layers, ready, failed, w, h, u, v, idle } (`idle`: the layers hold its
@@ -240,7 +242,7 @@ export class SpriteAtlas {
     this.mipsDirty = false;
     /** Start-up counters (performance marks). */
     this.stats = { loads: 0, uploads: 0, allocs: 0, mips: 0, recolours: 0 };
-    this.alloc(64);
+    this.alloc(initialLayers);
   }
 
   alloc(n) {
@@ -462,17 +464,21 @@ export class SpriteAtlas {
   }
 }
 
-/** The cards: sets of records (`static`: cities, buildings, resources and their banners; `units`:
+/** The cards: sets of records (`cities`: painted towns; `static`: buildings, resources and banners; `units`:
  *  the figures and banners of the stacks; `beams`: light columns) packed into instance buffers.
  *  A record whose sprite is still loading is left out until it has loaded (`stale`). */
 export class SpriteLayer {
   constructor(gl, onload) {
     this.gl = gl;
-    this.atlas = new SpriteAtlas(gl, () => {
+    const changed = () => {
       this.stale = true;
       onload();
-    });
-    this.records = { static: [], units: [], beams: [] };
+    };
+    this.atlas = new SpriteAtlas(gl, changed);
+    // City paintings alone can take 195 layers. Keep the main array's space for units and
+    // scenery on GPUs with the WebGL2 minimum of 256 layers per texture.
+    this.cityAtlas = new SpriteAtlas(gl, changed, 1);
+    this.records = { static: [], cities: [], units: [], beams: [] };
     this.bufs = {};
     this.stale = false;
     this.quad = gl.createBuffer();
@@ -480,7 +486,17 @@ export class SpriteLayer {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), gl.STATIC_DRAW);
   }
 
+  whenLoaded() {
+    return Promise.all([this.atlas.whenLoaded(), this.cityAtlas.whenLoaded()]);
+  }
+
   set(name, records) {
+    if (name === "static") {
+      const cities = [], other = [];
+      for (const r of records) (r.city ? cities : other).push(r);
+      this.set("cities", cities);
+      records = other;
+    }
     this.records[name] = records;
     this.build(name);
   }
@@ -494,14 +510,15 @@ export class SpriteLayer {
 
   build(name) {
     const gl = this.gl;
+    const atlas = name === "cities" ? this.cityAtlas : this.atlas;
     let list = this.records[name];
     {
       // The array sized once for every sprite these records ask for.
       const fresh = new Set();
-      for (const r of this.records[name]) if (r.key && !this.atlas.entries.has(r.key)) fresh.add(r.key);
+      for (const r of this.records[name]) if (r.key && !atlas.entries.has(r.key)) fresh.add(r.key);
       let layers = 0;
-      for (const k of fresh) layers += this.atlas.layersOf(k);
-      if (layers) this.atlas.reserve(this.atlas.next + layers);
+      for (const k of fresh) layers += atlas.layersOf(k);
+      if (layers) atlas.reserve(atlas.next + layers);
     }
     if (name === "static") {
       // The draped cards (hill works) go in their own set, drawn as triangles.
@@ -514,15 +531,16 @@ export class SpriteLayer {
       let layer = 0, u = 1, v = 1;
       let { w, h } = r, anchor = r.anchor ?? 0.5, idle = false;
       if (r.key) {
-        const e = this.atlas.get(r.key);
+        const e = atlas.get(r.key);
         if (!e) continue;
         [layer, u, v] = [e.layer, e.u, e.v];
         if (e.idle) {
-          ({ w, h, anchor } = idleCard(r, this.atlas.info(r.key)));
+          ({ w, h, anchor } = idleCard(r, atlas.info(r.key)));
           idle = true;
         }
       }
-      const flags = (r.flip ? 1 : 0) | (r.banner ? 2 : 0) | (r.shadow ? 4 : 0) | (r.fade ? 8 : 0) | (r.landscape ? 16 : 0) | (idle ? IDLE_FLAG : 0);
+      const flags = (r.flip ? 1 : 0) | (r.banner ? 2 : 0) | (r.shadow ? 4 : 0) | (r.fade ? 8 : 0)
+        | (r.landscape ? 16 : 0) | (idle ? IDLE_FLAG : 0) | (r.city ? CITY_FLAG : 0);
       const team = r.team ?? [1, 1, 1];
       const vis = r.vis ? [r.vis[0], r.vis[1], 1] : [0, 0, 0];
       arr.set([r.x, r.y, r.z, layer, w, h, r.phase ?? 0, flags, u, v, r.id ?? 0, r.glow ?? 0, team[0], team[1], team[2], r.bias ?? 0, anchor, ...vis], n * FLOATS);
@@ -621,5 +639,6 @@ export class SpriteLayer {
     }
     gl.deleteBuffer(this.quad);
     this.atlas.dispose();
+    this.cityAtlas.dispose();
   }
 }

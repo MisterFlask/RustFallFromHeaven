@@ -262,14 +262,14 @@ export class MapHd2d extends Map3D {
    *  what MapView draws meanwhile stays until then.) */
   modeReady() {
     this.prepare();
-    const sprites = Promise.race([this.sprites.atlas.whenLoaded(), new Promise((r) => setTimeout(r, SPRITE_WAIT_MS))]);
+    const sprites = Promise.race([this.sprites.whenLoaded(), new Promise((r) => setTimeout(r, SPRITE_WAIT_MS))]);
     return Promise.all([this.groundReady, sprites]);
   }
 
   /** Resolves once the sprites asked for and the ground have loaded (a capture waits for it). */
   async whenReady() {
     await this.groundReady;
-    await this.sprites.atlas.whenLoaded();
+    await this.sprites.whenLoaded();
   }
 
   dispose() {

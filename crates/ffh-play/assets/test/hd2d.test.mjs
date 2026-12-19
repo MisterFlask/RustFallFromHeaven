@@ -19,7 +19,7 @@ const { unitSpriteKeys, civShortName } = await import("../app/iso.js");
 const { stackFigures } = await import("../app/stacks.js");
 const { dyeFor } = await import("../app/r3d/hd2d/civdye.js");
 const { boatCard, dressSpriteStatic, dressSpriteUnits, PX, SQUAD, squadSpots, WONDER, SITE_VIEW, standingSite } = await import("../app/r3d/hd2d/dress.js");
-const { IDLE, IDLE_FRAME, idleCard } = await import("../app/r3d/hd2d/sprites.js");
+const { IDLE, IDLE_FRAME, idleCard, SpriteLayer } = await import("../app/r3d/hd2d/sprites.js");
 const { plotMoods, moodEmitters, M, CIV_MOOD, RELIGION_MOOD, combine } = await import("../app/r3d/hd2d/mood.js");
 const { CLIFF } = await import("../app/r3d/hd2d/config.js");
 const { riverPoints, riverLevel, riverFall, cascadeFeet } = await import("../app/r3d/scene.js");
@@ -461,33 +461,103 @@ test("a city without available painted art stands as its modelled town under its
   }
 });
 
-test("Kuriotate and Sheaim towns grow across three tiers, with and without walls, including the player's own", () => {
-  for (const walls of [0, 100]) {
-    const s = settlements(data, ["CIVILIZATION_KURIOTATES", "CIVILIZATION_SHEAIM"], [3, 4, 8, 9], [], { walls });
+test("every civilization has its own three city sizes and fortifications, including the local player's", (t) => {
+  // The lab table omits civilizations that can enter play through a card.
+  const dir = new URL("../../../../data/json/", import.meta.url);
+  const read = (file) => JSON.parse(fs.readFileSync(new URL(file, dir), "utf8").replace(/^\s*\/\/.*$/gm, ""));
+  const files = fs.readdirSync(new URL("cards/", dir)).filter((f) => f.endsWith(".jsonc"));
+  const types = [...read("civilizations.jsonc"), ...files.flatMap((f) => read("cards/" + f).civilizations ?? [])];
+  const all = { ...data, tables: { ...data.tables, CivilizationType: types } };
+  St.setData(all);
+  t.after(() => St.setData(data));
+  const civs = types.map((c) => c.type).filter((type) => type !== "CIVILIZATION_RANDOM");
+  const sizes = [1, 3, 4, 8, 9, 18];
+  const checked = new Set();
+  for (const walls of [false, true]) {
+    const s = settlements(all, civs, sizes, [], { walls: walls ? 0 : 100 });
+    // A human view has our civilization on me, not necessarily in view.players.
+    delete s.view.players[0].civ;
     const w = scene(s);
-    // A human view has our own civilization on me, not necessarily in view.players.
-    const own = St.S.players.get(0);
-    St.S.view.me = { player: 0, civ: own.civ };
-    delete own.civ;
     const { list, claims } = dressSpriteStatic(w, s.map, atlas);
-    assert.equal(claims.city.size, 8);
+    const cards = list.filter((r) => r.city);
+    assert.equal(cards.length, civs.length * sizes.length);
+    assert.equal(claims.city.size, cards.length);
+    const byPlot = new Map(cards.map((r) => [Math.floor(r.vis[1]) * w.w + Math.floor(r.vis[0]), r]));
     for (const c of St.S.cities.values()) {
-      const cards = list.filter((r) => r.key.startsWith("city_") && r.vis?.[0] === c.x + 0.5 && r.vis?.[1] === c.y + 0.5);
-      const key = c.owner ? "sheaim" : "kuriotates";
+      const civ = civs[c.owner].slice("CIVILIZATION_".length).toLowerCase();
       const tier = c.size < 4 ? 1 : c.size <= 8 ? 2 : 3;
-      assert.deepEqual(cards.map((r) => r.key), [`city_${key}${walls ? "" : "_walls"}_${tier}`]);
-      assert.ok(cards[0].w > 0.68 && cards[0].w < 1.25);
-      assert.ok(claims.city.has(c.y * w.w + c.x));
+      const key = `city_${civ}${walls && civ !== "khazad" ? "_walls" : ""}_${tier}`;
+      const i = c.y * w.w + c.x;
+      const card = byPlot.get(i);
+      assert.equal(card?.key, key, c.name);
+      assert.ok(claims.city.has(i));
+      if (c.size === 4 || c.size === 9) assert.ok(card.w > byPlot.get(i - 2).w, `${c.name} grows at the tier boundary`);
+      assert.ok(Math.abs(card.x - c.x - 0.5) + card.w / 2 <= 0.500001, `${key} fits the plot`);
+      assert.ok(-card.z >= c.y && -card.z < c.y + 1, `${key} stands on its plot`);
+      if (checked.has(key)) continue;
+      checked.add(key);
+      const { w: width, h: height } = CARDS[key];
+      assert.ok(width <= 256 && height <= 256, `${key} fits one atlas layer`);
+      const png = fs.readFileSync(new URL(`../app/r3d/hd2d/art/${key}.png`, import.meta.url));
+      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [width, height], key);
     }
+  }
+  assert.ok(checked.size <= 256, "the complete collection fits one WebGL2 city texture array");
+});
+
+test("a full set of unit layers still leaves every city available at the WebGL2 minimum", () => {
+  // Skip the GPU calls and use loaded stand-ins so the real allocation and batching run in Node.
+  const noop = () => {};
+  const gl = {
+    getParameter: () => 256, createTexture: () => ({}), bindTexture: noop, texStorage3D: noop,
+    texParameteri: noop, deleteTexture: noop, pixelStorei: noop, texSubImage3D: noop,
+    createBuffer: noop, bindBuffer: noop, bufferData: noop, deleteBuffer: noop,
+    createVertexArray: noop, bindVertexArray: noop, deleteVertexArray: noop,
+    enableVertexAttribArray: noop, vertexAttribPointer: noop, vertexAttribDivisor: noop,
+  };
+  const sprites = new SpriteLayer(gl, noop);
+  const record = (key, city) => {
+    (city ? sprites.cityAtlas : sprites.atlas).put(key, { width: 1, height: 1 });
+    return { key, city, x: 0, y: 0, z: 0, w: 1, h: 1 };
+  };
+  const cities = Object.keys(CARDS).filter((key) => key.startsWith("city_")).map((k) => record(k, true));
+  sprites.set("static", cities);
+  sprites.set("units", Array.from({ length: 256 }, (_, i) => record(`figure-${i}`, false)));
+  assert.equal(sprites.bufs.cities.n, cities.length);
+  assert.equal(sprites.bufs.units.n, 256);
+  sprites.set("static", []);
+  assert.equal(sprites.bufs.cities.n, 0, "the previous towns leave the map");
+  sprites.dispose();
+});
+
+test("a painted city draws back from the river and leaves the garrison in front", () => {
+  const cities = [{ id: 1, name: "Midgar", owner: 0, x: 3, y: 3, capital: true, walls: true, size: 12 }];
+  const units = [{ type: "UNIT_WARRIOR", x: 3, y: 3 }];
+  for (const bank of ["left", "right", "front", "none"]) {
+    const corners = Array.from({ length: 8 }, (_, i) => bank === "front" ? [i, 3] : [bank === "right" ? 4 : 3, i]);
+    const rivers = bank === "none" ? [] : riverBits(corners);
+    const map = buildMap(data, Array(7).fill("......."), { cities, rivers });
+    const view = buildView(data, { players: [{ civ: "CIVILIZATION_GRIGORI" }], cities, units });
+    const world = scene({ map, view });
+    const card = dressSpriteStatic(world, map, atlas).list.find((c) => c.city);
+    const guard = dressSpriteUnits(world, map, atlas).list.find((c) => c.uid === String(view.units[0].id));
+    assert.equal(card.key, "city_grigori_walls_3");
+    assert.deepEqual(card.vis, [3.5, 3.5]);
+    assert.ok(guard.bias > card.bias);
+    if (bank === "none") assert.equal(card.w, 1);
+    if (bank === "right") assert.ok(card.x + card.w / 2 < 4 && card.x < 3.5);
+    if (bank === "left") assert.ok(card.x - card.w / 2 > 3 && card.x > 3.5);
+    if (bank === "front") assert.ok(world.riverDist(card.x, -card.z) >= RIVER_BANK);
   }
 });
 
-test("a Khazad city stands as one painted card by its size; the Luchuirp keep the modelled town", async () => {
+test("only the missing painting falls back to a model, preserving banners, plates and light pools", async () => {
   const { dressStatic, staticEnv } = await import("../app/r3d/dress.js");
   const civs = ["CIVILIZATION_KHAZAD", "CIVILIZATION_LUCHUIRP"];
   const s = settlements(data, civs, [2, 5, 12], [], { walls: 8 });
   const w = scene(s);
-  const { list, claims } = dressSpriteStatic(w, s.map, atlas);
+  const missing = "city_luchuirp_walls_3";
+  const { list, claims } = dressSpriteStatic(w, s.map, { ...atlas, has: (k) => k !== missing && atlas.has(k) });
   const env = { ...staticEnv(w), claims };
   const models = dressStatic(w, s.map, null, env);
   const civOf = (c) => data.tables.CivilizationType[St.S.players.get(c.owner).civ].type;
@@ -499,9 +569,8 @@ test("a Khazad city stands as one painted card by its size; the Luchuirp keep th
     const parts = models.list.filter((it) => it.plot === i && it.asset.startsWith("bld."));
     assert.ok(models.cities.some((e) => e.city.id === c.id), `${c.name}: listed in cities (its plate and light pool)`);
     assert.ok(list.some((r) => r.banner && r.key.startsWith("banner:") && Math.floor(r.x) === c.x && Math.floor(-r.z) === c.y), `${c.name}: its banner`);
-    if (civOf(c) === "CIVILIZATION_KHAZAD") {
-      const tier = c.size <= 3 ? 1 : c.size <= 8 ? 2 : 3;
-      assert.deepEqual(here.map((r) => r.key), [`city_khazad_${tier}`], `${c.name}: its card`);
+    if (civOf(c) === "CIVILIZATION_KHAZAD" || !c.walls) {
+      assert.equal(here.length, 1, `${c.name}: its card`);
       assert.ok(claims.city.has(i), `${c.name}: claimed`);
       assert.equal(parts.length, 0, `${c.name}: no modelled building`);
       assert.equal(models.byPlot.get(i).emitters.length, 0, `${c.name}: no town smoke of the model's`);
@@ -511,7 +580,7 @@ test("a Khazad city stands as one painted card by its size; the Luchuirp keep th
       assert.ok(parts.length >= 3, `${c.name}: ${parts.length} modelled buildings`);
     }
   }
-  // Without the HD-2D mode's claims (the 3D mode), the Khazad's towns are modelled.
+  // Without HD-2D claims the 3D dressing still models every town.
   const plainModels = dressStatic(w, s.map, null, staticEnv(w)).list;
   for (const c of cities) assert.ok(plainModels.filter((it) => it.plot === c.y * w.w + c.x && it.asset.startsWith("bld.")).length >= 3, `${c.name}: modelled in 3D`);
 });
