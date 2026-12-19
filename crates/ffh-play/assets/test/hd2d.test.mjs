@@ -54,6 +54,7 @@ test("standing hill improvements occupy the crown, with five individually ground
     assert.equal(cards.length, type === "IMPROVEMENT_GOODY_HUT" ? 5 : 1);
     const oldBase = world.heightAt(x + 0.5, y);
     for (const c of cards) {
+      assert.equal(c.landmark, type === "IMPROVEMENT_GOODY_HUT" || type === "IMPROVEMENT_RUINS", type);
       assert.ok(c.w < 0.8, "each building fits the plot");
       assert.ok(Math.abs(c.x - x - 0.5) < 0.5 && Math.abs(-c.z - y - 0.5) < 0.5, "inside the hill plot");
       assert.ok(c.y > oldBase + 0.04, "stands above the old front-edge hill foot");
@@ -120,6 +121,7 @@ test("mana deposits and connected nodes retain distinct sphere cards", async () 
   const world = scene(s);
   const dressed = dressSpriteStatic(world, s.map, atlas);
   const deposits = dressed.list.filter((c) => c.key.startsWith("res_mana_") || c.key === "res_site_mana_ice");
+  assert.ok(deposits.every((r) => r.resource && !r.landmark), "bare mana uses the resource treatment");
   assert.equal(deposits.length, 18, "connected shrines and Letum Frigus contain their deposits");
   assert.equal(new Set(deposits.map((c) => c.key)).size, 18);
   const nodes = dressed.list.filter((c) => c.key.startsWith("feat_mana_"));
@@ -200,6 +202,7 @@ function checkBanner(list, towns, st) {
   const flags = towns.filter((r) => r.banner && Math.floor(r.x) === st.x && Math.floor(-r.z) === st.y);
   assert.equal(flags.length, city ? 1 : 0, "one civic flag per town");
   assert.equal(standard.length, shared ? 0 : 1, "one standard per owner on this plot");
+  assert.equal(st.anchor.banner, standard[0], "badge follows the field standard");
   if (city && !shared) assert.notEqual(standard[0].key, flags[0].key, "a visitor keeps its own colours");
 }
 
@@ -237,6 +240,7 @@ test("a visiting stack and its host show both owners' standards", () => {
 async function checkBadgeClearance(worldMap, list, stacks) {
   const { MapHd2d } = await import("../app/r3d/hd2d/index.js");
   const { DEFAULTS_HD2D } = await import("../app/r3d/hd2d/config.js");
+  const { BANNER_SWAY } = await import("../app/r3d/hd2d/shaders.js");
   const view = { vw: 900, vh: 580, map: worldMap, cam: {} };
   const map = Object.assign(Object.create(MapHd2d.prototype), { view, top: 0, cfg: { ...DEFAULTS_HD2D, lean: 1 } });
   for (const st of stacks) {
@@ -255,14 +259,91 @@ async function checkBadgeClearance(worldMap, list, stacks) {
       const p = map.projectStack(cam, st.anchor);
       assert.ok(Math.abs(p.y - top) < 0.001, `zoom ${zoom}: ${p.y} vs ${top}`);
       assert.ok(map.projectStack(cam, st.anchor, 0.04).y < p.y, "space above the health bar");
+      if (zoom < 60) continue;
+      const width = 58;
+      const left = map.stackBadgeX(cam, st, p.x, zoom, width);
+      if (st.onCity) {
+        assert.ok(st.spot[0] < 0 ? left + width < p.x : left > p.x, "outside the gate");
+      } else {
+        const b = st.anchor.banner;
+        const foot = map.project(cam, [b.x, b.y, b.z]);
+        const px = cam.vh / (2 * cam.tan[1] * foot.depth);
+        const right = foot.x + (b.w * (1 - b.anchor) + BANNER_SWAY) * px;
+        assert.ok(left > right, "crest stays clear at full stretch");
+      }
+      assert.ok(map.stackBadgeX(cam, st, cam.vw - 1, zoom, width) + width <= cam.vw);
+      assert.ok(map.stackBadgeX(cam, st, 1, zoom, width) >= 0);
     }
   }
 }
 
-test("badges clear the artwork in every rank as the camera pitches down", async () => {
+test("badges clear every rank and the waving standard as the camera pitches down", async () => {
   const s = squads(data);
   const { list, stacks } = dressSpriteUnits(scene(s), s.map, atlas);
   await checkBadgeClearance(s.map, list, stacks);
+});
+
+test("resource pins meet the painted top of a deposit, including on hills and wrapped copies", async () => {
+  const { MapHd2d } = await import("../app/r3d/hd2d/index.js");
+  const { DEFAULTS_HD2D } = await import("../app/r3d/hd2d/config.js");
+  const map = buildMap(data, Array(7).fill("hhhhhhh"), {
+    owners: [[0, 0, 6, 6, 0]], bonuses: [[3, 3, "BONUS_MANA_SPIRIT"], [1, 2, "BONUS_PIG"]], hidden: [[1, 2]],
+  });
+  const players = [{ civ: "CIVILIZATION_SHEAIM" }];
+  const w = scene({ map, view: buildView(data, { players }) });
+  const spriteStatic = dressSpriteStatic(w, map, atlas, { unitAt: new Set(), cityAt: new Map() });
+  const view = { vw: 900, vh: 580, map, cam: { cx: 3.5, cy: 3.5 } };
+  const r = Object.assign(Object.create(MapHd2d.prototype), { view, top: 0, cfg: DEFAULTS_HD2D, spriteStatic, sprites: { atlas } });
+  const i = 3 * map.w + 3;
+  const c = spriteStatic.resources.get(i);
+  assert.equal(c.key, "res_mana_spirit");
+  assert.equal(spriteStatic.resources.size, 1);
+  assert.equal(r.projectResource(r.camera(96), 2 * map.w + 1, 0), null);
+  const art = atlas.info(c.key);
+  for (const zoom of [46, 96, 220]) {
+    for (const copy of [0, map.w]) {
+      view.cam.cx = 3.5 + copy;
+      const cam = r.camera(zoom);
+      const foot = r.project(cam, [c.x + copy, c.y, c.z]);
+      const ink = c.h * (1 - (art.box?.[1] ?? 0) / art.h);
+      const pin = r.projectResource(cam, i, copy);
+      const px = cam.vh / (2 * cam.tan[1] * foot.depth);
+      assert.ok(Math.abs(pin.y - (foot.y - ink * px)) < 0.001);
+      assert.ok(Math.abs(pin.x - foot.x) < c.w * px / 2);
+    }
+  }
+  view.cam.cx = 3.5;
+  const cam = r.camera(96);
+  const pin = r.projectResource(cam, i, 0);
+  St.setView(buildView(data, { players, units: [{ type: "UNIT_WARRIOR", x: 3, y: 3 }] }));
+  assert.ok(r.projectResource(cam, i, 0).x < pin.x, "give the unit the centre");
+});
+
+test("a garrison clears the city plate, its capital star and its Wonder ribbon", async () => {
+  const { cityPlateLayout } = await import("../app/r3d/hud.js");
+  for (const city of [{}, { capital: true }, { wonder: 0 }, { capital: true, wonder: 1 }]) {
+    for (const fs of [10, 12, 15]) {
+      const plate = cityPlateLayout(city, fs, 110, 120);
+      assert.ok(plate.centre - plate.h / 2 - plate.above >= 122 - 1e-6);
+      assert.equal(plate.wfs > 0, city.wonder != null);
+      if (city.capital) assert.ok(plate.above >= fs * 0.77);
+      assert.equal(cityPlateLayout(city, fs, 110, 32).centre, 110);
+      assert.equal(cityPlateLayout(city, fs, 110).centre, 110);
+    }
+  }
+});
+
+test("strategic zoom only repeats an owner's label for a detached or focused stack", async () => {
+  const { OwnerLabelLayout } = await import("../app/r3d/hud.js");
+  const layout = new OwnerLabelLayout({ vw: 940, vh: 330 });
+  const pin = (x, y, owner = 0) => ({ s: { top: { owner } }, x, y, rw: 12, r: 10 });
+  const put = (p) => layout.placeOwner(p, 80, 28);
+  assert.equal(put(pin(120, 0)), null, "offscreen label");
+  assert.ok(put(pin(120, 70)), "failed placement does not claim the area");
+  assert.equal(put(pin(220, 135)), null, "same group");
+  assert.ok(put(pin(230, 135, 1)), "a different army");
+  assert.ok(put({ ...pin(75, 170), hovered: true }), "inspecting a neighbour");
+  assert.ok(put(pin(560, 135)), "a separate front");
 });
 
 test("owner labels fit beside their shield without clipping or covering a city or another label", async () => {
@@ -337,6 +418,8 @@ test("a stack with squads shows its strongest squad, the units in no squad besid
     const picked = dressSpriteUnits(w, s.map, atlas);
     const st = picked.stacks.find((q) => q.x === 5 && q.y === 6);
     assert.equal(st.top.id, settler.id, "the selected settler leads");
+    assert.ok(st.picked, "the group gets the selection ring");
+    assert.deepEqual(picked.list.filter((r) => r.selected).map((r) => r.uid), [String(settler.id)], "only the selected figure takes the warm edge");
     figs = figuresOf(picked.list, st);
     assert.equal(figs.length, 4, "its escort stands with it");
   } finally {
@@ -640,6 +723,7 @@ test("a site's own card stands inside its plot; a world improvement's is larger"
     assert.ok(!c.fade, `${type}: an object down to its foot, not dithered into the ground`);
     const ordinary = art.w * PX.building * (art.pixelScale ?? 1);
     if (unique.has(type)) {
+      assert.ok(c.landmark, `${type} gets the landmark lighting`);
       assert.ok(c.w > ordinary * 1.2, `${type}: a world improvement is drawn larger than an ordinary site`);
       assert.ok(c.w <= WONDER.wide + 1e-9, `${type}: no wider than a world improvement may be`);
       assert.ok(Math.abs(c.h / c.w - art.h / art.w) < 1e-9, `${type}: its art's proportions`);
@@ -654,7 +738,7 @@ test("a wood opens before a site's card, and a stack stands before it", () => {
   const s = wonders(data);
   const w = scene(s);
   const env = { unitAt: new Set(s.view.units.map((u) => u.y * w.w + u.x)), cityAt: new Map() };
-  const { list } = dressSpriteStatic(w, s.map, atlas, env, null);
+  const { list } = dressSpriteStatic(w, s.map, atlas, env);
   const imp = (x, y) => data.tables.ImprovementType[s.map.improvement[y * w.w + x]]?.type;
   // Odio's Prison and a bear den, each on a wooded plot with a wood south of it.
   for (const [x, y, type] of [[1, 5, "IMPROVEMENT_ODIOS_PRISON"], [3, 5, "IMPROVEMENT_BEAR_DEN"]]) {
@@ -724,8 +808,8 @@ test("a town stands on a clearing, as the panel asks", () => {
   const w = scene(s);
   const plainEnv = { unitAt: new Set(), cityAt: new Map() };
   const env = { ...plainEnv, town: { clearing: 1 } };
-  const plainList = dressSpriteStatic(w, s.map, atlas, plainEnv, null).list;
-  const { list } = dressSpriteStatic(w, s.map, atlas, env, null);
+  const plainList = dressSpriteStatic(w, s.map, atlas, plainEnv).list;
+  const { list } = dressSpriteStatic(w, s.map, atlas, env);
   const [c] = St.S.cities.values();
   // On a clearing, nothing tall (trees, bushes, rocks) stands near it, and no fields are added.
   const near = (r) => Math.hypot(r.x - c.x - 0.5, -r.z - c.y - 0.5) < 1.3;
@@ -734,7 +818,7 @@ test("a town stands on a clearing, as the panel asks", () => {
   // No card of the land's stands inside the town itself.
   assert.ok(!list.some((r) => r.id === 0.0002 && Math.hypot(r.x - c.x - 0.5, -r.z - c.y - 0.5) < 0.35), "a prop inside the town");
   assert.equal(list.filter((r) => /^(garden|hay|fence)_/.test(r.key)).length, plainList.filter((r) => /^(garden|hay|fence)_/.test(r.key)).length, "a clearing does not add farmland to bare plots");
-  assert.deepEqual(dressSpriteStatic(w, s.map, atlas, env, null).list, list, "the same state, the same town");
+  assert.deepEqual(dressSpriteStatic(w, s.map, atlas, env).list, list, "the same state, the same town");
 });
 
 test("woods stand as single tree cards and open ground as scattered props, claimed from the 3D dressing", () => {
@@ -744,7 +828,7 @@ test("woods stand as single tree cards and open ground as scattered props, claim
   const view = buildView(data, { players: [{ civ: "CIVILIZATION_BANNOR" }] });
   const w = scene({ map, view });
   const env = { unitAt: new Set(), cityAt: new Map() };
-  const { list, claims } = dressSpriteStatic(w, map, atlas, env, null);
+  const { list, claims } = dressSpriteStatic(w, map, atlas, env);
   assert.ok(claims.trees && claims.flora && claims.rocks);
   const at = (r) => [Math.floor(r.x), Math.floor(-r.z)];
   const wooded = list.filter((r) => r.key.startsWith("tree_"));
@@ -759,7 +843,7 @@ test("woods stand as single tree cards and open ground as scattered props, claim
   for (const r of list) assert.ok(atlas.has(r.key), r.key);
   // The hidden plot (5, 0) holds nothing.
   assert.ok(!list.some((r) => at(r)[0] === 5 && at(r)[1] === 0), "a card on an unrevealed plot");
-  assert.deepEqual(dressSpriteStatic(w, map, atlas, env, null).list, list, "the same state, the same cards");
+  assert.deepEqual(dressSpriteStatic(w, map, atlas, env).list, list, "the same state, the same cards");
 });
 
 test("stones stand in the shallows along a shore and open ground is filled with small props in clumps", () => {
@@ -768,7 +852,7 @@ test("stones stand in the shallows along a shore and open ground is filled with 
   const view = buildView(data, { players: [{ civ: "CIVILIZATION_BANNOR" }] });
   const w = scene({ map, view });
   const env = { unitAt: new Set(), cityAt: new Map() };
-  const { list } = dressSpriteStatic(w, map, atlas, env, null);
+  const { list } = dressSpriteStatic(w, map, atlas, env);
   const shore = list.filter((r) => r.key.startsWith("shore_"));
   // Along the coast (the land's last row, y 2 -- the rows are listed north first -- and the warped
   // waterline about it), not inland: in the water at the foot of the land's face, at its surface.
@@ -783,7 +867,7 @@ test("stones stand in the shallows along a shore and open ground is filled with 
     const n = list.filter((r) => r.key.startsWith("grass_") && Math.floor(r.x) === x && Math.floor(-r.z) === 0).length;
     assert.ok(n >= 2, `grass tufts on (${x}, 0): ${n}`);
   }
-  assert.deepEqual(dressSpriteStatic(w, map, atlas, env, null).list, list, "the same state, the same cards");
+  assert.deepEqual(dressSpriteStatic(w, map, atlas, env).list, list, "the same state, the same cards");
 });
 
 test("boats carry the visible squad and settler, leaving real ships and water walkers alone", async () => {
@@ -894,7 +978,7 @@ test("the woodland fringe, rock ledges and reefs respect the known bank and leav
     { hidden: [[0, 2], [7, 2], [7, 1], [11, 3]], bonuses: [[1, 1, "BONUS_FISH"]], wrap: true });
   const w = scene({ map, view: buildView(data, {}) });
   const env = { unitAt: new Set(), cityAt: new Map() };
-  const dress = () => dressSpriteStatic(w, map, atlas, env, null).list;
+  const dress = () => dressSpriteStatic(w, map, atlas, env).list;
   const list = dress();
   for (const family of ["bracken", "bluff", "shore_reef"]) {
     assert.ok(list.some((c) => c.key.startsWith(family + "_")), family);
@@ -927,7 +1011,7 @@ test("what stands on a plot above the sea stands on its land, not at the foot of
   const view = buildView(data, { players: [{ civ: "CIVILIZATION_BANNOR" }], units: [{ type: "UNIT_WARRIOR", x: 2, y: 2 }, { type: "UNIT_WARRIOR", x: 5, y: 2 }] });
   const w = scene({ map, view });
   const env = { unitAt: new Set(), cityAt: new Map() };
-  const { list } = dressSpriteStatic(w, map, atlas, env, null);
+  const { list } = dressSpriteStatic(w, map, atlas, env);
   const standing = list.filter((r) => !/^(shore|rock|pebbles)_/.test(plain(r.key)) && -r.z > 2 && -r.z < 4);
   assert.ok(standing.length > 20, `cards on the land's rows: ${standing.length}`);
   for (const r of standing) {
@@ -939,25 +1023,21 @@ test("what stands on a plot above the sea stands on its land, not at the foot of
   for (const r of units) assert.ok(r.y > 0.1 && w.shoreAt(r.x, -r.z) > 0, `${r.key} stands at ${r.y.toFixed(3)}`);
 });
 
-test("bare terrain stays free of houses and agricultural clutter, regions keep their own features", () => {
+test("only real fields get farm props, and regional lighting never puts objects on bare ground", () => {
   const s = hd2d(data);
-  St.setView(s.view);
-  St.setMap(s.map);
-  const w = new World(s.map, { cliff: CLIFF });
-  const { moods } = plotMoods(w, s.map);
-  const { list } = dressSpriteStatic(w, s.map, atlas, { unitAt: new Set(), cityAt: new Map() }, moods);
-  const n = (kind) => list.filter((r) => r.key.startsWith(`${kind}_`)).length;
-  for (const r of list.filter((r) => r.id === 0.0002 && /^(hut|hay|fence)_/.test(plain(r.key)))) {
-    const i = Math.floor(-r.z) * w.w + Math.floor(r.x);
-    assert.ok(s.map.improvement[i] >= 0, `clutter on bare plot: ${r.key} at ${i}`);
-  }
-  assert.ok(n("obelisk") + n("altar") >= 1, "the Sheaim's corrupted land has its obelisks and altars");
-  assert.ok(n("lantern") >= 1, "the Ljosalfar's lush land has its lanterns");
-  assert.ok(n("bones") + n("vent") >= 4, "hell has its bones and vents");
-  // Houses only round towns: within two plots of a city.
-  const cities = [...St.S.cities.values()];
-  for (const r of list.filter((r) => r.key.startsWith("hut"))) {
-    assert.ok(cities.some((c) => Math.abs(Math.floor(r.x) - c.x) <= 2 && Math.abs(Math.floor(-r.z) - c.y) <= 2), `a house far from any town at ${r.x}, ${-r.z}`);
+  const w = scene(s);
+  const { list } = dressSpriteStatic(w, s.map, atlas, { unitAt: new Set(), cityAt: new Map() });
+  const scenery = list.filter((r) => r.landscape);
+  assert.ok(scenery.some((r) => r.key.startsWith("grass_")));
+  assert.ok(scenery.some((r) => r.key.startsWith("tree_")));
+  for (const r of scenery) {
+    assert.ok(!r.glow && !r.landmark && !r.resource, r.key);
+    if (/^(hay|fence)_/.test(r.key)) {
+      const i = Math.floor(r.vis[1]) * w.w + Math.floor(r.vis[0]);
+      assert.match(St.tname("ImprovementType", s.map.improvement[i]), /FARM|PASTURE|COTTAGE|HAMLET|VILLAGE|PLANTATION|WINERY/);
+    } else {
+      assert.match(r.key, /^(grass|tree|flowers|bush|bracken|sedge|reeds|bluff|shore|pebbles)_/);
+    }
   }
 });
 
@@ -1059,8 +1139,8 @@ test("a state religion adds its mood to its civilization's, never takes from it"
   assert.equal(order[M.corruption], 1, "the Sheaim stay fully corrupted under the Order");
   assert.ok(order[M.holy] > 0.6, "and take its holy light");
   const plain = combine(CIV_MOOD.CIVILIZATION_HIPPUS, RELIGION_MOOD.RELIGION_THE_ASHEN_VEIL);
-  assert.ok(plain[M.corruption] >= 0.5, "the Ashen Veil corrupts a plain land enough for its props");
-  for (const m of Object.values(RELIGION_MOOD)) assert.ok(combine(null, m).some((v) => v >= 0.5), "each religion reaches its props' or particles' 0.5 on a plain land");
+  assert.ok(plain[M.corruption] >= 0.5, "the Ashen Veil corrupts a plain land enough for its motes");
+  for (const m of Object.values(RELIGION_MOOD)) assert.ok(combine(null, m).some((v) => v >= 0.5), "each religion reaches the particle threshold on a plain land");
   // In a scene: the same civilization, one land under the Veil.
   const s = moodScene(data, ["CIVILIZATION_HIPPUS", "CIVILIZATION_HIPPUS", "CIVILIZATION_HIPPUS", "CIVILIZATION_HIPPUS"], ["", "RELIGION_THE_ASHEN_VEIL"]);
   const w = scene(s);
@@ -1069,22 +1149,23 @@ test("a state religion adds its mood to its civilization's, never takes from it"
   assert.ok(moods[9 * s.map.w + 20][M.corruption] > 0.5, "the Veil's land is corrupted");
 });
 
-test("the moods' and the civilizations' props stand on their lands", () => {
-  const count = (civs, kinds) => {
-    const s = moodScene(data, civs);
+test("changing owners or religions colours the same terrain without planting false sites or deposits", () => {
+  const dress = (civs, religions) => {
+    const s = moodScene(data, civs, religions);
     const w = scene(s);
-    const { moods, civs: owners } = plotMoods(w, s.map);
-    const { list } = dressSpriteStatic(w, s.map, atlas, { unitAt: new Set(), cityAt: new Map() }, moods, owners);
-    const out = {};
-    for (const k of kinds) out[k] = list.filter((r) => new RegExp(`^${k}_\\d+$`).test(plain(r.key))).length;
-    return out;
+    const { list, claims } = dressSpriteStatic(w, s.map, atlas, { unitAt: new Set(), cityAt: new Map() });
+    assert.equal(claims.bonus.size, 0);
+    assert.ok(list.some((r) => /^bld_.*mine/.test(r.key)), "the actual mine still stands");
+    return list.filter((r) => r.landscape);
   };
-  const a = count(undefined, ["ice_shard", "rune_stone", "holy_shrine", "brazier", "soot_rocks", "mine_entrance"]);
-  for (const [k, n] of Object.entries(a)) assert.ok(n >= 1, `${k}: ${n}`);
-  const b = count(["CIVILIZATION_CALABIM", "CIVILIZATION_BALSERAPHS", "CIVILIZATION_CLAN_OF_EMBERS", "CIVILIZATION_LANUN"], ["red_lantern", "mask_pole", "skull_pole", "shipwreck", "anchor", "ice_shard"]);
-  for (const k of ["red_lantern", "mask_pole", "skull_pole"]) assert.ok(b[k] >= 1, `${k}: ${b[k]}`);
-  assert.ok(b.shipwreck + b.anchor >= 1, "the Lanun's coast has its wrecks");
-  assert.equal(b.ice_shard, 0, "no frost without its mood");
+  const baseline = dress(Array(4).fill("CIVILIZATION_HIPPUS"));
+  assert.ok(baseline.some((r) => /^(hay|fence)_/.test(r.key)), "fields still dress their land");
+  const civs = Object.keys(CIV_MOOD);
+  const faiths = Object.keys(RELIGION_MOOD);
+  for (let i = 0; i < civs.length; i += 4) {
+    const owners = Array.from({ length: 4 }, (_, j) => civs[(i + j) % civs.length]);
+    assert.deepEqual(dress(owners, faiths.slice(i, i + 4)), baseline, owners.join(", "));
+  }
 });
 
 test("the HD-2D camera: 50° far out, about 42° at the gameplay zoom, 32° closest; the board's defaults", async () => {
@@ -1112,7 +1193,7 @@ test("the HD-2D camera: 50° far out, about 42° at the gameplay zoom, 32° clos
   assert.equal(STORE, "ffh.hd2d.config.5");
   const rows = MapHd2d.prototype.panelRows.call({}).map(([k]) => k);
   assert.ok(rows.includes("grid") && !rows.includes("dabs"));
-  // The resources keep their chips at every zoom (the HUD fades them out close in).
+  // Resources keep their pins at every zoom from 36 px up, including beside an army.
   assert.equal(MapHd2d.prototype.resourceChips.call({ ts: 40 }), true);
   assert.equal(MapHd2d.prototype.resourceChips.call({ ts: 168 }), true);
 });

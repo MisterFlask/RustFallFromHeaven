@@ -19,12 +19,13 @@ import { clamp, smoothstep } from "../math.js";
 import { STORE, LIGHT, doomLight, doomOf, DEFAULTS_HD2D, PRESETS_HD2D, PANEL_HD2D, TERRAIN_LEAN, TERRAIN_STANDIN, CLIFF } from "./config.js";
 import { SpriteLayer } from "./sprites.js";
 import { Hd2dPasses } from "./passes.js";
+import { BANNER_SWAY } from "./shaders.js";
 import { boatCard, dressSpriteStatic, dressSpriteUnits } from "./dress.js";
 import { plotMoods, moodEmitters } from "./mood.js";
 import { staticEnv } from "../dress.js";
 import { MAT, bakeLayer } from "../materials.js";
 import { GROUNDS } from "./art/index.js";
-import { me, tname } from "../../state.js";
+import { me, tname, unitsAt } from "../../state.js";
 
 /** The mode's compile-time savings in the props' and the water's programs (shaders.js).
  *  Props: NO_LEAVES -- no crown of leaf clusters stands in the mode (its trees, bushes and saplings
@@ -445,7 +446,7 @@ export class MapHd2d extends Map3D {
     // How the towns stand out (config.js townClearing; townLight is the ground's light pools).
     env.town = { clearing: this.cfg.townClearing ?? 0 };
     this.moods = plotMoods(world, this.view.map);
-    const st = dressSpriteStatic(world, this.view.map, this.sprites.atlas, env, this.moods.moods, this.moods.civs);
+    const st = dressSpriteStatic(world, this.view.map, this.sprites.atlas, env);
     env.claims = st.claims;
     this.spriteStatic = st;
     return env;
@@ -480,18 +481,36 @@ export class MapHd2d extends Map3D {
 
   /** Match SPRITE_VS's blend of world up and camera up. Projecting an upright height would
    *  foreshorten the clearance and put badges over faces as the camera pitches down. */
-  projectStack(cam, a, pad = 0) {
-    const x = this.nearX(a.x);
+  projectCard(cam, x, y, z, height) {
     const lean = this.cfg.lean ?? 1;
     const uy = 1 + (cam.view[5] - 1) * lean, uz = cam.view[9] * lean;
-    const scale = 1 / Math.hypot(uy, uz);
+    const h = height / Math.hypot(uy, uz);
+    return this.project(cam, [x, y + h * uy, z + h * uz]);
+  }
+
+  projectStack(cam, a, pad = 0) {
+    const x = this.nearX(a.x);
     let top = null;
     for (const t of a.tops) {
-      const h = (t.height + pad) * scale;
-      const p = this.project(cam, [x, t.y + h * uy, t.z + h * uz]);
+      const p = this.projectCard(cam, x, t.y, t.z, t.height + pad);
       if (p && (!top || p.y < top.y)) top = p;
     }
     return top;
+  }
+
+  /** Put a garrison's force beside the gate on its own bank. In the field, leave room
+   *  for the standard at full stretch so its crest stays visible as the cloth moves. */
+  stackBadgeX(cam, s, x, ts, width) {
+    let left = x + 0.08 * ts - width / 2;
+    if (s.onCity) {
+      left = s.spot[0] < 0 ? x - 0.2 * ts - width : x + 0.12 * ts;
+    } else if (s.anchor.banner) {
+      const b = s.anchor.banner;
+      const right = this.nearX(b.x) + (1 - b.anchor) * b.w + BANNER_SWAY;
+      const edge = this.projectCard(cam, right, b.y, b.z, b.h);
+      if (edge) left = Math.max(left, edge.x + 2);
+    }
+    return x >= 0 && x <= cam.vw ? clamp(left, 2, cam.vw - width - 2) : left;
   }
 
   /** A group's ring: a thin one in the owner's colour round the whole group (the banner already
@@ -504,9 +523,24 @@ export class MapHd2d extends Map3D {
       r: Math.min(0.485, Math.max(0.26, (s.reach ?? 0) + 0.12)),
       color: s.picked ? "#fff2a8" : s.team,
       rim: s.picked ? "#3a2a08" : "#140e0a",
-      width: s.picked ? 0.04 : 0.022,
-      fill: s.picked ? 0.16 : 0,
+      width: s.picked ? 0.046 : 0.018,
+      fill: s.picked ? 0.2 : 0,
     };
+  }
+
+  /** Pin a resource to its visible top, including on a slope or beside a mine. Some deposits
+   *  are part of a shrine or settlement, in which case the HUD uses the plot instead. */
+  projectResource(cam, i, copyX) {
+    const r = this.spriteStatic?.resources.get(i);
+    if (!r) return null;
+    const art = this.sprites.atlas.info(r.key);
+    const [left, top, right] = art.box ?? [0, 0, art.w];
+    // The army stands toward the middle of the plot. When it shares a resource,
+    // attach the pin on the outer shoulder of the artwork, away from the first rank.
+    const occupied = unitsAt(Math.floor(r.vis[0]), Math.floor(r.vis[1])).length > 0;
+    const pin = occupied ? left + (right - left) * 0.16 : (left + right) / 2;
+    const x = r.x + copyX + (pin / art.w - r.anchor) * r.w;
+    return this.projectCard(cam, x, r.y, r.z, r.h * (1 - top / art.h));
   }
 
   /** The resources are sprites, and the HUD marks each with a pin as well, from 36 px a plot up

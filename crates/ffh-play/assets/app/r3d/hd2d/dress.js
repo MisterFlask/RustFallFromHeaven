@@ -31,12 +31,11 @@ import { drawnImprovement, improvementContainsMana } from "../../mana-art.js";
 import { CATALOG } from "../assets/catalog.js";
 import { clamp } from "../math.js";
 import { drawFlag } from "../../flags.js";
-import { M } from "./mood.js";
 
 /** World units per art pixel: figures (a 96 x 120 unit canvas is 0.46 x 0.58 of a plot), cities (a
  *  192-wide settlement 1.15 plots: its painted ground spans the plot), the other buildings, the
  *  resources' props, the banners. */
-export const PX = { unit: 0.00535, building: 0.0038, resource: 0.0042, banner: 0.0053, prop: 0.0031 };
+export const PX = { unit: 0.00535, building: 0.0038, resource: 0.00365, banner: 0.0053, prop: 0.0031 };
 
 /** Bespoke HD-2D sites first; established works and mana nodes keep their art.
  *  Static dressing and unit clearance must use the same standing footprint. */
@@ -663,9 +662,6 @@ const FINE = 2.6;
 /** Open ground's grass tufts, smaller than the other small props: they say what the ground is
  *  without standing out of it (at FINE they read as dark stumps under the grade). */
 const TUFT = FINE * 0.7;
-/** The image model's props of the region moods and the civilizations (tools/hd2d/gen.py sheets
- *  `frost_arcane`, `holy_ash`, `folk`) are carded at their height in art pixels at this scale. */
-const PAINTED = 1;
 const HELLISH = new Set([GROUND.BURNING_SANDS, GROUND.BROKEN_LANDS, GROUND.PERDITION]);
 
 /** The trees of a wooded plot, by its feature and ground: [kind, weight, scale]. */
@@ -679,55 +675,16 @@ function woodOf(feat, ground, hills) {
   return hills ? [["tree_pine", 1, 1], ["tree_oak", 1, 1]] : [["tree_oak", 3, 1], ["tree_pine", 1, 1]];
 }
 
-/** What scatters over open ground, by its ground and mood: [kind, how many (expected), scale].
- *  Only what says what the ground is: green tufts and flowers on grassland, dry tufts on plains,
- *  reeds on marsh, moss on tundra, stones on improved plots, the
- *  regions' own things (lava rocks, crystals, ...). No lone trees, bushes, boulders, ruins or
- *  standing stones on open ground: they made grassland and plains read as woods, hills or a site
- *  (the owner's call, 2026-11-01). */
-function clutterOf(kind, ground, mood) {
-  const out = [];
-  if (HELLISH.has(ground)) out.push(["lava_rock", 1.3, 1], ["pebbles", 1.5, FINE]);
-  else if (ground === GROUND.SNOW) out.push(["pebbles", 0.8, FINE]);
-  else if (ground === GROUND.TUNDRA) out.push(["grass", 1.5, TUFT], ["pebbles", 1.0, FINE]);
-  else if (ground === GROUND.DESERT) out.push(["pebbles", 1.5, FINE]);
-  else if (ground === GROUND.MARSH) out.push(["reeds", 3.5, FINE], ["grass", 1.0, TUFT]);
-  else if (ground === GROUND.GRASS) out.push(["grass", 3.0, TUFT], ["flowers", 1.2, 0.9]);
-  else out.push(["grass_3", 2.1, TUFT * 0.84], ["grass", 1.1, TUFT * 0.88]);
-  // Hills are turf-capped scarps in the terrain itself; their silhouette carries the elevation.
-  // (A peak carries no cards: its mountain is a model, assets/props.js feat.mountain.)
-  // Each region's own things (the moods, hd2d/mood.js MOODS: hell, corruption, lush, gloom, frost,
-  // arcane, holy, ash), where its mood is at least half.
-  if (HELLISH.has(ground)) out.push(["bones", 0.4, FINE], ["vent", 0.35, FINE]);
-  if (!mood) return out;
-  if (mood[M.corruption] >= 0.5 && !HELLISH.has(ground)) out.push(["crystal", 1.0, 0.9], ["obelisk", 0.14, FINE], ["altar", 0.06, FINE]);
-  if (mood[M.lush] >= 0.5) out.push(["lantern", 0.14, FINE]);
-  if (mood[M.frost] >= 0.5 && !HELLISH.has(ground)) out.push(["ice_shard", 0.45, PAINTED], ["frost_shrub", 0.25, PAINTED], ["frost_cairn", 0.08, PAINTED]);
-  if (mood[M.arcane] >= 0.5) out.push(["rune_stone", 0.22, PAINTED], ["glyph_ring", 0.06, PAINTED], ["arcane_obelisk", 0.07, PAINTED], ["float_crystal", 0.05, PAINTED], ["crystal_pillar", 0.04, PAINTED]);
-  if (mood[M.holy] >= 0.5) out.push(["holy_shrine", 0.06, PAINTED], ["brazier", 0.07, PAINTED], ["angel_statue", 0.03, PAINTED], ["marble_column", 0.05, PAINTED]);
-  if (mood[M.ash] >= 0.5) out.push(["soot_rocks", 0.45, PAINTED], ["slag", 0.25, PAINTED], ["coal", 0.15, PAINTED], ["ash_mound", 0.15, PAINTED], ["ash_vent", 0.1, PAINTED]);
-  return out;
+/** Low ground cover by terrain, as [kind, expected count, scale]. A freestanding object
+ *  should tell the player something about its plot. Faction and faith colour the landscape
+ *  in the mood pass and never plant lookalikes for resources, improvements or encounters. */
+function groundCover(ground) {
+  if (HELLISH.has(ground) || ground === GROUND.SNOW || ground === GROUND.DESERT) return [];
+  if (ground === GROUND.TUNDRA) return [["grass", 1.5, TUFT]];
+  if (ground === GROUND.MARSH) return [["reeds", 3.5, FINE], ["grass", 1.0, TUFT]];
+  if (ground === GROUND.GRASS) return [["grass", 3.0, TUFT]];
+  return [["grass_3", 2.1, TUFT * 0.84], ["grass", 1.1, TUFT * 0.88]];
 }
-
-/** The civilizations' own things on the land they hold (hd2d/mood.js gives a plot its owner's
- *  civilization): [kind, how many (expected), scale, where]. `where`: "hills" on hills only, "coast"
- *  on land next to the sea only, else any open ground. */
-const CIV_PROPS = {
-  CIVILIZATION_CLAN_OF_EMBERS: [["totem", 0.1, PAINTED], ["skull_pole", 0.13, PAINTED]],
-  CIVILIZATION_DOVIELLO: [["totem", 0.07, PAINTED], ["skull_pole", 0.1, PAINTED]],
-  CIVILIZATION_CALABIM: [["gallows", 0.03, PAINTED], ["red_lantern", 0.1, PAINTED]],
-  CIVILIZATION_BALSERAPHS: [["mask_pole", 0.11, PAINTED], ["carnival_stall", 0.06, PAINTED]],
-  CIVILIZATION_KHAZAD: [["mine_entrance", 0.3, PAINTED, "hills"]],
-  CIVILIZATION_LANUN: [["shipwreck", 0.2, PAINTED, "coast"], ["anchor", 0.2, PAINTED, "coast"]],
-};
-
-/** Props that carry a light of their own (hut windows, runes, lamps, embers): their bright,
- *  saturated pixels feed the bloom. */
-const GLOWS = {
-  crystal: 1.3, lava_rock: 1.3, obelisk: 1.4, altar: 1.2, vent: 1.4, lantern: 1.4, hut: 0.6,
-  rune_stone: 1.3, glyph_ring: 1.3, arcane_obelisk: 1.4, float_crystal: 1.3, crystal_pillar: 1.3,
-  brazier: 1.4, holy_shrine: 1.0, ash_vent: 1.4, ash_mound: 1.1, red_lantern: 1.4, mine_entrance: 0.8,
-};
 
 /** How far a town reaches round its plot centre (plot-local, z toward the camera): an ellipse
  *  about (0, cz), rx across and rz deep, from the modelled town's reach (CATALOG.cityReach: within
@@ -738,20 +695,17 @@ function townShape(city) {
 }
 
 /** What may stand on a town's clearing (config.js townClearing): low things and the fields. */
-const LOW = new Set(["flowers", "grass", "grass_3", "pebbles", "garden", "fence", "hay", "well", "cart"]);
+const LOW = new Set(["flowers", "grass", "grass_3", "fence", "hay"]);
 
 /** Props too low to cast a shadow worth the shadow map's while. */
-const FLAT = new Set(["flowers", "grass", "grass_3", "pebbles", "garden", "bones"]);
+const FLAT = new Set(["flowers", "grass", "grass_3"]);
 
 /** Agricultural improvements carry fences and haystacks. */
 const FARMED = /FARM|PASTURE|COTTAGE|HAMLET|VILLAGE|PLANTATION|WINERY/;
 
-/** The prop cards of the land: stands of single trees on wooded plots (a jittered four by four,
- *  thinned where something stands on the plot), bushes, flowers, rocks, crystals and lava rocks
- *  scattered on open ground -- off rivers, roads, towns, the standing improvements' cards (`sites`:
- *  standingSite by plot) and the spot where a stack stands. A pure function of the state and the
- *  plot index. */
-function dressProps(world, map, atlas, env, moods, civs, list, sites) {
+/** Trees on wooded plots and low cover on open ground. Keep the roads, rivers, towns,
+ *  standing improvements (`sites`) and the spot where a stack stands clear. */
+function dressProps(world, map, atlas, env, list, sites) {
   const w = world.w;
   const H = (mx, my) => world.heightAt(mx, my);
   /** A town's shape (townShape), by its plot: worked out once a dressing. */
@@ -825,7 +779,6 @@ function dressProps(world, map, atlas, env, moods, civs, list, sites) {
         lx *= 0.49;
         lz *= 0.49;
       }
-      if (map.improvement[i] < 0 && ["rock", "pebbles", "lava_rock"].includes(kindKey)) return;
       const vs = variants(kindKey);
       if (!vs.length || !ok(lx, lz, margin(kindKey))) return;
       const key = vs[r.int(0, vs.length - 1)];
@@ -834,7 +787,6 @@ function dressProps(world, map, atlas, env, moods, civs, list, sites) {
         if (lz > sz && Math.abs(lx - sx) < sw / 2 + 0.05 && art.h * PX.prop * scale > (lz - sz) * SITE_VIEW.sin + SITE_VIEW.slack) return;
       }
       const mx = x + 0.5 + lx, my = y + 0.5 - lz;
-      const glow = GLOWS[kindKey] ?? (kindKey.startsWith("hut") ? GLOWS.hut : 0);
       // Keep the light on the left of painted ledges and tree crowns.
       const flip = r() < 0.5 && kindKey !== "bluff" && !kindKey.startsWith("tree_");
       const base = H(mx, my);
@@ -845,7 +797,7 @@ function dressProps(world, map, atlas, env, moods, civs, list, sites) {
       // The smooth height field can stand slightly above the triangles
       // spanning a crest. Sink a tree's painted roots into that ground.
       const foot = kindKey.startsWith("tree_") ? 0.037 : kindKey === "bluff" ? 0.024 : 0.01;
-      list.push(card(key, art, PX.prop * scale, mx, base - foot, -my, { landscape: true, shadow: !FLAT.has(kindKey), flip, glow, id: 0.0002, vis: [x + 0.5, y + 0.5] }));
+      list.push(card(key, art, PX.prop * scale, mx, base - foot, -my, { landscape: true, shadow: !FLAT.has(kindKey), flip, id: 0.0002, vis: [x + 0.5, y + 0.5] }));
     };
     if (WOODED.has(feat)) {
       const wood = woodOf(feat, world.ground[i], kind === KIND.HILLS);
@@ -903,15 +855,9 @@ function dressProps(world, map, atlas, env, moods, civs, list, sites) {
         const c = clumps[r() < 0.6 ? 0 : 1];
         return [c[0] + r.range(-0.16, 0.16), c[1] + r.range(-0.14, 0.14)];
       };
-      for (const [k, n, s] of clutterOf(kind, world.ground[i], moods?.[i])) {
+      for (const [k, n, s] of groundCover(world.ground[i])) {
         let count = Math.floor(n) + (r() < n - Math.floor(n) ? 1 : 0);
         while (count-- > 0) put(k, ...at(), s * r.range(0.8, 1.15));
-      }
-      for (const [k, n, s, where] of CIV_PROPS[civs?.[i]] ?? []) {
-        if (where === "hills" && kind !== KIND.HILLS) continue;
-        if (where === "coast" && !nearSea(world, x, y)) continue;
-        if (HELLISH.has(world.ground[i])) continue;
-        if (r() < n) put(k, ...at(), s * r.range(0.85, 1.1));
       }
       if (feat === FEAT.FLOOD && !held && !road && map.bonus[i] < 0) {
         // Match the fine silt in the ground painting with small groups of
@@ -960,17 +906,6 @@ function dressProps(world, map, atlas, env, moods, civs, list, sites) {
       }
     }
   }
-}
-
-/** Whether a land plot touches the sea (or a lake). */
-function nearSea(world, x, y) {
-  for (let dy = -1; dy <= 1; dy++) {
-    for (let dx = -1; dx <= 1; dx++) {
-      const j = world.index(x + dx, y + dy);
-      if ((dx || dy) && j >= 0 && world.isWater(j)) return true;
-    }
-  }
-  return false;
 }
 
 /** The look target's land ends at its water in dark, wet stones: a loose row of them in the
@@ -1114,7 +1049,7 @@ function resourceClearings(world, atlas, props, resources) {
 /** The static cards (cities, standing improvements, resources and their banners, the land's prop
  *  cards) and the light beams over mana nodes and towers; `claims` names what the 3D dressing no
  *  longer models (with prop cards: its trees, plants and rocks). */
-export function dressSpriteStatic(world, map, atlas, env = null, moods = null, civs = null) {
+export function dressSpriteStatic(world, map, atlas, env = null) {
   const list = [];
   const beams = [];
   const claims = { improvement: new Set(), bonus: new Set(), city: new Set() };
@@ -1124,7 +1059,7 @@ export function dressSpriteStatic(world, map, atlas, env = null, moods = null, c
     if (site) sites.set(i, site);
   }
   if (env && Object.keys(CARDS).length) {
-    dressProps(world, map, atlas, env, moods, civs, list, sites);
+    dressProps(world, map, atlas, env, list, sites);
     dressShores(world, map, atlas, env, list);
     claims.trees = claims.flora = claims.rocks = claims.banks = true;
   }
@@ -1164,12 +1099,13 @@ export function dressSpriteStatic(world, map, atlas, env = null, moods = null, c
       const { key, art, px, lx, lz, base, tribal, water, hill } = site;
       const [mx, my] = at(lx, lz);
       const mana = manaColour(imp);
+      const landmark = site.wonder || tribal || T.isLair(imp);
       const huts = tribal ? TRIBAL_HUTS : [[0, 0, 1]];
       for (const [ox, oz, scale] of huts) {
         const hx = mx + ox, hy = my - oz;
         // (The foot's dither is for an isometric sprite's painted ground; a site's own art is an
         // object down to its foot.)
-        const c = card(key, art, px * scale, hx, tribal ? H(hx, hy) : base, -hy, { id: idOf(`i${i}`), glow: mana ? 0.4 : 0, fade: !water && !site.own, vis: [x + 0.5, y + 0.5] });
+        const c = card(key, art, px * scale, hx, tribal ? H(hx, hy) : base, -hy, { landmark, id: idOf(`i${i}`), glow: mana ? 0.4 : 0, fade: !water && !site.own, vis: [x + 0.5, y + 0.5] });
         // A hill work drawn from an isometric sprite lays its painted ground on the hill (not the
         // HD-2D sites' own art, which has none).
         if (hill && !tribal && !key.startsWith("bld_site_") && art.box) c.drape = drapeGrid(world, c, art);
@@ -1199,7 +1135,7 @@ export function dressSpriteStatic(world, map, atlas, env = null, moods = null, c
         const [mx, my] = at(...(water ? bonusSpot : onLand(world, x, y, ...bonusSpot)));
         const base = water ? SEA : H(mx, my);
         const glow = /MANA/.test(bonus) ? 0.3 : /GEMS|JEWELS|MITHRIL/.test(bonus) ? 1.2 : 0;
-        const resource = card(key, art, PX.resource, mx, base, -my, { id: idOf(`b${i}`), glow, bias: built ? BIAS.builtResource : BIAS.resource, vis: [x + 0.5, y + 0.5] });
+        const resource = card(key, art, PX.resource, mx, base, -my, { resource: true, id: idOf(`b${i}`), glow, bias: built ? BIAS.builtResource : BIAS.resource, vis: [x + 0.5, y + 0.5] });
         list.push(resource);
         resources.set(i, resource);
         claims.bonus.add(i);
@@ -1208,7 +1144,7 @@ export function dressSpriteStatic(world, map, atlas, env = null, moods = null, c
     }
   }
   const props = resourceClearings(world, atlas, list.slice(0, propCount), resources);
-  return { list: props.concat(list.slice(propCount)), beams, claims };
+  return { list: props.concat(list.slice(propCount)), beams, claims, resources };
 }
 
 /** The unit stacks in sight as squads of figures under their banners, and the seas' buoys `buoys`
@@ -1310,6 +1246,7 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
       const r = card(f.key, f.art, PX.unit * p.scale * k, mx, y, -my, { shadow: true, team: fcss === css ? team : hexRgb(cssHex(fcss)), bias: (onCity ? BIAS.garrison : BIAS.unit) + (p.row === 0 ? SQUAD.front : (frontOz - p.oz) * k * SQUAD.lift), id: idOf(`u${top.id}`), phase: hashf(f.u.id, 3), glow: f.u.summon ? SUMMON_GLOW : 0 });
       // (Keyed by the unit: each unit's figure walks when that unit moves, map3d.js startTweens.)
       r.uid = String(f.u.id);
+      r.selected = sel.includes(f.u.id);
       r.ground = !f.u.boats && f.dom !== "DOMAIN_SEA" && f.dom !== "DOMAIN_AIR";
       if (f.u.boats) {
         r.embarked = true;
@@ -1367,6 +1304,7 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
     const b = card(bk, atlas.info(bk), PX.banner * k * (boating ? 0.78 : 1), bx, boating || dom === "DOMAIN_SEA" ? SEA : bg, -by, { anchor: 5.5 / 40, banner: true, team, bias: BIAS.unit, id: idOf(`ub${top.id}`), phase: hashf(top.id, 7) });
     b.uid = `${top.id}:b`;
     b.ground = !boating && dom !== "DOMAIN_SEA";
+    anchor.banner = b;
     list.push(b);
   }
   if (buoys) list.push(...dressSeaBuoys(buoys, atlas));

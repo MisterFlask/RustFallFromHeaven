@@ -982,6 +982,30 @@ forced on it fell from 10.70% to 9.41%. The first complete frame after revealing
 Huge map took 13.52 s on terrain and 8.86 s on the Sea layer with 203 named seas.
 These timings measure the software renderer.
 
+**Map readability** (2026-12-19, [sprites and labels](HD2D.md#5-the-sprites)).
+The new client and the one from `37eb8b3c` used the same release build and a fresh
+`ffh-play stage corrupt` save (seed 11, turn 200). Both drew 76 cities and 528 unit entries.
+The static sprite count fell from 7,423 to 6,970. The `r3d-perf` comparison used the revealed
+map at (48, 15), 640 × 400, `--configs hd2d --zooms 40,96 --runs 3` and SwiftShader.
+Each entry is the median frame time in milliseconds for three draws.
+
+| Pixels per plot | Earlier first | New second | New first | Earlier second |
+|---|---:|---:|---:|---:|
+| 40 | 1039.3 | 1382.8 | 1072.0 | 1047.5 |
+| 96 | 1102.1 | 1097.4 | 1298.2 | 1201.5 |
+
+Frame times varied substantially between runs. A second check kept both
+clients open in one browser. After warming up each view, it drew the earlier client,
+the new one twice and the earlier one again, repeating eight times per zoom. The 16-frame
+medians went from 1,138 to 1,091 ms at 40 px and from 1,228 to 1,255 ms at 96 px.
+The software renderer showed no consistent change in frame time.
+
+In the HD-2D lab scene at 512 × 320 and 128 px per plot, with animation off, the
+four-pixel pan matched at (4, 0) on both clients. The mean absolute difference rose from
+6.66 to 6.74 and the share of pixels differing by more than 24 rose from 10.65% to 10.94%.
+Forcing `packScene` gave the same results. The first complete frame after revealing the
+128 × 80 map took 10.64 s on Terrain and 12.26 s on Sea with 203 named seas.
+
 GPU numbers: from the GPU bench (§10), whose runs on real cards land in its artifact's database;
 `r3d-perf --gpu` measures the same on a machine with a GPU.
 

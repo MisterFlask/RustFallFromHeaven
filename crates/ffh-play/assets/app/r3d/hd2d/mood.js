@@ -4,7 +4,7 @@
 // with. Eight moods, in two textures of four:
 //   first:  r hell (ember-red, glowing cracks), g corruption (the Sheaim's violet), b lush (the
 //           Ljosalfar's deep green and gold), a gloom (dark elves, vampires: cool and dim);
-//   second: r frost (the Illians' rime and snow), g arcane (the Amurites' runes and ley lines),
+//   second: r frost (the Illians' rime and snow), g arcane (the Amurites' cyan light),
 //           b holy (the Mercurians' and the Order's warm light), a ash (the Khazad's soot).
 // Only what the player knows: unrevealed plots carry no mood, remembered plots the owner the map
 // reply remembers.
@@ -43,9 +43,8 @@ export const CIV_MOOD = {
   CIVILIZATION_AMURITES: mood({ arcane: 0.9 }),
   CIVILIZATION_LUCHUIRP: mood({ arcane: 0.5, ash: 0.1 }),
   CIVILIZATION_KHAZAD: mood({ ash: 0.6 }),
-  // The Kuriotates, Hippus, Grigori and Lanun keep the land's own colours: their accents
-  // (moodEmitters, dress.js CIV_PROPS) are particles and props only. A map where every people
-  // tints its land is a patchwork in which none stands out.
+  // A few civilizations keep the land's own colours. The Hippus and Kuriotates
+  // still have their own weather and fireflies in moodEmitters.
   CIVILIZATION_KURIOTATES: mood({}),
   CIVILIZATION_HIPPUS: mood({}),
   CIVILIZATION_GRIGORI: mood({}),
@@ -70,9 +69,8 @@ export const RELIGION_MOOD = {
   RELIGION_COUNCIL_OF_ESUS: mood({ gloom: 0.8 }),
 };
 /** How strongly a religion shows over its civilization: a religion's 1 makes 0.65 of a mood on
- *  land that had none, its 0.8 0.52 -- enough for its props or particles (dress.js clutterOf,
- *  moodEmitters: 0.5). It only adds: a
- *  civilization's own mood never weakens under a faith. */
+ *  land that had none, its 0.8 0.52 -- enough for its particles (moodEmitters).
+ *  A civilization's own mood never weakens under a faith. */
 export const RELIGION_WEIGHT = 0.65;
 
 /** A civilization and its religion: each mood screened over the civilization's (a + b - ab). */
@@ -116,7 +114,7 @@ function owners() {
 
 /** The mood of every plot: RGBA bytes, one texel a plot, in two textures of four moods (`data`,
  *  `data2`: map3d's MapTextures.setMood). Also the plots' moods as numbers (`moods[i]`, the eight of
- *  MOODS), for the particles and props, and the owner's civilization a plot (`civs[i]`, a type
+ *  MOODS), for the particles, and the owner's civilization a plot (`civs[i]`, a type
  *  name or null), for the civilizations' own accents. */
 export function plotMoods(world, map) {
   const n = world.w * world.h;
@@ -179,11 +177,11 @@ export function moodEmitters(world, moods, civs = []) {
     const at = (dy) => ({ x: x + 0.5, y: world.heightAt(x + 0.5, y + 0.5) + dy, z: -(y + 0.5) });
     const f = world.feat[i];
     const g = world.ground[i];
-    if (m[M.corruption] >= 0.5) out.push({ ...at(0.08), color: "#c07aff", size: 0.016, rise: 0.18, count: 3, spread: 0.4 });
+    if (m[M.corruption] >= 0.5) out.push({ ...at(0.08), color: "#c07aff", size: 0.009, rise: 0.1, count: 1, spread: 0.4 });
     if (m[M.lush] >= 0.6 && (f === FEAT.FOREST || f === FEAT.ANCIENT)) out.push({ ...at(0.12), color: "#e4ff9a", size: 0.012, rise: 0.12, count: 2, spread: 0.42 });
     // Snow: flakes falling to the ground through the height of a tree.
     if (m[M.frost] >= 0.5) out.push({ ...at(0.0), color: "#eef4ff", size: 0.011, rise: -0.11, count: Math.round(2 + 3 * m[M.frost]), spread: 0.46 });
-    if (m[M.arcane] >= 0.5) out.push({ ...at(0.06), color: "#7fe2ff", size: 0.014, rise: 0.15, count: 2, spread: 0.4 });
+    if (m[M.arcane] >= 0.5) out.push({ ...at(0.06), color: "#7fe2ff", size: 0.009, rise: 0.1, count: 1, spread: 0.4 });
     if (m[M.holy] >= 0.5) out.push({ ...at(0.04), color: "#fff1cc", size: 0.012, rise: -0.06, count: 2, spread: 0.44 });
     // Ash: dark flakes (the particles are composited over the frame, so a dark one reads).
     if (m[M.ash] >= 0.5) out.push({ ...at(0.0), color: "#57514c", size: 0.012, rise: -0.09, count: 3, spread: 0.46 });

@@ -321,27 +321,40 @@ column of each sphere).
   the depth toward the eye: figures (0.26; a city's garrison 0.4) stand before the card of the
   building they stand at, resources (0.08) before the ground they lie on.
 * **Sprite sampling.** Enlarged cards use sharp bilinear sampling. Each source pixel has a
-  flat centre and blends at the edge. Figures, standards, resources and painted cities narrow
-  that blend from one screen pixel to 0.55 as the camera approaches. This preserves small outlines while allowing
-  fractional camera movement. Smaller cards use trilinear filtering, with a slightly finer mip
+  flat centre and blends at the edge. Figures, standards, resources, painted towns and
+  landmarks narrow that blend from one screen pixel to 0.55 as the camera approaches. This
+  preserves small outlines while allowing fractional camera movement. Smaller cards use
+  trilinear filtering, with a slightly finer mip
   for those same foreground sprites at play zoom. The bias fades away between 2.5 and 5 source
   pixels per screen pixel to keep distant stacks stable. A coverage cutoff of 0.5 lets cards
   write depth without sorting. Scenery and shadow maps keep the full filter width.
-* **Contrast on the map.** The existing foreground mask also keeps broad bloom from washing
-  over the dark edges of faces, weapons and banners. The figures receive a third of the bloom
-  while still lighting their surroundings. After the colour grade, the finish pass uses alpha
-  for the amount of screen filtering. FXAA preserves this value for the tilt-shift pass. Both
-  apply at 15% strength to the foreground and full strength to the landscape. The regular 3D
-  renderer uses full strength throughout. No additional render target or draw is needed.
+* **Visual hierarchy.** A selected figure catches warm light on its sunward edge. Its group
+  gets a filled gold ring. Other figures keep the dark edges of their weapons and clothing.
+  On the terrain map, the smaller grid crosses and thinner border glow leave this gold
+  accent clear. The political layer retains the stronger border glow.
+* **Cities and landmarks.** Painted towns, unique improvements, tribal villages and lairs
+  (`tiles.js` `isLair`) take 30% of the regional colour grade, just like modelled towns.
+  The keep mask distinguishes painted sites (0.95) from the models (0.97) so only the
+  latter get a depth outline. Ordinary works and trees take the full regional grade.
+  Deposits use smaller sprites and lighter edges. Their pins still carry the resource art.
+* **Filtering.** The finish pass carries a filter weight in alpha through FXAA to tilt-shift.
+  The standard 3D renderer uses full strength throughout. In HD-2D, the strength depends
+  on what the pixel represents.
+
+  | Map element | Broad bloom | FXAA and tilt-shift |
+  |---|---:|---:|
+  | Figures, banners and resources | 33% | 15% |
+  | Cities and landmarks | 60% | 45% |
+  | Terrain, trees and ordinary works | 100% | 100% |
+
 * **Tinted, not re-lit**: the light painted into the sprite (from the upper left) is kept. A card
   is tinted by the light where it stands, relative to full sun on open ground: the sun if it
   reaches the base (four taps of the props' shadow map), the sky's ambient, a little of the local
   light pools. Its colour is written
   through the inverse of the compose pass's filmic curve, then veiled where only remembered (the fog
   of war: the land's mist toward the cloud's body, docs/R3D.md §9), so a card in the open comes out of the
-  pipeline as the art's own colour. The region moods grade buildings' cards as the land they stand
-  on, but figures and banners only by a quarter of the change in value, never in hue (a red imp on
-  hell's red must still read).
+  pipeline as the art's own colour. Figures, banners and deposits keep their hue and take a
+  quarter of the change in value from the regional lighting.
 * **Readable on every ground**: figures and banners get a dark rim one screen pixel wide inside
   their silhouette (from the alpha a pixel away, at the card's own mip level, so it survives
   minification), a soft contact shadow, their outline cast into the sun's shadow map (an upright
@@ -383,7 +396,9 @@ column of each sphere).
   in each rowing boat, using the same camera-facing direction as the sprite shader.
   The highest point sets the clearance
   for the badge and health bar. This accounts for transparent margins, elevation and camera
-  pitch. At far zoom the owner's name can switch sides or yield to another shield, a city plate,
+  pitch. In the field the badge clears the right edge of the waving standard. At a gate it
+  sits on the garrison's side of the town. Screen edges take priority so the force stays legible.
+  At far zoom the owner's name can switch sides or yield to another shield, a city plate,
   guard pips, a technology ribbon or a floating panel. The interface measures the panels when
   the layout changes so label placement needs no DOM queries during drawing. Resource pins
   are drawn at device resolution and copied to whole device pixels to avoid resampling the
@@ -426,16 +441,14 @@ column of each sphere).
   sprite bounds, across neighbouring plots too: trees' crowns, bushes, rocks and shore props keep
   off their silhouettes over the camera's 30–42° pitch range. The check uses the resource's actual
   position beside an improvement, accounts for hills and map wrapping, and leaves the rest of the
-  dressing unchanged. Resource sprites take their own plot's fog visibility. Towns take 30%
-  of the region's colour grade (§5c). Mana and gems glow (their bright, saturated pixels
-  feed the bloom). What a card stands for is **claimed** from the 3D dressing (no house, wall,
-  structure or marker is modelled under it); trees keep out of a town's reach as before.
-* Scale (`dress.js` `PX`) gives a unit's 96 × 120 canvas 0.46 × 0.58 of a plot, a settlement up
-  to one plot wide (§5c), other buildings 0.73, resources' canvases 0.81 (their props about 0.3),
-  banners 0.8 tall, a lone prop 0.0031 a plot an art pixel (a 150 px oak about 0.47 of a plot; in
-  a wood 0.58 of that, about 0.27; the woods' oaks and pines drawn by code, §5b, 45 px cards
-  about a third of a plot tall), the props
-  drawn by code 2.6 times that (`FINE`: about one art pixel a screen pixel at 96 px a plot).
+  dressing unchanged. Resource sprites take their own plot's fog visibility. Painted towns
+  take 30% of the regional grade. Mana and gems still feed the bloom. A card's claim
+  excludes the equivalent model, so a resource, improvement or settlement appears only once.
+* **Scale.** `dress.js` `PX` sets world units per source pixel. A 96 × 120 unit canvas is
+  about 0.51 × 0.64 of a plot before formation scaling. On 192 px canvases an ordinary
+  building spans 0.73 of a plot and a resource spans 0.70, including transparent margins.
+  Painted towns use the widths in `CITY_WIDTH` and `KHAZAD_WIDTH` by tier (§5c). Standards are about 0.8 of a
+  plot tall. Small plants use `FINE` or `TUFT` to scale their source art.
 
 ## 5b. The mode's own art: pixel ground and prop cards
 
@@ -485,9 +498,8 @@ does for the isometric sprites. No unit art changed.
   behind (species by feature and ground: oaks and pines,
   pines and snowy pines in the cold, jungle trees, an ancient wood's one or two giants among oaks,
   dead trees in burnt woods and hell), thinned where a stack or an improvement holds the plot; **open
-  ground** carries only what says what it is (since 2026-11-01, below): grass tufts, flowers,
-  reeds, crystals on corrupted land, and pebbles and lava rocks on a plot with an improvement
-  (2026-11-15: rocks, pebbles and lava rocks no longer stand on bare plots). They keep off rivers, roads, a town's footprint and
+  ground** carries low plants. A field can have fences and haystacks. Shore stones follow
+  actual water edges. The plants keep off rivers, roads, a town's footprint and
   the spot a stack stands on; they cast their outline into the sun's shadow map and a contact
   shadow, so a wood is dark beneath. What they replace is **claimed** from the 3D dressing
   (`claims.trees`, `.flora`, `.rocks`): no modelled tree, plant or rock stands in the mode.
@@ -529,46 +541,28 @@ does for the isometric sprites. No unit art changed.
   are was tried first and dropped the same day: the owner preferred a more detailed model.)
   The mood pass's land palette (`MOOD_FS`) no longer lifts the cards' middle and dark values (the
   ground's only): their darks are painted, and lifted, a wood read flat and pale.
-* **Open ground says what it is** (the owner's call, 2026-11-01: unimproved grassland and plains
-  were hard to tell from woods, hills and each other). `clutterOf` keeps only the props that name
-  the ground: small green tufts and flowers on grassland, small dry tufts on plains (`TUFT`, 0.7 of
-  the other small props' scale: at full size they read as dark stumps), reeds on marsh, moss tufts
-  and pebbles on tundra, pebbles on desert and snow (the pebbles, as the lava rocks, only on a plot
-  with an improvement since 2026-11-15), and the regions' own
-  things (lava rocks, bones and vents in hell, crystals, obelisks and altars on corrupted land,
-  lanterns in the elven lands; since 2026-11-21 ice shards, frosted shrubs and cairns on frost,
-  rune stones, glyph rings, obelisks, floating crystals and crystal pillars on the arcane, shrines,
-  braziers, angel statues and columns on holy land, soot, slag, coal, ash mounds and vents on ash:
-  `clutterOf`, a mood of at least 0.5), and the civilizations' own (`CIV_PROPS`, by the plot's
-  owner): totems and skull poles (the Clan of Embers, the Doviello), gallows and red lanterns (the
-  Calabim), masks on poles and carnival stalls (the Balseraphs), mine entrances on hills (the
-  Khazad), shipwrecks and anchors on the coast (the Lanun). The lone trees, bushes, boulders, ruins, shrines and standing
-  stones that had stood on every open plot are gone: they made open land read as a thin wood. The
-  Hills now read through the terrain's turf-capped scarps (docs/R3D.md §4), with a grassy crown,
-  short soil-and-stone exposures and broad grassy shoulders; `clutterOf` adds no extra rock or
-  pebble cards for hills. Hill mines are 0.82 of the usual improvement-card scale and stand where
-  their painted apron lies on the hill, as other standing improvements do (`hillWorkFoot`, §5),
+* **Open ground says what it is.** `groundCover` places green tufts on grassland, dry
+  tufts on plains, sparse tufts on tundra and reeds on marsh. Bracken and flowers gather
+  at the edges. Faction and faith change the atmosphere (§6). They never create objects on
+  a plot. A Sheaim city's crystal belongs to its painted skyline. A separate mana deposit,
+  mine, shrine or wreck must come from the map data. Changing a plot's owner leaves the
+  terrain dressing in place.
+  Hills read through turf-capped scarps (docs/R3D.md §4), with a grassy crown,
+  short soil-and-stone exposures and broad grassy shoulders. Hill mines are 0.82 of the
+  usual improvement-card scale and stand where their apron lies on the hill (`hillWorkFoot`, §5),
   keeping it off river banks.
   The meadow's ground (shaders.js `G_GRASS`) no longer mixes the two either: a grassland stays green
   and a plains golden, their patches interleaving only where they meet (they had been a tenth
   and three quarters golden).
-* **Designed props drawn by code** (batch 4, until the image model draws better ones): thatched and
-  stone huts (a window lit from within), a well, ruins, gardens; the corrupted land's obelisks (violet
-  runes) and altars, hell's bones and smouldering vents, the elven lands' lanterns -- each region's
-  own, by the moods (`clutterOf`); the ruins and shrines that once stood anywhere are gone
-  (2026-11-01, above). What carries a light (`GLOWS`: runes,
-    lamps, embers, hut windows) feeds the bloom. (The huts, the well and the gardens stood only
-  round towns, and went with the towns' spill, 2026-11-15, below: none stands now.)
-* **The moods' and civilizations' props** (2026-11-21): OpenAI's image model (`tools/hd2d/gen.py`,
-  sheets `frost_arcane`, `holy_ash`, `folk`; two rolls each, both kept as variants `_1`, `_2`), cut
-  by connected parts assigned to their grid cell (the sheets' objects cross the cells' lines, and
-  `art.py split` miscounts a floating crystal's shards), the shrine's cross cut off at the roof's
-  ridge (no Earth faith in Erebus), carded by `art.py prop` at their height in art pixels and stood
-  at `PAINTED` scale (1: an art pixel 0.0031 of a plot). Lab: `scene=moods&renderer=hd2d`
-  (`&civs=A,B,C,D&religions=R1,,R3,`).
+* **Retired scenery.** The catalogue still includes the old regional props, including
+  the obelisks, floating crystals, shrines, mine entrances and shipwrecks. Their former
+  placement made ordinary plots look like destinations. The code-drawn props from batch 4
+  and the image sheets `frost_arcane`, `holy_ash` and `folk` from `tools/hd2d/gen.py`
+  remain available for reference. Use the lab's `scene=moods&renderer=hd2d` with
+  `&civs=A,B,C,D&religions=R1,,R3,` to compare the lighting on matching terrain.
 * **The image model's versions** (`tools/hd2d/props.json`, `tools/hd2d/local_props.py`): every
   designed prop as one entry -- the card it replaces (a numbered new name joins its kind's
-  variants: `hut_3`, `ruin_3`; a new kind, `cart`, `shrine`, stands once its card exists), what to
+  variants such as `hut_3` or `ruin_3`), what to
   draw, its height in art pixels (the code-drawn card's, so the dressing's scale holds). On the
   owner's PC the local FLUX in ComfyUI runs them for free:
   `python tools/hd2d/local_props.py --workflow W.json` (W.json: a text-to-image workflow saved in
@@ -1229,9 +1223,9 @@ ground for villages, and at least three houses beside a village's landmark.
   broken into separate fissures, pulsing; on the ground only); gloom cools and dims; frost drains
   the colour toward a cold blue-grey and lays **snow in drifts** on the ground (a world-anchored
   noise, thicker as the frost deepens; not on water or cards); the arcane cools and clears the land,
-  pushes its bright accents to cyan and draws **ley lines** on the ground (thin isolines of a noise,
-  broken into lengths, pulsing); holy light warms the land and lifts its highlights; ash makes it
-  sooty and grey, its shade deeper, what glows left hot. Each mood's air tints the distance a little.
+  pushing its bright accents to cyan. Corruption and arcane light leave the ground free of
+  glowing paths. Holy light warms the land and lifts its highlights. Ash deepens the shade
+  and preserves the light of fires. Each mood's air tints the distance a little.
   **Particles** (`moodEmitters`, a mood of at least 0.5): violet motes rise over corrupted land,
   cyan ones over the arcane, gold-green ones in lush woods; snow, ash and pale holy motes fall (a
   negative `rise`: the particle shader runs their life backwards); blue-green wisps in gloomy woods.
@@ -1695,12 +1689,12 @@ as owned. What was built for it:
   ground's art pixels are squared for 42° (`PIX_TILES`: 0.67 of the east-west count north-south,
   0.55 before).
 * **Corner marks** (shaders.js `OVERLAY_FS`, `uGridTicks`; map3d.js `gridOpts`): the grid drawn only
-  within 0.13 of a plot of each plot corner, a small pale cross in a thin dark halo, at half
-  strength on water. At `grid` 0.2 the cross's core has alpha 0.5. They fade out between 72 and
+  within 0.07 of a plot of each plot corner, a small pale cross in a thin dark halo, at half
+  strength on water. At `grid` 0.2 the cross's core has alpha 0.32. They fade out between 72 and
   52 px a plot (far out they are noise) and are tuned by the panel's Grid row. The Yields layer
   draws whole lines instead, at strength 0.35 or more.
 * **Borders with a side** (`uBorderTint`, the panel's "Borders: tint inside"): a wash of the
-  owner's colour over its own side of a border edge, alpha 0.3 at the edge falling to nothing 0.42
+  owner's colour over its own side of a border edge, alpha 0.21 at the edge falling to nothing 0.35
   of a plot inside, under the glowing line.
 
 * **Stack tags** (r3d/hud.js, stacks.js; the owner's brief: "who owns this, is it friendly or
@@ -1722,22 +1716,28 @@ as owned. What was built for it:
   at its corner on a stack of yours that waits for orders; beside it a small plate rimmed in the
   owner's colour names the **owner**: the leader over the civilization, the barbarians'
   civilization alone (the view's `owners`, a hidden-nationality unit's owner being the
-  barbarians). A plate goes right of its shield, else left; one that would cover another shield or
-  plate is left out, the selected stack's placed first, then enemies', other foreign stacks',
-  yours last. The threat compares forces only: no
-  walls, ground or formation (the battle forecast is the estimate of a fight). The plot tooltip
+  barbarians). The selected and hovered stacks get first choice of space beside their
+  shields, then enemies by threat, other foreign stacks and your own. Nearby stacks of
+  one owner share a name beside the strongest eligible stack with room. Every stack
+  keeps its own shield. A name that would cover another shield or label drops out.
+  Threat compares forces alone. Use the battle forecast to account for walls, terrain
+  and formation. The plot tooltip
   gives the numbers: `Force: 144.` (the stack's total only), then `Your strongest force within 3 plots: 30.`
   and `Threat: 3 of 3 (144 ÷ 30 = 4.8).` What a force and a threat are is said once, in the
   reminder boxes beside the tooltip (the keywords Force and Threat, keywords.jsonc). Every unit
   with an ATK or a DEF has a force, so a caravan counts in its stack's.
   The flat and isometric maps keep their badge.
-* **City plates**: an enemy's city has a red body and the crossed swords after its name.
+* **City plates.** An enemy's city has a red body and crossed swords after its name.
+  From 60 px per plot in HD-2D, the name, capital star and Wonder ribbon move together to
+  clear the lowest pair of boots in the garrison, even on a hillside.
 * **Resource pins** (hud.js `resourceMarker`): from 36 px a plot up, at every closer zoom (they
   stopped at 72 px, where the props were to carry it: a prop can stand behind a town or under a
   stack), a stem from the prop's spot to a pale disc holding **the resource's own art** in place
   of two letters (`Co` was Copper, Corn, Cotton and Cow); a mana node's disc is its school's
   colour. Each of the 58 resources has art of its own (a test checks it). A pin is pre-rendered
-  once a type and size and drawn under every other mark.
+  once a type and size and drawn under every other mark. In HD-2D the pin follows the
+  visible top of the resource card and moves toward its outer edge when an army shares
+  the plot. Terrain view caps the disc radius at 10 px. Other layers allow 13 px.
 * **The Yields layer**: the picture under a dark veil, whole grid lines, and each plot's yields on
   a dark plate in three fixed places (food, production, commerce), an absent yield leaving its
   place empty.

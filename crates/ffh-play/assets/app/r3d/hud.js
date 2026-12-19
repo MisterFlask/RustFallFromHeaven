@@ -278,7 +278,10 @@ function drawHudParts(r3d, cam) {
   if (ts >= 36 && v.map.bonus && (r3d.resourceChips?.() ?? true)) {
     const map = v.map;
     const rr = r3d.visibleRect(cam);
-    const rad = Math.round(Math.max(9, Math.min(13, ts * 0.125)));
+    // On the terrain map the sprite does most of the work close in. Leave the pin
+    // legible over units and towns, with the full-sized markers on the economy layers.
+    const compact = r3d.mode === "hd2d" && v.layer === "terrain";
+    const rad = Math.round(Math.max(9, Math.min(compact ? 10 : 13, ts * 0.125)));
     const dpr = v.dpr || 1;
     // The marker already contains one filtered reduction of the artwork at device resolution.
     // Blit it 1:1 on the pixel grid so a fractional camera position cannot blur it a second time.
@@ -296,12 +299,13 @@ function drawHudParts(r3d, cam) {
         if (b == null || b < 0) continue;
         if (map.vis && map.vis[i] === 0) continue;
         const fogged = map.vis && map.vis[i] !== 2;
-        // At the resource prop's spot (dress.js BONUS_SPOT = [-0.26, 0.2]).
-        const p = r3d.project(cam, [xx + 0.5 - 0.26, r3d.world.plotHeight(x, y) + 0.18, -(y + 0.5 - 0.2)]);
+        // Follow the actual card. The modelled props stand at dress.js BONUS_SPOT.
+        const p = r3d.projectResource?.(cam, i, xx - x) ??
+          r3d.project(cam, [xx + 0.5 - 0.26, r3d.world.plotHeight(x, y) + 0.18, -(y + 0.5 - 0.2)]);
         if (!inView(p)) continue;
         const type = tname("BonusType", b) ?? "";
         const mk = resourceMarker(type, dname("BonusType", b), rad, dpr);
-        g.globalAlpha = fogged ? 0.55 : 1;
+        g.globalAlpha = fogged ? 0.55 : compact && !type.startsWith("BONUS_MANA") ? 0.88 : 1;
         g.drawImage(mk, Math.round((p.x - mk.ox) * dpr), Math.round((p.y - mk.oy) * dpr));
       }
     }
@@ -382,17 +386,30 @@ function drawHudParts(r3d, cam) {
       }
       g.globalAlpha = 1;
       pins.push({
-        s, x, y, rw, r, rel, alpha: 0.7 + 0.3 * k,
+        s, x, y, rw, r, rel, level, force: F, alpha: 0.7 + 0.3 * k,
+        hovered: v.overlay.hover?.x === s.x && v.overlay.hover.y === s.y,
         // The shield's box, its corner dot and its threat's triangles with it.
         box: [x - rw - 4, y - r - (level ? 3 + sz : 4), x + rw + 4, y + r * 1.5],
       });
     }
   }
 
-  // City plates: under the settlement, toward the camera; over the far-zoom counters (a city's
-  // name matters more than the pins crowding round it), under the stack badges.
-  // The boxes of the plates' marks (a capital's star), for their
-  // tooltips (plates.js; MapView.plateAt).
+  // A garrison on a slope can stand well below the city's plot centre. Leave the plate
+  // beneath the lowest pair of boots, including when a river forced the squad to one side.
+  const feet = new Map();
+  if (r3d.mode === "hd2d" && ts >= 60) {
+    for (const s of r3d.stacks ?? []) {
+      if (!s.onCity) continue;
+      const id = v.map.city[s.k];
+      const x = r3d.nearX(s.anchor.x);
+      for (const t of s.anchor.tops) {
+        const boot = r3d.project(cam, [x, t.y, t.z]);
+        if (boot) feet.set(id, Math.max(feet.get(id) ?? -Infinity, boot.y));
+      }
+    }
+  }
+  // City plates sit above counters and below stack badges. The capital star and Wonder
+  // ribbon use the same position for drawing and hit testing (MapView.plateAt).
   const plateHits = [];
   r3d.plateHits = plateHits;
   for (const c of r3d.cities ?? []) {
@@ -417,7 +434,8 @@ function drawHudParts(r3d, cam) {
     const enemy = relOf(city.owner) === "enemy";
     const sw = enemy ? Math.round(fs * 0.8) : 0;
     const w = (name ? tw + pad * 2 : 0) + sizeR * 2 + 4 + (enemy ? sw + (name ? fs * 0.2 : pad) : 0);
-    const h = fs + 8;
+    const { h, wfs, above, centre } = cityPlateLayout(city, fs, p.y, feet.get(city.id));
+    p.y = centre;
     const x = p.x - w / 2;
     const y = p.y - h / 2;
     g.globalAlpha = seen ? 1 : 0.7;
@@ -521,8 +539,7 @@ function drawHudParts(r3d, cam) {
     // The Wonder the city holds (docs/CARDS.md, section 1): a distinct golden ribbon above
     // the city plate so barbarian strongholds and the cities that hold one stand out immediately on
     // the HD-2D map. The tier is the stronghold's (its garrison): a civilization's city shows none.
-    if (city.wonder !== null && city.wonder !== undefined) {
-      const wfs = Math.max(9, Math.min(13, Math.round(fs * 0.86)));
+    if (wfs) {
       const tier = city.stronghold && city.wonder_band ? ["I", "II", "III"][Math.min(2, Math.max(0, city.wonder_band - 1))] : "";
       const wname = ts >= 36 ? `✦ ${dname("TechType", city.wonder)}${tier ? ` · ${tier}` : ""}` : `✦${tier ? ` ${tier}` : ""}`;
       g.font = `700 ${wfs}px ${FONT}`;
@@ -531,7 +548,7 @@ function drawHudParts(r3d, cam) {
       const ww = wtw + wpad * 2;
       const wh = wfs + 7;
       const wx = p.x - ww / 2;
-      const wy = y - wh - (city.capital ? Math.max(6, Math.round(fs * 0.48)) : 4);
+      const wy = y - above;
       taken?.add([wx - 2, wy - 2, wx + ww + 2, wy + wh + 2]);
       g.save();
       g.shadowColor = "rgba(244, 198, 78, 0.72)";
@@ -608,11 +625,7 @@ function drawHudParts(r3d, cam) {
     const pr = Math.max(4, ts * 0.045);
     const pipW = !own ? 0 : glyph ? g.measureText(glyph).width : pr * 2;
     const bw = ow + pad + (sw ? sw + 3 : 0) + tw + (triW ? triW + 4 : 0) + (pipW ? pipW + 5 : 0) + pad;
-    // The standard stands to the left. Leave its heraldry visible and the health bar clear.
-    // Put the garrison's badge outboard of the gates. The same location
-    // works on either side of a river, whichever bank the figures chose.
-    const dx = s.onCity ? (s.spot[0] < 0 ? -1 : 1) * (0.12 * ts + bw * 0.47) : 0.08 * ts;
-    const bx = r3d.mode === "hd2d" ? p.x + dx - bw / 2 : p.x - ts * 0.16 - bw;
+    const bx = r3d.stackBadgeX?.(cam, s, p.x, ts, bw) ?? p.x - ts * 0.16 - bw;
     const by = p.y - bh - 7;
     const [body, rim] = RELATION_STYLE[rel] ?? RELATION_STYLE.peace;
     roundRect(g, bx, by, bw, bh, 3);
@@ -728,21 +741,26 @@ function drawYields(r3d, cam, g, inView) {
   }
 }
 
-/** The far zoom's owner labels: beside each stack's shield (`pins`: `{s, x, y, rw, r, rel, alpha,
- *  box}`, `box` the shield's `[x0, y0, x1, y1]`) a small plate naming its owner, the leader over the
- *  civilization (the barbarians' civilization alone: they have no leader), rimmed in the owner's
- *  colour; right of the shield, else left of it. A plate that would cover another shield or plate
- *  is left out (its shield's colour still says whose it is): the picked stack's placed first, then
- *  an enemy's, another foreign one's, then yours. `fs`: the leader's font size in px. */
+/** Height of the nameplate, its marks and the lowest safe line for the whole group.
+ *  The capital star rises 0.35 em above the plate with a 0.42 em radius. */
+export function cityPlateLayout(city, fs, desired, feet) {
+  const h = fs + 8;
+  const wfs = city.wonder == null ? 0 : Math.max(9, Math.min(13, Math.round(fs * 0.86)));
+  const above = wfs ? wfs + 7 + (city.capital ? Math.max(6, Math.round(fs * 0.48)) : 4) : city.capital ? fs * 0.77 : 0;
+  const centre = feet == null ? desired : Math.max(desired, feet + 2 + above + h / 2);
+  return { h, wfs, above, centre };
+}
+
+/** Keep every shield. Label nearby armies of one owner at their strongest stack with room
+ *  for a name. The selection and hover come first, then threats, visitors and our own stacks. */
 function drawOwnerLabels(g, pins, fs, taken) {
-  const PRIO = { enemy: 1, peace: 2, ally: 2, own: 3 };
-  const order = pins.map((p, i) => [p.s.picked ? 0 : (PRIO[p.rel] ?? 2), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const priority = (p) => p.s.picked ? 0 : p.hovered ? 1 : p.rel === "enemy" ? 2 : p.rel === "own" ? 4 : 3;
+  pins.sort((a, b) => priority(a) - priority(b) || b.level - a.level || b.force - a.force);
   for (const p of pins) taken.add(p.box);
   const lh = fs + 2;
   g.textAlign = "left";
   g.textBaseline = "middle";
-  for (const [, i] of order) {
-    const p = pins[i];
+  for (const p of pins) {
     const lines = ownerLines(p.s.top.owner);
     if (!lines.length) continue;
     const two = lines.length > 1;
@@ -753,9 +771,8 @@ function drawOwnerLabels(g, pins, fs, taken) {
       tw = Math.max(tw, g.measureText(t).width);
     });
     const w = Math.ceil(tw) + 8, h = lines.length * lh + 3;
-    const at = taken.beside(p, w, h);
+    const at = taken.placeOwner(p, w, h);
     if (!at) continue;
-    taken.add(at);
     g.globalAlpha = p.alpha;
     roundRect(g, at[0], at[1], w, h, 3);
     g.fillStyle = "rgba(18,14,12,0.82)";
@@ -779,7 +796,22 @@ export class OwnerLabelLayout {
     this.view = view;
     this.clear = view.clearRect?.();
     this.cells = new Map();
+    this.named = new Map();
     for (const panel of view.labelObstacles ?? []) this.add(panel);
+  }
+  /** Leave about two nameplates of space between repetitions. Only a successfully placed
+   *  name suppresses nearby duplicates. A distant detachment still gets its own label. */
+  placeOwner(p, w, h) {
+    const owner = p.s.top.owner;
+    const labels = this.named.get(owner) ?? [];
+    if (!p.s.picked && !p.hovered && labels.some((q) => Math.abs(p.x - q.x) < 200 && Math.abs(p.y - q.y) < 140)) return null;
+    const box = this.beside(p, w, h);
+    if (box) {
+      this.add(box);
+      labels.push(p);
+      this.named.set(owner, labels);
+    }
+    return box;
   }
   /** Prefer a complete label clear of the HUD. There can still be open map outside the
    *  central rectangle, e.g. either side of the orders panel. */

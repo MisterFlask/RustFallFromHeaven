@@ -177,8 +177,13 @@ export const IDLE_FLAG = 32;
 /** A card drawn draped (SPRITE_VS): its record's `drape` is a grid of vertices in the world
  *  (dress.js `drapeGrid`), drawn as triangles of their own rather than as an instanced quad. */
 export const DRAPE_FLAG = 64;
-/** Painted cities take the town's share of the regional colour grade (SPRITE_VS, MOOD_FS). */
-const CITY_FLAG = 128;
+/** Towns and important sites share the lighter regional grade (SPRITE_VS, MOOD_FS). */
+const SITE_FLAG = 128;
+/** Keep the same lighting for upright cards and those draped over a hillside. */
+function cardFlags(r) {
+  return (r.flip ? 1 : 0) | (r.banner ? 2 : 0) | (r.shadow ? 4 : 0) | (r.fade ? 8 : 0) |
+    (r.landscape ? 16 : 0) | (r.city || r.landmark ? SITE_FLAG : 0) | (r.resource ? 256 : 0) | (r.selected ? 512 : 0);
+}
 /** A draped vertex: aPos (3), aWorld (4), then the card's instance floats. */
 const DRAPED_FLOATS = 7 + FLOATS;
 
@@ -539,8 +544,7 @@ export class SpriteLayer {
           idle = true;
         }
       }
-      const flags = (r.flip ? 1 : 0) | (r.banner ? 2 : 0) | (r.shadow ? 4 : 0) | (r.fade ? 8 : 0)
-        | (r.landscape ? 16 : 0) | (idle ? IDLE_FLAG : 0) | (r.city ? CITY_FLAG : 0);
+      const flags = cardFlags(r) | (idle ? IDLE_FLAG : 0);
       const team = r.team ?? [1, 1, 1];
       const vis = r.vis ? [r.vis[0], r.vis[1], 1] : [0, 0, 0];
       arr.set([r.x, r.y, r.z, layer, w, h, r.phase ?? 0, flags, u, v, r.id ?? 0, r.glow ?? 0, team[0], team[1], team[2], r.bias ?? 0, anchor, ...vis], n * FLOATS);
@@ -580,7 +584,7 @@ export class SpriteLayer {
     for (const r of list) {
       const e = this.atlas.get(r.key);
       if (!e) continue;
-      const flags = (r.fade ? 8 : 0) | DRAPE_FLAG;
+      const flags = cardFlags(r) | DRAPE_FLAG;
       const team = r.team ?? [1, 1, 1];
       const vis = r.vis ? [r.vis[0], r.vis[1], 1] : [0, 0, 0];
       const inst = [r.x, r.y, r.z, e.layer, r.w, r.h, r.phase ?? 0, flags, e.u, e.v, r.id ?? 0, r.glow ?? 0, team[0], team[1], team[2], r.bias ?? 0, r.anchor ?? 0.5, ...vis];

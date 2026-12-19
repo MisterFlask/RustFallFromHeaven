@@ -9,12 +9,15 @@ import { SCENE_OUT } from "../shaders.js";
 // --------------------------------------------------------------------------------------------
 // Sprite cards
 
+/** Maximum lateral travel of the cloth in plots. The force badge clears the whole sweep. */
+export const BANNER_SWAY = 0.035;
+
 /** One card per instance, from a unit quad (aPos.x -0.5..0.5 across, aPos.y 0..1 up). The card's
  *  base point (where its feet or its painted ground's front stand) is iPosRot.xyz.
  *    iPosRot  base x, y, z, layer of the sprite array
  *    iScale   width, height (world units), phase, flags (1 flip, 2 banner, 4 shadow caster,
  *             8 fade the painted ground at the foot, 16 scenery, 32 an idle strip: four frames, two to a layer from this one, the
- *             second below the first -- hd2d/sprites.js IDLE, 64 draped, 128 painted city)
+ *             second below the first, 64 draped, 128 city or landmark, 256 resource, 512 selected unit)
  *    iTint    u extent, v extent (of the 256-texel layer; a frame's), object id, glow
  *    iTeam    owner colour, depth bias (toward the eye, world units)
  *    aExtra   (instanced) anchor across the card (0..1: where the base point is), the map point
@@ -48,6 +51,7 @@ flat out float vGlow;
 out vec3 vTint;
 flat out float vVis;
 flat out float vKeep;
+flat out int vFlags;
 flat out float vFade;
 out float vDepth;
 invariant gl_Position;
@@ -85,7 +89,7 @@ void main() {
   float y = aPos.y;
   // A banner's cloth ripples in the wind (the pole, its left eighth, stands still).
   float sway = 0.0;
-  if (banner) sway = sin(uTime * 2.3 + iScale.z * 6.2831 - y * 4.0) * 0.035 * smoothstep(0.15, 0.5, u) * y;
+  if (banner) sway = sin(uTime * 2.3 + iScale.z * 6.2831 - y * 4.0) * ${BANNER_SWAY} * smoothstep(0.15, 0.5, u) * y;
   vec3 p, pu;
   if (uMode > 1.5) {
     // Contact shadow: an ellipse on the ground under the figure, draped on the height field. (An
@@ -127,10 +131,11 @@ void main() {
   vTeam = iTeam;
   vId = iTint.z;
   vGlow = iTint.w;
-  // Figures and banners get a rim. A painted city takes the town's lighter colour grade,
-  // below the 0.97 mask for modelled towns so it keeps its own painted edges.
-  bool city = (flags & 128) != 0;
-  vKeep = iTeam.a > 0.05 ? 1.0 : city ? 0.95 : 0.9;
+  // Figures and banners get a rim. Painted cities and landmarks take a lighter grade,
+  // below the 0.97 mask for modelled towns so they keep their painted edges.
+  vFlags = flags;
+  bool site = (flags & 128) != 0;
+  vKeep = iTeam.a > 0.05 ? 1.0 : site ? 0.95 : 0.9;
   vFade = (flags & 8) != 0 ? 0.2 : 0.0;
   // In sight or remembered as the plot it stands for (a building's foot is on the plot's edge).
   vVis = texture(uVis, (aExtra.w > 0.5 ? aExtra.yz : vec2(iPosRot.x, -iPosRot.z)) / uMapSize).r;
@@ -152,7 +157,8 @@ void main() {
     vec3 here = uSunColor * k * mix(0.32, 1.0, sun) + amb + pool * 0.25;
     vTint = clamp(here / full, vec3(0.3), vec3(1.15));
     // Read cloth and painted roofs even in a forest. Let scenery keep the deep blue shadows.
-    if (vKeep > 0.93) vTint = max(vTint, vec3(0.78, 0.8, 0.92));
+    if ((flags & 512) != 0) vTint = max(vTint, vec3(1.0, 0.97, 0.94));
+    else if (vKeep > 0.93) vTint = max(vTint, vec3(0.78, 0.8, 0.92));
     else if (scenery) {
       float canopy = smoothstep(0.15, 0.60, h);
       vec3 shade = mix(vec3(0.58, 0.74, 1.18), vec3(1.06, 1.01, 0.91), sun);
@@ -216,6 +222,7 @@ flat in float vGlow;
 in vec3 vTint;
 flat in float vVis;
 flat in float vKeep;
+flat in int vFlags;
 flat in float vFade;
 in float vDepth;
 uniform float uExposure;
@@ -243,14 +250,18 @@ void main() {
       edge = max(edge, rim);
       if (i == 1 || i == 2) sunward = max(sunward, rim);
     }
-    c = mix(c, c * vec3(0.2, 0.16, 0.23), edge * 0.85);
-    c += vec3(0.34, 0.23, 0.08) * sunward;
+    // Keep the fine detail in small deposits. Reserve the bright gold edge for the
+    // selected figures, even when they share the ring with an escort.
+    bool deposit = (vFlags & 256) != 0;
+    c = mix(c, c * vec3(0.2, 0.16, 0.23), edge * (deposit ? 0.55 : 0.85));
+    if ((vFlags & 512) != 0) c = mix(c, vec3(1.0, 0.87, 0.49), sunward * 0.92);
+    else c += vec3(0.34, 0.23, 0.08) * sunward * (deposit ? 0.35 : 1.0);
   }
   // The art's colours, in the light where it stands, then veiled where only remembered (fogOfWar).
   vec3 lin = srgb(c) * vTint;
   oColor = vec4(fogOfWar(invFilmic(lin) / uExposure, vVis), vKeep);
   oND = vec4(0.0, 0.0, 1.0, vDepth);
-  // Glowing sprites (mana, gems, crystals): their bright, saturated pixels feed the bloom.
+  // Glowing sprites (mana, gems, summons): their bright, saturated pixels feed the bloom.
   float sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
   float hot = smoothstep(0.35, 0.8, sat) * smoothstep(0.45, 0.9, max(c.r, max(c.g, c.b)));
   oEmit = vec4(srgb(c) * hot * vGlow * smoothstep(0.5, 0.9, vVis), vId);
@@ -371,7 +382,7 @@ void main() {
   col += texture(uGlow, vUv).rgb * uGlowAmount;
   // Suppress the wide veil over the figure's dark ink, keeping direct glow and the bloom
   // it casts on its surroundings. The same keep mask protects the colours in the mood pass.
-  col += texture(uBloom, vUv).rgb * uBloomAmount * (c.a > 0.99 ? 0.33 : 1.0);
+  col += texture(uBloom, vUv).rgb * uBloomAmount * (c.a > 0.99 ? 0.33 : c.a > 0.93 ? 0.6 : 1.0);
   col = filmic(col * uExposure);
   o = vec4(pow(col, vec3(1.0 / 2.2)), c.a);
 }`;
@@ -448,14 +459,14 @@ void main() {
   md *= onMap;
   md2 *= onMap;
   // Figures and banners (keep mask 1) take only a little of the grade, and only its light: they
-  // must read on every ground, a red figure on hell's red included. Buildings' cards (0.9) take it
+  // must read on every ground, a red figure on hell's red included. Ordinary works and vegetation (0.9) take it
   // whole, as the land they stand on.
   bool figure = src.a > 0.99;
   float k = uMoodAmount;
   float hell = md.r * k, corrupt = md.g * k, lush = md.b * k, gloom = md.a * k;
   float frost = md2.r * k, arcane = md2.g * k, holy = md2.b * k, ash = md2.a * k;
   // Which way the surface under the pixel faces (1: the ground, up): the snow's dusting and the
-  // ley lines lie on the ground only: not on a card (its keep mask is 0.9 or more) nor on the
+  // fissures lie on the ground only: not on a card (its keep mask is 0.9 or more) nor on the
   // water (its keep mask is its glints', mostly 0; the ground's is about 0.87).
   float upward = smoothstep(0.5, 0.85, (mat3(uInvView) * nd.xyz).y) * step(src.a, 0.885) * smoothstep(0.6, 0.8, src.a);
   float L = lum(col);
@@ -464,7 +475,7 @@ void main() {
   vec3 lushC = sat(col, 1.04) * mix(vec3(0.9, 1.02, 0.94), vec3(1.07, 1.04, 0.9), smoothstep(0.25, 0.75, L));
   col = mix(col, lushC, lush);
   // Corruption (the Sheaim): the land darkened and cooled toward violet and slate by a multiply (its
-  // contrast kept), its shade deepened, only its bright accents (crystals, magic) pushed to magenta.
+  // contrast kept), its shade deepened, its bright accents pushed to magenta.
   float accent = smoothstep(0.35, 0.7, max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b))) * smoothstep(0.45, 0.8, L);
   vec3 cor = sat(col, 0.6) * vec3(0.74, 0.62, 0.92);
   cor = mix(cor * vec3(0.72, 0.62, 0.92), cor, smoothstep(0.0, 0.45, L));
@@ -480,14 +491,9 @@ void main() {
   hel = mix(hel, col * vec3(0.6, 0.55, 0.68) + vec3(0.06, 0.0, 0.0), wet);
   hel = mix(hel, col * vec3(1.25, 0.72, 0.4), hot);
   col = mix(col, hel, hell);
-  // And its ground is split by glowing cracks: a world-anchored network (the edges of cells about
-  // a plot across), pulsing slowly, on the ground only (a surface facing up, not a card).
-  // (The ground: the painted one's keep mask is under 0.85, the pixel-art one's 0.87; a card's 0.9.)
-  // (Not on the water: its keep mask is its glints', mostly 0; the ground's is 0.87.)
-  // The Sheaim fissures shine amethyst until hell takes the land. Mask out water, figures,
-  // and vertical faces using the actual ground normal and keep mask.
-  float rift = max(hell, corrupt);
-  if (rift > 0.05 && upward > 0.0) {
+  // Reserve fissures for hell. On ordinary ground the Sheaim's violet shadows carry their
+  // identity without drawing spurious paths between plots.
+  if (hell > 0.05 && upward > 0.0) {
     vec2 c = mcells(m + warp * 0.6, 0.95);
     float e = c.y - c.x;
     float crack = 1.0 - smoothstep(0.008, 0.035, e);
@@ -495,10 +501,9 @@ void main() {
     // Only some of the cells' edges are open: the net breaks into separate fissures.
     float open = smoothstep(0.42, 0.62, mnoise(m + 41.0, 1.6));
     float pulse = 0.75 + 0.25 * sin(uTime * 1.2 + c.x * 7.0 + m.x * 0.9);
-    float fire = smoothstep(0.12, 0.55, hell);
-    vec3 glow = mix(vec3(0.73, 0.12, 1.0), vec3(1.0, 0.32, 0.06), fire);
-    vec3 core = mix(vec3(1.0, 0.74, 1.0), vec3(1.0, 0.88, 0.54), fire);
-    float k2 = smoothstep(0.25, 0.8, rift) * upward * pulse * open;
+    vec3 glow = vec3(1.0, 0.32, 0.06);
+    vec3 core = vec3(1.0, 0.88, 0.54);
+    float k2 = smoothstep(0.25, 0.8, hell) * upward * pulse * open;
     col += glow * halo * k2 * 0.26;
     col = mix(col, mix(glow, core, crack * 0.66), crack * k2);
   }
@@ -515,15 +520,10 @@ void main() {
   fro = mix(fro, vec3(0.84, 0.88, 0.95) * (0.82 + 0.18 * Lf), drift * upward * 0.75 * (1.0 - hot));
   col = mix(col, fro, frost);
   // The arcane (the Amurites, the Luchuirp, the Runes of Kilmorph): a cool, clear lift, bright
-  // accents pushed to cyan, and thin ley lines glowing on the ground (isolines of a world-anchored
-  // noise, broken into lengths, pulsing slowly).
+  // accents pushed to cyan. Route lines are reserved for actual paths.
   vec3 arc = sat(col, 0.78) * vec3(0.86, 0.96, 1.14) + vec3(0.0, 0.01, 0.03);
   arc = mix(arc, col * vec3(0.78, 1.08, 1.28), accent);
   col = mix(col, arc, arcane);
-  float ley = 1.0 - smoothstep(0.0, 0.018, abs(mnoise(m + 61.0, 0.55) - 0.5));
-  float leyOpen = smoothstep(0.45, 0.6, mnoise(m - 13.0, 1.1));
-  float leyPulse = 0.7 + 0.3 * sin(uTime * 0.9 + m.x * 0.6 + m.y * 0.4);
-  col += vec3(0.25, 0.75, 1.0) * ley * leyOpen * leyPulse * upward * smoothstep(0.3, 0.8, arcane) * 0.5;
   // Holy light (the Mercurians, the Elohim, the Order): warm, the highlights lifted toward a soft
   // overexposure, the shade kept clean (warmed, not lifted).
   vec3 hol = col * mix(vec3(1.04, 1.0, 0.9), vec3(1.2, 1.12, 0.92), smoothstep(0.25, 0.75, L));
@@ -611,7 +611,7 @@ void main() {
     col *= 1.0 - smoothstep(0.3, 0.85, length(vc)) * 0.2 * d;
     col = mix(land, col, sea);
   }
-  // Painted (0.95) and modelled (0.97) towns take 30% of the grade.
+  // Cities and landmarks keep most of their own colours and the heat of their fires.
   if (!figure && src.a > 0.93) col = mix(src.rgb, col, 0.3);
   // A modelled town's pixel-art outline, as the cards carry theirs.
   // Its pixels (the keep mask 0.97, PROP_FS PIXEL_TOWN) go dark where what lies beside or below

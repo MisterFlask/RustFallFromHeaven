@@ -3476,8 +3476,10 @@ void main() {
     col = mix(col, g, uGrade);
   }
   // Alpha now carries how much screen-space filtering to apply. HD-2D's marked figures
-  // have already been filtered in sprite space. The other modes use full filtering.
-  o = vec4(clamp(col, 0.0, 1.0), src.a > 0.99 ? uFigureFilter : 1.0);
+  // have already been filtered in sprite space. Keep cities and landmarks between the
+  // figures and the surrounding ground. The other modes use full filtering.
+  float detail = src.a > 0.99 ? 1.0 : src.a > 0.93 ? 0.65 : 0.0;
+  o = vec4(clamp(col, 0.0, 1.0), mix(1.0, uFigureFilter, detail));
 }`;
 
 // --------------------------------------------------------------------------------------------
@@ -3579,9 +3581,11 @@ void main() {
       // realms meet each draws its own colour), its light spilling softly over that side.
       float inset = 0.025 + 0.04 * mnoise(m, 1.3);
       float dl = abs(dmin - inset);
-      float core = 1.0 - smoothstep(0.006, 0.018, dl);
-      float halo = exp(-max(dmin - inset, 0.0) * 16.0) * smoothstep(0.0, inset, dmin) * 0.49;
-      vec3 hot = mix(oc * 1.25, vec3(1.0, 0.98, 0.94), 0.3);
+      // Keep the owner's hue beside the brighter selection ring. Give borders their
+      // full halo on the political layer, where territory is the subject.
+      float core = 1.0 - smoothstep(0.005, 0.016, dl);
+      float halo = exp(-max(dmin - inset, 0.0) * 19.0) * smoothstep(0.0, inset, dmin) * mix(0.22, 0.49, uPolitical);
+      vec3 hot = mix(oc * 1.1, vec3(1.0, 0.98, 0.94), mix(0.14, 0.3, uPolitical));
       // A wash of the owner's colour over its own side of the edge, under the line: which side of a
       // border is whose.
       if (uBorderTint > 0.0) {
@@ -3601,19 +3605,19 @@ void main() {
   // The grid: faint lines on the plot edges (the logical board under the painted world), a dark
   // core in a light halo so it reads over the busy painted ground, light or dark.
   if (uGrid > 0.0 && uGridTicks > 0.5) {
-    // Or only its corners: each plot edge drawn within 0.13 of a plot of a corner, so each corner
+    // Or only its corners: each plot edge drawn within 0.07 of a plot of a corner, so each corner
     // shows a small cross -- a pale core in a thin dark halo, laid over (straight alpha). At half
     // strength on water (the plot's ground: world.js GROUND, shallows to ocean).
     vec2 d = min(f, 1.0 - f);
     float dm = min(d.x, d.y);
-    float tick = 1.0 - smoothstep(0.062, 0.10, max(d.x, d.y));
+    float tick = 1.0 - smoothstep(0.037, 0.07, max(d.x, d.y));
     if (tick > 0.0 && dm < 0.04) {
       int g = int(texelFetch(uTerrain, ci, 0).r * 255.0 + 0.5);
       float k = ((g >= 10 && g <= 12) ? 0.5 : 1.0) * (1.0 - uQuietReach);
       float core = (1.0 - smoothstep(0.003, 0.012, dm)) * tick;
       float halo = (1.0 - smoothstep(0.016, 0.036, dm)) * (1.0 - core) * tick;
       acc = overA(acc, vec3(0.05, 0.04, 0.03), halo * min(1.0, uGrid * 1.5) * k);
-      acc = overA(acc, vec3(1.0, 0.97, 0.88), core * min(1.0, uGrid * 2.5) * k);
+      acc = overA(acc, vec3(1.0, 0.97, 0.88), core * min(1.0, uGrid * 1.6) * k);
     }
   } else if (uGrid > 0.0) {
     vec2 d = min(f, 1.0 - f);
