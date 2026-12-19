@@ -431,7 +431,8 @@ be replicated for other siege engines, ranged units and spells. Here is how.
    kill longer, as for every action). On a melee crit or kill the pair is drawn at 2x from the contact frame to the
    end of the hold (a cut in, a cut out): a key pose is seen at twice its size there, so it has to hold up.
 5. A quarter-second return: the card fades and the pair ease back to their idles. On a dodge the card lands where the
-   target stood, and the target leans aside.
+   target stood and the target cuts to a separate dodge drawing. It holds that silhouette until the
+   return. The direction and offset leave room for the panels. Reduced motion omits the trail.
 
 The battle screen sets the attacker's line on the left facing right and the defender's on the right facing left, so
 rule 1 holds for both sides there: every unit strikes toward the side it looks, and that is where its target stands.
@@ -452,12 +453,27 @@ card is made.
 |---|---|---|
 | key pose `attack` | `crates/ffh-play/assets/app/pose/<unit>_attack.png` | one 160×128 frame, the feet at (80, 126): the unit at the moment it acts (the catapult's arm thrown, its bucket empty) |
 | key pose `hit` | `crates/ffh-play/assets/app/pose/<unit>_hit.png` | one 160×128 frame: the deepest point of its recoil |
+| key pose `dodge` | `crates/ffh-play/assets/app/pose/<unit>_dodge.png` | one 160×128 frame, a sidestep, crouch or deflection, including units with strips |
 | impact card | `crates/ffh-play/assets/app/fx/<card>_back.png`, `<card>_front.png` | the blow where it lands, in two layers on one canvas: `back` behind the target (dust, smoke, the glow of a fire), `front` over it (the stones, the flames' body). The card stands on its bottom centre, which lands 2 px below the target's feet. |
 
 `<unit>` is the M7 sprite's short name (`unit_catapult` → `catapult`). A unit with the full anim-sprint strips
 (`app/anim`) already holds one frame of each: its strike strip's blow (frame 4) and its flinch's recoil (frame 1), so it
-needs no key poses. Key poses are for every other unit, and are the cheap way to give one a snap: two frames instead
-of 23.
+it needs only a dodge. The other formation fighters use three stills. A new pose faces the same way as
+its standing sprite. Keep its contact foot near (80, 126), allow the weapon room at full extension,
+and review the three poses beside the standing unit on a flat background. Run
+`python anim-sprint/lib/pose_batch.py install --from <folder>` from the repository root to install
+finished PNGs and refresh `app/key_poses.js`. The folder can also be empty for an index refresh.
+
+The formation roster on 19 December 2026 has 328 fighters across the base units and cards. All have a
+separate dodge and either two held poses or the strike and flinch strips. The roster test reads the
+data files and resolves the art as a battle does. Ships outside formation combat use their own rules.
+For portraits the plan and report crop the standing sprite. Check its small chip as well as its
+large reserve card. If the automatic crop finds a weapon, rider’s mount or plume first, add the
+sprite’s short name to `PORTRAIT_FRAMES` in `battle_stage.js` with `[centerX, centerY, width]` in
+the original sprite’s pixels, before the figure is flipped. The crop is shared across dyes.
+
+Movement, damage, evasion and the choice of target all come from the log. The drawings do not roll
+another combat result.
 
 **Making them** (`lib/impact_cards.py`):
 - **Key poses:** take the frame from the unit's anim-sprint set when it has one, even an unshipped one (the catapult's
@@ -533,24 +549,25 @@ of 23.
   rakes under the talons were tried and dropped: the owner found the card stronger without them. A unit without an
   attack pose keeps its sprite (the lizardman ranger's art still shows its hawk on its shoulder).
 - `RANGED_CARDS` in `app/battle_stage.js`, by unit type: the card a unit's shots and bombards (only those) land as:
-  `arrows` for the 14 bow and crossbow units, `javelin` for the javelin thrower, `sling` for the two slingers and the
-  fawn, `musket` for the arquebus and Teutorix, `cannonshot` for the two cannons. A horse
-  archer's charge stays a charge.
-- `DIRECTED_CARDS` in `app/battle_snap.js`: cards drawn facing right or down-right (the hawk, the arrows, the
-  javelins, the sling stones, the musket ball, the ram), mirrored about their own centre for a blow toward the left. The rubble is not directed.
+  arrows, bolts, javelins, sling stones, muskets, cannon fire and the specialty shots. `MISSILES`
+  lists the single-layer shots. They need only `app/fx/<name>_front.png`. On a hit the impact follows
+  the held recoil. On a miss it stays at the old position. `impactsAt` places a volley over each
+  target and centres a blast over the group. A horse archer's charge stays a charge.
+- `DIRECTED_CARDS` in `app/battle_snap.js` lists shots drawn toward the right. The javelin is drawn
+  toward the left. Both orientations mirror for a shot from the opposite side. Rubble has no direction.
 - `crates/ffh-play/build.rs` embeds `app/pose` and `app/fx` (the server and the static site); new files there need
   nothing else. The timings live in `planOf` (the hold by kind) and `CARD` (the arrival).
 
-**Key frames still to make** (the plan of 5 November 2026; tick them off here). In battle, a unit with neither strips
-nor key poses still leans its sprite, and a shot or a spell still arrives as a streak. In order:
+**History of the key frames** (from the plan of 5 November 2026). Unlisted future units still have
+the sprite lean and a streak as a fallback.
 
 1. ~~*Impact cards for the spells*~~: done for nine looks (9 December 2026; `lib/gemini_cards.py`): fire (a fire
    burst), frost (ice shards in a snow burst), lightning (a bolt striking down), death (a sickly miasma with a skull's
    shape in it), holy (a pillar of light), nature (thorny vines bursting up), water (a crashing wave), arcane (a violet
    star in a ring of runes; the magic bolt's look) and starfall (a falling star), keyed by the spell's look, not its
    name. The other looks (body, chaos, earth and so on: charms and hexes for now) have none.
-2. ~~*The ranger's hawk*~~: done (5 November 2026; `UNIT_CARDS` above). Still open: his `hit` pose (he leans), and
-   the same for the beastmaster and the hunter if their art carries a bird.
+2. ~~*The ranger's hawk*~~: done (5 November 2026; `UNIT_CARDS` above). The ranger, hunter and beastmaster all
+   have hit and dodge poses.
    The scout has an attack pose too (a sword lunge; prompt only, above).
 3. ~~*Shots*~~: done (9 December 2026; `RANGED_CARDS`): arrows, javelins, sling stones (the slingers, the fawn) and
    a musket ball's flash and smoke (the arquebus, Teutorix).

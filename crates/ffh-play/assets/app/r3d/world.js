@@ -431,13 +431,19 @@ export class World {
       }
     }
     if (this.cliff > 0) {
-      // The land a slab: lifted whole from its shore, where it drops sheer to the floor at the
-      // face's foot. Not the ice (a sheet at the water's level) nor the unknown beside known water
-      // (`findLowVoid`): toward them the lift fades, and the land slopes down to them as it did.
-      // And a hill's crown stands over its scarp (`domes`). The ground steps at the shore and at a
-      // scarp: the terrain mesh cuts its faces there (terrain.js).
+      // Keep the sea's zero contour and the floor below it. Lower stretches of the dry
+      // rim into coves, leaving the headlands high. The same continuous field feeds the
+      // mesh, the river profiles, picking and the feet of the cards. Only known water
+      // cuts a cove. Ice and the unknown still meet the water without a face.
       const f = 1 - smoothstep(0.15, 0.6, ice + voidLo);
-      const land = h + this.cliff * f - cut;
+      let lift = this.cliff * f;
+      if (water > 0 && h < 0.12 && h > -0.12) {
+        const rock = N(0.54, 12.7, -3.5) + 0.36 * N(1.9, -8.8, 23.6);
+        const cove = 1 - smoothstep(-0.16, 0.12, rock + 0.9 * (hill + peak) - 0.32 * sand);
+        const edge = smoothstep(0, 0.22, water) * (1 - smoothstep(0.005, 0.12, Math.abs(h)));
+        lift *= 1 - 0.96 * cove * edge;
+      }
+      const land = h + lift - cut;
       this.hFloor = Math.max(h - CLIFF_FOOT * f - cut, bedFloor);
       this.hLand = Math.max(land, bedFloor);
       this.hCrown = Math.max(land + riseIn, bedFloor);
@@ -538,7 +544,7 @@ export class World {
         if (d0 > (scarps ? CROWN_REACH + 0.05 : 1.35)) continue;
         // Broad lobes break the rim without turning the crown into noisy rubble.
         // (With `cliff` fewer and shallower: each lobe of a crown's rim is a buttress of its scarp.)
-        const d = d0 + (scarps ? 0.04 * Math.sin(u * 5 + phase) * Math.sin(v * 4.5 - phase) : 0.055 * Math.sin(u * 8 + phase) * Math.sin(v * 7 - phase));
+        const d = d0 + (scarps ? 0.075 * Math.sin(u * 7 + phase) * Math.sin(v * 6 - phase) : 0.055 * Math.sin(u * 8 + phase) * Math.sin(v * 7 - phase));
         // A short exposure within a broad turf slope, rather than a sheer ring holding up a
         // flat pedestal. The outer shoulder carries the grass continuously down to the plain.
         const width = 0.62 - 0.42 * front;

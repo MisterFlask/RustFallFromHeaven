@@ -1569,9 +1569,10 @@ function upgradeTip(a, label, key) {
  *  its largest description, it would push the labelled buttons out of the card. */
 function isoAction(a, key, extra) {
   const listed = listedAction(a);
-  const label = actionLabel(a) + extra;
-  const help = helpOf(a);
   const hd2d = hd2dSkin();
+  const foundCity = hd2d && actionType(a) === "MISSION_FOUND" && !a.outpost;
+  const label = (foundCity ? "Found City" : actionLabel(a)) + extra;
+  const help = helpOf(a);
   // A finger cannot point at an order to read it: on a touch screen the orders say what they are.
   // (A disabled order that says why: the reason alone, as the card's box holds two lines.)
   const boxHelp = !a.enabled && a.why ? `[COLOR_NEGATIVE_TEXT]${a.why}[COLOR_REVERT]` : help;
@@ -1594,7 +1595,7 @@ function isoAction(a, key, extra) {
         ? [h("div.tip-title", label, key ? h("kbd", key) : null), h("div.tip-effects", markup(help)), calcTip(a.calc), actionReminders(a)]
         : tileTip;
   return h(
-    `button.action${listed ? ".listed" : ".tile"}${isDelete(a) ? ".danger" : ""}`,
+    `button.action${listed ? ".listed" : ".tile"}${isDelete(a) ? ".danger" : ""}${foundCity ? ".found-city" : ""}`,
     {
       disabled: !a.enabled,
       "data-kind": a.kind,
@@ -1610,7 +1611,7 @@ function isoAction(a, key, extra) {
       onblur: hd2d ? null : () => describe(null),
     },
     !listed ? actionIcon(a, 40) : LISTED.includes(a.kind) ? isoIcon(listedIcon(a), { px: 16 }) : actionIcon(a, 32),
-    listed ? h("span", label) : null,
+    listed || foundCity ? h("span", label) : null,
     !listed && key ? h("kbd", key) : null,
   );
 }

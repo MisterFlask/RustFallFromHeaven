@@ -112,8 +112,8 @@ their own fields, flying their owner's banners over the roofs -- compared alone 
 
 **The terrain pass** (2026-11-16) took up the two things the look target's land has and the
 mode's did not (the owner's direction: the land should be beautiful; no unit or resource art
-changed). **The land is a physical object** (§5f): it stands over its water as a slab with a sheer
-rock face at every shore, and the hills are crowns standing over rock scarps on the side they turn
+changed). **The land is a physical object** (§5f). The coast rises from low coves to sheer
+headlands, and the hills are crowns standing over rock scarps on the side they turn
 to the camera, neighbours joined into plateaus -- faces the terrain mesh now cuts, drawn from
 strips of pixel-art rock under a lip of overhanging turf, with steps where a road climbs one. **The ground is drawn** (§5g): each ground a
 tile of pixel art in the cards' hand, laid at the cards' density with its texels sharp and in its
@@ -138,6 +138,78 @@ a tone darker or lighter; roads, fields, worn earth and river banks in the same 
 | hell land | [hd2d/hell.jpg](hd2d/hell.jpg) |
 | a settlement at four camera pitches | [hd2d/city-pitch.jpg](hd2d/city-pitch.jpg) |
 | a pan-and-zoom film (10 s, not in the repository: `tools/r3d-lab.mjs --capture`) | — |
+
+### Painted landscape and held battle poses · 19 December 2026
+
+#### First Light
+
+On turn zero a human player's ready settler opens in close view. The landscape follows the
+generated map on every start. For a reproducible check in New Game, leave the civilization
+and leader on Random. Choose Fractal, Small, three opponents and medium sea level. Seed 3
+opens on the Kuriotates coast, 5 in a Luchuirp valley, 9 in an Amurite forest and 27 beside
+a Lanun strait. Move the pointer off the map to see the clearing, then preview a move.
+The gold perimeter should brighten without changing shape. Zoom one step out to check the
+normal map.
+
+* **Composition.** `MapView.frameOpening` chooses 220, 168, 128 or the normal play zoom according
+  to the space available. `MapHd2d.openingAim` leaves headroom for hill starts and shifts the
+  frame toward friendly companions up to two plots away. It counts each flank once and respects
+  map wrapping. On a narrow display the shift gives their tags more room. The closest opening
+  view looks down at 41° with the default lens. Manual zoom, founding a city or advancing the turn
+  ends that framing. Observers, debug starts, saved empires and other renderers keep their cameras.
+* **Party.** A cart travels with the settler outside a city. It shares the settler's pick ID,
+  has a separate tween key and adds no game object. The cart checks the bank or hilltop under both wheels.
+  The escort closes ranks at the edge of a narrow ridge. Large stacks keep their normal formation.
+* **Orders.** The gold ring marks the selected party. `uQuietReach` reduces the contrast of the
+  movement perimeter and corner marks only at rest at the opening camp on the terrain layer.
+  A path, waypoints, targets, a city view, changing layers or selecting another plot restores
+  full contrast. Red attacks and cyan targets keep their separate frames throughout.
+* **Sunlight.** `uClearing` holds the starting plot centre and the strength of a break in
+  the cloud shadow. The light stays at that map position during panning and path previews.
+  Terrain and painted scenery share the two scales of drifting shade in `daylight`. Scenery
+  cards use bit 16 for a gradient between the root and crown. The flag leaves the lighting
+  of a figure uniform. The contact pass places a short shadow under both wheels and boots.
+* **Atmosphere.** The land and water use one cloud field. The cloud painting projects onto
+  the plane of the sea along the viewing ray so it can continue over a steep bank. The actual
+  surface coordinates still determine visibility. Wavelets give way to foam and glints over
+  shoals. `cascadeFeet` uses the same height samples as the river ribbon to put spray at
+  the bottom of a drop. The motion and particle controls apply to these effects.
+* **Ground art.** `hd2d/index.js` uploads `clouds.webp`, `meadow.webp` and `waves.webp` once
+  per scene. Each uses a 1024² tile with a feathered 128 px overlap at upload, mipmaps and a
+  whole number of repeats across the map. Failed decodes leave a transparent pixel so the
+  underlying materials still work. `gnd_face`, `gnd_lichen`, `gnd_rock`, `gnd_dirt`, `gnd_straw`,
+  `gnd_sand` and `gnd_marsh` have painted RGB with their original alpha masks. Keep the tile
+  dimensions and masks when repacking them.
+* **Scenery.** Mature trees rise at the back of a grove. Front rows stay low near a party,
+  site or city. `bracken_*` and `sedge_1` fill the edges, `bluff_*` sits at exposed steps and
+  `shore_reef_*` sits off the centre of an empty coastal plot beside known land. The bank
+  cards claim their own stones, rushes and silt so the modelled set stays out of their way.
+  The files in `art/` are the shipped originals for these replacements. The older drawing
+  scripts recreate the previous designs. Run `python tools/hd2d/art.py index` after editing cards.
+
+#### Towns and battle poses
+
+* The Kuriotates and Sheaim join the Khazad in using painted settlements (§5c). Each has three
+  sizes, with separate walled and open versions for the two new families. Size and capital status
+  affect their footprint. Other cities continue to use the building kit, also the fallback for an
+  absent card. Garrison badges sit outboard of the gate. Production, population and warnings occupy
+  the short city panel. **Details** unfolds the yields and queue in the space above the unit strip.
+* The full-screen battle pauses the terrain render loop until it closes. The two halves of the
+  field use their plots' terrain. Five paintings, the map's tree cutouts and a gate for the city's
+  civilization sit behind the formation. Water and unrecognized terrain retain the tile renderer.
+  On tall screens `battleLayout` sizes the controls independently of the board. The two plot
+  paintings fill the space around the action. The canvas and its pointer overlay use the same
+  transform. A tall plan spaces out the lanes and centers the fall chances over the fighters
+  at up to three lanes. Rotating the screen recomputes both the cells and the tap positions.
+  To check framing and the gate, run the battle capture below with `--view 390x844`.
+  `app/fx/gate_<civ>.webp` is the painted entrance. Register new entrances in `battle_stage.js`
+  (`GATES`). Old logs without a known gate can still draw the city sprite. Slow automatic replays
+  can shed surplus supersampling after eight slow frames. The manual capture clock keeps full quality.
+* The roster, strike and reaction drawings and projectile overlays are described in
+  [Animating units](../anim-sprint/ANIMATING_UNITS.md). To inspect the release poses, run
+  `node tools/battle-shots.mjs --renderer hd2d --page --fixtures field,city --scale 2 --only plan,strike,dodge,shot,evade,spell,close,report`.
+  Use `node tools/battle-clip.mjs --renderer hd2d --fixture field --from 0 --to 11 --fps 30 --out field.mp4`
+  for a fixed-step clip.
 
 ## 3. Architecture
 
@@ -540,7 +612,7 @@ stands as one painted card (`hd2d/dress.js` `CITY_CARDS`, `cityCard`), chosen by
 isometric map's city sprites are (iso.js `citySprites`): `city_khazad_1` at size 3 and under,
 `city_khazad_2` up to 8, `city_khazad_3` from 9. The owner asked for it ("make these the Khazad
 cities instead of our current designs"). The card's foot stands at `CITY_CARD_SPOT` (plot-local
-0.06, 0.05) and its width is `CITY_CARD_WIDTH` (0.59, 0.75 and 0.84 of a plot by tier: the cities'
+0.06, 0.05) and its width is set by `CITY_CARDS.khazad` (0.59, 0.75 and 0.84 of a plot by tier: the cities'
 sizes against the banner in the owner's pictures), at
 `BIAS.building`, so the banner and the garrison draw before it and the land's props sort by depth;
 these values are the implementer's defaults. `dressSpriteStatic` adds the city's plot to
@@ -844,11 +916,12 @@ texture on their steep side: the terrain mesh, six vertices a plot, could only r
 has steps (the owner's direction, 2026-11-16: the land should be beautiful; no unit or resource art
 changed):
 
-* **The world** (`world.js`, the mode's `cliff` option: `CLIFF` 0.18 in hd2d/config.js; the 3D
-  renderer's world, without it, is unchanged to the bit). `heightAt` keeps the *shore field* -- the
-  ground before any step, continuous, zero at the shore -- lifts all dry land by `CLIFF` and drops
-  the floor by `CLIFF_FOOT` (0.05), so at the shore the ground steps by 0.23 of a plot: about 14 px
-  of face at the gameplay zoom, 26 at 168. The hills (`domes`) have a *scarp field*, positive on
+* **The world.** With the HD-2D `cliff` option, `World.heightAt` keeps the shore field continuous
+  and zero at the waterline. It lifts the dry ground by up to `CLIFF` (0.24 of a plot) and drops
+  the floor by `CLIFF_FOOT` (0.05). Two scales of periodic noise lower parts of the bank into
+  coves beside known water. Sand favours a low rim, hills and peaks favour a headland.
+  The same heights determine the mesh, river profiles, picking and foot placement.
+  The hills (`domes`) have a *scarp field*, positive on
   their crowns: on the side a hill turns to the south, toward the camera (each hill its own way, as
   before), the crown stands sheer over its shelf, up to `SCARP` (0.2 of a plot; 0.7 to 1 of it,
   each hill its own), tapering out over about a sixth of a plot of rim to nothing round the back,
@@ -897,11 +970,11 @@ changed):
   reaches the shore.
 * **The water** measures the sea's depth, foam and shore lace by the shore field (the height
   texture's second channel, `SHORE_FIELD`: a face's height does not interpolate; the rivers'
-  program keeps the ground itself). The floor at a face's foot is dark stone, not a sandy shelf; a
-  beach lies only where the face fades out beside open water. **Shore stones** (`dressShores`)
-  stand in the shallows a little way off the face, a loose row with a boulder now and then, their
-  feet just over the water's level, no longer a rim on a beach. Rivers still turn white where they
-  fall (§5b): off a crown's side, and over the land's face into the sea.
+  program keeps the ground itself). Broken stone, a wet band of sand or frost-covered scree meets
+  the sea according to bank height and ground type. `dressShores` scatters stones in small groups
+  on the submerged side of the zero contour. Rivers turn white as they fall from a hill or into
+  the sea.
+
 * **What stands on the land** takes its height from the same `heightAt`: a figure, a mine or a
   tree stands on a crown or at its foot, never in the face. What belongs to a land plot stands on
   its land (`onLand`, hd2d/dress.js): a building's foot, a banner, a resource or a group of figures
@@ -950,19 +1023,18 @@ soft, smooth surface under crisp cards -- two media. Now the ground is art in th
   prairie at #e8c86a, sand at #f8dea8): over six views of the turn-200 game the picture's median
   luminance is 1 to 3% under the map before (the shores' pale beaches are rock now) and its
   saturation 2 to 6% over.
-* **Which ground lies where is cut hard**: one ground holds an art pixel. The borders between
-  plots' grounds wander off the grid by a noise of the map (up to 0.42 of a plot; a plot's centre
-  keeps its own ground) and are broken into lobes a few art pixels across (the utility tile,
-  `gnd_pix`). Grassland and prairie are two tiles, cut the same way. Over the water the ground is
-  the land's own right to its rim. The unknown's cloud (docs/R3D.md §9) thins out over the nearest
-  known ground.
+* **Ground transitions.** Each plot keeps its own material at the centre. At its edges, map
+  noise and the utility tile (`gnd_pix`) bend the transition up to 0.42 of a plot. The four
+  weights are sharpened to a power of 4.5, with patches of green in the straw where grassland
+  and prairie meet. Land carries its own material to the rim. The cloud over unexplored plots
+  thins out over the nearest known ground.
 * **Patches of tone.** A noise of the map at two sizes steps a pixel one tone darker or lighter, in
   each ground's cast (the snow's shade is blue). A tile's alpha pushes that cut, so a patch on
   grass ends in upright teeth, like blades, on straw in lying ones, on sand in an even curve. The
   patches do not repeat with the tile and hide its repeat (2.1 by 3.8 plots).
 * **What is laid on the ground**: a wood's floor is the ground's own drawing a deep tone darker (a
-  jungle's and an ancient wood's each in their cast); flood plains are the grass's tile in patches
-  on the sand; frozen sea is the snow's tile in a pale blue, cut into floes by the utility tile's
+  jungle and ancient woods each have their own cast). Patches of meadow and silt over sand mark
+  flood plains. Frozen sea uses the snow tile in a pale blue, cut into floes by the utility tile's
   cracks; a road is a light track of the dirt's tile with a darker edge, the grass beside it worn
   dry in patches; a yard is worn to the dirt's tile in two steps; a river's banks are a tone lusher
   and its cut bank wet earth; a field is its crop's tile.
@@ -1088,11 +1160,9 @@ ground for villages, and at least three houses beside a village's landmark.
 
 ## 6. Light, moods and the post passes
 
-* **The sun** stands at the upper left of the view (west and a little north, about 45° up), where
-  the sprites' painted light comes from; shadows fall toward the lower right. The camera never turns.
-  Little fill comes from the sky and the ground, and cast shadows are less floored than the
-  painterly look's (`stylize` 0.7): shade goes deep, as the look target's near-black woods and
-  hollows under bright accents.
+* **The sun** stands in the upper left of the view, west and slightly north, about 33° up.
+  Its warm light matches the highlights painted on the cards. Shadows fall toward the lower
+  right. Cool sky light keeps the hollows of the woods legible. The camera remains north up.
 * **Region moods** (`mood.js`): eight per-plot moods in two RGBA textures of the terrain data
   (`MapTextures.setMood`: `mood`, `mood2`), from what the player knows: **hell** (hell terrain;
   flames, volcanoes, souls), **corruption** (the Sheaim; part of the Infernals, Calabim and
@@ -1520,13 +1590,27 @@ letter-spaced over a fading gold rule; list rows lit by a warm gold band fading 
 lettering is Vollkorn (SIL Open Font License 1.1; embedded in the client, `app/fonts/`, its licence
 `app/fonts/OFL.txt` beside it, so nothing is fetched from the internet), warm cream with lining
 figures: the semibold face for ordinary bold, the bold for titles, the italic for the top bar's
-prompt (choose research, in sky blue). The icons stay the M7
-set's, the labels drawn on the map's canvas (city plates, unit badges) their own. The title screen
-wears the dress from its first paint (`syncSkin` sets `.hd2d` while the map is being prepared too,
-not only once it draws): its menu as wood plaques, its logo the bold in a gold gradient in place of
-the isometric skin's pixel capitals, on a dark brown shade. The battle
-screens keep the isometric skin's pixel look. On a desktop the panels are drawn at 80%, so the map,
-not the panels, holds the screen.
+prompt (choose research, in sky blue). The M7 set supplies most controls and the labels over the map have their own type.
+Map panels use a smaller scale on desktop so the board stays in view.
+
+### Title, civilizations and advisors
+
+The title panorama (`app/title/hd2d.webp`) and the figure on the cliff (`basium.webp`)
+share one moving frame. The WebGL fire in `title_doom.js` samples only the landscape. The
+menu and Basium stay legible as the valley burns. The picture fills a wide display and is
+reframed between title and controls in portrait. Reduced motion keeps it still.
+
+In `advisors.css`, `data-realm` selects the same home landscape for a civilization in setup,
+diplomacy and its city screen. `modals.js` assigns themed headings to the other full advisors.
+The art lives behind ordinary text and buttons. Short confirmations have no scene header.
+The active city, government and ruler still come from the game. Shared leaders use the selected
+civilization's help from `setup.rs`.
+
+The research illustrations use one WebP atlas (`title/knowledge.webp`, 10 columns by 9 rows
+of 128 px). The rows of `TECH_TILES` in `isoui.js` give the order. Look up a technology by
+type name so a new data order cannot swap its picture. The map medallion, tree cards, search
+hits and inspector all use `techIcon`. If a new technology lacks a picture its name remains
+visible. The tree keeps the prerequisite graph, unlock icons and status cues at every zoom.
 
 The figures are cards that face the camera: they look the same at any pitch. The settlements and
 buildings are cards too, but their art has its ground painted in, drawn for the isometric map's
@@ -1544,7 +1628,10 @@ The one exception is the city screen (2026-11-21, the owner's request): while it
 turns to look straight down (`Map3D.top` eases it to 90° and back, map3d.js `camera`), so the
 city's plots read as a square grid and each citizen's plot is plain to see. The cards then lie flat,
 facing up; the tilt-shift is off and the ground's art pixels square again north-south
-(`beforeFrame`). The isometric fallback keeps its view: its art is drawn for that angle.
+(`beforeFrame`). The camera measures the side panels and summary when the city opens
+and on resize. The HUD now draws only working plots over this map. Long yield rows use
+numbers at lower zoom steps. The compact layout switches to the dialog's clickable plot grid
+at 1000 px wide or 600 px high. The isometric fallback keeps its view: its art is drawn for that angle.
 
 ## 9b. The board under the picture (2026-11-28)
 

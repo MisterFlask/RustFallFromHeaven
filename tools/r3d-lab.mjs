@@ -35,7 +35,7 @@ import { ROOT, parseArgs, chromiumLaunch, webglRenderer } from "./web-lib.mjs";
 const args = parseArgs(process.argv.slice(2), { gpu: "flag", scale: "v", out: "v", query: "v", w: "v", h: "v", shots: "v", serve: "flag", port: "v", timeout: "v", time: "v", stability: "flag", shift: "v", configs: "v", capture: "v", frames: "v", fps: "v" });
 const APP = path.join(ROOT, "crates", "ffh-play", "assets", "app");
 const LAB = path.join(ROOT, "crates", "ffh-play", "r3d-lab");
-const TYPES = { ".js": "text/javascript", ".mjs": "text/javascript", ".html": "text/html", ".json": "application/json", ".png": "image/png", ".css": "text/css" };
+const TYPES = { ".js": "text/javascript", ".mjs": "text/javascript", ".html": "text/html", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".css": "text/css" };
 
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, "http://x");

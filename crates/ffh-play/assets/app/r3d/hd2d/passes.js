@@ -11,7 +11,7 @@ import * as H from "./shaders.js";
 /** The mode's programs, `[name, vs, fs, defines]` by key in the order they are built (`packed`: the
  *  pipeline's, Pipeline.packed). r3d-lab/compile.html measures the same list. */
 export function hd2dPrograms(packed) {
-  const C = COMMON;
+  const C = "#define HD2D_LIGHT 1\n" + COMMON;
   return {
     // (Into the packed scene when the pipeline packs it: shaders.js SCENE_PACKED.)
     sprite: packed ? ["hd2d-sprite", C + H.SPRITE_VS, packedScene(C + H.SPRITE_FS), { SCENE_PACKED: 1 }] : ["hd2d-sprite", C + H.SPRITE_VS, C + H.SPRITE_FS],

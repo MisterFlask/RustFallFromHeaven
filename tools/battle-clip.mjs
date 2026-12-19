@@ -6,7 +6,7 @@
 // which a still cannot show.
 //
 //   node tools/battle-clip.mjs --bin <built>/ffh-play --out FILE.mp4 [--gif FILE.gif]
-//        [--fixture field] [--query "&name=value"] [--from 0] [--to 12] [--fps 30]
+//        [--renderer hd2d] [--fixture field] [--query "&name=value"] [--from 0] [--to 12] [--fps 30]
 //        [--speed 1] [--scale 1] [--crop x,y,w,h] [--gif-fps 20] [--gif-width 640]
 //        [--assets crates/ffh-play/assets] [--keep DIR]
 //
@@ -21,9 +21,10 @@ import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { ROOT, parseArgs, findBin, tempDir, startServer, until, skipped, chromiumLaunch } from "./web-lib.mjs";
 
-const args = parseArgs(process.argv.slice(2), { bin: "value", out: "value", gif: "value", fixture: "value", query: "value", from: "value", to: "value", fps: "value", speed: "value", scale: "value", crop: "value", "gif-fps": "value", "gif-width": "value", assets: "value", keep: "value" });
+const args = parseArgs(process.argv.slice(2), { bin: "value", out: "value", gif: "value", renderer: "value", fixture: "value", query: "value", from: "value", to: "value", fps: "value", speed: "value", scale: "value", crop: "value", "gif-fps": "value", "gif-width": "value", assets: "value", keep: "value" });
 if (!args.out && !args.gif) throw new Error("give --out FILE.mp4 or --gif FILE.gif");
 const ASSETS = path.resolve(args.assets ?? path.join(ROOT, "crates", "ffh-play", "assets"));
+const RENDERER = args.renderer ?? "iso";
 const FPS = Number(args.fps ?? 30);
 const FROM = Number(args.from ?? 0);
 const TO = args.to !== undefined ? Number(args.to) : null;
@@ -60,7 +61,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: Number(args.scale ?? 1) });
   page.on("pageerror", (e) => ((failed = true), console.error(`page error: ${e.message}`)));
   page.on("console", (m) => m.type() === "error" && console.error(`console: ${m.text()}`));
-  await page.goto(`${server.url}/?renderer=iso&battle=${args.fixture ?? "field"}${args.query ?? ""}`);
+  await page.goto(`${server.url}/?renderer=${RENDERER}${RENDERER === "hd2d" ? "&force3d=1" : ""}&battle=${args.fixture ?? "field"}${args.query ?? ""}`);
   const ready = (expr, what) => until(() => page.evaluate(expr), what, 60000, 100);
   await ready(`!!window.ffh?.battle && window.ffh.battle.screen === "plan" && window.ffh.battle.plan.ready`, "the plan");
   await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));

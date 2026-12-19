@@ -531,6 +531,14 @@ export function turns(n) {
   return n === 1 ? "1 turn" : `${n} turns`;
 }
 
+/** The city's food_turns is the remaining food when growth has stopped. */
+export function cityGrowthText(c) {
+  if (c.outpost) return "—";
+  if (c.food_difference < 0) return "Starving";
+  if (c.food_difference === 0) return "Not growing";
+  return c.food_turns > 0 ? turns(c.food_turns) : "—";
+}
+
 /** A score for people: the score is a share of the world in basis points (docs/SCORE.md), shown
  *  as a percentage: 1341 -> "13.4%". */
 export function scoreText(bp) {

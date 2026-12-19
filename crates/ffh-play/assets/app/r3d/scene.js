@@ -32,6 +32,9 @@ export function marksData(w, h, targets, path, reach = null) {
   const put = (list, ch, val) => {
     for (const [x, y] of list ?? []) if (x >= 0 && y >= 0 && x < w && y < h) a[(y * w + x) * 4 + ch] = val;
   };
+  // The reply lists destinations. Include the origin inside the perimeter
+  // so there is no extra frame running through the selected party.
+  if (reach?.plots?.length && reach.x != null && reach.y != null) put([[reach.x, reach.y]], 2, 128);
   put(reach?.plots, 2, 128);
   put(reach?.attacks, 2, 255);
   put(targets, 0, 255);
@@ -74,6 +77,25 @@ export function riverFall(lv, along) {
     for (let j = Math.max(0, k - 6); j <= Math.min(N - 1, k + 2); j++) f = Math.max(f, drop[j] * (j > k ? 1 : 1 - (k - j) / 7));
     return f;
   });
+}
+
+/** Foot of each cascade. Use the same resampled heights as the ribbon.
+ *  A stretch of rapids gets a single plume, at its lowest point. */
+export function cascadeFeet(pts, levels, fall) {
+  const feet = [];
+  for (let k = 0; k < fall.length; k++) {
+    if (fall[k] < 0.55) continue;
+    let low = k, peak = levels[k];
+    while (k + 1 < fall.length && fall[k + 1] >= 0.36) {
+      k++;
+      if (levels[k] < levels[low]) low = k;
+      peak = Math.max(peak, levels[k]);
+    }
+    if (peak - levels[low] < 0.14) continue;
+    const [x, y] = pts[low];
+    feet.push({ x, y: Math.max(SEA, levels[low]), z: -y });
+  }
+  return feet;
 }
 
 /** One asset's vertex buffer, shared by its per-chunk instance buckets. */
@@ -305,6 +327,7 @@ export class Scene {
     const gl = this.gl;
     this.rivers?.dispose();
     this.rivers = null;
+    this.cascades = [];
     const world = this.world;
     const v = [];
     // Half the ribbon's width: the widest the water's edge may wander, and a pixel or two more.
@@ -335,6 +358,7 @@ export class Scene {
       const level = (p) => riverLevel(world, p[0], p[1]);
       const lv = pts.map(level);
       const fall = riverFall(lv, along);
+      if (world.cliff > 0) this.cascades.push(...cascadeFeet(pts, lv, fall));
       const rows = [];
       const row = (p, t, y, s, b, past, f) => rows.push([[p[0] - t[1] * half, y, -(p[1] + t[0] * half)], [p[0] + t[1] * half, y, -(p[1] - t[0] * half)], s, b, past, f]);
       // The river and a cap past each end (the shader rounds it). A cap sits a hair lower, more the
@@ -539,6 +563,9 @@ export class Scene {
       uDecal: this.decal,
       uOwner: this.tex.owner,
       uHeight: this.tex.height,
+      uCloudArt: this.clouds,
+      uMeadow: this.meadow,
+      uWaves: this.waves,
       uMat: this.materials.tex,
       uMatMean: this.materials.mean,
       // The ground's faces (a mode's: the HD-2D map sets `cliffArt`; shaders.js CLIFF_FACE).

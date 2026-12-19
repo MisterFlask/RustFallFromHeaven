@@ -5,6 +5,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as St from "../app/state.js";
 
+test("the city list distinguishes turns to grow from food left when growth has stopped", () => {
+  const city = { food_difference: 2, food_turns: 1 };
+  assert.equal(St.cityGrowthText(city), "1 turn");
+  assert.equal(St.cityGrowthText({ ...city, food_turns: 4 }), "4 turns");
+  assert.equal(St.cityGrowthText({ food_difference: 0, food_turns: 25 }), "Not growing");
+  assert.equal(St.cityGrowthText({ food_difference: -2, food_turns: 25 }), "Starving");
+  assert.equal(St.cityGrowthText({ ...city, outpost: { lane: "open" } }), "—");
+});
+
 const data = {
   kinds: ["UnitType", "TechType", "OrderType", "BuildingType"],
   tables: {

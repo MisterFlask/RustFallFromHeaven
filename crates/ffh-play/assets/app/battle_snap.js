@@ -17,10 +17,10 @@
 // slash is gone within a sixth of a second and a flare within a third; the damage number pops in,
 // sized by the blow. A held beat follows (0.5 to 1.3 s by kind, the stop included) with embers or
 // dust drifting and the breathing going on, then a quarter second's ease back to the cells (the
-// return). A crit holds longer; a kill holds on the contact frame and its death plays after the return; a miss is a dodge with a
-// whiff; a heal glows with motes; a shot or a spell snaps the shooter on its own cell with the shot
+// return). A crit holds longer; a kill holds on the contact frame and its death plays after the return; a miss cuts to a
+// dodge, leaving the blow at the vacated spot; a heal glows with motes; a shot or a spell snaps the shooter on its own cell with the shot
 // arriving as a streak, or, for a kind with an impact card (a bombard: the rubble), with one still
-// image of the blow arriving fast over the target, braking hard, held and fading on the return (a
+// image of the blow on the target from the cut, held and fading on the return (a
 // unit with a card of its own, the ranger's hawk, strikes that way from its cell); splash targets
 // snap together; a knock-back eases its target back a row during the return; one that escapes a
 // killing blow leaves the field after it. On crits and kills only, the rest of the field drops
@@ -40,7 +40,7 @@
 //
 // Key frames, not motion (the owner's call, 2026-11-05, on the catapult's rubble): each fighter of a
 // snap holds one frame for the whole beat (the strike strip's blow and the flinch's recoil, or a
-// unit's key poses: `attack` and `hit`, app/pose), and the blow itself is one held image (the impact
+// unit's key poses: `attack`, `hit` and `dodge`, app/pose), and the blow itself is one held image (the impact
 // card, app/fx). anim-sprint/ANIMATING_UNITS.md, "Impact cards and key poses", says how to add them.
 // The blow staged across the screen on its target's lane, and the dash-in, the hit-stop, the
 // recoil and the scaled shake with it, are the owner's pick of 2026-11-29 from the battle screens'
@@ -57,7 +57,7 @@
 // node (assets/test/battle_snap.test.mjs); the drawing needs a canvas.
 
 import { kindOf, kindKey, dmgText, spellName } from "./battle_log.js";
-import { drawPicX, leanTurn, silhouette, impactPic, spellPic, camToWorld, STRIKE_HIT, FRAME_W, FRAME_H, SPELL_CARDS } from "./battle_stage.js";
+import { drawPicX, leanTurn, silhouette, impactPic, spellPic, camToWorld, STRIKE_HIT, FRAME_W, FRAME_H, SPELL_CARDS, MISSILES } from "./battle_stage.js";
 import { WIND, fxOf, isCharm, charmEffect, windOf, handOf, ring, orb, gather, flight, impact, charmMark } from "./battle_spellfx.js";
 
 /** ms of stillness before a ranged action's or a heal's contact frame (the snap needs a still
@@ -86,7 +86,7 @@ export const impactOf = (P) => (P?.snap && P.ranged ? P.card ?? (P.spell && SPEL
 /** Whether card `card` appears in place on its target (a spell's: it does not fly in). */
 const stillCard = (card) => typeof card === "string" && card.startsWith("spell_");
 /** Cards drawn facing right, mirrored for a blow toward the left. */
-const DIRECTED_CARDS = new Set(["hawk", "arrows", "javelin", "sling", "musket", "ram"]);
+const DIRECTED_CARDS = new Set(["hawk", "arrows", "javelin", "sling", "musket", "ram", ...MISSILES]);
 
 /** The caption over the field while event `e` acts: the attack's name, or null for a plain strike or
  *  shot (a defensive strike is a shot) and for a charm (its name is over the units it lands on). */
@@ -96,11 +96,8 @@ export function captionOf(e) {
   if (k === "Spell") return spellName(e.spell);
   return k === "Strike" || k === "Shoot" || k === "None" ? null : k;
 }
-/** How the card arrives (ms at 1x): its approach decays as exp(-t / BRAKE), so it covers most of
- *  the way in the first two frames and then all but stops; it starts ARRIVE px back along the line
- *  of the blow and RISE px up, a third larger (GROW), trailing ghosts while it is still fast, then
- *  settles DRIFT px a second. */
-const CARD = { BRAKE: 55, ARRIVE: 150, RISE: 70, GROW: 0.3, DRIFT: 4 };
+// The projectile is on the victim from the contact frame. Only its trailing impressions move.
+const TRAIL_MS = 95;
 /** The card's size for a blow that strikes the units at `pts` (their feet): one unit's at 1x, a
  *  splash's over the group, 2x or 3x by how wide it spreads (whole-pixel steps keep the pixel art
  *  even). */
@@ -272,14 +269,14 @@ export function rolesOf(e, card = null) {
 
 /** The staging of event `e`: its roles with their places (`home`: the feet at the start; `off`:
  *  the slide on the cut; `creep`: the drift through the hold; `ease`: ms to reach the slide, for a
- *  dodge), the line of the blow `dir`, the `contact` point, and the sparks and motes; null when
+ *  withdrawing unit), the line of the blow `dir`, the `contact` point, and the sparks and motes; null when
  *  it has no blow or nobody to stage. `at(b)`: fighter b's feet `{x, y, large, field}` (`field`
  *  false: off the field, a striker in the reserve: its shot starts there, but it is not staged;
  *  `max`: its maximum HP, for the blow's weight); `seed`: the action's. A melee attacker is set in
  *  front of its target on the target's lane and its blow runs straight across (`dir` horizontal);
  *  a shot keeps the true line between the cells. `path` is the attacker's way from its cell to its
  *  place (its `off`), `burst` the impact frame's wedges (crits and kills). */
-export function stageOf(e, at, seed, card = null) {
+export function stageOf(e, at, seed, card = null, limits = null) {
   const pt = primaryOf(e);
   const P = planOf(e, card, pt !== null && pt !== undefined ? at(pt)?.max ?? null : null);
   if (!P.snap) return null;
@@ -319,12 +316,25 @@ export function stageOf(e, at, seed, card = null) {
     if (r.actor) continue;
     if (r.kind === "healed" || r.kind === "charmed") [r.off, r.creep] = [[0, -3], [0, -3]];
     else if (r.kind === "hexed") [r.off, r.creep] = [[0, 2], [0, 1]];
-    else if (r.kind === "miss" || r.kind === "escape") {
-      const nx = -dy * dodgeSign;
-      const ny = dx * dodgeSign;
-      const back = r.kind === "escape" ? 22 : 5;
-      const side = r.kind === "escape" ? 6 : 17;
-      r.off = [nx * side + dx * back, ny * side + dy * back];
+    else if (r.kind === "miss") {
+      // Cut sideways on contact. No recoil, creep or slide into a dodge. A projectile
+      // stays in the vacated lane, further from the silhouette than a melee swing.
+      let side = dodgeSign * (P.ranged ? 37 : 27);
+      const back = P.ranged ? 29 : 18;
+      // Near a leader or a bottom panel, prefer the other sidestep if it
+      // gives the pose and its label more room. Keep the same distance.
+      if (limits) {
+        const overflow = (d) => {
+          const x = r.home[0] + dx * back - dy * d;
+          const y = r.home[1] + dy * back + dx * d;
+          const low = x < limits.LX0 || x > limits.LX1 ? Math.max(0, y + 12 - limits.LOW) : 0;
+          return low + Math.max(0, limits.NUM + (r.large ? 172 : 156) - y);
+        };
+        if (overflow(-side) < overflow(side)) side = -side;
+      }
+      r.off = [dx * back - dy * side, dy * back + dx * side];
+    } else if (r.kind === "escape") {
+      r.off = [dx * 22 - dy * dodgeSign * 6, dy * 22 + dx * dodgeSign * 6];
       r.creep = [dx * 3, dy * 3];
       r.ease = 70;
     } else if (across && r.primary) [r.off, r.creep] = [[-dx * 10, 0], [dx * 7, 0]];
@@ -332,7 +342,7 @@ export function stageOf(e, at, seed, card = null) {
   }
   const held = (r) => [r.home[0] + r.off[0], r.home[1] + r.off[1]];
   const tr = roles.get(first.b);
-  const [tx, ty] = tr ? held(tr) : [tAt.x, tAt.y];
+  const [tx, ty] = tr && tr.kind !== "miss" ? held(tr) : [tAt.x, tAt.y];
   const [ax, ay] = ar ? held(ar) : [A.x, A.y];
   // where the blow lands: on the primary's torso, a little toward the attacker for melee
   const contact = P.melee ? [lerp(tx, ax, 0.22), lerp(ty, ay, 0.22) - 50] : [tx, ty - 46];
@@ -363,7 +373,7 @@ export function stageOf(e, at, seed, card = null) {
     const B = rng(seed ^ 0x5bd1e995);
     for (let s = 0; s < 18; s++) burst.push({ a: ((s + 0.2 + 0.6 * B()) / 18) * Math.PI * 2, w: 0.012 + 0.04 * B(), r0: 14 + 30 * B() });
   }
-  return { P, roles, dir: [dx, dy], A: [A.x, A.y], T: [tAt.x, tAt.y], contact, sparks, motes, tone, dodgeSign, tilt, path: ar ? ar.off : [0, 0], burst, seed };
+  return { P, roles, dir: [dx, dy], A: [A.x, A.y], T: [tAt.x, tAt.y], contact, sparks, motes, tone, tilt, path: ar ? ar.off : [0, 0], burst, seed };
 }
 
 /** The close-up's fit (frame px, at 1x): a figure taken as H px tall (HL a large one) and HW px
@@ -377,11 +387,11 @@ export const ZOOM = { H: 100, HL: 135, HW: 22, HWL: 35, TOP: 135, X0: 40, X1: 12
  *  coordinates under camera `cam` (battle_stage.js), with the bottom panels' top at frame px `low`
  *  (the watch screen's ticker is lower than the plan's panels); the figures' sizes stay `ZOOM`'s
  *  (art px). Without a camera, `ZOOM` itself. */
-export function zoomLimits(cam = null, low = ZOOM.LOW) {
-  if (!cam) return low === ZOOM.LOW ? ZOOM : { ...ZOOM, LOW: low };
+export function zoomLimits(cam = null, low = ZOOM.LOW, high = ZOOM.NUM) {
+  if (!cam) return { ...ZOOM, LOW: low, NUM: high };
   const X = (x) => camToWorld(cam, [x, 0])[0];
   const Y = (y) => camToWorld(cam, [0, y])[1];
-  return { ...ZOOM, X0: X(ZOOM.X0), X1: X(ZOOM.X1), LX0: X(ZOOM.LX0), LX1: X(ZOOM.LX1), TOP: Y(ZOOM.TOP), NUM: Y(ZOOM.NUM), LOW: Y(low) };
+  return { ...ZOOM, X0: X(ZOOM.X0), X1: X(ZOOM.X1), LX0: X(ZOOM.LX0), LX1: X(ZOOM.LX1), TOP: Y(ZOOM.TOP), NUM: Y(high), LOW: Y(low) };
 }
 
 /** Whether plan `P` is a close-up: a melee crit or kill, never under reduced motion (`reduced`). */
@@ -479,9 +489,11 @@ export function poseOf(r, ph, animated, tone = null, keys = null) {
       break;
     }
     case "miss":
+      if (keys?.has("dodge")) p.anim = "dodge";
+      else p.lean = -0.31 * k;
+      break;
     case "escape":
-      p.lean = -0.13 * k * (r.kind === "escape" ? 1.4 : 1);
-      if (r.kind === "escape") Object.assign(p, { tint: "#bfe3ff", tintA: 0.3 * k });
+      Object.assign(p, { lean: -0.18 * k, tint: "#bfe3ff", tintA: 0.3 * k });
       break;
     case "healed":
       Object.assign(p, { glow: k > 0.4 ? "#7dffb0" : null, tint: "#7dffb0", tintA: (0.3 - 0.15 * c) * k });
@@ -527,7 +539,7 @@ function clean(p) {
   return { im: c, sx: 0, w: p.w, h: p.h, ax: p.ax, ay: p.ay };
 }
 
-const FONT = "Herald, Georgia, serif";
+const FONT = "Vollkorn, Georgia, serif";
 /** Where the caption's plaque stands (frame px: its centre), under the top panels. */
 const CAPTION = { x: FRAME_W / 2, y: 112 };
 
@@ -570,8 +582,8 @@ export class Snap {
       const [x, y] = env.feet(b);
       return { x, y, large: env.large(b), field: env.onField(b), max: maxOf(b) };
     };
-    const S = stageOf(e, at, (seq + 1) * 7919 + (e.actor ?? 0) * 131 + 17, card);
     const L = env.limits?.() ?? ZOOM;
+    const S = stageOf(e, at, (seq + 1) * 7919 + (e.actor ?? 0) * 131 + 17, card, L);
     if (S) this.cur = { e, t0: now + P.impact, ...S, L, Z: zoomOf(S, env.reduced(), L), caption: captionOf(e) };
     return P;
   }
@@ -633,10 +645,15 @@ export class Snap {
     stage.base(sx, sy);
     this.drawTrail(g, ph, wall);
     const order = [...C.roles.values()].sort((a, b) => a.home[1] + a.off[1] - (b.home[1] + b.off[1]));
+    if (ph.t < 270 && !this.env.reduced()) {
+      for (const r of order) if (r.kind === "miss") this.drawEcho(g, r, ph);
+    }
     this.drawImpact(g, ph, "back");
     const col = C.P.crit ? "#ffd36a" : "#ff5a48";
-    for (const r of order) this.drawRole(stage, g, r, ph, wall, solidOf(r, flat, col));
+    for (const r of order) if (r.kind !== "miss") this.drawRole(stage, g, r, ph, wall, solidOf(r, flat, col));
     this.drawImpact(g, ph, "front");
+    // A dodging figure passes in front of the projectile. It never gets the struck overlay.
+    for (const r of order) if (r.kind === "miss") this.drawRole(stage, g, r, ph, wall);
     // the hard-edged marks on the pixel grid, the soft light on the stage
     this.drawMarks(pixLayer(sx, sy), ph, g);
     blit(stage);
@@ -845,10 +862,41 @@ export class Snap {
     else blit(stage);
   }
 
-  /** Layer `layer` ("back": behind the fighters; "front") of the action's impact card over its
-   *  primary target: in from the shooter's side, braking hard, a slow settle through the hold, a
-   *  fade over the return. It lands where the target stood (a dodge leaves it beside the card); a
-   *  splash's lands larger (cardScale) in the middle of the units it strikes. */
+  /** Two translucent impressions mark the space just vacated, behind the projectile. */
+  drawEcho(g, r, ph) {
+    const pic = this.env.pic(r.b, null, 0, false);
+    if (!pic) return;
+    const sil = silhouette(pic, this.env.flip(r.b), "#99e6ff");
+    g.save();
+    for (const d of [0, 0.44]) {
+      g.globalAlpha = (0.38 - d * 0.32) * (1 - ph.t / 270);
+      g.drawImage(sil, Math.round(r.home[0] + r.off[0] * d - pic.ax), Math.round(r.home[1] + r.off[1] * d - pic.ay));
+    }
+    g.restore();
+  }
+
+  /** Volleys and piercing bolts put one missile over each victim, following the
+   *  recoil. On a miss it stays at the vacated cell. Rubble and explosions span
+   *  the group instead. Spell cards have their own per-target scale below. */
+  impactsAt(ph) {
+    const C = this.cur;
+    const separate = C.P.kind === "Shoot" || C.P.card === "bolt";
+    const marks = [];
+    for (const r of C.roles.values()) {
+      if (r.actor) continue;
+      const evaded = r.kind === "miss" || r.kind === "escape";
+      if (evaded && !separate) continue;
+      marks.push({ feet: evaded ? r.home : this.heldAt(r, ph, true), scale: 1 });
+    }
+    if (!marks.length) return [{ feet: C.T, scale: 1 }];
+    if (separate || marks.length === 1) return marks;
+    const pts = marks.map((m) => m.feet);
+    const x = pts.reduce((a, p) => a + p[0], 0) / pts.length;
+    const y = pts.reduce((a, p) => a + p[1], 0) / pts.length + 24;
+    return [{ feet: [x, y], scale: cardScale(pts) }];
+  }
+
+  /** Draw either side of the impact, fading over the return. */
   drawImpact(g, ph, layer) {
     const C = this.cur;
     const card = impactOf(C.P);
@@ -870,44 +918,31 @@ export class Snap {
       g.restore();
       return;
     }
-    const first = [...C.roles.values()].find((r) => !r.actor && r.primary);
-    const struck = [...C.roles.values()].filter((r) => !r.actor && r.kind !== "miss" && r.kind !== "escape").map((r) => this.heldAt(r, ph));
-    const big = cardScale(struck);
-    let [fx, fy] = first && first.kind !== "miss" && first.kind !== "escape" ? this.heldAt(first, ph) : C.T;
-    if (big > 1) [fx, fy] = [struck.reduce((a, p) => a + p[0], 0) / struck.length, struck.reduce((a, p) => a + p[1], 0) / struck.length + 24];
-    const [dx, dy] = C.dir;
-    const e = Math.exp(-ph.t / CARD.BRAKE);
-    const back = layer === "back";
-    // the dust keeps billowing after the stones have stopped
-    const s = big * (back ? 0.9 + 0.2 * (1 - Math.exp(-ph.t / 260)) : 1 + CARD.GROW * e);
-    const ox = -dx * CARD.ARRIVE * e * (back ? 0.5 : 1);
-    const oy = (-dy * CARD.ARRIVE - CARD.RISE) * e * (back ? 0.4 : 1) + (CARD.DRIFT * ph.t) / 1000;
-    const w = Math.round(im.width * s);
-    const h = Math.round(im.height * s);
-    const at = (k) => [Math.round(fx + ox * k - w / 2), Math.round(fy + 2 + oy * k - h)];
-    // a directed card (drawn facing right) is mirrored about its own centre for a blow toward the left
-    const mirror = DIRECTED_CARDS.has(card) && dx < 0;
-    const put = (k) => {
-      const [x, y] = at(k);
-      if (!mirror) return g.drawImage(im, x, y, w, h);
-      g.save();
-      g.translate(x + w, y);
-      g.scale(-1, 1);
-      g.drawImage(im, 0, 0, w, h);
-      g.restore();
-    };
+    for (const mark of this.impactsAt(ph)) this.drawProjectile(g, ph, layer, card, im, mark);
+  }
+
+  drawProjectile(g, ph, layer, card, im, { feet: [fx, fy], scale: big }) {
+    const [dx, dy] = this.cur.dir;
+    const w = im.width * big, h = im.height * big;
+    // The old javelin pair is drawn down-left. The single shots are drawn right,
+    // with the damaging end near the leading edge. Put that end over the body.
+    const mirror = card === "javelin" ? dx > 0 : DIRECTED_CARDS.has(card) && dx < 0;
+    const offset = MISSILES.includes(card) && card !== "web" ? -Math.sign(dx) * w * 0.22 : 0;
     g.save();
     g.imageSmoothingEnabled = false;
+    g.translate(Math.round(fx + offset + w * (mirror ? 0.5 : -0.5)), Math.round(fy + 2 - h));
+    if (mirror) g.scale(-1, 1);
     const fade = ph.hold ? 1 : ph.k;
-    // ghosts along the way it came, while it is still fast
-    if (!back && e > 0.35) {
+    if (layer === "front" && ph.t < TRAIL_MS && !this.env.reduced()) {
+      const tail = 1 - ph.t / TRAIL_MS;
       for (const n of [3, 2, 1]) {
-        g.globalAlpha = fade * (0.05 + (0.18 * n) / 3);
-        put(1 + 0.35 * n);
+        g.globalAlpha = fade * tail * (0.28 - n * 0.065);
+        const step = n * 26 * tail;
+        g.drawImage(im, Math.round((mirror ? dx : -dx) * step), Math.round((-dy - 0.34) * step), w, h);
       }
     }
     g.globalAlpha = fade;
-    put(1);
+    g.drawImage(im, 0, 0, w, h);
     g.restore();
   }
 
@@ -947,8 +982,8 @@ export class Snap {
     if (pic && po.clean) pic = clean(pic);
     pic = pic ?? env.pic(b, animd ? "idle" : null, wall + b * 137, true);
     if (!pic) return;
-    // the hit-stop holds the breathing too
-    const sy = ph.stop ? 1 : breath(b, env.side(b), wall);
+    // The active silhouettes stay on their key frame. Idle breathing resumes on return.
+    const sy = ph.hold ? 1 : breath(b, env.side(b), wall);
     this.drawFig(stage, g, r, pic, pos, po, sy, Math.min(1, 0.35 + ph.k), solid, under);
   }
 
@@ -1007,7 +1042,7 @@ export class Snap {
     g.restore();
   }
 
-  /** Where role `r` stands in the hold at phase `ph` (its slide, `eased`: as far as a dodge has
+  /** Where role `r` stands in the hold at phase `ph` (its slide, `eased`: as far as an escape has
    *  got from the release, and its creep; its recoil from the release). */
   heldAt(r, ph, eased = false) {
     const sk = eased && r.ease ? ease.out(Math.min(1, ph.te / r.ease)) : 1;
@@ -1150,9 +1185,7 @@ export class Snap {
         const ang = Math.atan2(dy, dx) + C.tilt;
         const drift = 7 * ph.c;
         if (r.kind === "miss" || r.kind === "escape") {
-          const ox = dy * C.dodgeSign * 14;
-          const oy = -dx * C.dodgeSign * 14;
-          crescent(g, c[0] + ox + dx * drift, c[1] + oy + dy * drift, ang, 34, 9, "rgba(255,255,255,0.55)", 0.7 * aFade);
+          crescent(g, r.home[0] - dx * 18, r.home[1] - 54, ang, 38, 8, "#daffff", 0.84 * aFade);
         } else {
           const R0 = (big ? 48 : r.primary ? 38 : 28) * (1 + 0.06 * ph.c);
           // the cut opens as a thin line across the crescent's sweep
@@ -1283,7 +1316,7 @@ export class Snap {
       let tag = null;
       let tagCol = null;
       if (r.kind === "healed") [text, col] = [`+${dmgText(h.heal)}`, "#8dffb4"];
-      else if (r.kind === "miss") [text, col, size] = ["miss", "#d6dbe8", 20];
+      else if (r.kind === "miss") [text, col, size] = ["Dodge", "#b9f6ff", r.primary ? 24 : 20];
       else if (r.kind === "escape") [text, col, size] = ["escapes", "#bfe3ff", 20];
       else {
         text = `−${dmgText(h.dmg)}`;
@@ -1300,13 +1333,16 @@ export class Snap {
       const [qx, qy] = z ? zmap(Z, [px, py]) : [px, py];
       const lift = (r.large ? 136 : 120) + (z ? (r.large ? ZOOM.HL : ZOOM.H) : 0);
       let ty = qy - lift - 10 * ph.c + C.dir[1] * dr;
-      // the popped number's top no higher than the top panels' edge
-      if (z) ty = Math.max(ty, (C.L?.NUM ?? ZOOM.NUM) + size);
+      // The same panel limits apply to an ordinary dodge or hit and a close-up.
+      const L = C.L ?? ZOOM;
+      ty = Math.max(ty, L.NUM + size * pop);
       g.save();
       g.globalAlpha = alpha;
-      g.translate(Math.round(qx + C.dir[0] * dr), Math.round(ty));
-      g.scale(pop, pop);
       g.font = `700 ${size}px ${FONT}`;
+      const half = (g.measureText(text).width * pop) / 2;
+      const tx = clamp(qx + C.dir[0] * dr, L.X0 + half, L.X1 - half);
+      g.translate(Math.round(tx), Math.round(ty));
+      g.scale(pop, pop);
       g.lineWidth = 6;
       g.strokeStyle = "rgba(8, 6, 18, 0.92)";
       g.strokeText(text, 0, 0);

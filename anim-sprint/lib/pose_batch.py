@@ -173,7 +173,7 @@ def install(src=None):
         have.setdefault(short, []).append(pose)
     lines = ",\n".join(f'  {json.dumps(k)}: {json.dumps(sorted(v))}' for k, v in sorted(have.items()))
     (POSE.parent / "key_poses.js").write_text(
-        "// The key poses the client ships (app/pose/<unit>_<attack|hit>.png), by the short name of the M7 sprite.\n"
+        "// The key poses the client ships (app/pose/<unit>_<attack|dodge|hit>.png), by the short name of the M7 sprite.\n"
         "// Written by anim-sprint/lib/pose_batch.py install; ANIMATING_UNITS.md, \"Impact cards and key poses\".\n"
         f"export const KEY_POSES = {{\n{lines},\n}};\n", encoding="utf-8", newline="\n")
     print(len(have), "units with key poses")

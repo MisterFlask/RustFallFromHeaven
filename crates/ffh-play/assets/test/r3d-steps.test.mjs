@@ -23,16 +23,32 @@ function crossing(world, field, a, b) {
   return a;
 }
 
-test("the land is a slab: a sheer face at its shore, the floor at its foot", () => {
+test("the coves and hills meet at the wrap, including the submerged and exposed parts of a ledge", () => {
+  const map = buildMap(data, ["~~~~~~~~~~~~", "------------", "....h.......", "h....h...h.h", "............"], { wrap: true });
+  const world = new World(map, { cliff: CLIFF });
+  const profile = (x, y) => [world.heightAt(x, y), world.shore, world.scarp, world.hFloor, world.hLand, world.hCrown];
+  for (let iy = 0; iy <= 16; iy++) for (let ix = -6; ix <= 6; ix++) {
+    const x = ix / 8, y = 1 + iy / 6;
+    const first = profile(x, y);
+    const next = profile(x + world.w, y);
+    assert.ok(first.every((v, i) => Math.abs(v - next[i]) < 1e-6), `seam at ${x}, ${y}`);
+  }
+});
+
+test("the coast has high headlands and low coves on one continuous shoreline", () => {
   const rows = ["~~~~~~~~", "--------", "........", "........", "........"];
   const w = new World(buildMap(data, rows), { cliff: CLIFF });
   const flat = new World(buildMap(data, rows));
+  let high = 0, low = Infinity;
   for (let x = 0.7; x < 7.5; x += 0.45) {
     // Rows are listed north first: the land is y 0..3, the water north of it.
     const p = crossing(w, "shore", [x, 1.5], [x, 4.5]);
     w.heightAt(p[0], p[1]);
     assert.ok(Math.abs(w.shore) < 1e-6, "the shore is where the shore field crosses zero");
-    assert.ok(Math.abs(w.hLand - w.hFloor - (CLIFF + CLIFF_FOOT)) < 1e-6, `the face at ${x}: ${w.hLand - w.hFloor}`);
+    assert.ok(Math.abs(w.hFloor + CLIFF_FOOT) < 1e-6, "the submerged foot stays at the same depth");
+    assert.ok(w.hLand > 0 && w.hLand <= CLIFF + 1e-6);
+    high = Math.max(high, w.hLand);
+    low = Math.min(low, w.hLand);
     // On each side the ground is that side's, right from the shore: no ramp between.
     const top = w.hLand, foot = w.hFloor;
     assert.ok(Math.abs(w.heightAt(p[0], p[1] - 1e-3) - top) < 5e-3, "the land stands at its rim's height right from the shore");
@@ -40,6 +56,8 @@ test("the land is a slab: a sheer face at its shore, the floor at its foot", () 
     // The same shore as the world without steps: the land only stands higher over it.
     assert.ok(Math.abs(flat.heightAt(p[0], p[1])) < 1e-4, "the shore has not moved");
   }
+  assert.ok(high > 0.95 * CLIFF, `a full-height headland, highest was ${high}`);
+  assert.ok(low < 0.2 * CLIFF, `the land slopes down to a beach, lowest rim was ${low}`);
   // Inland the whole land is lifted by the same amount; the water's floor is lowered by the foot's.
   assert.ok(Math.abs(w.heightAt(3.5, 0.5) - flat.heightAt(3.5, 0.5) - CLIFF) < 1e-9);
   assert.ok(Math.abs(w.heightAt(3.5, 4.5) - flat.heightAt(3.5, 4.5) + CLIFF_FOOT) < 1e-9);

@@ -19,7 +19,7 @@
 import { h } from "./dom.js";
 import { withCalc } from "./calc.js";
 import { initialState, applyEvent, logLines, viewerSide, resultWords, fates, headOf, uname, sideIdentity, PRESS_ON } from "./battle_log.js";
-import { loadArt, unitXY, cellXY, pic, deadPic, faceFlip, animated, keyPoses, unitCard, unitShot, figOf, pixGlyph, GLYPH, btn, add, partsEl, sidePanel, CHUNK, CAM_1X, WATCH_ZOOM, watchCam, camLerp } from "./battle_stage.js";
+import { loadArt, unitXY, cellXY, pic, deadPic, faceFlip, animated, keyPoses, unitCard, unitShot, figOf, pixGlyph, GLYPH, btn, add, partsEl, sidePanel, CHUNK, CAM_1X, WATCH_ZOOM, WATCH_BAND, watchCam, camLerp } from "./battle_stage.js";
 import { Snap, breath, LEAD, zoomLimits } from "./battle_snap.js";
 import { darken } from "./banner.js";
 
@@ -65,6 +65,7 @@ export async function enter(ctx, log, opts = null) {
 }
 
 export function leave() {
+  W.manual = false;
   W.ready = false;
   W.cur = null;
   W.fx = [];
@@ -91,14 +92,18 @@ function snapEnv(ctx, log) {
     reduced: () => ctx.reduced(),
     // the close-up stays clear of the panels: the frame's, under the camera, the bottom ones' top
     // as laid out now (the ticker, or the whole log opened)
-    limits: () => zoomLimits(ctx.stage.cam, panelsTop()),
+    limits: panelLimits,
   };
 }
 
-/** The top of the bottom panels (frame px), as laid out now. */
-function panelsTop() {
-  const tops = [...(W.ctx?.ui?.querySelectorAll(".bt-bl, .bt-br") ?? [])].map((el) => el.offsetTop).filter((t) => t > 0);
-  return tops.length ? Math.min(...tops) : 502;
+/** Layout is measured once per action, in the view at contact (also when seeking). */
+function panelLimits() {
+  // On a tall screen the panels sit outside the field and use their own scale.
+  if (W.ctx.ui.closest(".bt-stacked")) return zoomLimits(W.cam, WATCH_BAND.bottom, WATCH_BAND.top);
+  const panels = (sel) => [...W.ctx.ui.querySelectorAll(sel)];
+  const low = panels(".bt-bl, .bt-br").map((el) => el.offsetTop).filter((t) => t > 0);
+  const high = panels(".bt-tl, .bt-tr").map((el) => el.offsetTop + el.offsetHeight + 6);
+  return zoomLimits(W.cam, low.length ? Math.min(...low) : 502, Math.max(84, ...high));
 }
 
 /** The camera at replay time `now`: from the whole field at 1x to the watch's, eased, over
@@ -552,6 +557,7 @@ function syncBanner() {
 // Hooks for the screenshot scripts
 
 export const dev = {
+  get manualClock() { return W.manual; },
   pause() {
     W.playing = false;
     renderControls();

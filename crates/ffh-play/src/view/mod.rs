@@ -457,6 +457,8 @@ pub fn cities(v: &Viewer) -> Json {
             j.set("idle", !g.city_is_production(c) && !city.production_automated && !city.outpost);
             j.set("automated_production", city.production_automated);
             j.set("food_turns", g.city_food_turns_left(c));
+            // A non-growing city's food_turns is food remaining, not a turn estimate.
+            j.set("food_difference", g.city_food_difference(c, true));
             j.set("disorder", g.city_is_disorder(c));
         }
         out.push(j);

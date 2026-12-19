@@ -5,16 +5,13 @@
 // rise; ahead of it the light turns to dusk and the sky reddens. A WebGL pass over the picture
 // (`title/hd2d.webp`): no game, no map renderer. Not under prefers-reduced-motion or a software
 // WebGL (the picture stays as it is, title.js), and it starts over each time the screen shows,
-// already under way (the owner's request, 2026-12-08). Basium stands on a meadow of the picture
-// and keeps his colours in Hell (his sprite is the mask).
+// already under way (the owner's request, 2026-12-08). Basium stands in a separate layer on
+// the meadow, so keeps his colours with or without the shader.
 
 /** Seconds of the time-lapse to spread to the whole picture, and how far it has spread (0..1)
  *  when the screen opens. */
 const SPREAD = 90;
 const OPEN_AT = 0.38;
-/** Where Basium stands in the picture (title/hd2d.webp, 2400x1350 px): his sprite's box, px. */
-const BASIUM = [1100, 911, 100, 104];
-const BASIUM_SPRITE = new URL("./iso/unit_basium.png", import.meta.url).href;
 /** Frames drawn at most this often (ms): a backdrop, not a game. */
 const FRAME_MS = 33;
 
@@ -24,12 +21,8 @@ precision highp float;
 varying vec2 v;
 uniform sampler2D uTex;
 uniform vec2 uRes;      // canvas px
-uniform vec2 uImg;      // image px
 uniform float uT;       // spread 0..1
 uniform float uTime;    // seconds
-uniform sampler2D uSprite; // Basium's sprite: where he stands, kept out of Hell's colours
-uniform vec4 uSpriteBox;   // his box in picture uv: x, y, w, h
-
 float h12(vec2 p){ p = mod(p, 512.); vec3 p3 = fract(vec3(p.xyx)*.1031); p3 += dot(p3, p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
 vec2 h22(vec2 p){ float n = h12(p); return vec2(n, h12(p+n*17.1)); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
@@ -47,14 +40,10 @@ float cracks(vec2 p){
 float lumOf(vec3 c){ return dot(c, vec3(.299,.587,.114)); }
 
 void main(){
-  // cover-fit the picture (style.css .title-picture), with a slow drift
-  float ar = uRes.x/uRes.y, ia = uImg.x/uImg.y;
-  vec2 s = ar > ia ? vec2(1., ia/ar) : vec2(ar/ia, 1.);
-  vec2 sp = vec2(v.x, 1.-v.y);                       // screen, y down
-  float dr = sin(uTime*0.05);
-  vec2 uv = (sp-.5)*s*0.97 + .5 + vec2(0.012*dr, 0.007*dr);
-  uv.x += 0.12*(1.-s.x);                             // object-position 62%
-  vec3 c = texture2D(uTex, uv).rgb;
+  // The picture, this pass and Basium are cover-fitted and moved together in style.css.
+  float ar = uRes.x/uRes.y;
+  vec2 sp = vec2(v.x, 1.-v.y);
+  vec3 c = texture2D(uTex, sp).rgb;
   float L = lumOf(c);
 
   // --- the spread: a front from the south-east, a second rift from the north-west later
@@ -118,13 +107,6 @@ void main(){
   float vig = length((sp-.5)*vec2(1.0, 1.25));
   col *= 1.0 - smoothstep(0.35, 0.85, vig) * (0.15 + 0.5*uT);
 
-  // --- Basium (in the picture): lit by the fire, not turned to ash
-  vec2 su = (uv - uSpriteBox.xy) / uSpriteBox.zw;
-  if (su.x > 0. && su.x < 1. && su.y > 0. && su.y < 1.) {
-    float a = texture2D(uSprite, su).a;
-    vec3 lit = c * mix(vec3(1.0), vec3(1.12, 0.84, 0.68), m) * (1.0 - smoothstep(0.35, 0.85, vig)*0.3);
-    col = mix(col, lit, a);
-  }
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -168,24 +150,8 @@ export function titleDoom(backdrop, img) {
   const at = gl.getAttribLocation(prog, "p");
   gl.enableVertexAttribArray(at);
   gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-  const u = { res: gl.getUniformLocation(prog, "uRes"), img: gl.getUniformLocation(prog, "uImg"), t: gl.getUniformLocation(prog, "uT"), time: gl.getUniformLocation(prog, "uTime"), sprite: gl.getUniformLocation(prog, "uSprite"), box: gl.getUniformLocation(prog, "uSpriteBox") };
+  const u = { res: gl.getUniformLocation(prog, "uRes"), t: gl.getUniformLocation(prog, "uT"), time: gl.getUniformLocation(prog, "uTime") };
   backdrop.append(canvas);
-
-  // Basium's sprite on texture unit 1: transparent until it has loaded.
-  gl.activeTexture(gl.TEXTURE1);
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-  const sprite = new Image();
-  sprite.onload = () => {
-    gl.activeTexture(gl.TEXTURE1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sprite);
-    gl.activeTexture(gl.TEXTURE0);
-  };
-  sprite.src = BASIUM_SPRITE;
-  for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.LINEAR);
-  for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE);
-  gl.uniform1i(u.sprite, 1);
-  gl.activeTexture(gl.TEXTURE0);
 
   let texture = false;
   const upload = () => {
@@ -209,17 +175,15 @@ export function titleDoom(backdrop, img) {
     last = now;
     if (!began) began = now;
     const secs = (now - began) / 1000;
-    const w = Math.max(1, Math.round(canvas.clientWidth * Math.min(window.devicePixelRatio || 1, 1)));
-    const h = Math.max(1, Math.round(canvas.clientHeight * Math.min(window.devicePixelRatio || 1, 1)));
+    // Don't shade a supersampled offscreen panorama on tall phones or very wide displays.
+    const w = Math.max(1, Math.min(canvas.clientWidth, img.naturalWidth));
+    const h = Math.max(1, Math.min(canvas.clientHeight, img.naturalHeight));
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
     }
     gl.viewport(0, 0, w, h);
     gl.uniform2f(u.res, w, h);
-    gl.uniform2f(u.img, img.naturalWidth, img.naturalHeight);
-    const [bx, by, bw, bh] = BASIUM;
-    gl.uniform4f(u.box, bx / 2400, by / 1350, bw / 2400, bh / 1350);
     gl.uniform1f(u.t, Math.min(1, OPEN_AT + secs / SPREAD));
     gl.uniform1f(u.time, secs);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

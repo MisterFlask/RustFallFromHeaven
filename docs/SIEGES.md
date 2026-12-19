@@ -601,4 +601,5 @@ guards alone; not more than that.
   fighters a civilization at turn 100 against master's 15.5. Among copies of itself that is
   cheaper and safe; against a player who masses an army it is not measured beyond the Rush probe
   above (six games).
-- The guard types borrow sprites (the old Sentinel's; the Treant's): they have no art of their own.
+- Town, palisade, palace, wall and treant guards have individual standing, attack, hit and dodge
+  drawings. The Sentinel and Treant remain fallbacks for incomplete sprite packs.

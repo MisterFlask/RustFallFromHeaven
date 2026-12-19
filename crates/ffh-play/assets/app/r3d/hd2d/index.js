@@ -12,6 +12,7 @@
 // (hd2d/passes.js). Everything else -- the ground, water, trees, picking, camera, HUD, lab and
 // tools -- is the 3D renderer's.
 
+import { texture } from "../gl.js";
 import { Map3D } from "../map3d.js";
 import { loadConfig, saveConfig, withPreset, PANEL } from "../config.js";
 import { clamp, smoothstep } from "../math.js";
@@ -23,7 +24,7 @@ import { plotMoods, moodEmitters } from "./mood.js";
 import { staticEnv } from "../dress.js";
 import { MAT, bakeLayer } from "../materials.js";
 import { GROUNDS } from "./art/index.js";
-import { me } from "../../state.js";
+import { me, tname } from "../../state.js";
 
 /** The mode's compile-time savings in the props' and the water's programs (shaders.js).
  *  Props: NO_LEAVES -- no crown of leaf clusters stands in the mode (its trees, bushes and saplings
@@ -64,6 +65,35 @@ const GROUND_LAYER = {
  *  the ground, and the art's pixels should come out square on the screen, as the cards' do. */
 const PIX_TILES = [124 / 256, (124 / 256) * 0.67];
 
+/** Overlap the outer eighth of each painting to make the sampled tile periodic. The
+ *  join runs through the middle of the overlap, away from the edge of the source. Do
+ *  this once at upload so every mip and both sides of the map seam agree. */
+function repeatTile(image) {
+  const size = 1024, lap = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size + lap;
+  const g = canvas.getContext("2d");
+  g.drawImage(image, 0, 0, canvas.width, canvas.height);
+  for (const horizontal of [true, false]) {
+    const strip = document.createElement("canvas");
+    strip.width = horizontal ? lap : canvas.width;
+    strip.height = horizontal ? canvas.height : lap;
+    const s = strip.getContext("2d");
+    s.drawImage(canvas, horizontal ? -size : 0, horizontal ? 0 : -size);
+    const fade = s.createLinearGradient(0, 0, horizontal ? lap : 0, horizontal ? 0 : lap);
+    fade.addColorStop(0, "black");
+    fade.addColorStop(1, "transparent");
+    s.globalCompositeOperation = "destination-in";
+    s.fillStyle = fade;
+    s.fillRect(0, 0, strip.width, strip.height);
+    g.drawImage(strip, 0, 0);
+  }
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = size;
+  tile.getContext("2d").drawImage(canvas, 0, 0);
+  return tile;
+}
+
 export class MapHd2d extends Map3D {
   constructor(view) {
     super(view);
@@ -81,7 +111,29 @@ export class MapHd2d extends Map3D {
       throw e;
     }
     performance.mark("hd2d:ctor");
-    this.groundReady = this.loadGround().then(() => performance.mark("hd2d:ground"));
+    this.groundReady = Promise.all([this.loadGround(), this.loadPainting("clouds"), this.loadPainting("meadow"), this.loadPainting("waves")]).then(() => performance.mark("hd2d:ground"));
+  }
+
+  /** Shared by the land and water programs. Transparent black selects the procedural
+   *  fallback during warm-up, on a missing asset or on a failed decode. */
+  async loadPainting(name) {
+    const gl = this.gl;
+    const tex = texture(gl, 1, 1, { wrap: gl.REPEAT, mips: true });
+    this.scene[name] = tex;
+    const im = new Image();
+    im.src = new URL(`./art/${name}.webp`, import.meta.url).href;
+    try {
+      await im.decode();
+      if (!this.running) return;
+      const tile = repeatTile(im);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, tile);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      this.dirty = true;
+    } catch (e) {
+      console.warn(`hd2d: failed to load ${name}`, e);
+    }
   }
 
   /** The pixel-art ground into the 3D renderer's material layers (this scene's own: the 3D
@@ -223,6 +275,9 @@ export class MapHd2d extends Map3D {
   dispose() {
     try {
       this.sprites?.dispose();
+      if (this.scene?.clouds) this.gl.deleteTexture(this.scene.clouds);
+      if (this.scene?.meadow) this.gl.deleteTexture(this.scene.meadow);
+      if (this.scene?.waves) this.gl.deleteTexture(this.scene.waves);
       if (this.scene?.cliffArt) this.gl.deleteTexture(this.scene.cliffArt.tex);
     } catch {
       /* the context may be gone */
@@ -234,7 +289,7 @@ export class MapHd2d extends Map3D {
     return loadConfig(STORE, DEFAULTS_HD2D, PRESETS_HD2D, { hd2d: LIGHT });
   }
 
-  /** The land a slab with a sheer face where it meets its water (world.js `cliff`). */
+  /** Low coves and raised headlands along the shore (world.js `cliff`). */
   worldOpts() {
     return { cliff: CLIFF };
   }
@@ -247,7 +302,7 @@ export class MapHd2d extends Map3D {
    *  TERRAIN_STANDIN; docs/HD2D.md §5b): in play it reads as the full one, and it is half the
    *  program. */
   terrainDefines() {
-    return { NO_DABS: 1, ...TERRAIN_LEAN, ...TERRAIN_STANDIN, CLIFF_FACE: 1, PIXEL_GROUND: 1 };
+    return { NO_DABS: 1, ...TERRAIN_LEAN, ...TERRAIN_STANDIN, CLIFF_FACE: 1, PIXEL_GROUND: 1, PAINTED_CLOUDS: 1 };
   }
 
   /** The scene packed into one target (pipeline.js `packed`): on Direct3D 11 the scene's programs
@@ -266,7 +321,7 @@ export class MapHd2d extends Map3D {
    *  noise patterns move, their look stays, and Direct3D compiles them in about half the time
    *  (docs/R3D.md §11.1). */
   sceneDefines() {
-    return { NOISE_TEX: 1 };
+    return { NOISE_TEX: 1, HD2D_LIGHT: 1 };
   }
 
   /** What the mode compiles out of the props' and the water's programs (LITE_PROP, LITE_WATER), to
@@ -276,7 +331,7 @@ export class MapHd2d extends Map3D {
   }
 
   waterDefines() {
-    return { ...LITE_WATER, SHORE_FIELD: 1 };
+    return { ...LITE_WATER, SHORE_FIELD: 1, PAINTED_CLOUDS: 1 };
   }
 
   /** The rivers a program of their own (the sea's then compiled without them). */
@@ -345,6 +400,31 @@ export class MapHd2d extends Map3D {
     return false;
   }
 
+  /** Leave a little room in the direction of nearby companions. Each flank
+   *  counts once, however many units share it. Use only the player's pieces
+   *  and the starting plot, which are known before the terrain mesh loads. */
+  openingAim(camp, units) {
+    const map = this.view.map;
+    const player = me()?.player;
+    let left = 0, right = 0, back = 0, front = 0;
+    for (const u of units) {
+      if (u.owner !== player) continue;
+      let dx = u.x - camp.x, dy = u.y - camp.y;
+      if (map.wrap_x) dx -= Math.round(dx / map.w) * map.w;
+      if (map.wrap_y) dy -= Math.round(dy / map.h) * map.h;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) > 2) continue;
+      left = Math.min(left, dx);
+      right = Math.max(right, dx);
+      back = Math.max(back, dy);
+      front = Math.min(front, dy);
+    }
+    const hill = tname("PlotType", map.plot_type[camp.y * map.w + camp.x]) === "PLOT_HILLS";
+    // In portrait a companion two plots to the side sits against the
+    // bezel. Bring its tag into the view, keeping the party near centre.
+    const lean = this.view.vw < 4.7 * this.ts ? 0.25 : 0.1;
+    return { x: camp.x + lean * (left + right), y: camp.y + (hill ? 0.9 : 0.59) + 0.08 * (front + back) };
+  }
+
   /** High enough that the plots read as a board: 50° far out, about 42° at the gameplay zoom (96 px
    *  a plot), 32° at the closest (with `pitch` 42; the panel's pitch shifts the whole curve). It
    *  stays near the top through the middle zooms and drops toward the closest, where the figures
@@ -352,7 +432,10 @@ export class MapHd2d extends Map3D {
   pitchAt(zt) {
     // Never so low that the top of the view reaches the horizon (the visible rect would run off
     // to infinity), whatever the panel's pitch and lens.
-    return Math.max(this.cfg.fov / 2 + 8, this.cfg.pitch + 8 - 18 * Math.pow(zt, 1.6));
+    // Look over the foreground canopy into the starting clearing. The ordinary
+    // play zoom, the city camera and a player's manual zoom keep their own angles.
+    const rise = this.view?.opening ? 9 * smoothstep(0.64, 1, zt) : 0;
+    return Math.max(this.cfg.fov / 2 + 8, this.cfg.pitch + 8 - 18 * Math.pow(zt, 1.6) + rise);
   }
 
   /** The cards claim the cities, standing improvements and resources from the 3D dressing; the
@@ -387,6 +470,12 @@ export class MapHd2d extends Map3D {
     const { data, data2, moods, civs } = this.moods ?? plotMoods(this.world, map);
     this.scene.tex.setMood(this.world, data, data2);
     for (const e of moodEmitters(this.world, moods, civs)) emitters.push(e);
+    // A few drops suspended in the sunlight, carried by the existing
+    // particle pass with its visibility, motion and quality settings.
+    for (const foot of this.scene.cascades) {
+      emitters.push({ ...foot, color: "#c1f4ff", size: 0.005, rise: 0.59, count: 9, spread: 0.12 });
+      emitters.push({ ...foot, color: "#b7dce9", size: 0.028, rise: 0.44, count: 3, spread: 0.08, smoke: true });
+    }
   }
 
   /** A group's ring: a thin one in the owner's colour round the whole group (the banner already
@@ -396,7 +485,7 @@ export class MapHd2d extends Map3D {
       x: s.x + 0.5 + s.spot[0],
       y: s.y + 0.5 - s.spot[1] + 0.02,
       // (Wide enough for the squad's figures: `reach`, hd2d/dress.js.)
-      r: Math.max(0.26, (s.reach ?? 0) + 0.12),
+      r: Math.min(0.485, Math.max(0.26, (s.reach ?? 0) + 0.12)),
       color: s.picked ? "#fff2a8" : s.team,
       rim: s.picked ? "#3a2a08" : "#140e0a",
       width: s.picked ? 0.04 : 0.022,
@@ -468,6 +557,15 @@ export class MapHd2d extends Map3D {
       idle: this.cfg.animate && !v.reduceMotion() ? 1 : 0,
     };
     fr.uniforms.uExposure = fr.exposure;
+    // Part the cloud shadow at the starting camp. It is a place on the map,
+    // independent of the pointer, the current selection and the camera centre.
+    const camp = v.opening;
+    fr.uniforms.uClearing = camp ? [camp.x + 0.5, camp.y + 0.5, 1 - this.top] : [0, 0, 0];
+    // At rest let the opening's gold ring lead. The perimeter still follows
+    // the exact plots. The first path preview brings it back to full contrast.
+    const atCamp = camp && o.sel?.x === camp.x && o.sel.y === camp.y;
+    const planning = o.path || o.waypoints || o.targets || o.city || v.layer !== "terrain";
+    fr.uniforms.uQuietReach = atCamp && !planning ? 0.79 : 0;
     fr.waterLight = this.waterLight();
   }
 }

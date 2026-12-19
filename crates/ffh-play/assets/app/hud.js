@@ -9,7 +9,7 @@ import { render as markup } from "./markup.js";
 import { look, pix, pixable, iconEl, uiIcon, barEl } from "./look.js";
 import { openCount, run } from "./commands.js";
 import { renderSpectatorBar, renderAutoplayBar, flagsView } from "./tools.js";
-import { isoSkin, hd2dSkin, isoIcon, spellIconName, renderPennant } from "./isoui.js";
+import { isoSkin, hd2dSkin, isoIcon, techIcon, spellIconName, renderPennant } from "./isoui.js";
 import { effectsOf, partsList } from "./infotips.js";
 import { remindersNode } from "./keywords.js";
 import { endTurnTitle } from "./raid_war_view.js";
@@ -357,6 +357,7 @@ export function renderTop() {
         ? { id: "armageddon-button", tip: () => doomTip(m), "aria-label": `Armageddon counter ${m.armageddon}`, onclick: () => openArmageddonScreen() }
         : { tip: () => doomTip(m), role: "group", "aria-label": `Armageddon counter ${m.armageddon}` },
       look.art || iso ? uiIcon("armageddon", m.armageddon, 16) : h("span.icon", "☄"),
+      m.doom?.ending?.began && hd2dSkin() ? h("span.doom-label", "Armageddon") : null,
       big(m.armageddon),
       // Armageddon (docs/ARMAGEDDON_ENDING.md): the turns left on its timer.
       m.doom?.ending?.began ? h("span.doom-timer", ` ${turns(m.doom.ending.turns_left)} left`) : null,
@@ -460,7 +461,7 @@ function researchMedallion(r, pct, next) {
       "aria-label": r ? `Research: ${dname("TechType", r.tech)}, ${r.progress}/${r.cost}, ${turns(r.turns)}` : "Research: none chosen",
       onclick: () => document.dispatchEvent(new CustomEvent("ffh-research")),
     },
-    h("span.hd-res-orb", researchRing(r ? pct : 0, r ? next : null), ic(r ? "icon16/research" : "icon16/research_needed", "⚗", "Research")),
+    h("span.hd-res-orb", researchRing(r ? pct : 0, r ? next : null), (r && techIcon(r.tech, 34)) || ic(r ? "icon16/research" : "icon16/research_needed", "⚗", "Research")),
     h(
       "span.hd-res-body",
       h("span.hd-res-eyebrow", "Research"),

@@ -4,7 +4,8 @@
 // specialists in the screen's panel. Each plot's rim says what a click does: gilt for worked (and
 // the city's own plot), a dashed gilt rim for a plot free to work, blue and dashed for another
 // city's, none on a plot that is not the player's (veiled). Over each plot its yields as icons,
-// one per point (Civ4's), on a dark plate: full on the worked plots, faded on the others.
+// on a dark plate, full on the worked plots and faded on the others. The HD-2D overlay keeps
+// the whole plate within a plot by counting repeated yields at lower zoom steps.
 
 import { me } from "./state.js";
 import { SPRITES } from "./iso/sprites.js";
@@ -103,7 +104,7 @@ export function drawCityWork(g, city, geo, { hover = null, redraw = null } = {})
 
   // The yields, then the citizens over them.
   const ts = geo.ts;
-  const isz = ts >= 150 ? 24 : 16;
+  const isz = ts >= 150 ? 24 : geo.fitYields && ts < 64 ? 14 : 16;
   const icons = YIELD_KEYS.map((k) => image(k, redraw));
   // The interface icons are smooth art at twice their size: scaled down with smoothing.
   g.imageSmoothingEnabled = true;
@@ -112,7 +113,7 @@ export function drawCityWork(g, city, geo, { hover = null, redraw = null } = {})
     for (const s of shapes) {
       if (s.state === "hidden" || !s.p.yields) continue;
       const a = geo.anchor(s.p);
-      if (a) drawPips(g, s.p.yields, icons, a.x, a.y + isz * 0.1, isz, s.hover ? 1 : PIP_ALPHA[s.state]);
+      if (a) drawPips(g, s.p.yields, icons, a.x, a.y + isz * 0.1, isz, s.hover ? 1 : PIP_ALPHA[s.state], geo.fitYields ? ts : Infinity);
     }
   }
   const person = image("ui_population_s", redraw);
@@ -140,11 +141,12 @@ function path(g, pts) {
 
 /** A plot's yields centred at (cx, cy): icons one per point (PIPS_MAX at most, then the icon and
  *  the number), overlapping, on a dark plate. */
-function drawPips(g, yields, icons, cx, cy, isz, alpha) {
+function drawPips(g, yields, icons, cx, cy, isz, alpha, room) {
   const step = Math.round(isz * 0.68);
   const groups = [];
+  const limit = room < 112 ? 1 : PIPS_MAX;
   yields.forEach((v, j) => {
-    if (v > 0) groups.push({ j, n: v > PIPS_MAX ? 1 : v, label: v > PIPS_MAX ? String(v) : null });
+    if (v > 0) groups.push({ j, n: v > limit ? 1 : v, label: v > limit ? String(v) : null });
   });
   if (!groups.length) return;
   g.font = `700 ${Math.round(isz * 0.75)}px system-ui, sans-serif`;
@@ -153,9 +155,16 @@ function drawPips(g, yields, icons, cx, cy, isz, alpha) {
     gr.w = isz + (gr.n - 1) * step + (gr.label ? g.measureText(gr.label).width + 2 : 0);
     w += gr.w;
   }
-  const gap = Math.round(isz * 0.3);
+  const gap = room < 80 ? 2 : Math.round(isz * 0.3);
   w += gap * (groups.length - 1);
   const pad = 3;
+  // A late-game plot can produce double digits of all three yields.
+  g.save();
+  if (w + 2 * pad + 4 > room) {
+    g.translate(cx, cy);
+    g.scale(room / (w + 2 * pad + 4), 1);
+    cx = cy = 0;
+  }
   const x0 = Math.round(cx - w / 2);
   const y0 = Math.round(cy - isz / 2);
   g.globalAlpha = alpha;
@@ -173,7 +182,7 @@ function drawPips(g, yields, icons, cx, cy, isz, alpha) {
     }
     x += gr.w + gap;
   }
-  g.globalAlpha = 1;
+  g.restore();
 }
 
 /** A citizen token: the interface's figure on a dark disc in a `rim` ring, centred at (cx, cy). */

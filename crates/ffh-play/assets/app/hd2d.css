@@ -306,40 +306,107 @@ html.iso.hd2d .ng-about { font-size: 15px; line-height: 20px; }
 
 /* --- title screen ------------------------------------------------------------------------ */
 
-html.iso.hd2d .title-logo { position: relative; font: 700 66px/1.06 var(--iso-font); letter-spacing: 0.015em; filter: drop-shadow(0 3px 0 rgba(7, 10, 18, 0.92)) drop-shadow(0 0 26px rgba(245, 223, 156, 0.28)); }
-html.iso.hd2d .title-logo > * { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html.iso.hd2d .title-column {
+  width: min(410px, 45vw); align-items: center; text-align: center; gap: 12px;
+  max-height: calc(100% - 102px); overflow-y: auto; overflow-x: hidden; scrollbar-width: thin;
+}
+html.iso.hd2d .title-logo {
+  position: relative; flex: none; width: 100%; padding: 12px 0 6px;
+  font: 700 min(106px, 11.5vw)/0.98 var(--iso-font); color: var(--hd-gold-lt);
+  filter: drop-shadow(0 3px 1px #060915) drop-shadow(0 0 18px #f9c56c2e);
+}
+html.iso.hd2d .title-logo > * { display: none; }
 html.iso.hd2d .title-logo::before {
-  content: "Erebus Goes To Hell"; text-shadow: none;
-  background: linear-gradient(180deg, #fff7d8 0%, var(--hd-gold-lt) 34%, var(--hd-gold-mid) 62%, #9a7024 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+  content: "Erebus"; display: block; text-shadow: none; letter-spacing: 0.015em;
+  background: linear-gradient(#fffcdf 18%, #f8de90 46%, #d19d44 78%, #f5d484);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-@media (min-width: 761px) { html.iso.hd2d .title-logo { white-space: nowrap; } }
-@media (max-width: 760px) { html.iso.hd2d .title-logo { font-size: 38px; text-wrap: balance; } }
-html.iso.hd2d .title-subtitle { color: var(--hd-gold-lt); text-shadow: 0 2px 0 rgba(7, 10, 18, 0.9); }
+html.iso.hd2d .title-logo::after {
+  content: "Goes To Hell"; display: block; margin-top: -0.15em; padding-left: 0.22em;
+  text-transform: uppercase; font: 600 0.245em/1.25 var(--iso-font); letter-spacing: 0.22em;
+  background: linear-gradient(90deg, transparent, #ecca7c) left 3% center / 12% 1px no-repeat,
+              linear-gradient(-90deg, transparent, #ecca7c) right 3% center / 12% 1px no-repeat;
+}
+html.iso.hd2d .title-subtitle { color: #efe6ce; text-shadow: 0 2px 2px #090e1e; }
 html.iso.hd2d .title-shade {
-  background:
-    linear-gradient(90deg, rgba(8, 11, 20, 0.94) 0%, rgba(8, 11, 20, 0.84) 24%, rgba(8, 11, 20, 0.34) 46%, rgba(8, 11, 20, 0) 60%),
-    radial-gradient(ellipse at 62% 55%, rgba(8, 11, 20, 0) 40%, rgba(8, 11, 20, 0.52) 100%);
+  background: linear-gradient(90deg, #050b1ac7, #050b1aa8 24%, #050b1a47 39%, transparent 55%),
+    radial-gradient(ellipse at 63% 50%, transparent 45%, #060a18a6);
 }
-@media (max-width: 760px) { html.iso.hd2d .title-shade { background: rgba(8, 11, 20, 0.84); } }
-html.iso.hd2d .title-menu { gap: 8px; width: min(360px, 100%); }
+html.iso.hd2d .title-menu { gap: 9px; width: min(340px, 88%); margin: 11px 0; padding: 4px; }
 html.iso.hd2d button.title-item {
-  min-height: 48px; padding-left: 20px; font-size: 20px; line-height: 24px; border-radius: 7px;
-  background: var(--iso-grain), linear-gradient(180deg, rgba(20, 27, 44, 0.95), rgba(11, 15, 26, 0.97)); background-clip: padding-box;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  min-height: 50px; padding: 6px 28px 6px 62px; font-size: 20px; line-height: 24px; border-radius: 5px;
+  position: relative; background: linear-gradient(100deg, #1d293de8, #0c1426ef 82%), var(--iso-grain);
+  background-clip: padding-box; box-shadow: 0 7px 20px #0009, inset 0 0 0 1px #060b14;
 }
-html.iso.hd2d button.title-item:hover:not([disabled]) {
-  background: var(--iso-grain), linear-gradient(180deg, rgba(38, 50, 76, 0.97), rgba(18, 25, 42, 0.98)); background-clip: padding-box;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), var(--hd-glow);
+html.iso.hd2d #title-new { --emblem: url("iso/ui_newgame.png"); }
+html.iso.hd2d #title-load { --emblem: url("iso/ui_load.png"); }
+html.iso.hd2d #title-options { --emblem: url("iso/ui_settings.png"); }
+html.iso.hd2d #title-keys { --emblem: url("iso/ui_help.png"); }
+html.iso.hd2d button.title-item::before {
+  content: ""; position: absolute; left: 17px; top: calc(50% - 14px); width: 28px; height: 28px;
+  image-rendering: pixelated; background: var(--emblem, url("iso/ui_map.png")) center / contain no-repeat;
+  filter: drop-shadow(0 2px 2px #0a0710);
+}
+html.iso.hd2d button.title-item:is(:hover, :focus-visible):not([disabled]) {
+  background: linear-gradient(100deg, #34445a, #141c30ed) padding-box;
+  box-shadow: 0 6px 18px #0009, var(--hd-glow);
 }
 html.iso.hd2d button.title-item.primary:not([disabled]) {
-  background: linear-gradient(180deg, rgba(132, 96, 34, 0.96), rgba(66, 46, 14, 0.98)); background-clip: padding-box;
+  background: linear-gradient(100deg, #a06a1f, #76501d 57%, #3c2611f0) padding-box;
 }
 html.iso.hd2d button.title-item.primary:hover:not([disabled]) {
-  background: linear-gradient(180deg, rgba(164, 120, 44, 0.98), rgba(86, 60, 18, 0.98)); background-clip: padding-box;
+  background: linear-gradient(100deg, #b47d29, #704816 70%, #4c3113) padding-box;
 }
-html.iso.hd2d button.title-item[disabled] { background: var(--hd-fill-off); background-clip: padding-box; box-shadow: none; }
-html.iso.hd2d button.title-item small { color: var(--hd-dim); font-size: 14px; line-height: 18px; }
+html.iso.hd2d button.title-item.primary::after {
+  content: ""; position: absolute; right: 20px; width: 7px; height: 7px; transform: rotate(45deg);
+  background: #f5dd99; border: 1px solid #33200b; outline: 1px solid #e4bd6e;
+}
+html.iso.hd2d button.title-item[disabled] { background: var(--hd-fill-off) padding-box; box-shadow: none; }
+html.iso.hd2d button.title-item small { color: #e3dcca; font-size: 14px; line-height: 18px; overflow-wrap: anywhere; white-space: normal; }
+html.iso.hd2d .title-foot { color: #bec7d4; text-shadow: 0 1px 3px #091120; gap: 2px 12px; }
+html.iso.hd2d .title-status:empty { display: none; }
+@media (orientation: portrait) {
+  html.iso.hd2d .title-picture {
+    width: max(107vw, 115vh); top: 5%; left: 62%; translate: -62% 0;
+  }
+  html.iso.hd2d .title-backdrop { background: #090f1c; }
+  html.iso.hd2d .title-shade {
+    background: linear-gradient(#060b18 6%, #060b18b8 16%, transparent 29%, transparent 53%, #090f1c 66%, #060b14);
+  }
+  html.iso.hd2d .title-column {
+    top: 4%; left: 50%; bottom: 83px; width: min(400px, calc(100vw - 24px)); max-height: none;
+    transform: translateX(-50%); gap: 8px;
+  }
+  html.iso.hd2d .title-logo { font-size: min(98px, 21vw); }
+  html.iso.hd2d .title-menu { margin-top: auto; }
+  html.iso.hd2d .title-subtitle { font-size: 14px; }
+  html.iso.hd2d .title-foot { font-size: 11px; line-height: 1.25; }
+}
+@media (max-height: 650px) {
+  html.iso.hd2d .title-column { gap: 4px; }
+  html.iso.hd2d .title-menu { gap: 6px; margin-bottom: 0; }
+  html.iso.hd2d .title-logo { font-size: min(72px, 11vw, 15vh); }
+  html.iso.hd2d button.title-item { min-height: 40px; font-size: 17px; line-height: 20px; }
+  html.iso.hd2d .title-subtitle { font-size: 13px; }
+}
+@media (orientation: portrait) and (max-height: 780px) {
+  html.iso.hd2d .title-picture { top: 0; }
+  html.iso.hd2d .title-column { bottom: 65px; }
+  html.iso.hd2d .title-menu { gap: 6px; margin-bottom: 0; }
+  html.iso.hd2d button.title-item { min-height: 40px; font-size: 17px; line-height: 20px; }
+  html.iso.hd2d .title-logo { font-size: min(74px, 21vw); }
+}
+@media (orientation: portrait) and (max-height: 880px) {
+  html.iso.hd2d #title-screen:has(.title-item:nth-child(5)) .title-menu { gap: 5px; }
+  html.iso.hd2d #title-screen:has(.title-item:nth-child(5)) button.title-item { min-height: 38px; padding-block: 3px; }
+}
+@media (max-width: 760px) and (orientation: landscape) {
+  html.iso.hd2d .title-column { left: 3%; transform: translateY(-52%); width: 48%; }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  html.iso.hd2d .title-column { max-height: none; top: 4px; bottom: 10px; transform: none; }
+  html.iso.hd2d .title-foot { left: 52%; padding: 14px 10px 8px; font-size: 10px; }
+}
 
 /* --- desktop Proposal C layout (Obsidian & Filigree) ------------------------------------- */
 
@@ -360,13 +427,35 @@ html.iso.hd2d button.title-item small { color: var(--hd-dim); font-size: 14px; l
   }
   html.iso.hd2d #top > .group .iso-icon { width: 20px; height: 20px; }
   /* Empire telemetry on the left, Turn & compact utility icons on the right */
-  html.iso.hd2d #empire { order: 1; padding-left: 2px; gap: 14px; }
+  html.iso.hd2d #empire {
+    order: 1; padding-left: 2px; gap: 14px;
+    min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  }
+  html.iso.hd2d #empire .stat { flex-shrink: 0; }
+  @media (max-width: 980px) {
+    html.iso.hd2d #top { padding-inline: 5px; }
+    html.iso.hd2d #top > .group { padding-inline: 4px; gap: 6px; font-size: 13px; }
+    html.iso.hd2d #top #empire :is(.stat, .slider-item) { gap: 3px; }
+    html.iso.hd2d #top #empire .iso-icon { width: 17px; height: 17px; }
+    html.iso.hd2d #top #menu { gap: 0; }
+    html.iso.hd2d #top #menu button { width: 26px; }
+    html.iso.hd2d #top #phase { gap: 4px; margin-right: 0; }
+    html.iso.hd2d #top #phase .badge { font-size: 11px; padding-inline: 3px; }
+    html.iso.hd2d #top #empire .slider-item + .slider-item { margin-left: 2px; }
+    html.iso.hd2d #top #empire :is(button.stat.sliders, button.stat.armageddon) { padding-inline: 3px; }
+  }
   html.iso.hd2d #empire .stat { gap: 5px; }
   html.iso.hd2d #empire .stat .dim { color: var(--hd-dim); }
   html.iso.hd2d #empire :is(.num, .stat) { font-variant-numeric: lining-nums tabular-nums; }
   html.iso.hd2d #empire .num { font-weight: 600; color: #fffaf0; }
   html.iso.hd2d #empire .stat.research .warn { color: var(--hd-arcane); font-style: italic; text-decoration: underline; text-decoration-color: rgba(123, 198, 242, 0.55); text-underline-offset: 3px; }
   html.iso.hd2d #empire :is(.stat.research, .stat.inspired, button.stat.armageddon, button.stat.sliders) { border: 0; border-radius: 5px; padding: 3px 6px; }
+  html.iso.hd2d #empire .stat.armageddon:has(.doom-timer) {
+    gap: 6px; background: linear-gradient(90deg, #491c19, #301820 75%, #201628);
+    box-shadow: inset 0 0 0 1px #ac633f, 0 0 10px #e2471b2b; color: #ffe3ac;
+  }
+  html.iso.hd2d #empire .armageddon:has(.doom-timer) .iso-icon { filter: drop-shadow(0 0 4px #ff522a); }
+  html.iso.hd2d #empire .doom-timer { color: #ffab93; font-size: 13px; font-weight: 600; }
   html.iso.hd2d #empire .slider-item { gap: 3px; }
   html.iso.hd2d #empire .slider-item + .slider-item { margin-left: 6px; }
   html.iso.hd2d #world-actions { order: 2; padding: 0 6px; gap: 6px; }
@@ -483,7 +572,7 @@ html.iso.hd2d button.title-item small { color: var(--hd-dim); font-size: 14px; l
   /* 3. Top-right circular Research Medallion */
   html.iso.hd2d #hd-research-dock {
     position: fixed; top: 52px; right: 12px; z-index: 5;
-    display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+    display: flex; flex-direction: row-reverse; align-items: center; gap: 8px;
     pointer-events: none;
   }
   html.iso.hd2d #hd-research-dock[hidden] { display: none; }
@@ -556,7 +645,16 @@ html.iso.hd2d button.title-item small { color: var(--hd-dim); font-size: 14px; l
   html.iso.hd2d #iso-rail button[data-group="realm"] + button[data-group="arcana"],
   html.iso.hd2d #iso-rail button[data-group="arcana"] + button[data-group="war"],
   html.iso.hd2d #iso-rail button[data-group="war"] + button[data-group="foreign"] {
-    margin-top: 7px;
+    margin-top: var(--crest-gap, 7px);
+  }
+  /* Twelve crests stay between the research dock and the hourglass. */
+  @media (max-height: 707px) {
+    html.iso.hd2d #iso-rail {
+      --crest-size: clamp(23px, 8.33vh - 21px, 35px);
+      --crest-gap: 2px; gap: 2px;
+    }
+    html.iso.hd2d #iso-rail button { width: var(--crest-size); height: var(--crest-size); }
+    html.iso.hd2d #iso-rail button .iso-icon { width: min(19px, 3vh); height: min(19px, 3vh); }
   }
   html.iso.hd2d #iso-rail button.attention::after, html.iso.hd2d #menu button.attention::after {
     top: 1px; right: 1px; width: 9px; height: 9px; border: 1.5px solid var(--hd-gold-lt); border-radius: 50%; outline: 1px solid var(--hd-outline);
@@ -565,17 +663,35 @@ html.iso.hd2d button.title-item small { color: var(--hd-dim); font-size: 14px; l
   /* Quick City Panel: sleek optional card tucked cleanly beside the right rail, well above the bottom-right card */
   html.iso.hd2d #iso-city {
     right: 58px; top: 114px; width: 244px;
-    max-height: calc(100vh - 320px); padding: 6px 10px 8px; gap: 4px;
+    max-height: var(--hd-city-room, calc(100vh - 320px)); padding: 6px 10px 8px; gap: 4px;
     font-size: 13px; line-height: 17px;
   }
   html.iso.hd2d #iso-city .iso-picture { height: 76px; }
+  html.iso.hd2d #iso-city .iso-production .iso-bar { display: inline-block; }
+  /* One glance at growth and the current build. Keep alarms and the city screen
+     within reach. Expand in place for the queue, yields and harbour. */
+  html.iso.hd2d #iso-city:not(.expanded) > :is(.iso-picture, .iso-yields, .iso-queue, .iso-rule, .iso-harbour:not(.warn)),
+  html.iso.hd2d #iso-city:not(.expanded) .iso-stack > .label { display: none; }
+  html.iso.hd2d #iso-city .iso-city-controls {
+    display: flex; gap: 8px; position: sticky; bottom: -8px; padding: 4px 0;
+    background: #101420; z-index: 1;
+  }
+  html.iso.hd2d #iso-city .iso-city-controls button {
+    display: inline-flex; flex: 1; padding: 2px 6px; justify-content: center;
+    margin: 0; min-height: 26px; line-height: 18px;
+  }
+  html.iso.hd2d #iso-city .iso-production { padding-top: 4px; border-top: 1px solid var(--hd-faint); }
+  html.iso.hd2d #iso-city .iso-stat .iso-stack { flex: 1; }
+  html.iso.hd2d #iso-city.tight { gap: 2px; padding-block: 4px; }
+  html.iso.hd2d #iso-city.tight .iso-city-controls { bottom: -4px; }
+  html.iso.hd2d #iso-city .iso-production .sub { color: var(--hd-gold-lt); }
   html.iso.hd2d #iso-city .iso-stat > .iso-icon,
   html.iso.hd2d #iso-city .iso-yield > .iso-icon { width: 20px; height: 20px; }
   html.iso.hd2d #iso-city .iso-yield, html.iso.hd2d #iso-city .iso-qrow { min-height: 24px; gap: 6px; }
   html.iso.hd2d #iso-city .iso-yields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 6px; }
   html.iso.hd2d #iso-city .iso-yields .label { display: none; }
   html.iso.hd2d #iso-city .iso-yields .iso-mood { display: contents; }
-  html.iso.hd2d #iso-city .iso-bar { width: 132px !important; }
+  html.iso.hd2d #iso-city .iso-bar { width: 100% !important; }
   @media (max-height: 920px) {
     html.iso.hd2d #iso-city .iso-picture { display: none; }
   }
@@ -592,7 +708,7 @@ html.iso.hd2d button.title-item small { color: var(--hd-dim); font-size: 14px; l
   }
   html.iso.hd2d #iso-corner > * { pointer-events: auto; }
   html.iso.hd2d #iso-corner canvas.minimap {
-    grid-area: mini; width: 244px; height: 178px;
+    grid-area: mini; width: clamp(164px, calc(25vw - 52px), 228px); height: 154px;
     border-radius: 7px; background: #070a12;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.58);
   }
@@ -621,7 +737,7 @@ html.iso.hd2d button.title-item small { color: var(--hd-dim); font-size: 14px; l
     box-shadow: 0 0 8px rgba(245, 223, 156, 0.4);
   }
 
-  /* 6. Bottom-right Glowing Circular End-Turn Medallion + Co-Located Compact Unit Card */
+  /* End-turn medallion */
   html.iso.hd2d #iso-corner #end-turn {
     position: fixed; right: 14px; bottom: 14px; z-index: 6;
     width: 88px; height: 88px; padding: 6px; border-radius: 50%;
@@ -676,32 +792,73 @@ html.iso.hd2d button.title-item small { color: var(--hd-dim); font-size: 14px; l
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
   }
 
-  /* Compact Bottom-Right Unit Selection Card directly beside the End Turn orb */
+  /* Centre the orders between the chart and hourglass. As the window narrows
+     give up the empty space on the right first, then wrap the commands. */
   html.iso.hd2d #side {
-    left: auto; right: 114px; bottom: 14px;
-    max-width: calc(100vw - 414px);
-    padding: 8px 10px;
+    --chart-gap: clamp(216px, 25vw, 292px);
+    --turn-gap: clamp(114px, 100vw - 1110px, 292px);
+    --orders-room: calc(100vw - var(--chart-gap) - var(--turn-gap));
+    left: var(--chart-gap); right: var(--turn-gap); bottom: 13px;
+    margin-inline: auto; width: fit-content; max-width: var(--orders-room);
+    padding: 7px 12px;
   }
-  html.iso.hd2d .iso-card { max-height: min(36vh, 248px); gap: 10px; align-items: stretch; }
-  html.iso.hd2d .iso-portrait { width: 74px; height: 92px; }
-  html.iso.hd2d .iso-card-mid { width: 220px; gap: 4px; }
-  html.iso.hd2d .iso-card-mid.has-gallery { width: 320px; }
-  html.iso.hd2d .iso-name { font-size: 15px; line-height: 19px; }
-  html.iso.hd2d .iso-plate { padding: 4px 8px; gap: 2px 10px; }
-  html.iso.hd2d .iso-statline { min-height: 22px; gap: 5px; font-size: 13px; line-height: 17px; }
+  html.iso.hd2d .iso-card { max-height: min(31vh, 206px); gap: 10px; align-items: stretch; }
+  html.iso.hd2d .iso-portrait {
+    align-self: center; width: 74px; height: 92px; border-radius: 5px;
+    background: radial-gradient(ellipse at 38% 25%, #8d7540 0%, #474132 44%, #1c2230 86%);
+    box-shadow: inset 0 0 12px #090711c9, 0 0 0 1px #bd9656;
+  }
+  html.iso.hd2d .iso-card-mid { width: 203px; gap: 3px; min-height: 0; }
+  html.iso.hd2d .iso-card-mid.has-gallery { width: min(320px, 38%); }
+  html.iso.hd2d .iso-name { font-size: 16px; line-height: 20px; }
+  html.iso.hd2d .iso-card-mid:not(.has-gallery) {
+    display: grid; grid-template-columns: 1fr 1fr; align-content: center; align-items: center;
+    column-gap: 8px;
+  }
+  html.iso.hd2d .iso-card-mid > :is(.iso-name, .seals, .section),
+  html.iso.hd2d .iso-plate .siege-status { grid-column: 1 / -1; }
+  html.iso.hd2d .iso-card-mid .iso-plate { display: contents; }
+  html.iso.hd2d .iso-card-mid .iso-name { border-bottom: 1px solid var(--hd-faint); }
+  html.iso.hd2d .iso-statline { min-height: 19px; gap: 5px; font-size: 13px; line-height: 17px; }
+  html.iso.hd2d .iso-card .seals {
+    min-height: 0; max-height: 68px; overflow: auto; gap: 5px;
+    padding: 1px 4px 4px 1px;
+  }
+  html.iso.hd2d .iso-card .iso-seal { width: 27px !important; height: 27px !important; }
+  html.iso.hd2d .iso-card .iso-seal > .iso-icon { max-width: 100%; max-height: 100%; }
+  /* On a land unit the space beside its level holds a pair of seals. */
+  html.iso.hd2d .iso-card-mid:has(.engage-stat:nth-child(4)) > .seals:not(:has(:nth-child(3))) {
+    grid-area: 3 / 2; justify-content: center;
+  }
   html.iso.hd2d .iso-statline .iso-icon { width: 18px; height: 18px; }
   html.iso.hd2d .iso-statline.engage-stat .value { font-size: 12px; line-height: 16px; color: var(--hd-gold-lt); }
-  html.iso.hd2d .iso-card-right { min-width: 196px; max-width: 540px; gap: 6px; }
+  html.iso.hd2d .iso-card-right {
+    min-width: 0; max-width: 536px; gap: 6px; padding-left: 12px;
+    border-left: 1px solid var(--hd-faint); justify-content: center;
+  }
+  html.iso.hd2d .iso-card-right > .iso-scroll { flex: 0 1 auto; scrollbar-width: thin; }
+  html.iso.hd2d .iso-card-right .iso-listed h4 { margin: 2px 0; font-size: 12px; }
+  html.iso.hd2d .iso-card-right > .iso-tools { flex: none; }
+  html.iso.hd2d .iso-card-right > .iso-desc:has(.army-line:only-child) { padding-block: 1px; }
+  html.iso.hd2d .iso-card-right .army-line { margin-block: 0; }
+  html.iso.hd2d .iso-card-right .row { flex-wrap: wrap; }
+  @media (max-width: 990px) {
+    html.iso.hd2d .iso-card .iso-portrait { display: none; }
+    html.iso.hd2d .iso-card .unit-details { display: inline; }
+    html.iso.hd2d .iso-card .iso-card-mid:not(.has-gallery) { width: 184px; }
+    html.iso.hd2d .iso-card .iso-card-right { padding-left: 6px; }
+  }
   html.iso.hd2d .iso-orders { gap: 5px; }
   html.iso.hd2d .iso-orders > .iso-tiles + .iso-tiles > :first-child { margin-left: 6px; }
   html.iso.hd2d button.action.tile { width: 44px; height: 44px; border-radius: 6px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
   html.iso.hd2d button.action.tile .iso-icon { width: 28px; height: 28px; }
+  html.iso.hd2d button.action.tile.found-city { order: 1; }
   html.iso.hd2d .iso-build { width: 32px; height: 32px; }
   html.iso.hd2d .iso-desc { min-height: 0; padding: 4px 8px; font-size: 13px; line-height: 17px; }
-  /* Multi-unit strip floats neatly above the bottom-right card, right-aligned */
+  /* Leave the strip above the card so its units remain draggable. */
   html.iso.hd2d .iso-strip {
-    left: auto; right: 0; max-width: calc(100vw - 414px);
-    justify-content: flex-end;
+    left: auto; right: 0; max-width: var(--orders-room);
+    justify-content: flex-end; scrollbar-width: thin;
   }
   /* Toasts: centered cleanly in the open upper sky */
   html.iso.hd2d #toasts { top: 56px; left: 50%; right: auto; transform: translateX(-50%); max-width: 520px; }
@@ -743,22 +900,34 @@ html.iso.hd2d .iso-bar .next { background: repeating-linear-gradient(90deg, rgba
 
 /* Hide world chrome (including top bar, pennant & research dock) while inspecting a city */
 html.iso.hd2d body:has(.modal.city-overlay) :is(#top, #hd-pennant, #hd-research-dock, #side, #iso-city, #iso-rail, #bottom, #iso-corner) { display: none; }
-html.iso.hd2d .modal.city-overlay .modal-head {
-  top: 10px; min-width: 380px; padding: 7px 46px 9px 14px;
-  display: flex; align-items: center; justify-content: center; gap: 12px;
-  background: var(--iso-grain), linear-gradient(180deg, var(--iso-navy-top), var(--iso-navy-bot));
+/* The center of the map stays interactive. Keep the two central panels inside
+   CITY_FRAME.top and the flanks inside CITY_FRAME.side (map.js). */
+html.iso.hd2d .modal.city-overlay {
+  --side: clamp(246px, 24vw, 336px);
+  --center: min(740px, 100vw - 2 * var(--side) - 44px);
 }
-html.iso.hd2d .modal.city-overlay .modal-head h2 { font-size: 20px; line-height: 24px; margin: 0 4px; }
+html.iso.hd2d .modal.city-overlay .modal-head {
+  top: 10px; width: var(--center); min-height: 56px; padding: 6px 48px;
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  background: linear-gradient(90deg, #090d16a6, #070d20c9 36%, #070d20c9 64%, #090d1630),
+    var(--realm, url("title/town.webp")) 50% 43% / cover;
+}
+html.iso.hd2d .modal.city-overlay .modal-head h2 {
+  font-size: clamp(20px, 1.8vw, 26px); line-height: 1.04; margin: 0 4px;
+  color: #ffedc4; text-shadow: 0 2px 4px #050a10; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 html.iso.hd2d .modal.city-overlay .modal-head button.city-nav {
-  padding: 2px 10px; font-size: 13px; line-height: 18px; border-radius: 999px;
-  border: 1px solid var(--hd-line); border-image: none; background: rgba(20, 28, 46, 0.9);
+  flex: none; padding: 4px 12px; font-size: 14px; line-height: 18px; border-radius: 4px;
+  border: 1px solid var(--hd-line); border-image: none; background: rgba(13, 19, 32, 0.9);
   color: var(--hd-gold-lt);
 }
 html.iso.hd2d .modal.city-overlay .modal-head button.city-nav:hover { border-color: var(--hd-gold-lt); background: var(--hd-fill-hover); color: #fff; }
-html.iso.hd2d .modal.city-overlay .modal-head .close { top: 8px; right: 10px; }
-html.iso.hd2d .modal.city-overlay .city-summary { top: 60px; padding: 5px 14px; font-size: 13px; }
+html.iso.hd2d .modal.city-overlay .modal-head .close { top: 12px; right: 10px; }
+html.iso.hd2d .modal.city-overlay .city-summary {
+  top: 70px; width: var(--center); padding: 6px 12px; font-size: 14px; white-space: normal;
+}
 html.iso.hd2d .modal.city-overlay .city-col {
-  top: 10px !important; bottom: 10px; width: 328px; padding: 8px 12px 12px; gap: 8px;
+  top: 10px !important; bottom: 10px; width: var(--side); padding: 8px 10px 12px; gap: 8px;
 }
 html.iso.hd2d .modal.city-overlay .modal-buttons:empty { display: none; }
 html.iso.hd2d .modal.city-overlay .gives,
@@ -774,24 +943,20 @@ html.iso.hd2d .cplot { border: 1px solid var(--hd-faint); border-radius: 5px; ba
 html.iso.hd2d .cplot.worked { background: rgba(34, 58, 36, 0.94); border-color: var(--iso-good); }
 html.iso.hd2d .cplot.centre { background: rgba(84, 62, 24, 0.94); border-color: var(--hd-gold-mid); }
 
-/* --- harmonized Formation Battle screens (HD-2D Obsidian & Filigree) --------------------- */
+/* The same primary order for mouse tiles and touch's labelled actions. */
+html.iso.hd2d button.action.found-city {
+  display: inline-flex; width: auto; padding: 0 12px; gap: 7px;
+  border: 1px solid #f4ce74; background: linear-gradient(#a87524, #664112 80%);
+  font: 700 15px/1 var(--iso-font); color: #fff4cf; white-space: nowrap;
+  text-shadow: 0 1px 2px #241205; box-shadow: inset 0 0 0 2px #513009, 0 2px 6px #0009;
+}
+html.iso.hd2d button.action.found-city:hover:not(:disabled) { background: linear-gradient(#bd9039, #865419); }
+html.iso.hd2d button.action.found-city .iso-icon { width: 24px; height: 24px; }
+.hd-city-details, #iso-city .iso-production .iso-bar, .doom-label { display: none; }
+.iso-city-controls { display: contents; }
+@media (min-width: 1061px) and (min-height: 521px) { html.iso.hd2d #empire .doom-label { display: inline; } }
 
-/* Visual win-odds tug-of-war meter (works in both HD-2D and iso) */
-#battle .bt-oddsbar {
-  position: relative; height: 8px; margin: 5px 0 6px; border-radius: 999px; overflow: hidden;
-  background: linear-gradient(90deg, #b83b36, #d95a4e);
-  border: 1px solid rgba(217, 178, 92, 0.45);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.65);
-}
-#battle .bt-oddsbar .bt-odds-you {
-  position: absolute; left: 0; top: 0; bottom: 0;
-  background: linear-gradient(90deg, #3c78d8, #72b0ff);
-  transition: width 220ms ease;
-}
-#battle .bt-oddsbar .bt-odds-mid {
-  position: absolute; left: 50%; top: 0; bottom: 0; width: 1.5px; transform: translateX(-50%);
-  background: rgba(255, 246, 214, 0.85);
-}
+/* --- harmonized Formation Battle screens (HD-2D Obsidian & Filigree) --------------------- */
 
 /* Override the royal-blue pixel battle chrome under HD-2D */
 html.iso.hd2d #battle {
@@ -868,7 +1033,7 @@ html.iso.hd2d #battle .bt-tag { font-size: 14px; line-height: 18px; border-radiu
 html.iso.hd2d #battle .bt-banner .bt-ribbonword { font: 700 18px/22px var(--iso-font); letter-spacing: 0.14em; }
 html.iso.hd2d #battle .bt-banner-meta { border-top-color: rgba(245, 223, 156, 0.24); color: #e8dac0; }
 html.iso.hd2d #battle .bt-phase { font: 600 16px/20px var(--iso-font); color: var(--hd-gold-lt); }
-html.iso.hd2d #battle ol.bt-log { font-size: 13px; line-height: 18px; }
+html.iso.hd2d #battle ol.bt-log { font-size: 14px; line-height: 18px; }
 html.iso.hd2d #battle ol.bt-log li.head { font-size: 12px; letter-spacing: 0.1em; }
 html.iso.hd2d #battle img.leader-portrait { border: 1.5px solid var(--hd-line); border-radius: 6px; background: rgba(8, 12, 22, 0.8); }
 html.iso.hd2d #battle .bt-sidepnl { padding: 7px 13px; }
@@ -900,13 +1065,62 @@ html.iso.hd2d #battle .bt-leader.you { color: var(--b-you); }
 html.iso.hd2d #battle .bt-leader.them { color: var(--b-them); }
 html.iso.hd2d #battle .bt-civ { font: 600 13px/16px var(--iso-font); color: var(--hd-gold-mid); letter-spacing: 0.02em; }
 html.iso.hd2d #battle .bt-force { font-weight: 600; color: var(--hd-ink); }
-html.iso.hd2d #battle .bt-plan-head { padding: 5px 16px 6px; }
-html.iso.hd2d #battle .bt-plan-title { font: 700 16px/20px var(--iso-font); color: #fbf4e4; }
+html.iso.hd2d #battle .bt-plan-head {
+  width: 380px; padding: 5px 14px 6px;
+  background: var(--iso-grain), radial-gradient(ellipse at top, #1c2739, #080b13 90%);
+  background-clip: padding-box;
+}
+html.iso.hd2d #battle .bt-objective { font-weight: 600; font-size: 23px; }
+html.iso.hd2d #battle .bt-objective b { font-size: 30px; }
+html.iso.hd2d #battle .bt-line-odds {
+  position: relative; font-size: 19px; padding: 5px 0 2px;
+  background: linear-gradient(90deg, transparent, var(--hd-gold-mid), transparent) top / 100% 1px no-repeat;
+}
+html.iso.hd2d #battle .bt-line-odds::before {
+  content: ""; position: absolute; top: -2px; left: 50%; width: 5px; height: 5px;
+  background: var(--hd-gold-lt); box-shadow: 0 0 0 2px #493924; transform: rotate(45deg);
+}
+html.iso.hd2d #battle .bt-plan-head .bt-waiting { margin-top: 1px; color: var(--hd-ink); }
+html.iso.hd2d #battle .bt-plan-head .bt-banner-meta { justify-content: space-evenly; margin-top: 6px; color: var(--hd-dim); }
+html.iso.hd2d #battle[data-screen="plan"] .bt-bl { width: 340px; }
+html.iso.hd2d #battle .bt-squad-note { border-color: var(--hd-faint); }
+html.iso.hd2d #battle .bt-bench { padding: 5px 3px 2px; width: 90px; }
+html.iso.hd2d #battle .bt-bench .bt-head { outline-color: var(--hd-gold-mid); }
+html.iso.hd2d #battle .bt-fcbody > .bt-row:first-child { padding-bottom: 4px; margin-bottom: 4px; border-bottom: 1px solid var(--hd-faint); }
+html.iso.hd2d #battle .bt-loss { line-height: 24px; }
+html.iso.hd2d #battle .bt-loss b { font-size: 18px; }
+html.iso.hd2d #battle[data-screen="plan"] .bt-br .bt-btn.primary { font-size: 17px; }
+html.iso.hd2d #battle[data-screen="plan"] .bt-br .bt-end:last-child .bt-btn { flex: 1; min-height: 34px; }
 html.iso.hd2d #battle .bt-side-head .bt-h4 { text-transform: none; letter-spacing: 0.01em; font-size: 15px; line-height: 18px; }
 html.iso.hd2d #battle .bt-br-foot { border-top: 1px solid var(--hd-faint); }
 html.iso.hd2d #battle .bt-head { border-radius: 4px; background-color: #101728; outline: 1px solid var(--hd-line); }
 html.iso.hd2d #battle table.bt-rows { font-size: 13px; line-height: 17px; }
 html.iso.hd2d #battle .bt-tip { border-image: var(--iso-tip); border-width: var(--iso-tip-w); }
+html.iso.hd2d #battle.bt-stacked .bt-sidepnl { padding: 6px 7px; gap: 6px; display: block; }
+html.iso.hd2d #battle.bt-stacked .bt-badge { float: left; margin: 0 8px 3px 0; }
+html.iso.hd2d #battle.bt-stacked .right .bt-badge { float: right; margin: 0 0 3px 8px; }
+html.iso.hd2d #battle.bt-stacked canvas.bt-flag { display: none; }
+html.iso.hd2d #battle.bt-stacked .bt-meta-row { clear: both; }
+html.iso.hd2d #battle.bt-stacked .bt-role { font-size: 11px; padding: 1px 4px; letter-spacing: 0.05em; }
+html.iso.hd2d #battle.bt-stacked .bt-you-tag { font-size: 10px; padding: 1px 4px; }
+html.iso.hd2d #battle.bt-stacked .bt-leader { font-size: 18px; line-height: 21px; }
+html.iso.hd2d #battle.bt-stacked .bt-leader-row { row-gap: 0; }
+html.iso.hd2d #battle.bt-stacked .bt-btn { min-height: 44px; font-size: 17px; }
+html.iso.hd2d #battle.bt-stacked .bt-btn.sm { min-height: 36px; font-size: 16px; }
+html.iso.hd2d #battle.bt-stacked .bt-end .bt-btn { flex: 1; }
+html.iso.hd2d #battle.bt-stacked[data-screen="plan"] .bt-br { max-height: 260px; }
+html.iso.hd2d #battle.bt-stacked[data-screen="plan"] .bt-br .bt-end:last-child .bt-btn { min-height: 49px; }
+html.iso.hd2d #battle.bt-stacked[data-screen="report"] .bt-br { max-height: 340px; }
+html.iso.hd2d #battle.bt-stacked .bt-waiting { flex-wrap: wrap; }
+html.iso.hd2d #battle.bt-stacked .bt-squad-note { margin-top: 0; }
+html.iso.hd2d #battle.bt-stacked[data-screen="plan"] .bt-bl { width: 100%; }
+html.iso.hd2d #battle.bt-stacked .bt-benchlist .bt-bench { flex: 1 0 82px; }
+html.iso.hd2d #battle.bt-stacked[data-screen="watch"] .bt-ticker { height: 136px; }
+html.iso.hd2d #battle.bt-stacked[data-screen="watch"] .bt-ticker ol.bt-log { flex-basis: 66px; }
+html.iso.hd2d #battle.bt-stacked[data-screen="watch"] ol.bt-log { font-size: 17px; line-height: 22px; }
+html.iso.hd2d #battle.bt-stacked #bt-ctl .bt-btn { min-height: 49px; font-size: 19px; }
+html.iso.hd2d #battle.bt-stacked .bt-phase { font-size: 18px; line-height: 24px; padding-block: 10px; }
+
 /* Also hide HD-2D docks when battle is open */
 body.battle-open :is(#hd-pennant, #hd-research-dock),
 body.battle-open :is(#hd-pennant, #hd-research-dock) * { visibility: hidden !important; }
@@ -1029,4 +1243,16 @@ html.iso.hd2d .kw-chip:hover { border-color: var(--hd-gold-lt); }
 }
 @media (max-width: 760px) {
   html.iso.hd2d .iso-name { min-height: 38px; }
+  html.iso.hd2d #iso-corner #end-turn { min-width: 96px; padding: 0 5px; font-size: 14px; gap: 4px; }
+  html.iso.hd2d #iso-corner #end-turn .iso-icon { width: 20px; height: 20px; }
+  html.iso.hd2d #iso-corner .layers { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  html.iso.hd2d #iso-corner .layers button { flex: none; }
+  /* A new settler's founding order stays in the first row above the fold. */
+  html.iso.hd2d .iso-card button.action.found-city { order: -1; min-height: 44px; }
+  html.iso.hd2d .iso-card:has(.found-city) .iso-strip > .strip-label,
+  html.iso.hd2d .iso-listed:has(.found-city) > h4 { display: none; }
+}
+@media (max-width: 495px) and (pointer: fine) {
+  html.iso.hd2d #iso-corner :is(.layers, .zoom) button { width: clamp(30px, 9vw, 44px); }
+  html.iso.hd2d #iso-corner :is(.layers, .zoom) .iso-icon { width: 24px; height: 24px; }
 }

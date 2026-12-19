@@ -6,8 +6,10 @@
 // about where, moved how far to fit), over hand-made events and the dev fixture's battles.
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import * as S from "../app/battle_snap.js";
-import { STRIKE_HIT, ANIMS, figOf, faceFlip, leanTurn, geom, cellXY } from "../app/battle_stage.js";
+import { KEY_POSES } from "../app/key_poses.js";
+import { STRIKE_HIT, ANIMS, figOf, faceFlip, leanTurn, geom, cellXY, fieldArt, gateArt, MISSILES, PORTRAIT_FRAMES, battleLayout, superOf } from "../app/battle_stage.js";
 import { FIXTURES } from "../app/battle_fixture.js";
 import { WIND } from "../app/battle_spellfx.js";
 
@@ -458,6 +460,222 @@ test("the close-up's fit: about the midpoint of the pair's feet, moved only to k
     const [a, t] = [e.actor, e.hits[0].target];
     assert.ok(figs(st, Zf, a, t).every(({ r, p }) => p[0] - hw(r) >= S.ZOOM.X0 && p[0] + hw(r) <= S.ZOOM.X1));
     assert.ok(top(st, Zf, a, t) >= S.ZOOM.TOP);
+  }
+});
+
+test("a dodge cuts to a separate held drawing, while an actual hit keeps the flinch", () => {
+  const keys = new Set(["attack", "hit", "dodge"]);
+  const at = (b) => ({ x: b ? 790 : 400, y: b ? 300 : 480 });
+  for (const [kind, card] of [["Strike", null], ["Shoot", "arrows"]]) {
+    const st = S.stageOf(ev(kind, [hit({ miss: true, dmg: 0 })]), at, 7, card);
+    const r = st.roles.get(1);
+    const snap = new S.Snap({});
+    snap.cur = st;
+    assert.equal(r.kind, "miss");
+    assert.ok(Math.hypot(...r.off) >= (card ? 46 : 32));
+    assert.equal(st.sparks.length, 0);
+    for (const t of [0, 150, st.P.hold - 1]) {
+      const ph = S.phaseOf(st.P, t);
+      for (const strips of [false, true]) {
+        const p = S.poseOf(r, ph, strips, null, keys);
+        assert.deepEqual([p.anim, p.lean, p.tint, p.ms], ["dodge", 0, null, 0]);
+      }
+      assert.deepEqual(snap.heldAt(r, ph, true), r.home.map((x, i) => x + r.off[i]));
+      if (card) assert.deepEqual(snap.impactsAt(ph)[0].feet, r.home, "the shot misses the sidestep");
+    }
+    const real = S.stageOf(ev(kind, [hit()]), at, 7, card);
+    snap.cur = real;
+    for (const t of [0, real.P.stop + 75, real.P.hold - 1]) {
+      const ph = S.phaseOf(real.P, t);
+      const victim = real.roles.get(1);
+      assert.equal(S.poseOf(victim, ph, false, null, keys).anim, "hit");
+      assert.equal(S.poseOf(victim, ph, true, null, keys).anim, "flinch");
+      assert.equal(S.poseOf(real.roles.get(0), ph, false, null, keys).anim, "attack");
+      if (card) assert.deepEqual(snap.impactsAt(ph), [{ feet: snap.heldAt(victim, ph, true), scale: 1 }]);
+    }
+  }
+});
+
+test("a dodge at the top or bottom steps away from the panel on either side", () => {
+  const L = S.zoomLimits(null, 570, 110);
+  for (const right of [true, false]) {
+    for (const y of [245, 550]) {
+      const at = (b) => ({ x: right === !!b ? 1000 : 280, y });
+      for (let seed = 0; seed < 10; seed++) {
+        const st = S.stageOf(ev("Shoot", [hit({ miss: true, dmg: 0 })]), at, seed, "arrows", L);
+        assert.equal(st.roles.get(1).off[1], y === 245 ? 37 : -37);
+      }
+    }
+  }
+});
+
+test("a volley or a piercing bolt marks every target, a blast covers the group", () => {
+  const snap = new S.Snap({});
+  const at = (b) => ({ x: b ? 690 + b * 90 : 300, y: 400 });
+  for (const [kind, card] of [["Shoot", "arrows"], ["Bombard", "bolt"], ["Bombard", "rubble"]]) {
+    const st = S.stageOf(ev(kind, [hit(), hit({ target: 2, miss: true, dmg: 0 }), hit({ target: 3 })]), at, 30, card);
+    snap.cur = st;
+    const ph = S.phaseOf(st.P, st.P.stop + 80);
+    const marks = snap.impactsAt(ph);
+    if (card === "rubble") {
+      assert.deepEqual(marks.map((m) => m.scale), [3]);
+    } else {
+      const pos = (b) => snap.heldAt(st.roles.get(b), ph, true);
+      assert.deepEqual(marks.map((m) => m.feet), [pos(1), st.roles.get(2).home, pos(3)]);
+      assert.ok(marks.every((m) => m.scale === 1));
+    }
+  }
+});
+
+test("the base and card rosters have a complete set of formation frames and projectiles", () => {
+  const data = new URL("../../../../data/json/", import.meta.url);
+  const read = (file) => JSON.parse(fs.readFileSync(new URL(file, data), "utf8").replace(/^\s*\/\/.*$/gm, ""));
+  const cards = fs.readdirSync(new URL("cards/", data)).filter((f) => f.endsWith(".jsonc"));
+  const roster = [...read("units.jsonc"), ...cards.flatMap((f) => read("cards/" + f).units ?? [])];
+  const art = (file) => assert.ok(fs.existsSync(new URL("../app/" + file + ".png", import.meta.url)), file);
+  for (const { type, engage_rows, engage_first_pass } of roster) {
+    if (!engage_rows || !type.startsWith("UNIT_")) continue; // equipment, ships and non-fighters
+    const f = figOf({ side: 0, unit_type: type }, null);
+    assert.equal(f.short, type.slice(5).toLowerCase(), type);
+    art("iso/" + f.key);
+    for (const pose of ["attack", "hit", "dodge"]) {
+      if (f.anim && pose !== "dodge") {
+        art("anim/" + f.anim + (pose === "attack" ? "_strike" : "_flinch"));
+      } else {
+        assert.ok(f.poses.has(pose), type + " " + pose);
+        art("pose/" + f.short + "_" + pose);
+      }
+    }
+    for (const row of [...engage_rows, engage_first_pass]) {
+      if (row?.action !== "SHOOT" && row?.action !== "BOMBARD") continue;
+      const kind = row.action === "SHOOT" ? "Shoot" : "Bombard";
+      const effect = S.impactOf(S.planOf(ev(kind, [hit()]), f.card ?? f.shot));
+      assert.ok(effect, type + " " + kind);
+      art("fx/" + effect + "_front");
+    }
+  }
+});
+
+test("portrait centres and spans belong to their standing art", () => {
+  for (const [unit, [x, y, span]] of Object.entries(PORTRAIT_FRAMES)) {
+    const png = fs.readFileSync(new URL(`../app/iso/unit_${unit}.png`, import.meta.url));
+    const w = png.readUInt32BE(16);
+    const h = png.readUInt32BE(20);
+    assert.ok(x >= 0 && x < w && y >= 0 && y < h && span > 0 && span <= Math.min(w, h), unit);
+  }
+});
+
+test("directional missiles face the victim from either side, including the left-facing javelin", () => {
+  const snap = new S.Snap({ reduced: () => true });
+  const im = { width: 80, height: 92 };
+  for (const dx of [-1, 1]) {
+    snap.cur = { dir: [dx, 0] };
+    for (const card of ["arrows", "javelin", "bolt"]) {
+      let flip = false;
+      const g = { save() {}, restore() {}, translate() {}, scale(x) { flip = x < 0; }, drawImage() {} };
+      snap.drawProjectile(g, { t: 0, hold: true }, "front", card, im, { feet: [500, 400], scale: 1 });
+      assert.equal(flip, card === "javelin" ? dx > 0 : dx < 0);
+    }
+  }
+});
+
+test("each declared dodge is a packed key pose and each single-layer missile has a foreground", () => {
+  for (const [unit, poses] of Object.entries(KEY_POSES)) {
+    if (!poses.includes("dodge")) continue;
+    const pic = fs.readFileSync(new URL(`../app/pose/${unit}_dodge.png`, import.meta.url));
+    assert.deepEqual([pic.readUInt32BE(16), pic.readUInt32BE(20), pic[24], pic[25]], [160, 128, 8, 6], unit);
+  }
+  for (const key of MISSILES) assert.ok(fs.existsSync(new URL(`../app/fx/${key}_front.png`, import.meta.url)), key);
+  for (const f of Object.values(FIXTURES).flatMap((fx) => fx.logs.flatMap(({ log }) => log.fighters))) {
+    assert.ok(figOf(f, null).poses.has("dodge"), String(f.unit_type));
+  }
+  for (const [unit, key] of [["SCOUT", "knives"], ["MYCONID", "spores"], ["BEASTMASTER", "hawk"], ["FROSTLING", "icespear"]]) {
+    assert.equal(figOf({ side: 1, unit_type: `UNIT_${unit}` }, null).shot, key);
+  }
+});
+
+test("the two halves of the field choose their art independently, missing and naval terrain keep their tiles", () => {
+  for (const [terrain, key] of [["GRASS", "meadow"], ["PLAINS", "straw"], ["TUNDRA", "frost"], ["BROKEN_LANDS", "ash"]]) {
+    assert.equal(fieldArt(`TERRAIN_${terrain}`), `field_${key}`);
+    assert.ok(fs.existsSync(new URL(`../app/fx/field_${key}.webp`, import.meta.url)));
+  }
+  assert.equal(fieldArt("TERRAIN_GRASS", { name: "Strages" }), "field_ruins");
+  for (const terrain of ["TERRAIN_COAST", "TERRAIN_OCEAN", -1, null]) assert.equal(fieldArt(terrain), null);
+});
+
+test("a siege shows the city owner's public gate, including civilizations founded by cards", () => {
+  const data = new URL("../../../../data/json/", import.meta.url);
+  const read = (file) => JSON.parse(fs.readFileSync(new URL(file, data), "utf8").replace(/^\s*\/\/.*$/gm, ""));
+  const cards = fs.readdirSync(new URL("cards/", data)).filter((f) => f.endsWith(".jsonc"));
+  const civs = [...read("civilizations.jsonc"), ...cards.flatMap((f) => read("cards/" + f).civilizations ?? [])];
+  const plot = { city: { owner: 7 } };
+  for (const { type } of civs) {
+    if (type === "CIVILIZATION_RANDOM") continue;
+    const key = gateArt(plot, [{ player: 7, shown_civ: type }, { player: 8, civ: "CIVILIZATION_BANNOR" }]);
+    assert.equal(key, "gate_" + type.slice("CIVILIZATION_".length).toLowerCase());
+    assert.ok(fs.existsSync(new URL(`../app/fx/${key}.webp`, import.meta.url)));
+  }
+  assert.equal(gateArt({}, []), null);
+  assert.equal(gateArt(plot, [{ player: 7, civ: "CIVILIZATION_MISSING" }]), null);
+});
+
+test("portrait battles fit both stacks of controls and leave the entire replay in view", () => {
+  const formats = [[320, 568], [390, 844], [414, 915], [768, 1024], [960, 960], [1440, 2560]];
+  for (const [w, h] of formats) {
+    const plan = battleLayout(w, h);
+    const siege = battleLayout(w, h, { city: true });
+    const replay = battleLayout(w, h, { watch: true });
+    for (const view of [plan, siege, replay]) {
+      assert.equal(view.stacked, true);
+      assert.ok(view.width * view.scale <= w + 0.01 && view.height * view.scale <= h + 0.01);
+      assert.ok(view.width >= 471.99 && view.height >= 995.99);
+      assert.equal(view.scale, plan.scale);
+    }
+    assert.ok(1280 * replay.field * replay.scale <= w + 0.01, "do not crop a lunge or dodge");
+    assert.ok(1176 * siege.field * siege.scale <= w + 0.01, "gate beyond the rear rank");
+    assert.ok(plan.field >= siege.field && siege.field >= replay.field);
+  }
+});
+
+test("a tall forecast separates the badges from the next fighter without shifting the replay", () => {
+  for (let n = 1; n <= 5; n++) {
+    const lanes = [n, n];
+    const tall = geom(lanes, true, true);
+    assert.ok(tall.pitch > geom(lanes, true).pitch);
+    if (n <= 3) assert.ok(tall.pitch > 108 + 28, "head bar and the badge above it");
+    assert.ok(tall.y0 >= 246 && tall.y0 + (n - 0.5) * tall.pitch < 670);
+    assert.deepEqual(geom(lanes, false, true), geom(lanes));
+  }
+});
+
+test("landscape controls fit the viewport even below the old 512 by 320 minimum", () => {
+  for (const [w, h] of [[480, 288], [844, 390], [1280, 800], [1920, 1080]]) {
+    const view = battleLayout(w, h);
+    assert.deepEqual(view, { stacked: false, width: 1280, height: 800, scale: Math.min(w / 1280, h / 800), field: 1 });
+  }
+});
+
+test("a slow replay can drop excess samples at either zoom without changing the view", () => {
+  for (const [z, normal] of [[1.5, 2], [4 / 3, 3]]) {
+    assert.equal(superOf(z, 1), normal);
+    assert.equal(superOf(z, 1, true), 1);
+    assert.equal(superOf(z, 2, true), 2);
+    assert.ok(superOf(z, 3, true) <= superOf(z, 3));
+    assert.equal(superOf(z, 0.5, true), 1);
+  }
+});
+
+test("plan ranks stay inside the board, clear of the controls at each lane count", () => {
+  for (let n = 1; n <= 5; n++) {
+    const G = geom([n, n], true);
+    for (const side of [0, 1]) {
+      for (let lane = 0; lane < n; lane++) {
+        const [x, y] = cellXY(G, side, lane, 2);
+        assert.ok(x > 96 && x < 1184);
+        assert.ok(y - 122 >= 136 && y + 48 <= 570, `${n} lanes, lane ${lane}: ${y}`);
+      }
+    }
+    assert.ok(G.colW > geom([n, n]).colW);
   }
 });
 

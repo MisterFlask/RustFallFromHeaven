@@ -13,6 +13,7 @@
 
 import * as api from "./api.js";
 import { S, dname, turns, orderName, emit } from "./state.js";
+import { hd2dSkin, settlementIcon } from "./isoui.js";
 import { h, toast, errorText } from "./dom.js";
 import { openModal } from "./modals.js";
 import { run } from "./commands.js";
@@ -154,6 +155,7 @@ function roleCard(c, r, act, go) {
     { "data-city": c.city },
     h(
       "div.role-card-head",
+      hd2dSkin() && S.cities.has(c.city) ? settlementIcon(S.cities.get(c.city), 42) : null,
       h("button.link", { onclick: () => go(c.city), title: "Open the city" }, h("b", c.name)),
       c.capital ? h("span.dim", " (capital)") : null,
       r.civics_govern ? null : governToggle({ ...c, civics_govern: false }, c.city, act.reload),

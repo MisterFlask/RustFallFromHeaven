@@ -4,7 +4,7 @@
 
 import { h } from "./dom.js";
 import { withCalc } from "./calc.js";
-import { finalState, fates, resultWords, logLines, viewerSide, uname, hpOf, xpBy, shoreShots, shoreText, oneRound, sideIdentity, PRESS_ON } from "./battle_log.js";
+import { finalState, fates, defendersOnTile, resultWords, logLines, viewerSide, uname, hpOf, xpBy, shoreShots, shoreText, oneRound, sideIdentity, PRESS_ON } from "./battle_log.js";
 import { loadArt, unitXY, pic, deadPic, faceFlip, animated, headChip, btn, add, partsEl, hpBar, groundLine, roleBadge, sidePanel } from "./battle_stage.js";
 import { SPEEDS } from "./battle_watch.js";
 
@@ -21,6 +21,7 @@ export async function enter(ctx, log) {
   await loadArt({ fighters: log.fighters, plot: log.plot, from: log.from, sides: log.sides });
   if (R.log !== log) return;
   ctx.stage.setBoard(log);
+  ctx.refit?.();
   R.st = finalState(log);
   render(ctx);
   R.ready = true;
@@ -143,6 +144,30 @@ function render(ctx) {
   add(ui, fatesPanel(ctx, L, fs));
 }
 
+/** Reconcile the survivors in view with the reserves who still hold the tile. */
+function tileResult(L, side) {
+  const o = L.outcome ?? {};
+  if (o.plot_taken) return h("div.small.bt-tile-out", h("b.goldlt", L.plot?.city ? `${L.plot.city.name} captured.` : "Tile captured."));
+  const left = o.defenders_left ?? side.standing.length;
+  const holders = defendersOnTile(L, side);
+  if (!holders) return h("div.small.bt-tile-out", h("b", `${left} defender${left === 1 ? "" : "s"}`), " remaining on the tile.");
+  const group = (ids, label) => {
+    const names = ids.map((b) => uname(L, b)).join(", ");
+    return h(
+      "span.bt-holders",
+      { title: names || null },
+      ids.slice(0, 2).map((b) => headChip(L.fighters[b], L.sides, { w: 24, h: 22, flip: true })),
+      h("span", `${ids.length} ${label}`),
+    );
+  };
+  return h(
+    "div.small.bt-tile-out.bt-held",
+    h("b.goldlt", `${left} on tile`),
+    group(holders.standing, "in line"),
+    group(holders.waiting, "waiting"),
+  );
+}
+
 /** Each side: its role, leader, fallen, escaped and standing (the units of its line), with their
  *  heads, and the report's navigation buttons pinned below. */
 function fatesPanel(ctx, L, fs) {
@@ -177,15 +202,13 @@ function fatesPanel(ctx, L, fs) {
       h("div.bt-chips", s.standing.map((b) => chip(b, "standing")), s.escaped.map((b) => chip(b, "escaped")), s.afraid.map((b) => chip(b, "afraid")), s.fallen.map((b) => chip(b, "fallen"))),
     );
   };
-  const o = L.outcome ?? {};
-  const left = o.defenders_left ?? fs[1].standing.length;
   const queue = ctx.queueRow?.();
   return pnl(
     "br",
     h("div.bt-fcbody", sideBlock(0), sideBlock(1)),
     h(
       "div.bt-br-foot",
-      h("div.small.bt-tile-out", o.plot_taken ? h("b.goldlt", L.plot?.city ? `${L.plot.city.name} captured.` : "Tile captured.") : h("span", { title: "Defenders hold out until eliminated; the tile falls when none remain." }, h("b", `${left} defender${left === 1 ? "" : "s"}`), " remaining on the tile.")),
+      tileResult(L, fs[1]),
       h(
         "div.bt-row.bt-end.bt-spd-row",
         h("span.dim.small", "Speed"),

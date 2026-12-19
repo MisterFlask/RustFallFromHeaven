@@ -20,7 +20,7 @@ import { h, toast, errorText } from "./dom.js";
 import { installFrames } from "./isoui.js";
 import { installIsoFont } from "./isofont.js";
 import { battleToast, prefs } from "./engagements.js";
-import { Stage, btn, FRAME_W, FRAME_H, CAM_1X, superOf } from "./battle_stage.js";
+import { Stage, btn, CAM_1X, superOf, battleLayout } from "./battle_stage.js";
 import * as planScreen from "./battle_plan.js";
 import * as watchScreen from "./battle_watch.js";
 import * as reportScreen from "./battle_report.js";
@@ -123,6 +123,8 @@ function mount() {
   document.body.append(B.root);
   document.body.classList.add("battle-open");
   B.stage = new Stage(canvas);
+  B.slowFrames = 0;
+  B.nativeScale = false;
   fit();
   window.addEventListener("resize", fit);
   document.addEventListener("keydown", onKey, true);
@@ -130,24 +132,30 @@ function mount() {
   B.raf = requestAnimationFrame(loop);
 }
 
-/** Fits the 1280 x 800 frame to the viewport: scaled by `k` (its panels and the stage keep the
- *  frame's coordinates) and centred; the canvas supersampled `n` times so the pixel art stays sharp
- *  under that scale and the device's pixel ratio (`n` exactly `k * dpr`: shown pixelated; else the
+/** Fit the frame to the viewport, keeping the canvas and its pointer layer in 1280 × 800
+ *  coordinates even when the panels stack. Supersample the canvas so the pixel art stays sharp
+ *  under that scale and the device's pixel ratio (`n` exactly `px`: shown pixelated, otherwise the
  *  browser scales the integer-scaled picture down smoothly). Under the watch screen's zoom
  *  (`Stage.zoom`: 1.5, 4/3 at a city) an art pixel is a whole number of the canvas's pixels
  *  (battle_stage.js `superOf`). */
 function fit() {
   if (!B.root) return;
-  const W = window.innerWidth;
-  const H = window.innerHeight;
-  const k = Math.min(2.5, Math.max(0.4, Math.min(W / FRAME_W, H / FRAME_H)));
+  const W = Math.max(1, window.innerWidth);
+  const H = Math.max(1, window.innerHeight);
+  const { stacked, width, height, scale, field } = battleLayout(W, H, {
+    watch: B.screen === watchScreen, city: !!B.stage.model?.plot?.city,
+  });
+  B.root.classList.toggle("bt-stacked", stacked);
+  B.stage.setStacked(stacked);
   const f = B.frame.style;
-  f.transformOrigin = "0 0";
-  f.transform = `scale(${k})`;
-  f.left = `${Math.round((W - FRAME_W * k) / 2)}px`;
-  f.top = `${Math.round((H - FRAME_H * k) / 2)}px`;
-  const px = k * (window.devicePixelRatio || 1);
-  const n = superOf(B.stage.zoom, px);
+  f.width = `${width}px`;
+  f.height = `${height}px`;
+  f.setProperty("--bt-field-scale", field);
+  f.transform = `scale(${scale})`;
+  f.left = `${Math.round((W - width * scale) / 2)}px`;
+  f.top = `${Math.round((H - height * scale) / 2)}px`;
+  const px = scale * field * (window.devicePixelRatio || 1);
+  const n = superOf(B.stage.zoom, px, B.nativeScale);
   B.stage.setScale(n);
   B.stage.canvas.style.imageRendering = Math.abs(n - px) <= 0.01 ? "pixelated" : "auto";
 }
@@ -176,6 +184,15 @@ function loop(now) {
   if (!B.root) return;
   const dt = Math.min(100, now - B.last);
   B.last = now;
+  // A sustained run below 15 fps costs entire key frames. Give up excess backing
+  // pixels for this battle, keeping the CSS size and the replay clock unchanged.
+  if (B.screen === watchScreen && !watchScreen.dev.manualClock && !B.nativeScale && B.stage.n > 1) {
+    B.slowFrames = dt > 1000 / 15 ? B.slowFrames + 1 : Math.max(0, B.slowFrames - 1);
+    if (B.slowFrames >= 8) {
+      B.nativeScale = true;
+      fit();
+    }
+  }
   try {
     B.screen?.frame?.(ctx, dt, now);
   } catch (e) {

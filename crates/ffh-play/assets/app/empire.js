@@ -4,12 +4,12 @@
 // `percent_change`); the server checks them as the exe's screens do.
 
 import * as api from "./api.js";
-import { S, dname, info, turns, me, goldBreakdown } from "./state.js";
+import { S, dname, tname, info, turns, me, goldBreakdown } from "./state.js";
 import { h, toast, typeIconOf, tapModes, coarse, padMode, errorText } from "./dom.js";
 import { openModal, ask } from "./modals.js";
 import { run } from "./commands.js";
 import { render as markup } from "./markup.js";
-import { isoSkin, isoIcon, isoCivicIcon, unlockIcon } from "./isoui.js";
+import { isoSkin, hd2dSkin, isoIcon, isoCivicIcon, techIcon, unlockIcon } from "./isoui.js";
 import { infoTip } from "./infotips.js";
 import { remindersNode } from "./keywords.js";
 import { withCalc } from "./calc.js";
@@ -410,8 +410,11 @@ export async function openTechTree({ popup = false } = {}) {
     },
   });
   let result = null;
-  const W = 180;
-  const H = 68;
+  const illustrated = hd2dSkin();
+  // The icon, name, unlocks and cost fit without covering the prerequisite lines.
+  const W = illustrated ? 226 : 180;
+  const H = illustrated ? 90 : 68;
+  let showResearchNotes = false;
   /** The gaps between columns, between rows and between bands (a band's label sits in the gap
    *  above it). */
   const GX = 56;
@@ -523,6 +526,7 @@ export async function openTechTree({ popup = false } = {}) {
     const trayEl = h("section.ti-tray.hidden", { "aria-label": "Entity details" });
     const laneName = (ln) => (!ln || ln.lane === null ? "General" : dname("TechLaneType", ln.lane));
     const laneNameFor = (tid) => laneName(lanes[lane.get(tid)]);
+    const school = (ln) => ln?.lane == null ? "general" : tname("TechLaneType", ln.lane);
 
     const hint = padMode()
       ? "A: inspect, then press again to research (with prerequisites)."
@@ -566,6 +570,7 @@ export async function openTechTree({ popup = false } = {}) {
 
     const renderDetails = () => {
       const sel = selectedTech !== null ? byId.get(selectedTech) : null;
+      if (illustrated) sidebarEl.dataset.school = school(lanes[lane.get(sel?.tech)]);
       renderTechSidebar(sidebarEl, {
         tech: sel,
         byId,
@@ -660,11 +665,14 @@ export async function openTechTree({ popup = false } = {}) {
             await doResearch(x.tech, false);
           },
         },
+        techIcon(x.tech, 54),
         h("span.tech-name", dname("TechType", x.tech)),
         x.has ? h("span.tech-check", { "aria-hidden": "true" }) : null,
         x.queued !== null && !x.has && !x.researching ? h("span.tech-queue", { title: `Queue position ${x.queued + 1}` }, String(x.queued + 1)) : null,
         inspired === "inspired-target" ? h("span.tech-inspired", { title: "Inspired" }, "★") : null,
-        unlockRow(x, 5) ?? h("span.unlocks.none"),
+        unlockRow(x, 5) ?? (illustrated && x.has
+          ? h("span.tech-origin", `${laneNameFor(x.tech)} · Tier ${x.depth + 1}`)
+          : h("span.unlocks.none")),
         h("span.tech-sub", sub),
         bar ? h("span.tech-bar", h("span", { style: { width: `${pct}%` } })) : null,
         bar ? h("span.tech-pct", `${pct}%`) : null,
@@ -832,6 +840,7 @@ export async function openTechTree({ popup = false } = {}) {
                   searchResults.classList.add("hidden");
                 },
               },
+              techIcon(x.tech, 24),
               h("b", dname("TechType", x.tech)),
               h("span.dim", ` · ${laneNameFor(x.tech)}`),
             ),
@@ -875,21 +884,23 @@ export async function openTechTree({ popup = false } = {}) {
       "Details",
     );
 
-    // Compact queue breadcrumb chips
+    // The current research already has a jump target. Show the rest in their research order.
+    const waiting = illustrated && t.queue[0] === t.current ? t.queue.slice(1) : t.queue;
     const queueChips =
-      t.queue.length > 0
+      waiting.length > 0
         ? h(
             "div.tree-queue-strip",
             h("span.dim", "Queue:"),
-            ...t.queue.slice(0, 5).flatMap((q, i) => [
+            ...waiting.slice(0, 5).flatMap((q, i) => [
               i ? h("span.dim", "→") : null,
               h(
-                `button.tree-queue-chip${i === 0 ? ".active" : ""}`,
+                `button.tree-queue-chip${q === t.current ? ".active" : ""}`,
                 { type: "button", onclick: () => selectTech(q, { pan: true }) },
+                techIcon(q, 20),
                 dname("TechType", q),
               ),
             ]),
-            t.queue.length > 5 ? h("span.dim", `+${t.queue.length - 5}`) : null,
+            waiting.length > 5 ? h("span.dim", `+${waiting.length - 5}`) : null,
           )
         : null;
 
@@ -898,6 +909,7 @@ export async function openTechTree({ popup = false } = {}) {
       ? h(
           "button.tree-current-pill",
           { type: "button", title: "Jump to current research", onclick: () => selectTech(t.current, { pan: true }) },
+          techIcon(t.current, 24),
           h("span.dim", "Researching"),
           h("b", dname("TechType", t.current)),
           h("span.tree-current-turns", turns(cur.turns)),
@@ -914,9 +926,26 @@ export async function openTechTree({ popup = false } = {}) {
           {
             type: "button",
             "data-lane": ln.lane ?? "",
+            "data-school": school(ln),
             onclick: () => {
               const top = (rowY(ln.top, i) - BG) * treeZoom;
-              scroll.scrollTo?.({ top: Math.max(0, top - 8), behavior: "smooth" });
+              // A lane can start several columns in. Keep a real card on screen on
+              // narrow displays without changing which technology is selected.
+              const here = (x) => lane.get(x.tech) === i;
+              const target = techs.find((x) => here(x) && x.tech === selectedTech) ?? canList.find(here) ?? techs.find(here);
+              if (!illustrated || !target) {
+                scroll.scrollTo?.({ top: Math.max(0, top - 8), behavior: "smooth" });
+                return;
+              }
+              const p = pos(target);
+              const x = (p.x + W / 2) * treeZoom;
+              const y = (p.y + H / 2) * treeZoom;
+              const overflow = y + H * treeZoom / 2 + 12 > top + scroll.clientHeight;
+              scroll.scrollTo?.({
+                left: Math.max(0, x - scroll.clientWidth / 2),
+                top: Math.max(0, overflow ? y - scroll.clientHeight / 2 : top - 8),
+                behavior: "smooth",
+              });
             },
           },
           laneName(ln),
@@ -946,17 +975,33 @@ export async function openTechTree({ popup = false } = {}) {
     const treeMain = h("div.tree-main", laneBar, wrap, legend);
     const workspace = h("div.tree-workspace", treeMain, sidebarEl, trayEl);
 
+    // Long queues and the next Inspiration draw should not crowd out the tree on a phone.
+    // The drawer control is only shown by the compact HD-2D layout.
+    const inspired = inspirationLine(insp, (tid) => selectTech(tid, { pan: true }));
+    const cards = cardsLine(t);
+    const notes = illustrated && (queueChips || inspired || cards)
+      ? h("button.tree-notes", {
+          type: "button",
+          "aria-expanded": String(showResearchNotes),
+          onclick: (ev) => {
+            showResearchNotes = !showResearchNotes;
+            ev.currentTarget.setAttribute("aria-expanded", String(showResearchNotes));
+          },
+        }, [queueChips ? `Queue (${waiting.length})` : null, inspired ? `Inspired (${inspiredLeft(insp).length})` : null, cards ? "Wonders" : null].filter(Boolean).join(" · "))
+      : null;
+
     m.setBody(
       h(
         "div.research-head",
         h(
           "div.research-bar-left",
           h("div.research-state", statePill, h("span.dim", `${t.rate}/turn`)),
+          notes,
           queueChips,
-          inspirationLine(insp, (tid) => selectTech(tid, { pan: true })),
+          inspired,
         ),
         h("div.tree-controls", searchBox, modes, zoomRow, mobileDetailsBtn),
-        cardsLine(t),
+        cards,
       ),
       workspace,
     );
@@ -969,7 +1014,9 @@ export async function openTechTree({ popup = false } = {}) {
       scroll.scrollLeft = keep.left;
       scroll.scrollTop = keep.top;
     } else {
-      const goal = cur && byId.has(t.current) ? byId.get(t.current) : canList[0];
+      // A civilization without its first settlement may have no researchable tech
+      // yet. Bring the selected card into view even then.
+      const goal = byId.get(selectedTech);
       if (goal) {
         const p = pos(goal);
         scroll.scrollLeft = Math.max(0, (p.x + W / 2) * treeZoom - scroll.clientWidth / 2);
@@ -1027,6 +1074,7 @@ export async function openCivics() {
             {
               class: [x.current ? "current" : "", chosen ? "chosen" : ""].filter(Boolean).join(" "),
               "data-civic": x.civic,
+              "aria-pressed": String(chosen || (x.current && !o.civics.some((k) => picked.includes(k.civic)))),
               disabled: !x.available && !x.current,
               tip: () => civicTip(x),
               onclick: () => {
@@ -1170,15 +1218,15 @@ export function openFinance() {
       h(
         "tr",
         { "data-commerce": i },
-        h("th", dname("CommerceType", i)),
+        h("th", isoSkin() ? isoIcon(["gold", "research", "culture", "espionage"][i], { px: 24 }) : null, dname("CommerceType", i)),
         h("td.num", `${p}%`),
         h("td", h("span.bar.wide", h("span.fill", { style: { width: `${p}%` } }))),
         h(
           "td",
           my.flexible[i]
             ? [
-                h("button.small.minus", { disabled: p < step, title: `−${step}%`, onclick: () => change(i, -step) }, "−"),
-                h("button.small.plus", { disabled: p + step > 100, title: `+${step}%`, onclick: () => change(i, step) }, "+"),
+                h("button.small.minus", { "aria-label": `Decrease ${dname("CommerceType", i)} by ${step}%`, disabled: p < step, title: `−${step}%`, onclick: () => change(i, -step) }, "−"),
+                h("button.small.plus", { "aria-label": `Increase ${dname("CommerceType", i)} by ${step}%`, disabled: p + step > 100, title: `+${step}%`, onclick: () => change(i, step) }, "+"),
               ]
             : h("span.dim", i === 0 ? "the rest" : "fixed"),
         ),
@@ -1196,7 +1244,11 @@ export function openFinance() {
       : null;
     m.setBody(
       h("table.kv.sliders", rows),
-      h("p", `Gold ${my.gold} (${my.gold_rate >= 0 ? "+" : ""}${my.gold_rate} per turn) · research ${my.research_rate} per turn${my.anarchy ? ` · anarchy ${turns(my.anarchy)}` : ""}`),
+      h("div.finance-totals",
+        h("span", "Gold ", h("b", String(my.gold)), h("span", { class: my.gold_rate < 0 ? "bad" : "good" }, ` (${my.gold_rate >= 0 ? "+" : ""}${my.gold_rate} per turn)`)),
+        h("span", "Research ", h("b", String(my.research_rate)), " per turn"),
+        my.anarchy ? h("span.warn", `Anarchy for ${turns(my.anarchy)}`) : null,
+      ),
       money ? h("h4", "Gold per turn") : null,
       money,
     );

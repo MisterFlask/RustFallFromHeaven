@@ -201,13 +201,13 @@ const UNIT_ALIASES = {
   divided_soul: ["spectre"], eidolon: ["spectre"], diseased_corpse: ["skeleton"], pyre_zombie: ["skeleton"],
   drown: ["skeleton"], ogre: ["ogre_embers"], ogre_warchief: ["ogre_embers"], stoneskin_ogre: ["ogre_embers"],
   minotaur: ["ogre_embers"], brigit_held: ["brigit"], rosier_oathtaker: ["rosier"],
-  // The tier-1 roots (docs/EARLY_UNITS.md), until they have sprites of their own.
+  // Tier-1 fallbacks for clients with a partial roster (docs/EARLY_UNITS.md).
   militia: ["warrior"], slinger: ["skirmisher", "archer"], apprentice: ["adept", "mage"], novice: ["lightbringer", "disciple"],
-  // The city guards (docs/SIEGES.md), until they have sprites of their own: the Sentinel's.
+  // Fallbacks for the city guards (docs/SIEGES.md).
   town_guard: ["sentinel"], palisade_guard: ["sentinel"], palace_guard: ["sentinel"], wall_guard: ["sentinel"], treant_guard: ["treant"],
   // The battle cards' units (docs/CARDS.md).
   lutist: ["harlequin", "artist"], host_illusionist: ["mage"], whisperer: ["disciple_octopus_overlords", "disciple"], familiar: ["imp"], homunculus: ["adept"],
-  // The great-person cards' new units (docs/CARDS.md), until they have sprites of their own.
+  // Fallbacks for the great-person cards (docs/CARDS.md).
   archon: ["archmage", "mage"], dawn_knight: ["paladin"], grand_master: ["paladin"], erlking: ["treant"],
   captain_general: ["champion"],
   // Batch B8's new civilizations (docs/CARDS.md, section 6).

@@ -1,10 +1,8 @@
 // The title screen: the game's front page. It shows at boot while the client connects, stays when
 // there is no game (Continue, New game, Load game, How to play, Options), fades out when a game is
-// running, and comes back from the game menu's "Main menu" (then with Resume). Behind it, the HD-2D
-// map (docs/HD2D.md) as a picture (`title/hd2d.webp`: a scene of a played game rendered by the
-// HD-2D renderer, borders off; docs/HD2D.md §7), drifting slowly, and over it the world falling to
-// Hell as a slow time-lapse (title_doom.js: one small shader over the picture); prefers-reduced-
-// motion keeps it still. A picture, not the live map renderer: the front page needs no game.
+// running, and comes back from the game menu's "Main menu" (then with Resume). The valley,
+// the time-lapse of the world falling to Hell (title_doom.js) and the angel above it share one
+// drifting frame. The front page needs no game and works without WebGL.
 
 import * as api from "./api.js";
 import { S } from "./state.js";
@@ -23,7 +21,7 @@ class Backdrop {
   constructor(el) {
     this.el = el;
     try {
-      this.doom = titleDoom(el, el.querySelector("img.title-picture"));
+      this.doom = titleDoom(el.querySelector(".title-picture"), el.querySelector(".title-scene"));
     } catch {
       this.doom = null;
     }
@@ -59,13 +57,14 @@ export function initTitle(handlers) {
   actions = handlers;
   el = document.getElementById("title-screen");
   if (!el) return;
-  const backdrop = h("div.title-backdrop", { "aria-hidden": "true" }, h("img.title-picture", { src: BACKDROP, alt: "", decoding: "async", draggable: "false" }));
+  const scene = h("img.title-scene", { src: BACKDROP, alt: "", decoding: "async", draggable: "false" });
+  const backdrop = h("div.title-backdrop", { "aria-hidden": "true" }, h("div.title-picture", scene, h("div.title-basium")));
   el.replaceChildren(
     backdrop,
     h("div.title-shade", { "aria-hidden": "true" }),
     h(
       "div.title-column",
-      h("div.title-logo.pending", { role: "heading", "aria-level": "1" }, h("span.title-logo-text", TITLE)),
+      h("div.title-logo.pending", { role: "heading", "aria-level": "1", "aria-label": TITLE }, h("span.title-logo-text", TITLE)),
       h("p.title-subtitle", SUBTITLE),
       h("nav.title-menu", { "aria-label": "Main menu" }),
       h("p.title-status", { "aria-live": "polite" }),

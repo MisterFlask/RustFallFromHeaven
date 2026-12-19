@@ -39,6 +39,8 @@ import { h, errorText, toast } from "./dom.js";
 import { openModal, ask } from "./modals.js";
 import { run } from "./commands.js";
 import { addHelp } from "./help.js";
+import { hd2dSkin, unitFigure } from "./isoui.js";
+import { infoTip } from "./infotips.js";
 import { squadBoard } from "./squads.js";
 import { caravanStationValue, caravanStation } from "./trade_view.js";
 import { guardsEntry } from "./guard_view.js";
@@ -497,15 +499,35 @@ function waypointCard(a, garrisons, act, goUnit) {
   ];
 }
 
-/** "2 Axeman, 1 Warrior" for a list of unit ids (the view's units). */
-function composition(ids) {
+/** Counts of each unit type in the view, largest contingent first. */
+function unitCounts(ids) {
   const n = new Map();
   for (const id of ids) {
     const u = S.units.get(id);
     if (!u) continue;
     n.set(u.type, (n.get(u.type) ?? 0) + 1);
   }
-  return [...n].sort((a, b) => b[1] - a[1]).map(([t, k]) => `${k} ${dname("UnitType", t)}`).join(", ");
+  return [...n].sort((a, b) => b[1] - a[1]);
+}
+
+/** "2 Axeman, 1 Warrior" for a list of unit ids (the view's units). */
+function composition(ids) {
+  return unitCounts(ids).map(([t, k]) => `${k} ${dname("UnitType", t)}`).join(", ");
+}
+
+function formation(ids) {
+  if (!hd2dSkin()) return h("div.dim", composition(ids) || "—");
+  const groups = unitCounts(ids);
+  return h(
+    "div.army-figures",
+    groups.length ? groups.map(([type, count]) => h(
+      "span.army-kind",
+      { tip: infoTip("UnitType", type) },
+      unitFigure(type, me()?.player, 34),
+      h("b", String(count)),
+      h("span", dname("UnitType", type)),
+    )) : "—",
+  );
 }
 
 /** A fleet's standing order selector (docs/NAVAL.md, 7.2): none, Patrol with each sea of `seas`,
@@ -660,7 +682,7 @@ export async function openArmies({ select, centerOn } = {}) {
           a.x !== null ? h("button.link.small.army-place", { onclick: go, title: `Select the ${kind} on the map` }, a.place ?? "on the map") : null,
           a.disband_to ? h("span.dim", ` · disbanded: marching to ${a.disband_to}`) : null,
         ),
-        h("div.dim", composition(a.units) || "—"),
+        formation(a.units),
         // Raids (docs/RAIDS.md, section 8): its Raid order, and Stop raiding.
         a.station?.kind === "raid"
           ? h("div.row.raid-station", h("span.warn", a.station.text), " ", h("button.small.stop-raid", { onclick: () => act({ c: "army_station", army: a.id, station: null }), title: "End the Raid order. A move order also ends it." }, "Stop raiding"))
@@ -728,7 +750,7 @@ export async function openArmies({ select, centerOn } = {}) {
           f.sea ? h("span.dim", ` · ${f.sea}`) : null,
           f.disband_to ? h("span.dim", ` · disbanded: sailing to ${f.disband_to}`) : null,
         ),
-        h("div.dim", composition(f.units) || "—"),
+        formation(f.units),
         h(`div.fleet-wear${f.wear ? ".warn" : ".dim"}`, f.wear_text ?? ""),
         f.disband_to ? h("div.dim", f.station?.text ?? "") : h("div.row", stationControl(f, r.seas ?? [], r.escort_targets ?? [], (station) => act({ c: "army_station", army: f.id, station }))),
         // Trade (docs/TRADE.md 4.4): an Escort of a caravan says what it escorts and why it waits.

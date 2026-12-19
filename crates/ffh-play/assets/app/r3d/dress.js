@@ -261,9 +261,11 @@ export function dressStatic(world, map, plots = null, env = staticEnv(world)) {
           place(pick(rk.asset, "basic.rock"), lx, lz, { variant: rk.variant ?? r.int(0, 7), param: rk.param, scale: (rk.scale ?? 1) * r.range(0.75, 1.3), yaw: r.range(0, 6.28), lift: -0.01, tint: rk.tint });
         }
       }
-      placeBank(world, map, ctx, place);
+      // The HD-2D bank already has painted stones and reeds. A second
+      // line of models here would also stand in the plumes of its falls.
+      if (!claims?.banks) placeBank(world, map, ctx, place);
       // One-off features (oasis, volcano, flood reeds, ice floes, flames).
-      const feats = CATALOG.feature?.(feat, ctx) ?? [];
+      const feats = claims?.banks && feat === FEAT.FLOOD ? [] : CATALOG.feature?.(feat, ctx) ?? [];
       for (const f of feats) {
         if (city && !f.always) continue;
         place(f.asset, f.dx ?? 0, f.dz ?? 0, { variant: f.variant ?? r.int(0, 7), param: f.param, scale: f.scale ?? 1, yaw: f.yaw ?? r.range(0, 6.28), float: f.float, draft: f.draft, tint: f.tint, foundation: f.foundation });

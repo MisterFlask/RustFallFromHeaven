@@ -11,17 +11,17 @@ import { DEFAULTS, PRESETS } from "../config.js";
 export const STORE = "ffh.hd2d.config.5";
 
 /** The light: the sprites are painted lit from the upper left, so the sun stands there -- to the
- *  west and a little north of the view (the camera looks north and never turns), about 45 degrees
+ *  west and a little north of the view (the camera looks north and never turns), about 33 degrees
  *  up. Shadows fall to the lower right, toward the camera. */
 export const LIGHT = {
-  sunDir: [-0.63, 0.7, -0.33],
-  sun: [hexLinear("#ffe4c0"), 2.9],
+  sunDir: [-0.74, 0.55, -0.41],
+  sun: [hexLinear("#ffda9e"), 3.36],
   // Little fill from the sky and the ground: shade goes deep (the look target's near-black woods and
   // hollows under bright accents), cool rather than grey.
-  sky: [hexLinear("#7f98cc"), 0.5],
+  sky: [hexLinear("#8ba9e4"), 0.56],
   ground: [hexLinear("#5c4c3c"), 0.15],
-  haze: hexLinear("#9fb0d0"),
-  shadowTint: [0.6, 0.68, 1.02],
+  haze: hexLinear("#96b1d7"),
+  shadowTint: [0.39, 0.6, 1.13],
   exposure: 1.0,
 };
 
@@ -90,14 +90,14 @@ export const HD2D = {
   // (brightness) and gives back the colour that lift washes out (saturation); the mood pass's
   // land palette (landGrade) now takes little chroma, and the vignette is light.
   brightness: 1.3,
-  saturation: 1.3,
-  contrast: 1.1,
+  saturation: 1.24,
+  contrast: 1.15,
   grain: 0,
-  vignette: 0.18,
+  vignette: 0.25,
   rim: 0.4,
-  clouds: 0.3,
-  haze: 0.1,
-  mist: 0.08,
+  clouds: 0.54,
+  haze: 0.23,
+  mist: 0.105,
   // Cast shadows less floored than the painterly look's (lightAt: uStylize lifts their floor).
   stylize: 0.7,
   grid: 0.2,
@@ -141,10 +141,9 @@ export const PANEL_HD2D = [
   ["fov", "Lens (field of view)", "range", 20, 36, 1],
 ];
 
-/** How high the land's face stands at its shore (plots; world.js `cliff`, MapHd2d.worldOpts): the
- *  land is a slab over its water, as the look target's (docs/HD2D.md §5f), and its hills' crowns
- *  stand over scarps. About 15 px of face at the gameplay zoom. */
-export const CLIFF = 0.18;
+/** The full height of a headland at the waterline in plots (about 19 px at gameplay
+ *  zoom). World.heightAt lowers the banks of coves and keeps the ground level inland. */
+export const CLIFF = 0.24;
 
 /** The lean terrain's defines (shaders.js LEAN_*, compiled into the mode's terrain,
  *  MapHd2d.terrainDefines): the parts of the ground's painting the mode shows little of, computed

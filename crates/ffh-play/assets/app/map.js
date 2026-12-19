@@ -103,6 +103,7 @@ export class MapView {
     this.ctx = this.canvas.getContext("2d", { willReadFrequently: true });
     this.h = handlers;
     this.cam = { cx: 0, cy: 0, ts: 32 };
+    this.opening = null; // the first settler, also while the HD-2D renderer is starting
     this.vw = 1;
     this.vh = 1;
     this.dpr = 1;
@@ -425,6 +426,7 @@ export class MapView {
     if (!o) {
       if (!this.overlay.city) return;
       this.overlay.city = null;
+      this.cityFrame = null;
       this.overlay.hover = null;
       this.hideTip();
       const back = this.cityCamera;
@@ -492,15 +494,19 @@ export class MapView {
     }
     const tw = ext.x1 - ext.x0 + 1;
     const th = ext.y1 - ext.y0 + (this.iso ? 0.5 : 1);
-    const w = this.vw - 2 * CITY_FRAME.side;
-    const h = this.vh - CITY_FRAME.top - CITY_FRAME.bottom;
+    // HD-2D panels follow the viewport. At tablet widths a fixed inset would leave
+    // barely enough room for the citizen markers alone.
+    this.cityFrame = o.frame?.() ?? CITY_FRAME;
+    const { side, top, bottom } = this.cityFrame;
+    const w = this.vw - 2 * side;
+    const h = this.vh - top - bottom;
     const fits = (ts) => tw * ts <= w && th * ts <= h;
     const zs = this.zooms();
     const ts = zs.filter(fits).at(-1) ?? zs[0];
     // The view's centre from the city's, in tiles on screen (right, down): the plots' middle, less
     // the room's offset from the screen's middle (the panels above take more than those below).
     const u = (ext.x0 + ext.x1) / 2;
-    const v = (ext.y0 + ext.y1) / 2 - (CITY_FRAME.top - CITY_FRAME.bottom) / 2 / ts;
+    const v = (ext.y0 + ext.y1) / 2 - (top - bottom) / 2 / ts;
     const cx = o.x + 0.5 + (this.iso ? u + 2 * v : u);
     const cy = o.y + 0.5 + (this.iso ? u - 2 * v : -v);
     if (ts !== this.cam.ts) {
@@ -522,6 +528,7 @@ export class MapView {
     this.canvas.height = Math.round(this.vh * this.dpr);
     this.canvas.style.width = `${this.vw}px`;
     this.canvas.style.height = `${this.vh}px`;
+    if (this.overlay.city?.frame) this.frameCity(this.overlay.city);
     this.fitMini();
     // The bitmap fills the canvas's content box (a frame may surround it).
     const mr = this.mini.getBoundingClientRect();
@@ -557,6 +564,7 @@ export class MapView {
    *  renderer's perspective zooms about the centre. */
   zoomTo(ts, sx = this.vw / 2, sy = this.vh / 2) {
     if (ts === this.cam.ts) return;
+    this.opening = null; // a manual zoom owns the camera from here
     this.cancelGlide();
     if (this.r3d) {
       this.cam = { ...this.cam, ts };
@@ -932,7 +940,10 @@ export class MapView {
         this.r3dLoading = null;
         started();
       }
-      this.snapZoom(mod.DEFAULT_ZOOM);
+      this.gameZoom = mod.DEFAULT_ZOOM;
+      this.snapZoom(this.gameZoom);
+      this.r3d.ts = this.cam.ts;
+      if (this.opening) this.frameOpening(this.opening);
     } else {
       this.r3d.dispose();
       this.r3d = null;
@@ -944,6 +955,29 @@ export class MapView {
     this.miniImage = null;
     this.request();
     return true;
+  }
+
+  /** Open near the first settler. The renderer and the initial view can arrive in either
+   *  order. Set both zooms before aiming so the HUD offset uses the right scale. */
+  frameOpening(unit) {
+    this.opening = { x: unit.x, y: unit.y, group: unit.group };
+    if (this.r3d?.mode === "hd2d") {
+      const size = this.vw >= 1320 && this.vh >= 780 ? 220 : this.vw >= 1050 && this.vh >= 680 ? 168 : this.vw >= 900 && this.vh >= 600 ? 128 : this.gameZoom;
+      this.snapZoom(size);
+      this.r3d.ts = this.cam.ts;
+    }
+    // Aim above the party's feet so the standard clears the top of the view.
+    const aim = this.r3d?.mode === "hd2d" ? this.r3d.openingAim(unit, S.view?.units ?? []) : unit;
+    this.centerOn(aim.x, aim.y, { animate: false });
+  }
+
+  endOpening() {
+    if (!this.opening) return;
+    this.opening = null;
+    if (this.r3d?.mode !== "hd2d") return;
+    if (this.cityCamera) this.cityCamera.ts = this.gameZoom;
+    else this.snapZoom(this.gameZoom);
+    this.request();
   }
 
   /** The zoom moved to the renderer's nearest step (or `ts` when given). */
@@ -1811,6 +1845,12 @@ export class MapView {
     // world still to be explored rather than as a black box.
     g.fillStyle = uncharted(g);
     g.fillRect(0, 0, c.width, c.height);
+    // Recess the unfinished chart into the navy frame, leaving the surveyed
+    // coast, the bright city marks and the camera rectangle at full contrast.
+    if (this.r3d?.mode === "hd2d") {
+      g.fillStyle = "rgba(2, 12, 30, 0.83)";
+      g.fillRect(0, 0, c.width, c.height);
+    }
     const map = this.map;
     if (!map) return;
     if (!this.miniImage) {
@@ -1941,8 +1981,8 @@ export class MapView {
     const sh = s ? s.offsetHeight : 0;
     // The city screen's panels cover the sides (CITY_FRAME) and the floating top bar covers the
     // top (`this.insets.top`): map tooltips and their side cards stay clear of both.
-    const lo = this.overlay.city ? CITY_FRAME.side : 4;
-    const hi = this.overlay.city ? vw - CITY_FRAME.side : vw - 4;
+    const lo = this.cityFrame?.side ?? 4;
+    const hi = vw - lo;
     const topLo = Math.max(4, (this.insets?.top ?? 0) + 4);
     if (this.touch || this.pad) {
       const gap = tw && sw ? 6 : 0;

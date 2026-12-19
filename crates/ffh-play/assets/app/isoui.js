@@ -239,6 +239,31 @@ export function actionIcon(a, px = 40) {
   return isoIcon(name ?? "goto", size) ?? isoIcon("goto", size);
 }
 
+/** The hand-painted miniatures in title/knowledge.webp. Each line is one row of ten.
+ *  Key by type so that a reordered data table cannot put the wrong picture on a tech. */
+const TECH_TILES = new Map(`
+  AGRICULTURE ALTERATION ANCIENT_CHANTS ANIMAL_HANDLING ANIMAL_HUSBANDRY ANIMAL_MASTERY ARCANE_LORE ARCHERY ARETE ASTRONOMY
+  BLASTING_POWDER BOWYERS BRONZE_WORKING CALENDAR CARTOGRAPHY CODE_OF_LAWS COMMUNE_WITH_NATURE CONSTRUCTION CORRUPTION_OF_SPIRIT CRAFTING
+  CURRENCY DECEPTION DIVINATION DIVINE_ESSENCE DRAMA EDUCATION ELEMENTALISM ENGINEERING EXPLORATION FANATICISM
+  FERAL_BOND FESTIVALS FEUDALISM FISHING FUTURE_TECH GUILDS HIDDEN_PATHS HONOR HORSEBACK_RIDING HUNTING
+  INFERNAL_PACT IRON_WORKING KNOWLEDGE_OF_THE_ETHER MACHINERY MALEVOLENT_DESIGNS MASONRY MATHEMATICS MEDICINE MERCANTILISM MESSAGE_FROM_THE_DEEP
+  MILITARY_STRATEGY MIND_STAPLING MINING MITHRIL_WEAPONS MITHRIL_WORKING MYSTICISM NECROMANCY NEVER OMNISCIENCE OPTICS
+  ORDERS_FROM_HEAVEN PASS_THROUGH_THE_ETHER PHILOSOPHY POISONS PRECISION PRIESTHOOD RAGE RELIGIOUS_LAW RIGHTEOUSNESS SAILING
+  SANITATION SEAFARING SMELTING SORCERY STIRRUPS STRENGTH_OF_WILL TAXATION THEOLOGY TRADE WARFARE
+  WARHORSES WAY_OF_THE_EARTHMOTHER WAY_OF_THE_FORESTS WAY_OF_THE_WICKED WAY_OF_THE_WISE WRITING
+`.trim().split(/\s+/).map((key, i) => [`TECH_${key}`, i]));
+
+/** A new tech without a painting keeps the caller's existing symbol or text. */
+export function techIcon(id, px) {
+  if (!hd2dSkin()) return null;
+  const i = TECH_TILES.get(tname("TechType", id));
+  if (i === undefined) return null;
+  return h("span.tech-art", {
+    "aria-hidden": "true",
+    style: { width: `${px}px`, height: `${px}px`, backgroundPosition: `${(i % 10) * 100 / 9}% ${Math.floor(i / 10) * 100 / 8}%` },
+  });
+}
+
 /** The icon of something a tech unlocks (the `techs` query's `unlocks`: `kind` "units",
  *  "builds", "buildings", "religions", "civics" or "mana", `type` its index), 32 CSS px: a unit's
  *  map figure, a build's map sprite, a mana sphere's deposit sprite, a civic's own icon, a building's or a religion's icon of the 2D art (as the city screen
@@ -561,9 +586,16 @@ export function updateInsets() {
       ? { top: Math.ceil(below) + 4, left: 0, right: 0, bottom: Math.ceil(bar + Math.max(card, Math.min(0.4 * vh, 320))) + 8 }
       : { top: Math.ceil(below) + 4, left: 0, right: 352, bottom: sideBottom };
   } else if (hd2dSkin()) {
-    // Proposal C (Obsidian & Filigree): open left edge, slim right crest rail, bottom-left minimap,
-    // compact bottom-right unit card beside the End Turn medallion.
+    // Keep the party above its orders and the camera clear of the crest rail.
     v.insets = { top: Math.ceil(top) + 10, left: 18, right: 64, bottom: Math.ceil(Math.max(card, 160)) + 18 };
+    // The quick city card must clear the top of the squad strip as well as the orders.
+    const city = document.getElementById("iso-city");
+    if (city) {
+      const room = Math.max(0, window.innerHeight - 114 - Math.max(114, Math.ceil(card) + 26));
+      city.style.setProperty("--hd-city-room", `${room}px`);
+      // A short view uses smaller spacing even with the details open.
+      city.classList.toggle("tight", room < 280);
+    }
   } else {
     v.insets = { top: Math.ceil(top) + 8, left: 70, right: 332, bottom: Math.ceil(Math.max(card, 200)) + 20 };
   }
@@ -777,6 +809,16 @@ function panelCity() {
   return own.find((c) => c.id === focusCity) ?? own.find((c) => c.capital) ?? own[0] ?? null;
 }
 
+/** The settlement in the cities list. Prefer the painted HD-2D city at its current tier,
+ *  then the settlement sprites kept for every other civilization. */
+export function settlementIcon(city, px = 54) {
+  const civ = civShortName(city.owner);
+  const tier = city.size <= 3 ? 1 : city.size <= 8 ? 2 : 3;
+  const keys = [`city_${civ}${city.walls ? "_walls" : ""}_${tier}`, `city_${civ}_${tier}`, ...ISO_TABLES.citySprites(city.size, civ)];
+  const key = keys.find((k) => Object.hasOwn(CARDS, k) || Object.hasOwn(SPRITES, k));
+  return key ? spriteIcon(key, px, { cls: "settlement" }) : null;
+}
+
 /** The city's picture: the settlement of its size, in its owner's colour, before the meadow. */
 function cityPicture(city) {
   const keys = ISO_TABLES.citySprites(city.size ?? 1).filter((k) => Object.hasOwn(SPRITES, k));
@@ -813,6 +855,7 @@ export async function renderCityPanel() {
   if (!el || !skin.on) return;
   const city = panelCity();
   if (!city || !S.view) {
+    cityToken++;
     cityKey = null;
     el.hidden = true;
     fill(el);
@@ -840,6 +883,17 @@ export async function renderCityPanel() {
   const row = (icon, label, value, title, tip = null) => h("div.iso-yield", { title: tip ? null : (title ?? label), tip }, isoIcon(icon, { px: 32 }), h("span.label", label), h("span.value", value));
   const tipIcon = (name) => isoIcon(name, { px: 16 });
   const queue = (c?.queue ?? []).slice(0, 4);
+  const expanded = el.dataset.city === String(city.id) && el.classList.contains("expanded");
+  el.dataset.city = String(city.id);
+  el.classList.toggle("expanded", expanded);
+  const toggle = h("button.hd-city-details", {
+    "aria-expanded": String(expanded),
+    onclick: () => {
+      const expanded = el.classList.toggle("expanded");
+      toggle.setAttribute("aria-expanded", String(expanded));
+      toggle.textContent = expanded ? "Less" : "Details";
+    },
+  }, expanded ? "Less" : "Details");
   fill(
     el,
     h("h3.iso-title", { title: city.capital ? "Your capital" : null }, city.capital ? isoIcon("capital", { px: 16, cls: "capital" }) ?? isoIcon("civics", { px: 16, cls: "capital" }) : null, city.name ?? ""),
@@ -856,13 +910,14 @@ export async function renderCityPanel() {
     ),
     h("div.iso-rule"),
     h(
-      "div.iso-stat",
+      "div.iso-stat.iso-production",
       { title: prod ? `${prod.stored}/${prod.needed} production, +${prod.rate}/turn` : null },
       isoIcon("production", { px: 32 }),
       h(
         "div.iso-stack",
         h("span.label", "Production"),
         h("span.sub", cur ? `${orderName(cur.order, cur.type)}${cur.turns !== undefined && cur.turns !== null ? ` (${cur.turns})` : ""}` : "nothing"),
+        prod?.needed > 0 ? isoBar(prod.stored / prod.needed, { kind: "production", next: (prod.stored + Math.max(0, prod.rate)) / prod.needed }) : null,
       ),
     ),
     h("div.iso-rule"),
@@ -891,7 +946,7 @@ export async function renderCityPanel() {
       : null,
     // Named seas (docs/NAVAL.md 10): the harbour, open or blockaded.
     c.harbour ? h(`div.small.iso-harbour${c.harbour.state === "blockaded" ? ".warn" : ""}`, { title: c.harbour.text }, c.harbour.state === "blockaded" ? "Harbour: blockaded." : "Harbour: open.") : null,
-    h("button.iso-open", { onclick: () => emit("open-city", city.id), title: "Open the city screen (or double-click the city)" }, "Open city"),
+    h("div.iso-city-controls", toggle, h("button.iso-open", { onclick: () => emit("open-city", city.id), title: "Open the city screen (or double-click the city)" }, "Open city")),
   );
 }
 
@@ -902,6 +957,10 @@ export function queueIcon(q) {
     const key = unitKeyOf(q.type, me()?.player);
     const el = key ? spriteIcon(key, 32) : null;
     if (el) return h("span.iso-qicon", el);
+  }
+  if (order === "ORDER_CONSTRUCT" && hd2dSkin()) {
+    const building = isoBuildingIcon(tname("BuildingType", q.type));
+    if (building) return h("span.iso-qicon", building);
   }
   const process = order === "ORDER_MAINTAIN" ? tname("ProcessType", q.type) ?? "" : "";
   const name = order === "ORDER_CREATE" ? "greatwork" : process ? (/RESEARCH/.test(process) ? "research" : /CULTURE/.test(process) ? "culture" : "gold") : "cities";

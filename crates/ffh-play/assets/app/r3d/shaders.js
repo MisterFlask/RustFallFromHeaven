@@ -260,6 +260,35 @@ float vnoise3(vec3 p) {
 vec2 mapOf(vec3 w) { return vec2(w.x - uCopyX, -w.z); }
 vec2 mapUV(vec2 m) { return m / uMapSize; }
 
+// The cloud's value noise at about f cells a plot, drifting by d (cells), periodic over a wrapping
+// map's width. The arithmetic noise in every program (not the hash texture some have), so the mood
+// pass finds the same cloud the scene drew.
+float cloudNoise(vec2 m, float f, vec2 d) {
+  float P = uWrapX > 0.5 ? max(1.0, floor(uMapSize.x * f + 0.5)) : 4096.0;
+  vec2 s = vec2(uWrapX > 0.5 ? P / uMapSize.x : f, f);
+  return pnoiseA(m * s + d, vec2(P, 4096.0));
+}
+#ifdef HD2D_LIGHT
+// The land and the painted cards see the same sky. Use arithmetic noise here:
+// the vertex program does not bind the terrain's hash texture. A break over
+// the opening camp is elongated along the sun and soft enough to cross a seam.
+uniform vec3 uClearing;
+float clearingAt(vec2 m) {
+  vec2 p = m - uClearing.xy;
+  if (uWrapX > 0.5) p.x -= floor(p.x / uMapSize.x + 0.5) * uMapSize.x;
+  p.y += p.x * 0.27 + 0.23;
+  return uClearing.z * (1.0 - smoothstep(0.28, 1.52, length(p * vec2(1.04, 1.0))));
+}
+float daylight(vec2 m) {
+  vec2 travel = vec2(uTime * 0.014, uTime * 0.006);
+  float broad = cloudNoise(m + 31.0, 0.31, travel);
+  float mid = cloudNoise(m - 13.0, 0.89, travel * 1.7);
+  float cover = smoothstep(0.29, 0.68, 0.62 * broad + 0.38 * mid);
+  float opening = clearingAt(m);
+  return 1.0 - cover * uClouds * (1.0 - opening) + uClouds * opening * 0.42;
+}
+#endif
+
 const vec2 POISSON[12] = vec2[](
   vec2(-0.326, -0.406), vec2(-0.840, -0.074), vec2(-0.696, 0.457), vec2(-0.203, 0.621),
   vec2(0.962, -0.195), vec2(0.473, -0.480), vec2(0.519, 0.767), vec2(0.185, -0.893),
@@ -303,10 +332,14 @@ vec3 lightAtJ(vec3 n, vec3 wp, float ao, float jit, out float sun) {
   // Cloud shadows drifting over the land: broad, soft masses of light and shade (fixed to the
   // world, slowly moving), the painter's way of composing a wide landscape.
   // Two octaves only: a cloud's shadow spans several plots and has no small blots in it.
+#ifdef HD2D_LIGHT
+  sh *= daylight(mapOf(wp));
+#else
   vec2 cm = mapOf(wp) + vec2(uTime * 0.03, uTime * 0.012);
   float cn = mnoise(cm + 31.0, 0.11) * 0.7 + mnoise(cm - 13.0, 0.23) * 0.3;
   float cloud = smoothstep(0.5, 0.72, cn);
   sh *= 1.0 - cloud * uClouds * 0.75;
+#endif
   // Floor the cast/terrain shadow for the stylized look, so shaded ground keeps its colour and
   // never reads as a near-black hole (F1). Plain (uStylize 0) keeps full-strength shadows.
   float sh0 = sh;
@@ -546,14 +579,6 @@ float cloudKnown(vec2 m, bool smoothed) {
   return mix(mix(e.x, e.y, f.x), mix(e.z, e.w, f.x), f.y);
 }
 
-// The cloud's value noise at about f cells a plot, drifting by d (cells), periodic over a wrapping
-// map's width. The arithmetic noise in every program (not the hash texture some have), so the mood
-// pass finds the same cloud the scene drew.
-float cloudNoise(vec2 m, float f, vec2 d) {
-  float P = uWrapX > 0.5 ? max(1.0, floor(uMapSize.x * f + 0.5)) : 4096.0;
-  vec2 s = vec2(uWrapX > 0.5 ? P / uMapSize.x : f, f);
-  return pnoiseA(m * s + d, vec2(P, 4096.0));
-}
 // The cloud's drift (cells of its broadest noise): slow, still when the map does not animate (uTime
 // stands then).
 vec2 cloudDrift() { return vec2(uTime * 0.02, uTime * 0.007); }
@@ -583,6 +608,22 @@ vec4 cloudBillow(vec2 m) {
 // further out, past where the unknown's floor stands above the sea (world.js BASE), so the seam
 // between them lies under it; there it shows no rim.
 vec2 cloudCover(vec2 m, vec4 bw, float k, float wet) {
+#ifdef HD2D_LIGHT
+  // Vary the outline at the scale of the little heads in the cloud painting.
+  // Use the identical contour for the water, the bank and the mood pass.
+  float roll = cloudNoise(cloudPlan(m) + bw.w * 0.21, 3.7, cloudDrift() * 3.0) - 0.5;
+  vec2 wv = (bw.zy - 0.5) * 0.83 + (bw.wz - 0.5) * 0.22;
+  float kw = cloudKnown(m + wv, false);
+  float lobes = dot(bw.zw - 0.5, vec2(0.22, 0.47)) + roll * 0.35;
+  float edge = smoothstep(0.08, 0.72, 1.0 - kw + lobes);
+  // Carry the tops of billows out over open water, without exposing
+  // the edge of the unknown floor beneath the troughs.
+  float seam = 1.0 - smoothstep(0.48, 0.90, k - max(-0.035, lobes * 0.61));
+  float cov = max(edge, mix(0.28, 1.0, wet) * seam);
+  cov = max(cov, 1.0 - smoothstep(0.10, 0.50, k));
+  cov = min(cov, 1.0 - smoothstep(0.79, 0.97, k));
+  return vec2(cov, 1.0 - wet * smoothstep(0.04, 0.48, cov - edge));
+#else
   vec2 wv = (bw.zy - 0.5) * 0.7;
   float kw = cloudKnown(m + wv, false);
   float edge = smoothstep(0.22, 0.78, 1.0 - kw + (bw.z - 0.5) * 0.25 + (bw.w - 0.5) * 0.35);
@@ -590,6 +631,7 @@ vec2 cloudCover(vec2 m, vec4 bw, float k, float wet) {
   cov = min(cov, 1.0 - smoothstep(0.86, 0.97, k));
   cov = max(cov, 1.0 - smoothstep(0.03, 0.14, k));
   return vec2(cov, 1.0 - smoothstep(0.0, 0.15, cov - edge));
+#endif
 }
 // The cover at a map point: 0 where every plot round is known, 1 deep in the unknown (neither with
 // the billows' noises).
@@ -603,7 +645,33 @@ float cloudCoverAt(vec2 m, float wet) {
 // floor -- the height drawn up into soft-edged masses, pale on top and on the side turned to the
 // light (the upper left of the view: where the billows fall toward it, by their two broad octaves a
 // step that way), shaded on the side turned from it.
+#ifdef PAINTED_CLOUDS
+uniform sampler2D uCloudArt;
+uniform float uPx;
+#endif
 vec3 cloudColour(vec2 m, vec4 bw) {
+#ifdef PAINTED_CLOUDS
+  // Paint on the same slowly drifting billows on land and water. Round the
+  // number of repeats, so a horizontal wrap meets the same texel and warp.
+  float count = max(1.0, floor(uMapSize.x / 8.0 + 0.5));
+  vec2 uv = cloudPlan(m) * vec2(count / uMapSize.x, -0.125);
+  uv += (bw.yz - 0.5) * 0.055 + cloudDrift() * vec2(0.16, -0.16);
+  float lod = max(0.0, log2(128.0 / max(1.0, uPx)));
+  vec4 art = textureLod(uCloudArt, uv, lod);
+  if (art.a > 0.0) {
+    // Map the painted values to the scene light palette. Only the highest
+    // scallops catch the apricot sun. Keep the hollows cool.
+    float v = dot(art.rgb, vec3(0.46, 0.44, 0.10)) + (bw.x - 0.5) * 0.20;
+    vec3 base = mix(uCloudLo * vec3(0.41, 0.51, 0.90), uCloudMid * vec3(0.86, 0.85, 1.07), smoothstep(0.21, 0.51, v));
+    base = mix(base, uCloudHi * vec3(1.12, 0.90, 0.97), smoothstep(0.49, 0.80, v));
+    // A ridge casts a rose shadow into the next hollow. Give the narrow
+    // crest its own value so the sunrise does not tint the entire bank.
+    float up = lum(textureLod(uCloudArt, uv + vec2(-0.007, -0.006), lod).rgb);
+    float line = smoothstep(0.085, 0.29, lum(art.rgb) - up) * smoothstep(0.50, 0.79, v);
+    float honey = max(line * 0.83, smoothstep(0.72, 0.96, v));
+    return mix(base, uCloudRim * vec3(2.53, 1.26, 0.45), honey);
+  }
+#endif
   vec2 d = cloudDrift();
   // (West and north: +y on the map.)
   vec2 p = cloudPlan(m + vec2(-0.5, 0.5));
@@ -631,20 +699,38 @@ const vec2 MIST_SHORE = vec2(0.03, 0.3);
 vec3 cloudLayOf(vec3 c, vec3 cc, vec4 bw, vec2 cr) {
   float cov = cr.x;
   float rim = smoothstep(0.15, 0.5, cov) * (1.0 - smoothstep(0.5, 0.88, cov)) * mix(0.1, 0.19, smoothstep(0.25, 0.75, bw.z)) * cr.y;
+#ifdef HD2D_LIGHT
+  // Warm light skims only the raised, outward-facing folds.
+  float gold = smoothstep(0.46, 0.84, bw.w + (bw.z - 0.5) * 0.48);
+  return mix(mix(c, cc, cov), uCloudRim * vec3(1.84, 1.0, 0.45), rim * (0.1 + gold * 1.35));
+#else
   return mix(mix(c, cc, cov), uCloudRim, rim);
+#endif
 }
 vec3 cloudLay(vec3 c, vec2 m, vec4 bw, vec2 cr) {
   if (cr.x <= 0.0) return c;
   return cloudLayOf(c, cloudColour(m, bw), bw, cr);
 }
-vec3 cloudOver(vec3 c, vec2 m, float wet, out float cov) {
+// Project only the cloud painting onto the water plane along the view ray.
+// A seam between a low and high bank then disappears into a single billow.
+// Discovery and the contour still use the actual ground under each pixel.
+vec2 cloudMap(vec3 wp) {
+#ifdef PAINTED_CLOUDS
+  vec3 ray = wp - uEye;
+  return mapOf(wp + ray * (wp.y / max(-ray.y, 0.01)));
+#else
+  return mapOf(wp);
+#endif
+}
+vec3 cloudOver(vec3 c, vec3 wp, float wet, out float cov) {
+  vec2 m = mapOf(wp);
   float k = cloudKnown(m, true);
   cov = 0.0;
   if (k >= 0.97) return c;
   vec4 bw = cloudBillow(m);
   vec2 cr = cloudCover(m, bw, k, wet);
   cov = cr.x;
-  return cloudLay(c, m, bw, cr);
+  return cloudLay(c, cloudMap(wp), bw, cr);
 }
 
 // Aerial perspective: haze with distance from the eye (the far edge of the view reads as far)
@@ -653,7 +739,14 @@ vec3 atmosphere(vec3 c, vec3 wp) {
   float dist = length(wp - uEye);
   float f = smoothstep(uHazeRange.x, uHazeRange.y, dist) * uHaze;
   float low = (1.0 - smoothstep(-0.02, 0.32, wp.y)) * uMist;
+#ifdef HD2D_LIGHT
+  float back = smoothstep(uHazeRange.x * 0.98, uHazeRange.x * 1.62, dist);
+  f = mix(f, uHaze * back, 0.51);
+  low *= 0.32 + back + 0.55 * cloudNoise(mapOf(wp), 0.82, cloudDrift() * 0.52);
+  return mix(c, uHazeColor, clamp(f + low * 0.16, 0.0, 0.85));
+#else
   return mix(c, uHazeColor, clamp(f + low * 0.22, 0.0, 0.85));
+#endif
 }
 `;
 
@@ -1083,6 +1176,12 @@ void hellMarks(vec2 m) {
 #ifdef PIXEL_GROUND
 // The utility tile at this fragment (main).
 vec4 gPu = vec4(0.5);
+uniform sampler2D uMeadow;
+vec4 meadowAt(vec2 m) {
+  vec2 scale = vec2(max(1.0, floor(uMapSize.x / 5.0 + 0.5)) / uMapSize.x, -0.135);
+  return textureGrad(uMeadow, m * scale, gDx * scale, gDy * scale);
+}
+
 // An open ground's colour, the pixel-art ground's: its tile's art as it is (linear; main turns the
 // painted ground into an albedo), a step darker or lighter in broad patches (gPatch) whose edges the
 // tile's own height breaks into its marks. Each call passes a constant 'g' (as below).
@@ -1095,9 +1194,20 @@ vec3 groundAlbedo(int g, vec2 m, float h, inout vec3 emit) {
   // (The patches' steps: a tone of shade and a tone of light, in each ground's own cast.)
   vec3 dk = vec3(0.84, 0.89, 0.85), lt = vec3(1.1, 1.08, 0.94);
   if (g == G_GRASS) {
-    // The meadow: grassland and prairie, each its own tile (gDry: the prairie's share, cut hard).
-    float dry = smoothstep(0.4, 0.6, gDry);
+    // Let the prairie and meadow interleave in little clumps at a plot edge,
+    // while a plot's centre keeps its own grass.
+    float dry = smoothstep(0.14, 0.86, gDry + (gPatch - 0.5) * 0.26);
     t = mix(pixTile(M_GRASS), pixTile(M_STRAW), dry);
+    // Large sweeps of sun and shadow, with smaller painted leaves and flowers.
+    // Keep the dry prairie ochre and the fine ground texture underneath both.
+    vec4 meadow = meadowAt(m);
+    vec3 grass = max(vec3(0.02), (meadow.rgb - 0.38) * 1.13 + 0.37);
+    grass *= mix(vec3(0.78, 0.93, 1.02), vec3(1.24, 1.04, 0.89), gPatch);
+    vec3 straw = t.rgb * (0.55 + lum(meadow.rgb) * 0.88);
+    // Lime among the straw in the hollows, pale wheat on the ridges.
+    straw = mix(straw * vec3(0.89, 1.07, 1.12), grass * vec3(1.38, 0.97, 0.92),
+                0.18 + 0.43 * smoothstep(0.26, 0.73, gPatch));
+    t.rgb = mix(t.rgb, mix(grass, straw, dry), 0.91 * meadow.a);
     dk = mix(dk, vec3(0.86, 0.84, 0.78), dry);
     lt = mix(lt, vec3(1.06, 1.05, 0.98), dry);
   } else if (g == G_DESERT) {
@@ -1130,12 +1240,20 @@ vec3 groundAlbedo(int g, vec2 m, float h, inout vec3 emit) {
 // The floor a feature lays over the ground, the pixel-art ground's: the ground's own drawing in
 // the feature's shade or cast (linear art colours, as groundAlbedo's).
 vec3 featureFloor(int f, vec3 c, vec2 m, inout vec3 emit) {
-  if (f == F_FOREST || f == F_YOUNG) return c * vec3(0.56, 0.68, 0.52);
+  if (f == F_FOREST || f == F_YOUNG) return c * vec3(0.39, 0.54, 0.46);
   if (f == F_JUNGLE) return c * vec3(0.4, 0.6, 0.4);
   if (f == F_ANCIENT) return c * vec3(0.34, 0.58, 0.5);
   if (f == F_BURNT) return mix(vec3(lum(c)) * vec3(0.3, 0.27, 0.25), c * 0.4, 0.3);
   // Flood plains: fresh grass over the silt, in patches.
-  if (f == F_FLOOD) return gPatch + (gPu.r - 0.5) * 0.5 > 0.47 ? srgb(pixTile(M_GRASS).rgb) * vec3(0.9, 1.04, 0.8) : c * vec3(0.8, 0.78, 0.7);
+  if (f == F_FLOOD) {
+    // On the floodplain the channel runs through patches of fine meadow
+    // and silt with the desert showing through along the drier margins.
+    vec4 swale = meadowAt(m);
+    vec3 grass = mix(pixTile(M_GRASS).rgb, swale.rgb * vec3(1.10, 0.99, 1.02), 0.80 * swale.a);
+    float green = smoothstep(0.21, 0.61, gPatch + 0.25 * (gPu.r - 0.5));
+    vec3 silt = mix(c, srgb(pixTile(M_DIRT).rgb), 0.39 + 0.28 * gPu.b);
+    return mix(silt, srgb(grass), mix(0.23, 1.0, green));
+  }
   if (f == F_SCRUB) return gPu.r > 0.62 ? c * vec3(0.68, 0.64, 0.5) : c;
   // Frozen sea: the snow's drawing in a pale blue, cut into floes by the utility tile's cracks.
   if (f == F_ICE) return mix(srgb(pixTile(M_SNOW).rgb) * vec3(0.88, 0.95, 1.0), vec3(0.07, 0.2, 0.38), gPu.a * 0.9);
@@ -1506,7 +1624,7 @@ void main() {
   // derivatives need: they go unbumped (a line of pixels under 0.3 of water).
   float split = fwidth(v0 >= 0.05 || k0 <= 0.03 ? 1.0 : 0.0);
   if (k0 <= 0.03) {
-    oColor = vec4(cloudColour(m, cloudBillow(m)), 0.0);
+    oColor = vec4(cloudColour(cloudMap(vWorld), cloudBillow(m)), 0.0);
     oND = vec4(normalize((uView * vec4(n, 0.0)).xyz), -(uView * vec4(vWorld, 1.0)).z);
     oEmit = vec4(0.0);
     return;
@@ -1514,7 +1632,7 @@ void main() {
   if (v0 >= 0.05) {
     vec3 c0 = srgb(vec3(0.22, 0.26, 0.28)) * (uSunColor * max(dot(n, uSunDir), 0.0) * 0.6 + uSkyColor);
     float cov0;
-    oColor = vec4(cloudOver(atmosphere(fogOfWar(c0, v0), vWorld), m, 1.0, cov0), 0.0);
+    oColor = vec4(cloudOver(atmosphere(fogOfWar(c0, v0), vWorld), vWorld, 1.0, cov0), 0.0);
     oND = vec4(normalize((uView * vec4(n, 0.0)).xyz), -(uView * vec4(vWorld, 1.0)).z);
     oEmit = vec4(0.0);
     return;
@@ -1575,7 +1693,7 @@ void main() {
 #endif
 #ifdef PIXEL_GROUND
   w /= max(max(w.x, w.y), max(w.z, w.w));
-  w = pow(w, vec4(64.0));
+  w = pow(w, vec4(4.5));
   w /= dot(w, vec4(1.0));
 #endif
   // Grassland and prairie are one ground, the meadow, painted once: gDry, the prairie's share of it
@@ -1708,9 +1826,16 @@ void main() {
   if (known) {
     // Mostly smooth normals: a hard per-triangle mask made a continuous angular stone collar.
     // The utility texture stays live on HD-2D's stand-in terrain, where mnoise is a constant.
+#ifdef PIXEL_GROUND
+    // The facets of the mesh would cut triangular holes in the meadow.
+    // Follow the smooth slope and use the art's own variation at the rim.
+    float slope = 1.0 - n.y;
+    float broken = gPu.r;
+#else
     vec3 faceN = normalize(cross(pDx, pDy));
     float slope = 1.0 - mix(n.y, abs(faceN.y), hillRock * 0.45);
     float broken = hillRock > 0.0 ? matAt(m, M_NOISE, 2.8, vec2(0.23, 0.61), 1.0).r : gN4;
+#endif
     rockMask = smoothstep(mix(0.24, 0.10, hillRock), mix(0.4, 0.24, hillRock), slope + (broken - 0.5) * 0.18);
     if (here == 5) rockMask = max(rockMask, smoothstep(0.42, 0.62, h) * 0.85);
 #ifdef CLIFF_FACE
@@ -1735,7 +1860,13 @@ void main() {
     // sand (F16).
     float iceW = (fs[0] == F_ICE ? max(0.0, w.x) : 0.0) + (fs[1] == F_ICE ? max(0.0, w.y) : 0.0)
                + (fs[2] == F_ICE ? max(0.0, w.z) : 0.0) + (fs[3] == F_ICE ? max(0.0, w.w) : 0.0);
+#ifdef PIXEL_GROUND
+    // Sand runs up the inclined banks of coves. High turf still meets rock.
+    float height = h + (gPu.r - 0.5) * 0.032 + (gPatch - 0.5) * 0.066;
+    float beach = (1.0 - smoothstep(0.102, 0.173, height)) * smoothstep(-0.05, 0.0, h);
+#else
     float beach = (1.0 - smoothstep(0.02, 0.075, h)) * smoothstep(-0.05, 0.0, h);
+#endif
     beach *= 1.0 - smoothstep(0.15, 0.5, iceW);
     beach *= 1.0 - smoothstep(0.3, 0.7, dec.b); // a river's banks: wet earth
 #ifdef CLIFF_FACE
@@ -1744,9 +1875,21 @@ void main() {
     beach *= step(0.1, landSoft) * step(0.04, wetSoft);
 #endif
 #ifdef PIXEL_GROUND
-    // (The pixel-art ground: the sand's tile, cut hard. Only where the land's face fades out,
-    // toward the ice and the unknown beside the sea.)
-    if (beach + (gPu.r - 0.5) * 0.3 > 0.5) alb = artAlb(pixTile(M_SAND).rgb);
+    if (beach > 0.0) {
+      vec3 sand = pixTile(M_SAND).rgb;
+      sand = mix(sand, pixTile(M_DIRT).rgb, smoothstep(0.66, 0.8, gPu.g) * 0.52);
+      // Cold headlands shed pale scree into their coves. The marsh
+      // carries dark alluvium down to the edge of its channels.
+      float cold = min(1.0, wTundra + wSnow);
+      sand *= mix(vec3(0.64, 0.72, 0.74), vec3(1.00, 1.02, 1.04), smoothstep(0.024, 0.054, height));
+      if (cold > 0.0) {
+        vec3 bank = pixTile(M_ROCK).rgb;
+        float frost = smoothstep(0.04, 0.16, height) * wSnow;
+        sand = mix(sand, mix(vec3(lum(bank)) * vec3(0.91, 1.02, 1.13), pixTile(M_SNOW).rgb, frost), cold);
+      }
+      sand = mix(sand, pixTile(M_DIRT).rgb * vec3(0.82, 0.95, 0.85), wMarsh);
+      alb = mix(alb, artAlb(sand), beach * (1.0 - hellW));
+    }
 #else
     if (beach > 0.0) {
       vec4 tb = matAt(m, M_SAND, 1.3, vec2(0.3, 0.1), 1.0);
@@ -1757,9 +1900,19 @@ void main() {
     // Rock on steep ground: cliffs and the flanks of the mountains, with strata, its crags catching
     // the light.
 #ifdef PIXEL_GROUND
-    // (The pixel-art ground: the rock's tile on a volcano's steep flanks, its edge cut hard. A
-    // hill's rock is its scarp's face.)
-    if (here == 5 && rockMask + (gPu.g - 0.5) * 0.3 > 0.5) alb = artAlb(pixTile(M_ROCK).rgb * mix(vec3(1.0), vec3(0.45, 0.32, 0.32), hellW));
+    // Expose broken stone on hillsides. Project the rock up the slope so a
+    // cliff has ledges instead of stretched streaks of grass. The crowns stay
+    // clear for their improvements. Sheer faces have a separate strip below.
+    float ledge = rockMask + (gPu.g - 0.5) * 0.29;
+    // Let broken ledges join around a shoulder without covering its turf.
+    ledge = max(ledge, hillRock * smoothstep(0.06, 0.24, 1.0 - n.y) + 0.27 * (gPatch - 0.5));
+    if (ledge > 0.36 && (here == 5 || hillRock > 0.08)) {
+      vec2 uv = gPixUv + vec2(0.0, h * uPix.x);
+      vec3 rock = textureGrad(uMat, vec3(uv, float(M_ROCK)), gDx * uPix + vec2(0.0, pDx.y * uPix.x), gDy * uPix + vec2(0.0, pDy.y * uPix.x)).rgb;
+      vec3 faceTone = mix(vec3(0.79, 0.89, 1.06), vec3(1.20, 1.11, 0.95), gPatch);
+      vec3 bed = artAlb(rock * mix(faceTone, vec3(0.45, 0.32, 0.32), hellW));
+      alb = mix(alb, bed, smoothstep(0.36, 0.67, ledge) * (here == 5 ? 1.0 : hillRock));
+    }
 #else
     if (rockMask > 0.0) {
 #ifndef LEAN_CRAG
@@ -1976,6 +2129,15 @@ void main() {
   vec3 L = lightAt(n, vWorld, ao, sun);
   vec3 col = alb * L;
   col = shadowColour(col, sun);
+#ifdef PIXEL_GROUND
+  // Keep the ground under a party warm, even on a north-facing crown.
+  // Break the patches of sun with foliage-sized marks in the grass.
+  float gold = clearingAt(m) * wGrass * (1.0 - hellW) * (1.0 - smoothstep(0.10, 0.70, 1.0 - n.y));
+  float daub = gPatch * 0.56 + gPu.r * 0.21 + rnoise(mp + 6.54, 6.2) * 0.23;
+  float dapple = smoothstep(0.39, 0.62, daub) - 0.48;
+  col *= 1.0 + uClouds * (0.86 * dapple * wGrass + gold * vec3(0.83, 0.67, 0.13));
+  col += uClouds * gold * vec3(0.15, 0.132, 0.021) * (0.78 + daub * 0.46);
+#endif
   col += emit;
 #ifdef CLIFF_FACE
   if (face) {
@@ -1997,7 +2159,10 @@ void main() {
     stone = mix(stone, vec3(lum(stone)) * vec3(0.9, 0.95, 1.06), 0.65 * min(1.0, wSnow + wTundra));
     stone = mix(stone, stone * vec3(0.4, 0.28, 0.28), hellW);
     // Wet where it stands in the water, and darker under it.
-    stone *= mix(vec3(0.5, 0.58, 0.66), vec3(1.0), smoothstep(-0.005, 0.02, h));
+    stone *= mix(vec3(0.43, 0.57, 0.70), vec3(1.0), smoothstep(-0.01, 0.085, h));
+    // Blue reflected light at the foot, a honey-coloured ledge at the top.
+    float ledge = smoothstep(0.14, 0.92, cTex.y / uCliff.y);
+    stone *= mix(vec3(1.08, 1.05, 0.99), vec3(0.73, 0.86, 1.04), ledge);
     // Tinted, not lit again (the strip is painted lit from the upper left, as the cards are): a
     // face turned from the sun a step darker, one turned to it a little lighter. Written through
     // the filmic curve's inverse, so the art's colours come out its own.
@@ -2026,7 +2191,7 @@ void main() {
   col = atmosphere(col, vWorld);
   // The unexplored: the cloud sea over it, its edge thinning over the frontier (COMMON cloudOver).
   float cov;
-  col = cloudOver(col, m, smoothstep(0.0, 0.08, wetSoft), cov);
+  col = cloudOver(col, vWorld, smoothstep(0.0, 0.08, wetSoft), cov);
   emit *= 1.0 - cov;
   // Alpha: the paint filter's keep mask -- open ground spares part of its own marks, not the cloud.
 #ifdef PIXEL_GROUND
@@ -2473,6 +2638,7 @@ uniform sampler2D uHeight;
 // the HD-2D map: MapHd2d.waterDefines) its g, the shore field -- where the land is a slab its
 // height jumps at the shore and does not interpolate, the shore field runs on through.
 #if defined(SHORE_FIELD) && !defined(WATER_RIVER)
+uniform sampler2D uWaves;
 #define GROUND_H(uv) texture(uHeight, uv).g
 #else
 #define GROUND_H(uv) texture(uHeight, uv).r
@@ -2609,6 +2775,16 @@ float phaseLine(float p, float w, float dp) {
 // wobble, never a shear).
 float riverFoam(float u, float s, float bend, float t, float aa) {
   vec2 P = vec2(4096.0);
+#ifdef SHORE_FIELD
+  // Streaks carried around bends, drawn as groups of short strokes. Keep
+  // their centres off the ribbon mesh's parallel lanes, even in still water.
+  float wave = pnoiseA(vec2(u * 1.8, s * 4.1 - t * 0.67), P);
+  vec2 eddy = vec2(9.6 * u + 2.4 * wave, 12.5 * s - t * 1.36);
+  float crest = pnoiseA(eddy + 1.7, P);
+  float outside = smoothstep(-0.1, 0.85, u * bend * 0.6);
+  float froth = smoothstep(0.76 - outside * 0.09, 0.98, crest);
+  return froth * (1.0 - smoothstep(0.09, 0.25, aa));
+#else
   float outer = smoothstep(0.15, 1.1, u * bend * 0.5);
   // The warps vary slowly across the channel (a line never folds back into a blot) and quickly
   // down it (the lines swing from side to side: swirls).
@@ -2625,6 +2801,7 @@ float riverFoam(float u, float s, float bend, float t, float aa) {
   float churn = smoothstep(0.3, 0.7, pnoise(vec2(u * 2.0, s * 2.5 - t * 0.35), P) + outer * 0.35);
   float lace = (1.0 - smoothstep(0.04, 0.24 + 0.3 * outer, c.y - c.x)) * churn * smoothstep(0.1, 0.8, u * sign(bend));
   return clamp(max(la, lb * 0.7) * (0.75 + 0.5 * outer) + lace * outer, 0.0, 1.0);
+#endif
 }
 
 // Where a river's water ends: its edge (in RIVER_HALFs from its line, world.js) wanders with the
@@ -2694,7 +2871,7 @@ void main() {
   // Under the whole cloud, the cloud alone (none of the water's work: the unknown beside known
   // water draws it, its floor not yet above the surface).
   if (crC.x >= 0.999) {
-    oColor = vec4(cloudColour(m, bwC), 0.0);
+    oColor = vec4(cloudColour(cloudMap(vWorld), bwC), 0.0);
     oND = vec4(normalize((uView * vec4(0.0, 1.0, 0.0, 0.0)).xyz), -(uView * vec4(vWorld, 1.0)).z);
     oEmit = vec4(0.0, 0.0, 0.0, -1.0);
     return;
@@ -2829,6 +3006,12 @@ void main() {
   bm = mix(1.0, bm, calm);
 #endif
   body *= bm;
+#ifdef SHORE_FIELD
+  // Turquoise shoals against a deeper, ink-blue channel. The broad mottle
+  // breaks up the flat colour of the distant water without moving its coast.
+  body *= mix(vec3(0.55, 1.16, 1.02), vec3(0.5, 0.62, 0.73), smoothstep(0.04, 0.35, dcol));
+  body *= clamp(1.0 + (bm - 1.0) * 1.4, 0.65, 1.45);
+#endif
   float sun;
   vec3 Lb = lightAt(vec3(0.0, 1.0, 0.0), vWorld, 1.0, sun);
   body *= Lb * 0.7 + 0.1;
@@ -3019,7 +3202,16 @@ void main() {
 #ifdef CALM_FADE
     sheet = mix(0.5, sheet, calm);
 #endif
+#ifdef SHORE_FIELD
+    float plunge = pnoiseA(vec2(vExtra.x * 10.3, vExtra.y * 5.1 - tl * 2.8), vec2(4096.0));
+    float white = fall * mix(0.29, 1.0, smoothstep(0.26, 0.76, 0.45 * sheet + 0.55 * plunge));
+    // Irregular spray at the edges, not a net across the river.
+    wake *= 0.28;
+    contact *= 0.2;
+    edgeLace *= 0.85;
+#else
     float white = fall * mix(0.45, 1.0, smoothstep(0.35, 0.65, sheet));
+#endif
     foam = clamp(max(max(max(rf, white), edgeLace * 0.75), max(contact * smoothstep(0.2, 0.6, lace) * lap, wake * 0.85)), 0.0, 1.0) * knownC;
   }
 
@@ -3046,6 +3238,57 @@ void main() {
   // both already applied.
   vec3 own = body * (1.0 - T) * (1.0 - rw) + sky * (1.0 - hit) * rw;
   vec3 seen = floorCol * T * (1.0 - rw) + hitCol * hit * rw;
+#if defined(SHORE_FIELD) && !defined(WATER_RIVER)
+  // World-anchored broken wavelets. The moving normal bends the ridges in sight only.
+  // Vary the weight, not the phase, at the frontier to leave remembered seas still.
+  vec2 tile = vec2(max(1.0, floor(uMapSize.x / 3.0 + 0.5)) / uMapSize.x, -0.22);
+  vec2 swell = vec2(mnoise(m + 7.3, 0.81), mnoise(m - 2.7, 1.05)) - 0.5;
+  vec2 waveUV = m * tile + n.xz * 0.04 * live + swell * 0.09 + vec2(0.045, -0.032) * (brk - 0.5);
+  vec4 wave = textureLod(uWaves, waveUV, max(0.0, log2(315.0 / max(1.0, uPx))));
+  float wash = wave.a * mix(0.55, 1.0, live);
+  // Short flecks of foam towards land, long pools of still indigo in the open sea.
+  float shoal = (1.0 - smoothstep(0.035, 0.20, depth + swell.y * 0.059)) * knownC;
+  float chop = mix(0.59, 1.37, smoothstep(0.1, 0.6, lum(wave.rgb)));
+  vec3 waveCrest = srgb(wave.rgb) * mix(vec3(0.18, 0.24, 0.31), vec3(0.42, 0.84, 0.7), shoal);
+  float broken = smoothstep(-0.15, 0.31, swell.x + (bm - 1.0) * 3.1);
+  own *= mix(vec3(0.22, 0.43, 0.54), vec3(0.28, 0.91, 0.75), shoal);
+  own = mix(own, own * chop + waveCrest * (0.033 + 0.21 * broken), wash);
+  seen *= mix(vec3(0.6, 0.72, 0.84), vec3(0.57, 1.0, 0.86), shoal);
+  // Break the line of rollers at the cliffs. Foam stays off the unknown edge.
+  float fleck = smoothstep(0.40, 0.67, wave.g + (brk - 0.5) * 0.24);
+  float breaker = 1.0 - smoothstep(0.015, 0.09, depth);
+  float spray = smoothstep(0.44, 0.69, 0.43 * wave.g + brk * 0.57);
+  foam = min(1.0, foam * (0.55 + 0.36 * fleck + spray * 0.61) + knownC * breaker * (spray * 0.42 + lace * 0.052));
+  glit += smoothstep(0.69, 0.96, wave.g) * live * sun * 0.23 * broken;
+  glit *= 0.15 + 1.52 * smoothstep(0.15, 0.56, swell.y + (bm - 1.0) * 3.0);
+  // A few small, sharp glints amid the soft reflections. Their positions
+  // repeat at the map seam. A still or remembered sea never scintillates.
+  if (uPx > 64.0 && live > 0.0 && sun > 0.12) {
+    vec2 cell = floor(m * 3.0);
+    if (uWrapX > 0.5) cell.x = mod(cell.x, uMapSize.x * 3.0);
+    vec2 loc = hash22(cell + 11.5);
+    vec2 delta = abs(fract(m * 3.0) - 0.18 - 0.64 * loc);
+    float beat = smoothstep(0.62, 1.0, sin(2.3 * t + 17.0 * loc.x));
+    float shine = smoothstep(0.46, 0.83, 0.48 + swell.y + (bm - 1.0) * 1.7);
+    float star = max(0.0, 1.0 - min(dot(delta, vec2(7.0, 31.0)), dot(delta, vec2(49.0, 8.0))));
+    glit += star * star * (0.22 + 2.7 * beat) * shine * live * sun * knownC * smoothstep(64.0, 144.0, uPx);
+  }
+#endif
+#ifdef SHORE_FIELD
+  // Let the foam and sun catch the crests in narrow, broken strokes.
+  if (river) {
+    // Keep white spray on falls, with broken flecks on calmer water.
+    float run = pnoiseA(vec2(vExtra.x * 7.7, vExtra.y * 8.0 - tl * 1.72), vec2(4096.0));
+    float eddy = smoothstep(0.27, 0.78, brk * 0.32 + run * 0.68);
+    foam *= mix(0.14 + 0.26 * eddy, 0.53 + 0.47 * eddy, fall);
+    foam = min(1.0, foam + smoothstep(0.85, 1.0, run) * knownC * 0.4);
+    own *= mix(vec3(0.20, 0.46, 0.51), vec3(0.48, 0.95, 0.90), eddy);
+    own = mix(own * vec3(0.94, 1.08, 0.72) + vec3(0.0, 0.009 * brk, 0.0), own, fall);
+    seen *= 0.8 + 0.2 * fall;
+  } else {
+    foam = min(1.0, foam * 1.21);
+  }
+#endif
   own = mix(own, foamCol, foam) + uSunColor * glit * 0.7;
   seen *= 1.0 - foam;
   // (A river runs through the land and takes the land's veil; the sea and the lakes their own.)
@@ -3066,7 +3309,7 @@ void main() {
   // into it at the frontier. (The scene under a river's edge has it already.) One cloud colour for
   // the mist and for it.
   if (mist > 0.0 || crC.x > 0.0) {
-    vec3 cc = cloudColour(m, bwC);
+    vec3 cc = cloudColour(cloudMap(vWorld), bwC);
     col = mix(col, cc, mist * mix(MIST_COVER.x, MIST_COVER.y, smoothstep(0.36, 0.62, bwC.x)));
     crC.y *= 1.0 - mist;
     col = cloudLayOf(col, cc, bwC, crC);
@@ -3252,6 +3495,7 @@ uniform float uBorderGlow; // the HD-2D mode's glowing borders (0: the painted i
 uniform float uBorderTint; // with them, a wash of the owner's colour on the owner's side
 uniform float uPolitical;
 uniform float uGrid;
+uniform float uQuietReach; // softer movement perimeter while the opening party rests
 uniform float uGridTicks; // 0: the grid's whole lines; 1: marks at the plot corners
 uniform float uGhost;
 uniform vec4 uHover;
@@ -3332,13 +3576,13 @@ void main() {
       // realms meet each draws its own colour), its light spilling softly over that side.
       float inset = 0.025 + 0.04 * mnoise(m, 1.3);
       float dl = abs(dmin - inset);
-      float core = 1.0 - smoothstep(0.01, 0.026, dl);
-      float halo = exp(-max(dmin - inset, 0.0) * 12.0) * smoothstep(0.0, inset, dmin) * 0.7;
+      float core = 1.0 - smoothstep(0.006, 0.018, dl);
+      float halo = exp(-max(dmin - inset, 0.0) * 16.0) * smoothstep(0.0, inset, dmin) * 0.49;
       vec3 hot = mix(oc * 1.25, vec3(1.0, 0.98, 0.94), 0.3);
       // A wash of the owner's colour over its own side of the edge, under the line: which side of a
       // border is whose.
       if (uBorderTint > 0.0) {
-        float wash = (1.0 - smoothstep(0.0, 0.42, dmin)) * 0.30;
+        float wash = (1.0 - smoothstep(0.0, 0.35, dmin)) * 0.21;
         acc = overA(acc, oc, clamp(wash * uBorderTint, 0.0, 1.0) * uBorders);
       }
       acc = mix(acc, vec4(min(oc * 1.2, vec3(1.0)), 1.0), clamp(halo * uBorderGlow, 0.0, 1.0) * uBorders);
@@ -3359,11 +3603,11 @@ void main() {
     // strength on water (the plot's ground: world.js GROUND, shallows to ocean).
     vec2 d = min(f, 1.0 - f);
     float dm = min(d.x, d.y);
-    float tick = 1.0 - smoothstep(0.11, 0.15, max(d.x, d.y));
+    float tick = 1.0 - smoothstep(0.062, 0.10, max(d.x, d.y));
     if (tick > 0.0 && dm < 0.04) {
       int g = int(texelFetch(uTerrain, ci, 0).r * 255.0 + 0.5);
-      float k = (g >= 10 && g <= 12) ? 0.5 : 1.0;
-      float core = (1.0 - smoothstep(0.006, 0.016, dm)) * tick;
+      float k = ((g >= 10 && g <= 12) ? 0.5 : 1.0) * (1.0 - uQuietReach);
+      float core = (1.0 - smoothstep(0.003, 0.012, dm)) * tick;
       float halo = (1.0 - smoothstep(0.016, 0.036, dm)) * (1.0 - core) * tick;
       acc = overA(acc, vec3(0.05, 0.04, 0.03), halo * min(1.0, uGrid * 1.5) * k);
       acc = overA(acc, vec3(1.0, 0.97, 0.88), core * min(1.0, uGrid * 2.5) * k);
@@ -3382,14 +3626,22 @@ void main() {
   float edge = min(dd.x, dd.y);
   float markW = 0.0;
   if (mk.b > 0.0 && mk.r == 0.0) {
-    // Where the selection can go this turn (b 128), or attack (b 255): a faint wash and a slightly
-    // stronger band just inside the plot's edge, each plot on its own; pale for a move, red for an
-    // attack. Under the target marks (which keep their look) and the hover and selection frames.
+    // Trace one perimeter round the reachable ground. For each axis only
+    // the nearer edge can be in the stroke. Attacks keep their own red box.
     bool att = mk.b > 0.75;
-    vec3 rc = att ? vec3(1.0, 0.35, 0.25) : vec3(1.0, 0.97, 0.82);
-    float band = smoothstep(0.022, 0.032, edge) * (1.0 - smoothstep(0.068, 0.078, edge));
-    acc = overA(acc, rc, att ? 0.20 : 0.13);
-    acc = overA(acc, rc, band * (att ? 0.75 : 0.6));
+    vec3 rc = att ? vec3(1.0, 0.30, 0.19) : vec3(1.0, 0.94, 0.68);
+    float d = edge;
+    if (!att && edge < 0.065) {
+      vec2 dir = step(vec2(0.5), f) * 2.0 - 1.0;
+      if (dd.x < 0.065 && marksAt(cell + vec2(dir.x, 0)).b > 0.0) dd.x = 1.0;
+      if (dd.y < 0.065 && marksAt(cell + vec2(0, dir.y)).b > 0.0) dd.y = 1.0;
+      d = min(dd.x, dd.y);
+    }
+    float band = 1.0 - smoothstep(att ? 0.035 : 0.012, att ? 0.058 : 0.029, d);
+    float strength = att ? 1.0 : 1.0 - uQuietReach;
+    acc = overA(acc, rc, att ? 0.20 : 0.045 * strength);
+    acc = overA(acc, vec3(0.18, 0.09, 0.03), 0.42 * strength * (1.0 - smoothstep(0.025, 0.055, d)));
+    acc = overA(acc, rc, band * 0.93 * strength);
   }
   if (mk.r > 0.0) {
     // A valid target, each plot on its own: a translucent cyan fill and a bright frame inside the
@@ -3473,7 +3725,7 @@ in vec3 vWorld;
 uniform float uGhost;
 out vec4 o;
 void main() {
-  o = vec4(vCol.rgb, vCol.a * mix(1.0, 0.45, uGhost));
+  o = vec4(vCol.rgb, vCol.a * mix(1.0, 0.19, uGhost));
 }`;
 
 /** Particles (embers, mana motes, fireflies, smoke): camera-facing soft points. */

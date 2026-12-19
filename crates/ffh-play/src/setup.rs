@@ -351,12 +351,22 @@ pub fn setup_lists(d: &GameData) -> Json {
             .keys()
             .filter(|&c| d.civilizations[c].playable && !d.civilizations[c].base.graphical_only)
             .map(|c| {
-                let leaders: Vec<Json> = d.leader_heads.keys().filter(|&l| d.civilizations[c].leaders[l]).map(Json::idx).collect();
+                let mut leaders = Vec::new();
+                let mut leader_help = Json::obj();
+                for l in d.leader_heads.keys().filter(|&l| d.civilizations[c].leaders[l]) {
+                    leaders.push(Json::idx(l));
+                    // A shared leader can have a different hero, spell and trait bonuses here.
+                    // Only send overrides for help that can't use the common leader entry.
+                    if civ_of(l) != Some(c) {
+                        leader_help.set(names::name(d, l), crate::view::help::civ::leader_help(d, l, Some(c)));
+                    }
+                }
                 crate::jobj! {
                     "id" => Json::idx(c),
                     "type" => names::name(d, c),
                     "name" => names::display(d, c).into_owned(),
                     "leaders" => Json::Arr(leaders),
+                    "leader_help" => leader_help,
                     // What it brings (C++ `parseCivInfos`) and its pedia text.
                     "help" => crate::view::help::civ::civ_help(d, c),
                     "pedia" => xml(&d.civilizations[c].base.civilopedia),
@@ -429,6 +439,22 @@ mod tests {
         let bannor = d.t::<CivilizationType>("CIVILIZATION_BANNOR");
         ng.leader = d.leader_heads.keys().find(|&l| d.civilizations[bannor].leaders[l]);
         assert_eq!(ng.resolve_civ(d).unwrap().0, Some(bannor));
+    }
+
+    #[test]
+    fn shared_leader_uses_the_selected_civilization() {
+        let d = ffh_data::global();
+        let lists = setup_lists(d);
+        let l = d.t::<LeaderHeadType>("LEADER_DECIUS");
+        let key = names::name(d, l);
+        let leader = lists.req_arr("leaders").unwrap().iter().find(|j| j.req_str("type").unwrap() == key).unwrap();
+        let common = leader.req_str("help").unwrap();
+        for name in ["CIVILIZATION_BANNOR", "CIVILIZATION_CALABIM", "CIVILIZATION_MALAKIM"] {
+            let c = d.t::<CivilizationType>(name);
+            let civ = lists.req_arr("civilizations").unwrap().iter().find(|j| j.req_str("type").unwrap() == name).unwrap();
+            let help = civ.req_obj("leader_help").unwrap().opt_str(key).unwrap().unwrap_or(common);
+            assert_eq!(help, crate::view::help::civ::leader_help(d, l, Some(c)), "{name}");
+        }
     }
 
     #[test]

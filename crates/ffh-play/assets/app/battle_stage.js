@@ -1,5 +1,5 @@
 // The battle stage (the formation-battle prototype's battlefield): the two lines side by side on
-// a field of M7 tiles at 1x, the attacker's block of three ranks on the left facing right, the
+// a painted field at 1x, the attacker's block of three ranks on the left facing right, the
 // defender's on the right facing left, the lanes as rows, a no-man's-land between the fronts; the
 // ground round the field dimmed, with its scenery (each side's wood round a forest or jungle, the
 // city behind its defenders). The same stage serves the plan, the battle and the report. Drawing is
@@ -10,7 +10,7 @@
 // sets (`app/anim/<unit>_<idle|strike|flinch|death>.png`: strips of 160 x 128 frames, the feet
 // at (80, 126); anim-sprint/ANIMATING_UNITS.md). Pixel art is drawn at 1x, but for the watch
 // screen's breathing (a squash of 2% at most) and its snap (battle_snap.js: a lean, up to 8% larger).
-// Key poses (`app/pose/<unit>_<attack|hit>.png`: one 160 x 128 frame each, the feet at (80, 126)) give
+// Key poses (`app/pose/<unit>_<attack|dodge|hit>.png`: one 160 x 128 frame each, the feet at (80, 126)) give
 // a unit without the strips the one frame its snap holds; impact cards (`app/fx/<card>_<back|front>.png`)
 // are what a ranged blow does where it lands (anim-sprint/ANIMATING_UNITS.md, "Impact cards and key
 // poses"; made by anim-sprint/lib/impact_cards.py). A unit without a death strip falls in a white
@@ -45,10 +45,12 @@ export const ANIMS = {
   death: [80, 120, 140, 200, 80, 80, 80, 400],
 };
 // The key poses the client ships (key_poses.js, written with them): by the short name of the M7
-// sprite, `attack` (held while it strikes, shoots, bombards or casts, when it has no strips) and
+// sprite, `attack` (held while it strikes, shoots, bombards or casts), `dodge` on a miss and
 // `hit` (held while it is struck).
 /** The impact cards the client ships (each a `back` layer, drawn behind the target, and a `front`). */
 export const IMPACT_CARDS = ["rubble", "hawk", "arrows", "javelin", "cannonshot", "sling", "musket", "ram"];
+/** Small missiles carried over the target in a single foreground layer. */
+export const MISSILES = ["bolt", "barb", "fire_arrow", "dawn_arrow", "knives", "icespear", "spores", "web", "fireball", "sunlance", "vial", "phantom"];
 /** The spell looks (battle_spellfx.js `FX`) with an impact card of their own in app/fx
  *  (`spell_<fx>_back|front.png`, anim-sprint/lib/gemini_cards.py), and those with a projectile
  *  (`spell_<fx>_proj.png`, anim-sprint/lib/spell_fx.py). The others are drawn. */
@@ -63,16 +65,35 @@ const UNIT_CARDS = { UNIT_RANGER: "hawk", UNIT_BATTERING_RAM: "ram" };
  *  horse archer's charge) are staged as usual; a bombard without one lands as the rubble. */
 const RANGED_CARDS = {
   ...Object.fromEntries(
-    ["ARCHER", "ARCHER_SCORPION_CLAN", "LONGBOWMAN", "FIREBOW", "CROSSBOWMAN", "FLURRY", "MARKSMAN", "ARTHENDAIN", "FROSTLING_ARCHER", "HORSE_ARCHER", "CAMEL_ARCHER", "CENTAUR_ARCHER", "FYRDWELL", "LIZARDMAN_RANGER"].map((u) => [`UNIT_${u}`, "arrows"]),
+    ["ARCHER", "ARCHER_SCORPION_CLAN", "LONGBOWMAN", "CROSSBOWMAN", "FLURRY", "MARKSMAN", "ARTHENDAIN", "FROSTLING_ARCHER", "HORSE_ARCHER", "CAMEL_ARCHER", "CENTAUR_ARCHER", "FYRDWELL", "LIZARDMAN_RANGER", "GILDEN", "HUNTER", "NIGHTWATCH", "NYXKIN", "GOBLIN_SCORPION_CLAN", "WALL_GUARD"].map((u) => [`UNIT_${u}`, "arrows"]),
   ),
   UNIT_JAVELIN_THROWER: "javelin",
   UNIT_CANNON: "cannonshot",
   UNIT_DWARVEN_CANNON: "cannonshot",
+  UNIT_DAWNBRINGER: "dawn_arrow",
+  UNIT_FIREBOW: "fire_arrow",
+  UNIT_SIEGE_BALLISTA: "bolt",
   UNIT_SLINGER: "sling",
   UNIT_DWARVEN_SLINGER: "sling",
   UNIT_FAWN: "sling",
   UNIT_ARQUEBUS: "musket",
   UNIT_TEUTORIX: "musket",
+  UNIT_GOBLIN: "barb",
+  UNIT_LIZARDMAN: "barb",
+  UNIT_BEASTMASTER: "hawk",
+  UNIT_LIZARDMAN_BEASTMASTER: "hawk",
+  UNIT_AIRSHIP: "cannonshot",
+  UNIT_DIVIDED_SOUL: "phantom",
+  UNIT_SATYR: "phantom",
+  UNIT_DEVOUT: "sunlance",
+  UNIT_HERALD: "sunlance",
+  UNIT_MYCONID: "spores",
+  UNIT_SPIDERKIN: "web",
+  UNIT_FROSTLING: "icespear",
+  UNIT_HELLHOUND: "fireball",
+  UNIT_HARLEQUIN: "knives",
+  UNIT_SCOUT: "knives",
+  UNIT_REVELERS: "vial",
 };
 /** ms from the start of the strike strip to its blow (the frame the hit lands on). */
 export const STRIKE_HIT = 430;
@@ -155,15 +176,36 @@ export function watchCam(G, city = false) {
   return { z: city ? WATCH_ZOOM_CITY : WATCH_ZOOM, cx: G.cx + (city ? 60 : 0), cy: (top + bottom) / 2, fx: FRAME_W / 2, fy: (WATCH_BAND.top + WATCH_BAND.bottom) / 2 };
 }
 
+/** Fit the board and the panels together on wide screens. A tall screen can use a separate
+ *  scale for the controls, with the board between the two stacks of panels. The plan and
+ *  report can crop the outer scenery. The replay needs the full width for its close-ups. */
+export function battleLayout(w, h, { watch = false, city = false } = {}) {
+  if (w > h) {
+    const scale = Math.min(2.5, w / FRAME_W, h / FRAME_H);
+    return { stacked: false, width: FRAME_W, height: FRAME_H, scale, field: 1 };
+  }
+  // A column fits a pair of leaders, the odds, the field, reserves and orders.
+  // On a tablet fill the available width until the panels reach comfortable limits.
+  const scale = Math.min(1.6, w / 472, h / 996);
+  const width = Math.min(856, w / scale);
+  const height = Math.min(1170, h / scale);
+  // Leave room for the gate beyond the last defender in a siege. The field takes
+  // at most 41% of the vertical space. Its shaded margins can extend under panels.
+  const span = watch ? FRAME_W : city ? 1176 : 1000;
+  const field = Math.min(width / span, (height * 0.41) / FRAME_H);
+  return { stacked: true, width, height, scale, field };
+}
+
 /** The canvas's supersampling for zoom `z` on a screen of `px` device px a frame px: a whole
  *  number of canvas pixels an art pixel (`n * z` whole), at least `px` where that stays at most
  *  4 (else the browser scales the rest up). */
-export function superOf(z, px) {
+export function superOf(z, px, nativeScale = false) {
   const den = Math.abs(z * 3 - Math.round(z * 3)) < 1e-6 && !Number.isInteger(z * 2) ? 3 : Number.isInteger(z) ? 1 : 2;
   const cap = den === 1 ? 3 : den === 2 ? 4 : 3;
   let n = den;
   while (n < px - 0.01 && n + den <= cap) n += den;
-  return n;
+  // Slow machines can skip the extra samples used to keep n * z integral.
+  return nativeScale ? Math.min(n, Math.max(1, Math.ceil(px - 0.01))) : n;
 }
 
 /** The camera `u` (0..1) of the way from `a` to `b`. */
@@ -260,7 +302,7 @@ export function figOf(f, sides) {
 /** Whether fighter `f` has an animation set (it strikes, flinches and dies with its frames). */
 export const animated = (sides) => (f) => !!figOf(f, sides).anim;
 
-/** Fighter `f`'s key poses: a Set of "attack" and "hit" (empty: none). */
+/** Fighter `f`'s key poses: a Set of "attack", "hit" and "dodge" (empty: none). */
 export const keyPoses = (sides) => (f) => figOf(f, sides).poses;
 
 /** Fighter `f`'s own impact card (its blows land as it, from its cell), or null. */
@@ -271,6 +313,25 @@ export const unitShot = (sides) => (f) => figOf(f, sides).shot;
 
 const DRY = /PLAINS|DESERT|BURNING_SANDS|BROKEN_LANDS|FIELDS_OF_PERDITION|CRATER/;
 const COLD = /TUNDRA|SNOW/;
+
+// The ground under each line follows its own plot. Water and unknown terrain keep their
+// map tiles, also the fallback if a painting cannot be loaded.
+export function fieldArt(terrain, city = null) {
+  const n = tyName("TerrainType", terrain);
+  switch (n) {
+    case "TERRAIN_GRASS":
+    case "TERRAIN_MARSH": return city ? "field_ruins" : "field_meadow";
+    case "TERRAIN_PLAINS":
+    case "TERRAIN_DESERT": return "field_straw";
+    case "TERRAIN_TUNDRA":
+    case "TERRAIN_SNOW": return "field_frost";
+    case "TERRAIN_CRATER":
+    case "TERRAIN_BURNING_SANDS":
+    case "TERRAIN_BROKEN_LANDS":
+    case "TERRAIN_FIELDS_OF_PERDITION": return "field_ash";
+    default: return null;
+  }
+}
 
 function tileKey(terrain) {
   const k = ISO_TABLES.TERRAIN_TILE[tyName("TerrainType", terrain)] ?? "tile_grass";
@@ -288,10 +349,45 @@ function featureKey(feature) {
   return (n && ISO_TABLES.FEATURE_SPRITES[n]?.find((k) => SPRITES[k])) || null;
 }
 
+/** The same canopies as the map, picked per side. Other features and missing
+ *  paintings use their original tile. */
+function treesFor(plot) {
+  switch (tyName("FeatureType", plot?.feature)) {
+    case "FEATURE_JUNGLE": return ["tree_jungle_1", "tree_jungle_2"];
+    case "FEATURE_FOREST_BURNT": return ["tree_dead_1", "tree_dead_2"];
+    case "FEATURE_FOREST_ANCIENT": return ["tree_ancient_1", "tree_ancient_2"];
+    case "FEATURE_FOREST":
+    case "FEATURE_FOREST_NEW": return COLD.test(tyName("TerrainType", plot.terrain))
+      ? ["tree_pine_snow_1", "tree_pine_snow_2"]
+      : ["tree_oak_1", "tree_oak_2", "tree_pine_2", "tree_oak_4", "tree_pine_3"];
+    default: return [];
+  }
+}
+
+// Whitelist the painted entrances. An old log can lack the owner's identity,
+// and future civilizations retain their normal city sprite until painted.
+const GATES = new Set([
+  "aifon", "amurites", "balseraphs", "bannor", "barbarian",
+  "brood", "calabim", "clan_of_embers", "dawn_knights", "doviello",
+  "elohim", "fey_court", "free_city", "free_companies", "grigori",
+  "hill_clans", "hippus", "illians", "infernal", "khazad",
+  "kuriotates", "lanun", "ljosalfar", "luchuirp", "malakim",
+  "mercurians", "necropolis", "patrians", "scaled_kingdom", "scorched_host",
+  "sheaim", "sidar", "svartalfar",
+]);
+
+function cityCiv(plot, sides) {
+  const owner = sides?.find((s) => s.player === plot.city.owner) ?? sides?.[1];
+  return civShort(owner?.shown_civ ?? owner?.civ);
+}
+
+export function gateArt(plot, sides) {
+  const civ = plot?.city && cityCiv(plot, sides);
+  return GATES.has(civ) ? `gate_${civ}` : null;
+}
+
 function cityKey(plot, sides) {
-  const c = plot.city;
-  const civ = civShort(sides?.find((s) => s.player === c.owner)?.civ ?? sides?.[1]?.civ);
-  return ISO_TABLES.citySprites(c.size ?? 4, civ).find((k) => SPRITES[k]) ?? "bld_city";
+  return ISO_TABLES.citySprites(plot.city.size ?? 4, cityCiv(plot, sides)).find((k) => SPRITES[k]) ?? "bld_city";
 }
 
 /** Loads the art a battle needs: the board's tiles, overlays and scenery, every fighter's sprite
@@ -300,15 +396,23 @@ export function loadArt({ fighters, plot, from, sides }) {
   const jobs = [];
   for (const p of [plot, from]) {
     if (!p) continue;
+    const field = fieldArt(p.terrain, p.city);
+    if (field) jobs.push(loadImage(field, new URL(`./fx/${field}.webp`, import.meta.url).href));
     const t = tileKey(p.terrain);
     jobs.push(sprite(t), sprite(`${t}_b`), sprite(hillsKey(p.terrain)));
     const fk = featureKey(p.feature);
     if (fk) jobs.push(sprite(fk));
+    for (const tree of treesFor(p)) jobs.push(loadImage(tree, new URL(`./r3d/hd2d/art/${tree}.png`, import.meta.url).href));
   }
-  if (plot?.city) jobs.push(sprite(cityKey(plot, sides)));
+  if (plot?.city) {
+    const gate = gateArt(plot, sides);
+    const fallback = () => sprite(cityKey(plot, sides));
+    jobs.push(gate ? loadImage(gate, new URL(`./fx/${gate}.webp`, import.meta.url).href).then((im) => im ?? fallback()) : fallback());
+  }
   for (const f of fighters) {
     const fig = figOf(f, sides);
     jobs.push(figSprite(fig));
+    if (MISSILES.includes(fig.shot)) jobs.push(loadImage(`fx:${fig.shot}:front`, fxUrl(fig.shot, "front")));
     if (fig.anim) for (const a of Object.keys(ANIMS)) jobs.push(loadImage(dyedKey(fig, `anim:${fig.anim}:${a}`), animUrl(fig.anim, a), fig.dye));
     for (const k of fig.poses) jobs.push(loadImage(dyedKey(fig, `pose:${fig.short}:${k}`), poseUrl(fig.short, k), fig.dye));
   }
@@ -328,15 +432,23 @@ export function loadArt({ fighters, plot, from, sides }) {
 
 /** The board's geometry for `lanes` ([attacker's, defender's]): centred in the frame, below the
  *  top panels. */
-export function geom(lanes) {
+export function geom(lanes, planning = false, stacked = false) {
   const L = Math.max(lanes?.[0] ?? 2, lanes?.[1] ?? 2);
   const ls = [lanes?.[0] ?? 2, lanes?.[1] ?? 2];
   // the lanes close up as they grow in number: the top lane's bars stay under the top panels, the
   // bottom edge over the bottom ones (iso.css caps those at 290 px)
-  const pitch = L <= 3 ? 88 : L === 4 ? 74 : 58;
-  const y0 = Math.max(FIELD.top, FIELD.y0 - ((L - 1) * pitch) / 2);
-  // the lattice of the ground's tiles: a tile's diamond centred on the frame's middle column
-  return { L, lanes: ls, cx: 640, gap: FIELD.gap, colW: FIELD.colW, shear: FIELD.shear, pitch, y0, ox: 640, oy: Math.round(y0) - 52 };
+  // The shorter plan panels leave room to separate the ranks, especially the bars above
+  // the middle lane. All the pointer tests and scenery use these same cell positions.
+  const tallPlan = planning && stacked;
+  let pitch = L <= 3 ? 88 : L === 4 ? 74 : 58;
+  if (planning) pitch = L <= 3 ? 106 : L === 4 ? 80 : 64;
+  // With panels off the field, put the fall chance above the bar and clear of
+  // the next fighter's feet. Preserve the original spacing for the replay.
+  if (tallPlan) pitch = L <= 3 ? 147 : L === 4 ? 112 : 89;
+  const middle = tallPlan ? 419 : planning ? 389 : FIELD.y0;
+  const y0 = Math.max(FIELD.top, middle - ((L - 1) * pitch) / 2);
+  const colW = planning ? 112 : FIELD.colW;
+  return { L, lanes: ls, cx: 640, gap: FIELD.gap, colW, shear: FIELD.shear, pitch, y0, ox: 640, oy: Math.round(y0) - 52 };
 }
 
 /** The field's numbers: the gap between the two fronts (at lane 0), a column's width, the outward
@@ -392,14 +504,14 @@ const contactLine = (G) => [[G.cx, G.y0 - 0.5 * G.pitch - 4], [G.cx, G.y0 + (G.L
  *  light, as [r, alpha] stops along the light's ellipse (r 1: its half extents); `tint`, `hair` (a
  *  dark line, a cream one beside it), `outline` the sides' blocks. */
 const LIGHT = {
-  grade: 0.32,
-  off: 0.26,
-  fall: [[0, 0], [1.04, 0], [1.2, 0.3], [1.42, 0.62], [1.7, 0.88]],
-  pool: [[0, 0.14], [0.6, 0.09], [1.12, 0]],
+  grade: 0.12,
+  off: 0.045,
+  fall: [[0, 0], [1.04, 0], [1.2, 0.04], [1.42, 0.075], [1.85, 0.19]],
+  pool: [[0, 0.09], [0.6, 0.05], [1.12, 0]],
   poolOp: "soft-light",
-  tint: 0.05,
-  hair: [0.32, 0.16],
-  outline: 0.75,
+  tint: 0.145,
+  hair: [0.5, 0.45],
+  outline: 0.95,
 };
 
 /** The ellipse the board's light is centred on: the field's box, a little taller for the figures
@@ -472,9 +584,17 @@ function nearPoly(P, x, y, pad = 0) {
   return inside || d2 <= pad * pad;
 }
 
-/** The ground's tiles over the whole frame on the iso lattice, all of plot `p`'s terrain, with its
- *  hills over them. */
+/** One side's terrain occupies the whole frame before the two halves are blended. */
 function layTiles(g, G, p) {
+  const painting = IMG.get(fieldArt(p?.terrain, p?.city));
+  if (painting) {
+    g.save();
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = "high";
+    g.drawImage(painting, 0, 0, FRAME_W, FRAME_H);
+    g.restore();
+    if (!p.hills) return;
+  }
   const tiles = [];
   for (let d = -14; d <= 20; d++)
     for (let l = -14; l <= 20; l++) {
@@ -488,9 +608,12 @@ function layTiles(g, G, p) {
     const [x, y] = tileTL(G, d, l);
     const alt = ((d + 40) * 31 + (l + 40) * 17) % 3 === 0;
     const t = (alt && IMG.get(`${base}_b`)) || IMG.get(base);
-    if (t) g.drawImage(t, x, y);
+    if (!painting && t) g.drawImage(t, x, y);
+    // Keep the relief in the wings so the silhouettes stay clear on the board.
+    if (painting) g.globalAlpha = Math.min(0.65, Math.max(0, (Math.abs(x + 96 - G.cx) - 280) / 270));
     if (hl) g.drawImage(hl, x, y + (hl.height < 128 ? 128 - hl.height : 0));
   }
+  g.globalAlpha = 1;
 }
 
 /** The half of the frame where a side's plot lies: `x` left of the middle is the attacker's. */
@@ -501,7 +624,7 @@ const halfOf = (G, x) => (x < G.cx ? 0 : 1);
  *  px wide), not a sawtooth of diamonds. */
 function layGround(g, G, from, plot) {
   layTiles(g, G, from);
-  const same = tileKey(from?.terrain) === tileKey(plot?.terrain) && !!from?.hills === !!plot?.hills && (!plot?.hills || hillsKey(from?.terrain) === hillsKey(plot?.terrain));
+  const same = fieldArt(from?.terrain, from?.city) === fieldArt(plot?.terrain, plot?.city) && tileKey(from?.terrain) === tileKey(plot?.terrain) && !!from?.hills === !!plot?.hills && (!plot?.hills || hillsKey(from?.terrain) === hillsKey(plot?.terrain));
   if (same) return;
   const r = document.createElement("canvas");
   r.width = FRAME_W;
@@ -518,7 +641,7 @@ function layGround(g, G, from, plot) {
   g.drawImage(r, 0, 0);
 }
 
-const SEAM = 60;
+const SEAM = 220;
 
 /** The scenery: each half's wood (its own plot's feature) on the lattice all round the field,
  *  never on it nor within `TREE_PAD` px of it, and in front of the bottom lane only where it
@@ -529,13 +652,24 @@ function sceneryOf(G, plot, from, sides) {
   const F = fieldPoly(G);
   const bottom = Math.max(...F.map((p) => p[1]));
   const woods = [featureKey(from?.feature), featureKey(plot?.feature)];
+  const trees = [from, plot].map((p) => treesFor(p).filter((k) => IMG.get(k)));
   const out = [];
   let city = null;
   if (plot?.city) {
-    const key = cityKey(plot, sides);
+    const gate = gateArt(plot, sides), image = IMG.get(gate);
+    const key = image ? gate : cityKey(plot, sides);
     const x = Math.round(fieldPt(G, 1, 0.5, 2.5)[0] + 24);
     const base = Math.round(fieldPt(G, 1, 1, 0, 4)[1]);
     city = { key, x, y: base - 96, base, city: true };
+    if (image) {
+      // Keep even a capital outside the rear rank. A gate at the side of
+      // the field can never cover a projectile or an evading defender.
+      const scale = Math.min(164, 126 + 4 * (plot.city.size ?? 4)) / Math.max(image.width, image.height);
+      city.width = Math.round(image.width * scale);
+      city.height = Math.round(image.height * scale);
+      city.gate = true;
+      city.base += 20;
+    }
   }
   for (let d = -14; d <= 20; d++)
     for (let l = -14; l <= 20; l++) {
@@ -545,17 +679,26 @@ function sceneryOf(G, plot, from, sides) {
       const half = halfOf(G, cx);
       const key = woods[half];
       const im = key && IMG.get(key);
-      if (!im) continue;
+      if (!im && !trees[half].length) continue;
       const pts = [[cx, cy], [cx - 67, cy], [cx + 67, cy], [cx, cy - 34], [cx, cy + 34]];
       if (pts.some(([px, py]) => nearPoly(F, px, py, TREE_PAD))) continue;
-      if (cy > bottom && y + 128 - im.height < bottom + 34) continue;
+      if (cy > bottom && y + 128 - (trees[half].length ? 144 : im.height) < bottom + 34) continue;
       if (city && Math.abs(cx - (city.x + 96)) < 150 && Math.abs(y + 96 - city.base) < 90) continue;
       const h = treeHash(d, l);
       if (!nearPoly(F, cx, cy, 150) && h % 100 >= 70) continue;
       // toward the edge of a wood on one half only: kept the less often the nearer the middle
       const edge = Math.abs(cx - G.cx) / TREE_FADE;
       if (!woods[1 - half] && edge < 1 && ((h >>> 8) % 100) / 100 >= edge) continue;
-      out.push({ key, x, y, base: y + 96 });
+      const variants = trees[half];
+      if (!variants.length) out.push({ key, x, y, base: y + 96 });
+      else {
+        const tree = variants[(h >>> 10) % variants.length];
+        const height = (tree.startsWith("tree_ancient") ? 122 : 100) + (h % 23);
+        const width = Math.round(height * IMG.get(tree).width / IMG.get(tree).height);
+        const base = y + 88 + ((h >>> 8) % 12);
+        const centre = cx + ((h >>> 16) % 33) - 16;
+        out.push({ key: tree, tree: true, base, width, height, x: centre - 96, y: base - 96 });
+      }
     }
   if (city) out.push(city);
   // each side's standard, behind its rear rank: in the middle lane, or, behind a city's defenders,
@@ -588,6 +731,8 @@ export class Stage {
     this.board = null;
     this.boardKey = "";
     this.model = null;
+    this.stacked = false;
+    this.planning = false;
     this.G = geom([2, 2]);
     this.scenery = [];
     /** The viewer's side: its cells are Azure, the other side's Gules. */
@@ -632,15 +777,29 @@ export class Stage {
     this.g.setTransform(k, 0, 0, k, n * (fx - cx * z) + k * dx, n * (fy - cy * z) + k * dy);
   }
 
+  /** Plan geometry changes on rotation, including the cell centers used for taps. */
+  setStacked(stacked) {
+    if (stacked === this.stacked) return;
+    this.stacked = stacked;
+    if (this.planning) this.setBoard(this.model, { planning: true });
+  }
+
   /** The board of `model` ({plot, from, sides, lanes}); kept while the model's ground and lanes
    *  do not change. */
-  setBoard(model) {
+  setBoard(model, { planning = false } = {}) {
     this.model = model;
-    this.G = geom(model.lanes);
+    this.planning = planning;
+    this.G = geom(model.lanes, planning, this.stacked);
     this.cols = sideColors(model.sides, this.me);
-    const key = JSON.stringify([model.plot, model.from, model.lanes, this.me, model.sides?.map((s) => s?.player ?? null)]);
+    const key = JSON.stringify([model.plot, model.from, model.lanes, planning, planning && this.stacked, this.me, model.sides?.map((s) => s?.player ?? null)]);
     if (key === this.boardKey && this.board) return;
     this.boardKey = key;
+    // On tall screens the margins continue the loaded paintings behind the board.
+    for (const side of ["from", "plot"]) {
+      const plot = model[side];
+      const src = IMG.get(fieldArt(plot?.terrain, plot?.city))?.src;
+      this.canvas.parentElement?.style.setProperty(`--bt-${side}`, src ? `url("${src}")` : "none");
+    }
     this.board = this.buildBoard();
     this.scenery = this.buildScenery();
   }
@@ -712,6 +871,12 @@ export class Stage {
         for (const [[ax, ay], [bx, by]] of B.hairs) g.moveTo(ax, ay + dy), g.lineTo(bx, by + dy);
         g.stroke();
       }
+      // A narrow dark band under the rank names, aligned to the sloped side of the field.
+      const lane = G.lanes[side] - 0.5;
+      const top = lane - 21 / G.pitch;
+      path([fieldPt(G, side, top, -0.5), fieldPt(G, side, top, 2.5), B.corners[2], B.corners[3]]);
+      g.fillStyle = "rgba(7, 13, 22, 0.56)";
+      g.fill();
       g.strokeStyle = col;
       g.globalAlpha = LIGHT.outline;
       g.lineWidth = 2;
@@ -723,8 +888,8 @@ export class Stage {
     // the contact line between the two fronts
     g.save();
     g.lineWidth = 2;
-    g.setLineDash([8, 6]);
-    for (const [dy, col] of [[1, "rgba(10, 6, 2, 0.5)"], [0, "rgba(255, 212, 96, 0.95)"]]) {
+    g.setLineDash([4, 8]);
+    for (const [dy, col] of [[1, "rgba(10, 6, 2, 0.5)"], [0, "rgba(255, 232, 177, 0.65)"]]) {
       const [[ax, ay], [bx, by]] = contactLine(G);
       g.beginPath();
       g.moveTo(ax, ay + dy);
@@ -740,7 +905,24 @@ export class Stage {
    *  defenders. */
   buildScenery() {
     const { plot, from, sides } = this.model;
-    return sceneryOf(this.G, plot, from, sides);
+    // Bake the trees and the city entrance into the board. The standards
+    // and moving units still sort by depth.
+    const items = sceneryOf(this.G, plot, from, sides);
+    const g = this.board.getContext("2d");
+    g.save();
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = "high";
+    const painted = (s) => s.tree || s.gate;
+    for (const t of items.filter(painted).sort((a, b) => a.base - b.base)) {
+      const x = t.x + 96;
+      g.fillStyle = "rgba(9, 18, 30, 0.4)";
+      g.beginPath();
+      g.ellipse(x + 8, t.base - 4, t.width * 0.42, 13, 0, 0, Math.PI * 2);
+      g.fill();
+      g.drawImage(darkImage(t.key, IMG.get(t.key), t.dark), Math.round(x - t.width / 2), t.base - t.height, t.width, t.height);
+    }
+    g.restore();
+    return items.filter((s) => !painted(s));
   }
 
   /** The ranks' names, one a column, inside the bottom lane's cells: centred on the column, just
@@ -750,7 +932,7 @@ export class Stage {
     const g = this.g;
     const G = this.G;
     g.save();
-    g.font = `${15 / this.cam.z}px Herald, Georgia, serif`;
+    g.font = `600 ${(this.stacked ? 24 : 17) / this.cam.z}px Vollkorn, Georgia, serif`;
     g.textAlign = "center";
     g.textBaseline = "middle";
     for (const side of [0, 1])
@@ -839,10 +1021,10 @@ export class Stage {
     const a = f.ringAlpha ?? f.alpha ?? 1;
     g.save();
     g.fillStyle = "#05040c";
-    for (const [k, al] of [[1.14, 0.17], [0.96, 0.22]]) {
+    for (const [k, al] of [[1.2, 0.12], [1.08, 0.24], [0.94, 0.32]]) {
       g.globalAlpha = a * al;
       g.beginPath();
-      g.ellipse(f.x + 4, f.y + 3, w * k, h * k, 0, 0, Math.PI * 2);
+      g.ellipse(f.x + 7, f.y + 3, w * k, h * k, 0, 0, Math.PI * 2);
       g.fill();
     }
     g.beginPath();
@@ -913,20 +1095,26 @@ export class Stage {
       g.fillRect(cx, c.hex ? y - 1 : y + 3, 1, 1);
     });
     if (f.odds && f.odds !== "0%") {
-      g.font = "10px Herald, Georgia, serif";
+      g.font = "bold 12px Herald, Georgia, serif";
       g.textAlign = "left";
       g.textBaseline = "middle";
       // the forecast's chance the unit falls: a skull, then the number
       const tw = Math.ceil(g.measureText(f.odds).width);
-      const px = x + w + 4;
       const sk = SKULL[0].length;
+      const width = tw + sk + 10;
+      const above = this.stacked && this.G.L <= 3;
+      // A dense four- or five-lane plan still needs the badge beside the bar.
+      const scale = above ? 1.75 : this.stacked ? 1.35 : 1;
+      if (above) g.translate(x + (w - width * scale) / 2, y - 15 - 7 * scale);
+      else g.translate(x + w + 4, y + 3 - 7 * scale);
+      g.scale(scale, scale);
       g.fillStyle = f.oddsHot ? "rgba(70, 12, 10, 0.88)" : "rgba(7, 8, 20, 0.82)";
       g.beginPath();
-      g.roundRect(px, y - 3, tw + sk + 10, 12, 3);
+      g.roundRect(0, 0, width, 14, 3);
       g.fill();
       g.fillStyle = f.oddsHot ? "#ffb4a8" : "#e8ecf6";
-      SKULL.forEach((row, r) => [...row].forEach((c, k) => c === "#" && g.fillRect(px + 4 + k, y - 1 + r, 1, 1)));
-      g.fillText(f.odds, px + sk + 6, y + 3.5);
+      SKULL.forEach((row, r) => [...row].forEach((c, k) => c === "#" && g.fillRect(4 + k, 3 + r, 1, 1)));
+      g.fillText(f.odds, sk + 6, 7.5);
     }
     g.restore();
   }
@@ -962,7 +1150,7 @@ function frameAt(ms, list, loop) {
 }
 
 /** The picture of fighter `f`: animation `anim` at `ms` when it has the set, its key pose when
- *  `anim` names one it has ("attack", "hit"), else its sprite. */
+ *  `anim` names one it has ("attack", "dodge", "hit"), else its sprite. */
 export function pic(f, sides, anim = null, ms = 0, loop = false) {
   const fig = figOf(f, sides);
   if (anim && fig.poses.has(anim)) {
@@ -1272,6 +1460,60 @@ export const GLYPH = {
   skip: ["#..#..", "##.##.", "######", "##.##.", "#..#.."],
 };
 
+// Portraits are crops of the standing art. For figures with a plume, weapon, wing or
+// mount above the face, use the artist's centre and square span in source pixels. For
+// engines and swarms the frame shows the machine or group. A dye changes no coordinates.
+export const PORTRAIT_FRAMES = {
+  abashi: [88, 43, 52], acheron: [88, 38, 56], air_elemental: [53, 44, 54], airship: [65, 60, 118],
+  alazkan: [48, 47, 40], angel: [47, 53, 40], angel_of_death: [47, 63, 52],
+  archer_scorpion_clan: [43, 80, 35], archmage: [42, 58, 43], archon: [50, 46, 42], ars: [46, 43, 35],
+  artist: [46, 54, 39], ashen_seraph: [74, 44, 43], auric: [47, 58, 44], auric_ascended: [65, 31, 55],
+  automaton: [67, 46, 49], baby_spider: [45, 95, 52], balor: [57, 38, 55], barnaxus: [46, 28, 46],
+  basium: [61, 35, 51], bastion: [54, 61, 97], battering_ram: [50, 80, 97], battlemaster: [35, 64, 37],
+  bear: [73, 78, 48], beast_of_agares: [101, 58, 53], beastman: [57, 65, 41], berserker: [44, 55, 41],
+  bison_rider: [40, 33, 41], bloodpet: [54, 56, 38], bone_golem: [55, 44, 48], brigit_held: [48, 76, 53],
+  brood_spider: [54, 78, 60], brujah: [62, 59, 42], cairn_golem: [67, 38, 57], camel_archer: [39, 33, 37],
+  cannon: [52, 77, 86], captain_general: [49, 52, 40], caravan: [51, 80, 90], catapult: [47, 79, 93],
+  centaur_charger: [57, 50, 38], chalid: [42, 49, 44], champion: [51, 43, 46], chaos_marauder: [46, 65, 42],
+  chariot_scorpion_clan: [39, 68, 48], cinder_angel: [57, 46, 47], circle_of_urd: [48, 67, 43],
+  city_caravan: [58, 71, 110], clan_giant: [60, 45, 49], clockwork_golem: [50, 46, 61],
+  corlindale: [39, 48, 40], crusader: [51, 59, 39], dawn_knight: [55, 37, 41], demagog: [47, 64, 37],
+  devout: [54, 53, 36], disciple_empyrean: [41, 57, 37], disciple_of_acheron: [51, 62, 38],
+  disciple_runes_of_kilmorph: [49, 56, 36], diseased_corpse: [50, 55, 45], divided_soul: [52, 57, 41],
+  drifa: [82, 43, 54], druid: [40, 55, 46], duin: [67, 28, 49], dwarven_druid: [52, 66, 37],
+  dwarven_slinger: [51, 78, 36], dwarven_soldier_runes: [44, 59, 39], earth_elemental: [61, 46, 53],
+  eater_of_dreams: [45, 49, 44], eidolon: [53, 42, 48], einherjar: [41, 58, 44], elephant: [81, 56, 76],
+  eurabatres: [80, 49, 57], familiar: [59, 86, 56], fireball: [55, 80, 82], flagbearer: [59, 75, 45],
+  flesh_golem: [39, 32, 48], gargoyle: [67, 62, 46], ghost: [51, 54, 40], giant_spider: [53, 77, 57],
+  goblin_scorpion_clan: [48, 78, 45], gorilla: [64, 70, 45], govannon: [47, 53, 39],
+  grand_master: [79, 47, 43], greater_werewolf: [65, 37, 49], griffon: [65, 63, 51],
+  gryphon_rider: [61, 47, 39], guardian_vines: [45, 66, 85], gurid: [61, 24, 56], guybrush: [31, 47, 39],
+  harlequin: [44, 54, 45], hellhound: [66, 69, 54], herald_of_agares: [63, 38, 54], herne: [46, 46, 41],
+  high_priest_of_kilmorph: [43, 50, 43], high_priest_of_the_empyrean: [41, 54, 45],
+  high_priest_of_the_order: [54, 51, 43], high_priest_of_the_veil: [59, 54, 39],
+  high_priest_of_winter: [47, 50, 47], hill_giant: [51, 37, 48], hyborem: [57, 44, 49], imp: [53, 62, 45],
+  javelin_thrower: [52, 62, 37], knight: [38, 32, 43], lich: [46, 54, 43], lich_prince: [61, 45, 56],
+  lightbringer: [53, 61, 38], lizardman_beastmaster: [48, 49, 39], lizardman_druid: [52, 55, 38],
+  lizardman_ranger: [48, 52, 45], loki: [56, 56, 37], lunatic: [50, 63, 38], lutist: [47, 61, 39],
+  mage: [40, 55, 42], manticore: [81, 71, 48], mardero: [54, 44, 49], margalard: [82, 47, 79],
+  masker: [54, 55, 44], meshabber: [57, 44, 61], meteor: [51, 80, 78], militia: [50, 62, 36],
+  mistform: [49, 51, 40], mithril_golem: [62, 44, 52], mobius_witch: [46, 55, 42], mokka: [50, 63, 38],
+  myconid: [58, 69, 54], novice: [42, 59, 37], nullstone_golem: [52, 31, 43], ogre_warchief: [65, 28, 56],
+  ophanim: [57, 44, 53], orthus: [57, 58, 46], palace_guard: [61, 45, 43], paramander: [45, 50, 45],
+  phalanx: [50, 49, 43], pit_beast: [89, 83, 53], polar_bear: [73, 78, 44], priest_of_kilmorph: [42, 56, 39],
+  priest_of_leaves: [41, 59, 39], priest_of_the_empyrean: [42, 51, 36], priest_of_the_order: [49, 55, 37],
+  priest_of_the_overlords: [43, 57, 38], priest_of_winter: [46, 57, 40], puppet_loki: [47, 57, 44],
+  ranger: [40, 57, 36], ravenous_werewolf: [60, 44, 55], repentant_angel: [59, 39, 63],
+  sand_lion: [70, 73, 48], scorpion: [47, 91, 70], seraph: [68, 45, 51], settler: [53, 58, 41],
+  shaman: [45, 66, 40], siege_colossus: [82, 41, 53], sphener: [74, 44, 55], spider_queen: [94, 58, 62],
+  spiderkin: [50, 58, 44], succubus: [47, 46, 45], supplies: [53, 70, 104], sylvarith: [102, 35, 53],
+  taskmaster: [48, 58, 38], thrumm: [72, 48, 55], tiger: [70, 81, 44], treant: [47, 44, 57],
+  treant_guard: [74, 41, 56], trebuchet: [52, 70, 99], tumtum: [46, 44, 45], verdandi: [71, 33, 53],
+  war_elephant: [76, 66, 66], war_tortoise: [71, 68, 96], warrior: [51, 55, 39], werewolf: [55, 39, 46],
+  wilboman: [56, 41, 54], wizard: [45, 53, 39], wolf: [75, 92, 42], wolf_pack: [67, 88, 54],
+  wrath: [60, 41, 59], yvain: [55, 51, 41],
+};
+
 const HEADS = new Map();
 
 /** Where the head of sprite `im` is: going down from its top, the first three rows whose longest
@@ -1280,7 +1522,7 @@ const HEADS = new Map();
 function headOf(key, im) {
   let s = HEADS.get(key);
   if (s) return s;
-  s = { cx: im.width / 2, y0: 0 };
+  s = [im.width / 2, im.height * 0.38, 38];
   try {
     const c = document.createElement("canvas");
     c.width = im.width;
@@ -1309,7 +1551,7 @@ function headOf(key, im) {
     for (let y = 0; y + 3 <= H; y++) {
       if (runs[y][1] >= 13 && runs[y + 1][1] >= 13 && runs[y + 2][1] >= 13) {
         const [x0, n] = runs[y + 2];
-        s = { cx: Math.round(x0 + n / 2), y0: Math.max(0, y - 3) };
+        s = [Math.round(x0 + n / 2), Math.max(0, y - 3) + 20, 38];
         break;
       }
     }
@@ -1324,24 +1566,29 @@ function headOf(key, im) {
  *  sprite has loaded. */
 export function headChip(f, sides, { w = 32, h = 30, dead = false, flip = false } = {}) {
   const fig = figOf(f, sides);
-  const key = dyedKey(fig, fig.key);
   const c = document.createElement("canvas");
   c.className = `bt-head${dead ? " dead" : ""}`;
-  c.width = w;
-  c.height = h;
   c.style.width = `${w}px`;
   c.style.height = `${h}px`;
   c.setAttribute("aria-hidden", "true");
   figSprite(fig).then((im) => {
     if (!im) return;
-    const { cx, y0 } = headOf(key, im);
+    const [cx, cy, span] = PORTRAIT_FRAMES[fig.short] ?? headOf(fig.short, im);
+    // Retain the source pixels at every chip size. In particular, a small report
+    // portrait and a large reserve portrait should show the same face.
+    const sw = Math.min(span, im.width);
+    const sh = Math.min(Math.round(sw * h / w), im.height);
+    const x = Math.max(0, Math.min(im.width - sw, Math.round(cx - sw / 2)));
+    const y = Math.max(0, Math.min(im.height - sh, Math.round(cy - sh / 2)));
+    c.width = sw;
+    c.height = sh;
     const g = c.getContext("2d");
     g.imageSmoothingEnabled = false;
-    if (flip) {
-      g.translate(w, 0);
+    if (flip !== fig.left) {
+      g.translate(sw, 0);
       g.scale(-1, 1);
     }
-    g.drawImage(im, Math.round(cx - w / 2), Math.max(0, y0 - 2), w, h, 0, 0, w, h);
+    g.drawImage(im, x, y, sw, sh, 0, 0, sw, sh);
   });
   return c;
 }

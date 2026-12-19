@@ -878,12 +878,16 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
 #battle .bt-bl { left: 8px; bottom: 8px; } #battle .bt-br { right: 8px; bottom: 8px; }
 #battle .bt-bl, #battle .bt-br { max-height: 290px; display: flex; flex-direction: column; }
 #battle .bt-br { overflow-y: auto; }
+#battle[data-screen="plan"] :is(.bt-bl, .bt-br) { max-height: 230px; }
+#battle[data-screen="plan"] :is(.bt-tl, .bt-tr, .bt-plan-head) { max-height: 136px; overflow-y: auto; }
 #battle .bt-fcbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 #battle .bt-col { height: 290px; }
 /* the watch screen's log as a ticker: its last three lines under its title (battle_watch.js
    `logPanel`), opened to the column above */
 #battle .bt-ticker { height: 112px; }
-#battle .bt-ticker ol.bt-log { overflow-y: hidden; }
+#battle .bt-ticker ol.bt-log { flex: 0 0 54px; overflow-y: hidden; }
+#battle .bt-ticker ol.bt-log li.head { margin-top: 0; }
+#battle .bt-ticker ol.bt-log .sp { vertical-align: top; }
 /* the battle screens' sides: Attacker always top-left, Defender always top-right, with the flag
    and leader portrait beside a prominent role badge and leader name, mirrored on the right */
 #battle .bt-sidepnl { display: flex; align-items: center; gap: 10px; }
@@ -918,7 +922,17 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
 #battle .bt-meta-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 5px; margin-top: 1px; }
 #battle .bt-force { color: var(--b-ink); font-weight: 700; }
 #battle .bt-plan-head { max-width: 396px; padding: 4px 14px 5px; white-space: normal; }
-#battle .bt-plan-title { display: inline-flex; align-items: center; gap: 6px; font: 700 18px/22px Herald, Georgia, serif; color: #fff8e4; }
+#battle .bt-objective { font-size: 21px; line-height: 29px; color: #fff8e4; }
+#battle .bt-objective b { color: var(--b-gold-lt); font-size: 27px; }
+#battle .bt-line-odds { font-size: 17px; line-height: 23px; }
+#battle .bt-waiting { justify-content: center; margin-top: 4px; font-size: 15px; }
+#battle .bt-waiting .bt-head { cursor: help; }
+#battle .bt-plan-head .bt-banner-meta { font-size: 14px; line-height: 17px; }
+#battle .bt-loss { display: grid; align-items: center; grid-template-columns: 58px 36px 1fr 44px; gap: 6px; font-variant-numeric: tabular-nums; }
+#battle .bt-loss-meter { height: 10px; border-radius: 4px; overflow: hidden; border: 1px solid #817252; background: #070d19; }
+#battle .bt-loss-meter > span { display: block; height: 100%; }
+#battle .bt-loss-meter .you { background: linear-gradient(#b1e0ff, #4284ca 65%, #30618d); }
+#battle .bt-loss-meter .them { background: linear-gradient(#ffa477, #e14c3c 65%, #903131); }
 #battle .bt-banner-meta {
   display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px 6px;
   margin-top: 4px; padding-top: 3px; border-top: 1px solid rgba(255, 229, 140, 0.25); color: #f4e6d0;
@@ -927,6 +941,9 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
 #battle .bt-side-head { row-gap: 2px; column-gap: 6px; margin-bottom: 2px; }
 #battle .bt-br-foot { flex: none; margin-top: 4px; padding-top: 4px; border-top: 2px solid rgba(240, 180, 67, 0.35); }
 #battle .bt-tile-out { margin-bottom: 4px; }
+#battle .bt-held { display: flex; align-items: center; justify-content: space-between; gap: 4px 8px; flex-wrap: wrap; padding-block: 2px; }
+#battle .bt-holders { display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; }
+#battle .bt-holders .bt-head { cursor: help; }
 #battle .bt-spd-row { margin-bottom: 4px; }
 #battle .bt-spd-row .bt-btn { font-size: 16px; line-height: 18px; border-width: 6px; padding: 0 5px; }
 #battle[data-screen="report"] .bt-br { max-height: 312px; }
@@ -981,10 +998,10 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
 #battle table.bt-rows tr.here { background: rgba(246, 198, 80, 0.16); }
 #battle ul.bt-notes { margin: 2px 0; padding-left: 18px; font-size: 15px; line-height: 18px; color: var(--b-dim); }
 #battle ul.bt-notes:empty { display: none; }
-#battle .bt-benchlist { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; flex: 0 1 auto; min-height: 0; overflow-y: auto; margin: 2px 0; padding: 2px; }
-#battle .bt-bench { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; column-gap: 8px; padding: 2px 4px; cursor: pointer; outline: 2px solid transparent; min-width: 0; }
-#battle .bt-bench .bt-ell { display: block; }
-#battle .bt-bench > .small { grid-column: 1 / -1; white-space: normal; }
+#battle .bt-benchlist { display: flex; gap: 6px; flex-wrap: wrap; min-height: 0; overflow-y: auto; margin: 3px 0; padding: 3px; }
+#battle .bt-bench { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 3px; cursor: help; outline: 2px solid transparent; min-width: 0; width: 82px; }
+#battle .bt-bench .bt-ell { max-width: 100%; }
+#battle .bt-squad-note { padding-top: 4px; border-top: 1px solid var(--b-gold); }
 #battle .bt-bench:hover, #battle .bt-bench:focus-visible { background: rgba(47, 107, 208, 0.25); outline-color: var(--b-outline); }
 #battle .bt-bench.sel { background: rgba(246, 198, 80, 0.18); outline-color: var(--b-gold); }
 #battle .bt-flash { left: 50%; top: 612px; transform: translateX(-50%); max-width: 400px; white-space: normal; font-size: 15px; line-height: 18px; padding: 4px 8px; z-index: 8; color: var(--b-gold-lt); }
@@ -1012,6 +1029,55 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
 #battle .bt-chips { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 2px; }
 #battle .bt-fate { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 30px; }
 #battle .bt-fate.fallen .small { color: var(--b-bad); } #battle .bt-fate.escaped .small { color: var(--b-lilac-lt); } #battle .bt-fate.afraid .small { color: var(--b-mute); }
+
+/* Tall screens. Stack the existing panels around the same battlefield. The canvas and
+   pointer overlay share a grid cell and a transform, independent of the type and buttons. */
+#battle.bt-stacked .bt-frame {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto; gap: 5px; padding: 6px;
+  box-sizing: border-box;
+}
+#battle.bt-stacked .bt-ui { display: contents; }
+#battle.bt-stacked :is(canvas.bt-stage, .bt-ov) {
+  position: relative; inset: auto; grid-area: 3 / 1 / 4 / -1; place-self: center;
+  width: 1280px; height: 800px; max-width: none; transform: scale(var(--bt-field-scale));
+}
+#battle.bt-stacked .bt-ui > .bt-pnl:not(.bt-tip) {
+  position: relative; inset: auto; transform: none; width: 100%; max-width: none;
+  min-width: 0; grid-column: 1 / -1; grid-row: 2;
+}
+#battle.bt-stacked .bt-ui > .bt-pnl.bt-tl { grid-area: 1 / 1 / 2 / 2; }
+#battle.bt-stacked .bt-ui > .bt-pnl.bt-tr { grid-area: 1 / 2 / 2 / 3; }
+#battle.bt-stacked .bt-sidepnl { max-height: 144px; overflow: auto; align-items: flex-start; }
+#battle.bt-stacked .bt-ui > .bt-pnl.bt-bl { grid-row: 4; max-height: 166px; }
+#battle.bt-stacked .bt-ui > .bt-pnl.bt-br { grid-row: 5; }
+#battle.bt-stacked .bt-ui:has(.bt-banner) .bt-phase { display: none; }
+#battle.bt-stacked .bt-ui .bt-tip {
+  left: 50% !important; top: 50% !important; transform: translate(-50%, -50%);
+  width: calc(100% - 20px); max-width: 520px;
+}
+#battle.bt-stacked #bt-ctl .bt-row { justify-content: center; }
+#battle.bt-stacked #bt-ctl .bt-btn { flex: 1; }
+#battle.bt-stacked .bt-benchlist { flex-wrap: nowrap; overflow-x: auto; }
+#battle.bt-stacked .bt-bench { flex-shrink: 0; }
+/* Continue the edges of the two ground paintings into the space above and below a
+   wide battle. The actual combat still uses just the one canvas and its camera. */
+#battle.bt-stacked .bt-frame::before, #battle.bt-stacked .bt-frame::after {
+  content: ""; grid-area: 3 / 1 / 4 / -1; z-index: -1; pointer-events: none; margin: -7px;
+  background: var(--bt-from, none) center / cover;
+  opacity: .75; --bt-edge: linear-gradient(#0008, black 23%, black 77%, #0007);
+  mask-image: var(--bt-edge), linear-gradient(to right, black 49%, transparent 58%); mask-composite: intersect;
+}
+#battle.bt-stacked .bt-frame::after {
+  background-image: var(--bt-plot, none);
+  mask-image: var(--bt-edge), linear-gradient(to left, black 49%, transparent 58%);
+}
+#battle.bt-stacked canvas.bt-stage {
+  mask-image: linear-gradient(transparent, black 16%, black 84%, transparent),
+    linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+  mask-composite: intersect;
+}
+#battle.bt-stacked[data-screen="watch"] .bt-ui > .bt-pnl.bt-col { max-height: 270px; }
 
 /* --- phones (dom.js `compactScreen`: up to 760 px wide, or up to 520 px high) -------------- */
 /* The map takes the screen; the interface keeps to its edges. The top bar is one row: the menu

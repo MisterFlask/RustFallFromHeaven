@@ -13,7 +13,7 @@ import { SCENE_OUT } from "../shaders.js";
  *  base point (where its feet or its painted ground's front stand) is iPosRot.xyz.
  *    iPosRot  base x, y, z, layer of the sprite array
  *    iScale   width, height (world units), phase, flags (1 flip, 2 banner, 4 shadow caster,
- *             8 fade the painted ground at the foot, 32 an idle strip: four frames, two to a layer from this one, the
+ *             8 fade the painted ground at the foot, 16 scenery, 32 an idle strip: four frames, two to a layer from this one, the
  *             second below the first -- hd2d/sprites.js IDLE)
  *    iTint    u extent, v extent (of the 256-texel layer; a frame's), object id, glow
  *    iTeam    owner colour, depth bias (toward the eye, world units)
@@ -45,7 +45,7 @@ flat out float vLayer;
 flat out vec4 vTeam;
 flat out float vId;
 flat out float vGlow;
-flat out vec3 vTint;
+out vec3 vTint;
 flat out float vVis;
 flat out float vRim;
 flat out float vFade;
@@ -91,7 +91,10 @@ void main() {
     // Contact shadow: an ellipse on the ground under the figure, draped on the height field. (An
     // idle strip's card is its 160-wide frame: the ellipse is the 96-wide sprite's.)
     float cw = idle ? w * 0.6 : w;
-    vec2 m = vec2(base.x - uCopyX, -base.z) + vec2(aPos.x * cw * 0.95, (aPos.y - 0.5) * cw * 0.5);
+    // A short shadow away from the sun. Boots and wheels share the same
+    // footprint, scaled to the visible frame rather than the full idle strip.
+    vec2 away = vec2(-uSunDir.x, uSunDir.z);
+    vec2 m = vec2(base.x - uCopyX, -base.z) + cw * (0.085 * away + vec2(aPos.x, (aPos.y - 0.5) * 0.47));
     float g = max(0.0, texture(uHeight, m / uMapSize).r);
     p = vec3(m.x + uCopyX, max(g, base.y - 0.04) + 0.012, -m.y);
     pu = p;
@@ -134,13 +137,26 @@ void main() {
   // -- so in the open a sprite shows its own painted colours, and in a wood's shade it darkens and
   // cools.
   if (uMode < 0.5) {
-    float sun = sunAt(base + vec3(0.0, 0.06, 0.0) + uSunDir * 0.02);
+    // A tree may stand in the shade while its crown catches the sun. Sample
+    // the two heights at the vertices, keeping a single light for each unit.
+    bool scenery = (flags & 16) != 0;
+    vec3 point = base + vec3(0.0, 0.06 + (scenery ? y * h * 0.94 : 0.0), 0.0);
+    float sun = sunAt(point + uSunDir * 0.02);
+    if (scenery) sun *= daylight(mapOf(point));
     float k = 0.85;
     vec3 amb = mix(uGroundColor, uSkyColor, 0.75);
     vec3 full = uSunColor * k + amb;
     vec3 pool = texture(uLight, vec2(iPosRot.x, -iPosRot.z) / uMapSize).rgb;
     vec3 here = uSunColor * k * mix(0.32, 1.0, sun) + amb + pool * 0.25;
     vTint = clamp(here / full, vec3(0.3), vec3(1.15));
+    // Read the figures' cloth even in a forest. Let scenery keep the deep blue shadows.
+    if (vRim > 0.0) vTint = max(vTint, vec3(0.78, 0.8, 0.92));
+    else if (scenery) {
+      float canopy = smoothstep(0.15, 0.60, h);
+      vec3 shade = mix(vec3(0.58, 0.74, 1.18), vec3(1.06, 1.01, 0.91), sun);
+      shade *= mix(vec3(1.0), mix(vec3(0.45, 0.64, 0.86), vec3(1.25, 1.11, 0.96), y), canopy);
+      vTint *= shade * (1.0 + canopy * (0.5 - u) * sun * 0.38);
+    } else vTint *= mix(vec3(0.72, 0.81, 1.07), vec3(1.04, 0.97, 0.9), sun);
   } else vTint = vec3(1.0);
   vec4 c = uViewProj * vec4(p, 1.0);
   vec4 cu = uViewProj * vec4(pu, 1.0);
@@ -191,7 +207,7 @@ flat in float vLayer;
 flat in vec4 vTeam;
 flat in float vId;
 flat in float vGlow;
-flat in vec3 vTint;
+in vec3 vTint;
 flat in float vVis;
 flat in float vRim;
 flat in float vFade;
@@ -213,12 +229,17 @@ void main() {
   vec3 c = t.rgb / t.a;
   // A dark rim one screen pixel wide inside the silhouette (from the alpha a pixel away, at the
   // card's own mip level), so a figure reads on any ground, a busy wood included, at any zoom.
-  float edge = 0.0;
-  for (int i = 0; i < 4; i++) {
-    vec2 o = i == 0 ? ex : i == 1 ? -ex : i == 2 ? ey : -ey;
-    edge = max(edge, 1.0 - smoothstep(0.3, 0.6, textureGrad(uSprites, vec3(vUv + o, vLayer), ex, ey).a));
+  if (vRim > 0.0) {
+    float edge = 0.0, sunward = 0.0;
+    for (int i = 0; i < 4; i++) {
+      vec2 o = i == 0 ? ex : i == 1 ? -ex : i == 2 ? ey : -ey;
+      float rim = 1.0 - smoothstep(0.3, 0.6, textureGrad(uSprites, vec3(vUv + o, vLayer), ex, ey).a);
+      edge = max(edge, rim);
+      if (i == 1 || i == 2) sunward = max(sunward, rim);
+    }
+    c = mix(c, c * vec3(0.2, 0.16, 0.23), edge * vRim);
+    c += vec3(0.34, 0.23, 0.08) * sunward;
   }
-  c = mix(c, c * vec3(0.22, 0.2, 0.24), edge * vRim);
   // The art's colours, in the light where it stands, then veiled where only remembered (fogOfWar).
   vec3 lin = srgb(c) * vTint;
   // The keep mask: 1 for figures and banners (the moods leave them their colours), 0.9 for
@@ -249,7 +270,8 @@ uniform float uContact;
 out vec4 o;
 void main() {
   float r = length(vCard);
-  float a = (1.0 - smoothstep(0.35, 1.0, r)) * 0.42 * uContact * smoothstep(0.5, 0.9, vVis);
+  float foot = 1.0 - smoothstep(0.22, 0.64, length(vCard + vec2(0.13, -0.15)));
+  float a = (0.37 * (1.0 - smoothstep(0.24, 1.0, r)) + 0.24 * foot) * uContact * smoothstep(0.5, 0.9, vVis);
   if (a < 0.004) discard;
   o = vec4(0.04, 0.03, 0.06, a);
 }`;
@@ -456,10 +478,10 @@ void main() {
   // a plot across), pulsing slowly, on the ground only (a surface facing up, not a card).
   // (The ground: the painted one's keep mask is under 0.85, the pixel-art one's 0.87; a card's 0.9.)
   // (Not on the water: its keep mask is its glints', mostly 0; the ground's is 0.87.)
-  float rift = hell;
-  if (rift > 0.05 && src.a < 0.885) {
-    vec3 wn = mat3(uInvView) * nd.xyz;
-    float up = smoothstep(0.5, 0.85, wn.y);
+  // The Sheaim fissures shine amethyst until hell takes the land. Mask out water, figures,
+  // and vertical faces using the actual ground normal and keep mask.
+  float rift = max(hell, corrupt);
+  if (rift > 0.05 && upward > 0.0) {
     vec2 c = mcells(m + warp * 0.6, 0.95);
     float e = c.y - c.x;
     float crack = 1.0 - smoothstep(0.008, 0.035, e);
@@ -467,10 +489,12 @@ void main() {
     // Only some of the cells' edges are open: the net breaks into separate fissures.
     float open = smoothstep(0.42, 0.62, mnoise(m + 41.0, 1.6));
     float pulse = 0.75 + 0.25 * sin(uTime * 1.2 + c.x * 7.0 + m.x * 0.9);
-    vec3 lava = vec3(1.0, 0.46, 0.12);
-    float k2 = smoothstep(0.3, 0.85, rift) * up * pulse * open;
-    col += lava * halo * k2 * 0.14;
-    col = mix(col, mix(lava, vec3(1.0, 0.86, 0.5), crack * 0.4), crack * k2 * 0.75);
+    float fire = smoothstep(0.12, 0.55, hell);
+    vec3 glow = mix(vec3(0.73, 0.12, 1.0), vec3(1.0, 0.32, 0.06), fire);
+    vec3 core = mix(vec3(1.0, 0.74, 1.0), vec3(1.0, 0.88, 0.54), fire);
+    float k2 = smoothstep(0.25, 0.8, rift) * upward * pulse * open;
+    col += glow * halo * k2 * 0.26;
+    col = mix(col, mix(glow, core, crack * 0.66), crack * k2);
   }
   // Gloom (the dark elves, the vampires): cool, dim, half the colour gone.
   vec3 glo = sat(col, 0.62) * vec3(0.84, 0.88, 1.04) * 0.88;
@@ -562,14 +586,17 @@ void main() {
     // middle of the counter out, and a red sea at the land's value the end. The sea keeps most of
     // its colour and deepens instead, and ends clearly darker than the land.)
     vec3 slate = mix(vec3(Ld) * vec3(0.9, 0.95, 1.04), col, 0.7) * 0.8;
-    vec3 blood = Ld * 0.5 * vec3(1.3, 0.52, 0.46) + vec3(0.02, 0.0, 0.0);
+    // Read dark wine in the troughs and pick out foam and glints in amber. Keep the
+    // wavelet contrast through the final red cast instead of crushing the dark half.
+    vec3 blood = vec3(0.065, 0.016, 0.046) + vec3(0.98, 0.19, 0.19) * Ld;
+    blood += vec3(0.68, 0.46, 0.21) * smoothstep(0.34, 0.78, Ld);
     col = mix(col, mix(slate, blood, smoothstep(0.35, 0.95, d)), sea * min(1.0, d * 2.0) * 0.92 * (1.0 - hot));
     // The dusk's golden cast, strongest at the counter's middle, given way to the red as the end
     // comes.
     float dusk = min(1.0, uDusk * 2.0) * (1.0 - d);
     col *= mix(vec3(1.0), vec3(1.1, 0.97, 0.78), dusk * 0.8 * (1.0 - hot));
     // The red cast falls on the shade more than on the light.
-    vec3 redCast = mix(vec3(0.6, 0.44, 0.42), vec3(0.96, 0.78, 0.66), smoothstep(0.12, 0.55, lum(col)));
+    vec3 redCast = mix(vec3(0.78, 0.65, 0.84), vec3(1.0, 0.91, 0.81), smoothstep(0.04, 0.5, lum(col)));
     col *= mix(vec3(1.0), redCast, d * (1.0 - hot * 0.8));
     float shade = 1.0 - smoothstep(0.04, 0.35, lum(col));
     col = mix(col, col * vec3(1.1, 0.72, 0.72), shade * d * 0.5);

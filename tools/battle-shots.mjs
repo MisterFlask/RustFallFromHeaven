@@ -2,11 +2,11 @@
 // Screenshots of the battle screens (docs/HUMAN.md, "The battle screens") over the dev fixtures
 // (`?battle=<fixture>`: no game is played, no rules are involved): the plan, the plan with a unit's
 // tooltip, the battle on a blow's contact frame, on a critical or killing blow, at its end, and the
-// report. The screens wear the isometric skin whatever the renderer, so the map behind them is the
-// isometric one (no WebGL: a frame in a moment).
+// report. Defaults to the isometric map for a quick capture. Use --renderer hd2d to include
+// the HD-2D map and its battle skin.
 //
 //   node tools/battle-shots.mjs --bin <built>/ffh-play [--out DIR] [--assets crates/ffh-play/assets]
-//                               [--fixtures field,city] [--only plan,tip,blow,crit,end,report]
+//                               [--fixtures field,city] [--only plan,tip,blow,strike,dodge,shot,evade,spell,crit,close,end,report]
 //                               [--scale 1] [--view 1280x800] [--page] [--renderer hd2d] [--gpu]
 //
 // `--page`: the whole viewport (the map behind the overlay), not the overlay's frame alone;
@@ -95,6 +95,25 @@ try {
         await freeze(i, 120);
         await shot("blow");
       }
+    }
+    // Freeze real events on their held poses. With no matching event in a fixture, skip that view.
+    for (const [label, kind, miss] of [
+      ["strike", "Strike", false], ["dodge", "Strike", true], ["shot", "Shoot", false],
+      ["evade", "Shoot", true], ["spell", "Spell", false],
+    ]) {
+      if (!want(label)) continue;
+      const i = await find(`(e) => e.kind === "${kind}" && !!e.hits?.length && !!e.hits[0].miss === ${miss} && !e.hits[0].killed && !e.hits[0].crit`);
+      if (i < 0) continue;
+      await freeze(i, 225);
+      await shot(label);
+    }
+    if (want("close")) {
+      // A nominal strike may actually come from a ranger's hawk. Check the staged result.
+      const close = await page.evaluate(() => {
+        const w = window.ffh.battle.watch;
+        return w.log.events.some((e, i) => e.hits?.some((h) => h.crit || h.killed) && w.freeze(i, 275)?.zoom);
+      });
+      if (close) await shot("close");
     }
     if (want("crit")) {
       const i = await find(`(e) => (e.hits ?? []).some((x) => x.killed || x.crit)`);

@@ -219,17 +219,49 @@ function drawHudParts(r3d, cam) {
   const mine = me()?.player;
   const inView = (p, m = 40) => p && p.x > -m && p.y > -m && p.x < v.vw + m && p.y < v.vh + m;
 
+  // The city works through the ground itself. World labels, force badges and resource
+  // pins would cover its citizen controls, especially at the smaller zoom steps.
+  const screenCity = v.overlay.city;
+  // The city screen's work area (citywork.js): each plot's outline on the ground, sampled along
+  // its edges so it follows the slopes; its yields and citizen over its centre.
+  if (screenCity) {
+    r3d.plateHits = [];
+    r3d.seaHits = [];
+    const world = r3d.world;
+    const N = 4;
+    const ground = (mx, my) => Math.max(SEA, world.heightAt(mx, my)) + 0.02;
+    drawCityWork(g, screenCity, {
+      ts, fitYields: r3d.mode === "hd2d",
+      outline: (p) => {
+        const pts = [];
+        const x0 = r3d.nearX(p.x);
+        for (const [ax, ay, bx, by] of [[0, 0, 1, 0], [1, 0, 1, 1], [1, 1, 0, 1], [0, 1, 0, 0]]) {
+          for (let k = 0; k < N; k++) {
+            const u = ax + ((bx - ax) * k) / N;
+            const w = ay + ((by - ay) * k) / N;
+            const q = r3d.project(cam, [x0 + u, ground(p.x + u, p.y + w), -(p.y + w)]);
+            if (!q) return null;
+            pts.push([q.x, q.y]);
+          }
+        }
+        return pts.some(([x, y]) => inView({ x, y }, 0)) ? pts : null;
+      },
+      anchor: (p) => r3d.project(cam, [r3d.nearX(p.x) + 0.5, world.plotHeight(p.x, p.y) + 0.02, -(p.y + 0.5)]),
+    }, { hover: v.overlay.hover, redraw: () => v.request() });
+    return;
+  }
+
   // The Sea layer (docs/NAVAL.md section 10) is drawn in the world (sealayer.js); its cut lanes'
   // labels here, under every mark.
   // The Yields layer: a veil over the map first, so the art recedes, then the yields' plates,
   // under every other mark.
-  if (v.layer === "yield" && !v.overlay.city) {
+  if (v.layer === "yield") {
     g.fillStyle = "rgba(8,8,12,0.38)";
     g.fillRect(0, 0, v.vw, v.vh);
     if (ts >= 40) drawYields(r3d, cam, g, inView);
   }
 
-  const seaOn = v.layer === "sea" && !v.overlay.city;
+  const seaOn = v.layer === "sea";
   if (seaOn) drawCutLabels(r3d, cam, g, inView);
 
   // Who owns each stack and city, friend or enemy, and how big a problem a stack is (stacks.js;
@@ -354,7 +386,6 @@ function drawHudParts(r3d, cam) {
 
   // City plates: under the settlement, toward the camera; over the far-zoom counters (a city's
   // name matters more than the pins crowding round it), under the stack badges.
-  const screenCity = v.overlay.city;
   // The boxes of the plates' marks (a capital's star), for their
   // tooltips (plates.js; MapView.plateAt).
   const plateHits = [];
@@ -364,8 +395,6 @@ function drawHudParts(r3d, cam) {
     // what the plate shows (a siege) changes without a
     // redress of the plot.
     const city = S.cities.get(c.city.id) ?? c.city;
-    // The city screen's own city is named by its title; its plate would cover its plot's yields.
-    if (screenCity && city.id === screenCity.id) continue;
     // At the plot's front edge, clear of the gate where the garrison stands; in front of the walls
     // of a great city that spills over its plot (the catalog's cityReach).
     const reach = CATALOG.cityReach?.({ size: city.size ?? 1, walls: !!city.walls, capital: !!city.capital }) ?? 0.5;
@@ -518,36 +547,10 @@ function drawHudParts(r3d, cam) {
     g.globalAlpha = 1;
   }
 
-  // The city screen's work area (citywork.js): each plot's outline on the ground, sampled along
-  // its edges so it follows the slopes; its yields and citizen over its centre.
-  if (screenCity) {
-    const world = r3d.world;
-    const N = 4;
-    const ground = (mx, my) => Math.max(SEA, world.heightAt(mx, my)) + 0.02;
-    drawCityWork(g, screenCity, {
-      ts,
-      outline: (p) => {
-        const pts = [];
-        const x0 = r3d.nearX(p.x);
-        for (const [ax, ay, bx, by] of [[0, 0, 1, 0], [1, 0, 1, 1], [1, 1, 0, 1], [0, 1, 0, 0]]) {
-          for (let k = 0; k < N; k++) {
-            const u = ax + ((bx - ax) * k) / N;
-            const w = ay + ((by - ay) * k) / N;
-            const q = r3d.project(cam, [x0 + u, ground(p.x + u, p.y + w), -(p.y + w)]);
-            if (!q) return null;
-            pts.push([q.x, q.y]);
-          }
-        }
-        return pts.some(([x, y]) => inView({ x, y }, 0)) ? pts : null;
-      },
-      anchor: (p) => r3d.project(cam, [r3d.nearX(p.x) + 0.5, world.plotHeight(p.x, p.y) + 0.02, -(p.y + 0.5)]),
-    }, { hover: v.overlay.hover, redraw: () => v.request() });
-  }
-
   // Trade routes (docs/TRADE.md, section 9): on the Trade layer, and the Establish preview.
-  if (!screenCity) drawTrade(r3d, cam, g, inView);
+  drawTrade(r3d, cam, g, inView);
   // Area effects and tunnels (marks.js): not on the city screen.
-  if (!screenCity) drawMarksR3d(r3d, cam, g, inView, FONT);
+  drawMarksR3d(r3d, cam, g, inView, FONT);
 
   // Stack badges: over the figure's head.
   for (const s of r3d.stacks ?? []) {
@@ -593,8 +596,12 @@ function drawHudParts(r3d, cam) {
     const pr = Math.max(4, ts * 0.045);
     const pipW = !own ? 0 : glyph ? g.measureText(glyph).width : pr * 2;
     const bw = ow + pad + (sw ? sw + 3 : 0) + tw + (triW ? triW + 4 : 0) + (pipW ? pipW + 5 : 0) + pad;
-    const bx = p.x - ts * 0.16 - bw;
-    const by = p.y - bh - 2;
+    // The standard stands to the left. Leave its heraldry visible and the health bar clear.
+    // Put the garrison's badge outboard of the gates. The same location
+    // works on either side of a river, whichever bank the figures chose.
+    const dx = s.onCity ? (s.spot[0] < 0 ? -1 : 1) * (0.12 * ts + bw * 0.47) : 0.08 * ts;
+    const bx = r3d.mode === "hd2d" ? p.x + dx - bw / 2 : p.x - ts * 0.16 - bw;
+    const by = p.y - bh - 7;
     const [body, rim] = RELATION_STYLE[rel] ?? RELATION_STYLE.peace;
     roundRect(g, bx, by, bw, bh, 3);
     g.fillStyle = body;

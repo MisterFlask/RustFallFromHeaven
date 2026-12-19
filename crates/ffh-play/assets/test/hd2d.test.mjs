@@ -11,7 +11,7 @@ import * as St from "../app/state.js";
 const data = JSON.parse(fs.readFileSync(fileURLToPath(new URL("../../r3d-lab/data.json", import.meta.url)), "utf8"));
 St.setData(data);
 const { buildMap, buildView, hd2d, settlements, riverBits, moods: moodScene, squads, wonders } = await import("../../r3d-lab/scenes.js");
-const { World, KIND, RIVER_BANK } = await import("../app/r3d/world.js");
+const { World, KIND, RIVER_BANK, RIVER_HALF, RIVER_WANDER } = await import("../app/r3d/world.js");
 await import("../app/r3d/assets/index.js");
 const { SPRITES } = await import("../app/iso/sprites.js");
 const { CARDS, GROUNDS, IMPROVEMENTS, RESOURCES } = await import("../app/r3d/hd2d/art/index.js");
@@ -22,7 +22,7 @@ const { dressSpriteStatic, dressSpriteUnits, PX, SQUAD, squadSpots, WONDER, SITE
 const { IDLE, IDLE_FRAME, idleCard } = await import("../app/r3d/hd2d/sprites.js");
 const { plotMoods, moodEmitters, M, CIV_MOOD, RELIGION_MOOD, combine } = await import("../app/r3d/hd2d/mood.js");
 const { CLIFF } = await import("../app/r3d/hd2d/config.js");
-const { riverPoints, riverLevel, riverFall } = await import("../app/r3d/scene.js");
+const { riverPoints, riverLevel, riverFall, cascadeFeet } = await import("../app/r3d/scene.js");
 
 /** The atlas as the dressing sees it (hd2d/sprites.js SpriteAtlas): the PNG sprites, their owners'
  *  variants (`key@css`, recoloured as they load), their civilizations' dyes (`key~civ`) and the
@@ -249,6 +249,11 @@ test("a stack with squads shows its strongest squad, the units in no squad besid
   assert.ok(figs.every((r) => r === settlerAt(figs) || r.x < settlerAt(figs).x), "at the squad's right");
   assert.ok(Math.abs(settlerAt(figs).z - figs[0].z) < 1e-9, "in the front row");
   const settler = esc.units.find((u) => !u.stand);
+  const wagon = list.filter((r) => r.uid === `${settler.id}:wagon`);
+  assert.equal(wagon.length, 1);
+  assert.match(wagon[0].key, /^wagon_/);
+  assert.equal(wagon[0].id, settlerAt(figs).id, "the wagon selects its own group");
+  assert.ok(wagon[0].z < settlerAt(figs).z && wagon[0].x > settlerAt(figs).x, "behind the settler");
   St.S.sel = { units: [settler.id], x: 5, y: 6 };
   try {
     const picked = dressSpriteUnits(w, s.map, atlas);
@@ -360,16 +365,13 @@ test("the figures that breathe have their idle strips, and stand where their spr
   }
 });
 
-test("a city stands as its modelled town under its owner's banner card", async () => {
+test("a city without available painted art stands as its modelled town under its owner's banner", async () => {
   const { dressStatic, staticEnv } = await import("../app/r3d/dress.js");
   const s = hd2d(data);
   const w = scene(s);
-  const { list, claims } = dressSpriteStatic(w, s.map, atlas);
+  const withoutTowns = { ...atlas, has: (k) => !k.startsWith("city_") && atlas.has(k) };
+  const { list, claims } = dressSpriteStatic(w, s.map, withoutTowns);
   for (const r of list) assert.ok(atlas.has(r.key), r.key);
-  // The town is the 3D dressing's (docs/HD2D.md §5c): no card of the mode's stands for it. (Only
-  // the Khazad's cities are painted cards, and the scene has none.)
-  const khazad = data.tables.CivilizationType.findIndex((t) => t.type === "CIVILIZATION_KHAZAD");
-  assert.ok(![...St.S.players.values()].some((p) => p.civ === khazad), "the scene has no Khazad city");
   assert.ok(!list.some((r) => r.key.startsWith("bld_city") || r.key.startsWith("city_") || plain(r.key).startsWith("town_")), "a city stood as a card");
   assert.equal(claims.city.size, 0);
   const cities = [...St.S.cities.values()];
@@ -378,6 +380,27 @@ test("a city stands as its modelled town under its owner's banner card", async (
   for (const c of cities) {
     const mine = models.filter((it) => it.plot === c.y * w.w + c.x && it.asset.startsWith("bld."));
     assert.ok(mine.length >= 3, `${c.name ?? c.id}: ${mine.length} modelled buildings`);
+  }
+});
+
+test("Kuriotate and Sheaim towns grow across three tiers, with and without walls, including the player's own", () => {
+  for (const walls of [0, 100]) {
+    const s = settlements(data, ["CIVILIZATION_KURIOTATES", "CIVILIZATION_SHEAIM"], [3, 4, 8, 9], [], { walls });
+    const w = scene(s);
+    // A human view has our own civilization on me, not necessarily in view.players.
+    const own = St.S.players.get(0);
+    St.S.view.me = { player: 0, civ: own.civ };
+    delete own.civ;
+    const { list, claims } = dressSpriteStatic(w, s.map, atlas);
+    assert.equal(claims.city.size, 8);
+    for (const c of St.S.cities.values()) {
+      const cards = list.filter((r) => r.key.startsWith("city_") && r.vis?.[0] === c.x + 0.5 && r.vis?.[1] === c.y + 0.5);
+      const key = c.owner ? "sheaim" : "kuriotates";
+      const tier = c.size < 4 ? 1 : c.size <= 8 ? 2 : 3;
+      assert.deepEqual(cards.map((r) => r.key), [`city_${key}${walls ? "" : "_walls"}_${tier}`]);
+      assert.ok(cards[0].w > 0.68 && cards[0].w < 1.25);
+      assert.ok(claims.city.has(c.y * w.w + c.x));
+    }
   }
 });
 
@@ -616,6 +639,80 @@ test("stones stand in the shallows along a shore and open ground is filled with 
   assert.deepEqual(dressSpriteStatic(w, map, atlas, env, null).list, list, "the same state, the same cards");
 });
 
+test("a starting wagon keeps both wheels on the bank when a river runs down the right of the plot", () => {
+  const rivers = riverBits(Array.from({ length: 8 }, (_, y) => [4, y]));
+  const map = buildMap(data, Array(7).fill("........"), { rivers });
+  const view = buildView(data, {
+    players: [{ civ: "CIVILIZATION_KURIOTATES" }],
+    units: ["UNIT_SETTLER", "UNIT_WARRIOR", "UNIT_SCOUT"].map((type) => ({ type, x: 3, y: 3 })),
+  });
+  const world = scene({ map, view });
+  const { list } = dressSpriteUnits(world, map, atlas);
+  const settler = list.find((c) => c.uid === String(view.units[0].id));
+  const cart = list.find((c) => c.uid === settler.uid + ":wagon");
+  assert.ok(cart.x > settler.x && cart.z < settler.z);
+  assert.equal(cart.id, settler.id);
+  for (const dx of [-0.09, 0.09]) {
+    assert.ok(world.riverDist(cart.x + dx, -cart.z) >= RIVER_HALF + RIVER_WANDER);
+    assert.ok(world.heightAt(cart.x + dx, -cart.z) > 0.13);
+  }
+  for (const c of list) assert.equal(Math.floor(c.x), 3, c.key);
+});
+
+test("on a narrow hill the wagon, escort and standard fit on the same crown", () => {
+  // Vary the hill's position. Each plot has its own offset summit and its own exposed face.
+  for (const [x, y] of [[2, 1], [2, 2], [5, 5], [3, 9], [15, 11], [12, 16], [16, 17]]) {
+    const rows = Array(19).fill(".".repeat(19));
+    rows[18 - y] = ".".repeat(x) + "h" + ".".repeat(18 - x);
+    const map = buildMap(data, rows);
+    const view = buildView(data, {
+      players: [{ civ: "CIVILIZATION_KURIOTATES" }],
+      units: ["UNIT_SETTLER", "UNIT_WARRIOR", "UNIT_SCOUT"].map((type) => ({ type, x, y })),
+    });
+    const world = scene({ map, view });
+    const { list } = dressSpriteUnits(world, map, atlas);
+    const settler = list.find((c) => c.uid === String(view.units[0].id));
+    const cart = list.find((c) => c.uid === settler.uid + ":wagon");
+    assert.ok(cart.x - settler.x > 0.18, "the wagon remains visible beside the settler");
+    for (const c of list) {
+      for (const dx of c === cart ? [-0.09, 0.09] : [0]) {
+        const ground = world.heightAt(c.x + dx, -c.z);
+        assert.ok(world.scarp > 0, `${c.key} on the rim of hill ${x},${y}`);
+        if (c === cart) assert.ok(cart.y - ground < 0.085, "wheel follows the slope");
+      }
+    }
+  }
+});
+
+test("the woodland fringe, rock ledges and reefs respect the known bank and leave ships a passage", () => {
+  const map = buildMap(data, ["ff..hh.ff.hh....", ".hF.f..h..f.F.h.", "....hh..hh......", "----------------", "~~~~~~~~~~~~~~~~"],
+    { hidden: [[0, 2], [7, 2], [7, 1], [11, 3]], bonuses: [[1, 1, "BONUS_FISH"]], wrap: true });
+  const w = scene({ map, view: buildView(data, {}) });
+  const env = { unitAt: new Set(), cityAt: new Map() };
+  const dress = () => dressSpriteStatic(w, map, atlas, env, null).list;
+  const list = dress();
+  for (const family of ["bracken", "bluff", "shore_reef"]) {
+    assert.ok(list.some((c) => c.key.startsWith(family + "_")), family);
+  }
+  for (const c of list.filter((c) => c.landscape)) {
+    const i = w.index(Math.floor(c.x), Math.floor(-c.z));
+    assert.ok(i >= 0 && w.kind[i] !== KIND.VOID, c.key);
+    if (c.key.startsWith("shore_")) {
+      assert.ok(w.shoreAt(c.x, -c.z) < 0 && Math.abs(c.y) < 0.01, c.key);
+      if (c.key.startsWith("shore_reef")) {
+        assert.equal(w.kind[i], KIND.COAST);
+        assert.ok(map.bonus[i] < 0);
+        assert.ok(Math.hypot(c.x % 1 - 0.5, -c.z % 1 - 0.5) >= 0.27);
+        env.unitAt.add(i);
+      }
+    } else {
+      assert.ok(w.shoreAt(c.x, -c.z) > 0 && c.y > 0.1, c.key);
+      if (/^(tree|bluff)_/.test(c.key)) assert.equal(c.flip, false, "the sun stays to the west");
+    }
+  }
+  assert.equal(dress().filter((c) => c.key.startsWith("shore_reef")).length, 0, "underway ships keep their water free");
+});
+
 test("what stands on a plot above the sea stands on its land, not at the foot of the land's face", () => {
   // Land with the coast due south of it (rows are listed north first): improvements, a resource,
   // a city and a stack on the land's last row.
@@ -669,6 +766,15 @@ function riverFalls(map) {
     return riverFall(pts.map((p) => riverLevel(w, p[0], p[1])), along);
   });
 }
+
+test("one plume at the foot of a continuous fall, none on a shallow ripple or a flat river", () => {
+  const levels = [0.65, 0.65, 0.52, 0.31, 0.25, 0.25, 0.25, 0.25, 0.02, 0.02];
+  const pts = levels.map((_, i) => [2, i]);
+  const falls = [0, 0.64, 1, 0.96, 0.58, 0.39, 0, 0.78, 0.61, 0.3];
+  assert.deepEqual(cascadeFeet(pts, levels, falls), [{ x: 2, y: 0.25, z: -4 }, { x: 2, y: 0.02, z: -8 }]);
+  assert.deepEqual(cascadeFeet(pts, levels, levels.map(() => 0)), []);
+  assert.deepEqual(cascadeFeet(pts, levels.map((h) => h * 0.1), falls), []);
+});
 
 test("rivers turn to white water where they fall off the hills, not on level land", () => {
   // The water shader's white water starts at a drop of 0.24 a plot and is full by 0.45.
@@ -804,6 +910,62 @@ test("the HD-2D camera: 50° far out, about 42° at the gameplay zoom, 32° clos
   // The resources keep their chips at every zoom (the HUD fades them out close in).
   assert.equal(MapHd2d.prototype.resourceChips.call({ ts: 40 }), true);
   assert.equal(MapHd2d.prototype.resourceChips.call({ ts: 168 }), true);
+});
+
+test("the opening frames nearby companions across a wrap and leaves headroom on a hill", async () => {
+  const { MapHd2d } = await import("../app/r3d/hd2d/index.js");
+  const { DEFAULTS_HD2D } = await import("../app/r3d/hd2d/config.js");
+  const map = buildMap(data, ["........", "h.......", "........"], { wrap: true });
+  scene({ map, view: buildView(data, { players: [{ civ: "CIVILIZATION_BANNOR" }] }) });
+  const camp = { x: 0, y: 1, owner: 0 };
+  const friend = { x: 6, y: 0, owner: 0 };
+  const r = Object.assign(Object.create(MapHd2d.prototype), { view: { map, opening: camp }, cfg: DEFAULTS_HD2D });
+  const solo = r.openingAim(camp, [camp]);
+  const group = r.openingAim(camp, [camp, friend]);
+  assert.ok(group.x < solo.x && group.x >= -0.25 && group.y < solo.y);
+  assert.ok(solo.y > r.openingAim({ x: 1, y: 1 }, []).y);
+  r.view.vw = 390;
+  r.ts = 96;
+  const portrait = r.openingAim(camp, [friend]);
+  assert.ok(portrait.x < group.x && portrait.x >= -0.5);
+  r.view.vw = 1440;
+  assert.deepEqual(group, r.openingAim(camp, [camp, friend, friend, { x: 2, y: 2, owner: 1 }, { x: 3, y: 2, owner: 0 }]));
+  assert.ok(r.pitchAt(1) > 38 && r.pitchAt(1) < 46);
+  r.view.opening = null;
+  assert.equal(r.pitchAt(1), 32);
+});
+
+test("the opening light stays with the camp, and order previews restore the exact movement line", async () => {
+  const { MapHd2d } = await import("../app/r3d/hd2d/index.js");
+  const camp = { x: 2, y: 4 }, other = { x: 3, y: 4 };
+  const view = { opening: camp, layer: "terrain", overlay: {}, reduceMotion: () => true };
+  const r = Object.assign(Object.create(MapHd2d.prototype), {
+    view, cfg: {}, ts: 220, top: 0, focusClock: 0, pipeline: { ext: {} }, scene: { tex: {} },
+    sprites: { refresh() {} }, screenOf: () => ({ x: 0, y: 0 }), world: { w: 8, h: 7 },
+    qualityCfg: () => ({}), doom: () => ({ land: 0, light: 0 }), waterLight: () => ({}),
+  });
+  const frame = (overlay = {}) => {
+    view.overlay = { sel: camp, ...overlay };
+    const fr = { uniforms: {}, exposure: 1 };
+    r.beforeFrame({ dist: 10 }, fr);
+    return fr.uniforms;
+  };
+  assert.deepEqual(frame().uClearing, [2.5, 4.5, 1]);
+  assert.ok(frame().uQuietReach > 0 && frame().uQuietReach < 1);
+  for (const overlay of [{ path: { ok: true } }, { targets: [] }, { waypoints: [other] }, { sel: other }, { city: {} }]) {
+    const u = frame({ hover: other, ...overlay });
+    assert.deepEqual(u.uClearing, [2.5, 4.5, 1]);
+    assert.equal(u.uQuietReach, 0);
+  }
+  view.layer = "yield";
+  assert.equal(frame().uQuietReach, 0);
+  view.layer = "terrain";
+  r.top = 1;
+  assert.equal(frame().uClearing[2], 0);
+  r.top = 0;
+  view.opening = null;
+  assert.deepEqual(frame().uClearing, [0, 0, 0]);
+  assert.equal(frame().uQuietReach, 0);
 });
 
 test("the grid's marks by zoom and layer (map3d.js gridOpts)", async () => {

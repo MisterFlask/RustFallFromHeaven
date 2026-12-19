@@ -56,6 +56,7 @@ pub const ASSETS: &[(&str, &str, &str)] = &[
     ("app/style.css", CSS, include_str!("../../assets/app/style.css")),
     ("app/iso.css", CSS, include_str!("../../assets/app/iso.css")),
     ("app/hd2d.css", CSS, include_str!("../../assets/app/hd2d.css")),
+    ("app/advisors.css", CSS, include_str!("../../assets/app/advisors.css")),
     // The licence of the HD-2D interface's lettering (the fonts themselves are in `ASSET_BYTES`).
     ("app/fonts/OFL.txt", TEXT, include_str!("../../assets/app/fonts/OFL.txt")),
     ("app/main.js", JS, include_str!("../../assets/app/main.js")),

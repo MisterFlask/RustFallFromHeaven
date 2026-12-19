@@ -19,6 +19,12 @@ test("marks: reach in blue, attacks over moves, targets and path in their channe
   assert.deepEqual(at(a, w, 2, 0), [0, 0, 0, 0]);
 });
 
+test("the travel perimeter includes the party's plot only while it can move", () => {
+  const r = { x: 1, y: 0, plots: [[0, 0], [2, 0]] };
+  assert.deepEqual(at(marksData(3, 1, [], [], r), 3, 1, 0), [0, 0, 128, 0]);
+  assert.deepEqual(at(marksData(3, 1, [], [], { ...r, plots: [] }), 3, 1, 0), [0, 0, 0, 0]);
+});
+
 test("marks: no reach marks nothing in blue; plots off the map are left out", () => {
   const w = 3, h = 2;
   for (const reach of [null, undefined, { plots: [], attacks: [] }]) {

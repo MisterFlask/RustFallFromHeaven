@@ -47662,5 +47662,545 @@
   "prompt": "prompts/assets/ui_civics03.txt",
   "anchors": [],
   "source_key": "civic_magocracy_c"
+ },
+ "unit_apprentice": {
+  "kind": "unit",
+  "file": "roster/units/unit_apprentice.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 80,
+  "pixel": 1
+ },
+ "unit_archon": {
+  "kind": "unit",
+  "file": "roster/units/unit_archon.png",
+  "size": [
+   114,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 103,
+  "pixel": 1
+ },
+ "unit_ashen_seraph": {
+  "kind": "unit",
+  "file": "roster/units/unit_ashen_seraph.png",
+  "size": [
+   124,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 111,
+  "pixel": 1
+ },
+ "unit_automaton": {
+  "kind": "unit",
+  "file": "roster/units/unit_automaton.png",
+  "size": [
+   112,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 100,
+  "pixel": 1
+ },
+ "unit_bastion": {
+  "kind": "unit",
+  "file": "roster/units/unit_bastion.png",
+  "size": [
+   122,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 109,
+  "pixel": 1
+ },
+ "unit_brood_spider": {
+  "kind": "unit",
+  "file": "roster/units/unit_brood_spider.png",
+  "size": [
+   100,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 70,
+  "pixel": 1
+ },
+ "unit_cairn_golem": {
+  "kind": "unit",
+  "file": "roster/units/unit_cairn_golem.png",
+  "size": [
+   126,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 113,
+  "pixel": 1
+ },
+ "unit_captain_general": {
+  "kind": "unit",
+  "file": "roster/units/unit_captain_general.png",
+  "size": [
+   108,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_cinder_angel": {
+  "kind": "unit",
+  "file": "roster/units/unit_cinder_angel.png",
+  "size": [
+   110,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_city_caravan": {
+  "kind": "unit",
+  "file": "roster/units/unit_city_caravan.png",
+  "size": [
+   130,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 105,
+  "pixel": 1
+ },
+ "unit_clan_giant": {
+  "kind": "unit",
+  "file": "roster/units/unit_clan_giant.png",
+  "size": [
+   124,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 112,
+  "pixel": 1
+ },
+ "unit_dawn_knight": {
+  "kind": "unit",
+  "file": "roster/units/unit_dawn_knight.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 104,
+  "pixel": 1
+ },
+ "unit_dawnbringer": {
+  "kind": "unit",
+  "file": "roster/units/unit_dawnbringer.png",
+  "size": [
+   110,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_erlking": {
+  "kind": "unit",
+  "file": "roster/units/unit_erlking.png",
+  "size": [
+   124,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 110,
+  "pixel": 1
+ },
+ "unit_familiar": {
+  "kind": "unit",
+  "file": "roster/units/unit_familiar.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 62,
+  "pixel": 1
+ },
+ "unit_grand_master": {
+  "kind": "unit",
+  "file": "roster/units/unit_grand_master.png",
+  "size": [
+   128,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 115,
+  "pixel": 1
+ },
+ "unit_gryphon_rider": {
+  "kind": "unit",
+  "file": "roster/units/unit_gryphon_rider.png",
+  "size": [
+   124,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 111,
+  "pixel": 1
+ },
+ "unit_herald_of_agares": {
+  "kind": "unit",
+  "file": "roster/units/unit_herald_of_agares.png",
+  "size": [
+   124,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 111,
+  "pixel": 1
+ },
+ "unit_homunculus": {
+  "kind": "unit",
+  "file": "roster/units/unit_homunculus.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 71,
+  "pixel": 1
+ },
+ "unit_host_illusionist": {
+  "kind": "unit",
+  "file": "roster/units/unit_host_illusionist.png",
+  "size": [
+   108,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_lich_prince": {
+  "kind": "unit",
+  "file": "roster/units/unit_lich_prince.png",
+  "size": [
+   114,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 102,
+  "pixel": 1
+ },
+ "unit_lutist": {
+  "kind": "unit",
+  "file": "roster/units/unit_lutist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_masker": {
+  "kind": "unit",
+  "file": "roster/units/unit_masker.png",
+  "size": [
+   102,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_militia": {
+  "kind": "unit",
+  "file": "roster/units/unit_militia.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_novice": {
+  "kind": "unit",
+  "file": "roster/units/unit_novice.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 79,
+  "pixel": 1
+ },
+ "unit_palace_guard": {
+  "kind": "unit",
+  "file": "roster/units/unit_palace_guard.png",
+  "size": [
+   110,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_palisade_guard": {
+  "kind": "unit",
+  "file": "roster/units/unit_palisade_guard.png",
+  "size": [
+   102,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_paymaster": {
+  "kind": "unit",
+  "file": "roster/units/unit_paymaster.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_pioneer": {
+  "kind": "unit",
+  "file": "roster/units/unit_pioneer.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_powder_charge": {
+  "kind": "unit",
+  "file": "roster/units/unit_powder_charge.png",
+  "size": [
+   106,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 80,
+  "pixel": 1
+ },
+ "unit_runeguard": {
+  "kind": "unit",
+  "file": "roster/units/unit_runeguard.png",
+  "size": [
+   102,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_sariel": {
+  "kind": "unit",
+  "file": "roster/units/unit_sariel.png",
+  "size": [
+   130,
+   123
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 118,
+  "pixel": 1
+ },
+ "unit_siege_ballista": {
+  "kind": "unit",
+  "file": "roster/units/unit_siege_ballista.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_siege_colossus": {
+  "kind": "unit",
+  "file": "roster/units/unit_siege_colossus.png",
+  "size": [
+   138,
+   128
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 123,
+  "pixel": 1
+ },
+ "unit_slinger": {
+  "kind": "unit",
+  "file": "roster/units/unit_slinger.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 75,
+  "pixel": 1
+ },
+ "unit_slitherking": {
+  "kind": "unit",
+  "file": "roster/units/unit_slitherking.png",
+  "size": [
+   110,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_spider_queen": {
+  "kind": "unit",
+  "file": "roster/units/unit_spider_queen.png",
+  "size": [
+   142,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 103,
+  "pixel": 1
+ },
+ "unit_sylvarith": {
+  "kind": "unit",
+  "file": "roster/units/unit_sylvarith.png",
+  "size": [
+   138,
+   128
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 123,
+  "pixel": 1
+ },
+ "unit_thrumm": {
+  "kind": "unit",
+  "file": "roster/units/unit_thrumm.png",
+  "size": [
+   138,
+   128
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 123,
+  "pixel": 1
+ },
+ "unit_town_guard": {
+  "kind": "unit",
+  "file": "roster/units/unit_town_guard.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_treant_guard": {
+  "kind": "unit",
+  "file": "roster/units/unit_treant_guard.png",
+  "size": [
+   136,
+   128
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 123,
+  "pixel": 1
+ },
+ "unit_wall_guard": {
+  "kind": "unit",
+  "file": "roster/units/unit_wall_guard.png",
+  "size": [
+   100,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_war_drummer": {
+  "kind": "unit",
+  "file": "roster/units/unit_war_drummer.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_whisperer": {
+  "kind": "unit",
+  "file": "roster/units/unit_whisperer.png",
+  "size": [
+   106,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_witch_hunter.png",
+  "size": [
+   106,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "HD-2D and formation art, December 2026",
+  "height": 94,
+  "pixel": 1
  }
 }

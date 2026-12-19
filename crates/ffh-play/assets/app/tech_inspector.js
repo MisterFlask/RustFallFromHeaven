@@ -8,7 +8,7 @@ import { S, dname, info, turns, me } from "./state.js";
 import { h, typeIconOf } from "./dom.js";
 import { render as markup } from "./markup.js";
 import { effectsOf } from "./infotips.js";
-import { isoSkin, isoIcon, unlockIcon, unitFigure, isoPromotionIcon, spellIconName } from "./isoui.js";
+import { isoSkin, isoIcon, techIcon, unlockIcon, unitFigure, isoPromotionIcon, spellIconName } from "./isoui.js";
 import { keywordChips } from "./keywords.js";
 
 const has = (v) => v !== null && v !== undefined;
@@ -387,7 +387,7 @@ export function entityIcon(kind, id, px = 28) {
     if (kind === "SpellType") return isoIcon(spellIconName(id), { px }) ?? isoIcon("spell", { px });
     if (kind === "BonusType") return typeIconOf("bonus", id, 16) ?? isoIcon("commerce", { px });
     if (kind === "ProjectType") return isoIcon("wonder", { px }) ?? isoIcon("research", { px });
-    if (kind === "TechType") return isoIcon("research", { px });
+    if (kind === "TechType") return techIcon(id, px) ?? isoIcon("research", { px });
   }
   const abbr = {
     UnitType: "U", BuildingType: "B", BuildType: "W", ImprovementType: "I", RouteType: "R",
@@ -733,6 +733,7 @@ export function renderTechSidebar(
     "div.ti-head",
     h(
       "div.ti-head-row",
+      techIcon(x.tech, 62),
       h(
         "div.ti-head-id",
         h(

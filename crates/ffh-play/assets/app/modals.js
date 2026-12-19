@@ -11,6 +11,18 @@ import { optionNotes } from "./decision_view.js";
 
 const stack = [];
 
+// Illustrated headings for the full advisor screens. City, technology and audiences have
+// their own layouts. Keep quick decisions, confirmations and targeting prompts compact.
+const SCENES = {
+  cities: "town", governors: "town", specialty: "town",
+  diplomacy: "court", civics: "court", vassals: "court", "form-vassal": "court", election: "court", vote: "court",
+  finance: "harbor", "trade-screen": "harbor", seas: "harbor", sea: "harbor",
+  religion: "temple", rituals: "temple", spells: "observatory",
+  armies: "camp", muster: "camp", squads: "camp", crusades: "camp", crusade: "camp", troops: "camp",
+  "armageddon-screen": "eclipse",
+  help: "observatory", load: "charts", save: "charts", options: "charts", takeover: "charts",
+};
+
 /** How a page's text is set (look.js: an illuminated initial once the art has loaded). */
 let illuminate = (frag) => frag;
 
@@ -50,6 +62,7 @@ export function openModal({ title, body = [], buttons = [], dismissible = true, 
   const helpBtn = help ? h("button.info", { type: "button", title: helpLabel, "aria-label": helpLabel, "data-help": help, onclick: () => openHelp(help) }, "i") : null;
   const head = h("div.modal-head", h("h2", title ?? ""), helpBtn, dismissible ? h("button.close", { title: "Close (Esc)", "aria-label": "Close", onclick: () => m.close(null) }, "×") : null);
   const box = h(`div.modal${wide ? ".wide" : ""}`, { role: "dialog", "aria-modal": "true", "aria-label": title ?? "", class: className, "data-tag": tag }, head, bodyEl, btnRow);
+  if (Object.hasOwn(SCENES, tag)) box.dataset.scene = SCENES[tag];
   const backdrop = h("div.backdrop", box);
   const m = {
     el: box,

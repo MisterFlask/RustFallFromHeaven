@@ -522,7 +522,7 @@ export class SpriteLayer {
           idle = true;
         }
       }
-      const flags = (r.flip ? 1 : 0) | (r.banner ? 2 : 0) | (r.shadow ? 4 : 0) | (r.fade ? 8 : 0) | (idle ? IDLE_FLAG : 0);
+      const flags = (r.flip ? 1 : 0) | (r.banner ? 2 : 0) | (r.shadow ? 4 : 0) | (r.fade ? 8 : 0) | (r.landscape ? 16 : 0) | (idle ? IDLE_FLAG : 0);
       const team = r.team ?? [1, 1, 1];
       const vis = r.vis ? [r.vis[0], r.vis[1], 1] : [0, 0, 0];
       arr.set([r.x, r.y, r.z, layer, w, h, r.phase ?? 0, flags, u, v, r.id ?? 0, r.glow ?? 0, team[0], team[1], team[2], r.bias ?? 0, anchor, ...vis], n * FLOATS);

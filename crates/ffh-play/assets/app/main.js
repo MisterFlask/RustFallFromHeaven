@@ -39,9 +39,9 @@ import { renderTop, renderBottom, setTab, currentTab } from "./hud.js";
 import { ritualAlerts, openRitualsPanel } from "./rituals.js";
 import { endTurn, sending } from "./commands.js";
 import { h, $, toast, compactScreen, setErrorHook, errorText } from "./dom.js";
-import { dname, turns, me, tname, info } from "./state.js";
+import { dname, turns, me, tname, info, cityGrowthText } from "./state.js";
 import { look, loadLook, setLookData, rendererChoice, decorate, undecorate } from "./look.js";
-import { setIsoSkin, isoSkin, renderCityPanel } from "./isoui.js";
+import { setIsoSkin, isoSkin, hd2dSkin, renderCityPanel, settlementIcon, queueIcon } from "./isoui.js";
 import { music } from "./music.js";
 import { openFormVassal, openVassals } from "./vassals.js";
 
@@ -227,6 +227,7 @@ async function refreshView(st) {
     resetShownBattles();
   }
   setView(view);
+  if (newGame || st.turn !== 0 || view.cities.some((c) => c.owner === me()?.player)) mapView.endOpening();
   if (newGame || !S.map || st.map_rev !== S.map.map_rev) {
     // The tiles changed since the map held (`/api/map?since=R&epoch=E`, phase 6); the whole
     // map for a new game or when the delta does not fit (another epoch: a restarted server).
@@ -313,6 +314,13 @@ function centerOnStart() {
   const m = me();
   const cap = [...S.cities.values()].find((c) => c.owner === m?.player && c.capital);
   const u = S.view?.units.find((x) => x.owner === m?.player);
+  if (!cap && S.status?.turn === 0 && !observing() && !tools.spectating() && !S.map?.reveal && (hd2dPending || mapView.renderer() === "hd2d")) {
+    const settler = S.view.units.find((x) => x.owner === m?.player && tname("UnitType", x.type) === "UNIT_SETTLER");
+    if (settler) {
+      mapView.frameOpening(settler);
+      return;
+    }
+  }
   if (cap) mapView.centerOn(cap.x, cap.y, { animate: false });
   else if (u) mapView.centerOn(u.x, u.y, { animate: false });
   else if (S.map) mapView.centerOn(S.map.w / 2, S.map.h / 2, { animate: false });
@@ -344,7 +352,13 @@ async function onControl(st) {
     } else renderBottom();
     // Civ4 starts a turn on the first unit waiting for orders (not while spectating).
     const g = S.sel ? S.units.get(S.sel.units[0])?.group : null;
-    if (!tools.spectating() && (!S.sel || !S.view.pending.ready_groups.includes(g))) units.selectNext();
+    if (!tools.spectating() && (!S.sel || !S.view.pending.ready_groups.includes(g))) {
+      // The first close-up is the settler's. The HUD offset at this zoom can put
+      // the nearest ready group on a neighbouring tile instead.
+      const start = mapView.opening?.group;
+      if (!S.sel && S.groups.get(start)?.selectable) units.selectGroup(start);
+      else units.selectNext();
+    }
   }
   runPopups();
 }
@@ -401,11 +415,11 @@ function citiesList() {
               h(
                 "tr.clickable",
                 { onclick: () => (closeTag("cities"), mapView.centerOn(c.x, c.y), openCity(c.id)) },
-                h("td", `${c.capital ? "★ " : ""}${c.name}`, c.outpost ? h("span.dim", " outpost") : null),
+                h("td.city-name", h("span.city-entry", hd2dSkin() ? settlementIcon(c) : null, h("b", `${c.capital ? "★ " : ""}${c.name}`, c.outpost ? h("span.dim", " outpost") : null))),
                 h("td", c.perk ? perkView(c.perk) : (c.specialty ?? "—")),
-                h("td", String(c.size)),
-                h("td", c.production ? `${dname(["UnitType", "BuildingType", "ProjectType", "ProcessType"][c.production.order], c.production.type)} (${turns(c.production.turns)})` : c.outpost ? h("span", { class: c.outpost.lane === "open" ? "" : "warn" }, c.outpost.text ?? "") : h("span.warn", "nothing")),
-                h("td", c.food_turns > 0 ? turns(c.food_turns) : "-"),
+                h("td.city-size", String(c.size)),
+                h("td.city-order", c.production ? h("span.city-entry", hd2dSkin() ? queueIcon(c.production) : null, h("span", dname(["UnitType", "BuildingType", "ProjectType", "ProcessType"][c.production.order], c.production.type), h("span.dim", ` (${turns(c.production.turns)})`))) : c.outpost ? h("span", { class: c.outpost.lane === "open" ? "" : "warn" }, c.outpost.text ?? "") : h("span.warn", "nothing")),
+                h("td.city-grows", { class: !c.outpost && c.food_difference < 0 ? "warn" : "" }, cityGrowthText(c)),
               ),
             ),
           )

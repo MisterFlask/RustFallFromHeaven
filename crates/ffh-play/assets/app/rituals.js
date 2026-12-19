@@ -16,7 +16,7 @@
 // The rows are the view's `rituals` (src/view/rituals.rs); a civilization not met is `Unknown
 // civilization`, drawn without its colour. The pure helpers are in ritual_rows.js.
 
-import { S, emit, isBarbarian, observing } from "./state.js";
+import { S, emit, tname, isBarbarian, observing } from "./state.js";
 import { h, fill, toastNode } from "./dom.js";
 import { openModal } from "./modals.js";
 import { playerColor } from "./tiles.js";
@@ -126,7 +126,8 @@ export function openRitualsPanel() {
             const [where, counts] = listLines(r);
             return h(
               `li.ritual-entry.${r.state}${r.mine ? ".mine" : ""}`,
-              { "data-player": r.player },
+              // A landscape can give away an unmet rival as surely as a name.
+              { "data-player": r.player, "data-realm": r.met ? tname("CivilizationType", r.civ) : null },
               h("div.ritual-entry-head", swatch(r), h("b", r.name), h("span.dim", " · "), h("span", r.ritual_name)),
               h(
                 "div.ritual-entry-where",

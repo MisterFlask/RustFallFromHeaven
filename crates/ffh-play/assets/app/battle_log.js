@@ -745,6 +745,20 @@ export function fates(log, st) {
   return out;
 }
 
+/** The defenders the log can account for on the tile. A standing fighter can have
+ *  been pushed off it. If other survivors or an older log make the split uncertain,
+ *  the report keeps the outcome's count alone. Never query the current map. */
+export function defendersOnTile(log, side) {
+  const o = log.outcome;
+  if (o?.plot_taken || !(o?.defenders_left > 0) || !side.out.length) return null;
+  const pushed = new Set((log.after ?? []).filter((e) => e.kind === "PushBack").flatMap((e) => e.units ?? []));
+  if (o.pushed > pushed.size) return null;
+  const standing = side.standing.filter((b) => !pushed.has(b));
+  const waiting = side.out.filter((b) => !pushed.has(b));
+  if (!waiting.length || standing.length + waiting.length !== o.defenders_left) return null;
+  return { standing, waiting };
+}
+
 /** The battle's result for the viewer: `{kind, ribbon, line, good, calc}`: kind "taken" (the tile
  *  fell), "repulsed" (no attacker stands: worded from their fates, as all fallen are not all
  *  escaped), "held" (the tile holds). The outcome's `loser` and the rule that found it,

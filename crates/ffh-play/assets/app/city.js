@@ -11,7 +11,7 @@
 // `can_work` per plot, `enabled` per hurry and buildable item).
 
 import * as api from "./api.js";
-import { S, dname, orderName, info, turns, me, emit, tidx, ORDER_KINDS } from "./state.js";
+import { S, dname, tname, orderName, info, turns, me, emit, tidx, ORDER_KINDS } from "./state.js";
 import { h, signed, setText, tapModes, compactScreen, padMode, errorText, toast } from "./dom.js";
 import { openModal, ask } from "./modals.js";
 import { run } from "./commands.js";
@@ -104,7 +104,9 @@ export async function openCity(id, { popup = false } = {}) {
   // are worked by clicking them there (MapView.cityOverlay), the screen's parts in panels at the
   // sides. The build prompt is a dialog of its own (`promptView`).
   // A phone has no room for the screen's panels around the city: it gets the whole-screen dialog.
-  const overlay = isoSkin() && !popup && !compactScreen();
+  // At tablet widths two sidebars would cover the outer rings of workable tiles.
+  const compact = hd2dSkin() && !popup ? window.matchMedia("(max-width: 1000px), (max-height: 600px)") : null;
+  let overlay = isoSkin() && !popup && !compactScreen() && !compact?.matches;
   const m = openModal({ title: title(), body: [h("p.dim", "…")], tag: "city", wide: true, className: overlay ? "city-screen city-overlay" : popup ? "city-screen build-prompt" : "city-screen", buttons: [] });
   // The prompt sits at the right of the isometric map (iso.css): the city, centred, stays in view.
   if (popup && isoSkin() && !compactScreen()) {
@@ -159,6 +161,7 @@ export async function openCity(id, { popup = false } = {}) {
     if (list.length < 2 || i < 0) return;
     cityId = list[(i + step + list.length) % list.length].id;
     setText(m.el.querySelector(".modal-head h2"), title());
+    m.el.setAttribute("aria-label", title());
     emit("center", S.cities.get(cityId).x, S.cities.get(cityId).y);
     load();
   };
@@ -175,49 +178,75 @@ export async function openCity(id, { popup = false } = {}) {
     if (m.closed || n !== loading) return;
     current = c;
     m.el.dataset.city = String(cityId);
+    m.el.dataset.realm = tname("CivilizationType", c.owner === me()?.player ? me()?.civ : S.players.get(c.owner)?.civ) ?? "";
     m.setBody(popup ? promptView(c, { choose, remove, tap: [tapMode, setTapMode], reload: load }) : screen(c, { task, choose, remove, go, overlay, tap: [tapMode, setTapMode], reload: load, close: () => m.close(null) }));
+    if (hd2dSkin()) {
+      filterBuilds(m.el);
+      if (!overlay && !popup) cityJumps(m.el);
+    }
     if (overlay) {
       const mine = me()?.player;
       // A click works the plot of the city these plots are of (Previous / Next may have moved on).
-      emit("city-overlay", { id: c.id, x: c.x, y: c.y, owner: c.owner, plots: c.plots, onPlot: (p) => cityId === c.id && workable(p) && task("TASK_CHANGE_WORKING_PLOT", p.i), tipOf: (p) => plotTipNodes(p, mine, c) });
+      emit("city-overlay", {
+        id: c.id, x: c.x, y: c.y, owner: c.owner, plots: c.plots,
+        frame: compact ? () => cityFrame(m.el) : null,
+        onPlot: (p) => cityId === c.id && workable(p) && task("TASK_CHANGE_WORKING_PLOT", p.i),
+        tipOf: (p) => plotTipNodes(p, mine, c),
+      });
     }
   };
-  if (overlay && hd2dSkin()) {
-    const head = m.el.querySelector(".modal-head");
-    const h2 = head?.querySelector("h2");
-    if (head && h2) {
-      const prev = h("button.city-nav.prev", { title: "The previous city [End]", "aria-label": "Previous city", onclick: () => go(-1) }, "‹ Prev");
-      const next = h("button.city-nav.next", { title: "The next city [Home]", "aria-label": "Next city", onclick: () => go(1) }, "Next ›");
-      head.insertBefore(prev, h2);
-      h2.after(next);
-    }
-    m.setButtons([]);
-  } else {
-    m.setButtons(
-      popup
-        ? [
-            {
-              label: "Open city",
-              title: "Open the city screen. The prompt is set aside for this turn.",
-              onClick: () => {
-                // Closed first: the city screen's dialog shares the tag and would close it as null.
-                result = "later";
-                m.close("later");
-                openCity(cityId);
+  const layout = () => {
+    m.el.classList.toggle("city-overlay", overlay);
+    for (const e of m.el.querySelectorAll(".city-nav,.city-jumps")) e.remove();
+    if (hd2dSkin() && !overlay) m.el.dataset.scene = "town";
+    else delete m.el.dataset.scene;
+    if (overlay && hd2dSkin()) {
+      const head = m.el.querySelector(".modal-head");
+      const h2 = head?.querySelector("h2");
+      if (head && h2) {
+        const prev = h("button.city-nav.prev", { title: "The previous city [End]", "aria-label": "Previous city", onclick: () => go(-1) }, "‹ Prev");
+        const next = h("button.city-nav.next", { title: "The next city [Home]", "aria-label": "Next city", onclick: () => go(1) }, "Next ›");
+        head.insertBefore(prev, h2);
+        h2.after(next);
+      }
+      m.setButtons([]);
+    } else {
+      m.setButtons(
+        popup
+          ? [
+              {
+                label: "Open city",
+                title: "Open the city screen. The prompt is set aside for this turn.",
+                onClick: () => {
+                  // Closed first: the city screen's dialog shares the tag and would close it as null.
+                  result = "later";
+                  m.close("later");
+                  openCity(cityId);
+                },
               },
-            },
-            { label: "Later", value: "later", title: "Leave the city idle for now. End turn lists idle cities." },
-          ]
-        : [
-            { label: "Previous city", onClick: () => go(-1), title: "The previous city [End]" },
-            { label: "Next city", onClick: () => go(1), title: "The next city [Home]" },
-            { label: "Close", value: null },
-          ],
-    );
-  }
+              { label: "Later", value: "later", title: "Leave the city idle for now. End turn lists idle cities." },
+            ]
+          : [
+              { label: "Previous city", onClick: () => go(-1), title: "The previous city [End]" },
+              { label: "Next city", onClick: () => go(1), title: "The next city [Home]" },
+              { label: "Close", value: null },
+            ],
+      );
+    }
+  };
+  const reflow = () => {
+    if (m.closed) return;
+    if (overlay) emit("city-overlay", null);
+    overlay = !compact.matches;
+    layout();
+    load();
+  };
+  compact?.addEventListener("change", reflow);
+  layout();
   load();
   if (!popup) screenGo = go;
   const v = await m.done;
+  compact?.removeEventListener("change", reflow);
   if (overlay) emit("city-overlay", null);
   refreshCityPanel();
   if (screenGo === go) screenGo = null;
@@ -368,7 +397,7 @@ function citizensView(c, task) {
           onclick: () => task("TASK_CHANGE_WORKING_PLOT", p.i),
         },
         token(""),
-        pips(p.yields, 3),
+        pips(p.yields, hd2dSkin() ? 1 : 3),
       ),
     );
   }
@@ -713,13 +742,13 @@ function summaryRow(c, { prompt = false } = {}) {
       c.occupation ? h("span.bad", ` occupied ${c.occupation}`) : null,
     ),
     h(
-      "div.cs-gauge",
+      "div.cs-gauge.food-gauge",
       { tip: `Food: ${y(0).rate} grown, ${f.consumption} eaten by the citizens; ${f.stored}/${f.threshold} stored` },
       h("div.cs-top", ic("food", true), h(`b.cs-big.${foodCls || "even"}`, signed(f.difference)), h("span.cs-sub", String(y(0).rate), ic("food"), " − ", String(f.consumption), ic("population"))),
       h("div.cs-top", f.threshold > 0 ? barEl(f.stored / f.threshold, "food", { w: 60, next: (f.stored + f.difference) / f.threshold }) : null, grows),
     ),
     h(
-      "div.cs-gauge",
+      "div.cs-gauge.production-gauge",
       { tip: prod.current ? `Production: ${prod.rate} a turn; ${prod.stored}/${prod.needed ?? "-"}` : "Nothing is being built" },
       h("div.cs-top", ic("production", true), h("b.cs-big.prod", String(prod.rate)), h("span.cs-sub", prod.current ? productionName(c) : c.outpost ? "an outpost builds nothing" : prompt ? "a turn" : h("span.bad", "nothing to build"))),
       prod.current && prod.needed ? h("div.cs-top", barEl(prod.stored / prod.needed, "production", { w: 60, next: (prod.stored + prod.rate) / prod.needed }), h("span.when", c.queue[0]?.turns !== null && c.queue[0]?.turns !== undefined ? `in ${turns(c.queue[0].turns)}` : "")) : null,
@@ -889,10 +918,11 @@ function queueView(c, remove, { compact = false } = {}) {
       ? c.queue.map((o, i) =>
           h(
             "li",
-            h("span", orderName(o.order, o.type)),
-            h("span.dim", o.turns !== null ? ` ${turns(o.turns)}` : ""),
+            hd2dSkin() ? queueIcon(o) : null,
+            h("span.order-name", orderName(o.order, o.type)),
+            h("span.dim.order-turns", o.turns !== null ? ` ${turns(o.turns)}` : ""),
             // A muster pick (docs/MUSTER.md): a lead order, labelled with its army.
-            o.muster ? h("span.muster-tag", { title: "Joins the army when trained. A lead order: it stays ahead of the city's own orders." }, ` · Muster: ${o.muster}`) : o.empire ? h("span.dim.empire-tag", " · empire order") : null,
+            o.muster ? h("span.muster-tag", { title: "Joins the army when trained. A lead order: it stays ahead of the city's own orders." }, `${hd2dSkin() ? "" : " · "}Muster: ${o.muster}`) : o.empire ? h("span.dim.empire-tag", hd2dSkin() ? "Empire order" : " · empire order") : null,
             // The exe pops an order only while the queue holds more than one (CvGameInterface
             // `getOrderQueueLength() > 1`); the only order is replaced by choosing another.
             // In a governed city only an empire order comes off (the governor resumes after it).
@@ -940,6 +970,7 @@ function buildLists(c, choose) {
     if (!items.length) return null;
     return h(
       "div.section.builds",
+      { "data-category": order },
       h("h4", label),
       h(
         "div.build-grid",
@@ -977,6 +1008,47 @@ function buildLists(c, choose) {
   return lists;
 }
 
+/** Room occupied by the city's panels in CSS pixels. Offset dimensions ignore the
+ *  entrance animation. Measure again on resize, not on each frame or tooltip hover. */
+function cityFrame(dialog) {
+  const left = dialog.querySelector(".city-col");
+  const summary = dialog.querySelector(".city-summary");
+  if (!left || !summary) return null;
+  return { side: left.offsetLeft + left.offsetWidth + 10, top: summary.offsetTop + summary.offsetHeight + 18, bottom: 24 };
+}
+
+/** Keep the current filter on refresh. A city without that category defaults to All. */
+function filterBuilds(dialog) {
+  const sections = [...dialog.querySelectorAll(".builds[data-category]")];
+  const groups = GROUPS.filter(([id]) => sections.some((s) => s.dataset.category === String(id)));
+  if (groups.length < 2) {
+    delete dialog.dataset.category;
+    return;
+  }
+  const nav = h("div.build-kinds", { role: "group", "aria-label": "Show production choices" });
+  const show = (key) => {
+    dialog.dataset.category = key;
+    for (const button of nav.children) button.setAttribute("aria-pressed", String(button.dataset.category === key));
+    for (const section of sections) section.hidden = key !== "all" && section.dataset.category !== key;
+  };
+  for (const [id, name] of [["all", "All"], ...groups]) {
+    nav.append(h("button.small", { type: "button", "data-category": id, onclick: () => show(String(id)) }, name));
+  }
+  sections[0].before(nav);
+  show(groups.some(([id]) => String(id) === dialog.dataset.category) ? dialog.dataset.category : "all");
+}
+
+/** Shortcuts for the full-height city dialog. The map layout already has both panels in view. */
+function cityJumps(dialog) {
+  dialog.querySelector(".city-jumps")?.remove();
+  const jumps = h("div.city-jumps", { role: "group", "aria-label": "City sections" });
+  for (const [selector, label] of [[".city-summary", "Overview"], [".citizens", "Citizens"], [".production-queue", "Production"]]) {
+    const section = dialog.querySelector(selector);
+    if (section) jumps.append(h("button.small", { type: "button", onclick: () => section.scrollIntoView({ block: "start" }) }, label));
+  }
+  if (jumps.childElementCount > 1) dialog.querySelector(".modal-head").after(jumps);
+}
+
 /** The full screen's production: the current build's progress, the queue, what a tap does, then
  *  the build lists (in a governed city, what may be an empire order). */
 function productionView(c, choose, remove, tap) {
@@ -986,7 +1058,7 @@ function productionView(c, choose, remove, tap) {
   const locked = !!c.governance?.governed;
   return [
     h(
-      "div.section",
+      "div.section.production-queue",
       h("h4", "Production"),
       h(
         "div.prod-line",

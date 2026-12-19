@@ -18,7 +18,8 @@
 
 import * as api from "./api.js";
 import { S, dname, tname, teamName, tradeItemLabel, tradeRefusal, DUAL_ITEMS, me, scoreText, fairShareText } from "./state.js";
-import { h, errorText } from "./dom.js";
+import { h, errorText, typeIconOf } from "./dom.js";
+import { hd2dSkin, isoIcon, isoCivicIcon } from "./isoui.js";
 import { openModal, ask } from "./modals.js";
 import { infoTip, partsList } from "./infotips.js";
 import { tip } from "./tips.js";
@@ -59,7 +60,7 @@ export async function openDiplomacy() {
           !p.vassal_of_us && p.master !== null && p.master !== undefined ? `vassal of ${p.master_name ?? "another"}` : null,
         ].filter(Boolean);
         const who = `${dname("CivilizationType", p.civ)} · team ${p.team}`;
-        const attitude = h("td", { tip: p.attitude !== null ? () => attitudeTip(p) : null }, p.attitude !== null ? dname("AttitudeType", p.attitude) : "-");
+        const attitude = h("td.mood", { "data-mood": tname("AttitudeType", p.attitude), tip: p.attitude !== null ? () => attitudeTip(p) : null }, p.attitude !== null ? dname("AttitudeType", p.attitude) : "-");
         // Your deals with them; one may be cancelled after its first turns (a peace treaty ends then).
         const deals = p.deals.map((d) => {
           const text = `${d.we_give.map(tradeItemLabel).join(", ") || "nothing"} ⇄ ${d.they_give.map(tradeItemLabel).join(", ") || "nothing"} (since turn ${d.turn})`;
@@ -76,12 +77,12 @@ export async function openDiplomacy() {
         const rivalVassal = p.alive && !p.vassal_of_us && p.master !== null && p.master !== undefined;
         return h(
           "tr",
-          { class: p.alive ? "" : "dead", "data-player": p.id },
+          { class: p.alive ? "" : "dead", "data-player": p.id, "data-realm": tname("CivilizationType", p.civ) },
           h("td", { tip: infoTip("LeaderHeadType", p.leader, { title: p.name }) }, h("div.leader-cell", leaderPortrait(p.leader, { size: PORTRAIT.medium }), h("div", h("b", p.name), h("div.dim", who)))),
-          h("td", relation.flatMap((x, i) => (i ? [", ", x] : [x])), cbRowNodes(p)),
+          h("td.relations", relation.flatMap((x, i) => (i ? [", ", x] : [x])), cbRowNodes(p), deals.length ? h("div.treaties.dim", deals) : null),
           attitude,
-          h("td", p.alignment !== null && p.alignment !== undefined ? dname("AlignmentType", p.alignment) : h("span.dim", "-"), h("div.dim", p.state_religion !== null && p.state_religion !== undefined ? dname("ReligionType", p.state_religion) : "no state religion")),
-          h("td.num", scoreText(p.score)),
+          h("td.alignment", p.alignment !== null && p.alignment !== undefined ? dname("AlignmentType", p.alignment) : h("span.dim", "-"), h("div.dim", p.state_religion !== null && p.state_religion !== undefined ? dname("ReligionType", p.state_religion) : "no state religion")),
+          h("td.num", h("span.score-label", "Score "), scoreText(p.score)),
           h(
             "td.actions",
             p.alive && p.contact
@@ -97,7 +98,6 @@ export async function openDiplomacy() {
             offersWar(p) ? h("button.small.danger", { "data-war": p.team, onclick: () => declareWar(p).then(load) }, "Declare war") : null,
             offersRaid(p) ? raidButton(p, load) : null,
           ),
-          deals.length ? h("td.dim", deals) : h("td"),
         );
       });
     const my = me();
@@ -110,7 +110,7 @@ export async function openDiplomacy() {
     m.setBody(
       you,
       rows.length
-        ? h("table.scores.diplo", h("tr", h("th", "Leader"), h("th", "Relations"), h("th", "Attitude"), h("th", "Alignment"), h("th", "Score"), h("th", ""), h("th", "Deals")), rows)
+        ? h("table.scores.diplo", h("tr", h("th", "Leader"), h("th", "Relations and deals"), h("th", "Attitude"), h("th", "Alignment"), h("th.num", "Score"), h("th", "Actions")), rows)
         : h("p.dim", "You have not met anyone yet."),
     );
   };
@@ -167,7 +167,7 @@ export function leaderHead(p, text) {
   const who = `${pl ? dname("CivilizationType", pl.civ) : ""}${mood}`;
   const el = h(
     "div.leader-head",
-    { "data-player": p },
+    { "data-player": p, "data-realm": tname("CivilizationType", pl?.civ) },
     playerPortrait(p, { size: PORTRAIT.large }),
     h("div.leader-words", h("h3", pl?.name ?? `Player ${p}`), h("div.dim", who), quote),
   );
@@ -192,6 +192,19 @@ export function openLeader(p, text, replies, { comment = null, note = null } = {
   });
   if (comment) m.el.dataset.comment = comment;
   return m.done;
+}
+
+function offerIcon(item) {
+  if (!hd2dSkin()) return null;
+  const type = tname("TradeableItem", item.item);
+  if (type === "TRADE_RESOURCES") return typeIconOf("bonus", item.data, 8);
+  if (type === "TRADE_CIVIC") return isoCivicIcon(item.data, { px: 18 });
+  const art = {
+    TRADE_GOLD: "gold", TRADE_GOLD_PER_TURN: "finance", TRADE_MAPS: "map", TRADE_CITIES: "cities",
+    TRADE_EMBARGO: "cancel", TRADE_WAR: "attack", TRADE_VASSAL: "civics", TRADE_OPEN_BORDERS: "diplomacy",
+    TRADE_PEACE_TREATY: "diplomacy", TRADE_DEFENSIVE_PACT: "defense", TRADE_TECHNOLOGIES: "research",
+  };
+  return art[type] ? isoIcon(art[type], { px: 18 }) : null;
 }
 
 // ---- leader moments ---------------------------------------------------------------------------
@@ -535,6 +548,7 @@ export async function openTrade(withPlayer, name = null, { opening = null } = {}
                   },
                   on ? "✓" : "+",
                 ),
+                offerIcon(it),
                 h("span", label, it.value_turns ? h("span.dim", " (lease)") : null),
                 on && isGold(it)
                   ? h("input.amount", {

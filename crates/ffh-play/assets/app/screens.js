@@ -137,7 +137,24 @@ export const NEWGAME_REQUIRED = "newgame-required";
 /** The first paragraph of a civilization's pedia text (its trait and how it plays), or null. */
 function civSummary(pedia) {
   if (!pedia) return null;
-  return pedia.split(/\[PARAGRAPH:\d+\]/)[0].replace(/\[TAB\]/g, "").replace(/(\[NEWLINE\]){2,}/g, "[NEWLINE]");
+  return pedia.split(/\[PARAGRAPH:\d+\]|\[H1\]/)[0].replace(/\[TAB\]/g, "").replace(/(\[NEWLINE\]){2,}/g, "[NEWLINE]");
+}
+
+/** civ_help and leader_help (view/help/civ.rs) mark each group with the same color tag.
+ *  Keep the markup, including its links and inline icons. The name already heads the panel.
+ *  Help without these markers still renders in full. */
+function setupFacts(help, name) {
+  if (!help) return null;
+  const [intro, ...sections] = help.split(/\[NEWLINE\](?=\[COLOR_ALT_HIGHLIGHT_TEXT\])/);
+  const lines = intro.split("[NEWLINE]");
+  if (plain(lines[0]) === name) lines.shift();
+  return [
+    lines.length ? h("div.ng-profile", markup(lines.join("[NEWLINE]"))) : null,
+    sections.map((s) => {
+      const [label, ...items] = s.split("[NEWLINE]");
+      return h("div.ng-fact", h("strong", markup(label)), markup(items.map((line) => line.replace(/^(?:\[SPACE\]\[SPACE\])+/, "")).join("[NEWLINE]")));
+    }),
+  ];
 }
 
 /** The new-game screen (design §5.1): the civilization (a list with its banners; the chosen one's
@@ -182,8 +199,20 @@ export function newGame({ dismissible = true, noGame = false } = {}) {
     const c = st.civilizations.find((x) => x.type === civ.value);
     const l = leaderOf(leader.value);
     face.replaceChildren(leaderPortrait(leader.value || "LEADER_RANDOM", { size: PORTRAIT.large, title: l?.name ?? "A random leader" }) ?? "");
-    fill(who, h("div.ng-leader-name", l ? l.name : c ? "A random leader" : "A random civilization"), l?.help ? h("div.ng-leader", markup(l.help)) : h("div.dim", c ? "Any of this civilization's leaders." : "Any civilization, with any of its leaders: a surprise at the first turn."));
-    for (const b of civInfo.querySelectorAll("button.leader-card")) b.classList.toggle("chosen", b.dataset.leader === leader.value);
+    const help = l && (c?.leader_help?.[l.type] ?? l.help);
+    fill(
+      who,
+      c ? h("div.ng-leader-name", l ? l.name : "A random leader") : null,
+      help
+        ? h("div.ng-leader", setupFacts(help, l.name))
+        : h("div.dim", c ? "Any of this civilization's leaders." : "Your civilization and leader are revealed on the first turn."),
+    );
+    for (const b of civInfo.querySelectorAll("button.leader-card")) {
+      const chosen = b.dataset.leader === leader.value;
+      b.classList.toggle("chosen", chosen);
+      b.setAttribute("aria-pressed", String(chosen));
+    }
+    about.scrollTop = 0;
   };
   const pickLeader = (type) => {
     leader.value = type;
@@ -199,12 +228,12 @@ export function newGame({ dismissible = true, noGame = false } = {}) {
     const c = st.civilizations.find((x) => x.type === type);
     leader.replaceChildren(h("option", { value: "" }, "Random"), ...(c ? c.leaders.map((l) => h("option", { value: st.leaders[l].type }, st.leaders[l].name)) : []));
     const summary = civSummary(c?.pedia);
-    // What the chosen civilization brings (the server's C++ `parseCivInfos`), its pedia's first
-    // paragraph above it and the whole pedia folded below.
+    civInfo.dataset.realm = type || "random";
+    // One scroll for the leader and the civilization. Keep extended history below the rules.
     fill(
       about,
-      summary ? h("div.civ-summary", markup(summary)) : null,
-      c?.help ? h("div.ng-civ", markup(c.help)) : null,
+      c ? h("div.ng-bio", who, summary ? h("div.civ-summary", markup(summary)) : null) : null,
+      c?.help ? h("div.ng-facts", setupFacts(c.help, c.name)) : null,
       c?.pedia ? h("details.ng-pedia", h("summary", "From the Civilopedia"), h("div", markup(c.pedia))) : null,
     );
     fill(
@@ -214,14 +243,13 @@ export function newGame({ dismissible = true, noGame = false } = {}) {
         face,
         h(
           "div.civ-head-text",
-          h("div.civ-title", bannerEl(type || "CIVILIZATION_RANDOM", { u: 3 }), h("h3", c ? c.name : "Random")),
-          // The leaders beside the portrait, so the description below keeps its height.
-          c ? h("div.leader-cards", leaderCard(null), c.leaders.map((l) => leaderCard(st.leaders[l]))) : null,
-          who,
+          h("div.civ-title", bannerEl(type || "CIVILIZATION_RANDOM", { u: 3 }), h("h3", c ? c.name : "Random civilization")),
+          c ? h("div.leader-cards", leaderCard(null), c.leaders.map((l) => leaderCard(st.leaders[l]))) : who,
         ),
       ),
-      about,
+      c ? about : null,
     );
+    civInfo.scrollTop = 0;
     pickLeader("");
   };
   // A list's selected entry's help, as the select's tooltip.

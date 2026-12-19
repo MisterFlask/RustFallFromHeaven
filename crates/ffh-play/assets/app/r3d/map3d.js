@@ -734,7 +734,10 @@ export class Map3D {
     if (key !== this.overlaySeen) {
       this.overlaySeen = key;
       this.scene.hover = o.hover ? [o.hover.x, o.hover.y, 0, 1] : [0, 0, 0, 0];
-      this.scene.sel = o.sel ? [o.sel.x, o.sel.y, 0, 1] : [0, 0, 0, 0];
+      // A gold ring already marks the selected party in HD-2D. Keep the
+      // plot frame for cities, empty tiles and the other renderers.
+      const party = this.mode === "hd2d" && o.sel && this.stacks?.some((s) => s.picked && s.x === o.sel.x && s.y === o.sel.y);
+      this.scene.sel = o.sel && !party ? [o.sel.x, o.sel.y, 0, 1] : [0, 0, 0, 0];
       const targets = Array.isArray(o.targets) ? o.targets : [];
       const nodes = o.path?.ok ? o.path.nodes ?? [] : [];
       this.scene.setMarks(targets, nodes.map((n) => [n.x, n.y]), reach);
@@ -849,6 +852,13 @@ export class Map3D {
     if (!this.running) return;
     this.raf = requestAnimationFrame(() => this.loop());
     if (this.lost || !this.compiled) return;
+    // Leave the last map frame behind the battle overlay. Rendering water and wind
+    // underneath it can take longer than the hit-stop, especially on integrated GPUs.
+    // Do not feed the time under the overlay to automatic quality when play resumes.
+    if (document.body.classList.contains("battle-open")) {
+      this.renderedAt = null;
+      return;
+    }
     const now = performance.now();
     if (this.renderedAt !== null) {
       const gap = now - this.renderedAt;

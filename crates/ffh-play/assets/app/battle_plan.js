@@ -5,7 +5,7 @@
 // preview), none is worked out by the client.
 
 import { h, toast } from "./dom.js";
-import { uname, ROWS, actionAt, actionText, reachText, specials, oneRound, slotSum, rowsLine, placeOf, slotsUsed, stat, hpOf, tyLabel, assaultLine, sideIdentity } from "./battle_log.js";
+import { uname, ROWS, actionAt, actionText, reachText, specials, oneRound, slotSum, placeOf, slotsUsed, stat, hpOf, tyLabel, assaultLine, sideIdentity } from "./battle_log.js";
 import { loadArt, unitXY, figBox, pic, faceFlip, headChip, uiIcon, btn, add, groundLine, roleBadge, sidePanel, FRAME_W, FRAME_H } from "./battle_stage.js";
 import { roman } from "./squads.js";
 
@@ -46,7 +46,8 @@ async function plan(ctx) {
   await loadArt({ fighters: pv.fighters, plot: pv.plot, from: pv.from, sides: pv.sides });
   if (visit !== P.visit) return;
   ctx.stage.me = me;
-  ctx.stage.setBoard(pv);
+  ctx.stage.setBoard(pv, { planning: true });
+  ctx.refit?.();
   P.pv = pv;
   P.F = pv.fighters;
   P.place = placeOf(P.F, me);
@@ -346,14 +347,33 @@ function render(ctx) {
       squadLines(ctx),
     ),
   );
-  // ---- top centre: battle location and ground rules
-  const city = pv.plot?.city?.name;
+  // Put the objective and the line odds together. Winning a battle can leave a city defended.
+  const city = pv.plot?.city;
+  const fc = P.fc;
   add(
     ui,
     h(
       "div.bt-pnl.bt-mid.bt-plan-head",
-      h("div.bt-plan-title", uiIcon("attack", 15), city ? ` Attack on ${city}` : ` Battle at (${pv.plot?.x ?? "?"}, ${pv.plot?.y ?? "?"})`),
-      groundLine(pv.ground, pv.plot, pv.params),
+      fc ? h(
+        "div.bt-objective",
+        {
+          title: city
+            ? `The city falls when you win and no defender is left in it.${theirsOut.length ? ` ${theirsOut.length} more of theirs wait in it to form the next line.` : ""}`
+            : "The tile falls when you win and every remaining defender is pushed off it.",
+        },
+        h("b", pct(fc.plot_falls_permille ?? 0)), city ? " to take the city" : " to take the tile",
+      ) : null,
+      fc ? h("div.bt-line-odds", h("b", pct(fc.line_wiped_permille ?? 0)), " to wipe out their line") : null,
+      theirsOut.length ? h(
+        "div.bt-row.bt-waiting",
+        { title: city ? "In a city, defenders hold out until none are left." : "Losing the battle pushes them back with the line." },
+        theirsOut.slice(0, 6).map((f) => tipped(f, headChip(f, pv.sides, { w: 27, h: 26, flip: true }))),
+        h("span", `${theirsOut.length} defender${theirsOut.length === 1 ? "" : "s"} waiting`),
+      ) : null,
+      h("div.bt-banner-meta",
+        h("span.bt-ell", city ? `Attack on ${city.name}` : `Battle at (${pv.plot?.x ?? "?"}, ${pv.plot?.y ?? "?"})`),
+        groundLine(pv.ground, pv.plot, pv.params),
+      ),
     ),
   );
   // ---- top right: the defender
@@ -365,41 +385,23 @@ function render(ctx) {
       { color: ctx.stage.cols[1 - me][0] },
       h("div.bt-meta-row.small", def.force ? [h("b.bt-force", def.force), h("span.dim", "·")] : null, h("span.dim", `${slotsUsed(P.def, F)} of ${pv.slots[1 - me].total} slots · ${pv.lanes[1 - me]} lanes`)),
       defSquadLine(),
-      theirsOut.length
-        ? h("div.bt-row.wrap.small.bt-waiting", { title: pv.plot?.city ? "In a city, defenders hold out until none are left" : "Losing the battle pushes them back with the line" }, h("span.dim", `${theirsOut.length} more waiting on the tile`), theirsOut.slice(0, 8).map((f) => tipped(f, headChip(f, pv.sides, { w: 22, h: 22, flip: true }))))
-        : null,
     ),
   );
-  // ---- bottom left: the pool's other units (what the auto formation left out), the rule
-  const benchRows = mineOut.map((f) =>
-    tipped(
-      f,
-      h(
-        "div.bt-bench",
-        { "data-b": f.b, title: "" },
-        headChip(f, pv.sides, { w: 24, h: 22 }),
-        h("b.bt-ell", uname(pv, f.b)),
-        h("div.small.dim", `${rowsLine(f)}${f.large ? " · large" : ""} · ATK ${stat(f.a_x100)} · DEF ${stat(f.dv_x100)}`),
-      ),
-    ),
+  // ---- bottom left: the reserve portraits open the same detailed unit cards as the field.
+  const reserves = mineOut.map((f) =>
+    tipped(f, h("div.bt-bench", { "data-b": f.b, tabIndex: 0, "aria-label": uname(pv, f.b) },
+      headChip(f, pv.sides, { w: 56, h: 54 }), h("span.bt-ell.small", uname(pv, f.b)))),
   );
-  add(
-    ui,
-    pnl(
-      "bl",
-      h("div.bt-row", h("span.bt-h4", "Not in the line"), h("span.dim.small", `${mineIn.length} of ${mineIn.length + mineOut.length} in the line`)),
-      benchRows.length ? h("div.bt-benchlist", benchRows) : h("div.dim.small", "Every unit is in the line."),
-      h("div.bt-rule"),
-      h(
-        "div.small.dim",
-        planSquad()?.dealt
-          ? "One squad attacks, one squad defends. Armies deal a fresh squad automatically at each battle."
-          : "One squad attacks, one squad defends. Your squad stands as its squad board sets it (Squads… in the unit panel, the Armies screen [F5]).",
-      ),
-    ),
-  );
+  add(ui, pnl(
+    "bl",
+    h("div.bt-row", h("span.bt-h4", "Reserves"), h("span.dim.small", `${mineIn.length} of ${mineIn.length + mineOut.length} in the line`)),
+    reserves.length ? h("div.bt-benchlist", reserves) : h("div.dim.small", "Every unit is in the line."),
+    h("div.small.dim.bt-squad-note", planSquad()?.dealt
+      ? "Armies draw a fresh squad each battle."
+      : "Edit the line in Squads… or Armies [F5]."),
+  ));
   // ---- bottom right: the forecast, Attack
-  add(ui, forecastPanel(ctx, { mineIn, theirsIn, theirsOut }));
+  add(ui, forecastPanel(ctx, { mineIn, theirsIn }));
 }
 
 /** `el` with fighter `f`'s tooltip on hover. */
@@ -407,44 +409,44 @@ function tipped(f, el) {
   el.addEventListener("mouseenter", (ev) => showTip(f, ev.clientX, ev.clientY));
   el.addEventListener("mousemove", (ev) => showTip(f, ev.clientX, ev.clientY));
   el.addEventListener("mouseleave", hideTip);
+  el.addEventListener("focus", () => {
+    const rect = el.getBoundingClientRect();
+    showTip(f, rect.right, rect.top);
+  });
+  el.addEventListener("blur", hideTip);
   return el;
 }
 
-function forecastPanel(ctx, { mineIn, theirsIn, theirsOut }) {
+const pct = (p) => `${Math.round(p / 10)}%`;
+
+function lossRow(label, side, lost, total) {
+  const amount = lost / 100;
+  return h(
+    "div.bt-loss",
+    h("span", label),
+    h(`b.${side}`, amount.toFixed(1)),
+    h("span.bt-loss-meter", { "aria-hidden": "true" },
+      h(`span.${side}`, { style: { width: `${total ? Math.min(100, (100 * amount) / total) : 0}%` } })),
+    h("span.dim.small", `of ${total}`),
+  );
+}
+
+function forecastPanel(ctx, { mineIn, theirsIn }) {
   const pv = P.pv;
   const fc = P.fc;
   const war = P.declare !== null;
-  const pct = (p) => `${Math.round(p / 10)}%`;
   const body = [];
   if (fc) {
     const lost = fc.lost_x100 ?? [0, 0];
-    const winPct = Math.max(0, Math.min(100, (fc.attackers_win_permille ?? 0) / 10));
     body.push(
-      h("div.bt-row", h("span.bt-h4", "Forecast"), h("span.dim.small", `${fc.runs} simulated battles`)),
-      h(
-        "div.bt-oddsbar",
-        { title: `Win odds: ${Math.round(winPct)}% attacker · ${Math.round(100 - winPct)}% defender` },
-        h("span.bt-odds-you", { style: { width: `${winPct.toFixed(1)}%` } }),
-        h("span.bt-odds-mid", { "aria-hidden": "true" }),
-      ),
-      h("div.bt-kv", h("span.dim", "You lose"), h("span", h("b.you", (lost[me] / 100).toFixed(1)), h("span.dim", ` of ${mineIn.length} in the line`))),
-      h("div.bt-kv", h("span.dim", "They lose"), h("span", h("b.them", (lost[1 - me] / 100).toFixed(1)), h("span.dim", ` of ${theirsIn.length} in the line`))),
-      h("div.bt-kv", h("span.dim", "Their line wiped out"), h("b", pct(fc.line_wiped_permille ?? 0))),
+      h("div.bt-row", h("span.bt-h4", "Expected losses"), h("span.dim.small", `${fc.runs} simulations`)),
+      lossRow("Yours", "you", lost[me], mineIn.length),
+      lossRow("Theirs", "them", lost[1 - me], theirsIn.length),
       h(
         "div.bt-kv",
         { title: "A side loses when all its units in the line fall; else when more of its units fall; else when its units lose more HP." },
-        h("span.dim", "You win"),
+        h("span.dim", "Chance to win this battle"),
         h(`b${(fc.attackers_win_permille ?? 0) >= 500 ? ".good" : ""}`, pct(fc.attackers_win_permille ?? 0)),
-      ),
-      h(
-        "div.bt-kv",
-        {
-          title: pv.plot?.city
-            ? `The city falls when you win and no defender is left in it.${theirsOut.length ? ` ${theirsOut.length} more of theirs wait in it to form the next line.` : ""}`
-            : "The plot falls when you win and every defender left is pushed back off it.",
-        },
-        h("span.dim", pv.plot?.city ? `${pv.plot.city.name} falls` : "The plot falls"),
-        h(`b${(fc.plot_falls_permille ?? 0) >= 500 ? ".good" : ""}`, pct(fc.plot_falls_permille ?? 0)),
       ),
       fc.attackers_wiped_permille ? h("div.bt-kv", h("span.dim", "Your line wiped out"), h("b.bad", pct(fc.attackers_wiped_permille))) : null,
     );

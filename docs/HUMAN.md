@@ -24,20 +24,17 @@ cargo build --release
 ./target/release/ffh-play serve            # then open http://127.0.0.1:8642/
 ```
 
-The page opens on the title screen: the HD-2D map as a picture (a scene of a played game, rendered
-by the HD-2D renderer, with Basium standing on a meadow), drifting slowly, falling to Hell as a slow time-lapse while the screen is up (a
-burning front, already over a third of the picture when the screen opens, spreads over the rest in
-about a minute and then holds; Basium keeps his colours; `title_doom.js`, a WebGL pass
-over the picture, off under reduced motion or a software WebGL), and the main menu:
+The title screen looks out over a painted valley. Basium stands on the cliff in the foreground.
+On hardware WebGL a front of fire crosses the valley in about a minute while the menu stays
+open. Basium keeps his colours. Software WebGL leaves the fire off. Reduced motion also stops
+the slow camera drift. The main menu offers
 **Continue** (the newest save or autosave, by its time), **New game**, **Load game**, **Options**
 and **How to play** (the help at its first topic). With a game running the title screen goes; the menu's Main menu button
 (the map icon) brings it back with Resume (or `Esc`). The new-game screen lists the civilizations
-with their banners; picking one shows the chosen leader's portrait with its leaders as portrait
-cards (or random) beside it, the first paragraph of its pedia (its trait and how it plays) and, beside it,
-what the leader and the civilization bring: alignment, hero, world spell, each trait's effects,
-starting techs, unique and blocked units and buildings, special abilities (the dialog takes the
-window's height: the list of civilizations is as tall as the column beside it, whose description
-keeps at least 8 lines and scrolls beyond; Start stays in view); then the world
+with their banners. Each playable civilization has its own landscape. Pick a portrait to see
+the leader's alignment, hero, world spell and trait effects for that civilization. The first
+paragraph of its history and its starting technologies, unique units, buildings and abilities
+sit below the portraits. Expand the history to read further. The next controls choose the world
 (opponents, map type: Fractal, Erebus, Erebus Terra or Marches, world size, speed, difficulty,
 climate, sea level, seed, the game's name), game options, victory conditions and a closed "Debug" fold (Start at war, below), each choice's
 description as its tooltip, and "Vanilla experience"
@@ -696,7 +693,9 @@ memory of a declared war, docs/PORTING.md "The memory of wrongs"; the view's `wa
 instead of a `cancel in` count, and `cancel_deal` answers the same (docs/VASSALS.md).
 
 **Cities.** Double-click your city, use the button in the selection panel when your units
-stand in it, or the Cities list (`F1`). The city screen: the plots of the city's radius with
+stand in it, or the Cities list (`F1`). In HD-2D each row pairs the settlement with its current
+production. The growth column shows the turns to the next citizen, “Not growing” or “Starving”.
+The city screen shows the plots of the city's radius with
 their yields (worked ones green, the city's own plot gold, plots another city works dashed;
 click a plot to work it or to stop working it, which turns the citizen into a specialist, as in
 Civ4, and stops the automatic citizens), the citizens as tokens (on a plot, a specialist, without
@@ -727,14 +726,24 @@ wonders, palaces, rituals; "Empire orders: units, wonders, palaces and rituals. 
 builds the rest: see Governance below."): a click places it ahead of the governor's choice, an
 empire order in the queue has a ✕ and the tag "empire order", the governor's orders have none. The build prompt of a
 governed city has the same lists under the same note.
+
+In HD-2D, filter the production list by Units, Buildings, Rituals or Processes. **All** restores
+the full list. A filter stays selected when you change cities if the next city has that group.
+Disabled choices keep their tooltips. On a small screen **Overview**, **Citizens** and
+**Production** jump through the city dialog. On a large screen click directly on the map to
+change the worked plots. The map hides army labels and resource pins until you close the city.
+
 With the isometric map the screen is Civ4's city view: the map glides to the city at the largest
 zoom that shows its radius, veils what lies outside it and draws the radius in gilt, each plot
 with its yields and the worked ones with a citizen; click a plot there to work it or stop. The
 rest of the screen stands in panels at the sides, the interface steps aside, and the camera goes
 back when the screen closes (docs/ISO.md, "The city screen").
 
-**Empire.** **Techs** (`F6`): the tech tree, columns by prerequisite depth and rows in a band
-per lane (`tech_lanes.jsonc`, layout only), each tech a box with its name,
+**Empire.** **Techs** (`F6`) opens the tech tree. In HD-2D the same painting identifies a
+technology in the tree, search results, the map's research button and the details panel. On
+small screens the button beside the current research expands the queue, Inspired technologies
+and wonders when present. **Details** opens the selected technology. The tree uses columns by prerequisite depth and rows in a band
+per lane (`tech_lanes.jsonc`, layout only). Each box shows its name,
 what it unlocks (icons, at most five with "+n"), and its turns and cost for
 one you can research now, its cost otherwise, "known" for one you have; the states read without
 colour too: known (a check mark, muted), researching (a progress bar with its percentage), queued
@@ -1143,7 +1152,14 @@ battlefield). They open from the game as above (the plan from an attack, the bat
 from a battle's links and marker), through the engine's `engage_preview`, `engage` and `battle_log`
 (`apiSource` in `battle.js`); a dev entry opens them over a fixture, `?battle=field` (`&press=1`: the fixture answers as an assault that may press on once; or `forest`,
 `hills`, `city`, `raid`: a city that falls). In an overlay over the darkened map, scaled to fit
-the screen, on one battlefield of M7 tiles with the two lines side by side (the owner's pick of
+the screen, the two lines face each other on one battlefield. Each half uses the terrain of its
+plot. The renderer chooses meadow, straw, frost, ash or ruins for land and falls back to M7 tiles
+for water and unknown terrain. A city gate behind the defenders shows their civilization.
+On portrait and square screens, the two leaders and the objective sit above the battlefield.
+Reserves, the battle log and orders use the full width below it on their respective screens.
+The plan leaves room for a city's gate and the replay keeps the full width of the action in view.
+Tap a fighter in the plan to see its details. You can rotate the screen during a replay.
+The lines stand side by side (the owner's pick of
 the battle-look spike, 2026-11-29, from before/after clips: the attacker's line on the left facing
 right, the defender's on the right facing left; ranks are columns, Rear, Middle, Front | Front,
 Middle, Rear, and lanes are rows, lane 0 at the top, a lane at the same height on both sides; a
@@ -1159,7 +1175,9 @@ is: A, Dv, HP, speed, its actions in each row and whom they reach, its spell, it
 chance to fall, that it starves (in an invested city, docs/SIEGES.md); the pool's units its tactic left out of the line listed, with
 where the tactics are set (the Armies screen, the city screen); the slots and lanes of each side
 and why; the ground (Hills, Forest, City, Open ground: its rules as each name's tooltip); the
-forecast: each side's expected losses, their line wiped out, the plot falls, yours wiped out,
+chance to take the tile or city above the chance to wipe out the defending line, with portraits
+of the defenders waiting behind it. The loss bars compare each side's expected losses with its line
+size. The panel also gives the chance to win this battle and the risk of losing your whole line,
 and the units starving in an invested city on either side ("Starving: 2 of yours, 0 of theirs:
 -25% damage dealt."); on a city, which battle of its assault the attack is, `Assault: battle 2 of 3.`, the
 rule as its tooltip (docs/ENGAGEMENTS.md, "Pressing on at a city"); Watch or Report after the attack; Attack or `Enter`), **the battle** (the log played
@@ -1169,8 +1187,7 @@ line) a melee attacker dashes in over 70 ms, afterimages behind it, to stand in 
 target on the target's own lane, so every melee blow reads across the screen (a shot, a spell or
 a heal keeps a 20 ms still lead); on the contact frame the pair cuts to its impact poses (the
 strike strip's contact frame and the target's flinch frame where the unit has anim-sprint frames,
-else its key poses (`app/pose`: one attack and one hit frame, every unit without strips), else the
-sprite leaning in, a little larger, and the target leaning back), lifted above the field with an
+else the attacker's lunge and the target's flinch from `app/pose`), lifted above the field with an
 ink outline, and everything staged freezes for a hit-stop (130 ms on a crit, 110 on a kill, else
 60 to 110 by the share of the target's HP the blow took, x0.8 for a plain ranged hit; none on a
 miss or a heal) under a four-point star at the contact, the struck in a full white flash; on crits
@@ -1195,10 +1212,12 @@ ranged blows and reduced motion stay at 1x); the camera moves once (2026-12-07):
 plan's whole field at 1x and eases in over 0.9 s, before the first action, to 1.5x (4/3 at a city, moved
 toward the city so it stays in the frame), the field between the side panels and the log; a battle
 replayed from a later event, and reduced motion, start there; an HP bar shows the part a blow took in cream for
-380 ms, then it shrinks away over 240 ms; CRITICAL and SLAIN under the numbers; a miss is a dodge with a whiff, a heal glows, a shot arrives
-as a streak while its shooter stays on its cell (a bow's or crossbow's lands as arrows, a javelin thrower's as
-javelins, a slinger's as stones, an arquebus's as a musket ball's flash, a cannon's as its shot: `RANGED_CARDS`; a battering
-ram stays on its cell too, and every blow of its lands as its iron-capped head driving in: `UNIT_CARDS`); every action but a plain strike or shot names itself on a
+380 ms, then it shrinks away over 240 ms. CRITICAL and SLAIN appear under the numbers. A miss cuts
+to a held dodge pose, a heal glows and a shooter holds its release on its cell.
+The projectile lands over the flinching victim, or in the space a dodging target left. A volley
+marks each target. A blast covers the group. The shot depends on the attacker (arrows, bolts, stones,
+knives, fire, webs and others in `RANGED_CARDS`). A battering ram stays on its cell while its
+iron-capped head drives into the target (`UNIT_CARDS`). Every action but a plain strike or shot names itself on a
 plaque at the top of the field, from its start through its hold ("Charge", "Bombard", "Fireball", "Magic
 bolt"; a charm's name is over its units instead); a damage spell winds up for 0.46 s on its caster's cell (the
 field dims, a rune ring draws itself round its feet, it lifts and raises its hands, its element gathers to them
@@ -1227,8 +1246,11 @@ Archer: -25% damage dealt.", with "starving" over each of them; each side's tact
 name); play/pause `Space` (the action freezes where it is), step
 `→`, skip to the report `Esc`, speeds 1x (the default) to 8x `1`-`4`; played through, the report
 follows) and **the report** (the battlefield where the battle ended, the result in a banner at the
-top, whether the plot fell, each side's tactic and its fallen, escaped and standing with their heads, the whole log; Replay,
-Continue; and, after an attack on a city just made from the plan whose squad may attack it again this
+top, whether the plot fell, each side's tactic and its fallen, escaped and standing with their
+portraits, and the whole log. When reserves still hold the tile with the line, the bottom panel
+shows both counts and up to two portraits per group. It uses the report's fighters and recorded
+pushbacks. If the split cannot account for the total, the panel shows just the recorded count.
+Replay, Continue and, after an attack on a city just made from the plan whose squad may attack it again this
 turn, **Press on** `P`, here and at the watch screen's end: the plan of the next battle opens). While the overlay is open no key reaches the map: the game's own hotkeys (the F-keys,
 `Ctrl+S`, `Ctrl+L`, `Ctrl+1`-`3`, `Tab`, `Backspace`) do nothing, the browser's other keys keep
 theirs. The

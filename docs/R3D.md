@@ -940,6 +940,45 @@ files of 97c0d1b5 against the new ones, two runs each one after the other, Swift
 330, 312 ms and 376, 376 -> 408, 422 ms; `mood` unchanged within the runs' scatter. About a tenth
 of the water pass and 3-5% of a frame, for the cloud's five noise lookups on remembered water.
 
+**Painted terrain, surf, fog and settlement cards** (2026-12-19, docs/HD2D.md §2).
+Two runs of the same release binary and saved position, using the client from `46597eb2` and
+the new client in opposite orders. The figures are median frame times in milliseconds for three
+draws per zoom in Chromium with SwiftShader. `r3d-perf` used the revealed `corrupt` save,
+`--x 48 --y 15 --w 640 --h 400 --configs hd2d --zooms 40,96 --runs 3`.
+
+| Pixels per plot | Old first | New second | New first | Old second |
+|---|---:|---:|---:|---:|
+| 40 | 1047 | 1120 | 958 | 936 |
+| 96 | 1050 | 1174 | 983 | 1238 |
+
+At 40 px the new frame cost 2–7% more. At 96 px the difference changed sign between runs.
+These CPU timings do not predict hardware frame rates. On the HD-2D lab scene at 96 px, 640 × 400,
+animation off, a four-pixel pan changed the mean absolute difference from 6.25 to 6.13 and the
+share of pixels differing by more than 24 from 8.81% to 9.10%. The 128 × 80 Huge reveal took
+8.07 s through the first complete frame and 8.06 s with the sea layer and 203 named seas.
+
+**First Light landscape and lighting** (2026-12-19, [HD-2D map](HD2D.md#first-light)).
+The same revealed `corrupt` save at (48, 15), release binary, SwiftShader and 640 × 400 settings
+as above. The earlier client is the painted map immediately before First Light. Each cell gives
+the median of three frames in milliseconds. The two comparisons ran in opposite orders.
+
+| Pixels per plot | Earlier first | First Light second | First Light first | Earlier second |
+|---|---:|---:|---:|---:|
+| 40 | 1103.9 | 1056.5 | 1033.5 | 1084.1 |
+| 96 | 997.7 | 1080.9 | 939.5 | 968.8 |
+
+The average of the two medians fell 4.5% at 40 px. At 96 px it rose 2.7%, within the variation
+between runs. The painted banks replace duplicate models, reducing the static model count
+from 4,369 to 1,949 on this save. The counter excludes the painted cards. Both builds drew
+from the same 568 unit entries.
+
+In the HD-2D lab scene at 512 × 320 and 128 px per plot with animation off, a four-pixel pan
+gave a mean absolute difference of 6.71 before and 6.47 after at the best match (4 and 5 px).
+The share of pixels differing by more than 24 fell from 10.70% to 9.42%. With `packScene`
+forced on it fell from 10.70% to 9.41%. The first complete frame after revealing the 128 × 80
+Huge map took 13.52 s on terrain and 8.86 s on the Sea layer with 203 named seas.
+These timings measure the software renderer.
+
 GPU numbers: from the GPU bench (§10), whose runs on real cards land in its artifact's database;
 `r3d-perf --gpu` measures the same on a machine with a GPU.
 

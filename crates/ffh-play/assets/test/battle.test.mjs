@@ -389,6 +389,23 @@ test("the fixtures hold together: formations fit their grids, forecasts and logs
   assert.match(L.resultWords(FIXTURES.city.logs[0].log).line, /^Strages holds \(\d+ remaining\)\./);
 });
 
+test("the report shows the defenders on the tile only when the log accounts for all of them", () => {
+  const field = FIXTURES.field.logs[0].log;
+  const defenders = L.fates(field, L.finalState(field))[1];
+  assert.deepEqual(L.defendersOnTile(field, defenders), { standing: [7], waiting: [11, 12] });
+  const claim = (outcome, after = []) => L.defendersOnTile({ ...field, outcome, after }, defenders);
+  assert.equal(claim({ plot_taken: true, defenders_left: 3 }), null);
+  assert.equal(claim({}), null);
+  assert.equal(claim({ defenders_left: 4 }), null);
+  assert.equal(claim({ defenders_left: 2 }), null);
+  assert.equal(claim({ defenders_left: 3, pushed: 1 }), null);
+  assert.deepEqual(claim({ defenders_left: 1, pushed: 2 }, [{ kind: "PushBack", units: [7, 11] }]), { standing: [], waiting: [12] });
+  const city = FIXTURES.city.logs[0].log;
+  assert.deepEqual(L.defendersOnTile(city, L.fates(city, L.finalState(city))[1]), { standing: [7, 12], waiting: [10] });
+  const raid = FIXTURES.raid.logs[0].log;
+  assert.equal(L.defendersOnTile(raid, L.fates(raid, L.finalState(raid))[1]), null);
+});
+
 test("the result and the names are the viewer's: a battle seen by its defender", () => {
   const raid = { ...FIXTURES.raid.logs[0].log, viewer_side: 1 };
   assert.deepEqual([L.resultWords(raid).ribbon, L.resultWords(raid).good], ["DEFEAT", false]);
