@@ -15,7 +15,7 @@ export const NAME = "plan";
 // open until its battle's screens take over); `visit`: counts the plan's openings and leavings (an
 // answer that comes after the plan was left is dropped).
 // `squad`: the attacking squad picked (an id; null: the engine's choice, the strongest).
-const P = { ctx: null, pv: null, F: null, place: null, def: null, hover: null, fc: null, errors: [], declare: null, busy: false, visit: 0, figs: [], tip: null, summons: [], clicks: 0, squad: null };
+const P = { ctx: null, pv: null, F: null, place: null, def: null, hover: null, fc: null, errors: [], declare: null, busy: false, visit: 0, figs: [], tip: null, summons: [], squad: null };
 
 const me = 0;
 
@@ -33,7 +33,6 @@ async function plan(ctx) {
   P.hover = null;
   P.busy = false;
   P.pv = null;
-  P.clicks = 0;
   render(ctx);
   const pv = await ctx.source.preview(P.squad);
   if (visit !== P.visit) return;
@@ -233,12 +232,6 @@ function onMove(ev) {
   else hideTip();
 }
 
-/** A click on the board moves nobody (the auto formation arranges the lines); it is counted for the smoke
- *  test, which checks that. */
-function onClick() {
-  P.clicks++;
-}
-
 export function key(ctx, ev) {
   if (ev.key === "Enter") {
     attack(ctx);
@@ -331,7 +324,7 @@ function render(ctx) {
   }
   const F = P.F;
   // the pointer's layer over the board (under the panels): tooltips only
-  add(ov, h("div.bt-board", { onmousemove: onMove, onmouseleave: () => ((P.hover = null), hideTip()), onclick: onClick }));
+  add(ov, h("div.bt-board", { onmousemove: onMove, onmouseleave: () => ((P.hover = null), hideTip()) }));
   const att = sideIdentity(pv, me);
   const def = sideIdentity(pv, 1 - me);
   const used = slotsUsed(P.place, F);
@@ -566,10 +559,6 @@ export const dev = {
   /** The assault line shown (`Assault: battle n of m.`), or null. */
   get assault() {
     return document.querySelector("#battle .bt-assault")?.textContent ?? null;
-  },
-  /** The clicks the board took (it moves nobody). */
-  get clicks() {
-    return P.clicks;
   },
   /** The preview's errors (the engine's reasons it refuses the attack). */
   get errors() {

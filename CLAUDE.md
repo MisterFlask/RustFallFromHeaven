@@ -92,8 +92,8 @@ anim-sprint/          M7 unit sprite animations (its own project; anim-sprint/AN
      revealed HD-2D map must draw a complete frame within 30 s on SwiftShader (10 s with `--gpu`)
      with zero console errors. See `docs/R3D.md` §10.2 for visual review tiers and batching.
   5. **Transport / web host / `crates/ffh-web` changes:** the site builds (`tools/web-site.sh OUT`).
-  There are no browser smoke tests (removed at the owner's request, 2026-12-18): no check drives
-  the page in a browser before a merge or a deploy.
+  There are no browser smoke tests (removed at the owner's request, 2026-12-18): apart from item 4
+  for shader changes, no check opens the page in a browser before a merge or a deploy.
 - **Merging to `master`** (owner's standing permission): once all applicable gate checks pass,
   merge to `master` (fast-forward when possible) and push without asking (also push any feature
   branch you were asked to develop on). CI deploys `master` to the public site.
