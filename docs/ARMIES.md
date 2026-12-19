@@ -97,7 +97,8 @@ garrison. The guards, the garrison and every army on the plot defend the city to
 already picks the defender among every unit on the plot, a unit on its way included).
 
 **The army sync.** Units change groups for many reasons (the human's Group and Split buttons, a
-unit's move, the AI's grouping), so after every human command, after each army command and in each
+unit's move, the AI's grouping), so after every human command, after each army command, after a
+battle, after a loan of units to a crusade (the lender's) and in each
 player's turn processing (Civ4's doTurn) the armies are settled with the groups: each group of army
 units has one army; the oldest group holding units of an army keeps that army, so a part that split
 off becomes a new army; a group whose units had none gets a new one (a garrison group stays the

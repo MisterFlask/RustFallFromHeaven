@@ -509,8 +509,9 @@ Where the code is:
 - The pay refresh runs from `city_set_population` (when a route touches the city), the origin's two
   modifier changers, `player_change_trade_yield_modifier`, and every change of a route's state
   (section 17: it visits the routes' cities only). The
-  harness (`ffh_harness::check`) checks `trade_stale`: every city's trade yield and every route's
-  stored pay equal a fresh computation, and routes and caravan units refer to each other.
+  harness (`ffh_harness::check`) checks `trade_unsound`: every city's trade yield and every
+  route's stored pay equal a fresh computation, and routes and caravan units refer to each other
+  (`trade_stale`, which the tests check after a refresh, without the cargo's lag: section 9).
 - The exemptions of a caravan in a route (`Unit::route`): `unit_in_boats_at` (never in boats: the
   duel's strength, attrition, the no-heal, the boats' limits), `unit_can_defend` (it defends on
   water), `plot_verify_unit_valid_plot` (never bumped), `unit_is_immune_to_capture`,
@@ -612,15 +613,21 @@ Save format 64. `RouteRefusal` gains `CargoDomestic`, `CargoNoCopy(bonus)`, `Car
 - **Applying** (`cargo_refresh`, the first step of `trade_refresh_pay`): each slot's difference from
   the stored state is applied (the old export and import undone from the stored recipient, the new
   ones done), so a destination that changes hands moves the import to its new owner. A route that
-  ends undoes its slots first. `trade_stale` (the harness) compares the stored state with a fresh
-  computation.
+  ends undoes its slots first. `trade_stale` compares the stored state with a fresh
+  computation: they agree right after a refresh.
 - **When it runs**: wherever `trade_refresh_pay` runs (every route event, a population or modifier
   change), at every player's turn start and turn end, at the end of the game turn, when a deal is
   made or cancelled, and when a capital changes. A resource gained or lost by any other way during
   a turn (an improvement built or pillaged, a network cut) reaches the caravans at the end of that
   player's turn at the latest. The plot group's own recount (`plot_update_plot_group_bonus`) does
   not call it: it runs in remove-and-add pairs, and a change of an export between them would
-  corrupt the counts.
+  corrupt the counts. So between refreshes a caravan may deliver what a fresh computation would
+  not, or at the other premium (a worker finishes a road at its owner's turn start, after that
+  turn's refresh). The harness, which looks at any moment of a turn, checks what no resource
+  count explains (`trade_unsound`, `cargo_unsound`): a slot that cannot deliver whatever its
+  owner's copies delivers nothing; a delivery is of the slot's cargo, to the destination's owner,
+  at one of the two premiums; no premium without a delivery; one slot at most holds the
+  new-resource premium for a recipient and a resource.
 - **Pay**: a delivering slot's half is multiplied by (100 + its premium) / 100; the destination's
   share is taken before (6.3). Plunder reads the stored pay, premium included.
 - **Choosing and refusals**: a cargo on a domestic route is refused (`CargoDomestic`); the same

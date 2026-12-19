@@ -674,7 +674,8 @@ impl Game {
 
     /// The defender's side of a set-up before its summons ([`Game::engage_setup`] and the
     /// summons' plan share it): the slots and the defending squad against `att` (`squads.rs`) in
-    /// its cells. `Err`: nobody to fight.
+    /// its cells. `slots` carries the attacker's side; the defender's is its squad's owner's
+    /// ([`Game::engage_def_slots`]). `Err`: nobody to fight.
     pub(crate) fn engage_def_plan(&self, ctx: &HitCtx, slots: Slots, att: &[Place], candidates: &[UnitId]) -> Result<DefPlan, &'static str> {
         if candidates.is_empty() {
             return Err("there is nobody to fight there");
@@ -688,6 +689,7 @@ impl Game {
         if def.is_empty() {
             return Err("there is nobody to fight there");
         }
+        let slots = self.engage_def_slots(&slots, squads[i].owner);
         Ok(DefPlan { slots, def, squad, number })
     }
 
@@ -803,8 +805,7 @@ impl Game {
         if candidates.is_empty() {
             return Err("there is nobody to fight there");
         }
-        let def_owner = candidates.first().map(|&u| self.units[u].owner);
-        let slots = self.engage_squad_slots_for(p, def_owner);
+        let slots = self.engage_squad_slots_of(p);
         self.tel_autopsy_battle(p, from, to, &force);
         // The plan as a human attacker saw it (preview.rs), before the summons are made: a
         // preview makes the same summons, with the same ids, in a copy of the game.
@@ -1298,8 +1299,7 @@ impl Game {
         if candidates.is_empty() {
             return Err("there is nobody to fight there");
         }
-        let def_owner = candidates.first().map(|&u| self.units[u].owner);
-        let slots = self.engage_squad_slots_for(p, def_owner);
+        let slots = self.engage_squad_slots_of(p);
         self.engage_setup(ctx, slots, vec![Place { unit: m, lane: 0, row: 0 }], candidates, &[])
     }
 

@@ -6,6 +6,14 @@ use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::Idx;
 
+/// Whether army `a` (alive) stands on city `c`'s tile, as its muster there asks. An army whose
+/// units are all gone (killed outside a battle and outside its owner's turn) stands nowhere: its
+/// owner's next army sync removes it and ends its muster (docs/ARMIES.md, "The army sync"), so
+/// until then it passes.
+fn musters_on(g: &Game, a: ArmyId, c: CityId) -> bool {
+    g.army_units(a).is_empty() || g.army_plot(a) == Some(g.city_plot(c))
+}
+
 /// Panics with `invariant: ...` on the first disagreement.
 pub fn check(g: &Game) {
     let fail = |msg: String| -> ! { panic!("invariant: {msg} (turn {})", g.game_turn()) };
@@ -137,8 +145,11 @@ pub fn check(g: &Game) {
         fail(format!("the stored control of seas {stale:?} is stale"));
     }
     // Trade (docs/TRADE.md): each city's trade yield and each route's stored pay equal a fresh
-    // computation; routes and their caravan units refer to each other.
-    let stale = g.trade_stale();
+    // computation; routes and their caravan units refer to each other. What the caravans deliver
+    // is as of the last refresh: a resource gained or lost since (a road a worker finished at its
+    // owner's turn start) reaches them at the end of that player's turn at the latest, so only a
+    // delivery no resource count explains is a disagreement here (`Game::trade_unsound`).
+    let stale = g.trade_unsound();
     if let Some(first) = stale.first() {
         fail(format!("trade: {first} ({} disagreements)", stale.len()));
     }
@@ -320,7 +331,7 @@ pub fn check(g: &Game) {
                     // A muster (docs/MUSTER.md): a land army of the city's owner standing on its
                     // tile.
                     if let Station::Muster(c) = army.station {
-                        let on = g.cities.get(c).is_some_and(|city| city.owner == p) && g.army_plot(a) == Some(g.city_plot(c));
+                        let on = g.cities.get(c).is_some_and(|city| city.owner == p) && musters_on(g, a, c);
                         if fleet || !on {
                             fail(format!("army {a:?} of player {} musters in city {c:?} without standing in it as its owner's", p.0));
                         }
@@ -370,9 +381,9 @@ pub fn check(g: &Game) {
             }
         }
         // City guards (docs/SIEGES.md): every guard stands in a city of its owner, in no army,
-        // with no waypoint, not carried; no city has more than CITY_GUARDS; a city whose type
-        // change does not wait for a turn out of siege has guards of its type only; the muster
-        // within 0..100, 0 for a full squad.
+        // with no waypoint, not carried; no city has more than its cap (a barbarian city: than
+        // CITY_GUARDS); a city whose type change does not wait for a turn out of siege has guards
+        // of its type only; the muster within 0..100, 0 for a full squad.
         for &u in &g.players[p].units {
             if !g.unit_is_city_guard(u) {
                 continue;
@@ -388,10 +399,15 @@ pub fn check(g: &Game) {
         for &c in &g.players[p].cities {
             let guards = g.city_guard_units(c);
             let (full, muster) = (g.city_guard_cap(c), g.cities[c].guard_muster);
-            if guards.len() as i32 > full {
+            // A civilization's cap (its squad places) never falls. A barbarian city's is the
+            // band's size, which falls when the game's difficulty does (flexible difficulty):
+            // nobody is dismissed, so its squad may stand over the cap (never over CITY_GUARDS),
+            // and a muster under way stops at the city's next turn (`city_do_guards`).
+            let most = if g.player_is_barbarian(p) { g.d.defines.city_guards.max(full) } else { full };
+            if guards.len() as i32 > most {
                 fail(format!("city {} of player {} has {} guards (cap {full})", g.cities[c].name, p.0, guards.len()));
             }
-            if !(0..100).contains(&muster) || (guards.len() as i32 == full && muster != 0) {
+            if !(0..100).contains(&muster) || (guards.len() as i32 == most && muster != 0) {
                 fail(format!("city {} of player {} has {} guards and muster {muster}", g.cities[c].name, p.0, guards.len()));
             }
             if !g.cities[c].guard_type_waits {
@@ -434,7 +450,7 @@ pub fn check(g: &Game) {
             // there.
             for o in q.iter() {
                 let Some(a) = o.muster else { continue };
-                let holds = g.armies.get(a).is_some_and(|army| army.owner == p && army.station == ffh_core::army::Station::Muster(c)) && g.army_plot(a) == Some(g.city_plot(c));
+                let holds = g.armies.get(a).is_some_and(|army| army.owner == p && army.station == ffh_core::army::Station::Muster(c)) && musters_on(g, a, c);
                 if !o.empire || o.order_type != ffh_core::data::OrderType::ORDER_TRAIN || !holds {
                     fail(format!("city {} of player {} holds a muster pick of army {a:?} that does not muster there", g.cities[c].name, p.0));
                 }

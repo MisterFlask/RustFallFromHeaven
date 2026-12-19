@@ -50,6 +50,13 @@ impl Slots {
     pub fn ordinary(&self, side: Side) -> i32 {
         self.sides[side.index()].total
     }
+
+    /// These slots with the defender's side holding `places`: the squad that defends decides it
+    /// ([`Game::engage_def_slots`]).
+    pub fn with_defender(mut self, places: i32) -> Slots {
+        self.sides[Side::Defender.index()] = SideSlots { base: places, changes: Vec::new(), total: places, river_only: 0 };
+        self
+    }
 }
 
 impl Game {
@@ -60,24 +67,21 @@ impl Game {
         Slots { sides: [side.clone(), side] }
     }
 
-    /// The slots of player `p`'s squad (both sides set to `p`'s squad size).
+    /// The slots of player `p`'s squad (both sides set to `p`'s squad size). An attack starts
+    /// from the attacker's; the defender's side is set once its squad is known
+    /// ([`Game::engage_def_slots`]).
     pub fn engage_squad_slots_of(&self, p: crate::ids::PlayerId) -> Slots {
         let n = self.player_squad_places(p);
         let side = SideSlots { base: n, changes: Vec::new(), total: n, river_only: 0 };
         Slots { sides: [side.clone(), side] }
     }
 
-    /// Each side's slots for an attacker `att` and optional defender `def` (each side takes its
-    /// owner's squad size).
-    pub fn engage_squad_slots_for(&self, att: crate::ids::PlayerId, def: Option<crate::ids::PlayerId>) -> Slots {
-        let na = self.player_squad_places(att);
-        let nd = def.map_or(self.d.defines.engagement_squad_places, |d| self.player_squad_places(d));
-        Slots {
-            sides: [
-                SideSlots { base: na, changes: Vec::new(), total: na, river_only: 0 },
-                SideSlots { base: nd, changes: Vec::new(), total: nd, river_only: 0 },
-            ],
-        }
+    /// `slots` with the defender's side set to the squad places of `owner`, the owner of the
+    /// squad that defends. A tile can hold units of several players (allies, a friend's units in
+    /// a city), each with its own squad size: the side is its squad's owner's, whoever the first
+    /// unit there belongs to.
+    pub fn engage_def_slots(&self, slots: &Slots, owner: crate::ids::PlayerId) -> Slots {
+        slots.clone().with_defender(self.player_squad_places(owner))
     }
 
     /// Each side's slots for an attack on `ctx.to` (module comment): a squad's.

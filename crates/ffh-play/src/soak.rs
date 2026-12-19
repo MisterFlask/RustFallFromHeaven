@@ -21,6 +21,9 @@
 //! * the AI moves the human's units (`Controller::play_turn`, which uses the rules' mission API
 //!   as a human would), repeated while it moves something, at most 20 times, the session
 //!   running the human's missions in between;
+//! * a targeted world spell that is due (the end-turn gate's `cast_due`) is placed or cast
+//!   through the human's commands: the AI casts its own once a turn before its units move, and
+//!   a unit it then moves next to a legal target leaves the spell due;
 //! * `end_turn`, then `end_turn {force}` if the end-turn gate asks.
 //!
 //! Checks: `ffh_harness::check` every [`RunOptions::check_every`] turns, at most one active player
@@ -350,6 +353,8 @@ pub struct SoakStats {
     pub research_left_open: usize,
     /// `end_turn` answered with the gate's confirmation (then forced).
     pub gate_confirms: usize,
+    /// Targeted world spells cast because they were due before the turn's end.
+    pub world_casts: usize,
     pub checks: usize,
     pub save_checks: usize,
     /// The game turn of the take-over (spawned civilizations).
@@ -584,6 +589,11 @@ impl Driver {
         // Unit actions may have raised a city's culture during this turn. Specialties are
         // mandatory even on quiet turns, unlike the older deferred popups being tested.
         self.answer_specialties(s)?;
+        // A targeted world spell that waits is cast, as the end-turn gate asks of a human.
+        self.cast_due(s)?;
+        if !at_control(s) {
+            return Ok(());
+        }
         // End the turn; the gate's confirmation (popups left open, ready units) is forced.
         if let CmdOk::NeedsConfirm(c) = self.exec(s, Command::EndTurn { force: false, declare_war: false })? {
             // (A raid war's cap, docs/RAIDS.md 13.14, is answered as the gate is: the turn ends.)
@@ -594,6 +604,42 @@ impl Driver {
             self.applied(s, Command::EndTurn { force: true, declare_war: true })?;
         }
         self.stats.turns_played += 1;
+        Ok(())
+    }
+
+    /// The world spell due before the turn ends (`pending.cast_due`, the end-turn gate's
+    /// `Game::player_world_cast_due`): placed, or cast by a unit that can, through the human's
+    /// commands. The AI's own cast runs once a turn, in its empire decisions before its units
+    /// move (`ffh_ai`'s civilization modules), and an AI player's turn ends whatever waits; a
+    /// unit the AI then moves onto a place with a legal target leaves the spell due at the
+    /// human's end turn. The gate says it is due only while a caster has a legal target, so a
+    /// due spell that no command casts is a failure: the gate asks for what the commands refuse.
+    fn cast_due(&mut self, s: &mut Session) -> Result<(), String> {
+        let h = s.human;
+        // (A cast can leave another spell due; each cast ends the wait for its own.)
+        for _ in 0..8 {
+            if s.phase() != Phase::Human(h) {
+                return Ok(());
+            }
+            let Some(spell) = s.g.player_world_cast_due(h) else { return Ok(()) };
+            let mut refused: Vec<String> = Vec::new();
+            let mut cast = false;
+            for cmd in crate::decision::cast_due_commands(&s.g, h, spell) {
+                match s.execute(&cmd) {
+                    Ok(CmdOk::Applied { .. }) => {
+                        cast = true;
+                        break;
+                    }
+                    Ok(CmdOk::NeedsConfirm(c)) => refused.push(format!("{} asks for confirmation: {c:?}", cmd.describe(s.g.d))),
+                    Err(e) => refused.push(format!("{} refused: {} {}", cmd.describe(s.g.d), e.code(), e.detail())),
+                }
+            }
+            if !cast {
+                let why = if refused.is_empty() { "no caster with a target".to_string() } else { refused.join("; ") };
+                return Err(format!("turn {}: {} is due before the turn ends and cannot be cast: {why}", s.g.game_turn(), names::display(s.g.d, spell)));
+            }
+            self.stats.world_casts += 1;
+        }
         Ok(())
     }
 
@@ -794,6 +840,82 @@ pub fn latest_autosave(saves: &Path) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A directory of staged games, removed when dropped.
+    struct Staged(PathBuf);
+
+    impl Staged {
+        fn new(name: &str) -> Staged {
+            let p = std::env::temp_dir().join(format!("ffh-play-soak-{name}-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&p);
+            std::fs::create_dir_all(&p).unwrap();
+            Staged(p)
+        }
+    }
+
+    impl Drop for Staged {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn session(save: &Path) -> Session {
+        let (bytes, sidecar) = save::read_bundle(save).unwrap();
+        Session::load(&bytes, sidecar.as_ref(), Arc::new(AdvisorAnswerer), SessionOptions { journal: false, ..SessionOptions::default() }).unwrap()
+    }
+
+    fn driver() -> Driver {
+        Driver { ai: Ai::new(), stats: SoakStats::default(), last_turn: i32::MIN }
+    }
+
+    /// The end-turn gate asks a human to cast a targeted world spell that waits with a legal
+    /// target (`ffh-play stage ritual-civ:CIVILIZATION_DOVIELLO`: The Cull pending, two warriors
+    /// in the capital). The AI casts its own only once a turn, before its units move, so the
+    /// AI-as-human casts a due one through the commands and then ends its turn. With no legal
+    /// target (`ritual-notarget`) nothing is due: nothing is cast and the turn ends.
+    #[test]
+    fn a_due_world_spell_is_cast_before_the_turn_ends() {
+        let d = ffh_data::global();
+        let spell = d.t::<SpellType>("SPELL_THE_CULL");
+        let ritual = d.t::<ProjectType>("PROJECT_RITUAL_THE_CULL");
+        let end = Command::EndTurn { force: true, declare_war: false };
+        let dir = Staged::new("cast-due");
+        let st = crate::stage::ritual_civ(&dir.0, "CIVILIZATION_DOVIELLO").expect("staged");
+
+        // The cast alone: due, the turn does not end; cast, it ends.
+        let mut s = session(&st.save);
+        let h = s.human;
+        assert_eq!(s.g.player_world_cast_due(h), Some(spell));
+        assert!(s.execute(&end).is_err(), "the gate refuses the end of the turn");
+        let mut dr = driver();
+        dr.cast_due(&mut s).expect("the due spell is cast");
+        assert_eq!(dr.stats.world_casts, 1);
+        assert_eq!(s.g.player_world_cast_due(h), None);
+        assert!(!s.g.player_world_ritual_pending(h, ritual), "cast");
+        let r = s.execute(&end);
+        assert!(matches!(r, Ok(CmdOk::Applied { .. })), "{r:?}");
+
+        // The driver's whole turn, whatever the AI does with the units: no command is refused
+        // and the human's turn is over.
+        let mut s = session(&st.save);
+        let turn = s.g.game_turn();
+        let mut dr = driver();
+        dr.play(&mut s).expect("the turn ends");
+        assert!(s.phase() != Phase::Human(h) || s.g.game_turn() > turn, "the human's turn is over");
+
+        // No legal target: nothing is due, nothing is cast, the turn ends and the cast waits.
+        let dir = Staged::new("cast-notarget");
+        let st = crate::stage::ritual_notarget(&dir.0, "CIVILIZATION_DOVIELLO").expect("staged");
+        let mut s = session(&st.save);
+        let h = s.human;
+        assert_eq!(s.g.player_world_cast_due(h), None);
+        let mut dr = driver();
+        dr.cast_due(&mut s).expect("nothing to cast");
+        assert_eq!(dr.stats.world_casts, 0);
+        let r = s.execute(&end);
+        assert!(matches!(r, Ok(CmdOk::Applied { .. })), "{r:?}");
+        assert!(s.g.player_world_ritual_pending(h, ritual), "still pending");
+    }
 
     #[test]
     fn settings_round_trip_and_names() {

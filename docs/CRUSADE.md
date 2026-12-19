@@ -87,7 +87,9 @@ carrying anything. A civ's first transfer declares war on the target through the
 could not legally declare that war cannot lend (`LendError::CannotDeclareWar`). Lending is allowed
 until dissolution, by called civs and **volunteers** alike (open question 5: yes). Units cannot be
 recalled, and a lender whose units serve against the target cannot trade a peace treaty with it
-(open question 6, **separate peace: no**). Upkeep: none (Host units cost no one anything).
+(open question 6, **separate peace: no**). Upkeep: none (Host units cost no one anything). The
+lender's armies are settled at once (the army sync, docs/ARMIES.md: a loan is agreed in the
+borrower's turn): an army that gave every unit is gone and its muster ended.
 
 **Contribution.** A unit's value is its force at handover (`crusade_unit_force`; it was its
 strength until 2026-11-21, docs/UNIT_STATS.md section 10): the better of attack and

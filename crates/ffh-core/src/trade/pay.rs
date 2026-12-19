@@ -147,11 +147,29 @@ impl Game {
         self.city_set_route_trade(c, x100);
     }
 
-    /// The disagreements between the stored trade state and a fresh computation (the harness's
-    /// check): each city's trade yield, each route's stored pay, and routes and caravan units
-    /// referring to each other. Empty when they agree.
+    /// The disagreements between the stored trade state and a fresh computation: what every
+    /// caravan delivers, each city's trade yield, each route's stored pay, and routes and caravan
+    /// units referring to each other. Empty when they agree, as they do right after
+    /// [`Game::trade_refresh_pay`].
     pub fn trade_stale(&self) -> Vec<String> {
         let mut out = self.cargo_stale();
+        self.trade_books_stale(&mut out);
+        out
+    }
+
+    /// [`Game::trade_stale`] for any moment of a turn (the harness's check): the same, except
+    /// that a resource gained or lost since the last refresh has not reached the caravans yet
+    /// (docs/TRADE.md, "When it runs": at the end of that player's turn at the latest), so of
+    /// what the caravans deliver only what no resource count explains is a disagreement
+    /// (`cargo_unsound`).
+    pub fn trade_unsound(&self) -> Vec<String> {
+        let mut out = self.cargo_unsound();
+        self.trade_books_stale(&mut out);
+        out
+    }
+
+    /// The pay, the yields and the references of [`Game::trade_stale`].
+    fn trade_books_stale(&self, out: &mut Vec<String>) {
         for (id, r) in self.routes.iter() {
             if !self.cities.contains(r.origin) || self.cities[r.origin].owner != r.owner {
                 out.push(format!("route {id:?}: its origin is not its owner's city"));
@@ -192,7 +210,6 @@ impl Game {
                 }
             }
         }
-        out
     }
 
     // ---------------------------------------------------------------------------------------

@@ -123,6 +123,10 @@ impl Game {
         lender.delivered += total;
         lender.units += units.len() as i32;
         self.crusades[idx].had_units = true;
+        // The lender's armies follow the units that left (docs/ARMIES.md, "The army sync"): a loan
+        // is agreed in the borrower's turn, not the lender's, so nothing else settles them before
+        // the lender's next turn. An army that gave every unit is gone and its muster ended.
+        self.player_army_sync(p);
         let n = units.len();
         self.log.msg(turn, Some(p), || format!("Crusade {}: lent {} unit{} (force {})", id.0, n, if n == 1 { "" } else { "s" }, force_text(total)));
         Ok(total)

@@ -5,6 +5,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use ffh_core::army::Station;
 use ffh_core::controller::Controller;
 use ffh_core::crusade::loan::{LoanAnswer, LoanMission, LoanProposal, LoanTerms};
 use ffh_core::crusade::{CrusadeId, CrusadeKind, Dissolution, Objective, Pledge};
@@ -162,6 +163,35 @@ fn lending_transfers_ownership_records_the_lender_removes_upkeep_and_declares_wa
     // Lent units cannot be recalled: there is no API for it, and the lender cannot make peace.
     let peace = ffh_core::utils::set_trade_item(TradeableItem::TRADE_PEACE_TREATY, 0);
     assert!(!g.player_can_trade_item(A, T, &peace, false), "no separate peace while units serve");
+}
+
+/// Lending settles the lender's armies at once (a loan is agreed in the borrower's turn, so
+/// nothing else would before the lender's next turn): an army that gave every unit is gone, its
+/// muster ended and its picks withdrawn; an army that gave some musters on with the rest.
+#[test]
+fn lending_settles_the_lenders_armies_and_their_musters() {
+    let mut g = game(Arc::new(Script::default()));
+    let id = call(&mut g, &[A, B]);
+    let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");
+    let city = g.players[A].cities[0];
+    let whole: Vec<UnitId> = (0..2).map(|_| unit(&mut g, A, "UNIT_WARRIOR", 3, 4)).collect();
+    let part: Vec<UnitId> = (0..3).map(|_| unit(&mut g, A, "UNIT_WARRIOR", 3, 4)).collect();
+    let gone = g.army_form(A, &whole).expect("an army");
+    let kept = g.army_form(A, &part).expect("another army");
+    g.army_muster(A, gone, &[warrior], None).expect("it musters");
+    g.army_muster(A, kept, &[warrior], None).expect("it musters");
+    assert_eq!((g.armies[gone].station, g.armies[kept].station), (Station::Muster(city), Station::Muster(city)));
+    let picks = |g: &Game, a: ArmyId| g.cities[city].order_queue.iter().filter(|o| o.muster == Some(a)).count();
+    assert_eq!((picks(&g, gone), picks(&g, kept)), (1, 1));
+    // Every unit of the first army and one of the second are lent.
+    let lent: Vec<UnitId> = whole.iter().copied().chain([part[0]]).collect();
+    g.crusade_lend(id, A, &lent).expect("A can lend");
+    assert!(!g.armies.contains(gone), "an army that gave every unit is gone");
+    assert_eq!(picks(&g, gone), 0, "its picks are withdrawn");
+    assert_eq!(g.army_muster_city(kept), Some(city), "the other army musters on");
+    assert_eq!(g.army_units(kept), part[1..].to_vec());
+    assert_eq!(picks(&g, kept), 1);
+    ffh_harness::check::check(&g);
 }
 
 /// A vassal that lends gives the Host passage through its whole bloc: its master's open borders

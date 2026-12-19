@@ -150,7 +150,10 @@ held fixed cells in the defender's front row, on top of its squad.)
 **Squads** (the owner's design, 2026-11-21; `army/squad.rs`, `engagement/squads.rs`; tests in
 `crates/ffh-core/tests/squads.rs`). Every land unit that fights stands in a squad: a 3 by 3 grid
 of up to its owner's squad places (3 -> 4 -> 5), kept between battles (`Game::squads`,
-`Unit::squad`, `Unit::squad_cell`, `row * 3 + lane`).
+`Unit::squad`, `Unit::squad_cell`, `row * 3 + lane`). A side of a battle has the slots of its
+squad's owner: on a tile that holds several players' units (allies, a friend's units in a city)
+the defender's slots are those of the owner of the squad that defends (`Game::engage_def_slots`),
+whoever the tile's first unit belongs to.
 
 - *Bodies.* A squad belongs to an army, a city's garrison, a city's guards (`SquadBody::Guard`:
   that city's guard units only, docs/SIEGES.md), or none (loose: heroes, summons,

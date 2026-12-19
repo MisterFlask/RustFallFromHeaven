@@ -810,6 +810,26 @@ pub fn cast_due(g: &Game, p: PlayerId) -> Option<CastDue> {
     Some(CastDue { spell, reason: format!("Before ending the turn: {verb} {name}."), label: format!("{verb_cap} {name} first.") })
 }
 
+/// The commands that settle the world spell `spell` due before `p`'s turn ends
+/// ([`cast_due`]), in the order to try them: its placement at each of its targets, or its cast by
+/// each unit that can, at that unit's first target. The automatic players (the random bot, the
+/// soak's AI-as-human) run the first one the session accepts, as a human runs one from the map.
+pub fn cast_due_commands(g: &Game, p: PlayerId, spell: SpellType) -> Vec<crate::command::Command> {
+    use crate::command::{Command, TargetRef};
+    if g.d.spells[spell].place_on_charge {
+        return g.player_place_targets(p, spell).into_iter().map(|t| Command::Place { spell, target: TargetRef::of(g, t) }).collect();
+    }
+    let mut cmds = Vec::new();
+    for &u in &g.players[p].units {
+        if g.units.contains(u) && g.unit_plot_opt(u).is_some() && g.unit_can_cast_untargeted(u, spell, false) {
+            if let Some(&t) = g.unit_spell_targets(u, spell).first() {
+                cmds.push(Command::CastAt { unit: u, spell, target: TargetRef::of(g, t), confirmed: true });
+            }
+        }
+    }
+    cmds
+}
+
 /// A crusade call waiting for the human's answer.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PendingCall {

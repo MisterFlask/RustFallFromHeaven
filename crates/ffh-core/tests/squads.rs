@@ -21,8 +21,13 @@ struct World {
 }
 
 fn world() -> World {
+    world_of(2)
+}
+
+/// [`world`] with `players` players (the others at peace with everyone).
+fn world_of(players: usize) -> World {
     let d = ffh_data::global();
-    let setup = GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 5);
+    let setup = GameSetup::standard(d, players, "WORLDSIZE_DUEL", 5);
     let mut g = Game::new(d, setup);
     g.game_init();
     let flat = |g: &Game, p: PlotIdx| {
@@ -212,6 +217,57 @@ fn the_defenders_rotate_their_squads() {
     let in_b = |d: &Vec<UnitId>| d.iter().all(|u| b.contains(u));
     assert!((in_a(&defenders[0]) && in_b(&defenders[1])) || (in_b(&defenders[0]) && in_a(&defenders[1])), "{defenders:?}");
     let _ = army_a;
+}
+
+/// A tile shared by two players, both at war with the attacker: the squad that defends fills its
+/// own owner's squad places, whoever the tile's first unit belongs to. (The defender's slots were
+/// those of the first unit's owner: a squad of 5 on 3 slots, or a squad of 3 with 5 slots and the
+/// room for summons that goes with them.)
+#[test]
+fn a_shared_tiles_defending_squad_has_its_own_owners_places() {
+    let mut w = world_of(3);
+    let (p0, p1, p2, from, to) = (w.p0, w.p1, PlayerId(2), w.from, w.to);
+    let d = w.g.d;
+    let (t0, t1, t2) = (w.g.players[p0].team, w.g.players[p1].team, w.g.players[p2].team);
+    for tech in ["TECH_WARFARE", "TECH_MILITARY_STRATEGY"] {
+        w.g.team_set_has_tech(t1, d.t::<TechType>(tech), false, None, false, false);
+        w.g.team_set_has_tech(t2, d.t::<TechType>(tech), true, None, false, false);
+    }
+    assert_eq!((w.g.player_squad_places(p1), w.g.player_squad_places(p2)), (3, 5));
+    w.g.team_declare_war(t0, t2, false, None);
+    w.g.players[p1].human = true;
+    // One squad each: three warriors of player 1; three warriors and two archers of player 2.
+    let small = w.units(p1, "UNIT_WARRIOR", to, 3);
+    let mut large = w.units(p2, "UNIT_WARRIOR", to, 3);
+    large.extend(w.units(p2, "UNIT_ARCHER", to, 2));
+    w.g.army_form(p1, &small).expect("an army");
+    w.g.army_form(p2, &large).expect("an army");
+    let sizes = |w: &World, p: PlayerId| w.squads(p, to).iter().map(|(_, units)| units.len()).collect::<Vec<_>>();
+    assert_eq!((sizes(&w, p1), sizes(&w, p2)), (vec![3], vec![5]));
+    // Two attacks of one warrior each, too weak to take the tile: the squads rotate, so each
+    // defends once.
+    let x1 = w.units(p0, "UNIT_WARRIOR", from, 1);
+    let x2 = w.units(p0, "UNIT_WARRIOR", from, 1);
+    let mut owners: Vec<PlayerId> = Vec::new();
+    for x in [x1[0], x2[0]] {
+        let before = w.g.battle_report_next;
+        let grp = w.g.units[x].group.expect("a group");
+        let (tx, ty) = w.g.map.xy(to);
+        w.g.group_attack_force(grp, tx, ty, MOVE_DIRECT_ATTACK, None).expect("an attack");
+        let r = w.g.battle_reports.iter().find(|r| r.id >= before).expect("a battle");
+        let log = r.log.as_ref().expect("a human's battle is logged");
+        let defenders: Vec<UnitId> = log.fighters.iter().filter(|f| f.side == Side::Defender && f.place.is_some()).map(|f| f.unit).collect();
+        let (owner, squad) = if defenders.iter().all(|u| small.contains(u)) { (p1, &small) } else { (p2, &large) };
+        assert!(defenders.iter().all(|u| squad.contains(u)), "one squad defends: {defenders:?}");
+        assert_eq!(defenders.len(), squad.len(), "the whole squad");
+        let side = &r.sides[Side::Defender.index()];
+        assert_eq!(side.slots, w.g.player_squad_places(owner), "the slots of the squad's owner (player {})", owner.0);
+        assert_eq!(side.used, squad.len() as i32);
+        assert!(side.used <= side.slots, "{} units on {} slots", side.used, side.slots);
+        owners.push(owner);
+    }
+    owners.sort();
+    assert_eq!(owners, vec![p1, p2], "each squad defended once");
 }
 
 /// A drop on another body's squad moves the unit to that body (army to army; army to garrison

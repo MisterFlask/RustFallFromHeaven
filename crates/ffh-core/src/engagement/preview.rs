@@ -398,8 +398,7 @@ impl Game {
         }
         let force: Vec<UnitId> = formation.iter().map(|q| q.unit).collect();
         let view = self.engage_def_view(p, to, &force, inp.war);
-        let def_owner = view.candidates.first().map(|&u| self.units[u].owner);
-        let slots = self.engage_squad_slots_for(p, def_owner);
+        let slots = self.engage_squad_slots_of(p);
         let mut plan = self.engage_plan_finish(ctx, slots, pool, formation, auto, view, None)?;
         plan.setup.squads[Side::Attacker.index()] = field.get(squad).and_then(|f| f.squad);
         plan.squads = squads;
@@ -659,8 +658,7 @@ impl Game {
         }
         let force: Vec<UnitId> = auto.iter().map(|q| q.unit).collect();
         let view = self.engage_forecast_view(p, target, &force, extra_defenders, WarTest::AtWar);
-        let def_owner = view.candidates.first().map(|&u| self.units[u].owner);
-        let slots = self.engage_squad_slots_for(p, def_owner);
+        let slots = self.engage_squad_slots_of(p);
         self.engage_plan_finish(ctx, slots, pool, auto.clone(), auto, view, None)
     }
 
@@ -722,8 +720,7 @@ impl Game {
         let ctx = HitCtx::sally(from, to);
         let force: Vec<UnitId> = att.iter().map(|q| q.unit).collect();
         let view = self.engage_def_view(p, to, &force, WarTest::AtWar);
-        let def_owner = view.candidates.first().map(|&u| self.units[u].owner);
-        let slots = self.engage_squad_slots_for(p, def_owner);
+        let slots = self.engage_squad_slots_of(p);
         let plan = self.engage_plan_finish(ctx, slots, force, att.clone(), att, view, None)?;
         let g = plan.scratch.as_deref().unwrap_or(self);
         let mut forecast = g.engage_forecast_sampled(&plan.setup, &plan.view, runs.max(1));
@@ -896,8 +893,7 @@ impl Game {
         let plan_of = |w: usize, alive: &[UnitId], gone: &[UnitId]| -> Option<(Plan, Vec<BattleEffect>)> {
             let wave = &waves[w];
             let view = DefView { candidates: alive.to_vec(), on_plot: view0.on_plot.iter().copied().filter(|u| !gone.contains(u)).collect(), declared: view0.declared.clone() };
-            let def_owner = alive.first().map(|&u| self.units[u].owner);
-            let slots = self.engage_squad_slots_for(p, def_owner);
+            let slots = self.engage_squad_slots_of(p);
             let plan = self.engage_plan_finish(wave.ctx, slots, wave.pool.clone(), wave.formation.clone(), wave.formation.clone(), view, Some(made_copies)).ok()?;
             let pre = plan.scratch.as_deref().unwrap_or(self).engage_pre_battle(&plan.setup);
             Some((plan, pre))
@@ -1135,8 +1131,7 @@ impl Game {
         let plan_of = |k: usize, formation: &[Place], alive: &[UnitId]| -> Option<(Plan, Vec<BattleEffect>)> {
             let on_plot = view0.on_plot.iter().copied().filter(|u| alive.contains(u) || !view0.candidates.contains(u)).collect();
             let view = DefView { candidates: alive.to_vec(), on_plot, declared: view0.declared.clone() };
-            let def_owner = alive.first().map(|&u| self.units[u].owner);
-            let slots = self.engage_squad_slots_for(p, def_owner);
+            let slots = self.engage_squad_slots_of(p);
             let pool: Vec<UnitId> = formation.iter().map(|q| q.unit).collect();
             let plan = self.engage_plan_finish(ctxs[k], slots, pool, formation.to_vec(), formation.to_vec(), view, Some(&made_copies)).ok()?;
             let pre = plan.scratch.as_deref().unwrap_or(self).engage_pre_battle(&plan.setup);

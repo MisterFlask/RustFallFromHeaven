@@ -317,7 +317,9 @@ immediately"); at a completion the spell becomes the owner's pending cast
   requirements casts it (`unit_has_ritual_charge` reads the pending cast; the cast clears it). A
   human cannot end the turn while it has a valid target (`Game::player_world_cast_due`; ffh-play
   refuses `end_turn`, forced or not, with `Before ending the turn: cast The Cull.`); with no valid
-  target the turn ends and it stays pending. The AI casts it when its own targeting finds a target.
+  target the turn ends and it stays pending. The AI casts it when its own targeting finds a target
+  (once a turn, before its units move; an AI player's turn ends whatever waits). The soak's
+  AI-as-human casts a due one through the commands before it ends its turn, as the bot does.
 - The pending cast is the player's: losing the city that completed it changes nothing.
 - One cast pending at most per player (the ritual is not started again while it is pending), one
   city building it at a time (`world_rituals::cannot_create`, player-wide, outside a visibility

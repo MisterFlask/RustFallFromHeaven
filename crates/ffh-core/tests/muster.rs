@@ -330,12 +330,17 @@ fn a_siege_that_begins_after_does_not_end_it() {
 fn the_army_gone_merged_or_disbanded_and_the_city_lost_leave_no_pick() {
     let mut w = world();
     let warrior = w.ty("UNIT_WARRIOR");
-    // Destroyed.
+    // Destroyed. Until its owner's next army sync the army is still listed, with its order and
+    // no unit (units killed outside a battle and outside their owner's turn): the harness accepts
+    // that.
     let a = w.home_army();
     w.g.army_muster(P0, a, &[warrior, warrior], None).unwrap();
     for u in w.g.army_units(a) {
         w.g.unit_kill(u, false, None);
     }
+    assert_eq!(w.g.armies[a].station, Station::Muster(w.home));
+    assert_eq!(w.g.army_muster_city(a), None, "it musters no more");
+    ffh_harness::check::check(&w.g);
     w.g.player_army_sync(P0);
     assert!(!w.g.armies.contains(a));
     assert!(!w.any_pick());

@@ -164,7 +164,7 @@ impl Game {
             if def.is_empty() {
                 continue;
             }
-            let Ok(setup) = self.engage_setup_placed(*ctx, slots.clone(), att.to_vec(), def, candidates.to_vec(), &[]) else { continue };
+            let Ok(setup) = self.engage_setup_placed(*ctx, self.engage_def_slots(slots, squads[i].owner), att.to_vec(), def, candidates.to_vec(), &[]) else { continue };
             let mut rng = Rng::new(seed_of(&words));
             let mut score: i64 = 0;
             for _ in 0..runs {

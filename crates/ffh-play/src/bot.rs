@@ -454,22 +454,7 @@ impl Bot {
     /// unit that can, at its first target.
     fn cast_due(&mut self, s: &mut Session) {
         let Some(spell) = s.g.player_world_cast_due(s.human) else { return };
-        let g = &s.g;
-        let mut cmds = Vec::new();
-        if g.d.spells[spell].place_on_charge {
-            if let Some(&t) = g.player_place_targets(s.human, spell).first() {
-                cmds.push(Command::Place { spell, target: crate::command::TargetRef::of(g, t) });
-            }
-        } else {
-            for &u in &g.players[s.human].units {
-                if g.units.contains(u) && g.unit_plot_opt(u).is_some() && g.unit_can_cast_untargeted(u, spell, false) {
-                    if let Some(&t) = g.unit_spell_targets(u, spell).first() {
-                        cmds.push(Command::CastAt { unit: u, spell, target: crate::command::TargetRef::of(g, t), confirmed: true });
-                    }
-                }
-            }
-        }
-        for cmd in cmds {
+        for cmd in crate::decision::cast_due_commands(&s.g, s.human, spell) {
             if self.ok(s, cmd) {
                 return;
             }

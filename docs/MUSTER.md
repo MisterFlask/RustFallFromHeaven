@@ -105,7 +105,9 @@ Code: `crates/ffh-core/src/army/muster.rs` (the order, its refusals `army_muster
 `player_muster_check`); the queue's hooks in `city/turn.rs` (`OrderKind::Muster`, the delivery in
 `city_pop_order`); `Station::Muster` in `army/fleet.rs`. Tests: `crates/ffh-core/tests/muster.rs`.
 The harness checks that every muster pick names an army that musters in its city and that a
-mustering army stands in a city of its owner. Telemetry: `muster` (`ordered`, `delivered`,
+mustering army stands in a city of its owner (an army whose units are all gone, killed outside a
+battle and outside its owner's turn, stands nowhere until its owner's next army sync removes it
+and ends its muster: the check leaves it out). Telemetry: `muster` (`ordered`, `delivered`,
 `withdrawn`), docs/TELEMETRY.md.
 
 ## 4. The soldiers' upkeep curve (part b)

@@ -289,6 +289,50 @@ impl Game {
         out
     }
 
+    /// [`Game::cargo_stale`] for any moment of a turn (the harness's check, which runs between
+    /// refreshes): a resource gained or lost since the last refresh has not reached the caravans
+    /// yet (docs/TRADE.md, "When it runs"), so a slot that could deliver, given a copy, may
+    /// deliver or not, at either premium. The disagreements no resource count explains: a slot
+    /// delivers that cannot whatever its owner's copies (no cargo, the caravan lost, the route
+    /// closed, not arrived or domestic), delivers another resource than its cargo or to another
+    /// player than its destination's owner; a premium that is neither level's, or one without a
+    /// delivery; two slots at the new-resource premium for one recipient and resource.
+    pub(crate) fn cargo_unsound(&self) -> Vec<String> {
+        let d = &self.d.defines;
+        let mut out = Vec::new();
+        let mut firsts: BTreeMap<(PlayerId, BonusType), i32> = BTreeMap::new();
+        for (r, route) in self.routes.iter() {
+            for slot in 0..CARAVAN_SLOTS {
+                let s = &route.slots[slot];
+                let Some((rec, b)) = s.delivering else {
+                    if s.premium != 0 {
+                        out.push(format!("route {r:?}: slot {slot} delivers nothing at {}%", s.premium));
+                    }
+                    continue;
+                };
+                if let Some(why) = self.cargo_blocked(r, slot) {
+                    out.push(format!("route {r:?}: slot {slot} delivers {:?} at {}% ({})", s.delivering, s.premium, why.text()));
+                    continue;
+                }
+                if s.cargo != Some(b) || self.cities[route.destination].owner != rec {
+                    out.push(format!("route {r:?}: slot {slot} delivers {:?}, its cargo {:?} to player {}", s.delivering, s.cargo, self.cities[route.destination].owner.0));
+                }
+                if s.premium != d.trade_cargo_new_percent && s.premium != d.trade_cargo_percent {
+                    out.push(format!("route {r:?}: slot {slot} delivers {:?} at {}%", s.delivering, s.premium));
+                }
+                if s.premium == d.trade_cargo_new_percent && d.trade_cargo_new_percent != d.trade_cargo_percent {
+                    *firsts.entry((rec, b)).or_insert(0) += 1;
+                }
+            }
+        }
+        for ((rec, b), n) in firsts {
+            if n > 1 {
+                out.push(format!("{n} caravans deliver {b:?} to player {} at {}%", rec.0, d.trade_cargo_new_percent));
+            }
+        }
+        out
+    }
+
     fn bonus_name(&self, b: BonusType) -> String {
         self.d.text.name(&self.d.bonuses[b].base.description).to_string()
     }

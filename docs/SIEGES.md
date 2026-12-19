@@ -48,8 +48,11 @@ exemption), `crates/ffh-core/tests/capture_vassal.rs` and `tests/crusade.rs` (th
 capture), `crates/ffh-core/src/engagement/siege_tests.rs` (guards in
 a battle and under a bombard), `crates/ffh-core/tests/sieges.rs`, `crates/ffh-data/tests/guards.rs`;
 the harness checks the guards' invariants every turn of every stress game
-(`ffh_harness::check`: a guard stands on a city of its owner, in no army, at most `CITY_GUARDS`
-a city, of the city's type unless a type change waits for a siege to end).
+(`ffh_harness::check`: a guard stands on a city of its owner, in no army, at most the city's
+cap, of the city's type unless a type change waits for a siege to end). A barbarian city's cap is
+the band's size, which falls when the game's difficulty does (flexible difficulty): nobody is
+dismissed, the squad stands over its cap (at most `CITY_GUARDS`) and musters nobody, and a
+muster under way stops at the city's next turn; the check accepts both.
 
 ## Guards
 

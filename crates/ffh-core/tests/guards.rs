@@ -581,6 +581,55 @@ fn barbarian_cities_follow_the_same_rules() {
     assert!(guards.iter().all(|&u| w.g.unit_curr_hit_points(u) == max), "revolted whole");
 }
 
+/// A barbarian city's cap is the band's size, which falls when the game's difficulty does
+/// (flexible difficulty: the barbarians appear later on an easier one). Nobody is dismissed: the
+/// squad stands over its cap and musters nobody, and a muster under way stops at the city's next
+/// turn. The harness accepts both.
+#[test]
+fn a_barbarian_citys_guards_stay_when_its_cap_falls() {
+    let mut w = world();
+    let d = w.g.d;
+    let barbarian = w.g.barbarian_player();
+    // The difficulties with the earliest and the latest barbarians, and the first turn their
+    // bands differ in size.
+    let first = |h: HandicapType| d.handicaps[h].barbarian_creation_turns_elapsed;
+    let hard = d.handicaps.keys().min_by_key(|&h| first(h)).expect("a difficulty");
+    let easy = d.handicaps.keys().max_by_key(|&h| first(h)).expect("a difficulty");
+    let size = |g: &mut Game, h: HandicapType, turn: i32| {
+        (g.handicap, g.elapsed_game_turns) = (h, turn);
+        g.barbarian_band_size()
+    };
+    let turn = (0..2000).find(|&t| size(&mut w.g, hard, t) > size(&mut w.g, easy, t)).expect("a turn the bands differ");
+    let (high, low) = (size(&mut w.g, hard, turn), size(&mut w.g, easy, turn));
+    assert!(low < high && high <= d.defines.city_guards, "{low} < {high}");
+    // Founded whole on the hard difficulty.
+    w.g.handicap = hard;
+    let bc = w.g.player_init_city(barbarian, 20, 5, true, true);
+    assert_eq!((w.g.city_guard_cap(bc), w.g.city_guard_units(bc).len() as i32), (high, high));
+    // The difficulty falls: the cap with it, the guards stay and nobody musters.
+    w.g.handicap = easy;
+    assert_eq!((w.g.city_guard_cap(bc), w.g.city_guard_units(bc).len() as i32), (low, high));
+    ffh_harness::check::check(&w.g);
+    w.g.city_do_guards(bc);
+    assert_eq!((w.g.city_guard_units(bc).len() as i32, w.g.cities[bc].guard_muster), (high, 0));
+    assert_eq!(w.g.city_guard_muster(bc).stopped, Some(MusterStop::Full));
+    ffh_harness::check::check(&w.g);
+    // A muster under way when the cap falls to the guards the city has: it stops at the city's
+    // next turn.
+    w.g.handicap = hard;
+    while w.g.city_guard_units(bc).len() as i32 > low {
+        w.g.unit_remove_quietly(w.g.city_guard_units(bc)[0]);
+    }
+    w.g.city_do_guards(bc);
+    let under_way = w.g.cities[bc].guard_muster;
+    assert!(under_way > 0 && (w.g.city_guard_units(bc).len() as i32) == low, "a muster under way: {under_way}");
+    w.g.handicap = easy;
+    ffh_harness::check::check(&w.g);
+    w.g.city_do_guards(bc);
+    assert_eq!((w.g.city_guard_units(bc).len() as i32, w.g.cities[bc].guard_muster), (low, 0));
+    ffh_harness::check::check(&w.g);
+}
+
 #[test]
 fn a_razed_city_leaves_no_guards() {
     let mut w = world();

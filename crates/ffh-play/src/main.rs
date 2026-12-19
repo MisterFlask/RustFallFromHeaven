@@ -360,7 +360,7 @@ fn cmd_soak_run(args: &[String]) {
             println!("END\t{} ({:.1} s, checksum {:08x}, save {})", o.end_text(d), o.secs, o.checksum as u32, o.save_fnv);
             println!("CITIES\t{}\t{}", o.human_cities, o.ai_cities.iter().map(|c| c.to_string()).collect::<Vec<_>>().join(","));
             println!(
-                "STATS\thuman p{} {}{}: cities {} vs AI {:?}; turns {} prod {} auto {} research {} events {} (closed {}) votes {} left open {} (research {}) gate {}; decisions {:?} events deferred {} research AI {} moved {}; checks {}+{}{}",
+                "STATS\thuman p{} {}{}: cities {} vs AI {:?}; turns {} prod {} auto {} research {} events {} (closed {}) votes {} left open {} (research {}) gate {} world spells {}; decisions {:?} events deferred {} research AI {} moved {}; checks {}+{}{}",
                 o.human.0,
                 o.human_civ.map_or("?", |c| d.type_name(c)),
                 match game.civ() {
@@ -379,6 +379,7 @@ fn cmd_soak_run(args: &[String]) {
                 st.popups_left,
                 st.research_left_open,
                 st.gate_confirms,
+                st.world_casts,
                 o.session.decisions,
                 o.session.events_deferred,
                 o.session.research_ai_picks,

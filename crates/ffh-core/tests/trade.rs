@@ -1111,6 +1111,54 @@ fn both_premiums_and_their_end() {
     w.consistent();
 }
 
+/// A resource gained or lost between refreshes (a road a worker finishes at its owner's turn
+/// start; here a copy given and taken with no refresh) reaches the caravans at the end of that
+/// player's turn (9, "When it runs"). Until then what a caravan delivers is the last refresh's:
+/// the harness accepts that (`trade_unsound`), not a delivery no resource count explains.
+#[test]
+fn a_resource_gained_between_refreshes_reaches_the_caravans_at_the_turn_end() {
+    let mut w = world();
+    let g = gems(&w);
+    let (low, high) = (w.g.d.defines.trade_cargo_percent, w.g.d.defines.trade_cargo_new_percent);
+    w.give(w.capital, g, 1);
+    let r = cargo_route(&mut w, [Some(g), None]);
+    assert_eq!(w.g.routes[r].slots[0].premium, high, "the recipient has none");
+    // The recipient's own copy, with no refresh: the caravan keeps the high premium for now.
+    w.g.city_change_free_bonus(w.far, g, 1);
+    assert_eq!(w.g.routes[r].slots[0].premium, high, "as of the last refresh");
+    assert!(!w.g.trade_stale().is_empty(), "a fresh computation says the low premium");
+    assert!(w.g.trade_unsound().is_empty(), "{:?}", w.g.trade_unsound());
+    // The recipient's turn ends: the low premium.
+    w.g.player_do_turn(w.p1);
+    assert_eq!(w.g.routes[r].slots[0].premium, low);
+    w.consistent();
+    // The owner's only copy gone, with no refresh: delivered until its turn ends.
+    w.g.city_change_free_bonus(w.capital, g, -1);
+    assert_eq!(w.g.routes[r].slots[0].delivering, Some((w.p1, g)), "as of the last refresh");
+    assert!(!w.g.trade_stale().is_empty(), "a fresh computation says no copy to send");
+    assert!(w.g.trade_unsound().is_empty(), "{:?}", w.g.trade_unsound());
+    w.g.player_do_turn(w.p0);
+    assert_eq!(w.g.routes[r].slots[0].delivering, None);
+    assert!(w.g.trade_unsound().is_empty(), "{:?}", w.g.trade_unsound());
+    w.consistent();
+    // And back, with no refresh: nothing delivered until the next one.
+    w.g.city_change_free_bonus(w.capital, g, 1);
+    assert_eq!(w.g.routes[r].slots[0].delivering, None, "as of the last refresh");
+    assert!(w.g.trade_unsound().is_empty(), "{:?}", w.g.trade_unsound());
+    w.g.trade_refresh_pay();
+    assert_eq!(w.g.routes[r].slots[0].delivering, Some((w.p1, g)));
+    w.consistent();
+    // What no resource count explains is a disagreement at any moment: a premium that is
+    // neither level's, a delivery of a route that has not arrived.
+    let kept = w.g.routes[r].slots[0].premium;
+    w.g.routes[r].slots[0].premium = kept + 1;
+    assert!(!w.g.trade_unsound().is_empty(), "a premium of no level");
+    w.g.routes[r].slots[0].premium = kept;
+    assert!(w.g.trade_unsound().is_empty());
+    w.g.routes[r].arrived = false;
+    assert!(!w.g.trade_unsound().is_empty(), "a delivery before the first arrival");
+}
+
 #[test]
 fn two_routes_with_one_resource() {
     let mut w = world();
