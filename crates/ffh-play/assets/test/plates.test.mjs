@@ -23,21 +23,21 @@ test("a capital's star: its civilization", () => {
   assert.equal(P.plateTip("shield", capital, { civ: "Svartalfar" }), null, "no other mark");
 });
 
-test("the mark of a technology held with a city: a barbarian city that holds it is a Stronghold", () => {
+test("the mark of a city's Wonder: a barbarian city that holds one is a Stronghold", () => {
   const ctx = { wonderName: "Elemental Foundry", wonderTier: "II", wonderHelp: "Allows the Elemental Foundry." };
   const held = P.plateTip("wonder", { id: 9, wonder: 3 }, ctx);
-  assert.equal(held.title, "✦ Technology: Elemental Foundry");
-  assert.deepEqual(held.lines.map((l) => l.text), ["Allows the Elemental Foundry.", "Held with this city"], "a civilization's city: no tier");
-  assert.deepEqual(held.reminders, [{ keyword: "KEYWORD_HELD_WITH_CITY" }]);
+  assert.equal(held.title, "✦ Wonder: Elemental Foundry");
+  assert.deepEqual(held.lines.map((l) => l.text), ["Allows the Elemental Foundry."], "a civilization's city: no tier");
+  assert.deepEqual(held.reminders, []);
   const stronghold = P.plateTip("wonder", { id: 9, wonder: 3, stronghold: true }, ctx);
   assert.equal(stronghold.title, held.title);
-  assert.deepEqual(stronghold.lines.map((l) => l.text), ["Allows the Elemental Foundry.", "Held with this city", "Stronghold (tier II)"]);
-  assert.deepEqual(stronghold.reminders, [{ keyword: "KEYWORD_STRONGHOLD" }, { keyword: "KEYWORD_HELD_WITH_CITY" }]);
-  // The words the player is shown: the game's own (a technology), never the code's name for it,
-  // and the rule is the keywords' reminder text, not a line here.
+  assert.deepEqual(stronghold.lines.map((l) => l.text), ["Allows the Elemental Foundry.", "Stronghold (tier II)"]);
+  assert.deepEqual(stronghold.reminders, [{ keyword: "KEYWORD_STRONGHOLD" }]);
+  // The words the player is shown: a Wonder, never the code's name for it ("True Wonder"), and
+  // the stronghold's rules are its keyword's reminder text, not lines here.
   for (const tip of [held, stronghold]) {
     const text = [tip.title, ...tip.lines.map((l) => l.text)].join(" ");
-    assert.ok(!/wonder/i.test(text), text);
-    assert.ok(!/controls this city|razed/i.test(text), text);
+    assert.ok(!/true wonder|technology/i.test(text), text);
+    assert.ok(!/only by capture|revolts/i.test(text), text);
   }
 });

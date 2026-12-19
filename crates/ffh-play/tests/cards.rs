@@ -225,25 +225,25 @@ fn a_true_wonder_shows_on_its_city_and_transfers_on_capture() {
     let city = arr(&view, "cities").iter().find(|x| x.get("id").and_then(Json::as_i64) == Some(cap_city.0 as i64)).unwrap();
     assert_eq!(city.get("stronghold").and_then(Json::as_bool), Some(false));
 
-    // The tech's effects name it a technology held with a city, the keyword whose reminder holds
-    // the rule; the player is not shown the code's name for it ("True Wonder"), and the rule is
-    // not restated in the effects.
+    // The tech's effects name it a Wonder (the owner, 2026-12-19: these are Wonders; never the
+    // code's "True Wonder") and say where one comes from: a stronghold, the keyword whose
+    // reminder holds the stronghold's rules.
     let data = s.query(&Query::Data).unwrap();
     let entry = &arr(data.get("tables").unwrap(), "TechType")[wonder.idx()];
     let effects = entry.get("effects").and_then(Json::as_str).unwrap();
-    assert!(effects.contains("Technology [KW=KEYWORD_HELD_WITH_CITY]held with a city[\\KW]"), "{effects}");
-    assert!(!effects.to_lowercase().contains("wonder (tier") && !effects.contains("True Wonder") && !effects.contains("controls"), "{effects}");
+    assert!(effects.contains("Wonder. Starts the game in a [KW=KEYWORD_STRONGHOLD]Stronghold[\\KW]; cannot be built."), "{effects}");
+    assert!(!effects.to_lowercase().contains("wonder (tier") && !effects.contains("True Wonder") && !effects.to_lowercase().contains("held with"), "{effects}");
     let keys: Vec<&str> = arr(entry, "reminders").iter().filter_map(|r| r.get("key").and_then(Json::as_str)).collect();
-    assert_eq!(keys, ["KEYWORD_HELD_WITH_CITY"], "{effects}");
-    // A stronghold's reminder is shown with the held technology's.
+    assert_eq!(keys, ["KEYWORD_STRONGHOLD"], "{effects}");
     let spell = &arr(data.get("tables").unwrap(), "SpellType")[d.t::<SpellType>("SPELL_CONVERT_CITY_RANTINE").idx()];
     let keys: Vec<&str> = arr(spell, "reminders").iter().filter_map(|r| r.get("key").and_then(Json::as_str)).collect();
-    assert_eq!(keys, ["KEYWORD_STRONGHOLD", "KEYWORD_HELD_WITH_CITY"]);
+    assert_eq!(keys, ["KEYWORD_STRONGHOLD"]);
 }
 
-/// No text the player reads names a "True Wonder": that is the code's and the docs' name for a
-/// technology held with a city (the owner's rule, 2026-12-19: no internal jargon in what the
-/// player is shown). Every text of the data and every entry's effects.
+/// No text the player reads names a "True Wonder": that is the code's and the docs' name for
+/// the Wonders the strongholds hold, which the player reads as Wonders (the owner's rule,
+/// 2026-12-19: no internal jargon in what the player is shown). Every text of the data and every
+/// entry's effects.
 #[test]
 fn no_text_names_a_true_wonder() {
     let d = ffh_data::global();
@@ -423,7 +423,7 @@ fn the_world_spell_is_listed_while_its_cast_is_pending() {
 #[test]
 fn the_staged_stronghold_is_converted_by_rantine_who_is_consumed() {
     let dir = common::TempDir::new("stage-stronghold");
-    let st = ffh_play::stage::stronghold(&dir.0).expect("staged");
+    let st = ffh_play::stage::stronghold(&dir.0, "stronghold").expect("staged");
     let int = |k: &str| st.get(k).and_then(Json::as_i64).unwrap_or_else(|| panic!("{k}"));
     let save = std::path::PathBuf::from(st.get("save").and_then(Json::as_str).expect("save"));
     let (bytes, sidecar) = ffh_play::save::read_bundle(&save).unwrap();
@@ -448,10 +448,49 @@ fn the_staged_stronghold_is_converted_by_rantine_who_is_consumed() {
     let pq = s.query(&Query::Plot { x, y, units: Vec::new(), squads: false }).unwrap();
     assert_eq!(pq.get("city").and_then(|c| c.get("stronghold")).and_then(Json::as_bool), Some(false), "a civilization's wonder city is no stronghold");
     s.query(&Query::View).unwrap();
-    // The player's log says what was gained, in the game's words (a technology, with its city).
-    let told = format!("Technology gained with {}: {}.", s.g.d.text.name(&s.g.cities[city].name), s.g.d.text.name(&s.g.d.techs[wonder].base.description));
+    // The player's log says what was gained, in the game's words (a Wonder, with its city).
+    let told = format!("Wonder gained with {}: {}.", s.g.d.text.name(&s.g.cities[city].name), s.g.d.text.name(&s.g.d.techs[wonder].base.description));
     let log = s.query(&Query::Log { since: 0 }).unwrap();
     let texts: Vec<&str> = arr(&log, "entries").iter().filter_map(|e| e.get("text").and_then(Json::as_str)).collect();
     assert!(texts.contains(&told.as_str()), "{told}: {texts:?}");
     assert!(!texts.iter().any(|t| t.to_lowercase().contains("true wonder")), "{texts:?}");
+}
+
+/// Text without its `[...]` marks (icons, colours, line breaks).
+fn plain(s: &str) -> String {
+    let mut out = String::new();
+    let mut depth = 0;
+    for ch in s.chars() {
+        match ch {
+            '[' => depth += 1,
+            ']' if depth > 0 => depth -= 1,
+            _ if depth == 0 => out.push(ch),
+            _ => {}
+        }
+    }
+    out
+}
+
+/// A Wonder that is a wonder building (`deck::wonder_building`: the building stands in the
+/// Wonder's stronghold and is never built) reads as one thing: the Wonder's effects neither allow
+/// nor construct its building, and the building does not name the Wonder as its requirement.
+#[test]
+fn a_wonder_and_its_building_read_as_one_thing() {
+    let d = ffh_data::global();
+    let data = ffh_play::view::data::data(d);
+    let tables = data.get("tables").unwrap();
+    let mut n = 0;
+    for t in d.techs.keys().filter(|&t| ffh_core::deck::is_true_wonder(d, t)) {
+        let Some(b) = ffh_core::deck::wonder_building(d, t) else { continue };
+        n += 1;
+        let name = d.text.name(&d.techs[t].base.description);
+        let effects = plain(arr(tables, "TechType")[t.idx()].get("effects").and_then(Json::as_str).unwrap());
+        assert!(effects.contains("Wonder. Starts the game in a Stronghold; cannot be built."), "{name}: {effects}");
+        for no in ["Can Construct", "Allows ", "Can build the", "When built", "it is built"] {
+            assert!(!effects.contains(no), "{name} says {no:?}: {effects}");
+        }
+        let building = plain(arr(tables, "BuildingType")[b.idx()].get("effects").and_then(Json::as_str).unwrap());
+        assert!(!building.contains(&format!("Requires {name}")), "{name}'s building: {building}");
+    }
+    assert!(n > 0, "no Wonder with a wonder building");
 }

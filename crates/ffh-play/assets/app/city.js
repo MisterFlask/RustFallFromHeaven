@@ -530,17 +530,15 @@ function moodView(c) {
   );
 }
 
-/** The technology held with city `c` (docs/CARDS.md, section 1; the player is not shown the
- *  code's name for it): its name and help. The rule that it is held with the city is the
- *  keyword's (KEYWORD_HELD_WITH_CITY), in the reminder box of the section's tooltip. */
+/** The Wonder city `c` holds (docs/CARDS.md, section 1): its name and help. */
 function wonderView(c) {
   if (c.wonder === null || c.wonder === undefined) return null;
   const name = dname("TechType", c.wonder);
   const e = info("TechType", c.wonder);
   return h(
     "section.section.city-wonder",
-    { "aria-label": "Technology held with this city", tip: infoTip("TechType", c.wonder, { title: `✦ Technology: ${name}` }) },
-    h("h4", "✦ Technology held with this city"),
+    { "aria-label": "Wonder", tip: infoTip("TechType", c.wonder, { title: `✦ Wonder: ${name}` }) },
+    h("h4", "✦ Wonder"),
     h("div.wonder-title", name),
     e?.help ? h("div.small", markup(e.help)) : null,
   );

@@ -106,15 +106,17 @@ pub fn suit_name(d: &GameData, suit: UnitClassType) -> String {
     name.strip_prefix("Great ").unwrap_or(&name).to_string()
 }
 
-/// The lines that say what kind of technology card tech `t` is (the code's "True Wonder",
-/// docs/CARDS.md, section 1): one held with a city, the keyword whose reminder holds the rule
-/// (`KEYWORD_HELD_WITH_CITY`); plus its faith if any. The player is not shown the code's name for
-/// it, and not its band: that is the tier of the stronghold that holds it, named there.
+/// The lines that say what card tech `t` is to the player: a Wonder (docs/CARDS.md, section 1;
+/// the code's "True Wonder", a name the player is not shown), with where one comes from: it
+/// starts the game in a stronghold (the keyword, whose reminder holds the stronghold's rules).
+/// Plus its faith if any. Its band is not shown: that is the tier of the stronghold, named there.
 fn card_lines(d: &GameData, t: TechType, b: &mut String, _known: Option<&dyn Fn(TechType) -> bool>) {
     let info = &d.techs[t];
     let Some(card) = &info.card else { return };
-    b.push_str(NEWLINE);
-    b.push_str("[ICON_BULLET]Technology [KW=KEYWORD_HELD_WITH_CITY]held with a city[\\KW]");
+    if ffh_core::deck::is_true_wonder(d, t) {
+        b.push_str(NEWLINE);
+        b.push_str("[ICON_BULLET]Wonder. Starts the game in a [KW=KEYWORD_STRONGHOLD]Stronghold[\\KW]; cannot be built.");
+    }
     if let Some(r) = card.religion {
         b.push_str(NEWLINE);
         b.push_str(&format!("[ICON_BULLET]Gaining it spreads {} to three of your cities.", names::display(d, r)));
@@ -133,7 +135,9 @@ fn mana_line(d: &GameData, mana: &[BonusType], b: &mut String) {
 }
 
 /// What card `t` unlocks, by the content that names it as its tech (units, buildings, builds,
-/// civics, projects, processes, promotions, spells), whoever plays it.
+/// civics, projects, processes, promotions, spells), whoever plays it. A Wonder's own building
+/// (`deck::wonder_building`) is not one of them: it stands in the Wonder's city and is never
+/// built.
 fn card_unlocks(d: &GameData, t: TechType, b: &mut String) {
     let mut list = |what: &str, colour: &str, items: Vec<String>| {
         for (i, item) in items.iter().enumerate() {
@@ -151,6 +155,7 @@ fn card_unlocks(d: &GameData, t: TechType, b: &mut String) {
         d.buildings
             .keys()
             .filter(|&x| d.buildings[x].prereq_and_tech == Some(t) || d.buildings[x].prereq_and_techs.contains(&Some(t)))
+            .filter(|&x| ffh_core::deck::wonder_building(d, t) != Some(x))
             .map(|x| names::display(d, x).into_owned())
             .collect(),
     );

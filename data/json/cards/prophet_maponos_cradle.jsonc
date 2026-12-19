@@ -46,7 +46,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_MAPONOS_CRADLE": "Maponos's Cradle",
-    "TXT_KEY_TECH_CARD_MAPONOS_CRADLE_HELP": "[ICON_BULLET]Allows Maponos's Cradle (national): +2[ICON_FOOD].[NEWLINE][ICON_BULLET]Every 20 turns its city makes a free Settler, without losing population; with no free city site within 10 plots, a Worker instead.",
+    "TXT_KEY_TECH_CARD_MAPONOS_CRADLE_HELP": "[ICON_BULLET]Its city: +2[ICON_FOOD].[NEWLINE][ICON_BULLET]Every 20 turns its city makes a free Settler, without losing population; with no free city site within 10 plots, a Worker instead.",
     "TXT_KEY_TECH_CARD_MAPONOS_CRADLE_PEDIA": "A great prophet of Amathaon dedicates a cradle to Maponos the Young, and the city's children are many.",
     "TXT_KEY_BUILDING_MAPONOS_CRADLE": "Maponos's Cradle",
     "TXT_KEY_BUILDING_MAPONOS_CRADLE_PEDIA": "A shrine to Maponos the Young, where the families of settlers are blessed."

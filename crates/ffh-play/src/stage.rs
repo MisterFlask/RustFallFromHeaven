@@ -1527,8 +1527,11 @@ pub fn guards(dir: &Path) -> Result<Json, String> {
 /// human control point (turn 4 of a duel as the Clan of Embers, seed 11, at peace with the
 /// barbarians) where a barbarian city (`city`, at `x`, `y`, 3 to 5 plots from the capital) holds a
 /// tier-II True Wonder, garrisoned by two barbarian Warriors, and Rantine (`rantine`) stands in it,
-/// ready, able to cast Convert City (`spell`).
-pub fn stronghold(dir: &Path) -> Result<Json, String> {
+/// ready, able to cast Convert City (`spell`). `kind`: `stronghold` (the first tier-II True
+/// Wonder without a wonder building: it allows a unit, a spell or a civic) or
+/// `stronghold-building` (one that is a World Wonder building, which stands in the city:
+/// `deck::wonder_building`; `building` in the result).
+pub fn stronghold(dir: &Path, kind: &str) -> Result<Json, String> {
     let d = ffh_data::global();
     let mut s = duel_as(dir, 11, 4, Some("CIVILIZATION_CLAN_OF_EMBERS"))?;
     let h = s.human;
@@ -1553,14 +1556,25 @@ pub fn stronghold(dir: &Path) -> Result<Json, String> {
         .min_by_key(|&(x, y)| (g.plot_distance(x, y, cx, cy), x, y))
         .ok_or("no city site 3 to 5 plots from the capital")?;
     let city = g.player_init_city(barbarian, x, y, true, true);
-    // A tier-II True Wonder no other city holds.
+    // A tier-II True Wonder no other city holds: with its World Wonder building, or without any.
     let held: Vec<TechType> = g.cities.iter().filter_map(|(_, c)| c.wonder).collect();
+    let with_building = kind == "stronghold-building";
+    let world = |t: TechType| {
+        ffh_core::deck::wonder_building(d, t)
+            .filter(|&b| d.buildings[b].building_class_type.is_some_and(|c| d.building_classes[c].max_global_instances == 1))
+    };
     let wonder = d
         .techs
         .keys()
-        .find(|&t| ffh_core::deck::is_true_wonder(d, t) && ffh_core::deck::wonder_band(d, t) == 2 && !held.contains(&t))
+        .filter(|&t| ffh_core::deck::is_true_wonder(d, t) && ffh_core::deck::wonder_band(d, t) == 2 && !held.contains(&t))
+        .find(|&t| if with_building { world(t).is_some() } else { ffh_core::deck::wonder_building(d, t).is_none() })
         .ok_or("no tier-II True Wonder free")?;
     g.cities[city].wonder = Some(wonder);
+    // The Wonder's building stands in its stronghold, as map generation places it.
+    let building = world(wonder).filter(|_| with_building);
+    if let Some(b) = building {
+        g.city_set_num_real_building(city, b, 1);
+    }
     g.city_set_population(city, 3);
     for _ in 0..2 {
         g.player_init_unit(barbarian, d.t::<UnitType>("UNIT_WARRIOR"), x, y, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
@@ -1587,8 +1601,8 @@ pub fn stronghold(dir: &Path) -> Result<Json, String> {
         }
     }
     let turn = g.game_turn();
-    let paths = s.save("stronghold").map_err(|e| format!("save: {e:?}"))?;
-    Ok(crate::jobj! { "stage" => "stronghold", "save" => paths.save.display().to_string(), "turn" => turn, "capital" => capital, "city" => city, "x" => x, "y" => y, "rantine" => rantine, "spell" => Json::idx(spell), "wonder" => Json::idx(wonder) })
+    let paths = s.save(kind).map_err(|e| format!("save: {e:?}"))?;
+    Ok(crate::jobj! { "stage" => kind, "save" => paths.save.display().to_string(), "turn" => turn, "capital" => capital, "city" => city, "x" => x, "y" => y, "rantine" => rantine, "spell" => Json::idx(spell), "wonder" => Json::idx(wonder), "building" => building.map_or(Json::Null, Json::idx) })
 }
 
 /// Unit ids as a JSON array.

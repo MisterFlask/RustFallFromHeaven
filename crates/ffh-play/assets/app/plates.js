@@ -11,7 +11,7 @@ export function starHit(city, cx, cy, r) {
   return { kind: "star", city: city.id, x0: cx - r, y0: cy - r, x1: cx + r, y1: cy + r };
 }
 
-/** The box of the badge of the technology held with `city`, on its plate. */
+/** The box of the mark of the Wonder `city` holds, on its plate. */
 export function wonderHit(city, x0, y0, x1, y1) {
   return { kind: "wonder", city: city.id, x0, y0, x1, y1 };
 }
@@ -31,9 +31,8 @@ export function plateHitAt(hits, x, y, pad = 0) {
  *  attitudes' reminders to show with it); null when there is nothing to say. `ctx`: `civ` (the
  *  owner's civilization), `wonderName`, `wonderTier`, `wonderHelp`.
  *  - star: `Capital of the Svartalfar.`
- *  - wonder (the technology held with the city; the player is not shown the code's name for it):
- *    `✦ Technology: Elemental Foundry`, its help, `Held with this city`; a stronghold's adds
- *    `Stronghold (tier II)`. The rules are the keywords' reminders, not lines here. */
+ *  - wonder (the Wonder the city holds; docs/CARDS.md, section 1): `✦ Wonder: Elemental Foundry`
+ *    and its help; a stronghold's adds `Stronghold (tier II)`, with that keyword's reminder. */
 export function plateTip(kind, city, { civ = null, wonderName = null, wonderTier = null, wonderHelp = null } = {}) {
   switch (kind) {
     case "star":
@@ -42,12 +41,11 @@ export function plateTip(kind, city, { civ = null, wonderName = null, wonderTier
       if (!city || !wonderName) return null;
       const lines = [];
       if (wonderHelp) lines.push({ text: wonderHelp });
-      lines.push({ text: "Held with this city", colour: "#e8c878" });
       // A barbarian city that holds it (the view's `stronghold`): the keyword and its tier, which
       // is the stronghold's (its garrison), so a civilization's city does not show one.
       if (city.stronghold) lines.push({ text: `Stronghold${wonderTier ? ` (tier ${wonderTier})` : ""}` });
-      const reminders = city.stronghold ? [{ keyword: "KEYWORD_STRONGHOLD" }, { keyword: "KEYWORD_HELD_WITH_CITY" }] : [{ keyword: "KEYWORD_HELD_WITH_CITY" }];
-      return { title: `✦ Technology: ${wonderName}`, lines, reminders };
+      const reminders = city.stronghold ? [{ keyword: "KEYWORD_STRONGHOLD" }] : [];
+      return { title: `✦ Wonder: ${wonderName}`, lines, reminders };
     }
   }
   return null;

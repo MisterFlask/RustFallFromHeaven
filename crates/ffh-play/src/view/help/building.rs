@@ -1059,8 +1059,9 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     if *num_teams_prereq > 0 {
         add(&mut h, "TXT_KEY_BUILDING_REQUIRES_NUM_TEAMS", &[Arg::N(*num_teams_prereq)]);
     }
-    // The tooltip's: techs and resources.
-    if let Some(t) = *prereq_and_tech {
+    // The tooltip's: techs and resources. A Wonder's own building (`deck::wonder_building`)
+    // does not name the Wonder as its requirement: to the player they are one thing.
+    if let Some(t) = (*prereq_and_tech).filter(|&t| ffh_core::deck::wonder_building(d, t) != Some(b)) {
         add_req(&mut h, "TXT_KEY_BUILDING_REQUIRES_STRING", &[Arg::S(&highlight(&display(d, t)))]);
     }
     let mut first = true;

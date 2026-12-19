@@ -518,7 +518,7 @@ function drawHudParts(r3d, cam) {
       g.stroke();
       plateHits.push(starHit(city, x + sizeR + 1, y - fs * 0.35, fs * 0.42));
     }
-    // The technology held with the city (docs/CARDS.md, section 1): a distinct golden ribbon above
+    // The Wonder the city holds (docs/CARDS.md, section 1): a distinct golden ribbon above
     // the city plate so barbarian strongholds and the cities that hold one stand out immediately on
     // the HD-2D map. The tier is the stronghold's (its garrison): a civilization's city shows none.
     if (city.wonder !== null && city.wonder !== undefined) {

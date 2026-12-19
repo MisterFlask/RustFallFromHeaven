@@ -1123,15 +1123,16 @@ function showTip() {
   const city = cityAt(x, y);
   if (city) {
     lines.push(h("div.tip-city", `${city.capital ? "★ " : ""}${city.name}`, h("span.dim", ` (${playerName(city.owner)}${city.size !== null && city.size !== undefined ? `, size ${city.size}` : ""}${guardTipText(city)})`), city.besieged ? h("span.bad", " besieged") : null));
-    // The technology held with the city (docs/CARDS.md, section 1; the player is not shown the
-    // code's name for it): its rule is the keyword's, in the side box (KEYWORD_HELD_WITH_CITY). A
-    // barbarian city that holds one (the view's `stronghold`) names that keyword and its tier,
-    // which is the stronghold's (its garrison), with its rule in the side box too.
+    // The Wonder the city holds (docs/CARDS.md, section 1). A barbarian city that holds one (the
+    // view's `stronghold`) names that keyword and its tier, which is the stronghold's (its
+    // garrison), with the keyword's rule in the side box.
     if (city.wonder !== null && city.wonder !== undefined) {
-      lines.push(h("div.tip-wonder", `✦ Technology held with this city: ${dname("TechType", city.wonder)}`));
+      lines.push(h("div.tip-wonder", `✦ Wonder: ${dname("TechType", city.wonder)}`));
       const tier = city.wonder_band ? ` (tier ${["I", "II", "III"][Math.min(2, Math.max(0, city.wonder_band - 1))]})` : "";
-      if (city.stronghold) lines.push(h("div.tip-stronghold", h("span.kw", "Stronghold"), tier));
-      lines.push(remindersNode(keywordReminders(city.stronghold ? ["KEYWORD_STRONGHOLD", "KEYWORD_HELD_WITH_CITY"] : ["KEYWORD_HELD_WITH_CITY"])));
+      if (city.stronghold) {
+        lines.push(h("div.tip-stronghold", h("span.kw", "Stronghold"), tier));
+        lines.push(remindersNode(keywordReminders(["KEYWORD_STRONGHOLD"])));
+      }
     }
     if (city.siege) lines.push(h(`div.tip-siege${city.siege.state === "starvation" ? ".bad" : ".warn"}`, `Siege turn ${city.siege.turn}. ${city.siege.text}`));
     // Raids (docs/RAIDS.md, section 8): contested, overrun or stripped (its text names the state).

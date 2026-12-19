@@ -1,31 +1,36 @@
 #!/usr/bin/env node
-// Screenshots of a stronghold and of the technology held with its city (docs/CARDS.md, section 1;
-// keywords.jsonc KEYWORD_STRONGHOLD, KEYWORD_HELD_WITH_CITY; CLAUDE.md, "Show UI changes in a
-// screenshot"): the HD-2D map
-// (`?renderer=hd2d&force3d=1`; SwiftShader here unless --gpu), crops at deviceScaleFactor 2.
+// Screenshots of a stronghold and of the Wonder it holds (docs/CARDS.md, section 1;
+// keywords.jsonc KEYWORD_STRONGHOLD; CLAUDE.md, "Show UI changes in a screenshot"): the HD-2D
+// map (`?renderer=hd2d&force3d=1`; SwiftShader here unless --gpu), crops at deviceScaleFactor 2.
 //
 //   node tools/stronghold-shots.mjs --bin <built>/ffh-play [--out docs/shots/strongholds]
 //                                   [--assets crates/ffh-play/assets] [--view 844x390] [--gpu]
+//                                   [--stage stronghold-building]
 //
-// `stage stronghold` (a barbarian city of tier II holding a technology, Rantine of the Clan of
-// Embers standing in it):
-// - stronghold-tooltip.png: the city's plot tooltip, its technology line, the Stronghold keyword
-//   and tier, and the two reminders beside it;
-// - stronghold-plate.png: the tooltip of the HD-2D city plate's technology mark, with its
-//   Stronghold line and the reminders;
+// `stage stronghold` (a barbarian city of tier II holding a Wonder, Rantine of the Clan of Embers
+// standing in it):
+// - stronghold-tooltip.png: the city's plot tooltip, its Wonder line, the Stronghold keyword and
+//   tier, and the reminder beside it;
+// - stronghold-plate.png: the tooltip of the HD-2D city plate's Wonder mark, with its Stronghold
+//   line and the reminder;
 // - rantine-convert.png: Rantine selected, the Convert City action's tooltip (its help's two
-//   bullets) with the reminders beside it;
+//   bullets) with the reminder beside it;
 // then Rantine casts it (he is consumed, the city is the player's):
-// - held-city.png: the city screen's section of the technology held with the city, its tooltip
-//   and the Held with a city reminder;
-// - held-research.png: the research screen's line of the technologies held with cities.
+// - wonder-city.png: the city screen's Wonder section and its tooltip;
+// - wonder-research.png: the research screen's line of the Wonders the player's cities hold.
+// `--stage stronghold-building`: the same of a Wonder that is a World Wonder building standing
+// in the city, the files' names prefixed `building-`, plus building-city-screen.png (the whole
+// city screen, where the building is listed).
 
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { ROOT, parseArgs, findBin, tempDir, startServer, stage, until, skipped, chromiumLaunch } from "./web-lib.mjs";
 
-const args = parseArgs(process.argv.slice(2), { bin: "value", out: "value", assets: "value", view: "value", gpu: "flag" });
+const args = parseArgs(process.argv.slice(2), { bin: "value", out: "value", assets: "value", view: "value", stage: "value", gpu: "flag" });
+const STAGE = args.stage ?? "stronghold";
+// The files of the stage with a wonder building are named apart.
+const PRE = STAGE === "stronghold" ? "" : "building-";
 const OUT = path.resolve(args.out ?? path.join(ROOT, "docs", "shots", "strongholds"));
 const ASSETS = path.resolve(args.assets ?? path.join(ROOT, "crates", "ffh-play", "assets"));
 // The window: 1100 x 1000, or --view WxH (844x390: a phone held sideways).
@@ -99,7 +104,7 @@ async function tipText(page) {
 }
 
 /** Fails unless the reminder box of each of `keys` is shown (not hidden, not `no-room`). */
-async function reminderShown(page, keys = ["KEYWORD_STRONGHOLD", "KEYWORD_HELD_WITH_CITY"]) {
+async function reminderShown(page, keys = ["KEYWORD_STRONGHOLD"]) {
   for (const key of keys) {
     const ok = await page.evaluate(
       (key) => [...document.querySelectorAll(`.tip-side:not([hidden]):not(.no-room) .reminder[data-keyword='${key}']`)].some((e) => e.getClientRects().length && e.getBoundingClientRect().width > 0),
@@ -187,7 +192,7 @@ async function mapTip(page, pts, sel, name) {
 async function plotTips(page, st) {
   const p = await cityOnScreen(page, st);
   const below = [14, 20, 26, 8].map((dy) => ({ x: p.x + 10, y: p.y + dy }));
-  await mapTip(page, below, ".tip-stronghold", "stronghold-tooltip.png");
+  await mapTip(page, below, ".tip-stronghold", `${PRE}stronghold-tooltip.png`);
   // The wonder mark's box, as the renderer recorded it (canvas px; map.js plateAt).
   const mark = await page.evaluate((id) => {
     const mv = window.ffh.mapView;
@@ -198,7 +203,7 @@ async function plotTips(page, st) {
   }, st.city);
   if (!mark) throw new Error("the stronghold's plate has no wonder mark");
   const at = [mark];
-  await mapTip(page, at, ".tip-plate", "stronghold-plate.png");
+  await mapTip(page, at, ".tip-plate", `${PRE}stronghold-plate.png`);
 }
 
 /** Rantine selected; his Convert City action's tooltip. */
@@ -248,12 +253,12 @@ async function convert(page, st) {
   return id;
 }
 
-/** The player's city `id` that holds the technology: its screen's section with its tooltip and
- *  reminder; then the research screen's line of the technologies held with cities. */
+/** The player's city `id` that holds the Wonder: its screen's section with its tooltip; then the
+ *  research screen's line of the Wonders the player's cities hold. */
 async function heldShots(page, id) {
   await page.evaluate((id) => window.ffh.emit("open-city", id), id);
   const sel = ".modal.city-screen .section.city-wonder";
-  await until(() => page.evaluate((s) => !!document.querySelector(s), sel), "the city screen's technology section", 60000, 250);
+  await until(() => page.evaluate((s) => !!document.querySelector(s), sel), "the city screen's Wonder section", 60000, 250);
   await sleep(1500);
   const r = await page.evaluate((s) => {
     const e = document.querySelector(s);
@@ -263,13 +268,34 @@ async function heldShots(page, id) {
   }, sel);
   await page.mouse.move(r.x - 3, r.y);
   await page.mouse.move(r.x, r.y);
-  await until(() => page.evaluate(() => /held with a city/i.test([...document.querySelectorAll(".tooltip:not([hidden])")].map((t) => t.textContent).join(" "))), "the technology's tooltip", 30000, 250);
+  await until(() => page.evaluate(() => /Starts the game in a/i.test([...document.querySelectorAll(".tooltip:not([hidden])")].map((t) => t.textContent).join(" "))), "the Wonder's tooltip", 30000, 250);
   await sleep(800);
-  await reminderShown(page, ["KEYWORD_HELD_WITH_CITY"]);
-  await shoot(page, await boxOf(page, [sel, ".tooltip:not([hidden])", ".tip-side:not([hidden])"], 8), "held-city.png");
+  await reminderShown(page);
+  await shoot(page, await boxOf(page, [sel, ".tooltip:not([hidden])", ".tip-side:not([hidden])"], 8), `${PRE}wonder-city.png`);
   console.log(`  ${await page.evaluate((s) => document.querySelector(s).innerText.replace(/\s*\n\s*/g, " / "), sel)}`);
   console.log(`  ${await tipText(page)}`);
   await hideTips(page);
+  // The whole city screen of a Wonder with a building: where the building is listed, and the
+  // building's own tooltip.
+  if (PRE) {
+    await shoot(page, { x: 0, y: 0, w: VIEW.width, h: VIEW.height }, `${PRE}city-screen.png`);
+    const chip = await page.evaluate(() => {
+      const sec = [...document.querySelectorAll(".modal.city-screen .section")].find((s) => /^Buildings \(/i.test(s.querySelector("h4")?.textContent ?? ""));
+      const e = sec?.querySelector(".chips .chip");
+      if (!e) return null;
+      e.scrollIntoView({ block: "center" });
+      const b = e.getBoundingClientRect();
+      return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+    });
+    if (!chip) throw new Error("the city screen lists no building");
+    await page.mouse.move(chip.x - 3, chip.y);
+    await page.mouse.move(chip.x, chip.y);
+    await until(() => page.evaluate(() => !!document.querySelector(".tooltip:not([hidden])")), "the building's tooltip", 30000, 250);
+    await sleep(800);
+    await shoot(page, await boxOf(page, [".tooltip:not([hidden])", ".tip-side:not([hidden])"], 8), `${PRE}building-entry.png`);
+    console.log(`  ${await tipText(page)}`);
+    await hideTips(page);
+  }
   for (let i = 0; i < 3; i++) {
     await page.keyboard.press("Escape");
     await sleep(300);
@@ -277,16 +303,16 @@ async function heldShots(page, id) {
   await page.evaluate(() => void window.ffh.openScreen("research"));
   await until(() => page.evaluate(() => !!document.querySelector(".cards-known")), "the research screen's line", 60000, 250);
   await sleep(1500);
-  await shoot(page, await boxOf(page, [".cards-known"], 8), "held-research.png");
+  await shoot(page, await boxOf(page, [".cards-known"], 8), `${PRE}wonder-research.png`);
   console.log(`  ${await page.evaluate(() => document.querySelector(".cards-known").innerText.replace(/\s*\n\s*/g, " / "))}`);
 }
 
 async function shots(browser, bin, saves) {
-  await onStage(browser, bin, saves, "stronghold", async (page, st) => {
+  await onStage(browser, bin, saves, STAGE, async (page, st) => {
     const c = await page.evaluate((id) => window.ffh.S.view.cities.find((c) => c.id === id), st.city);
     if (!c?.stronghold) throw new Error(`the staged city is not a stronghold: ${JSON.stringify(c)}`);
     await plotTips(page, st);
-    await convertTip(page, st, "rantine-convert.png");
+    await convertTip(page, st, `${PRE}rantine-convert.png`);
     await heldShots(page, await convert(page, st));
   });
 }
