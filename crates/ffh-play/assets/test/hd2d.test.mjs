@@ -22,7 +22,7 @@ const { boatCard, dressSpriteStatic, dressSpriteUnits, PX, SQUAD, squadSpots, WO
 const { IDLE, IDLE_FRAME, idleCard, SpriteLayer } = await import("../app/r3d/hd2d/sprites.js");
 const { plotMoods, moodEmitters, M, CIV_MOOD, RELIGION_MOOD, combine } = await import("../app/r3d/hd2d/mood.js");
 const { CLIFF } = await import("../app/r3d/hd2d/config.js");
-const { riverPoints, riverLevel, riverFall, cascadeFeet } = await import("../app/r3d/scene.js");
+const { Scene, riverPoints, riverLevel, riverFall, cascadeFeet } = await import("../app/r3d/scene.js");
 
 /** The atlas as the dressing sees it (hd2d/sprites.js SpriteAtlas): the PNG sprites, their owners'
  *  variants (`key@css`, recoloured as they load), their civilizations' dyes (`key~civ`) and the
@@ -263,7 +263,7 @@ async function checkBadgeClearance(worldMap, list, stacks) {
       const width = 58;
       const left = map.stackBadgeX(cam, st, p.x, zoom, width);
       if (st.onCity) {
-        assert.ok(st.spot[0] < 0 ? left + width < p.x : left > p.x, "outside the gate");
+        assert.ok(st.anchor.x < st.x + 0.5 ? left + width < p.x : left > p.x, "outside the gate");
       } else {
         const b = st.anchor.banner;
         const foot = map.project(cam, [b.x, b.y, b.z]);
@@ -344,6 +344,64 @@ test("strategic zoom only repeats an owner's label for a detached or focused sta
   assert.ok(put(pin(230, 135, 1)), "a different army");
   assert.ok(put({ ...pin(75, 170), hovered: true }), "inspecting a neighbour");
   assert.ok(put(pin(560, 135)), "a separate front");
+});
+
+test("an army beside a city keeps the nameplate clear when its own front is open", async () => {
+  const { OwnerLabelLayout } = await import("../app/r3d/hud.js");
+  const { world, map, view } = garrisonScene(riders, { field: true });
+  const [stack] = dressSpriteUnits(world, map, atlas).stacks;
+  const layout = new OwnerLabelLayout({ vw: 800, vh: 540, map, labelObstacles: [[380, 210, 780, 407]] });
+  let projected = 0;
+  const badge = (s = stack, x = 291) => layout.badgeTop(s, x, 186, 38, 19, () => {
+    projected++;
+    return 259;
+  });
+  assert.equal(badge(), 186);
+  assert.equal(projected, 0, "no projection on the ordinary path");
+  layout.add([226, 181, 417, 211]);
+  assert.equal(badge(), 263, "the plate is occupied but the foot of the ranks is clear");
+  assert.equal(badge(stack, 390), 186, "the unit strip blocks the alternative");
+  assert.equal(badge({ ...stack, onCity: true }), 186);
+  assert.equal(badge({ ...stack, halfDepth: undefined }), 186);
+  const front = (stack.y - 1) * map.w + stack.x;
+  map.city[front] = 3;
+  assert.equal(badge(), 186, "a city just below");
+  map.city[front] = -1;
+  try {
+    St.setView({ ...view, units: [{ ...view.units[0], y: stack.y - 1 }] });
+    assert.equal(badge(), 186, "another army just below");
+  } finally {
+    St.setView(view);
+  }
+});
+
+test("a garrison name stays outside the walls and clears a Delve marker on that side", async () => {
+  const { OwnerLabelLayout } = await import("../app/r3d/hud.js");
+  const { drawMarksR3d } = await import("../app/marks.js");
+  const layout = new OwnerLabelLayout({ vw: 390, vh: 300 });
+  const pin = { x: 180, y: 112, rw: 13, r: 10, box: [163, 98, 197, 127] };
+  const name = (side) => layout.beside({ ...pin, s: { anchor: { side } } }, 80, 28);
+  const left = name(-1), right = name(1);
+  assert.ok(left[2] < pin.box[0] && right[0] > pin.box[2]);
+  const noop = () => {};
+  const g = {
+    save: noop, restore: noop, beginPath: noop, moveTo: noop, arcTo: noop, closePath: noop,
+    fill: noop, stroke: noop, fillText: noop, measureText: () => ({ width: 26 }),
+  };
+  const map = { ts: 52, nearX: (x) => x, world: { plotHeight: () => 0 }, project: () => ({ x: 120, y: 125 }) };
+  const previous = St.S.view;
+  try {
+    St.setView({ ...buildView(data, {}), delves: [{ x: 3, y: 3 }] });
+    drawMarksR3d(map, {}, g, () => true, "serif", layout);
+  } finally {
+    St.setView(previous);
+  }
+  assert.ok(layout.hits(left));
+  const above = name(-1);
+  assert.ok(above[3] < pin.box[1] && above[0] < pin.x && above[2] > pin.x);
+  assert.deepEqual(name(1), right);
+  layout.add(above);
+  assert.equal(name(-1), null, "leave the shield alone when both positions are occupied");
 });
 
 test("owner labels fit beside their shield without clipping or covering a city or another label", async () => {
@@ -438,6 +496,172 @@ test("a stack with squads shows its strongest squad, the units in no squad besid
   assert.deepEqual(dressSpriteUnits(w, s.map, atlas).list, list);
 });
 const spriteH = (r) => atlas.info(r.key).h;
+
+// Build actual standing cells and sprites. A city can also have independent
+// figures on its plot, e.g. three more riders alongside a four-unit squad.
+function garrisonScene(units, { rows = Array(7).fill("......."), rivers = [], field = false } = {}) {
+  const cities = field ? [] : [{ id: 1, owner: 0, x: 3, y: 3, name: "Gate", capital: true, size: 10 }];
+  const view = buildView(data, {
+    players: [{ civ: "CIVILIZATION_KURIOTATES" }], cities,
+    units: units.map(([type, cell, large = false, rank = 0]) =>
+      ({ type, x: 3, y: 3, stand: cell == null ? null : { rank, cell, large } })),
+  });
+  const map = buildMap(data, rows, { cities, rivers });
+  return { map, view, world: scene({ map, view }) };
+}
+
+const riders = [0, 1, 2, 4, null, null, null].map((cell) => ["UNIT_CENTAUR_CHARGER", cell]);
+
+test("a crowded gate fits the visible squad and three extra mounts in the gaps on one plot", async () => {
+  const { MapHd2d } = await import("../app/r3d/hd2d/index.js");
+  const { map, view, world } = garrisonScene(riders);
+  const { list, stacks } = dressSpriteUnits(world, map, atlas);
+  const [s] = stacks;
+  const figures = figuresOf(list, s);
+  const byX = (a, b) => a.x - b.x;
+  const front = figures.filter((f) => !f.rear).sort(byX), back = figures.filter((f) => f.rear).sort(byX);
+  assert.deepEqual(figures.map((f) => f.uid), view.units.map((u) => String(u.id)));
+  assert.deepEqual([front.length, back.length], [4, 3]);
+  assert.equal(new Set(figures.map((f) => f.id)).size, 1, "all seven still pick the same stack");
+  for (const [i, rear] of back.entries()) {
+    const left = front[i], right = front[i + 1];
+    assert.ok(right.x - left.x > 0.75 * left.w, "neighbouring riders have separate torsos");
+    assert.ok(Math.abs((right.x + left.x) / 2 - rear.x) < 0.01);
+    assert.ok(rear.z < left.z - 0.18 && rear.h < left.h);
+  }
+  const ring = MapHd2d.prototype.ringOf(s);
+  assert.ok(ring.ry < ring.r * 0.6, "shallow marker along the formation");
+  for (const f of figures) {
+    assert.ok(Math.abs(f.x - ring.x) < ring.r && Math.abs(-f.z - ring.y) < ring.ry);
+    assert.equal(Math.floor(f.x), s.x);
+    assert.equal(Math.floor(-f.z), s.y);
+  }
+  await checkBadgeClearance(map, list, stacks);
+});
+
+test("the giant keeps its scale and leaves the three archers an open flank", () => {
+  const army = [["UNIT_HILL_GIANT", 0, true], ...[3, 4, 5].map((cell) => ["UNIT_ARCHER", cell])];
+  const { map, world } = garrisonScene(army);
+  const { list, stacks } = dressSpriteUnits(world, map, atlas);
+  const [giant, ...others] = figuresOf(list, stacks[0]);
+  assert.equal(giant.key, "unit_hill_giant");
+  assert.ok(Math.abs(giant.h / spriteH(giant) - PX.unit * SQUAD.city * SQUAD.big.scale) < 1e-9);
+  assert.equal(others.length, 3);
+  for (const a of others) {
+    assert.ok(Math.abs(a.x - giant.x) > giant.w * 0.6, "no archer directly behind the giant");
+    assert.ok(a.z < giant.z && a.h < giant.h);
+  }
+  const [left, middle, right] = others.sort((a, b) => a.x - b.x);
+  assert.ok(middle.z < Math.min(left.z, right.z) - 0.12, "triangle on the open flank");
+});
+
+test("a change of selected squad restores the gate and the lone guard's original size", async () => {
+  const { MapHd2d } = await import("../app/r3d/hd2d/index.js");
+  const { map, view, world } = garrisonScene([
+    ...[0, 1, 2].map((cell) => ["UNIT_CENTAUR_CHARGER", cell]),
+    ["UNIT_WARRIOR", 1, false, 1],
+  ]);
+  const towns = dressSpriteStatic(world, map, atlas).list.filter((r) => r.city);
+  const packed = [];
+  const layer = Object.assign(Object.create(SpriteLayer.prototype), {
+    records: { cities: towns }, build(name) { packed.push(name); },
+  });
+  const draw = () => {
+    const { list, stacks } = dressSpriteUnits(world, map, atlas);
+    layer.shadeGates(stacks, map.w);
+    return { figures: figuresOf(list, stacks[0]), ring: MapHd2d.prototype.ringOf(stacks[0]) };
+  };
+  const initial = draw();
+  assert.equal(towns[0].shadeGate, true);
+  assert.deepEqual(draw(), initial);
+  assert.deepEqual(packed, ["cities"], "unchanged formation requires no upload");
+  const id = view.units.at(-1).id;
+  St.S.sel = { units: [id], x: 3, y: 3 };
+  try {
+    const { figures, ring } = draw();
+    assert.equal(towns[0].shadeGate, false);
+    assert.equal(figures.length, 1);
+    assert.ok(figures[0].selected && figures[0].uid === String(id));
+    assert.equal(figures[0].h, spriteH(figures[0]) * (PX.unit * SQUAD.city));
+    assert.equal(ring.ry, undefined);
+    assert.ok(ring.fill > 0, "selected guard keeps its gold ring");
+  } finally {
+    St.S.sel = null;
+  }
+  assert.deepEqual(draw(), initial);
+  assert.deepEqual(packed, ["cities", "cities", "cities"]);
+});
+
+test("a wide garrison keeps every foot out of rivers, coves and neighbouring plots", () => {
+  const edge = (x, y, dx, dy) => riverBits(Array.from({ length: 8 }, (_, n) => [x + n * dx, y + n * dy]));
+  const island = Array(7).fill("~~~~~~~");
+  island[3] = "~~~.~~~";
+  for (const settings of [{ rows: island }, { rivers: edge(3, 0, 0, 1) }, { rivers: edge(4, 0, 0, 1) }, { rivers: edge(0, 3, 1, 0) }]) {
+    const { map, world } = garrisonScene(riders, settings);
+    const { list, stacks } = dressSpriteUnits(world, map, atlas);
+    const figures = figuresOf(list, stacks[0]);
+    assert.equal(figures.length, 7);
+    for (const f of figures) {
+      assert.ok(Math.abs(f.x - 3.5) < 0.5 && Math.abs(-f.z - 3.5) < 0.5);
+      assert.ok(world.shoreAt(f.x, -f.z) > 0, "on dry land");
+      assert.ok(world.riverDist(f.x, -f.z) >= RIVER_HALF + RIVER_WANDER, "clear of river wander");
+      assert.ok(figures.every((b) => b === f || Math.hypot(f.x - b.x, f.z - b.z) > 0.1));
+    }
+  }
+});
+
+test("a field army keeps three occupied ranks, a single banner and a clear badge on a ridge", async () => {
+  const { MapHd2d } = await import("../app/r3d/hd2d/index.js");
+  const army = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((cell) => [cell < 3 ? "UNIT_WARRIOR" : "UNIT_ARCHER", cell]);
+  const rows = Array(7).fill(".......");
+  rows[3] = "..hh...";
+  const rivers = riverBits(Array.from({ length: 8 }, (_, y) => [4, y]));
+  const { map, world, view } = garrisonScene(army, { field: true, rows, rivers });
+  const { list, stacks } = dressSpriteUnits(world, map, atlas);
+  const [s] = stacks, figures = figuresOf(list, s);
+  const ring = MapHd2d.prototype.ringOf(s);
+  assert.equal(s.onCity, false);
+  assert.equal(list.filter((r) => r.banner).length, 1);
+  assert.deepEqual(figures.map((r) => r.uid), view.units.map((u) => String(u.id)));
+  for (const [i, f] of figures.entries()) {
+    assert.ok(world.riverDist(f.x, -f.z) >= RIVER_HALF + RIVER_WANDER);
+    const dx = Math.abs(f.x - ring.x) / ring.r, dy = Math.abs(-f.z - ring.y) / ring.ry;
+    assert.ok(dx ** (2 / 0.72) + dy ** (2 / 0.72) < 1, "even the corners stand inside the oval");
+    assert.equal(!!f.rear, i >= 3);
+    if (i >= 3) {
+      const ahead = figures[i - 3];
+      assert.ok(f.z < ahead.z && Math.abs(f.x - ahead.x) > 0.05);
+    }
+  }
+  await checkBadgeClearance(map, list, stacks);
+});
+
+test("formation rings stay on the shelf and rebuild when just their depth changes", () => {
+  const noop = () => {}, uploads = [];
+  const gl = {
+    createBuffer: noop, bindBuffer: noop, deleteBuffer: noop, bufferData: (_, data) => uploads.push(data),
+    createVertexArray: noop, bindVertexArray: noop, deleteVertexArray: noop,
+    enableVertexAttribArray: noop, vertexAttribPointer: noop, vertexAttrib4f: noop,
+  };
+  const world = { heightAt: (x) => x > 1.25 ? 0.2 : 0.8, riverCells: new Set() };
+  const renderer = Object.assign(Object.create(Scene.prototype), { gl, world });
+  const ring = { x: 1, y: 2, r: 0.45, ry: 0.15, width: 0.02, color: "#fff2a8", fill: 0.2 };
+  const draw = () => {
+    renderer.setMarkers([ring], null);
+    const vertex = (axis) => uploads.at(-1).filter((_, i) => i % renderer.ringMesh.stride === axis);
+    return { height: Math.min(...vertex(1)), depth: Math.max(...vertex(2)) + 2 };
+  };
+  const first = draw();
+  assert.ok(first.height > 0.69 && Math.abs(first.depth - 0.16) < 0.001);
+  assert.deepEqual(draw(), first);
+  assert.equal(uploads.length, 1);
+  ring.ry = 0.26;
+  assert.ok(Math.abs(draw().depth - 0.27) < 0.001);
+  assert.equal(uploads.length, 2);
+  delete ring.ry;
+  const plain = draw();
+  assert.ok(plain.height < 0.3 && Math.abs(plain.depth - 0.46 * 0.92) < 0.001, "ordinary rings retain their drape");
+});
 
 test("squadSpots: rows centred, front nearest the camera, each row's figures side by side, staggered", () => {
   const f = (cell, large = false) => ({ stand: { rank: 0, cell, ...(large ? { large } : {}) } });

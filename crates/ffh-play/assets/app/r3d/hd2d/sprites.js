@@ -182,7 +182,8 @@ const SITE_FLAG = 128;
 /** Keep the same lighting for upright cards and those draped over a hillside. */
 function cardFlags(r) {
   return (r.flip ? 1 : 0) | (r.banner ? 2 : 0) | (r.shadow ? 4 : 0) | (r.fade ? 8 : 0) |
-    (r.landscape ? 16 : 0) | (r.city || r.landmark ? SITE_FLAG : 0) | (r.resource ? 256 : 0) | (r.selected ? 512 : 0);
+    (r.landscape ? 16 : 0) | (r.city || r.landmark ? SITE_FLAG : 0) | (r.resource ? 256 : 0) | (r.selected ? 512 : 0) |
+    (r.rear ? 1024 : 0) | (r.shadeGate ? 2048 : 0);
 }
 /** A draped vertex: aPos (3), aWorld (4), then the card's instance floats. */
 const DRAPED_FLOATS = 7 + FLOATS;
@@ -504,6 +505,22 @@ export class SpriteLayer {
     }
     this.records[name] = records;
     this.build(name);
+  }
+
+  /** The visible squad can change on selection alone. Shade just the crowded
+   *  gates, without uploading the rest of the landscape or adding a pass. */
+  shadeGates(stacks, width) {
+    const crowded = new Set();
+    for (const s of stacks) if (s.onCity && s.halfDepth != null && s.anchor.tops.length >= 3) crowded.add(s.k);
+    let changed = false;
+    for (const city of this.records.cities ?? []) {
+      const [x, y] = city.vis;
+      const shade = crowded.has(Math.floor(y) * width + Math.floor(x));
+      if (!!city.shadeGate === shade) continue;
+      city.shadeGate = shade;
+      changed = true;
+    }
+    if (changed) this.build("cities");
   }
 
   /** Re-packs the sets whose sprites have loaded since they were built. */

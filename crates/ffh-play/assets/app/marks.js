@@ -52,7 +52,7 @@ function ownerName(p) {
 }
 
 /** A tag centred at (x, y): `text` in a rounded box of colour `color`, `fs` its font size. */
-function drawTag(g, text, x, y, fs, font, color) {
+function drawTag(g, text, x, y, fs, font, color, labels) {
   g.save();
   g.font = `700 ${Math.round(fs)}px ${font}`;
   g.textAlign = "center";
@@ -61,6 +61,7 @@ function drawTag(g, text, x, y, fs, font, color) {
   const hgt = fs + 6;
   const x0 = x - w / 2;
   const y0 = y - hgt / 2;
+  labels?.add([x0 - 2, y0 - 2, x0 + w + 2, y0 + hgt + 2]);
   const r = hgt / 2;
   g.beginPath();
   g.moveTo(x0 + r, y0);
@@ -140,8 +141,8 @@ export function drawMarksIso(iso, g, f, font = "sans-serif") {
   }
 }
 
-/** r3d/hud.js (the 3D map). `r3d` the renderer. */
-export function drawMarksR3d(r3d, cam, g, inView, font = "sans-serif") {
+/** At strategic zoom reserve each tag in the HUD's owner label layout. */
+export function drawMarksR3d(r3d, cam, g, inView, font = "sans-serif", labels = null) {
   const world = r3d.world;
   const ts = r3d.ts;
   const fs = Math.max(9, Math.min(13, ts * 0.12));
@@ -155,13 +156,13 @@ export function drawMarksR3d(r3d, cam, g, inView, font = "sans-serif") {
       tint(g, pts, e.color, 0.22);
     }
     const p = ground(e.x, e.y, 0.5, 0.5);
-    if (p && inView(p)) drawTag(g, tagText(e), p.x, p.y - Math.max(10, ts * 0.15), fs, font, e.color);
+    if (p && inView(p)) drawTag(g, tagText(e), p.x, p.y - Math.max(10, ts * 0.15), fs, font, e.color, labels);
     drawn.effects++;
   }
   for (const d of delveEnds()) {
     const p = ground(d.x, d.y, 0.5, 0.5);
     if (p && inView(p)) {
-      drawTag(g, "Delve", p.x, p.y - Math.max(10, ts * 0.15), fs, font, DELVE_COLOR);
+      drawTag(g, "Delve", p.x, p.y - Math.max(10, ts * 0.15), fs, font, DELVE_COLOR, labels);
       drawn.delves++;
     }
   }

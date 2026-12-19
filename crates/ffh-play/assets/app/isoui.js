@@ -574,12 +574,23 @@ export function updateInsets() {
   const shown = (el) => (el && el.getClientRects().length ? el.getBoundingClientRect() : null);
   // The card, and the strip of the plot's units standing over it on a wide screen (units.js).
   const sideBox = shown(side);
-  const stripBox = shown(side?.querySelector(".iso-strip"));
+  const strip = side?.querySelector(".iso-strip");
+  const stripBox = shown(strip);
   const card = sideBox ? Math.max(sideBox.height, stripBox ? sideBox.bottom - stripBox.top : 0) : 0;
   if (hd2dSkin()) {
     // The HD-2D map covers the viewport, so these are already HUD coordinates in CSS pixels.
     const boxes = MAP_PANELS.map((id) => id === "side" ? sideBox : shown(document.getElementById(id)));
-    for (const b of [...boxes, stripBox]) {
+    // The strip wraps against the right edge. Its empty left margin is
+    // open map. Bound all rows so scrolling never exposes a hidden label.
+    if (stripBox) {
+      let left = stripBox.right;
+      for (const child of strip.children) {
+        const b = shown(child);
+        if (b?.width) left = Math.min(left, b.left);
+      }
+      if (left < stripBox.right) v.labelObstacles.push([left - 2, stripBox.top - 2, stripBox.right + 2, stripBox.bottom + 2]);
+    }
+    for (const b of boxes) {
       if (b?.width && b.height) v.labelObstacles.push([b.left - 2, b.top - 2, b.right + 2, b.bottom + 2]);
     }
   }

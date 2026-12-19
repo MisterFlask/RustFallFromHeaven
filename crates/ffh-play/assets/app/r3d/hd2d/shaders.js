@@ -17,7 +17,8 @@ export const BANNER_SWAY = 0.035;
  *    iPosRot  base x, y, z, layer of the sprite array
  *    iScale   width, height (world units), phase, flags (1 flip, 2 banner, 4 shadow caster,
  *             8 fade the painted ground at the foot, 16 scenery, 32 an idle strip: four frames, two to a layer from this one, the
- *             second below the first, 64 draped, 128 city or landmark, 256 resource, 512 selected unit)
+ *             second below the first, 64 draped, 128 city or landmark, 256 resource,
+ *             512 selected unit, 1024 rear rank, 2048 shade the lower city wall)
  *    iTint    u extent, v extent (of the 256-texel layer; a frame's), object id, glow
  *    iTeam    owner colour, depth bias (toward the eye, world units)
  *    aExtra   (instanced) anchor across the card (0..1: where the base point is), the map point
@@ -240,6 +241,15 @@ void main() {
   // the hard edge of the isometric diamond.
   if (vFade > 0.0 && vCard.y < vFade && hash12(floor(vUv * 256.0) + vLayer * 7.0) > vCard.y / vFade) discard;
   vec3 c = t.rgb / t.a;
+  // Cool the lower masonry behind a crowded garrison. Leave the skyline
+  // alone and catch a little more light on the heads above the front rank.
+  if ((vFlags & 2048) != 0) {
+    float wall = 1.0 - smoothstep(0.105, 0.44, vCard.y);
+    c = mix(c, c * vec3(0.34, 0.435, 0.60) + vec3(0.022, 0.032, 0.066), wall);
+  }
+  if ((vFlags & 1024) != 0) {
+    c = mix(c, c * vec3(1.21, 1.21, 1.19) + vec3(0.056, 0.035, 0.0), smoothstep(0.1, 0.68, vCard.y));
+  }
   // A dark rim one screen pixel wide inside the silhouette (from the alpha a pixel away, at the
   // card's own mip level), so a figure reads on any ground, a busy wood included, at any zoom.
   if (vKeep > 0.99) {

@@ -10,7 +10,7 @@ import { materialTexture, bakeMaterials } from "./materials.js";
 import { buildAsset, buildAssetLOD } from "./assets/registry.js";
 import { rasterDecals, rasterLight } from "./decals.js";
 import { SEA, RIVER_HALF, RIVER_WANDER, RIVER_BANK } from "./world.js";
-import { hexLinear } from "./math.js";
+import { clamp, hexLinear } from "./math.js";
 import { rng, noiseHashTexture, noiseLattice, dabHashTexture } from "./noise.js";
 
 const RIVER_LAYOUT = { aPos: 3, aExtra: 4 };
@@ -22,6 +22,15 @@ const LOD_PX = 22;
 /** Props are bucketed by squares of this many plots (finer than the terrain chunks: the frustum
  *  test then skips more of what is off screen, for a few more draw calls). */
 const BUCKET = 8;
+
+// Unit outlines sampled once. The formation oval has fuller corners to
+// enclose the outside feet, even in a shallow line of four.
+const RING_STEPS = 28;
+const CIRCLE = Array.from({ length: RING_STEPS + 1 }, (_, i) => {
+  const a = (i / RING_STEPS) * Math.PI * 2;
+  return [Math.cos(a), Math.sin(a)];
+});
+const OVAL = CIRCLE.map((point) => point.map((v) => Math.sign(v) * Math.pow(Math.abs(v), 0.72)));
 const PARTICLE_LAYOUT = { aPos: 3, aNormal: 3, aExtra: 4 };
 
 /** The overlay's marks texture (w x h RGBA bytes, row y at y * w): r 255 on a valid target, g 255
@@ -390,7 +399,8 @@ export class Scene {
   }
 
   /** Team rings (unit stacks, cities) and the path ribbon, draped on the ground. `rings`:
-   *  [{x, y (map plot centre), r, color "#hex", rim "#hex", width}], `path`: [[mx, my], ...]. */
+   *  [{x, y (map plot centre), r, ry (optional depth), color "#hex", rim "#hex", width}],
+   *  `path`: [[mx, my], ...]. */
   setMarkers(rings, path, pathColor) {
     const gl = this.gl;
     this.markers?.dispose();
@@ -399,7 +409,7 @@ export class Scene {
     if (!world) return;
     // The rings change with the stacks and the selection, the path with every hover: the rings
     // keep their own mesh, rebuilt only when they (or the ground) change.
-    const ringKey = rings.map((g) => `${g.x},${g.y},${g.r},${g.color},${g.rim},${g.width},${g.fill}`).join(";");
+    const ringKey = rings.map((g) => `${g.x},${g.y},${g.r},${g.ry},${g.color},${g.rim},${g.width},${g.fill}`).join(";");
     const rebuildRings = ringKey !== this.ringKey || world !== this.ringWorld;
     if (rebuildRings) {
       this.ringMesh?.dispose();
@@ -429,27 +439,39 @@ export class Scene {
     // height lookup per vertex: hundreds of stacks re-ring on every move. Beside a river each of its
     // points looks up the water as well: the patch would smear the water's edge (and where the far
     // side lies low, sink the ring's edge under the surface).
-    const patch = (cx, cy, R) => {
+    const patch = (g, rx, ry) => {
+      const { x: cx, y: cy } = g;
       const N = 4;
       const hs = new Float64Array((N + 1) * (N + 1));
-      for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) hs[j * (N + 1) + i] = Math.max(SEA, world.heightAt(cx - R + (2 * R * i) / N, cy - R + (2 * R * j) / N));
+      for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) hs[j * (N + 1) + i] = Math.max(SEA, world.heightAt(cx - rx + (2 * rx * i) / N, cy - ry + (2 * ry * j) / N));
+      // A wide formation can reach the very lip of a hill. Follow the slope
+      // of the shelf beneath the feet without tracing the cliff face below.
+      if (g.ry != null) {
+        const centre = hs[(hs.length - 1) / 2];
+        for (let i = 0; i < hs.length; i++) hs[i] = clamp(hs[i], centre - 0.10, centre + 0.10);
+      }
       const P = (mx, my) => {
-        const u = Math.min(N - 1e-6, Math.max(0, ((mx - cx + R) / (2 * R)) * N));
-        const t = Math.min(N - 1e-6, Math.max(0, ((my - cy + R) / (2 * R)) * N));
+        const u = Math.min(N - 1e-6, Math.max(0, ((mx - cx + rx) / (2 * rx)) * N));
+        const t = Math.min(N - 1e-6, Math.max(0, ((my - cy + ry) / (2 * ry)) * N));
         const i = Math.floor(u), j = Math.floor(t), fu = u - i, ft = t - j;
         const h = (a, b) => hs[b * (N + 1) + a];
         return (h(i, j) * (1 - fu) + h(i + 1, j) * fu) * (1 - ft) + (h(i, j + 1) * (1 - fu) + h(i + 1, j + 1) * fu) * ft;
       };
-      return rivers && world.riverDist(cx, cy) < R + RIVER_BANK ? (mx, my) => Math.max(P(mx, my), water(mx, my)) : P;
+      return rivers && world.riverDist(cx, cy) < Math.max(rx, ry) + RIVER_BANK ? (mx, my) => Math.max(P(mx, my), water(mx, my)) : P;
     };
-    const N = 28;
-    const cs = Array.from({ length: N + 1 }, (_, k) => [Math.cos((k / N) * Math.PI * 2), Math.sin((k / N) * Math.PI * 2) * 0.92]);
-    const annulus = (cx, cy, r0, r1, c, a, lift, H) => {
-      // Each point of the two circles is draped once.
-      const circle = (r) => cs.map(([cu, cv]) => [cx + cu * r, cy + cv * r]).map(([mx, my]) => [mx, my, H(mx, my) + lift]);
+    // Offset both axes by the stroke width. Multiplying a shallow group's
+    // stroke by its aspect ratio would erase the front rim at play zoom.
+    const annulus = (g, r0, r1, c, a, lift, H) => {
+      const circle = (r) => {
+        const ry = g.ry == null ? r * 0.92 : r === 0 ? 0 : g.ry + (r - g.r);
+        return (g.ry == null ? CIRCLE : OVAL).map(([cu, cv]) => {
+          const mx = g.x + cu * r, my = g.y + cv * ry;
+          return [mx, my, H(mx, my) + lift];
+        });
+      };
       const A = circle(r0), B = circle(r1);
       const corner = (p) => push(p[0], p[1], p[2], c, a);
-      for (let k = 0; k < N; k++) {
+      for (let k = 0; k < RING_STEPS; k++) {
         corner(A[k]);
         corner(B[k]);
         corner(B[k + 1]);
@@ -463,10 +485,10 @@ export class Scene {
       const rim = hexRgbArr(g.rim ?? "#1a1410");
       const r = g.r ?? 0.3;
       const wd = g.width ?? 0.045;
-      const H = patch(g.x, g.y, r + wd);
-      annulus(g.x, g.y, r - wd * 0.5, r + wd * 0.5, rim, 0.75, 0.014, H);
-      annulus(g.x, g.y, r - wd * 0.32, r + wd * 0.32, c, 0.95, 0.016, H);
-      if (g.fill) annulus(g.x, g.y, 0, r - wd * 0.5, c, g.fill, 0.012, H);
+      const H = patch(g, r + wd, (g.ry ?? r) + wd);
+      annulus(g, r - wd * 0.5, r + wd * 0.5, rim, 0.75, 0.014, H);
+      annulus(g, r - wd * 0.32, r + wd * 0.32, c, 0.95, 0.016, H);
+      if (g.fill) annulus(g, 0, r - wd * 0.5, c, g.fill, 0.012, H);
     }
     if (rebuildRings && v.length) this.ringMesh = new Mesh(gl, new Float32Array(v), RIVER_LAYOUT);
     v.length = 0;

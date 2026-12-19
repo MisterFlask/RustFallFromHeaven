@@ -1006,6 +1006,32 @@ four-pixel pan matched at (4, 0) on both clients. The mean absolute difference r
 Forcing `packScene` gave the same results. The first complete frame after revealing the
 128 × 80 map took 10.64 s on Terrain and 12.26 s on Sea with 203 named seas.
 
+**Land formations** (2026-12-19, [squads and banners](HD2D.md#5-the-sprites)).
+The gate shading and rear-rank light use the sprite pass. Changing squads only
+rebuilds the city buffer when a wall changes shade. The comparison with `93bfdb7f`
+reused the release binary, revealed turn-200 save, camera, dimensions and SwiftShader
+settings above. Both clients drew 76 cities, 6,970 static sprites and 528 unit entries.
+They made the same number of draw calls, 199 at 40 px per plot and 52 at 96 px.
+The table gives the median frame time in ms from each three-frame run.
+
+| Pixels per plot | Earlier run 1 | New run 1 | New run 2 | Earlier run 2 |
+|---|---:|---:|---:|---:|
+| 40 | 986.1 | 1269.5 | 1263.6 | 1195.1 |
+| 96 | 1061.7 | 1186.4 | 1199.9 | 1107.3 |
+
+Both short runs were slower with the new client. The earlier client alone varied
+by 209 ms at 40 px. Alternating the warmed clients in one browser as above gave
+16-frame medians of 1,088.6 and 1,075.4 ms at 40 px, and 1,184.4 and 1,212.1 ms
+at 96 px. That is a 1.2% decrease in frame time at strategic zoom and a 2.3%
+increase at play zoom on this software renderer.
+
+In the `squads` scene at 512 × 320 and 120 px per plot with animation off, both
+clients matched the pan at (5, 0). The mean absolute difference went from 4.27
+to 4.26 and the share of pixels off by more than 24 went from 3.21% to 3.17%.
+Forcing `packScene` gave the same results. The release build drew a complete frame
+after revealing the 128 × 80 map in 8.06 s on Terrain and 7.61 s on Sea with
+203 named seas.
+
 GPU numbers: from the GPU bench (§10), whose runs on real cards land in its artifact's database;
 `r3d-perf --gpu` measures the same on a machine with a GPU.
 

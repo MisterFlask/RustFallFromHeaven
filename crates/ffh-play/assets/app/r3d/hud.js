@@ -6,7 +6,7 @@
 // The Sea layer itself is in the world (sealayer.js); here only its cut lanes' labels, the wear
 // pips, the harbour marks on the plates, and the boxes a hover or a click finds a sea by.
 
-import { S, me, dname, tname, ownerLines } from "../state.js";
+import { S, me, dname, tname, ownerLines, unitsAt } from "../state.js";
 import * as T from "../tiles.js";
 import { manaSchool, manaColour, manaInk, MANA_SPHERES } from "../mana-art.js";
 import { CATALOG } from "./assets/catalog.js";
@@ -267,6 +267,8 @@ function drawHudParts(r3d, cam) {
   const forces = viewForces(S);
   const relOf = (owner) => forces?.relation(owner) ?? (owner === mine ? "own" : "peace");
   const threatAt = (s, f) => (forces ? forces.threat(s.x, s.y, f).level : 0);
+  const labels = new OwnerLabelLayout(v);
+  const taken = ts < 60 ? labels : null;
 
   // Drawn under every other mark: a pin never covers a city's plate or a stack's tag.
   // Resource markers: on each revealed resource a pin, the resource's own art on a pale disc (a
@@ -305,6 +307,8 @@ function drawHudParts(r3d, cam) {
         if (!inView(p)) continue;
         const type = tname("BonusType", b) ?? "";
         const mk = resourceMarker(type, dname("BonusType", b), rad, dpr);
+        // Keep the disc clear of owner names. The thin stem can cross one.
+        taken?.add([p.x - mk.ox, p.y - mk.oy, p.x + mk.ox, p.y - mk.oy + 2 * mk.ox]);
         g.globalAlpha = fogged ? 0.55 : compact && !type.startsWith("BONUS_MANA") ? 0.88 : 1;
         g.drawImage(mk, Math.round((p.x - mk.ox) * dpr), Math.round((p.y - mk.oy) * dpr));
       }
@@ -319,7 +323,6 @@ function drawHudParts(r3d, cam) {
   // Leave the shields in place. Choose a side for the names after the city plates have
   // claimed their space, so a wide city name or Wonder can't cut an owner's name in half.
   const pins = [];
-  const taken = ts < 60 ? new OwnerLabelLayout(v) : null;
   const k = Math.max(0, Math.min(1, (60 - ts) / 16));
   if (taken) {
     g.textAlign = "center";
@@ -401,11 +404,7 @@ function drawHudParts(r3d, cam) {
     for (const s of r3d.stacks ?? []) {
       if (!s.onCity) continue;
       const id = v.map.city[s.k];
-      const x = r3d.nearX(s.anchor.x);
-      for (const t of s.anchor.tops) {
-        const boot = r3d.project(cam, [x, t.y, t.z]);
-        if (boot) feet.set(id, Math.max(feet.get(id) ?? -Infinity, boot.y));
-      }
+      feet.set(id, Math.max(feet.get(id) ?? -Infinity, stackFoot(r3d, cam, s)));
     }
   }
   // City plates sit above counters and below stack badges. The capital star and Wonder
@@ -487,7 +486,7 @@ function drawHudParts(r3d, cam) {
     const ring = plateRing(city);
     // (The dashed ring stands off the plate, clear of the owner's border.)
     const off = ring ? (ring.dash.length ? 4 : 2) : 0;
-    taken?.add([x - off - 2 - (harbourMark(city) ? h : 0), y - off - 2, x + w + off + 2, y + h + off + 2]);
+    labels.add([x - off - 2 - (harbourMark(city) ? h : 0), y - off - 2, x + w + off + 2, y + h + off + 2]);
     if (ring) {
       g.lineWidth = ring.dash.length ? 3 : 2.5;
       g.strokeStyle = ring.colour;
@@ -506,7 +505,7 @@ function drawHudParts(r3d, cam) {
       const total = pips.length * tw2 + (pips.length - 1) * gap;
       let sx = p.x - total / 2;
       const sy = y + h + 3;
-      taken?.add([sx - 2, sy - 2, sx + total + 2, sy + th2 + 2]);
+      labels.add([sx - 2, sy - 2, sx + total + 2, sy + th2 + 2]);
       for (const pip of pips) {
         const colour = pipColour(pip);
         if (colour === null) {
@@ -527,7 +526,7 @@ function drawHudParts(r3d, cam) {
       }
     }
     if (city.capital) {
-      taken?.add([x, y - fs, x + sizeR * 2 + 2, y]);
+      labels.add([x, y - fs, x + sizeR * 2 + 2, y]);
       g.fillStyle = "#ffd75a";
       g.strokeStyle = "rgba(20,14,8,0.8)";
       g.lineWidth = 1;
@@ -549,7 +548,7 @@ function drawHudParts(r3d, cam) {
       const wh = wfs + 7;
       const wx = p.x - ww / 2;
       const wy = y - above;
-      taken?.add([wx - 2, wy - 2, wx + ww + 2, wy + wh + 2]);
+      labels.add([wx - 2, wy - 2, wx + ww + 2, wy + wh + 2]);
       g.save();
       g.shadowColor = "rgba(244, 198, 78, 0.72)";
       g.shadowBlur = 9;
@@ -574,12 +573,11 @@ function drawHudParts(r3d, cam) {
     g.globalAlpha = 1;
   }
 
-  if (pins.length) drawOwnerLabels(g, pins, Math.round(10 + k), taken);
-
   // Trade routes (docs/TRADE.md, section 9): on the Trade layer, and the Establish preview.
   drawTrade(r3d, cam, g, inView);
   // Area effects and tunnels (marks.js): not on the city screen.
-  drawMarksR3d(r3d, cam, g, inView, FONT);
+  drawMarksR3d(r3d, cam, g, inView, FONT, taken);
+  if (pins.length) drawOwnerLabels(g, pins, Math.round(10 + k), taken);
 
   // Stack badges: over the figure's head.
   for (const s of r3d.stacks ?? []) {
@@ -626,7 +624,7 @@ function drawHudParts(r3d, cam) {
     const pipW = !own ? 0 : glyph ? g.measureText(glyph).width : pr * 2;
     const bw = ow + pad + (sw ? sw + 3 : 0) + tw + (triW ? triW + 4 : 0) + (pipW ? pipW + 5 : 0) + pad;
     const bx = r3d.stackBadgeX?.(cam, s, p.x, ts, bw) ?? p.x - ts * 0.16 - bw;
-    const by = p.y - bh - 7;
+    const by = labels.badgeTop(s, bx, p.y - bh - 7, bw, bh, () => stackFoot(r3d, cam, s));
     const [body, rim] = RELATION_STYLE[rel] ?? RELATION_STYLE.peace;
     roundRect(g, bx, by, bw, bh, 3);
     g.fillStyle = body;
@@ -741,6 +739,20 @@ function drawYields(r3d, cam, g, inView) {
   }
 }
 
+/** The lowest pair of boots or front of the formation's ring, in screen pixels.
+ *  Both city ribbons and force badges need to clear it on a slope. */
+function stackFoot(r3d, cam, s) {
+  const x = r3d.nearX(s.anchor.x);
+  const ring = s.halfDepth == null ? null : r3d.ringOf(s);
+  const front = ring ? ring.ry - ring.y : -Infinity;
+  let bottom = -Infinity;
+  for (const t of s.anchor.tops) {
+    const boot = r3d.project(cam, [x, t.y, Math.max(t.z, front)]);
+    if (boot) bottom = Math.max(bottom, boot.y);
+  }
+  return bottom;
+}
+
 /** Height of the nameplate, its marks and the lowest safe line for the whole group.
  *  The capital star rises 0.35 em above the plate with a 0.42 em radius. */
 export function cityPlateLayout(city, fs, desired, feet) {
@@ -789,7 +801,7 @@ function drawOwnerLabels(g, pins, fs, taken) {
   }
 }
 
-/** Keep owner labels clear of other shields, names and city marks. Screen rectangles
+/** Keep owner names and force badges clear of city marks and panels. Screen rectangles
  *  (`[x0, y0, x1, y1]`) are bucketed into 64 px cells for cheap overlap checks. */
 export class OwnerLabelLayout {
   constructor(view) {
@@ -798,6 +810,17 @@ export class OwnerLabelLayout {
     this.cells = new Map();
     this.named = new Map();
     for (const panel of view.labelObstacles ?? []) this.add(panel);
+  }
+  /** A field formation directly in front of a city can put its badge over
+   *  the city's name. Try the foot of the ranks if that ground is free. */
+  badgeTop(s, x, y, w, h, foot) {
+    if (s.onCity || s.halfDepth == null || !this.hits([x, y, x + w, y + h])) return y;
+    const { map, vh } = this.view;
+    const front = s.y - 1;
+    if (front < 0 || map.city[front * map.w + s.x] >= 0 || unitsAt(s.x, front).length) return y;
+    const lower = foot() + 4;
+    if (lower <= y || lower + h >= vh || this.hits([x, lower, x + w, lower + h])) return y;
+    return lower;
   }
   /** Leave about two nameplates of space between repetitions. Only a successfully placed
    *  name suppresses nearby duplicates. A distant detachment still gets its own label. */
@@ -817,16 +840,22 @@ export class OwnerLabelLayout {
    *  central rectangle, e.g. either side of the orders panel. */
   beside(p, w, h) {
     const y = Math.round(p.y + p.r * 0.25 - h / 2);
-    if (y < 1 || y + h >= this.view.vh) return null;
     const right = Math.ceil(p.x + p.rw + 5);
     const left = Math.floor(p.x - p.rw - 5) - w;
     const c = this.clear;
+    // A garrison's inward side is the gate and skyline. If the outer
+    // side is blocked, try above the shield and its threat triangles.
+    const side = p.s?.anchor?.side;
+    const choices = side == null ? [[right, y], [left, y]] : [
+      [side < 0 ? left : right, y],
+      [Math.round(p.x - w / 2), Math.floor(p.box[1] - h - 5)],
+    ];
     let fallback = null;
-    for (const x of [right, left]) {
-      if (x < 1 || x + w >= this.view.vw) continue;
-      const box = [x, y, x + w, y + h];
+    for (const [x, top] of choices) {
+      if (x < 1 || x + w >= this.view.vw || top < 1 || top + h >= this.view.vh) continue;
+      const box = [x, top, x + w, top + h];
       if (this.hits(box, p.box)) continue;
-      if (!c || (x >= c.x0 && x + w <= c.x1 && y >= c.y0 && y + h <= c.y1)) return box;
+      if (!c || (x >= c.x0 && x + w <= c.x1 && top >= c.y0 && top + h <= c.y1)) return box;
       fallback ??= box;
     }
     return fallback;

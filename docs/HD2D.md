@@ -374,41 +374,47 @@ column of each sphere).
   in rowing boats, three per boat, with the selected passenger first. Each hull follows its
   lead passenger and shares the stack's pick id. The figures
   change at the shoreline during movement. Real ships, water walkers and fliers keep their art.
-  Where the figures stand (`squadSpots`, constants `SQUAD`): only the formation's non-empty rows
-  are drawn, the front row nearest the camera, each further row one step behind, the rows centred in
-  depth on the stack's spot. A row's figures stand side by side in lane order, centred, one cell
-  wide each; a large unit is two cells wide and stands at their middle. A row whose cells would line
-  up with the drawn row in front of it is shifted by half a cell, alternately right and left, so the
-  figures behind show between the shoulders of those in front. The units in no squad stand in a
-  file at the squad's right, the first in the front row, each next one a row back and half a cell
-  left where that row leaves room; the squad and its file are centred together. With no squad they
-  stand side by side as one front row. A squad of up to three cells: a cell
-  0.21 wide, a row 0.17 deep, figures at full scale; of four or more: 0.18, 0.18, figures at 0.9
-  (tuned on `scene=squads`: with rows closer than that the rear row hid behind the front one).
-  Rows behind the front are drawn at 94% of its scale, and stand nearer the eye in depth by 0.7 of
-  their distance behind it (`lift`), so what hides none of the front row hides little of them. The
-  owner's banner stands behind the squad's left, its cloth rippling above the figures' heads.
-  A garrison shares its own city's banner. Visiting troops keep a separate standard. The team
-  ring widens with the squad. Each unit's figure
-  glides when that unit walks, as the 3D figures do; a figure that last walked west is mirrored (the
-  art faces right).
+  Units share their stack's pick ID. Each keeps its own movement key and faces the direction
+  it last walked. The owner's banner stands behind the left flank. At home a garrison shares
+  the city's standard. Visiting troops keep their own.
+* **Land formations.** Small field parties use `squadSpots` in `dress.js`. It centres the occupied
+  rows on the stack, skips empty rows and counts a large unit as two cells. A lone guard
+  stands at the gate at 80% of field scale. Settler caravans keep their wagon and escort layout.
+  For two or more visible land figures in a city or four or more in the field,
+  [`formation.js`](../crates/ffh-play/assets/app/r3d/hd2d/formation.js) fits the party to its plot.
+  Occupied rows keep their order. Independent figures fill the shortest rank, so four riders
+  with three companions form a line of four with three visible through the gaps. Lane width
+  follows the painted silhouettes. A wide chariot can shrink independently of its neighbours.
+  A single large creature in the front rank with up to four companions takes one flank,
+  leaving the other open for its escort. Combat keeps the original cells and poses.
+  The group slides as a whole to keep each foot on the same bank or hilltop, closing ranks
+  where necessary. The team ring fits the width and depth of the ranks and follows the
+  slope under the figures, stopping short of a cliff face. City plates, capital stars and
+  wonder ribbons sit below its front edge at play zoom.
+  Rear ranks catch extra light on their upper bodies. Behind three or more fitted figures
+  the city card shades the lower wall, leaving the skyline bright. Selecting another squad
+  updates the wall shading only if the visible crowd changes enough to cross this threshold.
 * **Stack labels.** `projectStack` projects the top of each figure, including the passengers
   in each rowing boat, using the same camera-facing direction as the sprite shader.
   The highest point sets the clearance
   for the badge and health bar. This accounts for transparent margins, elevation and camera
-  pitch. In the field the badge clears the right edge of the waving standard. At a gate it
-  sits on the garrison's side of the town. Screen edges take priority so the force stays legible.
-  At far zoom the owner's name can switch sides or yield to another shield, a city plate,
-  guard pips, a technology ribbon or a floating panel. The interface measures the panels when
-  the layout changes so label placement needs no DOM queries during drawing. Resource pins
-  are drawn at device resolution and copied to whole device pixels to avoid resampling the
+  pitch. In the field the badge clears the right edge of the waving standard. When a city
+  plate or panel blocks that spot, a large field army can show its force below the ranks.
+  This requires free space on screen and no troops or city on the plot immediately in front.
+  At a gate the badge sits on the garrison's side of the town.
+  At far zoom a garrison's owner name goes outside its shield or above it, keeping the
+  gate clear. Field labels can switch sides. Names yield to other shields, resource discs,
+  tunnel and spell tags, city plates, guard pips, technology ribbons and floating panels.
+  The interface measures panels when the layout changes. A wrapped unit strip reserves
+  the width of its widest row, so other labels can use the empty margin. Drawing needs no
+  new DOM queries. Resource pins use device resolution and whole device pixels to avoid resampling the
   miniature a second time.
 * **Settlements and buildings.** Cities use paintings chosen by civilization, population and
   walls (§5c), with a modelled town for any missing painting. The owner's banner
-  stands at the front left. The garrison uses the open-ground formation at 80% scale, including
-  spacing. It stands at the front left, or moves to the right or centre to avoid a river.
-  On the left its formation is mirrored so the rear ranks step away from the houses. The
-  shield shows the stack's force. A standing improvement (`iso.js` `improvementSprites`:
+  stands at the front left. Garrison figures start at 80% of field scale and favour the
+  near side of the gate. The force shield keeps to the open side of the standard even
+  when a narrow bank pushes the formation toward the middle of the town.
+  A standing improvement (`iso.js` `improvementSprites`:
   cottages, forts, towers, mines, mills, camps, lairs, ruins, mana nodes, boats) is a card likewise,
   smaller than a city, its painted ground thinned out over its foot by a dither fixed to the art's
   texels (it melts into the 3D land instead of ending in the isometric diamond's edge). Its foot

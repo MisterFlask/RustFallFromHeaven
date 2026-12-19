@@ -22,6 +22,7 @@ import { stackState, stackFigures } from "../../stacks.js";
 import { isBarbarian } from "../../state.js";
 import { unitSpriteKeys, civShortName, ISO_TABLES } from "../../iso.js";
 import { dyeFor } from "./civdye.js";
+import { landFormation } from "./formation.js";
 import { hashf, hash32, rng, noise2 } from "../noise.js";
 import { SEA, DRAFT, FEAT, KIND, GROUND, RIVER_BANK, RIVER_HALF, RIVER_WANDER } from "../world.js";
 import { CARDS, IMPROVEMENTS, RESOURCES } from "./art/index.js";
@@ -1197,20 +1198,21 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
     if (!figs.length) continue;
     const onCity = map.city[i] >= 0;
     const settler = !onCity && !world.isWater(i) && figs.find((f) => f.dom === "DOMAIN_LAND" && tname("UnitType", f.u.art ?? f.u.type) === "UNIT_SETTLER");
-    const spots = boating ? boatSpots(figs) : caravanSpots(figs, settler);
-    // A city's garrison stands at its front, so it does not crowd the town's walls and gate: at the
-    // front-left corner, else the front-right or the front's middle, out of a river; the squad there
-    // is drawn smaller and closer (SQUAD.city).
-    const k = onCity ? SQUAD.city : 1;
-    const reach = Math.max(settler ? 0.27 : 0, ...spots.map((p) => p.hull ? Math.abs(p.ox + p.hull.offset) + p.hull.width / 2 : Math.abs(p.ox) * k));
     const dom = domOf(top);
     const site = onCity ? null : siteArt(world, map, atlas, i);
-    let spot = onCity ? garrisonSpot(world, u0.x, u0.y) : world.feat[i] === FEAT.VOLCANO ? VOLCANO_SPOT : site ? builtSpot(site, !site.hill) : SPOT;
-    // (A group on a land plot stands on its land, not past the rim of the land's face.)
-    if (!world.isWater(i) && world.kind[i] !== KIND.ICE && dom !== "DOMAIN_SEA" && dom !== "DOMAIN_AIR") spot = onLand(world, u0.x, u0.y, spot[0], spot[1], Math.max(0.13, reach));
-    // (A garrison at the town's front-left stands mirrored: its rows behind step out to the left,
-    // away from the houses at the town's front, which would hide them.)
-    if (onCity && spot[0] < 0) for (const p of spots) p.ox = -p.ox;
+    const home = onCity ? garrisonSpot(world, u0.x, u0.y) : world.feat[i] === FEAT.VOLCANO ? VOLCANO_SPOT : site ? builtSpot(site, !site.hill) : SPOT;
+    const land = !world.isWater(i) && world.kind[i] !== KIND.ICE && dom !== "DOMAIN_SEA" && dom !== "DOMAIN_AIR";
+    const size = onCity ? SQUAD.city : 1;
+    // A wide group needs room for each silhouette and dry ground under every foot.
+    // Its fitted offsets and scales already include the city's size factor.
+    const formation = land && !boating && !settler && figs.length >= (onCity ? 2 : 4) && figs.every((f) => f.dom === "DOMAIN_LAND")
+      ? landFormation(world, figs, home, onCity, size * (figs.length <= SQUAD.cells ? SQUAD.small.scale : SQUAD.big.scale), PX.unit)
+      : null;
+    const spots = formation?.spots ?? (boating ? boatSpots(figs) : caravanSpots(figs, settler));
+    const k = formation ? 1 : size;
+    const reach = Math.max(settler ? 0.27 : 0, ...spots.map((p) => p.hull ? Math.abs(p.ox + p.hull.offset) + p.hull.width / 2 : Math.abs(p.ox) * k));
+    let spot = formation?.spot ?? (land ? onLand(world, u0.x, u0.y, home[0], home[1], Math.max(0.13, reach)) : home);
+    if (!formation && onCity && spot[0] < 0) for (const p of spots) p.ox = -p.ox;
     // Both wagon wheels need ground under them. At a river or cove tuck
     // the cart back onto the bank, leaving the escort in its own lanes.
     let cart = null;
@@ -1247,6 +1249,7 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
       // (Keyed by the unit: each unit's figure walks when that unit moves, map3d.js startTweens.)
       r.uid = String(f.u.id);
       r.selected = sel.includes(f.u.id);
+      if (formation && p.row > 0) r.rear = true;
       r.ground = !f.u.boats && f.dom !== "DOMAIN_SEA" && f.dom !== "DOMAIN_AIR";
       if (f.u.boats) {
         r.embarked = true;
@@ -1277,7 +1280,12 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
     // so it also clears the people in the boats behind the first one.
     const x = settler ? u0.x + 0.5 + spot[0] + 0.10 : front.reduce((s, r) => s + r.x, 0) / front.length;
     const anchor = { x, tops };
-    stacks.push({ units, top, x: u0.x, y: u0.y, k: i, anchor, onCity, picked: sel.includes(top.id), team: css, spot, mark: st?.state?.mark ?? null, hero: st?.state?.hero ?? false, moves: st?.state?.moves, reach });
+    if (onCity && formation) {
+      // Keep the force tag outside the standard even when the ranks straddle the gate.
+      anchor.side = formation.side;
+      anchor.x = u0.x + 0.5 + 0.315 * anchor.side;
+    }
+    stacks.push({ units, top, x: u0.x, y: u0.y, k: i, anchor, onCity, picked: sel.includes(top.id), team: css, spot, mark: st?.state?.mark ?? null, hero: st?.state?.hero ?? false, moves: st?.state?.moves, reach, halfDepth: formation?.halfDepth });
     // The town already flies the owner's colours. Only visiting units need a second flag.
     if (onCity && S.cities.get(map.city[i])?.owner === top.owner) continue;
     // The banner behind the group's left, its cloth above the figures' heads.
@@ -1297,11 +1305,13 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
       by = u0.y + 0.5 - (spot[1] - 0.11);
     } else {
       const left = Math.min(...spots.map((p) => p.ox)), back = Math.min(...spots.map((p) => p.oz));
-      bx = u0.x + 0.5 + spot[0] + (left - 0.16) * k;
-      by = u0.y + 0.5 - (spot[1] + (back - 0.03) * k);
+      const fx = spot[0] + (left - 0.16) * k, fz = spot[1] + (back - 0.03) * k;
+      const [dx, dz] = formation ? onLand(world, u0.x, u0.y, Math.max(-0.46, fx), fz) : [fx, fz];
+      bx = u0.x + 0.5 + dx;
+      by = u0.y + 0.5 - dz;
     }
     const bg = Math.max(SEA, world.heightAt(bx, by));
-    const b = card(bk, atlas.info(bk), PX.banner * k * (boating ? 0.78 : 1), bx, boating || dom === "DOMAIN_SEA" ? SEA : bg, -by, { anchor: 5.5 / 40, banner: true, team, bias: BIAS.unit, id: idOf(`ub${top.id}`), phase: hashf(top.id, 7) });
+    const b = card(bk, atlas.info(bk), PX.banner * size * (boating ? 0.78 : 1), bx, boating || dom === "DOMAIN_SEA" ? SEA : bg, -by, { anchor: 5.5 / 40, banner: true, team, bias: BIAS.unit, id: idOf(`ub${top.id}`), phase: hashf(top.id, 7) });
     b.uid = `${top.id}:b`;
     b.ground = !boating && dom !== "DOMAIN_SEA";
     anchor.banner = b;

@@ -503,7 +503,7 @@ export class MapHd2d extends Map3D {
   stackBadgeX(cam, s, x, ts, width) {
     let left = x + 0.08 * ts - width / 2;
     if (s.onCity) {
-      left = s.spot[0] < 0 ? x - 0.2 * ts - width : x + 0.12 * ts;
+      left = (s.anchor.side ?? s.spot[0]) < 0 ? x - 0.2 * ts - width : x + 0.12 * ts;
     } else if (s.anchor.banner) {
       const b = s.anchor.banner;
       const right = this.nearX(b.x) + (1 - b.anchor) * b.w + BANNER_SWAY;
@@ -518,9 +518,11 @@ export class MapHd2d extends Map3D {
   ringOf(s) {
     return {
       x: s.x + 0.5 + s.spot[0],
-      y: s.y + 0.5 - s.spot[1] + 0.02,
-      // (Wide enough for the squad's figures: `reach`, hd2d/dress.js.)
+      y: s.y + 0.5 - s.spot[1] + (s.halfDepth == null ? 0.02 : 0),
+      // At the widest rank's outer foot (0.39 / 0.485 across) the oval
+      // has about 3/4 of its depth left. Keep the corners inside it too.
       r: Math.min(0.485, Math.max(0.26, (s.reach ?? 0) + 0.12)),
+      ry: s.halfDepth == null ? undefined : Math.max(0.125, s.halfDepth * 1.4),
       color: s.picked ? "#fff2a8" : s.team,
       rim: s.picked ? "#3a2a08" : "#140e0a",
       width: s.picked ? 0.046 : 0.018,
@@ -552,7 +554,9 @@ export class MapHd2d extends Map3D {
   dressUnitsOf(world, map) {
     // The seas' buoys stand with the figures while the Sea layer is on (sealayer.js `banners`).
     const sea = this.view.layer === "sea" && !this.view.overlay.city;
-    return dressSpriteUnits(world, map, this.sprites.atlas, sea ? this.sea.banners : null);
+    const groups = dressSpriteUnits(world, map, this.sprites.atlas, sea ? this.sea.banners : null);
+    this.sprites.shadeGates(groups.stacks, world.w);
+    return groups;
   }
 
   /** The figures as they stand now: a walking one partway, and facing the way it last walked (the
