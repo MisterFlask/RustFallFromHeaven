@@ -71,13 +71,13 @@ export function isoIcon(name, { px = 32, title, cls } = {}) {
   return im;
 }
 
-/** A map sprite (a building, an overlay, a unit) fitted by its opaque box into `px` CSS px, as a
- *  span with the sprite as its background; null when there is no such sprite. */
-export function spriteIcon(key, px, { title, cls, flip = false } = {}) {
+/** A map sprite (a building, an overlay, a unit) fitted by its opaque box into `maxWidth` by
+ *  `px` CSS pixels, as a span with the sprite as its background. Null for a missing sprite. */
+export function spriteIcon(key, px, { title, cls, flip = false, maxWidth = px } = {}) {
   const s = SPRITES[key] ?? CARDS[key];
   if (!s) return null;
   const [x0, y0, x1, y1] = s.box;
-  const k = px / Math.max(x1 - x0, y1 - y0);
+  const k = Math.min(maxWidth / (x1 - x0), px / (y1 - y0));
   const el = document.createElement("span");
   el.className = `iso-sprite${cls ? ` ${cls}` : ""}`;
   el.style.cssText = `width:${Math.round((x1 - x0) * k)}px;height:${Math.round((y1 - y0) * k)}px;background-image:url(${spriteUrl(key)});background-size:${s.w * k}px ${s.h * k}px;background-position:${-x0 * k}px ${-y0 * k}px;${flip ? "transform:scaleX(-1);" : ""}`;
@@ -316,13 +316,15 @@ export function portrait(type, owner, { tip = null, onOpen = null } = {}) {
       },
     });
   }
-  return h("div.iso-portrait", attrs, unitFigure(type, owner, 84), onOpen ? h("span.portrait-card-cue", { "aria-hidden": "true" }, "i") : null);
+  // The HD-2D orders panel has a 74px frame with a 2px border on each side.
+  const figure = unitFigure(type, owner, 84, hd2dSkin() ? 70 : 84);
+  return h("div.iso-portrait", attrs, figure, onOpen ? h("span.portrait-card-cue", { "aria-hidden": "true" }, "i") : null);
 }
 
-/** Unit type `type`'s map figure for `owner`, fitted into `px` CSS px; null without a sprite. */
-export function unitFigure(type, owner, px) {
+/** Unit type `type`'s map figure for `owner`, fitted into `maxWidth` by `px` CSS pixels. */
+export function unitFigure(type, owner, px, maxWidth = px) {
   const key = unitKeyOf(type, owner);
-  return key ? spriteIcon(key, px, { cls: "figure" }) : null;
+  return key ? spriteIcon(key, px, { cls: "figure", maxWidth }) : null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -550,6 +552,10 @@ function dress(el, icon, px) {
   if (im) el.prepend(im);
 }
 
+// The camera aims within one central rectangle. At far zoom the map can also fit names
+// in gaps between these panels, whose bounds only need measuring when the layout changes.
+const MAP_PANELS = ["top", "bottom", "side", "iso-city", "iso-corner", "end-turn", "iso-rail", "hd-pennant", "hd-research-dock"];
+
 /** The panels' reach into the map (MapView.insets): the top bar, the rail, the right-hand
  *  column, and the selection's card with the strip of the units not selected over it (at least its usual
  *  height, so a unit selected under where the card is about to appear is brought clear of it).
@@ -558,6 +564,7 @@ function dress(el, icon, px) {
 export function updateInsets() {
   const v = skin.view;
   if (!v) return;
+  v.labelObstacles = [];
   if (!skin.on) {
     v.insets = { top: 0, right: 0, bottom: 0, left: 0 };
     return;
@@ -569,6 +576,13 @@ export function updateInsets() {
   const sideBox = shown(side);
   const stripBox = shown(side?.querySelector(".iso-strip"));
   const card = sideBox ? Math.max(sideBox.height, stripBox ? sideBox.bottom - stripBox.top : 0) : 0;
+  if (hd2dSkin()) {
+    // The HD-2D map covers the viewport, so these are already HUD coordinates in CSS pixels.
+    const boxes = MAP_PANELS.map((id) => id === "side" ? sideBox : shown(document.getElementById(id)));
+    for (const b of [...boxes, stripBox]) {
+      if (b?.width && b.height) v.labelObstacles.push([b.left - 2, b.top - 2, b.right + 2, b.bottom + 2]);
+    }
+  }
   const top = document.getElementById("top")?.getBoundingClientRect().bottom ?? 0;
   if (compactScreen()) {
     // A phone (iso.css): the bars span the width; the card sits on the bottom bar (upright) or is
@@ -763,8 +777,11 @@ export function setIsoSkin(on, view) {
   }
   // The map aims at the part of the view the panels leave clear (MapView.insets).
   if (!skin.insetWatch && typeof ResizeObserver !== "undefined") {
-    skin.insetWatch = new ResizeObserver(() => updateInsets());
-    for (const id of ["top", "side", "iso-city", "iso-corner"]) {
+    skin.insetWatch = new ResizeObserver(() => {
+      updateInsets();
+      if (skin.on && skin.view?.r3d?.ts < 60) skin.view.request();
+    });
+    for (const id of ["mapwrap", ...MAP_PANELS]) {
       const el = document.getElementById(id);
       if (el) skin.insetWatch.observe(el);
     }

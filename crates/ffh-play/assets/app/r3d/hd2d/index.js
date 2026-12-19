@@ -478,6 +478,22 @@ export class MapHd2d extends Map3D {
     }
   }
 
+  /** Match SPRITE_VS's blend of world up and camera up. Projecting an upright height would
+   *  foreshorten the clearance and put badges over faces as the camera pitches down. */
+  projectStack(cam, a, pad = 0) {
+    const x = this.nearX(a.x);
+    const lean = this.cfg.lean ?? 1;
+    const uy = 1 + (cam.view[5] - 1) * lean, uz = cam.view[9] * lean;
+    const scale = 1 / Math.hypot(uy, uz);
+    let top = null;
+    for (const t of a.tops) {
+      const h = (t.height + pad) * scale;
+      const p = this.project(cam, [x, t.y + h * uy, t.z + h * uz]);
+      if (p && (!top || p.y < top.y)) top = p;
+    }
+    return top;
+  }
+
   /** A group's ring: a thin one in the owner's colour round the whole group (the banner already
    *  says whose it is), gold and filled when it is selected. */
   ringOf(s) {

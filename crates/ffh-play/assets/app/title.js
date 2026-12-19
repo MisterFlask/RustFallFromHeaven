@@ -21,7 +21,7 @@ class Backdrop {
   constructor(el) {
     this.el = el;
     try {
-      this.doom = titleDoom(el.querySelector(".title-picture"), el.querySelector(".title-scene"));
+      this.doom = titleDoom(el.querySelector(".title-scene"));
     } catch {
       this.doom = null;
     }
@@ -58,7 +58,8 @@ export function initTitle(handlers) {
   el = document.getElementById("title-screen");
   if (!el) return;
   const scene = h("img.title-scene", { src: BACKDROP, alt: "", decoding: "async", draggable: "false" });
-  const backdrop = h("div.title-backdrop", { "aria-hidden": "true" }, h("div.title-picture", scene, h("div.title-basium")));
+  const figure = h("div.title-basium", h("div.title-reflection"));
+  const backdrop = h("div.title-backdrop", { "aria-hidden": "true" }, h("div.title-picture", scene, figure));
   el.replaceChildren(
     backdrop,
     h("div.title-shade", { "aria-hidden": "true" }),

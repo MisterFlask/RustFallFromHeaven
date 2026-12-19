@@ -24,10 +24,10 @@ cargo build --release
 ./target/release/ffh-play serve            # then open http://127.0.0.1:8642/
 ```
 
-The title screen looks out over a painted valley. Basium stands on the cliff in the foreground.
-On hardware WebGL a front of fire crosses the valley in about a minute while the menu stays
-open. Basium keeps his colours. Software WebGL leaves the fire off. Reduced motion also stops
-the slow camera drift. The main menu offers
+The title screen looks out over a painted valley. Basium stands on the cliff in the foreground,
+his sword drawn and six wings spread. On hardware WebGL a front of fire crosses the valley in
+about a minute while the menu stays open. His silver armour catches the firelight. Software
+WebGL leaves the fire off. Reduced motion also stops the slow camera drift. The main menu offers
 **Continue** (the newest save or autosave, by its time), **New game**, **Load game**, **Options**
 and **How to play** (the help at its first topic). With a game running the title screen goes; the menu's Main menu button
 (the map icon) brings it back with Resume (or `Esc`). The new-game screen lists the civilizations

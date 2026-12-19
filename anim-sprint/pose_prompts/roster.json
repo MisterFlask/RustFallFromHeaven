@@ -124,12 +124,12 @@
   "body_plan": "melee_biped",
   "facing": "lower-right",
   "weapon": "longsword",
-  "weapon_hand_screen_side": "right",
-  "two_handed": true,
+  "weapon_hand_screen_side": "left",
+  "two_handed": false,
   "shield": false,
-  "description": "Basium: angel knight in white-and-gold plate armour with a winged golden helm, blonde hair, blue tabard, huge white feathered wings, a longsword held upright at the chest by its hilt on the screen-right (LEFT hand on the grip, right forearm crossed over to it), blade rising to the upper right.",
-  "wings_or_cape": "large white feathered wings on both sides; blue tabard; winged helm",
-  "height_px": 80
+  "description": "Basium is a towering angel with a shaven head, white eyes and thin pale scars across his cheek. Plain polished silver plate, rounded pauldrons, bare hands and a white waist wrap. His right hand on screen left holds a straight sword with a bronze crossguard, angled down to the right.",
+  "wings_or_cape": "Three pairs of ash-white feathered wings with open eyes among the feathers.",
+  "height_px": 120
  },
  {
   "name": "unit_beastman",

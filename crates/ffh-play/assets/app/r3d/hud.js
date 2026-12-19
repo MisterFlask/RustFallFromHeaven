@@ -16,7 +16,7 @@ import { plateTag, plateRing } from "../raids.js";
 import { platePips, pipColour } from "../guard_view.js";
 import { unwrapSegment, flowOffset, drawLine, drawMark } from "../linedraw.js";
 import { tradeLines, tradeShown } from "../trade.js";
-import { stackWear, drawWearPip, drawHarbourMark } from "../sea.js";
+import { stackWear, drawWearPip, drawHarbourMark, harbourMark } from "../sea.js";
 import { outpostTag } from "../lanes.js";
 import { drawMarksR3d } from "../marks.js";
 import { starHit, wonderHit } from "../plates.js";
@@ -120,7 +120,7 @@ function resourceArt(key) {
 }
 
 /** The marker of BonusType `type` (named `name`) at disc radius `rad` (CSS px) for device ratio
- *  `dpr`: a canvas with `ox`, `oy` (the stem's foot, CSS px) and `cw`, `ch` (its CSS size). Letters
+ *  `dpr`: a canvas with `ox`, `oy` (the stem's foot, CSS px). Letters
  *  stand in the disc until the art has loaded. */
 function resourceMarker(type, name, rad, dpr) {
   const art = resourceArt(resourceArtKey(type));
@@ -167,8 +167,6 @@ function resourceMarker(type, name, rad, dpr) {
   }
   c.ox = cx;
   c.oy = cy + rad * 1.9;
-  c.cw = cw;
-  c.ch = ch;
   RES_MARK.set(k, c);
   return c;
 }
@@ -281,6 +279,11 @@ function drawHudParts(r3d, cam) {
     const map = v.map;
     const rr = r3d.visibleRect(cam);
     const rad = Math.round(Math.max(9, Math.min(13, ts * 0.125)));
+    const dpr = v.dpr || 1;
+    // The marker already contains one filtered reduction of the artwork at device resolution.
+    // Blit it 1:1 on the pixel grid so a fractional camera position cannot blur it a second time.
+    g.save();
+    g.resetTransform();
     resRedraw = () => v.request?.();
     // Every resource's art starts loading at once (small images), so letters stand in briefly.
     if (!RES_ART.size) for (const bt of S.data?.tables?.BonusType ?? []) resourceArt(resourceArtKey(bt.type));
@@ -297,27 +300,30 @@ function drawHudParts(r3d, cam) {
         const p = r3d.project(cam, [xx + 0.5 - 0.26, r3d.world.plotHeight(x, y) + 0.18, -(y + 0.5 - 0.2)]);
         if (!inView(p)) continue;
         const type = tname("BonusType", b) ?? "";
-        const mk = resourceMarker(type, dname("BonusType", b), rad, v.dpr || 1);
+        const mk = resourceMarker(type, dname("BonusType", b), rad, dpr);
         g.globalAlpha = fogged ? 0.55 : 1;
-        g.drawImage(mk, p.x - mk.ox, p.y - mk.oy, mk.cw, mk.ch);
-        g.globalAlpha = 1;
+        g.drawImage(mk, Math.round((p.x - mk.ox) * dpr), Math.round((p.y - mk.oy) * dpr));
       }
     }
+    g.restore();
   }
 
   // Zoomed far out the figures are too small to tell apart: each stack also gets a counter, a
   // small shield in its owner's colour on a stem over the figure (the strategy map's pieces),
   // carrying the stack's force (blank for a stack without force); its outline says the relation,
   // triangles over an enemy's its threat. Beside it, its owner by name (`drawOwnerLabels`).
-  if (ts < 60) {
-    const k = Math.max(0, Math.min(1, (60 - ts) / 16));
-    const pins = [];
+  // Leave the shields in place. Choose a side for the names after the city plates have
+  // claimed their space, so a wide city name or Wonder can't cut an owner's name in half.
+  const pins = [];
+  const taken = ts < 60 ? new OwnerLabelLayout(v) : null;
+  const k = Math.max(0, Math.min(1, (60 - ts) / 16));
+  if (taken) {
     g.textAlign = "center";
     g.textBaseline = "middle";
     for (const s of r3d.stacks ?? []) {
       const a = s.anchor;
       if (!a) continue;
-      const base = r3d.project(cam, [r3d.nearX(a.x), a.y + a.height, a.z]);
+      const base = r3d.projectStack(cam, a);
       if (!inView(base)) continue;
       // A shield in the owner's colour on a stem, carrying the stack's force (nothing when it has
       // none: settlers, workers, caravans, empty transports).
@@ -381,7 +387,6 @@ function drawHudParts(r3d, cam) {
         box: [x - rw - 4, y - r - (level ? 3 + sz : 4), x + rw + 4, y + r * 1.5],
       });
     }
-    drawOwnerLabels(g, pins, Math.round(10 + k));
   }
 
   // City plates: under the settlement, toward the camera; over the far-zoom counters (a city's
@@ -464,6 +469,7 @@ function drawHudParts(r3d, cam) {
     const ring = plateRing(city);
     // (The dashed ring stands off the plate, clear of the owner's border.)
     const off = ring ? (ring.dash.length ? 4 : 2) : 0;
+    taken?.add([x - off - 2 - (harbourMark(city) ? h : 0), y - off - 2, x + w + off + 2, y + h + off + 2]);
     if (ring) {
       g.lineWidth = ring.dash.length ? 3 : 2.5;
       g.strokeStyle = ring.colour;
@@ -482,6 +488,7 @@ function drawHudParts(r3d, cam) {
       const total = pips.length * tw2 + (pips.length - 1) * gap;
       let sx = p.x - total / 2;
       const sy = y + h + 3;
+      taken?.add([sx - 2, sy - 2, sx + total + 2, sy + th2 + 2]);
       for (const pip of pips) {
         const colour = pipColour(pip);
         if (colour === null) {
@@ -502,6 +509,7 @@ function drawHudParts(r3d, cam) {
       }
     }
     if (city.capital) {
+      taken?.add([x, y - fs, x + sizeR * 2 + 2, y]);
       g.fillStyle = "#ffd75a";
       g.strokeStyle = "rgba(20,14,8,0.8)";
       g.lineWidth = 1;
@@ -524,6 +532,7 @@ function drawHudParts(r3d, cam) {
       const wh = wfs + 7;
       const wx = p.x - ww / 2;
       const wy = y - wh - (city.capital ? Math.max(6, Math.round(fs * 0.48)) : 4);
+      taken?.add([wx - 2, wy - 2, wx + ww + 2, wy + wh + 2]);
       g.save();
       g.shadowColor = "rgba(244, 198, 78, 0.72)";
       g.shadowBlur = 9;
@@ -548,6 +557,8 @@ function drawHudParts(r3d, cam) {
     g.globalAlpha = 1;
   }
 
+  if (pins.length) drawOwnerLabels(g, pins, Math.round(10 + k), taken);
+
   // Trade routes (docs/TRADE.md, section 9): on the Trade layer, and the Establish preview.
   drawTrade(r3d, cam, g, inView);
   // Area effects and tunnels (marks.js): not on the city screen.
@@ -557,7 +568,7 @@ function drawHudParts(r3d, cam) {
   for (const s of r3d.stacks ?? []) {
     const a = s.anchor;
     if (!a) continue;
-    const p = r3d.project(cam, [r3d.nearX(a.x), a.y + a.height + 0.04, a.z]);
+    const p = r3d.projectStack(cam, a, r3d.mode === "hd2d" ? 0.012 : 0.04);
     if (!inView(p)) continue;
     const top = s.top;
     // Health bar for the wounded.
@@ -723,10 +734,9 @@ function drawYields(r3d, cam, g, inView) {
  *  colour; right of the shield, else left of it. A plate that would cover another shield or plate
  *  is left out (its shield's colour still says whose it is): the picked stack's placed first, then
  *  an enemy's, another foreign one's, then yours. `fs`: the leader's font size in px. */
-function drawOwnerLabels(g, pins, fs) {
+function drawOwnerLabels(g, pins, fs, taken) {
   const PRIO = { enemy: 1, peace: 2, ally: 2, own: 3 };
   const order = pins.map((p, i) => [p.s.picked ? 0 : (PRIO[p.rel] ?? 2), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const taken = new RectGrid();
   for (const p of pins) taken.add(p.box);
   const lh = fs + 2;
   g.textAlign = "left";
@@ -743,10 +753,7 @@ function drawOwnerLabels(g, pins, fs) {
       tw = Math.max(tw, g.measureText(t).width);
     });
     const w = Math.ceil(tw) + 8, h = lines.length * lh + 3;
-    const y0 = Math.round(p.y + p.r * 0.25 - h / 2);
-    const right = [p.x + p.rw + 5, y0, p.x + p.rw + 5 + w, y0 + h];
-    const left = [p.x - p.rw - 5 - w, y0, p.x - p.rw - 5, y0 + h];
-    const at = !taken.hits(right, p.box) ? right : !taken.hits(left, p.box) ? left : null;
+    const at = taken.beside(p, w, h);
     if (!at) continue;
     taken.add(at);
     g.globalAlpha = p.alpha;
@@ -765,11 +772,32 @@ function drawOwnerLabels(g, pins, fs) {
   }
 }
 
-/** Screen rectangles (`[x0, y0, x1, y1]`) bucketed in 64 px cells, to ask cheaply whether a new
- *  one overlaps any of them. */
-class RectGrid {
-  constructor() {
+/** Keep owner labels clear of other shields, names and city marks. Screen rectangles
+ *  (`[x0, y0, x1, y1]`) are bucketed into 64 px cells for cheap overlap checks. */
+export class OwnerLabelLayout {
+  constructor(view) {
+    this.view = view;
+    this.clear = view.clearRect?.();
     this.cells = new Map();
+    for (const panel of view.labelObstacles ?? []) this.add(panel);
+  }
+  /** Prefer a complete label clear of the HUD. There can still be open map outside the
+   *  central rectangle, e.g. either side of the orders panel. */
+  beside(p, w, h) {
+    const y = Math.round(p.y + p.r * 0.25 - h / 2);
+    if (y < 1 || y + h >= this.view.vh) return null;
+    const right = Math.ceil(p.x + p.rw + 5);
+    const left = Math.floor(p.x - p.rw - 5) - w;
+    const c = this.clear;
+    let fallback = null;
+    for (const x of [right, left]) {
+      if (x < 1 || x + w >= this.view.vw) continue;
+      const box = [x, y, x + w, y + h];
+      if (this.hits(box, p.box)) continue;
+      if (!c || (x >= c.x0 && x + w <= c.x1 && y >= c.y0 && y + h <= c.y1)) return box;
+      fallback ??= box;
+    }
+    return fallback;
   }
   *keys([x0, y0, x1, y1]) {
     for (let cy = Math.floor(y0 / 64); cy <= Math.floor(y1 / 64); cy++) {

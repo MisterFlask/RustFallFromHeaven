@@ -192,9 +192,21 @@ const spriteOf = (u) => {
   return dyeFor(key, civ) ? atlas.dyed(key, civ) : key;
 };
 
+/** A field standard travels with its stack. A garrison can share the town's static one. */
+function checkBanner(list, towns, st) {
+  const standard = list.filter((r) => r.banner && r.uid === `${st.top.id}:b`);
+  const city = St.cityAt(st.x, st.y);
+  const shared = city?.owner === st.top.owner;
+  const flags = towns.filter((r) => r.banner && Math.floor(r.x) === st.x && Math.floor(-r.z) === st.y);
+  assert.equal(flags.length, city ? 1 : 0, "one civic flag per town");
+  assert.equal(standard.length, shared ? 0 : 1, "one standard per owner on this plot");
+  if (city && !shared) assert.notEqual(standard[0].key, flags[0].key, "a visitor keeps its own colours");
+}
+
 test("a stack without squads is one figure, its head, under its owner's banner", () => {
   const s = hd2d(data);
   const w = scene(s);
+  const towns = dressSpriteStatic(w, s.map, atlas).list;
   const { list, stacks } = dressSpriteUnits(w, s.map, atlas);
   assert.equal(stacks.length, St.S.unitsAt.size);
   for (const st of stacks) {
@@ -202,7 +214,7 @@ test("a stack without squads is one figure, its head, under its owner's banner",
     assert.equal(figures.length, 1, `${figures.length} figures`);
     assert.equal(figures[0].uid, String(st.top.id));
     assert.equal(figures[0].key, spriteOf(st.top));
-    assert.equal(list.filter((r) => r.banner && r.uid === `${st.top.id}:b`).length, 1, "one banner");
+    checkBanner(list, towns, st);
     assert.equal(st.reach, 0);
     for (const r of figures) assert.ok(r.shadow && r.bias > 0, "figures cast shadows and stand before the buildings");
   }
@@ -210,9 +222,75 @@ test("a stack without squads is one figure, its head, under its owner's banner",
   assert.deepEqual(dressSpriteUnits(w, s.map, atlas).list, list);
 });
 
+test("a visiting stack and its host show both owners' standards", () => {
+  const s = squads(data);
+  const town = s.view.cities[0];
+  town.owner = 1;
+  const w = scene(s);
+  const towns = dressSpriteStatic(w, s.map, atlas).list;
+  const { list, stacks } = dressSpriteUnits(w, s.map, atlas);
+  const visitor = stacks.find((st) => st.x === town.x && st.y === town.y);
+  assert.notEqual(visitor.top.owner, town.owner);
+  checkBanner(list, towns, visitor);
+});
+
+async function checkBadgeClearance(worldMap, list, stacks) {
+  const { MapHd2d } = await import("../app/r3d/hd2d/index.js");
+  const { DEFAULTS_HD2D } = await import("../app/r3d/hd2d/config.js");
+  const view = { vw: 900, vh: 580, map: worldMap, cam: {} };
+  const map = Object.assign(Object.create(MapHd2d.prototype), { view, top: 0, cfg: { ...DEFAULTS_HD2D, lean: 1 } });
+  for (const st of stacks) {
+    const figures = figuresOf(list, st);
+    view.cam = { cx: st.x + 0.5, cy: st.y + 0.5 };
+    for (const zoom of [46, 96, 220]) {
+      const cam = map.camera(zoom);
+      // A camera-facing card has constant depth. Its screen height follows directly
+      // from its visible art and the focal length, independent of the camera pitch.
+      const top = Math.min(...figures.map((f) => {
+        const art = atlas.info(f.key);
+        const foot = map.project(cam, [f.x, f.y, f.z]);
+        const ink = f.h * (art.h - art.box[1]) / art.h;
+        return foot.y - ink * cam.vh / (2 * cam.tan[1] * foot.depth);
+      }));
+      const p = map.projectStack(cam, st.anchor);
+      assert.ok(Math.abs(p.y - top) < 0.001, `zoom ${zoom}: ${p.y} vs ${top}`);
+      assert.ok(map.projectStack(cam, st.anchor, 0.04).y < p.y, "space above the health bar");
+    }
+  }
+}
+
+test("badges clear the artwork in every rank as the camera pitches down", async () => {
+  const s = squads(data);
+  const { list, stacks } = dressSpriteUnits(scene(s), s.map, atlas);
+  await checkBadgeClearance(s.map, list, stacks);
+});
+
+test("owner labels fit beside their shield without clipping or covering a city or another label", async () => {
+  const { OwnerLabelLayout } = await import("../app/r3d/hud.js");
+  const p = { x: 140.3, y: 70.2, rw: 13, r: 10 };
+  const view = { vw: 320, vh: 200 };
+  const grid = new OwnerLabelLayout(view);
+  const fit = (pin) => grid.beside(pin, 80, 28);
+  assert.deepEqual(fit(p), [159, 59, 239, 87]);
+  assert.deepEqual(fit({ ...p, x: 296 }), [198, 59, 278, 87], "right edge");
+  assert.equal(fit({ ...p, y: 0 }), null, "too close to the top");
+  grid.add([231, 62, 260, 101]);
+  const left = fit(p);
+  assert.deepEqual(left, [42, 59, 122, 87], "a city occupies the right");
+  grid.add(left);
+  assert.equal(fit(p), null, "the shield keeps its force even when the name cannot fit");
+  const rail = new OwnerLabelLayout({ ...view, clearRect: () => ({ x0: 10, y0: 40, x1: 220, y1: 150 }) });
+  assert.deepEqual(rail.beside(p, 80, 28), left, "prefer clear space beside the controls");
+  const dock = new OwnerLabelLayout({ ...view, labelObstacles: [[163, 50, 293, 82]] });
+  assert.deepEqual(dock.beside(p, 80, 28), left, "a floating panel obscures the right");
+  dock.add([12, 80, 94, 118]);
+  assert.equal(dock.beside(p, 80, 28), null, "even a partial overlap would cut a name in half");
+});
+
 test("a stack with squads shows its strongest squad, the units in no squad beside it: one figure per unit, in formation", () => {
   const s = squads(data);
   const w = scene(s);
+  const towns = dressSpriteStatic(w, s.map, atlas).list;
   const { list, stacks } = dressSpriteUnits(w, s.map, atlas);
   assert.equal(stacks.length, St.S.unitsAt.size);
   const counts = {};
@@ -222,7 +300,7 @@ test("a stack with squads shows its strongest squad, the units in no squad besid
     counts[`${st.x},${st.y}`] = figures.length;
     assert.deepEqual(figures.map((r) => r.uid), want.map((u) => String(u.id)), "the figures are the head's squad and the units beside it, one per unit");
     want.forEach((u, n) => assert.equal(figures[n].key, spriteOf(u), "each its own type's sprite"));
-    assert.equal(list.filter((r) => r.banner && r.uid === `${st.top.id}:b`).length, 1, "one banner");
+    checkBanner(list, towns, st);
     // Front rows nearer the camera than the rows behind; no two figures on one spot.
     const row = (u) => (u.stand ? Math.floor(u.stand.cell / 3) : 0);
     for (let a = 0; a < want.length; a++) {
@@ -639,7 +717,7 @@ test("stones stand in the shallows along a shore and open ground is filled with 
   assert.deepEqual(dressSpriteStatic(w, map, atlas, env, null).list, list, "the same state, the same cards");
 });
 
-test("boats carry the visible squad and settler, leaving real ships and water walkers alone", () => {
+test("boats carry the visible squad and settler, leaving real ships and water walkers alone", async () => {
   const map = buildMap(data, Array(7).fill("--------"));
   const types = ["UNIT_WARRIOR", "UNIT_SCOUT", "UNIT_ARCHER", "UNIT_SETTLER"];
   const view = buildView(data, {
@@ -656,7 +734,9 @@ test("boats carry the visible squad and settler, leaving real ships and water wa
   assert.ok(!list.some((r) => r.key.startsWith("wagon_")));
   const hulls = crew.filter((r) => r.hull).map(boatCard);
   assert.equal(hulls.length, 2);
-  assert.equal(stacks.find((s) => s.x === 3).anchor.z, Math.min(...hulls.map((b) => b.z)));
+  const { tops } = stacks.find((s) => s.x === 3).anchor;
+  assert.deepEqual(new Set(tops.map((t) => t.z)), new Set(hulls.map((b) => b.z)), "the badge considers both boats");
+  await checkBadgeClearance(map, list, stacks);
   for (const p of crew) {
     const boat = hulls.find((r) => r.z === p.z);
     assert.ok(boat.key.startsWith("boat:") && boat.id === p.id);

@@ -1,0 +1,31 @@
+{
+ "name": "basium",
+ "sprite": "../tools/m7/roster/units/unit_basium.png",
+ "facing": "lower-right",
+ "tag": "anim/units",
+ "description": "Basium, a massive angel with a shaved head, white eyes, pale cheek scars, smooth silver plate, a white waist wrap and three pairs of grey-white wings with open eyes among the feathers",
+ "hands": "his bare right hand on screen left grips a straight sword with a bronze crossguard, his left hand is empty",
+ "guide_style": "grey",
+ "scale": 1.05,
+ "head_r": 8,
+ "limb": 1.25,
+ "joints": {
+  "head": [81, 23],
+  "neck": [79, 31],
+  "chest": [81, 43],
+  "pelvis": [81, 68],
+  "r_sh": [66, 36],
+  "r_el": [60, 54],
+  "r_ha": [57, 73],
+  "tip": [90, 114],
+  "l_sh": [97, 43],
+  "l_el": [99, 56],
+  "l_ha": [106, 76],
+  "r_hip": [72, 71],
+  "r_kn": [66, 96],
+  "r_ft": [61, 120],
+  "l_hip": [89, 70],
+  "l_kn": [95, 91],
+  "l_ft": [98, 120]
+ }
+}

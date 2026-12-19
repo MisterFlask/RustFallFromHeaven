@@ -583,7 +583,9 @@ test("each declared dodge is a packed key pose and each single-layer missile has
   for (const [unit, poses] of Object.entries(KEY_POSES)) {
     if (!poses.includes("dodge")) continue;
     const pic = fs.readFileSync(new URL(`../app/pose/${unit}_dodge.png`, import.meta.url));
-    assert.deepEqual([pic.readUInt32BE(16), pic.readUInt32BE(20), pic[24], pic[25]], [160, 128, 8, 6], unit);
+    // Basium spreads his wings in the dodge. Like his lunge, it uses the large-unit width/2 anchor.
+    const width = unit === "basium" ? 192 : 160;
+    assert.deepEqual([pic.readUInt32BE(16), pic.readUInt32BE(20), pic[24], pic[25]], [width, 128, 8, 6], unit);
   }
   for (const key of MISSILES) assert.ok(fs.existsSync(new URL(`../app/fx/${key}_front.png`, import.meta.url)), key);
   for (const f of Object.values(FIXTURES).flatMap((fx) => fx.logs.flatMap(({ log }) => log.fighters))) {

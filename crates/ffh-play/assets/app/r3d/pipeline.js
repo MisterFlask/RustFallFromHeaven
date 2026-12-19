@@ -461,6 +461,7 @@ export class Pipeline {
         ...U,
         uSrc: painted,
         uND: this.t.nd,
+        uFigureFilter: this.ext ? 0.15 : 1,
         uGrade: cfg.grade,
         uSaturation: cfg.saturation,
         uContrast: cfg.contrast,

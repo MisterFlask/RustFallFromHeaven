@@ -561,6 +561,11 @@ export class Map3D {
     return { x: ((c[0] / c[3]) * 0.5 + 0.5) * cam.vw, y: (1 - ((c[1] / c[3]) * 0.5 + 0.5)) * cam.vh, depth: c[3] };
   }
 
+  /** Screen position above a stack for its shield, health and orders. */
+  projectStack(cam, a, pad = 0) {
+    return this.project(cam, [this.nearX(a.x), a.y + a.height + pad, a.z]);
+  }
+
   /** The world x of plot column x nearest the camera (a wrapping map's copies). */
   nearX(mx) {
     const map = this.view.map;

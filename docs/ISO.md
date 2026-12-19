@@ -201,6 +201,18 @@ Everything below is in `tools/m7/roster/` with its exact prompt in `tools/m7/pro
   (Basium, Herald, Ophanim, Repentant Angel, Seraph, Sphener; 2026-11-27) and eleven demons (Balor,
   Chaos Marauder, Eidolon, Hellhound, Hyborem, Imp, Manes, Mardero, Pit Beast, Succubus, Tar Demon;
   2026-12-08) were drawn again, with idle strips for the HD-2D map (docs/HD2D.md §5).
+- **Basium (2026-12-19).** The existing `iso/leader_basium.png` is the reference for the
+  title, map and combat drawings. Keep his shaven head, silver breastplate, white drapery,
+  straight sword and three pairs of wings with eyes. The standing figure has a 120 × 124 canvas.
+  To rebuild its idle strip, run these commands from `anim-sprint/`. The first frame must match
+  the standing figure pixel for pixel. The three combat poses are separate held drawings.
+
+  ```sh
+  mkdir -p work/final_basium
+  python3 lib/recipe.py --unit units/basium.json --anims idle --out final_basium --rebuild --no-fx
+  cp final_basium_nofx/sheet_idle.png ../crates/ffh-play/assets/app/anim/basium_idle.png
+  ```
+
 - **Civilization looks (2026-10-28):** each civilization's own warrior, axeman, adept, worker,
   settler and horseman (`unit_<civ>_<type>`, 107 sprites): the generic unit's pose and props kept
   (its 3x upscale passed as the last image), restyled in the people's race, colours and one or two

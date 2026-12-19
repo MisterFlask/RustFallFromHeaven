@@ -451,16 +451,18 @@ card is made.
 
 | Piece | File | What it is |
 |---|---|---|
-| key pose `attack` | `crates/ffh-play/assets/app/pose/<unit>_attack.png` | one 160×128 frame, the feet at (80, 126): the unit at the moment it acts (the catapult's arm thrown, its bucket empty) |
-| key pose `hit` | `crates/ffh-play/assets/app/pose/<unit>_hit.png` | one 160×128 frame: the deepest point of its recoil |
-| key pose `dodge` | `crates/ffh-play/assets/app/pose/<unit>_dodge.png` | one 160×128 frame, a sidestep, crouch or deflection, including units with strips |
+| key pose `attack` | `crates/ffh-play/assets/app/pose/<unit>_attack.png` | the unit at the moment it acts (the catapult's arm thrown, its bucket empty) |
+| key pose `hit` | `crates/ffh-play/assets/app/pose/<unit>_hit.png` | the deepest point of its recoil |
+| key pose `dodge` | `crates/ffh-play/assets/app/pose/<unit>_dodge.png` | a sidestep, crouch or deflection, including units with strips |
 | impact card | `crates/ffh-play/assets/app/fx/<card>_back.png`, `<card>_front.png` | the blow where it lands, in two layers on one canvas: `back` behind the target (dust, smoke, the glow of a fire), `front` over it (the stones, the flames' body). The card stands on its bottom centre, which lands 2 px below the target's feet. |
 
 `<unit>` is the M7 sprite's short name (`unit_catapult` → `catapult`). A unit with the full anim-sprint strips
 (`app/anim`) already holds one frame of each: its strike strip's blow (frame 4) and its flinch's recoil (frame 1), so it
-it needs only a dodge. The other formation fighters use three stills. A new pose faces the same way as
-its standing sprite. Keep its contact foot near (80, 126), allow the weapon room at full extension,
-and review the three poses beside the standing unit on a flat background. Run
+needs only a dodge. The other formation fighters use three stills. A new pose faces the same way as
+its standing sprite. Each key pose is one 160×128 frame, wider if a large figure needs it. Keep
+the feet anchored at (width / 2, 126) and leave room for the weapon at full extension. Basium’s
+sword and wings use 208×128 for the strike, 176×128 for the recoil and 192×128 for the dodge.
+Review the three poses beside the standing unit on a flat background. Run
 `python anim-sprint/lib/pose_batch.py install --from <folder>` from the repository root to install
 finished PNGs and refresh `app/key_poses.js`. The folder can also be empty for an index refresh.
 

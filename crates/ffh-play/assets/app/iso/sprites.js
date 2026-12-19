@@ -2297,7 +2297,7 @@ export const SPRITES = {
   unit_barbarian_warrior: { w: 96, h: 120, box: [7, 26, 88, 118] },
   unit_barbarian_worker: { w: 96, h: 120, box: [14, 36, 82, 118] },
   unit_barnaxus: { w: 98, h: 120, box: [0, 8, 98, 118] },
-  unit_basium: { w: 119, h: 124, box: [0, 2, 119, 122] },
+  unit_basium: { w: 120, h: 124, box: [3, 2, 117, 122] },
   unit_bastion: { w: 122, h: 120, box: [11, 9, 110, 118] },
   unit_battering_ram: { w: 101, h: 120, box: [0, 44, 101, 118] },
   unit_battlemaster: { w: 96, h: 120, box: [13, 28, 83, 118] },

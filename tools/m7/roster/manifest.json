@@ -7013,26 +7013,17 @@
   "kind": "unit",
   "file": "roster/units/unit_basium.png",
   "size": [
-   107,
-   120
+   120,
+   124
   ],
   "anchor": "canvas bottom-centre on tile centre",
-  "round": "r1",
-  "variant": 1,
-  "mirrored": true,
+  "source": "Basium leader portrait, December 2026",
   "images": [
-   "anchors/anchor_units.png",
-   "anchors/anchor_roster_r1.png"
+   "roster/leaders/leader_basium.png"
   ],
   "prompt": "prompts/assets/unit_basium.txt",
-  "accepted": "2026-10-28 04:19",
-  "height": 112,
-  "pixel": 1,
-  "key": "#ff00ff",
-  "holes": 30,
-  "gen_size": "1024x1024",
-  "quality": "medium",
-  "model": "gpt-image-2.5-sunburst"
+  "height": 120,
+  "pixel": 1
  },
  "unit_brigit": {
   "kind": "unit",

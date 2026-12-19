@@ -319,10 +319,19 @@ column of each sphere).
   figure would be, and the ground behind it never cuts into its leaning top. A per-card bias pulls
   the depth toward the eye: figures (0.26; a city's garrison 0.4) stand before the card of the
   building they stand at, resources (0.08) before the ground they lie on.
-* **Sharp pixels at any size**: a sharp-bilinear filter while a texel covers more than a screen
-  pixel (each texel a flat square, blended with its neighbour over one screen pixel at its edge:
-  crisp, no shimmer under the perspective's continuous scaling), ordinary trilinear mip filtering
-  when the card is smaller than the art. Cut out by alpha (0.5), so cards need no sorting.
+* **Sprite sampling.** Enlarged cards use sharp bilinear sampling. Each source pixel has a
+  flat centre and blends at the edge. Figures, standards and resources narrow that blend from
+  one screen pixel to 0.55 as the camera approaches. This preserves small outlines while allowing
+  fractional camera movement. Smaller cards use trilinear filtering, with a slightly finer mip
+  for those same foreground sprites at play zoom. The bias fades away between 2.5 and 5 source
+  pixels per screen pixel to keep distant stacks stable. A coverage cutoff of 0.5 lets cards
+  write depth without sorting. Scenery and shadow maps keep the full filter width.
+* **Contrast on the map.** The existing foreground mask also keeps broad bloom from washing
+  over the dark edges of faces, weapons and banners. The figures receive a third of the bloom
+  while still lighting their surroundings. After the colour grade, the finish pass uses alpha
+  for the amount of screen filtering. FXAA preserves this value for the tilt-shift pass. Both
+  apply at 15% strength to the foreground and full strength to the landscape. The regular 3D
+  renderer uses full strength throughout. No additional render target or draw is needed.
 * **Tinted, not re-lit**: the light painted into the sprite (from the upper left) is kept. A card
   is tinted by the light where it stands, relative to full sun on open ground: the sun if it
   reaches the base (four taps of the props' shadow map), the sky's ambient, a little of the local
@@ -364,20 +373,26 @@ column of each sphere).
   (tuned on `scene=squads`: with rows closer than that the rear row hid behind the front one).
   Rows behind the front are drawn at 94% of its scale, and stand nearer the eye in depth by 0.7 of
   their distance behind it (`lift`), so what hides none of the front row hides little of them. The
-  owner's banner (a gonfalon in the
-  owner's colour with a pale star, gold trim and finial) stands behind the squad's left, its cloth
-  above the figures' heads; it ripples. The team ring widens with the squad. Each unit's figure
+  owner's banner stands behind the squad's left, its cloth rippling above the figures' heads.
+  A garrison shares its own city's banner. Visiting troops keep a separate standard. The team
+  ring widens with the squad. Each unit's figure
   glides when that unit walks, as the 3D figures do; a figure that last walked west is mirrored (the
   art faces right).
-* **Settlements and buildings**: a city is the modelled town of §5c (until 2026-12-16 a town
-  composed of the kit's cards), with
-  the owner's banner at its front-left (before batch 5 it
-  was its civilization's village, town or castle sprite by size, `iso.js` `citySprites`, its card's
-  foot on the plot's front edge so its painted ground lay over the plot); its garrison is the same
-  squad as on open ground, at 80% (figures and spacing), in front of it, at the front-left corner or,
-  out of a river, the front-right or the front's middle (the badge carries the count); at the
-  front-left it stands mirrored, so its rear rows step out to the left, away from the houses at the
-  town's front (which hid them). A standing improvement (`iso.js` `improvementSprites`:
+* **Stack labels.** `projectStack` projects the top of each figure, including the passengers
+  in each rowing boat, using the same camera-facing direction as the sprite shader.
+  The highest point sets the clearance
+  for the badge and health bar. This accounts for transparent margins, elevation and camera
+  pitch. At far zoom the owner's name can switch sides or yield to another shield, a city plate,
+  guard pips, a technology ribbon or a floating panel. The interface measures the panels when
+  the layout changes so label placement needs no DOM queries during drawing. Resource pins
+  are drawn at device resolution and copied to whole device pixels to avoid resampling the
+  miniature a second time.
+* **Settlements and buildings.** Most cities use the modelled towns of §5c. The Khazad,
+  Kuriotates and Sheaim use painted cards when available (`CITY_CARDS`). The owner's banner
+  stands at the front left. The garrison uses the open-ground formation at 80% scale, including
+  spacing. It stands at the front left, or moves to the right or centre to avoid a river.
+  On the left its formation is mirrored so the rear ranks step away from the houses. The
+  shield shows the stack's force. A standing improvement (`iso.js` `improvementSprites`:
   cottages, forts, towers, mines, mills, camps, lairs, ruins, mana nodes, boats) is a card likewise,
   smaller than a city, its painted ground thinned out over its foot by a dither fixed to the art's
   texels (it melts into the 3D land instead of ending in the isometric diamond's edge). Its foot
@@ -1596,13 +1611,19 @@ lettering is Vollkorn (SIL Open Font License 1.1; embedded in the client, `app/f
 figures: the semibold face for ordinary bold, the bold for titles, the italic for the top bar's
 prompt (choose research, in sky blue). The M7 set supplies most controls and the labels over the map have their own type.
 Map panels use a smaller scale on desktop so the board stays in view.
+The selection portrait fits the sprite's opaque bounds into the 70 × 84 pixels available
+inside the frame above the foot margin. Selection and unit card portraits blend a pixelated
+copy at 42% opacity over a smoothly scaled sprite to keep the outlines clear. Smaller squad
+icons use smooth scaling alone to preserve thin marks.
 
 ### Title, civilizations and advisors
 
-The title panorama (`app/title/hd2d.webp`) and the figure on the cliff (`basium.webp`)
-share one moving frame. The WebGL fire in `title_doom.js` samples only the landscape. The
-menu and Basium stay legible as the valley burns. The picture fills a wide display and is
-reframed between title and controls in portrait. Reduced motion keeps it still.
+The portrait in `app/iso/leader_basium.png` defines Basium's shaven head, smooth silver armour,
+straight sword, white wrap and six wings with eyes among the feathers. The figure on the cliff
+(`app/title/basium.webp`) and the panorama (`app/title/hd2d.webp`) move together. The WebGL
+fire in `title_doom.js` samples only the landscape. The lower copy of the figure picks up colour
+from the valley or fire, with the original at 78% opacity above it. The crop keeps his boots on
+the meadow as the controls move. Reduced motion keeps the daylight view still.
 
 In `advisors.css`, `data-realm` selects the same home landscape for a civilization in setup,
 diplomacy and its city screen. `modals.js` assigns themed headings to the other full advisors.
@@ -1812,8 +1833,6 @@ site and mana cards (the isometric map and its interface: `iso.js`, `isoui.js`, 
   buildings and banners. A game of many civilizations can pass 256 layers, and the array then
   doubles to 512 (about 180 MB of texture with mipmaps, capped at the GPU's limit). Packing small
   cards several to a layer would need an offset per card in the instance data.
-* **Cities' garrisons** show one figure (the banner's badge carries the count), as the isometric map
-  hides them.
 * **The terrain pass's loose ends** (§5f, §5g): a river's mouth over the land's face; a scarp only
   on the side a hill turns to the camera; contact shadows, rings and sea lanes ramping across a
   step; a volcano's snow and the sea floor still the 3D renderer's painting; one

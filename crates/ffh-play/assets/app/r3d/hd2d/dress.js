@@ -1291,7 +1291,7 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
     const team = hexRgb(cssHex(css));
     const front = [];
     const frontOz = Math.max(...spots.map((p) => p.oz));
-    let height = 0;
+    const tops = [];
     figs.forEach((f, n) => {
       const p = spots[n];
       const lx = spot[0] + p.ox * k, lz = spot[1] + p.oz * k;
@@ -1325,12 +1325,17 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
         }
       }
       if (p.row === 0) front.push(r);
-      height = Math.max(height, r.h * 0.85);
+      // Measure to the first row of ink. An idle frame adds padding above the same foot.
+      const height = r.h * (1 - (f.art.box?.[1] ?? 0) / f.art.h);
+      tops.push({ y: r.y, z: r.z, height });
     });
-    // The HUD's anchor: over the front row's middle. With boats, clear the row
-    // behind it too, so the force tag never hides passengers in a second boat.
-    const anchor = { x: front.reduce((s, r) => s + r.x, 0) / front.length, y: front.reduce((s, r) => s + r.y, 0) / front.length, z: front[0].z, height };
-    if (boating) anchor.z = -(u0.y + 0.5) + spot[1] + spots.at(-1).oz;
+    // Centre the badge on the front rank. Project every passenger's height and depth
+    // so it also clears the people in the boats behind the first one.
+    const x = settler ? u0.x + 0.5 + spot[0] + 0.10 : front.reduce((s, r) => s + r.x, 0) / front.length;
+    const anchor = { x, tops };
+    stacks.push({ units, top, x: u0.x, y: u0.y, k: i, anchor, onCity, picked: sel.includes(top.id), team: css, spot, mark: st?.state?.mark ?? null, hero: st?.state?.hero ?? false, moves: st?.state?.moves, reach });
+    // The town already flies the owner's colours. Only visiting units need a second flag.
+    if (onCity && S.cities.get(map.city[i])?.owner === top.owner) continue;
     // The banner behind the group's left, its cloth above the figures' heads.
     const bk = bannerKey(atlas, css, civShortName(top.owner));
     let bx, by;
@@ -1343,7 +1348,6 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
       const [fx, fz] = onLand(world, u0.x, u0.y, spot[0] - 0.165, spot[1] - 0.245, 0, true);
       bx = u0.x + 0.5 + fx;
       by = u0.y + 0.5 - fz;
-      anchor.x = u0.x + 0.5 + spot[0] + 0.10;
     } else if (figs.length === 1) {
       bx = u0.x + 0.5 + spot[0] - Math.min(0.3, figs[0].art.w * PX.unit * 0.42);
       by = u0.y + 0.5 - (spot[1] - 0.11);
@@ -1357,7 +1361,6 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
     b.uid = `${top.id}:b`;
     b.ground = !boating && dom !== "DOMAIN_SEA";
     list.push(b);
-    stacks.push({ units, top, x: u0.x, y: u0.y, k: i, anchor, onCity, picked: sel.includes(top.id), team: css, spot, mark: st?.state?.mark ?? null, hero: st?.state?.hero ?? false, moves: st?.state?.moves, reach });
   }
   if (buoys) list.push(...dressSeaBuoys(buoys, atlas));
   return { list, stacks };

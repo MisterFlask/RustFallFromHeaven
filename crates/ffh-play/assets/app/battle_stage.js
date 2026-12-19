@@ -10,8 +10,8 @@
 // sets (`app/anim/<unit>_<idle|strike|flinch|death>.png`: strips of 160 x 128 frames, the feet
 // at (80, 126); anim-sprint/ANIMATING_UNITS.md). Pixel art is drawn at 1x, but for the watch
 // screen's breathing (a squash of 2% at most) and its snap (battle_snap.js: a lean, up to 8% larger).
-// Key poses (`app/pose/<unit>_<attack|dodge|hit>.png`: one 160 x 128 frame each, the feet at (80, 126)) give
-// a unit without the strips the one frame its snap holds; impact cards (`app/fx/<card>_<back|front>.png`)
+// Key poses (`app/pose/<unit>_<attack|dodge|hit>.png`) are held frames, normally 160 x 128, wider
+// for large units like Basium, feet at (width / 2, 126). Impact cards (`app/fx/<card>_<back|front>.png`)
 // are what a ranged blow does where it lands (anim-sprint/ANIMATING_UNITS.md, "Impact cards and key
 // poses"; made by anim-sprint/lib/impact_cards.py). A unit without a death strip falls in a white
 // flash, breaks up into blocks blown away from the enemy and leaves its remains on the ground.
@@ -1492,7 +1492,7 @@ export const PORTRAIT_FRAMES = {
   archer_scorpion_clan: [43, 80, 35], archmage: [42, 58, 43], archon: [50, 46, 42], ars: [46, 43, 35],
   artist: [46, 54, 39], ashen_seraph: [74, 44, 43], auric: [47, 58, 44], auric_ascended: [65, 31, 55],
   automaton: [67, 46, 49], baby_spider: [45, 95, 52], balor: [57, 38, 55], barnaxus: [46, 28, 46],
-  basium: [61, 35, 51], bastion: [54, 61, 97], battering_ram: [50, 80, 97], battlemaster: [35, 64, 37],
+  basium: [62, 24, 39], bastion: [54, 61, 97], battering_ram: [50, 80, 97], battlemaster: [35, 64, 37],
   bear: [73, 78, 48], beast_of_agares: [101, 58, 53], beastman: [57, 65, 41], berserker: [44, 55, 41],
   bison_rider: [40, 33, 41], bloodpet: [54, 56, 38], bone_golem: [55, 44, 48], brigit_held: [48, 76, 53],
   brood_spider: [54, 78, 60], brujah: [62, 59, 42], cairn_golem: [67, 38, 57], camel_archer: [39, 33, 37],

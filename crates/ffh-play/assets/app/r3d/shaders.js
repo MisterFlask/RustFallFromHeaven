@@ -3430,6 +3430,7 @@ export const FINISH_FS = `
 in vec2 vUv;
 uniform sampler2D uSrc;
 uniform sampler2D uND;
+uniform float uFigureFilter;
 uniform float uGrade;
 uniform float uSaturation;
 uniform float uContrast;
@@ -3474,7 +3475,9 @@ void main() {
     g *= 1.0 - uVignette * smoothstep(0.35, 0.85, length(vc * vec2(1.1, 1.0)));
     col = mix(col, g, uGrade);
   }
-  o = vec4(clamp(col, 0.0, 1.0), 1.0);
+  // Alpha now carries how much screen-space filtering to apply. HD-2D's marked figures
+  // have already been filtered in sprite space. The other modes use full filtering.
+  o = vec4(clamp(col, 0.0, 1.0), src.a > 0.99 ? uFigureFilter : 1.0);
 }`;
 
 // --------------------------------------------------------------------------------------------
@@ -4062,7 +4065,8 @@ void main() {
   vec3 rgbNE = texture(uSrc, vUv + vec2(t.x, -t.y)).rgb;
   vec3 rgbSW = texture(uSrc, vUv + vec2(-t.x, t.y)).rgb;
   vec3 rgbSE = texture(uSrc, vUv + vec2(t.x, t.y)).rgb;
-  vec3 rgbM = texture(uSrc, vUv).rgb;
+  vec4 center = texture(uSrc, vUv);
+  vec3 rgbM = center.rgb;
   float lNW = flum(rgbNW), lNE = flum(rgbNE), lSW = flum(rgbSW), lSE = flum(rgbSE), lM = flum(rgbM);
   float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE)));
   float lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
@@ -4073,5 +4077,6 @@ void main() {
   vec3 rgbA = 0.5 * (texture(uSrc, vUv + dir * (1.0 / 3.0 - 0.5)).rgb + texture(uSrc, vUv + dir * (2.0 / 3.0 - 0.5)).rgb);
   vec3 rgbB = rgbA * 0.5 + 0.25 * (texture(uSrc, vUv + dir * -0.5).rgb + texture(uSrc, vUv + dir * 0.5).rgb);
   float lB = flum(rgbB);
-  o = vec4((lB < lMin || lB > lMax) ? rgbA : rgbB, 1.0);
+  vec3 aa = (lB < lMin || lB > lMax) ? rgbA : rgbB;
+  o = vec4(mix(rgbM, aa, center.a), center.a);
 }`;

@@ -5,8 +5,8 @@
 // rise; ahead of it the light turns to dusk and the sky reddens. A WebGL pass over the picture
 // (`title/hd2d.webp`): no game, no map renderer. Not under prefers-reduced-motion or a software
 // WebGL (the picture stays as it is, title.js), and it starts over each time the screen shows,
-// already under way (the owner's request, 2026-12-08). Basium stands in a separate layer on
-// the meadow, so keeps his colours with or without the shader.
+// already under way (the owner's request, 2026-12-08). Basium stands in a separate layer over
+// the meadow, so he reflects some of the firelight without turning to ash (style.css).
 
 /** Seconds of the time-lapse to spread to the whole picture, and how far it has spread (0..1)
  *  when the screen opens. */
@@ -122,9 +122,9 @@ function software(gl) {
   return /swiftshader|llvmpipe|software|basic render|microsoft basic/i.test(name);
 }
 
-/** The time-lapse over `backdrop` (the `.title-backdrop` element) drawn from `img` (its picture),
- *  or null where it does not run. `start()` plays it from the beginning, `stop()` pauses drawing. */
-export function titleDoom(backdrop, img) {
+/** The time-lapse over the landscape `img`, or null where it does not run.
+ *  `start()` plays it from the beginning, `stop()` pauses drawing. */
+export function titleDoom(img) {
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return null;
   const canvas = document.createElement("canvas");
   canvas.className = "title-doom";
@@ -151,7 +151,7 @@ export function titleDoom(backdrop, img) {
   gl.enableVertexAttribArray(at);
   gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
   const u = { res: gl.getUniformLocation(prog, "uRes"), t: gl.getUniformLocation(prog, "uT"), time: gl.getUniformLocation(prog, "uTime") };
-  backdrop.append(canvas);
+  img.after(canvas); // Between the painting and Basium, in the same drifting picture.
 
   let texture = false;
   const upload = () => {

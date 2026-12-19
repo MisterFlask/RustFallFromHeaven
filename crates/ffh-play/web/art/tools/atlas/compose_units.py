@@ -980,7 +980,12 @@ def barnaxus():
 
 @recipe
 def basium():
-    return on(hero('atlas2_13', recolors=[(BLUE, 'ylK'), (STEEL, 'yKL8')]), halo_at('lLL', 9, -4), under_fns=[wings(32, 'GH8F', 18)])
+    # Keep the small panel icon in step with the portrait-based map figure.
+    from pathlib import Path
+    from PIL import Image
+    sprite = Path(__file__).resolve().parents[4] / 'assets/app/iso/unit_basium.png'
+    with Image.open(sprite) as im:
+        return Canvas().put(Layer(im.convert('RGBA')))
 
 
 @recipe

@@ -164,27 +164,31 @@ void main() {
   gl_Position = vec4(c.xy, clamp(cu.z / cu.w, -1.0, 1.0) * c.w, c.w);
 }`;
 
-/** The sprite's texel at vUv in layer vLayer: sharp bilinear -- each texel a flat square, blended
- *  with its neighbour over one screen pixel at its edge -- while a texel covers more than a pixel
- *  (crisp pixels at any magnification, no shimmer when the perspective scales them), mip-filtered
- *  when the card is smaller than the art (no sparkle). The texture holds premultiplied colour. */
+/** Sharp bilinear for enlarged cards, trilinear for reductions. Ease into a narrower blend on
+ *  foreground figures as their pixels grow. Keep some interpolation even at maximum zoom so
+ *  fractional camera moves don't jump by a whole texel. The colour is premultiplied. */
 const SPRITE_SAMPLE = `
 uniform highp sampler2DArray uSprites;
 const float LAYER_TEXELS = 256.0;
-vec4 spriteTexel(vec2 uv, float layer) {
+vec4 spriteTexel(vec2 uv, float layer, bool foreground) {
   vec2 tex = uv * LAYER_TEXELS;
   vec2 dx = dFdx(tex), dy = dFdy(tex);
   vec2 duvx = dFdx(uv), duvy = dFdy(uv);
   vec2 fw = max(abs(dx) + abs(dy), vec2(1e-4));
   vec4 c;
-  if (max(fw.x, fw.y) < 1.0) {
+  float span = max(fw.x, fw.y);
+  if (span < 1.0) {
     vec2 t = tex - 0.5;
     vec2 i = floor(t);
     vec2 f = t - i;
-    vec2 s = clamp((f - 0.5) / fw + 0.5, 0.0, 1.0);
+    float blend = foreground ? mix(0.55, 1.0, smoothstep(0.65, 1.0, span)) : 1.0;
+    vec2 s = clamp((f - 0.5) / (fw * blend) + 0.5, 0.0, 1.0);
     c = textureLod(uSprites, vec3((i + 0.5 + s) / LAYER_TEXELS, layer), 0.0);
   } else {
-    c = textureGrad(uSprites, vec3(uv, layer), duvx, duvy);
+    // A slightly finer mip keeps a sword or a face readable at play zoom. Fade back to
+    // full filtering for distant stacks, where the same details would sparkle.
+    float scale = foreground ? mix(0.84, 1.0, smoothstep(2.5, 5.0, span)) : 1.0;
+    c = textureGrad(uSprites, vec3(uv, layer), duvx * scale, duvy * scale);
   }
   return c;
 }`;
@@ -220,7 +224,7 @@ void main() {
   oLink = vec4(0.0);
   // Derivatives first, before any discard (undefined in a quad where some pixels have left).
   vec2 ex = dFdx(vUv), ey = dFdy(vUv);
-  vec4 t = spriteTexel(vUv, vLayer);
+  vec4 t = spriteTexel(vUv, vLayer, vRim > 0.0);
   if (t.a < 0.5) discard;
   // A building's painted ground thins out toward the card's foot (a dither fixed to the art's own
   // texels, so it holds still as the view moves): it melts into the 3D land instead of ending in
@@ -258,7 +262,7 @@ flat in float vLayer;
 out vec4 o;
 ${SPRITE_SAMPLE}
 void main() {
-  if (spriteTexel(vUv, vLayer).a < 0.5) discard;
+  if (spriteTexel(vUv, vLayer, false).a < 0.5) discard;
   o = vec4(1.0);
 }`;
 
@@ -290,7 +294,7 @@ out vec4 o;
 ${SPRITE_SAMPLE}
 void main() {
   if (vTeam.a < 0.05) discard;
-  if (spriteTexel(vUv, vLayer).a < 0.5) discard;
+  if (spriteTexel(vUv, vLayer, true).a < 0.5) discard;
   ivec2 px = ivec2(gl_FragCoord.xy);
   float frontId = texelFetch(uEmitId, px, 0).a;
   float frontDepth = texelFetch(uND, px, 0).w;
@@ -365,7 +369,9 @@ void main() {
   float ao = mix(1.0, texture(uAO, vUv).x, uAOAmount);
   vec3 col = c.rgb * ao;
   col += texture(uGlow, vUv).rgb * uGlowAmount;
-  col += texture(uBloom, vUv).rgb * uBloomAmount;
+  // Suppress the wide veil over the figure's dark ink, keeping direct glow and the bloom
+  // it casts on its surroundings. The same keep mask protects the colours in the mood pass.
+  col += texture(uBloom, vUv).rgb * uBloomAmount * (c.a > 0.99 ? 0.33 : 1.0);
   col = filmic(col * uExposure);
   o = vec4(pow(col, vec3(1.0 / 2.2)), c.a);
 }`;
@@ -649,12 +655,13 @@ uniform float uBand;
 uniform float uTilt;
 out vec4 o;
 void main() {
-  vec3 s = texture(uSrc, vUv).rgb;
+  vec4 s = texture(uSrc, vUv);
   float d = max(0.0, abs(vUv.y - uFocus) - uBand);
+  // Keep the foreground readable even when the player points at the opposite edge.
   // The top of the view (far away) blurs a little more than the bottom.
-  float f = clamp(d / (vUv.y > uFocus ? 0.42 : 0.55), 0.0, 1.0) * uTilt;
+  float f = clamp(d / (vUv.y > uFocus ? 0.42 : 0.55), 0.0, 1.0) * uTilt * s.a;
   vec3 a = texture(uBlurA, vUv).rgb;
   vec3 b = texture(uBlurB, vUv).rgb;
-  vec3 c = f < 0.5 ? mix(s, a, f * 2.0) : mix(a, b, f * 2.0 - 1.0);
+  vec3 c = f < 0.5 ? mix(s.rgb, a, f * 2.0) : mix(a, b, f * 2.0 - 1.0);
   o = vec4(c, 1.0);
 }`;
