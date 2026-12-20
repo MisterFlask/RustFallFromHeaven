@@ -7,8 +7,8 @@
 //! - **Who** ([`Game::unit_battle_summons`]): every committed unit that knows a battle summon (its
 //!   prerequisites as for its battle spells, the spell's civilization and its Python requirement:
 //!   the Sand Lion's desert) calls its strongest one
-//!   ([`ffh_data::GameData::battle_summons`]) [`Game::unit_summon_count`] times: twice with
-//!   Twincast, twice for a Summoner leader's caster (both: 4). A summon calls nothing.
+//!   ([`ffh_data::GameData::battle_summons`]) [`Game::unit_command_count`] times. Twincast
+//!   or a Summoner leader allows two. Each attack orders the living bodies once.
 //! - **How many and where** ([`Game::engage_summon_calls`]): summons stand in the squad's places
 //!   (the owner's decision, 2026-12-08: no extra slots): each side calls summons into the places
 //!   its committed units leave free (a large one takes 2), the strongest summons first (then the
@@ -99,11 +99,15 @@ impl Game {
         }
     }
 
-    /// The bound summons of caster `u` ([`Game::unit_bound_summon`], [`Game::unit_summon_count`]
-    /// times), whether or not they fell this turn.
+    /// A command can order two bodies at most. Map summons retain their normal multipliers.
+    pub fn unit_command_count(&self, u: UnitId) -> i32 {
+        self.unit_summon_count(u).clamp(1, 2)
+    }
+
+    /// The bound summons of caster `u`, including fallen ones until the next turn.
     fn unit_bound_summons(&self, u: UnitId) -> Vec<SpellType> {
         match self.unit_bound_summon(u) {
-            Some(s) => vec![s; self.unit_summon_count(u).max(1) as usize],
+            Some(s) => vec![s; self.unit_command_count(u) as usize],
             None => Vec::new(),
         }
     }

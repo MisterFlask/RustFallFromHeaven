@@ -213,6 +213,9 @@ pub struct PromotionInfo {
     /// strength's (C++ `iCombatPercent`, `iCombatPercentDefense`), their points, in tens, its flat
     /// strength (`iExtraCombatStr`, `iExtraCombatDefense`). Its magic is a battle's only.
     pub stat_changes: [StatChange; StatType::NUM],
+    /// Permanent career choices and per-level growth, separate from one-off stat changes.
+    pub training: Option<crate::Training>,
+    pub growth: [StatChange; StatType::NUM],
     /// This game's own (docs/ENGAGEMENTS.md): `anti_flank`: a unit holding it that strikes from the
     /// row it prefers is anti-flanking (Formation): whatever an enemy flanker can reach, such
     /// units in its reach are taken first.
@@ -413,6 +416,8 @@ pub fn read_promotion(rd: &Rd) -> PromotionInfo {
         combat_heal_percent: rd.int("combat_heal_percent"),
         combat_limit: rd.int("combat_limit"),
         stat_changes: read_stat_changes(rd),
+        training: crate::Training::read(rd),
+        growth: crate::infos::engagement::read_changes(rd, "growth"),
         anti_flank: rd.bool("anti_flank"),
         damage_vs: rd.pairs_int::<UnitCombatType>("damage_vs", 0),
         resist_vs: rd.pairs_int::<UnitCombatType>("resist_vs", 0),
@@ -1270,6 +1275,8 @@ pub struct SpellInfo {
     /// reach": SPELL), never cast on the map (`Game::unit_can_cast` refuses it): its caster's battle
     /// spell, of its `damage_type`. Fire II's Fireball.
     pub battle_only: bool,
+    /// Only granted by an explicit spell-teaching promotion, never by a sphere.
+    pub taught_only: bool,
     /// This game's battle keys (docs/ENGAGEMENTS.md, "Battle spells"): `battle_power`, its damage in
     /// percent of a hit (0: 100); `battle_pattern`, whom else it hits (`None`: a splash on the
     /// target's neighbours, as Fireball's; `SINGLE`: one target); `battle_heal`, a heal of this
@@ -1423,6 +1430,7 @@ pub fn read_spell(rd: &Rd) -> SpellInfo {
         immune_not_alive: rd.bool("immune_not_alive"),
         ability: rd.bool("ability"),
         battle_only: rd.bool("battle_only"),
+        taught_only: rd.bool("taught_only"),
         battle_power: rd.int("battle_power"),
         battle_pattern: rd.has("battle_pattern").then(|| rd.string("battle_pattern")).and_then(|t| {
             let p = AttackPattern::parse(&t);

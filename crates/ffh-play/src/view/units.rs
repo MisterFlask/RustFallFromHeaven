@@ -428,12 +428,28 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
         push("spell", true, Command::BindSummon { units: units.to_vec(), spell }.to_json(), extra);
     }
 
-    // Promotions.
-    for p in d.promotions.keys() {
+    // Combine the eligible units' offers without rerolling or leaking unoffered training.
+    let offers = if units.iter().all(|&u| g.unit_uses_training(u)) {
+        let mut ids: Vec<_> = units.iter().flat_map(|&u| g.unit_promotion_options(u)).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        ids
+    } else {
+        d.promotions.keys().collect()
+    };
+    for p in offers {
         let k = p.idx() as i32;
         if selection::can_do_command(g, units, CommandType::COMMAND_PROMOTION, k, -1, true) {
             let enabled = selection::can_do_command(g, units, CommandType::COMMAND_PROMOTION, k, -1, false);
-            push("promotion", enabled, command_cmd(units, CommandType::COMMAND_PROMOTION, k, -1), crate::jobj! { "promotion" => Json::idx(p) });
+            let training = match d.promotions[p].training {
+                Some(Training::Primary(_)) => Some("archetype"),
+                Some(Training::Sphere(..)) => Some("primary sphere"),
+                Some(Training::SecondSphere(..)) => Some("secondary sphere"),
+                Some(Training::Specialty(_)) => Some("specialty"),
+                _ if d.card_promotions.contains(&p) && units.iter().any(|&u| g.unit_uses_training(u)) => Some("card ability"),
+                _ => None,
+            };
+            push("promotion", enabled, command_cmd(units, CommandType::COMMAND_PROMOTION, k, -1), crate::jobj! { "promotion" => Json::idx(p), "training" => training });
         }
     }
 
@@ -995,6 +1011,22 @@ pub fn unit_details(v: &Viewer, u: UnitId) -> Json {
     j.set("race", Json::opt_idx(unit.race));
     j.set("religion", Json::opt_idx(unit.religion));
     j.set("promotions", Json::Arr(d.promotions.keys().filter(|&p| unit.has_promotion[p]).map(Json::idx).collect()));
+    if g.unit_uses_training(u) {
+        let career = g.unit_career(u);
+        let growth = career.primary.map(|p| {
+            let levels = (unit.level - 1).max(0);
+            StatType::ALL.into_iter().filter_map(|s| {
+                let c = d.promotions[p].growth[s.idx()];
+                if c.percent != 0 { Some(format!("{:+}% {}", c.percent * levels, s.abbr())) }
+                else if c.flat != 0 { Some(format!("{:+} {}", c.flat * levels, s.abbr())) }
+                else { None }
+            }).collect::<Vec<_>>().join(", ")
+        });
+        j.set("career", crate::jobj! {
+            "primary" => Json::opt_idx(career.primary), "secondary" => Json::opt_idx(career.secondary),
+            "growth" => growth, "caster" => g.unit_is_training_caster(u),
+        });
+    }
     j.set("first_strikes", crate::jarr![g.unit_first_strikes(u), g.unit_chance_first_strikes(u)]);
     j.set("withdrawal", g.unit_withdrawal_probability(u));
     j.set("collateral", g.unit_collateral_damage(u));

@@ -155,10 +155,8 @@ no tech, no resource, and no instance limit.
   strike, no first-pass bonus (`pass_percent`). The Warrior keeps both its upgrades (Archer,
   Axeman). The Khazad's and the Luchuirp's Archer is the Dwarven Slinger, so their Slinger upgrades
   to it (two "Slinger" names on one line: the unit card names the Dwarven Slinger as the upgrade).
-- **Apprentice: an Adept without what makes an Adept.** No Channeling I, so no sphere: it is not
-  born with the free sphere promotions its owner's mana gives (`ev_unit_created` skips it,
-  `ffh::events::is_apprentice_type`), cannot take one when it levels (every sphere promotion needs
-  Channeling I), knows no sphere spell, so in a battle it casts the magic bolt
+- **Apprentice.** This unit keeps its earned levels and waits for Channeling I before
+  [choosing a sphere](PROMOTIONS.md). It casts the magic bolt in battle
   (`ENGAGEMENT_BOLT_PERCENT`, 60, a PIERCE from its rows); the Patrians' rule that makes their
   casters level-3 channelers skips it; the Balseraphs' Create Puppet now needs Channeling I
   (`promotion_prereq1`; every trainable arcane unit of FFH2's has it), so it cannot cast that

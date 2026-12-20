@@ -489,7 +489,8 @@ mod tests {
             ("UNIT_RATHA", &[], Some("SPELL_SUNBURST")),
             // A golem built where a Blasting Workshop stands comes with Fire II.
             ("UNIT_IRON_GOLEM", &["PROMOTION_FIRE2"], Some("SPELL_FIREBALL")),
-            ("UNIT_DEATH_KNIGHT", &[], Some("SPELL_GRAVE_TOUCH")),
+            // Death I raises a permanent Skeleton. It no longer also teaches Grave Touch.
+            ("UNIT_DEATH_KNIGHT", &[], None),
             ("UNIT_DRUID", &[], Some("SPELL_THORNLASH")),
             ("UNIT_DEVOUT", &[], Some("SPELL_MEND")),
             ("UNIT_SPHENER", &[], Some("SPELL_MEND")),

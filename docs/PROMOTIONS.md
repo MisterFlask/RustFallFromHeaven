@@ -1,0 +1,164 @@
+# Promotions and veterancy
+
+A unit keeps its unit combat, equipment and place in the upgrade tree. Its first two promotion
+decisions define a career. The first gives it a personal mechanic and determines which stats
+increase with experience. The second gives it a situational advantage or another sphere.
+
+## When to choose
+
+- **Level 2** opens the primary choice. **Level 3** opens the secondary after the primary.
+  Free picks can open either slot early. In particular, an Adept can choose its first sphere
+  immediately if it has mana. An Apprentice waits until it has Channeling I.
+- The usual XP checks award every level earned, even with an unanswered choice. Each level
+  halves current damage once. Choosing a promotion gives no extra healing or level.
+- Growth applies once for every level above 1. A late choice receives all the growth earned
+  so far. Percentage points add together. For instance, a level 10 Witch Hunter has +117%
+  ATK, +153% MDEF and +27 ACC from its nine increases. Its +25% damage against arcane units is a
+  separate matchup bonus.
+- An eligible land fighter draws three distinct legal options per slot. The draft uses the
+  unit's saved birthmark. Opening the menu, inspecting a forecast and reloading the game
+  never reroll it. The pool depends on unit combat. A civilization’s favored primary
+  archetypes have triple weight. A Bannor warrior is more likely to see Pikeman and Witch
+  Hunter, while a Doviello warrior favors Berserker and Mauler. The AI considers the same
+  offers and favors roles its nearby army lacks.
+- Upgrades in the same career keep both choices. A change between the martial and
+  arcane paths, such as an Ashen Veil Disciple becoming a Mage, reopens the choices.
+  The replacement primary receives the unit’s full level growth.
+- The normal level menu ends after those choices. Learning a card can unlock a separate,
+  one-time ability for a trained veteran that meets that card’s prerequisites. The
+  Homunculus keeps its special starting spell choice. Hero gifts, equipment, event awards,
+  races, conditions, naval promotions and air promotions retain their own rules.
+- The unit card shows the primary, secondary and total growth. A commissioned army handles
+  its regular soldiers’ choices automatically. Heroes and arcane units remain under manual
+  control.
+
+## Martial archetypes
+
+The three tank choices have different counters. Juggernaut limits a single heavy blow.
+Bulwark subtracts armor on every physical hit and can hold a formation against displacement.
+Duelist makes the first physical attack roll for accuracy twice. Follow-up attacks, armor piercing and
+spells each change which of these is most useful.
+
+| Primary | Ability | Growth per level |
+|---|---|---|
+| Juggernaut | +20% maximum HP. A single hit can take at most 30% of maximum HP. | +14% HP, +9% ATK, +7% DEF, +6% MAG, +8% MDEF |
+| Bulwark | Reduces each physical hit by 5 HP. Cannot be displaced. | +6% HP, +8% ATK, +19% DEF, +6% MAG, +9% MDEF |
+| Duelist | +15 evasion. The first physical attack against this unit must pass two accuracy checks. | +6% HP, +12% ATK, +8% DEF, +8% MAG, +8% MDEF, +1 ACC, +2 EVA |
+| Mauler | Drives the first movable enemy hit directly to the back of its lane. | +9% HP, +15% ATK, +9% DEF, +6% MAG, +7% MDEF, +1 CRIT |
+| Harpoonist | The first direct hit on a rear enemy pulls it to the front of its lane. | +7% HP, +14% ATK, +8% DEF, +6% MAG, +9% MDEF, +2 ACC |
+| Abductor | Seeks the rear until a hit pulls an enemy to the front of its lane. Anti-flank units can intercept. | +7% HP, +13% ATK, +9% DEF, +6% MAG, +8% MDEF, +1 ACC, +1 EVA |
+| Witch Hunter | Can reach arcane units in any row and prioritizes them. +25% damage against them. | +7% HP, +13% ATK, +8% DEF, +7% MAG, +17% MDEF, +3 ACC |
+| Pikeman | Intercepts flankers. Prioritizes mounted enemies and deals 30% more damage to them. | +8% HP, +11% ATK, +13% DEF, +7% MAG, +8% MDEF, +1 ACC |
+| Berserker | Each 2% of missing HP grants +1% damage. | +10% HP, +16% ATK, +7% DEF, +6% MAG, +6% MDEF, +1 CRIT |
+| Marksman | Ignores the target’s evasion and can hit enemies in any row. | +6% HP, +16% ATK, +7% DEF, +6% MAG, +8% MDEF, +2 ACC, +1 CRIT |
+| Skirmisher | Gains 25 evasion after landing a hit, until the end of battle. | +6% HP, +11% ATK, +8% DEF, +6% MAG, +8% MDEF, +1 ACC, +1 EVA |
+| Breacher | Ignores physical armour. In a city assault its attacks also hit the enemy front in adjacent lanes. | +8% HP, +15% ATK, +11% DEF, +6% MAG, +7% MDEF, +1 ACC |
+| Reaper | Attacks deal +50% damage to enemies below half HP. | +7% HP, +16% ATK, +9% DEF, +6% MAG, +7% MDEF, +2 CRIT |
+| Fusillade | One extra attack in the best row. Each hit deals 20% less damage. | +7% HP, +12% ATK, +8% DEF, +6% MAG, +8% MDEF, +1 ACC |
+| Physician | Heals are 50% stronger. Restores 10% of own maximum HP after each healing action. | +8% HP, +9% ATK, +10% DEF, +13% MAG, +13% MDEF |
+
+A pull or shove stays in the victim’s lane and changes its row immediately. An equal-size
+occupant swaps places in the same action. A fixed defense, an anchored fighter or a
+mismatched footprint can block the move. The victim uses its new row for subsequent
+actions. A successful displacement uses that fighter's move for the battle.
+
+## Secondary specialties
+
+Every entry is a single conditional damage bonus. Secondaries add no growth, targeting
+priority or triggered action.
+
+| Specialty | Condition and bonus |
+|---|---|
+| Infantry Hunter | +30% damage against melee units. |
+| Horse Slayer | +30% damage against mounted units. |
+| Archer Hunter | +30% damage against archer units. |
+| Scout Hunter | +30% damage against recon units. |
+| Mage Slayer | +30% damage against arcane units. |
+| Priest Hunter | +30% damage against disciple units. |
+| City Assault | +25% damage while attacking a city. |
+| Woodsman | +30% damage in forests and jungles. |
+| Highlander | +30% damage on hills. |
+| Desert Fighter | +35% damage in desert or burning sands. |
+| Winter Fighter | +35% damage in snow or tundra. |
+| Veteran Hunter | +30% damage against higher-level enemies. |
+| Bully | +20% damage against lower-level enemies. |
+| Hero Slayer | +45% damage against heroes. |
+| Banishment | +35% damage against summons, demons, undead, angels, and elementals. |
+
+## Arcane careers
+
+Choose two **different** spheres from all the mana types currently available to the owner.
+The number of choices is unlimited by the martial draft. Extra copies still matter for
+affinity, buildings and other resource effects. They grant no free ranks. Losing mana does
+not remove a learned sphere.
+
+Each chosen sphere follows Channeling I, II and III. Only the primary grants its passive
+and growth. A spell or summon is available from either slot. The [battle spell table](ENGAGEMENTS.md#the-rules)
+lists each tier’s battle effect. A tier may also have map spells. Ice always works on
+damaging hits regardless of initiative. Accuracy changes immediately. The next pass
+uses the affected unit’s new speed when sorting its actions.
+
+| Primary sphere | Passive | Growth per level |
+|---|---|---|
+| Air · Lightning Reflexes | +6 speed during the first pass. | +6% HP, +7% ATK, +7% DEF, +16% MAG, +10% MDEF, +1 EVA |
+| Body · Vitality | +40% maximum HP. | +11% HP, +9% ATK, +9% DEF, +11% MAG, +9% MDEF |
+| Chaos · Wild Magic | Spells can critically hit. +15 critical chance. | +6% HP, +8% ATK, +8% DEF, +15% MAG, +8% MDEF, +2 CRIT |
+| Death · Soul Harvest | +10% damage per combatant killed, up to +30%. | +7% HP, +9% ATK, +7% DEF, +16% MAG, +9% MDEF |
+| Earth · Stonebound | Reduces each physical hit by 5 HP. Cannot be displaced. | +8% HP, +7% ATK, +15% DEF, +11% MAG, +9% MDEF |
+| Enchantment · Spellforging | Each direct hit adds 1 magic damage per 10 MAG. | +7% HP, +10% ATK, +9% DEF, +15% MAG, +8% MDEF, +1 ACC |
+| Entropy · Unmaking | Attacks ignore 35% of the applicable DEF or MDEF. | +6% HP, +8% ATK, +8% DEF, +17% MAG, +10% MDEF |
+| Fire · Ignition | Direct hits burn for another 25% as fire damage at the end of the pass. | +6% HP, +8% ATK, +7% DEF, +19% MAG, +8% MDEF |
+| Ice · Frostbite | Each enemy struck loses 15 accuracy and 4 speed until battle ends. Does not stack. | +7% HP, +8% ATK, +9% DEF, +14% MAG, +11% MDEF |
+| Law · Immutable | Critical hits against this unit become normal hits. | +8% HP, +7% ATK, +12% DEF, +12% MAG, +11% MDEF |
+| Life · Death’s Door | Survives lethal damage at 1 HP once per battle. Safe from death for the rest of that pass. | +9% HP, +7% ATK, +10% DEF, +11% MAG, +13% MDEF |
+| Metamagic · Resonance | +10% spell damage and healing per other distinct allied primary sphere in battle, up to +30%. | +6% HP, +6% ATK, +7% DEF, +16% MAG, +14% MDEF |
+| Mind · Mirror Image | The first direct attack against this wizard misses, even a spell. | +6% HP, +6% ATK, +8% DEF, +13% MAG, +15% MDEF, +1 EVA |
+| Nature · Bramblehide | +15% maximum HP. Each hit received returns 1 poison damage per 10 MAG to its source. | +10% HP, +7% ATK, +11% DEF, +12% MAG, +10% MDEF |
+| Shadow · Incorporeal | +25 evasion. | +6% HP, +7% ATK, +7% DEF, +14% MAG, +9% MDEF, +2 EVA |
+| Spirit · Conviction | Damage and healing rolls cannot fall below the base amount. | +7% HP, +8% ATK, +9% DEF, +13% MAG, +12% MDEF, +1 ACC |
+| Sun · Revelation | +1% damage per point of enemy evasion, up to +30%. | +7% HP, +7% ATK, +8% DEF, +16% MAG, +11% MDEF |
+| Water · Undertow | The first direct hit on a rear enemy pulls it to the front of its lane. | +8% HP, +7% ATK, +10% DEF, +14% MAG, +10% MDEF |
+
+### Summons
+
+A wizard spends its own attack to order every surviving bound creature once. Summoner
+or Twincast allows two bodies, capped at two even with both. A heal or an illusion that
+uses the action leaves no second attack for commands. Killing the caster stops orders.
+Losing the last summon lets the caster use its own attacks again. Bodies still occupy
+squad places and can be hit, moved or killed.
+
+A commanded attack uses the creature’s row and stats, the wizard’s earned MAG growth,
+and applicable offensive passives. Personal protection stays on the wizard. Firestorm,
+Chain Lightning, Frost Lance, Deluge, Solar Wrath, Death Grip and Finger of Death come
+from the corresponding creature’s command. They give the wizard no second attack.
+Permanent map summons such as a Skeleton remain independent units.
+
+### Chaos II
+
+Either sphere slot grants one permanent random mutation on reaching Chaos II.
+This is a personal extra attack, once per battle when the caster can use it. The result
+survives promotion, upgrade, resurrection and saving. A command for two creatures still
+gives only one mutation attack.
+
+| Mutation | Attack |
+|---|---|
+| Grasping Tentacle | Pulls a rear enemy to the front. |
+| Venom Gland | Spits poison at the rear. |
+| Gnashing Maw | Bites for double power from the front row only. |
+| Many-Eyed | Targets the lowest MDEF. |
+| Bone Spines | Fires a physical volley. |
+| Siphoning Proboscis | Drains life and heals for the damage dealt. |
+| Scything Appendages | Cleaves across the front. |
+| Warped Flesh | Strikes a random enemy for 50–150% power. |
+
+## Implementation and compatibility
+
+The promotion rows in `data/json/promotions.jsonc` define class eligibility, flat
+bonuses, growth and the association between a sphere choice and its rank I promotion.
+`ffh-core/src/unit/training.rs` owns eligibility, weights, ranking up and choice
+validation. `ffh-core/src/engagement/training.rs` prepares fighters and contextual
+bonuses. `ffh-battle/src/training.rs` resolves the mechanics for both play and forecasts.
+The game retains its one-round battle structure with multiple passes.
+
+Save format **95** records both participants in a row swap and the new battle effects.
+Earlier saves use a different promotion table and cannot be loaded by this version.

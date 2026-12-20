@@ -1,5 +1,9 @@
 # Spells
 
+**Current sphere rules.** See [Promotions and veterancy](../PROMOTIONS.md) and
+[Summons](../ENGAGEMENTS.md#summons) for the two-sphere limit, Channeling ranks and
+caster commands. The historical inventory below predates the revised battle spell list.
+
 Part of the entity inventory: what each entry does, how to play it, and how far the AI uses it. How to read the entries, the AI grades and the AI machinery they cite are in [docs/ENTITIES.md](../ENTITIES.md).
 
 | Section | Entries | Directed | Valued | Partial | Incidental | Unused | Not an AI choice |

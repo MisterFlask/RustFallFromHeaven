@@ -192,6 +192,8 @@ function float(b, text, kind, now) {
 function applyImpact(now) {
   const e = W.cur.e;
   const knockFrom = e.knocked && W.st.pos[e.knocked.unit] ? { ...W.st.pos[e.knocked.unit] } : null;
+  const swap = e.knocked?.swap;
+  const swapFrom = swap != null && W.st.pos[swap] ? { ...W.st.pos[swap] } : null;
   applyEvent(W.st, e, W.F);
   W.cur.applied = true;
   W.i++;
@@ -213,6 +215,7 @@ function applyImpact(now) {
   if (e.heal) W.disp.hp[e.heal.target] = W.st.hp[e.heal.target];
   // the snap eases a knocked unit it lifted back during the return; one it did not, eases here
   if (e.knocked && knockFrom) W.vis[e.knocked.unit].knock = { from: knockFrom, at: now };
+  if (swapFrom) W.vis[swap].knock = { from: swapFrom, at: now };
   // Starvation (docs/SIEGES.md): the units starving in an invested city say so.
   if (e.kind === "Starvation") for (const b of e.units ?? []) float(b, "starving", "miss", now);
   else if (e.charm && !e.hits?.length && !e.heal) {

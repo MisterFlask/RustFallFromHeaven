@@ -244,7 +244,7 @@ impl<'a> Run<'a> {
         // The opening casts, round 0, the faster first: Contingency's and the innate damage spells
         // and heals.
         let opens = |i: usize| f.fighters[i].magic.opening_cast || matches!(f.fighters[i].innate, Some(Innate::Damage(_) | Innate::Heal(_)));
-        let mut openers: Vec<usize> = (0..f.len()).filter(|&i| opens(i)).collect();
+        let mut openers: Vec<usize> = (0..f.len()).filter(|&i| f.fighters[i].skills.commander.is_none() && opens(i)).collect();
         openers.sort_by(|&x, &y| self.s.speed[y].cmp(&self.s.speed[x]).then(x.cmp(&y)));
         for i in openers {
             if !self.s.on_field(i) {

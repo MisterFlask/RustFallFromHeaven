@@ -217,9 +217,9 @@
     "type": "SPELL_BATTLE_HYMN",
     "description": "TXT_KEY_SPELL_BATTLE_HYMN",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
-    "promotion_prereq1": "PROMOTION_SPIRIT1",
+    "taught_only": true,
     "allow_ai": true,
-    // This game's (docs/ENGAGEMENTS.md, "Battle spells"): a sphere's spell in a formation battle.
+    // Available only when explicitly taught, e.g. by a card.
     "battle_only": true,
     "battle_charm": {"side": "OWN", "rows": "ALL", "damage": 5, "accuracy": 10},
     "button": "Art/Interface/Buttons/Promotions/Courage.dds"
@@ -303,9 +303,9 @@
     "type": "SPELL_BRAMBLE_SNARE",
     "description": "TXT_KEY_SPELL_BRAMBLE_SNARE",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
-    "promotion_prereq1": "PROMOTION_NATURE2",
+    "taught_only": true,
     "allow_ai": true,
-    // This game's (docs/ENGAGEMENTS.md, "Battle spells"): a sphere's spell in a formation battle.
+    // Available only when explicitly taught, e.g. by a card.
     "battle_only": true,
     "battle_charm": {"side": "ENEMY", "rows": "FRONT", "taken": 15, "evasion": -20, "speed": -4},
     "button": "Art/Interface/Buttons/Spells/Poisoned Blade.dds"
@@ -393,9 +393,9 @@
     "type": "SPELL_CHAIN_LIGHTNING",
     "description": "TXT_KEY_SPELL_CHAIN_LIGHTNING",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
-    "promotion_prereq1": "PROMOTION_AIR3",
+    "unit_prereq": "UNIT_AIR_ELEMENTAL",
     "allow_ai": true,
-    // This game's (docs/ENGAGEMENTS.md, "Battle spells"): a sphere's spell in a formation battle.
+    // Commanded summon attack.
     "battle_only": true,
     "battle_power": 150,
     "battle_pattern": "VOLLEY",
@@ -812,9 +812,9 @@
     "type": "SPELL_DEATH_GRIP",
     "description": "TXT_KEY_SPELL_DEATH_GRIP",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
-    "promotion_prereq1": "PROMOTION_DEATH2",
+    "unit_prereq": "UNIT_SPECTRE",
     "allow_ai": true,
-    // This game's (docs/ENGAGEMENTS.md, "Battle spells"): a sphere's spell in a formation battle.
+    // Commanded summon attack.
     "battle_only": true,
     "battle_power": 150,
     "battle_pattern": "SINGLE",
@@ -840,9 +840,9 @@
     "type": "SPELL_DELUGE",
     "description": "TXT_KEY_SPELL_DELUGE",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
-    "promotion_prereq1": "PROMOTION_WATER3",
+    "unit_prereq": "UNIT_WATER_ELEMENTAL",
     "allow_ai": true,
-    // This game's (docs/ENGAGEMENTS.md, "Battle spells"): a sphere's spell in a formation battle.
+    // Commanded summon attack.
     "battle_only": true,
     "battle_power": 150,
     "battle_pattern": "PIERCE",
@@ -866,7 +866,8 @@
     "type": "SPELL_DISJUNCTION",
     "description": "TXT_KEY_SPELL_DISJUNCTION",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
-    "promotion_prereq1": "PROMOTION_METAMAGIC3",
+    // The battle counterpart to Dispel Magic. Tier III commands the Djinn.
+    "promotion_prereq1": "PROMOTION_METAMAGIC2",
     "allow_ai": true,
     // This game's (docs/ENGAGEMENTS.md, "Battle spells"): a sphere's spell in a formation battle.
     "battle_only": true,
@@ -1290,9 +1291,9 @@
     "type": "SPELL_FINGER_OF_DEATH",
     "description": "TXT_KEY_SPELL_FINGER_OF_DEATH",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
-    "promotion_prereq1": "PROMOTION_DEATH3",
+    "unit_prereq": "UNIT_WRAITH",
     "allow_ai": true,
-    // This game's (docs/ENGAGEMENTS.md, "Battle spells"): a sphere's spell in a formation battle.
+    // Commanded summon attack.
     "battle_only": true,
     "battle_power": 200,
     "battle_pattern": "SINGLE",
@@ -1343,9 +1344,9 @@
     "type": "SPELL_FIRESTORM",
     "description": "TXT_KEY_SPELL_FIRESTORM",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
-    "promotion_prereq1": "PROMOTION_FIRE3",
+    "unit_prereq": "UNIT_FIRE_ELEMENTAL",
     "allow_ai": true,
-    // This game's (docs/ENGAGEMENTS.md, "Battle spells"): a sphere's spell in a formation battle.
+    // Commanded summon attack.
     "battle_only": true,
     "battle_power": 150,
     "damage_type": "DAMAGE_FIRE",
@@ -1516,9 +1517,9 @@
     "type": "SPELL_FROST_LANCE",
     "description": "TXT_KEY_SPELL_FROST_LANCE",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
-    "promotion_prereq1": "PROMOTION_ICE2",
+    "unit_prereq": "UNIT_ICE_ELEMENTAL",
     "allow_ai": true,
-    // This game's (docs/ENGAGEMENTS.md, "Battle spells"): a sphere's spell in a formation battle.
+    // Commanded summon attack.
     "battle_only": true,
     "battle_power": 100,
     "battle_pattern": "PIERCE",
@@ -1572,9 +1573,9 @@
     "type": "SPELL_GRAVE_TOUCH",
     "description": "TXT_KEY_SPELL_GRAVE_TOUCH",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
-    "promotion_prereq1": "PROMOTION_DEATH1",
+    "taught_only": true,
     "allow_ai": true,
-    // This game's (docs/ENGAGEMENTS.md, "Battle spells"): a sphere's spell in a formation battle.
+    // Available only when explicitly taught, e.g. by a card.
     "battle_only": true,
     "battle_power": 120,
     "battle_pattern": "SINGLE",
@@ -2074,9 +2075,9 @@
     "type": "SPELL_NIGHTFALL",
     "description": "TXT_KEY_SPELL_NIGHTFALL",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
-    "promotion_prereq1": "PROMOTION_SHADOW3",
+    "taught_only": true,
     "allow_ai": true,
-    // This game's (docs/ENGAGEMENTS.md, "Battle spells"): a sphere's spell in a formation battle.
+    // Available only when explicitly taught, e.g. by a card.
     "battle_only": true,
     "battle_charm": {"side": "OWN", "rows": "ALL", "taken": -10, "evasion": 25},
     "button": "Art/Interface/Buttons/Units/Mistform.dds"
@@ -2210,9 +2211,9 @@
     "type": "SPELL_QUAKE",
     "description": "TXT_KEY_SPELL_QUAKE",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
-    "promotion_prereq1": "PROMOTION_EARTH3",
+    "taught_only": true,
     "allow_ai": true,
-    // This game's (docs/ENGAGEMENTS.md, "Battle spells"): a sphere's spell in a formation battle.
+    // Available only when explicitly taught, e.g. by a card.
     "battle_only": true,
     "battle_charm": {"side": "ENEMY", "rows": "ALL", "evasion": -20, "speed": -3, "taken": 10},
     "button": "Art/Interface/Buttons/Units/Earth Elemental.dds"
@@ -2856,9 +2857,9 @@
     "type": "SPELL_SOLAR_WRATH",
     "description": "TXT_KEY_SPELL_SOLAR_WRATH",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
-    "promotion_prereq1": "PROMOTION_SUN3",
+    "unit_prereq": "UNIT_AUREALIS",
     "allow_ai": true,
-    // This game's (docs/ENGAGEMENTS.md, "Battle spells"): a sphere's spell in a formation battle.
+    // Commanded summon attack.
     "battle_only": true,
     "battle_power": 140,
     "damage_type": "DAMAGE_HOLY",

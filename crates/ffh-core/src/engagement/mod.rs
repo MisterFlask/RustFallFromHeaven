@@ -37,6 +37,7 @@ pub mod squads;
 pub mod state;
 pub mod stats;
 pub mod summons;
+mod training;
 
 pub use arrange::Place;
 pub use engage::{damage_from_hp, engage_verdict, hp_from_damage, BattleEffect, EngageOutcome, SideTally};

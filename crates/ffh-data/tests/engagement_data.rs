@@ -48,9 +48,9 @@ fn the_rows_of_the_seven_kinds() {
         // Only the chargers flank.
         assert_eq!(d.engage_flanks(t), kind == Charge, "{name}");
     }
-    // Q7: Formation is the one promotion that makes a striker anti-flanking.
+    // Formation and the Pikeman archetype intercept flanking enemies.
     let anti: Vec<&str> = d.promotions.iter().filter(|p| p.anti_flank).map(|p| p.base.type_.as_str()).collect();
-    assert_eq!(anti, ["PROMOTION_FORMATION"]);
+    assert_eq!(anti, ["PROMOTION_FORMATION", "PROMOTION_ARCHETYPE_PIKEMAN"]);
 }
 
 #[test]
@@ -241,10 +241,9 @@ fn casters_cast_their_strongest_damage_spell() {
     assert_eq!(spell("UNIT_AURIC_ASCENDED", &[]), Some("SPELL_SNOWFALL_GREATOR"));
 }
 
-/// Every sphere I gives an adept a spell in a battle: a damage spell, a heal, a charm or a hex.
-/// A caster heals with its strongest heal and casts every charm and hex it knows.
+/// Sphere effects can be a command, a personal effect or a map spell instead of a direct cast.
 #[test]
-fn every_sphere_has_a_battle_spell() {
+fn sphere_spells_and_summon_attacks_are_distinct() {
     let d = d();
     let p = |n: &str| d.t::<PromotionType>(n);
     let spells = |unit: &str, held: &[&str]| {
@@ -257,7 +256,7 @@ fn every_sphere_has_a_battle_spell() {
         "SHADOW", "SPIRIT", "SUN", "WATER",
     ] {
         let promo = format!("PROMOTION_{sphere}1");
-        assert!(spells("UNIT_ADEPT", &[promo.as_str()]).any(), "{promo}");
+        assert_eq!(spells("UNIT_ADEPT", &[promo.as_str()]).any(), !matches!(sphere, "DEATH" | "SPIRIT"), "{promo}");
     }
     assert_eq!(name(spells("UNIT_ADEPT", &["PROMOTION_LIFE1"]).heal), Some("SPELL_MEND"));
     assert_eq!(name(spells("UNIT_MAGE", &["PROMOTION_LIFE1", "PROMOTION_LIFE2"]).heal), Some("SPELL_HEALING_LIGHT"));
@@ -265,26 +264,31 @@ fn every_sphere_has_a_battle_spell() {
     let mut charms: Vec<&str> = earth.charms.iter().map(|&s| d.type_name(s)).collect();
     charms.sort();
     assert_eq!((earth.attack, earth.heal, charms), (None, None, vec!["SPELL_STONESKIN_WARD", "SPELL_TREMOR"]));
-    // Every sphere III gives an archmage another battle spell (Ice III: Snowfall's battle form).
+    // A new summon at rank III replaces the second battle spell at that rank.
     for sphere in [
         "AIR", "BODY", "CHAOS", "DEATH", "EARTH", "ENCHANTMENT", "ENTROPY", "FIRE", "ICE", "LAW", "LIFE", "METAMAGIC", "MIND", "NATURE",
         "SHADOW", "SPIRIT", "SUN", "WATER",
     ] {
         let promos: Vec<String> = (1..=3).map(|i| format!("PROMOTION_{sphere}{i}")).collect();
         let names: Vec<&str> = promos.iter().map(|x| x.as_str()).collect();
-        assert!(spells("UNIT_ARCHMAGE", &names[..2]) != spells("UNIT_ARCHMAGE", &names), "{sphere} III");
+        let rank = p(&names[2]);
+        let summons = d.battle_summons(d.t::<UnitType>("UNIT_ARCHMAGE"), |x| x == rank, None, None);
+        let cast = spells("UNIT_ARCHMAGE", &names[..2]) != spells("UNIT_ARCHMAGE", &names);
+        assert_ne!(cast, !summons.is_empty(), "{sphere} III");
     }
     // The strongest sphere's charms first.
     let earth = spells("UNIT_ARCHMAGE", &["PROMOTION_EARTH1", "PROMOTION_EARTH2", "PROMOTION_EARTH3"]);
     let order: Vec<&str> = earth.charms.iter().map(|&s| d.type_name(s)).collect();
-    assert_eq!(order, ["SPELL_QUAKE", "SPELL_STONESKIN_WARD", "SPELL_TREMOR"]);
-    // No charm below the damage spell's tier: Firestorm (III) and Hold the Line (I); Aegis (III).
+    assert_eq!(order, ["SPELL_STONESKIN_WARD", "SPELL_TREMOR"]);
+    // The elemental owns Firestorm. Fireball (II) outranks Hold the Line (I), but not Aegis (III).
+    assert_eq!(name(spells("UNIT_FIRE_ELEMENTAL", &[]).attack), Some("SPELL_FIRESTORM"));
     let charms = |held: &[&str]| -> Vec<&str> { spells("UNIT_ARCHMAGE", held).charms.iter().map(|&s| d.type_name(s)).collect() };
     let fire3 = ["PROMOTION_FIRE1", "PROMOTION_FIRE2", "PROMOTION_FIRE3"];
     assert_eq!(charms(&[&fire3[..], &["PROMOTION_LAW1"]].concat()), Vec::<&str>::new());
     assert_eq!(charms(&[&fire3[..], &["PROMOTION_LAW1", "PROMOTION_LAW2", "PROMOTION_LAW3"]].concat()), ["SPELL_AEGIS"]);
     assert_eq!(charms(&["PROMOTION_FIRE1", "PROMOTION_ENCHANTMENT1"]), ["SPELL_KEEN_EDGE"]);
-    // Wonder is the damage spell of a caster that knows it, before Fire III's Firestorm; its
+    assert_eq!(name(spells("UNIT_ARCHMAGE", &fire3).attack), Some("SPELL_FIREBALL"));
+    // Wonder is the damage spell of a caster that knows it, before Fireball. Its
     // outcomes are no unit's own.
     let chaos_fire = ["PROMOTION_CHAOS1", "PROMOTION_CHAOS2", "PROMOTION_CHAOS3", "PROMOTION_FIRE1", "PROMOTION_FIRE2", "PROMOTION_FIRE3"];
     assert_eq!(name(spells("UNIT_ARCHMAGE", &chaos_fire).attack), Some("SPELL_WONDER"));

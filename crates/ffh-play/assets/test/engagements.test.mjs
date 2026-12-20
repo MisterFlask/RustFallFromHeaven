@@ -95,6 +95,7 @@ test("a unit's battle numbers: the panel's line, its HP, the card's nine tiles i
 function cardData() {
   setData({
     tables: {
+      UnitType: [{ type: "UNIT_ICE_ELEMENTAL", name: "Ice Elemental" }],
       SpellType: [{ type: "SPELL_FIREBALL", name: "Fireball" }, { type: "SPELL_HASTE", name: "Haste" }, { type: "SPELL_BLESS", name: "Bless" }, { type: "SPELL_HEAL", name: "Heal" }],
       KeywordType: [
         { type: "KEYWORD_STRIKE", name: "Strike", reminder: "Hits the front unit of a lane.", with: ["KEYWORD_STRIKE"] },
@@ -178,6 +179,11 @@ test("the attack table: a caster's spell and magic bolt, its charms and its heal
     assert.deepEqual(m.notes, ["Opens with: Haste.", "Heals with: Heal."]);
     // A type's battle sheet reads like a unit.
     assert.deepEqual(cardRows({ type: 4, ...caster }, d).rows[2].attack, "Fireball");
+    const orders = cardRows({ ...caster, summon: { type: 0, n: 2 } }, d);
+    assert.deepEqual(orders.command, { name: "Ice Elemental", count: 2, lost: false });
+    assert.match(orders.label, /^Attacks without a summon/);
+    assert.deepEqual(orders.rows, m.rows);
+    assert.equal(cardRows({ ...caster, summon: { type: 0, lost: true } }, d).command.lost, true);
     const healer = cardRows({ engage_rows: [none, none, { kind: "Heal", n: 1, heal: 12 }] }, d);
     assert.deepEqual([healer.rows[2].attack, healer.rows[2].per, healer.rows[2].hit, healer.rows[2].damage, healer.rows[2].dmg], ["Heal", "×1", "—", "heals 12", null]);
     assert.equal(healer.magic, false);

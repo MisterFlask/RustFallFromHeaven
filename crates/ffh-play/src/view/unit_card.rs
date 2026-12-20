@@ -26,7 +26,7 @@
 //! `engage_magic` times the spell's power, no resistance.
 
 use ffh_core::army::hero_promotion;
-use ffh_core::engagement::formation::{self, Params};
+use ffh_core::engagement::formation::{self, training, Params};
 use ffh_core::engagement::stats;
 use ffh_core::engagement::{HitCtx, Side};
 use ffh_core::game::Game;
@@ -44,6 +44,7 @@ pub const CARD_REF_DEFENSES: [i32; 3] = [20, 40, 80];
 /// What the battle sheet is made from: a unit's values, or a fresh unit's of a type.
 #[derive(Clone, Debug)]
 pub struct Sheet {
+    pub primary: Option<Archetype>,
     pub row_order: [usize; ROWS],
     /// x100.
     pub attack: i32,
@@ -88,6 +89,7 @@ impl Sheet {
         let ctx = HitCtx::at(at);
         let t = g.units[u].unit_type;
         Sheet {
+            primary: g.unit_career(u).archetype(g.d),
             row_order: g.unit_engage_row_order(u),
             attack: g.engage_stat(u, None, Side::Defender, true, &ctx).total_x100,
             defense: g.engage_job_defense(u, &ctx),
@@ -156,6 +158,7 @@ impl Sheet {
         let limit = promos().map(|p| p.combat_limit).filter(|&v| v != 0).fold(info.combat_limit, i32::min);
         let rated = |rating: i32, s: StatType| CombatTerms { base: (rating + flat[s.idx()] + typed) * 10, modifier: pct[s.idx()] }.strength();
         Some(Sheet {
+            primary: None,
             row_order: d.engage_row_order(t),
             attack: rated(info.attack_rating(), StatType::Attack),
             defense: rated(info.defense_rating(), StatType::Defense),
@@ -216,7 +219,12 @@ fn rows(d: &GameData, s: &Sheet) -> Vec<Row> {
     // What its SPELL actions cast (`Game::engage_fighter`'s spell).
     let spell = stats::engage_spell_of(d, s.spells.attack, &p);
     let wonder = s.spells.attack.is_some_and(|x| !d.spells[x].battle_wonder.is_empty());
-    let refs = CARD_REF_DEFENSES.map(|r| r * 10);
+    let refs = CARD_REF_DEFENSES.map(|r| training::effective_defense(s.primary, r * 10));
+    let hits = |strength, power| {
+        let pct = training::attack_percent(s.primary) as i64;
+        let bonus = training::direct_bonus(s.primary, s.magic / 10) as i64;
+        refs.map(|dv| round_hp(mean(&p, strength, dv, power) * pct / 100 + bonus))
+    };
     (0..ROWS)
         .map(|i| {
             let r = s.actions[i];
@@ -229,7 +237,7 @@ fn rows(d: &GameData, s: &Sheet) -> Vec<Row> {
             match r.kind {
                 ActionKind::Heal => {
                     row.pattern = single(s.patterns[i]);
-                    let pct = s.heal_pct.unwrap_or(p.heal_pct);
+                    let pct = s.heal_pct.unwrap_or(p.heal_pct) * training::healing_percent(s.primary) / 100;
                     row.heal = Some(round_hp(p.base_damage.max(0) as i64 * pct.max(0) as i64));
                 }
                 ActionKind::Spell if wonder => {
@@ -244,12 +252,12 @@ fn rows(d: &GameData, s: &Sheet) -> Vec<Row> {
                     if kind == ActionKind::Spell {
                         row.spell = s.spells.attack;
                         row.bolt = s.spells.attack.is_none();
-                        row.dmg = Some(refs.map(|dv| round_hp(mean(&p, s.magic, dv, spell.power))));
+                        row.dmg = Some(hits(s.magic, spell.power));
                     } else {
                         row.hit = Some(formation::hit_chance(&p, kind, s.accuracy));
-                        row.dmg = Some(refs.map(|dv| round_hp(mean(&p, s.attack, dv, 100))));
+                        row.dmg = Some(hits(s.attack, 100));
                     }
-                    if kind.can_crit() {
+                    if training::can_crit(s.primary, kind) {
                         row.crit = Some(formation::crit_chance_of(s.crit));
                     }
                 }
@@ -446,6 +454,31 @@ mod tests {
     fn hp(a: f64, dv: f64) -> i64 {
         let base = ffh_data::global().defines.engagement_base_damage as f64;
         (base * a / (a + dv)).round() as i64
+    }
+
+    #[test]
+    fn reference_attacks_include_the_primary_and_only_chaos_can_crit_with_magic() {
+        let d = ffh_data::global();
+        let mut mage = Sheet::of_type(d, d.t("UNIT_MAGE")).unwrap();
+        let base = rows(d, &mage)[2].dmg.unwrap();
+        mage.primary = Some(Archetype::Chaos);
+        mage.crit = 23;
+        assert_eq!(rows(d, &mage)[2].crit, Some(23));
+        mage.primary = Some(Archetype::Enchantment);
+        let forged = rows(d, &mage)[2].dmg.unwrap();
+        assert_eq!(forged, base.map(|hp| hp + (mage.magic / 100) as i64));
+        assert!(rows(d, &mage)[2].crit.is_none());
+        mage.primary = Some(Archetype::Entropy);
+        assert!(rows(d, &mage)[2].dmg.unwrap()[1] > base[1]);
+
+        let mut archer = Sheet::of_type(d, d.t("UNIT_ARCHER")).unwrap();
+        let arrow = rows(d, &archer)[1].dmg.unwrap();
+        archer.primary = Some(Archetype::Fusillade);
+        assert!(rows(d, &archer)[1].dmg.unwrap()[1] < arrow[1]);
+        let mut priest = Sheet::of_type(d, d.t("UNIT_DISCIPLE_THE_ASHEN_VEIL")).unwrap();
+        let heal = rows(d, &priest)[2].heal.unwrap();
+        priest.primary = Some(Archetype::Physician);
+        assert!(rows(d, &priest)[2].heal.unwrap() > heal);
     }
 
     #[test]

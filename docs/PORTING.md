@@ -91,6 +91,10 @@ went wrong", below.)
 
 ## Changes from FFH2
 
+- **[Promotions and veterancy](PROMOTIONS.md).** Land units choose a primary archetype and
+  a contextual specialty. Arcane casters choose two available mana spheres. Growth follows
+  the primary automatically. Bound creatures attack on their wizard’s orders. Save format 95.
+
 - **The AI prices the gold it gives instead of capping it** (the owner's decision, 2026-12-10;
   ffh-ai, docs/AI.md "Resources and gold"): `AI_maxGoldTrade` is gone. The AI counts one-off gold
   it gives at what it costs it: its spare gold at its deal percentage, the gold it needs dearer
@@ -1535,7 +1539,7 @@ flag.
       Water Elementals at 300 where its owner has that mana, one of each, then at 500%.
     - *Magocracy* is a Government civic available with Sorcery alone. Its adopter gains
       +10% research in all cities. Arcane units cost 50% less and other units cost 25% more.
-      Format 94 credits the research bonus once for existing adopters in format 93 saves.
+      Format 94 credited the research bonus once for existing adopters in format 93 saves.
       Magocracy no longer appears in strongholds.
       Loading a save with the former Wonder removes the Wonder and its team unlock but
       preserves the city, its garrison, and the saved technology indices. Rulers using

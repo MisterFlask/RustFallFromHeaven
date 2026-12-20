@@ -1659,7 +1659,7 @@ function summonBadge(u, prefix = "summon: ") {
   const n = s.n > 1 ? ` ×${s.n}` : "";
   const what = s.type !== null && s.type !== undefined ? dname("UnitType", s.type) : dname("SpellType", s.spell);
   const text = `${prefix}${what}${n}${s.lost ? " (fallen)" : ""}`;
-  const title = `Bound summon: ${what}${n}${s.lost ? ". Fallen: returns at the start of your next turn" : ""}`;
+  const title = `${what}${n}. ${s.lost ? "Fallen. Returns at the start of your next turn." : "Each attack by this caster commands all surviving bound summons."}`;
   return h(s.lost ? "span.badge.summon.warn" : "span.badge.summon", { tip: infoTip("SpellType", s.spell, { title }) }, text);
 }
 
@@ -2630,11 +2630,20 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
 export function openPromotions() {
   const r = reply();
   const list = K.sortActions((r?.actions ?? []).filter((a) => a.kind === "promotion"), S.data);
+  const stage = list.every((a) => a.training === list[0]?.training) ? list[0]?.training : null;
+  const advice = {
+    archetype: "This choice is permanent. Each level above 1 adds the listed stats, including levels already earned.",
+    specialty: "Choose one permanent damage bonus. Your archetype continues to improve with every level.",
+    "card ability": "Learn one ability from your cards. It leaves your two training choices and level unchanged.",
+    "primary sphere": "Choose a sphere from your available mana. Its passive belongs to this wizard. Both spheres advance with Channeling.",
+    "secondary sphere": "Choose another sphere from your available mana. It grants spells through your Channeling rank. Only the primary grants a passive.",
+  };
   const m = openModal({
-    title: "Promotions",
+    title: stage ? `Choose ${stage === "archetype" ? "an" : "a"} ${stage}` : "Promotions",
     tag: "promotions",
     wide: true,
     body: [
+      advice[stage] ? h("p", advice[stage]) : null,
       list.length
         ? h(
             "div.options",

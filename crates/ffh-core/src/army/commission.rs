@@ -265,7 +265,7 @@ impl Game {
 
     /// The soldiers of player `p`'s commissioned armies whose promotions are automatic take their
     /// pending promotions: while promotion-ready (at most 20 times), its controller's choice if
-    /// the unit can take it, else the first it can take in id order.
+    /// the unit can take it, else the first offer in the unit's deterministic draft.
     pub fn player_commission_promotions(&mut self, p: PlayerId) {
         if !self.players[p].armies.iter().any(|&a| self.armies.get(a).is_some_and(|ar| ar.commissioned)) {
             return;
@@ -279,7 +279,13 @@ impl Game {
                     break;
                 }
                 let chosen = self.controller(p).choose_promotion(self, u).filter(|&pr| self.unit_can_promote(u, Some(pr), None));
-                let Some(promotion) = chosen.or_else(|| self.d.promotions.keys().find(|&pr| self.unit_can_promote(u, Some(pr), None))) else { break };
+                let Some(promotion) = chosen.or_else(|| {
+                    if self.unit_uses_training(u) {
+                        self.unit_promotion_options(u).first().copied()
+                    } else {
+                        self.d.promotions.keys().find(|&pr| self.unit_can_promote(u, Some(pr), None))
+                    }
+                }) else { break };
                 self.unit_promote(u, Some(promotion), None);
             }
         }

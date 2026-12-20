@@ -477,6 +477,7 @@ fn post_combat_mimic(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &PyC
             count += 1;
         } else if g.units[opponent].has_promotion[prom]
             && !d.promotions[prom].equipment
+            && d.promotions[prom].training.is_none()
             && !excluded.contains(&prom)
             && !d.promotions[prom].race
         {
@@ -705,7 +706,8 @@ fn spell_add_to_flesh_golem(g: &mut Game, caster: UnitId, _call: &PyCall) {
     for prom in d.promotions.keys() {
         if g.units[caster].has_promotion[prom] {
             let info = &d.promotions[prom];
-            if Some(prom) != channeling
+            if info.training.is_none()
+                && Some(prom) != channeling
                 && prom != channeling2
                 && prom != channeling3
                 && prom != divine
@@ -2402,6 +2404,7 @@ fn spell_mirror(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let unit_type = g.units[caster].unit_type;
     let (x, y) = xy(g, caster);
     let new_unit = init_unit(g, p, unit_type, x, y);
+    g.inherit_mutation(new_unit, caster);
     for prom in d.promotions.keys() {
         let has = g.units[caster].has_promotion[prom];
         g.unit_set_has_promotion(new_unit, prom, has);

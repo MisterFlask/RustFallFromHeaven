@@ -3,6 +3,8 @@
 //! siege floor, splash, heals, large units, the order of a pass), its draw order, determinism and
 //! termination, and the auto formation.
 
+mod training;
+
 use super::*;
 use crate::types::ActionKind as K;
 
@@ -150,7 +152,10 @@ fn check_outcome(b: &Formation, out: &Outcome) {
     let mut kills = 0;
     for (i, e) in out.fighters.iter().enumerate() {
         assert!(e.hp >= 0 && e.hp <= b.fighters[i].max_hp * 100, "fighter {i}: hp {}", e.hp);
-        assert!((e.row as usize) < ROWS && e.row >= b.fighters[i].row);
+        assert!((e.row as usize) < ROWS);
+        if e.row < b.fighters[i].row {
+            assert!(out.events.iter().any(|ev| ev.knocked.is_some_and(|k| k.unit as usize == i && k.to < k.from || k.swap == Some(i as FighterIdx) && k.from < k.to)), "unrecorded pull of {i}");
+        }
         match e.fate {
             Fate::Standing => assert!(e.hp > 0),
             Fate::Fell { by, .. } => {
@@ -259,7 +264,7 @@ fn a_large_unit_holds_two_lanes() {
     assert_eq!(run.knock_back(2), None, "unit 5 stands behind it in lane 2");
     s3.alive[5] = false;
     run.s = s3;
-    assert_eq!(run.knock_back(2), Some(Knock { unit: 2, from: 1, to: 2 }));
+    assert_eq!(run.knock_back(2), Some(Knock { unit: 2, swap: None, from: 1, to: 2 }));
 }
 
 #[test]
@@ -533,7 +538,7 @@ fn knock_back_only_with_free_cells() {
     def.actions[0].count = 2;
     let b = one_round(battle(OPEN, vec![atk.clone(), def.clone()]));
     let out = play(&b, &mut rigged(crit));
-    assert_eq!(out.events[0].knocked, Some(Knock { unit: 1, from: 0, to: 1 }));
+    assert_eq!(out.events[0].knocked, Some(Knock { unit: 1, swap: None, from: 0, to: 1 }));
     assert_eq!(out.fighters[1].row, 1);
     assert_eq!(out.events.iter().filter(|e| e.actor == 1).count(), 1, "it acts once, from the middle row");
     // A unit behind it: no knock-back.
@@ -556,7 +561,7 @@ fn knock_back_only_with_free_cells() {
     let mut rider = flanker(Attacker, 0, 0);
     rider.speed = 9;
     let b = one_round(battle(OPEN, vec![rider, def]));
-    assert_eq!(play(&b, &mut rigged(crit)).events[0].knocked, Some(Knock { unit: 1, from: 0, to: 1 }));
+    assert_eq!(play(&b, &mut rigged(crit)).events[0].knocked, Some(Knock { unit: 1, swap: None, from: 0, to: 1 }));
 }
 
 #[test]

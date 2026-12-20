@@ -15,7 +15,7 @@
 //! `{kind: "DefStrike", actor, target, hits: [{target, dmg, miss}]}` for a defensive strike), then
 //! every action of the battle as `{round, pass, actor, kind (an action kind: "Strike", ...), spell,
 //! target, hits: [{target, dmg, expected, r, crit, miss, killed, withdrew, splash}], heal: {target,
-//! amount, r}, knocked: {unit, from, to}, note, fx, charm, charmed}` (fighters by their index in
+//! amount, r}, knocked: {unit, swap, from, to}, note, fx, charm, charmed}` (fighters by their index in
 //! `fighters`; `fx` a spell's look, `charm` and `charmed` a charm's or hex's numbers and the
 //! fighters it landed on: `action_json`); `after`,
 //! the post-battle steps (XP, heals, kill effects, flight, the move in). The engine's stages, the
@@ -594,12 +594,17 @@ fn action_json(g: &Game, e: &Event) -> Json {
         "target" => e.target,
         "hits" => Json::Arr(e.hits.iter().map(hit_json).collect()),
         "heal" => e.heal.map(|h| crate::jobj! { "target" => h.target, "amount" => h.amount, "r" => h.r }),
-        "knocked" => e.knocked.map(|k| crate::jobj! { "unit" => k.unit, "from" => k.from, "to" => k.to }),
+        "knocked" => e.knocked.map(|k| crate::jobj! { "unit" => k.unit, "swap" => k.swap, "from" => k.from, "to" => k.to }),
         "note" => e.note.map(|n| match n {
             Note::NoTarget => "NoTarget",
             Note::NoOneHurt => "NoOneHurt",
             Note::Held => "Held",
             Note::Skipped => "Skipped",
+            Note::Ignition => "Ignition",
+            Note::Bramblehide => "Bramblehide",
+            Note::Mutation => "Mutation",
+            Note::Recovery => "Recovery",
+            Note::Frostbite => "Frostbite",
         }),
         // The fighters that enter the field with it (illusions cast, a fighter revived).
         "entered" => Json::Arr(e.entered.iter().map(|x| crate::jobj! { "unit" => x.unit, "lane" => x.lane, "row" => x.row, "hp" => x.hp }).collect()),
@@ -1274,7 +1279,7 @@ mod tests {
             target: Some(3),
             hits: vec![Hit { target: 3, dmg: 1800, expected: 2000, r: 90, crit: true, miss: false, killed: false, withdrew: false, splash: false }],
             heal: None,
-            knocked: Some(Knock { unit: 3, from: 0, to: 1 }),
+            knocked: Some(Knock { unit: 3, swap: Some(4), from: 0, to: 1 }),
             note: None,
             entered: vec![],
             charmed: vec![],

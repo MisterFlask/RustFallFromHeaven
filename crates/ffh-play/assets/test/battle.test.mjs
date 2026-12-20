@@ -72,6 +72,21 @@ test("the verdict follows the losing side even when the tile holds, and a draw i
   assert.deepEqual(L.verdictReactions({ plot_taken: false }), ["dismay", "smug"]);
 });
 
+test("one pull exchanges both rows and reports Frostbite on the hit", () => {
+  const fighters = field.fighters.slice(0, 3).map((f, i) => ({ ...f, b: i, lane: 0, row: i === 1 ? 2 : 0, side: i ? 1 : 0 }));
+  const hit = { round: 1, pass: 1, actor: 0, kind: "Shoot", target: 1, hits: [{ target: 1, dmg: 100 }], note: "Frostbite", knocked: { unit: 1, swap: 2, from: 2, to: 0 } };
+  const log = { ...field, fighters, events: [hit] };
+  const end = L.stateAfter(log, 1);
+  assert.deepEqual(end.pos.map((p) => p.row), [0, 0, 2]);
+  const text = L.logLines(log).find((l) => !l.head).parts.map((p) => p.text).join("");
+  assert.match(text, /pulled forward to the front row/);
+  assert.match(text, /swaps into the rear row/);
+  assert.match(text, /Frostbite.*−15 accuracy, −4 speed/);
+  const pet = { summoner: 0, spell: 0, actions: [{ kind: "Spell", n: 4 }] };
+  assert.equal(L.actionText(pet, 0), "Maelstrom on command");
+  assert.equal(L.actionText({ ...pet, on_kill: true }, 0), "4 × maelstrom");
+});
+
 test("names: several of a name numbered in the fighters' order, sides", () => {
   const axes = field.fighters.filter((f) => f.side === 0 && f.name === "Axeman");
   assert.equal(axes.length, 2);

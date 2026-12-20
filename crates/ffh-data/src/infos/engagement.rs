@@ -147,8 +147,12 @@ pub fn read_stats(rd: &Rd, unit_type: &str) -> Option<StatSheet> {
 
 /// A promotion's `stat_changes`: an object from stat keys to `{flat, percent}`.
 pub fn read_stat_changes(rd: &Rd) -> [StatChange; StatType::NUM] {
+    read_changes(rd, "stat_changes")
+}
+
+pub(crate) fn read_changes(rd: &Rd, key: &str) -> [StatChange; StatType::NUM] {
     let mut out = [StatChange::default(); StatType::NUM];
-    if let Some(changes) = rd.child("stat_changes") {
+    if let Some(changes) = rd.child(key) {
         for s in StatType::ALL {
             if let Some(c) = changes.child(s.key()) {
                 out[s.idx()] = StatChange { flat: c.int("flat"), percent: c.int("percent") };

@@ -7,7 +7,7 @@
 //! and after placing it, the sphere's spells by tier, one line on what this placement changes and
 //! effect chips; every sentence of what owning it gives ([`passive_lines`]) is in a tooltip.
 
-use ffh_core::ffh::events::{adept_mana_promotions, ADEPT_MANA_FREE, ADEPT_MANA_UNIT_COMBAT};
+use ffh_core::ffh::events::{adept_mana_promotions, ADEPT_MANA_UNIT_COMBAT};
 use ffh_core::ffh::world_ritual_spells::small::{wellspring_decode, wellspring_label};
 use ffh_core::game::Game;
 use ffh_core::ids::*;
@@ -169,8 +169,7 @@ pub fn node_counts(g: &Game, p: PlayerId, plot: PlotIdx, b: BonusType) -> bool {
 
 /// The one line on what placing mana `b` changes (`owned` now, `after` placing), by priority:
 /// no effect (the node would not count because a resolution bans the resource), the first
-/// node (tier I learnable), a free-promotion threshold crossed ([`ADEPT_MANA_FREE`]). `{text,
-/// warn}`; `None`: nothing to say.
+/// node unlocks the corresponding sphere. Additional nodes still supply affinity.
 pub fn now_line(v: &Viewer, b: BonusType, owned: i32, after: i32) -> Option<Json> {
     let g = v.g;
     let d = g.d;
@@ -193,15 +192,6 @@ pub fn now_line(v: &Viewer, b: BonusType, owned: i32, after: i32) -> Option<Json
         let with: Vec<String> = [p1.prereq_promotion, p1.promotion_prereq_and].into_iter().flatten().map(|q| display(d, q).into_owned()).collect();
         let who = if with.is_empty() { combat } else { format!("{combat} with {}", and_list(&with, false)) };
         return Some(crate::jobj! { "text" => format!("First node: {who} can learn {}.", display(d, promos[0])), "warn" => false });
-    }
-    for (i, &(n, channeling)) in ADEPT_MANA_FREE.iter().enumerate().rev() {
-        if owned < n && after >= n {
-            let who = match channeling.and_then(|c| d.ty::<PromotionType>(c)) {
-                Some(c) => format!("New {combat} with {}", display(d, c)),
-                None => format!("New {combat}"),
-            };
-            return Some(crate::jobj! { "text" => format!("{who} start with {}.", display(d, promos[i])), "warn" => false });
-        }
     }
     None
 }
@@ -297,7 +287,7 @@ pub fn chips(v: &Viewer, b: BonusType, owned: i32, after: i32) -> Vec<Json> {
 pub struct PassiveParts {
     /// Its cities' health, happiness, free promotion, research and other modifiers.
     pub city: Vec<String>,
-    /// The free sphere promotions rule ([`free_promotions_line`]).
+    /// The sphere choice ([`sphere_line`]).
     pub free: Option<String>,
     /// Affinity, one line per strength.
     pub affinity: Vec<String>,
@@ -407,7 +397,7 @@ pub fn passive_parts(v: &Viewer, b: BonusType) -> PassiveParts {
             buildings.push(format!("{:+}% production of {}.", pi.bonus_production_modifier[b], display(d, pr)));
         }
     }
-    PassiveParts { city, free: free_promotions_line(d, b), affinity, buildings, allows, speeds }
+    PassiveParts { city, free: sphere_line(d, b), affinity, buildings, allows, speeds }
 }
 
 /// Spell help without its promotion requirement lines (`Requires the Fire I promotion`): the
@@ -422,7 +412,7 @@ fn help_without_promotions(help: &str) -> String {
 const NEWLINE: &str = "[NEWLINE]";
 
 /// A sphere promotion `p` (tier `tier`, 0-based) of mana `b`, as the menu shows it: `promotion`,
-/// `name`, `tier` (`I`), `needs` (its requirements), `free` (when new arcane units get it free) and
+/// `name`, `tier` (`I`), `needs` (its requirements), `free` (the sphere and Channeling rule) and
 /// `spells`: those it opens (`promotion_prereq1` or `2`; one entry per name), each `{spell, name,
 /// needs, help}`:
 /// `needs` `Needs Fire I.` (with the other promotion it may need), `help` the game's help for that
@@ -443,16 +433,23 @@ pub fn promotion_json(d: &GameData, b: BonusType, tier: usize, p: PromotionType)
     if let Some(t) = pi.tech_prereq {
         needs.push(display(d, t).into_owned());
     }
-    let combat = d.ty::<UnitCombatType>(ADEPT_MANA_UNIT_COMBAT);
-    let (n, channeling) = ADEPT_MANA_FREE[tier.min(2)];
-    let free = combat.map(|c| match channeling.and_then(|ch| d.ty::<PromotionType>(ch)) {
-        Some(ch) => format!("Free to new {} with {n} or more {} and {}.", display(d, c), display(d, b), display(d, ch)),
-        None => format!("Free to new {} with {n} or more {}.", display(d, c), display(d, b)),
-    });
+    let free = if tier == 0 {
+        format!("Choose this sphere with {}. Only a primary grants its passive and growth.",display(d,b))
+    } else {
+        format!("Both chosen spheres advance with Channeling {}.", if tier == 1 { "II" } else { "III" })
+    };
     // Spells of one name (Life III's two Resurrections) are one entry, their helps one after the
     // other.
     let mut spells: Vec<Json> = Vec::new();
-    for s in d.spells.keys().filter(|&s| d.spells[s].promotion_prereq1 == Some(p) || d.spells[s].promotion_prereq2 == Some(p)) {
+    if pi.base.type_ == "PROMOTION_CHAOS2" {
+        spells.push(crate::jobj! {
+            "spell" => Json::idx(d.t::<SpellType>("SPELL_MUTATION")),
+            "name" => "Mutation",
+            "needs" => "Needs Chaos II.",
+            "help" => "The caster permanently grows one of eight random natural attacks. It strikes once per battle."
+        });
+    }
+    for s in d.spells.keys().filter(|&s| !d.spells[s].wonder_outcome && (d.spells[s].promotion_prereq1 == Some(p) || d.spells[s].promotion_prereq2 == Some(p))) {
         let si = &d.spells[s];
         let name = display(d, s).into_owned();
         let help = help_without_promotions(&crate::view::help::spell::effects(d, s));
@@ -488,26 +485,8 @@ fn and_list(items: &[String], or: bool) -> String {
     }
 }
 
-/// The free sphere promotions rule for mana `b` (FfH `onUnitCreated`, [`ADEPT_MANA_FREE`]): `New
-/// Arcane Units get Fire I with 2 or more Fire Mana, Fire II with 3 or more and Channeling II, Fire
-/// III with 4 or more and Channeling III.`
-pub fn free_promotions_line(d: &GameData, b: BonusType) -> Option<String> {
+/// The sphere choice unlocked by this mana, shown alongside affinity.
+pub fn sphere_line(d: &GameData, b: BonusType) -> Option<String> {
     let promos = adept_mana_promotions(d, b)?;
-    let combat = d.ty::<UnitCombatType>(ADEPT_MANA_UNIT_COMBAT)?;
-    let mana = display(d, b);
-    let parts: Vec<String> = promos
-        .iter()
-        .zip(ADEPT_MANA_FREE)
-        .enumerate()
-        .map(|(i, (&p, (n, channeling)))| {
-            let with = match channeling.and_then(|c| d.ty::<PromotionType>(c)) {
-                Some(c) => format!(" and {}", display(d, c)),
-                None => String::new(),
-            };
-            let of = if i == 0 { format!(" {mana}") } else { String::new() };
-            format!("{} with {n} or more{of}{with}", display(d, p))
-        })
-        .collect();
-    Some(format!("New {} get {}.", display(d, combat), parts.join(", ")))
+    Some(format!("Unlocks {} as a primary or secondary sphere. Both advance with Channeling.", display(d, promos[0])))
 }
-

@@ -11,6 +11,8 @@ pub mod event;
 pub mod tech_lane;
 pub mod governor;
 pub mod engagement;
+pub mod training;
+pub use training::*;
 pub mod battle_cards;
 pub mod battle_magic;
 pub mod battle_kit;

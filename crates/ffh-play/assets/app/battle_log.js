@@ -218,6 +218,9 @@ export function spellName(spell) {
 export function actionText(f, row) {
   const { kind, n } = actionAt(f, row);
   if (!n || kind === "None") return "no action";
+  if (f.summoner != null && !f.on_kill && !f.illusion) {
+    return `${kind === "Spell" ? spellName(f.spell) : KINDS[kind].noun} on command`;
+  }
   if (kind === "Spell") return `${n} × ${spellName(f.spell).toLowerCase()}`;
   const K = KINDS[kind];
   return `${n} ${n > 1 ? K.nouns : K.noun}`;
@@ -244,7 +247,7 @@ export function reachText(kind, ground, params = null) {
     case "Bombard":
       return `the back unit of any enemy lane ${NEAR}`;
     case "Spell":
-      return `the back unit of any enemy lane ${NEAR}; never misses`;
+      return `the back unit of any enemy lane ${NEAR} without an accuracy roll`;
     case "Heal":
       return "the most injured ally";
     default:
@@ -405,8 +408,8 @@ export function specials(f, ground, params = null) {
     const bolt = num("bolt_pct");
     notes.push(
       f.spell !== null && f.spell !== undefined
-        ? `Casts ${spellName(f.spell)}: a full hit on its target and ${splash !== null ? splashText(splash) : "part of it"} on the target's neighbours. Spells never miss; its Magic against the target's Magic defense, less the target's resistance to the spell's damage type.`
-        : `Knows no damage spell, so it casts a magic bolt${bolt !== null ? `: ${bolt}% of a normal hit` : ", weaker than a spell"}. Spells never miss; its Magic against the target's Magic defense.`,
+        ? `Casts ${spellName(f.spell)}: a full hit on its target and ${splash !== null ? splashText(splash) : "part of it"} on the target's neighbours. Spells bypass accuracy and use Magic against Magic Defense. Resistance to the damage type reduces the hit.`
+        : `Knows no damage spell, so it casts a magic bolt${bolt !== null ? `: ${bolt}% of a normal hit` : ", weaker than a spell"}. Spells bypass accuracy and use Magic against Magic Defense.`,
     );
   }
   if (typeof f.accuracy === "number" && f.accuracy !== 90) notes.push(`Accuracy ${f.accuracy}: its chance to hit, before the target's evasion.`);
@@ -736,7 +739,11 @@ export function applyEvent(st, e, F) {
     const k = cs.findIndex((c) => c.skips > 0);
     if (k >= 0 && --cs[k].skips <= 0) cs.splice(k, 1);
   }
-  if (e.knocked && st.pos[e.knocked.unit]) st.pos[e.knocked.unit] = { ...st.pos[e.knocked.unit], row: e.knocked.to };
+  if (e.knocked) {
+    const { unit, swap, from, to } = e.knocked;
+    if (st.pos[unit]) st.pos[unit] = { ...st.pos[unit], row: to };
+    if (swap != null && st.pos[swap]) st.pos[swap] = { ...st.pos[swap], row: from };
+  }
   for (const x of e.entered ?? []) {
     st.status[x.unit] = "on";
     st.hp[x.unit] = x.hp;
@@ -1014,7 +1021,8 @@ export function logLines(log) {
       parts.push(who(e.actor), t(` ${K.verb} `), who(e.hits[0].target), t(" and misses", "dim"));
     } else if (e.hits?.length) {
       const [first, ...rest] = e.hits;
-      const what = kindKey(e.kind) === "Spell" ? `casts ${spellName(e.spell)} at` : K.verb;
+      const effect = { Ignition: "burns", Bramblehide: "returns poison damage to", Mutation: "uses its mutation against" }[e.note];
+      const what = effect ?? (kindKey(e.kind) === "Spell" ? `casts ${spellName(e.spell)} at` : K.verb);
       parts.push(who(e.actor), t(` ${what} `), who(first.target), t(" "));
       parts.push(first.withdrew ? t("a killing blow", "dim") : t(dmgText(first.dmg), "bt-n"));
       if (first.crit) parts.push(t(" critical", "crit"));
@@ -1030,7 +1038,9 @@ export function logLines(log) {
         if (h.withdrew) fatesText.push([who(h.target), t(" escapes the blow and leaves the field")]);
         else if (h.killed) fatesText.push([who(h.target), t(" falls")]);
       }
-      if (e.knocked) fatesText.push([who(e.knocked.unit), t(` is knocked back to the ${ROWS[e.knocked.to].toLowerCase()} row`)]);
+      if (e.note === "Frostbite") parts.push(t(" · Frostbite (−15 accuracy, −4 speed)", "dim"));
+      if (e.knocked) fatesText.push([who(e.knocked.unit), t(` is ${e.knocked.to < e.knocked.from ? "pulled forward" : "knocked back"} to the ${ROWS[e.knocked.to].toLowerCase()} row`)]);
+      if (e.knocked?.swap != null) fatesText.push([who(e.knocked.swap), t(` swaps into the ${ROWS[e.knocked.from].toLowerCase()} row`)]);
       if (fatesText.length) {
         parts.push(t(". "));
         fatesText.forEach((p, k) => {

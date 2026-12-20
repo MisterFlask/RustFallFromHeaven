@@ -236,11 +236,12 @@ impl Game {
         self.d.engage_kind(self.units[u].unit_type)
     }
 
-    /// Whether unit `u` is anti-flanking (Q7): it strikes from the row it prefers and holds a
-    /// promotion with `anti_flank` (Formation). Whatever an enemy flanker can reach, such units in
+    /// A Pikeman intercepts flankers from any role. Formation requires a striker in its
+    /// preferred row. Whatever an enemy flanker can reach, such units in
     /// its reach are taken first.
     pub fn unit_engage_anti_flank(&self, u: UnitId) -> bool {
-        self.unit_engage_kind(u) == ActionKind::Strike && self.units[u].has_promotion.iter_enumerated().any(|(p, &has)| has && self.d.promotions[p].anti_flank)
+        self.unit_career(u).archetype(self.d) == Some(Archetype::Pikeman)
+            || self.unit_engage_kind(u) == ActionKind::Strike && self.units[u].has_promotion.iter_enumerated().any(|(p, &has)| has && self.d.promotions[p].anti_flank)
     }
 
     /// Unit `u`'s stat `s` in a battle (docs/UNIT_STATS.md): its type's sheet plus its own points,
@@ -305,7 +306,8 @@ impl Game {
     /// more in its best row for a type of tier `ENGAGEMENT_EXTRA_ACTION_TIER` or above and for a
     /// hero.
     pub fn unit_engage_actions(&self, u: UnitId) -> [RowActions; ROWS] {
-        rows_with_extra_actions(self.unit_engage_rows(u), self.d.engage_extra_actions(self.units[u].unit_type, self.unit_is_hero(u)))
+        let extra = i32::from(self.unit_career(u).archetype(self.d) == Some(Archetype::Fusillade));
+        rows_with_extra_actions(self.unit_engage_rows(u), self.d.engage_extra_actions(self.units[u].unit_type, self.unit_is_hero(u)) + extra)
     }
 
     /// Whether unit `u` is a flanker (one of its rows charges): anti-flank units in its reach are
@@ -393,13 +395,27 @@ impl Game {
     pub fn engage_hit(&self, hitter: UnitId, target: UnitId, hitter_side: Side, ctx: &HitCtx) -> Pair {
         let a = self.engage_combat_terms(hitter, Some(target), ctx, hitter_side, true, &mut TermLog::none());
         let dv = self.engage_combat_terms(target, Some(hitter), ctx, hitter_side.other(), false, &mut TermLog::none());
+        let caller = self.units[hitter].summoner.filter(|&i| self.units[hitter].battle_summon && self.units.contains(i));
+        let owner = caller.unwrap_or(hitter);
+        let primary = self.unit_career(owner).archetype(self.d);
+        let mut attack = a.strength();
+        let mut magic = self.engage_magic_x100(hitter, true);
+        if let Some(c) = caller {
+            // The creature supplies the base strength (including mana affinity). The
+            // wizard's earned MAG progression applies once, to physical and magical orders.
+            let growth = self.unit_career(c).primary.map_or(0, |p| self.d.promotions[p].growth[StatType::Magic.idx()].percent);
+            attack = apply_combat_modifier(attack, growth * (self.units[c].level - 1).max(0));
+            magic = magic.max(attack);
+        }
+        let unmake = |value| super::formation::training::effective_defense(primary, value);
+        let bonus = self.specialty_bonus(hitter, target, hitter_side, ctx);
         Pair {
-            a: a.strength(),
-            dv: dv.strength(),
-            ma: self.engage_magic_x100(hitter, true),
-            md: self.engage_magic_x100(target, false),
+            a: attack,
+            dv: unmake(dv.strength()),
+            ma: magic,
+            md: unmake(self.engage_magic_x100(target, false)),
             spell_pct: self.engage_spell_pct(hitter, Some(target)),
-            pct: self.engage_pair_pct(hitter, target),
+            pct: self.engage_pair_pct(hitter, target) * (100 + bonus) / 100,
         }
     }
 
@@ -713,7 +729,10 @@ impl Game {
         let mut rest = total;
         for p in self.d.promotions.keys() {
             if held[p] {
-                rest -= log.push(self.d.promotions[p].stat_changes[s.idx()].percent * self.unit_promotion_stacks(u, p), || TermSource::Promotion(p));
+                let promo = &self.d.promotions[p];
+                let fixed = promo.stat_changes[s.idx()].percent * self.unit_promotion_stacks(u, p);
+                let earned = promo.growth[s.idx()].percent * (self.units[u].level - 1).max(0);
+                rest -= log.push(fixed + earned, || TermSource::Promotion(p));
             }
         }
         log.push(rest, || TermSource::Own);

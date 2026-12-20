@@ -61,6 +61,7 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
         ability: _,
         damage_type,
         battle_only,
+        taught_only: _,
         battle_power,
         battle_pattern,
         battle_heal,
@@ -284,7 +285,7 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
     }
     if *battle_summon {
         b.push_str(NEWLINE);
-        b.push_str("[ICON_BULLET][KW=KEYWORD_BOUND_SUMMON]Bound summon[\\KW]: not cast; bind it on the caster's unit panel");
+        b.push_str("[ICON_BULLET][KW=KEYWORD_BOUND_SUMMON]Bound summon[\\KW]. Bind it on the unit panel. Each attack by the caster commands all surviving bound summons.");
     }
     if *battle_only {
         b.push_str(NEWLINE);

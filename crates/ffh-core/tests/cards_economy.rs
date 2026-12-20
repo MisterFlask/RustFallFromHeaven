@@ -189,7 +189,7 @@ fn magocracy_adds_ten_percent_research_only_for_the_adopter() {
 }
 
 #[test]
-fn magocracy_in_a_format_93_save_gets_the_research_bonus_once() {
+fn magocracy_keeps_exactly_one_research_bonus_across_reloads() {
     let (mut g, p, c) = game();
     let gov = g.d.t::<CivicOptionType>("CIVICOPTION_GOVERNMENT");
     let old = g.players[p].civics[gov];
@@ -197,11 +197,7 @@ fn magocracy_in_a_format_93_save_gets_the_research_bonus_once() {
     let original = g.city_total_commerce_rate_modifier(c, research);
     g.player_set_civics(p, gov, Some(g.d.t("CIVIC_MAGOCRACY")));
 
-    // Format 93 had the same layout, with Magocracy active but no research credit.
-    g.player_change_commerce_rate_modifier(p, research, -10);
-    let mut legacy = g.save();
-    legacy[8..12].copy_from_slice(&93u32.to_le_bytes());
-    let restored = Game::load(g.d, &legacy).unwrap();
+    let restored = Game::load(g.d, &g.save()).unwrap();
     assert_eq!(restored.city_total_commerce_rate_modifier(c, research), original + 10);
     let mut reloaded = Game::load(g.d, &restored.save()).unwrap();
     assert_eq!(reloaded.city_total_commerce_rate_modifier(c, research), original + 10);

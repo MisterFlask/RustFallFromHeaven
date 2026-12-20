@@ -80,6 +80,10 @@ macro_rules! game_data {
             /// Derived at load (docs/CARDS.md, "New data keys"): the promotions with battle magic
             /// (`PromotionInfo::magic`), in id order.
             pub magic_promotions: Vec<PromotionType>,
+            /// Career entries only. Stable data order for offers and ability lookups.
+            pub training_promotions: Vec<PromotionType>,
+            /// Optional abilities that an explicitly learned card teaches a unit.
+            pub card_promotions: Vec<PromotionType>,
             /// Derived at load (docs/CARDS.md, "New data keys"): the promotions with a battle kit
             /// (`PromotionInfo::kit`), in id order.
             pub kit_promotions: Vec<PromotionType>,
@@ -127,7 +131,7 @@ macro_rules! game_data {
                 )*
                 let defines = Defines::from_map(&define_map);
                 // (derived tables are filled by `GameData::derive`)
-                GameData { reg, define_map, defines, text, barks: String::new(), warnings, $( $field, )* combat_mod_promotions: Vec::new(), unlocking_buildings: Vec::new(), population_commerce_buildings: Vec::new(), guard_muster_buildings: Vec::new(), guard_unit_buildings: Vec::new(), default_guard_unit: None, bonus_yield_buildings: Vec::new(), train_unit_buildings: Vec::new(), rebirth_buildings: Vec::new(), claim_improvements: Vec::new(), tech_research_bonuses: IdxVec::new(), own_improvements: 0, magic_promotions: Vec::new(), kit_promotions: Vec::new(), battle_spells: Vec::new(), aura_spells: Vec::new(), battle_summon_spells: Vec::new(), battle_promotions: Vec::new(), upgrade_classes: IdxVec::new() }
+                GameData { reg, define_map, defines, text, barks: String::new(), warnings, $( $field, )* combat_mod_promotions: Vec::new(), unlocking_buildings: Vec::new(), population_commerce_buildings: Vec::new(), guard_muster_buildings: Vec::new(), guard_unit_buildings: Vec::new(), default_guard_unit: None, bonus_yield_buildings: Vec::new(), train_unit_buildings: Vec::new(), rebirth_buildings: Vec::new(), claim_improvements: Vec::new(), tech_research_bonuses: IdxVec::new(), own_improvements: 0, magic_promotions: Vec::new(), training_promotions: Vec::new(), card_promotions: Vec::new(), kit_promotions: Vec::new(), battle_spells: Vec::new(), aura_spells: Vec::new(), battle_summon_spells: Vec::new(), battle_promotions: Vec::new(), upgrade_classes: IdxVec::new() }
             }
 
             /// Everything loaded, one `(name, Debug text)` line per table entry, in a fixed order
@@ -445,6 +449,11 @@ impl GameData {
     fn derive(&mut self) {
         self.combat_mod_promotions =
             self.promotions.keys().filter(|&p| self.promotions[p].promotion_combat_mod > 0).collect();
+        self.training_promotions = self.promotions.keys().filter(|&p| self.promotions[p].training.is_some()).collect();
+        self.card_promotions = self.promotions.keys().filter(|&p| {
+            let info = &self.promotions[p];
+            info.min_level != -1 && info.tech_prereq.is_some_and(|t| self.techs[t].card.is_some())
+        }).collect();
         self.magic_promotions = self.promotions.keys().filter(|&p| self.promotions[p].magic.any()).collect();
         self.kit_promotions = self.promotions.keys().filter(|&p| self.promotions[p].kit.any()).collect();
         self.battle_promotions = self.promotions.keys().filter(|&p| Self::is_battle_promotion(&self.promotions[p])).collect();
@@ -754,7 +763,7 @@ impl GameData {
                 && spell.unit_class_prereq.map_or(true, |c| info.unit_class_type == Some(c))
                 && spell.unit_combat_prereq.map_or(true, |c| info.unit_combat_type == Some(c))
                 && spell.religion_prereq.map_or(true, |r| religion == Some(r));
-            (meets || taught == Some(s)) && !spell.wonder_outcome
+            (meets && !spell.taught_only || taught == Some(s)) && !spell.wonder_outcome
         })
     }
 

@@ -204,6 +204,9 @@ impl Game {
         }
 
         self.ev_unit_created(u);
+        if self.units.contains(u) && self.unit_uses_training(u) && self.units[u].free_promotion_pick > 0 {
+            self.unit_test_promotion_ready(u);
+        }
     }
 
     /// C++ `CvUnit::convert` (CvUnit.cpp:570-719).
@@ -262,8 +265,15 @@ impl Game {
                 }
             }
         }
+        self.inherit_mutation(u, from);
+        // The Ashen Veil Disciple can become a Mage. Keep its level and unrelated grants,
+        // but leave both slots open when changing between martial and arcane careers.
+        let changes_path = self.unit_is_training_caster(u) != self.unit_is_training_caster(from);
         for promotion in d.promotions.keys() {
             if self.units[from].has_promotion[promotion] {
+                if changes_path && d.promotions[promotion].training.is_some_and(|t| !matches!(t, Training::Mutation(_))) {
+                    continue;
+                }
                 if promotion.i() == d.defines.mutated_promotion {
                     // Copies the flag without applying the promotion's effects (C++ writes
                     // `m_pabHasPromotion` directly).
@@ -396,6 +406,11 @@ impl Game {
         // Not in C++: Reinforced (Ritual: Upgrade) stays only on a golem.
         crate::ffh::world_ritual_spells::small::convert_reinforced(self, u, from);
 
+        if self.unit_uses_training(u) {
+            self.units[u].ai_birthmark = self.units[from].ai_birthmark;
+            self.advance_spheres(u);
+            self.refresh_training_choices(u);
+        }
         self.unit_kill(from, true, None);
     }
 

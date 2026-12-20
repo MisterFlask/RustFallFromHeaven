@@ -191,7 +191,10 @@ fn automatic_promotion() {
     w.adopt();
     assert!(w.g.armies[a].commissioned && w.g.unit_promotion_is_automatic(u));
     assert!(!w.g.units[u].promotion_ready);
-    assert!(w.g.units[u].level > level);
+    assert!(level >= 3);
+    assert_eq!(w.g.units[u].level, level, "XP already gave the levels");
+    assert!(w.g.unit_career(u).primary.is_some());
+    assert!(w.g.unit_career(u).secondary.is_some());
     // A promotion that becomes ready does not wake the army; the next sync picks it.
     let grp = w.g.armies[a].group.unwrap();
     w.g.group_set_activity_type(grp, ActivityType::ACTIVITY_SLEEP);

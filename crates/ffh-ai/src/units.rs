@@ -458,6 +458,18 @@ pub fn promotion_value(g: &Game, u: UnitId, promo: PromotionType) -> i32 {
     let unit = &g.units[u];
     let caster = matches!(unit.ai_type, Some(UnitAIType::UNITAI_MAGE) | Some(UnitAIType::UNITAI_WARWIZARD));
     let defender = matches!(unit.ai_type, Some(UnitAIType::UNITAI_CITY_DEFENSE) | Some(UnitAIType::UNITAI_CITY_COUNTER));
+    if let Some(training) = info.training {
+        // Rank only offered specializations. Avoid giving every unit in a stack the same
+        // primary. Value the spells a domain actually teaches, including on upgrade.
+        let diversity = g.unit_plot_opt(u).map_or(0, |plot| {
+            let repeats = g.map.plots[plot].units.iter().filter(|&&v| g.units[v].owner == unit.owner && g.units[v].has_promotion[promo]).count();
+            (3 - repeats.min(3) as i32) * 12
+        });
+        let fit = stat_changes_value(g, u, &info.growth, caster, defender);
+        let spell = training.sphere().map_or(0, |rank| crate::magic::promotion_value(g, u, rank).min(150) / 3);
+        let variety = ffh_core::rng::Rng::new((unit.ai_birthmark as u32).wrapping_mul(997) ^ (promo.idx() as u32).wrapping_mul(911)).get_i(24, "Training preference");
+        return 50 + diversity + fit + spell + variety;
+    }
     let mut v = info.ai_weight;
     v += stat_changes_value(g, u, &info.stat_changes, caster, defender);
     // A place bonus counts on both the unit's attack and defence in a battle (docs/UNIT_STATS.md):
@@ -509,7 +521,8 @@ fn stat_changes_value(g: &Game, u: UnitId, changes: &[StatChange; StatType::NUM]
 
 pub fn best_promotion(g: &Game, u: UnitId) -> Option<PromotionType> {
     let mut best: Option<(PromotionType, i32)> = None;
-    for promo in g.d.promotions.keys() {
+    let options = if g.unit_uses_training(u) { g.unit_promotion_options(u) } else { g.d.promotions.keys().collect() };
+    for promo in options {
         if !g.unit_can_promote(u, Some(promo), None) {
             continue;
         }

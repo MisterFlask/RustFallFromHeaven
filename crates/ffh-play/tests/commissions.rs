@@ -437,6 +437,7 @@ fn mage_inside_commissioned_army_can_be_promoted_with_whole_army_selected() {
         .iter()
         .find(|j| j.get("kind").and_then(Json::as_str) == Some("promotion") && j.get("enabled").and_then(Json::as_bool) == Some(true))
         .expect("whole commissioned army offers promotions for its mage");
+    assert_eq!(promo.get("training").and_then(Json::as_str), Some("primary sphere"));
     let pr = promo.get("promotion").and_then(Json::as_i64).unwrap() as i32;
     let pr_ty = PromotionType::from_usize(pr as usize);
     assert!(!g.units[adept].has_promotion[pr_ty]);
@@ -476,4 +477,37 @@ fn unit_panel_exposes_muster_and_commission_actions_and_hud_summary() {
     let wo = arr(&m, "options").into_iter().find(|o| int(o, "type") == w.idx() as i64).unwrap();
     assert_eq!(int(&wo, "unit_turns"), g.army_muster_unit_turns(a, w) as i64);
     assert_eq!(int(&wo, "places"), 1);
+}
+
+#[test]
+fn promotion_menu_ai_and_unit_card_agree_about_the_same_career() {
+    let (mut g, _, a) = game();
+    let u = g.army_units(a)[0];
+    let d = g.d;
+    g.unit_set_experience(u, 17, -1);
+    g.unit_test_promotion_ready(u);
+    let mut picks = Vec::new();
+    for label in ["archetype", "specialty"] {
+        let v = Viewer::new(&g, H, false);
+        let actions = view::units::actions(&v, &[u]);
+        let offers: Vec<_> = actions.iter().filter(|a| a.get("kind").and_then(Json::as_str) == Some("promotion")).collect();
+        assert_eq!(offers.len(), 3, "{label}");
+        let chosen = ffh_ai::units::best_promotion(&g, u).unwrap();
+        assert!(offers.iter().all(|o| o.get("training").and_then(Json::as_str) == Some(label)));
+        assert!(offers.iter().any(|o| o.get("promotion").and_then(Json::as_i64) == Some(chosen.idx() as i64)));
+        for &p in &g.unit_training_options(u) {
+            let help = view::help::promotion::effects(d, p);
+            assert!(!help.contains("TXT_KEY_"),"{help}");
+            assert_eq!(help.contains("Each level"), label == "archetype");
+        }
+        g.unit_promote(u, Some(chosen), None);
+        picks.push(chosen);
+    }
+    let v = Viewer::new(&g, H, false);
+    let unit = view::units::unit_details(&v,u);
+    let career = unit.get("career").unwrap();
+    assert_eq!(career.get("primary").and_then(Json::as_i64), Some(picks[0].idx() as i64));
+    assert_eq!(career.get("secondary").and_then(Json::as_i64), Some(picks[1].idx() as i64));
+    assert!(career.get("growth").and_then(Json::as_str).unwrap().contains('%'));
+    assert!(ffh_ai::units::best_promotion(&g, u).is_none());
 }

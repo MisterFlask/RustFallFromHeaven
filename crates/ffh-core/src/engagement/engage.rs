@@ -583,6 +583,7 @@ impl Game {
         self.engage_fighter_magic(u, side, &mut f, ctx, params);
         // Card: its battle kit (more_cards.rs).
         self.engage_fighter_kit(u, &mut f);
+        self.engage_training(u, &mut f, ctx);
         f
     }
 

@@ -244,6 +244,10 @@ impl Game {
         if !rec.name.is_empty() {
             self.unit_set_name(u, rec.name.clone());
         }
+        // Restore the persistent mutation before granting Chaos II.
+        if let Some(&pr) = rec.promotions.iter().find(|&&p| matches!(self.d.promotions[p].training, Some(ffh_data::Training::Mutation(_)))) {
+            self.unit_set_has_promotion(u, pr, true);
+        }
         for &pr in &rec.promotions {
             if !self.units[u].has_promotion[pr] {
                 self.unit_set_has_promotion(u, pr, true);
@@ -255,7 +259,11 @@ impl Game {
             self.units[u].religion = rec.religion;
         }
         self.unit_set_wounds(u, wounds);
-        self.unit_test_promotion_ready(u);
+        if self.unit_uses_training(u) {
+            self.refresh_training_choices(u);
+        } else {
+            self.unit_test_promotion_ready(u);
+        }
         u
     }
 

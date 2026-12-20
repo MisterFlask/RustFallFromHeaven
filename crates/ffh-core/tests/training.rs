@@ -1,0 +1,374 @@
+//! The two career choices through the ordinary commands, the unit life cycle and data.
+mod military;
+
+use ffh_core::engagement::{HitCtx, Side};
+use ffh_core::game::Game;
+use ffh_core::ids::*;
+use ffh_data::*;
+use military::*;
+
+fn grant_mana(w: &mut World, sphere: &str, n: i32) {
+    let b = w.g.d.t::<BonusType>(&format!("BONUS_MANA_{sphere}"));
+    w.g.city_change_free_bonus(w.home, b, n);
+    assert!(w.g.player_has_bonus(P0, b));
+}
+
+fn level(g: &mut Game, u: UnitId, to: i32) {
+    let xp = g.py_get_experience_needed(to - 1, P0);
+    g.unit_set_experience(u, xp, -1);
+    g.unit_test_promotion_ready(u);
+    assert_eq!(g.units[u].level, to);
+}
+
+fn pick(g: &mut Game, u: UnitId, p: PromotionType) {
+    assert!(g.unit_training_options(u).contains(&p), "missing {}", g.d.type_name(p));
+    assert!(g.unit_can_promote(u, Some(p), None));
+    let old = g.units[u].level;
+    g.unit_promote(u, Some(p), None);
+    assert_eq!(g.units[u].level, old);
+    assert!(g.units[u].has_promotion[p]);
+}
+
+#[test]
+fn two_choices_are_stable_authoritative_and_grant_growth_retroactively() {
+    let mut w = world();
+    let u = w.unit("UNIT_WARRIOR", 10, 6);
+    let d = w.g.d;
+    assert!(w.g.unit_uses_training(u));
+    assert!(w.g.unit_training_options(u).is_empty());
+    level(&mut w.g, u, 2);
+    let before = w.g.save();
+    let roles = w.g.unit_training_options(u);
+    assert_eq!(roles.len(), 3);
+    assert!(roles
+        .iter()
+        .all(|&p| matches!(d.promotions[p].training, Some(Training::Primary(_)))));
+    assert_eq!(roles, w.g.unit_training_options(u));
+    assert_eq!(before, w.g.save(), "opening a menu must not advance game RNG");
+    let mut g = Game::load(d, &before).unwrap();
+    assert_eq!(roles, g.unit_training_options(u));
+    for p in d.promotions.keys() {
+        assert_eq!(g.unit_can_promote(u, Some(p), None), roles.contains(&p), "{}", d.type_name(p));
+    }
+    let chosen = roles[0];
+    let old_pct = g.units[u].stat_pct;
+    level(&mut g, u, 6);
+    assert_eq!(g.unit_training_options(u), roles);
+    pick(&mut g, u, chosen);
+    let specialties = g.unit_training_options(u);
+    assert_eq!(specialties.len(), 3);
+    assert!(specialties
+        .iter()
+        .all(|&p| matches!(d.promotions[p].training, Some(Training::Specialty(_)))));
+    assert!(!g.unit_can_promote(u, Some(roles[1]), None));
+    pick(&mut g, u, specialties[0]);
+    assert!(g.unit_training_options(u).is_empty());
+    assert!(!g.units[u].promotion_ready);
+    level(&mut g, u, 10);
+    for s in StatType::ALL {
+        let info = &d.promotions[chosen];
+        let i = s.idx();
+        assert_eq!(
+            g.units[u].stat_pct[i],
+            old_pct[i] + info.stat_changes[i].percent + 9 * info.growth[i].percent
+        );
+    }
+    let pct = g.units[u].stat_pct;
+    let flat = g.units[u].stat_flat;
+    g.unit_test_promotion_ready(u);
+    g.unit_set_level(u, 7);
+    g.unit_set_level(u, 10);
+    assert_eq!((g.units[u].stat_pct, g.units[u].stat_flat), (pct, flat));
+    assert!(!g.units[u].promotion_ready);
+    assert!(g.unit_training_options(u).is_empty());
+    let loaded = Game::load(d, &g.save()).unwrap();
+    assert_eq!(loaded.unit_career(u), g.unit_career(u));
+    assert_eq!(loaded.units[u].stat_pct, pct);
+}
+
+#[test]
+fn pre_training_saves_are_rejected_before_reading_the_new_battle_layout() {
+    use ffh_core::save::{LoadError, FORMAT_VERSION};
+    let w = world();
+    let mut save = w.g.save();
+    for version in [93u32, 94] {
+        save[8..12].copy_from_slice(&version.to_le_bytes());
+        assert!(matches!(
+            Game::load(w.g.d, &save),
+            Err(LoadError::UnsupportedVersion { found, supported: FORMAT_VERSION }) if found == version
+        ));
+    }
+}
+
+#[test]
+fn independent_drafts_have_no_duplicates_and_cover_each_regular_class() {
+    let mut w = world();
+    for name in [
+        "UNIT_WARRIOR",
+        "UNIT_HUNTER",
+        "UNIT_HORSEMAN",
+        "UNIT_ARCHER",
+        "UNIT_CATAPULT",
+        "UNIT_PRIEST_OF_LEAVES",
+    ] {
+        let u = w.unit(name, 10, 6);
+        level(&mut w.g, u, 3);
+        let mut all = Vec::new();
+        for seed in 0..50 {
+            w.g.units[u].ai_birthmark = seed;
+            let opts = w.g.unit_training_options(u);
+            assert_eq!(opts.len(), 3, "{name}");
+            assert!(opts[0] != opts[1] && opts[1] != opts[2] && opts[0] != opts[2]);
+            all.extend(opts);
+        }
+        all.sort_unstable();
+        all.dedup();
+        assert!(all.len() > 3, "{name} needs a real draft");
+        let p = w.g.unit_training_options(u)[0];
+        pick(&mut w.g, u, p);
+        assert_eq!(w.g.unit_training_options(u).len(), 3);
+    }
+}
+
+#[test]
+fn two_spheres_from_all_owned_mana_keep_their_ranks_and_one_mutation_on_upgrade() {
+    let mut w = world();
+    let d = w.g.d;
+    for sphere in ["ICE", "CHAOS", "BODY", "EARTH", "WATER"] {
+        grant_mana(&mut w, sphere, 4);
+    }
+    let u = w.unit("UNIT_ADEPT", 10, 6);
+    let choices = w.g.unit_training_options(u);
+    assert!(choices.len() >= 5, "{choices:?}");
+    let promo = |key| d.t::<PromotionType>(key);
+    assert!(
+        !w.g.units[u].has_promotion[promo("PROMOTION_CHAOS1")],
+        "duplicate nodes should not grant spheres"
+    );
+    pick(&mut w.g, u, promo("PROMOTION_PRIMARY_ICE"));
+    assert!(w.g.units[u].has_promotion[promo("PROMOTION_ICE1")]);
+    assert!(!w.g.units[u].has_promotion[promo("PROMOTION_ICE2")]);
+    level(&mut w.g, u, 3);
+    assert!(!w.g.unit_can_promote(u, Some(promo("PROMOTION_SECONDARY_ICE")), None));
+    assert_eq!(w.g.unit_training_options(u).len(), choices.len() - 1);
+    let before = w.g.units[u].stat_flat;
+    pick(&mut w.g, u, promo("PROMOTION_SECONDARY_CHAOS"));
+    assert_eq!(before, w.g.units[u].stat_flat, "no passive from secondary");
+    assert!(w.g.unit_career(u).mutation.is_none());
+    let mage = w.unit("UNIT_MAGE", 10, 6);
+    w.g.unit_convert(mage, u);
+    assert_eq!(w.g.unit_career(mage).archetype(d), Some(Archetype::Ice));
+    for key in ["PROMOTION_CHAOS2", "PROMOTION_ICE2"] {
+        assert!(w.g.units[mage].has_promotion[promo(key)]);
+    }
+    let m = w.g.unit_career(mage).mutation.expect("Chaos II grants a mutation");
+    let mut g = Game::load(d, &w.g.save()).unwrap();
+    let arch = g.player_init_unit(P0, d.t::<UnitType>("UNIT_ARCHMAGE"), 10, 6, None, None);
+    g.unit_convert(arch, mage);
+    for key in ["PROMOTION_CHAOS3", "PROMOTION_ICE3"] {
+        assert!(g.units[arch].has_promotion[promo(key)], "{key}");
+    }
+    assert_eq!(g.unit_career(arch).mutation, Some(m));
+    assert_eq!(
+        d.training_promotions
+            .iter()
+            .filter(|&&p| g.units[arch].has_promotion[p] && matches!(d.promotions[p].training, Some(Training::Mutation(_))))
+            .count(),
+        1
+    );
+    assert!(!g.units[arch].promotion_ready);
+    assert!(g.unit_training_options(arch).is_empty());
+}
+
+#[test]
+fn a_disciple_upgrading_to_a_mage_keeps_veterancy_and_gets_two_spheres() {
+    let mut w = world();
+    let d = w.g.d;
+    for s in ["FIRE", "ICE"] {
+        grant_mana(&mut w, s, 1);
+    }
+    let disciple = w.unit("UNIT_DISCIPLE_THE_ASHEN_VEIL", 10, 6);
+    level(&mut w.g, disciple, 5);
+    for _ in 0..2 {
+        let p = w.g.unit_training_options(disciple)[0];
+        pick(&mut w.g, disciple, p);
+    }
+    let old = w.g.unit_career(disciple);
+    let mage = w.unit("UNIT_MAGE", 10, 6);
+    let magic = StatType::Magic.idx();
+    let base_magic = w.g.units[mage].stat_pct[magic];
+    w.g.unit_convert(mage, disciple);
+    assert_eq!(w.g.units[mage].level, 5);
+    assert!(w.g.units[mage].promotion_ready);
+    assert!(!w.g.units[mage].has_promotion[old.primary.unwrap()]);
+    assert!(!w.g.units[mage].has_promotion[old.secondary.unwrap()]);
+    assert!(w.g.units[mage].has_promotion[d.t::<PromotionType>("PROMOTION_MEDIC1")]);
+    let ice = d.t::<PromotionType>("PROMOTION_PRIMARY_ICE");
+    pick(&mut w.g, mage, ice);
+    pick(&mut w.g, mage, d.t("PROMOTION_SECONDARY_FIRE"));
+    for s in ["PROMOTION_FIRE2", "PROMOTION_ICE2"] {
+        assert!(w.g.units[mage].has_promotion[d.t::<PromotionType>(s)]);
+    }
+    assert_eq!(
+        w.g.units[mage].stat_pct[magic],
+        base_magic + 4 * d.promotions[ice].growth[magic].percent
+    );
+}
+
+#[test]
+fn a_veteran_witch_hunter_still_beats_a_novice_duelist_in_a_melee_duel() {
+    use ffh_core::engagement::{ForecastSight, ForecastTurn};
+    let mut w = world();
+    let g = &mut w.g;
+    let d = g.d;
+    let enemy = PlayerId(1);
+    g.team_declare_war(g.players[P0].team, g.players[enemy].team, false, None);
+    let ty = d.t::<UnitType>("UNIT_WARRIOR");
+    let veteran = g.player_init_unit(P0, ty, 10, 6, None, None);
+    let novice = g.player_init_unit(enemy, ty, 11, 6, None, None);
+    for (u, p) in [
+        (veteran, "PROMOTION_ARCHETYPE_WITCH_HUNTER"),
+        (novice, "PROMOTION_ARCHETYPE_DUELIST"),
+    ] {
+        g.unit_set_level(u, 2);
+        g.unit_set_has_promotion(u, d.t(p), true);
+    }
+    let chance = |g: &Game| {
+        g.engage_forecast_if(
+            &[veteran],
+            g.unit_plot(veteran),
+            g.unit_plot(novice),
+            &[],
+            512,
+            ForecastSight::Defender,
+            ForecastTurn::Now,
+        )
+        .unwrap()
+        .won_permille
+    };
+    let peer = chance(g);
+    g.unit_set_level(veteran, 10);
+    let experienced = chance(g);
+    assert!(
+        peer < 500 && experienced >= 800,
+        "Witch Hunter win rate per mille at Lv. 2/10: {peer}/{experienced}"
+    );
+}
+
+#[test]
+fn specialties_apply_only_in_the_named_matchup() {
+    let mut w = world();
+    let u = w.unit("UNIT_WARRIOR", 10, 6);
+    let t = w.unit("UNIT_WARRIOR", 11, 6);
+    let ctx = HitCtx::new(w.g.unit_plot(u), w.g.unit_plot(t));
+    let dmg = |g: &Game| g.engage_hit(u, t, Side::Attacker, &ctx).pct;
+    let base = dmg(&w.g);
+    w.g.unit_set_has_promotion(u, w.g.d.t::<PromotionType>("PROMOTION_SPECIALTY_VETERAN_HUNTER"), true);
+    assert_eq!(dmg(&w.g), base);
+    w.g.unit_set_level(t, 2);
+    assert_eq!(dmg(&w.g), base * 130 / 100);
+    w.g.unit_set_level(u, 3);
+    assert_eq!(dmg(&w.g), base);
+}
+
+#[test]
+fn one_battle_effect_per_sphere_tier_including_summons_and_mutation() {
+    let d = ffh_data::global();
+    let mut n = 0;
+    for &p in &d.training_promotions {
+        let Some(Training::Sphere(a, first)) = d.promotions[p].training else {
+            continue;
+        };
+        n += 1;
+        let bonus = d.promotions[first].bonus_prereq.unwrap();
+        let ranks = ffh_core::ffh::events::adept_mana_promotions(d, bonus).unwrap();
+        assert_eq!(ranks[0], first);
+        assert_eq!(d.promotions[ranks[0]].promotion_next_level, Some(ranks[1]));
+        assert_eq!(d.promotions[ranks[1]].promotion_next_level, Some(ranks[2]));
+        assert_eq!(
+            d.training_promotions
+                .iter()
+                .filter(|&&s| d.promotions[s].training == Some(Training::SecondSphere(a, first)))
+                .count(),
+            1
+        );
+        for rank in ranks {
+            let effects: Vec<_> = d
+                .spells
+                .keys()
+                .filter(|&s| {
+                    let x = &d.spells[s];
+                    (x.promotion_prereq1 == Some(rank) || x.promotion_prereq2 == Some(rank))
+                        && (x.battle_summon || d.battle_spells.contains(&s))
+                        && !x.taught_only
+                        && !x.wonder_outcome
+                })
+                .map(|s| d.type_name(s))
+                .collect();
+            let mutations = usize::from(d.type_name(rank) == "PROMOTION_CHAOS2");
+            assert!(effects.len() + mutations <= 1, "{}: {effects:?}", d.type_name(rank));
+        }
+    }
+    assert_eq!(n, 18);
+}
+
+#[test]
+fn channeling_grants_advance_both_spheres_and_mutation_never_rerolls() {
+    let mut w = world();
+    for sphere in ["AIR", "CHAOS"] {
+        grant_mana(&mut w, sphere, 1);
+    }
+    let d = w.g.d;
+    let u = w.unit("UNIT_ADEPT", 10, 6);
+    level(&mut w.g, u, 3);
+    pick(&mut w.g, u, d.t("PROMOTION_PRIMARY_CHAOS"));
+    pick(&mut w.g, u, d.t("PROMOTION_SECONDARY_AIR"));
+    w.g.unit_set_has_promotion(u, d.t("PROMOTION_CHANNELING2"), true);
+    let m = w.g.unit_career(u).mutation.expect("Chaos II");
+    assert!(w.g.units[u].has_promotion[d.t::<PromotionType>("PROMOTION_AIR2")]);
+    w.g.unit_set_has_promotion(u, d.t("PROMOTION_CHAOS2"), false);
+    w.g.unit_set_has_promotion(u, d.t("PROMOTION_CHAOS2"), true);
+    assert_eq!(w.g.unit_career(u).mutation, Some(m));
+}
+
+#[test]
+fn explicit_card_unlocks_preserve_two_career_slots_and_do_not_grant_levels() {
+    let mut w = world();
+    let u = w.unit("UNIT_WARRIOR", 10, 6);
+    let d = w.g.d;
+    let card = d.t::<PromotionType>("PROMOTION_SPELLSWORD_GRAVE_TOUCH");
+    level(&mut w.g, u, 4);
+    for _ in 0..2 {
+        let choice = w.g.unit_training_options(u)[0];
+        pick(&mut w.g, u, choice);
+    }
+    let role = w.g.unit_career(u);
+    assert!(!w.g.unit_can_promote(u, Some(card), None));
+    let team = w.g.players[P0].team;
+    w.g.team_set_has_tech(team, d.t("TECH_CARD_SPELLSWORD"), true, Some(P0), false, false);
+    w.g.unit_test_promotion_ready(u);
+    assert!(w.g.units[u].promotion_ready);
+    assert!(w.g.unit_can_promote(u, Some(card), None));
+    w.g.unit_promote(u, Some(card), None);
+    assert!(w.g.units[u].has_promotion[card]);
+    assert!(w.g.unit_promotion_options(u).is_empty());
+    assert_eq!(w.g.unit_career(u), role);
+    assert_eq!(w.g.units[u].level, 4);
+    w.g.team_set_has_tech(team, d.t("TECH_CARD_HOMUNCULUS_VATS"), true, Some(P0), false, false);
+    let homunculus = w.unit("UNIT_HOMUNCULUS", 10, 6);
+    assert!(w.g.unit_can_promote(homunculus, Some(d.t("PROMOTION_HOMUNCULUS_CHILL")), None));
+}
+
+#[test]
+fn summons_cap_at_two_even_if_twincast_and_summoner_coincide() {
+    let mut w = world();
+    let u = w.unit("UNIT_MAGE", 10, 6);
+    let d = w.g.d;
+    let trait_id = d.traits.keys().find(|&t| d.traits[t].summon_multiplier == 2).unwrap();
+    w.g.players[P0].traits[trait_id] = true;
+    w.g.unit_set_has_promotion(u, d.t("PROMOTION_TWINCAST"), true);
+    w.g.unit_set_has_promotion(u, d.t("PROMOTION_DEATH2"), true);
+    assert_eq!(w.g.unit_summon_count(u), 4);
+    assert_eq!(w.g.unit_battle_summons(u).len(), 2);
+    assert_eq!(w.g.unit_summon_places(u), 2);
+}

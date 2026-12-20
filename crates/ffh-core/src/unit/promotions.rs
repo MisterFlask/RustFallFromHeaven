@@ -59,6 +59,9 @@ impl Game {
         let d = self.d;
 
         if let Some(leader_id) = leader_unit {
+            if let Some(p) = promotion.filter(|&p| d.promotions[p].training.is_some()) {
+                return Some(PromoteRefusal::Acquire(p, AcquireRefusal::NotPickable));
+            }
             if leader_id == u {
                 return Some(PromoteRefusal::LeaderSelf);
             }
@@ -79,6 +82,14 @@ impl Game {
         let Some(promotion) = promotion else {
             return Some(PromoteRefusal::NoPromotion);
         };
+
+        // Grants and card rewards still use acquisition rules. Only the XP menu is a career.
+        if leader_unit.is_none() && self.unit_uses_training(u) {
+            return self.training_refusal(u, promotion);
+        }
+        if d.promotions[promotion].training.is_some() {
+            return Some(PromoteRefusal::Acquire(promotion, AcquireRefusal::NotPickable));
+        }
 
         if let Some(r) = self.unit_acquire_promotion_refusal(u, promotion) {
             return Some(PromoteRefusal::Acquire(promotion, r));
@@ -137,7 +148,8 @@ impl Game {
         let is_leader = promotion.map_or(false, |p| d.promotions[p].leader);
 
         // FfH Units: Modified by Kael 08/04/2007 (also requires no free promotion pick)
-        if !is_leader && self.units[u].free_promotion_pick == 0 {
+        let training = promotion.and_then(|p| d.promotions[p].training);
+        if !self.unit_uses_training(u) && !is_leader && self.units[u].free_promotion_pick == 0 {
             self.unit_change_level(u, 1);
             let damage = self.units[u].damage;
             self.unit_change_damage(u, -(damage / 2), None);
@@ -153,6 +165,9 @@ impl Game {
         // -1; with no promotion there is nothing to set.
         if let Some(promotion) = promotion {
             self.unit_set_has_promotion(u, promotion, true);
+            if let Some(first) = training.and_then(Training::sphere) {
+                self.learn_sphere(u, first);
+            }
             // C++ keeps using `this`; a promotion effect that killed the unit (an invisibility
             // change withdrawing it with nowhere to go) would be a use-after-free there.
             if !self.units.contains(u) {
@@ -160,7 +175,11 @@ impl Game {
             }
         }
 
-        self.unit_test_promotion_ready(u);
+        if self.unit_uses_training(u) {
+            self.refresh_training_choices(u);
+        } else {
+            self.unit_test_promotion_ready(u);
+        }
 
         // UI: the promotion sound for the selected unit, info pane / info bar dirty bits.
 
@@ -1234,6 +1253,10 @@ impl Game {
     /// C++ `CvUnit::setLevel` (CvUnit.cpp:11847-11864).
     pub fn unit_set_level(&mut self, u: UnitId, value: i32) {
         if self.units[u].level != value {
+            if let Some(p) = self.unit_career(u).primary {
+                let delta = (value - 1).max(0) - (self.units[u].level - 1).max(0);
+                self.unit_apply_stat_changes(u, &self.d.promotions[p].growth, delta);
+            }
             self.units[u].level = value;
 
             let owner = self.units[u].owner;
@@ -1542,6 +1565,10 @@ impl Game {
 
     /// C++ `CvUnit::testPromotionReady` (CvUnit.cpp:12624-12627).
     pub fn unit_test_promotion_ready(&mut self, u: UnitId) {
+        if self.unit_uses_training(u) {
+            self.advance_training(u);
+            return;
+        }
         let ready = self.units[u].experience >= self.unit_experience_needed(u) && self.unit_can_acquire_promotion_any(u);
         self.unit_set_promotion_ready(u, ready);
     }
@@ -1603,6 +1630,10 @@ impl Game {
 
         if unit.has_promotion[promotion] {
             return Some(AcquireRefusal::Has);
+        }
+
+        if info.training.is_some() {
+            return (!self.unit_training_options(u).contains(&promotion)).then_some(AcquireRefusal::NotPickable);
         }
 
         if let Some(prereq) = info.prereq_promotion {
@@ -1752,6 +1783,8 @@ impl Game {
 
     /// C++ `CvUnit::canAcquirePromotionAny` (CvUnit.cpp:13386-13399).
     pub fn unit_can_acquire_promotion_any(&self, u: UnitId) -> bool {
+        // Callers use this to award XP, including to veterans whose two slots are full.
+        if self.unit_uses_training(u) { return true; }
         for promotion in self.d.promotions.keys() {
             if self.unit_can_acquire_promotion(u, promotion) {
                 return true;
@@ -1820,6 +1853,9 @@ impl Game {
             // (A Wounded unit's Wounds each count, unit/fallen.rs; losing it heals them all.)
             let stacks = self.unit_promotion_stacks(u, promotion);
             self.unit_apply_stat_changes(u, &info.stat_changes, change * stacks);
+            if info.training.and_then(Training::primary).is_some() {
+                self.unit_apply_stat_changes(u, &info.growth, change * (self.units[u].level - 1).max(0));
+            }
             if change < 0 && Some(promotion) == crate::unit::fallen::wounded_promotion(d) {
                 self.units[u].wounds = 0;
             }
@@ -1943,6 +1979,15 @@ impl Game {
             // (`setGroupSize`, the number of figures drawn) with `reloadEntity()`; neither is read
             // by rules code (PromotionInfo does not load them).
             self.unit_update_terraformer(u);
+            // A new Channeling grant (also available from cards) advances both known
+            // spheres. A rank lost to a spell is not automatically restored each turn.
+            if value && self.units.contains(u) {
+                match info.base.type_.as_str() {
+                    "PROMOTION_CHAOS2" if self.unit_is_training_caster(u) => self.grant_chaos_mutation(u),
+                    "PROMOTION_CHANNELING1" | "PROMOTION_CHANNELING2" | "PROMOTION_CHANNELING3" => self.advance_spheres(u),
+                    _ => {}
+                }
+            }
             // FfH: End Add
 
             // This game's seas (docs/NAVAL.md, 4.3): a ship on Patrol changed strength.

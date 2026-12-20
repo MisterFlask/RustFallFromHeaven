@@ -36,6 +36,10 @@ pub fn world() -> World {
             g.unit_kill(u, false, None);
         }
     }
+    // Clear the original map's coordinates before the smaller fixture rebuilds its areas.
+    for p in g.player_ids() {
+        g.player_set_starting_plot(p, None, false);
+    }
     let (np, nt) = (g.num_players(), g.num_teams());
     g.map = Map::new(d, &MapInitData { grid_w: 40, grid_h: 15, ..Default::default() }, np, nt);
     let (grass, coast) = (d.t::<TerrainType>("TERRAIN_GRASS"), d.t::<TerrainType>("TERRAIN_COAST"));

@@ -349,7 +349,7 @@ Read in the code and data on 2026-12-02 by the review's fact-checks; read again 
 
 | Wanted | As built |
 |---|---|
-| A gate on a share of the world | none. Every resource requirement is "has it" and is checked when construction starts. The nearest: new Adepts get free sphere promotions at 2 / 3 / 4 copies of a mana |
+| A gate on a share of the world | none. Every resource requirement is "has it" and is checked when construction starts. Each distinct mana type unlocks one of the [sphere choices](PROMOTIONS.md) |
 | A limited unit | `max_player_instances` on the unit class (soft: 500% past it), `hard_limit` to make it hard. Static data: no per-player raise |
 | A hero | the Hero promotion; one per world today (`max_global_instances`); returns 15 turns after death; stands outside armies |
 | A large unit | `large`: two cells side by side, two of a squad's 3 to 5 places. 29 units have it, the War Elephant among them (31 in `units.jsonc` since Hyborem and the Pit Beast became Large, 2026-12-08) |

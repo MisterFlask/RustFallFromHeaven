@@ -1,0 +1,298 @@
+//! Exercises the same logged and quiet resolver used by the game.
+use super::*;
+use crate::training::{Archetype::*, Mutation};
+use Side::{Attacker as Us, Defender as Them};
+
+fn trained(mut f: Fighter, primary: crate::training::Archetype) -> Fighter {
+    f.skills.primary = Some(primary);
+    f.skills.magic = 40;
+    f
+}
+
+fn strikes(mut f: Fighter, kind: K, n: i32) -> Fighter {
+    f.actions = [row(kind, n); ROWS];
+    f
+}
+
+fn idle(side: Side, lane: u8, r: u8) -> Fighter {
+    strikes(frontline(side, lane, r), K::None, 0)
+}
+
+fn fight(fighters: Vec<Fighter>) -> Outcome {
+    let b = one_round(battle(OPEN, fighters));
+    let log = play(&b, &mut rigged(sure));
+    let quiet = resolve_quiet(&b, &mut rigged(sure));
+    assert_eq!(quiet.fighters, log.fighters);
+    assert_eq!(quiet.kills, log.kills);
+    log
+}
+
+#[test]
+fn frostbite_hurts_accuracy_at_once_and_speed_next_pass_regardless_of_who_acted() {
+    // Miss roll 20 hits at 90 accuracy but misses at 75. A faster victim lands
+    // its first blow and becomes slower. A slower victim misses both blows.
+    for (speed, first_hit) in [(6, true), (3, false)] {
+        let ice = trained(frontline(Us, 0, 0), Ice);
+        let mut foe = frontline(Them, 0, 0);
+        foe.speed = speed;
+        let b = one_round(battle(OPEN, vec![ice, foe]));
+        let out = play(
+            &b,
+            &mut rigged(|label, n| if label == "Engagement miss" { 20 } else { sure(label, n) }),
+        );
+        assert_eq!(out.fighters[1].speed, speed - 4);
+        assert_eq!(out.fighters[1].taken, 2 * EVEN);
+        assert_eq!(out.fighters[0].taken, if first_hit { EVEN } else { 0 });
+        assert_eq!(out.events.iter().filter(|e| e.note == Some(Note::Frostbite)).count(), 1);
+        assert_eq!(out.events[2].actor, 0);
+    }
+}
+
+#[test]
+fn summons_spend_the_wizards_actions_even_with_two_bodies_and_a_mutation() {
+    for count in [1, 2] {
+        let mut wizard = trained(strikes(frontline(Us, 0, 2), K::Spell, 2), Ice);
+        wizard.tag = 31;
+        wizard.skills.mutation = Some(Mutation::Venom);
+        let mut army = vec![wizard, idle(Them, 0, 0)];
+        for i in 0..count {
+            let mut pet = strikes(frontline(Us, i, 0), K::Strike, 5);
+            pet.skills.commander = Some(31);
+            pet.speed = 999;
+            army.push(pet);
+        }
+        let out = fight(army);
+        assert_eq!(out.events.len(), 2 * count as usize + 1);
+        for i in 0..count {
+            assert_eq!(out.events.iter().filter(|e| e.actor == i as u16 + 2).count(), 2);
+        }
+        assert_eq!(out.fighters[1].speed, 0);
+        let by_wizard: Vec<_> = out.events.iter().filter(|e| e.actor == 0).collect();
+        assert_eq!(by_wizard.len(), 1);
+        assert_eq!(by_wizard[0].note, Some(Note::Mutation));
+    }
+}
+
+#[test]
+fn commands_end_when_the_wizard_dies_and_attacks_resume_when_the_summon_dies() {
+    let mut wizard = strikes(frontline(Us, 0, 2), K::Spell, 2);
+    wizard.tag = 9;
+    let mut pet = frontline(Us, 0, 0);
+    pet.skills.commander = Some(9);
+    let mut foe = strikes(frontline(Them, 0, 0), K::Strike, 1);
+    foe.speed = 20;
+    let result = fight(vec![wizard.clone(), hurt(pet.clone(), 100), foe.clone()]);
+    assert_eq!(result.events.iter().map(|e| e.actor).collect::<Vec<_>>(), [2, 0, 0]);
+    let result = fight(vec![hurt(wizard, 100), pet, strikes(foe, K::Shoot, 1)]);
+    assert_eq!(result.events.len(), 1);
+    assert_eq!(result.fighters[1].dealt, 0);
+}
+
+#[test]
+fn healing_consumes_the_same_command() {
+    let mut wizard = strikes(frontline(Us, 0, 2), K::Spell, 1);
+    wizard.tag = 9;
+    wizard.heal_spell = Some(HealSpell {
+        id: 1,
+        pct: 100,
+        pattern: AttackPattern::Single,
+    });
+    let mut pet = hurt(frontline(Us, 0, 0), 100);
+    pet.skills.commander = Some(9);
+    let result = fight(vec![wizard, pet, idle(Them, 0, 0)]);
+    assert_eq!(result.events.len(), 1);
+    assert_eq!(result.events[0].kind, K::Heal);
+    assert!(result.fighters[1].was_healed > 0);
+}
+
+#[test]
+fn a_mutation_strikes_once_without_replacing_the_normal_attack() {
+    for &m in Mutation::ALL {
+        let mut wizard = frontline(Us, 0, 0);
+        wizard.skills.mutation = Some(m);
+        let out = fight(vec![wizard, idle(Them, 0, 0)]);
+        let extra: Vec<_> = out.events.iter().filter(|e| e.note == Some(Note::Mutation)).collect();
+        assert_eq!(extra.len(), 1, "{m:?}");
+        assert!(extra[0].hits[0].dmg > 0);
+        assert_eq!(out.events.iter().filter(|e| e.note.is_none()).count(), 2);
+    }
+}
+
+#[test]
+fn melee_shoves_and_ranged_or_mounted_pulls_swap_full_lanes_once_and_respect_anchors() {
+    for (skill, kind, target) in [
+        (Mauler, K::Strike, 1),
+        (Harpoonist, K::Shoot, 2),
+        (Abductor, K::Charge, 2),
+        (Water, K::Spell, 2),
+    ] {
+        let unit = trained(strikes(frontline(Us, 0, 0), kind, 2), skill);
+        let out = fight(vec![unit.clone(), idle(Them, 0, 0), idle(Them, 0, 2)]);
+        assert_eq!(out.events[0].target, Some(target));
+        assert_eq!(out.fighters[1].row, 2);
+        assert_eq!(out.fighters[2].row, 0);
+        assert_eq!(out.events.iter().filter(|e| e.knocked.is_some()).count(), 1);
+        assert_eq!(out.events[0].knocked.unwrap().swap, Some(3 - target));
+        for anchor in [Earth, Bulwark] {
+            let out = fight(vec![unit.clone(), trained(idle(Them, 0, 0), anchor), idle(Them, 0, 2)]);
+            assert!(out.events.iter().all(|e| e.knocked.is_none()));
+        }
+    }
+}
+
+#[test]
+fn bramblehide_retaliates_per_hit_including_secondary_hits_without_reflecting_itself() {
+    for k in [K::Strike, K::Shoot, K::Spell] {
+        let mut hitter = trained(strikes(frontline(Us, 0, 0), k, 2), Nature);
+        let out = fight(vec![hitter.clone(), trained(idle(Them, 0, 0), Nature)]);
+        assert_eq!(out.fighters[0].taken, 800);
+        assert_eq!(out.events.iter().filter(|e| e.note == Some(Note::Bramblehide)).count(), 2);
+        hitter.skills.poison_resist = 100;
+        let out = fight(vec![hitter, trained(idle(Them, 0, 0), Nature)]);
+        assert_eq!(out.fighters[0].taken, 0);
+    }
+    let mut hitter = strikes(frontline(Us, 0, 0), K::Strike, 1);
+    hitter.patterns = [AttackPattern::Cleave; ROWS];
+    let out = fight(vec![hitter, idle(Them, 0, 0), trained(idle(Them, 1, 0), Nature)]);
+    assert!(out.events[0].hits[1].splash);
+    assert_eq!(out.fighters[0].taken, 400);
+}
+
+#[test]
+fn deaths_door_protects_only_the_wizard_through_one_pass() {
+    let life = trained(hurt(idle(Them, 0, 0), 500), Life);
+    let one = strikes(frontline(Us, 0, 0), K::Strike, 1);
+    let two = strikes(frontline(Us, 1, 0), K::Strike, 1);
+    let out = fight(vec![one.clone(), two.clone(), life.clone()]);
+    assert_eq!(out.fighters[2].hp, 100);
+    let out = fight(vec![strikes(one, K::Strike, 2), two, life]);
+    assert_eq!(out.kills.len(), 1);
+    assert!(out.events.iter().any(|e| e.pass == 2 && e.hits[0].killed));
+}
+
+#[test]
+fn physical_guard_spell_guard_and_damage_cap_are_different() {
+    for (skill, kind, hits) in [(Duelist, K::Strike, 1), (Duelist, K::Spell, 2), (Mind, K::Spell, 1)] {
+        let fighters = vec![strikes(frontline(Us, 0, 0), kind, 2), trained(idle(Them, 0, 0), skill)];
+        let b = one_round(battle(OPEN, fighters.clone()));
+        let out = play(
+            &b,
+            &mut rigged(|label, n| if label == "Duelist dodge" { 0 } else { sure(label, n) }),
+        );
+        assert_eq!(out.events.iter().filter(|e| !e.hits[0].miss).count(), hits);
+        if skill == Duelist && kind == K::Strike {
+            assert_eq!(fight(fighters).fighters[1].taken, 2 * EVEN, "an accurate hit can pass both rolls");
+        }
+    }
+    let mut giant = strikes(frontline(Us, 0, 0), K::Spell, 1);
+    giant.spell.power = 400;
+    let out = fight(vec![giant, trained(idle(Them, 0, 0), Juggernaut)]);
+    assert_eq!(out.fighters[1].taken, 3600);
+}
+
+#[test]
+fn offensive_passives_change_the_damage_of_only_their_owner() {
+    for (skill, dmg) in [(Fire, 2500), (Enchantment, 2400), (Fusillade, 1600), (Sun, 2600)] {
+        let unit = trained(strikes(frontline(Us, 0, 0), K::Strike, 1), skill);
+        let mut victim = idle(Them, 0, 0);
+        victim.evasion = 50;
+        let out = fight(vec![unit, strikes(frontline(Us, 1, 0), K::Strike, 1), victim]);
+        assert_eq!(out.dealt(0, 2), dmg, "{skill:?}");
+        assert_eq!(out.dealt(1, 2), EVEN);
+        if skill == Fire {
+            assert_eq!(out.events.last().unwrap().note, Some(Note::Ignition));
+        }
+    }
+}
+
+#[test]
+fn air_wins_only_the_opening_and_law_prevents_chaos_crits() {
+    let mut wizard = trained(frontline(Us, 0, 0), Air);
+    wizard.speed = 1;
+    let out = fight(vec![wizard, frontline(Them, 0, 0)]);
+    assert_eq!(out.events.iter().map(|e| e.actor).collect::<Vec<_>>(), [0, 1, 1, 0]);
+    for immune in [false, true] {
+        let mut mage = trained(strikes(frontline(Us, 0, 0), K::Spell, 1), Chaos);
+        mage.crit = 15;
+        let target = if immune { trained(idle(Them, 0, 0), Law) } else { idle(Them, 0, 0) };
+        let b = one_round(battle(OPEN, vec![mage, target]));
+        let out = play(&b, &mut rigged(|_, _| 0));
+        assert_eq!(out.events[0].hits[0].crit, !immune);
+    }
+}
+
+#[test]
+fn an_abductor_seeks_the_rear_but_a_pikeman_can_intercept_the_charge() {
+    let unit = trained(strikes(flanker(Us, 0, 0), K::Charge, 1), Abductor);
+    let weak = hurt(idle(Them, 0, 0), 100);
+    let rear = idle(Them, 1, 2);
+    let out = fight(vec![unit.clone(), weak, rear.clone()]);
+    assert_eq!(out.events[0].target, Some(2));
+    assert_eq!(out.fighters[2].row, 0);
+    let mut pike = idle(Them, 1, 0);
+    pike.anti_flank = true;
+    let out = fight(vec![unit, pike, rear]);
+    assert_eq!(out.events[0].target, Some(1));
+    assert_eq!(out.fighters[2].row, 2);
+}
+
+#[test]
+fn witch_hunters_seek_arcane_targets_and_marksmen_bypass_evasion() {
+    let mut witch = trained(strikes(frontline(Us, 0, 0), K::Strike, 1), WitchHunter);
+    witch.prefer = 2;
+    let mut mage = idle(Them, 0, 1);
+    mage.class_bit = 2;
+    let out = fight(vec![witch, idle(Them, 0, 0), mage, idle(Them, 0, 2)]);
+    assert_eq!(out.events[0].target, Some(2));
+    let mut duelist = idle(Them, 0, 0);
+    duelist.evasion = 90;
+    let marksman = trained(strikes(frontline(Us, 0, 1), K::Shoot, 1), Marksman);
+    let b = one_round(battle(OPEN, vec![marksman, duelist]));
+    let out = play(
+        &b,
+        &mut rigged(|label, n| if label == "Engagement miss" { 50 } else { sure(label, n) }),
+    );
+    assert!(!out.events[0].hits[0].miss);
+}
+
+#[test]
+fn resonance_counts_distinct_allied_spheres_only_and_conviction_sets_a_floor() {
+    let sphere = |lane, a| {
+        let mut x = trained(idle(Us, lane, 0), a);
+        x.skills.sphere = true;
+        x
+    };
+    let mut meta = strikes(sphere(0, Metamagic), K::Spell, 1);
+    meta.spell.power = 100;
+    let mut victim = trained(idle(Them, 0, 0), Ice);
+    victim.skills.sphere = true;
+    let out = fight(vec![meta, sphere(1, Air), sphere(2, Air), sphere(3, Life), victim]);
+    assert_eq!(out.dealt(0, 4), EVEN * 120 / 100);
+    let unit = trained(strikes(frontline(Us, 0, 0), K::Strike, 1), Spirit);
+    let b = one_round(battle(OPEN, vec![unit, idle(Them, 0, 0)]));
+    let out = play(
+        &b,
+        &mut rigged(|label, n| if label == "Engagement hit" { 0 } else { sure(label, n) }),
+    );
+    assert_eq!(out.dealt(0, 1), EVEN);
+}
+
+#[test]
+fn reaper_berserker_and_death_have_distinct_damage_conditions() {
+    for (skill, hp, t_hp, expected) in [
+        (Reaper, 12000, 5900, 3000),
+        (Reaper, 12000, 6000, 2000),
+        (Berserker, 6000, 12000, 2500),
+    ] {
+        let unit = trained(strikes(hurt(frontline(Us, 0, 0), hp), K::Strike, 1), skill);
+        let out = fight(vec![unit, hurt(idle(Them, 0, 0), t_hp)]);
+        assert_eq!(out.dealt(0, 1), expected);
+    }
+    let out = fight(vec![
+        trained(frontline(Us, 0, 0), Death),
+        hurt(idle(Them, 0, 0), 500),
+        idle(Them, 0, 1),
+    ]);
+    assert_eq!(out.dealt(0, 1), 500);
+    assert_eq!(out.dealt(0, 2), 2200);
+}

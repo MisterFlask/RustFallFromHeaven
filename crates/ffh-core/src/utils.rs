@@ -1792,7 +1792,8 @@ mod tests {
         // roots". The Colonist was removed; +310 pairs and +530 in all: the three city guard types
         // in, the Sentinel out, docs/SIEGES.md; +213 pairs and +530 in all: Palace Guard and
         // Militia, docs/SIEGES.md, docs/START.md.)
-        assert_eq!((n, own_promotions * own_units), (27321, 88510 - 334));
+        // 74 training entries add 5,750 class matches. A unit can only pick its own offers.
+        assert_eq!((n, own_promotions * own_units), (27321 + 5750, 88176 + 74 * 334));
     }
 
     #[test]

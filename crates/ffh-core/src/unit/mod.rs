@@ -38,6 +38,7 @@ pub use lifecycle::UnitEventRefusal;
 mod missions;
 mod movement;
 mod promotions;
+pub mod training;
 pub mod fallen;
 
 use crate::defs::{GROUPFLAG_NONE, INVALID_PLOT_COORD};

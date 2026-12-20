@@ -151,6 +151,20 @@ fn an_attacking_caster_calls_its_summon_and_it_is_gone_after() {
     let r = &reports[0];
     assert_eq!(fighters(&w.g, r, "UNIT_AIR_ELEMENTAL", Side::Attacker), 1, "the summon fights beside its caster");
     assert_eq!(r.sides[0].committed, 3, "the mage, the axeman and the summon");
+    let log = r.log.as_ref().unwrap();
+    let actions = log.events.iter().filter_map(|e| match e {
+        ffh_core::engagement::report::LogEvent::Action(a) => Some(a),
+        _ => None,
+    });
+    let element = w.g.d.t::<UnitType>("UNIT_AIR_ELEMENTAL");
+    let orders: Vec<_> = actions.clone().filter(|a| log.fighters[a.actor as usize].unit_type == element).collect();
+    assert!(!orders.is_empty());
+    for a in orders {
+        assert!(a.pass > 0 && a.round > 0, "no independent opening attack");
+        assert_eq!(a.spell, Some(w.g.d.t::<SpellType>("SPELL_CHAIN_LIGHTNING").idx() as u32));
+        assert!(!actions.clone().any(|other| other.round == a.round && other.pass == a.pass &&
+            log.fighters[other.actor as usize].unit == mage && !other.hits.is_empty()), "the caster spent its hit");
+    }
     assert_eq!(w.count("UNIT_AIR_ELEMENTAL"), 0, "the summon is the battle's only");
     assert!(w.g.units.iter().all(|(_, u)| !u.battle_summon), "no summon outlives its battle");
     // A summon that fell is lost until its owner's next turn; one that stood is not.

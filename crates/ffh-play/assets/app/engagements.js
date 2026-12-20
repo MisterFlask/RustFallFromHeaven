@@ -492,7 +492,15 @@ export function cardRows(u, d = {}) {
   const magic = rows.some((r) => r.kind === "Spell");
   const dmgHead = magic ? "vs DEF / MDEF" : "vs DEF";
   const rounds = d?.engagement_rounds;
-  const label = ["Attacks by row"];
+  const bound = u.summon;
+  const command = bound
+    ? {
+        name: has(bound.type) ? dname("UnitType", bound.type) : dname("SpellType", bound.spell),
+        count: bound.n ?? 1,
+        lost: !!bound.lost,
+      }
+    : null;
+  const label = [command ? "Attacks without a summon" : "Attacks by row"];
   if (has(rounds) && rounds !== 1) label.push(`${rounds} rounds a battle`);
   if (rows.some((r) => r.crit !== "—") && has(d?.engagement_crit_damage_percent)) label.push(`a crit deals ${d.engagement_crit_damage_percent}%`);
   const notes = [];
@@ -511,6 +519,7 @@ export function cardRows(u, d = {}) {
       : null;
   return {
     label: label.join(" · "),
+    command,
     perHead: rounds === 1 ? "Per battle" : "Per round",
     magic,
     dmgHead,

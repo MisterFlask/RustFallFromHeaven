@@ -47,7 +47,7 @@ use ffh_data::*;
 /// `CyUnit::startConquestMode` (`AI_setGroupflag(GROUPFLAG_CONQUEST)`).
 const GROUPFLAG_CONQUEST: i32 = 10;
 
-/// onUnitCreated: mana bonus -> (tier 1, tier 2, tier 3) promotions for new adepts
+/// Mana bonus -> (tier 1, tier 2, tier 3) promotions for new adepts
 /// ([`adept_mana_promotions`]).
 const ADEPT_MANA_PROMOTIONS: [(&str, &str, &str, &str); 18] = [
     ("BONUS_MANA_AIR", "PROMOTION_AIR1", "PROMOTION_AIR2", "PROMOTION_AIR3"),
@@ -70,18 +70,11 @@ const ADEPT_MANA_PROMOTIONS: [(&str, &str, &str, &str); 18] = [
     ("BONUS_MANA_WATER", "PROMOTION_WATER1", "PROMOTION_WATER2", "PROMOTION_WATER3"),
 ];
 
-/// onUnitCreated: a new unit of the Adept unit combat gets tier `i` (0-based) of a mana's sphere
-/// promotions free when its owner has at least `ADEPT_MANA_FREE[i].0` of that mana (available,
-/// `player_get_num_available_bonuses`) and, from tier 2, the Channeling promotion
-/// `ADEPT_MANA_FREE[i].1` (FfH `onUnitCreated`: `iNum > 1`, `> 2`, `> 3`).
-pub const ADEPT_MANA_FREE: [(i32, Option<&str>); 3] = [(2, None), (3, Some("PROMOTION_CHANNELING2")), (4, Some("PROMOTION_CHANNELING3"))];
-
-/// The unit combat whose new units get [`ADEPT_MANA_FREE`].
+/// Arcane units may choose two distinct spheres from available mana.
 pub const ADEPT_MANA_UNIT_COMBAT: &str = "UNITCOMBAT_ADEPT";
 
 /// This game's Apprentice (docs/EARLY_UNITS.md, "Tier-1 roots"): of the Adept unit combat, but it
-/// knows no sphere, so it gets none of [`ADEPT_MANA_FREE`] and nothing that makes a unit a
-/// sphere caster (Channeling).
+/// knows no sphere until its first Channeling promotion.
 pub const APPRENTICE_UNIT_CLASS: &str = "UNITCLASS_APPRENTICE";
 
 /// Is unit type `t` of the Apprentice's class ([`APPRENTICE_UNIT_CLASS`]).
@@ -90,8 +83,7 @@ pub fn is_apprentice_type(d: &GameData, t: UnitType) -> bool {
     class.is_some() && class == d.ty::<UnitClassType>(APPRENTICE_UNIT_CLASS)
 }
 
-/// The sphere promotions of mana `bonus`, tier 1 to 3, that new Adept units get free with enough
-/// of it ([`ADEPT_MANA_FREE`]); `None` for a resource without a sphere.
+/// The three ranks of the sphere unlocked by this mana.
 pub fn adept_mana_promotions(d: &GameData, bonus: BonusType) -> Option<[PromotionType; 3]> {
     let name = &d.bonuses[bonus].base.type_;
     let &(_, a, b, c) = ADEPT_MANA_PROMOTIONS.iter().find(|e| e.0 == name)?;
@@ -626,13 +618,11 @@ impl Game {
     pub fn ev_unit_set_xy(&mut self, _plot: PlotIdx, _u: UnitId) {}
 
     /// `unitCreated` -> `onUnitCreated` (USE_ON_UNIT_CREATED_CALLBACK is enabled in FFH2):
-    /// conquest mode for heroes, vampires feast, adepts get mana promotions, elementals and
+    /// conquest mode for heroes, vampires feast, elementals and
     /// undead are strong with their tower.
     pub fn ev_unit_created(&mut self, u: UnitId) {
         let d = self.d;
         let p = self.units[u].owner;
-        let channeling2 = d.t::<PromotionType>(ADEPT_MANA_FREE[1].1.unwrap_or("PROMOTION_CHANNELING2"));
-        let channeling3 = d.t::<PromotionType>(ADEPT_MANA_FREE[2].1.unwrap_or("PROMOTION_CHANNELING3"));
 
         // Conquest mode for heroes (`unit.startConquestMode()`).
         let unit_class = self.unit_get_unit_class_type(u);
@@ -661,23 +651,7 @@ impl Game {
             }
         }
 
-        // (Not an Apprentice: it knows no sphere, `is_apprentice_type`.)
-        if self.unit_get_unit_combat_type(u) == Some(d.t::<UnitCombatType>(ADEPT_MANA_UNIT_COMBAT)) && !is_apprentice_type(d, self.units[u].unit_type) {
-            let [(n1, _), (n2, _), (n3, _)] = ADEPT_MANA_FREE;
-            for (bonus, tier1, tier2, tier3) in ADEPT_MANA_PROMOTIONS {
-                let num = self.player_get_num_available_bonuses(p, d.t::<BonusType>(bonus));
-                if num >= n1 {
-                    self.unit_set_has_promotion(u, d.t::<PromotionType>(tier1), true);
-                    if num >= n2 && self.units[u].has_promotion[channeling2] {
-                        self.unit_set_has_promotion(u, d.t::<PromotionType>(tier2), true);
-                        if num >= n3 && self.units[u].has_promotion[channeling3] {
-                            self.unit_set_has_promotion(u, d.t::<PromotionType>(tier3), true);
-                        }
-                    }
-                }
-            }
-        }
-
+        // Mana unlocks domain choices. Extra nodes no longer grant a third sphere.
         let strong = d.t::<PromotionType>("PROMOTION_STRONG");
         if self.units[u].has_promotion[d.t::<PromotionType>("PROMOTION_ELEMENTAL")]
             && self.player_get_num_building(p, d.t::<BuildingType>("BUILDING_TOWER_OF_THE_ELEMENTS")) > 0

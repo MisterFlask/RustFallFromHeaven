@@ -407,7 +407,7 @@ fn wellspring_menu_lists_each_mana_type_compactly() {
         let passive: Vec<&str> = arr(row, "passive").iter().filter_map(Json::as_str).collect();
         assert_eq!(passive, ffh_play::view::place::passive_lines(&v, b), "{name}");
         assert!(!passive.iter().any(|l| l.contains("Knowledge of the Ether")), "no tech line: the ritual needs the tech: {passive:?}");
-        assert!(passive.contains(&ffh_play::view::place::free_promotions_line(d, b).unwrap().as_str()), "{name}");
+        assert!(passive.contains(&ffh_play::view::place::sphere_line(d, b).unwrap().as_str()), "{name}");
         // The sphere promotions in tier order, each with its spells from the data.
         let tiers = ffh_core::ffh::events::adept_mana_promotions(d, b).expect("a sphere");
         let promos = arr(row, "promotions");
@@ -415,8 +415,13 @@ fn wellspring_menu_lists_each_mana_type_compactly() {
         assert_eq!(promos.iter().filter_map(|p| s_of(p, "tier")).collect::<Vec<_>>(), ["I", "II", "III"]);
         assert_eq!(d.promotions[tiers[0]].bonus_prereq, Some(b), "tier I needs the mana");
         for (p, &t) in promos.iter().zip(&tiers) {
-            let want: Vec<SpellType> = d.spells.keys().filter(|&sp| d.spells[sp].promotion_prereq1 == Some(t) || d.spells[sp].promotion_prereq2 == Some(t)).collect();
-            assert!(!want.is_empty(), "{name}: every tier opens a spell");
+            let mut want: Vec<SpellType> = d.spells.keys().filter(|&sp| {
+                let spell = &d.spells[sp];
+                !spell.wonder_outcome && (spell.promotion_prereq1 == Some(t) || spell.promotion_prereq2 == Some(t))
+            }).collect();
+            if t == d.t::<PromotionType>("PROMOTION_CHAOS2") {
+                want.insert(0, d.t::<SpellType>("SPELL_MUTATION"));
+            }
             // One entry per spell name (Life III's two Resurrections are one).
             let mut want_named: Vec<SpellType> = Vec::new();
             for &sp in &want {
@@ -428,12 +433,18 @@ fn wellspring_menu_lists_each_mana_type_compactly() {
             let spells = arr(p, "spells");
             assert_eq!(spells.iter().filter_map(|x| i_of(x, "spell")).collect::<Vec<_>>(), want.iter().map(|x| x.idx() as i64).collect::<Vec<_>>(), "{name}");
             for (j, &sp) in spells.iter().zip(&want) {
+                if sp == d.t::<SpellType>("SPELL_MUTATION") {
+                    assert_eq!(s_of(j, "needs"), Some("Needs Chaos II."));
+                    assert!(s_of(j, "help").unwrap().contains("once per battle"));
+                    continue;
+                }
                 let req: Vec<String> = [d.spells[sp].promotion_prereq1, d.spells[sp].promotion_prereq2].into_iter().flatten().map(|q| d.text.name(&d.promotions[q].base.description).to_string()).collect();
                 assert_eq!(s_of(j, "needs"), Some(format!("Needs {}.", req.join(" and ")).as_str()), "{j:?}");
                 assert!(!s_of(j, "help").unwrap().contains("Requires the "), "the requirement is in `needs`: {j:?}");
             }
             assert!(s_of(p, "needs").is_some_and(|n| n.starts_with("Needs ")), "{p:?}");
-            assert!(s_of(p, "free").is_some_and(|n| n.starts_with("Free to new Arcane Units with ")), "{p:?}");
+            let rule = if t == tiers[0] { "Choose this sphere" } else { "Both chosen spheres advance with Channeling" };
+            assert!(s_of(p, "free").is_some_and(|n| n.starts_with(rule)), "{p:?}");
         }
         // Effect chips: health and happiness from the data, the info chip always, last.
         let chips = arr(row, "chips");
@@ -463,14 +474,14 @@ fn wellspring_menu_lists_each_mana_type_compactly() {
     assert_eq!(tip[0], "Affinity: +10 attack and defense per Earth Mana you own, for Djinn, Dwarven Druid and Earth Elemental.");
     assert!(tip.contains(&"Yours: Earth Elemental."), "{tip:?}");
     assert!(chip(menu_row(&menu, "Fire Mana"), "affinity").is_none(), "no Fire Elemental");
-    // The now lines: the first node, and each free-promotion threshold crossed.
+    // Only the first mana node unlocks a sphere. Duplicates never grant ranks.
     let now = |name: &str| menu_row(&menu, name).get("now").map(|n| (s_of(n, "text").unwrap().to_string(), n.get("warn").and_then(Json::as_bool).unwrap()));
     let zero = arr(&menu, "rows").iter().find(|r| i_of(r, "owned") == Some(0)).expect("a mana not owned");
     let tier1 = s_of(&arr(zero, "promotions")[0], "name").unwrap();
     assert_eq!(zero.get("now").and_then(|n| s_of(n, "text")), Some(format!("First node: Arcane Units with Channeling I can learn {tier1}.").as_str()));
-    assert_eq!(now("Body Mana"), Some(("New Arcane Units start with Body I.".to_string(), false)));
-    assert_eq!(now("Chaos Mana"), Some(("New Arcane Units with Channeling II start with Chaos II.".to_string(), false)));
-    assert_eq!(now("Earth Mana"), Some(("New Arcane Units with Channeling III start with Earth III.".to_string(), false)));
+    for mana in ["Body Mana", "Chaos Mana", "Earth Mana"] {
+        assert_eq!(now(mana), None);
+    }
     // The buildings chip: Air's first node meets Storm Forge's requirement, not Tower of the
     // Elements' (Earth owned meets it already); Fire I's spells.
     let air = chip(menu_row(&menu, "Air Mana"), "buildings").expect("Air allows Tower of the Elements");

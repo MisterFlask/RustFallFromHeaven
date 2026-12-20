@@ -325,7 +325,8 @@ percentages) needs its reminder in `data/text/en.tsv` changed with it.
 - STAB: any enemy. Physical.
 - SHOOT: the backmost unit of each enemy lane. Physical, `ENGAGEMENT_SHOOT_MISS_PERCENT` (10) more
   miss.
-- SPELL: the backmost unit of each enemy lane; never misses, never crits. A caster that knows a
+- SPELL: the backmost unit of each enemy lane. Spells bypass accuracy. Mirror Image can
+  avoid the first attack. Wild Magic allows critical hits. A caster that knows a
   damage spell (below) casts it at its `battle_power` (100 when absent) with its `battle_pattern`
   (none: a splash); one that knows none casts the magic bolt, `ENGAGEMENT_BOLT_PERCENT` (60), one
   target (or its row's pattern). The log names the spell.
@@ -423,30 +424,30 @@ percentages) needs its reminder in `data/text/en.tsv` changed with it.
   Fireball from the front row too, and Meshabber, Mary and Auric Ascended (heroes with a battle
   spell of their own, given a caster's magic: 110% of their attack) cast Fireball, Contagion and
   Greater Snowfall in place of their strikes. A `battle_only` spell is cast only in battle, never
-  on the map (`unit_can_cast` refuses it). Every sphere has a battle spell at each of its three
-  promotions but a few at II (the owner's requests, 2026-11-06: adepts that matter in a battle,
-  battle spells beyond Fire II, and sphere III):
+  on the map (`unit_can_cast` refuses it). Each [chosen sphere](PROMOTIONS.md#arcane-careers)
+  grants at most one battle effect per tier, including summons. A blank cell leaves the tier
+  to strategic effects. A creature listed with an attack delivers that attack on command.
 
   | Sphere | I | II | III |
   |---|---|---|---|
-  | Air | Shock: lightning 80, VOLLEY | Maelstrom: lightning 100, splash | Chain Lightning: lightning 150, VOLLEY |
+  | Air | Shock: lightning 80, VOLLEY | Maelstrom: lightning 100, splash | Air Elemental with Chain Lightning (150, VOLLEY) |
   | Body | Quicken: own front row +5 speed, +10 evasion | | Surge: own side +6 speed, +20 evasion |
-  | Chaos | Wild Edge: own front row +35 crit | | Wonder (above) |
-  | Death | Grave Touch: death 120 | Death Grip: death 150 | Finger of Death: death 200 |
-  | Earth | Tremor: enemy front row +5% taken, -15 evasion, -2 speed | Stone Ward: own front row -25% taken | Quake: enemy side -20 evasion, -3 speed, +10% taken |
+  | Chaos | Wild Edge: own front row +35 crit | One permanent mutation attack | Wonder (above) |
+  | Death | | Spectre with Death Grip (150) | Wraith with Finger of Death (200) |
+  | Earth | Tremor: enemy front row +5% taken, -15 evasion, -2 speed | Stone Ward: own front row -25% taken | Earth Elemental with CLEAVE |
   | Enchantment | Keen Edge: own front row +20% damage | | Runeblades: own side +35% damage |
-  | Entropy | Corrode: enemy front row +20% taken | | Wither: enemy side +20% taken, -10 accuracy |
-  | Fire | Firebolt: fire 120 | Fireball: fire 100, splash | Firestorm: fire 150, splash |
-  | Ice | Chill: enemy front row +5% taken, -15 evasion, -3 speed | Frost Lance: cold 100, PIERCE | Snowfall: cold 150, splash |
-  | Law | Hold the Line: own front row -15% taken | | Aegis: own side -20% taken |
+  | Entropy | Corrode: enemy front row +20% taken | Pit Beast | Wither: enemy side +20% taken, -10 accuracy |
+  | Fire | Firebolt: fire 120 | Fireball: fire 100, splash | Fire Elemental with Firestorm (150, splash) |
+  | Ice | Chill: enemy front row +5% taken, -15 evasion, -3 speed | Ice Elemental with Frost Lance (100, PIERCE) | Snowfall: cold 150, splash |
+  | Law | Hold the Line: own front row -15% taken | Einherjar | Aegis: own side -20% taken |
   | Life | Mend: heal 68 | Healing Light: heal 80, SWEEP | Restoration: heal 130, SWEEP |
-  | Metamagic | Ward: own side -10% taken | | Disjunction: enemy side -20% damage |
+  | Metamagic | Ward grants allies −10% damage taken | Disjunction reduces enemy damage by 20% | Djinn |
   | Mind | Daze: enemy side -10 accuracy | | Confusion: enemy side -20 accuracy, -3 speed |
-  | Nature | Thornlash: poison 120 | Bramble Snare: enemy front row +15% taken, -20 evasion, -4 speed | Wrath of the Wild: poison 160, CLEAVE |
-  | Shadow | Shadow Veil: own front row +15 evasion | | Nightfall: own side -10% taken, +25 evasion |
-  | Spirit | Battle Hymn: own side +5% damage, +10 accuracy | | Exaltation: own side +10% damage, +20 accuracy, +30 crit |
-  | Sun | Flare: holy 120 | Sunburst: holy 100, VOLLEY | Solar Wrath: holy 140, splash |
-  | Water | Wave: physical 70, PIERCE | Tidal Surge: physical 90, PIERCE | Deluge: physical 150, PIERCE |
+  | Nature | Thornlash: poison 120 | | Wrath of the Wild: poison 160, CLEAVE |
+  | Shadow | Shadow Veil: own front row +15 evasion | | Mistform with STAB |
+  | Spirit | | | Exaltation: own side +10% damage, +20 accuracy, +30 crit |
+  | Sun | Flare: holy 120 | Sunburst: holy 100, VOLLEY | Aurealis with Solar Wrath (140, splash) |
+  | Water | Wave: physical 70, PIERCE | Tidal Surge: physical 90, PIERCE | Water Elemental with Deluge (150, PIERCE) |
 
   (Power without a pattern: one target.) The map spells that only dealt damage are battle spells
   now: Fire II's Fireball (FFH2's summoned a missile), Air II's Maelstrom (FFH2's struck the units
@@ -591,10 +592,16 @@ beasts (the Giant Spider, the Manticore) stay one cell.
 
 ## Summons
 
-The owner's decisions (2026-11-05), built 2026-11-09 (`engagement/summons.rs`; the resolver's
-`ffh-battle/src/spawn.rs`; tests in `crates/ffh-core/tests/engagement_summons.rs`). A caster's summon is
-an extra unit in its battles, not a swap for the caster, and has no duration: it is in the battle
-it is called to, not on the map for some turns.
+A bound creature occupies a squad place. Each attack by the caster commands every
+surviving bound creature once. The creatures have no separate turns or opening strikes.
+The caster resumes ordinary attacks after the last creature falls. If the caster falls,
+its creatures can still be hit but receive no more orders. A heal or illusion that consumes
+a caster action leaves no attack to command with. A Chaos II mutation is the wizard's own
+extra attack. See [Promotions and veterancy](PROMOTIONS.md) for growth and passives.
+
+The squad rules are in `engagement/summons.rs` and the command resolver is in
+`ffh-battle/src/training.rs`. Integration tests live in
+`crates/ffh-core/tests/engagement_summons.rs`.
 
 - **The spells.** A battle summon (`SpellInfo::battle_summon`, derived at load) is a spell that
   creates a temporary land unit with a stat sheet and strength that is not a missile: Summon Air,
@@ -620,9 +627,9 @@ it is called to, not on the map for some turns.
   a battle summon (its promotion, unit, unit class, unit combat and religion prerequisites as for
   battle spells, the spell's civilization and its Python requirement: the Sand Lion's desert)
   calls its bound summon (by default its strongest: `GameData::battle_summons`: the summoned type's attack plus defence plus
-  ten times its typed strength, then its HP, then the lower id), unless it is lost, `Game::unit_summon_count` times:
-  twice with Twincast, twice for a caster of a Summoner leader (the trait's `summon_multiplier`, the
-  owner's decision of 2026-12-08), four times with both. A summon calls none.
+  ten times its typed strength, then its HP, then the lower id), unless it is lost.
+  `Game::unit_command_count` allows one body normally and two with Twincast, the Summoner
+  trait or both. A summon calls none.
 - **How many and where** (`Game::engage_summon_calls`, at the set-up, after both formations): summons
   stand in the squad's places like any unit (the owner's decision, 2026-12-08; until then a side
   called up to `ENGAGEMENT_SUMMON_EXTRA_SLOTS`, 2, beyond its squad). A side calls summons into the
@@ -640,12 +647,13 @@ it is called to, not on the map for some turns.
   muster and commissions count units only.
 - **The units** (`Game::engage_call_summons`): each summon is a real unit made on its caster's plot
   as the spell made it on the map (`Game::unit_init_summon`: its summoner, a duration, the caster's
-  summon perks or, Create Puppet, its promotions, the spell's promotion), marked
+  summon perks or, for Create Puppet, its non-career promotions, the spell's promotion), marked
   `Unit::battle_summon` (no attacker pool or defence picks it). It arrives without a move's effects
   on the plot (`Game::calling_summons`): it captures no city or unit, pushes no unit out and pops no
   goody, even where its caster stands among enemies it coexists with (a hidden, invisible Giant
   Spider in an enemy city: its Baby Spider took the city once). It is committed like any unit: the
-  morale check, the opening's defensive strikes, its own stats and rows. It shares no battle XP.
+  morale check, the opening's defensive strikes, its own stats and rows. Its caster sets
+  the number and timing of commands. It shares no battle XP.
 - **After the battle** (`apply.rs`, after the per-kill and per-engagement steps): the summons that
   did not fall leave the game (`Game::engage_dismiss_summons`, telemetry cause `dismissed`); the
   fallen die as victims. Then the result: a plot whose last defenders were summons falls.

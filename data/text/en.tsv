@@ -5596,7 +5596,7 @@ TXT_KEY_CONCEPT_LIBERATION	City Liberation
 TXT_KEY_CONCEPT_LIBERATION_PEDIA	[H1]City Liberation[\H1][PARAGRAPH:2]There will be cases during the course of the game where the citizens of one or more of your cities will feel like they belong more to a civilization other than your own. This may be because their city has a significant amount of rival culture, or perhaps simply because of their proximity to rival territory. When this is the case, you have the option of "liberating" that city. You can see which cities would like to be liberated on the Domestic Advisor Screen [F1], and you can actually liberate them using the "Colony" button on that screen.[PARAGRAPH:1]You can also liberate them by gifting them through the trade screen, where they are specially marked as seeking liberation. Liberating a city is the only way for cities to change hands between a vassal and master civilization. It is also handy when you want to give your colonies cities that are not on their home landmass. Liberating a city will grant the gifting player an attitude bonus towards the player to whom they gift the city.
 TXT_KEY_CONCEPT_MAINTENANCE	Maintenance
 TXT_KEY_CONCEPT_MANA	Mana
-TXT_KEY_CONCEPT_MANA_PEDIA	[H1]Mana[\H1][PARAGRAPH:2]Each civilization starts with 2-3 mana types provided by its palace. The mana you have access to controls what spells your adepts can learn. For example the Svartalfar start with Shadow, Nature and Mind mana. So their adepts can only learn spells from those spheres. To learn spells of other spheres the player will have to do one of the following to get access to those mana types:[NEWLINE][NEWLINE]1.[TAB]Some Wonders grant mana[NEWLINE]2.[TAB]Some Unique Features grant mana[NEWLINE]3.[TAB]You can trade mana from other players through diplomacy[NEWLINE]4.[TAB]The most common method to get access to more mana types is to hold mana resources in your borders. A mana resource counts once you know its technology, with no improvement and no route. So Death mana in your borders gives you access to Death mana once you have researched Necromancy.[NEWLINE][NEWLINE][TAB]Although only 1 source of mana is required to learn the spells of that sphere if you have 2 sources of mana type your adepts start with rank 1 in that spell sphere for free. If you have 3 sources of that mana type your adepts start with rank 1 and rank 2 in that spell sphere for free.
+TXT_KEY_CONCEPT_MANA_PEDIA	[H1]Mana[\H1][PARAGRAPH:2]Each distinct mana type you control unlocks a sphere for your arcane casters. A wizard can choose any two different spheres from this pool. One source is enough. Additional copies can increase affinity or other resource bonuses.[PARAGRAPH:2]A palace provides starting mana. Wonders, unique features, trade and deposits in your borders can expand your choices. A deposit counts once you have the relevant technology. It needs no improvement or route.[PARAGRAPH:2]Once a wizard learns a sphere, losing the resource does not remove it. The wizard’s Channeling rank determines which spells it knows.
 TXT_KEY_CONCEPT_MAPS	Maps
 TXT_KEY_CONCEPT_MOVEMENT	Movement
 TXT_KEY_CONCEPT_NAVAL_CREWS	Naval Crews
@@ -5622,7 +5622,7 @@ TXT_KEY_CONCEPT_SPACESHIP	Spaceship
 TXT_KEY_CONCEPT_SPECIALISTS	Specialists
 TXT_KEY_CONCEPT_SPECIALISTS_PEDIA	[H1]Specialists[\H1][PARAGRAPH:2]When a [LINK=CONCEPT_CITIES]City[\LINK] is first founded, all of its citizens are bound in the various requirements of day-to-day survival: hunting, fishing, tilling the land, and so forth. This may continue for some time, but eventually the city may grow large and prosperous enough that it can afford to dedicate some of its population to more rewarding pursuits. In Civilization IV, these more useful citizens are called "Specialists."[PARAGRAPH:2]There are six categories of specialists in Civilization IV: Engineer, Merchant, Scientist, Artist, Priest, and the default "Citizen" specialist. Each provides a city certain benefits.[PARAGRAPH:2][H2]Requirements for Employing Specialists[\H2][PARAGRAPH:2]At the start of the game, you may only create one kind of specialist: the Citizen, who is the least useful of all of them. Each of the other specialist types requires certain [LINK=CONCEPT_BUILDINGS]Buildings[\LINK] or [LINK=CONCEPT_WONDERS]Wonders[\LINK] to be created. Further, each building or wonder will allow a limited number of specialists. For example, building a Temple allows you to create one (and only one) Priest in its city. But if you subsequently build a Cathedral there, you can create an additional two priests, for a total of three.[PARAGRAPH:2]The [LINK=CIVIC_CASTE_SYSTEM]Caste System[\LINK] civic allows you to create as many Merchant, Scientist, and Artist specialists in a city as you desire, regardless of whether or not you have the buildings that would normally be needed to create them. Be aware, however, that there is no way to get around the limitation on the number of Engineers and Priests that a city can support; you must have either the buildings or wonders necessary to create these specialists.[PARAGRAPH:2][H2]Effects of Turning City Population into Specialists[\H2][PARAGRAPH:2]When a city increases its population, it first seeks to employ that new population working the land around the city. (See [LINK=CONCEPT_CITIES]Cities[\LINK].) If any land spaces are yet unworked, the city puts the new civilian on the space it thinks will do the most good. A city can work up to  20 spaces - fewer if the city contains deserts or peaks in its [LINK=CONCEPT_CITIES]City Radius[\LINK]. If you turn one of those working populations into a specialist, it no longer works the land. It still must eat, however, so the city's remaining working population must provide enough food for everybody. If not, the city will begin to starve. As a general rule, therefore, cities with more food will be able to create more specialists; cities that are food-poor will need all of their citizens to work the land just to prevent starvation.[PARAGRAPH:2]Once a city is working all available land, it automatically turns any additional population into specialists (keep in mind this usually will not take place until very late in the game!). It attempts to create the most useful specialist available; if no other slots are open, it creates a citizen specialist. You can also manually create specialists yourself by removing citizens from working the land (see below). When a city is about to grow past the level of [LINK=CONCEPT_HAPPINESS]Happiness[\LINK] that it can support, it is often a good idea to turn some of the population into specialists and halt growth rather than let the city increase in size and produce useless unhappy citizens.[PARAGRAPH:2][H2]Specialists and Great People[\H2][PARAGRAPH:2]In addition to their other functions described below, specialists increase a city's generation of "Great People Points" by +3 each. Specialists also help determine what kind of great person the city will generate. See [LINK=CONCEPT_GREAT_PEOPLE]Great People[\LINK] for more details.[PARAGRAPH:2][H2]How to Create a Specialist[\H2][PARAGRAPH:2]You can create a specialist on the city screen. The six types are visible on the right-hand edge of the screen. If a specialist type is grayed-out, you cannot build one. If a specialist is in full color, however, you can: click on the plus (+) sign next to the specialist you want to create. If you want to remove a specialist, click on the minus (-) sign. Creating a specialist removes one of your population points from working a tile in the City Radius.[PARAGRAPH:2]In order to manually select which tile to remove, first click on the tile that you want removed (the white circle around it should disappear). This creates a Citizen specialist. Then click on the plus (+) sign next to the specialist you want to employ, and the Citizen specialist will be replaced with the one you desire.[PARAGRAPH:2]Note that some [LINK=CONCEPT_WONDERS]Wonders[\LINK] automatically give you one or more specialists of a specific type; you can't remove or repurpose them at all. Some wonders and civics may also provide you with a free specialist in each city; in this case, you can choose which specialist to employ in each city, but cannot remove the specialist altogether.[PARAGRAPH:2][H2]Specialist Types[\H2][PARAGRAPH:2][BOLD]Engineer[\BOLD][PARAGRAPH:2]Engineers increase a city's production by +2. They increase the city's great person generation rate by +3. They increase the chance that the city will generate a Great Engineer. [LINK=BUILDING_FORGE]Forges[\LINK], [LINK=BUILDING_FACTORY]Factories[\LINK], and similar industrial buildings are needed to create Engineers.[PARAGRAPH:2][BOLD]Merchant[\BOLD][PARAGRAPH:2]Merchants increase gold by +3. They increase the city's great person generation rate by +3. They increase the chance that the city will generate a Great Merchant. [LINK=BUILDING_MARKET]Markets[\LINK], [LINK=BUILDING_BANK]Banks[\LINK], and similar commercial buildings are needed to create Merchants.[PARAGRAPH:2][BOLD]Scientist[\BOLD][PARAGRAPH:2]Scientists increase a city's research rate by +3. They increase the city's great person generation rate by +3. They increase the chance that the city will generate a Great Scientist. [LINK=BUILDING_LIBRARY]Libraries[\LINK], [LINK=BUILDING_UNIVERSITY]Universities[\LINK], and similar research institutions are needed to create Scientists.[PARAGRAPH:2][BOLD]Artist[\BOLD][PARAGRAPH:2]Artists increase a city's research rate by +1, and its culture by +4. They increase the city's great person generation rate by +3. They increase the chance that the city will generate a Great Artist. [LINK=BUILDING_THEATRE]Theatres[\LINK] and other centers of the arts are needed to create Artists.[PARAGRAPH:2][BOLD]Priest[\BOLD][PARAGRAPH:2]Priests increase a city's commerce and production by +1 each. They increase the city's great person generation rate by +3. They increase the chance that the city will generate a Great Prophet. Temples, Cathedrals, and other religious buildings are needed to create Priests.[PARAGRAPH:2] [BOLD]Citizen[\BOLD][PARAGRAPH:2]Citizens increase a city's production by +1. They do not provide great person generation points, nor do they affect what kind of great person the city generates. Citizens require the construction of no buildings or wonders, and an unlimited number can always be employed. However, it is rarely worthwhile to create large numbers of Citizen specialists![PARAGRAPH:2][H2]Wonders and Civics[\H2][PARAGRAPH:2]Many wonders and civics can increase the power of specialists even further, with a variety of different effects.[PARAGRAPH:2][BOLD]Increased Great Person Points[\BOLD][PARAGRAPH:2]Several different wonders and civics increase the rate at which specialists create Great People. The [LINK=BUILDING_PARTHENON]Parthenon[\LINK] wonder increases the production of great person points by 50%% in all cities, and the [LINK=BUILDING_NATIONAL_EPIC]National Epic[\LINK] national wonder increases the rate by 100%% in the city in which it is built. The [LINK=CIVIC_PACIFISM]Pacifism[\LINK] civic also increases great person generation by 100%% in all cities.[PARAGRAPH:2][BOLD]Other Effects[\BOLD][PARAGRAPH:2]Other effects include increasing the output of the specialists themselves. For example, the [LINK=BUILDING_ANGKOR_WAT]Angkor Wat[\LINK] wonder adds +1 production to all Priest specialists, and the [LINK=BUILDING_SISTINE_CHAPEL]Sistine Chapel[\LINK] adds +2 culture to all specialists. The [LINK=CIVIC_REPRESENTATION]Representation[\LINK] civic also adds +3 research to all specialists. Since all of these effects are cumulative, specialists can become very powerful if enough attention is paid to them.[PARAGRAPH:2]
 TXT_KEY_CONCEPT_SPELLS	Spells
-TXT_KEY_CONCEPT_SPELLS_PEDIA	[H1]Spells[\H1][PARAGRAPH:2]Magic can turn the tide of battle and push even peaceful civilizations to greater glory.[PARAGRAPH:2]Magic can be divided into divine and arcane. Divine magic-using units are Priests, which require Priesthood, and their upgrade, High Priests, which require Theology and a level 6 priest. Arcane units include Mages which must be upgraded from adepts who have attained level four, and Archmages, which require level 6 mages. Don't worry, your spellcasting units don't have to get their staves dirty, for they gain experience over time, slower than, but similar to, hero units. Spiritual and Arcane leaders increase this automatic experience rate for disciple and arcane units respectively. [PARAGRAPH:2]To cast a spell, an arcane unit needs a magic sphere promotion, and a "magic control" promotion called channeling, the latter coming automatically when a unit is built or upgraded. Magic sphere promotions can be given upon level gain. Divine units, on the other hand, have a limited, but quite useful, selection of spells automatically, depending on what creed they espouse (their religion). Arcane units are more versatile, being able to choose from any of the sphere upgrades on promotion if you control that mana source. Further, every mana node you control when an adept is trained will give the corresponding spell sphere promotion if you control more than one source. Since Adepts will not gain experience forever, owning multiple mana nodes will allow you to create more powerful spell casters at the cost of options.[PARAGRAPH:2]Arcane magic is quite varied. Some spells give units exclusive promotions, others create temporary units, and some enhance terrain or cities.[PARAGRAPH:2]A couple more important points-Unless your leader has the Summoner trait, summoned creatures last only one turn before they must return to the ether. Combat promotions given to spell casters apply to their spells, so a mage with combat 2 will have stronger fireball. Similarly, spell extension promotions allow a mage's spells an extra movement point, allow him to stay a safe distance from his targets.
+TXT_KEY_CONCEPT_SPELLS_PEDIA	[H1]Spells[\H1][PARAGRAPH:2]Arcane casters choose a primary and a different secondary sphere from the mana you control. Both grant their spells up to the caster’s Channeling rank. Only the primary grants a personal ability and determines stat growth. An Apprentice can earn experience before becoming an Adept. Its sphere choices wait until it has Channeling I.[PARAGRAPH:2]Divine units learn spells through their religion. Some units and cards grant their own spells. Map spells can improve terrain, affect cities and create lasting units.[PARAGRAPH:2]A wizard commands its surviving bound summons with each attack. The wizard resumes its ordinary attacks if they fall. A Summoner leader or Twincast allows two bound creatures per caster. They occupy squad places and return at full health next turn if lost.[PARAGRAPH:2]Chaos II gives the caster a permanent random mutation. It makes one extra natural attack in battle, even if the wizard commands summons.
 TXT_KEY_CONCEPT_SPIES	Spies
 TXT_KEY_CONCEPT_TECHNOLOGY	Technology
 TXT_KEY_CONCEPT_TERRAIN	Terrain
@@ -11204,7 +11204,7 @@ TXT_KEY_PROMOTION_TARGET_WEAKEST_UNIT	[ICON_BULLET]Attacks the weakest unit in a
 TXT_KEY_PROMOTION_TARGET_WEAKEST_UNIT_COUNTER	[ICON_BULLET]Guards against enemy Marksman units
 TXT_KEY_PROMOTION_TRAINER	Trainer
 TXT_KEY_PROMOTION_TWINCAST	Twincast
-TXT_KEY_PROMOTION_TWINCAST_PEDIA	[ICON_BULLET]Summon spells cast by the unit are doubled
+TXT_KEY_PROMOTION_TWINCAST_PEDIA	[ICON_BULLET]Doubles map summons. Each attack can command two bound summons, even with the Summoner trait.
 TXT_KEY_PROMOTION_UNDEAD	Undead
 TXT_KEY_PROMOTION_UNDEAD_SLAYING	Undead Slaying
 TXT_KEY_PROMOTION_UNHOLY_TAINT	Unholy Taint
@@ -14694,7 +14694,7 @@ TXT_KEY_PROJECT_RITUAL_WORLDBREAK_HELP	On completion: Triggers Worldbreak.
 TXT_KEY_KEYWORD_AURA	Aura
 TXT_KEY_KEYWORD_AURA_REMINDER	Never cast.\nAt the start of your turn, your units on the caster's tile gain its effect.\nThe effect lasts until your next turn.
 TXT_KEY_KEYWORD_BOUND_SUMMON	Bound summon
-TXT_KEY_KEYWORD_BOUND_SUMMON_REMINDER	Stands with its caster and moves with it. Takes no orders and costs no upkeep.\nJoins every battle of its caster at full health, in a free place of its squad.\nIf it falls, it returns at the start of your next turn.\nA caster with no summon bound uses its strongest.
+TXT_KEY_KEYWORD_BOUND_SUMMON_REMINDER	Each of the caster’s attacks commands one bound summon, or up to two with Summoner or Twincast. They take no independent turns and cost no upkeep.\nJoins every battle of its caster at full health, in a free place of its squad.\nIf it falls, it returns at the start of your next turn.\nA caster with no summon bound uses its strongest.
 TXT_KEY_KEYWORD_STRONGHOLD	Stronghold
 TXT_KEY_KEYWORD_STRONGHOLD_REMINDER	A barbarian city that holds a Wonder.\nChanges owner only by capture or Rantine's Convert City. Never revolts to culture.\nTrains units only to refill its garrison.\nTier I to III: garrison strength.
 TXT_KEY_KEYWORD_RITUAL	Ritual
@@ -14716,7 +14716,7 @@ TXT_KEY_KEYWORD_STAB_REMINDER	Hits any enemy unit, preferring adjacent lanes.
 TXT_KEY_KEYWORD_SHOOT	Shoot
 TXT_KEY_KEYWORD_SHOOT_REMINDER	Hits the back unit of an enemy lane, preferring adjacent lanes. -10 accuracy.
 TXT_KEY_KEYWORD_SPELL	Spell
-TXT_KEY_KEYWORD_SPELL_REMINDER	Hits the back unit of an enemy lane, preferring adjacent lanes. Never misses or crits. Uses Magic vs. Magic Defense, reduced by resistance to the spell's damage type.
+TXT_KEY_KEYWORD_SPELL_REMINDER	Hits the back unit of an enemy lane, preferring adjacent lanes. Bypasses accuracy. Mirror Image can foil the first hit. Wild Magic allows critical hits. Uses Magic vs. Magic Defense and the target’s resistance to the damage type.
 TXT_KEY_KEYWORD_BOMBARD	Bombard
 TXT_KEY_KEYWORD_BOMBARD_REMINDER	Hits the back unit of an enemy lane. -15 accuracy. Never crits.
 TXT_KEY_KEYWORD_HEAL	Heal
@@ -14778,3 +14778,151 @@ TXT_KEY_BUILDING_STANDING_STONES	The Standing Stones
 TXT_KEY_BUILDING_PATRIAN_KILN	The Patrian Kiln
 TXT_KEY_BUILDING_FIRST_HEARTH	The First Hearth
 TXT_KEY_BUILDING_WAYFARERS_CAIRN	The Wayfarer's Cairn
+TXT_KEY_PROMOTION_ARCHETYPE_JUGGERNAUT	Juggernaut
+TXT_KEY_PROMOTION_ARCHETYPE_JUGGERNAUT_HELP	+20% maximum HP. A single hit can take at most 30% of maximum HP.
+TXT_KEY_PROMOTION_ARCHETYPE_BULWARK	Bulwark
+TXT_KEY_PROMOTION_ARCHETYPE_BULWARK_HELP	Reduces each physical hit by 5 HP. Cannot be displaced.
+TXT_KEY_PROMOTION_ARCHETYPE_DUELIST	Duelist
+TXT_KEY_PROMOTION_ARCHETYPE_DUELIST_HELP	+15 evasion. The first physical attack against this unit must pass two accuracy checks.
+TXT_KEY_PROMOTION_ARCHETYPE_MAULER	Mauler
+TXT_KEY_PROMOTION_ARCHETYPE_MAULER_HELP	Drives the first movable enemy hit directly to the back of its lane.
+TXT_KEY_PROMOTION_ARCHETYPE_HARPOONIST	Harpoonist
+TXT_KEY_PROMOTION_ARCHETYPE_HARPOONIST_HELP	The first direct hit on a rear enemy pulls it to the front of its lane.
+TXT_KEY_PROMOTION_ARCHETYPE_ABDUCTOR	Abductor
+TXT_KEY_PROMOTION_ARCHETYPE_ABDUCTOR_HELP	Seeks the rear until a hit pulls an enemy to the front of its lane. Anti-flank units can intercept.
+TXT_KEY_PROMOTION_ARCHETYPE_WITCH_HUNTER	Witch Hunter
+TXT_KEY_PROMOTION_ARCHETYPE_WITCH_HUNTER_HELP	Can reach arcane units in any row and prioritizes them. +25% damage against them.
+TXT_KEY_PROMOTION_ARCHETYPE_PIKEMAN	Pikeman
+TXT_KEY_PROMOTION_ARCHETYPE_PIKEMAN_HELP	Intercepts flankers. Prioritizes mounted enemies and deals 30% more damage to them.
+TXT_KEY_PROMOTION_ARCHETYPE_BERSERKER	Berserker
+TXT_KEY_PROMOTION_ARCHETYPE_BERSERKER_HELP	Each 2% of missing HP grants +1% damage.
+TXT_KEY_PROMOTION_ARCHETYPE_MARKSMAN	Marksman
+TXT_KEY_PROMOTION_ARCHETYPE_MARKSMAN_HELP	Ignores the target’s evasion and can hit enemies in any row.
+TXT_KEY_PROMOTION_ARCHETYPE_SKIRMISHER	Skirmisher
+TXT_KEY_PROMOTION_ARCHETYPE_SKIRMISHER_HELP	Gains 25 evasion after landing a hit, until the end of battle.
+TXT_KEY_PROMOTION_ARCHETYPE_BREACHER	Breacher
+TXT_KEY_PROMOTION_ARCHETYPE_BREACHER_HELP	Ignores physical armour. In a city assault its attacks also hit the enemy front in adjacent lanes.
+TXT_KEY_PROMOTION_ARCHETYPE_REAPER	Reaper
+TXT_KEY_PROMOTION_ARCHETYPE_REAPER_HELP	Attacks deal +50% damage to enemies below half HP.
+TXT_KEY_PROMOTION_ARCHETYPE_FUSILLADE	Fusillade
+TXT_KEY_PROMOTION_ARCHETYPE_FUSILLADE_HELP	One extra attack in the best row. Each hit deals 20% less damage.
+TXT_KEY_PROMOTION_ARCHETYPE_PHYSICIAN	Physician
+TXT_KEY_PROMOTION_ARCHETYPE_PHYSICIAN_HELP	Heals are 50% stronger. Restores 10% of own maximum HP after each healing action.
+TXT_KEY_PROMOTION_SPECIALTY_SWORDSMAN	Infantry Hunter
+TXT_KEY_PROMOTION_SPECIALTY_SWORDSMAN_HELP	+30% damage against melee units.
+TXT_KEY_PROMOTION_SPECIALTY_HORSE	Horse Slayer
+TXT_KEY_PROMOTION_SPECIALTY_HORSE_HELP	+30% damage against mounted units.
+TXT_KEY_PROMOTION_SPECIALTY_BOW	Archer Hunter
+TXT_KEY_PROMOTION_SPECIALTY_BOW_HELP	+30% damage against archer units.
+TXT_KEY_PROMOTION_SPECIALTY_SCOUT	Scout Hunter
+TXT_KEY_PROMOTION_SPECIALTY_SCOUT_HELP	+30% damage against recon units.
+TXT_KEY_PROMOTION_SPECIALTY_MAGE	Mage Slayer
+TXT_KEY_PROMOTION_SPECIALTY_MAGE_HELP	+30% damage against arcane units.
+TXT_KEY_PROMOTION_SPECIALTY_PRIEST	Priest Hunter
+TXT_KEY_PROMOTION_SPECIALTY_PRIEST_HELP	+30% damage against disciple units.
+TXT_KEY_PROMOTION_SPECIALTY_CITY_ASSAULT	City Assault
+TXT_KEY_PROMOTION_SPECIALTY_CITY_ASSAULT_HELP	+25% damage while attacking a city.
+TXT_KEY_PROMOTION_SPECIALTY_WOODS	Woodsman
+TXT_KEY_PROMOTION_SPECIALTY_WOODS_HELP	+30% damage in forests and jungles.
+TXT_KEY_PROMOTION_SPECIALTY_HILLS	Highlander
+TXT_KEY_PROMOTION_SPECIALTY_HILLS_HELP	+30% damage on hills.
+TXT_KEY_PROMOTION_SPECIALTY_DESERT	Desert Fighter
+TXT_KEY_PROMOTION_SPECIALTY_DESERT_HELP	+35% damage in desert or burning sands.
+TXT_KEY_PROMOTION_SPECIALTY_WINTER	Winter Fighter
+TXT_KEY_PROMOTION_SPECIALTY_WINTER_HELP	+35% damage in snow or tundra.
+TXT_KEY_PROMOTION_SPECIALTY_VETERAN_HUNTER	Veteran Hunter
+TXT_KEY_PROMOTION_SPECIALTY_VETERAN_HUNTER_HELP	+30% damage against higher-level enemies.
+TXT_KEY_PROMOTION_SPECIALTY_BULLY	Bully
+TXT_KEY_PROMOTION_SPECIALTY_BULLY_HELP	+20% damage against lower-level enemies.
+TXT_KEY_PROMOTION_SPECIALTY_HERO_SLAYER	Hero Slayer
+TXT_KEY_PROMOTION_SPECIALTY_HERO_SLAYER_HELP	+45% damage against heroes.
+TXT_KEY_PROMOTION_SPECIALTY_BANISHMENT	Banishment
+TXT_KEY_PROMOTION_SPECIALTY_BANISHMENT_HELP	+35% damage against summons, demons, undead, angels, and elementals.
+TXT_KEY_PROMOTION_PRIMARY_AIR	Air · Lightning Reflexes
+TXT_KEY_PROMOTION_PRIMARY_AIR_HELP	+6 speed during the first pass.
+TXT_KEY_PROMOTION_SECONDARY_AIR	Air · Secondary
+TXT_KEY_PROMOTION_SECONDARY_AIR_HELP	Learns this sphere’s spells through the current Channeling rank.
+TXT_KEY_PROMOTION_PRIMARY_BODY	Body · Vitality
+TXT_KEY_PROMOTION_PRIMARY_BODY_HELP	+40% maximum HP.
+TXT_KEY_PROMOTION_SECONDARY_BODY	Body · Secondary
+TXT_KEY_PROMOTION_SECONDARY_BODY_HELP	Learns this sphere’s spells through the current Channeling rank.
+TXT_KEY_PROMOTION_PRIMARY_CHAOS	Chaos · Wild Magic
+TXT_KEY_PROMOTION_PRIMARY_CHAOS_HELP	Spells can critically hit. +15 critical chance.
+TXT_KEY_PROMOTION_SECONDARY_CHAOS	Chaos · Secondary
+TXT_KEY_PROMOTION_SECONDARY_CHAOS_HELP	Learns this sphere’s spells through the current Channeling rank.
+TXT_KEY_PROMOTION_PRIMARY_DEATH	Death · Soul Harvest
+TXT_KEY_PROMOTION_PRIMARY_DEATH_HELP	+10% damage per combatant killed, up to +30%.
+TXT_KEY_PROMOTION_SECONDARY_DEATH	Death · Secondary
+TXT_KEY_PROMOTION_SECONDARY_DEATH_HELP	Learns this sphere’s spells through the current Channeling rank.
+TXT_KEY_PROMOTION_PRIMARY_EARTH	Earth · Stonebound
+TXT_KEY_PROMOTION_PRIMARY_EARTH_HELP	Reduces each physical hit by 5 HP. Cannot be displaced.
+TXT_KEY_PROMOTION_SECONDARY_EARTH	Earth · Secondary
+TXT_KEY_PROMOTION_SECONDARY_EARTH_HELP	Learns this sphere’s spells through the current Channeling rank.
+TXT_KEY_PROMOTION_PRIMARY_ENCHANTMENT	Enchantment · Spellforging
+TXT_KEY_PROMOTION_PRIMARY_ENCHANTMENT_HELP	Each direct hit adds 1 magic damage per 10 MAG.
+TXT_KEY_PROMOTION_SECONDARY_ENCHANTMENT	Enchantment · Secondary
+TXT_KEY_PROMOTION_SECONDARY_ENCHANTMENT_HELP	Learns this sphere’s spells through the current Channeling rank.
+TXT_KEY_PROMOTION_PRIMARY_ENTROPY	Entropy · Unmaking
+TXT_KEY_PROMOTION_PRIMARY_ENTROPY_HELP	Attacks ignore 35% of the applicable DEF or MDEF.
+TXT_KEY_PROMOTION_SECONDARY_ENTROPY	Entropy · Secondary
+TXT_KEY_PROMOTION_SECONDARY_ENTROPY_HELP	Learns this sphere’s spells through the current Channeling rank.
+TXT_KEY_PROMOTION_PRIMARY_FIRE	Fire · Ignition
+TXT_KEY_PROMOTION_PRIMARY_FIRE_HELP	Direct hits burn for another 25% as fire damage at the end of the pass.
+TXT_KEY_PROMOTION_SECONDARY_FIRE	Fire · Secondary
+TXT_KEY_PROMOTION_SECONDARY_FIRE_HELP	Learns this sphere’s spells through the current Channeling rank.
+TXT_KEY_PROMOTION_PRIMARY_ICE	Ice · Frostbite
+TXT_KEY_PROMOTION_PRIMARY_ICE_HELP	Each enemy struck loses 15 accuracy and 4 speed until battle ends. Does not stack.
+TXT_KEY_PROMOTION_SECONDARY_ICE	Ice · Secondary
+TXT_KEY_PROMOTION_SECONDARY_ICE_HELP	Learns this sphere’s spells through the current Channeling rank.
+TXT_KEY_PROMOTION_PRIMARY_LAW	Law · Immutable
+TXT_KEY_PROMOTION_PRIMARY_LAW_HELP	Critical hits against this unit become normal hits.
+TXT_KEY_PROMOTION_SECONDARY_LAW	Law · Secondary
+TXT_KEY_PROMOTION_SECONDARY_LAW_HELP	Learns this sphere’s spells through the current Channeling rank.
+TXT_KEY_PROMOTION_PRIMARY_LIFE	Life · Death’s Door
+TXT_KEY_PROMOTION_PRIMARY_LIFE_HELP	Survives lethal damage at 1 HP once per battle. Safe from death for the rest of that pass.
+TXT_KEY_PROMOTION_SECONDARY_LIFE	Life · Secondary
+TXT_KEY_PROMOTION_SECONDARY_LIFE_HELP	Learns this sphere’s spells through the current Channeling rank.
+TXT_KEY_PROMOTION_PRIMARY_METAMAGIC	Metamagic · Resonance
+TXT_KEY_PROMOTION_PRIMARY_METAMAGIC_HELP	+10% spell damage and healing per other distinct allied primary sphere in battle, up to +30%.
+TXT_KEY_PROMOTION_SECONDARY_METAMAGIC	Metamagic · Secondary
+TXT_KEY_PROMOTION_SECONDARY_METAMAGIC_HELP	Learns this sphere’s spells through the current Channeling rank.
+TXT_KEY_PROMOTION_PRIMARY_MIND	Mind · Mirror Image
+TXT_KEY_PROMOTION_PRIMARY_MIND_HELP	The first direct attack against this wizard misses, even a spell.
+TXT_KEY_PROMOTION_SECONDARY_MIND	Mind · Secondary
+TXT_KEY_PROMOTION_SECONDARY_MIND_HELP	Learns this sphere’s spells through the current Channeling rank.
+TXT_KEY_PROMOTION_PRIMARY_NATURE	Nature · Bramblehide
+TXT_KEY_PROMOTION_PRIMARY_NATURE_HELP	+15% maximum HP. Each hit received returns 1 poison damage per 10 MAG to its source.
+TXT_KEY_PROMOTION_SECONDARY_NATURE	Nature · Secondary
+TXT_KEY_PROMOTION_SECONDARY_NATURE_HELP	Learns this sphere’s spells through the current Channeling rank.
+TXT_KEY_PROMOTION_PRIMARY_SHADOW	Shadow · Incorporeal
+TXT_KEY_PROMOTION_PRIMARY_SHADOW_HELP	+25 evasion.
+TXT_KEY_PROMOTION_SECONDARY_SHADOW	Shadow · Secondary
+TXT_KEY_PROMOTION_SECONDARY_SHADOW_HELP	Learns this sphere’s spells through the current Channeling rank.
+TXT_KEY_PROMOTION_PRIMARY_SPIRIT	Spirit · Conviction
+TXT_KEY_PROMOTION_PRIMARY_SPIRIT_HELP	Damage and healing rolls cannot fall below the base amount.
+TXT_KEY_PROMOTION_SECONDARY_SPIRIT	Spirit · Secondary
+TXT_KEY_PROMOTION_SECONDARY_SPIRIT_HELP	Learns this sphere’s spells through the current Channeling rank.
+TXT_KEY_PROMOTION_PRIMARY_SUN	Sun · Revelation
+TXT_KEY_PROMOTION_PRIMARY_SUN_HELP	+1% damage per point of enemy evasion, up to +30%.
+TXT_KEY_PROMOTION_SECONDARY_SUN	Sun · Secondary
+TXT_KEY_PROMOTION_SECONDARY_SUN_HELP	Learns this sphere’s spells through the current Channeling rank.
+TXT_KEY_PROMOTION_PRIMARY_WATER	Water · Undertow
+TXT_KEY_PROMOTION_PRIMARY_WATER_HELP	The first direct hit on a rear enemy pulls it to the front of its lane.
+TXT_KEY_PROMOTION_SECONDARY_WATER	Water · Secondary
+TXT_KEY_PROMOTION_SECONDARY_WATER_HELP	Learns this sphere’s spells through the current Channeling rank.
+TXT_KEY_PROMOTION_ANATOMY_TENTACLE	Grasping Tentacle
+TXT_KEY_PROMOTION_ANATOMY_TENTACLE_HELP	One extra attack per battle. Pulls a rear enemy to the front.
+TXT_KEY_PROMOTION_ANATOMY_VENOM	Venom Gland
+TXT_KEY_PROMOTION_ANATOMY_VENOM_HELP	One extra attack per battle. Spits poison at the rear.
+TXT_KEY_PROMOTION_ANATOMY_MAW	Gnashing Maw
+TXT_KEY_PROMOTION_ANATOMY_MAW_HELP	One extra attack per battle. Bites for double power from the front row only.
+TXT_KEY_PROMOTION_ANATOMY_EYES	Many-Eyed
+TXT_KEY_PROMOTION_ANATOMY_EYES_HELP	One extra attack per battle. Targets the lowest MDEF.
+TXT_KEY_PROMOTION_ANATOMY_SPINES	Bone Spines
+TXT_KEY_PROMOTION_ANATOMY_SPINES_HELP	One extra attack per battle. Fires a physical volley.
+TXT_KEY_PROMOTION_ANATOMY_PROBOSCIS	Siphoning Proboscis
+TXT_KEY_PROMOTION_ANATOMY_PROBOSCIS_HELP	One extra attack per battle. Drains life and heals for the damage dealt.
+TXT_KEY_PROMOTION_ANATOMY_SCYTHES	Scything Appendages
+TXT_KEY_PROMOTION_ANATOMY_SCYTHES_HELP	One extra attack per battle. Cleaves across the front.
+TXT_KEY_PROMOTION_ANATOMY_WARP	Warped Flesh
+TXT_KEY_PROMOTION_ANATOMY_WARP_HELP	One extra attack per battle. Strikes a random enemy for 50–150% power.

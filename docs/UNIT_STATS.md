@@ -109,6 +109,10 @@ the target's resistance to that type.
 
 ## 4. Modifiers and promotions
 
+See [Promotions and veterancy](PROMOTIONS.md) for the current XP choices and their full stat
+tables. A primary promotion's `growth` is applied once per level above 1, in addition to its
+fixed `stat_changes`. Upgrading or restoring a unit recalculates that growth from its level.
+
 **Each modifier names one stat.** Stat changes come in two kinds, and a promotion may carry both:
 
 - **Flat:** points added to the stat.
@@ -264,8 +268,8 @@ data (`--apply`). In short:
 4. **Promotions.** Recommended: **flat and percent both**, as today's data already does.
    Percentages keep training useful on strong units, flat changes suit weapons. The alternative is
    flat only: simpler cards, but Combat V on a Warrior then outweighs it on a Champion.
-5. **Growth on level-up.** Recommended: **none**; promotions are the growth. The alternative is a
-   small automatic gain per level by unit combat, the RPG way.
+5. **Growth on level-up.** [The primary archetype or sphere](PROMOTIONS.md) now grants
+   automatic stat growth for every level above 1.
 6. **Outside battles.** Recommended: **`iCombat` stays the unit's rating** for the naval duel, the
    FFH Python rules that read strength (spell chances and requirements, post-combat effects, Flesh
    Golem merging, event values) and the AI's power estimates. The alternative is to derive the rating from ATK and DEF

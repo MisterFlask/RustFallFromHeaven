@@ -242,6 +242,8 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         same_tile_heal_change,
         adjacent_tile_heal_change,
         stat_changes,
+        training,
+        growth,
         anti_flank,
         damage_vs,
         resist_vs,
@@ -370,6 +372,41 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         attack_damage_type,
     } = &d.promotions[p];
     let b = &mut String::new();
+    if let Some(choice) = training {
+        let label = match choice {
+            Training::Primary(_) => "Primary archetype",
+            Training::Sphere(..) => "Primary sphere",
+            Training::SecondSphere(..) => "Secondary sphere",
+            Training::Specialty(_) => "Secondary specialty",
+            Training::Mutation(_) => "Chaos II mutation",
+        };
+        let mut lines = vec![label.to_owned(), names::text(d, &base.help).to_string()];
+        let per_level: Vec<_> = StatType::ALL.into_iter().filter_map(|s| {
+            let c = growth[s.idx()];
+            if c.percent != 0 { Some(format!("{:+}% {}", c.percent, s.abbr())) }
+            else if c.flat != 0 { Some(format!("{:+} {}", c.flat, s.abbr())) }
+            else { None }
+        }).collect();
+        if !per_level.is_empty() {
+            lines.push(format!("Each level after 1  ·  {}", per_level.join(", ")));
+        }
+        if let Some(mut rank) = choice.sphere() {
+            for tier in ["I", "II", "III"] {
+                let mut spells: Vec<_> = d.spells.keys().filter(|&s| {
+                    let spell = &d.spells[s];
+                    spell.promotion_prereq1 == Some(rank) && !spell.wonder_outcome
+                }).map(|s| display(d, s).into_owned()).collect();
+                if d.promotions[rank].base.type_ == "PROMOTION_CHAOS2" {
+                    spells.push("Mutation (one permanent random attack)".into());
+                }
+                spells.dedup();
+                if !spells.is_empty() { lines.push(format!("{tier}  ·  {}", spells.join(", "))); }
+                let Some(next) = d.promotions[rank].promotion_next_level else { break };
+                rank = next;
+            }
+        }
+        return lines.join(NEWLINE);
+    }
 
     for (has, key) in [
         (*blitz, "TXT_KEY_PROMOTION_BLITZ_TEXT"),
@@ -704,6 +741,10 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         if n != 0 {
             line(b, d, key, &[Arg::N(n)]);
         }
+    }
+    if base.type_ == "PROMOTION_CHAOS2" {
+        b.push_str(NEWLINE);
+        b.push_str("[ICON_BULLET]Mutation grants one permanent random natural attack. It strikes once per battle.");
     }
     // The spells it allows (those whose first promotion it is; not the pedia's hidden ones, not
     // a Wonder-only spell, which no unit casts, and not an aura: its own line below).

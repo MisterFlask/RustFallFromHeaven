@@ -524,7 +524,7 @@ pub fn unit_json(v: &Viewer, u: UnitId) -> Json {
             j.set("summon", crate::jobj! {
                 "spell" => Json::idx(sp),
                 "type" => Json::opt_idx(g.d.spells[sp].create_unit_type),
-                "n" => g.unit_summon_count(u).max(1),
+                "n" => g.unit_command_count(u),
                 "lost" => unit.summon_lost,
                 "chosen" => unit.bound_summon == Some(sp),
             });

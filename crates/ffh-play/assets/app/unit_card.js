@@ -129,7 +129,16 @@ function attackTable(m) {
   const table = h("div.uc-table", cells);
   // the damage's columns: as many as the references (the grid's columns are style.css's)
   table.style.setProperty("--uc-refs", String(refs.length));
-  return [h("div.uc-label", m.label), table, m.warn ? h("div.uc-warn", m.warn) : null, m.notes.length ? h("div.uc-notes", m.notes.join(" ")) : null, innateLine(m.innate, m.refs)];
+  const c = m.command;
+  const orders = c
+    ? h(
+        "div.uc-sec",
+        h("div.uc-label", "Bound summon"),
+        h("strong", c.name, c.count > 1 ? ` ×${c.count}` : ""),
+        c.lost ? " · Fallen. Returns next turn." : c.count > 1 ? " · Each attack commands every surviving summon." : " · Each attack commands this summon.",
+      )
+    : null;
+  return [orders, h("div.uc-label", m.label), table, m.warn ? h("div.uc-warn", m.warn) : null, m.notes.length ? h("div.uc-notes", m.notes.join(" ")) : null, innateLine(m.innate, m.refs)];
 }
 
 /** The innate spell's line under the attack table (engagements.js `cardRows`' `innate`): the
@@ -203,7 +212,8 @@ function promotionBlock(key, label, list, tips = false) {
  *  `reminders`. */
 export function unitCard(u, { chips = [], hint = null, figure = null, inDialog = false } = {}) {
   const t = info("UnitType", u.type);
-  const reminders = Array.isArray(u.engage_keywords) ? keywordReminders(u.engage_keywords, u.reminders) : (u.reminders ?? []);
+  const keys = u.summon ? ["KEYWORD_BOUND_SUMMON", ...(u.engage_keywords ?? [])] : u.engage_keywords;
+  const reminders = Array.isArray(keys) ? keywordReminders(keys, u.reminders) : (u.reminders ?? []);
   const kwLarge = reminders.some((r) => /LARGE$/.test(r.key ?? ""));
   const squad = squadLine(u);
   const allChips = [squad ? h("span.badge.squad", squad) : null, ...chips, u.engage_large && !kwLarge ? h("span.badge", "Large") : null].filter(Boolean);
@@ -212,6 +222,15 @@ export function unitCard(u, { chips = [], hint = null, figure = null, inDialog =
       "div.unit-card",
       header({ unit: u, type: u.type, t, name: u.name ?? dname("UnitType", u.type), figure, owner: u.owner, showName: !inDialog }),
       statTiles(u),
+      u.career?.primary != null
+        ? h(
+            "div.uc-sec",
+            h("div.uc-label", u.career.caster ? "Spheres" : "Training"),
+            h("strong", dname("PromotionType", u.career.primary)),
+            u.career.secondary != null ? ` · ${dname("PromotionType", u.career.secondary)}` : null,
+            u.career.growth && u.level > 1 ? h("div.uc-hint", `From levels · ${u.career.growth}`) : null,
+          )
+        : null,
       battlePart(u),
       // The battle lines are its type's (the tiles and the table above are the unit's own, its
       // promotions counted): the label says so, and its promotions stand beside them.

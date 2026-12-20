@@ -1675,7 +1675,9 @@ impl Game {
             if self.units[u].has_promotion[promotion] {
                 if how.copy_casters_promotions {
                     let promotion_info = &d.promotions[promotion];
-                    if !promotion_info.equipment && !promotion_info.race && promotion.i() != d.defines.great_commander_promotion {
+                    // Commands borrow offensive passives once. A copy never acquires its
+                    // caster’s career, defensive passives, growth or Chaos mutation.
+                    if promotion_info.training.is_none() && !promotion_info.equipment && !promotion_info.race && promotion.i() != d.defines.great_commander_promotion {
                         self.unit_set_has_promotion(summon, promotion, true);
                     }
                 }
@@ -1695,7 +1697,7 @@ impl Game {
     }
 
     /// This game's: how many units caster `u` makes for each unit a summon spell makes (a map
-    /// summon's `create_unit_num`, a battle summon's one): doubled by Twincast and multiplied by
+    /// summon's `create_unit_num`, a battle summon's one before its command cap): doubled by Twincast and multiplied by
     /// its owner's traits' `summon_multiplier` (the Summoner trait's 2; the owner's decision,
     /// 2026-12-08, in place of Summoner's Bond).
     pub fn unit_summon_count(&self, u: UnitId) -> i32 {

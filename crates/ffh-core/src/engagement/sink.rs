@@ -50,6 +50,7 @@ fn renumber(mut ev: Event, map: &[usize]) -> Event {
     }
     if let Some(k) = ev.knocked.as_mut() {
         k.unit = m(k.unit);
+        k.swap = k.swap.map(m);
     }
     for x in ev.entered.iter_mut() {
         x.unit = m(x.unit);

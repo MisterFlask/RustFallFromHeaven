@@ -263,7 +263,7 @@ pub fn trait_help(d: &GameData, t: TraitType, civ: Option<CivilizationType>) -> 
     // This game's (the Summoner trait: twice the summons).
     if *summon_multiplier > 1 {
         let times = if *summon_multiplier == 2 { "twice".to_string() } else { format!("{summon_multiplier} times") };
-        b.push_str(&format!("{NEWLINE}[ICON_BULLET]Casters summon {times} as many units"));
+        b.push_str(&format!("{NEWLINE}[ICON_BULLET]Casters summon {times} as many units on the map. In battle each attack can command up to two bound summons."));
     }
     // This game's (docs/CARDS.md, the Condottieri Free State).
     if *unit_rush_gold > 0 {

@@ -51,6 +51,8 @@
 //! Integers throughout: HP in centi-HP, A and Dv x100, percentages multiplied in `i128` and
 //! divided once. No map iteration, every sort a total order (ties by fighter index last).
 
+pub mod training;
+use training::Archetype as A;
 pub mod types;
 pub use types::{
     rows_best_row, rows_kind, rows_with_battle_spell, rows_with_extra_actions, ActionKind, AttackPattern, BattleCharm, Presence, RowActions, ROWS, ROW_TOKENS,
@@ -511,6 +513,7 @@ pub struct Fighter {
     pub side: Side,
     /// The caller's handle (the rules: the unit id), carried to the log untouched.
     pub tag: u32,
+    pub skills: training::Skills,
     pub lane: u8,
     /// 0 front, 1 middle, 2 rear.
     pub row: u8,
@@ -618,6 +621,7 @@ impl Fighter {
         Fighter {
             side,
             tag: 0,
+            skills: training::Skills::default(),
             lane: 0,
             row: 0,
             large: false,
@@ -1057,6 +1061,11 @@ pub enum Note {
     Held,
     /// Card: the actor skips this action (the Lullaby).
     Skipped,
+    Ignition,
+    Bramblehide,
+    Mutation,
+    Recovery,
+    Frostbite,
 }
 
 /// Card: a fighter that enters the field with an event (an illusion summoned, a fighter revived):
@@ -1099,6 +1108,8 @@ pub struct Heal {
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub struct Knock {
     pub unit: FighterIdx,
+    /// A unit of the same footprint exchanging rows with the target in this action.
+    pub swap: Option<FighterIdx>,
     pub from: u8,
     pub to: u8,
 }
@@ -1261,6 +1272,7 @@ struct Run<'a> {
     pass: u8,
     /// The damage spell of the action being fought, when a Wonder rolled one.
     spell_now: Option<Spell>,
+    effects: training::Effects,
     /// Card: the speed each side's drums gave it for the battle's first pass (more_cards.rs).
     drummed: [i32; 2],
     /// The passes begun in the battle (the first pass is the battle's first: drums, madness; the
@@ -1303,7 +1315,14 @@ impl Formation {
         let foe = self.foe_of(s, h);
         let mut list: Vec<usize> = Vec::new();
         // Card: a charge that reaches anywhere; arrows at the walls (more_cards.rs).
-        let everyone = kind == ActionKind::Stab || (kind == ActionKind::Charge && self.flanks(h));
+        let primary = self.fighters[h].skills.primary;
+        if primary == Some(A::WitchHunter) {
+            let preferred = self.priority_reach(s, h, foe);
+            if !preferred.is_empty() {
+                return preferred;
+            }
+        }
+        let everyone = primary == Some(A::Marksman) || kind == ActionKind::Stab || (kind == ActionKind::Charge && self.flanks(h));
         if self.kit_walls_first(h, kind) {
             let walls: Vec<usize> = (0..self.len()).filter(|&t| s.on_field(t) && self.fighters[t].side == foe && self.fighters[t].fixed && s.hp[t] > self.floor(h, t)).collect();
             if !walls.is_empty() {
@@ -1521,6 +1540,7 @@ impl<'a> Run<'a> {
             round: 0,
             pass: 0,
             spell_now: None,
+            effects: training::Effects::new(f),
             drummed: [0; 2],
             begun: 0,
             spawned: Vec::new(),
@@ -1548,12 +1568,13 @@ impl<'a> Run<'a> {
         }
         // Card: the pre-battle hexes, the charms and hexes and the opening casts.
         self.magic_start(rng);
+        self.finish_burns(rng);
         let mut ended = f.side_down(&self.s, Side::Attacker) || f.side_down(&self.s, Side::Defender);
         let mut round = 1;
         while round <= p.rounds && !ended {
             self.round = round as u8;
             let passes = (0..f.len())
-                .filter(|&i| self.s.on_field(i))
+                .filter(|&i| self.s.on_field(i) && f.fighters[i].skills.commander.is_none())
                 .map(|i| f.actions_at(i, self.s.row[i]))
                 .filter(|a| a.kind != ActionKind::None)
                 .map(|a| a.count)
@@ -1567,7 +1588,7 @@ impl<'a> Run<'a> {
                 self.magic_pass(self.begun);
                 let acts = |s: &State, i: usize| {
                     let a = f.actions_at(i, s.row[i]);
-                    s.on_field(i) && a.kind != ActionKind::None && a.count >= k
+                    f.fighters[i].skills.commander.is_none() && s.on_field(i) && a.kind != ActionKind::None && a.count >= k
                 };
                 let mut movers: Vec<(usize, i32)> = Vec::new();
                 for i in 0..f.len() {
@@ -1575,7 +1596,7 @@ impl<'a> Run<'a> {
                         movers.push((i, rng.rand(COIN, "Engagement order")));
                     }
                 }
-                movers.sort_by(|&(x, cx), &(y, cy)| self.s.speed[y].cmp(&self.s.speed[x]).then(cx.cmp(&cy)).then(x.cmp(&y)));
+                movers.sort_by(|&(x, cx), &(y, cy)| self.initiative(y).cmp(&self.initiative(x)).then(cx.cmp(&cy)).then(x.cmp(&y)));
                 for (m, _) in movers {
                     if !acts(&self.s, m) {
                         continue;
@@ -1586,7 +1607,9 @@ impl<'a> Run<'a> {
                         break;
                     }
                 }
-                if ended {
+                self.finish_burns(rng);
+                if ended || f.side_down(&self.s, Side::Attacker) || f.side_down(&self.s, Side::Defender) {
+                    ended = true;
                     break;
                 }
                 // Card: after a round's first pass, when the battle goes on (Templar).
@@ -1627,7 +1650,13 @@ impl<'a> Run<'a> {
 
     /// Fighter `h` acts once from its current row.
     fn act(&mut self, h: usize, rng: &mut impl BattleRng) {
-        self.act_kind(h, None, rng)
+        if self.magic_skip(h) {
+            return;
+        }
+        self.act_kind(h, None, rng);
+        if self.s.on_field(h) {
+            self.mutation(h, rng);
+        }
     }
 
     /// Fighter `h` acts once from its current row, or (`forced`, card: an opening cast) with an
@@ -1642,10 +1671,6 @@ impl<'a> Run<'a> {
         let f = self.f;
         let forced = if innate.is_some() { Some(ActionKind::Spell) } else { forced };
         let round = self.round as i32;
-        // Card: a fighter under the Lullaby skips the action.
-        if forced.is_none() && self.magic_skip(h) {
-            return;
-        }
         let row_kind = forced.unwrap_or_else(|| f.arms_kind(h, f.actions_at(h, self.s.row[h]).kind, round, self.pass));
         // Card: a charge that reaches anywhere (more_cards.rs).
         let kind = if row_kind == ActionKind::Charge && !f.flanks(h) { ActionKind::Strike } else { row_kind };
@@ -1685,6 +1710,11 @@ impl<'a> Run<'a> {
                 self.heal(h, t, hs.pct, hs.pattern, ev, rng);
                 return;
             }
+        }
+        // A heal or illusion uses this same action. Otherwise command every surviving
+        // bound creature once. When none remain the wizard resumes its ordinary attack.
+        if forced.is_none() && (kind != ActionKind::Heal || f.heal_target(&self.s, h).is_none()) && self.command(h, rng) {
+            return;
         }
         // A Wonder: its outcome by a roll of its weights, cast as its own spell would be.
         if kind == ActionKind::Spell && !f.fighters[h].wonder.is_empty() {
@@ -1739,7 +1769,7 @@ impl<'a> Run<'a> {
             }
             return;
         }
-        let list = f.reach(&self.s, h, kind);
+        let list = self.attack_targets(h, kind, false);
         let Some(c) = f.choose_cast(&self.s, h, kind, round, self.pass as i32, &list, false, innate.and(self.spell_now)) else {
             ev.note = Some(Note::NoTarget);
             self.push(ev);
@@ -1748,12 +1778,12 @@ impl<'a> Run<'a> {
         // Card: a familiar takes the first spell or shot aimed at its caster.
         let c = self.magic_intercept(h, c, kind);
         ev.target = Some(c as FighterIdx);
-        if kind.physical() && rng.rand(100, "Engagement miss") < self.miss_chance(kind, h, c) {
+        if self.first_dodge(h, c, kind, rng) || kind.physical() && rng.rand(100, "Engagement miss") < self.miss_chance(kind, h, c) {
             ev.hits.push(Hit { target: c as FighterIdx, dmg: 0, expected: 0, r: 0, crit: false, miss: true, killed: false, withdrew: false, splash: false });
             self.push(ev);
             return;
         }
-        let crit = kind.can_crit() && rng.rand(100, "Engagement crit") < crit_chance_of(f.fighters[h].crit + self.s.crit_mod[h]);
+        let crit = self.critical(h, c, kind, rng);
         let spell = self.spell_now.unwrap_or(f.fighters[h].spell);
         // An attack pattern's extra hits take the place of a collateral splash; a known spell's
         // splash stays the spell's.
@@ -1778,17 +1808,15 @@ impl<'a> Run<'a> {
                 ev.hits.push(hit);
             }
         }
-        if crit && kind.melee() {
-            ev.knocked = self.knock_back(c);
-        }
-        self.push(ev);
+        self.finish_attack(ev, None, rng);
     }
 
     /// The miss chance of a physical action of `kind` by `h` on `t` ([`Formation::miss_chance`])
     /// with the charms and hexes on both (accuracy, evasion).
     fn miss_chance(&self, kind: ActionKind, h: usize, t: usize) -> i32 {
         let f = self.f;
-        100 - hit_chance(&f.params, kind, f.fighters[h].accuracy + self.s.acc_mod[h] - f.fighters[t].evasion - self.s.eva_mod[t])
+        let evasion = if self.offensive(h) == Some(A::Marksman) { 0 } else { f.fighters[t].evasion + self.s.eva_mod[t] };
+        100 - hit_chance(&f.params, kind, f.fighters[h].accuracy + self.s.acc_mod[h] - evasion)
     }
 
     /// A charm or hex `c` (spell `id`) cast by `h`: on the units of its side on the field (the
@@ -1820,7 +1848,8 @@ impl<'a> Run<'a> {
     fn heal(&mut self, h: usize, t: usize, pct: i32, pattern: AttackPattern, ev: Event, rng: &mut impl BattleRng) {
         let f = self.f;
         let p = &f.params;
-        let r = p.rand_min + rng.rand(p.rand_max - p.rand_min + 1, "Engagement heal");
+        let r = self.roll_floor(h, p.rand_min + rng.rand(p.rand_max - p.rand_min + 1, "Engagement heal"));
+        let pct = pct * self.healing_pct(h) / 100;
         let amount = (p.base_damage.max(0) as i64 * pct.max(0) as i64 * r as i64 / 100) as i32;
         let row = self.s.row[t];
         let others: Vec<usize> = if pattern == AttackPattern::Sweep {
@@ -1843,6 +1872,7 @@ impl<'a> Run<'a> {
             e.heal = Some(Heal { target: u as FighterIdx, amount: got, r });
             self.push(e);
         }
+        if self.offensive(h) == Some(A::Physician) { self.recover(h, f.fighters[h].max_hp * 10); }
         // Card: the Halo.
         self.magic_revive(h, &ev);
     }
@@ -1853,28 +1883,42 @@ impl<'a> Run<'a> {
     #[allow(clippy::too_many_arguments)]
     fn hit(&mut self, h: usize, t: usize, kind: ActionKind, crit: bool, extra: Extra, floor: i32, rng: &mut impl BattleRng) -> Hit {
         let f = self.f;
-        let p = &f.params;
         let power = self.spell_now.map_or(f.fighters[h].spell.power, |sp| sp.power);
         // An innate cast's own magic (`Spell::magic`), else the pair's.
         let magic = self.spell_now.and_then(|sp| sp.magic);
         let expected = f.expected_magic(h, t, kind, self.round as i32, self.pass as i32, extra, power, magic);
-        let r = p.rand_min + rng.rand(p.rand_max - p.rand_min + 1, "Engagement hit");
+        self.roll_hit(h, t, kind, crit, extra, floor, expected, rng)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn roll_hit(&mut self, h: usize, t: usize, kind: ActionKind, crit: bool, extra: Extra, floor: i32, expected: i32, rng: &mut impl BattleRng) -> Hit {
+        let f = self.f;
+        let p = &f.params;
+        let r = self.roll_floor(h, p.rand_min + rng.rand(p.rand_max - p.rand_min + 1, "Engagement hit"));
         let pct = if crit { p.crit_damage_pct.max(0) as i64 } else { 100 };
         // The charms and hexes: percent more damage dealt by the hitter and taken by the target.
         let mods = (100 + self.s.dmg_mod[h]).max(0) as i64 * (100 + self.s.taken_mod[t]).max(0) as i64;
         let mods = mods * self.arms_dealt_pct(h) / 100;
         // Card: a dispelled fighter fights without its dispellable promotions.
         let mods = mods * self.magic_hit_pct(h, t, kind) / 100;
+        let mods = mods * self.personal_damage_pct(h, t, kind) / 100;
         let mut raw = (expected as i64 * pct * r as i64 / 10_000 * mods / 10_000).clamp(1, i32::MAX as i64) as i32;
         if kind.physical() && !f.fighters[h].pierce {
             raw = (raw - f.fighters[t].armor.max(0)).max(1);
         }
         // Card: a spell's hit takes an illusion's HP; a Spellbreaker's hit dispels.
-        let raw = self.magic_landed(h, t, kind, raw);
+        let raw = self.magic_landed(h, t, kind, raw.saturating_add(self.forged(h, extra)));
         // Card: no spell damage on a fighter immune to spells (more_cards.rs).
         let raw = self.kit_landed(t, kind, raw);
         let dmg = raw.min((self.s.hp[t] - floor).max(0));
-        let mut out = Hit { target: t as FighterIdx, dmg, expected, r, crit, miss: false, killed: false, withdrew: false, splash: extra != Extra::Target };
+        let hit = Hit { target: t as FighterIdx, dmg, expected, r, crit, miss: false, killed: false, withdrew: false, splash: extra != Extra::Target };
+        self.apply_hit(h, t, hit, rng)
+    }
+
+    fn apply_hit(&mut self, h: usize, t: usize, mut out: Hit, rng: &mut impl BattleRng) -> Hit {
+        let f = self.f;
+        let dmg = self.protected_damage(t, out.dmg);
+        out.dmg = dmg;
         if dmg >= self.s.hp[t] {
             let x = &f.fighters[t];
             let may_flee = x.withdraw_pct > 0 && !(x.side == Side::Defender && f.ground.city) && !f.fighters[h].pursuit;
@@ -1907,7 +1951,7 @@ impl<'a> Run<'a> {
     fn knock_back(&mut self, t: usize) -> Option<Knock> {
         let f = self.f;
         let row = self.s.row[t];
-        if !self.s.on_field(t) || row as usize + 1 >= ROWS || f.fighters[t].fixed {
+        if !self.s.on_field(t) || row as usize + 1 >= ROWS || f.anchored(t) {
             return None;
         }
         let ft = &f.fighters[t];
@@ -1918,7 +1962,7 @@ impl<'a> Run<'a> {
             return None;
         }
         self.s.row[t] = row + 1;
-        Some(Knock { unit: t as FighterIdx, from: row, to: row + 1 })
+        Some(Knock { unit: t as FighterIdx, swap: None, from: row, to: row + 1 })
     }
 
     fn push(&mut self, mut ev: Event) {
