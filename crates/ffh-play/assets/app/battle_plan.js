@@ -5,9 +5,11 @@
 // preview), none is worked out by the client.
 
 import { h, toast } from "./dom.js";
+import { me as player } from "./state.js";
 import { uname, ROWS, actionAt, actionText, reachText, specials, oneRound, slotSum, placeOf, slotsUsed, stat, hpOf, tyLabel, assaultLine, sideIdentity } from "./battle_log.js";
 import { loadArt, unitXY, figBox, pic, faceFlip, headChip, uiIcon, btn, add, groundLine, roleBadge, sidePanel, FRAME_W, FRAME_H } from "./battle_stage.js";
 import { roman } from "./squads.js";
+import { battleChoices } from "./engagements.js";
 
 export const NAME = "plan";
 
@@ -103,10 +105,12 @@ function planSquad() {
   return P.pv?.squads?.[P.pv.squad] ?? null;
 }
 
-/** A squad's name in the plan: "Squad II" (and its body, when the squads are of several), or
- *  "Next battle" for a commissioned army's dealt squad. */
+/** Name the force the player selected. Numbered formations are meaningful only
+ *  where they can be managed individually. */
 function squadLabel(s, several) {
-  const name = s.dealt ? "Next battle" : s.number ? `Squad ${roman(s.number)}` : "Unassigned";
+  if (s.hero != null) return P.F?.find((f) => f.unit === s.hero)?.name ?? "Hero squad";
+  if (s.dealt || s.automatic) return s.body || "Troops";
+  const name = s.number ? `Squad ${roman(s.number)}` : "Unassigned";
   return several && s.body ? `${name} (${s.body})` : name;
 }
 
@@ -117,41 +121,37 @@ function pickSquad(ctx, s) {
   plan(ctx);
 }
 
-/** "Fighting: Squad I / Squad II" (the one the plan fights with lit; a click picks another). */
-function squadLines(ctx) {
+/** A Military State order chooses a force. Give its controls the whole lower
+ *  panel, so an army has one entry no matter how many soldiers it brings. */
+function squadLines(ctx, byForce = false) {
   const pv = P.pv;
-  const list = pv.squads ?? [];
-  const several = new Set(list.map((s) => s.body)).size > 1;
-  const out = [];
-  if (list.length === 1 && list[0].dealt) {
-    out.push(
-      h(
-        "div.bt-row.wrap.small.bt-squads",
-        { title: "Army: a fresh battle squad is dealt automatically from your freshest units at each battle." },
-        h("span.dim", "Fighting: "),
-        h("b", "Next battle"),
-        h("span.dim", " (army)"),
-      ),
-    );
-  } else if (list.length) {
-    out.push(
-      h(
-        "div.bt-row.wrap.small.bt-squads",
-        h("span.dim", "Fighting: "),
-        list.map((s, i) =>
-          btn(squadLabel(s, several), {
-            cls: "sm",
-            on: i === pv.squad,
-            key: `squad-${s.squad ?? "none"}`,
-            title: i === pv.squad ? "The squad this plan attacks with" : "Attack with this squad",
-            disabled: P.busy || list.length < 2,
-            onclick: () => pickSquad(ctx, s),
-          }),
-        ),
-      ),
-    );
-  }
-  return out;
+  const choices = battleChoices(pv);
+  if (!choices.length) return null;
+  const several = new Set(choices.map(({ s }) => s.body)).size > 1;
+  const buttons = choices.map(({ s, i }) => {
+    const label = squadLabel(s, several);
+    const active = i === pv.squad;
+    let content = label;
+    if (byForce) {
+      const lead = s.hero ?? s.formation?.[0]?.unit;
+      const fighter = P.F.find((f) => f.unit === lead);
+      content = [fighter ? headChip(fighter, pv.sides, { w: 40, h: 38 }) : null, h("span.bt-ell", label)];
+    }
+    if (choices.length === 1) {
+      return byForce ? h("div.bt-force-only", content) : h("b", label);
+    }
+    return btn(content, {
+      cls: byForce ? "sm bt-force-pick" : "sm",
+      on: active,
+      key: `squad-${s.squad ?? "none"}`,
+      title: active ? `${label} will attack` : `Attack with ${label}`,
+      disabled: P.busy || s.squad == null,
+      onclick: () => pickSquad(ctx, s),
+    });
+  });
+  return byForce
+    ? h("div.bt-squads.bt-force-list", { role: "group", "aria-label": "Attacking force" }, buttons)
+    : h("div.bt-row.wrap.small.bt-squads", h("span.dim", "Fighting with"), buttons);
 }
 
 /** "Assault: battle 2 of 3." (on a city; the rule in its tooltip), or null. */
@@ -165,7 +165,8 @@ function defSquadLine() {
   const d = P.pv?.def_squad;
   if (!d) return null;
   // (A squad the rules have not numbered yet: units that arrived since their owner's last turn.)
-  const named = d.number ? `Squad ${roman(d.number)}` : P.def?.size ? "Unassigned" : null;
+  if (d.automatic && d.hero == null) return null;
+  const named = d.hero != null || d.number ? squadLabel(d, false) : P.def?.size ? "Unassigned" : null;
   return named ? h("div.bt-row.wrap.small.bt-def-squad", { title: "Of their squads that fought the fewest battles this turn, the one with the best result against yours." }, h("span.dim", "Fighting: "), h("b", named)) : null;
 }
 
@@ -333,6 +334,7 @@ function render(ctx) {
   const mineOut = F.filter((f) => f.side === me && !P.place.has(f.b));
   const theirsIn = F.filter((f) => f.side !== me && P.def.has(f.b));
   const theirsOut = F.filter((f) => f.side !== me && !P.def.has(f.b));
+  const byForce = player()?.hero_squads_only && pv.squads?.length;
   // ---- top left: the attacker (your side)
   add(
     ui,
@@ -344,7 +346,7 @@ function render(ctx) {
       // A squad's places do not change (frontage is gone); an old plan's changes still read.
       (pv.slots[me].changes ?? []).some((c) => c.delta) ? h("div.small.dim", { title: "Why this many slots" }, slotSum(pv.slots[me])) : null,
       assaultEl(pv),
-      squadLines(ctx),
+      byForce ? null : squadLines(ctx),
     ),
   );
   // Put the objective and the line odds together. Winning a battle can leave a city defended.
@@ -387,19 +389,36 @@ function render(ctx) {
       defSquadLine(),
     ),
   );
-  // ---- bottom left: the reserve portraits open the same detailed unit cards as the field.
-  const reserves = mineOut.map((f) =>
-    tipped(f, h("div.bt-bench", { "data-b": f.b, tabIndex: 0, "aria-label": uname(pv, f.b) },
-      headChip(f, pv.sides, { w: 56, h: 54 }), h("span.bt-ell.small", uname(pv, f.b)))),
-  );
-  add(ui, pnl(
-    "bl",
-    h("div.bt-row", h("span.bt-h4", "Reserves"), h("span.dim.small", `${mineIn.length} of ${mineIn.length + mineOut.length} in the line`)),
-    reserves.length ? h("div.bt-benchlist", reserves) : h("div.dim.small", "Every unit is in the line."),
-    h("div.small.dim.bt-squad-note", planSquad()?.dealt
-      ? "Armies draw a fresh squad each battle."
-      : "Edit the line in Squads… or Armies [F5]."),
-  ));
+  if (byForce) {
+    add(ui, pnl(
+      "bl",
+      h("div.bt-row", h("span.bt-h4", "Attack with"), h("span.dim.small", `${mineIn.length} of ${mineIn.length + mineOut.length} fighting`)),
+      squadLines(ctx, true),
+      h("div.small.dim.bt-squad-note", planSquad()?.hero != null
+        ? "Your hero squad keeps its formation."
+        : "The game chooses which soldiers fight."),
+    ));
+    // The selected force can be on a later row when several armies join a siege.
+    // Scroll only the list, never the battlefield or the phone's stacked panels.
+    const pick = ui.querySelector(".bt-force-pick.on");
+    if (pick) pick.parentElement.scrollTop = pick.offsetTop - pick.parentElement.clientHeight + pick.offsetHeight + 4;
+  } else {
+    // Other civics retain individual unit inspection beside the squad controls.
+    const sittingOut = mineOut.map((f) =>
+      tipped(f, h("div.bt-bench", { "data-b": f.b, tabIndex: 0, "aria-label": uname(pv, f.b) },
+        headChip(f, pv.sides, { w: 56, h: 54 }), h("span.bt-ell.small", uname(pv, f.b)))),
+    );
+    add(ui, pnl(
+      "bl",
+      h("div.bt-row", h("span.bt-h4", "Sitting out"), h("span.dim.small", `${mineIn.length} of ${mineIn.length + mineOut.length} fighting this battle`)),
+      sittingOut.length ? h("div.bt-benchlist", sittingOut) : h("div.dim.small", "Everyone is fighting."),
+      h("div.small.dim.bt-squad-note", planSquad()?.hero != null
+        ? "Your hero squad keeps its formation."
+        : planSquad()?.dealt || planSquad()?.automatic
+          ? "The game chooses which soldiers fight."
+          : "Arrange the formation in Squads… or Armies [F5]."),
+    ));
+  }
   // ---- bottom right: the forecast, Attack
   add(ui, forecastPanel(ctx, { mineIn, theirsIn }));
 }

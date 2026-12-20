@@ -169,6 +169,15 @@ impl Session {
             let controller: ControllerRef = Arc::new(HumanController::with_ui(advisor.clone(), answerer, shared.clone(), ui.clone()));
             setup::attach_controllers(&mut g, human, ffh_ai::ai_controller(), controller);
             setup::configure_human(&mut g, human);
+            // Older saves can have a hero inside an automatic army. Give the new hero
+            // formations real ids before the very first squad order, without advancing play.
+            if g.players[human].units.iter().any(|&u| {
+                g.unit_is_hero(u) && g.unit_in_squads(u) && !g.unit_is_city_guard(u)
+                    && g.units[u].squad.and_then(|s| g.squads.get(s))
+                        .is_none_or(|s| !s.hand_set || s.body != ffh_core::army::SquadBody::Loose)
+            }) {
+                g.player_squad_sync(human);
+            }
         }
         Session {
             g,

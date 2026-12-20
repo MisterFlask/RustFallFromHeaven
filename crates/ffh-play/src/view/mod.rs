@@ -234,6 +234,7 @@ pub fn me(v: &Viewer) -> Json {
         "doom" => crate::view::cards::doom_json(v),
         "mana" => Json::Arr(mana),
         "squad_places" => g.player_squad_places(h),
+        "hero_squads_only" => g.player_hero_squads_only(h),
         "stasis" => crate::jobj! {
             "research" => pl.disable_research, "production" => pl.disable_production, "spells" => pl.disable_spellcasting,
         },
@@ -522,6 +523,9 @@ pub fn unit_json(v: &Viewer, u: UnitId) -> Json {
         // Squads (docs/ENGAGEMENTS.md, "Squads"): its squad, its number on the plot, its cell and
         // whether the squad is Auto (null: in no squad).
         j.set("squad", squads::unit_squad(g, u));
+        if g.unit_in_squads(u) && !g.unit_is_city_guard(u) {
+            j.set(if g.unit_is_hero(u) { "hero" } else { "can_escort" }, true);
+        }
         // A warship's wear (the Sea layer's pip).
         j.set("wear", g.unit_sea_wear_percent(u));
         // The Break ice order under way: its line (`Breaking ice: 2 turns.`).

@@ -862,8 +862,16 @@ flag.
   commission to a land army and takes it back at will. A commissioned army is left out of the
   curve up to 4 squads (20 places), musters from the pool, has its squads formed at each battle
   and has its soldiers promoted automatically. Adopting the civic commissions the largest armies
-  up to the cap; leaving it drops every commission and changes nothing else; losing cities
-  removes none.
+  up to the cap. Leaving it drops every commission and restores ordinary squad editing.
+  Losing cities removes no commissions.
+- **Hero squads under Military State** (2026-12-20, docs/MUSTER.md section 7).
+  Ordinary forces are managed as a whole, including garrisons and uncommissioned
+  land groups. Heroes always have hand-set squads. The player can assign
+  ordinary soldiers to a hero on the same tile, move them between cells or
+  release them. Companions retain their parent affiliation while together
+  and fight with their hero only. If the forces march separately the regular
+  soldiers keep the army's identity and commission. Older saves with heroes
+  in automatic lines open with separate hero formations.
 - **The muster pool** (docs/MUSTER.md, section 6; 2026-12-01): a commissioned army's Muster is
   paid by every city of its owner: while it has unfinished picks each city gives 30% of its
   production (`MUSTER_POOL_PERCENT`; less when the picks need less), spent the same turn on the
@@ -873,11 +881,11 @@ flag.
 - **Battle squads of a commissioned army** (docs/MUSTER.md, section 7; 2026-12-01): a
   commissioned army keeps no squads. Each battle deals it one squad from its units that can
   fight it: the composition of auto-sort's first squad (so a front row whenever it has a guard),
-  the units that fought the fewest battles this turn first, then the healthiest; heroes and
-  other units of no army on its tile are dealt in by the same rule. Every unit counts the
-  battles it fought this turn (`Unit::fought`). A raid war and a raided city's sallies count
-  such an army as its places / 5 squads, rounded up. Other armies and garrisons keep their
-  hand-set or Auto squads.
+  the units that fought the fewest battles this turn first, then the healthiest.
+  Assign heroes and companions before filling the automatic line. Every unit
+  counts the battles it fought this turn (`Unit::fought`). A raided city's
+  sallies count the hero squad once and round the remaining army places up
+  to whole squads of the player's current size.
 - **Automatic promotion** (docs/MUSTER.md, section 8; 2026-12-01): a soldier of a commissioned
   army takes its promotions as soon as they are ready, by its owner's controller's choice (the
   AI's `best_promotion`, for a human through the advisor), and cannot be promoted by hand. Arcane

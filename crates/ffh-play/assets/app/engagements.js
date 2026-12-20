@@ -31,6 +31,31 @@ let battleModule = null;
 /** battle.js, loaded on first use. */
 const battle = () => (battleModule ??= import("./battle.js"));
 
+/** Under Military State offer one battle choice per army or garrison, using the
+ *  same strength and first-on-ties rule as the engine. Heroes remain separate.
+ *  Keep the current line when returning from a previous battle with Press on. */
+export function battleChoices(pv) {
+  const choices = new Map();
+  (pv?.squads ?? []).forEach((s, i) => {
+    const automatic = s.hero == null && (s.dealt || s.automatic);
+    const key = !automatic ? `line:${i}` : s.army != null ? `army:${s.army}` : `body:${s.body ?? ""}`;
+    const held = choices.get(key);
+    if (!held || i === pv.squad || (held.i !== pv.squad && s.power > held.s.power)) choices.set(key, { s, i });
+  });
+  return [...choices.values()];
+}
+
+/** Open on the selected command when it can fight. A mixed selection and a force
+ *  with no eligible fighters both leave the choice to the resolver. */
+export function openingSquad(pv, by) {
+  const choices = battleChoices(pv);
+  const selected = new Set(by.units);
+  const matches = choices.filter(({ s }) => by.army != null ? s.army === by.army
+    : (s.hero != null || s.automatic || s.dealt) && s.formation?.some((p) => selected.has(p.unit)));
+  if (matches.length !== 1 || matches[0].i === pv.squad) return null;
+  return matches[0].s.squad ?? null;
+}
+
 /** Opens the plan of an attack on plot `to` (`{x, y}`) by `by` (`{army}` or `{units}`). Resolves
  *  when the overlay closes: whether an attack was made. */
 export async function openPlan(by, to) {
@@ -38,6 +63,12 @@ export async function openPlan(by, to) {
   return new Promise((resolve) => {
     let attacked = false;
     const src = m.apiSource({ ...by, to });
+    const preview = src.preview;
+    src.preview = async (squad) => {
+      const pv = await preview(squad);
+      const initial = squad == null ? openingSquad(pv, by) : null;
+      return initial != null ? preview(initial) : pv;
+    };
     const attack = src.attack;
     src.attack = async (r) => {
       const out = await attack(r);
@@ -395,7 +426,7 @@ export function rowPlan(u) {
   rows.forEach((r, i) => {
     if (r.n > 0 && (best === null || r.n > rows[best].n)) best = i;
   });
-  const cell = u.squad?.cell;
+  const cell = u.squad?.automatic || u.squad?.dealt ? null : u.squad?.cell;
   const here = Number.isInteger(cell) && cell >= 0 && cell < 9 ? Math.floor(cell / 3) : null;
   const said = (r) => (rows[r].n ? rows[r].actions : "no actions");
   const warn = here !== null && best !== null && rows[here].n < rows[best].n ? `${rows[here].name}: ${said(here)}. Best: ${rows[best].name}, ${said(best)}.` : null;
@@ -524,7 +555,8 @@ const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", 
  *  lane`): "Squad II · middle, lane 2"; null outside one. */
 export function squadLine(u) {
   const s = u?.squad;
-  if (!s || !Number.isInteger(s.cell) || s.cell < 0 || s.cell >= 9) return null;
+  if (!s || s.automatic || s.dealt || !Number.isInteger(s.cell) || s.cell < 0 || s.cell >= 9) return null;
   const n = ROMAN[s.num] ?? String(s.num ?? "");
-  return `Squad ${n} · ${rowName(Math.floor(s.cell / 3)).toLowerCase()}, lane ${(s.cell % 3) + 1}`;
+  const name = s.hero != null ? "Hero squad" : `Squad ${n}`;
+  return `${name} · ${rowName(Math.floor(s.cell / 3)).toLowerCase()}, lane ${(s.cell % 3) + 1}`;
 }

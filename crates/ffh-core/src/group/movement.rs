@@ -21,6 +21,14 @@ use crate::path::FinderKind;
 use crate::structs::MissionData;
 use ffh_data::*;
 
+/// A move can express a choice of force through the group itself. An explicit
+/// battle order has its own squad choice, including the default strongest line.
+#[derive(Clone, Copy)]
+enum AttackOrder {
+    Move,
+    Battle(Option<SquadId>),
+}
+
 /// A path found by [`Game::group_find_path`]: C++ `generatePath`'s `*piPathTurns` and what
 /// `getPathFirstPlot` / `getPathEndTurnPlot` read from the finder right after it.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -341,9 +349,9 @@ impl Game {
     }
 
     /// C++ `CvSelectionGroup::groupAttack`: returns `(attack made, bFailedAlreadyFighting)`.
-    /// [`Game::group_attack_force`] with no force: a refusal is no attack.
+    /// A move into combat. A refusal is no attack.
     pub fn group_attack(&mut self, g: GroupId, x: i32, y: i32, flags: i32) -> (bool, bool) {
-        self.group_attack_force_inner(g, x, y, flags, None).unwrap_or((false, false))
+        self.group_attack_force_inner(g, x, y, flags, AttackOrder::Move).unwrap_or((false, false))
     }
 
     /// [`Game::group_attack_force_inner`] ordered directly (an engagement its owner launches): an
@@ -353,19 +361,19 @@ impl Game {
         if self.groups.contains(g) {
             self.group_clear_waypoints(g);
         }
-        self.group_attack_force_inner(g, x, y, flags, squad)
+        self.group_attack_force_inner(g, x, y, flags, AttackOrder::Battle(squad))
     }
 
     /// C++ `CvSelectionGroup::groupAttack` with a formation (spec 1.8): the one attack entry for
     /// every order of a group into an enemy plot. Today's preamble (the path step for
     /// `MOVE_THROUGH_ENEMY`, the AI's pre-attack spells and bombard-first), then, for an
     /// engagement (`group_engage_applies`), the engagement's preamble and one engagement
-    /// (`Game::group_attack_engage`); otherwise today's attack, unchanged. `squad`: the attacker's
-    /// squad that fights (`None`: its strongest; docs/ENGAGEMENTS.md, "Squads"). A call parameter, not state: nothing is saved. `Err`:
+    /// (`Game::group_attack_engage`); otherwise today's attack, unchanged. The order
+    /// is a call parameter (docs/ENGAGEMENTS.md, "Squads"). Nothing is saved. `Err`:
     /// refused, no battle; nothing changed but what an AI owner's preamble did (its pre-attack
     /// spells, a war it declared on the plot's owner, which may have pushed the defenders off the
     /// plot).
-    fn group_attack_force_inner(&mut self, g: GroupId, x: i32, y: i32, flags: i32, squad: Option<SquadId>) -> Result<(bool, bool), &'static str> {
+    fn group_attack_force_inner(&mut self, g: GroupId, x: i32, y: i32, flags: i32, order: AttackOrder) -> Result<(bool, bool), &'static str> {
         // This game's raids (docs/RAIDS.md, section 3): an attack ends the army's Raid order.
         self.group_attack_ends_raid(g);
         let mut dest_plot = self.map.plot_xy(x, y);
@@ -448,7 +456,7 @@ impl Game {
                     // Engagement combat: the engagement's preamble and one engagement; with
                     // nobody to fight but non-combatants, today's attack captures them.
                     if self.group_engage_applies(g, dest_plot) {
-                        if let Some(r) = self.group_attack_engage(g, dest_plot, human, squad)? {
+                        if let Some(r) = self.group_attack_engage(g, dest_plot, human, order)? {
                             return Ok(r);
                         }
                     }
@@ -537,8 +545,12 @@ impl Game {
         g: GroupId,
         dest: PlotIdx,
         human: bool,
-        squad: Option<SquadId>,
+        order: AttackOrder,
     ) -> Result<Option<(bool, bool)>, &'static str> {
+        let squad = match order {
+            AttackOrder::Battle(s) => s,
+            AttackOrder::Move => None,
+        };
         let owner = self.groups[g].owner;
         let Some(from) = self.group_plot(g) else { return Ok(Some((false, false))) };
         // Card: False Colours (docs/CARDS.md): an attack under false colours on units of a civ at
@@ -573,6 +585,13 @@ impl Game {
             }
             return Ok(Some((attacked, false)));
         }
+        // A quick attack should use the same force as choosing Attack in the plan.
+        // Resolve this only after the move's visibility and declaration checks.
+        let squad = if human && matches!(order, AttackOrder::Move) && self.player_hero_squads_only(owner) {
+            self.engage_moving_squad(from, dest, &test, &members)
+        } else {
+            squad
+        };
         let order = crate::engagement::engage::EngageOrder { p: owner, from, to: dest, launcher: Some(g), squad, forced: None, log: None, surprise };
         self.engage(order)?;
         Ok(Some((true, false)))

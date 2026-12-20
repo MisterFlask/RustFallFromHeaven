@@ -1002,6 +1002,23 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
 #battle .bt-benchlist { display: flex; gap: 6px; flex-wrap: wrap; min-height: 0; overflow-y: auto; margin: 3px 0; padding: 3px; }
 #battle .bt-bench { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 3px; cursor: help; outline: 2px solid transparent; min-width: 0; width: 82px; }
 #battle .bt-bench .bt-ell { max-width: 100%; }
+/* Military State uses one choice per army or hero. Keep the portraits out of
+   the leader header and scroll long lists inside this panel. */
+#battle:not(.bt-stacked) .bt-bl:has(.bt-force-list) { min-width: 420px; }
+#battle .bt-force-list {
+  display: grid; position: relative; min-height: 0; overflow-y: auto; scrollbar-width: thin;
+  grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr)); gap: 5px;
+  margin: 4px 0; padding: 3px;
+}
+#battle .bt-squads .bt-force-pick, #battle .bt-force-only {
+  display: flex; align-items: center; justify-content: center; min-width: 0; gap: 6px;
+}
+#battle .bt-squads .bt-force-pick { flex-direction: column; }
+#battle .bt-force-only { grid-column: 1 / -1; justify-content: flex-start; gap: 12px; padding: 4px; }
+#battle .bt-force-list .bt-head { flex-shrink: 0; }
+#battle .bt-force-list .bt-ell { max-width: 100%; font-size: 14px; line-height: 18px; }
+#battle[data-screen="plan"] .bt-squads .bt-btn.sm.bt-force-pick { padding: 6px 2px 3px; }
+#battle .bt-force-list .bt-btn.on .bt-head { outline-color: var(--b-gold-lt); }
 #battle .bt-squad-note { padding-top: 4px; border-top: 1px solid var(--b-gold); }
 #battle .bt-bench:hover, #battle .bt-bench:focus-visible { background: rgba(47, 107, 208, 0.25); outline-color: var(--b-outline); }
 #battle .bt-bench.sel { background: rgba(246, 198, 80, 0.18); outline-color: var(--b-gold); }
@@ -1161,7 +1178,7 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
   html.iso.hd2d .iso-gallery button.unit-chip.portrait:hover:not([disabled]) {
     width: 48px; height: 48px; background-position: -76px -78px; background-size: 200px 133px;
   }
-  html.iso .iso-gallery:not(.dense) .unit-chip.portrait .figure { zoom: 0.71; }
+  html.iso .iso-gallery:not(.dense, .hero-summary) .unit-chip.portrait .figure { zoom: 0.71; }
   html.iso .iso-strip { margin-top: 4px; }
   html.iso .iso-strip > .strip-label { display: block; flex: 1 1 100%; font-size: 14px; line-height: 16px; color: var(--iso-dim); }
   /* Under a gallery the strip does not draw the gallery's units again (the two together are the
@@ -1169,7 +1186,7 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
      unit to show goes with them. */
   html.iso .iso-card-mid.has-gallery .iso-strip .unit-chip.selected,
   html.iso .iso-card-mid.has-gallery .iso-strip .strip-squad:not(:has(.unit-chip:not(.selected))),
-  html.iso .iso-card-mid.has-gallery .iso-strip:not(:has(.unit-chip:not(.selected))) { display: none; }
+  html.iso .iso-card-mid.has-gallery .iso-strip:not(.command-strip):not(:has(.unit-chip:not(.selected))) { display: none; }
   html.iso .iso-card-right { flex: 1 1 100%; min-width: 0; max-width: none; gap: 6px; }
   html.iso .iso-name { display: flex; align-items: center; gap: 6px; }
   html.iso .iso-name .deselect { margin-left: auto; }
@@ -1303,3 +1320,67 @@ html.iso .strip-num {
 }
 html.iso .strip-units { display: flex; flex-wrap: wrap; gap: 4px; padding-top: 4px; }
 html.iso .iso-strip:has(.strip-squad) { gap: 10px 8px; padding-top: 10px; }
+
+/* Military State. One command per button. Keep ready states and head counts separate
+   from the unit art, including at the width of a phone. */
+html.iso .iso-name button.command-shortcut { display: none; }
+html.iso .iso-strip.command-strip { gap: 4px; padding: 2px; }
+html.iso .iso-strip button.command-group {
+  flex: none; position: relative; display: flex; flex-direction: column; align-items: stretch;
+  justify-content: flex-end; width: 76px; height: 62px; min-height: 0; gap: 0; padding: 1px 2px;
+  background: linear-gradient(180deg, #243043f7, #0d1524fa 70%, #0a101c); border: 1px solid #987b47;
+  border-image: none; border-radius: 5px; box-shadow: 0 0 0 1px #080b12, 0 2px 5px #0008;
+  color: #f7ebd0; font: 600 12px/16px var(--iso-font); text-shadow: 0 1px 2px #000;
+}
+html.iso .command-art { position: relative; display: flex; align-items: flex-end; justify-content: center; flex: 1; padding-bottom: 2px; }
+html.iso .command-art .figure { image-rendering: auto; }
+html.iso .command-art .chip-moves { position: absolute; left: 2px; top: 3px; width: 8px; height: 8px; border: 1px solid #090b11; }
+html.iso .command-art .chip-moves.full { background: #76cc79; }
+html.iso .command-art .chip-moves.part { background: #f0bc51; }
+html.iso .command-art .chip-moves.spent { background: #a34a37; }
+html.iso .command-count {
+  position: absolute; top: 0; right: 0; min-width: 16px; color: #fce4a4; font-size: 14px; text-align: center;
+  font-variant-numeric: tabular-nums; text-shadow: 1px 1px 1px #070b11, -1px 0 #070b11;
+}
+html.iso .command-name { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-top: 1px solid #d9b25c40; text-align: center; }
+html.iso .iso-strip button.command-group.partial { border-color: #f3cd7a; border-style: dashed; }
+html.iso .iso-strip button.command-group:is(:hover,:focus-visible) { border-color: #fff1c3; background: linear-gradient(#3a4e68, #1b2538); }
+html.iso .iso-strip button.command-group.selected {
+  border-color: #ffe797; background: linear-gradient(#745125, #372610); color: #fff5d9;
+  box-shadow: 0 0 0 1px #090b11, inset 0 0 0 1px #bf8e35, 0 0 7px #e9b95c6b;
+}
+html.iso .iso-gallery.hero-summary { align-content: center; padding: 2px; }
+html.iso .hero-summary .sq-grid { flex: 1; grid-template-columns: 41px repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, 43px); }
+html.iso .hero-summary .sq-rlab { color: var(--iso-dim); font-size: 12px; }
+html.iso .hero-summary .sq-cell { border-radius: 4px; border-color: #65728a77; }
+/* Match the hero editor and let each portrait open its unit card. */
+html.iso .iso-card-mid .iso-gallery.hero-summary .sq-grid button.unit-chip.portrait {
+  width: 100%; height: 100%; min-height: 0; padding: 0; margin: 0;
+  background: linear-gradient(#38435a, #161e2c); border: 1px solid #a78c57; border-image: none;
+  border-radius: 4px; box-shadow: none;
+}
+html.iso .iso-card-mid .iso-gallery.hero-summary .sq-grid button.unit-chip.portrait.hero {
+  background: linear-gradient(#755021, #382417); border-color: #ffda78;
+}
+html.iso .iso-card-mid .iso-gallery.hero-summary .sq-grid button.unit-chip.portrait:is(:hover,:focus-visible) {
+  outline: 1px solid var(--iso-gold-lt); outline-offset: 1px;
+}
+html.iso .army-line.compact { font-size: 13px; line-height: 17px; margin-block: 0; }
+html.iso .army-line.compact .army-places { margin-left: 0; }
+html.iso .army-line.compact .muster-station-line { display: inline; }
+html.iso .army-line.compact .muster-station-line::before { content: " · "; }
+html.iso .iso-gallery.command-summary { display: flex; align-items: center; flex-wrap: nowrap; gap: 10px; padding: 3px 2px; }
+html.iso .command-portrait {
+  flex: none; display: grid; place-items: center; width: 68px; height: 74px; border-radius: 4px;
+  background: radial-gradient(ellipse at 45% 25%, #786036, #423923 52%, #131520);
+  box-shadow: inset 0 0 10px #090711c9, 0 0 0 1px #bd9656;
+}
+html.iso .command-stats { flex: 1; min-width: 100px; }
+html.iso .command-stat { display: flex; gap: 5px; align-items: center; font-size: 13px; line-height: 22px; }
+html.iso .command-stat b { margin-left: auto; color: var(--iso-gold-lt); }
+@media (max-width: 760px), (max-height: 520px) {
+  html.iso .iso-name:has(.command-shortcut) .coords { display: none; }
+  html.iso .iso-name button.command-shortcut { display: inline; flex: none; padding: 2px 4px; min-height: 36px; }
+  html.iso .iso-strip.command-strip { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); }
+  html.iso .iso-strip button.command-group { width: 100%; max-width: 105px; }
+}

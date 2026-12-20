@@ -161,13 +161,20 @@ whoever the tile's first unit belongs to.
   its city's guard squad, no other unit can be put in it, and it is always Auto: the commands
   below refuse or skip guards **(default)**. Mages and recon units
   are army units since 2026-11-29 (docs/ARMIES.md, "Army units"): they stand in their army's or
-  garrison's squads, as every soldier does. An army unit stands only in its own army's or
-  garrison's squads; a unit of no body may stand in any squad of its owner on its plot (a hero in
-  an army's squad) and holds its cell only while it is on that plot.
-  Moving a unit to a squad of another army or of the garrison there moves the unit to that body
-  (as the army join and garrison commands do, with their conditions) and into the squad's free
-  cell; a refusal changes nothing, and a unit never swaps with a unit of another body.
-- *Auto and hand-set.* A squad is Auto until its owner moves a unit in or out of it: an Auto
+  garrison's squads by default. Moving a soldier between ordinary bodies
+  transfers it under the same conditions as joining the army or garrison.
+- *Hero squads.* Heroes start in separate hand-set formations. Each hero and
+  every explicitly assigned companion keeps the chosen cell as long as they
+  remain together. Joining a hero preserves the soldier's current army or
+  garrison. Resolve these cells before automatic arrivals or an army's deal.
+  Soldiers cannot appear in both forces. A lost or departed hero leaves the
+  companions under normal rules unless another hero remains in the squad.
+- *Military State.* Only formations containing a hero are editable. Assign a
+  soldier to an empty cell, swap members of equal size within the same squad,
+  or release a companion. This works for any eligible soldier on the same
+  plot, including one outside the current battle line. Ordinary formations
+  in garrisons and uncommissioned groups are automatic under this civic.
+- *Auto and hand-set.* Outside Military State an ordinary squad is Auto until its owner moves a unit in or out of it: an Auto
   squad is arranged by the auto formation (below) whenever it is read. A hand-set squad keeps its
   units' cells; a unit that dies leaves its cell empty.
 - *The layout* (`Game::squad_layouts_at`): each unit keeps its squad and cell while they are valid
@@ -188,7 +195,11 @@ whoever the tile's first unit belongs to.
   a front, then the other kinds in the auto formation's order, each squad Auto.
 - *The attacking squad.* The order names one of the attacker's squads on its plot (its units that
   can attack the plot fight; the others leave their cells empty); without one, the strongest (the
-  sum of its fighting units' A against nobody in particular, a large unit's double). Units that
+  sum of its fighting units' A against nobody in particular, a large unit's double).
+  A human movement order under Military State selects the force represented by the
+  moving group after the normal visibility and war checks. A single eligible hero
+  squad uses its chosen cells. An army or garrison uses its strongest eligible line.
+  A mixed or unmatched order keeps the default. Units that
   stand in no squad (an attack from a ship) are formed into squads by the auto formation.
 - *The defending squad* (the owner's rule, 2026-11-21: first who has fought least, then the best).
   Of the defenders' squads on the plot (each owner's, its candidate units), those that fought the
@@ -203,13 +214,13 @@ whoever the tile's first unit belongs to.
   When the defending squad loses outside a city,
   the reserve is pushed back with the line's survivors ("The result"), so one squad's lost battle
   moves the whole stack off the plot.
-- *The AI* keeps its squads Auto and auto-sorts each body whose squads could be fewer
+- *The AI* leaves hero squads intact and auto-sorts each ordinary body whose squads could be fewer
   (`squad_bodies_to_sort`) at the start and the end of its turn (`ffh-ai/src/squads.rs`).
 - *A commissioned army* (docs/MUSTER.md, section 7; 2026-12-01) has no squads of its own: at
   each battle one squad is dealt from its units that can fight it, each kind's share of
   auto-sort's first squad, the units that fought the fewest battles this turn first
-  (`Unit::fought`), then the healthiest. The squad commands refuse it, and auto-sort leaves it
-  out. As a defender its dealt squad counts as its unit that fought most; its other units are the
+  (`Unit::fought`), then the healthiest. A soldier can leave the deal to
+  accompany a hero. The player cannot rearrange the deal itself. As a defender its dealt squad counts as its unit that fought most; its other units are the
   reserve.
 
 **Each unit's own rows** (the owner's decision, 2026-11-06: there are no roles). Every land unit
@@ -716,7 +727,8 @@ transport counts: an amphibious attack) and `to` is land. The rule is applied at
 
 - `group_attack_force(g, x, y, flags, squad)`, the one entry for every order of a group into an
   enemy plot (the human `move` and `engage` commands, AI and barbarian missions, the C++ AI
-  benchmark); `group_attack(g, x, y, flags)` is it with no squad (the strongest). Today's preamble (the path
+  benchmark). A move enters through `group_attack(g, x, y, flags)` and follows the selection
+  rule above for a human under Military State. Today's preamble (the path
   step for `MOVE_THROUGH_ENEMY`, the AI's pre-attack spells and bombard-first), then for an
   engagement: no candidate defender there means today's attack (it captures non-combatants, if
   any); Alertness for a human order without a squad; the AI's war declaration as today; the

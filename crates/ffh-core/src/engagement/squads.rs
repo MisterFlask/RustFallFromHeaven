@@ -107,6 +107,26 @@ impl Game {
         self.engage_field_squads(from, pool, Side::Attacker, ctx)
     }
 
+    /// A player's Military State move into battle. If the group points to one
+    /// force, use that force's strongest line. Distinct heroes count separately
+    /// even though both have a loose body. Mixed orders keep the normal default.
+    pub(crate) fn engage_moving_squad(&self, from: PlotIdx, to: PlotIdx, pool: &[UnitId], members: &[UnitId]) -> Option<SquadId> {
+        let ctx = HitCtx::new(from, to);
+        let mut lines = self.engage_attacking_squads(from, pool, &ctx);
+        let mut matches = lines.iter().filter(|line| line.places.iter().any(|p| members.contains(&p.unit)));
+        let first = matches.next()?;
+        if matches.any(|line| line.body != first.body || first.body == SquadBody::Loose) {
+            return None;
+        }
+        if first.body == SquadBody::Loose {
+            return first.squad;
+        }
+        let body = first.body;
+        lines.retain(|line| line.body == body);
+        let best = self.engage_strongest_squad(&lines, Side::Attacker, &ctx)?;
+        lines[best].squad
+    }
+
     /// The battles field squad `s` counts in the defender's rule (module comment).
     pub fn engage_squad_fought(&self, s: &FieldSquad) -> i32 {
         self.squad_fought_for(s.squad, s.body, &s.units())
@@ -121,7 +141,13 @@ impl Game {
             .map(|s| match s.body {
                 SquadBody::Army(a) if self.army_squads_dealt(a) => {
                     let cap = self.player_squad_places(s.owner).max(1);
-                    let places: i32 = units.iter().filter(|&&u| self.units[u].army == Some(a)).map(|&u| self.unit_squad_places(u)).sum();
+                    // Escorts still belong to their parent army. Their hero's squad already
+                    // counts once, so they must not buy another battle for the army.
+                    let places: i32 = units.iter()
+                        .filter(|&&u| self.units[u].army == Some(a) && !squads.iter().any(|other| {
+                            other.body == SquadBody::Loose && other.places.iter().any(|pos| pos.unit == u)
+                        }))
+                        .map(|&u| self.unit_squad_places(u)).sum();
                     ((places + cap - 1) / cap).max(1) as usize
                 }
                 _ => 1,
@@ -129,12 +155,16 @@ impl Game {
             .sum()
     }
 
+    /// The same strength ranking for a battle and the player's choice of a whole force.
+    pub fn engage_formation_power(&self, places: &[Place], side: Side, ctx: &HitCtx) -> i64 {
+        places.iter().map(|p| self.engage_a_alone(p.unit, side, ctx) as i64 * (1 + self.unit_engage_large(p.unit) as i64)).sum()
+    }
+
     /// The strongest of `squads` on side `side` (module comment): its index.
     pub fn engage_strongest_squad(&self, squads: &[FieldSquad], side: Side, ctx: &HitCtx) -> Option<usize> {
-        let power = |s: &FieldSquad| -> i64 { s.places.iter().map(|p| self.engage_a_alone(p.unit, side, ctx) as i64 * (1 + self.unit_engage_large(p.unit) as i64)).sum() };
         let mut best: Option<(usize, i64)> = None;
         for (i, s) in squads.iter().enumerate() {
-            let v = power(s);
+            let v = self.engage_formation_power(&s.places, side, ctx);
             if best.map_or(true, |(_, b)| v > b) {
                 best = Some((i, v));
             }

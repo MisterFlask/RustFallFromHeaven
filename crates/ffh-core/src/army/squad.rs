@@ -6,12 +6,14 @@
 //! **Where squads live.** Each squad belongs to a body ([`SquadBody`]): an army, a city's garrison,
 //! a city's guards (`Guard`: only that city's guard units, and they stand in no other; docs/SIEGES.md;
 //! always Auto: no command moves, re-homes, hand-sets or sorts a guard), or none (`Loose`: heroes, summons, animals, the barbarians' units, a unit on its way to a
-//! waypoint, any unit in no army and no garrison; mages and recon units are army units and stand
-//! in their army's or garrison's squads). An army unit stands only in its own army's or garrison's
-//! squads; a unit of no body may stand in any squad of its owner on its plot (a hero in an army's
-//! squad), and holds its cell only while it is on that plot.
+//! waypoint, any unit in no army and no garrison). Ordinary soldiers stand with their own
+//! army or garrison unless they have been assigned to a hero on the same plot.
 //!
-//! **Auto and hand-set.** A squad is Auto until the player moves a unit in or out of it: an Auto
+//! **Hero squads.** A hero has a hand-set formation. A soldier assigned to the hero stays on its
+//! army or garrison roster but fights in the hero's squad while they stand together. Resolve
+//! those cells before dealing any army. Under Military State only these squads can be edited.
+//!
+//! **Auto and hand-set.** Other squads are Auto until the player moves a unit in or out of them. An Auto
 //! squad is arranged by the rules' auto formation (its strength order by each unit's attack rating)
 //! whenever it is read. A hand-set squad keeps its
 //! units' cells (`Unit::squad_cell`); a unit that dies leaves its cell empty.
@@ -32,14 +34,12 @@
 //! army merged into another) moves to that body; a lone unit of an Auto squad arrives instead. A squad that ends up on
 //! two plots stays on the first (by plot index); the units on the other form a new squad there.
 //!
-//! **Commands** ([`Game::squad_move`], [`Game::squad_set_auto`], [`Game::squad_auto_sort`]): a
-//! move to a squad of another army or the garrison first moves the unit to that body
-//! ([`Game::squad_rehome`]), into a free cell (no swap); a
-//! move of one unit to a cell of a squad (a unit there of the same size swaps with it) or to a new
-//! squad makes both squads hand-set; Auto gives a squad back to the auto formation; auto-sort deals
-//! the units of the chosen squads into as few squads as hold them (guards first, strongest first,
-//! in snake order so each squad gets a front; then the other kinds in the auto formation's order),
-//! each arranged by the auto formation.
+//! **Commands.** [`Game::squad_move`] transfers a soldier between ordinary bodies via
+//! [`Game::squad_rehome`]. Joining a hero changes only the squad and cell. A companion can
+//! return to normal duty through [`SquadDest::New`]. The player can swap same-sized members
+//! within a formation. [`Game::squad_set_auto`] and [`Game::squad_auto_sort`] are for ordinary
+//! squads outside Military State. Sorting packs the chosen squads, strongest front-line
+//! units first in snake order, then the other kinds in the auto formation's order.
 //!
 //! **A commissioned army** (docs/MUSTER.md, section 7: a land army with `Army::commissioned`) has
 //! no squads of its own between battles. Whenever its squads are read, one squad is **dealt** from
@@ -48,7 +48,7 @@
 //! that fought the fewest battles this game turn first ([`Game::unit_fought_this_turn`]), then the
 //! healthiest, then the lower id; places left over to the freshest units that fit; arranged by the
 //! auto formation. The army keeps one squad record ([`Squad::dealt`]) that the dealt units hold;
-//! its other units hold none. The squad commands refuse it ([`SQUADS_DEALT`]).
+//! its other units hold none. Its soldiers may join a hero, but its deal cannot be edited.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -63,6 +63,9 @@ use crate::ids::*;
 /// The squad commands' refusal for a commissioned army's squad and units (docs/MUSTER.md,
 /// section 7).
 pub const SQUADS_DEALT: &str = "An army's squads are formed at each battle.";
+
+const HEROES_ONLY: &str = "Under Military State you can only arrange a hero's squad.";
+const HERO_MANUAL: &str = "A hero's squad is always arranged by hand.";
 
 /// Lanes of a squad's grid (and of each side of a battle).
 pub const SQUAD_LANES: u8 = 3;
@@ -186,6 +189,15 @@ pub enum SquadDest {
     New,
 }
 
+/// Validated before any change, including a possible transfer between armies.
+struct SquadMove {
+    from: Option<SquadId>,
+    cell: u8,
+    swap: Option<(UnitId, u8)>,
+    rehome: Option<SquadBody>,
+    release: bool,
+}
+
 impl Game {
     /// The battles squad `s` fought this game turn.
     pub fn squad_fought_this_turn(&self, s: SquadId) -> i32 {
@@ -219,6 +231,16 @@ impl Game {
     /// army.
     pub fn army_squads_dealt(&self, a: ArmyId) -> bool {
         self.armies.get(a).is_some_and(|ar| ar.commissioned && ar.domain == ArmyDomain::Land)
+    }
+
+    /// The civic applies to the whole player, including uncommissioned armies and garrisons.
+    pub fn player_hero_squads_only(&self, p: PlayerId) -> bool {
+        self.player_commission_civic(p).is_some()
+    }
+
+    /// A stable name for a squad with several heroes, independent of the cells they occupy.
+    pub fn squad_hero(&self, layout: &SquadLayout) -> Option<UnitId> {
+        layout.cells.iter().flatten().copied().filter(|&u| self.unit_is_hero(u) && !self.unit_is_city_guard(u)).min()
     }
 
     /// The commissioned army a squad of `body` is dealt for, if so.
@@ -411,12 +433,53 @@ impl Game {
         self.squad_layouts_dealt(p, plot, eligible).0
     }
 
+    /// Seat heroes first, even if a soldier has a lower id. Only a deliberate assignment
+    /// follows a hero. In particular, a save with a hero in an old automatic formation must
+    /// never bring the entire army along. A lone loose hero can keep its old squad id.
+    fn hero_layouts(&self, p: PlayerId, plot: PlotIdx, units: &[UnitId], cap: i32) -> Vec<SquadLayout> {
+        let mut heroes: Vec<SquadLayout> = Vec::new();
+        for &u in units {
+            if !self.unit_is_hero(u) || self.unit_is_city_guard(u) {
+                continue;
+            }
+            let unit = &self.units[u];
+            let id = unit.squad.filter(|&s| {
+                self.squads.get(s).is_some_and(|sq| {
+                    sq.owner == p && !sq.dealt && !matches!(sq.body, SquadBody::Guard(_))
+                        && (sq.hand_set || (sq.body == SquadBody::Loose && !units.iter().any(|&x| x != u && self.units[x].squad == Some(s))))
+                })
+            });
+            let size = self.squad_size(u);
+            let cell = unit.squad_cell;
+            // Several heroes can be put together by hand. If their costs have since grown,
+            // the one that no longer fits gets its own formation.
+            let prior = id.and_then(|s| heroes.iter_mut().find(|l| l.squad == Some(s)));
+            let shared = prior.is_some();
+            if let Some(l) = prior {
+                if l.fits(cell, size) && self.squad_layout_places(l) + self.unit_squad_place_cost(u) <= cap {
+                    l.put(u, cell, size);
+                    continue;
+                }
+            }
+            let mut l = SquadLayout::new(p, if shared { None } else { id }, SquadBody::Loose, true);
+            if id.is_some() && l.fits(cell, size) {
+                l.put(u, cell, size);
+            } else {
+                self.squad_auto_cells(&mut l, &[u], plot);
+            }
+            heroes.push(l);
+        }
+        heroes
+    }
+
     /// [`Game::squad_layouts_among`] and the commissioned armies' reserves: the units of their
     /// pools (in `eligible`, if given) that were not dealt, each with its army.
     pub(crate) fn squad_layouts_dealt(&self, p: PlayerId, plot: PlotIdx, eligible: Option<&[UnitId]>) -> (Vec<SquadLayout>, Vec<(UnitId, ArmyId)>) {
         let mut units: Vec<UnitId> = self.map.plots[plot].units.iter().copied().filter(|&u| self.units.contains(u) && self.units[u].owner == p && self.unit_in_squads(u)).collect();
         units.sort();
         let cap = self.player_squad_places(p);
+        let automatic = self.player_hero_squads_only(p);
+        let mut heroes = self.hero_layouts(p, plot, &units, cap);
         // The units each valid squad keeps.
         let mut by_squad: BTreeMap<SquadId, Vec<UnitId>> = BTreeMap::new();
         let mut arriving: Vec<UnitId> = Vec::new();
@@ -424,7 +487,23 @@ impl Game {
         let mut pools: BTreeMap<ArmyId, Vec<UnitId>> = BTreeMap::new();
         let mut records: BTreeMap<ArmyId, SquadId> = BTreeMap::new();
         for &u in &units {
-            let stored = self.units[u].squad.filter(|&s| self.squads.contains(s) && self.squads[s].owner == p);
+            let mut stored = self.units[u].squad.filter(|&s| self.squads.contains(s) && self.squads[s].owner == p);
+            if !heroes.is_empty() {
+                if self.unit_is_hero(u) && !self.unit_is_city_guard(u) {
+                    continue;
+                }
+                // A soldier keeps its army and movement group. Its cell, while the hero is
+                // here, takes priority even when the soldier cannot fight this particular battle.
+                if let Some(l) = stored.and_then(|s| heroes.iter_mut().find(|l| l.squad == Some(s))) {
+                    let cell = self.units[u].squad_cell;
+                    let size = self.squad_size(u);
+                    if !self.unit_is_city_guard(u) && l.fits(cell, size) && self.squad_layout_places(l) + self.unit_squad_place_cost(u) <= cap {
+                        l.put(u, cell, size);
+                        continue;
+                    }
+                    stored = None;
+                }
+            }
             let note = |records: &mut BTreeMap<ArmyId, SquadId>, a: ArmyId| {
                 if let Some(s) = stored.filter(|&s| self.squads[s].dealt && self.squads[s].body == SquadBody::Army(a)) {
                     let r = records.entry(a).or_insert(s);
@@ -461,7 +540,7 @@ impl Game {
         order.sort_by_key(|&s| (self.squads[s].body.rank(), s));
         for s in order {
             let sq = &self.squads[s];
-            let mut layout = SquadLayout::new(p, Some(s), sq.body, sq.hand_set);
+            let mut layout = SquadLayout::new(p, Some(s), sq.body, sq.hand_set && !automatic);
             let mut kept: Vec<UnitId> = Vec::new();
             let mut places = 0;
             for &u in &by_squad[&s] {
@@ -471,7 +550,7 @@ impl Game {
                     arriving.push(u);
                     continue;
                 }
-                if sq.hand_set {
+                if layout.hand_set {
                     let cell = self.units[u].squad_cell;
                     if !layout.fits(cell, size) {
                         arriving.push(u);
@@ -482,7 +561,7 @@ impl Game {
                 places += cost;
                 kept.push(u);
             }
-            if !sq.hand_set {
+            if !layout.hand_set {
                 self.squad_auto_cells(&mut layout, &kept, plot);
             }
             layouts.push(layout);
@@ -512,6 +591,12 @@ impl Game {
         }
         // (Only a dealt squad with no unit to deal is empty.)
         layouts.retain(|l| l.cells.iter().any(|c| c.is_some()));
+        // No automatic arrival may fill an empty cell in a hero's squad. Merge them into
+        // the other loose squads in id order only after arrivals and the deal.
+        if !heroes.is_empty() {
+            layouts.extend(heroes);
+            layouts.sort_by_key(|l| (l.body.rank(), l.squad.is_none(), l.squad));
+        }
         (layouts, reserve)
     }
 
@@ -657,7 +742,7 @@ impl Game {
         }
         for (&s, us) in &members {
             // (A commissioned army's record goes with its army.)
-            if self.squads[s].dealt {
+            if self.squads[s].dealt || us.iter().any(|&u| self.unit_is_hero(u)) {
                 continue;
             }
             // A lone unit of an Auto squad arrives in its new body like any other unit.
@@ -686,6 +771,10 @@ impl Game {
                     _ => self.squads.insert_with(|id| Squad { id, owner: p, body: l.body, hand_set: l.hand_set, fought_turn: -1, fought: 0, dealt: dealt.is_some() }),
                 };
                 used.insert(id);
+                // This also upgrades an old hero's formation, and clears former hand-set
+                // cells when Military State takes over ordinary squads.
+                self.squads[id].body = l.body;
+                self.squads[id].hand_set = l.hand_set;
                 if let Some(a) = dealt {
                     records.insert(a, id);
                 }
@@ -727,115 +816,137 @@ impl Game {
         Ok((plot, layouts, i))
     }
 
-    /// Moves player `p`'s unit `u` to `cell` (`row * 3 + lane`; a large unit's first) of `dest`
-    /// (module comment, "Commands"); `None`: the first free cell of its best row there (the
-    /// centre lane first), else of its other rows in its rank order. Both squads become hand-set.
-    pub fn squad_move(&mut self, p: PlayerId, u: UnitId, dest: SquadDest, cell: Option<u8>) -> Result<(), &'static str> {
+    /// The rules and the command preview share a single, read-only validation. Soldiers
+    /// with no cell in the current deal are still candidates for a hero's entourage.
+    pub fn squad_move_check(&self, p: PlayerId, u: UnitId, dest: SquadDest, cell: Option<u8>) -> Result<(), &'static str> {
+        self.squad_move_plan(p, u, dest, cell).map(|_| ())
+    }
+
+    fn squad_move_plan(&self, p: PlayerId, u: UnitId, dest: SquadDest, cell: Option<u8>) -> Result<SquadMove, &'static str> {
         if !self.units.contains(u) || self.units[u].owner != p || !self.unit_in_squads(u) {
             return Err("that unit stands in no squad");
         }
         if self.unit_is_city_guard(u) {
             return Err("a guard stays in its city's guard squad");
         }
-        if let SquadDest::Squad(s) = dest {
-            if self.squads.get(s).is_some_and(|sq| matches!(sq.body, SquadBody::Guard(_))) {
-                return Err("only the city's guards stand in its guard squad");
-            }
-        }
-        if self.squad_body_dealt(self.unit_squad_body(u)).is_some() || matches!(dest, SquadDest::Squad(s) if self.squad_is_dealt(s)) {
-            return Err(SQUADS_DEALT);
-        }
+        let plot = self.unit_plot_opt(u).ok_or("that unit stands in no squad")?;
+        let layouts = self.squad_layouts_at(p, plot);
+        let source = layouts.iter().find(|l| l.contains(u));
+        let from = source.and_then(|l| l.squad);
+        let in_hero = source.is_some_and(|l| self.squad_hero(l).is_some());
+        let dealt = self.squad_body_dealt(self.unit_squad_body(u)).is_some() || from.is_some_and(|s| self.squad_is_dealt(s));
+        let automatic = self.player_hero_squads_only(p);
         let size = self.squad_size(u);
-        let cell = match (cell, dest) {
-            (Some(c), _) => c,
-            (None, SquadDest::New) => {
-                let best = self.unit_engage_row_order(u)[0].min(ROWS - 1);
-                SquadLayout::new(p, None, SquadBody::Loose, true).free_in_row(best, size).unwrap_or(0)
-            }
-            (None, SquadDest::Squad(s)) => {
-                let (_, layouts, i) = self.squad_find(p, s)?;
-                let order = self.unit_engage_row_order(u);
-                order.iter().find_map(|&r| layouts[i].free_in_row(r.min(ROWS - 1), size)).ok_or("that squad is full")?
-            }
-        };
-        if cell as usize >= SQUAD_CELLS || (cell % SQUAD_LANES) as i32 + size > SQUAD_LANES as i32 {
+        if cell.is_some_and(|c| c as usize >= SQUAD_CELLS || (c % SQUAD_LANES) as i32 + size > SQUAD_LANES as i32) {
             return Err("that cell is outside the squad");
         }
-        self.player_squad_sync(p);
-        let from = self.units[u].squad.ok_or("that unit stands in no squad")?;
-        // (A unit of no body dealt with a commissioned army.)
-        if self.squad_is_dealt(from) {
+        let SquadDest::Squad(s) = dest else {
+            // Taking a companion out of a hero squad returns it to normal duty. It never
+            // creates a second, editable squad under Military State.
+            let release = in_hero && !self.unit_is_hero(u) && (automatic || dealt || cell.is_none());
+            if !in_hero && dealt {
+                return Err(SQUADS_DEALT);
+            }
+            if !in_hero && automatic {
+                return Err(HEROES_ONLY);
+            }
+            if source.ok_or("that unit stands in no squad")?.units().len() <= 1 {
+                return Err("that unit is already a squad of its own");
+            }
+            let row = self.unit_engage_row_order(u)[0].min(ROWS - 1);
+            let cell = cell.unwrap_or_else(|| SquadLayout::new(p, None, SquadBody::Loose, true).free_in_row(row, size).unwrap_or(0));
+            return Ok(SquadMove { from, cell, swap: None, rehome: None, release });
+        };
+        let sq = self.squads.get(s).filter(|sq| sq.owner == p).ok_or("no such squad")?;
+        if matches!(sq.body, SquadBody::Guard(_)) {
+            return Err("only the city's guards stand in its guard squad");
+        }
+        if sq.dealt {
             return Err(SQUADS_DEALT);
         }
-        let from_cell = self.units[u].squad_cell;
-        let plot = self.unit_plot_opt(u).ok_or("that unit stands in no squad")?;
-        match dest {
-            SquadDest::New => {
-                let body = self.unit_squad_body(u);
-                let alone = self.players[p].units.iter().filter(|&&x| self.units[x].squad == Some(from)).count() <= 1;
-                if alone {
-                    return Err("that unit is already a squad of its own");
+        let Some(target) = layouts.iter().find(|l| l.squad == Some(s)) else {
+            let elsewhere = self.players[p].units.iter().any(|&x| self.units[x].squad == Some(s) && self.unit_in_squads(x));
+            return Err(if elsewhere { "that squad is on another plot" } else { "the squad has no units" });
+        };
+        let hero = self.squad_hero(target).is_some();
+        if !hero && dealt {
+            return Err(SQUADS_DEALT);
+        }
+        if !hero && automatic {
+            return Err(HEROES_ONLY);
+        }
+        let cell = match cell {
+            Some(c) => c,
+            None => self.unit_engage_row_order(u).iter().find_map(|&r| target.free_in_row(r.min(ROWS - 1), size)).ok_or("that squad is full")?,
+        };
+        let same = from == Some(s);
+        let mut plan = SquadMove { from, cell, swap: None, rehome: None, release: false };
+        // Only an ordinary cross-body move transfers army membership. A hero can take a
+        // volunteer from any friendly formation on the same plot.
+        if !hero && !self.squad_body_accepts(target.body, u, plot) {
+            self.squad_rehome_check(p, u, target.body)?;
+            plan.rehome = Some(target.body);
+        }
+        let mut occupants: Vec<UnitId> = (0..size as u8).filter_map(|k| target.cells[(cell + k) as usize]).filter(|&x| x != u).collect();
+        occupants.dedup();
+        let cost = self.unit_squad_place_cost(u);
+        let cap = self.player_squad_places(p);
+        match occupants.as_slice() {
+            [] => {
+                if !same && self.squad_layout_places(target) + cost > cap {
+                    return Err("that squad is full");
                 }
-                let id = self.squads.insert_with(|id| Squad { id, owner: p, body, hand_set: true, fought_turn: -1, fought: 0, dealt: false });
-                self.units[u].squad = Some(id);
-                self.units[u].squad_cell = cell;
-                self.squads[from].hand_set = true;
             }
-            SquadDest::Squad(s) => {
-                let (at, layouts, i) = self.squad_find(p, s)?;
-                if at != plot {
-                    return Err("that squad is on another plot");
-                }
-                let target = &layouts[i];
-                if !self.squad_body_accepts(target.body, u, plot) {
-                    // A drop on another body's squad moves the unit to that body (the army
-                    // commands' join and garrison), into the squad's free cell.
-                    let body = target.body;
-                    if matches!(body, SquadBody::Loose | SquadBody::Guard(_)) {
-                        return Err("that unit cannot join that squad");
-                    }
-                    if (0..size as u8).any(|k| target.cells[(cell + k) as usize].is_some()) {
+            &[o] if self.squad_size(o) == size && target.cell_of(o) == Some(cell) => {
+                let source = source.ok_or("there is no room in that cell")?;
+                // Never swap a soldier into a fixed cell of an automatic army or displace
+                // another squad's hero. Within a hero's grid every member can swap places.
+                if !same {
+                    if hero || in_hero || plan.rehome.is_some() || !self.squad_body_accepts(source.body, o, plot) {
                         return Err("there is no room in that cell");
                     }
-                    if self.squad_layout_places(target) + self.unit_squad_place_cost(u) > self.player_squad_places(p) {
+                    let other = self.unit_squad_place_cost(o);
+                    if self.squad_layout_places(target) - other + cost > cap || self.squad_layout_places(source) - cost + other > cap {
                         return Err("that squad is full");
                     }
-                    self.squad_rehome(p, u, body)?;
-                    return self.squad_move(p, u, SquadDest::Squad(s), Some(cell));
                 }
-                let mut occupants: Vec<UnitId> = (0..size as u8).filter_map(|k| target.cells[(cell + k) as usize]).filter(|&x| x != u).collect();
-                occupants.dedup();
-                match occupants.as_slice() {
-                    [] => {
-                        if s != from && self.squad_layout_places(target) + self.unit_squad_place_cost(u) > self.player_squad_places(p) {
-                            return Err("that squad is full");
-                        }
-                    }
-                    &[o] => {
-                        let fits = self.squad_size(o) == size && target.cell_of(o) == Some(cell) && self.squad_body_accepts(self.squads[from].body, o, plot);
-                        if !fits {
-                            return Err("there is no room in that cell");
-                        }
-                        // A swap between two squads keeps each within its places (a caster takes
-                        // its summons' places too).
-                        if s != from {
-                            let (cu, co) = (self.unit_squad_place_cost(u), self.unit_squad_place_cost(o));
-                            let source = layouts.iter().find(|l| l.squad == Some(from)).map_or(0, |l| self.squad_layout_places(l));
-                            let cap = self.player_squad_places(p);
-                            if self.squad_layout_places(target) - co + cu > cap || source - cu + co > cap {
-                                return Err("that squad is full");
-                            }
-                        }
-                        self.units[o].squad = Some(from);
-                        self.units[o].squad_cell = from_cell;
-                    }
-                    _ => return Err("there is no room in that cell"),
-                }
-                self.units[u].squad = Some(s);
-                self.units[u].squad_cell = cell;
-                self.squads[from].hand_set = true;
+                plan.swap = Some((o, source.cell_of(u).expect("source holds unit")));
+            }
+            _ => return Err("there is no room in that cell"),
+        }
+        Ok(plan)
+    }
+
+    /// Put a unit in a cell, split a squad, or release a hero's companion. No change on
+    /// refusal. Hand-setting the destination must never pin the automatic source formation.
+    pub fn squad_move(&mut self, p: PlayerId, u: UnitId, dest: SquadDest, cell: Option<u8>) -> Result<(), &'static str> {
+        let plan = self.squad_move_plan(p, u, dest, cell)?;
+        if let Some(body) = plan.rehome {
+            self.squad_rehome(p, u, body)?;
+        }
+        if let Some(s) = plan.from.filter(|&s| self.squads.contains(s)) {
+            if !self.squad_is_dealt(s) && !self.player_hero_squads_only(p) {
                 self.squads[s].hand_set = true;
             }
+        }
+        if let Some((other, cell)) = plan.swap {
+            self.units[other].squad = plan.from;
+            self.units[other].squad_cell = cell;
+        }
+        if plan.release {
+            self.units[u].squad = None;
+            self.units[u].squad_cell = 0;
+        } else {
+            let id = match dest {
+                SquadDest::New => {
+                    let body = self.unit_squad_body(u);
+                    self.squads.insert_with(|id| Squad { id, owner: p, body, hand_set: true, fought_turn: -1, fought: 0, dealt: false })
+                }
+                SquadDest::Squad(s) => s,
+            };
+            self.squads[id].hand_set = true;
+            self.units[u].squad = Some(id);
+            self.units[u].squad_cell = plan.cell;
         }
         self.player_squad_sync(p);
         Ok(())
@@ -890,14 +1001,27 @@ impl Game {
         }
     }
 
-    /// Gives player `p`'s squad `s` back to the auto formation.
-    pub fn squad_set_auto(&mut self, p: PlayerId, s: SquadId) -> Result<(), &'static str> {
+    /// Neither Auto nor sorting can detach a hero or its chosen companions. Military State
+    /// already arranges all ordinary formations without player orders.
+    pub fn squad_auto_check(&self, p: PlayerId, s: SquadId) -> Result<(), &'static str> {
         if !self.squads.contains(s) || self.squads[s].owner != p {
             return Err("no such squad");
         }
         if self.squad_is_dealt(s) {
             return Err(SQUADS_DEALT);
         }
+        if self.players[p].units.iter().any(|&u| self.units[u].squad == Some(s) && self.unit_is_hero(u)) {
+            return Err(HERO_MANUAL);
+        }
+        if self.player_hero_squads_only(p) {
+            return Err(HEROES_ONLY);
+        }
+        Ok(())
+    }
+
+    /// Gives player `p`'s squad `s` back to the auto formation.
+    pub fn squad_set_auto(&mut self, p: PlayerId, s: SquadId) -> Result<(), &'static str> {
+        self.squad_auto_check(p, s)?;
         self.squads[s].hand_set = false;
         self.player_squad_sync(p);
         Ok(())
@@ -906,6 +1030,14 @@ impl Game {
     /// Auto-sort (module comment, "Commands"): the units of player `p`'s squads `list` (on one
     /// plot), each body's apart, dealt into as few squads as hold them, all Auto.
     pub fn squad_auto_sort(&mut self, p: PlayerId, list: &[SquadId]) -> Result<(), &'static str> {
+        for &s in list {
+            self.squad_auto_check(p, s)?;
+        }
+        self.squad_sort_ordinary(p, list)
+    }
+
+    /// Internal automatic sorting remains available to the rules under Military State.
+    fn squad_sort_ordinary(&mut self, p: PlayerId, list: &[SquadId]) -> Result<(), &'static str> {
         if list.is_empty() {
             return Err("no squads chosen");
         }
@@ -920,6 +1052,7 @@ impl Game {
         let mut chosen: Vec<&SquadLayout> = Vec::new();
         for &s in list {
             match layouts.iter().find(|l| l.squad == Some(s)) {
+                Some(l) if self.squad_hero(l).is_some() => return Err(HERO_MANUAL),
                 Some(l) => {
                     if !chosen.iter().any(|c| c.squad == Some(s)) {
                         chosen.push(l);
@@ -978,7 +1111,7 @@ impl Game {
             }
             let bodies: BTreeSet<SquadBody> = layouts.iter().map(|l| l.body).filter(|&b| !matches!(b, SquadBody::Guard(_)) && self.squad_body_dealt(b).is_none()).collect();
             for body in bodies {
-                let of: Vec<&SquadLayout> = layouts.iter().filter(|l| l.body == body).collect();
+                let of: Vec<&SquadLayout> = layouts.iter().filter(|l| l.body == body && self.squad_hero(l).is_none()).collect();
                 let places: i32 = of.iter().map(|l| self.squad_layout_places(l)).sum();
                 if of.len() as i32 > (places + cap - 1) / cap {
                     out.push((plot, body));
@@ -991,8 +1124,8 @@ impl Game {
     /// Auto-sorts every squad of body `body` of player `p` on `plot` (after a sync).
     pub fn squad_auto_sort_body(&mut self, p: PlayerId, plot: PlotIdx, body: SquadBody) -> Result<(), &'static str> {
         self.player_squad_sync(p);
-        let ids: Vec<SquadId> = self.squad_layouts_at(p, plot).iter().filter(|l| l.body == body).filter_map(|l| l.squad).collect();
-        self.squad_auto_sort(p, &ids)
+        let ids: Vec<SquadId> = self.squad_layouts_at(p, plot).iter().filter(|l| l.body == body && self.squad_hero(l).is_none()).filter_map(|l| l.squad).collect();
+        self.squad_sort_ordinary(p, &ids)
     }
 }
 

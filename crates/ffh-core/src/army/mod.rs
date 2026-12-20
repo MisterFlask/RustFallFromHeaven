@@ -308,7 +308,11 @@ impl Game {
         // Units that are no army units (a hero now, a summon) belong to no army; nor does a unit
         // to an army that is gone or not its owner's or of another domain (a ship in an army, a
         // land unit in a fleet), nor a unit on its way to a waypoint.
+        let mut hero_squads = BTreeSet::new();
         for u in self.players[p].units.clone() {
+            if let Some(s) = self.units[u].squad.filter(|&s| self.squads.get(s).is_some_and(|sq| sq.hand_set) && self.unit_is_hero(u)) {
+                hero_squads.insert(s);
+            }
             if let Some(a) = self.units[u].army {
                 if !self.armies.contains(a) || self.armies[a].owner != p || self.unit_army_domain(u) != Some(self.armies[a].domain) || self.units[u].waypoint.is_some() {
                     self.units[u].army = None;
@@ -321,7 +325,18 @@ impl Game {
         // Armies whose units another army's group took (Civ4's grouping joined them): the first
         // army that took any.
         let mut absorbed: BTreeMap<ArmyId, ArmyId> = BTreeMap::new();
-        for grp in self.players[p].groups.clone() {
+        // An order to the regular soldiers can leave just the hero's companions in
+        // the older movement group. Give the regulars first claim on their army's
+        // identity and commission, whichever group moved. Preserve other ordering.
+        let mut groups = self.players[p].groups.clone();
+        if !hero_squads.is_empty() {
+            groups.sort_by_cached_key(|&grp| {
+                let Some(group) = self.groups.get(grp) else { return false };
+                let mut soldiers = group.units.iter().filter_map(|&u| self.units.get(u)).filter(|u| u.army.is_some()).peekable();
+                soldiers.peek().is_some() && soldiers.all(|u| u.squad.is_some_and(|s| hero_squads.contains(&s)))
+            });
+        }
+        for grp in groups {
             if !self.groups.contains(grp) {
                 continue;
             }

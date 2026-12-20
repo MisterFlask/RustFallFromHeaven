@@ -19,7 +19,7 @@
 // allowance):
 // - armies-commissions.png: the Armies screen's head (commissions, soldiers) and its first card
 //   (an army that may be given a commission).
-// - armies-commissioned-card.png: the commissioned army's card with `Next battle:`.
+// - armies-commissioned-card.png: the commissioned army's card and roster.
 // - armies-soldiers-calc.png, armies-commissions-calc.png: the head with each line's calculation.
 // - muster-dialog-pool.png: its Muster dialog: `Paid by: the pool`, the places, the pool's turns.
 // - finance-soldier-upkeep.png: the finance screen's gold lines, the curve's calculation open.
@@ -146,7 +146,7 @@ async function shotsCommissions(browser, bin, saves) {
     const press = (sel) => page.evaluate((s) => document.querySelector(s).click(), sel);
     await page.evaluate(() => void window.ffh.openScreen("armies"));
     const card = `.army-card[data-army="${st.army}"]`;
-    await until(() => page.evaluate((s) => !!document.querySelector(`${s} .next-battle .sq-card`) && !!document.querySelector(".army-head .soldier-line"), card), "the Armies screen's head and the commissioned card", 90000);
+    await until(() => page.evaluate((s) => !!document.querySelector(`${s} .army-roster summary`) && !!document.querySelector(".army-head .soldier-line"), card), "the Armies screen's head and the commissioned card", 90000);
     await sleep(800);
     // The screen as it is: the head's lines, then the top (commissioned) army's card.
     await page.evaluate(() => {
@@ -156,7 +156,8 @@ async function shotsCommissions(browser, bin, saves) {
     await sleep(400);
     const top = await page.evaluate(() => document.querySelector(".army-list .army-card").dataset.army);
     await shoot(page, await boxOf(page, ['.modal[data-tag="armies"] .modal-head', ".army-head", `.army-card[data-army="${top}"]`], 6), "armies-commissions.png");
-    // The commissioned army's card.
+    // The commissioned army's card with the optional unit roster expanded.
+    await press(`${card} .army-roster summary`);
     await page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: "start" }), card);
     await sleep(400);
     await shoot(page, await boxOf(page, [card], 6), "armies-commissioned-card.png");

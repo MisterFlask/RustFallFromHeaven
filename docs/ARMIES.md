@@ -57,6 +57,13 @@ new-game screen); the owner removed it, with those of the cultural actions and t
 commits (docs/ENGAGEMENTS.md, "Squads"); the army commands keep whole squads together where they
 can (a squad split off or merged whole keeps its cells).
 
+**Hero squads.** A hero commands a hand-set formation under every civic.
+Ordinary troops can serve in it without first changing their army or garrison.
+While together, they appear and fight with the hero and still count on the
+parent roll. If they march separately, troops under direct command have first
+claim on the original army's name and commission. Movement groups then
+determine the new army or garrison as usual.
+
 **Army units.** Land units with a strength and a unit combat, except heroes (`PROMOTION_HERO`: a
 unit that has it, and so a unit type that gives it for free), summons (a duration), animals
 (`UnitInfo::animal`: a civilization's Wolf Pack or Bear, since 2026-11-10; it fights beside an army
@@ -148,8 +155,10 @@ armies at will. A commissioned army:
 - has its soldiers promoted automatically (not its arcane casters and heroes).
 
 An army without a commission is as legal as before: it pays the curve past the allowance,
-musters from the city it stands in, keeps its hand-set or Auto squads and its hand-picked
-promotions.
+musters from the city it stands in and keeps its hand-picked promotions. Under
+Military State the rules arrange all ordinary formations, including uncommissioned
+groups and garrisons. The player can assign, position or release companions
+through **Hero squads**. Other civics allow hand-setting ordinary squads too.
 
 **Waypoints** (`army/waypoint.rs`). A city may have a waypoint (`City::waypoint`): a plot, or an
 army or fleet of its owner.

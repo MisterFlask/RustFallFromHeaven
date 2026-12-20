@@ -244,3 +244,139 @@ fn squad_commands_change_the_board_the_views_show() {
     assert_eq!(list.len(), units.len().div_ceil(cap), "{list:?}");
     assert!(list.iter().all(|sq| flag(sq, "auto")), "{list:?}");
 }
+
+#[test]
+fn military_state_orders_and_views_distinguish_gildens_escort_from_the_army() {
+    let (mut g, a, units) = game();
+    let civic = g.d.t::<CivicType>("CIVIC_MILITARY_STATE");
+    let option = g.d.civics[civic].civic_option_type.unwrap();
+    g.player_set_civics(H, option, Some(civic));
+    let (x, y) = g.map.xy(g.army_plot(a).unwrap());
+    let hero = g.player_init_unit(H, g.d.t::<UnitType>("UNIT_GILDEN"), x, y, None, None);
+    let worker = g.player_init_unit(H, g.d.t::<UnitType>("UNIT_WORKER"), x, y, None, None);
+    g.player_army_sync(H);
+    let sid = g.units[hero].squad.unwrap();
+    let line = units.iter().copied().find(|&u| g.units[u].squad.is_some()).unwrap();
+    let outside = units.iter().copied().find(|&u| g.units[u].squad.is_none()).unwrap();
+    let ordinary = g.units[line].squad.unwrap();
+    let v = Viewer::new(&g, H, false);
+    assert!(flag(&view::me(&v), "hero_squads_only"));
+    let roster = listed(&v);
+    assert!(flag(&listed_unit(&roster, hero), "hero"));
+    assert!(flag(&listed_unit(&roster, outside), "can_escort"));
+    assert!(listed_unit(&roster, worker).get("can_escort").is_none());
+    let layout = squads(&g, &[hero]);
+    assert!(flag(layout.iter().find(|s| flag(s, "dealt")).unwrap(), "automatic"));
+    let enter = |unit| Command::SquadMove { unit, squad: Some(sid), cell: None };
+    let before = g.save();
+    refused(run(&mut g, &enter(worker)));
+    refused(run(&mut g, &Command::SquadMove { unit: outside, squad: Some(ordinary), cell: None }));
+    refused(run(&mut g, &Command::SquadAuto { squad: sid }));
+    refused(run(&mut g, &Command::SquadSort { squads: vec![sid, ordinary] }));
+    assert_eq!(g.save(), before);
+    run(&mut g, &enter(outside)).unwrap();
+    run(&mut g, &enter(line)).unwrap();
+    let layout = squads(&g, &[hero]);
+    let (index, cell) = where_is(&layout, outside);
+    assert_eq!(where_is(&layout, hero).0, index);
+    assert_eq!(where_is(&layout, line).0, index);
+    let fixed = &layout[index];
+    assert_eq!(int(fixed, "hero"), hero.0 as i64);
+    assert!(!flag(fixed, "automatic") && !flag(fixed, "auto") && !flag(fixed, "dealt"));
+    let v = Viewer::new(&g, H, false);
+    let soldier = listed_unit(&listed(&v), outside);
+    assert_eq!(int(&soldier, "army"), a.0 as i64);
+    assert_eq!(int(soldier.get("squad").unwrap(), "hero"), hero.0 as i64);
+    assert_eq!(int(soldier.get("stand").unwrap(), "cell"), cell as i64);
+    let dealt = layout.iter().find(|s| flag(s, "dealt")).unwrap();
+    assert_eq!(int(dealt, "reserve") + int(dealt, "places"), units.len() as i64 - 2);
+    run(&mut g, &Command::SquadMove { unit: outside, squad: None, cell: None }).unwrap();
+    assert_ne!(g.units[outside].squad, Some(sid));
+    assert_eq!(g.units[outside].army, Some(a));
+    g.army_decommission(H, a).unwrap();
+    let normal = g.units[outside].squad.unwrap();
+    assert!(!g.squad_is_dealt(normal));
+    refused(run(&mut g, &Command::SquadMove { unit: outside, squad: Some(normal), cell: Some(1) }));
+    refused(run(&mut g, &Command::SquadAuto { squad: normal }));
+    refused(run(&mut g, &Command::SquadSort { squads: vec![normal] }));
+    run(&mut g, &enter(outside)).unwrap();
+    // Removing the civic, unlike just ending one commission, restores ordinary editing.
+    g.player_set_civics(H, option, None);
+    g.player_army_sync(H);
+    assert!(!flag(&view::me(&Viewer::new(&g, H, false)), "hero_squads_only"));
+    assert_eq!(g.units[outside].squad, Some(sid));
+    let ordinary = units.iter().find_map(|&u| g.units[u].squad.filter(|&s| s != sid)).unwrap();
+    run(&mut g, &Command::SquadAuto { squad: ordinary }).unwrap();
+    refused(run(&mut g, &Command::SquadAuto { squad: sid }));
+}
+
+#[test]
+fn a_legacy_automatic_hero_gets_an_editable_grid_on_load() {
+    use ffh_play::{human::AdvisorAnswerer, Session, SessionOptions};
+    use std::sync::Arc;
+
+    let (mut g, a, troops) = game();
+    g.setup.players[0].human = true;
+    g.setup.players[0].slot_status = ffh_core::setup::SlotStatus::Taken;
+    g.player_update_human(H);
+    let civic = g.d.t::<CivicType>("CIVIC_MILITARY_STATE");
+    g.player_set_civics(H, g.d.civics[civic].civic_option_type.unwrap(), Some(civic));
+    let (x, y) = g.map.xy(g.army_plot(a).unwrap());
+    let hero = g.player_init_unit(H, g.d.t::<UnitType>("UNIT_GILDEN"), x, y, None, None);
+    g.player_army_sync(H);
+    // Old saves gave a hero the same squad id as the soldiers in the deal.
+    let old = troops.iter().find_map(|&u| g.units[u].squad).unwrap();
+    assert!(g.squads[old].dealt);
+    g.units[hero].squad = Some(old);
+    let bytes = g.save();
+    let session = Session::load(&bytes, None, Arc::new(AdvisorAnswerer), SessionOptions::default()).unwrap();
+    session.read(|restored| {
+        let id = restored.units[hero].squad.unwrap();
+        assert_ne!(id, old);
+        assert!(restored.squads[id].hand_set);
+        assert!(troops.iter().all(|&u| restored.units[u].squad != Some(id)));
+        restored.squad_move_check(H, troops[0], ffh_core::army::SquadDest::Squad(id), None).unwrap();
+    });
+}
+
+/// Either force can march away. Gilden keeps his companion and the other
+/// soldiers keep their army's name, orders and commission.
+#[test]
+fn a_hero_and_the_parent_army_can_march_separately() {
+    for march_hero in [true, false] {
+        let (mut g, army, units) = game();
+        let civic = g.d.t::<CivicType>("CIVIC_MILITARY_STATE");
+        g.player_set_civics(H, g.d.civics[civic].civic_option_type.unwrap(), Some(civic));
+        let from = g.army_plot(army).unwrap();
+        let (x, y) = g.map.xy(from);
+        let hero = g.player_init_unit(H, g.d.t::<UnitType>("UNIT_GILDEN"), x, y, None, None);
+        g.player_army_sync(H);
+        let sid = g.units[hero].squad.unwrap();
+        let companion = units[0];
+        run(&mut g, &Command::SquadMove { unit: companion, squad: Some(sid), cell: None }).unwrap();
+        let cell = g.units[companion].squad_cell;
+        let viewer = Viewer::new(&g, H, false);
+        let group = view::units::group(&viewer, &units[1..]).unwrap();
+        let orders: Vec<_> = group.get("actions").unwrap().as_arr().unwrap().iter()
+            .filter_map(|a| a.get("army").and_then(Json::as_str)).collect();
+        assert!(orders.contains(&"decommission"), "{orders:?}");
+        assert!(!orders.contains(&"split"));
+        let (tx, ty) = (-1..=1)
+            .flat_map(|dy| (-1..=1).map(move |dx| (x + dx, y + dy)))
+            .find(|&(tx, ty)| g.map.plot_xy(tx, ty).is_some_and(|q| !g.plot_is_water(q) && !g.plot_is_impassable(q) && g.map.plots[q].units.is_empty()))
+            .expect("an adjacent free land plot");
+        let to = g.map.plot_xy(tx, ty).unwrap();
+        let moving = if march_hero { vec![hero, companion] } else { units[1..].to_vec() };
+        run(&mut g, &Command::Move { units: moving, x: tx, y: ty, append: false, declare_war: None, confirm_end_siege: false }).unwrap();
+        for u in [hero, companion] {
+            assert_eq!(g.unit_plot_opt(u), Some(if march_hero { to } else { from }));
+            assert_eq!(g.units[u].squad, Some(sid));
+        }
+        assert_eq!(g.units[companion].squad_cell, cell);
+        assert!(g.armies[army].commissioned);
+        for &u in &units[1..] {
+            assert_eq!(g.unit_plot_opt(u), Some(if march_hero { from } else { to }));
+            assert_eq!(g.units[u].army, Some(army), "which force marched? hero = {march_hero}");
+        }
+    }
+}

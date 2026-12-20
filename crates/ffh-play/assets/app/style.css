@@ -643,23 +643,21 @@ ul.muster-pending li, ol.muster-orders li { padding: 2px 0; }
 .muster-dialog .muster-remove, ul.muster-pending button { min-width: 32px; min-height: 28px; }
 .army-garrison { margin: 4px 0; }
 /* Military State (armies.js, squads.js, hud.js; docs/MUSTER.md): the Armies screen's head, a
-   commissioned army's mark, its next battle's squad, collapsible roster, and HUD pills. */
+   commission badge, collapsible roster and HUD pills. */
 .army-head { display: flex; flex-direction: column; gap: 2px; margin: 0 0 6px; }
 .army-head .pool-line { color: var(--c-ochre); }
 .badge.commissioned { color: var(--c-vellum); border-color: var(--c-ochre); background: rgba(176, 132, 52, 0.25); margin-left: 4px; }
 .army-places { margin-left: 4px; }
-.army-dealt { margin: 4px 0; }
-.army-dealt details.army-roster { margin-top: 4px; }
-.army-dealt details.army-roster summary { cursor: pointer; }
-.army-dealt ul.army-units { margin: 2px 0 4px; padding-left: 22px; columns: 2; column-gap: 16px; }
-.next-battle-head { font-weight: bold; margin: 4px 0 2px; }
-.sq-badge.dealt { color: var(--c-ochre); }
+.army-roster { margin-block: 4px; }
+.army-roster summary { cursor: pointer; }
+.army-roster ul.army-units { margin: 2px 0 4px; padding-left: 22px; columns: 220px 2; column-gap: 16px; }
+.army-roster li { break-inside: avoid; }
+.with-hero { color: var(--iso-gold-lt, #efd79e); }
 .muster-places { color: var(--c-vellum); }
 .muster-places.warn { color: var(--c-amber, #e0a040); }
 .muster-paused { font-weight: 600; }
 .muster-option .muster-large { font-size: 0.85em; margin-left: 4px; }
 button.stat.muster-pool { color: var(--c-ochre); }
-.strip-squad.reserve .strip-num { font-size: 0.72em; letter-spacing: 0.02em; }
 /* Waypoints (armies.js): the city screen's line, an army card's Waypoint of / On the way, the unit
    panel's line and badge. */
 .city-waypoint { margin: 4px 0; display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; }
@@ -2113,3 +2111,52 @@ td > .casus-belli-line, td > .war-standing { font-size: 0.92em; margin-top: 2px;
 .plot-vassal-pin button { margin-top: 4px; }
 
 
+
+/* A hero's fixed places and the soldiers available on the same tile. */
+.sq-board.hero-board { gap: 12px; }
+.hero-board .sq-instructions { margin: 0; min-height: 21px; }
+.hero-workspace { display: flex; align-items: flex-start; gap: 20px; flex-wrap: wrap; }
+.hero-workspace .sq-list { flex: 1 0 236px; display: grid; grid-template-columns: repeat(auto-fit, minmax(216px, 1fr)); }
+.hero-workspace .sq-card { width: 100%; min-width: 0; padding: 9px; border: 1px solid #977a42; border-radius: 6px; background: linear-gradient(#212838, #0e1421); }
+.hero-workspace .sq-name { color: var(--iso-gold-lt, #f2d78b); font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
+.hero-workspace .sq-head { margin-bottom: 9px; }
+.hero-workspace .sq-count { margin-left: auto; font-size: 13px; }
+.hero-workspace .sq-grid { grid-template-columns: 42px repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, 52px); }
+.hero-workspace .sq-rlab { font-size: 12px; }
+.hero-workspace .sq-cell, .hero-workspace .sq-unit { border-radius: 4px; }
+.hero-workspace .sq-unit { border-color: #a88444; background: linear-gradient(#394056, #161d2c); }
+.hero-workspace .sq-unit.picked { border-color: #ffecae; background: linear-gradient(#795629, #432f17); }
+.hero-workspace .sq-unit.drop, .hero-workspace .sq-cell.drop { box-shadow: inset 0 0 0 2px #fff1bb; background: #3d526d; }
+.hero-workspace .sq-cell.target { cursor: pointer; border-color: #e5c483; background-color: #e9bf5512; }
+.hero-workspace .sq-cell.target:is(:hover,:focus-visible) { outline: 2px solid #ffe298; outline-offset: -1px; }
+.hero-workspace .sq-return { grid-column: 1 / -1; min-height: 37px; }
+.hero-workspace .sq-return[aria-disabled="true"] { opacity: .65; cursor: default; }
+.hero-workspace .sq-return.drop { outline: 2px solid #e3bc72; }
+.hero-workspace .sq-attach { margin-top: 8px; width: 100%; }
+.hero-workspace .sq-soldiers { flex: 2 1 290px; min-width: 0; }
+.hero-workspace .sq-soldiers h4 { margin-top: 0; }
+.hero-workspace .sq-origin { font-weight: 600; margin: 8px 0 4px; }
+.hero-workspace .sq-choices { display: flex; flex-wrap: wrap; gap: 4px; }
+.hero-workspace .sq-candidate { width: 49px; height: 49px; padding-bottom: 4px; }
+.sq-candidate .chip-hp { position: absolute; left: 4px; right: 4px; bottom: 2px; height: 3px; background: #080a0d; }
+.sq-candidate .chip-hp > span { display: block; height: 100%; background: #80cf79; }
+.hero-workspace .sq-soldiers p { margin: 12px 0 0; }
+.command-roster { display: grid; gap: 12px; }
+.roster-group .roster-title { font-size: 15px; padding: 0 0 3px; }
+.roster-members { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 5px; }
+.roster-member { display: flex; align-items: center; border-radius: 5px; background: #101928; border: 1px solid #62604f; padding-right: 4px; }
+.roster-member.selected { border-color: #f5d283; background: #422f18; }
+.command-roster button.roster-pick {
+  flex: 1; display: grid; grid-template-columns: 36px minmax(0, 1fr); justify-items: center; align-items: center;
+  background: transparent; border: 0; border-image: none; box-shadow: none; padding: 5px; min-height: 50px;
+}
+.command-roster .roster-pick > span:last-child { justify-self: stretch; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.command-roster .roster-pick small { display: block; font-size: 12px; opacity: .8; }
+.command-roster button.roster-info { min-width: 32px; min-height: 32px; padding: 1px; border-radius: 50%; font: italic bold 16px Georgia, serif; }
+@media (max-width: 620px) {
+  .hero-workspace { gap: 12px; }
+  .hero-workspace .sq-list { flex: 1 1 100%; }
+  .hero-workspace .sq-soldiers { flex-basis: 100%; }
+  .hero-workspace .sq-card { padding: 6px; }
+  .hero-workspace .sq-candidate { width: 45px; height: 47px; }
+}

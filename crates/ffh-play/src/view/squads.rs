@@ -13,26 +13,34 @@ use ffh_data::UnitType;
 use crate::json::Json;
 use crate::view::{city_name, Viewer};
 
-/// Unit `u`'s squad, from what the last sync wrote (`Unit::squad`, `Unit::squad_cell`): `{id,
-/// num, cell, auto, dealt}` (`num`: its number within its body on the unit's plot, 1-based, as the
-/// layouts order them: by id; `dealt`: a commissioned army's squad, dealt at each battle:
-/// docs/MUSTER.md, section 7), or null for a unit in no squad (a commissioned army's reserve).
+/// The last synced formation and cell, or null when the unit has no cell.
+/// `num` is its one-based position within its body. `auto` tracks the layout
+/// mode. `automatic` locks player editing under Military State, and `dealt`
+/// identifies a commissioned army's temporary line. `hero` names the leader
+/// of a hand-set hero formation, shared across all its members.
 pub fn unit_squad(g: &Game, u: UnitId) -> Json {
     let unit = &g.units[u];
     let Some(s) = unit.squad.filter(|&s| g.squads.contains(s) && g.unit_in_squads(u)) else { return Json::Null };
     let sq = &g.squads[s];
     let mut before: Vec<SquadId> = Vec::new();
+    let mut hero: Option<UnitId> = None;
     if let Some(plot) = g.unit_plot_opt(u) {
         for &x in &g.map.plots[plot].units {
             if !g.units.contains(x) || g.units[x].owner != unit.owner || !g.unit_in_squads(x) {
                 continue;
+            }
+            if sq.hand_set && g.units[x].squad == Some(s) && g.unit_is_hero(x) {
+                hero = Some(hero.map_or(x, |h| h.min(x)));
             }
             if let Some(t) = g.units[x].squad.filter(|&t| t < s && g.squads.contains(t) && g.squads[t].body == sq.body && !before.contains(&t)) {
                 before.push(t);
             }
         }
     }
-    crate::jobj! { "id" => s, "num" => before.len() + 1, "cell" => unit.squad_cell, "auto" => !sq.hand_set, "dealt" => sq.dealt }
+    crate::jobj! {
+        "id" => s, "num" => before.len() + 1, "cell" => unit.squad_cell, "auto" => !sq.hand_set, "dealt" => sq.dealt,
+        "hero" => hero, "automatic" => sq.dealt || (hero.is_none() && g.player_hero_squads_only(unit.owner))
+    }
 }
 
 /// Where a listed unit stands on its plot (the unit's `stand`): its squad's rank among the squads
@@ -141,13 +149,14 @@ fn layout_json(g: &Game, owner: PlayerId, l: &SquadLayout, num: u32) -> Json {
         .map(|s| crate::jobj! { "cell" => s.cell, "type" => Json::idx(s.unit_type), "caster" => s.caster, "large" => g.d.units[s.unit_type].large })
         .collect();
     let dealt = l.squad.is_some_and(|s| g.squad_is_dealt(s)) || matches!(l.body, SquadBody::Army(a) if g.army_squads_dealt(a));
-    let reserve: i32 = match l.body {
-        SquadBody::Army(a) if dealt && g.armies.contains(a) => {
-            let in_line = l.units().iter().filter(|&&(u, _)| g.units.get(u).is_some_and(|unit| unit.army == Some(a))).count();
-            g.army_units(a).len().saturating_sub(in_line) as i32
-        }
+    // Only an army's own unassigned soldiers count. The soldiers serving with heroes
+    // have their own places even though the parent roster still includes them.
+    let reserve = match l.body {
+        SquadBody::Army(a) if dealt && g.armies.contains(a) => g.army_units(a).iter()
+            .filter(|&&u| g.units[u].squad.is_none() && g.unit_in_squads(u)).count() as i32,
         _ => 0,
     };
+    let hero = g.squad_hero(l);
     crate::jobj! {
         "id" => l.squad,
         "num" => num,
@@ -158,6 +167,8 @@ fn layout_json(g: &Game, owner: PlayerId, l: &SquadLayout, num: u32) -> Json {
         "auto" => !l.hand_set,
         // A commissioned army's squad (docs/MUSTER.md, section 7): dealt at each battle, read only.
         "dealt" => dealt,
+        "hero" => hero,
+        "automatic" => dealt || (hero.is_none() && g.player_hero_squads_only(owner)),
         "reserve" => reserve,
         "places" => places,
         "max_places" => max_places,
@@ -168,7 +179,7 @@ fn layout_json(g: &Game, owner: PlayerId, l: &SquadLayout, num: u32) -> Json {
 }
 
 /// The human's squads on `plot` (all of its bodies there, or only `body`'s), in the rules' order:
-/// `[{id, num, body (its label), kind ("army" | "garrison" | "guard" | "loose"), army, city, auto, dealt, places,
+/// `[{id, num, body (its label), kind ("army" | "garrison" | "guard" | "loose"), army, city, auto, automatic, hero, dealt, places,
 /// max_places, cells (9 unit ids or null, row * 3 + lane, row 0 the front; a large unit in both
 /// of its cells), summons ([{cell, type, caster, large}]: its casters' bound summons)}]`. Empty for a plot the human has no squads on (or another player's units).
 pub fn plot_squads(v: &Viewer, plot: PlotIdx, body: Option<SquadBody>) -> Json {

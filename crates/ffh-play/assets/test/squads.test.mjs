@@ -3,11 +3,51 @@
 // rules in the battle screens' words (app/battle_log.js).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { roman, squadName, bestRow, offRowText, stripGroups } from "../app/squads.js";
+import { roman, squadName, bestRow, offRowText, stripGroups, commandGroups, commandSelection, groupSelection, selectedCommand, boardUnits, escortCandidates } from "../app/squads.js";
 import * as L from "../app/battle_log.js";
 
 const archer = { id: 7, engage_actions: [{ kind: "Shoot", n: 1 }, { kind: "Shoot", n: 2 }, { kind: "Shoot", n: 2 }] };
 const warrior = { id: 8, engage_actions: [{ kind: "Strike", n: 2 }, { kind: "Strike", n: 1 }, { kind: "Strike", n: 1 }] };
+
+test("a crowded Military State tile shows whole forces and a separate civilian group", () => {
+  let next = 1;
+  const make = (n, extra) => Array.from({ length: n }, () => ({ id: next++, ...extra }));
+  const soldiers = make(8, { army: 0, type: 2, can_escort: true });
+  for (const u of soldiers.slice(0, 4)) u.squad = { id: 51, dealt: true };
+  const hero = { id: 0, type: 10, hero: true, squad: { id: 45, hero: 0 } };
+  const tile = [...soldiers, ...make(4, { army: 2, can_escort: true }), ...make(1, { army: 3, can_escort: true }),
+    ...make(1, { army: 4, can_escort: true }), ...make(9, { garrison: 0, can_escort: true }),
+    ...make(4, { guard: true, garrison: 0 }), ...make(5, { type: 99 }), hero];
+  const counts = (units) => commandGroups(units).map((g) => [g.key, g.units.length]);
+  assert.deepEqual(counts(tile), [["army:0", 8], ["army:2", 4], ["army:3", 1], ["army:4", 1],
+    ["garrison:0", 9], ["guards:0", 4], ["type:99", 5], ["hero:0", 1]]);
+  assert.equal(escortCandidates(tile).length, 23);
+  // The first and last came from different parts of the engine's deal.
+  const board = [{ id: 45, hero: 0, cells: [1, null, 8, null, 0, null, null, null, null] }];
+  const current = boardUnits(tile, board);
+  const groups = commandGroups(current);
+  assert.equal(new Set(groups.flatMap((g) => g.units.map((u) => u.id))).size, 33);
+  assert.equal(groups.flatMap((g) => g.units).length, 33);
+  assert.equal(groups.find((g) => g.key === "army:0").units.length, 6);
+  const party = selectedCommand(groups, [8, 0, 1]);
+  assert.equal(party.lead.id, 0);
+  assert.deepEqual(party.units.map((u) => u.id), [0, 1, 8]);
+  assert.equal(escortCandidates(current).length, 21);
+  assert.deepEqual(groupSelection([0], current, true), [0, 1, 8]);
+  assert.deepEqual(groupSelection([8], current, true), [8, 1, 0]);
+  assert.deepEqual(groupSelection([1, 2, 3, 8], current, true), [2, 3]);
+  assert.deepEqual(groupSelection([1, 2, 3, 8], current, false), [1, 2, 3, 8]);
+  assert.deepEqual(groupSelection([0, 1, 2, 3, 8], current, true), [0, 1, 2, 3, 8]);
+  assert.equal(selectedCommand(groups, [0]), undefined);
+  assert.deepEqual(commandSelection([5], party.units, false), [0, 1, 8]);
+  assert.deepEqual(commandSelection([5, 1], party.units, true), [5, 1, 0, 8]);
+  assert.deepEqual(commandSelection([0, 1, 8, 9], party.units, true), [9]);
+  // The map view can still show the old squad when release answers. Follow
+  // the new board, so the soldier is immediately available for reassignment.
+  const released = boardUnits(current, [{ id: 45, hero: 0, cells: [null, null, 8, null, 0] }]);
+  assert.equal(escortCandidates(released).length, 22);
+  assert.deepEqual(counts(released)[0], ["army:0", 7]);
+});
 
 test("squad numerals", () => {
   assert.deepEqual([1, 2, 3, 4, 9].map(roman), ["I", "II", "III", "IV", "IX"]);

@@ -229,41 +229,199 @@ fn large_units_fill_two_places() {
     assert_eq!(golems.len(), 4, "the other two large units");
 }
 
-/// A hero on the plot is dealt in by the same rule (it has not fought; the army's units have); a
-/// hero that holds a cell in the garrison's squad stays there.
+fn military_state(w: &mut World) {
+    let civic = w.g.d.t::<CivicType>("CIVIC_MILITARY_STATE");
+    let option = w.g.d.civics[civic].civic_option_type.unwrap();
+    w.g.player_set_civics(w.p0, option, Some(civic));
+    w.g.player_army_sync(w.p0);
+    assert!(w.g.player_hero_squads_only(w.p0));
+}
+
+/// Heroes keep their own orders even when they arrive beside an army. Either a front-line
+/// soldier or one outside the current deal can be assigned and arranged by hand.
 #[test]
-fn heroes_are_dealt_in_unless_in_a_garrison_squad() {
+fn gilden_and_his_escorts_stand_apart_from_the_automatic_army() {
     let mut w = world();
-    let (p0, from) = (w.p0, w.from);
-    let (x, y) = w.g.map.xy(from);
-    w.g.player_init_city(p0, x, y, true, true);
-    let warrior = w.units(p0, "UNIT_WARRIOR", from, 1);
-    let garrison = w.g.unit_squad_body(warrior[0]);
-    assert!(matches!(garrison, SquadBody::Garrison(_)), "{garrison:?}");
-    let kept = w.units(p0, "UNIT_DONAL", from, 1)[0];
-    assert_eq!(w.g.unit_squad_body(kept), SquadBody::Loose);
-    let in_garrison = |w: &World| w.g.squad_layouts_at(p0, from).iter().any(|l| l.body == garrison && l.cell_of(kept).is_some());
-    assert!(in_garrison(&w), "the hero arrives in the garrison's squad");
-    let (a, all) = w.army(p0, from, &[("UNIT_AXEMAN", 5)], true);
-    w.fought(&all);
-    let hero = w.units(p0, "UNIT_DONAL", from, 1)[0];
-    let d = w.dealt(a, from);
-    assert!(d.contains(&hero), "the fresh hero is dealt: {d:?}");
-    assert!(!d.contains(&kept));
-    assert!(in_garrison(&w), "the garrison's hero keeps its cell");
-    // Not dealt, the hero stays in the army's pool: the record holds it. (Of the axemen's kind,
-    // it waits behind them once it fought most; of another kind, its kind's share may still
-    // deal it.)
-    w.fought(&[hero]);
-    w.fought(&[hero]);
-    let d = w.dealt(a, from);
-    if w.class(hero) != w.class(all[0]) && d.contains(&hero) {
-        return;
+    let (p, at) = (w.p0, w.from);
+    let (a, soldiers) = w.army(p, at, &[("UNIT_WARRIOR", 7)], false);
+    military_state(&mut w);
+    assert!(w.g.army_squads_dealt(a));
+    let hero = w.units(p, "UNIT_GILDEN", at, 1)[0];
+    let s = w.g.units[hero].squad.unwrap();
+    let dest = SquadDest::Squad(s);
+    assert!(w.g.squads[s].hand_set && !w.g.squads[s].dealt);
+    assert!(!w.dealt(a, at).contains(&hero));
+    let first = w.dealt(a, at)[0];
+    let other = *soldiers.iter().find(|&&u| w.g.units[u].squad.is_none()).unwrap();
+    w.g.squad_move(p, hero, dest, Some(7)).unwrap();
+    w.g.squad_move(p, first, dest, Some(0)).unwrap();
+    w.g.squad_move_check(p, other, dest, Some(1)).unwrap();
+    w.g.squad_move(p, other, dest, Some(1)).unwrap();
+    w.g.squad_move(p, other, dest, Some(0)).unwrap();
+    assert_eq!(w.g.units[first].squad_cell, 1);
+    assert_eq!(w.g.units[other].squad_cell, 0);
+    assert!(w.g.squad_set_auto(p, s).is_err());
+    assert!(w.g.squad_auto_sort(p, &[s]).is_err());
+    assert_eq!(w.g.army_units(a), soldiers);
+    let mut everyone = soldiers.clone();
+    everyone.push(hero);
+    for _ in 0..3 {
+        let dealt = w.dealt(a, at);
+        assert_eq!(dealt.len(), 5);
+        assert!([hero, first, other].iter().all(|u| !dealt.contains(u)));
+        w.fought(&dealt);
+        w.g.player_army_sync(p);
+        let field = w.g.engage_field_squads(at, &everyone, Side::Defender, &HitCtx::at(at));
+        assert_eq!(field.len(), 2);
+        assert_eq!(w.g.engage_field_squad_battles(&field, &everyone), 2, "no double counting the escorts");
+        let own = field.iter().find(|l| l.squad == Some(s)).unwrap();
+        assert_eq!(own.units(), [other, first, hero]);
+        assert_eq!(w.g.units[hero].squad_cell, 7);
     }
-    assert!(!d.contains(&hero));
-    w.g.player_army_sync(p0);
-    assert!(w.g.units[hero].squad.is_some_and(|s| w.g.squads[s].dealt), "the hero in the reserve keeps the record");
-    assert!(w.g.squad_layouts_at(p0, from).iter().all(|l| l.cell_of(hero).is_none()));
+    let mut loaded = Game::load(w.g.d, &w.g.save()).unwrap();
+    loaded.player_army_sync(p);
+    assert_eq!(loaded.squad_layouts_at(p, at), w.g.squad_layouts_at(p, at));
+    w.g.squad_move(p, first, SquadDest::New, None).unwrap();
+    assert_eq!(w.g.units[first].army, Some(a));
+    assert!(w.dealt(a, at).contains(&first));
+    assert!(w.g.squad_move(p, first, SquadDest::New, None).is_err(), "no free-standing manual escort");
+    assert_eq!(w.g.units[other].squad, Some(s));
+    w.g.unit_kill(hero, false, None);
+    w.g.player_army_sync(p);
+    assert!(!w.g.squads.contains(s));
+    assert!(w.dealt(a, at).contains(&other));
+}
+
+/// A real attack uses the cells shown in the preview, even when an army on the
+/// same tile could have supplied a stronger automatic line.
+#[test]
+fn gildens_companions_fight_in_the_chosen_cells() {
+    let mut w = world();
+    let (p, enemy, from, to) = (w.p0, w.p1, w.from, w.to);
+    w.g.players[p].human = true;
+    let (_, troops) = w.army(p, from, &[("UNIT_AXEMAN", 6), ("UNIT_ARCHER", 2)], false);
+    military_state(&mut w);
+    let hero = w.units(p, "UNIT_GILDEN", from, 1)[0];
+    let s = w.g.units[hero].squad.unwrap();
+    w.units(enemy, "UNIT_WARRIOR", to, 3);
+    let party = [(hero, 7), (troops[0], 0), (troops[1], 2)];
+    for (u, cell) in party {
+        w.g.squad_move(p, u, SquadDest::Squad(s), Some(cell)).unwrap();
+    }
+    let mut input = PreviewInput::new(p, from, to);
+    input.squad = Some(s);
+    let pv = w.g.engage_preview(&input).unwrap();
+    assert_eq!(pv.squads.len(), 2);
+    assert_eq!(pv.squads[pv.squad].squad, Some(s));
+    let expected = BTreeMap::from(party);
+    assert_eq!(pv.formation.iter().map(|f| (f.unit, 3 * f.row + f.lane)).collect::<BTreeMap<_, _>>(), expected);
+    let before = w.g.battle_report_next;
+    let grp = w.g.units[hero].group.unwrap();
+    for &(u, _) in &party[1..] {
+        w.g.unit_join_group(u, Some(grp), true);
+    }
+    let (x, y) = w.g.map.xy(to);
+    w.g.group_attack_force(grp, x, y, MOVE_DIRECT_ATTACK, Some(s)).expect("hero attack");
+    let report = w.g.battle_reports.iter().find(|r| r.id >= before).unwrap();
+    let log = report.log.as_ref().unwrap();
+    let fought: BTreeMap<_, _> = log.fighters.iter().filter(|f| f.side == Side::Attacker)
+        .filter_map(|f| f.place.map(|(lane, row)| (f.unit, 3 * row + lane))).collect();
+    assert_eq!(fought, expected);
+}
+
+/// Ordinary move orders and the battle plan agree about the selected force,
+/// even when another force on the same tile would win the default ranking.
+#[test]
+fn quick_attacks_use_the_selected_army_or_hero() {
+    for send_hero in [false, true] {
+        let mut w = world();
+        let (p, enemy, from, to) = (w.p0, w.p1, w.from, w.to);
+        w.g.players[p].human = true;
+        let (army, soldiers) = w.army(p, from, &[("UNIT_AXEMAN", if send_hero { 6 } else { 2 })], false);
+        military_state(&mut w);
+        let hero = w.units(p, "UNIT_GILDEN", from, 1)[0];
+        let escort = soldiers[0];
+        let sid = w.g.units[hero].squad.unwrap();
+        w.g.squad_move(p, escort, SquadDest::Squad(sid), Some(0)).unwrap();
+        w.units(enemy, "UNIT_WARRIOR", to, 3);
+        let party = w.g.units[hero].group.unwrap();
+        w.g.unit_join_group(escort, Some(party), true);
+        w.g.player_army_sync(p);
+        assert_eq!(w.g.units[soldiers[1]].army, Some(army));
+        let expected = if send_hero { vec![hero, escort] } else { vec![soldiers[1]] };
+        let pv = w.g.engage_preview(&PreviewInput::new(p, from, to)).unwrap();
+        assert!(pv.formation.iter().all(|place| !expected.contains(&place.unit)), "the default must be the other force");
+        let group = w.g.units[expected[0]].group.unwrap();
+        let (x, y) = w.g.map.xy(to);
+        let before = w.g.battle_report_next;
+        w.g.groups[group].last_plot_visible = true;
+        assert!(w.g.group_attack(group, x, y, MOVE_DIRECT_ATTACK).0);
+        let report = w.g.battle_reports.iter().find(|r| r.id >= before).unwrap();
+        let log = report.log.as_ref().unwrap();
+        let fighters: BTreeSet<_> = log.fighters.iter().filter(|f| f.side == Side::Attacker && f.place.is_some()).map(|f| f.unit).collect();
+        assert_eq!(fighters, expected.into_iter().collect());
+    }
+}
+
+/// The exception follows the hero, not the civic's commission cap or the soldier's old body.
+#[test]
+fn military_state_locks_garrisons_and_uncommissioned_squads_but_allows_an_escort() {
+    let mut w = world();
+    let (p, at) = (w.p0, w.from);
+    let (x, y) = w.g.map.xy(at);
+    w.g.player_init_city(p, x, y, true, true);
+    military_state(&mut w);
+    let members = w.units(p, "UNIT_WARRIOR", at, 3);
+    let (_, free) = w.army(p, at, &[("UNIT_ARCHER", 2)], false);
+    let hero = w.units(p, "UNIT_GILDEN", at, 1)[0];
+    let second = w.units(p, "UNIT_DONAL", at, 1)[0];
+    let s = w.g.units[hero].squad.unwrap();
+    let t = w.g.units[second].squad.unwrap();
+    assert_ne!(s, t);
+    for u in [members[0], free[0]] {
+        let old = w.g.units[u].squad.unwrap();
+        assert!(w.g.squad_move(p, u, SquadDest::New, None).is_err());
+        assert!(w.g.squad_move(p, u, SquadDest::Squad(old), Some(8)).is_err());
+        assert!(w.g.squad_set_auto(p, old).is_err());
+        assert!(w.g.squad_auto_sort(p, &[old]).is_err());
+        w.g.squad_move(p, u, SquadDest::Squad(s), None).unwrap();
+        assert_eq!(w.g.units[u].squad, Some(s));
+    }
+    assert_eq!(w.g.unit_garrison_city(members[0]), w.g.map.plots[at].plot_city);
+    w.g.squad_move(p, members[0], SquadDest::Squad(t), None).unwrap();
+    let (x, y) = w.g.map.xy(w.to);
+    w.g.unit_set_xy(second, x, y, false);
+    w.g.player_army_sync(p);
+    assert_ne!(w.g.units[members[0]].squad, Some(t));
+    assert!(w.g.squad_move(p, members[0], SquadDest::Squad(w.g.units[second].squad.unwrap()), None).is_err());
+    assert_eq!(w.g.units[free[0]].squad, Some(s));
+    assert!(!w.g.squads[w.g.units[members[0]].squad.unwrap()].hand_set);
+}
+
+#[test]
+fn a_hero_squad_respects_places_ownership_and_the_grid() {
+    let mut w = world();
+    let (p, at) = (w.p0, w.from);
+    military_state(&mut w);
+    let hero = w.units(p, "UNIT_GILDEN", at, 1)[0];
+    let s = w.g.units[hero].squad.unwrap();
+    let dest = SquadDest::Squad(s);
+    let large = w.units(p, large_unit(&w.g), at, 1)[0];
+    let soldiers = w.units(p, "UNIT_WARRIOR", at, 3);
+    let worker = w.units(p, "UNIT_WORKER", at, 1)[0];
+    w.g.squad_move(p, hero, dest, Some(7)).unwrap();
+    assert!(w.g.squad_move(p, large, dest, Some(2)).is_err(), "no wrapping a row");
+    assert!(w.g.squad_move(p, worker, dest, None).is_err());
+    assert!(w.g.squad_move(w.p1, soldiers[0], dest, None).is_err());
+    w.g.squad_move(p, large, dest, Some(0)).unwrap();
+    w.g.squad_move(p, soldiers[0], dest, Some(2)).unwrap();
+    w.g.squad_move(p, soldiers[1], dest, Some(4)).unwrap();
+    let before = w.g.save();
+    for cell in [None, Some(1), Some(5), Some(7), Some(9)] {
+        let reason = w.g.squad_move_check(p, soldiers[2], dest, cell).unwrap_err();
+        assert_eq!(w.g.squad_move(p, soldiers[2], dest, cell), Err(reason));
+    }
+    assert_eq!(w.g.save(), before, "refusal cannot transfer or reshuffle a soldier");
 }
 
 /// As a defender beside a squad that has not fought, a dealt squad whose units fought waits: the

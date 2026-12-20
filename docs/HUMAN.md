@@ -511,9 +511,17 @@ is shown with its reason as before; the world actions in the top bar keep their 
 On the isometric and HD-2D maps the selection's card has a portrait for every selected unit, and
 a click on one opens that unit's card (the owner's request, 2026-11-29: "give portraits for all
 the units in the description widget and allow the user to click on one to see all its
-characteristics"; `units.js` `renderCard`). Whatever is selected, the strip holds every unit of
-the plot, the selected ones lit (below).
-Several units selected:
+characteristics"; `units.js` `renderCard`). The strip accounts for the entire plot.
+
+**Military State.** Each army, hero squad, garrison and guard force has one
+selectable portrait and count. Workers and other civilians group by type.
+Click or tap a portrait to select the whole force. Ctrl/Cmd-click adds or
+removes that force. The card shows the army's combined force, remaining movement
+and healthy head count. A hero with companions shows their actual formation.
+Open **Roster** for individual selection and unit cards. The phone keeps the
+same command buttons below the card. Companions appear once with their hero.
+
+**Other civics.** With several units selected,
 in place of one unit's portrait and numbers, a gallery of the selected units' portraits (each its
 figure on the painted meadow, with its health, a pip for its moves, a mark for a promotion
 waiting or what it is doing; a unit aboard dashed), grouped by squad under the squads' numerals,
@@ -1043,16 +1051,17 @@ lanes. In the browser:
   5 of yours can fight, against 3 defenders"; the odds beside it are the duel's of the strongest
   pair, a rough guide). A right-click there (a second tap on a phone, `A` on a gamepad) starts
   the battle at once (a `move`, in the rules' formation; the owner's request, 2026-12-13: battles
-  start automatically). Shift+right-click there with an army or a stack of units that can attack
-  opens **the battle plan** instead, each side in the formation its battle tactic
-  gives (docs/TACTICS.md: the tactic of the army or garrison most of the side's units belong to;
-  Line for a side with none); Attack (or `Enter`) sends `engage` (an attack that declares war says
+  start automatically). Under Military State a direct attack uses the selected
+  army, garrison or hero squad when it can fight. With several eligible forces
+  selected, the strongest formation attacks. Shift+right-click with an army
+  or stack opens **the battle plan**, where you can choose the attacking force
+  and inspect the forecast. Attack (or `Enter`) sends `engage` (an attack that declares war says
   so on the button), Cancel (`Esc`) leaves the map as it was (not once the attack is on its way:
   the battle's screens take over from the plan). Shift+right-click on any other plot lays a
   waypoint as before. Over a plot further away, or next to units that have used their moves or their attack,
   the tooltip says "Battle on arrival" ("once they can attack") with the selected units that could
   fight there, and the path's odds chip stays; a right-click sends the move, and the battle on
-  arrival takes the tactics of whoever stands next to the plot then. A lone unit's
+  arrival uses the formations present when the order reaches its target. A lone unit's
   attack, and every attack at sea or by air, goes as before.
 - **Every battle you fight opens the battle screens** (the owner's request, 2026-11-03). Your
   attacks are watched or go straight to their report as you chose on the plan (its Watch / Report
@@ -1161,7 +1170,11 @@ the screen, the two lines face each other on one battlefield. Each half uses the
 plot. The renderer chooses meadow, straw, frost, ash or ruins for land and falls back to M7 tiles
 for water and unknown terrain. A city gate behind the defenders shows their civilization.
 On portrait and square screens, the two leaders and the objective sit above the battlefield.
-Reserves, the battle log and orders use the full width below it on their respective screens.
+The force picker, battle log and orders use the full width below it on their respective screens.
+Under Military State, **Attack with** offers one portrait per army, garrison or hero squad.
+The selected force opens first when it can fight. The player can choose a different force
+here and see its formation and updated forecast before committing. The game selects the
+ordinary soldiers for this battle. Hero squads keep their hand-set positions.
 The plan leaves room for a city's gate and the replay keeps the full width of the action in view.
 Tap a fighter in the plan to see its details. You can rotate the screen during a replay.
 The lines stand side by side (the owner's pick of
@@ -1172,13 +1185,12 @@ no-man's-land between the two fronts with the gold contact line down its middle;
 face only the two lower diagonals, so on the isometric diamond before it the defender could not
 face its enemy and a blow across lanes crossed the crowded centre; the ground runs out into the
 dark round it, with its scenery: the trees of a forest or jungle, the city behind the defender's
-rear column, hills on a hill; how it looks: docs/ISO.md, "The battle screens"): **the plan** (both lines as each side's battle tactic arranges them, theirs as you
-know it, and both tactics named ("Tactic: Charge", its rules as the tooltip; docs/TACTICS.md);
+rear column, hills on a hill; how it looks: docs/ISO.md, "The battle screens"): **the plan** (both lines in their actual formations with only visible enemies shown;
 the board is never edited by hand: it takes no drags, a click on it moves nobody, and there is
 no Auto-arrange; each unit's HP bar and its chance to fall (a skull and the percent, the chip red over 50%); a tooltip over a unit says what it
 is: A, Dv, HP, speed, its actions in each row and whom they reach, its spell, its specials, its
-chance to fall, that it starves (in an invested city, docs/SIEGES.md); the pool's units its tactic left out of the line listed, with
-where the tactics are set (the Armies screen, the city screen); the slots and lanes of each side
+chance to fall, that it starves (in an invested city, docs/SIEGES.md); outside Military State,
+a list of the units sitting out this battle; the slots and lanes of each side
 and why; the ground (Hills, Forest, City, Open ground: its rules as each name's tooltip); the
 chance to take the tile or city above the chance to wipe out the defending line, with portraits
 of the defenders waiting behind it. The loss bars compare each side's expected losses with its line
@@ -1339,15 +1351,28 @@ Military State (docs/MUSTER.md, sections 4 to 10; `src/view/armies.rs`, `app/arm
 `Soldiers: 41 counted. Allowance: 35. Upkeep: +21 gold per turn.`, each with its calculation as a
 calc tooltip (`Commissions: 2 + 7 cities / 3 = 4.`; `Soldiers: 58.`, `In garrisons (5 places per
 city): 12.`, ..., `Past it: 6. Upkeep: 1 + 2 + … + 6 = 21 gold per turn.`). Under the civic a land
-army's card has **Commission** (disabled with the rules' reason as its tooltip: `Commissions: 3 of
-3 in use.`, `The army is disbanding.`, ...) or **Remove commission**; a commissioned army is
-marked `Commissioned` on its card and in the unit panel's army line. Its card has no squad board:
-`Squads are formed at each battle.`, its units as a list, and **Next battle:** with the squad dealt
-now, read only. Its Muster dialog says `Paid by: the pool. Every city gives 30% of its
+army's card has **Form army** or **Dissolve army**. The card shows troop counts by
+type and a collapsible roster that identifies soldiers serving with each hero.
+Its Muster dialog says `Paid by: the pool. Every city gives 30% of its
 production.` (the pool's calculation as its tooltip: a line per city, `Pool: 31 per turn.`) and
 `Places: 14 of 20.`; a pick's turns are the pool's (`no production` when the cities give nothing),
-nothing is hurried, and End muster drops the picks. The squad board of a plot shows a commissioned
-army's squad read only (`Next battle`, no tick, no Auto, no drag). The unit panel offers no
+nothing is hurried, and End muster drops the picks.
+
+The view's `me.hero_squads_only` and the `group` reply flag Military State.
+For owned units, `hero` identifies a leader and `can_escort` marks eligible
+non-heroes. A unit's `squad.hero` and a grid's `hero` give the leader's unit id
+or null. `automatic` means the player cannot edit the grid. `dealt` indicates
+a formation recalculated for each battle. The battle preview supplies the
+leader, army, automatic status and the engine's strength ranking (`power`)
+for each attacking choice. A hero visible in the defending line also has an id.
+
+**Hero squads** opens the hand-set grids on the tile. Choose an available soldier,
+then an empty cell or **Assign here**. Dragging works too. Select a companion in
+the grid to move them, swap two equal-sized members or **Release companion**.
+A hero with another hero in the same grid can **Separate heroes**. Military State
+keeps the ordinary formations automatic, even on troops without a commission.
+Heroes and their chosen companions retain their cells under every civic.
+The unit panel offers no
 promotion to a unit whose promotions are automatic. The finance screen's gold lines have
 `soldiers past the allowance` (its calculation as the tooltip), taken out of the units' line (the view's `me.gold_parts`: `soldiers`, its gold within `units`, and `soldiers_calc`). The city
 screen's production says `Muster pool: -7 per turn.` while the city gives to the pool (the `city` query's `production.muster_pool`). The civics
@@ -1705,9 +1730,9 @@ docs/MUSTER.md section 5: a land army of yours is given a commission; the rules'
 `army_commission_refusal`: "Requires Military State.", "A fleet holds no commission.", "The army
 is disbanding.", "A crusade's Host holds no commission.", "The army is commissioned.",
 "Commissions: 3 of 3 in use."), `army_decommission {army}` (its commission taken back; "The army
-holds no commission."). A commissioned army's squads are formed at each battle: `squad_move` of
-one of its units or into its squad, `squad_auto` and `squad_sort` of its squad are refused, "A
-commissioned army's squads are formed at each battle."; `do_command COMMAND_PROMOTION` on a unit
+holds no commission."). A commissioned army forms a fresh line at each battle.
+`squad_move` can assign a soldier to a hero even when that soldier has no
+cell. The automatic line itself refuses manual changes. `do_command COMMAND_PROMOTION` on a unit
 whose promotions are automatic is refused, "Promotions are automatic in a commissioned army.",
 `establish_route {unit, city, cargo}` (Trade, docs/TRADE.md 3.2: a Caravan of yours
 in a city that can be an origin; `cargo` absent or null: none, else `[bonus | null, bonus | null]`
@@ -1743,11 +1768,11 @@ carries `report`, the battle's report id, and `battle`, its summary; through
 its reply carries the same `report` and `battle`;
 `PLAYEROPTION_STACK_ATTACK` is ignored; `squad` names the attacking squad, else the strongest
 attacks), `squad_move {unit, squad, cell}`, `squad_auto {squad}` and `squad_sort {squads}`
-(squads, docs/ENGAGEMENTS.md "Squads": move a unit to `cell` (`row * 3 + lane`, row 0 the
-front; null: the first free cell of its best row) of `squad` on its plot, a unit of the same
-size there swapping with it, or with `squad` null (present, not left out) to a new squad of its
-own; both squads become hand-set; give a squad back to the auto formation; deal the units of
-squads on one plot into as few squads as hold them, each Auto; refused with the rules' reason:
+(see docs/ENGAGEMENTS.md). A squad order places the unit in `cell` (`row * 3 + lane`,
+row 0 at the front) or an available preferred cell if null. Set `squad` and
+`cell` to null to release a hero's companion. A new independent squad is
+possible outside Military State. Auto and Auto-sort apply only to ordinary
+editable squads. The rules supply reasons for refusals including
 "that squad is full", "there is no room in that cell", "that unit is already a squad of its
 own", "the squads must stand on one plot", ...), `research`, `update_civics`, `percent_change`,
 `convert`, `declare_war`,
@@ -1933,7 +1958,7 @@ given one or holds one)); and each unit's `army`, `garrison`, `army_unit` and `w
 | `route_offers {unit}` | Trade's Establish dialog of a Caravan of yours (docs/TRADE.md 9): `{unit, origin, enabled, why, limits, offers: [{city, name, owner, civ, foreign, length, pay_x100, pay, dest_pay_x100, seas: [{id, name, state, text}], text, segments, cargo: {options: [{bonus, name, class, premium, only_copy, text, warn}], preselect, halves} | null, cmd}], empty, refits: [{route, title, line, why, cargo, cmd}]}`, by pay; a unit that is not a Caravan is `invalid`. The view's `trade` (`{limits, routes, into, lines}`), the units' `caravan` and the city query's `routes` carry the rest. |
 | `seas` | the Seas screen: `{seas: [{id, name, x, y, state, badge, control, ours, theirs, enemy, ports, lanes, lanes_cut}]}` |
 | `combat {units,x,y}` | the attack preview: attacker, defender, odds of winning and of retreating (per mille), strengths, the modifiers of both sides. Under engagement combat, for land units attacking a land plot that holds a defender: `engagement: true`, `defenders` (their number), `declare_war_team` and `on_arrival`. An attack the selection can launch now (the plot is next to it and some unit on its plot can attack the plot now): `on_arrival: false`, `valid: true`, `pool` the units on its plot that can (other armies and the garrison there included). Otherwise (a go-to that ends in an attack, units that have used their moves or their attack): `on_arrival: true`, the duel's `valid` and odds kept, `pool` the selected units that could fight there once they can attack it. The duel's odds and strengths of the strongest pair stay beside them (the forecast of a battle is `engage_preview`'s). Ships and air units: the duel's preview. The sea (docs/NAVAL.md): each side's details carry `sea_wear` (a warship's wear, negative percent), and `defender_in_boats` with `embarked_strength` says the defender fights in boats |
-| `engage_preview {army \| units \| from, to, squad?}` | engagement combat: the plan of an attack (the battle screens' plan) by `squad` (else the strongest squad that can attack; `squads`: the attacking squads that can, `{squad, number, body, formation}`; `squad`: the index of the one the plan fights with; `def_squad`: `{squad, number}`, the defenders' squad as the real fight picks it), in the battle log's shapes (`assets/app/battle_log.js`'s header lists what the screens read): `plot` and `from`, the `ground` and its rules, `params` (the rule values the screens word), both sides' `slots` and why and their `lanes`, `sides`, `fighters` (the pool, then the defenders you see, each in its cell or `lane` null: its A and Dv, HP, speed, actions per row, spell, dodge, crit bonus, size and specials), `formation` (the attacking squad in its cells), `auto_formation` (the strongest squad's), `reserve` (the pool's units not in it), `def_formation` and `def_reserve` (the defending squad in its cells, as the real fight picks it, and the rest on the plot), `starving` (`[{b, pct}]`: the fighters you see starving in an invested city, docs/SIEGES.md, and the percent change of the damage they deal), `forecast` (`runs` battles of the real resolver on a private RNG seeded from the plan, never the game's: `lost_x100` and `escaped_x100` per side, `line_wiped_permille`, `plot_falls_permille`, `attackers_wiped_permille`, `attackers_win_permille` (the defenders lose the battle), and `per` fighter its `fall_pct` and `escape_pct`), `declare_war` (the team the attack declares war on), `errors`. A squad that cannot attack there gets the plan of the strongest squad, `forecast` null and why in `errors`; a plot you do not see, one not next to the attackers, or an attack the rules refuse has no plan: the reply is `errors` and `declare_war` alone. |
+| `engage_preview {army \| units \| from, to, squad?}` | engagement combat: the plan of an attack (the battle screens' plan) by `squad` (else the strongest squad that can attack; `squads`: the attacking squads that can, `{squad, number, body, army, hero, automatic, power, dealt, formation}`; `squad`: the index of the one the plan fights with; `def_squad`: `{squad, number, hero, automatic}`, the defenders' squad as the real fight picks it), in the battle log's shapes (`assets/app/battle_log.js`'s header lists what the screens read): `plot` and `from`, the `ground` and its rules, `params` (the rule values the screens word), both sides' `slots` and why and their `lanes`, `sides`, `fighters` (the pool, then the defenders you see, each in its cell or `lane` null: its A and Dv, HP, speed, actions per row, spell, dodge, crit bonus, size and specials), `formation` (the attacking squad in its cells), `auto_formation` (the strongest squad's), `reserve` (the pool's units not in it), `def_formation` and `def_reserve` (the defending squad in its cells, as the real fight picks it, and the rest on the plot), `starving` (`[{b, pct}]`: the fighters you see starving in an invested city, docs/SIEGES.md, and the percent change of the damage they deal), `forecast` (`runs` battles of the real resolver on a private RNG seeded from the plan, never the game's: `lost_x100` and `escaped_x100` per side, `line_wiped_permille`, `plot_falls_permille`, `attackers_wiped_permille`, `attackers_win_permille` (the defenders lose the battle), and `per` fighter its `fall_pct` and `escape_pct`), `declare_war` (the team the attack declares war on), `errors`. A squad that cannot attack there gets the plan of the strongest squad, `forecast` null and why in `errors`; a plot you do not see, one not next to the attackers, or an attack the rules refuse has no plan: the reply is `errors` and `declare_war` alone. |
 | `battle_log {report}` | engagement combat: a battle's report with its full log as the battle screens replay it (`report` is the report's id: `id` is the envelope's): `battle_log.js`'s header lists every member (among them `tactics`, each side's battle tactic, and a starving side's `Starvation` event before the battle). Only for a battle you fought on a side (or under debug reveal), while its log is kept (the current and previous turn's battles and the last `ENGAGEMENT_REPORT_LOGS_KEPT`): else `gone`. Your side shows its real owners, the other side the owners you saw (hidden nationality). `events` are what the battle shows (the opening at round 0: units that sat out afraid, defensive strikes; then every action, one unit at a time, with its hits, heals, knock-backs and escapes), `after` what it did after (XP, heals, kill effects, flight, the move in), `outcome` whether the plot fell and each side's line by fate |
 | `battle_reports` | engagement combat: `{reports}`, your kept battle reports as summaries, newest first (`battle_log.js`'s header lists a summary: where, when, the sides with what each committed and lost, the outcome, `has_log`) |
 | `city {city}` | the city screen of one of your cities: plots (with `can_work`, and `can_alter`: a click on it does something, `do_task TASK_CHANGE_WORKING_PLOT`, the rules' `city_can_alter_working_plot`; the centre automates the citizens), specialists (with `plus` and `minus`: what `do_task TASK_CHANGE_SPECIALIST` accepts now), yields, `commerces` (each with its `rate`, the empire's `percent` and its parts: `rates`, `specialists`, `buildings`, `religions`, `empire`, `process`, `modifier`), `next_worker` (who a click on a plot the city does not work takes: `{idle}`, `{specialist}` or `{plot}`; null for nobody), happiness, health, buildings, hurry, emphasis, queue (a muster pick, docs/MUSTER.md, with `muster`, its army's name, and `muster_army`), the buildable list with cost and turns and, for an entry that cannot be started now (`enabled` false), `why`: the first check of the rules' gate that refuses it (ffh-core's `city::refusal`, worded in `view::refusal`: `Cities: 1 of 8.`, `Requires Bronze Working.`, `Requires Copper in this city.`, `Already in the production queue.`, `Requires a unit of level 6: highest is 1.`), shown in the entry's tooltip; `army_garrison` (the units of its garrison: ids); `waypoint` (docs/ARMIES.md, "Waypoints": `kind` `none`, `army` with `army`, or `plot` with `x`, `y`; its `name`; `governed`: only the units of empire orders follow it; `choices`: the armies and fleets it may name now, `{army, name, fleet}`); `governance` (docs/GOVERNORS.md: the city's entry of the `governors` query without the card, with `government`, `civics_govern` and `toggle_why`, the reason `govern_city` would refuse the toggle). Raids (docs/RAIDS.md, section 8): `raid` (as the view's city tiles') and `sally` (`{posture, options: [{name, label, text}], rule}`). |

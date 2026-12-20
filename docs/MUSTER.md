@@ -260,11 +260,26 @@ musters holds picks and that the pool is empty between turns. Telemetry: `muster
 
 ## 7. Battle squads of a commissioned army (part b)
 
-A commissioned army has no squads of its own between battles, and the squad commands refuse it
-(`A commissioned army's squads are formed at each battle.`: moving a unit of it or into it,
-Auto, and sorting). It keeps one squad record (`Squad::dealt`), which the units of the squad
-dealt now hold with their cells; its other units hold no squad. The record is made when the
-commission is given and removed when it ends, with the squads' sync that follows at once.
+**Military State and hero squads.** The player directs each army as a whole.
+Only squads containing at least one hero are arranged by hand. This applies to
+every soldier, including those in uncommissioned groups and city garrisons. A
+hero starts alone. The player may add eligible soldiers on the same plot to the
+hero's grid and set their cells. The ordinary place limit, large-unit footprint
+and summon costs still apply. Guards stay in the city's guard squad.
+
+A companion keeps its army or garrison affiliation while the two stand together.
+It takes one place in the hero's squad (two for a large unit) and still counts
+toward the parent army's upkeep and commission cap. Releasing the companion, losing
+the last hero or moving apart returns the soldier to ordinary formation rules.
+When the two forces march separately, the regular troops have first claim on
+the original army's name and commission. Normal movement rules then determine
+the companions' new army or garrison. Leaving Military State restores manual
+arrangement of ordinary troops. Hero squads remain hand-set under every civic.
+
+A commissioned army keeps one internal squad record (`Squad::dealt`) for its
+current battle line. Unassigned soldiers can join a hero whether or not they
+currently hold a cell. The game validates the source and destination of a move
+together and refuses direct edits to an automatic line.
 
 **The deal.** Whenever its squads are read (a battle, a preview, a screen:
 `Game::squad_layouts_at`), one squad is dealt from its units on the plot. For a battle, only from
@@ -282,11 +297,10 @@ those that can fight in it (the attackers that can attack the plot, the defender
 So an army of 20 places fights four battles in a turn with four different squads (squads of 5
 places).
 
-- **Heroes** and other units of no body on its plot (summons, animals) that hold no cell in
-  another body's squad are dealt in by the same rule, with the first commissioned army on the
-  plot in the bodies' order **(default)**. Such a unit stays with that army's units while it
-  stands with them, dealt or in reserve, and its owner cannot move it between squads there; it
-  leaves by moving away.
+- Resolve heroes and assigned companions first. Exclude them from the pool,
+  even if a member cannot participate in the particular battle. The rest of the
+  army can fill the open places. Other eligible units without an army or garrison
+  may join a pool on their plot as before.
 - **As a defender**, the dealt squad counts as having fought as often as its unit that fought
   most **(default)**, in the rule "who has fought least fights first". Its other units are the
   reserve.
@@ -294,7 +308,8 @@ places).
   named, the strongest squad on the plot fights, as before.
 - Every unit that fights a battle counts it (`Unit::fought`, for the game turn `Unit::fought_turn`),
   in every army.
-- Other armies and garrisons keep their squads, hand-set or Auto.
+- Uncommissioned groups and garrisons retain ordinary automatic formations under
+  Military State. The per-battle deal remains specific to commissioned armies.
 
 **A raid war** (docs/RAIDS.md, 13.5) counts the units of a commissioned army by their places: the
 army is its places over its team's squad places (`team_squad_places`: 3, 4 or 5) squads, rounded
@@ -302,7 +317,8 @@ up.
 
 **A raided city's sallies** (docs/RAIDS.md): a city sallies once against each squad of the
 raiders on a tile. A commissioned raiding army counts as its places over its owner's squad places
-squads there, rounded up (`engage_field_squad_battles`) **(default)**, so it faces as many sallies as an ordinary army of its size. The city's own guard
+squads there, rounded up (`engage_field_squad_battles`). Companions count
+once with their hero and are excluded from the parent army's places in this calculation. The city's own guard
 deals a commissioned army's squad from its units that can sally.
 
 Code: `crates/ffh-core/src/army/squad.rs` (`squad_layouts_among`: the layouts with a battle's
@@ -376,13 +392,14 @@ and `muster-civic`).
 - **Armies screen**: its head shows `Armies: 1 / 3` (under Military State), the soldiers' line
   (`Soldiers: 42 counted. Allowance: 35. Upkeep: +28 gold per turn.`), and the active muster pool
   queue while any pool muster is active or paused, each with its calculation in a tooltip. Under
-  Military State, formal **Armies** (`Armies (N)`) and hand-managed **Squads** (`Squads (M)`) are
+  Military State, formal **Armies** and uncommissioned land groups are
   listed in separate sections above Fleets and Garrisons. Default land groups are named `1st Squad`,
   `2nd Squad`, … and promote automatically to `1st Army`, `2nd Army`, … when formed into an army
   (preserving custom names). Each card shows `Muster` (disabled with the refusal as its reason) and,
   under Military State, `Form army` or `Dissolve army` (confirming when dropping invested pool
   progress). An **Army** card is marked `Army`, shows its place cap (`9/16 places`, warned when over
-  cap), shows `Next battle:` read only, and folds its unit roster (`Units (N)`). Where an army, a
+  cap), lists counts by type and folds its roster. The summary and roster identify
+  soldiers serving with a hero. Where an army, a
   squad, a fleet or a unit on its way is reads `in Kwythellar`, `near Kwythellar` or `on the map`.
 - **Muster dialog**: the army/squad's units by type; who pays (`Paid by: Ithralia.` or `Paid by:
   the pool. Every city gives 30% of its production.`, the pool's calculation in its tooltip); paused
@@ -404,24 +421,26 @@ and `muster-civic`).
   preview says `3 armies will be formed.` when adopting it and `3 armies will be dissolved.` when
   leaving it. `Army` is a keyword (`KEYWORD_COMMISSION` in `data/json/keywords.jsonc`) whose
   reminder holds what a formal army is.
-- **Squad boards & Battle plan**: an army's dealt squad is read only (`Next battle`, with reserve
-  count and no editing bar or `New squad` drop zone when no hand-managed squads are present); the
-  squad commands refuse it (`An army's squads are formed at each battle.`). The battle plan labels
-  an army's attacking squad `Next battle (army)`.
-- **Unit panel**: when a whole Army or Squad is selected on HD-2D, the card header shows its name,
-  `Army` badge, places (`9/16 places`), and standing order directly at the top; an army groups its
-  strip/gallery into non-draggable `Next` and `Reserve`, and offers `Muster…`, `End muster`,
-  `Form army` / `Dissolve army`, and `Absorb <Squad>` directly in the panel (confirming before a
-  move, cancel, dissolve, or merge discards invested pool progress). Pressing `Group` on a tile with
-  an army and a squad preserves the army. Selecting an army that includes an arcane caster or hero
-  offers `Promote…` for those manual units while skipping auto-promoted soldiers (`Promotions are
-  automatic in an army.` when every selected unit is automatic).
+- **Unit panel.** Under Military State the strip holds one entry for each army,
+  hero squad, garrison, guard force or group of like civilians on the tile.
+  Companions appear with the hero only. Selecting an army shows its force, moves
+  and health, while selecting a hero with companions shows their actual cells.
+  **Roster** opens individual unit cards and selections. Whole-army orders such
+  as **Muster** stay available when some soldiers serve with heroes.
+- **Hero squads.** Choose an eligible soldier and a cell, or drag between the
+  roster and the grid. A member can swap places with another of the same size
+  within that grid. **Release companion** returns a soldier to ordinary duty.
+  Only ordinary squads outside Military State offer Auto and Auto-sort.
+- **Battle plan.** The player can choose a hero squad or an ordinary force. A
+  selected force that can fight opens first. Where several automatic lines
+  belong to one force the engine's strength ranking supplies its default.
+  Soldiers sitting out that battle appear only in the battle context.
 - No screen shows tile coordinates for any of it.
 
 ## 11. Not in this build
 
 Natural (non-unit) city garrisons. Levers over vassals. Fleets and crusade Hosts mustering.
-Mustering in a vassal's city. Army experience and army promotions. Templates and rosters.
+Mustering in a vassal's city. Army experience and army promotions. Recruitment templates.
 
 ## 12. Open points for the owner
 
@@ -431,5 +450,3 @@ Mustering in a vassal's city. Army experience and army promotions. Templates and
   would make every army under 36 soldiers free.
 - **Cities on a process give nothing to the pool** (section 6). Levying them needs the commerce
   they yield from production to be cut as well.
-- **Squads formed at each battle apply to commissioned armies only**: the reading the owner has
-  not contradicted.

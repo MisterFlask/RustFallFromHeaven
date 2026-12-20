@@ -98,8 +98,8 @@ pub enum Command {
     Engage { by: EngageBy, to: (i32, i32), squad: Option<SquadId>, declare_war: Option<bool> },
     /// Squads (docs/ENGAGEMENTS.md, "Squads"): move unit `unit` to `cell` (`row * 3 + lane`; a
     /// large unit's first; `None`: the first free cell of its best row) of squad `squad` on its
-    /// plot (a unit of the same size there swaps with it), or (`squad` `None`) to a new squad of
-    /// its own. Both squads become hand-set (`Game::squad_move`).
+    /// plot. A null squad creates a new formation or releases a companion. Only heroes and
+    /// soldiers assigned to their formations can be positioned under Military State.
     SquadMove { unit: UnitId, squad: Option<SquadId>, cell: Option<u8> },
     /// Squad `squad` is arranged by the auto formation again (`Game::squad_set_auto`).
     SquadAuto { squad: SquadId },
@@ -1422,92 +1422,6 @@ fn squad_at(g: &Game, h: PlayerId, s: SquadId) -> Result<(PlotIdx, Vec<ffh_core:
     Ok((plot, layouts, i))
 }
 
-/// The cells unit `u` fills in a squad: 2 for a large unit.
-fn squad_size(g: &Game, u: UnitId) -> u8 {
-    1 + g.unit_engage_large(u) as u8
-}
-
-/// Whether a squad of `body` on unit `u`'s plot may hold it (the rules' `squad_body_accepts` for
-/// a layout of that plot: a unit of an army or a garrison stands only in its body's squads, a
-/// unit of none in any but a city's guard squad, which holds its guards only).
-fn squad_accepts(g: &Game, body: ffh_core::army::SquadBody, u: UnitId) -> bool {
-    let own = g.unit_squad_body(u);
-    (own == ffh_core::army::SquadBody::Loose && !matches!(body, ffh_core::army::SquadBody::Guard(_))) || own == body
-}
-
-/// Whether `size` cells from `cell` (side by side in one row) are in the grid and free.
-fn squad_fits(l: &ffh_core::army::SquadLayout, cell: u8, size: u8) -> bool {
-    use ffh_core::army::{SQUAD_CELLS, SQUAD_LANES};
-    (cell as usize) < SQUAD_CELLS && cell % SQUAD_LANES + size <= SQUAD_LANES && (0..size).all(|k| l.cells[(cell + k) as usize].is_none())
-}
-
-/// `squad_move`'s checks, before any change (the rules' `Game::squad_move` refuses the same,
-/// after a sync; its texts).
-fn squad_move_check(g: &Game, h: PlayerId, u: UnitId, squad: Option<SquadId>, cell: Option<u8>) -> Result<(), CmdErr> {
-    use ffh_core::army::{SQUAD_CELLS, SQUAD_LANES};
-    unit_of(g, h, u)?;
-    // A commissioned army's squads are dealt at each battle (docs/MUSTER.md, section 7): moving a
-    // unit of it (in its dealt squad or its reserve), or into its squad, is refused.
-    let dealt_army = |b: ffh_core::army::SquadBody| matches!(b, ffh_core::army::SquadBody::Army(a) if g.army_squads_dealt(a));
-    if dealt_army(g.unit_squad_body(u)) || g.units[u].squad.is_some_and(|s| g.squad_is_dealt(s)) || squad.is_some_and(|s| g.squad_is_dealt(s)) {
-        return Err(cannot(ffh_core::army::SQUADS_DEALT));
-    }
-    if !g.unit_in_squads(u) {
-        return Err(cannot("that unit stands in no squad"));
-    }
-    let size = squad_size(g, u);
-    if let Some(c) = cell {
-        if c as usize >= SQUAD_CELLS || c % SQUAD_LANES + size > SQUAD_LANES {
-            return Err(cannot("that cell is outside the squad"));
-        }
-    }
-    let plot = g.unit_plot_opt(u).ok_or_else(|| cannot("that unit stands in no squad"))?;
-    let layouts = g.squad_layouts_at(h, plot);
-    let from = layouts.iter().position(|l| l.cell_of(u).is_some()).ok_or_else(|| cannot("that unit stands in no squad"))?;
-    let Some(s) = squad else {
-        if layouts[from].units().len() <= 1 {
-            return Err(cannot("that unit is already a squad of its own"));
-        }
-        return Ok(());
-    };
-    squad_of(g, h, s)?;
-    let Some(i) = layouts.iter().position(|l| l.squad == Some(s)) else {
-        let elsewhere = g.players[h].units.iter().any(|&x| g.units[x].squad == Some(s) && g.unit_in_squads(x));
-        return Err(cannot(if elsewhere { "that squad is on another plot" } else { "the squad has no units" }));
-    };
-    let target = &layouts[i];
-    // A drop on another body's squad moves the unit to that body (`Game::squad_rehome`), into a
-    // free cell: no swap.
-    let rehome = !squad_accepts(g, target.body, u);
-    if rehome {
-        g.squad_rehome_check(h, u, target.body).map_err(cannot)?;
-    }
-    // Places, not cells: a caster takes its summons' places too.
-    let places = |l: &ffh_core::army::SquadLayout| -> i32 { l.units().iter().map(|&(x, _)| g.unit_squad_place_cost(x)).sum() };
-    let cap = g.player_squad_places(h);
-    let Some(c) = cell else {
-        // The first free cell of its rows in its rank order (the centre lane first).
-        let lanes: &[u8] = if size > 1 { &[0, 1] } else { &[1, 0, 2] };
-        let free = g.unit_engage_row_order(u).iter().any(|&r| lanes.iter().any(|&l| squad_fits(target, r.min(2) as u8 * SQUAD_LANES + l, size)));
-        return if free { Ok(()) } else { Err(cannot("that squad is full")) };
-    };
-    let mut occupants: Vec<UnitId> = (0..size).filter_map(|k| target.cells[(c + k) as usize]).filter(|&x| x != u).collect();
-    occupants.dedup();
-    match occupants.as_slice() {
-        [] if i != from && places(target) + g.unit_squad_place_cost(u) > cap => Err(cannot("that squad is full")),
-        [] => Ok(()),
-        &[o] if !rehome && squad_size(g, o) == size && target.cell_of(o) == Some(c) && squad_accepts(g, layouts[from].body, o) => {
-            let (cu, co) = (g.unit_squad_place_cost(u), g.unit_squad_place_cost(o));
-            if i != from && (places(target) - co + cu > cap || places(&layouts[from]) - cu + co > cap) {
-                Err(cannot("that squad is full"))
-            } else {
-                Ok(())
-            }
-        }
-        _ => Err(cannot("there is no room in that cell")),
-    }
-}
-
 /// The refusals of a command a city guard is given (docs/SIEGES.md: guards take no orders).
 pub const GUARD_NO_MOVE: &str = "City guards cannot move.";
 /// An army command with a city guard.
@@ -2271,16 +2185,18 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
         }
 
         Command::SquadMove { unit, squad, cell } => {
-            squad_move_check(g, h, *unit, *squad, *cell)?;
+            unit_of(g, h, *unit)?;
+            if let Some(s) = *squad {
+                squad_of(g, h, s)?;
+            }
+            let dest = squad.map_or(ffh_core::army::SquadDest::New, ffh_core::army::SquadDest::Squad);
+            g.squad_move_check(h, *unit, dest, *cell).map_err(cannot)?;
             Plan::Apply(Action::Army(cmd.clone()))
         }
 
         Command::SquadAuto { squad } => {
             squad_of(g, h, *squad)?;
-            // A commissioned army's squad is dealt at each battle (docs/MUSTER.md, section 7).
-            if g.squad_is_dealt(*squad) {
-                return Err(cannot(ffh_core::army::SQUADS_DEALT));
-            }
+            g.squad_auto_check(h, *squad).map_err(cannot)?;
             Plan::Apply(Action::Army(cmd.clone()))
         }
 
@@ -2288,9 +2204,7 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             let Some(&first) = squads.first() else { return Err(invalid("field `squads`: none")) };
             for &s in squads {
                 squad_of(g, h, s)?;
-                if g.squad_is_dealt(s) {
-                    return Err(cannot(ffh_core::army::SQUADS_DEALT));
-                }
+                g.squad_auto_check(h, s).map_err(cannot)?;
             }
             let (_, layouts, _) = squad_at(g, h, first)?;
             if squads.iter().any(|&s| !layouts.iter().any(|l| l.squad == Some(s))) {

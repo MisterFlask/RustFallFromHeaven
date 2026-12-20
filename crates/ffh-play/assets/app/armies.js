@@ -28,10 +28,9 @@
 // Military State (docs/MUSTER.md, sections 4 to 8): the screen's head shows the commissions in use
 // (`commissions`, under the civic) and the soldiers' upkeep curve (`soldiers`), each with its
 // calculation (calc.js). A land army's card has Commission / Remove commission (`commission`:
-// `army_commission`, `army_decommission`). A commissioned army's card shows no squad board: its
-// squads are formed at each battle, so the card lists its units and, read only, the squad dealt now
-// (`Next battle:`). Its Muster dialog says the pool pays (`paid_by`, with the pool's calculation),
-// and the places its commission covers (`places`).
+// `army_commission`, `army_decommission`). Military State lists troops by army and
+// shows which soldiers currently serve with a hero. Only the map's Hero squads
+// board arranges those soldiers. The Muster dialog covers the pool and places.
 
 import * as api from "./api.js";
 import { S, dname, cityAt, me, emit } from "./state.js";
@@ -324,36 +323,29 @@ function setTitle(m, text) {
   if (t) t.textContent = text;
 }
 
-/** The commissioned armies whose unit roster is expanded on the Armies screen. */
+/** Military State shows a whole army and an optional roster. Companions still
+ *  count towards their parent army's places, even while serving with a hero. */
 const rosterOpen = new Set();
 
-/** A commissioned army's squads (docs/MUSTER.md, section 7): formed at each battle, so no board
- *  to arrange; shows `Next battle:` read only, with the full unit roster folded behind a summary
- *  so large Military State empires stay scannable. */
-function dealtView(a) {
+function rosterView(a) {
   const units = a.units.map((id) => S.units.get(id)).filter(Boolean);
   const roster = h(
     "details.army-roster",
     { "data-army": a.id, ontoggle: (ev) => (ev.target.open ? rosterOpen.add(a.id) : rosterOpen.delete(a.id)) },
-    h("summary", `Units (${units.length})`),
+    h("summary", `Roster (${units.length})`),
     h(
       "ul.army-units",
       units.map((u) => {
         const hurt = u.max_hp && u.hp < u.max_hp ? ` · ${Math.round((100 * u.hp) / u.max_hp)}% HP` : "";
-        return h("li", { "data-unit": u.id }, dname("UnitType", u.type), u.level !== undefined ? h("span.dim", ` · L${u.level}${hurt}`) : null);
+        const hero = u.squad?.hero != null ? S.units.get(u.squad.hero) : null;
+        return h("li", { "data-unit": u.id }, u.name ?? dname("UnitType", u.type),
+          u.level !== undefined ? h("span.dim", ` · L${u.level}${hurt}`) : null,
+          hero ? h("span.with-hero", ` · With ${hero.name ?? dname("UnitType", hero.type)}`) : null);
       }),
     ),
   );
   if (rosterOpen.has(a.id)) roster.open = true;
-  return h(
-    "div.army-dealt",
-    { "data-army": a.id },
-    h("div.dim.dealt-line", "Squads are formed at each battle."),
-    (a.squads ?? []).length
-      ? h("div.next-battle", h("div.next-battle-head", "Next battle:"), squadBoard(a.squads, { unitOf: (id) => S.units.get(id) ?? null, readOnly: true }))
-      : null,
-    roster,
-  );
+  return roster;
 }
 
 /** The armies whose squad board is open on the Armies screen (kept when the screen is re-read). */
@@ -497,6 +489,24 @@ function waypointCard(a, garrisons, act, goUnit) {
         )
       : null,
   ];
+}
+
+/** The parent roll pays for companions. Show the difference from the number
+ *  under the army's direct command without making the player expand its roster. */
+export function heroService(ids, compact = false) {
+  const attached = new Map();
+  for (const id of ids) {
+    const hero = S.units.get(id)?.squad?.hero;
+    if (hero != null) attached.set(hero, (attached.get(hero) ?? 0) + 1);
+  }
+  if (!attached.size) return null;
+  const lines = [...attached].map(([id, n]) => {
+    const u = S.units.get(id);
+    return `${n} with ${u ? u.name ?? dname("UnitType", u.type) : "a hero"}`;
+  });
+  const here = ids.length - [...attached.values()].reduce((a, b) => a + b, 0);
+  const who = lines.join(" · ");
+  return compact ? h("span.with-hero", who) : h("div.with-hero", `${here} under direct command · ${who}`);
 }
 
 /** Counts of each unit type in the view, largest contingent first. */
@@ -645,7 +655,8 @@ export async function openArmies({ select, centerOn } = {}) {
         if (a.x === null) return;
         m.close(null);
         centerOn?.(a.x, a.y);
-        select?.(a.units);
+        const direct = a.units.filter((id) => S.units.get(id)?.squad?.hero == null);
+        if (direct.length) select?.(direct);
       };
       const endMuster = async () => {
         if (a.commissioned && !(await confirmDropPoolMuster(a.name, a.muster?.progress ?? 0))) return;
@@ -678,10 +689,11 @@ export async function openArmies({ select, centerOn } = {}) {
                 ` · ${places}/${cap} places`,
               )
             : null,
-          a.commissioned ? h("span.badge.commissioned", { title: "Formal army under Military State: upkeep-exempt within its cap, musters from the pool, auto-deals battle squads, and auto-promotes soldiers." }, "Army") : null,
+          a.commissioned ? h("span.badge.commissioned", { title: "Military State covers upkeep within the army’s cap, supplies recruits from the pool and manages ordinary troops." }, "Army") : null,
           a.x !== null ? h("button.link.small.army-place", { onclick: go, title: `Select the ${kind} on the map` }, a.place ?? "on the map") : null,
           a.disband_to ? h("span.dim", ` · disbanded: marching to ${a.disband_to}`) : null,
         ),
+        heroService(a.units),
         formation(a.units),
         // Raids (docs/RAIDS.md, section 8): its Raid order, and Stop raiding.
         a.station?.kind === "raid"
@@ -710,13 +722,13 @@ export async function openArmies({ select, centerOn } = {}) {
           // Military State (docs/MUSTER.md, section 5): Form army / Dissolve army.
           a.commission
             ? a.commission.commissioned
-              ? h("button.small.decommission", { onclick: dissolve, title: a.station?.kind === "muster" ? "Dissolve this army back into squads (ends active pool muster and drops its progress)" : "Dissolve this army back into hand-managed squads" }, "Dissolve army")
+              ? h("button.small.decommission", { onclick: dissolve, title: a.station?.kind === "muster" ? "End this army’s commission and discard its active pool muster progress" : "End this army’s commission" }, "Dissolve army")
               : h("button.small.commission", { disabled: !!a.commission.refusal, title: a.commission.refusal ?? "Form an army from this squad", onclick: () => act({ c: "army_commission", army: a.id }) }, "Form army")
             : null,
           a.disband_to ? null : h("button.small.danger", { onclick: () => disband(a), title: "Its units march to the nearest of your cities and join its garrison there" }, "Disband"),
         ),
         ...waypointCard(a, r.garrisons, act, goUnit),
-        a.commissioned ? dealtView(a) : squadsView(a, load),
+        a.commissioned || me()?.hero_squads_only ? rosterView(a) : squadsView(a, load),
       );
     };
     const formalArmies = r.armies.filter((a) => a.commissioned).map(landCard);
@@ -774,6 +786,7 @@ export async function openArmies({ select, centerOn } = {}) {
         h("b", gr.name),
         h("span.dim", ` · ${gr.units.length ? composition(gr.units) : "no garrison"}`),
         guardsLine(gr.guards),
+        heroService(gr.units),
       ),
     );
     // Military State (docs/MUSTER.md, section 10): armies in use, soldiers' curve, and active
