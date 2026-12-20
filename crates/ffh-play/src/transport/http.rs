@@ -82,6 +82,7 @@ pub const ASSETS: &[(&str, &str, &str)] = &[
     ("app/isofont.js", JS, include_str!("../../assets/app/isofont.js")),
     ("app/banner.js", JS, include_str!("../../assets/app/banner.js")),
     ("app/units.js", JS, include_str!("../../assets/app/units.js")),
+    ("app/promotions.js", JS, include_str!("../../assets/app/promotions.js")),
     ("app/unit_card.js", JS, include_str!("../../assets/app/unit_card.js")),
     ("app/engagements.js", JS, include_str!("../../assets/app/engagements.js")),
     ("app/battle.js", JS, include_str!("../../assets/app/battle.js")),

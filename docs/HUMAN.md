@@ -488,14 +488,23 @@ group), "Next", the group's orders, and the actions the server says the selectio
 (greyed when not now): orders such as skip, sleep, fortify, sentry, heal, pillage, found, join,
 spread, the great-person missions; go-to and route-to and the other modes that need a plot (click
 it then; the valid targets are outlined); builds with their turns; spells with their help;
-promotions; upgrades with their price; load, unload, wake, cancel, delete. The sections follow
-Civ4's button order (Orders, Build, Great person, Religion, Cargo, Spells, Promotions,
-Upgrades). "Promote…" lists the promotions with their help, "details" by Spells lists the listed
+upgrades with their price; load, unload, wake, cancel, delete. The sections follow
+Civ4's button order (Orders, Build, Great person, Religion, Cargo, Spells,
+Upgrades). "details" by Spells lists the listed
 spells with their help and whether each can be cast now. A great person shows the card it holds
 (docs/CARDS.md): its name, suit and band, its needs with the ones your team knows, and whether it
 can be discovered now (its help in the tooltip; a "card" badge on the unit's row and tooltip); its
 Discover action names the card ("Discover: Abjurer") and, while it cannot be cast, says what is
 missing ("Needs Astronomy."). Units in a transport are listed under it.
+
+**Promoting squad members.** A gold up arrow on a portrait or formation position opens that
+member's choices. You can also inspect a portrait and press **Promote** on the unit card.
+**Promote (2)** on the selection panel lets you choose between two ready members by level and
+position. With one ready member it opens their choices directly. Each pick applies to one unit,
+even when two members share an offer. Closing the chooser before picking spends nothing.
+After a pick the count and arrows update. **Next eligible** opens another ready member of the
+same squad. A member with another earned choice stays in the list. The map selection stays put.
+
 A spell is listed where a selected unit could cast it if it were fresh, and enabled when one can
 cast it now (the owner's request, 2026-12-17: hide Icebreak and its like where the context makes
 them irrelevant; which refusals count as the moment and which as the place is a default, not the
@@ -552,7 +561,7 @@ chip `Click: select its group. Ctrl-click: take it out of the selection.`; `Tap:
 on a touch screen). The full card is never a hover on the selection's card.
 With the art, the panel's head shows the lead unit's figure in its owner's colours, each row its
 combat class, strength, health bar, moves and level, the lead unit's promotions are seals under
-the list (and each promotion button carries its seal). With armies on (this game's own system,
+the list. With armies on (this game's own system,
 docs/ARMIES.md) each row shows the unit's army or "garrison",
 a whole army selected has a line with its size, and an **Army** section lists what
 the selection can do: form a new army, split into a new army, join or merge into an army on the
@@ -603,8 +612,8 @@ listed under Messages at its turn, marked "Refused" (kept by the page only, unti
 or the page reloads). The reason is the rules' own: each gate has a twin that returns the check
 that failed (`unit_cast_refusal`, `unit_build_refusal`, `unit_promote_refusal`,
 `player_event_refusal`, ...; a spell's and an event's scripted condition return `SpellUnmet` and
-`EventUnmet`), and the sentences are in `view/reasons*.rs`. A disabled spell, build, mission or
-promotion button carries the same sentence as `why` in its tooltip, and a disabled option of an
+`EventUnmet`), and the sentences are in `view/reasons*.rs`. A disabled spell, build or mission
+button carries the same sentence as `why` in its tooltip, and a disabled option of an
 event popup shows it under its label. Only orders no unit of the game can be given (air missions,
 espionage) keep the sentence `{Unit} cannot {Mission} here.`
 

@@ -64,6 +64,20 @@ fn command_cmd(units: &[UnitId], c: CommandType, data1: i32, data2: i32) -> Json
     Command::DoCommand { units: units.to_vec(), command: c, data1, data2, alt: false, confirmed: false }.to_json()
 }
 
+/// Use the same gate as a single-unit menu, including free picks and commissioned armies.
+pub(super) fn can_choose_promotion(g: &Game, u: UnitId) -> bool {
+    let unit = &g.units[u];
+    if (!unit.promotion_ready && unit.free_promotion_pick <= 0) || g.unit_promotion_is_automatic(u) {
+        return false;
+    }
+    let legal = |p: PromotionType| selection::can_do_command(g, &[u], CommandType::COMMAND_PROMOTION, p.idx() as i32, -1, false);
+    if g.unit_uses_training(u) {
+        g.unit_promotion_options(u).into_iter().any(legal)
+    } else {
+        g.d.promotions.keys().any(legal)
+    }
+}
+
 /// The actions of a selection: every action the exe would show (`canHandleAction` with
 /// `bTestVisible`), `enabled` when it can be done now. Kinds: `mission` (no data or a typed
 /// one: build, spread, join, construct, lead), `target` (an interface mode, `mode`, whose

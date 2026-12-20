@@ -41,6 +41,7 @@ import { addHelp } from "./help.js";
 import { hd2dSkin, unitFigure } from "./isoui.js";
 import { infoTip } from "./infotips.js";
 import { squadBoard } from "./squads.js";
+import { promotionBadge } from "./promotions.js";
 import { caravanStationValue, caravanStation } from "./trade_view.js";
 import { guardsEntry } from "./guard_view.js";
 import { withCalc } from "./calc.js";
@@ -328,7 +329,7 @@ function setTitle(m, text) {
  *  count towards their parent army's places, even while serving with a hero. */
 const rosterOpen = new Set();
 
-function rosterView(a) {
+function rosterView(a, reload) {
   const units = a.units.map((id) => S.units.get(id)).filter(Boolean);
   const roster = h(
     "details.army-roster",
@@ -341,7 +342,8 @@ function rosterView(a) {
         const hero = u.squad?.hero != null ? S.units.get(u.squad.hero) : null;
         return h("li", { "data-unit": u.id }, u.name ?? dname("UnitType", u.type),
           u.level !== undefined ? h("span.dim", ` · L${u.level}${hurt}`) : null,
-          hero ? h("span.with-hero", ` · With ${hero.name ?? dname("UnitType", hero.type)}`) : null);
+          hero ? h("span.with-hero", ` · With ${hero.name ?? dname("UnitType", hero.type)}`) : null,
+          promotionBadge(u, reload));
       }),
     ),
   );
@@ -729,7 +731,7 @@ export async function openArmies({ select, centerOn } = {}) {
           a.disband_to ? null : h("button.small.danger", { onclick: () => disband(a), title: "Its units march to the nearest of your cities and join its garrison there" }, "Disband"),
         ),
         ...waypointCard(a, r.garrisons, act, goUnit),
-        a.commissioned || me()?.hero_squads_only ? rosterView(a) : squadsView(a, load),
+        a.commissioned || me()?.hero_squads_only ? rosterView(a, load) : squadsView(a, load),
       );
     };
     const formalArmies = r.armies.filter((a) => a.commissioned).map(landCard);

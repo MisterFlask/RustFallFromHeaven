@@ -6,6 +6,12 @@ increase with experience. The second gives it a situational advantage or another
 
 ## When to choose
 
+The gold arrow on a portrait or squad position means you can choose a promotion for that unit
+now. Click it or open the unit card and press **Promote**. The selection's **Promote** button
+counts ready units. Pick one by level and formation position to see its choices and their
+effects. Each choice affects only that member. **Next eligible** moves to another ready member
+in the squad. Units trained automatically have no manual promotion button.
+
 - **Level 2** opens the primary choice. **Level 3** opens the secondary after the primary.
   Free picks can open either slot early. In particular, an Adept can choose its first sphere
   immediately if it has mana. An Apprentice waits until it has Channeling I.

@@ -16,6 +16,7 @@ import { h, coarse } from "./dom.js";
 import { dname } from "./state.js";
 import { run } from "./commands.js";
 import { unitFigure } from "./isoui.js";
+import { promotionBadge, readyToPromote } from "./promotions.js";
 import { addHelp } from "./help.js";
 
 addHelp({
@@ -38,6 +39,7 @@ addHelp({
       h("li", "Among the squads that have fought the fewest battles this turn, the one with the best matchup against the attacker defends."),
       h("li", "To inspect another player’s squads, choose their tile and open Squads… in the tile panel. Hover over a unit for its card."),
       h("li", "Open the squad board from the unit panel. Drag a unit to a slot, or tap the unit and then its destination. Within a squad you can swap two units of the same size."),
+      h("li", "A gold arrow marks a promotion. Choose it to promote only that soldier. Promote on the unit card does the same. Next eligible takes you to another ready soldier."),
     ),
   ],
 });
@@ -160,6 +162,8 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, military
       const span = s.cells[c + 1] === id && (c % LANES) < LANES - 1 ? 2 : 1;
       const off = offRowText(u, row);
       const name = u.name ?? (u.type !== null ? dname("UnitType", u.type) : `#${id}`);
+      const pos = { gridRow: String(row + 1), gridColumn: `${(c % LANES) + 2} / span ${span}` };
+      const badge = promotionBadge(u, changed);
       tokens.push(
         h(
           "div.sq-unit",
@@ -169,9 +173,9 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, military
             "data-cell": c,
             tabIndex: 0,
             role: "button",
-            "aria-label": `${name}, ${ROWS[row].toLowerCase()}, lane ${(c % LANES) + 1}`,
-            class: [span > 1 ? "large" : "", off ? "off" : "", picked === id ? "picked" : ""].filter(Boolean).join(" "),
-            style: { gridRow: String(row + 1), gridColumn: `${(c % LANES) + 2} / span ${span}` },
+            "aria-label": `${name}, ${ROWS[row].toLowerCase()}, lane ${(c % LANES) + 1}${badge ? ", promotion ready" : ""}`,
+            class: [span > 1 ? "large" : "", off ? "off" : "", picked === id ? "picked" : "", badge ? "can-promote" : ""].filter(Boolean).join(" "),
+            style: pos,
             // The card with the board's squad and cell (the card's row plan and its line for a
             // unit outside its best row read them).
             tip: () => unitTip({ ...u, squad: { id: s.id, num: s.num, cell: c, auto: s.auto, hero: s.hero } }, military
@@ -183,6 +187,10 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, military
           off ? h("span.sq-off", { "aria-hidden": "true" }, "!") : null,
         ),
       );
+      if (badge) {
+        Object.assign(badge.style, pos);
+        tokens.push(badge);
+      }
     });
     tokens.push(...summonTokens(s, unitOf));
     const labels = ROWS.map((r, i) => h("div.sq-rlab", { style: { gridRow: String(i + 1), gridColumn: "1" } }, r));
@@ -253,7 +261,10 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, military
           h("h4", "Available soldiers"),
           recruits.length ? recruits.map((group) => h("section.sq-recruits",
             h("div.sq-origin", group.label, h("span.dim", ` · ${group.units.length}`)),
-            h("div.sq-choices", group.units.map(token)),
+            h("div.sq-choices", group.units.map((u) => {
+              const badge = promotionBadge(u, changed);
+              return badge ? h("span.promotion-tile", token(u), badge) : token(u);
+            })),
           )) : h("p.dim", "No other soldiers here can join a hero."),
           h("p.dim.small", "Companions fight with their hero. Release them to return them to their army or garrison."),
         ),
@@ -335,11 +346,12 @@ export function readOnlyGrid(s, unitOf, chip = null) {
     const name = u.name ?? (u.type !== null ? dname("UnitType", u.type) : `#${id}`);
     const pos = { gridRow: String(row + 1), gridColumn: `${(c % LANES) + 2} / span ${span}` };
     if (chip) {
-      const button = chip(u);
-      Object.assign(button.style, pos);
-      button.setAttribute("aria-label", `${name}, ${ROWS[row].toLowerCase()}, lane ${(c % LANES) + 1}. Open unit card.`);
+      const tile = chip(u);
+      const button = tile.querySelector(".unit-chip") ?? tile;
+      Object.assign(tile.style, pos);
+      button.setAttribute("aria-label", `${name}, ${ROWS[row].toLowerCase()}, lane ${(c % LANES) + 1}.${readyToPromote(u) ? " Promotion ready." : ""} Open unit card.`);
       button.classList.toggle("hero", id === s.hero);
-      tokens.push(button);
+      tokens.push(tile);
       return;
     }
     tokens.push(
