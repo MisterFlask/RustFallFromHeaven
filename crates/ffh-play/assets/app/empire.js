@@ -13,7 +13,7 @@ import { isoSkin, hd2dSkin, isoIcon, isoCivicIcon, techIcon, unlockIcon } from "
 import { infoTip } from "./infotips.js";
 import { remindersNode } from "./keywords.js";
 import { withCalc } from "./calc.js";
-import { renderTechSidebar, renderInspectorTray, techMatchesSearch } from "./tech_inspector.js";
+import { loreBlock, renderTechSidebar, renderInspectorTray, techMatchesSearch } from "./tech_inspector.js";
 
 /** A multiplier in percent (200) as the screens write it: "x2", "x2.7", "x1.35". */
 export function times(pct) {
@@ -380,6 +380,34 @@ let treeZoom = treeZoomSaved();
 function costLabel(cost) {
   const icon = isoSkin() ? isoIcon("research", { px: 16, cls: "tech-cost-icon" }) : null;
   return icon ? h("span.tech-cost", icon, String(cost)) : h("span.tech-cost", `${cost} research`);
+}
+
+/** A discovery is informational. The deferred popup loop owns the next choice, if any. */
+export function openDiscovery({ tech, level }, chooseNext) {
+  const name = dname("TechType", tech);
+  const effects = h("div.discovery-effects", { "aria-live": "polite" }, "Loading effects…");
+  const m = openModal({
+    title: "Technology discovered",
+    tag: "discovery",
+    className: "tech-discovery",
+    body: [
+      h("div.discovery-title", techIcon(tech, 64), h("h3", level > 1 ? name + " " + level : name)),
+      loreBlock(info("TechType", tech)),
+      h("h4.discovery-label", "Effects"),
+      effects,
+    ],
+    buttons: [{ label: chooseNext ? "Choose research" : "Continue", primary: true }],
+  });
+  // Open immediately, so no other popup can overtake the query. Use the same civilization-
+  // specific rules as the tree, including the effects already applied to the team.
+  api.query("techs").then((result) => {
+    if (m.closed) return;
+    const help = result.techs.find((x) => x.tech === tech)?.help;
+    effects.replaceChildren(help ? markup(help) : "No direct effects.");
+  }).catch((e) => {
+    if (!m.closed) effects.replaceChildren(h("span.warn", errorText(e)));
+  });
+  return m.done;
 }
 
 /** The full-screen tech tree: every tech by prerequisite depth with its state and what it unlocks,

@@ -755,6 +755,11 @@ with its yields and the worked ones with a citizen; click a plot there to work i
 rest of the screen stands in panels at the sides, the interface steps aside, and the camera goes
 back when the screen closes (docs/ISO.md, "The city screen").
 
+**Technology discovered.** When your team learns a technology, a dialog shows its effects
+and a passage of poetry. **Choose research** opens the tree after you read it. If the next
+technology is already queued, **Continue** leaves the queue in place. You can reread the
+verse in the technology's details in the tree.
+
 **Empire.** **Techs** (`F6`) opens the tech tree. In HD-2D the same painting identifies a
 technology in the tree, search results, the map's research button and the details panel. On
 small screens the button beside the current research expands the queue, Inspired technologies

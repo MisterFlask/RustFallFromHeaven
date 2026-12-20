@@ -1517,7 +1517,7 @@
     "building_class": "BUILDINGCLASS_HALL_OF_KINGS",
     "description": "TXT_KEY_BUILDING_HALL_OF_KINGS",
     "civilopedia": "TXT_KEY_BUILDING_HALL_OF_KINGS_PEDIA",
-    "prereq_tech": "TECH_FEUDALISM",
+    "prereq_tech": "TECH_DRAMA",
     "great_people_unit_class": "UNITCLASS_ARTIST",
     "great_people_rate_change": 2,
     "team_share": true,

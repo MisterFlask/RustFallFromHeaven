@@ -1446,6 +1446,11 @@ pub(crate) fn unit_building(d: &GameData, civ: CivilizationType, info: &UnitInfo
 /// cities. (By strength squared per hammer, as [`best_unit`] weighs a choice, a Warrior beat an
 /// Axeman and the Training Yards were no longer built.)
 pub(crate) fn enabler_building(g: &Game, c: CityId, threat: i32) -> Option<BuildingType> {
+    if threat == 0 {
+        if let Some(b) = crate::civs::unit_facility(g, c) {
+            return Some(b);
+        }
+    }
     let d = g.d;
     let p = g.cities[c].owner;
     let civ = g.player_get_civilization_type(p)?;

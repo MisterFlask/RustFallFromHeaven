@@ -66,15 +66,18 @@ impl StaticValues {
         let building_value = IdxVec::from_fn(d.buildings.len(), |b: BuildingType| building_value(&d.buildings[b]));
         let mut tech_unlocks: IdxVec<TechType, TechUnlocks> = IdxVec::from_elem(TechUnlocks::default(), d.techs.len());
         for (u, info) in d.units.iter_enumerated() {
-            if let Some(t) = info.prereq_and_tech {
+            // Either the primary or an additional requirement can be the last
+            // missing tech. The research preview checks the whole set.
+            for t in info.prereq_and_tech.into_iter().chain(info.prereq_and_techs.iter().copied()) {
                 let tu = &mut tech_unlocks[t];
-                tu.units.push(u);
+                if !tu.units.contains(&u) { tu.units.push(u); }
                 tu.best_unit_power = tu.best_unit_power.max(unit_power[u]);
             }
         }
         for (b, info) in d.buildings.iter_enumerated() {
-            if let Some(t) = info.prereq_and_tech {
-                tech_unlocks[t].buildings.push(b);
+            for t in info.prereq_and_tech.into_iter().chain(info.prereq_and_techs.iter().flatten().copied()) {
+                let buildings = &mut tech_unlocks[t].buildings;
+                if !buildings.contains(&b) { buildings.push(b); }
             }
         }
         for (r, info) in d.religions.iter_enumerated() {

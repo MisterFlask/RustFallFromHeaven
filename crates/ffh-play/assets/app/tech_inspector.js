@@ -519,6 +519,17 @@ function pediaQuote(e) {
   return dot > 60 ? cut.slice(0, dot + 1) : `${cut.replace(/\s+\S*$/, "")}…`;
 }
 
+/** Poems are plain text with intentional line breaks and a separate attribution. Never
+ *  apply the pedia preview's length limit or markup stripping to a stanza. */
+export function loreBlock(e) {
+  if (e?.quote) {
+    const [verse, credit] = e.quote.split("\n\n");
+    return h("blockquote.ti-lore.tech-verse", h("span", verse), credit ? h("cite", credit) : null);
+  }
+  const preview = pediaQuote(e);
+  return preview ? h("blockquote.ti-lore", "“" + preview + "”") : null;
+}
+
 const sameRef = (a, b) => a && b && a.kind === b.kind && a.id === b.id;
 
 /** Renders the right-hand Selected Tech Details sidebar into `el`. `onInspired`: the text of the
@@ -726,8 +737,8 @@ export function renderTechSidebar(
   if (ors.length) sections.push(h("h4.ti-sec-head", ors.length > 1 ? "Requires (Any one of)" : "Prerequisite"), h("div.ti-chip-wrap", ors.map((p) => techPill(p, ".or"))));
   if (succs.length) sections.push(h("h4.ti-sec-head", `Leads To (${succs.length})`), h("div.ti-chip-wrap", succs.map((s) => techPill(s, ".next"))));
 
-  const quote = pediaQuote(e);
-  if (quote) sections.push(h("div.iso-rule"), h("blockquote.ti-lore", `“${quote}”`));
+  const lore = loreBlock(e);
+  if (lore) sections.push(h("div.iso-rule"), lore);
 
   const head = h(
     "div.ti-head",
@@ -893,8 +904,8 @@ export function renderInspectorTray(
       );
     }
 
-    const quote = pediaQuote(e);
-    if (quote) bodyParts.push(h("div.iso-rule"), h("blockquote.ti-lore", `“${quote}”`));
+    const lore = loreBlock(e);
+    if (lore) bodyParts.push(h("div.iso-rule"), lore);
     if (!bodyParts.length) bodyParts.push(h("div.dim.ti-empty-note", "No further details or cross-references."));
 
     return h(

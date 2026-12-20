@@ -480,19 +480,13 @@
     "button": "Art/Interface/Buttons/TechTree/Festivals.dds"
   },
   {
+    // Keep the retired index for saved research, team and card tables.
     "type": "TECH_FEUDALISM",
     "description": "TXT_KEY_TECH_FEUDALISM",
-    "civilopedia": "TXT_KEY_TECH_PLACEHOLDER_PEDIA",
     "advisor": "ADVISOR_ECONOMY",
-    "cost": 1400,
-    "advanced_start_cost": 100,
-    "asset": 40,
-    "goody_tech": true,
-    "permanent_alliance_trading": true,
-    "flavors": {"FLAVOR_CULTURE": 20, "FLAVOR_GROWTH": 20, "FLAVOR_MILITARY": 40, "FLAVOR_PRODUCTION": 40},
-    "or_pre_reqs": ["TECH_CODE_OF_LAWS"],
-    "and_pre_reqs": ["TECH_TRADE"],
-    "button": ",Art/Interface/Buttons/TechTree/Feudalism.dds,Art/Interface/Buttons/TechTree_Atlas.dds,1,10"
+    "cost": -1,
+    "advanced_start_cost": -1,
+    "disable": true
   },
   {
     "type": "TECH_FISHING",
@@ -573,6 +567,7 @@
     "asset": 32,
     "goody_tech": true,
     "defensive_pact_trading": true,
+    "permanent_alliance_trading": true,
     "flavors": {"FLAVOR_CULTURE": 10, "FLAVOR_GOLD": 20, "FLAVOR_RELIGION": 70},
     "or_pre_reqs": ["TECH_TRADE"],
     "and_pre_reqs": ["TECH_WAY_OF_THE_WISE"],

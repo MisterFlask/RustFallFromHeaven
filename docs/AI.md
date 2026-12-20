@@ -836,10 +836,11 @@ docs/AI_LOG.md, "Civics one option at a time".
 
 ## Research (`research.rs`, `tech_plan.rs`)
 
-Score = value / (turns to research + 4), with one level of lookahead (children at a quarter of
-their static value and of the improvements they bring: cottages behind Education). Value terms:
+Score = value / (turns to research + 4), with one level of lookahead. A step gets a quarter of
+the benefit of a child it opens, including cottages behind Education. A child already open by
+another OR route adds nothing. The score considers
 the leader's favorite early techs and religion, an unfounded religion (1500, the leader's
-favorite 1200 more), flavors, AI weights; buildings the civ can use (a static value, plus
+favorite 1200 more), AI weights, buildings the civ can use (a static value, plus
 production's marginal value of the building in the six cities that gain most: libraries where
 there is research to multiply, markets where there is gold); land improvements counted on our
 cities' plots (growing improvements such as cottages at two thirds of their grown yield,
@@ -847,12 +848,42 @@ commerce worth more when broke; the best six plots, weighted `LAND_WEIGHT` so th
 competes with the plan below); a better defender or attacker weighted by the military
 pressure we see (barbarians near our cities, war, time), with an early "get past warriors"
 bonus, also through the next tech (Mining -> Bronze Working); the first arcane unit; happiness
-buildings when cities are capped; better civics than the ones we run (City States and
-Aristocracy cut maintenance); technology and open-borders trading with the civs we know; the
+buildings when cities are capped, improvements over the best civic available in each category,
+technology and open-borders trading with the civs we know, the
 first transport when our landmass is full or a settler waits in port and no port of ours can
 train one (and the tech before it; a settler waiting for a ship makes it a goal, see Naval);
 processes (Writing, Mathematics) when cities have nothing left to build. `FFH_AI_TRACE_TECH=1`
 with `FFH_AI_TRACE` lists every candidate's value and score, and the goals below.
+
+**What this discovery changes (2026-12-19).** Research uses the same civic values as adoption.
+`empire::CivicChoices` asks the rules for every reason each civic is unavailable. Only a missing
+technology on its own can make a civic a research benefit. For each category it compares the
+best new civic against the best available alternative, including those unlocked earlier on the
+path. A tie or a worse choice adds zero. Positive differences convert from civic points to
+building points, then receive the building weight of one quarter, capped at 2000 per category.
+The deficit escape uses the same comparison and also requires actual savings. Reconsidering
+the choices at each decision lets the Bannor value Crusade once they are at war.
+
+`research/unlocks.rs` previews construction and recruitment with the proposed technologies.
+Resources, religion and existing orders still matter. Only the best eligible cities up to
+the remaining player, team and world limits contribute to each building. The Tower of the
+Elements needs two kinds of elemental mana and contributes once. The land score also includes
+immediate yield changes on every worked improvement, such as the hammers Blasting Powder
+adds to mines. For metal weapons the AI compares the attack and defense gain over the weapons
+of up to six eligible soldiers. It needs a visible local deposit unless the tech also reveals
+the metal, in which case it estimates one third of that value for the chance of finding it.
+Leader flavors adjust expected benefits by a percentage between -25 and +40.
+
+Limited troops, heroes and religious units compete separately from repeatable defenders.
+Research compares attack, defense and magic separately, then counts the best specialist
+gain, weighted by pressure and the wait for a missing facility. Each soldier ready to upgrade
+contributes up to the class limit and at most four soldiers. A unit needing fresh recruits gets
+one quarter to one half of one upgrade's weight. An upgrade-only unit needs a veteran at the
+required level. When an army can upgrade directly, a route of at most three discoveries to a
+tier-four unit can enter the first two goals ahead of general magic. Its extra priority is
+bounded by the army's gain and has no minimum. The AI drops that goal when the estimated path
+would run into Armageddon. Once the end date is known, ordinary steps that look too late
+receive one eighth of their score. Emergency defense and victory orders retain priority.
 
 Turns to research are `tech_plan::effective_left` / rate: a tech whose research a unique feature
 inside our borders doubles (docs/PORTING.md, "Balance") counts half its research left, in the
@@ -870,7 +901,7 @@ has founded yet, unless we know one of the three early religion techs or have a 
 (Sanitation for agnostics); Code of Laws once there are 4+ cities or maintenance takes a fifth
 of the commerce; Writing (not for `TRAIT_BARBARIAN`); Mysticism, Festivals, Cartography,
 Sailing for coastal empires; Trade, Sanitation, Currency, Construction, Taxation; the per-civ
-beelines (Amurites Bowyers/Sorcery, Bannor Fanaticism, Calabim Feudalism, Hippus and
+beelines (Amurites Bowyers/Sorcery, Bannor Fanaticism, Calabim Bronze Working and Code of Laws, Hippus and
 Kuriotates Stirrups, Sheaim Corruption of Spirit/Necromancy/Sorcery, Sidar and Svartalfar
 Poisons, Luchuirp Construction then Elementalism/Sorcery, Elohim and Malakim Priesthood, Iron
 Working for the Khazad, Clan of Embers, Doviello, Lanun, Grigori, Illians and Balseraphs, then

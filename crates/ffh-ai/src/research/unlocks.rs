@@ -1,0 +1,236 @@
+//! Marginal value of the things a research step makes usable. All previews borrow the
+//! current game. `prior` is the set of other missing techs on the path to this step.
+
+use super::*;
+
+pub(super) fn civics(ctx: &Ctx, t: TechType, prior: &[TechType]) -> i32 {
+    let mut value = 0;
+    // Bring civic points to the same scale as buildings. Keep the per-option cap
+    // for categorical priorities such as commissions during an upkeep crisis.
+    ctx.civics.improvements(t, prior, |_, _, gain| value += (gain * crate::valuation::CIVIC_POINT / 4).min(2000));
+    value
+}
+
+/// A metal made available to cities improves existing soldiers for free when they
+/// visit (`unit_set_weapons`). Price only the increase over their present weapons.
+/// If the same discovery reveals the metal, give partial prospecting value without
+/// consulting hidden deposits. Otherwise require a visible source of our own.
+pub(super) fn weapons(g: &Game, p: PlayerId, ctx: &Ctx, t: TechType) -> i32 {
+    let d = g.d;
+    let rules = &d.defines;
+    let metals = [rules.weapon_req_bonus_tier1, rules.weapon_req_bonus_tier2, rules.weapon_req_bonus_tier3];
+    let weapons = [rules.weapon_promotion_tier1, rules.weapon_promotion_tier2, rules.weapon_promotion_tier3];
+    let strength = |promo: PromotionType| {
+        let stats = &d.promotions[promo].stat_changes;
+        stats[StatType::Attack.idx()].flat + stats[StatType::Defense.idx()].flat
+    };
+    let mut value = 0;
+    for (i, metal) in metals.into_iter().enumerate() {
+        let Some(b) = opt_from_i32::<BonusType>(metal) else { continue };
+        let Some(promo) = opt_from_i32::<PromotionType>(weapons[i]) else { continue };
+        if d.bonuses[b].tech_city_trade != Some(t) || g.players[p].cities.iter().any(|&c| g.city_has_bonus(c, b)) {
+            continue;
+        }
+        let visible = ctx.plots.iter().any(|&q| g.map.plots[q].owner == Some(p) && g.plot_get_bonus_type(q, Some(ctx.team)) == Some(b));
+        if !visible && d.bonuses[b].tech_reveal != Some(t) { continue; }
+        let mut gains = Vec::new();
+        for &id in &g.players[p].units {
+            let u = &g.units[id];
+            if u.death_delay || d.units[u.unit_type].weapon_tier <= i as i32 { continue; }
+            let current = weapons.iter().copied().filter_map(opt_from_i32::<PromotionType>)
+                .filter(|&w| u.has_promotion[w]).map(strength).max().unwrap_or(0);
+            gains.push((strength(promo) - current).max(0));
+        }
+        // At most six soldiers returning to town soon, with the same pressure
+        // weight as a new unit. Prospecting gets a third of a known deposit.
+        gains.sort_unstable_by(|a, b| b.cmp(a));
+        value += gains.iter().take(6).sum::<i32>() * (10 + 5 * ctx.pressure as i32) / if visible { 1 } else { 3 };
+    }
+    value
+}
+
+/// One national wonder can only pay once. Reserve slots for orders already underway.
+fn copies(g: &Game, p: PlayerId, class: BuildingClassType) -> usize {
+    let info = &g.d.building_classes[class];
+    let team = g.players[p].team;
+    let mut n = 6;
+    if info.max_player_instances >= 0 {
+        n = n.min(info.max_player_instances + info.extra_player_instances - g.player_get_building_class_count_plus_making(p, class));
+    }
+    if info.max_team_instances >= 0 {
+        n = n.min(info.max_team_instances - g.team_get_building_class_count_plus_making(team, class));
+    }
+    if info.max_global_instances >= 0 {
+        n = n.min(info.max_global_instances - g.building_class_created_count[class] - g.team_get_building_class_making(team, class));
+    }
+    n.max(0) as usize
+}
+
+/// Value the same legal copies for the small lookahead estimate and the full score.
+/// Do not give the happiness term to cities unable to house the building.
+pub(super) fn buildings(g: &Game, p: PlayerId, t: TechType, extra: &[TechType], full: bool) -> i32 {
+    let d = g.d;
+    let vals = values(d);
+    let mut value = 0;
+    for &b in &vals.tech_unlocks[t].buildings {
+        let info = &d.buildings[b];
+        let Some(class) = info.building_class_type else { continue };
+        let limit = copies(g, p, class);
+        if limit == 0 { continue; }
+        let mut gains = Vec::new();
+        for &c in &g.players[p].cities {
+            if d.civ_building(g.city_civilization_type(c), class) != Some(b)
+                || !crate::production::building_allowed(g, c, b) || !g.city_can_construct_after_research(c, b, extra) {
+                continue;
+            }
+            let mut gain = vals.building_value[b].max(0);
+            // World wonders are races. Keep their conservative static estimate.
+            if full && d.building_classes[class].max_global_instances < 0 {
+                gain += crate::production::building_value(g, c, b, 0).max(0);
+                if info.happiness > 0 && g.city_happy_level(c) <= g.city_unhappy_level(c, 0) {
+                    gain += info.happiness * 120 * 4;
+                }
+            }
+            gains.push(gain);
+        }
+        gains.sort_unstable_by(|a, b| b.cmp(a));
+        value += gains.iter().take(limit).sum::<i32>() / 4;
+    }
+    value
+}
+
+/// The upgrade AI in units.rs takes direct upgrades. Movement, position and
+/// gold can change while we research. The unit line and level must already fit.
+fn veterans(g: &Game, p: PlayerId, u: UnitType, class: UnitClassType) -> i32 {
+    let info = &g.d.units[u];
+    if info.disable_upgrade_to { return 0; }
+    g.players[p].units.iter().filter(|&&id| {
+        let unit = &g.units[id];
+        if unit.level < info.min_level || unit.death_delay || g.unit_is_city_guard(id) { return false; }
+        let from = &g.d.units[unit.unit_type];
+        let civ = from.upgrade_civ.unwrap_or_else(|| g.unit_get_civilization_type(id));
+        g.d.civ_unit(civ, class) == Some(u) && from.upgrade_unit_class[class]
+    }).take(4).count() as i32
+}
+
+/// Deployable copies and the shortest wait for a missing facility. Require one
+/// city to meet all the conditions, including resources and local religion.
+fn capacity(g: &Game, p: PlayerId, u: UnitType, extra: &[TechType]) -> Option<(i32, i32)> {
+    let d = g.d;
+    let info = &d.units[u];
+    let class = info.unit_class_type?;
+    let team = g.players[p].team;
+    if info.prereq_and_tech.is_some_and(|t| !extra.contains(&t) && !g.team_is_has_tech(team, Some(t))) {
+        return None;
+    }
+    let k = &d.unit_classes[class];
+    let mut n = 4;
+    if k.max_global_instances >= 0 {
+        n = n.min(k.max_global_instances - g.unit_class_created_count[class] - g.team_get_unit_class_making(team, class));
+    }
+    if k.max_team_instances >= 0 {
+        n = n.min(k.max_team_instances - g.team_get_unit_class_count_plus_making(team, class));
+    }
+    if k.max_player_instances >= 0 {
+        let left = k.max_player_instances - g.player_get_unit_class_count_plus_making(p, class);
+        n = n.min(if k.hard_limit { left } else { left.max(1) });
+    }
+    if n <= 0 { return None; }
+    if info.min_level > 0 {
+        n = n.min(veterans(g, p, u, class));
+        if n == 0 { return None; }
+    }
+    let mut wait = None;
+    for &c in &g.players[p].cities {
+        if g.city_can_field_after_research(c, u, extra, None) { return Some((n, 0)); }
+        let Some(b) = crate::production::unit_building(d, g.city_civilization_type(c), info) else { continue };
+        if g.city_can_field_after_research(c, u, extra, Some(b)) {
+            let turns = g.city_production_turns_left_building(c, b, 0);
+            wait = Some(wait.unwrap_or(i32::MAX).min(turns));
+        }
+    }
+    wait.map(|turns| (n, turns))
+}
+
+pub(crate) fn can_field(g: &Game, p: PlayerId, u: UnitType, extra: &[TechType]) -> bool {
+    capacity(g, p, u, extra).is_some()
+}
+
+/// Keep one-off units out of the emergency defender and mass recruitment tests.
+/// Value the improvement they offer over the troops we actually have in that arm.
+/// A direct upgrade for our current troops can motivate a follow-up goal.
+fn specialist(g: &Game, p: PlayerId, ctx: &Ctx, u: UnitType, extra: &[TechType]) -> (i32, bool) {
+    let d = g.d;
+    let info = &d.units[u];
+    let Some(class) = info.unit_class_type else { return (0, false) };
+    let k = &d.unit_classes[class];
+    if info.domain_type != Some(DomainType::DOMAIN_LAND) || !info.fights() || info.production_cost <= 0
+        || ctx.civ.and_then(|civ| d.civ_unit(civ, class)) != Some(u)
+        || (k.max_player_instances < 0 && k.max_team_instances < 0 && k.max_global_instances < 0 && info.min_level == 0
+            && info.prereq_religion.is_none() && info.state_religion.is_none() && info.default_unit_ai_type != Some(UnitAIType::UNITAI_HERO))
+    {
+        return (0, false);
+    }
+    let Some((n, wait)) = capacity(g, p, u, extra) else { return (0, false) };
+    let upgrades = if info.min_level > 0 { n } else { veterans(g, p, u, class).min(n) };
+    let ratings = |unit: &UnitInfo| {
+        let magic = unit.stats.map_or(0, |s| s[StatType::Magic.idx()]);
+        [unit.attack_rating() * (3 + unit.moves.max(1)) / 4, unit.defense_rating(), magic]
+    };
+    // A better attacker can be worth recruiting even if our best city defender
+    // has higher defense. Compare each role separately, as for ordinary troops.
+    // An upgrade-only unit competes with the troops that could become one.
+    let mut best = if info.min_level > 0 { [0; 3] } else { [(ctx.best_attack / 10) as i32, (ctx.best_defense / 10) as i32, 0] };
+    for &id in &g.players[p].units {
+        let other = &d.units[g.units[id].unit_type];
+        let comparable = if info.min_level > 0 {
+            other.upgrade_unit_class[class] && g.units[id].level >= info.min_level
+        } else {
+            other.unit_combat_type == info.unit_combat_type
+        };
+        if !comparable || other.production_cost <= 0 || g.unit_is_city_guard(id) { continue; }
+        for (have, rating) in best.iter_mut().zip(ratings(other)) {
+            *have = (*have).max(rating);
+        }
+    }
+    let gain: i32 = ratings(info).into_iter().zip(best).map(|(new, old)| (new - old).max(0)).sum();
+    // Each direct upgrade improves a different soldier. Count only the copies
+    // we have room for. Without an upgrade candidate the first new recruit
+    // gets a quarter of a ready upgrade, rising to half with room for four.
+    let per_unit = gain * (10 + 5 * ctx.pressure as i32);
+    let value = if upgrades > 0 { per_unit * upgrades } else { per_unit * (n + 2) / 12 };
+    let value = value * 4 / (4 + wait);
+    (value, upgrades > 0)
+}
+
+/// The best new specialist, not the sum of mutually competing uses of the same
+/// veterans, cities and resources.
+pub(super) fn specialists(g: &Game, p: PlayerId, ctx: &Ctx, t: TechType, extra: &[TechType], follow_up: bool) -> i32 {
+    values(g.d).tech_unlocks[t].units.iter().filter_map(|&u| {
+        let (v, fits) = specialist(g, p, ctx, u, extra);
+        (!follow_up || (fits && g.d.units[u].tier >= 4)).then_some(v)
+    }).max().unwrap_or(0)
+}
+
+/// Once the basic economy and military are in place, compare short routes to
+/// upgrades our field force can use. Recompute after every discovery or loss.
+pub(super) fn follow_up(g: &Game, p: PlayerId, ctx: &Ctx) -> Option<(TechType, i64)> {
+    let mut best = None;
+    let mut high = 0;
+    for t in g.d.techs.keys() {
+        if g.team_is_has_tech(ctx.team, Some(t)) || !values(g.d).tech_unlocks[t].units.iter().any(|&u| g.d.units[u].tier >= 4) {
+            continue;
+        }
+        let Some(path) = crate::tech_plan::path(g, p, t) else { continue };
+        if path.techs.len() > 3 { continue; }
+        let turns = (path.left + ctx.rate as i64 - 1) / ctx.rate as i64;
+        if g.armageddon_turns_left().is_some_and(|left| turns >= i64::from(left)) { continue; }
+        let benefit = specialists(g, p, ctx, t, &path.techs, true);
+        let score = i64::from(benefit) * 1000 / (turns + 4);
+        if score > high {
+            high = score;
+            best = Some((t, i64::from(benefit)));
+        }
+    }
+    best
+}

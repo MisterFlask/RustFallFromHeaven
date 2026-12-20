@@ -555,6 +555,30 @@ fn and_list(items: &[String]) -> String {
 mod tests {
     use ffh_data::*;
 
+    #[test]
+    fn discovery_preserves_effects_and_counts_repeatable_research() {
+        use crate::view::{help::tech::tech_help, me, Viewer};
+        use ffh_core::{game::Game, ids::PlayerId, setup::GameSetup};
+        let d = ffh_data::global();
+        let mut g = Game::new(d, GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 5));
+        g.autorun = true;
+        g.game_init();
+        let p = PlayerId(0);
+        let team = g.players[p].team;
+        let fishing = d.t::<TechType>("TECH_FISHING");
+        let future = d.t::<TechType>("TECH_FUTURE_TECH");
+        g.team_set_has_tech(team, fishing, true, Some(p), false, false);
+        assert!(g.team_is_water_work(team));
+        assert!(tech_help(&g, p, fishing).contains(crate::names::text(d, "TXT_KEY_MISC_WATER_WORK")));
+        for count in 1..=2 {
+            g.team_set_has_tech(team, future, true, Some(p), false, false);
+            let view = me(&Viewer::new(&g, p, false));
+            let known = view.get("tech_counts").unwrap();
+            assert_eq!(known.get(&fishing.idx().to_string()).unwrap().as_i64(), Some(1));
+            assert_eq!(known.get(&future.idx().to_string()).unwrap().as_i64(), Some(count));
+        }
+    }
+
     /// The Inspired keyword's reminder states the defines' numbers (the text is data, the numbers
     /// rules: a changed define must change the text too).
     #[test]

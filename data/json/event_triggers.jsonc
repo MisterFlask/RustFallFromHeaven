@@ -2050,7 +2050,7 @@
     "corporations_required": "",
     "events": ["EVENT_FUGITIVE_1", "EVENT_FUGITIVE_2", "EVENT_FUGITIVE_3"],
     "prereq_events": "",
-    "or_pre_reqs": ["TECH_FEUDALISM"],
+    "or_pre_reqs": ["TECH_CODE_OF_LAWS"],
     "and_pre_reqs": "",
     "obsolete_techs": "",
     "global": true,

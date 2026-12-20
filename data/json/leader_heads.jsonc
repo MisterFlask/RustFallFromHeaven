@@ -8448,7 +8448,7 @@
     "favorite_late_wonder": "BUILDINGCLASS_EYES_AND_EARS_NETWORK",
     "somnium_aggressiveness": 90,
     "alignment": "ALIGNMENT_EVIL",
-    "favorite_tech": "TECH_FEUDALISM",
+    "favorite_tech": "TECH_CODE_OF_LAWS",
     "favorite_unit_combat": "UNITCOMBAT_MELEE",
     "favorite_wonder": "BUILDING_SOUL_FORGE",
     "religion_weight_modifiers": {
@@ -8624,7 +8624,7 @@
     "favorite_late_wonder": "BUILDINGCLASS_EYES_AND_EARS_NETWORK",
     "somnium_aggressiveness": 55,
     "alignment": "ALIGNMENT_EVIL",
-    "favorite_tech": "TECH_FEUDALISM",
+    "favorite_tech": "TECH_CODE_OF_LAWS",
     "favorite_unit_combat": "UNITCOMBAT_MELEE",
     "favorite_wonder": "BUILDING_PILLAR_OF_CHAINS",
     "religion_weight_modifiers": {"RELIGION_THE_ASHEN_VEIL": 70, "RELIGION_THE_EMPYREAN": -20, "RELIGION_THE_ORDER": 70}
@@ -8792,7 +8792,7 @@
     "favorite_late_wonder": "BUILDINGCLASS_EYES_AND_EARS_NETWORK",
     "somnium_aggressiveness": 55,
     "alignment": "ALIGNMENT_EVIL",
-    "favorite_tech": "TECH_FEUDALISM",
+    "favorite_tech": "TECH_CODE_OF_LAWS",
     "favorite_unit_combat": "UNITCOMBAT_MELEE",
     "favorite_wonder": "BUILDING_PILLAR_OF_CHAINS",
     "religion_weight_modifiers": {"RELIGION_THE_ASHEN_VEIL": 100, "RELIGION_THE_EMPYREAN": -20}

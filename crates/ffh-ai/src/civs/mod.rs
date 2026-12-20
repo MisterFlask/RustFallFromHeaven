@@ -255,6 +255,13 @@ pub fn production(ai: &Ai, g: &Game, c: CityId, threat: i32) -> Option<Choice> {
     of(g, g.cities[c].owner).production(ai, g, c, threat)
 }
 
+pub(crate) fn unit_facility(g: &Game, c: CityId) -> Option<BuildingType> {
+    match civ(g, g.cities[c].owner) {
+        Civ::Calabim => calabim::first_manor(g, c),
+        _ => None,
+    }
+}
+
 pub fn turn(ai: &Ai, g: &mut Game, v: &mut View) {
     of(g, v.p).turn(ai, g, v)
 }
@@ -390,7 +397,7 @@ fn unique_unit_tech_value(g: &Game, p: PlayerId, t: TechType) -> i32 {
             techs.extend(d.buildings[b].prereq_and_tech);
             techs.extend(d.buildings[b].prereq_and_techs.iter().flatten().copied());
         }
-        if techs.contains(&t) {
+        if techs.contains(&t) && crate::research::can_field(g, p, u, &techs) {
             value += if techs.iter().all(|&x| has(x)) { 1500 } else { 500 };
         }
     }

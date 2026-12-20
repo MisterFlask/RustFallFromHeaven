@@ -1221,6 +1221,33 @@ button.ti-dep-pill.active-ref { border-color: var(--c-gold); background: rgba(24
   font-size: 12px; line-height: 1.45; font-style: italic; color: var(--dim);
 }
 
+.tech-verse {
+  color: var(--fg); font: italic 15px/1.4 "Vollkorn", Georgia, serif; overflow-wrap: anywhere;
+}
+.tech-verse > span { white-space: pre-line; }
+.tech-verse cite {
+  display: block; margin-top: .55em; color: var(--hd-gold-lt, var(--c-sand));
+  font-size: .88em; font-style: normal; line-height: 1.3;
+}
+.tech-discovery .discovery-title {
+  display: flex; align-items: center; justify-content: center; gap: 14px; margin: 6px 0 12px;
+}
+.modal.tech-discovery .discovery-title h3 {
+  margin: 0; font: 700 clamp(22px, 5vw, 29px)/1.1 "Vollkorn", Georgia, serif;
+  color: var(--hd-gold-lt, var(--c-glow)); text-wrap: balance; overflow-wrap: anywhere;
+}
+.tech-discovery .tech-verse {
+  border: solid var(--hd-line, var(--line)); border-width: 1px 0; margin: 0; padding: 14px 10px;
+  color: var(--em); text-align: center; font-size: clamp(16px, 3vw, 19px);
+  background: linear-gradient(90deg, transparent, rgba(101, 135, 180, .1), transparent);
+}
+.tech-discovery .discovery-label {
+  margin: 12px 0 4px; color: var(--hd-gold-mid, var(--c-gold)); font-size: 15px; letter-spacing: .06em;
+}
+.tech-discovery .discovery-effects { font-size: 16px; line-height: 1.45; padding-bottom: 6px; }
+
+.tech-discovery .discovery-effects [data-tag="color"] { color: var(--hd-gold-lt, var(--c-sand)) !important; }
+
 /* Recursive multi-pane Entity Inspector tray (.ti-tray). */
 .ti-tray {
   flex: none; min-height: 0; display: flex; flex-direction: column; overflow: hidden;

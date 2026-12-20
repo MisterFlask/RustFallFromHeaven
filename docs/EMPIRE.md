@@ -307,7 +307,7 @@ What the build found:
 - On a master team of several members, one member's death frees the vassal while the team lives.
   Not fixed.
 - The land units in the chosen cities pass to the vassal with them; heroes and ships stay.
-- The cards gated on Feudalism (Oath of Fealty) still need Feudalism. (Client Kingdom is a
+- Oath of Fealty also requires Code of Laws since the retirement of Feudalism. (Client Kingdom is a
   design in docs/DECKS.md, not a card in the data.)
 
 ### 7.1 As built before 2026-11-28

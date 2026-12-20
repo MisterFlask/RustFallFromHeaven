@@ -1400,12 +1400,18 @@ impl Game {
         if is_civ("CIVILIZATION_BANNOR") && is_tech("TECH_FANATICISM") {
             start = true;
         }
+        // Alexis still starts with Moroi. Other Calabim wait for both Vampire prerequisites.
         if is_leader("LEADER_ALEXIS") {
             if is_tech("TECH_BRONZE_WORKING") {
                 start = true;
             }
-        } else if is_civ("CIVILIZATION_CALABIM") && is_tech("TECH_FEUDALISM") {
-            start = true;
+        } else if is_civ("CIVILIZATION_CALABIM") {
+            let bronze = d.t::<TechType>("TECH_BRONZE_WORKING");
+            let law = d.t::<TechType>("TECH_CODE_OF_LAWS");
+            let team = self.players[p].team;
+            if (tech == bronze && self.team_is_has_tech(team, Some(law))) || (tech == law && self.team_is_has_tech(team, Some(bronze))) {
+                start = true;
+            }
         }
         if is_civ("CIVILIZATION_CLAN_OF_EMBERS") && is_tech("TECH_MASONRY") {
             start = true;

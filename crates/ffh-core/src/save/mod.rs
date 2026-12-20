@@ -267,7 +267,8 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 95: archetype and sphere promotions expand the promotion table. Battle records include
 ///   the second participant in a row swap and the new personal effects. Formats 93 and 94
 ///   have a different table and battle layout.
-pub const FORMAT_VERSION: u32 = 95;
+/// - 96: same layout as 95. Retire Feudalism and transfer the cached tech effects once.
+pub const FORMAT_VERSION: u32 = 96;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -383,7 +384,7 @@ impl Game {
             return Err(LoadError::NotASave);
         }
         let version = u32::from_le_bytes(r.bytes(4)?.try_into().expect("4 bytes"));
-        if version != FORMAT_VERSION {
+        if version != FORMAT_VERSION && version != 95 {
             return Err(LoadError::UnsupportedVersion { found: version, supported: FORMAT_VERSION });
         }
         let saved = Vec::<FingerprintEntry>::read(&mut r)?;
@@ -401,7 +402,52 @@ impl Game {
         }
         g.remove_old_aristocracy_yields();
         g.retire_magocracy_wonder();
+        if version == 95 {
+            g.retire_feudalism();
+        }
         Ok(g)
+    }
+
+    /// Format 95 stored Feudalism's effects on teams and players. Its disabled slot
+    /// preserves every index. Do not replay discovery events or grant unrelated techs.
+    fn retire_feudalism(&mut self) {
+        let d = self.d;
+        let old = d.t::<TechType>("TECH_FEUDALISM");
+        let honor = d.t::<TechType>("TECH_HONOR");
+        let tax = d.t::<TechType>("TECH_TAXATION");
+        let patria = d.t::<ImprovementType>("IMPROVEMENT_REMNANTS_OF_PATRIA");
+        let production = YieldType::YIELD_PRODUCTION;
+        self.max_tech = d.techs.keys().map(|t| crate::utils::get_tech_score(d, t)).sum();
+        for team in self.team_ids() {
+            let known = self.teams[team].has_tech[old];
+            let progress = self.teams[team].research_progress[old];
+            if !known && progress > 0 {
+                // Team progress belongs to the team once. Prefer its current researcher.
+                let recipient = self.player_ids().find(|&p| {
+                    self.players[p].team == team && self.players[p].alive && self.player_get_current_research(p) == Some(old)
+                }).or_else(|| self.team_get_leader_id(team));
+                if let Some(p) = recipient {
+                    self.players[p].overflow_research = self.players[p].overflow_research.saturating_add(progress);
+                }
+            }
+            self.teams[team].research_progress[old] = 0;
+            self.teams[team].has_tech[old] = false;
+            self.teams[team].permanent_alliance_trading_count = i32::from(self.teams[team].has_tech[honor]);
+            let delta = i32::from(self.teams[team].has_tech[tax]) - i32::from(known);
+            self.team_change_improvement_yield_change(team, patria, production, delta * d.improvements[patria].tech_yield_changes[tax][production.idx()]);
+            for p in self.player_ids() {
+                if self.players[p].team != team { continue; }
+                if known {
+                    // The retired entry used to have 40 assets and cost 1,400 (14 points).
+                    self.players[p].assets -= 40;
+                    self.players[p].tech_score = (self.players[p].tech_score - 14).max(0);
+                }
+                self.player_pop_research(p, old);
+                self.players[p].inspired.retain(|&t| t != old);
+                self.players[p].inspired_before.retain(|&t| t != old);
+            }
+        }
+        self.score_dirty = true;
     }
 
     /// Format 93 stores the cumulative civic yields. The data fingerprint covers type names,
@@ -1384,6 +1430,56 @@ mod tests {
         assert_eq!(h.calculate_sync_checksum(), g.calculate_sync_checksum());
         assert_eq!(h.controllers.len(), h.num_players());
         assert_eq!(h.units.next_id(), g.units.next_id());
+    }
+
+    #[test]
+    fn format_95_retires_feudalism_once_and_preserves_other_research() {
+        let mut g = small_game(5);
+        let d = g.d;
+        let old = d.t::<TechType>("TECH_FEUDALISM");
+        let honor = d.t::<TechType>("TECH_HONOR");
+        let tax = d.t::<TechType>("TECH_TAXATION");
+        let patria = d.t::<ImprovementType>("IMPROVEMENT_REMNANTS_OF_PATRIA");
+        let prod = YieldType::YIELD_PRODUCTION.idx();
+        let owner = PlayerId(0);
+        let researcher = PlayerId(1);
+        let a = g.players[owner].team;
+        let b = g.players[researcher].team;
+        let score = g.players[owner].tech_score;
+        let assets = g.players[owner].assets;
+        let previous = g.teams[a].improvement_yield_change[patria][prod];
+        let other = g.teams[b].improvement_yield_change[patria][prod];
+        g.teams[a].has_tech[old] = true;
+        g.teams[a].research_progress[old] = 1400;
+        g.teams[a].permanent_alliance_trading_count = 1;
+        g.teams[a].improvement_yield_change[patria][prod] += 2;
+        g.players[owner].tech_score += 14;
+        g.players[owner].assets += 40;
+        g.teams[b].has_tech[honor] = true;
+        g.teams[b].has_tech[tax] = true;
+        g.teams[b].research_progress[old] = 73;
+        g.players[researcher].overflow_research = 3;
+        g.players[researcher].research_queue = vec![old, honor];
+        g.players[researcher].researching_tech[old] = true;
+        g.players[researcher].inspired = vec![old];
+        g.players[researcher].inspired_before = vec![old];
+        let mut bytes = g.save();
+        bytes[8..12].copy_from_slice(&95u32.to_le_bytes());
+        let h = Game::load(d, &bytes).unwrap();
+        assert!(!h.teams[a].has_tech[old]);
+        assert_eq!((h.players[owner].assets, h.players[owner].tech_score), (assets, score));
+        assert_eq!(h.players[owner].overflow_research, g.players[owner].overflow_research);
+        assert_eq!(h.teams[a].permanent_alliance_trading_count, 0);
+        assert_eq!(h.teams[a].improvement_yield_change[patria][prod], previous);
+        assert_eq!(h.teams[b].permanent_alliance_trading_count, 1);
+        assert_eq!(h.teams[b].improvement_yield_change[patria][prod], other + 2);
+        assert_eq!(h.teams[b].research_progress[old], 0);
+        let pl = &h.players[researcher];
+        assert_eq!(pl.overflow_research, 76);
+        assert_eq!(pl.research_queue, [honor]);
+        assert!(!pl.researching_tech[old] && pl.inspired.is_empty() && pl.inspired_before.is_empty());
+        let migrated = h.save();
+        assert_eq!(Game::load(d, &migrated).unwrap().save(), migrated);
     }
 
     #[test]

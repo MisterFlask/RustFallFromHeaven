@@ -5748,7 +5748,7 @@ TXT_KEY_DAMAGE_UNHOLY_TAG	Unholy
 TXT_KEY_DAWN_OF_MAN_AMURITES	[NEWLINE][NEWLINE]Strategy: The worlds best mages come from the Amurites. The Cave of Ancestors gives +1 xp per mana type in the city to adepts created there and their wizards start with a spellstaff for free. Their Firebow units are a replacement for Longbowmen that are able to learn to cast fireballs and their hero Govannon can train Amurite units how to cast spells. Their World Spell, Wellspring, places a mana node of the type they choose in their borders.
 TXT_KEY_DAWN_OF_MAN_BALSERAPHS	[NEWLINE][NEWLINE]Strategy: The Balseraphs give a whole new meaning to the term "culture war". [NEWLINE][NEWLINE]Balseraph Catapults (or "cowtapults" as they are sometimes called due to their unusual ammunition) have a high withdrawal rate, allowing them to cause collateral damage multiple times with near-impunity, and Harlequins can utilize low-to-mid level Chaos and Mind spells. Mimics are Champion units that begin weaker than their counterparts, but gain promotions through combat, copying their foes and growing in unexpected ways. Freaks start mutated, and can build freak shows in cities. Finally, consider their arcane line of units, which employ puppets to extend spell range. [NEWLINE][NEWLINE]The Balseraphs also enjoy unique benefits of slavery, with extra culture for each slave cage you build in that city. For these reasons, you should consider adopting the slavery civic when you play as the Balseraphs, though you can make do with Taskmasters, the Balseraph replacement for the Assassin, which can enslave enemies regardless of civic options. Any religion that allows you to keep an evil or neutral alignment will allow an alternate source of slaves once you join the Undercouncil.[PARAGRAPH:1]Oh, and if you're playing Perpentach-he is Insane, so his three traits are randomly selected and may or may not change at any time, without any advance warning. Enjoy.
 TXT_KEY_DAWN_OF_MAN_BANNOR	[NEWLINE][NEWLINE]Strategy: The Bannor are a pretty generalist, law-oriented civilization. When led by Sabathiel (Organized/Charismatic), they are well-suited for warfare, while Capria (Industrial/Spiritual) lends well for a more peaceful playing style. Of the two extremes, however, they're a bit more suited towards warfare-guardsmen promotion on melee units helps keep support units alive, and their unique Crusade civic brings frequent recruits from towns and allows unique flagbearer support units. Think twice before turning a standard war into a crusade, however, for once begun the Bannor player cannot initiate diplomacy with any of their foes. Their hero makes them especially well suited towards warring with demon- or undead-using civilizations.
-TXT_KEY_DAWN_OF_MAN_CALABIM	[NEWLINE][NEWLINE]Strategy: Your vampires (gained at Feudalism) can be fed either through building a couple of big farm cities, or simply by taking over enemy cities and gobbling up their entire population (bon appetit). Spread the gift to as many of your units as you can (your Moroi units can gain vampirism earlier than other unit, which usually requires level six) to allow other unit types access to this easy experience method. With their unique Breeding Pit building, the Calabim also have synergies with the slavery civic; whenever your citizens aren't being used for vampire food, they can be whipped away for production. (Your citizens may feel a bit unhappy, but they'll still be productive with a governor's manor in the city.)
+TXT_KEY_DAWN_OF_MAN_CALABIM	[NEWLINE][NEWLINE]Strategy: Your Vampires (trained with Bronze Working in cities with a Governor’s Manor) can be fed either through building a couple of big farm cities, or simply by taking over enemy cities and gobbling up their entire population (bon appetit). Spread the gift to as many of your units as you can (your Moroi units can gain vampirism earlier than other unit, which usually requires level six) to allow other unit types access to this easy experience method. With their unique Breeding Pit building, the Calabim also have synergies with the slavery civic; whenever your citizens aren't being used for vampire food, they can be whipped away for production. (Your citizens may feel a bit unhappy, but they'll still be productive with a governor's manor in the city.)
 TXT_KEY_DAWN_OF_MAN_CLAN_OF_EMBERS	[NEWLINE][NEWLINE]Strategy: The Clan isn't likely to outbuild the other civs. They don't have access to special buildings and suffer a -10% to their tech rate. But this is offset by the fact that they start at peace with the barbarians so they can explore without fear and they usually don't have to worry about protecting their cities in the early game. Although they are able to attack animals, most animals will leave the clan alone, even the fearsome hill giants consider the clan their brothers and usually ignore them. With the masonry technology gained, they can double their unit production with the warrens building, and their "For the Horde!" World Spell has chance of converting any non-hero barbarian orc. A strategy of early and aggressive warfare may thus be for the best.
 TXT_KEY_DAWN_OF_MAN_DOVIELLO	[NEWLINE][NEWLINE]Strategy: The Doviello don't have the requirements on buildings that other civilizations do. This makes them less reliant on their cities and more able to build units in newly conquered towns. Their battlemaster unit is able to perform upgrades in the field, allowing them to keep their advance going. Charadon starts with the Barbarian trait, and its -10% research rate, while Mahala is better at researching but will find the barbarians to be less hospitable. Also, they begin with the Lucian unit, an axeman equivalent at the time of warriors and scouts. Enjoy an early conquest, you'll need it later.
 TXT_KEY_DAWN_OF_MAN_ELOHIM	[NEWLINE][NEWLINE]Strategy: The Defensive trait helps a Builder style of play as repelling invasions gets easier. Monks are decent units fighters and healers regardless of your religion, and by building reliquary buildings your units will pass on their experience. Their hero and World Spell can both save your empire from an unexpected declaration of war. Once the Elohim start claiming cities from other leaders, their Tolerant trait starts to shine, allowing them to build those civilizations' unique units and unique buildings.
@@ -11963,31 +11963,37 @@ TXT_KEY_TECH_AESTHETICS	Aesthetics
 TXT_KEY_TECH_AESTHETICS_STRATEGY	[COLOR_TECH_TEXT]Aesthetics[COLOR_REVERT] allows the construction of [COLOR_BUILDING_TEXT]The Parthenon[COLOR_REVERT], [COLOR_BUILDING_TEXT]The Statue of Zeus[COLOR_REVERT] and the [COLOR_BUILDING_TEXT]Shwedagon Paya[COLOR_REVERT] Wonders.
 TXT_KEY_TECH_AGRICULTURE	Agriculture
 TXT_KEY_TECH_AGRICULTURE_PEDIA	Agriculture is Nature's own economic system, and as with all of her designs, it is far superior to the feeble imitations we have managed to create. Imagine the great rewards that can be achieved by a deposit of but a single seed, and then show me a banker who would pay an equal interest.-Dengrahl Lern, Merchant
-TXT_KEY_TECH_AGRICULTURE_QUOTE	"Oh farmers, pray that your summers be wet and your winters clear." - Virgil
+TXT_KEY_TECH_AGRICULTURE_QUOTE	Black and high, his silhouette\nDominates the furrows deep!\nNow to sow the task is set.\nSoon shall come a time to reap.\n\n— Victor Hugo, trans. Toru Dutt, The Sower
 TXT_KEY_TECH_AGRICULTURE_STRATEGY	[COLOR_TECH_TEXT]Agriculture[COLOR_REVERT] allows your workers to build [COLOR_HIGHLIGHT_TEXT]Farms[COLOR_REVERT] (but only next to rivers and lakes until discovering [COLOR_TECH_TEXT]Civil Service[COLOR_REVERT]).
 TXT_KEY_TECH_ALPHABET	Alphabet
 TXT_KEY_TECH_ALPHABET_QUOTE	"Words have the power to both destroy and heal. When words are both true and kind, they can change our world." - The Buddha
 TXT_KEY_TECH_ALPHABET_STRATEGY	[COLOR_TECH_TEXT]Alphabet[COLOR_REVERT] allows you to trade technologies with other civilizations and lets you build [COLOR_UNIT_TEXT]Spies[COLOR_REVERT] in cities.
 TXT_KEY_TECH_ALTERATION	Alteration
 TXT_KEY_TECH_ALTERATION_PEDIA	There are some ways to tell the difference between a real sheep and one that has been polymorphed from a man. The latter will show greater fear and curiosity. It will not seek out its own kind. But they both taste the same.-Gaylin Wayforth, mage and amateur chef
+TXT_KEY_TECH_ALTERATION_QUOTE	Slowly, silently, now the moon\nWalks the night in her silver shoon;\nThis way, and that, she peers and sees\nSilver fruit upon silver trees.\n\n— Walter de la Mare, Silver
 TXT_KEY_TECH_ANCIENT_CHANTS	Ancient Chants
 TXT_KEY_TECH_ANCIENT_CHANTS_PEDIA	Even in the distant past, before the Gods had revealed their divine presence to us, we still felt an unidentifiable longing, a yearning for some greater purpose, and some guidelines for our existence. Even then, a part of us must have known.-Jobin Seras, Scholar
+TXT_KEY_TECH_ANCIENT_CHANTS_QUOTE	I ha’ harpit a shadow out o’ the sun\nTo stand before your face and cry;\nI ha’ armed the earth beneath your heel,\nAnd over your head I ha’ dusked the sky.\n\n— Rudyard Kipling, The Last Rhyme of True Thomas
 TXT_KEY_TECH_ANIMAL_HANDLING	Animal Handling
 TXT_KEY_TECH_ANIMAL_HANDLING_PEDIA	Animals have always been reluctant to come near humans, because we have always been at the top of the food chain. The first step in gaining the trust of an animal is to make it understand that you do not seek to eat it. The second is to make it understand that it should not try to eat you. Once this mutual understanding is established, the rest comes easily.- Keron Maes, Ranger
+TXT_KEY_TECH_ANIMAL_HANDLING_QUOTE	And when we are certain of sorrow in store,\nWhy do we always arrange for more?\nBrothers and sisters, I bid you beware\nOf giving your heart to a dog to tear.\n\n— Rudyard Kipling, The Power of the Dog
 TXT_KEY_TECH_ANIMAL_HUSBANDRY	Animal Husbandry
 TXT_KEY_TECH_ANIMAL_HUSBANDRY_PEDIA	All of mankind, with the dread exception of the followers of the Overlords, have always strongly resented slavery, on the grounds that no being should be completely subject to another. Oddly enough, this view has never been put forth in regard to Man's fellow animals...-Selena Yera, Elven Mystic
-TXT_KEY_TECH_ANIMAL_HUSBANDRY_QUOTE	"Blessed shall be the fruit of thy cattle, the increase of thy kine, and the flocks of thy sheep." - The Bible, Deut. 28:4
+TXT_KEY_TECH_ANIMAL_HUSBANDRY_QUOTE	The friendly cow all red and white,\nI love with all my heart:\nShe gives me cream with all her might,\nTo eat with apple-tart.\n\n— Robert Louis Stevenson, The Cow
 TXT_KEY_TECH_ANIMAL_HUSBANDRY_STRATEGY	[COLOR_TECH_TEXT]Animal Husbandry[COLOR_REVERT] allows your workers to build the [COLOR_HIGHLIGHT_TEXT]Pasture[COLOR_REVERT] improvement.
 TXT_KEY_TECH_ANIMAL_MASTERY	Animal Mastery
 TXT_KEY_TECH_ANIMAL_MASTERY_PEDIA	It's a rough world out there. Beyond the palisades, wild and ferocious animals roam the forests, and even more mysterious beasts wander across the plains. Most of the time they leave us alone, settling for eating the few wanderers who go astray. Once in a while they come for us, and thankfully, we are always ready to receive them.-Gerod Jiz, Farmer
+TXT_KEY_TECH_ANIMAL_MASTERY_QUOTE	In the cage my life began;\nWell I know the worth of Man.\nBy the Broken Lock that freed—\nMan-cub, ware the Man-cub’s breed!\n\n— Rudyard Kipling, Outsong in the Jungle
 TXT_KEY_TECH_ARCANE_LORE	Arcane Lore
 TXT_KEY_TECH_ARCANE_LORE_PEDIA	Arcane spells and sacred rites[NEWLINE]Are learned as the grimoire ignites;[NEWLINE]In darkened fires' fleeting glow,[NEWLINE]The high is equal to the low-Aldorien Silvermoon, Elven Bard
+TXT_KEY_TECH_ARCANE_LORE_QUOTE	The kings of the old time are dead;\nThe wandering earth herself may be\nOnly a sudden flaming word,\nIn clanging space a moment heard,\nTroubling the endless reverie.\n\n— W. B. Yeats, The Song of the Happy Shepherd
 TXT_KEY_TECH_ARCHERY	Archery
 TXT_KEY_TECH_ARCHERY_PEDIA	Distance is the only armor I require.-Gilden Silveric, Elven Archer
-TXT_KEY_TECH_ARCHERY_QUOTE	"Do not throw the arrow which will return against you." - Kurdish Proverb
+TXT_KEY_TECH_ARCHERY_QUOTE	I shot an arrow into the air,\nIt fell to earth, I knew not where;\nFor, so swiftly it flew, the sight\nCould not follow it in its flight.\n\n— Henry Wadsworth Longfellow, The Arrow and the Song
 TXT_KEY_TECH_ARCHERY_STRATEGY	This important early technology allows you to construct the [COLOR_UNIT_TEXT]Archer[COLOR_REVERT] unit, and, later on, the more powerful [COLOR_UNIT_TEXT]Longbowman[COLOR_REVERT], [COLOR_UNIT_TEXT]Crossbowman[COLOR_REVERT], and [COLOR_UNIT_TEXT]Horse Archer[COLOR_REVERT] units.
 TXT_KEY_TECH_ARETE	Arete
 TXT_KEY_TECH_ARETE_PEDIA	Granted, the humans have strength of arms, and quite adequate tools for the job. But, what good is that, when they don't have a clue where to dig?-Osmand Rockspittle, Mining Supervisor
+TXT_KEY_TECH_ARETE_QUOTE	Thanks, thanks to thee, my worthy friend,\nFor the lesson thou hast taught!\nThus at the flaming forge of life\nOur fortunes must be wrought;\nThus on its sounding anvil shaped\nEach burning deed and thought.\n\n— Henry Wadsworth Longfellow, The Village Blacksmith
 TXT_KEY_TECH_ARTILLERY	Artillery
 TXT_KEY_TECH_ARTILLERY_QUOTE	"Artillery adds dignity to what would otherwise be a vulgar brawl." - Frederick the Great
 TXT_KEY_TECH_ARTILLERY_STRATEGY	[COLOR_TECH_TEXT]Artillery[COLOR_REVERT] allows you to build [COLOR_UNIT_TEXT]Artillery[COLOR_REVERT], [COLOR_UNIT_TEXT]Anti-Tank Infantry[COLOR_REVERT], and [COLOR_UNIT_TEXT]Mobile Artillery[COLOR_REVERT], the game's most powerful siege unit.
@@ -11996,7 +12002,7 @@ TXT_KEY_TECH_ASSEMBLY_LINE_QUOTE	"People can have the Model T in any color - so 
 TXT_KEY_TECH_ASSEMBLY_LINE_STRATEGY	[COLOR_TECH_TEXT]Assembly Line[COLOR_REVERT] allows you to build [COLOR_UNIT_TEXT]Infantry[COLOR_REVERT] (with [COLOR_TECH_TEXT]Rifling[COLOR_REVERT]). It also enables construction of the [COLOR_BUILDING_TEXT]Factory[COLOR_REVERT] building and the [COLOR_BUILDING_TEXT]Pentagon[COLOR_REVERT] wonder.
 TXT_KEY_TECH_ASTRONOMY	Astronomy
 TXT_KEY_TECH_ASTRONOMY_PEDIA	Those who seek their fortune in the stars will not see the path laid out in front of them-Kirin Mistfall, Mystic
-TXT_KEY_TECH_ASTRONOMY_QUOTE	"Astronomy compels the soul to look upwards and leads us from this world to another." - Plato
+TXT_KEY_TECH_ASTRONOMY_QUOTE	I must go down to the seas again, to the lonely sea and the sky,\nAnd all I ask is a tall ship and a star to steer her by.\n\n— John Masefield, Sea-Fever
 TXT_KEY_TECH_ASTRONOMY_STRATEGY	[COLOR_TECH_TEXT]Astronomy[COLOR_REVERT] allows access to the [COLOR_UNIT_TEXT]Galleon[COLOR_REVERT], as well as the [COLOR_UNIT_TEXT]Frigate[COLOR_REVERT] and the [COLOR_UNIT_TEXT]Privateer[COLOR_REVERT] (with [COLOR_TECH_TEXT]Chemistry[COLOR_REVERT]) and the [COLOR_UNIT_TEXT]Ship of the Line[COLOR_REVERT] (with [COLOR_TECH_TEXT]Military Science[COLOR_REVERT]). It enables trading on the ocean and lets you build [COLOR_BUILDING_TEXT]Observatories[COLOR_REVERT]. It obsoletes [COLOR_BUILDING_TEXT]The Colossus[COLOR_REVERT] and [COLOR_BUILDING_TEXT]Stonehenge[COLOR_REVERT] Wonders and the [COLOR_BUILDING_TEXT]Monument[COLOR_REVERT] building.
 TXT_KEY_TECH_BANKING	Banking
 TXT_KEY_TECH_BANKING_QUOTE	"Banking establishments are more dangerous than standing armies." - Thomas Jefferson
@@ -12006,21 +12012,23 @@ TXT_KEY_TECH_BIOLOGY	Biology
 TXT_KEY_TECH_BIOLOGY_QUOTE	"It is not the strongest of the species that survive, but the one most responsive to change." - Charles Darwin
 TXT_KEY_TECH_BIOLOGY_STRATEGY	[COLOR_TECH_TEXT]Biology[COLOR_REVERT] allows your workers to build [COLOR_HIGHLIGHT_TEXT]Farms[COLOR_REVERT] without [COLOR_HIGHLIGHT_TEXT]Irrigation[COLOR_REVERT] as well as the [COLOR_BUILDING_TEXT]National Park[COLOR_REVERT] national wonder. It increases the food production of all [COLOR_HIGHLIGHT_TEXT]Farms[COLOR_REVERT] by 1. 
 TXT_KEY_TECH_BLASTING_POWDER	Blasting Powder
-TXT_KEY_TECH_BLASTING_POWDER_QUOTE	There is a cure for vampirism. It involves the long barrel of a gun and large doses of splintered iron and powder.-Teutorix
+TXT_KEY_TECH_BLASTING_POWDER_QUOTE	“Farewell, Romance!” the Soldier spoke;\n“By sleight of sword we may not win,\nBut scuffle ’mid uncleanly smoke\nOf arquebus and culverin.\nHonour is lost, and none may tell\nWho paid good blows. Romance, farewell!”\n\n— Rudyard Kipling, The King
 TXT_KEY_TECH_BOWYERS	Bowyers
 TXT_KEY_TECH_BOWYERS_PEDIA	Let fly these feathered messengers, harbingers of better times, those that speak for common men and punish lords for unjust crimes.-Chronicles of the Wind
+TXT_KEY_TECH_BOWYERS_QUOTE	He, the friend of old Nokomis,\nMade a bow for Hiawatha;\nFrom a branch of ash he made it,\nFrom an oak-bough made the arrows,\nTipped with flint, and winged with feathers,\nAnd the cord he made of deer-skin.\n\n— Henry Wadsworth Longfellow, The Song of Hiawatha, III. Hiawatha’s Childhood
 TXT_KEY_TECH_BRONZE_WORKING	Bronze Working
-TXT_KEY_TECH_BRONZE_WORKING_QUOTE	"It is entirely seemly for a young man killed in battle to lie mangled by the bronze spear. In his death all things appear fair." - Homer
+TXT_KEY_TECH_BRONZE_WORKING_QUOTE	The Beast only grinned at our spears round his ears—\nGrinned at the hammers that we made;\nBut now we will hunt him for the life with the Knife—\nAnd this is the Buyer of the Blade!\n\n— Rudyard Kipling, Song of the Men’s Side
 TXT_KEY_TECH_BRONZE_WORKING_STRATEGY	[COLOR_TECH_TEXT]Bronze Working[COLOR_REVERT] reveals the [COLOR_HIGHLIGHT_TEXT]Copper[COLOR_REVERT] resource and allows you to build [COLOR_UNIT_TEXT]Axemen[COLOR_REVERT]. It enables the [COLOR_HIGHLIGHT_TEXT]Slavery[COLOR_REVERT] civic and lets your workers chop down forests.
 TXT_KEY_TECH_CALENDAR	Calendar
 TXT_KEY_TECH_CALENDAR_PEDIA	The sun begins its journey;[NEWLINE] Across the sky once more;[NEWLINE]As future flies towards the past;[NEWLINE]And now becomes before-Aldorien Silvermoon, Elven Bard
-TXT_KEY_TECH_CALENDAR_QUOTE	"For everything there is a season and a time for every purpose under heaven." - Ecclesiastes
+TXT_KEY_TECH_CALENDAR_QUOTE	Lo! I am come to autumn,\nWhen all the leaves are gold;\nGrey hairs and golden leaves cry out\nThe year and I are old.\n\n— G. K. Chesterton, Gold Leaves
 TXT_KEY_TECH_CALENDAR_STRATEGY	[COLOR_TECH_TEXT]Calendar[COLOR_REVERT] allows your workers to construct [COLOR_HIGHLIGHT_TEXT]Plantation[COLOR_REVERT] improvements, enabling you to access various valuable resources. It allows construction of the [COLOR_BUILDING_TEXT]Mausoleum of Maussollos[COLOR_REVERT] wonder.
 TXT_KEY_TECH_CAN_CONSTRUCT	[ICON_BULLET]Can Construct[SPACE]
 TXT_KEY_TECH_CAN_CREATE	[ICON_BULLET]Can Create[SPACE]
 TXT_KEY_TECH_CAN_TRAIN	[ICON_BULLET]Can Train[SPACE]
 TXT_KEY_TECH_CARTOGRAPHY	Cartography
 TXT_KEY_TECH_CARTOGRAPHY_PEDIA	A map is a nothing more than a drawing on a piece of parchment. Yet, at the same time, it is the whole world in the palm of your hand. Maps are powerful tools and dangerous weapons. Do not underestimate them, and always make sure your maps are better than those of the enemy.-Kriss Bechaal, Knight Commander of the Bannor
+TXT_KEY_TECH_CARTOGRAPHY_QUOTE	Before the Roman came to Rye or out to Severn strode,\nThe rolling English drunkard made the rolling English road.\nA reeling road, a rolling road, that rambles round the shire,\nAnd after him the parson ran, the sexton and the squire.\n\n— G. K. Chesterton, The Rolling English Road
 TXT_KEY_TECH_CHEMISTRY	Chemistry
 TXT_KEY_TECH_CHEMISTRY_QUOTE	"Chemistry means the difference between poverty and starvation and the abundant life." - Robert Brent
 TXT_KEY_TECH_CHEMISTRY_STRATEGY	[COLOR_TECH_TEXT]Chemistry[COLOR_REVERT] allows construction of [COLOR_UNIT_TEXT]Privateers[COLOR_REVERT] and [COLOR_UNIT_TEXT]Frigates[COLOR_REVERT] (with [COLOR_TECH_TEXT]Astronomy[COLOR_REVERT]). It also increases production from all workshops by 1.
@@ -12030,13 +12038,14 @@ TXT_KEY_TECH_CIVIL_SERVICE_QUOTE	"The bureaucracy is expanding to meet the needs
 TXT_KEY_TECH_CIVIL_SERVICE_STRATEGY	[COLOR_TECH_TEXT]Civil Service[COLOR_REVERT] enables the [COLOR_HIGHLIGHT_TEXT]Bureaucracy[COLOR_REVERT] civic and allows you to build [COLOR_UNIT_TEXT]Macemen[COLOR_REVERT] (with [COLOR_TECH_TEXT]Machinery[COLOR_REVERT]). Further, it lets your workers spread [COLOR_HIGHLIGHT_TEXT]Irrigation[COLOR_REVERT].
 TXT_KEY_TECH_CODE_OF_LAWS	Code of Laws
 TXT_KEY_TECH_CODE_OF_LAWS_PEDIA	Laws, and their effective enforcement, are the foundation of any ordered society. Whenever common citizens start to question the letter of the law, anarchy is never far behind, and, therefore, upholding the law must come before all other concerns.-Maer de Vain, Confessor of the Order
-TXT_KEY_TECH_CODE_OF_LAWS_QUOTE	"To bring about the rule of righteousness in the land, so that the strong should not harm the weak." - Hammurabi's Code; Prologue
+TXT_KEY_TECH_CODE_OF_LAWS_QUOTE	No freeman shall be fined or bound,\nOr dispossessed of freehold ground,\nExcept by lawful judgment found\nAnd passed upon him by his peers.\n\n— Rudyard Kipling, The Reeds of Runnymede
 TXT_KEY_TECH_CODE_OF_LAWS_STRATEGY	The first to research this tech founds [COLOR_HIGHLIGHT_TEXT]Confucianism[COLOR_REVERT]. It enables the [COLOR_HIGHLIGHT_TEXT]Caste System[COLOR_REVERT] civic and allows construction of [COLOR_BUILDING_TEXT]Courthouses[COLOR_REVERT] and the [COLOR_BUILDING_TEXT]Chichen Itza[COLOR_REVERT] wonder.
 TXT_KEY_TECH_COMBUSTION	Combustion
 TXT_KEY_TECH_COMBUSTION_QUOTE	"Everything in life is somewhere else, and you get there in a car." - E. B. White
 TXT_KEY_TECH_COMBUSTION_STRATEGY	[COLOR_TECH_TEXT]Combustion[COLOR_REVERT] allows you to construct the [COLOR_UNIT_TEXT]Transport[COLOR_REVERT], [COLOR_UNIT_TEXT]Destroyer[COLOR_REVERT], and [COLOR_UNIT_TEXT]Attack Submarine[COLOR_REVERT] (with [COLOR_TECH_TEXT]Radio[COLOR_REVERT] and [COLOR_TECH_TEXT]Rocketry[COLOR_REVERT]) naval units. You may construct the [COLOR_BUILDING_TEXT]Public Transportation[COLOR_REVERT] building and the [COLOR_BUILDING_TEXT]Creative Constructions[COLOR_REVERT] Wonder.  It enables your workers to build the [COLOR_HIGHLIGHT_TEXT]Well[COLOR_REVERT] improvement on land-based [COLOR_HIGHLIGHT_TEXT]Oil[COLOR_REVERT] resources and obsoletes the [COLOR_HIGHLIGHT_TEXT]Whale[COLOR_REVERT] resource.
 TXT_KEY_TECH_COMMUNE_WITH_NATURE	Commune with Nature
 TXT_KEY_TECH_COMMUNE_WITH_NATURE_PEDIA	In the wilderness, everything wishes either to kill you, or to let something else do it and then consume your remains. Nature has no concept of laws or mercy; in order to live, you must play by its rules.-Grakahl Redan, Hunter
+TXT_KEY_TECH_COMMUNE_WITH_NATURE_QUOTE	And hark! how blithe the throstle sings!\nHe, too, is no mean preacher:\nCome forth into the light of things,\nLet Nature be your teacher.\n\n— William Wordsworth, The Tables Turned
 TXT_KEY_TECH_COMPASS	Compass
 TXT_KEY_TECH_COMPASS_QUOTE	"The wisest men follow their own direction." - Euripides
 TXT_KEY_TECH_COMPASS_STRATEGY	[COLOR_TECH_TEXT]Compass[COLOR_REVERT] allows your cities to create [COLOR_UNIT_TEXT]Explorers[COLOR_REVERT] and build [COLOR_BUILDING_TEXT]Harbors[COLOR_REVERT] and leads to other naval technologies.
@@ -12050,34 +12059,39 @@ TXT_KEY_TECH_CONSTITUTION	Constitution
 TXT_KEY_TECH_CONSTITUTION_QUOTE	"No freeman shall be taken, imprisoned, or in any other way destroyed, except by the lawful judgment of his peers." - The Magna Carta
 TXT_KEY_TECH_CONSTITUTION_STRATEGY	This tech enables the [COLOR_HIGHLIGHT_TEXT]Representation[COLOR_REVERT] civic and allows the construction of [COLOR_BUILDING_TEXT]Jails[COLOR_REVERT].
 TXT_KEY_TECH_CONSTRUCTION	Construction
-TXT_KEY_TECH_CONSTRUCTION_QUOTE	Your walls do not protect you from the world. The illusion of safety it gives is far more dangerous than the fear of death. Stones will not slow the Riders of Nox Noctis.-Phadean, Shadow Rider
+TXT_KEY_TECH_CONSTRUCTION_QUOTE	Now there wasn’t a trick in brick or stone\nWhich this young man hadn’t seen or known;\nNor there wasn’t a tool from trowel to maul\nBut this young man could use ’em all!\n\n— Rudyard Kipling, A Truthful Song
 TXT_KEY_TECH_CONSTRUCTION_STRATEGY	This tech allows you to build the [COLOR_UNIT_TEXT]Catapult[COLOR_REVERT] unit and the [COLOR_UNIT_TEXT]War Elephant[COLOR_REVERT] (with [COLOR_HIGHLIGHT_TEXT]Ivory[COLOR_REVERT]). It also enables [COLOR_BUILDING_TEXT]Colosseums[COLOR_REVERT] and your units no longer lose movement when crossing rivers on roads.  
 TXT_KEY_TECH_CORPORATION	Corporation
 TXT_KEY_TECH_CORPORATION_QUOTE	"Corporation, n. An ingenious device for obtaining individual profit without individual responsibility." - Ambrose Bierce
 TXT_KEY_TECH_CORPORATION_STRATEGY	[COLOR_TECH_TEXT]Corporation[COLOR_REVERT] adds an additional trade route to all cities and enables construction of the [COLOR_BUILDING_TEXT]Wall Street[COLOR_REVERT] national wonder. It is a requirement to build all [COLOR_BUILDING_TEXT]Corporation[COLOR_REVERT] Wonders.
 TXT_KEY_TECH_CORRUPTION_OF_SPIRIT	Corruption of Spirit
 TXT_KEY_TECH_CORRUPTION_OF_SPIRIT_PEDIA	True power is always costly. However, I think I can safely say that the rewards far outweigh any of the possible costs. Who cares for sanity, when you can burn the people claiming you to be insane to cinders with a thought? Who cares for purity, when this taint is so much more vitalizing? Who cares about the soul, when the mind can break all boundaries without it?-Tebryn Arbandi
+TXT_KEY_TECH_CORRUPTION_OF_SPIRIT_QUOTE	What though they come with scroll and pen,\nAnd grave as a shaven clerk?\nBy this sign you shall know them,\nThat they ruin and make dark.\n\n— G. K. Chesterton, The Ballad of the White Horse, VIII. The Scouring of the Horse
 TXT_KEY_TECH_CRAFTING	Crafting
 TXT_KEY_TECH_CRAFTING_PEDIA	First, you take a rock. Then you take another rock, and chip the unnecessary bits off the first one. What do you have now? A better rock. With this better rock, you can make something even more useful, and so on. That, my son, is the fundamental premise of tool-making.-Gracken Smokebeard, Master Toolsmith
+TXT_KEY_TECH_CRAFTING_QUOTE	The wine they praise in Paradise\nThey make in Ponterey,\nThe purple wine of Paradise,\nBut we have better at the price;\nIt’s wine they praise in Paradise,\nIt’s cider that they pray.\n\n— G. K. Chesterton, A Cider Song
 TXT_KEY_TECH_CURRENCY	Currency
 TXT_KEY_TECH_CURRENCY_PEDIA	Consider this: The value of the coins I hold just now is completely illusory. They only have value because the majority of citizens in our society recognize them as effective bargaining material, but the moment a disaster strikes-drought, war, revolution, flood or famine-our money will be worthless, as it has no practical value in the following struggle for survival.-Dengrahl Lern, Stewards of Inequity
-TXT_KEY_TECH_CURRENCY_QUOTE	"Everything is worth what its purchaser will pay for it." - Publius Syrus
+TXT_KEY_TECH_CURRENCY_QUOTE	When I was one-and-twenty\nI heard a wise man say,\n‘Give crowns and pounds and guineas\nBut not your heart away;\nGive pearls away and rubies\nBut keep your fancy free.’\nBut I was one-and-twenty,\nNo use to talk to me.\n\n— A. E. Housman, A Shropshire Lad, XIII
 TXT_KEY_TECH_CURRENCY_STRATEGY	[COLOR_TECH_TEXT]Currency[COLOR_REVERT] adds +1 trade routes per city and allows you to construct the [COLOR_BUILDING_TEXT]Market[COLOR_REVERT] and [COLOR_BUILDING_TEXT]Grocer[COLOR_REVERT] (with [COLOR_TECH_TEXT]Guilds[COLOR_REVERT]) city improvements. It also enables you to build [COLOR_HIGHLIGHT_TEXT]Wealth[COLOR_REVERT] in cities and to trade gold with other civs.
 TXT_KEY_TECH_DECEPTION	Deception
 TXT_KEY_TECH_DECEPTION_PEDIA	The second most dangerous enemy is the one whose power and influence is vastly superior to yours. The most dangerous enemy is the one whose existence you are not aware of.-Arian Kothrax, High Councillor
+TXT_KEY_TECH_DECEPTION_QUOTE	“I would but find what’s there to find,\nLove or deceit.”\n“It was the mask engaged your mind,\nAnd after set your heart to beat,\nNot what’s behind.”\n\n— W. B. Yeats, The Mask
 TXT_KEY_TECH_DEMOCRACY	Democracy
 TXT_KEY_TECH_DEMOCRACY_QUOTE	"It has been said that democracy is the worst form of government except all the others that have been tried." - Winston Churchill
 TXT_KEY_TECH_DEMOCRACY_STRATEGY	This tech enables the [COLOR_HIGHLIGHT_TEXT]Universal Suffrage[COLOR_REVERT] and [COLOR_HIGHLIGHT_TEXT]Emancipation[COLOR_REVERT] civics. It allows construction of the [COLOR_BUILDING_TEXT]Security Bureau[COLOR_REVERT] building and the [COLOR_BUILDING_TEXT]Statue of Liberty[COLOR_REVERT] wonder.
 TXT_KEY_TECH_DIVINATION	Divination
 TXT_KEY_TECH_DIVINATION_PEDIA	Complete knowledge of the future would be the greatest curse imaginable, but the occasional glimpse can often prove quite beneficial.-Kirin Mistfall, Mystic
+TXT_KEY_TECH_DIVINATION_QUOTE	I tell you naught for your comfort,\nYea, naught for your desire,\nSave that the sky grows darker yet\nAnd the sea rises higher.\n\n— G. K. Chesterton, The Ballad of the White Horse, I. The Vision of the King
 TXT_KEY_TECH_DIVINE_ESSENCE	Divine Essence
 TXT_KEY_TECH_DIVINE_ESSENCE_PEDIA	Every object retains a part of its creator's influence. Are we to expect that there is no part of the gods in us?-Cellion Jarl, spoken just before leaping off the Tower of Prisms
+TXT_KEY_TECH_DIVINE_ESSENCE_QUOTE	There has fallen on earth for a token\nA god too great for the sky.\nHe has burst out of all things and broken\nThe bounds of eternity.\n\n— G. K. Chesterton, Gloria in Profundis
 TXT_KEY_TECH_DIVINE_RIGHT	Divine Right
 TXT_KEY_TECH_DIVINE_RIGHT_QUOTE	"I am the state." - Louis XIV
 TXT_KEY_TECH_DIVINE_RIGHT_STRATEGY	The first to research this tech founds [COLOR_HIGHLIGHT_TEXT]Islam[COLOR_REVERT]. [COLOR_TECH_TEXT]Divine Right[COLOR_REVERT] also allows construction of the [COLOR_BUILDING_TEXT]Versailles[COLOR_REVERT] and [COLOR_BUILDING_TEXT]Spiral Minaret[COLOR_REVERT] wonders.
 TXT_KEY_TECH_DRAMA	Drama
 TXT_KEY_TECH_DRAMA_PEDIA	An uplifting song can make spirits soar and hearts sing in joy. A gloomy melody can make souls wither in pain, and minds shriek with horror. An insistent drumroll can still the restless nerves of marching soldiers, and lead them on towards victory and glory... You offered me a sword, but I think I will hold on to this harp of mine...-Aldorien Silvermoon, Elven Bard
-TXT_KEY_TECH_DRAMA_QUOTE	"All the world's a stage, And all the men and women merely players. They have their exits and their entrances; And one man in his time plays many parts. " - William Shakespeare
+TXT_KEY_TECH_DRAMA_QUOTE	All the world’s a stage,\nAnd all the men and women merely players;\nThey have their exits and their entrances,\nAnd one man in his time plays many parts,\nHis acts being seven ages.\n\n— William Shakespeare, As You Like It, Act II, scene vii
 TXT_KEY_TECH_DRAMA_STRATEGY	[COLOR_TECH_TEXT]Drama[COLOR_REVERT] allows you to adjust the [COLOR_HIGHLIGHT_TEXT]Culture[COLOR_REVERT] slider and enables construction of [COLOR_BUILDING_TEXT]Theatres[COLOR_REVERT] as well as the [COLOR_BUILDING_TEXT]Globe Theatre[COLOR_REVERT] national wonder.
 TXT_KEY_TECH_ECOLOGY	Ecology
 TXT_KEY_TECH_ECOLOGY_QUOTE	"We do not inherit the earth from our ancestors, we borrow it from our children" - Native American Song
@@ -12087,30 +12101,35 @@ TXT_KEY_TECH_ECONOMICS_QUOTE	"Compound interest is the most powerful force in th
 TXT_KEY_TECH_ECONOMICS_STRATEGY	The first to discover [COLOR_TECH_TEXT]Economics[COLOR_REVERT] receives a [COLOR_UNIT_TEXT]Great Merchant[COLOR_REVERT]. It also enables the [COLOR_HIGHLIGHT_TEXT]Free Market[COLOR_REVERT] civic and the [COLOR_BUILDING_TEXT]Customs House[COLOR_REVERT] building.
 TXT_KEY_TECH_EDUCATION	Education
 TXT_KEY_TECH_EDUCATION_PEDIA	The pursuit of knowledge is the noblest of Man's ambitions, but also the most dangerous. Some knowledge is best left alone.-Jobin Seras, Scholar
-TXT_KEY_TECH_EDUCATION_QUOTE	"There is no wealth like knowledge, no poverty like ignorance." - Ali ibn Abi-Talib
+TXT_KEY_TECH_EDUCATION_QUOTE	I keep six honest serving-men\n(They taught me all I knew);\nTheir names are What and Why and When\nAnd How and Where and Who.\n\n— Rudyard Kipling, I Keep Six Honest Serving Men
 TXT_KEY_TECH_EDUCATION_STRATEGY	[COLOR_TECH_TEXT]Education[COLOR_REVERT] enables the construction of the [COLOR_BUILDING_TEXT]University[COLOR_REVERT] city improvement and the [COLOR_BUILDING_TEXT]Oxford University[COLOR_REVERT] national wonder.
 TXT_KEY_TECH_ELECTRICITY	Electricity
 TXT_KEY_TECH_ELECTRICITY_QUOTE	"We will make electricity so cheap that only the rich will burn candles." - Thomas Edison
 TXT_KEY_TECH_ELECTRICITY_STRATEGY	[COLOR_TECH_TEXT]Electricity[COLOR_REVERT] improves the output of [COLOR_HIGHLIGHT_TEXT]Windmills[COLOR_REVERT] and [COLOR_HIGHLIGHT_TEXT]Watermills[COLOR_REVERT]. It allows construction of [COLOR_BUILDING_TEXT]Bunkers[COLOR_REVERT], [COLOR_BUILDING_TEXT]Bomb Shelters[COLOR_REVERT], and the [COLOR_BUILDING_TEXT]Broadway[COLOR_REVERT] wonder.
 TXT_KEY_TECH_ELEMENTALISM	Elementalism
 TXT_KEY_TECH_ELEMENTALISM_PEDIA	Make a fire for a man, you warm him for a day. Make a fire of a man, you warm him for his lifetime-Taneath, Sheaim Poet
+TXT_KEY_TECH_ELEMENTALISM_QUOTE	Some say the world will end in fire,\nSome say in ice.\nFrom what I’ve tasted of desire\nI hold with those who favor fire.\n\n— Robert Frost, Fire and Ice
 TXT_KEY_TECH_ENGINEERING	Engineering
-TXT_KEY_TECH_ENGINEERING_QUOTE	"A designer knows he has achieved perfection not when there is nothing left to add, but when there is nothing left to take away." - Antoine de Saint-Exupry
+TXT_KEY_TECH_ENGINEERING_QUOTE	They say to mountains, “Be ye removèd.” They say to the lesser floods, “Be dry.”\nUnder their rods are the rocks reprovèd—they are not afraid of that which is high.\n\n— Rudyard Kipling, The Sons of Martha
 TXT_KEY_TECH_ENGINEERING_STRATEGY	[COLOR_TECH_TEXT]Engineering[COLOR_REVERT] allows production of the [COLOR_UNIT_TEXT]Pikeman[COLOR_REVERT], excellent against mounted units and the city-smashing [COLOR_UNIT_TEXT]Trebuchet[COLOR_REVERT] siege unit. It increases road movement and allows construction of [COLOR_BUILDING_TEXT]Castles[COLOR_REVERT] and the [COLOR_BUILDING_TEXT]Notre Dame[COLOR_REVERT] wonder.
 TXT_KEY_TECH_EXPLORATION	Exploration
 TXT_KEY_TECH_EXPLORATION_PEDIA	Paradoxically, one of Mankind's first achievements was among its grandest. No other structure outlines the fundamental difference between Nature and Civilization so strongly than that of the wheel. Nature has yet to duplicate the simple, but sublime, circular object, which allows for so much conservation of energy.-Kleox Yarl, Royal Engineer
+TXT_KEY_TECH_EXPLORATION_QUOTE	Something hidden. Go and find it. Go and look behind the Ranges—\nSomething lost behind the Ranges. Lost and waiting for you. Go!\n\n— Rudyard Kipling, The Explorer
 TXT_KEY_TECH_FANATICISM	Fanaticism
 TXT_KEY_TECH_FANATICISM_PEDIA	Group together people deliberately chosen for strong religious feelings, and you have a practical guarantee of dark morbidities expressed in crime, perversion, and insanity.-Cassiel
+TXT_KEY_TECH_FANATICISM_QUOTE	And now I blow the hunting sign,\nCharge some, by rule and rod,\nBut when I blow the battle sign,\nCharge all, and go to God.\n\n— G. K. Chesterton, The Ballad of the White Horse, VII. Ethandune, the Last Charge
 TXT_KEY_TECH_FASCISM	Fascism
 TXT_KEY_TECH_FASCISM_QUOTE	"The great masses of the people... will more easily fall victims to a big lie than to a small one." - Adolf Hitler
 TXT_KEY_TECH_FASCISM_STRATEGY	Fascism enables the [COLOR_HIGHLIGHT_TEXT]Police State[COLOR_REVERT] civic, the [COLOR_UNIT_TEXT]Paratrooper[COLOR_REVERT] unit (with [COLOR_TECH_TEXT]Rifling[COLOR_REVERT] and [COLOR_TECH_TEXT]Flight[COLOR_REVERT]) and construction of the [COLOR_BUILDING_TEXT]Mount Rushmore[COLOR_REVERT] wonder. It also allows [COLOR_HIGHLIGHT_TEXT]Permanent Alliances[COLOR_REVERT].
 TXT_KEY_TECH_FERAL_BOND	Feral Bond
 TXT_KEY_TECH_FERAL_BOND_PEDIA	We have always been animals first and people second, so that no matter how eloquently our reason may speak, the final word is always had by our hunger, our rage, our lust.-Talia Gosam
+TXT_KEY_TECH_FERAL_BOND_QUOTE	As the creeper that girdles the tree-trunk the Law runneth forward and back —\nFor the strength of the Pack is the Wolf, and the strength of the Wolf is the Pack.\n\n— Rudyard Kipling, The Law of the Jungle
 TXT_KEY_TECH_FESTIVALS	Festivals
 TXT_KEY_TECH_FESTIVALS_PEDIA	Failures pave the path of learning, but even the least of failures made in battle will too often mean death. It is only logical that a way to ensure equal learning without as harsh a penalty should be devised amongst the brighter of military thinkers.-Jasper Rendrahl, Paladin of the Order
+TXT_KEY_TECH_FESTIVALS_QUOTE	I might have simply sat and snored—\nI rose politely in the club\nAnd said, ‘I feel a little bored;\nWill someone take me to a pub?’\n\n— G. K. Chesterton, A Ballade of an Anti-Puritan
 TXT_KEY_TECH_FEUDALISM	Feudalism
 TXT_KEY_TECH_FEUDALISM_PEDIA	I'm telling you, this system is corrupt! Everyone extorts and humiliates the one below their ranks, and is in turn extorted and humiliated by the ones above them! The only one for whom such a system is just is the one on the top of the chain, and he is solely responsible for keeping us locked down like this! I ask you, is this fair? Is this justice?-Soren Castamer, Leader of the First Rebellion
-TXT_KEY_TECH_FEUDALISM_QUOTE	"I will to my lord be true and faithful, and love all which he loves and shun all which he shuns." - Anglo Saxon Oath of Fealty
+TXT_KEY_TECH_FEUDALISM_QUOTE	They have given us into the hand of new unhappy lords,\nLords without anger or honour, who dare not carry their swords.\nThey fight by shuffling papers; they have bright dead alien eyes;\nThey look at our labour and laughter as a tired man looks at flies.\n\n— G. K. Chesterton, The Secret People
 TXT_KEY_TECH_FEUDALISM_STRATEGY	[COLOR_TECH_TEXT]Feudalism[COLOR_REVERT] allows production of [COLOR_UNIT_TEXT]Longbowmen[COLOR_REVERT] (with [COLOR_TECH_TEXT]Archery[COLOR_REVERT]). It also enables the [COLOR_HIGHLIGHT_TEXT]Vassalage[COLOR_REVERT] and [COLOR_HIGHLIGHT_TEXT]Serfdom[COLOR_REVERT] civics.
 TXT_KEY_TECH_FIBER_OPTICS	Fiber Optics
 TXT_KEY_TECH_FIBER_OPTICS_QUOTE	"There is a single light of science, and to brighten it anywhere is to brighten it everywhere." - Isaac Asimov
@@ -12119,7 +12138,7 @@ TXT_KEY_TECH_FIRST_FREE_TECH	[ICON_BULLET]First to Discover Receives a [COLOR_TE
 TXT_KEY_TECH_FIRST_FREE_TECHS	[ICON_BULLET]First to Discover Receives [COLOR_TECH_TEXT]%d1_Num Free Technologies[COLOR_REVERT]
 TXT_KEY_TECH_FIRST_RECEIVES	[ICON_BULLET]First to Discover Receives a [COLOR_UNIT_TEXT][LINK=literal]%s1_UnitName[\LINK][COLOR_REVERT]
 TXT_KEY_TECH_FISHING	Fishing
-TXT_KEY_TECH_FISHING_QUOTE	"Give a man a fish and you feed him for a day. Teach a man to fish and you feed him for a lifetime." - Lao Tzu
+TXT_KEY_TECH_FISHING_QUOTE	And when white moths were on the wing,\nAnd moth-like stars were flickering out,\nI dropped the berry in a stream\nAnd caught a little silver trout.\n\n— W. B. Yeats, The Song of Wandering Aengus
 TXT_KEY_TECH_FISHING_STRATEGY	[COLOR_TECH_TEXT]Fishing[COLOR_REVERT] allows construction of [COLOR_UNIT_TEXT]Work Boats[COLOR_REVERT], which can harvest [COLOR_HIGHLIGHT_TEXT]Fish[COLOR_REVERT], [COLOR_HIGHLIGHT_TEXT]Crabs[COLOR_REVERT], and other aquatic resources. [COLOR_TECH_TEXT]Fishing[COLOR_REVERT] is also required for cities to use any water tiles.
 TXT_KEY_TECH_FISSION	Fission
 TXT_KEY_TECH_FISSION_QUOTE	If the radiance of a thousand suns were to burst at once into the sky, that would be like the splendor of the Mighty One... I am become Death, the Shatterer of Worlds. - J. Robert Oppenheimer, quoting "The Bhagavad Gita"
@@ -12131,7 +12150,7 @@ TXT_KEY_TECH_FUSION	Fusion
 TXT_KEY_TECH_FUSION_QUOTE	"Any sufficiently advanced technology is indistinguishable from magic." - Arthur C. Clarke
 TXT_KEY_TECH_FUSION_STRATEGY	[COLOR_TECH_TEXT]Fusion[COLOR_REVERT] allows you to build the [COLOR_PROJECT_TEXT]SS Engine[COLOR_REVERT] spaceship part. The first to discover this tech receives a [COLOR_UNIT_TEXT]Great Engineer[COLOR_REVERT].
 TXT_KEY_TECH_FUTURE_TECH	Future Tech
-TXT_KEY_TECH_FUTURE_TECH_QUOTE	I have seen the world under your hand and it contained more sadness and pain than this age. Are you prepared to return to another age of your failures?-Mulcarn to Kylorin at Letum Frigus
+TXT_KEY_TECH_FUTURE_TECH_QUOTE	All I had wrought I abandoned to the faith of the faithless years.\nOnly I cut on the timber—only I carved on the stone:\n“After me cometh a Builder. Tell him, I too have known.”\n\n— Rudyard Kipling, The Palace
 TXT_KEY_TECH_FUTURE_TECH_STRATEGY	[COLOR_TECH_TEXT]Future Tech[COLOR_REVERT] increases health and happiness in your cities.
 TXT_KEY_TECH_GENETICS	Genetics
 TXT_KEY_TECH_GENETICS_QUOTE	"Soon it will be a sin for parents to have a child which carries the heavy burden of genetic disease." - Bob Edwards
@@ -12139,32 +12158,36 @@ TXT_KEY_TECH_GENETICS_STRATEGY	[COLOR_TECH_TEXT]Genetics[COLOR_REVERT] greatly i
 TXT_KEY_TECH_GREAT_PERSON_DISCOVER	[ICON_BULLET]Can be researched by a [COLOR_UNIT_TEXT]%s1_great_person[COLOR_REVERT]
 TXT_KEY_TECH_GUILDS	Guilds
 TXT_KEY_TECH_GUILDS_PEDIA	Illegal? Why, technically I suppose it is. Immoral? No, I do not believe so. We are merely the extension of the conventional trading system, making sure the money keeps flowing through society, instead of being holed up in the treasury of some greedy lord, where it will not benefit anyone.-Fenfahr the Rat, Prince of Thieves.
-TXT_KEY_TECH_GUILDS_QUOTE	"People of the same trade seldom meet together, even for merriment and diversion, but the conversation ends in a conspiracy against the public." - Adam Smith
+TXT_KEY_TECH_GUILDS_QUOTE	Them that ask no questions isn’t told a lie.\nWatch the wall, my darling, while the Gentlemen go by!\n\n— Rudyard Kipling, A Smuggler’s Song
 TXT_KEY_TECH_GUILDS_STRATEGY	This tech allows you to build powerful [COLOR_UNIT_TEXT]Knight[COLOR_REVERT] units (with [COLOR_TECH_TEXT]Horseback Riding[COLOR_REVERT]), as well as the [COLOR_BUILDING_TEXT]Grocer[COLOR_REVERT] city improvement. It increases production from all workshops by 1.
 TXT_KEY_TECH_GUNPOWDER	Gunpowder
 TXT_KEY_TECH_GUNPOWDER_QUOTE	"You can get more of what you want with a kind word and a gun than you can with just a kind word." - Al Capone
 TXT_KEY_TECH_GUNPOWDER_STRATEGY	[COLOR_TECH_TEXT]Gunpowder[COLOR_REVERT] allows you to build [COLOR_UNIT_TEXT]Musketman[COLOR_REVERT] units and [COLOR_UNIT_TEXT]Cuirassiers[COLOR_REVERT] (with [COLOR_TECH_TEXT]Military Tradition[COLOR_REVERT]).
 TXT_KEY_TECH_HIDDEN_PATHS	Hidden Paths
 TXT_KEY_TECH_HIDDEN_PATHS_PEDIA	There's no sign of us here that our enemy sees[NEWLINE]Only whispering leaves in the shade of the trees-Excerpt from ancient elven poem.
+TXT_KEY_TECH_HIDDEN_PATHS_QUOTE	They shut the road through the woods\nSeventy years ago.\nWeather and rain have undone it again,\nAnd now you would never know\nThere was once a road through the woods.\n\n— Rudyard Kipling, The Way through the Woods
 TXT_KEY_TECH_HONOR	Honor
 TXT_KEY_TECH_HONOR_PEDIA	What separates us from them? Honor. We have it, they do not. And without it, even if they win, they will lose in the end. For a victory without honor is like a well without water-empty, and useless. Honor is the mortar that binds friends and the foundation upon which to build a future. Men who fight dishonorably are building their empire on sand.-Caradel Bluestride, Order Commander, speech before the last stand of the Divine Company.
+TXT_KEY_TECH_HONOR_QUOTE	Nine hundred and ninety-nine depend\nOn what the world sees in you,\nBut the Thousandth Man will stand your friend\nWith the whole round world agin you.\n\n— Rudyard Kipling, The Thousandth Man
 TXT_KEY_TECH_HORSEBACK_RIDING	Horseback Riding
-TXT_KEY_TECH_HORSEBACK_RIDING_QUOTE	He imagines himself beyond the grasp of men, but we are faster than the storms. Though the tribes have ever been scattered we will be united by this betrayal and drown him in a symphony of stampeding hooves.-Rhoanna
+TXT_KEY_TECH_HORSEBACK_RIDING_QUOTE	Not a word to each other; we kept the great pace\nNeck by neck, stride by stride, never changing our place;\nI turned in my saddle and made its girths tight,\nThen shortened each stirrup, and set the pique right.\n\n— Robert Browning, How They Brought the Good News from Ghent to Aix
 TXT_KEY_TECH_HORSEBACK_RIDING_STRATEGY	[COLOR_TECH_TEXT]Horseback Riding[COLOR_REVERT] enables the powerful [COLOR_UNIT_TEXT]Horse Archer[COLOR_REVERT] (with [COLOR_TECH_TEXT]Archery[COLOR_REVERT]) unit, and later on [COLOR_UNIT_TEXT]Knights[COLOR_REVERT] (with [COLOR_TECH_TEXT]Guilds[COLOR_REVERT]), [COLOR_UNIT_TEXT]Cuirassiers[COLOR_REVERT] (with [COLOR_TECH_TEXT]Military Tradition[COLOR_REVERT]) and [COLOR_UNIT_TEXT]Cavalry[COLOR_REVERT] (with [COLOR_TECH_TEXT]Military Tradition[COLOR_REVERT] and [COLOR_TECH_TEXT]Rifling[COLOR_REVERT]). 
 TXT_KEY_TECH_HUNTING	Hunting
 TXT_KEY_TECH_HUNTING_PEDIA	Man is the most impressive of predators, for Nature saw fit to give him no advantages. He had to fashion his own fangs, carve his own claws. And now even the greatest of the beasts fear him.-Doras Kelt, Ranger
-TXT_KEY_TECH_HUNTING_QUOTE	"If you chase two rabbits, you will lose them both." - Native American Saying
+TXT_KEY_TECH_HUNTING_QUOTE	On thy knees and draw the bow; bid the shrilling arrow go;\nIn the empty, mocking thicket plunge the spear!\nBut thy hands are loosed and weak, and the blood has left thy cheek—\nIt is Fear, O Little Hunter, it is Fear!\n\n— Rudyard Kipling, The Song of the Little Hunter
 TXT_KEY_TECH_HUNTING_STRATEGY	[COLOR_TECH_TEXT]Hunting[COLOR_REVERT] allows you to create [COLOR_UNIT_TEXT]Scouts[COLOR_REVERT] and [COLOR_UNIT_TEXT]Spearman[COLOR_REVERT] units. It also enables your workers to build the [COLOR_HIGHLIGHT_TEXT]Camp[COLOR_REVERT] improvement.
 TXT_KEY_TECH_INDUSTRIALISM	Industrialism
 TXT_KEY_TECH_INDUSTRIALISM_QUOTE	"There is one rule for the industrialist and that is: Make the best quality of goods possible at the lowest cost possible, paying the highest wages possible." - Henry Ford
 TXT_KEY_TECH_INDUSTRIALISM_STRATEGY	[COLOR_TECH_TEXT]Industrialism[COLOR_REVERT] allows construction of the [COLOR_UNIT_TEXT]Battleship[COLOR_REVERT], [COLOR_UNIT_TEXT]Marine[COLOR_REVERT] (with [COLOR_TECH_TEXT]Rifling[COLOR_REVERT]), and [COLOR_UNIT_TEXT]Tank[COLOR_REVERT] (with [COLOR_TECH_TEXT]Rifling[COLOR_REVERT]) units and the [COLOR_BUILDING_TEXT]Industrial Park[COLOR_REVERT] building. It also reveals the [COLOR_HIGHLIGHT_TEXT]Aluminum[COLOR_REVERT] resource and obsoletes [COLOR_HIGHLIGHT_TEXT]Ivory[COLOR_REVERT].
 TXT_KEY_TECH_INFERNAL_PACT	Infernal Pact
 TXT_KEY_TECH_INFERNAL_PACT_PEDIA	I pledge my body, to gain your strength; I pledge my mind, to gain your insight; I pledge my heart, to gain your devotion; I pledge my soul, to gain your obedience.-The Grimoire of Summoning, Second Ritual
+TXT_KEY_TECH_INFERNAL_PACT_QUOTE	The Devil is a gentleman, and asks you down to stay\nAt his little place at What’sitsname (it isn’t far away).\nThey say the sport is splendid; there is always something new,\nAnd fairy scenes, and fearful feats that none but he can do.\n\n— G. K. Chesterton, The Aristocrat
 TXT_KEY_TECH_IRON_WORKING	Iron Working
-TXT_KEY_TECH_IRON_WORKING_QUOTE	We cannot breed more than the orcs, or learn more than the Amurites. If we are to survive this age we must do so with muscle and iron.-Lucian
+TXT_KEY_TECH_IRON_WORKING_QUOTE	“Gold is for the mistress—silver for the maid—\nCopper for the craftsman cunning at his trade!”\n“Good!” said the Baron, sitting in his hall,\n“But Iron—Cold Iron—is master of them all.”\n\n— Rudyard Kipling, Cold Iron
 TXT_KEY_TECH_IRON_WORKING_STRATEGY	[COLOR_TECH_TEXT]Iron Working[COLOR_REVERT] reveals the [COLOR_HIGHLIGHT_TEXT]Iron[COLOR_REVERT] resource and allows construction of the [COLOR_UNIT_TEXT]Swordsman[COLOR_REVERT] unit. It also allows your workers to cut down jungles.
 TXT_KEY_TECH_KNOWLEDGE_OF_THE_ETHER	Knowledge of the Ether
 TXT_KEY_TECH_KNOWLEDGE_OF_THE_ETHER_PEDIA	I'm telling you, this is the opportunity we've been seeking for decades! Soon, we will be able to escape the boundaries of the material world. Don't you see? There is power there, power beyond your dreams, and that power could be ours, if we were but willing to take the smallest of risks. Surely the council can approve of my proposition?-Arean Sethrail, Mage Elder
+TXT_KEY_TECH_KNOWLEDGE_OF_THE_ETHER_QUOTE	You sing of the young gods easily\nIn the days when you are young;\nBut I must go smelling yew and sods,\nAnd I know there are gods behind the gods,\nGods that are best unsung.\n\n— G. K. Chesterton, The Ballad of the White Horse, III. The Harp of Alfred
 TXT_KEY_TECH_LASER	Laser
 TXT_KEY_TECH_LASER_STRATEGY	[COLOR_TECH_TEXT]Laser[COLOR_REVERT] allows the construction of the [COLOR_UNIT_TEXT]Mobile SAM[COLOR_REVERT], the ultimate land-based anti-air unit, the [COLOR_UNIT_TEXT]Mobile Artillery[COLOR_REVERT], the most powerful siege weapon in the game, and the [COLOR_PROJECT_TEXT]SDI[COLOR_REVERT].
 TXT_KEY_TECH_LIBERALISM	Liberalism
@@ -12175,32 +12198,35 @@ TXT_KEY_TECH_LITERATURE_QUOTE	"Some books are to be tasted, others to be swallow
 TXT_KEY_TECH_LITERATURE_STRATEGY	Allows you to build the [COLOR_BUILDING_TEXT]National Epic[COLOR_REVERT] and [COLOR_BUILDING_TEXT]Heroic Epic[COLOR_REVERT] national wonders, as well as the [COLOR_BUILDING_TEXT]Great Library[COLOR_REVERT] world wonder.
 TXT_KEY_TECH_MACHINERY	Machinery
 TXT_KEY_TECH_MACHINERY_PEDIA	Feel the current carrying our boat, and observe the wind filling our sails. Imagine if we were to harness their power, not merely for sailing, but for all manner of labor. The wind does not need food or payment, and water never gets tired or worn out. Ah, but this is folly... only a mage could do such, and what do they know about physical labor?-Reaghar Yor, Fisherman
-TXT_KEY_TECH_MACHINERY_QUOTE	"A god from the machine" - Menander
+TXT_KEY_TECH_MACHINERY_QUOTE	But remember, please, the Law by which we live,\nWe are not built to comprehend a lie,\nWe can neither love nor pity nor forgive.\nIf you make a slip in handling us you die!\n\n— Rudyard Kipling, The Secret of the Machines
 TXT_KEY_TECH_MACHINERY_STRATEGY	[COLOR_TECH_TEXT]Machinery[COLOR_REVERT] allows the [COLOR_UNIT_TEXT]Maceman[COLOR_REVERT] (with [COLOR_TECH_TEXT]Civil Service[COLOR_REVERT]) and [COLOR_UNIT_TEXT]Crossbowman[COLOR_REVERT] (with [COLOR_TECH_TEXT]Archery[COLOR_REVERT]). It also lets workers build [COLOR_HIGHLIGHT_TEXT]Windmills[COLOR_REVERT] and [COLOR_HIGHLIGHT_TEXT]Watermills[COLOR_REVERT].
 TXT_KEY_TECH_MALEVOLENT_DESIGNS	Malevolent Designs
 TXT_KEY_TECH_MALEVOLENT_DESIGNS_PEDIA	Cruelty is the prime virtue. Nothing else-not honor, not compassion, not purity of mind, not valor-will inspire an equal amount of respect in your underlings. Granted, it will be respect tinged with fear, but is there really any better kind?-Gheroz Haan, Ashen Batliare
+TXT_KEY_TECH_MALEVOLENT_DESIGNS_QUOTE	The darkness drops again; but now I know\nThat twenty centuries of stony sleep\nWere vexed to nightmare by a rocking cradle,\nAnd what rough beast, its hour come round at last,\nSlouches towards Bethlehem to be born?\n\n— W. B. Yeats, The Second Coming
 TXT_KEY_TECH_MASONRY	Masonry
 TXT_KEY_TECH_MASONRY_PEDIA	Even the grandest of castles is basically just a large pile o' bricks stuck together.-Goglum, Jester
-TXT_KEY_TECH_MASONRY_QUOTE	"It is from their foes, not their friends, that cities learn the lesson of building high walls." - Aristophanes
+TXT_KEY_TECH_MASONRY_QUOTE	‘Something there is that doesn’t love a wall,\nThat wants it down.’ I could say ‘Elves’ to him,\nBut it’s not elves exactly, and I’d rather\nHe said it for himself.\n\n— Robert Frost, Mending Wall
 TXT_KEY_TECH_MASONRY_STRATEGY	[COLOR_TECH_TEXT]Masonry[COLOR_REVERT] allows your workers to build [COLOR_HIGHLIGHT_TEXT]Quarry[COLOR_REVERT] improvements. It also enables construction of [COLOR_BUILDING_TEXT]Walls[COLOR_REVERT] and [COLOR_BUILDING_TEXT]Aqueduct[COLOR_REVERT] city improvements, as well as the [COLOR_BUILDING_TEXT]Pyramids[COLOR_REVERT] and [COLOR_BUILDING_TEXT]Great Lighthouse[COLOR_REVERT] wonders.
 TXT_KEY_TECH_MASS_MEDIA	Mass Media
 TXT_KEY_TECH_MASS_MEDIA_QUOTE	"The only thing worse than being talked about is not being talked about." - Oscar Wilde
 TXT_KEY_TECH_MASS_MEDIA_STRATEGY	This technology allows construction of [COLOR_BUILDING_TEXT]Broadcast Towers[COLOR_REVERT], as well as the [COLOR_BUILDING_TEXT]Hollywood[COLOR_REVERT], [COLOR_BUILDING_TEXT]Civilized Jewelers[COLOR_REVERT] and [COLOR_BUILDING_TEXT]United Nations[COLOR_REVERT] wonders.
 TXT_KEY_TECH_MATHEMATICS	Mathematics
 TXT_KEY_TECH_MATHEMATICS_PEDIA	As we seek to understand the world around us, the basic need for a system to order and categorize becomes evident. Our minds demand that we gaze openly at the world around us, looking right past its superficial qualities, to recognize the shapes and quantities everything consists of.-Hydal Mons, Theoretical Alchemist
-TXT_KEY_TECH_MATHEMATICS_QUOTE	"If in other sciences we should arrive at certainty without doubt and truth without error, it behooves us to place the foundations of knowledge in mathematics." - Roger Bacon
+TXT_KEY_TECH_MATHEMATICS_QUOTE	Twice one is two,\nTwice two is four,\nBut twice two is ninety-six if you know the way to score.\n\n— G. K. Chesterton, Songs of Education, V. The Higher Mathematics
 TXT_KEY_TECH_MATHEMATICS_STRATEGY	[COLOR_TECH_TEXT]Mathematics[COLOR_REVERT] enables construction of the [COLOR_BUILDING_TEXT]Aqueduct[COLOR_REVERT] building and the [COLOR_BUILDING_TEXT]Hanging Gardens[COLOR_REVERT] wonder.
 TXT_KEY_TECH_MEDICINE	Medicine
 TXT_KEY_TECH_MEDICINE_PEDIA	As Nature gives, so Nature takes away. But with a little skill and herblore, it is possible to use the gifts of Nature to prevent it from taking away, thus shifting the balance in our favor.-Renya Seen, Herbalist
-TXT_KEY_TECH_MEDICINE_QUOTE	"As to diseases make a habit of two things - to help, or at least, to do no harm." - Hippocrates
+TXT_KEY_TECH_MEDICINE_QUOTE	Surgeons must be very careful\nWhen they take the knife!\nUnderneath their fine incisions\nStirs the Culprit—Life!\n\n— Emily Dickinson, Surgeons must be very careful
 TXT_KEY_TECH_MEDICINE_STRATEGY	[COLOR_TECH_TEXT]Medicine[COLOR_REVERT] allows you to construct the [COLOR_BUILDING_TEXT]Hospital[COLOR_REVERT] city improvement, the [COLOR_BUILDING_TEXT]Sid's Sushi Co.[COLOR_REVERT] wonder and the [COLOR_BUILDING_TEXT]Red Cross[COLOR_REVERT] national wonder. It enables the [COLOR_HIGHLIGHT_TEXT]Environmentalism[COLOR_REVERT] civic.
 TXT_KEY_TECH_MEDITATION	Meditation
 TXT_KEY_TECH_MEDITATION_QUOTE	"Meditation brings wisdom; lack of meditation leaves ignorance. Know well what leads you forward and what holds you back." - The Buddha
 TXT_KEY_TECH_MEDITATION_STRATEGY	The first to research this tech founds [COLOR_HIGHLIGHT_TEXT]Buddhism[COLOR_REVERT]. It also allows you to build the [COLOR_BUILDING_TEXT]Monastery[COLOR_REVERT] city improvement and the [COLOR_BUILDING_TEXT]Shwedagon Paya[COLOR_REVERT] wonder.
 TXT_KEY_TECH_MERCANTILISM	Mercantilism
 TXT_KEY_TECH_MERCANTILISM_PEDIA	The protection of our national wealth demands that we restrict our trading, so as to prevent other nations from profiting from the work our faithful citizens have done. Any foreign power is a potential adversary, a vicious predator probing for weaknesses and biding its time. To hand it weapons and tools is to invite disaster.-Arian Kothrax, High Councillor
+TXT_KEY_TECH_MERCANTILISM_QUOTE	As I pass through my incarnations in every age and race,\nI make my proper prostrations to the Gods of the Market Place.\nPeering through reverent fingers I watch them flourish and fall,\nAnd the Gods of the Copybook Headings, I notice, outlast them all.\n\n— Rudyard Kipling, The Gods of the Copybook Headings
 TXT_KEY_TECH_MESSAGE_FROM_THE_DEEP	Message from the Deep
 TXT_KEY_TECH_MESSAGE_FROM_THE_DEEP_PEDIA	I was adjusting the mainsail, getting ready to head home after a long day at sea, when suddenly I felt it. A terrible presence situated thousands of feet beneath us. I thought I was going mad, until I saw my expression mirrored on the faces of my crew. Something was down there, and had I known then what it was, I'd have headed for the shore and never sailed out again.-Reaghar Yor, Fisherman
+TXT_KEY_TECH_MESSAGE_FROM_THE_DEEP_QUOTE	They have wakened the timeless Things; they have killed their father Time\nJoining hands in the gloom, a league from the last of the sun.\nHush! Men talk to-day o’er the waste of the ultimate slime,\nAnd a new Word runs between: whispering, ‘Let us be one!’\n\n— Rudyard Kipling, The Deep-Sea Cables
 TXT_KEY_TECH_METAL_CASTING	Metal Casting
 TXT_KEY_TECH_METAL_CASTING_QUOTE	"And them that take the sword shall perish by the sword." - The Bible, Matthew
 TXT_KEY_TECH_METAL_CASTING_STRATEGY	[COLOR_TECH_TEXT]Metal Casting[COLOR_REVERT] allows you to build [COLOR_BUILDING_TEXT]Forges[COLOR_REVERT], which increase city production. It also enables the [COLOR_BUILDING_TEXT]Colossus[COLOR_REVERT] wonder, and lets your workers build [COLOR_HIGHLIGHT_TEXT]Workshop[COLOR_REVERT] improvements.
@@ -12208,19 +12234,23 @@ TXT_KEY_TECH_MILITARY_SCIENCE	Military Science
 TXT_KEY_TECH_MILITARY_SCIENCE_STRATEGY	[COLOR_TECH_TEXT]Military Science[COLOR_REVERT] allows the construction of the [COLOR_UNIT_TEXT]Grenadier[COLOR_REVERT] and the [COLOR_UNIT_TEXT]Ship of the Line[COLOR_REVERT] units and the [COLOR_BUILDING_TEXT]Military Academy[COLOR_REVERT] building. It also allows access to the [COLOR_HIGHLIGHT_TEXT]Blitz[COLOR_REVERT] and [COLOR_HIGHLIGHT_TEXT]Commando[COLOR_REVERT] promotions.
 TXT_KEY_TECH_MILITARY_STRATEGY	Military Strategy
 TXT_KEY_TECH_MILITARY_STRATEGY_PEDIA	War is sweet to those who do not know it.-Tethira, Bannor General
+TXT_KEY_TECH_MILITARY_STRATEGY_QUOTE	If any mourn us in the workshop, say\nWe died because the shift kept holiday.\n\n— Rudyard Kipling, Epitaphs of the War, “Batteries Out of Ammunition”
 TXT_KEY_TECH_MILITARY_TRADITION	Military Tradition
 TXT_KEY_TECH_MILITARY_TRADITION_QUOTE	"Victorious warriors win first and then go to war, while defeated warriors go to war first and then seek to win." - Sun-Tzu
 TXT_KEY_TECH_MILITARY_TRADITION_STRATEGY	[COLOR_TECH_TEXT]Military Tradition[COLOR_REVERT] allows you to build powerful [COLOR_UNIT_TEXT]Cavalry[COLOR_REVERT] and [COLOR_UNIT_TEXT]Cuirassier[COLOR_REVERT] units (with [COLOR_TECH_TEXT]Horseback Riding[COLOR_REVERT]). It enables [COLOR_HIGHLIGHT_TEXT]Defensive Pacts[COLOR_REVERT] and construction of the [COLOR_BUILDING_TEXT]West Point[COLOR_REVERT] national wonder.
 TXT_KEY_TECH_MIND_STAPLING	Mind Stapling
 TXT_KEY_TECH_MIND_STAPLING_PEDIA	Freedom of religion, freedom of speech and freedom to protest one's government. All are meaningless without freedom of thought.-Sayrin Nures, Speaker of the Tide
+TXT_KEY_TECH_MIND_STAPLING_QUOTE	The thought behind I strove to join\nUnto the thought before,\nBut sequence ravelled out of reach\nLike balls upon a floor.\n\n— Emily Dickinson, I felt a cleaving in my mind
 TXT_KEY_TECH_MINING	Mining
 TXT_KEY_TECH_MINING_PEDIA	The blessings of the earth are holy gifts from Kilmorph, and it is not only our privilege, but also our sacred duty, to seek these blessings, remove them from their rocky confines, and use them to improve our lives.-Osmand Rockspittle, Mining Supervisor
-TXT_KEY_TECH_MINING_QUOTE	"The man who moves a mountain begins by carrying away small stones." - Confucius
+TXT_KEY_TECH_MINING_QUOTE	Beetling rock, with roar and smoke\nBreak before my hammer-stroke!\nDeeper I must thrust and lower\nTill I hear the ring of ore.\n\n— Henrik Ibsen, trans. Fydell Edmund Garrett, The Miner
 TXT_KEY_TECH_MINING_STRATEGY	[COLOR_TECH_TEXT]Mining[COLOR_REVERT] allows your workers to build [COLOR_HIGHLIGHT_TEXT]Mines[COLOR_REVERT] on hills and certain resources, which increase your cities' production output.
 TXT_KEY_TECH_MITHRIL_WEAPONS	Mithril Weapons
 TXT_KEY_TECH_MITHRIL_WEAPONS_PEDIA	It has been widely accepted as fact that the pen is mightier than the sword. With our new mithril blades, I think it just might be time to revise that statement.-Bambur, Dwarven Blacksmith
+TXT_KEY_TECH_MITHRIL_WEAPONS_QUOTE	Seven spears, and the seventh\nWas wrought as the faerie blades\nAnd given to Elf the minstrel\nBy the monstrous water-maids.\n\n— G. K. Chesterton, The Ballad of the White Horse, VI. Ethandune, the Slaying of the Chiefs
 TXT_KEY_TECH_MITHRIL_WORKING	Mithril Working
 TXT_KEY_TECH_MITHRIL_WORKING_PEDIA	I remember when we first stumbled upon it. At first I mistook it for silver, but then I let my lantern shine upon it. Never before had I seen such beauty, and I mouthed a silent prayer of thanks to Kilmorph. I stood there stunned for a moment, not daring to use my pick on this wondrous material. Then a sudden shaft of light illuminated the mine wall, coming from a hole in the ceiling. I then knew I had Kilmorph's blessing, and with infinite care I began to reap this mythical harvest.-Osmand Rockspittle, Mining Supervisor
+TXT_KEY_TECH_MITHRIL_WORKING_QUOTE	For the edges were dulled no whit,\nAnd the anvil was cleft to the pavement with the dreadful dint of it.\n\n— William Morris, The Story of Sigurd the Volsung, Book II
 TXT_KEY_TECH_MONARCHY	Monarchy
 TXT_KEY_TECH_MONARCHY_QUOTE	"A multitude of rulers is not a good thing. Let there be one ruler, one king." - Herodotus
 TXT_KEY_TECH_MONARCHY_STRATEGY	[COLOR_TECH_TEXT]Monarchy[COLOR_REVERT] allows the [COLOR_HIGHLIGHT_TEXT]Hereditary Rule[COLOR_REVERT] civic, which provides happiness in cities when military units are stationed in them. It also enables [COLOR_HIGHLIGHT_TEXT]Wineries[COLOR_REVERT]. 
@@ -12232,13 +12262,14 @@ TXT_KEY_TECH_MUSIC_QUOTE	"If music be the food of love, play on." - William Shak
 TXT_KEY_TECH_MUSIC_STRATEGY	The first to research [COLOR_TECH_TEXT]Music[COLOR_REVERT] receives a [COLOR_UNIT_TEXT]Great Artist[COLOR_REVERT]. It also allows construction of [COLOR_BUILDING_TEXT]Cathedrals[COLOR_REVERT] and the [COLOR_BUILDING_TEXT]Sistine Chapel[COLOR_REVERT] wonder.
 TXT_KEY_TECH_MYSTICISM	Mysticism
 TXT_KEY_TECH_MYSTICISM_PEDIA	Even in the distant past, before the Gods had revealed their divine presence to us, we still felt an unidentifiable longing, a yearning for some greater purpose, and some guidelines for our existence. Even then, a part of us must have known.-Jobin Seras, Scholar
-TXT_KEY_TECH_MYSTICISM_QUOTE	"Nature herself has imprinted on the minds of all the idea of God."  - Cicero
+TXT_KEY_TECH_MYSTICISM_QUOTE	The world is charged with the grandeur of God.\nIt will flame out, like shining from shook foil;\nIt gathers to a greatness, like the ooze of oil\nCrushed.\n\n— Gerard Manley Hopkins, God’s Grandeur
 TXT_KEY_TECH_MYSTICISM_STRATEGY	[COLOR_TECH_TEXT]Mysticism[COLOR_REVERT] allows [COLOR_BUILDING_TEXT]Obelisks[COLOR_REVERT] and the [COLOR_BUILDING_TEXT]Stonehenge[COLOR_REVERT] wonder. It also leads to [COLOR_TECH_TEXT]Meditation[COLOR_REVERT] and [COLOR_TECH_TEXT]Polytheism[COLOR_REVERT], each of which give the first discoverer a religion.
 TXT_KEY_TECH_NATIONALISM	Nationalism
 TXT_KEY_TECH_NATIONALISM_QUOTE	"A man does not have himself killed for a half-pence a day or for a petty distinction. You must speak to the soul in order to electrify him." - Napoleon Bonaparte
 TXT_KEY_TECH_NATIONALISM_STRATEGY	[COLOR_TECH_TEXT]Nationalism[COLOR_REVERT] enables the [COLOR_HIGHLIGHT_TEXT]Nationhood[COLOR_REVERT] civic as well as construction of the [COLOR_BUILDING_TEXT]Taj Mahal[COLOR_REVERT] world wonder and the culturally-powerful [COLOR_BUILDING_TEXT]Hermitage[COLOR_REVERT] national wonder.
 TXT_KEY_TECH_NECROMANCY	Necromancy
 TXT_KEY_TECH_NECROMANCY_PEDIA	The dead do not weep, but are wept for. Let us see who will weep for me.-Lethe, queen of sorrows
+TXT_KEY_TECH_NECROMANCY_QUOTE	The road to En-dor is easy to tread\nFor Mother or yearning Wife.\nThere, it is sure, we shall meet our Dead\nAs they were even in life.\n\n— Rudyard Kipling, En-Dor
 TXT_KEY_TECH_NEVER	Never
 TXT_KEY_TECH_NEVER_PEDIA	This tech is not available for research. It is used to block any action that players cannot build or perform on their own such as objects that are only given in special situations.
 TXT_KEY_TECH_NEVER_QUOTE	There is a rescue waiting for you. A god who may be willing to accept you back in his ara. Will you trade the ideology of three ages for a chance to retain your immortal soul? Are you willing to admit that you exist only to serve the gods?-Auric Ulvin
@@ -12247,20 +12278,23 @@ TXT_KEY_TECH_OBSOLETES	[COLOR_WARNING_TEXT]Obsoletes [LINK=literal]%s1_Name[\LIN
 TXT_KEY_TECH_OBSOLETES_NO_LINK	[COLOR_WARNING_TEXT]Obsoletes %s1_Name[COLOR_REVERT]
 TXT_KEY_TECH_OMNISCIENCE	Omniscience
 TXT_KEY_TECH_OMNISCIENCE_PEDIA	Do not tell me anything! Needing to know is a sign of weakness, and to reveal ignorance is to expose oneself. If I truly knew everything, I would have no weaknesses, and all would tremble before me.-Arean Sethrail, Mage Elder
+TXT_KEY_TECH_OMNISCIENCE_QUOTE	An old slave grinding at a heavy quern,\nA king sitting upon a chair of gold,\nAnd all these things were wonderful and great;\nBut now I have grown nothing, knowing all,\nAnd the whole world weighs down upon my heart.\n\n— W. B. Yeats, Fergus and the Druid
 TXT_KEY_TECH_OPTICS	Optics
 TXT_KEY_TECH_OPTICS_PEDIA	Vision is the most exquisite and refined of the senses. Lose it, and you are crippled for life. Enhance it, and you are brought one step closer to the gods.-Heron Jire, Sailor
-TXT_KEY_TECH_OPTICS_QUOTE	"One doesn't discover new lands without losing sight of the shore." - Andre Gide
+TXT_KEY_TECH_OPTICS_QUOTE	Give me miraculous eyes to see my eyes,\nThose rolling mirrors made alive in me,\nTerrible crystal more incredible\nThan all the things they see.\n\n— G. K. Chesterton, The Sword of Surprise
 TXT_KEY_TECH_OPTICS_STRATEGY	[COLOR_TECH_TEXT]Optics[COLOR_REVERT] allows you to create [COLOR_UNIT_TEXT]Caravels[COLOR_REVERT], and allows your [COLOR_UNIT_TEXT]Work Boats[COLOR_REVERT] to harvest [COLOR_HIGHLIGHT_TEXT]Whale[COLOR_REVERT] resources. [COLOR_TECH_TEXT]Optics[COLOR_REVERT] also increases your sight distance across water.
 TXT_KEY_TECH_ORDERS_FROM_HEAVEN	Orders from Heaven
 TXT_KEY_TECH_ORDERS_FROM_HEAVEN_PEDIA	And the Lord did speak unto the warriors, and He did give commands, and He said: "I shall not suffer any to disobey these, my orders. But those who follow them, and heed their words, to those I can promise my protection and favor, they shall be my soldiers, and they shall have their reward at the end of time." Hearing this, the warriors fell to their knees and promised their swords and their lives to the Holy War, and they were born again, and none could stand in their way.- 3rd Book of Junil, 1st Chapter, 5th Passage
+TXT_KEY_TECH_ORDERS_FROM_HEAVEN_QUOTE	Stiffen thou the hand upon the still sword, Michael,\nFolded and shut upon the sheathed sword, Michael,\nUnder the fullness of the white robes falling,\nGird us with the secret of the sword.\n\n— G. K. Chesterton, To St. Michael in Time of Peace
 TXT_KEY_TECH_PAPER	Paper
 TXT_KEY_TECH_PAPER_QUOTE	"I cannot live without books" - Thomas Jefferson
 TXT_KEY_TECH_PAPER_STRATEGY	[COLOR_TECH_TEXT]Paper[COLOR_REVERT] allows you to trade world maps with other civilizations and construct the [COLOR_BUILDING_TEXT]University of Sankore[COLOR_REVERT] wonder.
 TXT_KEY_TECH_PASS_THROUGH_THE_ETHER	Pass Through the Ether
 TXT_KEY_TECH_PASS_THROUGH_THE_ETHER_PEDIA	The expanse was created to separate you from me, so that you would be forever limited by the weakness of your form and unable to barter the only thing the gods want from you: your soul.-Hastur
+TXT_KEY_TECH_PASS_THROUGH_THE_ETHER_QUOTE	Time and Distance fell,\nAnd Man went forth anew.\n\n— Rudyard Kipling, The Inventor
 TXT_KEY_TECH_PHILOSOPHY	Philosophy
 TXT_KEY_TECH_PHILOSOPHY_PEDIA	My study of philosophy has often been deemed frivolous. "Philosophy!" they will snort. "Each answer yields only more questions!" And yet a single answer and a dozen questions is better than none of either.-Jobin Seras, Scholar
-TXT_KEY_TECH_PHILOSOPHY_QUOTE	"I have gained this by philosophy: that I do without being commanded what others do only from fear of the law." - Aristotle
+TXT_KEY_TECH_PHILOSOPHY_QUOTE	To see a world in a grain of sand\nAnd a heaven in a wild flower,\nHold infinity in the palm of your hand\nAnd eternity in an hour.\n\n— William Blake, Auguries of Innocence
 TXT_KEY_TECH_PHILOSOPHY_STRATEGY	The first to research this tech founds [COLOR_HIGHLIGHT_TEXT]Taoism[COLOR_REVERT]. [COLOR_TECH_TEXT]Philosophy[COLOR_REVERT] enables the [COLOR_HIGHLIGHT_TEXT]Pacifism[COLOR_REVERT] civic and allows construction of the [COLOR_BUILDING_TEXT]Angkor Wat[COLOR_REVERT] wonder. 
 TXT_KEY_TECH_PHYSICS	Physics
 TXT_KEY_TECH_PHYSICS_QUOTE	"To every action there is always opposed an equal reaction." - Isaac Newton
@@ -12271,6 +12305,7 @@ TXT_KEY_TECH_PLASTICS_QUOTE	"I just want to say one word to you. Just one word: 
 TXT_KEY_TECH_PLASTICS_STRATEGY	[COLOR_TECH_TEXT]Plastics[COLOR_REVERT] enables [COLOR_UNIT_TEXT]Work Boats[COLOR_REVERT] to construct [COLOR_HIGHLIGHT_TEXT]Offshore Platforms[COLOR_REVERT]. It also lets you build [COLOR_BUILDING_TEXT]Hydro Plants[COLOR_REVERT] and the [COLOR_BUILDING_TEXT]Standard Ethanol[COLOR_REVERT] and [COLOR_BUILDING_TEXT]Three Gorges Dam[COLOR_REVERT] wonders, and obsoletes [COLOR_HIGHLIGHT_TEXT]Fur[COLOR_REVERT].
 TXT_KEY_TECH_POISONS	Poisons
 TXT_KEY_TECH_POISONS_PEDIA	A king may surround himself with loyal guards skilled in battle. He may live in a castle protected by 10 feet of fortified wall, and a moat for good measure. He may never travel outside without half his army accompanying him. He may sleep lightly, and keep hidden weapons under his pillow. He may have wired his castle doors and hallways with cunning and virtually undetectable booby traps. But if he neglects something as simple as employing a food taster, he is mine.-Lahros Moonshade, Assassin.
+TXT_KEY_TECH_POISONS_QUOTE	And into my garden stole\nWhen the night had veiled the pole;\nIn the morning, glad, I see\nMy foe outstretched beneath the tree.\n\n— William Blake, A Poison Tree
 TXT_KEY_TECH_POLYTHEISM	Polytheism
 TXT_KEY_TECH_POLYTHEISM_QUOTE	"Not at all similar are the race of the immortal gods and the race of men who walk upon the earth." - Homer
 TXT_KEY_TECH_POLYTHEISM_STRATEGY	The first to research this tech founds [COLOR_HIGHLIGHT_TEXT]Hinduism[COLOR_REVERT]. It also enables you to build the [COLOR_BUILDING_TEXT]Parthenon[COLOR_REVERT] and [COLOR_BUILDING_TEXT]Temple of Artemis[COLOR_REVERT] wonders.
@@ -12279,10 +12314,11 @@ TXT_KEY_TECH_POTTERY_QUOTE	"Hath not the potter power over the clay, to make one
 TXT_KEY_TECH_POTTERY_STRATEGY	[COLOR_TECH_TEXT]Pottery[COLOR_REVERT] allows your workers to construct [COLOR_HIGHLIGHT_TEXT]Cottages[COLOR_REVERT], which generate commerce for your civilization. It enables construction of the [COLOR_BUILDING_TEXT]Granary[COLOR_REVERT] city improvement.
 TXT_KEY_TECH_PRECISION	Precision
 TXT_KEY_TECH_PRECISION_PEDIA	Children, I bid thee, fly to your friends;[NEWLINE]Swiftly and proudly, the dance never ends.[NEWLINE]One should meet up with the eye for a start,[NEWLINE]And one should be able to reach for the heart.[NEWLINE]One should greet the horse, by way of its neck,[NEWLINE]And one should hail the rider, first to his leg.[NEWLINE]One should carry a great gift to the throat,[NEWLINE]And one seek the page by the side of the road.[NEWLINE]One should be casting its glance at the jaw,[NEWLINE]And the last is set in the first head that it saw.-A Hail of Arrows, Old Elvish Nursery Rhyme
+TXT_KEY_TECH_PRECISION_QUOTE	To his great gold earring Harold\nTugged back the feathered tail\nAnd swift had sprung the arrow,\nBut swifter sprang the Gael.\n\n— G. K. Chesterton, The Ballad of the White Horse, V. Ethandune, the First Stroke
 TXT_KEY_TECH_PREREQ_RELIGION	Requires: %s1_religion state religion
 TXT_KEY_TECH_PRIESTHOOD	Priesthood
 TXT_KEY_TECH_PRIESTHOOD_PEDIA	The gods, mighty and powerful as they may be, have always had a need for earthly assistants to facilitate and manage communications between the mundane and the divine. Perhaps it is too great a strain for even the gods to attend to all of their worshippers directly, or perhaps they regard it as fitting to let ordinary people speak to ordinary people, to further trust and understanding. Whatever their reasons, we are stuck with the priests, for all the good they do us...-Jobin Seras, Scholar
-TXT_KEY_TECH_PRIESTHOOD_QUOTE	"The Lord bless you and keep you; the Lord make His face to shine upon you and be gracious to you; the Lord lift up His countenance upon you and give you peace." - The Bible, Numbers
+TXT_KEY_TECH_PRIESTHOOD_QUOTE	For as we come and as we go (and deadly-soon go we!)\nThe people, Lord, Thy people, are good enough for me!\n\n— Rudyard Kipling, A Pilgrim’s Way
 TXT_KEY_TECH_PRIESTHOOD_STRATEGY	[COLOR_TECH_TEXT]Priesthood[COLOR_REVERT] allows you to build [COLOR_BUILDING_TEXT]Temples[COLOR_REVERT] in cities (if a religion is present), which increase happiness and culture. It also enables the [COLOR_BUILDING_TEXT]Oracle[COLOR_REVERT] wonder. 
 TXT_KEY_TECH_PRINTING_PRESS	Printing Press
 TXT_KEY_TECH_PRINTING_PRESS_QUOTE	"What gunpowder did for war, the printing press has done for the mind." - Wendell Phillips
@@ -12293,6 +12329,7 @@ TXT_KEY_TECH_RADIO_QUOTE	"Then one fine mornin' she puts on a New York station. 
 TXT_KEY_TECH_RADIO_STRATEGY	[COLOR_TECH_TEXT]Radio[COLOR_REVERT] enables the powerful [COLOR_UNIT_TEXT]Bomber[COLOR_REVERT] (with [COLOR_TECH_TEXT]Flight[COLOR_REVERT]) and [COLOR_UNIT_TEXT]Guided Missile[COLOR_REVERT] (with [COLOR_TECH_TEXT]Rocketry[COLOR_REVERT]) units, plus the [COLOR_UNIT_TEXT]Attack Submarine[COLOR_REVERT] (with [COLOR_TECH_TEXT]Combustion[COLOR_REVERT]) and [COLOR_UNIT_TEXT]Submarine[COLOR_REVERT] units. It also allows you to build the [COLOR_BUILDING_TEXT]Eiffel Tower[COLOR_REVERT], [COLOR_BUILDING_TEXT]Cristo Redentor[COLOR_REVERT] and [COLOR_BUILDING_TEXT]Rock N Roll[COLOR_REVERT] wonders.
 TXT_KEY_TECH_RAGE	Rage
 TXT_KEY_TECH_RAGE_PEDIA	When all the artificial layers of sophistication, moral codes, self-restraint, and pride are peeled off us, either by circumstance or through a conscious effort of will, we are naught but ferocious animals, no different from the other inhabitants of the great jungle of life.-Doras Kelt, Ranger
+TXT_KEY_TECH_RAGE_QUOTE	The wrath of the lion is the wisdom of God.\n\n— William Blake, The Marriage of Heaven and Hell, Proverbs of Hell
 TXT_KEY_TECH_RAILROAD	Railroad
 TXT_KEY_TECH_RAILROAD_QUOTE	"I fooled you, I fooled you, I got pig iron, I got pig iron, I got all pig iron." - Lonnie Donegan, "Rock Island Line"
 TXT_KEY_TECH_RAILROAD_STRATEGY	[COLOR_TECH_TEXT]Railroad[COLOR_REVERT] allows construction of [COLOR_UNIT_TEXT]Machine Gun[COLOR_REVERT] units and the [COLOR_BUILDING_TEXT]Mining Inc[COLOR_REVERT] wonder. Most importantly, with [COLOR_HIGHLIGHT_TEXT]Coal[COLOR_REVERT] or [COLOR_HIGHLIGHT_TEXT]Oil[COLOR_REVERT] it allows your workers to upgrade your [COLOR_HIGHLIGHT_TEXT]Roads[COLOR_REVERT] to [COLOR_HIGHLIGHT_TEXT]Railroads[COLOR_REVERT], vastly increasing your units' movement.
@@ -12301,6 +12338,7 @@ TXT_KEY_TECH_REFRIGERATION_QUOTE	"Tell me what you eat, and I will tell you what
 TXT_KEY_TECH_REFRIGERATION_STRATEGY	[COLOR_TECH_TEXT]Refrigeration[COLOR_REVERT] allows construction of the [COLOR_BUILDING_TEXT]Supermarket[COLOR_REVERT] building and the [COLOR_BUILDING_TEXT]Cereal Mills[COLOR_REVERT] wonder. It also increases your water units' movement speed.
 TXT_KEY_TECH_RELIGIOUS_LAW	Religious Law
 TXT_KEY_TECH_RELIGIOUS_LAW_PEDIA	Look, this is very simple. We are inspired by the Holy Writ. We alone can read and interpret it. Therefore: Leave the thinking to us. You do what we say is right. If you do, there will be heavenly reward down the line. If you do not, the Divine One, in the form of me and my helpers here, will smite you. And it will not be pleasant.-Lithelan Bruepol, Holy Arbiter
+TXT_KEY_TECH_RELIGIOUS_LAW_QUOTE	Bind all our lives together,\nSmite us and save us all!\n\n— G. K. Chesterton, A Hymn
 TXT_KEY_TECH_REPLACEABLE_PARTS	Replaceable Parts
 TXT_KEY_TECH_REPLACEABLE_PARTS_QUOTE	"The whole is more than the sum of its parts." - Aristotle
 TXT_KEY_TECH_REPLACEABLE_PARTS_STRATEGY	[COLOR_TECH_TEXT]Replaceable Parts[COLOR_REVERT] enables workers to produce [COLOR_HIGHLIGHT_TEXT]Lumbermills[COLOR_REVERT]. It increases the production output of [COLOR_HIGHLIGHT_TEXT]Windmills[COLOR_REVERT] and [COLOR_HIGHLIGHT_TEXT]Watermills[COLOR_REVERT].
@@ -12309,6 +12347,7 @@ TXT_KEY_TECH_RIFLING_QUOTE	"Political power grows out of the barrel of a gun." -
 TXT_KEY_TECH_RIFLING_STRATEGY	[COLOR_TECH_TEXT]Rifling[COLOR_REVERT] enables [COLOR_UNIT_TEXT]Rifleman[COLOR_REVERT] units and is required to build many other powerful modern units.
 TXT_KEY_TECH_RIGHTEOUSNESS	Righteousness
 TXT_KEY_TECH_RIGHTEOUSNESS_PEDIA	The spirit of Nemed is within you, and its voice ever guides toward righteousness.-Gloria Rendrahl, Diviner of the Order
+TXT_KEY_TECH_RIGHTEOUSNESS_QUOTE	My good blade carves the casques of men,\nMy tough lance thrusteth sure,\nMy strength is as the strength of ten,\nBecause my heart is pure.\n\n— Alfred, Lord Tennyson, Sir Galahad
 TXT_KEY_TECH_ROBOTICS	Robotics
 TXT_KEY_TECH_ROBOTICS_QUOTE	"The real problem is not whether machines think, but whether men do." - B.F. Skinner
 TXT_KEY_TECH_ROBOTICS_STRATEGY	[COLOR_TECH_TEXT]Robotics[COLOR_REVERT] enables the extremely powerful [COLOR_UNIT_TEXT]Mechanized Infantry[COLOR_REVERT], [COLOR_UNIT_TEXT]Missile Cruiser[COLOR_REVERT], [COLOR_UNIT_TEXT]Stealth Destroyer[COLOR_REVERT] and [COLOR_UNIT_TEXT]Stealth Bomber[COLOR_REVERT] units. It lets you build the [COLOR_BUILDING_TEXT]Space Elevator[COLOR_REVERT] wonder.
@@ -12350,10 +12389,11 @@ TXT_KEY_TECH_ROR_TRAIN_PROPHET	Train Phophet
 TXT_KEY_TECH_ROR_TRAIN_SCIENTIST	Train Scientist
 TXT_KEY_TECH_SAILING	Sailing
 TXT_KEY_TECH_SAILING_PEDIA	The ocean-she's a dangerous wench. She will give you everything you need...your freedom, your food, your livelihood. But catch her on a bad day, and she will snatch it all back-Reaghar Yor, Fisherman
-TXT_KEY_TECH_SAILING_QUOTE	"You can't direct the wind, but you can adjust your sails." - Unknown
+TXT_KEY_TECH_SAILING_QUOTE	There be triple ways to take, of the eagle or the snake,\nOr the way of a man with a maid;\nBut the sweetest way to me is a ship’s upon the sea\nIn the heel of the North-East Trade.\n\n— Rudyard Kipling, The Long Trail
 TXT_KEY_TECH_SAILING_STRATEGY	[COLOR_TECH_TEXT]Sailing[COLOR_REVERT] allows you to build the [COLOR_UNIT_TEXT]Galley[COLOR_REVERT] unit. It also enables trading along coasts and rivers, as well as the construction of the [COLOR_BUILDING_TEXT]Lighthouse[COLOR_REVERT] city improvement and the [COLOR_BUILDING_TEXT]Moai Statues[COLOR_REVERT].
 TXT_KEY_TECH_SANITATION	Sanitation
 TXT_KEY_TECH_SANITATION_PEDIA	According to the clergy, purity of spirit will shield you from all kinds of diseases and hardships. Personally, I believe purity of body might be a bit more crucial in this regard.-Renya Seen, Herbalist
+TXT_KEY_TECH_SANITATION_QUOTE	I’m going out to clean the pasture spring;\nI’ll only stop to rake the leaves away\n(And wait to watch the water clear, I may):\nI sha’n’t be gone long.—You come too.\n\n— Robert Frost, The Pasture
 TXT_KEY_TECH_SATELLITES	Satellites
 TXT_KEY_TECH_SATELLITES_QUOTE	"Beep...beep...beep...beep..." - Sputnik I
 TXT_KEY_TECH_SATELLITES_STRATEGY	[COLOR_TECH_TEXT]Satellites[COLOR_REVERT] reveals the world map. It lets you build the [COLOR_PROJECT_TEXT]SS Docking Bay[COLOR_REVERT] spaceship part and enables construction of the [COLOR_PROJECT_TEXT]Space Elevator[COLOR_REVERT] wonder.
@@ -12362,12 +12402,14 @@ TXT_KEY_TECH_SCIENTIFIC_METHOD_QUOTE	"I do not feel obliged to believe that the 
 TXT_KEY_TECH_SCIENTIFIC_METHOD_STRATEGY	[COLOR_TECH_TEXT]Scientific Method[COLOR_REVERT] reveals the [COLOR_HIGHLIGHT_TEXT]Oil[COLOR_REVERT] resource and allows construction of the [COLOR_HIGHLIGHT_TEXT]Forest Preserve[COLOR_REVERT] improvement. It makes the [COLOR_BUILDING_TEXT]Great Library[COLOR_REVERT], [COLOR_BUILDING_TEXT]The Parthenon[COLOR_REVERT], [COLOR_BUILDING_TEXT]The Temple of Artemis[COLOR_REVERT] and [COLOR_BUILDING_TEXT]Monasteries[COLOR_REVERT] obsolete.
 TXT_KEY_TECH_SEAFARING	Seafaring
 TXT_KEY_TECH_SEAFARING_PEDIA	This tech is only available to the Lanun civilization, and it is granted to them for free.
-TXT_KEY_TECH_SEAFARING_QUOTE	How dull is land, that you should sleep and wake up in the same place. Give me the currents of the sea that I should ever awaken in new lands.-Falamar
+TXT_KEY_TECH_SEAFARING_QUOTE	Beyond all outer charting\nWe sailed where none have sailed,\nAnd saw the land-lights burning\nOn islands none have hailed;\nOur hair stood up for wonder,\nBut, when the night was done,\nThere danced the deep to windward\nBlue-empty ’neath the sun!\n\n— Rudyard Kipling, The Merchantmen
 TXT_KEY_TECH_SEAFARING_REQUIRES	The Lanun Civilization
 TXT_KEY_TECH_SMELTING	Smelting
 TXT_KEY_TECH_SMELTING_PEDIA	We are surrounded by her gifts, but they do not come easily. They were never intended for the hands of man, but the earth mother knows her dwarven children are much more patient.-Garrius Fy, Stonewarden
+TXT_KEY_TECH_SMELTING_QUOTE	Said the smith, said Ilmarinen,\n“If I take you from the furnace,\nPerhaps you might become outrageous,\nAnd commit some furious action.\nPerhaps you might attack your brother,\nAnd your mother’s child might injure.”\n\n— Kalevala, trans. W. F. Kirby, Runo IX. The Origin of Iron
 TXT_KEY_TECH_SORCERY	Sorcery
 TXT_KEY_TECH_SORCERY_PEDIA	Despite the teaching of Ceridwen, the power of sorcery is available to any who would claim it. It isn't just the force of our oppression, but the tool of our liberation.-Kylorin, Archmage of the 7th Circle
+TXT_KEY_TECH_SORCERY_QUOTE	Could I revive within me\nHer symphony and song,\nTo such a deep delight ’twould win me,\nThat with music loud and long,\nI would build that dome in air,\nThat sunny dome! those caves of ice!\n\n— Samuel Taylor Coleridge, Kubla Khan
 TXT_KEY_TECH_STEALTH	Stealth
 TXT_KEY_TECH_STEALTH_STRATEGY	Researching [COLOR_TECH_TEXT]Stealth[COLOR_REVERT] allows the construction of [COLOR_UNIT_TEXT]Stealth Bombers[COLOR_REVERT] and [COLOR_UNIT_TEXT]Stealth Destroyers[COLOR_REVERT].
 TXT_KEY_TECH_STEAM_POWER	Steam Power
@@ -12378,39 +12420,48 @@ TXT_KEY_TECH_STEEL_QUOTE	"Before that steam drill shall beat me down, I'll die w
 TXT_KEY_TECH_STEEL_STRATEGY	[COLOR_TECH_TEXT]Steel[COLOR_REVERT] enables you to build [COLOR_UNIT_TEXT]Cannon[COLOR_REVERT] and [COLOR_UNIT_TEXT]Ironclads[COLOR_REVERT] (with [COLOR_TECH_TEXT]Steam Power[COLOR_REVERT]). It also enables construction of the [COLOR_BUILDING_TEXT]Drydocks[COLOR_REVERT] building and the [COLOR_BUILDING_TEXT]Ironworks[COLOR_REVERT] national wonder.
 TXT_KEY_TECH_STIRRUPS	Stirrups
 TXT_KEY_TECH_STIRRUPS_PEDIA	They had loops at the end of their saddles for their feet. For all their supposed horsemanship, the Hippus couldn't manage to hold the horse with their legs. I laughed when I saw the longbows their cavalry carried. They would be impossible to fire while mounted. Then they stood up in their stirrups and drew back their bows.-Percium, after the Slaughter of Nine Fields
+TXT_KEY_TECH_STIRRUPS_QUOTE	“We be two strong men,” said Kamal then, “but she loveth the younger best.\nSo she shall go with a lifter’s dower, my turquoise-studded rein,\nMy ’broidered saddle and saddle-cloth, and silver stirrups twain.”\n\n— Rudyard Kipling, The Ballad of East and West
 TXT_KEY_TECH_STRENGTH_OF_WILL	Strength of Will
 TXT_KEY_TECH_STRENGTH_OF_WILL_PEDIA	There are people who argue that, in order to truly be in control, you need to be able and willing to make the transition from thought to action. As you soon will learn, those ignorant fools have no idea what can be achieved with sufficiently focused thought.-Gaelan Sedracious, Mage Elder
+TXT_KEY_TECH_STRENGTH_OF_WILL_QUOTE	It matters not how strait the gate,\nHow charged with punishments the scroll,\nI am the master of my fate,\nI am the captain of my soul.\n\n— William Ernest Henley, Invictus
 TXT_KEY_TECH_SUPERCONDUCTORS	Superconductors
 TXT_KEY_TECH_SUPERCONDUCTORS_STRATEGY	[COLOR_TECH_TEXT]Superconductors[COLOR_REVERT] allow the construction of the [COLOR_BUILDING_TEXT]Laboratory[COLOR_REVERT] and [COLOR_PROJECT_TEXT]SS Thrusters[COLOR_REVERT].
 TXT_KEY_TECH_TAXATION	Taxation
-TXT_KEY_TECH_TAXATION_QUOTE	If there is a finite amount of a resource, then it cannot be equally allocated. As with water where there are oceans there will also be deserts. What better method do we have to see that gold is distributed unevenly than the hand of government and the concept of taxation?-Dengrahl Lern, Stewards of Inequity
+TXT_KEY_TECH_TAXATION_QUOTE	“Hev it jest as you’ve a mind to, but”—and here he takes command.\nFor whoever pays the taxes old Mus’ Hobden owns the land.\n\n— Rudyard Kipling, The Land
 TXT_KEY_TECH_THEOLOGY	Theology
 TXT_KEY_TECH_THEOLOGY_PEDIA	To Junil, we are but lowly servants, mere tools to further his divine plan. We owe him our allegiance, as we owe him our existence. Resisting Him would be akin to a hammer resisting the will of a blacksmith-not only is it impossible, but the very notion is absurd.- Ruvan Ghiz, Confessor
-TXT_KEY_TECH_THEOLOGY_QUOTE	"Two cities have been formed by two loves: the earthly by the love of self; the heavenly by the love of God." - St. Augustine
+TXT_KEY_TECH_THEOLOGY_QUOTE	The brain is just the weight of God,\nFor, lift them, pound for pound,\nAnd they will differ, if they do,\nAs syllable from sound.\n\n— Emily Dickinson, The brain is wider than the sky
 TXT_KEY_TECH_THEOLOGY_STRATEGY	The first to research this tech founds [COLOR_HIGHLIGHT_TEXT]Christianity[COLOR_REVERT]. It enables the [COLOR_HIGHLIGHT_TEXT]Theocracy[COLOR_REVERT] civic and allows construction of the [COLOR_BUILDING_TEXT]Hagia Sophia[COLOR_REVERT] and [COLOR_BUILDING_TEXT]Apostolic Palace[COLOR_REVERT] wonders.
 TXT_KEY_TECH_THE_WHEEL	The Wheel
 TXT_KEY_TECH_THE_WHEEL_QUOTE	"Put your shoulder to the wheel." - Aesop
 TXT_KEY_TECH_THE_WHEEL_STRATEGY	[COLOR_TECH_TEXT]The Wheel[COLOR_REVERT] allows you to build [COLOR_UNIT_TEXT]Chariot[COLOR_REVERT] units. More importantly, it allows your workers to build [COLOR_HIGHLIGHT_TEXT]Roads[COLOR_REVERT]. 
 TXT_KEY_TECH_TRADE	Trade
 TXT_KEY_TECH_TRADE_PEDIA	Trade is the natural enemy of all violent passions. Trade loves moderation, delights in compromise, and is most careful to avoid anger. It is patient, supple, and insinuating, only resorting to extreme measures in cases of absolute necessity. Trade makes men independent of one another and gives them a high idea of their personal importance: it leads them to want to manage their own affairs and teaches them to succeed therein. Hence it makes them inclined to liberty but disinclined to revolution.-Alexis de Tocqueville
+TXT_KEY_TECH_TRADE_QUOTE	God made the wicked Grocer\nFor a mystery and a sign,\nThat men might shun the awful shops\nAnd go to inns to dine;\nWhere the bacon’s on the rafter\nAnd the wine is in the wood,\nAnd God that made good laughter\nHas seen that they are good.\n\n— G. K. Chesterton, The Song Against Grocers
 TXT_KEY_TECH_UTOPIA	Communism
 TXT_KEY_TECH_UTOPIA_QUOTE	"When I give food to the poor, they call me a saint. When I ask why the poor have no food, they call me a communist." - Dom Helder Camara
 TXT_KEY_TECH_UTOPIA_STRATEGY	[COLOR_TECH_TEXT]Communism[COLOR_REVERT] enables the [COLOR_HIGHLIGHT_TEXT]State Property[COLOR_REVERT] civic and [COLOR_HIGHLIGHT_TEXT]Permanent Alliances[COLOR_REVERT]. It also allows construction of the [COLOR_BUILDING_TEXT]Intelligence Agency[COLOR_REVERT] building and the [COLOR_BUILDING_TEXT]Kremlin[COLOR_REVERT] world wonder. The first to research [COLOR_TECH_TEXT]Communism[COLOR_REVERT] receives a free [COLOR_UNIT_TEXT]Great Spy[COLOR_REVERT] unit.
 TXT_KEY_TECH_WARFARE	Warfare
 TXT_KEY_TECH_WARFARE_PEDIA	Our lands were forged through strife. The land was never given to us; we had to carve it out of Nature's grasp with our swords and axes. We are a minority of good men in an evil world, and so we must be ever watchful, ever vigilant, lest the more vicious people of the world should take our lands for theirs.-Jasper Rendrahl, Paladin of the Order
+TXT_KEY_TECH_WARFARE_QUOTE	His harp was carved and cunning,\nHis sword prompt and sharp,\nAnd he was gay when he held the sword,\nSad when he held the harp.\n\n— G. K. Chesterton, The Ballad of the White Horse, II. The Gathering of the Chiefs
 TXT_KEY_TECH_WARHORSES	Warhorses
 TXT_KEY_TECH_WARHORSES_PEDIA	A good seat on a horse steals away your opponent's courage and your onlooker's heart-what reason is there to attack? Sit like one who has conquered.-Nietz the Bandit Lord
+TXT_KEY_TECH_WARHORSES_QUOTE	And time is bridged behind him\nAnd our sons are with our sires.\nA trailing meteor on the Downs he rides above the rotting towns,\nThe Horseman of Apocalypse, the Rider of the Shires.\n\n— G. K. Chesterton, The Old Song
 TXT_KEY_TECH_WAY_OF_THE_EARTHMOTHER	Way of the Earthmother
 TXT_KEY_TECH_WAY_OF_THE_EARTHMOTHER_PEDIA	Nothing is more sacred than the earth that gave us birth.-The Tablets of Bambur
+TXT_KEY_TECH_WAY_OF_THE_EARTHMOTHER_QUOTE	Under their feet in the grasses\nMy clinging magic runs.\nThey shall return as strangers.\nThey shall remain as sons.\n\n— Rudyard Kipling, The Recall
 TXT_KEY_TECH_WAY_OF_THE_FORESTS	Way of the Forests
 TXT_KEY_TECH_WAY_OF_THE_FORESTS_PEDIA	The smallest patches of grass are more wondrous than the greatest monuments of rock and metal.-The Green Rites, chapter IV, sermon VII
+TXT_KEY_TECH_WAY_OF_THE_FORESTS_QUOTE	Come, heart, where hill is heaped upon hill:\nFor there the mystical brotherhood\nOf sun and moon and hollow and wood\nAnd river and stream work out their will.\n\n— W. B. Yeats, Into the Twilight
 TXT_KEY_TECH_WAY_OF_THE_WICKED	Way of the Wicked
 TXT_KEY_TECH_WAY_OF_THE_WICKED_PEDIA	Impia tortorum longos hic turba furores[NEWLINE]Sanguinis innocui, non satiata, aluit.[NEWLINE]Sospite nunc patria, franco nunc funeris antro,[NEWLINE]Mors ubi dira fuit vita salusque patent.[NEWLINE]-e.a.p.
+TXT_KEY_TECH_WAY_OF_THE_WICKED_QUOTE	Some strangle with the hands of Lust,\nSome with the hands of Gold:\nThe kindest use a knife, because\nThe dead so soon grow cold.\n\n— Oscar Wilde, The Ballad of Reading Gaol
 TXT_KEY_TECH_WAY_OF_THE_WISE	Way of the Wise
 TXT_KEY_TECH_WAY_OF_THE_WISE_PEDIA	What value is land gained by fire? What empire can be built on burnt fields and ruined forests? Demonic pacts are equally short-sighted. The only true strength is in creation and order.-Agadean, Order Acolyte
+TXT_KEY_TECH_WAY_OF_THE_WISE_QUOTE	Step softly, under snow or rain,\nTo find the place where men can pray;\nThe way is all so very plain\nThat we may lose the way.\n\n— G. K. Chesterton, The Wise Men
 TXT_KEY_TECH_WRITING	Writing
 TXT_KEY_TECH_WRITING_PEDIA	I am greater than any magician, my pen more powerful than any wand. For inside it lies the laughter of every child, the tears of every man, the hearts of every woman, and the hopes and fears of every being.-Aldorien Silvermoon, Elven Bard.
-TXT_KEY_TECH_WRITING_QUOTE	"True glory consists in doing what deserves to be written; in writing what deserves to be read." - Pliny the Elder
+TXT_KEY_TECH_WRITING_QUOTE	Since I can never see your face,\nAnd never shake you by the hand,\nI send my soul through time and space\nTo greet you. You will understand.\n\n— James Elroy Flecker, To a Poet a Thousand Years Hence
 TXT_KEY_TECH_WRITING_STRATEGY	[COLOR_TECH_TEXT]Writing[COLOR_REVERT] enables you to construct [COLOR_BUILDING_TEXT]Libraries[COLOR_REVERT], which boost research. It also allows you to sign [COLOR_HIGHLIGHT_TEXT]Open Borders[COLOR_REVERT] trading agreements with other civilizations.
 TXT_KEY_TERRAIN_BROKEN_LANDS	Broken Lands
 TXT_KEY_TERRAIN_BUILD_MODIFIER	[NEWLINE][ICON_BULLET]Improvements take %D1%% time to build

@@ -143,11 +143,33 @@ fn tech_misc_fields() {
     assert_eq!(honor.ai_weight, 4);
 
     assert!(d().techs[tech("TECH_CODE_OF_LAWS")].vassal_state_trading);
-    assert!(!d().techs[tech("TECH_FEUDALISM")].vassal_state_trading);
+    assert!(honor.permanent_alliance_trading);
     assert!(d().techs[tech("TECH_NEVER")].disable);
     assert_eq!(d().techs[tech("TECH_TRADE")].trade_routes, 1);
     let construction = &d().techs[tech("TECH_CONSTRUCTION")];
     assert!(construction.bridge_building && construction.irrigation);
+}
+
+#[test]
+fn feudalism_is_only_a_save_slot() {
+    let d = d();
+    let old = tech("TECH_FEUDALISM");
+    assert!(d.techs[old].disable && d.techs[old].research_cost < 0);
+    assert!(!d.techs[old].permanent_alliance_trading && !d.techs[old].vassal_state_trading);
+    for t in d.techs.keys() {
+        assert!(!d.techs[t].prereq_and_techs.contains(&old) && !d.techs[t].prereq_or_techs.contains(&old));
+    }
+    let vampire = &d.units[d.t::<UnitType>("UNIT_VAMPIRE")];
+    assert_eq!(vampire.prereq_and_tech, Some(tech("TECH_BRONZE_WORKING")));
+    assert_eq!(vampire.prereq_building, Some(d.t("BUILDING_GOVERNORS_MANOR")));
+    assert_eq!(vampire.unit_class_type, Some(unit_class("UNITCLASS_CHAMPION")));
+    let guard = &d.units[d.t::<UnitType>("UNIT_ROYAL_GUARD")];
+    assert_eq!(guard.prereq_and_tech, Some(tech("TECH_STIRRUPS")));
+    assert_eq!(guard.prereq_civic, Some(d.t("CIVIC_ARISTOCRACY")));
+    assert_eq!(d.buildings[d.t::<BuildingType>("BUILDING_HALL_OF_KINGS")].prereq_and_tech, Some(tech("TECH_DRAMA")));
+    assert_eq!(d.techs[tech("TECH_CARD_OATH_OF_FEALTY")].prereq_and_techs.as_slice(), &[tech("TECH_CODE_OF_LAWS")]);
+    let patria = &d.improvements[d.t::<ImprovementType>("IMPROVEMENT_REMNANTS_OF_PATRIA")];
+    assert_eq!(patria.tech_yield_changes[tech("TECH_TAXATION")][YieldType::YIELD_PRODUCTION.idx()], 2);
 }
 
 #[test]

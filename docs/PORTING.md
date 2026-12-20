@@ -91,6 +91,17 @@ went wrong", below.)
 
 ## Changes from FFH2
 
+- **Feudalism retired** (2026-12-20). Once ordinary vassalage moved to Code of Laws,
+  this branch ended in a handful of specialized rewards. Vampires remain the Calabim
+  Champion replacement and require Bronze Working and a Governor's Manor (Code of Laws).
+  Royal Guards require Stirrups, Aristocracy and either Horses or Nightmares. Drama unlocks
+  the Hall of Kings. Taxation adds two production at the Remnants of Patria. Honor permits
+  permanent alliances when enabled. Code of Laws gates the Oath of Fealty card and the
+  Fugitive event. Other research prices are unchanged.
+  Format 96 keeps a disabled slot to preserve indices and accepts format 95 saves. Loading
+  removes the old research and Inspiration entries, returns unfinished team progress once as
+  overflow and applies the alliance and tile effects according to the new prerequisites.
+
 - **[Promotions and veterancy](PROMOTIONS.md).** Land units choose a primary archetype and
   a contextual specialty. Arcane casters choose two available mana spheres. Growth follows
   the primary automatically. Bound creatures attack on their wizard’s orders. Save format 95.
@@ -1605,7 +1616,7 @@ flag.
       cities loses the third of them farthest from its capital to a usurper of its own civilization
       (with their buildings and garrisons) led by a hero; +4 toward the caster, -6 toward the
       parent.
-    - *Oath of Fealty* (Merchant, II, Feudalism; world spell at a player): a civilization at war
+    - *Oath of Fealty* (Merchant, II, Code of Laws; world spell at a player): a civilization at war
       with the caster, of a third of its power or less, makes peace and becomes its vassal.
     - *Call the Aifon* (Merchant, II, Sailing; world spell): two cities on an ocean coast of the
       largest unowned region; the Deep Mother (a Kraken) leads them, and their land units walk on
