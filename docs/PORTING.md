@@ -104,7 +104,11 @@ went wrong", below.)
 
 - **[Promotions and veterancy](PROMOTIONS.md).** Land units choose a primary archetype and
   a contextual specialty. Arcane casters choose two available mana spheres. Growth follows
-  the primary automatically. Bound creatures attack on their wizard’s orders. Save format 95.
+  the primary automatically. A martial upgrade that loses eligibility reopens the primary
+  and preserves the specialty. The unit’s race, combat class and primary determine its
+  figure. Tier and weapon metal have separate marks. Bound creatures attack on their
+  wizard’s orders. Save format 97 preserves the fighter’s appearance for battle replays
+  and reads formats 95 and 96.
 
 - **The AI prices the gold it gives instead of capping it** (the owner's decision, 2026-12-10;
   ffh-ai, docs/AI.md "Resources and gold"): `AI_maxGoldTrade` is gone. The AI counts one-off gold

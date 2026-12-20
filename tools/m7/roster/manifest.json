@@ -48193,5 +48193,3497 @@
   "source": "HD-2D and formation art, December 2026",
   "height": 94,
   "pixel": 1
+ },
+ "unit_role_angel_melee_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_melee_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_angel_melee_breacher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_melee_breacher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 80,
+  "pixel": 1
+ },
+ "unit_role_angel_melee_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_melee_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_angel_melee_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_melee_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 81,
+  "pixel": 1
+ },
+ "unit_role_angel_melee_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_melee_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_angel_melee_mauler": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_melee_mauler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_angel_melee_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_melee_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_angel_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_angel_mounted_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_mounted_abductor.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_angel_mounted_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_mounted_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 93,
+  "pixel": 1
+ },
+ "unit_role_angel_mounted_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_mounted_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_angel_mounted_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_mounted_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_angel_mounted_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_mounted_reaper.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_angel_mounted_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_mounted_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_angel_mounted_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_mounted_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_angel_paladin_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_paladin_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_angel_paladin_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_paladin_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_angel_paladin_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_paladin_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_angel_paladin_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_paladin_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_angel_paladin_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_paladin_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_angel_recon_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_recon_abductor.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_angel_recon_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_recon_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_angel_recon_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_recon_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 79,
+  "pixel": 1
+ },
+ "unit_role_angel_recon_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_recon_reaper.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_angel_recon_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_recon_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_angel_recon_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_recon_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_beastman_melee_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_beastman_melee_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_beastman_melee_breacher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_beastman_melee_breacher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_beastman_melee_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_beastman_melee_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_beastman_melee_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_beastman_melee_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_beastman_melee_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_beastman_melee_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_beastman_melee_mauler": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_beastman_melee_mauler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_beastman_melee_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_beastman_melee_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_beastman_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_beastman_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_centaur_mounted_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_centaur_mounted_abductor.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_centaur_mounted_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_centaur_mounted_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 93,
+  "pixel": 1
+ },
+ "unit_role_centaur_mounted_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_centaur_mounted_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_centaur_mounted_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_centaur_mounted_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_centaur_mounted_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_centaur_mounted_reaper.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 93,
+  "pixel": 1
+ },
+ "unit_role_centaur_mounted_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_centaur_mounted_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_centaur_mounted_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_centaur_mounted_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_archer_fusillade": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_archer_fusillade.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_archer_harpoonist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_archer_harpoonist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_archer_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_archer_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_archer_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_archer_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_archer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_archer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_healer_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_healer_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_healer_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_healer_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 72,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_healer_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_healer_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_healer_physician": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_healer_physician.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_healer_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_healer_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_healer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_healer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_melee_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_melee_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_melee_breacher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_melee_breacher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_melee_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_melee_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_melee_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_melee_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_melee_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_melee_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_melee_mauler": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_melee_mauler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_melee_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_melee_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_mounted_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_mounted_abductor.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_mounted_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_mounted_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_mounted_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_mounted_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_mounted_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_mounted_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_mounted_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_mounted_reaper.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 97,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_mounted_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_mounted_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_mounted_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_mounted_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_paladin_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_paladin_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_paladin_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_paladin_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_paladin_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_paladin_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_paladin_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_paladin_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_paladin_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_paladin_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_recon_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_recon_abductor.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 81,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_recon_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_recon_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_recon_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_recon_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_recon_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_recon_reaper.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 93,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_recon_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_recon_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_recon_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_recon_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_demon_archer_fusillade": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_archer_fusillade.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 83,
+  "pixel": 1
+ },
+ "unit_role_demon_archer_harpoonist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_archer_harpoonist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_demon_archer_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_archer_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 93,
+  "pixel": 1
+ },
+ "unit_role_demon_archer_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_archer_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_demon_archer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_archer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_demon_healer_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_healer_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_demon_healer_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_healer_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 79,
+  "pixel": 1
+ },
+ "unit_role_demon_healer_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_healer_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_demon_healer_physician": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_healer_physician.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_demon_healer_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_healer_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_demon_healer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_healer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_demon_melee_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_melee_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_demon_melee_breacher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_melee_breacher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_demon_melee_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_melee_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_demon_melee_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_melee_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_demon_melee_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_melee_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_demon_melee_mauler": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_melee_mauler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_demon_melee_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_melee_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_demon_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_demon_mounted_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_mounted_abductor.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_demon_mounted_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_mounted_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_demon_mounted_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_mounted_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_demon_mounted_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_mounted_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_demon_mounted_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_mounted_reaper.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_demon_mounted_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_mounted_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_demon_mounted_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_mounted_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_demon_paladin_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_paladin_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_demon_paladin_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_paladin_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_demon_paladin_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_paladin_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_demon_paladin_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_paladin_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_demon_paladin_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_paladin_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_demon_recon_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_recon_abductor.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_demon_recon_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_recon_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_demon_recon_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_recon_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_demon_recon_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_recon_reaper.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 93,
+  "pixel": 1
+ },
+ "unit_role_demon_recon_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_recon_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_demon_recon_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_recon_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_dwarf_archer_fusillade": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_archer_fusillade.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_dwarf_archer_harpoonist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_archer_harpoonist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_dwarf_archer_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_archer_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_dwarf_archer_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_archer_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_dwarf_archer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_archer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_dwarf_healer_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_healer_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_dwarf_healer_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_healer_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 75,
+  "pixel": 1
+ },
+ "unit_role_dwarf_healer_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_healer_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_dwarf_healer_physician": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_healer_physician.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_dwarf_healer_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_healer_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_dwarf_healer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_healer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_dwarf_melee_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_melee_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_dwarf_melee_breacher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_melee_breacher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_dwarf_melee_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_melee_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_dwarf_melee_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_melee_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_dwarf_melee_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_melee_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_dwarf_melee_mauler": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_melee_mauler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_dwarf_melee_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_melee_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_dwarf_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_dwarf_mounted_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_mounted_abductor.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_dwarf_mounted_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_mounted_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_dwarf_mounted_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_mounted_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_dwarf_mounted_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_mounted_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_dwarf_mounted_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_mounted_reaper.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_dwarf_mounted_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_mounted_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_dwarf_mounted_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_mounted_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_dwarf_paladin_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_paladin_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_dwarf_paladin_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_paladin_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_dwarf_paladin_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_paladin_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 80,
+  "pixel": 1
+ },
+ "unit_role_dwarf_paladin_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_paladin_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_dwarf_paladin_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_paladin_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_dwarf_recon_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_recon_abductor.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 77,
+  "pixel": 1
+ },
+ "unit_role_dwarf_recon_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_recon_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_dwarf_recon_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_recon_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_dwarf_recon_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_recon_reaper.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_dwarf_recon_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_recon_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_dwarf_recon_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_recon_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_elf_archer_fusillade": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_archer_fusillade.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_elf_archer_harpoonist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_archer_harpoonist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_elf_archer_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_archer_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_elf_archer_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_archer_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_elf_archer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_archer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_elf_healer_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_healer_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_elf_healer_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_healer_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_elf_healer_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_healer_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_elf_healer_physician": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_healer_physician.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_elf_healer_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_healer_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_elf_healer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_healer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_elf_melee_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_melee_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 83,
+  "pixel": 1
+ },
+ "unit_role_elf_melee_breacher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_melee_breacher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_elf_melee_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_melee_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_elf_melee_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_melee_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 83,
+  "pixel": 1
+ },
+ "unit_role_elf_melee_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_melee_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_elf_melee_mauler": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_melee_mauler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_elf_melee_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_melee_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_elf_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_elf_mounted_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_mounted_abductor.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_elf_mounted_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_mounted_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_elf_mounted_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_mounted_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 97,
+  "pixel": 1
+ },
+ "unit_role_elf_mounted_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_mounted_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_elf_mounted_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_mounted_reaper.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_elf_mounted_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_mounted_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_elf_mounted_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_mounted_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_elf_paladin_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_paladin_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_elf_paladin_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_paladin_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_elf_paladin_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_paladin_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_elf_paladin_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_paladin_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_elf_paladin_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_paladin_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_elf_recon_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_recon_abductor.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_elf_recon_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_recon_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_elf_recon_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_recon_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_elf_recon_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_recon_reaper.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_elf_recon_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_recon_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_elf_recon_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_recon_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_human_archer_fusillade": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_archer_fusillade.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_human_archer_harpoonist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_archer_harpoonist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_human_archer_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_archer_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_human_archer_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_archer_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_human_archer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_archer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 81,
+  "pixel": 1
+ },
+ "unit_role_human_healer_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_healer_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_human_healer_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_healer_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 79,
+  "pixel": 1
+ },
+ "unit_role_human_healer_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_healer_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_human_healer_physician": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_healer_physician.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_human_healer_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_healer_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_human_healer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_healer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_human_melee_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_melee_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 81,
+  "pixel": 1
+ },
+ "unit_role_human_melee_breacher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_melee_breacher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_human_melee_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_melee_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_human_melee_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_melee_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_human_melee_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_melee_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_human_melee_mauler": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_melee_mauler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_human_melee_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_melee_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_human_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_human_mounted_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_mounted_abductor.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_human_mounted_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_mounted_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_human_mounted_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_mounted_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_human_mounted_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_mounted_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_human_mounted_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_mounted_reaper.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_human_mounted_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_mounted_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_human_mounted_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_mounted_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_human_paladin_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_paladin_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_human_paladin_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_paladin_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_human_paladin_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_paladin_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_human_paladin_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_paladin_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_human_paladin_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_paladin_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_human_recon_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_recon_abductor.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 77,
+  "pixel": 1
+ },
+ "unit_role_human_recon_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_recon_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_human_recon_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_recon_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_human_recon_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_recon_reaper.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_human_recon_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_recon_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_human_recon_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_recon_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_lizardman_healer_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_lizardman_healer_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_lizardman_healer_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_lizardman_healer_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 75,
+  "pixel": 1
+ },
+ "unit_role_lizardman_healer_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_lizardman_healer_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_lizardman_healer_physician": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_lizardman_healer_physician.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_lizardman_healer_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_lizardman_healer_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_lizardman_healer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_lizardman_healer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_lizardman_recon_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_lizardman_recon_abductor.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_lizardman_recon_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_lizardman_recon_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_lizardman_recon_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_lizardman_recon_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 93,
+  "pixel": 1
+ },
+ "unit_role_lizardman_recon_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_lizardman_recon_reaper.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 93,
+  "pixel": 1
+ },
+ "unit_role_lizardman_recon_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_lizardman_recon_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_lizardman_recon_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_lizardman_recon_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_orc_archer_fusillade": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_archer_fusillade.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_orc_archer_harpoonist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_archer_harpoonist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_orc_archer_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_archer_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_orc_archer_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_archer_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_orc_archer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_archer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 80,
+  "pixel": 1
+ },
+ "unit_role_orc_healer_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_healer_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_orc_healer_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_healer_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 76,
+  "pixel": 1
+ },
+ "unit_role_orc_healer_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_healer_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_orc_healer_physician": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_healer_physician.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_orc_healer_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_healer_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_orc_healer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_healer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_orc_melee_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_melee_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 81,
+  "pixel": 1
+ },
+ "unit_role_orc_melee_breacher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_melee_breacher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_orc_melee_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_melee_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_orc_melee_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_melee_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_orc_melee_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_melee_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_orc_melee_mauler": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_melee_mauler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_orc_melee_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_melee_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_orc_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_orc_mounted_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_mounted_abductor.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_orc_mounted_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_mounted_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 93,
+  "pixel": 1
+ },
+ "unit_role_orc_mounted_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_mounted_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_orc_mounted_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_mounted_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_orc_mounted_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_mounted_reaper.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_orc_mounted_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_mounted_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_orc_mounted_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_mounted_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_orc_paladin_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_paladin_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_orc_paladin_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_paladin_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_orc_paladin_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_paladin_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_orc_paladin_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_paladin_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_orc_paladin_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_paladin_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_orc_recon_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_recon_abductor.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 74,
+  "pixel": 1
+ },
+ "unit_role_orc_recon_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_recon_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 80,
+  "pixel": 1
+ },
+ "unit_role_orc_recon_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_recon_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 81,
+  "pixel": 1
+ },
+ "unit_role_orc_recon_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_recon_reaper.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 93,
+  "pixel": 1
+ },
+ "unit_role_orc_recon_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_recon_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_orc_recon_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_recon_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_undead_melee_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_undead_melee_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_undead_melee_breacher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_undead_melee_breacher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_undead_melee_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_undead_melee_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_undead_melee_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_undead_melee_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_undead_melee_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_undead_melee_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_undead_melee_mauler": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_undead_melee_mauler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_undead_melee_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_undead_melee_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_undead_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_undead_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_vampire_melee_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_vampire_melee_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 83,
+  "pixel": 1
+ },
+ "unit_role_vampire_melee_breacher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_vampire_melee_breacher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_vampire_melee_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_vampire_melee_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_vampire_melee_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_vampire_melee_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_vampire_melee_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_vampire_melee_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_vampire_melee_mauler": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_vampire_melee_mauler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_vampire_melee_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_vampire_melee_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_vampire_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_vampire_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
  }
 }

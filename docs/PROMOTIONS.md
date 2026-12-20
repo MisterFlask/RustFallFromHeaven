@@ -27,9 +27,13 @@ in the squad. Units trained automatically have no manual promotion button.
   archetypes have triple weight. A Bannor warrior is more likely to see Pikeman and Witch
   Hunter, while a Doviello warrior favors Berserker and Mauler. The AI considers the same
   offers and favors roles its nearby army lacks.
-- Upgrades in the same career keep both choices. A change between the martial and
-  arcane paths, such as an Ashen Veil Disciple becoming a Mage, reopens the choices.
-  The replacement primary receives the unit’s full level growth.
+- An upgrade keeps any primary the new unit can learn, even if it falls outside
+  that unit’s three offers. If a martial primary becomes illegal, the unit keeps
+  its specialty and level and chooses a new primary. An Acolyte who becomes a
+  Crusader can keep Witch Hunter but must replace Physician because a Crusader
+  cannot heal. The old growth goes away and the new primary grants its full growth
+  for the unit’s level. Switching between martial and arcane careers reopens both
+  choices, as when an Ashen Veil Disciple becomes a Mage.
 - The normal level menu ends after those choices. Learning a card can unlock a separate,
   one-time ability for a trained veteran that meets that card’s prerequisites. The
   Homunculus keeps its special starting spell choice. Hero gifts, equipment, event awards,
@@ -37,6 +41,33 @@ in the squad. Units trained automatically have no manual promotion button.
 - The unit card shows the primary, secondary and total growth. A commissioned army handles
   its regular soldiers’ choices automatically. Heroes and arcane units remain under manual
   control.
+
+## Recognizing a unit
+
+The promotion menu previews each martial choice on the selected unit. The map,
+unit card, formation and battle use the same primary. A secondary specialty
+leaves the figure unchanged. A Witch Hunter wears a buckled hat with a wide brim.
+
+Each full set has 37 figures across melee (8), mounted (7), recon (6), archers (5),
+healing disciples (6) and other disciples (5). A Heal action in any formation row
+determines whether a disciple uses the robed set. The same check gates Physician.
+
+- Human troops share one set. Elves, dark elves, dwarves, orcs and demons have
+  full sets of their own. Angels, centaurs, undead, lizardmen, Beastmen and
+  vampires have figures for specific classes. The unit’s race travels with it.
+  The visible owner supplies the cloth dye.
+- Untrained units keep their original art. Heroes, animals, siege engines and
+  other bodies without a matching figure retain their art and display a small
+  seal for a martial primary. Arcane spheres keep their existing icons.
+- A shield at the feet shows one to four bars for the unit type’s tier. Gaining
+  experience alone never changes that mark. A separate strip shows equipped
+  bronze, iron (steel blue) or mithril (turquoise). The same colours tint exposed
+  weapon metal on the new figures. The strip stays visible with a stowed weapon.
+
+The art lives in `tools/m7/roster/units/unit_role_*.png`. Each filename encodes
+the body, class and primary. `assets/app/unit_art.js` resolves the figure and
+paints the variants when the client loads a sprite. The asset test checks all
+six complete sets against the promotion data.
 
 ## Martial archetypes
 
@@ -166,5 +197,7 @@ validation. `ffh-core/src/engagement/training.rs` prepares fighters and contextu
 bonuses. `ffh-battle/src/training.rs` resolves the mechanics for both play and forecasts.
 The game retains its one-round battle structure with multiple passes.
 
-Save format **95** records both participants in a row swap and the new battle effects.
-Earlier saves use a different promotion table and cannot be loaded by this version.
+Save format **97** records each fighter’s primary, race and weapon metal when the
+battle starts, so casualties and later upgrades keep their battle appearance in
+replays. Formats **95** and **96** still load. Their existing battle logs show
+the original unit figures. Earlier saves use a different promotion table.
