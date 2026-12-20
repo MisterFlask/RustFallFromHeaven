@@ -166,7 +166,8 @@ Heroic Gesture 2, Great Mediator 2 (`ffh/random_events_b.rs`: `do_heroic_gesture
 
 - `CvGameUtils.canBuild` (no forts, no windmills under Arete, workshops need Guilds unless Fallow,
   no cottages under Aristocracy, no farms for Fallow): not rules (`py_can_build` answers -1);
-  `ffh-ai` applies the bans itself (`workers.rs`, `finance.rs`).
+  `ffh-ai` applies the bans in `workers.rs` except the cottage ban, retired with Aristocracy's
+  farm modifier (docs/EMPIRE.md 4.1).
 - `cannotResearch` (religion techs the leader dislikes; Stirrups for the Clan and the Luchuirp),
   `cannotTrain` (scout, demagog, settler, worker and adept caps, no Warriors once better units are
   trainable, no Airship or Lightbringer, early caps on some units, no Privateers once two teams

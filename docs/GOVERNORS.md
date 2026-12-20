@@ -134,12 +134,20 @@ field: those are empire orders (the workers since 2026-11-28, docs/WORKS.md). Un
 Aristocracy the player's workers are automated and cannot be taken off it, so the player decides
 how many there are and the AI moves them. Its next buildings are shown as its plan.
 
+Under Aristocracy the governor checks shared training before prioritizing a building to unlock
+a unit. A connected city can train regular troops through another city's school (docs/EMPIRE.md
+4.1). The building's own production and experience bonuses remain local.
+
 **Empire orders.** In a governed city the player cannot queue buildings or processes, and may
 place:
 - a unit, any the city can train (it appears in the city as any unit, and follows the city's
   waypoint if it has one and the unit can follow it: docs/ARMIES.md, "Waypoints");
 - a world, national or team wonder, or a palace;
 - a ritual (project).
+
+A city performing a ritual that would lose its progress is unavailable for new lead orders.
+The city screen and empire order list check the same restriction as the queue. A commission
+using the empire's production pool can still muster there.
 
 The order goes ahead of the governor's choice, which keeps its progress and resumes after: an
 order's cost is delay. The queue's order is the empire orders as placed (its lead orders), then the
@@ -207,7 +215,6 @@ history of docs/HOUSES.md and docs/CULTURE.md).
   mandatory only under the civics about them, and the same governor runs every governed city.
   The earlier point that tall play had only two governments (both hand-run civics by Mysticism) is
   resolved: every government but City States and Aristocracy lets cities be run by hand.
-- **Aristocracy** shares City States' mandate for now; its own identity is open.
 - **The size costs of Despotism and God King** were raised on 2026-11-10 to price ruling by hand;
   ruling by hand is now the default of four governments (Despotism, God King, Republic, Theocracy),
   and only those two pay for it.

@@ -534,7 +534,7 @@ and feature happiness, free unit upkeep, hurry types, specialist limits, anarchy
    great-people rate, and value the difference with 5.3.
 4. Add a small data-driven term for effects that do not move turn-0 yields: unit training
    modifiers (`free_experience`, `military_production_modifier`), `war_weariness_modifier`,
-   `worker_speed_modifier`, civic build bans (e.g. Aristocracy's cottage ban), and commission/pool
+   `worker_speed_modifier`, civic build bans (e.g. windmills under Arete), and commission/pool
    muster value before the upkeep curve binds.
 5. Weigh the sum against the anarchy the rules would impose.
 

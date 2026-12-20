@@ -390,11 +390,38 @@ impl Game {
             };
             return Err(LoadError::DataMismatch(msg));
         }
-        let g = read_game(d, &mut r)?;
+        let mut g = read_game(d, &mut r)?;
         if r.remaining() != 0 {
             return Err(LoadError::TrailingData(r.remaining()));
         }
+        g.remove_old_aristocracy_yields();
         Ok(g)
+    }
+
+    /// Format 93 stores the cumulative civic yields. The data fingerprint covers type names,
+    /// so pre-reform saves can still carry Aristocracy's old farm modifier on top of Agrarianism.
+    /// Repair just that exact difference, once. No civic transitions or orders are replayed.
+    fn remove_old_aristocracy_yields(&mut self) {
+        let d = self.d;
+        let (Some(aristocracy), Some(farm)) = (d.ty::<CivicType>("CIVIC_ARISTOCRACY"), d.ty::<ImprovementType>("IMPROVEMENT_FARM")) else { return };
+        for p in self.player_ids() {
+            if !self.player_is_civic(p, aristocracy) {
+                continue;
+            }
+            let mut expected = [0; YieldType::NUM];
+            for &c in self.players[p].civics.iter().flatten() {
+                for (total, change) in expected.iter_mut().zip(d.civics[c].improvement_yield_changes[farm]) {
+                    *total += change;
+                }
+            }
+            let mut old = expected;
+            old[YieldType::YIELD_FOOD.idx()] -= 1;
+            old[YieldType::YIELD_COMMERCE.idx()] += 2;
+            if self.players[p].improvement_yield_change[farm] == old {
+                self.players[p].improvement_yield_change[farm] = expected;
+                self.player_update_yield(p);
+            }
+        }
     }
 
     /// The game as [`Game::load`] makes it from [`Game::save`]'s bytes, without the bytes: every

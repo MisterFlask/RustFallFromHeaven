@@ -170,15 +170,14 @@ fn civics_government() {
     assert_eq!(governed, ["CIVIC_CITY_STATES", "CIVIC_ARISTOCRACY"]);
     assert_eq!(aristocracy.tech_prereq, Some(tech("TECH_CODE_OF_LAWS")));
     assert_eq!(aristocracy.distance_maintenance_modifier, -40);
-    let farm = d().t::<ImprovementType>("IMPROVEMENT_FARM");
-    assert_eq!(aristocracy.improvement_yield_changes[farm], [-1, 0, 2]);
-    let changed: Vec<ImprovementType> = aristocracy
-        .improvement_yield_changes
-        .iter_enumerated()
-        .filter(|(_, y)| **y != [0, 0, 0])
-        .map(|(i, _)| i)
-        .collect();
-    assert_eq!(changed, vec![farm]);
+    assert!(aristocracy.improvement_yield_changes.iter().all(|y| *y == [0, 0, 0]));
+    assert_eq!(aristocracy.soldier_support_per_city, 2);
+    assert_eq!(
+        aristocracy.shared_training,
+        ["BUILDINGCLASS_TRAINING_YARD", "BUILDINGCLASS_ARCHERY_RANGE", "BUILDINGCLASS_STABLE", "BUILDINGCLASS_HUNTING_LODGE"]
+            .map(|name| d().t::<BuildingClassType>(name))
+    );
+    assert!(d().civics.iter().filter(|c| c.base.type_ != "CIVIC_ARISTOCRACY").all(|c| c.soldier_support_per_city == 0 && c.shared_training.is_empty()));
 
     let god_king = civic("CIVIC_GOD_KING");
     assert_eq!(god_king.upkeep, d().ty::<UpkeepType>("UPKEEP_HIGH"));

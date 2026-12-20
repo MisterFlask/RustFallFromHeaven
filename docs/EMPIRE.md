@@ -89,6 +89,45 @@ As built, maintenance already leans this way (`data/json/civics.jsonc`):
 be the answer to size under them, maintenance has to rise enough with size, and a vassal has to
 be worth having (7.6). Neither is measured.
 
+### 4.1 Aristocracy and City States
+
+Both governments automate workers and put every city under a governor. City States saves more
+on dispersed settlements. Aristocracy (Code of Laws, low upkeep) helps a ruler maintain a field
+army and replace losses near the front. It still unlocks the Royal Guard.
+
+**Soldier support.** Each directly owned city, excluding outposts, covers ordinary upkeep for
+up to two soldiers anywhere. Count the smallest of twice the city count, the owner's soldiers
+(`unit_is_army_unit`) and the units still paying ordinary upkeep after other exemptions.
+Eight cities with 20 soldiers and 11 paying units cover 11 charges. Spare places produce no
+income. Difficulty scales the resulting bill before inflation. The support leaves supply,
+military and extra charges, garrisons, commissions and the rising cost past 35 counted soldiers
+alone (docs/MUSTER.md, section 4). A vassal pays its own bill and contributes no places.
+
+**Shared training.** A city may use another of its owner's Training Yards, Archery Ranges,
+Stables or Hunting Lodges, including replacements of the same class. Both cities must be full
+cities connected to the capital, free of siege and in good order. The source must have the
+building and be able to train that exact unit locally. The recruiting city still needs its
+own resources, technology, civilization's unit and all other prerequisites. Only regular army
+units of unlimited classes qualify. Upgrading existing troops still uses local facilities.
+
+Recruitment, empire orders and musters use the same check. Recheck it when the road breaks,
+a city falls or the civic changes. The recruiting city's cost, production and experience
+apply. A commissioned army still uses Military State's pool. No city gains a physical building
+or a building bonus through sharing.
+
+**Play check, 2026-12-19.** In 94 wide positions with both governments available, compare the
+same ruler, cities and army after advancing to the human turn. City States had the smaller
+combined maintenance and unit bill in 54, Aristocracy in 36, with four ties before inflation.
+Aristocracy opened a training option in 446 of 790 cities across 81 of the positions.
+
+In a separate 30-turn continuation of those 94 saves, the AI picked its own civics. The
+selected rulers went from 85 City States and nine Aristocracy to 50 and 44. Of the 50 rulers
+seen under Aristocracy during the run, 35 had a shared troop in production at a turn boundary.
+This measures uptake. A queue observation does not establish delivery or a win-rate advantage.
+The sample used Standard size, Quick speed, Noble difficulty and seven starting civilizations
+on Marches and Fractal. One old battle report (Marches 37, turn 137) already exceeded its
+recorded slot count at load and was excluded only from the consistency check.
+
 ## 5. Workers return
 
 **Built** on 2026-11-28 (docs/WORKS.md has the rules as built and the measures; docs/PORTING.md
@@ -225,18 +264,17 @@ be resented; guarding with armies is the player's answer.
 
 ### 6.2 What the automation has to value
 
-As built, four civics change an improvement's yield (food, production, commerce); none touches the
-Cottage line. The civics' `improvement_upgrade_rate_modifier` is read, and no data file sets it.
+Three civics change an improvement's yield. None touches the Cottage line.
+The civics' `improvement_upgrade_rate_modifier` is read, and no data file sets it.
 
 | Civic | Category | Improvement | Change |
 |---|---|---|---|
-| Aristocracy | Government | Farm | -1 food, +2 commerce |
 | Agrarianism | Economy | Farm | +1 food, -1 production |
 | Arete | Labor | Mine | +1 production |
 | Slavery | Labor | Quarry | +1 production |
 
-Agrarianism is in another category than the governments, so City States with Agrarianism is a
-legal pair.
+Agrarianism works with either City States or Aristocracy. Automated workers can build cottages
+under both governments.
 
 ### 6.3 No steering
 

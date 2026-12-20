@@ -538,7 +538,7 @@ pub fn gold_deal_percent(g: &Game, p: PlayerId) -> i32 {
 /// share under 50% (`economy::spend_pct`) and takes the larger of that and `finance::gold_value`,
 /// which passes a movable slider with a share under 50% or a structural deficit. Not
 /// [`gold_points`]: a gold at the building scale's level (9 civic points against 15) tipped
-/// City States into Aristocracy, whose lost food the civic terms do not price (docs/AI_LOG.md,
+/// City States into the former farm-based Aristocracy (docs/AI_LOG.md,
 /// "Gold by the finance state"), so the civic scale keeps its pair until the civics domain
 /// derives the terms it trades against.
 pub fn civic_gold_value(strained: bool) -> i32 {
@@ -555,8 +555,7 @@ pub fn civic_gold_value(strained: bool) -> i32 {
 
 /// Civic points for one point a turn of each yield (food, production, commerce): on every worked
 /// improvement a civic changes (`empire::civic_value`); the food column also for a citizen's food
-/// a civic saves (`empire::civic_value`), the commerce column for the cottages Aristocracy bans
-/// (`finance::civic_penalty`).
+/// a civic saves (`empire::civic_value`).
 pub const CIVIC_YIELD_WEIGHTS: [i32; YieldType::NUM] = [20, 15, 9];
 
 /// Civic points for one percent of each yield's modifier (food, production, commerce): per ten

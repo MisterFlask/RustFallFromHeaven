@@ -281,6 +281,20 @@ pub fn gold_parts(g: &Game, h: PlayerId) -> Json {
     let civics = g.player_get_civic_upkeep(h, None, false);
     let inflated = g.player_calculate_inflated_costs(h);
     let ub = g.player_calculate_unit_cost_breakdown(h);
+    let support_calc = if ub.soldier_support_limit > 0 && !g.player_is_anarchy(h) && pl.disable_production <= 0 {
+        let cities = g.player_num_real_cities(h);
+        let rate = ub.soldier_support_limit / cities;
+        let eligible = g.player_soldier_tally(h).soldiers;
+        let paid = ub.paid_units + ub.supported_soldiers;
+        Json::from(vec![
+            format!("Soldier support · {cities} × {rate} per city = {} places.", ub.soldier_support_limit),
+            format!("{eligible} soldiers and {paid} ordinary charges before support. {} covered.", ub.supported_soldiers),
+            format!("Unit upkeep falls from {} to {units} gold per turn before inflation.", units + ub.soldier_support_saved),
+            "Extra upkeep above the soldier allowance is unchanged.".to_string(),
+        ])
+    } else {
+        Json::Null
+    };
     // The curve's gold within `units`: its share of the costs before the handicap's percents.
     let before = ub.base_unit_cost + ub.military_cost + ub.extra_cost + ub.soldier_cost;
     let soldiers = if ub.soldier_cost > 0 && before > 0 { (units as i64 * ub.soldier_cost as i64 / before as i64) as i32 } else { 0 };
@@ -298,7 +312,8 @@ pub fn gold_parts(g: &Game, h: PlayerId) -> Json {
         "deals" => pl.gold_per_turn,
         "units" => units,
         "units_count" => pl.num_units(),
-        "units_free" => ub.free_units,
+        "units_free" => ub.free_units.min(pl.num_units()),
+        "unit_support_calc" => support_calc,
         "military_count" => pl.num_military_units,
         "military_free" => ub.free_military_units,
         "supply" => supply,

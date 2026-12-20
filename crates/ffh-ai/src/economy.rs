@@ -18,7 +18,9 @@ pub fn marginal_unit_cost_x100(g: &Game, p: PlayerId, military: bool) -> i32 {
     let mut raw = 0;
     // (City guards are free, docs/SIEGES.md: the rules count one free unit per guard, so they
     // stand on both sides here; and they are no military units.)
-    if pl.num_units() >= b.free_units {
+    // For a further soldier, an unused civic allowance absorbs the next ordinary charge.
+    let sponsored = military && b.supported_soldiers < b.soldier_support_limit;
+    if pl.num_units() >= b.free_units && !sponsored {
         raw += pl.gold_per_unit;
     }
     if military && pl.num_military_units >= b.free_military_units {

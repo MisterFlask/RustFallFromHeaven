@@ -321,6 +321,12 @@ test("the gold rate by its parts adds up; scores are shares", async () => {
   assert.equal(b.costs.find(([w]) => w === "deals")[1], 3);
   assert.equal(goldBreakdown(null), null);
   assert.equal(goldBreakdown({ ...gp, deals: 4, units: 0, supply: 0, inflation: 0 }).income.length, 2);
+  // Support is already in the unit bill. Keep the calculation even at zero ordinary cost.
+  const support = ["2 ordinary charges covered."];
+  const covered = goldBreakdown({ ...gp, soldiers: 4, unit_support_calc: support });
+  assert.equal(covered.net, b.net);
+  assert.deepEqual(covered.costs.find(([w]) => w.startsWith("units")).slice(1), [0, support]);
+  assert.equal(covered.costs.find(([w]) => w === "soldiers past the allowance")[1], 4);
   assert.equal(scoreText(1341), "13.4%");
   assert.equal(scoreText(10000), "100.0%");
   assert.equal(fairShareText(5), "20.0%");

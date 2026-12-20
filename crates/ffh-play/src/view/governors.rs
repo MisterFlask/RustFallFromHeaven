@@ -224,6 +224,9 @@ pub fn empire_cities(v: &Viewer, order: OrderType, data: i32) -> Result<Json, Qu
             "own_turns" => own,
             "ahead" => lead,
             "ahead_turns" => ahead_turns,
+            "training_source" => if order == OrderType::ORDER_TRAIN {
+                super::city::shared_training(v, c, UnitType::from_usize(data as usize))
+            } else { None },
             "displaces" => (lead < q.len()).then(|| order_json(g, c, lead)),
         };
         rows.push((c, ahead_turns + own, j));

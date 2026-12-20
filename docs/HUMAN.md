@@ -1385,6 +1385,16 @@ it. Every place on the Armies screen reads `in Kwythellar` (a city's tile), `nea
 nearest city whose tile you have revealed) or `on the map`, never coordinates; so does each unit of
 `On the way`.
 
+**Aristocracy** (docs/EMPIRE.md 4.1). The `civics` tooltip's `soldier_support` and the
+preview's `proposed.support_change` quote ordinary support for the current army before
+inflation. When adopting or leaving the civic, the preview compares the two actual city
+maintenance and unit bills. It lists each troop gaining or losing a training option with
+the number of cities affected. The finance screen explains support in the units row
+(`me.gold_parts.unit_support_calc`),
+including when support brings that row to zero. The saving is already included in `units`.
+The city build list, `empire_cities` rows and `muster` options name the city providing shared
+training in `training_source`. Local training has no source label.
+
 Raid wars (docs/RAIDS.md, 13.14; `src/view/raid_war.rs`, `app/raid_war_view.js`; shots in
 `docs/shots/raid-war/`, `tools/raid-war-shots.mjs`): **Foreign affairs** offers **Declare a raid**
 beside **Declare war** while there is no war, disabled with the rules' reason first in its tooltip

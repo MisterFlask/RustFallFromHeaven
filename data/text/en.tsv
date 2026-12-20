@@ -5036,7 +5036,7 @@ TXT_KEY_CIVIC_ARETE_PEDIA	[NEWLINE][COLOR_WARNING_TEXT]Reqs[COLOR_REVERT] [LINK=
 TXT_KEY_CIVIC_ARETE_STRATEGY	Runes of Kilmorph state religion required.
 TXT_KEY_CIVIC_ARISTOCRACY	Aristocracy
 TXT_KEY_CIVIC_ARISTOCRACY_PEDIA	[NEWLINE][ICON_BULLET]Allows access to [LINK=UNIT_ROYAL_GUARD]Royal Guard[\LINK] units
-TXT_KEY_CIVIC_ARISTOCRACY_STRATEGY	+2 Gold from farms, -1 Food from farms
+TXT_KEY_CIVIC_ARISTOCRACY_STRATEGY	Support a standing army and train reinforcements in connected cities near the front.
 TXT_KEY_CIVIC_BARBARISM	Barbarism
 TXT_KEY_CIVIC_BARBARISM_STRATEGY	The most primitive Legal civic
 TXT_KEY_CIVIC_BLOCKS	[COLOR_RED]Unavailable to %s1 Leaders[COLOR_REVERT]

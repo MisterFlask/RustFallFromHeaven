@@ -156,10 +156,7 @@ impl Game {
             }
             return None;
         }
-        if self.city_ritual_in_progress(c).is_some() && self.city_lead_orders(c) == 0 {
-            return Some("The city is performing a ritual.".to_string());
-        }
-        None
+        self.city_lead_order_refusal(c).map(str::to_owned)
     }
 
     /// The places army `a`'s units currently fill (a large unit 2).

@@ -1052,6 +1052,21 @@ export function workersChangeLine(p) {
   return p.rule_change === "governed" ? "Your workers will be automated." : "Your workers stay automated until you give them orders.";
 }
 
+/** The two bills affected by soldier support and the cities gaining or losing each unit.
+ * Civic upkeep and anarchy are quoted separately in the same panel. */
+function supportPreview(s) {
+  const delta = s.new_maintenance + s.new_units - s.maintenance - s.units;
+  const cost = delta ? `${Math.abs(delta)} gold ${delta < 0 ? "less" : "more"} per turn` : "unchanged";
+  const training = s.training.map(({ unit, cities }) => `${dname("UnitType", unit)} in ${cities} ${cities === 1 ? "city" : "cities"}`);
+  return h("div.civic-rule-change",
+    h("div", "Cities and units · ", h(delta < 0 ? "b.good" : delta > 0 ? "b.warn" : "b", cost), h("span.dim", " before inflation")),
+    h("div", `City maintenance ${s.maintenance} → ${s.new_maintenance} · Unit upkeep ${s.units} → ${s.new_units}`),
+    h("div", s.gaining ? `Soldier support · ${s.supported} of ${s.limit} slots used · ${s.saved} gold saved` : "Soldier support ends."),
+    training.length ? h("div", s.gaining ? "New training options · " : "Training options lost · ", training.join(", "))
+      : s.gaining ? h("div.dim", "No new training options right now.") : null,
+  );
+}
+
 export async function openCivics() {
   const m = openModal({ title: "Civics", body: [h("p.dim", "…")], tag: "civics", wide: true, buttons: [{ label: "Close", value: null }] });
   let picked = [];
@@ -1107,6 +1122,7 @@ export async function openCivics() {
           p.rule_change ? h("div.civic-rule-change.workers", workersChangeLine(p)) : null,
           // This game's military civic (docs/MUSTER.md, section 5): the commissions given or ended.
           p.commission_change ? h("div.civic-rule-change.commissions", p.commission_change) : null,
+          p.support_change ? supportPreview(p.support_change) : null,
         )
       : h("div.civic-summary.dim", `Upkeep ${c.upkeep} gold per turn.${c.anarchy ? ` Anarchy: ${turns(c.anarchy)}.` : ""}${c.revolution_timer ? ` Next revolution in ${turns(c.revolution_timer)}.` : ""} Pick civics to see the change.`);
     m.setBody(h("div.civics", columns), summary);
@@ -1146,6 +1162,7 @@ function civicTip(x) {
     h("div.tip-title", dname("CivicType", x.civic), x.current ? h("span.dim", " (current)") : null),
     (x.requires ?? []).length ? h("div.tip-requires", x.requires.map((r) => h("div", r))) : null,
     does ? h("div.tip-effects", markup(does)) : null,
+    x.soldier_support ? h("div.tip-hint", x.soldier_support) : null,
     e?.strategy ? h("div.tip-strategy", markup(e.strategy)) : null,
     h("div.tip-hint", `Upkeep ${x.upkeep} gold${x.anarchy ? `; ${turns(x.anarchy)} of anarchy alone` : ""}`),
     // The reminders of the keywords its text marks (Military State's Commission): side boxes.
@@ -1239,7 +1256,7 @@ export function openFinance() {
       ? h(
           "table.kv.finance",
           b.income.map(([what, n, calc]) => h("tr", h("th", `+${n}`), calc ? withCalc(h("td.finance-calc", what), calc) : h("td", what))),
-          b.costs.map(([what, n, calc]) => h("tr", h("th.warn", `−${n}`), calc ? withCalc(h("td.finance-calc", what), calc) : h("td", what))),
+          b.costs.map(([what, n, calc]) => h("tr", h("th.warn", n ? `−${n}` : "0"), calc ? withCalc(h("td.finance-calc", what), calc) : h("td", what))),
           h("tr.total", my.gold_parts.research_fixed ? { title: "Research cannot be adjusted: only a loss counts." } : {}, h("th", `${my.gold_rate >= 0 ? "+" : ""}${my.gold_rate}`), h("td", "a turn")),
         )
       : null;

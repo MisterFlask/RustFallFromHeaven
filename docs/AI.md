@@ -689,10 +689,12 @@ single hook tagged `bankruptcy-guard`:
   combinations measured).
 - **Civics** (`empire::civic_value`, `empire::civics`): upkeep and maintenance are valued at
   the broke rate (40 points per gold, `finance::gold_value`, `valuation::civic_gold_value`) as soon as the deficit is
-  structural, maintenance from the cities' actual distance and number-of-cities parts;
-  Aristocracy is charged for the cottages FfH's AI-only `canBuild` bans under it once Education
-  is near; a structural deficit re-checks civics outside the 10-turn cadence when a cheaper civic
-  would win.
+  structural. The calculation uses the cities' actual distance and number-of-cities parts
+  less the ordinary unit upkeep the civic would save on the current army. Spare support
+  under Aristocracy can cover the next soldier and adds no income. Governors check for
+  shared training before prioritizing a building for the units it unlocks (docs/EMPIRE.md
+  4.1). A structural deficit re-checks civics outside the 10-turn cadence when a cheaper
+  civic would win.
 - **Unit support** (`empire::disband`, `finance::disband_military`; once switch `KEEP_UNITS`): built
   units are kept, by More Naval AI's rule (C++ `CvPlayerAI::AI_doMilitary` /
   `AI_disbandUnit`), brought back by the owner's decision. At peace, while costs take more than
@@ -1175,9 +1177,9 @@ weighs the feature's lost yields by the old needs weights (`valuation::worker_fo
 `worker_commerce_weight`). Roads come from a per-turn plan:
 the next missing plot between two of our cities on the same landmass, and links from improved
 resources. Score / (travel + build time). Workers flee when enemies can reach them and skip
-plots under danger. FfH's AI-only build bans (`CvGameUtils.canBuild`) are respected: no forts,
-no farms for Fallow civs, no workshops before Guilds, no cottages under Aristocracy, no
-windmills under Arete.
+plots under danger. The remaining AI-only build bans (`CvGameUtils.canBuild`) exclude forts,
+farms for Fallow civs, workshops before Guilds unless Fallow, and windmills under Arete.
+Workers can build cottages under Aristocracy.
 
 **Fleeing (`workers::refuge`).** A threatened worker goes to the best plot it reaches this turn:
 a city of ours, else a plot no visible enemy can reach, else one our soldiers hold, else the

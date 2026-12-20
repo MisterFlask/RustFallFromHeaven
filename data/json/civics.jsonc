@@ -71,7 +71,9 @@
     "distance_maintenance_modifier": -40,
     // This game's governors (docs/GOVERNORS.md): every city is run by a governor.
     "governed": true,
-    "improvement_yield_changes": [{"improvement_type": "IMPROVEMENT_FARM", "improvement_yields": [-1, 0, 2]}],
+    // Noble households cover ordinary upkeep and share regular troop training (docs/EMPIRE.md).
+    "soldier_support_per_city": 2,
+    "shared_training": ["BUILDINGCLASS_TRAINING_YARD", "BUILDINGCLASS_ARCHERY_RANGE", "BUILDINGCLASS_STABLE", "BUILDINGCLASS_HUNTING_LODGE"],
     "we_love_the_king": "TXT_KEY_CIVIC_WE_LOVE_MONARCH"
   },
   {

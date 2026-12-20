@@ -1465,6 +1465,10 @@ pub(crate) fn enabler_building(g: &Game, c: CityId, threat: i32) -> Option<Build
         if d.civ_unit(civ, class) != Some(u) || !g.player_can_train(p, u, false, false, false) {
             continue;
         }
+        // The governor needn't build a duplicate facility to unlock an already shared unit.
+        if g.city_training_source(c, u).is_some_and(|source| source != c) {
+            continue;
+        }
         if info.prereq_and_bonus.is_some_and(|bn| !g.city_has_bonus(c, bn)) {
             continue;
         }

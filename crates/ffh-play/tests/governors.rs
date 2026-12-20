@@ -20,7 +20,11 @@ const H: PlayerId = PlayerId(0);
 /// away on the same landmass, the starting units gone, under Despotism (both run by hand).
 fn game() -> (Game, CityId, CityId) {
     let d = ffh_data::global();
-    let setup = GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 5);
+    two_cities(GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 5))
+}
+
+fn two_cities(setup: GameSetup) -> (Game, CityId, CityId) {
+    let d = ffh_data::global();
     let mut g = Game::new(d, setup);
     g.game_init();
     let u = g.players[H].units[0];
@@ -126,6 +130,8 @@ fn cities_run_by_hand_show_the_mode_and_the_civics_preview_says_who_will_run_the
     let proposed = p.get("proposed").cloned().unwrap();
     assert_eq!(proposed.get("rule_change").and_then(Json::as_str), Some("governed"), "{p}");
     assert_eq!(int(&proposed, "cities"), 2, "{p}");
+    let support = proposed.get("support_change").unwrap();
+    assert_eq!((int(support, "supported"), int(support, "limit"), int(support, "saved")), (0, 4, 0));
     let god_king = g.d.t::<CivicType>("CIVIC_GOD_KING");
     let p = view::player::civics(&Viewer::new(&g, H, false), &[god_king]);
     assert_eq!(p.get("proposed").and_then(|x| x.get("rule_change")), Some(&Json::Null), "{p}");
@@ -134,6 +140,8 @@ fn cities_run_by_hand_show_the_mode_and_the_civics_preview_says_who_will_run_the
     let republic = g.d.t::<CivicType>("CIVIC_REPUBLIC");
     let p = view::player::civics(&Viewer::new(&g, H, false), &[republic]);
     assert_eq!(p.get("proposed").and_then(|x| x.get("rule_change")).and_then(Json::as_str), Some("stay"), "{p}");
+    let loss = p.get("proposed").unwrap().get("support_change").unwrap();
+    assert!(!flag(loss, "gaining"));
     government(&mut g, "CIVIC_DESPOTISM");
     for c in [a, b] {
         run(&mut g, &Command::GovernCity { city: c, governed: false }).unwrap();
@@ -303,4 +311,72 @@ fn an_empire_order_lists_the_capable_cities_and_suggests_the_fewest_turns() {
     // Malformed: a process, data out of range.
     assert!(view::governors::empire_cities(&v, OrderType::ORDER_MAINTAIN, 0).is_err());
     assert!(view::governors::empire_cities(&v, OrderType::ORDER_TRAIN, 100_000).is_err());
+}
+
+#[test]
+fn aristocracy_names_the_same_training_city_and_quotes_the_actual_saving() {
+    let d = ffh_data::global();
+    let mut setup = GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 5);
+    setup.players[0].civ = Some(d.t("CIVILIZATION_BANNOR"));
+    setup.players[0].leader = Some(d.t("LEADER_SABATHIEL"));
+    let (mut g, a, b) = two_cities(setup);
+    let team = g.players[H].team;
+    g.players[H].human = true;
+    g.players[H].turn_active = true;
+    for q in g.map.plot_ids() {
+        if !g.plot_is_water(q) && !g.plot_is_impassable(q) {
+            g.plot_set_revealed(q, team, true, false, None, false);
+            g.plot_set_route_type(q, Some(d.t("ROUTE_ROAD")), false);
+        }
+    }
+    g.update_plot_groups();
+    g.team_set_has_tech(team, d.t("TECH_BRONZE_WORKING"), true, Some(H), false, false);
+    g.city_set_num_real_building(a, d.t("BUILDING_TRAINING_YARD"), 1);
+    let (x, y) = (g.cities[b].x, g.cities[b].y);
+    let free = g.player_calculate_unit_cost_breakdown(H).free_units - g.players[H].num_units();
+    g.players[H].base_free_units -= free;
+    g.players[H].gold_per_unit = 1;
+    let units: Vec<_> = (0..2).map(|_| g.player_init_unit(H, d.t("UNIT_WARRIOR"), x, y, None, None)).collect();
+    let army = g.army_form(H, &units).unwrap();
+    let civic = d.t("CIVIC_ARISTOCRACY");
+    let before = g.save();
+    let preview = view::player::civics(&Viewer::new(&g, H, false), &[civic]);
+    assert_eq!(g.save(), before, "preview must not change orders, units or the RNG");
+    let costs = preview.get("proposed").unwrap().get("support_change").unwrap();
+    assert_eq!((int(costs, "supported"), int(costs, "limit"), int(costs, "saved")), (2, 4, 2));
+    assert_eq!(int(costs, "maintenance"), g.player_get_total_maintenance(H) as i64);
+    assert_eq!(int(costs, "units"), 2);
+    government(&mut g, "CIVIC_ARISTOCRACY");
+    assert_eq!(int(costs, "new_maintenance"), g.player_get_total_maintenance(H) as i64);
+    assert_eq!(int(costs, "new_units"), g.player_calculate_unit_cost(H) as i64);
+    let parts = view::gold_parts(&g, H);
+    assert_eq!(int(&parts, "units"), 0);
+    assert!(!arr(&parts, "unit_support_calc").is_empty());
+    let v = Viewer::new(&g, H, false);
+    let axe = d.t::<UnitType>("UNIT_AXEMAN").idx() as i64;
+    assert!(arr(costs, "training").iter().any(|t| int(t, "unit") == axe && int(t, "cities") == 1));
+    let source = Json::from(view::city_name(&g, a));
+    let city = view::city::buildable(&v, b);
+    let unit = city.as_arr().unwrap().iter().find(|u| int(u, "order") == OrderType::ORDER_TRAIN.idx() as i64 && int(u, "type") == axe).unwrap();
+    assert_eq!(unit.get("training_source"), Some(&source));
+    let empire = view::governors::empire_cities(&v, OrderType::ORDER_TRAIN, axe as i32).unwrap();
+    let rows = arr(&empire, "cities");
+    assert_eq!(rows.iter().find(|r| int(r, "city") == b.0 as i64).unwrap().get("training_source"), Some(&source));
+    assert_eq!(rows.iter().find(|r| int(r, "city") == a.0 as i64).unwrap().get("training_source"), Some(&Json::Null));
+    let options = arr(&view::armies::muster(&v, army).unwrap(), "options");
+    assert_eq!(options.iter().find(|u| int(u, "type") == axe).unwrap().get("training_source"), Some(&source));
+
+    // A ritual already under way blocks the queue, even when the unit is available to train.
+    let ritual = ProjectType(0);
+    g.city_push_order(b, OrderType::ORDER_CREATE, ritual.idx() as i32, -1, false, false, false, true);
+    g.cities[b].project_production[ritual] = 1;
+    let v = Viewer::new(&g, H, false);
+    let city = view::city::buildable(&v, b);
+    let unit = city.as_arr().unwrap().iter().find(|u| int(u, "order") == OrderType::ORDER_TRAIN.idx() as i64 && int(u, "type") == axe).unwrap();
+    assert!(!flag(unit, "enabled"));
+    assert_eq!(unit.get("training_source"), Some(&Json::Null));
+    assert_eq!(unit.get("why").and_then(Json::as_str), Some("The city is performing a ritual."));
+    let empire = view::governors::empire_cities(&v, OrderType::ORDER_TRAIN, axe as i32).unwrap();
+    assert!(arr(&empire, "cities").iter().all(|r| int(r, "city") != b.0 as i64));
+    assert!(g.army_muster_pick_refusal(army, UnitType::from_usize(axe as usize)).unwrap().contains("ritual"));
 }

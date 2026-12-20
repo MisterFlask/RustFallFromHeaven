@@ -40,6 +40,11 @@ pub struct UnitCostBreakdown {
     pub free_military_units: i32,
     pub paid_units: i32,
     pub paid_military_units: i32,
+    /// Ordinary upkeep only (docs/EMPIRE.md). The limit, charges actually covered and gold
+    /// saved after difficulty scaling, before inflation. Independent of the soldiers' curve.
+    pub soldier_support_limit: i32,
+    pub supported_soldiers: i32,
+    pub soldier_support_saved: i32,
     pub base_unit_cost: i32,
     pub military_cost: i32,
     pub extra_cost: i32,
@@ -201,6 +206,12 @@ impl Game {
     /// C++ `CvPlayer::calculateUnitCost(int& iFreeUnits, ...)`: unit support cost with its
     /// breakdown (FFH: units with a duration are free).
     pub fn player_calculate_unit_cost_breakdown(&self, p: PlayerId) -> UnitCostBreakdown {
+        let per_city = self.players[p].civics.iter().flatten().map(|&c| self.d.civics[c].soldier_support_per_city).sum();
+        self.player_unit_cost_with_soldier_support(p, per_city)
+    }
+
+    /// Also used to price a proposed civic against the same units and existing exemptions.
+    pub fn player_unit_cost_with_soldier_support(&self, p: PlayerId, per_city: i32) -> UnitCostBreakdown {
         let d = self.d;
         let pl = &self.players[p];
         let handicap = self.player_handicap_info(p);
@@ -228,38 +239,58 @@ impl Game {
             free_military_units += pl.num_cities(); // XXX
         }
 
+        // A city supports soldiers anywhere, including garrisons and commissioned troops.
+        // The exemption can't cover more charges than soldiers, or pay out unused slots.
+        let soldier_support_limit = if per_city > 0 { per_city * self.player_num_real_cities(p) } else { 0 };
+        let (supported_soldiers, soldier_cost) = if soldier_support_limit > 0 {
+            // Below the allowance we can stop at the last supported soldier. For larger
+            // armies one tally supplies both the raw soldier count and the separate curve.
+            let (slots, curve) = if pl.units.len() as i32 <= d.defines.soldier_allowance {
+                let n = pl.units.iter().filter(|&&u| self.unit_is_army_unit(u)).take(soldier_support_limit as usize).count();
+                (n as i32, 0)
+            } else {
+                let tally = self.player_soldier_tally(p);
+                (soldier_support_limit.min(tally.soldiers), tally.cost)
+            };
+            let covered = slots.min((pl.num_units() - free_units).max(0));
+            free_units += slots;
+            (covered, curve)
+        } else {
+            (0, self.player_soldier_curve_cost(p))
+        };
         let paid_units = 0.max(pl.num_units() - free_units);
         let paid_military_units = 0.max(pl.num_military_units - free_military_units);
 
         let base_unit_cost = paid_units * pl.gold_per_unit;
         let military_cost = paid_military_units * pl.gold_per_military_unit;
         let extra_cost = pl.extra_unit_cost;
-        // This game's soldiers' upkeep curve (docs/MUSTER.md, section 4), added to the rest.
-        let soldier_cost = self.player_soldier_curve_cost(p);
-
-        let mut support = military_cost + base_unit_cost + extra_cost + soldier_cost;
-
-        support *= handicap.unit_cost_percent;
-        support /= 100;
-
-        if !pl.human && !self.player_is_barbarian(p) {
-            support *= d.handicaps[self.handicap].ai_unit_cost_percent;
-            support /= 100;
-
-        }
-
-        debug_assert!(support >= 0);
+        // Sum the costs before scaling. Rounding each charge separately would misprice the
+        // saving on difficulties that pay a fraction of unit upkeep.
+        let scaled = |raw: i32| {
+            let mut cost = raw * handicap.unit_cost_percent / 100;
+            if !pl.human && !self.player_is_barbarian(p) {
+                cost = cost * d.handicaps[self.handicap].ai_unit_cost_percent / 100;
+            }
+            debug_assert!(cost >= 0);
+            cost.max(0)
+        };
+        let raw = military_cost + base_unit_cost + extra_cost + soldier_cost;
+        let cost = scaled(raw);
+        let soldier_support_saved = if supported_soldiers > 0 { scaled(raw + supported_soldiers * pl.gold_per_unit) - cost } else { 0 };
 
         UnitCostBreakdown {
             free_units,
             free_military_units,
             paid_units,
             paid_military_units,
+            soldier_support_limit,
+            supported_soldiers,
+            soldier_support_saved,
             base_unit_cost,
             military_cost,
             extra_cost,
             soldier_cost,
-            cost: 0.max(support),
+            cost,
         }
     }
 
@@ -1806,6 +1837,9 @@ mod tests {
                 free_military_units: 2,
                 paid_units,
                 paid_military_units: 3,
+                soldier_support_limit: 0,
+                supported_soldiers: 0,
+                soldier_support_saved: 0,
                 base_unit_cost: paid_units * 2,
                 military_cost: 9,
                 extra_cost: 1,

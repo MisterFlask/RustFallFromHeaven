@@ -890,6 +890,14 @@ flag.
   army takes its promotions as soon as they are ready, by its owner's controller's choice (the
   AI's `best_promotion`, for a human through the advisor), and cannot be promoted by hand. Arcane
   casters and heroes keep hand-picked promotions.
+- **Aristocracy** (2026-12-19, docs/EMPIRE.md 4.1). The owner's military alternative to City
+  States. Governors and automated workers run the economy, so the civic no longer rewards
+  choosing a particular tile improvement. Remove both farm changes (−1 food, +2 commerce) and
+  the AI cottage ban. On loading older saves remove that exact farm delta once, preserving other
+  civics. Each owned full city covers up to two soldiers' ordinary upkeep anywhere. This leaves
+  the soldiers' curve and Military State's commissions intact. Connected cities share the
+  training requirement for regular troops from Training Yards, Archery Ranges, Stables and
+  Hunting Lodges. The recruiting city still pays for and trains its own troops.
 - **Governors** (docs/GOVERNORS.md; every game has them, the AI-only ones too; the rules of
   2026-11-10, the owner's design "Governors and army requisition" (its requisition removed
   2026-11-23), which replaced the first rules of 2026-10-29: four directly ruled cities, a bench, profiles, numeric traits, a swap penalty and
@@ -2090,7 +2098,8 @@ could never run them.
   techs the leader dislikes; in `canBuild`: no forts, no farms under Fallow, workshops need
   Guilds, no cottages under Aristocracy, no windmills under Arete). These encode the old AI's
   build policy, so they are not rules (`py_can_build` always answers -1); `ffh-ai` applies the
-  `canBuild` bans itself. All branches that apply to every player are ported.
+  `canBuild` bans itself except for the retired Aristocracy cottage ban. All branches that
+  apply to every player are ported.
 - **World spells have the same requirements for every player** (user decision, 2026-10-18).
   FFH2's `req*` functions of 20 of the 21 world spells (`CvSpellInterface.py`) add AI-only
   conditions under `if pPlayer.isHuman() == False:` -- Stasis, Legends, Rally, River of Blood and

@@ -190,8 +190,7 @@ fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     v += info.worker_speed_modifier / 2 + info.military_production_modifier / 2;
     v -= info.war_weariness_modifier / 4;
     v -= g.player_get_single_civic_upkeep(p, Some(civic), true) * gold_w;
-    // City maintenance (the cities' distance and number-of-cities parts) and FfH's AI-only build bans.
-    v -= crate::finance::civic_maintenance_x100(g, p, civic) * gold_w / 100 + crate::finance::civic_penalty(g, p, civic); // bankruptcy-guard
+    v -= crate::finance::civic_expenses_x100(g, p, civic) * gold_w / 100; // bankruptcy-guard
     // Happiness from garrisons (FfH God King / BtS Hereditary Rule), worth most to capped cities.
     if info.happy_per_military_unit != 0 {
         let capped = pl.cities.iter().filter(|&&c| g.city_happy_level(c) - g.city_unhappy_level(c, 0) <= 0).count() as i32;
@@ -257,10 +256,9 @@ fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     for &c in &pl.cities {
         v += city_value(g, c, info, state, held, &cw);
     }
-    // Gold: the civic's upkeep, its change to city maintenance; FfH's AI-only build bans.
+    // Gold: civic upkeep, city maintenance and ordinary support for soldiers.
     v -= g.player_get_single_civic_upkeep(p, Some(civic), true) * gold_w;
-    v -= crate::finance::civic_maintenance_x100(g, p, civic) * gold_w / 100;
-    v -= crate::finance::civic_penalty(g, p, civic) * wc / val::CIVIC_YIELD_WEIGHTS[YieldType::YIELD_COMMERCE.idx()];
+    v -= crate::finance::civic_expenses_x100(g, p, civic) * gold_w / 100;
     // Trade routes (docs/TRADE.md): their commerce, while the routes fill their limit.
     v += crate::caravans::civic_route_commerce_x100(g, p, info, held) * wc / 100;
     // Worker speed: as many more workers as the speed adds, at a worker's hammers over the horizon.

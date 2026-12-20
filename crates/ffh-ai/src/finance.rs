@@ -12,8 +12,8 @@
 //! - **civics** (`empire::civic_value`, `empire::civics`): upkeep and maintenance are valued as
 //!   gold at the rate of a broke empire as soon as the deficit is structural ([`gold_value`]),
 //!   maintenance from the cities' actual distance and number-of-cities parts
-//!   ([`civic_maintenance_x100`]); Aristocracy is charged for FfH's AI-only cottage ban
-//!   ([`civic_penalty`]); a structural deficit re-checks civics outside the 10-turn cadence
+//!   ([`civic_maintenance_x100`]) less the unit charges covered by the civic.
+//!   A structural deficit re-checks civics outside the 10-turn cadence
 //!   when a cheaper civic would win ([`civics_due`]);
 //! - **unit support** (`empire::disband`): built units are kept, More Naval AI's rule -- at
 //!   peace, the military unit of least value goes while costs take more than 60% of the commerce
@@ -28,7 +28,6 @@
 //!
 //! Everything is a pure function of the game state: no cache, no random draw.
 
-use ffh_core::defs::{CITY_HOME_PLOT, NUM_CITY_PLOTS};
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
@@ -185,57 +184,26 @@ pub fn civic_maintenance_x100(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
     (v * (100 + g.player_calculate_inflation_rate(p).max(0)) as i64 / 100) as i32
 }
 
-/// Gold per turn (x100, inflated) that running `civic` costs: its upkeep and its effect on city
-/// maintenance.
+/// Maintenance less the ordinary upkeep this civic would actually save on today's army.
+/// Unused slots are worth nothing. The rules apply the two difficulty multipliers first.
+pub(crate) fn civic_expenses_x100(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
+    let rate = g.d.civics[civic].soldier_support_per_city;
+    let mut cost = civic_maintenance_x100(g, p, civic);
+    if rate > 0 {
+        let saving = g.player_unit_cost_with_soldier_support(p, rate).soldier_support_saved;
+        cost -= saving * (100 + g.player_calculate_inflation_rate(p).max(0));
+    }
+    cost
+}
+
+/// Gold per turn (x100, inflated) attributable to a civic, including its own upkeep.
 pub(crate) fn civic_cost_x100(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
     let upkeep = g.player_get_single_civic_upkeep(p, Some(civic), true) * (100 + g.player_calculate_inflation_rate(p).max(0));
-    upkeep + civic_maintenance_x100(g, p, civic)
+    upkeep + civic_expenses_x100(g, p, civic)
 }
 
-/// What `empire::civic_value` cannot see from the civic's own numbers: FfH's AI-only
-/// `canBuild` (CvGameUtils.py) bans cottages under Aristocracy, the main commerce improvement
-/// once Education is known. Charged when we know Education, research it or can research it
-/// next: the cottage sites our cities would use (a third of their citizens), each worth about
-/// two commerce.
-pub fn civic_penalty(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
-    let d = g.d;
-    if d.civics[civic].base.type_ != "CIVIC_ARISTOCRACY" {
-        return 0;
-    }
-    let Some((_, build)) = d.builds.iter_enumerated().find(|(_, b)| b.base.type_ == "BUILD_COTTAGE") else { return 0 };
-    let Some(imp) = build.improvement else { return 0 };
-    let team = g.players[p].team;
-    let soon = match build.tech_prereq {
-        None => true,
-        Some(t) => g.team_is_has_tech(team, Some(t)) || g.player_get_current_research(p) == Some(t) || g.player_can_research(p, t),
-    };
-    if !soon {
-        return 0;
-    }
-    let mut sites = 0;
-    for &c in &g.players[p].cities {
-        let mut n = 0;
-        for i in 0..NUM_CITY_PLOTS {
-            if i == CITY_HOME_PLOT {
-                continue;
-            }
-            let Some(q) = g.city_index_plot(c, i) else { continue };
-            let plot = &g.map.plots[q];
-            if plot.owner != Some(p) || plot.improvement_type.is_some() || plot.bonus_type.is_some() {
-                continue;
-            }
-            if g.plot_can_have_improvement(q, imp, Some(team), false) {
-                n += 1;
-            }
-        }
-        sites += n.min(1 + g.cities[c].population / 3);
-    }
-    // Civic points per commerce, as `civic_value` counts improvement yields.
-    sites * 2 * crate::valuation::CIVIC_YIELD_WEIGHTS[YieldType::YIELD_COMMERCE.idx()]
-}
-
-/// A structural deficit, outside the 10-turn civics cadence: is some civic cheaper (upkeep +
-/// maintenance) than the one we run in its option by at least 2 gold per turn, and better
+/// A structural deficit, outside the 10-turn civics cadence: is some civic cheaper
+/// than the one we run in its option by at least 2 gold per turn, and better
 /// overall by `empire::civic_value` (as the revolution test judges it)? Then civics are
 /// re-checked now.
 pub fn civics_due(g: &Game, p: PlayerId) -> bool {

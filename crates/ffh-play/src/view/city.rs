@@ -15,6 +15,12 @@ fn all<I: Idx>(n: usize) -> impl Iterator<Item = I> {
     (0..n).map(I::from_usize)
 }
 
+/// Name the city supplying a missing training building on a legal recruitment order.
+pub(super) fn shared_training(v: &Viewer, c: CityId, unit: UnitType) -> Option<String> {
+    let source = v.g.city_training_source(c, unit)?;
+    (source != c).then(|| city_name(v.g, source))
+}
+
 /// The buildable list: units, buildings, projects and processes the city screen shows
 /// (`canTrain/canConstruct/canCreate(.., bTestVisible = true)`), `enabled` when they can be
 /// started now, with cost (production needed) and turns, and `why` an entry is not enabled (the
@@ -25,15 +31,18 @@ pub fn buildable(v: &Viewer, c: CityId) -> Json {
     let g = v.g;
     let d = g.d;
     let governed = g.city_is_governed(c);
+    let blocked = if governed { g.city_lead_order_refusal(c) } else { None };
     let empire = |order: OrderType, data: usize| !governed || g.order_may_be_empire(order, data as i32);
     let mut out = Vec::new();
     for u in d.units.keys() {
         if g.city_offers_unit(c, u) && g.city_can_train(c, u, false, true, false, false) {
-            let refusal = g.city_train_refusal(c, u, false, false, false, false);
+            let refusal = g.city_train_refusal(c, u, false, false, false, false)
+                .map(|r| crate::view::refusal::train_refusal_text(g, c, u, r)).or_else(|| blocked.map(str::to_owned));
             let mut j = crate::jobj! {
                 "order" => Json::idx(OrderType::ORDER_TRAIN), "type" => Json::idx(u),
                 "enabled" => refusal.is_none(),
-                "why" => refusal.map(|r| crate::view::refusal::train_refusal_text(g, c, u, r)),
+                "training_source" => if refusal.is_none() { shared_training(v, c, u) } else { None },
+                "why" => refusal,
                 "cost" => g.city_production_needed_unit(c, u), "turns" => g.city_production_turns_left_unit(c, u, 0),
             };
             set_national(g, c, u, &mut j);
@@ -42,23 +51,25 @@ pub fn buildable(v: &Viewer, c: CityId) -> Json {
     }
     for b in d.buildings.keys() {
         if empire(OrderType::ORDER_CONSTRUCT, b.idx()) && g.city_can_construct(c, b, false, true, false) {
-            let refusal = g.city_construct_refusal(c, b, false, false, false);
+            let refusal = g.city_construct_refusal(c, b, false, false, false)
+                .map(|r| crate::view::refusal::construct_refusal_text(g, c, b, r)).or_else(|| blocked.map(str::to_owned));
             out.push(crate::jobj! {
                 "order" => Json::idx(OrderType::ORDER_CONSTRUCT), "type" => Json::idx(b),
                 "enabled" => refusal.is_none(),
-                "why" => refusal.map(|r| crate::view::refusal::construct_refusal_text(g, c, b, r)),
+                "why" => refusal,
                 "cost" => g.city_production_needed_building(c, b), "turns" => g.city_production_turns_left_building(c, b, 0),
             });
         }
     }
     for p in d.projects.keys() {
         if g.city_can_create(c, p, false, true) || crate::view::rituals::ritual_needs_tech(g, c, p).is_some() {
-            let refusal = g.city_create_refusal(c, p, false, false);
+            let refusal = g.city_create_refusal(c, p, false, false)
+                .map(|r| crate::view::refusal::create_refusal_text(g, c, p, r)).or_else(|| blocked.map(str::to_owned));
             let enabled = refusal.is_none();
             let mut j = crate::jobj! {
                 "order" => Json::idx(OrderType::ORDER_CREATE), "type" => Json::idx(p),
                 "enabled" => enabled,
-                "why" => refusal.map(|r| crate::view::refusal::create_refusal_text(g, c, p, r)),
+                "why" => refusal,
                 "cost" => g.city_production_needed_project(c, p), "turns" => g.city_production_turns_left_project(c, p, 0),
             };
             // World rituals (docs/CARDS.md): the rules line and why it cannot be chosen now.

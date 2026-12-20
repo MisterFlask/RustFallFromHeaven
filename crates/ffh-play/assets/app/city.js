@@ -989,7 +989,7 @@ function buildLists(c, choose) {
               disabled: !b.enabled,
               "data-order": order,
               "data-type": b.type,
-              tip: infoTip(kind, b.type, { hint: [nationalHint(b), why ?? click].filter(Boolean).join(" ") }),
+              tip: infoTip(kind, b.type, { hint: [nationalHint(b), b.training_source ? `Training from ${b.training_source}.` : null, why ?? click].filter(Boolean).join(" ") }),
               onclick: (ev) => choose(order, b.type, ev),
             },
             isoSkin() ? buildIcon(order, b.type) : null,

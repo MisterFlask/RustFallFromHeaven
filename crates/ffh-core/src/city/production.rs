@@ -14,6 +14,17 @@ use crate::structs::*;
 use crate::utils::{is_limited_project, is_limited_unit_class, is_limited_wonder_class, is_national_wonder_class, is_team_wonder_class, is_world_unit_class, is_world_wonder_class};
 use ffh_data::*;
 
+/// A source city must pass the entire training check on its own, including obsolescence.
+/// Ordinary recruitment can share facilities. Upgrading an existing unit stays local.
+#[derive(Clone, Copy, Default)]
+struct TrainCheck {
+    cont: bool,
+    test_visible: bool,
+    ignore_cost: bool,
+    ignore_upgrades: bool,
+    shared: bool,
+}
+
 impl Game {
     /// C++ `CvCity::chooseProduction` (CvCity.cpp:1330-1362). C++ opens the
     /// choose-production popup for the human owner (the arguments are the item just
@@ -32,6 +43,10 @@ impl Game {
     /// C++ `CvCity::allUpgradesAvailable` (CvCity.cpp:1677-1747). Recursive; C++ default
     /// `iUpgradeCount = 0`.
     pub fn city_all_upgrades_available(&self, c: CityId, unit: UnitType, upgrade_count: i32) -> Option<UnitType> {
+        self.city_available_upgrade(c, unit, upgrade_count, true)
+    }
+
+    fn city_available_upgrade(&self, c: CityId, unit: UnitType, upgrade_count: i32, shared: bool) -> Option<UnitType> {
         let d = self.d;
 
         if upgrade_count > d.unit_classes.len() as i32 {
@@ -48,7 +63,7 @@ impl Game {
             if let Some(loop_unit) = d.civ_unit(self.city_civilization_type(c), unit_class) {
                 upgrade_found = true;
 
-                match self.city_all_upgrades_available(c, loop_unit, upgrade_count + 1) {
+                match self.city_available_upgrade(c, loop_unit, upgrade_count + 1, shared) {
                     Some(temp_unit) => {
                         upgrade_unit = Some(temp_unit);
                         upgrade_available = true;
@@ -63,7 +78,7 @@ impl Game {
                 return upgrade_unit;
             }
 
-            if self.city_can_train(c, unit, false, false, false, true) {
+            if self.city_check_training(c, unit, TrainCheck { ignore_upgrades: true, shared, ..Default::default() }).is_none() {
                 return Some(unit);
             }
         } else if upgrade_found && !upgrade_unavailable {
@@ -143,6 +158,39 @@ impl Game {
         d.units[unit].unit_class_type.is_some_and(|class| d.civ_unit(self.city_civilization_type(c), class) == Some(unit)) || self.city_legion_unit_civ(c, unit).is_some()
     }
 
+    /// Which city supplies the building class required to recruit this unit (docs/EMPIRE.md).
+    /// A local building always works as before. Only the building requirement can be shared:
+    /// the recruiting city must still pass its own resource, tech, civilization and other checks.
+    pub fn city_training_source(&self, c: CityId, unit: UnitType) -> Option<CityId> {
+        let d = self.d;
+        let class = d.units[unit].prereq_building_class?;
+        if self.city_is_has_building_class(c, class) {
+            return Some(c);
+        }
+        let p = self.cities[c].owner;
+        let pl = &self.players[p];
+        if !pl.civics.iter().flatten().any(|&civic| d.civics[civic].shared_training.contains(&class))
+            || !self.unit_type_is_army_unit(unit)
+            || is_limited_unit_class(d, d.units[unit].unit_class_type?)
+            || !self.city_offers_unit(c, unit)
+        {
+            return None;
+        }
+
+        let connected = |city: CityId| {
+            !self.cities[city].outpost && !self.city_is_disorder(city) && self.city_is_connected_to_capital(city, Some(p)) && !self.city_is_besieged(city)
+        };
+        if !connected(c) {
+            return None;
+        }
+        // A source must be able to start this exact unit locally. Never chain borrowed
+        // buildings through another city, including when checking for newer unit types.
+        pl.cities.iter().copied().find(|&other| {
+            other != c && self.cities.contains(other) && self.city_is_has_building_class(other, class) && connected(other)
+                && self.city_offers_unit(other, unit) && self.city_check_training(other, unit, TrainCheck::default()).is_none()
+        })
+    }
+
     /// C++ `CvCity::canTrain(UnitTypes, ...)` (CvCity.cpp:1832-1850): [`Game::city_train_refusal`]
     /// is none. (C++ returns false for `NO_UNIT`; callers holding an `Option` check it first.)
     pub fn city_can_train(&self, c: CityId, unit: UnitType, cont: bool, test_visible: bool, ignore_cost: bool, ignore_upgrades: bool) -> bool {
@@ -152,6 +200,10 @@ impl Game {
     /// Why city `c` cannot train `unit` (the first check of `canTrain` that fails), `None` when it
     /// can. FFH: min level and outpost check, then `canUpgrade`.
     pub fn city_train_refusal(&self, c: CityId, unit: UnitType, cont: bool, test_visible: bool, ignore_cost: bool, ignore_upgrades: bool) -> Option<TrainRefusal> {
+        self.city_check_training(c, unit, TrainCheck { cont, test_visible, ignore_cost, ignore_upgrades, shared: true })
+    }
+
+    fn city_check_training(&self, c: CityId, unit: UnitType, check: TrainCheck) -> Option<TrainRefusal> {
         let min_level = self.d.units[unit].min_level;
         if min_level > 0 {
             return Some(TrainRefusal::MinLevel(min_level));
@@ -162,7 +214,7 @@ impl Game {
         // Card: the Gilded Legion (docs/CARDS.md): its city trains the chosen civilization's units
         // for each class as that civilization's city would (`ffh::cards::battle_more`).
         if let Some(civ) = self.city_legion_unit_civ(c, unit) {
-            return self.city_upgrade_refusal_as(c, unit, cont, test_visible, ignore_cost, ignore_upgrades, Some(civ));
+            return self.city_unit_refusal(c, unit, check, Some(civ));
         }
         // Changed from FFH2: `canUpgrade` checks a unit with `UpgradeCiv` only against that
         // civilization's line, so that a Centaur in anyone's hands upgrades to a Centaur Archer.
@@ -177,7 +229,7 @@ impl Game {
                 return Some(TrainRefusal::UpgradeCivUnit);
             }
         }
-        self.city_upgrade_refusal_as(c, unit, cont, test_visible, ignore_cost, ignore_upgrades, None)
+        self.city_unit_refusal(c, unit, check, None)
     }
 
     /// C++ `CvCity::canUpgrade` (CvCity.cpp:1852-1968): the BTS `canTrain` body (Python
@@ -196,6 +248,11 @@ impl Game {
     /// Why [`Game::city_can_upgrade_as`] refuses (its first failing check), `None` when it allows.
     #[allow(clippy::too_many_arguments)]
     pub fn city_upgrade_refusal_as(&self, c: CityId, unit: UnitType, cont: bool, test_visible: bool, ignore_cost: bool, ignore_upgrades: bool, civ: Option<CivilizationType>) -> Option<TrainRefusal> {
+        self.city_unit_refusal(c, unit, TrainCheck { cont, test_visible, ignore_cost, ignore_upgrades, shared: false }, civ)
+    }
+
+    fn city_unit_refusal(&self, c: CityId, unit: UnitType, check: TrainCheck, civ: Option<CivilizationType>) -> Option<TrainRefusal> {
+        let TrainCheck { cont, test_visible, ignore_cost, ignore_upgrades, shared } = check;
         let d = self.d;
         let city_civ = civ.unwrap_or_else(|| self.city_civilization_type(c));
         let owner = self.cities[c].owner;
@@ -221,12 +278,12 @@ impl Game {
             // FfH: Added by Kael 08/04/2007
             && !d.units[unit].never_obsolete
         {
-            if let Some(upgrade) = self.city_all_upgrades_available(c, unit, 0) {
+            if let Some(upgrade) = self.city_available_upgrade(c, unit, 0, shared) {
                 return Some(TrainRefusal::Upgrade(upgrade));
             }
         }
 
-        if let Some(r) = self.plot_train_refusal(self.city_plot(c), unit, cont, test_visible) {
+        if let Some(r) = self.plot_training_requirements(self.city_plot(c), unit, test_visible, shared) {
             return Some(TrainRefusal::Plot(r));
         }
 

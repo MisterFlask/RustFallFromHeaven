@@ -315,6 +315,7 @@ pub fn muster(v: &Viewer, a: ArmyId) -> Result<Json, crate::query::QueryErr> {
             .filter(|&t| g.unit_type_is_army_unit(t) && g.city_offers_unit(c, t) && g.city_can_train(c, t, false, true, false, false))
             .map(|t| {
                 let class = g.d.units[t].unit_class_type.map(Json::idx).unwrap_or(Json::Null);
+                let refusal = g.army_muster_pick_refusal(a, t);
                 crate::jobj! {
                     "type" => Json::idx(t),
                     "turns" => g.army_muster_turns(a, t),
@@ -323,7 +324,8 @@ pub fn muster(v: &Viewer, a: ArmyId) -> Result<Json, crate::query::QueryErr> {
                     "places" => 1 + g.d.units[t].large as i32,
                     "class" => class,
                     "class_room" => g.army_muster_unit_class_room(a, t),
-                    "refusal" => g.army_muster_pick_refusal(a, t),
+                    "training_source" => if refusal.is_none() { super::city::shared_training(v, c, t) } else { None },
+                    "refusal" => refusal,
                 }
             })
             .collect(),

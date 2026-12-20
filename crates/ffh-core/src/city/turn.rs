@@ -669,6 +669,12 @@ impl Game {
         self.cities[c].order_queue.iter().take_while(|o| o.empire).count()
     }
 
+    /// An empire order or local muster cannot go ahead of a ritual that would lose its
+    /// progress. A ritual that is itself a lead order stays ahead of the new order.
+    pub fn city_lead_order_refusal(&self, c: CityId) -> Option<&'static str> {
+        (self.city_ritual_in_progress(c).is_some() && self.city_lead_orders(c) == 0).then_some("The city is performing a ritual.")
+    }
+
     /// [`Game::city_push_order`] for an order of `kind`: an own order as there; an empire order
     /// behind the earlier empire orders (`append` is for own orders only; lead orders never repeat).
     /// Returns where the order went in the queue (`None`: it was not valid).
@@ -682,9 +688,7 @@ impl Game {
             self.city_pop_order(c, lead as i32, false, false);
         }
 
-        // This game's rituals (`ffh::rituals`): an empire order does not go in front of a ritual
-        // in progress (its production would be lost).
-        if kind != OrderKind::Own && self.city_ritual_in_progress(c).is_some() && self.city_lead_orders(c) == 0 {
+        if kind != OrderKind::Own && self.city_lead_order_refusal(c).is_some() {
             return None;
         }
 

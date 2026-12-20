@@ -516,6 +516,12 @@ impl GameData {
     /// The buildings' derived fields: guard units passed on by class, and the lists of buildings
     /// with each of this game's own effects.
     fn derive_buildings(&mut self) {
+        // Shared training may query the same class across every city in an empire.
+        for b in self.buildings.keys() {
+            if let Some(class) = self.buildings[b].building_class_type {
+                self.building_classes[class].buildings.push(b);
+            }
+        }
         // A building class whose default building sets a guard_unit (Palaces) passes it to every
         // building of that class without one of its own.
         for b in self.buildings.keys() {

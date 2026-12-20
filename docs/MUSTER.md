@@ -60,6 +60,8 @@ that city's queue (`OrderData::muster = Some(army)`, placed by
 of the city's own production. It is paid by that city as any order is, and may be hurried as any
 order **(default)**.
 
+- Under Aristocracy the city can share another city's training facilities (docs/EMPIRE.md 4.1).
+  The same eligibility check applies to a local muster and a commission paid from the pool.
 - A muster pick is an empire order (`OrderData::empire` is true for it) in a governed city and in
   a city run by hand alike: everything that holds for empire orders holds for it (it leads the
   queue, never repeats, the governor is not asked while it leads). Handing the city to a governor
@@ -122,11 +124,9 @@ For every player, the AI included. The barbarians pay none.
 - **The allowance** is flat: `SOLDIER_ALLOWANCE` (35). It does not grow with population.
 - **The curve**: each counted soldier past the allowance costs 1 gold more than the one before:
   the first 1, the second 2. `n` past the allowance cost `n × (n + 1) / 2` gold a turn.
-- **It is added to the unit upkeep as it was** **(default)**. That rule is unchanged: 1 gold for
-  each unit past the free units (7 + 24% of population at the start, the handicap's and the
-  civics' changes). So nothing costs less than before, and nothing costs more below 36 counted
-  soldiers. The curve's gold is multiplied by the handicap's unit cost percents with the rest
-  **(default)**.
+- **The curve is added to ordinary upkeep.** Aristocracy covers up to two ordinary charges
+  per full city, using all soldiers including those in garrisons and commissioned armies.
+  The curve still uses the counted soldiers above. Difficulty scales the combined bill.
 - `Game::player_soldier_tally(p)` is the count; the finance screen and the Armies screen show
   its lines (`Game::player_soldier_upkeep_calc`: `Soldiers: 58.`, `In garrisons (5 places per
   city): 12.`, `In commissioned armies (20 places each): 5.`, `Counted: 58 − 12 − 5 = 41.`,

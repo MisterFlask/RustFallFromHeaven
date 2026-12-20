@@ -406,6 +406,9 @@ impl Game {
         if !self.order_may_be_empire(order_type, data1) {
             return Err("Empire orders: units, wonders, palaces and projects only.");
         }
+        if let Some(why) = self.city_lead_order_refusal(c) {
+            return Err(why);
+        }
         let can = match order_type {
             OrderType::ORDER_TRAIN => self.city_can_train(c, UnitType::from_usize(data1 as usize), false, false, false, false),
             OrderType::ORDER_CONSTRUCT => self.city_can_construct(c, BuildingType::from_usize(data1 as usize), false, false, false),

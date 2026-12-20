@@ -819,6 +819,45 @@ mod tests {
         assert!(!plan(&g, c, 3).contains(&yard));
     }
 
+    #[test]
+    fn aristocracy_shares_the_unlock_while_the_road_holds() {
+        let (mut g, c, yard) = training_yard_city();
+        let other = g.player_init_city(P0, 8, 5, true, true);
+        g.city_set_num_real_building(other, yard, 1);
+        for x in 4..=8 {
+            let q = g.map.plot_idx(x, 5).unwrap();
+            g.plot_set_route_type(q, Some(g.d.t("ROUTE_ROAD")), true);
+        }
+        let axe = g.d.t("UNIT_AXEMAN");
+        assert_eq!(g.city_training_source(c, axe), Some(other));
+        assert_ne!(prod::enabler_building(&g, c, 0), Some(yard));
+        g.plot_set_route_type(g.map.plot_idx(6, 5).unwrap(), None, true);
+        assert_eq!(prod::enabler_building(&g, c, 0), Some(yard));
+    }
+
+    #[test]
+    fn aristocracy_values_only_paid_soldiers_and_permits_cottages() {
+        use crate::economy::marginal_unit_cost_x100;
+        use crate::finance::{civic_expenses_x100, civic_maintenance_x100};
+        let (mut g, cities) = governed_with(&["CIVILIZATION_BANNOR"], &[(4, 5)]);
+        let c = cities[0];
+        let d = g.d;
+        let civic = d.t("CIVIC_ARISTOCRACY");
+        assert!(crate::workers::ai_build_allowed(&g, P0, g.map.plot_idx(5, 5).unwrap(), d.t("BUILD_COTTAGE")));
+        let free = g.player_calculate_unit_cost_breakdown(P0).free_units;
+        g.players[P0].base_free_units -= free;
+        g.players[P0].gold_per_unit = 2;
+        g.players[P0].gold_per_military_unit = 0;
+        assert_eq!(civic_expenses_x100(&g, P0, civic), civic_maintenance_x100(&g, P0, civic));
+        assert_eq!(marginal_unit_cost_x100(&g, P0, true), 0);
+        assert!(marginal_unit_cost_x100(&g, P0, false) > 0);
+        defenders(&mut g, c, 2);
+        assert!(marginal_unit_cost_x100(&g, P0, true) > 0);
+        let saved = g.player_unit_cost_with_soldier_support(P0, 0).cost - g.player_calculate_unit_cost(P0);
+        assert!(saved > 0);
+        assert_eq!(civic_maintenance_x100(&g, P0, civic) - civic_expenses_x100(&g, P0, civic), saved * (100 + g.player_calculate_inflation_rate(P0).max(0)));
+    }
+
     /// The AI's ladder leaves the building that opens units to a governed city's governor: it
     /// does not ask for it there, and asks for it in the same city run by hand.
     #[test]

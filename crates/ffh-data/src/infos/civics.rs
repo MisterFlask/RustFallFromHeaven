@@ -325,6 +325,10 @@ pub struct CivicInfo {
     /// by a governor (City States, Aristocracy); under any other a city is run by hand unless its
     /// owner hands it to a governor.
     pub governed: bool,
+    /// Ordinary unit charges covered per non-outpost city, up to the player's soldiers.
+    pub soldier_support_per_city: i32,
+    /// Building classes whose regular soldiers may be trained in other connected cities.
+    pub shared_training: Vec<BuildingClassType>,
     /// This game's military civic (docs/MUSTER.md, section 5): it gives its player commissions
     /// (`COMMISSION_BASE`, plus one per `COMMISSION_CITIES` cities), each held by an army
     /// (Military State).
@@ -417,6 +421,8 @@ pub fn read_civic(rd: &Rd) -> CivicInfo {
         no_war_weariness: rd.bool("no_war_weariness"),
         unit_rush_gold: rd.int("unit_rush_gold"),
         governed: rd.bool("governed"),
+        soldier_support_per_city: rd.int("soldier_support_per_city"),
+        shared_training: rd.ref_list("shared_training"),
         commissions: rd.bool("commissions"),
     }
 }

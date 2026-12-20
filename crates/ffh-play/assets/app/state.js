@@ -566,7 +566,10 @@ export function goldBreakdown(gp) {
   if (gp.deals > 0) income.push(["from deals", gp.deals]);
   const costs = [];
   const curve = gp.soldiers ?? 0;
-  if (gp.units - curve) costs.push([`units (${gp.units_count}, ${gp.units_free} of them free${gp.military_count ? `; ${gp.military_count} military, ${gp.military_free} free` : ""})`, gp.units - curve]);
+  if (gp.units - curve || gp.unit_support_calc) {
+    const label = `units (${gp.units_count}, ${gp.units_free} of them free${gp.military_count ? `; ${gp.military_count} military, ${gp.military_free} free` : ""})`;
+    costs.push([label, gp.units - curve, gp.unit_support_calc ?? null]);
+  }
   if (curve) costs.push(["soldiers past the allowance", curve, gp.soldiers_calc ?? null]);
   if (gp.supply) costs.push([`supply of ${gp.supply_units} unit${gp.supply_units === 1 ? "" : "s"} outside your borders`, gp.supply]);
   if (gp.maintenance) costs.push(["city maintenance", gp.maintenance]);

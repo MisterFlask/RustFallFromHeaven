@@ -12,7 +12,7 @@
 //! ([`road_plan`]): the next missing road plot between two unconnected cities of ours, and
 //! plots that would link an improved resource to its city. FfH's AI-only build bans
 //! (`CvGameUtils.canBuild`) are respected: no forts, no farms for Fallow civs, no workshops
-//! before Guilds (unless Fallow), no cottages under Aristocracy, no windmills under Arete.
+//! before Guilds (unless Fallow), no windmills under Arete.
 //!
 //! Chops ([`clearing_value`]): a plain feature removal (Remove Forest, Remove Jungle) is worth its
 //! hammers only to a city building a settler, a worker or a world wonder, as an expert chops to
@@ -40,7 +40,6 @@ struct BanState {
     fallow: bool,
     arete: bool,
     guilds: bool,
-    aristocracy: bool,
 }
 
 /// [`ai_build_allowed`] for one build and player, before the plot is known.
@@ -56,17 +55,10 @@ impl BanState {
     fn new(g: &Game, p: PlayerId) -> BanState {
         let d = g.d;
         let pl = &g.players[p];
-        let civic = |opt: &str, civ: &str| -> bool {
-            match (d.ty::<CivicOptionType>(opt), d.ty::<CivicType>(civ)) {
-                (Some(o), Some(c)) => pl.civics[o] == Some(c),
-                _ => false,
-            }
-        };
         BanState {
             fallow: d.ty::<TraitType>("TRAIT_FALLOW").is_some_and(|t| pl.traits[t]),
-            arete: civic("CIVICOPTION_LABOR", "CIVIC_ARETE"),
+            arete: d.ty::<CivicType>("CIVIC_ARETE").is_some_and(|c| g.player_is_civic(p, c)),
             guilds: d.ty::<TechType>("TECH_GUILDS").is_some_and(|t| g.team_is_has_tech(pl.team, Some(t))),
-            aristocracy: civic("CIVICOPTION_GOVERNMENT", "CIVIC_ARISTOCRACY"),
         }
     }
 
@@ -75,7 +67,6 @@ impl BanState {
             "BUILD_FORT" => false,
             "BUILD_WINDMILL" => !self.arete,
             "BUILD_WORKSHOP" => self.fallow || self.guilds,
-            "BUILD_COTTAGE" => !self.aristocracy,
             "BUILD_FARM" => !self.fallow,
             "BUILD_ROAD" => return BanRule::OnLand,
             _ => true,

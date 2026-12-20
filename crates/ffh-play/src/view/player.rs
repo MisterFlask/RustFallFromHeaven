@@ -231,7 +231,7 @@ pub fn civics(v: &Viewer, with: &[CivicType]) -> Json {
             (true, false) => Json::from("stay"),
             _ => Json::Null,
         };
-        let cities = g.players[h].cities.iter().filter(|&&c| g.cities.contains(c) && !g.cities[c].outpost).count();
+        let cities = g.player_num_real_cities(h);
         // This game's military civic (docs/MUSTER.md, section 5): adopting it commissions armies
         // now, leaving it ends every commission.
         let commission_after = set.iter().flatten().any(|&c| d.civics[c].commissions);
@@ -261,10 +261,64 @@ pub fn civics(v: &Viewer, with: &[CivicType]) -> Json {
             // The military civic adopted or left: `3 armies will be commissioned.`, `3
             // commissions will end.`; null for no change.
             "commission_change" => commission_change,
+            "support_change" => support_preview(g, h, &set),
         };
         j.set("proposed", proposed);
     }
     j
+}
+
+fn soldier_support(g: &Game, p: PlayerId, rate: i32) -> Json {
+    if rate <= 0 {
+        return Json::Null;
+    }
+    let b = g.player_unit_cost_with_soldier_support(p, rate);
+    let when = if g.player_is_anarchy(p) || g.players[p].disable_production > 0 { "When production resumes" } else { "Current army" };
+    Json::from(format!("{when} · {} of {} support slots used · {} gold saved per turn before inflation.",
+        b.supported_soldiers, b.soldier_support_limit, b.soldier_support_saved))
+}
+
+/// A proposed switch into or out of soldier support, at today's population and army size.
+/// Only this explicit preview needs a copy. Applying the selected set there uses the actual
+/// city maintenance (including colony caps), commission and training rules without a revolution.
+fn support_preview(g: &Game, p: PlayerId, set: &IdxVec<CivicOptionType, Option<CivicType>>) -> Json {
+    let d = g.d;
+    let rate = |civics: &IdxVec<CivicOptionType, Option<CivicType>>| -> i32 {
+        civics.iter().flatten().map(|&c| d.civics[c].soldier_support_per_city).sum()
+    };
+    let before = rate(&g.players[p].civics);
+    let after = rate(set);
+    if before == after || g.player_is_anarchy(p) || g.players[p].disable_production > 0 {
+        return Json::Null;
+    }
+    let mut proposed = g.scratch_copy();
+    for (option, &civic) in set.iter_enumerated() {
+        proposed.player_set_civics(p, option, civic);
+    }
+    let (sharing, other) = if after > 0 { (&proposed, g) } else { (g, &proposed) };
+    let bill = proposed.player_calculate_unit_cost_breakdown(p);
+    let mut training = Vec::new();
+    for u in d.units.keys().filter(|&u| d.units[u].prereq_building_class.is_some()) {
+        let cities = sharing.players[p].cities.iter().filter(|&&c| {
+            sharing.city_training_source(c, u).is_some_and(|s| s != c)
+                && sharing.city_check_empire_order(p, c, OrderType::ORDER_TRAIN, u.idx() as i32).is_ok()
+                && !other.city_can_train(c, u, false, false, false, false)
+        }).count();
+        if cities > 0 {
+            training.push(crate::jobj! { "unit" => Json::idx(u), "cities" => cities });
+        }
+    }
+    crate::jobj! {
+        "gaining" => after > 0,
+        "supported" => bill.supported_soldiers,
+        "limit" => bill.soldier_support_limit,
+        "saved" => bill.soldier_support_saved,
+        "maintenance" => g.player_get_total_maintenance(p),
+        "new_maintenance" => proposed.player_get_total_maintenance(p),
+        "units" => g.player_calculate_unit_cost(p),
+        "new_units" => bill.cost,
+        "training" => Json::Arr(training),
+    }
 }
 
 fn civics_screen(v: &Viewer) -> Json {
@@ -286,6 +340,7 @@ fn civics_screen(v: &Viewer) -> Json {
                 // What it does, without the requirements `requires` says (the data's `effects`
                 // has them all).
                 "help" => crate::view::help::civic::effects_without_requirements(d, c),
+                "soldier_support" => soldier_support(g, h, d.civics[c].soldier_support_per_city),
                 "upkeep" => g.player_get_single_civic_upkeep(h, Some(c), false),
                 "anarchy" => if pl.civics[o] == Some(c) { 0 } else { g.player_get_civic_anarchy_length(h, &changed) },
             }

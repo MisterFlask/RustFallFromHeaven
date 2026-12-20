@@ -129,6 +129,8 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
         no_war_weariness,
         unit_rush_gold,
         governed,
+        soldier_support_per_city,
+        shared_training,
         commissions,
     } = &d.civics[c];
     let mut b = String::new();
@@ -283,6 +285,15 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
         line(&mut b, "[ICON_BULLET]Every city is run by a governor.".to_string());
         // docs/EMPIRE.md, section 6.
         line(&mut b, "[ICON_BULLET]Workers are automated.".to_string());
+    }
+    if *soldier_support_per_city > 0 {
+        line(&mut b, format!("[ICON_BULLET]Each city covers ordinary upkeep for up to {soldier_support_per_city} soldiers anywhere. Outposts don’t count."));
+        line(&mut b, format!("[ICON_BULLET]Extra upkeep above {} counted soldiers still applies.", d.defines.soldier_allowance));
+    }
+    if !shared_training.is_empty() {
+        let buildings: Vec<_> = shared_training.iter().map(|&class| display(d, class).into_owned()).collect();
+        line(&mut b, format!("[ICON_BULLET]Cities connected to your capital share training for regular troops from the {}.", super::promotion::and_list(&buildings)));
+        line(&mut b, "[ICON_BULLET]Both cities need the required resources and must be free of siege and disorder.".to_string());
     }
     // This game's military civic (docs/MUSTER.md, section 5).
     if *commissions {
@@ -501,6 +512,12 @@ mod tests {
         let city_states = civic("CIVIC_CITY_STATES");
         assert!(city_states.contains("[ICON_BULLET]Every city is run by a governor."), "{city_states}");
         assert!(city_states.contains("[ICON_BULLET]Workers are automated."), "{city_states}");
+        let aristocracy = civic("CIVIC_ARISTOCRACY");
+        for phrase in ["2 soldiers", "Training Yard", "Archery Range", "Stable", "Hunting Lodge", "siege", "resources", "Workers are automated."] {
+            assert!(aristocracy.contains(phrase), "{phrase}: {aristocracy}");
+        }
+        assert!(!aristocracy.contains("Farm"));
+        assert!(!city_states.contains("share training"));
         assert!(god_king.contains("+50%[ICON_PRODUCTION][SPACE]in Capital"), "{god_king}");
 
         let republic = civic("CIVIC_REPUBLIC");

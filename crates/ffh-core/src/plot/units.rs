@@ -1385,8 +1385,11 @@ impl Game {
 
     /// Why plot `p` refuses training `unit` (the first check of `CvPlot::canTrain` that fails),
     /// `None` when it allows it.
-    #[allow(unused_variables)]
-    pub fn plot_train_refusal(&self, p: PlotIdx, unit: UnitType, continue_: bool, test_visible: bool) -> Option<PlotTrainRefusal> {
+    pub fn plot_train_refusal(&self, p: PlotIdx, unit: UnitType, _continue: bool, test_visible: bool) -> Option<PlotTrainRefusal> {
+        self.plot_training_requirements(p, unit, test_visible, true)
+    }
+
+    pub(crate) fn plot_training_requirements(&self, p: PlotIdx, unit: UnitType, test_visible: bool, shared: bool) -> Option<PlotTrainRefusal> {
         let d = self.d;
         let info = &d.units[unit];
         let plot = &self.map.plots[p];
@@ -1498,7 +1501,12 @@ impl Game {
                     let Some(city) = city else {
                         return Some(PlotTrainRefusal::BuildingClass(building_class));
                     };
-                    if !self.city_is_has_building_class(city, building_class) {
+                    let available = if shared {
+                        self.city_training_source(city, unit).is_some()
+                    } else {
+                        self.city_is_has_building_class(city, building_class)
+                    };
+                    if !available {
                         return Some(PlotTrainRefusal::BuildingClass(building_class));
                     }
                 }

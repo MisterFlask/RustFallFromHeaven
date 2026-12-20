@@ -60,6 +60,8 @@ pub struct BuildingClassInfo {
     /// Default building of the class for civs that do not override it
     /// (see `CivilizationInfo::civilization_buildings`).
     pub default_building_index: Option<BuildingType>,
+    /// All buildings of this class (including replacements), derived once for city queries.
+    pub buildings: Vec<BuildingType>,
     pub no_limit: bool,
     pub monument: bool,
     /// C++ `getVictoryThreshold(i)`.
@@ -80,6 +82,7 @@ pub fn read_building_class(rd: &Rd) -> BuildingClassInfo {
         victory_threshold: rd.pairs_int("victory_thresholds", 0),
         // readPass3: m_iDefaultBuildingIndex = GC.getInfoTypeForString(<DefaultBuilding>)
         default_building_index: rd.rf("default_building"),
+        buildings: Vec::new(),
     }
 }
 

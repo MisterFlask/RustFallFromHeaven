@@ -225,6 +225,7 @@ export async function openMuster(armyId, changed = () => {}) {
                   "span.muster-name",
                   dname("UnitType", o.type),
                   (o.places ?? 1) > 1 ? h("span.dim.muster-large", " (2 places)") : null,
+                  o.training_source ? h("span.dim", ` · Training from ${o.training_source}`) : null,
                 ),
                 h("span.dim", { title: r.pool ? "Turns for one unit at full pool rate" : "Turns for this city to train one unit" }, turnsText(perTurns, r.pool)),
                 h(

@@ -1605,15 +1605,7 @@ impl Game {
 
     /// C++ `CvCity::isHasBuildingClass` (CvCity.cpp:14705-14718, FFH).
     pub fn city_is_has_building_class(&self, c: CityId, building_class: BuildingClassType) -> bool {
-        let d = self.d;
-
-        for building in d.buildings.keys() {
-            if self.city_num_building(c, building) > 0 && d.buildings[building].building_class_type == Some(building_class) {
-                return true;
-            }
-        }
-
-        false
+        self.d.building_classes[building_class].buildings.iter().any(|&b| self.city_num_building(c, b) > 0)
     }
 
     /// What the city's buildings give the units they unlock (`unlocked_unit_*`) when unit type
