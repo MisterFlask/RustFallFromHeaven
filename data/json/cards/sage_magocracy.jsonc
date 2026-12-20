@@ -22,6 +22,7 @@
       "tech_prereq": "TECH_SORCERY",
       "anarchy_length": 1,
       "upkeep": "UPKEEP_MEDIUM",
+      "commerce_modifiers": [0, 10, 0],
       "unit_cost_modifier": 25,
       "unit_combat_cost_modifiers": {"UNITCOMBAT_ADEPT": -50}
     }
@@ -29,7 +30,7 @@
   "text": {
     "TXT_KEY_TECH_CARD_MAGOCRACY": "Magocracy (retired Wonder)",
     "TXT_KEY_CIVIC_MAGOCRACY": "Magocracy",
-    "TXT_KEY_CIVIC_MAGOCRACY_PEDIA": "The council of mages rules, and the treasury trains mages first.",
-    "TXT_KEY_CIVIC_MAGOCRACY_STRATEGY": "Arcane units cost 50% less. Other units cost 25% more."
+    "TXT_KEY_CIVIC_MAGOCRACY_PEDIA": "The ruling council of mages funds research and gives arcane training priority.",
+    "TXT_KEY_CIVIC_MAGOCRACY_STRATEGY": "Research rises by 10%. Train conventional troops before switching to Magocracy."
   }
 }

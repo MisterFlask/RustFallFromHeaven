@@ -164,6 +164,52 @@ fn magocracy_halves_the_casters_and_raises_the_rest() {
 }
 
 #[test]
+fn magocracy_adds_ten_percent_research_only_for_the_adopter() {
+    let (mut g, p, c) = game();
+    let d = g.d;
+    let gov = d.t::<CivicOptionType>("CIVICOPTION_GOVERNMENT");
+    let old = g.players[p].civics[gov];
+    let v = PlayerId(1);
+    g.team_set_vassal(g.players[v].team, g.players[p].team, true, false);
+    let research = CommerceType::COMMERCE_RESEARCH;
+    g.player_change_free_city_commerce(p, research, 20);
+    let rate = |g: &Game| g.cities[c].commerce_rate[research.idx()];
+    let modifier = |g: &Game| g.city_total_commerce_rate_modifier(c, research);
+    let (before, original) = (rate(&g), modifier(&g));
+    let vassal = g.players[v].commerce_rate_modifier;
+    let base = g.city_base_commerce_rate_times100(c, research);
+    assert!(base > 0);
+    g.player_set_civics(p, gov, Some(d.t("CIVIC_MAGOCRACY")));
+    assert_eq!(modifier(&g), original + 10);
+    assert_eq!(rate(&g), base * (original + 10) / 100);
+    assert!(rate(&g) > before);
+    assert_eq!(g.players[v].commerce_rate_modifier, vassal);
+    g.player_set_civics(p, gov, old);
+    assert_eq!((rate(&g), modifier(&g)), (before, original));
+}
+
+#[test]
+fn magocracy_in_a_format_93_save_gets_the_research_bonus_once() {
+    let (mut g, p, c) = game();
+    let gov = g.d.t::<CivicOptionType>("CIVICOPTION_GOVERNMENT");
+    let old = g.players[p].civics[gov];
+    let research = CommerceType::COMMERCE_RESEARCH;
+    let original = g.city_total_commerce_rate_modifier(c, research);
+    g.player_set_civics(p, gov, Some(g.d.t("CIVIC_MAGOCRACY")));
+
+    // Format 93 had the same layout, with Magocracy active but no research credit.
+    g.player_change_commerce_rate_modifier(p, research, -10);
+    let mut legacy = g.save();
+    legacy[8..12].copy_from_slice(&93u32.to_le_bytes());
+    let restored = Game::load(g.d, &legacy).unwrap();
+    assert_eq!(restored.city_total_commerce_rate_modifier(c, research), original + 10);
+    let mut reloaded = Game::load(g.d, &restored.save()).unwrap();
+    assert_eq!(reloaded.city_total_commerce_rate_modifier(c, research), original + 10);
+    reloaded.player_set_civics(p, gov, old);
+    assert_eq!(reloaded.city_total_commerce_rate_modifier(c, research), original);
+}
+
+#[test]
 fn stoicism_ends_the_unhappiness_of_war_weariness() {
     let (mut g, p, c) = game();
     let d = g.d;

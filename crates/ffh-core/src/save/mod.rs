@@ -262,7 +262,9 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   Wonders").
 /// - 93: Break ice is an order of ships, not a spell (docs/PORTING.md, "Changes from FFH2"):
 ///   `Unit::breaking_ice`; `SPELL_ICEBREAK` gone from the spells table.
-pub const FORMAT_VERSION: u32 = 93;
+/// - 94: same layout as 93. The saved commerce modifiers now include Magocracy's research
+///   bonus. Credit existing adopters once when reading 93.
+pub const FORMAT_VERSION: u32 = 94;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -378,7 +380,7 @@ impl Game {
             return Err(LoadError::NotASave);
         }
         let version = u32::from_le_bytes(r.bytes(4)?.try_into().expect("4 bytes"));
-        if version != FORMAT_VERSION {
+        if version != FORMAT_VERSION && !(FORMAT_VERSION == 94 && version == 93) {
             return Err(LoadError::UnsupportedVersion { found: version, supported: FORMAT_VERSION });
         }
         let saved = Vec::<FingerprintEntry>::read(&mut r)?;
@@ -393,6 +395,18 @@ impl Game {
         let mut g = read_game(d, &mut r)?;
         if r.remaining() != 0 {
             return Err(LoadError::TrailingData(r.remaining()));
+        }
+        if version == 93 {
+            // Credit existing adopters before retiring the old Wonder, which may remove the
+            // civic. The usual civic change then cancels the credit if Sorcery is missing.
+            if let Some(civic) = d.ty::<CivicType>("CIVIC_MAGOCRACY") {
+                let research = CommerceType::COMMERCE_RESEARCH;
+                for p in g.player_ids() {
+                    if g.player_is_civic(p, civic) {
+                        g.player_change_commerce_rate_modifier(p, research, d.civics[civic].commerce_modifier[research.idx()]);
+                    }
+                }
+            }
         }
         g.remove_old_aristocracy_yields();
         g.retire_magocracy_wonder();

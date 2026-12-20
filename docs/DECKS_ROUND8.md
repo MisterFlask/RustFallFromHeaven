@@ -121,7 +121,7 @@ the front of a lane.
 *Expert:* the answer to cavalry armies.
 
 **G19 Magocracy** · now a regular Government civic unlocked by Sorcery
-Casters cost 50% less; other units cost 25% more.
+All cities gain +10% research. Arcane units cost 50% less and other units cost 25% more.
 *Expert:* the mage empire's government.
 
 **G20 Sunder Node** · II · needs Knowledge of the Ether · spell for casters

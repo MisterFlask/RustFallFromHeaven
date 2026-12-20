@@ -1533,8 +1533,10 @@ flag.
       with 5 experience.
     - *Elemental Foundry* (Sage, II, Elementalism; national building): trains Air, Earth, Fire and
       Water Elementals at 300 where its owner has that mana, one of each, then at 500%.
-    - *Magocracy* is a Government civic available with Sorcery alone. Arcane units cost
-      50% less and all other units cost 25% more. It no longer appears in strongholds.
+    - *Magocracy* is a Government civic available with Sorcery alone. Its adopter gains
+      +10% research in all cities. Arcane units cost 50% less and other units cost 25% more.
+      Format 94 credits the research bonus once for existing adopters in format 93 saves.
+      Magocracy no longer appears in strongholds.
       Loading a save with the former Wonder removes the Wonder and its team unlock but
       preserves the city, its garrison, and the saved technology indices. Rulers using
       Magocracy keep it with Sorcery and return to Despotism otherwise.

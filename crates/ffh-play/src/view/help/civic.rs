@@ -553,6 +553,8 @@ mod tests {
         assert!(slavery.contains("Sacrifice Population") && slavery.contains("+25% chance to create a slave"), "{slavery}");
         assert!(civic("CIVIC_ARETE").contains("Reqs [LINK=literal]Runes of Kilmorph"));
         assert!(civic("CIVIC_THEOCRACY").contains("[ICON_BULLET]Unlimited[SPACE]Priest"));
+        let magocracy = civic("CIVIC_MAGOCRACY");
+        assert!(magocracy.contains("+10%[ICON_RESEARCH][SPACE]in All Cities"), "{magocracy}");
         assert!(civic("CIVIC_SACRIFICE_THE_WEAK").contains("+1 food consumed per population (instead of +2)"));
     }
 

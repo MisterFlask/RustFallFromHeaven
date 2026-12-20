@@ -566,7 +566,7 @@ ids) and docs/DECKS.md (sections 3, 9.4, 10.1, 12, 13).
 | M06 Beast Market | Merchant | built |
 | M10 Admiralty | Merchant | built (free picks: 5 experience, two promotions) |
 | G01 Elemental Foundry | Sage | built (300 hammers an elemental) |
-| G19 Magocracy | Government | Requires Sorcery. Its original data slots remain for save compatibility. |
+| G19 Magocracy | Government | Requires Sorcery. +10% research in all cities, −50% production cost for arcane units, +25% for other units. |
 | P07 Golems of the Earthmother | Prophet (Runes of Kilmorph) | built |
 | Trading Post | Merchant | built (II; claims land plots only) |
 | Font of Rebirth | Prophet [good or neutral] | built |
