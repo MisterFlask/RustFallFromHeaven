@@ -64,10 +64,14 @@ gates Physician.
 - Untrained units keep their original art. Heroes, animals, siege engines and
   other bodies without a matching figure retain their art and display a small
   seal for a martial primary. Arcane spheres keep their existing icons.
-- A shield at the feet shows one to four bars for the unit type’s tier. Gaining
-  experience alone never changes that mark. A separate strip shows equipped
-  bronze, iron (steel blue) or mithril (turquoise). The same colours tint exposed
-  weapon metal on the new figures. The strip stays visible with a stowed weapon.
+- A shield shows one to four bars for the unit type’s tier. Gaining experience
+  alone never changes that mark. A separate strip shows equipped bronze, iron
+  (steel blue) or mithril (turquoise). The same colours tint exposed weapon
+  metal. The strip stays visible with a stowed weapon.
+- On the HD-2D map, a lone archetype figure or a fully visible group with one
+  owner, tier and metal wears the shield on the field standard. Mixed groups
+  and home garrisons keep a shield at each fighter’s feet. Combat and the
+  isometric map always use individual shields.
 
 The art lives in `tools/m7/roster/units/unit_role_*.png`. Each filename encodes
 the body, class and primary. `assets/app/unit_art.js` resolves the figure and

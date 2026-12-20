@@ -21,7 +21,7 @@ import * as T from "../../tiles.js";
 import { stackState, stackFigures } from "../../stacks.js";
 import { isBarbarian } from "../../state.js";
 import { unitSpriteKeys, civShortName, ISO_TABLES } from "../../iso.js";
-import { unitStyle } from "../../unit_art.js";
+import { drawInsignia, unitStyle, withTier } from "../../unit_art.js";
 import { landFormation } from "./formation.js";
 import { hashf, hash32, rng, noise2 } from "../noise.js";
 import { SEA, DRAFT, FEAT, KIND, GROUND, RIVER_BANK, RIVER_HALF, RIVER_WANDER } from "../world.js";
@@ -443,15 +443,19 @@ function first(atlas, keys) {
 
 /** The owner's banner as a sprite (drawn here, so the colour stays a runtime choice): its
  *  civilization's flag (flags.js: each its own cloth, field and charge) in the owner's colour, on a
- *  pole under a gold finial. 40 x 150 art px, its pole's foot the card's base. */
-export function bannerKey(atlas, css, civ = null) {
-  const key = `banner:${civ ?? ""}:${css}`;
+ *  pole under a gold finial. The pole's foot is the card's base. */
+export function bannerKey(atlas, css, civ = null, badge = null) {
+  const key = `banner:${civ ?? ""}:${css}` + (badge ? `:${badge.tier}/${badge.metal}` : "");
   if (atlas.has(key)) return key;
-  const W = 40, H = 150;
+  // Raise the shield above a mounted rider or a plumed helmet. Only the pole
+  // grows, so the cloth and the pixels of the charge stay the same size.
+  const W = 40, H = badge ? 170 : 150;
   const c = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(W, H) : Object.assign(document.createElement("canvas"), { width: W, height: H });
   // (In memory: a 2D canvas on the GPU is read back to upload.) The civilization's flag in the
   // owner's colour (flags.js: its cloth, field and charge).
-  drawFlag(c.getContext("2d", { willReadFrequently: true }), civ, cssHex(css));
+  const g = c.getContext("2d", { willReadFrequently: true });
+  drawFlag(g, civ, cssHex(css), !!badge);
+  if (badge) drawInsignia(g, badge, [9, 0, 35, 58]);
   atlas.put(key, c);
   return key;
 }
@@ -1193,12 +1197,23 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
       const civ = civShortName(f.owner);
       const type = f.art ?? f.type;
       const found = first(atlas, unitSpriteKeys(type, civ, f.look));
-      const style = found && unitStyle(found, type, civ, f.look);
-      const key = style ? atlas.dyed(found, style.dye, style) : found;
-      if (key) figs.push({ u: f, key, art: atlas.info(key), dom: domOf(f) });
+      if (found) figs.push({ u: f, key: found, dom: domOf(f), style: unitStyle(found, type, civ, f.look) });
     }
     if (!figs.length) continue;
     const onCity = map.city[i] >= 0;
+    const ownCity = onCity && S.cities.get(map.city[i])?.owner === top.owner;
+    // A lone fighter or a uniform squad can share the mark on the flag.
+    // Keep individual shields if the town supplies the only flag, or if a
+    // shared mark could misrepresent another unit on this tile.
+    const firstStyle = figs[0].style;
+    const badge = !ownCity && figs.length === units.length && firstStyle?.tier &&
+      figs.every(({ u, style }) => u.owner === top.owner && style?.drawn &&
+        style.tier === firstStyle.tier && style.metal === firstStyle.metal) ? firstStyle : null;
+    for (const f of figs) {
+      const style = badge ? withTier(f.style, 0) : f.style;
+      if (style) f.key = atlas.dyed(f.key, style.dye, style);
+      f.art = atlas.info(f.key);
+    }
     const settler = !onCity && !world.isWater(i) && figs.find((f) => f.dom === "DOMAIN_LAND" && tname("UnitType", f.u.art ?? f.u.type) === "UNIT_SETTLER");
     const dom = domOf(top);
     const site = onCity ? null : siteArt(world, map, atlas, i);
@@ -1289,9 +1304,9 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
     }
     stacks.push({ units, top, x: u0.x, y: u0.y, k: i, anchor, onCity, picked: sel.includes(top.id), team: css, spot, mark: st?.state?.mark ?? null, hero: st?.state?.hero ?? false, moves: st?.state?.moves, reach, halfDepth: formation?.halfDepth });
     // The town already flies the owner's colours. Only visiting units need a second flag.
-    if (onCity && S.cities.get(map.city[i])?.owner === top.owner) continue;
+    if (ownCity) continue;
     // The banner behind the group's left, its cloth above the figures' heads.
-    const bk = bannerKey(atlas, css, civShortName(top.owner));
+    const bk = bannerKey(atlas, css, civShortName(top.owner), badge);
     let bx, by;
     if (boating) {
       const lead = spots[0];

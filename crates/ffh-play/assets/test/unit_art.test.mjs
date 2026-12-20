@@ -6,7 +6,7 @@ import { SPRITES } from "../app/iso/sprites.js";
 import { KEY_POSES } from "../app/key_poses.js";
 import { POSE_WEAPONS } from "../app/pose_weapons.js";
 import { unitSpriteKeys } from "../app/iso.js";
-import { figOf } from "../app/battle_stage.js";
+import { ANIMS, PORTRAIT_FRAMES, figOf } from "../app/battle_stage.js";
 import { paintUnit, roleSprite, unitStyle } from "../app/unit_art.js";
 import { civDye } from "../app/r3d/hd2d/civdye.js";
 
@@ -75,10 +75,14 @@ test("only mounted Witch Hunters with a shooting row keep the crossbow", () => {
   assert.equal(roleSprite(horseman, other), roleSprite(archer, other));
 });
 
-test("every archetype figure, including the special bodies, has three distinct combat poses", () => {
+test("every archetype figure has a portrait, an idle strip and three distinct combat poses", () => {
   const poses = ["attack", "dodge", "hit"];
   for (const key of Object.keys(SPRITES).filter((k) => k.startsWith("unit_role_"))) {
     const short = key.slice("unit_".length);
+    assert.ok(PORTRAIT_FRAMES[short], key);
+    const strip = fs.readFileSync(new URL(`../app/anim/${short}_idle.png`, import.meta.url));
+    assert.equal(strip.readUInt32BE(16), 160 * ANIMS.idle.length, key);
+    assert.equal(strip.readUInt32BE(20), 128, key);
     assert.deepEqual(KEY_POSES[short], poses, key);
     const frames = [];
     for (const pose of poses) {
@@ -95,13 +99,13 @@ test("every archetype figure, including the special bodies, has three distinct c
   }
 });
 
-test("metal tint regions stay inside the combat frame and never recolor a pixel twice", () => {
+test("metal tint regions stay inside each drawing and never recolor a pixel twice", () => {
   for (const [key, poses] of Object.entries(POSE_WEAPONS)) {
     assert.ok(key.startsWith("unit_role_") && SPRITES[key], key);
     const short = key.slice("unit_".length);
     for (const [pose, regions] of Object.entries(poses)) {
-      assert.ok(KEY_POSES[short].includes(pose), key);
-      const file = `../app/pose/${short}_${pose}.png`;
+      assert.ok(pose === "idle" || KEY_POSES[short].includes(pose), key);
+      const file = pose === "idle" ? `../app/iso/${key}.png` : `../app/pose/${short}_${pose}.png`;
       const png = fs.readFileSync(new URL(file, import.meta.url));
       const width = png.readUInt32BE(16), height = png.readUInt32BE(20);
       for (const [i, [x, y, right, bottom]] of regions.entries()) {
@@ -148,6 +152,55 @@ test("team dye on role sheets changes blue fabric and leaves skin and metal alon
   civDye(p, "bannor", true);
   assert.ok(p[0] > p[2]);
   assert.deepEqual(p.slice(4), before.slice(4));
+});
+
+test("weapon dye follows the standing sprite into every idle frame on the map and in combat", () => {
+  const key = "unit_role_human_melee_mauler";
+  const [x, y] = POSE_WEAPONS[key].idle[0];
+  const savedDocument = globalThis.document;
+  try {
+    // Unit card, HD-2D atlas, battle strip.
+    for (const [fw, fh, cols, rows] of [[96, 120, 1, 1], [128, 128, 2, 2], [160, 128, 4, 1]]) {
+      const width = fw * cols, height = fh * rows;
+      const data = new Uint8ClampedArray(width * height * 4);
+      const metal = [154, 150, 154, 255], marks = [];
+      for (let i = 0; i < cols * rows; i++) {
+        const left = (i % cols) * fw + (fw - SPRITES[key].w) / 2;
+        const top = Math.floor(i / cols) * fh + fh - SPRITES[key].h;
+        const pos = ((top + y) * width + left + x) * 4;
+        data.set(metal, pos);
+        data.set(metal, pos - 4);
+        marks.push(pos);
+      }
+      const ctx = { drawImage() {}, getImageData: () => ({ data }), putImageData() {}, setTransform() {} };
+      globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+      paintUnit({ width, height }, { key, drawn: true, metal: 3 }, fw, fh);
+      for (const pos of marks) {
+        assert.ok(data[pos + 1] > data[pos], "mithril on the weapon");
+        assert.deepEqual([...data.slice(pos - 4, pos)], metal, "adjacent silver stays silver");
+      }
+    }
+  } finally {
+    if (savedDocument === undefined) delete globalThis.document;
+    else globalThis.document = savedDocument;
+  }
+});
+
+test("individual HD-2D shields stay centred when a figure turns", () => {
+  const key = "unit_role_human_melee_mauler";
+  const savedDocument = globalThis.document;
+  const rects = [];
+  const ctx = { drawImage() {}, setTransform() {}, fillRect(x, y, w, h) { rects.push([x, y, w, h]); } };
+  try {
+    globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+    const { w, h } = SPRITES[key];
+    paintUnit({ width: w, height: h }, { key, tier: 1, drawn: true }, w, h, { squad: true });
+    const [x, , width] = rects[0];
+    assert.equal(x, w - x - width);
+  } finally {
+    if (savedDocument === undefined) delete globalThis.document;
+    else globalThis.document = savedDocument;
+  }
 });
 
 test("the pose moves the metal tint without changing the team's cloth", () => {

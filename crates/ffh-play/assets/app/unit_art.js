@@ -71,57 +71,28 @@ export function unitStyle(key, type, civ, look) {
   const seal = !drawn && SEALS[role] ? role : null;
   const metal = look?.metal || 0;
   if (!dye && !tier && !seal && !metal) return null;
-  return { key, dye, tier, metal, seal, drawn, id: [dye, tier, metal, seal].join("/") };
+  return withTier({ key, dye, metal, seal, drawn }, tier);
 }
 
-// Only the silver pixels in a weapon's part of the drawing take the metal ramp.
-// Coordinates are fractions of opaque bounds, allowing larger weapons and short bodies.
-// The optional fifth value excludes dark pixels where a bright blade passes the hat brim.
-const WEAPONS = {
-  melee_juggernaut: [[0.08, 0.49, 0.4, 0.83], [0.66, 0.49, 1, 0.83]],
-  melee_bulwark: [[0.44, 0.28, 1, 1]],
-  melee_mauler: [[0.57, 0, 1, 0.45]],
-  melee_breacher: [[0, 0.46, 1, 0.77]],
-  melee_berserker: [[0, 0.06, 0.31, 0.55], [0.7, 0.06, 1, 0.55]],
-  melee_witch_hunter: [[0.74, 0.15, 1, 0.53, 125]],
-  melee_pikeman: [[0.67, 0, 1, 0.31]],
-  melee_duelist: [[0.6, 0, 1, 0.55]],
-  recon_duelist: [[0, 0.57, 0.32, 0.95], [0.7, 0.57, 1, 0.95]],
-  recon_abductor: [[0.3, 0.41, 1, 1]],
-  recon_reaper: [[0.24, 0, 1, 0.31]],
-  recon_skirmisher: [[0, 0, 0.53, 0.29]],
-  mounted_berserker: [[0, 0, 0.29, 0.38], [0.7, 0, 1, 0.38]],
-  mounted_reaper: [[0.12, 0, 1, 0.32]],
-  mounted_skirmisher: [[0, 0, 0.34, 0.24], [0.71, 0, 1, 0.29]],
-  mounted_juggernaut: [[0.66, 0, 1, 0.44]],
-  mounted_melee_witch_hunter: [[0.67, 0.07, 1, 0.38, 125]],
-  archer_skirmisher: [],
-  healer_physician: [],
-};
+// A field standard can carry the mark for the whole squad. Keep the weapon
+// tint, and let figures without a foot badge share one cache entry across tiers.
+export function withTier(style, tier) {
+  return { ...style, tier, id: [style.dye, tier, style.metal, style.seal].join("/") };
+}
+
 const METALS = [null, [27, 0.87, -0.09, "#ff9847"], [209, 0.34, 0.02, "#c5d6e8"], [179, 0.95, 0.08, "#51ffed"]];
 
-// Key poses are individually framed, sometimes wider than the idle strip.
-// An empty list leaves a stowed weapon alone. The badge still shows the material.
-function weaponRegions(key, pose, [x, y, right, bottom]) {
-  if (pose) return POSE_WEAPONS[key]?.[pose] ?? [];
-  const slot = key.match(/_(melee|archer|mounted|recon|healer|paladin)_.+$/)?.[0].slice(1);
-  const regions = WEAPONS[slot] ?? [[0.64, 0, 1, 0.71]];
-  return regions.map(([x0, y0, x1, y1, minBlue]) => [
-    Math.round(x + x0 * (right - x)), Math.round(y + y0 * (bottom - y)),
-    x + x1 * (right - x), y + y1 * (bottom - y), minBlue,
-  ]);
-}
-
-function weaponPixels(p, w, box, { key, metal }, pose) {
+// Idle rectangles follow each copy of the standing sprite inside a strip or
+// atlas. A held combat pose fills its own PNG and can extend past both arms.
+function weaponPixels(p, w, { key, metal }, pose, dx = 0, dy = 0) {
   const [hue, sat, shift] = METALS[metal];
-  // The smaller, hand-marked pose regions can include warm reflections on steel.
-  const warmth = pose ? 28 : 9;
-  for (const [x0, y0, x1, y1, minBlue = 53] of weaponRegions(key, pose, box)) {
-    for (let j = y0; j < y1; j++) {
-      for (let i = x0; i < x1; i++) {
+  for (const [x0, y0, x1, y1, minBlue = 81] of POSE_WEAPONS[key]?.[pose] ?? []) {
+    for (let j = y0 + dy; j < y1 + dy; j++) {
+      for (let i = x0 + dx; i < x1 + dx; i++) {
         const k = (j * w + i) * 4;
         const r = p[k], g = p[k + 1], b = p[k + 2];
-        if (!p[k + 3] || b < minBlue || b < r - warmth || Math.max(r, g, b) - Math.min(r, g, b) > 52) continue;
+        // Exclude warm skin and deep outline pixels alongside the weapon.
+        if (!p[k + 3] || b < minBlue || b < r - 28 || r - g > 27 || Math.max(r, g, b) - Math.min(r, g, b) > 52) continue;
         // Keep saturated blue shadows in the cloth sample. Removing even a few
         // of them shifts the mean lightness used by civDye for the whole coat.
         if (b > r && b > g && toHsl(r, g, b)[1] >= 0.48) continue;
@@ -135,7 +106,7 @@ const TRIM = [null, "#eadcc5", "#79e5a7", "#78caff", "#ffcc4e"];
 
 // The same little shield fits every figure. Count the bars even in monochrome.
 // The separate inlay records equipment even if the weapon is stowed or obscured.
-function insignia(g, style, [left, , right, bottom], compact) {
+export function drawInsignia(g, style, [left, , right, bottom], placement = "corner") {
   const { tier, metal, seal } = style;
   const rect = (color, a, b, w, h) => {
     g.fillStyle = color;
@@ -144,8 +115,13 @@ function insignia(g, style, [left, , right, bottom], compact) {
   if (tier) {
     // On the battle line, keep the badge clear of the next lane's HP bar
     // behind the fighter and the opponent's badge at a 62 px melee separation.
-    const x = compact ? SPRITES[style.key].w / 2 + 9 : left;
+    const compact = placement === "battle";
     const [w, h] = compact ? [20, 18] : [26, 23];
+    // HD-2D squadmates overlap at the edges. Keep each individual shield
+    // directly under its fighter, even after the figure turns around.
+    let x = left;
+    if (compact) x = SPRITES[style.key].w / 2 + 9;
+    if (placement === "squad") x = (SPRITES[style.key].w - w) / 2;
     const y = bottom - h;
     rect("#100d13", x, y, w, h - 3);
     rect("#100d13", x + 4, bottom - 3, w - 8, 3);
@@ -172,7 +148,7 @@ function insignia(g, style, [left, , right, bottom], compact) {
 }
 
 // Combat uses a horizontal strip. HD-2D packs smaller frames in a 2x2 grid.
-export function paintUnit(im, style, fw = im.width, fh = im.height, { battle = false, pose = null } = {}) {
+export function paintUnit(im, style, fw = im.width, fh = im.height, { battle = false, pose = null, squad = false } = {}) {
   const c = document.createElement("canvas");
   c.width = im.width;
   c.height = im.height;
@@ -188,17 +164,19 @@ export function paintUnit(im, style, fw = im.width, fh = im.height, { battle = f
   if (style.dye || (style.drawn && METALS[style.metal])) {
     const pixels = g.getImageData(0, 0, c.width, c.height);
     if (style.drawn && METALS[style.metal]) {
-      for (const [x, y] of frames) {
-        const region = [x + box[0], y + box[1], x + box[2], y + box[3]];
-        weaponPixels(pixels.data, c.width, region, style, pose);
+      if (pose) {
+        weaponPixels(pixels.data, c.width, style, pose);
+      } else {
+        for (const [x, y] of frames) weaponPixels(pixels.data, c.width, style, "idle", x, y);
       }
     }
     if (style.dye) civDye(pixels.data, style.dye, style.drawn);
     g.putImageData(pixels, 0, 0);
   }
+  const placement = !style.drawn ? "corner" : battle ? "battle" : squad ? "squad" : "corner";
   for (const [x, y] of frames) {
     g.setTransform(1, 0, 0, 1, x, y);
-    insignia(g, style, box, battle && style.drawn);
+    drawInsignia(g, style, box, placement);
   }
   return c;
 }

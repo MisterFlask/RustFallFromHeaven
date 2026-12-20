@@ -228,7 +228,7 @@ export class SpriteAtlas {
     const im = new Image();
     im.src = new URL(Object.hasOwn(CARDS, src) ? `./art/${src}.png` : `../../iso/${src}.png`, import.meta.url).href;
     im.decode()
-      .then(() => this.store(e, b?.style ? paintUnit(im, b.style) : b ? recoloured(im, b.paint) : im))
+      .then(() => this.store(e, b?.style ? paintUnit(im, b.style, im.width, im.height, { squad: true }) : b ? recoloured(im, b.paint) : im))
       .catch(() => {
         e.failed = true;
         console.warn(`hd2d: sprite ${key} did not load`);
@@ -259,7 +259,7 @@ export class SpriteAtlas {
             const frame = l * cols * rows + j;
             g.drawImage(im, frame * IDLE_FRAME.w + trim, 0, w, h, (j % cols) * w, Math.floor(j / cols) * h, w, h);
           }
-          const src = b?.style ? paintUnit(c, b.style, w, h) : b ? recoloured(c, b.paint) : c;
+          const src = b?.style ? paintUnit(c, b.style, w, h, { squad: true }) : b ? recoloured(c, b.paint) : c;
           this.sources[e.layer + l] = src;
           this.upload(e.layer + l, src);
         }

@@ -226,6 +226,48 @@ test("a stack without squads is one figure, its head, under its owner's banner",
   assert.deepEqual(dressSpriteUnits(w, s.map, atlas).list, list);
 });
 
+test("a field standard can carry a shared tier and metal without losing individual equipment", () => {
+  const city = { id: 8, owner: 0, x: 4, y: 4, size: 2 };
+  const map = buildMap(data, Array(8).fill("........"), { cities: [city] });
+  const players = [{ civ: "CIVILIZATION_BANNOR" }];
+  const drawn = [];
+  const cache = { ...atlas, dyed(key, civ, style) {
+    drawn.push(style);
+    return `${key}~${style.id}`;
+  } };
+  const draw = (units, x = 2) => {
+    const view = buildView(data, { players, cities: [city], units:
+      units.map(([type]) => ({ type: "UNIT_" + type, x, y: 4 })) });
+    view.units.forEach((unit, i) => { unit.look = { primary: i, metal: units[i][1] }; });
+    drawn.length = 0;
+    const { list } = dressSpriteUnits(scene({ map, view }), map, cache);
+    return list.find((r) => r.banner)?.key;
+  };
+  const PromotionType = ["MAULER", "DUELIST"].map((p) => ({ type: "PROMOTION_ARCHETYPE_" + p }));
+  St.setData({ ...data, tables: { ...data.tables, PromotionType } });
+  try {
+    const axe = ["AXEMAN", 1], sword = ["SWORDSMAN", 1], basic = ["WARRIOR", 1];
+    const flag = draw([axe]);
+    assert.ok(flag);
+    const bare = drawn[0].id;
+    assert.equal(draw([axe, sword]), flag);
+    assert.deepEqual(drawn.map((s) => [s.tier, s.metal]), [[0, 1], [0, 1]]);
+    assert.notEqual(draw([basic]), flag);
+    assert.equal(drawn[0].id, bare, "same painted figure across tiers");
+    assert.notEqual(draw([["AXEMAN", 3]]), flag);
+    const plain = draw([axe, basic]);
+    assert.notEqual(plain, flag);
+    assert.deepEqual(drawn.map((s) => s.tier), [2, 1]);
+    assert.notEqual(drawn[0].id, bare, "foot shield gets its own cache entry");
+    assert.equal(draw([axe, ["SWORDSMAN", 3]]), plain);
+    assert.deepEqual(drawn.map((s) => [s.tier, s.metal]), [[2, 1], [2, 3]]);
+    assert.equal(draw([axe, sword], city.x), undefined);
+    assert.deepEqual(drawn.map((s) => s.tier), [2, 2]);
+  } finally {
+    St.setData(data);
+  }
+});
+
 test("a visiting stack and its host show both owners' standards", () => {
   const s = squads(data);
   const town = s.view.cities[0];

@@ -48203,7 +48203,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 82,
+  "height": 95,
   "pixel": 1
  },
  "unit_role_angel_melee_breacher": {
@@ -48215,7 +48215,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 80,
+  "height": 93,
   "pixel": 1
  },
  "unit_role_angel_melee_bulwark": {
@@ -48227,7 +48227,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 91,
   "pixel": 1
  },
  "unit_role_angel_melee_duelist": {
@@ -48239,7 +48239,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 81,
+  "height": 96,
   "pixel": 1
  },
  "unit_role_angel_melee_juggernaut": {
@@ -48251,7 +48251,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 92,
+  "height": 97,
   "pixel": 1
  },
  "unit_role_angel_melee_mauler": {
@@ -48263,7 +48263,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 87,
+  "height": 92,
   "pixel": 1
  },
  "unit_role_angel_melee_pikeman": {
@@ -48275,7 +48275,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 99,
+  "height": 102,
   "pixel": 1
  },
  "unit_role_angel_melee_witch_hunter": {
@@ -48299,7 +48299,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 89,
+  "height": 99,
   "pixel": 1
  },
  "unit_role_angel_mounted_berserker": {
@@ -48311,7 +48311,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 93,
+  "height": 106,
   "pixel": 1
  },
  "unit_role_angel_mounted_duelist": {
@@ -48323,7 +48323,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 92,
+  "height": 106,
   "pixel": 1
  },
  "unit_role_angel_mounted_juggernaut": {
@@ -48335,7 +48335,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 98,
+  "height": 106,
   "pixel": 1
  },
  "unit_role_angel_mounted_melee_witch_hunter": {
@@ -48359,7 +48359,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 95,
+  "height": 101,
   "pixel": 1
  },
  "unit_role_angel_mounted_skirmisher": {
@@ -48371,7 +48371,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 91,
+  "height": 103,
   "pixel": 1
  },
  "unit_role_angel_mounted_witch_hunter": {
@@ -48383,7 +48383,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 98,
+  "height": 106,
   "pixel": 1
  },
  "unit_role_angel_paladin_bulwark": {
@@ -48395,7 +48395,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 99,
   "pixel": 1
  },
  "unit_role_angel_paladin_duelist": {
@@ -48407,7 +48407,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 100,
   "pixel": 1
  },
  "unit_role_angel_paladin_juggernaut": {
@@ -48419,7 +48419,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 84,
+  "height": 101,
   "pixel": 1
  },
  "unit_role_angel_paladin_pikeman": {
@@ -48431,7 +48431,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 99,
+  "height": 106,
   "pixel": 1
  },
  "unit_role_angel_paladin_witch_hunter": {
@@ -48443,7 +48443,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 96,
   "pixel": 1
  },
  "unit_role_angel_recon_abductor": {
@@ -48455,7 +48455,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 85,
+  "height": 90,
   "pixel": 1
  },
  "unit_role_angel_recon_duelist": {
@@ -48467,7 +48467,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 90,
   "pixel": 1
  },
  "unit_role_angel_recon_marksman": {
@@ -48479,7 +48479,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 79,
+  "height": 92,
   "pixel": 1
  },
  "unit_role_angel_recon_reaper": {
@@ -48491,7 +48491,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 90,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_angel_recon_skirmisher": {
@@ -48503,7 +48503,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 94,
   "pixel": 1
  },
  "unit_role_angel_recon_witch_hunter": {
@@ -48515,7 +48515,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 96,
   "pixel": 1
  },
  "unit_role_beastman_melee_berserker": {
@@ -48527,7 +48527,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 86,
+  "height": 93,
   "pixel": 1
  },
  "unit_role_beastman_melee_breacher": {
@@ -48539,7 +48539,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 93,
   "pixel": 1
  },
  "unit_role_beastman_melee_bulwark": {
@@ -48551,7 +48551,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 90,
   "pixel": 1
  },
  "unit_role_beastman_melee_duelist": {
@@ -48563,7 +48563,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 94,
   "pixel": 1
  },
  "unit_role_beastman_melee_juggernaut": {
@@ -48575,7 +48575,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 92,
+  "height": 95,
   "pixel": 1
  },
  "unit_role_beastman_melee_mauler": {
@@ -48587,7 +48587,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 91,
   "pixel": 1
  },
  "unit_role_beastman_melee_pikeman": {
@@ -48599,7 +48599,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 99,
+  "height": 104,
   "pixel": 1
  },
  "unit_role_beastman_melee_witch_hunter": {
@@ -48635,7 +48635,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 93,
+  "height": 90,
   "pixel": 1
  },
  "unit_role_centaur_mounted_duelist": {
@@ -48647,7 +48647,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 87,
+  "height": 97,
   "pixel": 1
  },
  "unit_role_centaur_mounted_juggernaut": {
@@ -48659,7 +48659,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 98,
+  "height": 99,
   "pixel": 1
  },
  "unit_role_centaur_mounted_melee_witch_hunter": {
@@ -48683,7 +48683,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 93,
+  "height": 96,
   "pixel": 1
  },
  "unit_role_centaur_mounted_skirmisher": {
@@ -48695,7 +48695,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 91,
+  "height": 99,
   "pixel": 1
  },
  "unit_role_centaur_mounted_witch_hunter": {
@@ -48707,7 +48707,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 96,
+  "height": 99,
   "pixel": 1
  },
  "unit_role_dark_elf_archer_fusillade": {
@@ -48719,7 +48719,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 87,
+  "height": 85,
   "pixel": 1
  },
  "unit_role_dark_elf_archer_harpoonist": {
@@ -48731,7 +48731,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 84,
+  "height": 94,
   "pixel": 1
  },
  "unit_role_dark_elf_archer_marksman": {
@@ -48743,7 +48743,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 90,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_dark_elf_archer_skirmisher": {
@@ -48755,7 +48755,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 81,
   "pixel": 1
  },
  "unit_role_dark_elf_archer_witch_hunter": {
@@ -48767,7 +48767,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 86,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_dark_elf_healer_bulwark": {
@@ -48779,7 +48779,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_dark_elf_healer_duelist": {
@@ -48791,7 +48791,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 72,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_dark_elf_healer_juggernaut": {
@@ -48803,7 +48803,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 92,
+  "height": 94,
   "pixel": 1
  },
  "unit_role_dark_elf_healer_physician": {
@@ -48815,7 +48815,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 86,
   "pixel": 1
  },
  "unit_role_dark_elf_healer_pikeman": {
@@ -48827,7 +48827,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 99,
+  "height": 97,
   "pixel": 1
  },
  "unit_role_dark_elf_healer_witch_hunter": {
@@ -48839,7 +48839,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_dark_elf_melee_berserker": {
@@ -48851,7 +48851,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 85,
+  "height": 88,
   "pixel": 1
  },
  "unit_role_dark_elf_melee_breacher": {
@@ -48863,7 +48863,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 86,
+  "height": 88,
   "pixel": 1
  },
  "unit_role_dark_elf_melee_bulwark": {
@@ -48875,7 +48875,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 85,
   "pixel": 1
  },
  "unit_role_dark_elf_melee_duelist": {
@@ -48887,7 +48887,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 85,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_dark_elf_melee_juggernaut": {
@@ -48899,7 +48899,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 92,
+  "height": 90,
   "pixel": 1
  },
  "unit_role_dark_elf_melee_mauler": {
@@ -48911,7 +48911,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 92,
+  "height": 86,
   "pixel": 1
  },
  "unit_role_dark_elf_melee_pikeman": {
@@ -48947,7 +48947,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 90,
+  "height": 95,
   "pixel": 1
  },
  "unit_role_dark_elf_mounted_berserker": {
@@ -48959,7 +48959,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 98,
+  "height": 99,
   "pixel": 1
  },
  "unit_role_dark_elf_mounted_duelist": {
@@ -48971,7 +48971,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 91,
+  "height": 99,
   "pixel": 1
  },
  "unit_role_dark_elf_mounted_juggernaut": {
@@ -48983,7 +48983,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 96,
+  "height": 99,
   "pixel": 1
  },
  "unit_role_dark_elf_mounted_melee_witch_hunter": {
@@ -49007,7 +49007,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 97,
+  "height": 91,
   "pixel": 1
  },
  "unit_role_dark_elf_mounted_skirmisher": {
@@ -49019,7 +49019,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 96,
+  "height": 99,
   "pixel": 1
  },
  "unit_role_dark_elf_mounted_witch_hunter": {
@@ -49031,7 +49031,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 98,
+  "height": 99,
   "pixel": 1
  },
  "unit_role_dark_elf_paladin_bulwark": {
@@ -49043,7 +49043,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 92,
   "pixel": 1
  },
  "unit_role_dark_elf_paladin_duelist": {
@@ -49055,7 +49055,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 93,
   "pixel": 1
  },
  "unit_role_dark_elf_paladin_juggernaut": {
@@ -49067,7 +49067,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 84,
+  "height": 94,
   "pixel": 1
  },
  "unit_role_dark_elf_paladin_pikeman": {
@@ -49091,7 +49091,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_dark_elf_recon_abductor": {
@@ -49103,7 +49103,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 81,
+  "height": 84,
   "pixel": 1
  },
  "unit_role_dark_elf_recon_duelist": {
@@ -49115,7 +49115,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 86,
+  "height": 94,
   "pixel": 1
  },
  "unit_role_dark_elf_recon_marksman": {
@@ -49127,7 +49127,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 87,
+  "height": 86,
   "pixel": 1
  },
  "unit_role_dark_elf_recon_reaper": {
@@ -49139,7 +49139,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 93,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_dark_elf_recon_skirmisher": {
@@ -49151,7 +49151,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 87,
   "pixel": 1
  },
  "unit_role_dark_elf_recon_witch_hunter": {
@@ -49163,7 +49163,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_demon_archer_fusillade": {
@@ -49175,7 +49175,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 83,
+  "height": 88,
   "pixel": 1
  },
  "unit_role_demon_archer_harpoonist": {
@@ -49187,7 +49187,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 97,
   "pixel": 1
  },
  "unit_role_demon_archer_marksman": {
@@ -49199,7 +49199,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 93,
+  "height": 92,
   "pixel": 1
  },
  "unit_role_demon_archer_skirmisher": {
@@ -49211,7 +49211,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 83,
   "pixel": 1
  },
  "unit_role_demon_archer_witch_hunter": {
@@ -49223,7 +49223,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 84,
+  "height": 92,
   "pixel": 1
  },
  "unit_role_demon_healer_bulwark": {
@@ -49235,7 +49235,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 92,
   "pixel": 1
  },
  "unit_role_demon_healer_duelist": {
@@ -49247,7 +49247,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 79,
+  "height": 92,
   "pixel": 1
  },
  "unit_role_demon_healer_juggernaut": {
@@ -49259,7 +49259,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 91,
+  "height": 95,
   "pixel": 1
  },
  "unit_role_demon_healer_physician": {
@@ -49271,7 +49271,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_demon_healer_pikeman": {
@@ -49283,7 +49283,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 96,
+  "height": 100,
   "pixel": 1
  },
  "unit_role_demon_healer_witch_hunter": {
@@ -49295,7 +49295,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 92,
   "pixel": 1
  },
  "unit_role_demon_melee_berserker": {
@@ -49307,7 +49307,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 87,
+  "height": 91,
   "pixel": 1
  },
  "unit_role_demon_melee_breacher": {
@@ -49319,7 +49319,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 87,
+  "height": 91,
   "pixel": 1
  },
  "unit_role_demon_melee_bulwark": {
@@ -49343,7 +49343,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 86,
+  "height": 92,
   "pixel": 1
  },
  "unit_role_demon_melee_juggernaut": {
@@ -49355,7 +49355,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 92,
+  "height": 93,
   "pixel": 1
  },
  "unit_role_demon_melee_mauler": {
@@ -49367,7 +49367,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_demon_melee_pikeman": {
@@ -49379,7 +49379,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 99,
+  "height": 102,
   "pixel": 1
  },
  "unit_role_demon_melee_witch_hunter": {
@@ -49403,7 +49403,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 91,
+  "height": 99,
   "pixel": 1
  },
  "unit_role_demon_mounted_berserker": {
@@ -49415,7 +49415,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 96,
+  "height": 97,
   "pixel": 1
  },
  "unit_role_demon_mounted_duelist": {
@@ -49427,7 +49427,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 92,
+  "height": 96,
   "pixel": 1
  },
  "unit_role_demon_mounted_juggernaut": {
@@ -49439,7 +49439,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 96,
+  "height": 97,
   "pixel": 1
  },
  "unit_role_demon_mounted_melee_witch_hunter": {
@@ -49463,7 +49463,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 98,
+  "height": 102,
   "pixel": 1
  },
  "unit_role_demon_mounted_skirmisher": {
@@ -49475,7 +49475,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 96,
+  "height": 100,
   "pixel": 1
  },
  "unit_role_demon_mounted_witch_hunter": {
@@ -49487,7 +49487,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 96,
+  "height": 102,
   "pixel": 1
  },
  "unit_role_demon_paladin_bulwark": {
@@ -49499,7 +49499,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 95,
   "pixel": 1
  },
  "unit_role_demon_paladin_duelist": {
@@ -49511,7 +49511,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 96,
   "pixel": 1
  },
  "unit_role_demon_paladin_juggernaut": {
@@ -49523,7 +49523,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 85,
+  "height": 97,
   "pixel": 1
  },
  "unit_role_demon_paladin_pikeman": {
@@ -49535,7 +49535,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 99,
+  "height": 102,
   "pixel": 1
  },
  "unit_role_demon_paladin_witch_hunter": {
@@ -49547,7 +49547,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 92,
   "pixel": 1
  },
  "unit_role_demon_recon_abductor": {
@@ -49559,7 +49559,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 78,
+  "height": 87,
   "pixel": 1
  },
  "unit_role_demon_recon_duelist": {
@@ -49571,7 +49571,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 85,
+  "height": 87,
   "pixel": 1
  },
  "unit_role_demon_recon_marksman": {
@@ -49583,7 +49583,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 85,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_demon_recon_reaper": {
@@ -49595,7 +49595,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 93,
+  "height": 94,
   "pixel": 1
  },
  "unit_role_demon_recon_skirmisher": {
@@ -49607,7 +49607,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 90,
   "pixel": 1
  },
  "unit_role_demon_recon_witch_hunter": {
@@ -49619,7 +49619,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 92,
   "pixel": 1
  },
  "unit_role_dwarf_archer_fusillade": {
@@ -49631,7 +49631,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 78,
+  "height": 76,
   "pixel": 1
  },
  "unit_role_dwarf_archer_harpoonist": {
@@ -49643,7 +49643,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 82,
+  "height": 84,
   "pixel": 1
  },
  "unit_role_dwarf_archer_marksman": {
@@ -49655,7 +49655,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 89,
+  "height": 79,
   "pixel": 1
  },
  "unit_role_dwarf_archer_skirmisher": {
@@ -49667,7 +49667,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 78,
+  "height": 72,
   "pixel": 1
  },
  "unit_role_dwarf_archer_witch_hunter": {
@@ -49679,7 +49679,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 78,
+  "height": 79,
   "pixel": 1
  },
  "unit_role_dwarf_healer_bulwark": {
@@ -49691,7 +49691,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 78,
+  "height": 79,
   "pixel": 1
  },
  "unit_role_dwarf_healer_duelist": {
@@ -49703,7 +49703,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 75,
+  "height": 79,
   "pixel": 1
  },
  "unit_role_dwarf_healer_juggernaut": {
@@ -49727,7 +49727,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 78,
+  "height": 77,
   "pixel": 1
  },
  "unit_role_dwarf_healer_pikeman": {
@@ -49739,7 +49739,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 89,
+  "height": 86,
   "pixel": 1
  },
  "unit_role_dwarf_healer_witch_hunter": {
@@ -49751,7 +49751,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 78,
+  "height": 79,
   "pixel": 1
  },
  "unit_role_dwarf_melee_berserker": {
@@ -49787,7 +49787,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 78,
+  "height": 76,
   "pixel": 1
  },
  "unit_role_dwarf_melee_duelist": {
@@ -49799,7 +49799,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 78,
+  "height": 79,
   "pixel": 1
  },
  "unit_role_dwarf_melee_juggernaut": {
@@ -49811,7 +49811,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 82,
+  "height": 80,
   "pixel": 1
  },
  "unit_role_dwarf_melee_mauler": {
@@ -49823,7 +49823,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 82,
+  "height": 77,
   "pixel": 1
  },
  "unit_role_dwarf_melee_pikeman": {
@@ -49835,7 +49835,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 89,
+  "height": 88,
   "pixel": 1
  },
  "unit_role_dwarf_melee_witch_hunter": {
@@ -49859,7 +49859,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 87,
+  "height": 91,
   "pixel": 1
  },
  "unit_role_dwarf_mounted_berserker": {
@@ -49871,7 +49871,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 98,
+  "height": 81,
   "pixel": 1
  },
  "unit_role_dwarf_mounted_duelist": {
@@ -49883,7 +49883,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 91,
+  "height": 92,
   "pixel": 1
  },
  "unit_role_dwarf_mounted_juggernaut": {
@@ -49895,7 +49895,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 95,
+  "height": 87,
   "pixel": 1
  },
  "unit_role_dwarf_mounted_melee_witch_hunter": {
@@ -49919,7 +49919,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 98,
+  "height": 92,
   "pixel": 1
  },
  "unit_role_dwarf_mounted_skirmisher": {
@@ -49931,7 +49931,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 96,
+  "height": 86,
   "pixel": 1
  },
  "unit_role_dwarf_mounted_witch_hunter": {
@@ -49943,7 +49943,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 98,
+  "height": 92,
   "pixel": 1
  },
  "unit_role_dwarf_paladin_bulwark": {
@@ -49955,7 +49955,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 78,
+  "height": 82,
   "pixel": 1
  },
  "unit_role_dwarf_paladin_duelist": {
@@ -49967,7 +49967,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 78,
+  "height": 83,
   "pixel": 1
  },
  "unit_role_dwarf_paladin_juggernaut": {
@@ -49979,7 +49979,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 80,
+  "height": 84,
   "pixel": 1
  },
  "unit_role_dwarf_paladin_pikeman": {
@@ -49991,7 +49991,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 89,
+  "height": 88,
   "pixel": 1
  },
  "unit_role_dwarf_paladin_witch_hunter": {
@@ -50003,7 +50003,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 78,
+  "height": 79,
   "pixel": 1
  },
  "unit_role_dwarf_recon_abductor": {
@@ -50015,7 +50015,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 77,
+  "height": 75,
   "pixel": 1
  },
  "unit_role_dwarf_recon_duelist": {
@@ -50027,7 +50027,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 78,
+  "height": 75,
   "pixel": 1
  },
  "unit_role_dwarf_recon_marksman": {
@@ -50039,7 +50039,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 84,
+  "height": 75,
   "pixel": 1
  },
  "unit_role_dwarf_recon_reaper": {
@@ -50051,7 +50051,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 89,
+  "height": 81,
   "pixel": 1
  },
  "unit_role_dwarf_recon_skirmisher": {
@@ -50063,7 +50063,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 78,
+  "height": 77,
   "pixel": 1
  },
  "unit_role_dwarf_recon_witch_hunter": {
@@ -50075,7 +50075,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 78,
+  "height": 79,
   "pixel": 1
  },
  "unit_role_elf_archer_fusillade": {
@@ -50087,7 +50087,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 82,
+  "height": 85,
   "pixel": 1
  },
  "unit_role_elf_archer_harpoonist": {
@@ -50099,7 +50099,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 78,
+  "height": 94,
   "pixel": 1
  },
  "unit_role_elf_archer_marksman": {
@@ -50111,7 +50111,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 95,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_elf_archer_skirmisher": {
@@ -50123,7 +50123,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 81,
   "pixel": 1
  },
  "unit_role_elf_archer_witch_hunter": {
@@ -50135,7 +50135,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_elf_healer_bulwark": {
@@ -50147,7 +50147,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_elf_healer_duelist": {
@@ -50159,7 +50159,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 84,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_elf_healer_juggernaut": {
@@ -50183,7 +50183,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 86,
   "pixel": 1
  },
  "unit_role_elf_healer_pikeman": {
@@ -50195,7 +50195,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 99,
+  "height": 97,
   "pixel": 1
  },
  "unit_role_elf_healer_witch_hunter": {
@@ -50207,7 +50207,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_elf_melee_berserker": {
@@ -50219,7 +50219,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 83,
+  "height": 88,
   "pixel": 1
  },
  "unit_role_elf_melee_breacher": {
@@ -50231,7 +50231,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 84,
+  "height": 88,
   "pixel": 1
  },
  "unit_role_elf_melee_bulwark": {
@@ -50243,7 +50243,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 85,
   "pixel": 1
  },
  "unit_role_elf_melee_duelist": {
@@ -50255,7 +50255,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 83,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_elf_melee_juggernaut": {
@@ -50267,7 +50267,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 92,
+  "height": 90,
   "pixel": 1
  },
  "unit_role_elf_melee_mauler": {
@@ -50279,7 +50279,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 90,
+  "height": 86,
   "pixel": 1
  },
  "unit_role_elf_melee_pikeman": {
@@ -50315,7 +50315,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 90,
+  "height": 99,
   "pixel": 1
  },
  "unit_role_elf_mounted_berserker": {
@@ -50327,7 +50327,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 95,
+  "height": 99,
   "pixel": 1
  },
  "unit_role_elf_mounted_duelist": {
@@ -50339,7 +50339,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 97,
+  "height": 99,
   "pixel": 1
  },
  "unit_role_elf_mounted_juggernaut": {
@@ -50351,7 +50351,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 98,
+  "height": 99,
   "pixel": 1
  },
  "unit_role_elf_mounted_melee_witch_hunter": {
@@ -50375,7 +50375,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 98,
+  "height": 99,
   "pixel": 1
  },
  "unit_role_elf_mounted_skirmisher": {
@@ -50387,7 +50387,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 98,
+  "height": 99,
   "pixel": 1
  },
  "unit_role_elf_mounted_witch_hunter": {
@@ -50399,7 +50399,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 98,
+  "height": 99,
   "pixel": 1
  },
  "unit_role_elf_paladin_bulwark": {
@@ -50411,7 +50411,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 92,
   "pixel": 1
  },
  "unit_role_elf_paladin_duelist": {
@@ -50423,7 +50423,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 93,
   "pixel": 1
  },
  "unit_role_elf_paladin_juggernaut": {
@@ -50435,7 +50435,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 91,
+  "height": 94,
   "pixel": 1
  },
  "unit_role_elf_paladin_pikeman": {
@@ -50459,7 +50459,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_elf_recon_abductor": {
@@ -50471,7 +50471,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 78,
+  "height": 84,
   "pixel": 1
  },
  "unit_role_elf_recon_duelist": {
@@ -50495,7 +50495,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 86,
   "pixel": 1
  },
  "unit_role_elf_recon_reaper": {
@@ -50507,7 +50507,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 89,
+  "height": 91,
   "pixel": 1
  },
  "unit_role_elf_recon_skirmisher": {
@@ -50519,7 +50519,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 87,
   "pixel": 1
  },
  "unit_role_elf_recon_witch_hunter": {
@@ -50531,7 +50531,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_human_archer_fusillade": {
@@ -50543,7 +50543,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 86,
+  "height": 85,
   "pixel": 1
  },
  "unit_role_human_archer_harpoonist": {
@@ -50555,7 +50555,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 94,
   "pixel": 1
  },
  "unit_role_human_archer_marksman": {
@@ -50567,7 +50567,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 90,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_human_archer_skirmisher": {
@@ -50579,7 +50579,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 81,
   "pixel": 1
  },
  "unit_role_human_archer_witch_hunter": {
@@ -50591,7 +50591,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 81,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_human_healer_bulwark": {
@@ -50603,7 +50603,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_human_healer_duelist": {
@@ -50615,7 +50615,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 79,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_human_healer_juggernaut": {
@@ -50627,7 +50627,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 92,
+  "height": 94,
   "pixel": 1
  },
  "unit_role_human_healer_physician": {
@@ -50639,7 +50639,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 86,
   "pixel": 1
  },
  "unit_role_human_healer_pikeman": {
@@ -50651,7 +50651,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 99,
+  "height": 97,
   "pixel": 1
  },
  "unit_role_human_healer_witch_hunter": {
@@ -50663,7 +50663,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_human_melee_berserker": {
@@ -50675,7 +50675,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 81,
+  "height": 88,
   "pixel": 1
  },
  "unit_role_human_melee_breacher": {
@@ -50699,7 +50699,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 85,
   "pixel": 1
  },
  "unit_role_human_melee_duelist": {
@@ -50711,7 +50711,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 86,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_human_melee_juggernaut": {
@@ -50723,7 +50723,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 92,
+  "height": 90,
   "pixel": 1
  },
  "unit_role_human_melee_mauler": {
@@ -50735,7 +50735,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 92,
+  "height": 86,
   "pixel": 1
  },
  "unit_role_human_melee_pikeman": {
@@ -50771,7 +50771,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 91,
+  "height": 95,
   "pixel": 1
  },
  "unit_role_human_mounted_berserker": {
@@ -50783,7 +50783,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 95,
+  "height": 99,
   "pixel": 1
  },
  "unit_role_human_mounted_duelist": {
@@ -50795,7 +50795,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 95,
+  "height": 99,
   "pixel": 1
  },
  "unit_role_human_mounted_juggernaut": {
@@ -50807,7 +50807,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 98,
+  "height": 99,
   "pixel": 1
  },
  "unit_role_human_mounted_melee_witch_hunter": {
@@ -50831,7 +50831,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 98,
+  "height": 92,
   "pixel": 1
  },
  "unit_role_human_mounted_skirmisher": {
@@ -50843,7 +50843,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 98,
+  "height": 99,
   "pixel": 1
  },
  "unit_role_human_mounted_witch_hunter": {
@@ -50855,7 +50855,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 98,
+  "height": 99,
   "pixel": 1
  },
  "unit_role_human_paladin_bulwark": {
@@ -50867,7 +50867,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 92,
   "pixel": 1
  },
  "unit_role_human_paladin_duelist": {
@@ -50879,7 +50879,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 93,
   "pixel": 1
  },
  "unit_role_human_paladin_juggernaut": {
@@ -50891,7 +50891,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 85,
+  "height": 94,
   "pixel": 1
  },
  "unit_role_human_paladin_pikeman": {
@@ -50915,7 +50915,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_human_recon_abductor": {
@@ -50927,7 +50927,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 77,
+  "height": 84,
   "pixel": 1
  },
  "unit_role_human_recon_duelist": {
@@ -50939,7 +50939,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 94,
   "pixel": 1
  },
  "unit_role_human_recon_marksman": {
@@ -50951,7 +50951,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 86,
   "pixel": 1
  },
  "unit_role_human_recon_reaper": {
@@ -50963,7 +50963,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 95,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_human_recon_skirmisher": {
@@ -50975,7 +50975,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 87,
   "pixel": 1
  },
  "unit_role_human_recon_witch_hunter": {
@@ -50987,7 +50987,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_lizardman_healer_bulwark": {
@@ -50999,7 +50999,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_lizardman_healer_duelist": {
@@ -51011,7 +51011,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 75,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_lizardman_healer_juggernaut": {
@@ -51023,7 +51023,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 89,
+  "height": 92,
   "pixel": 1
  },
  "unit_role_lizardman_healer_physician": {
@@ -51035,7 +51035,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 86,
   "pixel": 1
  },
  "unit_role_lizardman_healer_pikeman": {
@@ -51047,7 +51047,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 99,
+  "height": 92,
   "pixel": 1
  },
  "unit_role_lizardman_healer_witch_hunter": {
@@ -51059,7 +51059,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_lizardman_recon_abductor": {
@@ -51071,7 +51071,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 86,
+  "height": 83,
   "pixel": 1
  },
  "unit_role_lizardman_recon_duelist": {
@@ -51083,7 +51083,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 84,
   "pixel": 1
  },
  "unit_role_lizardman_recon_marksman": {
@@ -51095,7 +51095,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 93,
+  "height": 86,
   "pixel": 1
  },
  "unit_role_lizardman_recon_reaper": {
@@ -51107,7 +51107,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 93,
+  "height": 88,
   "pixel": 1
  },
  "unit_role_lizardman_recon_skirmisher": {
@@ -51119,7 +51119,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 87,
   "pixel": 1
  },
  "unit_role_lizardman_recon_witch_hunter": {
@@ -51131,7 +51131,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_orc_archer_fusillade": {
@@ -51143,7 +51143,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 84,
+  "height": 87,
   "pixel": 1
  },
  "unit_role_orc_archer_harpoonist": {
@@ -51155,7 +51155,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 92,
+  "height": 96,
   "pixel": 1
  },
  "unit_role_orc_archer_marksman": {
@@ -51167,7 +51167,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 87,
+  "height": 91,
   "pixel": 1
  },
  "unit_role_orc_archer_skirmisher": {
@@ -51179,7 +51179,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 83,
   "pixel": 1
  },
  "unit_role_orc_archer_witch_hunter": {
@@ -51191,7 +51191,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 80,
+  "height": 91,
   "pixel": 1
  },
  "unit_role_orc_healer_bulwark": {
@@ -51203,7 +51203,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 91,
   "pixel": 1
  },
  "unit_role_orc_healer_duelist": {
@@ -51215,7 +51215,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 76,
+  "height": 91,
   "pixel": 1
  },
  "unit_role_orc_healer_juggernaut": {
@@ -51227,7 +51227,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 92,
+  "height": 94,
   "pixel": 1
  },
  "unit_role_orc_healer_physician": {
@@ -51263,7 +51263,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 91,
   "pixel": 1
  },
  "unit_role_orc_melee_berserker": {
@@ -51275,7 +51275,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 81,
+  "height": 90,
   "pixel": 1
  },
  "unit_role_orc_melee_breacher": {
@@ -51287,7 +51287,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 84,
+  "height": 90,
   "pixel": 1
  },
  "unit_role_orc_melee_bulwark": {
@@ -51299,7 +51299,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 87,
   "pixel": 1
  },
  "unit_role_orc_melee_duelist": {
@@ -51311,7 +51311,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 82,
+  "height": 91,
   "pixel": 1
  },
  "unit_role_orc_melee_juggernaut": {
@@ -51335,7 +51335,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 85,
+  "height": 88,
   "pixel": 1
  },
  "unit_role_orc_melee_pikeman": {
@@ -51347,7 +51347,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 99,
+  "height": 101,
   "pixel": 1
  },
  "unit_role_orc_melee_witch_hunter": {
@@ -51371,7 +51371,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 86,
+  "height": 100,
   "pixel": 1
  },
  "unit_role_orc_mounted_berserker": {
@@ -51383,7 +51383,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 93,
+  "height": 94,
   "pixel": 1
  },
  "unit_role_orc_mounted_duelist": {
@@ -51395,7 +51395,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 90,
+  "height": 94,
   "pixel": 1
  },
  "unit_role_orc_mounted_juggernaut": {
@@ -51407,7 +51407,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 98,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_orc_mounted_melee_witch_hunter": {
@@ -51431,7 +51431,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 95,
+  "height": 101,
   "pixel": 1
  },
  "unit_role_orc_mounted_skirmisher": {
@@ -51443,7 +51443,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 96,
+  "height": 94,
   "pixel": 1
  },
  "unit_role_orc_mounted_witch_hunter": {
@@ -51455,7 +51455,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 95,
+  "height": 96,
   "pixel": 1
  },
  "unit_role_orc_paladin_bulwark": {
@@ -51467,7 +51467,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 94,
   "pixel": 1
  },
  "unit_role_orc_paladin_duelist": {
@@ -51479,7 +51479,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 84,
+  "height": 95,
   "pixel": 1
  },
  "unit_role_orc_paladin_juggernaut": {
@@ -51491,7 +51491,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 86,
+  "height": 96,
   "pixel": 1
  },
  "unit_role_orc_paladin_pikeman": {
@@ -51503,7 +51503,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 99,
+  "height": 101,
   "pixel": 1
  },
  "unit_role_orc_paladin_witch_hunter": {
@@ -51515,7 +51515,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 87,
+  "height": 91,
   "pixel": 1
  },
  "unit_role_orc_recon_abductor": {
@@ -51527,7 +51527,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 74,
+  "height": 86,
   "pixel": 1
  },
  "unit_role_orc_recon_duelist": {
@@ -51539,7 +51539,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 80,
+  "height": 86,
   "pixel": 1
  },
  "unit_role_orc_recon_marksman": {
@@ -51551,7 +51551,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 81,
+  "height": 88,
   "pixel": 1
  },
  "unit_role_orc_recon_reaper": {
@@ -51575,7 +51575,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_orc_recon_witch_hunter": {
@@ -51587,7 +51587,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 86,
+  "height": 91,
   "pixel": 1
  },
  "unit_role_undead_melee_berserker": {
@@ -51599,7 +51599,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 85,
+  "height": 88,
   "pixel": 1
  },
  "unit_role_undead_melee_breacher": {
@@ -51623,7 +51623,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 85,
   "pixel": 1
  },
  "unit_role_undead_melee_duelist": {
@@ -51635,7 +51635,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 85,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_undead_melee_juggernaut": {
@@ -51647,7 +51647,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 92,
+  "height": 90,
   "pixel": 1
  },
  "unit_role_undead_melee_mauler": {
@@ -51659,7 +51659,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 85,
+  "height": 86,
   "pixel": 1
  },
  "unit_role_undead_melee_pikeman": {
@@ -51695,7 +51695,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 83,
+  "height": 88,
   "pixel": 1
  },
  "unit_role_vampire_melee_breacher": {
@@ -51707,7 +51707,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 85,
+  "height": 88,
   "pixel": 1
  },
  "unit_role_vampire_melee_bulwark": {
@@ -51719,7 +51719,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 85,
   "pixel": 1
  },
  "unit_role_vampire_melee_duelist": {
@@ -51731,7 +51731,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 87,
+  "height": 89,
   "pixel": 1
  },
  "unit_role_vampire_melee_juggernaut": {
@@ -51743,7 +51743,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 92,
+  "height": 90,
   "pixel": 1
  },
  "unit_role_vampire_melee_mauler": {
@@ -51755,7 +51755,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 87,
+  "height": 86,
   "pixel": 1
  },
  "unit_role_vampire_melee_pikeman": {
