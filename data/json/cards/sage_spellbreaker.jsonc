@@ -35,9 +35,9 @@
     }
   ],
   "text": {
-    "TXT_KEY_TECH_CARD_SPELLBREAKER": "Spellbreaker",
+    "TXT_KEY_TECH_CARD_SPELLBREAKER": "Blade of Dispelling",
     "TXT_KEY_TECH_CARD_SPELLBREAKER_HELP": "[ICON_BULLET]Promotion Spellbreaker, for melee units of level 2 or more.[NEWLINE][ICON_BULLET]In battle, each hit it lands ends the target's charms and the battle effects of its dispellable promotions (Bless, Enchanted Blade, Shield of Faith, Stoneskin, ...) for the rest of the battle.[NEWLINE][ICON_BULLET]+100% damage to summoned units and illusions.",
-    "TXT_KEY_TECH_CARD_SPELLBREAKER_PEDIA": "Every ward has a seam, and the Spellbreaker's blade finds it.",
+    "TXT_KEY_TECH_CARD_SPELLBREAKER_PEDIA": "Every ward has a seam. The blade teaches its wielder to find it.",
     "TXT_KEY_PROMOTION_SPELLBREAKER": "Spellbreaker"
   }
 }

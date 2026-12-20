@@ -395,6 +395,7 @@ impl Game {
             return Err(LoadError::TrailingData(r.remaining()));
         }
         g.remove_old_aristocracy_yields();
+        g.retire_magocracy_wonder();
         Ok(g)
     }
 
@@ -420,6 +421,25 @@ impl Game {
             if self.players[p].improvement_yield_change[farm] == old {
                 self.players[p].improvement_yield_change[farm] = expected;
                 self.player_update_yield(p);
+            }
+        }
+    }
+
+    /// Old saves can still contain the stronghold that used to grant Magocracy.
+    /// The disabled tech keeps the saved indices stable. Leave the city and garrison intact.
+    fn retire_magocracy_wonder(&mut self) {
+        let Some(old) = self.d.ty::<TechType>("TECH_CARD_MAGOCRACY") else { return };
+        let Some(city) = self.cities.iter().find_map(|(id, c)| (c.wonder == Some(old)).then_some(id)) else { return };
+        self.cities[city].wonder = None;
+        let team = self.players[self.cities[city].owner].team;
+        if self.teams[team].has_tech[old] {
+            self.team_set_has_tech(team, old, false, None, false, false);
+            let gov = self.d.t::<CivicOptionType>("CIVICOPTION_GOVERNMENT");
+            let civic = self.d.t::<CivicType>("CIVIC_MAGOCRACY");
+            for p in self.player_ids() {
+                if self.players[p].team == team && self.players[p].civics[gov] == Some(civic) && !self.player_can_do_civics(p, Some(civic)) {
+                    self.player_set_civics(p, gov, Some(self.d.t("CIVIC_DESPOTISM")));
+                }
             }
         }
     }

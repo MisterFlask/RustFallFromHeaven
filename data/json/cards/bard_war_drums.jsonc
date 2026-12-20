@@ -66,9 +66,9 @@
     }
   ],
   "text": {
-    "TXT_KEY_TECH_CARD_WAR_DRUMS": "War Drums",
+    "TXT_KEY_TECH_CARD_WAR_DRUMS": "Drums of the Fearless",
     "TXT_KEY_TECH_CARD_WAR_DRUMS_HELP": "[ICON_BULLET]Can train the War Drummer (national unit, 2).[NEWLINE][ICON_BULLET]Drums: while a War Drummer fights in a battle, its side is immune to fear and has +1 speed in the first pass.",
-    "TXT_KEY_TECH_CARD_WAR_DRUMS_PEDIA": "A beat the whole line marches to, and that no howl from the dark can drown.",
+    "TXT_KEY_TECH_CARD_WAR_DRUMS_PEDIA": "No howl from the dark can drown the beat of these drums.",
     "TXT_KEY_UNIT_WAR_DRUMMER": "War Drummer",
     "TXT_KEY_UNIT_WAR_DRUMMER_PEDIA": "A drummer of the host, who sets the pace of the charge.",
     "TXT_KEY_UNIT_WAR_DRUMMER_STRATEGY": "March it with the army that will meet undead, demons or dragons: the line does not break in fear, and acts first in the first pass against units of its own speed."

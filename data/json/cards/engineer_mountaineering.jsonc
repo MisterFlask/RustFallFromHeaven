@@ -19,8 +19,8 @@
     }
   ],
   "text": {
-    "TXT_KEY_TECH_CARD_MOUNTAINEERING": "Mountaineering",
+    "TXT_KEY_TECH_CARD_MOUNTAINEERING": "Stairway to the Peaks",
     "TXT_KEY_TECH_CARD_MOUNTAINEERING_HELP": "[ICON_BULLET]Your land units can enter peaks, at 3 moves.[NEWLINE][ICON_BULLET]Your land units on a peak get +50% defence and sight 3.",
-    "TXT_KEY_TECH_CARD_MOUNTAINEERING_PEDIA": "Guides, ropes and ice axes. The passes no army could cross become the high road of one."
+    "TXT_KEY_TECH_CARD_MOUNTAINEERING_PEDIA": "The guides who keep the stair know a route across every peak."
   }
 }

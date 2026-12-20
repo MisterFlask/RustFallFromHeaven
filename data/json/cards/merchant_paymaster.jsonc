@@ -73,9 +73,9 @@
     }
   ],
   "text": {
-    "TXT_KEY_TECH_CARD_PAYMASTER": "Paymaster",
+    "TXT_KEY_TECH_CARD_PAYMASTER": "Mercenaries' Treasury",
     "TXT_KEY_TECH_CARD_PAYMASTER_HELP": "[ICON_BULLET]Allows the Paymaster (national: 1 at the normal cost, then 500% each).[NEWLINE][ICON_BULLET]Buy Out: an adjacent unit of a civilization you are at war with joins you, for 3 times its production cost in gold. Not heroes or world units.",
-    "TXT_KEY_TECH_CARD_PAYMASTER_PEDIA": "A great merchant's paymaster knows that every soldier has a price.",
+    "TXT_KEY_TECH_CARD_PAYMASTER_PEDIA": "The treasury keeps a purse for every captain, even those who march under an enemy flag.",
     "TXT_KEY_UNIT_PAYMASTER": "Paymaster",
     "TXT_KEY_UNIT_PAYMASTER_PEDIA": "A paymaster with a chest of coin and a list of names in the enemy camp.",
     "TXT_KEY_UNIT_PAYMASTER_STRATEGY": "Buy Out: an adjacent enemy unit joins you for 3 times its production cost in gold.",

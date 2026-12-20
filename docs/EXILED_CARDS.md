@@ -2,6 +2,8 @@
 
 When Great Person cards (suits + `SPELL_DISCOVER_CARD`) were scrapped in favour of **True Wonders** housed in barbarian strongholds (2026-12-17, `docs/CARDS.md`), **54 high-impact persistent cards** became capturable True Wonders (`ffh_core::deck::is_true_wonder`), with National/World Wonder buildings held directly inside their stronghold (`wonder_building`).
 
+**Magocracy** has since moved to the regular government choices at Sorcery, leaving [53 active Wonders](STRONGHOLD_WONDERS.md). Its disabled technology entry preserves saved indices.
+
 The **50 cards** below are excluded from barbarian stronghold spawning and unreachable in normal games:
 - **30 one-shot world spells and new-civilization spawners** (`SpellInfo::once` or `SpellInfo::global`), which do not fit a capturable city wonder.
 - **20 Tier C persistent cards** (`EXILED_WONDERS` in `crates/ffh-core/src/deck/mod.rs`) trimmed for being over-gated, plain stat sticks, high-micro, or non-national city-defense buildings that clash with capturable strongholds.

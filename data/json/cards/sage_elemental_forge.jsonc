@@ -115,9 +115,9 @@
     }
   ],
   "text": {
-    "TXT_KEY_TECH_CARD_ELEMENTAL_FORGE": "Elemental Forge",
-    "TXT_KEY_TECH_CARD_ELEMENTAL_FORGE_HELP": "[ICON_BULLET]Allows the Elemental Forge, built as a Fire Forge (needs Fire mana) or a Storm Forge (needs Air mana); a city has one or the other.[NEWLINE][ICON_BULLET]Units trained in a Fire Forge's city: their physical attack deals fire damage (the target's fire resistance cuts it) and they are immune to fire.[NEWLINE][ICON_BULLET]Units trained in a Storm Forge's city: the same with lightning.",
-    "TXT_KEY_TECH_CARD_ELEMENTAL_FORGE_PEDIA": "A great sage binds an element into the anvil, and every blade struck on it carries the element after.",
+    "TXT_KEY_TECH_CARD_ELEMENTAL_FORGE": "Anvil of Fire and Storm",
+    "TXT_KEY_TECH_CARD_ELEMENTAL_FORGE_HELP": "[ICON_BULLET]Build a Fire Forge with Fire mana or a Storm Forge with Air mana. Each city can have only one of the two.[NEWLINE][ICON_BULLET]Units trained in a Fire Forge's city: their physical attack deals fire damage (the target's fire resistance cuts it) and they are immune to fire.[NEWLINE][ICON_BULLET]Units trained in a Storm Forge's city: the same with lightning.",
+    "TXT_KEY_TECH_CARD_ELEMENTAL_FORGE_PEDIA": "The smith who strikes this anvil hears thunder or sees flame. Every blade carries the chosen element away with it.",
     "TXT_KEY_BUILDING_FIRE_FORGE": "Fire Forge",
     "TXT_KEY_BUILDING_FIRE_FORGE_PEDIA": "An Elemental Forge bound to fire. The blades it makes burn what they cut, and fire does not touch their bearers.",
     "TXT_KEY_BUILDING_STORM_FORGE": "Storm Forge",

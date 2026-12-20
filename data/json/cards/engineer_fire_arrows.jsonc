@@ -29,9 +29,9 @@
     }
   ],
   "text": {
-    "TXT_KEY_TECH_CARD_FIRE_ARROWS": "Fire Arrows",
+    "TXT_KEY_TECH_CARD_FIRE_ARROWS": "Brazier of the Archers",
     "TXT_KEY_TECH_CARD_FIRE_ARROWS_HELP": "[ICON_BULLET]Allows the Fire Arrows promotion (archers).[NEWLINE][ICON_BULLET]Fire Arrows: +100% damage to city guards.",
-    "TXT_KEY_TECH_CARD_FIRE_ARROWS_PEDIA": "Pitch, tow and a brazier behind the line: the palisade burns before the gate is reached.",
+    "TXT_KEY_TECH_CARD_FIRE_ARROWS_PEDIA": "Archers dip their arrows in pitch and light them at the brazier. By the time the army reaches the gate, the palisade is burning.",
     "TXT_KEY_PROMOTION_FIRE_ARROWS": "Fire Arrows",
     "TXT_KEY_PROMOTION_FIRE_ARROWS_PEDIA": "Arrows that burn the walls instead of the men behind them."
   }

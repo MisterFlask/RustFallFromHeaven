@@ -6,7 +6,9 @@ how a card is added. The design, the owner's verdicts and every card's spec are 
 
 ## 1. True Wonders in barbarian strongholds
 
-*(2026-12-17/18: replaced the great-person card deck. Suits, `Unit::card`, and `SPELL_DISCOVER_CARD` are removed; 50 cards — 30 one-shot world spells/new-civ spawners and 20 trimmed Tier C cards — are exiled to `docs/EXILED_CARDS.md`, leaving 54 active True Wonders.)*
+*(2026-12-17/18: replaced the great-person card deck. Suits, `Unit::card`, and `SPELL_DISCOVER_CARD` are removed; 50 cards — 30 one-shot world spells/new-civ spawners and 20 trimmed Tier C cards — are exiled to `docs/EXILED_CARDS.md`, leaving 54 active True Wonders at that time.)*
+
+**Current roster** — [53 stronghold Wonders, their rewards, and former names](STRONGHOLD_WONDERS.md). Magocracy is a Government civic unlocked by Sorcery. Citadels, relics, and other Wonders have their own names. Keep the name of a prebuilt Wonder building identical to its map label, and give ordinary unlocks such as units, promotions, and constructible buildings their own names.
 
 **A True Wonder is a card tech** (`TechInfo::card.is_some()`) in the curated persistent pool (`ffh_core::deck::is_true_wonder`). It is never researched or traded (`disable` is forced).
 
@@ -17,14 +19,14 @@ how a card is added. The design, the owner's verdicts and every card's spec are 
 - The tier (`band`) is the stronghold's, not the Wonder's: it is shown only on a barbarian stronghold, beside the keyword (`Stronghold (tier II)`, and `· II` on its ribbon), and the Stronghold reminder says what it is. A civilization's city shows none.
 - The twelve whose tech allows a World or National Wonder building (`deck::wonder_building`: the building stands in the stronghold and is never built) are one thing to the player, the Wonder: its help states the effect directly (no "Allows the ...", no production cost), the generated "Can Construct" line leaves its building out (`card_unlocks`), and the building's own entry does not list the Wonder as its requirement (`view/help/building.rs`). The city screen shows such a Wonder twice: its Wonder section, and its building in the Buildings list.
 
-**Where the rules do not yet treat a True Wonder as a wonder** (found 2026-12-19, not changed; the intent above says none of these is meant). The rules' wonder checks look at buildings, so they see the 2 True Wonders with a World Wonder building, see the 10 with a National Wonder building as national wonders (which limits nothing: `MAX_NATIONAL_WONDERS_PER_CITY` is -1 in this data), and do not see the 42 without a building:
-- `City::num_world_wonders`: Purchase Charter cannot buy a city with a World Wonder (`purchase_charter_eligible`, `world_spells.rs`), Hyborem's Whisper values one higher (`custom.rs`), the AI values one higher as a target (`campaign.rs`, `naval.rs`). A city holding one of the 52 others counts as having none. (The AI's raze choice checks `City::wonder` itself.)
-- The AI's price of a city (`prices.rs`) adds the production cost of its World Wonder buildings: nothing for the 52 others.
-- Score: the legacy score's wonder points (`Player::wonders_score`, 5 a wonder building) count none for the 42 without a building. The game score (score v2: people, land, knowledge) has no wonder part; a True Wonder's technology adds 1 to its holders' knowledge (`get_tech_score`), a wonder building nothing.
+**Where the rules do not yet treat a True Wonder as a wonder** (found 2026-12-19, not changed; the intent above says none of these is meant). The rules' wonder checks look at buildings, so they see the 2 True Wonders with a World Wonder building, see the 10 with a National Wonder building as national wonders (which limits nothing: `MAX_NATIONAL_WONDERS_PER_CITY` is -1 in this data), and do not see the 41 without a building:
+- `City::num_world_wonders`: Purchase Charter cannot buy a city with a World Wonder (`purchase_charter_eligible`, `world_spells.rs`), Hyborem's Whisper values one higher (`custom.rs`), the AI values one higher as a target (`campaign.rs`, `naval.rs`). A city holding one of the 51 others counts as having none. (The AI's raze choice checks `City::wonder` itself.)
+- The AI's price of a city (`prices.rs`) adds the production cost of its World Wonder buildings: nothing for the 51 others.
+- Score: the legacy score's wonder points (`Player::wonders_score`, 5 a wonder building) count none for the 41 without a building. The game score (score v2: people, land, knowledge) has no wonder part; a True Wonder's technology adds 1 to its holders' knowledge (`get_tech_score`), a wonder building nothing.
 - A True Wonder's technology is its team's: every member of the team of the city's owner has what it allows. A wonder building's effects are its owner's.
 
 - **Tier (`band`, 1 to 3):** sets the strength of the barbarian stronghold that houses the wonder at map generation (`Game::place_wonder_strongholds`, `crates/ffh-core/src/deck/mod.rs`).
-- **Direct National/World Wonder buildings (`wonder_building`):** any True Wonder that unlocks a National or World Wonder building (`max_player_instances == 1 || max_global_instances == 1` — e.g. *Wall of the Kings*, *Orrery of Ceridwen*, *Elemental Foundry*, *The Second Sky*, *Living Walls*, *Arcane Fortress*, *Hall of Judgment*, *Prize Courts*, *Spire of the Archmagi*, *Maponos's Cradle*, *Homunculus Vats*, *The Gilded Legion*) is **pre-built directly inside the barbarian stronghold** at mapgen, cannot be constructed elsewhere while placed, and is **always preserved on capture** (firing on-acquisition hooks such as *The Second Sky*'s site reveal and resetting *The Gilded Legion*'s chosen civ).
+- **Direct National/World Wonder buildings (`wonder_building`):** any True Wonder that unlocks a National or World Wonder building (`max_player_instances == 1 || max_global_instances == 1` — e.g. *Wall of the Kings*, *Orrery of Ceridwen*, *Elemental Foundry*, *Dome of the Second Sky*, *Living Walls*, *Arcane Fortress*, *Junil's Hall of Mercy*, *Admiralty Prize Court*, *Spire of the Archmagi*, *Maponos's Cradle*, *Homunculus Vats*, *Gilded Legion Hall*) is **pre-built directly inside the barbarian stronghold** at mapgen, cannot be constructed elsewhere while placed, and is **always preserved on capture** (firing on-acquisition hooks such as *Dome of the Second Sky*'s site reveal and resetting *Gilded Legion Hall*'s chosen civ).
 - **Faith (`card_religion`):** claiming a wonder with a faith spreads that religion to three of the conqueror's cities without it, the most populous first.
 
 **Strongholds at map generation** (`Game::place_wonder_strongholds`, called from `set_initial_items`, skipped under `GAMEOPTION_NO_BARBARIANS`):
@@ -564,7 +566,7 @@ ids) and docs/DECKS.md (sections 3, 9.4, 10.1, 12, 13).
 | M06 Beast Market | Merchant | built |
 | M10 Admiralty | Merchant | built (free picks: 5 experience, two promotions) |
 | G01 Elemental Foundry | Sage | built (300 hammers an elemental) |
-| G19 Magocracy | Sage | built |
+| G19 Magocracy | Government | Requires Sorcery. Its original data slots remain for save compatibility. |
 | P07 Golems of the Earthmother | Prophet (Runes of Kilmorph) | built |
 | Trading Post | Merchant | built (II; claims land plots only) |
 | Font of Rebirth | Prophet [good or neutral] | built |

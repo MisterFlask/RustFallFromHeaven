@@ -45,10 +45,10 @@
     }
   ],
   "text": {
-    "TXT_KEY_TECH_CARD_PRIZE_COURTS": "Prize Courts",
+    "TXT_KEY_TECH_CARD_PRIZE_COURTS": "Admiralty Prize Court",
     "TXT_KEY_TECH_CARD_PRIZE_COURTS_HELP": "[ICON_BULLET]Your ships capture the enemy ships they defeat: 50% chance.",
     "TXT_KEY_TECH_CARD_PRIZE_COURTS_PEDIA": "The courts sit in the harbor and judge every captured hull a lawful prize. Captains board instead of burning.",
-    "TXT_KEY_BUILDING_PRIZE_COURTS": "Prize Courts",
+    "TXT_KEY_BUILDING_PRIZE_COURTS": "Admiralty Prize Court",
     "TXT_KEY_BUILDING_PRIZE_COURTS_PEDIA": "The courts that judge captured ships lawful prizes of the realm."
   }
 }

@@ -431,7 +431,7 @@ mod tests {
     fn true_wonder_pool_excludes_one_shot_world_spells_and_exiled_tier_c() {
         let d = ffh_data::global();
         let wonders: Vec<TechType> = d.techs.keys().filter(|&t| is_true_wonder(d, t)).collect();
-        assert_eq!(wonders.len(), 54, "expected 54 curated True Wonders, got {}", wonders.len());
+        assert_eq!(wonders.len(), 53, "expected 53 curated True Wonders, got {}", wonders.len());
         for &t in &wonders {
             assert!(d.techs[t].disable, "{}: a True Wonder is not researched", d.techs[t].base.type_);
             assert!((1..=3).contains(&wonder_band(d, t)), "{}: band is 1..=3", d.techs[t].base.type_);
@@ -449,7 +449,7 @@ mod tests {
         assert!(!is_true_wonder(d, d.t::<TechType>("TECH_CARD_UNCONQUERED_CITY")));
         assert!(is_true_wonder(d, d.t::<TechType>("TECH_CARD_ELEMENTAL_FOUNDRY")));
         assert!(is_true_wonder(d, d.t::<TechType>("TECH_CARD_LIVING_WALLS")));
-        assert!(is_true_wonder(d, d.t::<TechType>("TECH_CARD_MAGOCRACY")));
+        assert!(!is_true_wonder(d, d.t::<TechType>("TECH_CARD_MAGOCRACY")));
     }
 
     #[test]
@@ -517,51 +517,77 @@ mod tests {
     }
 
     #[test]
-    fn capturing_wonder_city_grants_and_losing_it_revokes_including_civics() {
+    fn sorcery_alone_unlocks_magocracy_and_losing_a_wonder_does_not_revoke_it() {
         let mut g = game();
         let d = g.d;
-        let magocracy = d.t::<TechType>("TECH_CARD_MAGOCRACY");
         let civic = d.t::<CivicType>("CIVIC_MAGOCRACY");
-        let gov = d.civics[civic].civic_option_type.unwrap();
-        let barbarian = g.barbarian_player();
+        let gov = d.t::<CivicOptionType>("CIVICOPTION_GOVERNMENT");
+        let sorcery = d.t::<TechType>("TECH_SORCERY");
         let p0 = PlayerId(0);
         let p1 = PlayerId(1);
         let t0 = g.players[p0].team;
         let t1 = g.players[p1].team;
 
-        // Place a fresh barbarian stronghold with Magocracy.
-        let plot = g
-            .map
-            .plot_ids()
-            .find(|&t| !g.plot_is_water(t) && !g.plot_is_impassable(t) && !g.plot_is_city(t, false, None))
-            .expect("land");
-        let (x, y) = g.map.xy(plot);
-        g.player_found(barbarian, x, y);
-        let barb_city = g.map.plots[plot].plot_city.unwrap();
-        g.city_set_population(barb_city, 2);
-        g.cities[barb_city].wonder = Some(magocracy);
-        assert!(!g.teams[t0].has_tech[magocracy]);
+        assert_eq!(d.civics[civic].tech_prereq, Some(sorcery));
+        assert!(!g.player_can_do_civics(p0, Some(civic)));
+        g.team_set_has_tech(t0, sorcery, true, Some(p0), false, false);
+        assert!(!g.teams[t0].has_tech[d.t::<TechType>("TECH_ARCANE_LORE")]);
+        assert!(g.player_can_do_civics(p0, Some(civic)));
+        g.player_set_civics(p0, gov, Some(civic));
 
-        // Player 0 captures it: gains Magocracy and can adopt its civic.
+        let barb_city = found_stronghold(&mut g);
+        let plot = g.city_plot(barb_city);
+        let wonder = g.cities[barb_city].wonder.unwrap();
+        g.city_set_population(barb_city, 2);
         g.player_acquire_city(p0, barb_city, true, false, true);
         let c0 = g.map.plots[plot].plot_city.unwrap();
-        g.city_set_population(c0, 2);
-        assert_eq!(g.cities[c0].wonder, Some(magocracy));
-        assert!(g.teams[t0].has_tech[magocracy]);
-        g.player_set_civics(p0, gov, Some(civic));
-        assert_eq!(g.players[p0].civics[gov], Some(civic));
+        assert_eq!(g.cities[c0].wonder, Some(wonder));
+        assert!(g.teams[t0].has_tech[wonder]);
 
-        // Player 1 captures it from Player 0: Player 0 loses Magocracy + its civic, Player 1 gains it.
+        g.city_set_population(c0, 2);
         g.player_acquire_city(p1, c0, true, false, true);
         let c1 = g.map.plots[plot].plot_city.unwrap();
-        assert_eq!(g.cities[c1].wonder, Some(magocracy));
-        assert!(!g.teams[t0].has_tech[magocracy]);
-        assert_ne!(g.players[p0].civics[gov], Some(civic), "lost wonder reverts its civic");
-        assert!(g.teams[t1].has_tech[magocracy]);
+        assert_eq!(g.cities[c1].wonder, Some(wonder));
+        assert!(!g.teams[t0].has_tech[wonder]);
+        assert!(g.teams[t1].has_tech[wonder]);
+        assert_eq!(g.players[p0].civics[gov], Some(civic));
+        assert!(!g.player_can_do_civics(p1, Some(civic)));
 
-        // Razing the city removes the wonder from Player 1 too.
         g.city_kill(c1, true);
-        assert!(!g.teams[t1].has_tech[magocracy]);
+        assert!(!g.teams[t1].has_tech[wonder]);
+    }
+
+    #[test]
+    fn loading_a_retired_magocracy_wonder_preserves_the_city_and_checks_sorcery() {
+        let mut g = game();
+        let d = g.d;
+        let p = PlayerId(0);
+        let team = g.players[p].team;
+        let old = d.t::<TechType>("TECH_CARD_MAGOCRACY");
+        let civic = d.t::<CivicType>("CIVIC_MAGOCRACY");
+        let gov = d.t::<CivicOptionType>("CIVICOPTION_GOVERNMENT");
+        let c = found_barbarian_city(&mut g);
+        let plot = g.city_plot(c);
+        g.city_set_population(c, 2);
+        g.cities[c].wonder = Some(old);
+        let neutral = Game::load(d, &g.save()).unwrap();
+        assert_eq!(neutral.cities[c].wonder, None);
+        g.player_acquire_city(p, c, true, false, true);
+        let held = g.map.plots[plot].plot_city.unwrap();
+        assert!(g.teams[team].has_tech[old]);
+        g.player_set_civics(p, gov, Some(civic));
+        for knows_sorcery in [false, true] {
+            if knows_sorcery {
+                g.team_set_has_tech(team, d.t("TECH_SORCERY"), true, Some(p), false, false);
+            }
+            let loaded = Game::load(d, &g.save()).unwrap();
+            assert_eq!(loaded.cities[held].wonder, None);
+            assert!(!loaded.teams[team].has_tech[old]);
+            assert_eq!(loaded.players[p].civics[gov] == Some(civic), knows_sorcery);
+            assert_eq!(loaded.player_can_do_civics(p, Some(civic)), knows_sorcery);
+            let bytes = loaded.save();
+            assert_eq!(Game::load(d, &bytes).unwrap().save(), bytes);
+        }
     }
 
     /// A barbarian city founded by hand on a free land plot (founding distances respected).

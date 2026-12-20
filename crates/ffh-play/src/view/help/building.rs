@@ -747,7 +747,7 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     // A great-person card's key (docs/CARDS.md): the Gilded Legion.
     if *legion_cost_percent > 0 {
         h.push_str(NEWLINE);
-        h.push_str(&format!("[ICON_BULLET]Once built, choose a civilization you have met (the Gilded Legion action of a unit in the city): the city trains that civilization's unit of each class (not world units), with its own prerequisites, at {legion_cost_percent}% of its cost"));
+        h.push_str(&format!("[ICON_BULLET]Use the Gilded Legion action in this city to choose a civilization you have met. This city can train its units at {legion_cost_percent}% of their cost. Normal requirements apply. Excludes world units."));
     }
     if *all_city_defense_modifier != 0 {
         add(&mut h, "TXT_KEY_BUILDING_DEFENSE_MOD_ALL_CITIES", &[Arg::N(*all_city_defense_modifier)]);

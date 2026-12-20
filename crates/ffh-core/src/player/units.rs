@@ -617,7 +617,7 @@ impl Game {
             }
         }
 
-        // Card: Magocracy (docs/CARDS.md): the civics' unit cost modifiers.
+        // Magocracy changes unit production costs by combat class.
         let civic_modifier = self.player_civic_unit_cost_modifier(p, unit);
         if civic_modifier != 0 {
             production_needed *= max(0, 100 + civic_modifier);

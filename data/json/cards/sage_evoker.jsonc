@@ -35,9 +35,9 @@
     }
   ],
   "text": {
-    "TXT_KEY_TECH_CARD_EVOKER": "Evoker",
+    "TXT_KEY_TECH_CARD_EVOKER": "Tower of Evocation",
     "TXT_KEY_TECH_CARD_EVOKER_HELP": "[ICON_BULLET]Promotion Evoker, for casters of level 4 or more: in battle their damage spells deal +50% damage, the magic bolt included.[NEWLINE][ICON_BULLET]An Evoker casts no charms, hexes or heals.",
-    "TXT_KEY_TECH_CARD_EVOKER_PEDIA": "The Evoker gives up every gentler art for one: the bolt that kills.",
+    "TXT_KEY_TECH_CARD_EVOKER_PEDIA": "Those who climb the tower give up every gentler art for the bolt that kills.",
     "TXT_KEY_PROMOTION_EVOKER": "Evoker"
   }
 }

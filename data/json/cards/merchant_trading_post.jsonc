@@ -58,9 +58,9 @@
     }
   ],
   "text": {
-    "TXT_KEY_TECH_CARD_TRADING_POST": "Trading Post",
+    "TXT_KEY_TECH_CARD_TRADING_POST": "The Frontier Charter",
     "TXT_KEY_TECH_CARD_TRADING_POST_HELP": "[ICON_BULLET]Workers can build the Trading Post: outside every civilization's borders, at least 3 plots from any city.[NEWLINE][ICON_BULLET]Its plot and the land plots around it are your territory, whatever the culture, until it is pillaged.",
-    "TXT_KEY_TECH_CARD_TRADING_POST_PEDIA": "A great merchant charters a fortified post in the wilds, and the land around it answers to the crown.",
+    "TXT_KEY_TECH_CARD_TRADING_POST_PEDIA": "The charter grants merchants the right to claim the land around each fortified trading post.",
     "TXT_KEY_IMPROVEMENT_TRADING_POST": "Trading Post",
     "TXT_KEY_IMPROVEMENT_TRADING_POST_PEDIA": "A stockade, a storehouse and a flag far from the cities.",
     "TXT_KEY_IMPROVEMENT_TRADING_POST_HELP": "[ICON_BULLET]Built only outside every civilization's borders, at least 3 plots from any city.[NEWLINE][ICON_BULLET]Its plot and the land plots around it are its builder's territory, whatever the culture.[NEWLINE][ICON_BULLET]The claim ends when it is pillaged.",

@@ -156,7 +156,7 @@ fn magocracy_halves_the_casters_and_raises_the_rest() {
     let adept = d.t::<UnitType>("UNIT_ADEPT");
     let warrior = d.t::<UnitType>("UNIT_WARRIOR");
     let (a0, w0) = (g.player_get_production_needed_unit(p, adept), g.player_get_production_needed_unit(p, warrior));
-    card(&mut g, p, "TECH_CARD_MAGOCRACY");
+    assert!(g.player_can_do_civics(p, Some(d.t("CIVIC_MAGOCRACY"))));
     let gov = d.t::<CivicOptionType>("CIVICOPTION_GOVERNMENT");
     g.player_set_civics(p, gov, Some(d.t::<CivicType>("CIVIC_MAGOCRACY")));
     assert_eq!(g.player_get_production_needed_unit(p, adept), a0 / 2);

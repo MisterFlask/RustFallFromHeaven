@@ -47,9 +47,9 @@
     }
   ],
   "text": {
-    "TXT_KEY_TECH_CARD_BEAST_MARKET": "Beast Market",
+    "TXT_KEY_TECH_CARD_BEAST_MARKET": "The Wild Menagerie",
     "TXT_KEY_TECH_CARD_BEAST_MARKET_HELP": "[ICON_BULLET]Allows the Beast Market: its city can train Bears (75[ICON_PRODUCTION]), Lions (50[ICON_PRODUCTION]) and Tigers (75[ICON_PRODUCTION]).",
-    "TXT_KEY_TECH_CARD_BEAST_MARKET_PEDIA": "A great merchant opens a market where trappers sell the beasts of the wild to the army.",
+    "TXT_KEY_TECH_CARD_BEAST_MARKET_PEDIA": "Trappers bring bears, lions, and tigers to the menagerie. Its keepers teach them to hunt alongside soldiers.",
     "TXT_KEY_BUILDING_BEAST_MARKET": "Beast Market",
     "TXT_KEY_BUILDING_BEAST_MARKET_PEDIA": "Cages of bears, lions and tigers, sold to whoever pays."
   }

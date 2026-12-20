@@ -77,9 +77,9 @@
     }
   ],
   "text": {
-    "TXT_KEY_TECH_CARD_SIEGE_BALLISTA": "Siege Ballista",
+    "TXT_KEY_TECH_CARD_SIEGE_BALLISTA": "Great Ballista Works",
     "TXT_KEY_TECH_CARD_SIEGE_BALLISTA_HELP": "[ICON_BULLET]Allows the Siege Ballista: a tier 2 siege unit (100 [ICON_PRODUCTION]).[NEWLINE][ICON_BULLET]Its Bombard actions pierce: each also hits every other unit in the target's lane for 50% of the hit. Unlike other siege units, its hits can kill.",
-    "TXT_KEY_TECH_CARD_SIEGE_BALLISTA_PEDIA": "A great engineer's torsion engine. Its bolts pass through the first rank and into the second.",
+    "TXT_KEY_TECH_CARD_SIEGE_BALLISTA_PEDIA": "The engineers wind the great bows here. Their bolts pass through the first rank and into the second.",
     "TXT_KEY_UNIT_SIEGE_BALLISTA": "Siege Ballista",
     "TXT_KEY_UNIT_SIEGE_BALLISTA_PEDIA": "A great crossbow on a frame of oak, wound by four men. One bolt can pin a whole file of soldiers.",
     "TXT_KEY_UNIT_SIEGE_BALLISTA_STRATEGY": "Bring it against deep formations: each bolt hits the whole lane. A Catapult breaks walls better."

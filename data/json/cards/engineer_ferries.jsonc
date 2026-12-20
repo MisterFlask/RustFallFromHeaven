@@ -19,8 +19,8 @@
     }
   ],
   "text": {
-    "TXT_KEY_TECH_CARD_FERRIES": "Ferries",
+    "TXT_KEY_TECH_CARD_FERRIES": "The Ferryman's Bell",
     "TXT_KEY_TECH_CARD_FERRIES_HELP": "[ICON_BULLET]Your land units can enter a one-plot strait (a water plot with land on two opposite sides) as if it were land.",
-    "TXT_KEY_TECH_CARD_FERRIES_PEDIA": "Rafts on ropes across every narrow water. The island across the strait is a day's walk."
+    "TXT_KEY_TECH_CARD_FERRIES_PEDIA": "Ring the bell on either shore and a ferryman will carry the army across the strait."
   }
 }

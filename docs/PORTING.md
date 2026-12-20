@@ -1303,11 +1303,11 @@ flag.
     `SPELL_DISCOVER_CARD`). At map generation (`place_wonder_strongholds`), `(alive_civs + 2).clamp(3, 12)`
     barbarian strongholds of Tiers I, II, and III spawn across the map with garrison-locked
     defenders (`UNITAI_CITY_DEFENSE`), each housing one unique persistent True Wonder (`City::wonder`,
-    drawn from the 54 curated persistent cards; 30 one-shot world spells/new-civ spawners and 20
+    drawn from the 53 active Wonders in [the roster](STRONGHOLD_WONDERS.md); 30 one-shot world spells/new-civ spawners and 20
     Tier C cards are exiled to `docs/EXILED_CARDS.md`). Any True Wonder that unlocks a National or
     World Wonder building (`wonder_building`) is pre-built directly inside its stronghold, cannot
     be built elsewhere while placed, and is always preserved on capture (firing on-acquisition
-    hooks such as The Second Sky's site reveal). Holding the city grants its wonder tech to a
+    hooks such as the site reveal from Dome of the Second Sky). Holding the city grants its wonder tech to a
     non-barbarian team; losing or razing the city revokes it (and reverts any civic gated on it). Card techs are
     never researched or traded.
     A stronghold trains only what refills the garrison it was founded with, and never the
@@ -1533,8 +1533,11 @@ flag.
       with 5 experience.
     - *Elemental Foundry* (Sage, II, Elementalism; national building): trains Air, Earth, Fire and
       Water Elementals at 300 where its owner has that mana, one of each, then at 500%.
-    - *Magocracy* (Sage, III, Arcane Lore; Government civic): adept units cost 50% less, other units
-      25% more.
+    - *Magocracy* is a Government civic available with Sorcery alone. Arcane units cost
+      50% less and all other units cost 25% more. It no longer appears in strongholds.
+      Loading a save with the former Wonder removes the Wonder and its team unlock but
+      preserves the city, its garrison, and the saved technology indices. Rulers using
+      Magocracy keep it with Sorcery and return to Despotism otherwise.
     - *Golems of the Earthmother* (Prophet, the Runes of Kilmorph, Mithril Working): the Mithril
       Golem needs no Armageddon counter and costs 600.
     - *Trading Post* (Merchant, II, Trade; worker build): only outside every border, 3 plots or more

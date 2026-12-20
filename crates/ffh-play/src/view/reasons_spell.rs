@@ -192,7 +192,7 @@ fn sought_text(g: &Game, s: Sought) -> String {
         Sought::RepairTarget(c1, c2, p) => format!("Requires a damaged {} or {} unit, or a unit with {}, on the plot.", display(d, c1), display(d, c2), display(d, p)),
         Sought::ReligionCities(n, r, c) => format!("Requires {n} cities with {} that are not capitals, outside the {}.", display(d, r), display(d, c)),
         Sought::FamiliarCaster => "Requires a caster of yours with magic on the plot that no familiar is bound to.".to_string(),
-        Sought::LegionCity => "Cast in a city of yours whose Gilded Legion has not chosen.".to_string(),
+        Sought::LegionCity => "Use in your city with Gilded Legion Hall before choosing a civilization.".to_string(),
         Sought::LegionCivilization => "Requires a living civilization you have met, not barbarian, other than yours.".to_string(),
         Sought::BuyOutTarget => "Requires an enemy land unit next to the caster that you see, at a price you can pay.".to_string(),
         Sought::WalledCity => "Requires a city at war with you next to the caster, with guards.".to_string(),

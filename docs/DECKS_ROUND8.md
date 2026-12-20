@@ -120,7 +120,7 @@ Its battle hex stops enemy charges for the battle: mounted units and flankers ca
 the front of a lane.
 *Expert:* the answer to cavalry armies.
 
-**G19 Magocracy** · III · needs Arcane Lore · civic (Government)
+**G19 Magocracy** · now a regular Government civic unlocked by Sorcery
 Casters cost 50% less; other units cost 25% more.
 *Expert:* the mage empire's government.
 

@@ -180,6 +180,43 @@ fn astral_leap_is_cast_from_a_selected_unit_in_a_city() {
 }
 
 #[test]
+fn magocracy_appears_under_sorcery_and_needs_no_wonder() {
+    let mut s = duel(34);
+    let d = s.g.d;
+    let civic = d.t::<CivicType>("CIVIC_MAGOCRACY");
+    let tree = s.query(&Query::Techs).unwrap();
+    let sources: Vec<_> = arr(&tree, "techs").iter().filter(|t| {
+        t.get("unlocks").and_then(|u| u.get("civics")).and_then(Json::as_arr)
+            .is_some_and(|list| list.iter().any(|x| x.as_i64() == Some(civic.idx() as i64)))
+    }).collect();
+    assert_eq!(sources.len(), 1);
+    assert_eq!(sources[0].get("tech").and_then(Json::as_i64), Some(d.t::<TechType>("TECH_SORCERY").idx() as i64));
+    assert!(sources[0].get("help").and_then(Json::as_str).unwrap().contains("Magocracy"));
+    assert!(!s.g.player_can_do_civics(s.human, Some(civic)));
+    learn(&mut s, "TECH_SORCERY");
+    assert!(s.g.player_can_do_civics(s.human, Some(civic)));
+}
+
+#[test]
+fn wonders_have_distinct_names_and_match_their_prebuilt_buildings() {
+    let d = ffh_data::global();
+    let mut names = std::collections::BTreeSet::new();
+    for t in d.techs.keys().filter(|&t| ffh_core::deck::is_true_wonder(d, t)) {
+        let name = d.text.name(&d.techs[t].base.description);
+        assert!(!name.is_empty() && names.insert(name), "missing or duplicate Wonder name: {name}");
+        if let Some(b) = ffh_core::deck::wonder_building(d, t) {
+            assert_eq!(name, d.text.name(&d.buildings[b].base.description));
+        }
+        for u in d.units.iter().filter(|u| u.prereq_and_tech == Some(t)) {
+            assert_ne!(name, d.text.name(&u.base.description), "Wonder named after its recruit");
+        }
+        for p in d.promotions.iter().filter(|p| p.tech_prereq == Some(t)) {
+            assert_ne!(name, d.text.name(&p.base.description), "Wonder named after its promotion");
+        }
+    }
+}
+
+#[test]
 fn a_true_wonder_shows_on_its_city_and_transfers_on_capture() {
     let mut s = duel(34);
     let d = s.g.d;

@@ -51,9 +51,9 @@
     }
   ],
   "text": {
-    "TXT_KEY_TECH_CARD_CANAL_LOCKS": "Canal Locks",
+    "TXT_KEY_TECH_CARD_CANAL_LOCKS": "The Great Locks",
     "TXT_KEY_TECH_CARD_CANAL_LOCKS_HELP": "[ICON_BULLET]Workers can dig a Canal on a land plot in your borders next to water or to another canal.[NEWLINE][ICON_BULLET]Canal: ships can enter it, unless it is in the land of a civ at war with them.",
-    "TXT_KEY_TECH_CARD_CANAL_LOCKS_PEDIA": "A ditch walled with stone and closed by gates of oak. The locks lift a ship over the land between two seas.",
+    "TXT_KEY_TECH_CARD_CANAL_LOCKS_PEDIA": "A flight of oak gates lifts ships over the land between two seas.",
     "TXT_KEY_IMPROVEMENT_CANAL": "Canal",
     "TXT_KEY_IMPROVEMENT_CANAL_PEDIA": "A canal with locks, which carries ships over the land.",
     "TXT_KEY_BUILD_CANAL": "Dig Canal"
