@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { S } from "../app/state.js";
 import { SPRITES } from "../app/iso/sprites.js";
+import { KEY_POSES } from "../app/key_poses.js";
+import { POSE_WEAPONS } from "../app/pose_weapons.js";
 import { unitSpriteKeys } from "../app/iso.js";
 import { figOf } from "../app/battle_stage.js";
-import { roleSprite, unitStyle } from "../app/unit_art.js";
+import { paintUnit, roleSprite, unitStyle } from "../app/unit_art.js";
 import { civDye } from "../app/r3d/hd2d/civdye.js";
 
 const source = fs.readFileSync(new URL("../../../../data/json/promotions.jsonc", import.meta.url), "utf8");
@@ -42,6 +44,47 @@ test("each legal martial class and primary has its own sprite for every full set
   assert.equal(seen.size, 6 * 37);
 });
 
+test("every archetype figure, including the special bodies, has three distinct combat poses", () => {
+  const poses = ["attack", "dodge", "hit"];
+  for (const key of Object.keys(SPRITES).filter((k) => k.startsWith("unit_role_"))) {
+    const short = key.slice("unit_".length);
+    assert.deepEqual(KEY_POSES[short], poses, key);
+    const frames = [];
+    for (const pose of poses) {
+      const file = `../app/pose/${short}_${pose}.png`;
+      const png = fs.readFileSync(new URL(file, import.meta.url));
+      assert.equal(png.toString("hex", 0, 8), "89504e470d0a1a0a", file);
+      const width = png.readUInt32BE(16);
+      assert.ok(width >= 160 && width % 2 === 0, file);
+      assert.equal(png.readUInt32BE(20), 128, file);
+      assert.equal(png[25], 6, file); // RGBA
+      assert.ok(!frames.some((p) => p.equals(png)), file);
+      frames.push(png);
+    }
+  }
+});
+
+test("metal tint regions stay inside the combat frame and never recolor a pixel twice", () => {
+  for (const [key, poses] of Object.entries(POSE_WEAPONS)) {
+    assert.ok(key.startsWith("unit_role_") && SPRITES[key], key);
+    const short = key.slice("unit_".length);
+    for (const [pose, regions] of Object.entries(poses)) {
+      assert.ok(KEY_POSES[short].includes(pose), key);
+      const file = `../app/pose/${short}_${pose}.png`;
+      const png = fs.readFileSync(new URL(file, import.meta.url));
+      const width = png.readUInt32BE(16), height = png.readUInt32BE(20);
+      for (const [i, [x, y, right, bottom]] of regions.entries()) {
+        assert.ok([x, y, right, bottom].every(Number.isInteger), file);
+        assert.ok(0 <= x && x < right && right <= width, file);
+        assert.ok(0 <= y && y < bottom && bottom <= height, file);
+        for (const [l, t, r, b] of regions.slice(0, i)) {
+          assert.ok(right <= l || bottom <= t || x >= r || y >= b, file);
+        }
+      }
+    }
+  }
+});
+
 test("map and battle agree on a role, tier and material change independently of the body", () => {
   const look = { primary: promo("ARCHETYPE_WITCH_HUNTER"), race: promo("DARK_ELF"), metal: 1 };
   const key = unitSpriteKeys(warrior, "bannor", look)[0];
@@ -49,6 +92,7 @@ test("map and battle agree on a role, tier and material change independently of 
   const fig = figOf({ side: 0, unit_type: warrior, look }, [{ civ: 0 }]);
   assert.equal(fig.key, key);
   assert.equal(fig.anim, null);
+  assert.deepEqual(fig.poses, new Set(["attack", "hit", "dodge"]));
   assert.equal(fig.style.dye, "bannor");
   assert.equal(roleSprite(axeman, { ...look, secondary: 6 }), key);
   assert.equal(unitStyle(key, axeman, "bannor", look).tier, 2);
@@ -73,4 +117,33 @@ test("team dye on role sheets changes blue fabric and leaves skin and metal alon
   civDye(p, "bannor", true);
   assert.ok(p[0] > p[2]);
   assert.deepEqual(p.slice(4), before.slice(4));
+});
+
+test("the pose moves the metal tint without changing the team's cloth", () => {
+  const key = "unit_role_human_melee_mauler";
+  const savedDocument = globalThis.document;
+  const width = 160, height = 128;
+  const [x, y] = POSE_WEAPONS[key].attack[0];
+  const start = (y * width + x) * 4;
+  const paint = (metal, pose) => {
+    const data = new Uint8ClampedArray(width * height * 4);
+    // A silver hammer next to dark blue cloth inside the attack region, plus
+    // brighter blue fabric elsewhere on the same figure.
+    data.set([154, 150, 154, 255, 9, 16, 60, 255], start);
+    data.set([20, 80, 190, 255], 0);
+    const ctx = { drawImage() {}, getImageData: () => ({ data }), putImageData() {}, setTransform() {} };
+    globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+    paintUnit({ width, height }, { key, drawn: true, dye: "bannor", metal }, width, height, { battle: true, pose });
+    return data;
+  };
+  try {
+    const plain = paint(0, "attack"), strike = paint(3, "attack");
+    assert.notDeepEqual(strike.slice(start, start + 3), plain.slice(start, start + 3));
+    assert.deepEqual(strike.slice(start + 4, start + 8), plain.slice(start + 4, start + 8));
+    assert.deepEqual(strike.slice(0, 4), plain.slice(0, 4));
+    assert.deepEqual(paint(3, "hit"), plain);
+  } finally {
+    if (savedDocument === undefined) delete globalThis.document;
+    else globalThis.document = savedDocument;
+  }
 });

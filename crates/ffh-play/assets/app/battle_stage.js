@@ -230,13 +230,14 @@ const SRC = new WeakMap();
 const srcOf = (im) => im.src ?? SRC.get(im);
 
 /** Cache a figure variant separately from other equipment, tiers and team colours. */
-function loadImage(key, url, style = null) {
+function loadImage(key, url, style = null, pose = null) {
   if (IMG.has(key)) return Promise.resolve(IMG.get(key));
   if (PENDING.has(key)) return PENDING.get(key);
   const p = new Promise((resolve) => {
     const im = new Image();
     im.onload = () => {
-      const out = !style ? im : key.startsWith("anim:") ? paintUnit(im, style, 160, im.height) : paintUnit(im, style);
+      const width = key.startsWith("anim:") ? 160 : im.width;
+      const out = style ? paintUnit(im, style, width, im.height, { battle: true, pose }) : im;
       if (style) SRC.set(out, key);
       IMG.set(key, out);
       resolve(out);
@@ -424,7 +425,7 @@ export function loadArt({ fighters, plot, from, sides }) {
     for (const a of fig.anim ? Object.keys(ANIMS) : ["idle"]) {
       jobs.push(loadImage(dyedKey(fig, `anim:${fig.short}:${a}`), animUrl(fig.short, a), fig.style));
     }
-    for (const k of fig.poses) jobs.push(loadImage(dyedKey(fig, `pose:${fig.short}:${k}`), poseUrl(fig.short, k), fig.style));
+    for (const k of fig.poses) jobs.push(loadImage(dyedKey(fig, `pose:${fig.short}:${k}`), poseUrl(fig.short, k), fig.style, k));
   }
   for (const c of IMPACT_CARDS) for (const l of ["back", "front"]) jobs.push(loadImage(`fx:${c}:${l}`, fxUrl(c, l)));
   for (const c of SPELL_CARDS) for (const l of ["back", "front"]) jobs.push(loadImage(`fx:spell_${c}:${l}`, fxUrl(`spell_${c}`, l)));

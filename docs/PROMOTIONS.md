@@ -66,8 +66,10 @@ determines whether a disciple uses the robed set. The same check gates Physician
 
 The art lives in `tools/m7/roster/units/unit_role_*.png`. Each filename encodes
 the body, class and primary. `assets/app/unit_art.js` resolves the figure and
-paints the variants when the client loads a sprite. The asset test checks all
-six complete sets against the promotion data.
+paints the variants when the client loads a sprite. Each of the 291 figures
+has a separate attack, hit and dodge in `assets/app/pose/`. A healer uses the
+attack drawing for its action. The asset tests check the six complete sets
+against the promotion data and the combat poses for every figure.
 
 ## Martial archetypes
 
