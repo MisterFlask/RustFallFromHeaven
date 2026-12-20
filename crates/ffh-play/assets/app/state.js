@@ -382,8 +382,22 @@ export function option(name) {
 
 // ---------------------------------------------------------------------------------------------
 // Deferred popups (design §2.3, §5.1): what the player answers at a control point, in C++
-// order: events, votes, elections, crusade calls (not C++), research, idle cities. A popup set aside ("Later") stays aside for the
+// order: events, votes, elections, crusade calls, discoveries, research, idle cities. A popup set aside ("Later") stays aside for the
 // rest of the turn; the end-turn gate still counts it.
+
+/** Only new knowledge on the same side. A new game or load starts with a baseline view.
+ *  Moving the queue (or switching research) is not a discovery. */
+export function newDiscoveries(before, after) {
+  if (!before?.tech_counts || !after?.tech_counts || before.player !== after.player || before.team !== after.team) return [];
+  const gained = [];
+  for (const [id, count] of Object.entries(after.tech_counts)) {
+    for (let level = (before.tech_counts[id] ?? 0) + 1; level <= count; level++) gained.push({ tech: Number(id), level });
+  }
+  // If a discovery also gave a free tech, show the research that earned it first.
+  const current = gained.findIndex((d) => d.tech === before.research?.tech);
+  if (current > 0) gained.unshift(...gained.splice(current, 1));
+  return gained;
+}
 
 /** Keys of the deferred popups. */
 export function popupKey(p, turn) {
@@ -398,6 +412,8 @@ export function popupKey(p, turn) {
       return `election:${p.election.selection}`;
     case "crusade":
       return `crusade:${p.call.crusade}`;
+    case "discovery":
+      return `discovery:${p.tech}:${p.level}`;
     case "research":
       return `research:${turn}`;
     case "city":
@@ -407,7 +423,7 @@ export function popupKey(p, turn) {
 }
 
 /** The deferred popups to show now: `[{kind, key, ...}]`. */
-export function popupQueue(pending, dismissed, turn) {
+export function popupQueue(pending, dismissed, turn, discoveries = []) {
   if (!pending) return [];
   const out = [];
   for (const specialty of pending.specialties ?? []) out.push({ kind: "specialty", specialty });
@@ -415,6 +431,7 @@ export function popupQueue(pending, dismissed, turn) {
   for (const v of pending.votes ?? []) out.push({ kind: "vote", vote: v });
   for (const e of pending.elections ?? []) out.push({ kind: "election", election: e });
   for (const c of pending.crusade_calls ?? []) out.push({ kind: "crusade", call: c });
+  for (const discovery of discoveries) out.push({ kind: "discovery", ...discovery });
   if (pending.research_needed) out.push({ kind: "research" });
   for (const c of pending.idle_cities ?? []) out.push({ kind: "city", city: c });
   return out.map((p) => ({ ...p, key: popupKey(p, turn) })).filter((p) => !dismissed.has(p.key));

@@ -262,6 +262,9 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
         "TechType" => {
             let t = &d.techs[TechType::from_usize(i)];
             j.set("cost", t.research_cost);
+            if !t.disable && t.card.is_none() {
+                j.set("quote", text(d, &format!("TXT_KEY_{}_QUOTE", t.base.type_)));
+            }
             // A great person's card (docs/CARDS.md): its suit, band, alignment and faith.
             j.set("card", t.card.as_ref().map(|c| crate::jobj! { "suit" => Json::idx(c.suit), "band" => c.band, "alignment" => Json::opt_idx(c.alignment), "religion" => Json::opt_idx(c.religion) }));
             j.set("and", Json::Arr(t.prereq_and_techs.iter().map(|&p| Json::idx(p)).collect()));
@@ -498,6 +501,22 @@ pub fn data(d: &'static GameData) -> &'static Json {
 #[cfg(test)]
 mod tests {
     use super::unlinked;
+
+    #[test]
+    fn every_playable_tech_has_its_own_attributed_verse() {
+        let d = ffh_data::global();
+        let rows = super::data(d).get("tables").unwrap().get("TechType").unwrap().as_arr().unwrap();
+        let mut seen = std::collections::HashSet::new();
+        for (tech, row) in d.techs.iter().zip(rows) {
+            let quote = row.get("quote").and_then(|q| q.as_str());
+            if tech.disable || tech.card.is_some() {
+                assert!(quote.is_none());
+                continue;
+            }
+            let (verse, credit) = quote.and_then(|q| q.split_once("\n\n— ")).unwrap_or_else(|| panic!("missing verse or credit for {}", tech.base.type_));
+            assert!(!verse.trim().is_empty() && credit.contains(", ") && seen.insert(verse), "{}", tech.base.type_);
+        }
+    }
 
     #[test]
     fn names_lose_their_links() {

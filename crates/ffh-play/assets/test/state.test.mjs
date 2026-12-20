@@ -238,6 +238,21 @@ test("an item on both sides is refused when either side refuses it (the trade sc
   St.setData(data);
 });
 
+test("discoveries precede research and still appear when the queue continues", () => {
+  const before = { player: 0, team: 1, tech_counts: { 3: 1 }, research: { tech: 7 } };
+  const after = { ...before, tech_counts: { 3: 1, 5: 1, 7: 1 }, research: null };
+  assert.deepEqual(St.newDiscoveries(null, after), []); // first view, including a loaded game
+  assert.deepEqual(St.newDiscoveries(before, { ...after, player: 2 }), []);
+  assert.deepEqual(St.newDiscoveries(before, { ...after, team: 2 }), []);
+  assert.deepEqual(St.newDiscoveries(after, after), []);
+  assert.deepEqual(St.newDiscoveries(before, { ...before, research: null }), []);
+  const gained = St.newDiscoveries(before, after);
+  const queue = (needed) => St.popupQueue({ research_needed: needed }, new Set(), 12, gained).map((p) => p.key);
+  assert.deepEqual(queue(true), ["discovery:7:1", "discovery:5:1", "research:12"]);
+  assert.deepEqual(queue(false), ["discovery:7:1", "discovery:5:1"]);
+  assert.deepEqual(St.newDiscoveries(before, { ...before, tech_counts: { 3: 2 } }), [{ tech: 3, level: 2 }]);
+});
+
 test("deferred popups in C++ order, and set aside per turn", () => {
   const pending = {
     events: [{ triggered: 5 }],
