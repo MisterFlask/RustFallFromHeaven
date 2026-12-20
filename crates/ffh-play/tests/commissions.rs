@@ -173,6 +173,9 @@ fn the_squad_and_promote_commands_refuse_a_commissioned_army() {
     assert!(flag(&us, "dealt"), "{us}");
     // Promotions: automatic, so the command refuses and the actions offer none.
     assert!(g.unit_promotion_is_automatic(member));
+    g.unit_set_experience(member, 17, -1);
+    g.unit_test_promotion_ready(member);
+    assert!(!flag(&view::unit_json(&Viewer::new(&g, H, false), member), "promo_ready"));
     let pr = g.d.promotions.keys().next().unwrap();
     let cmd = Command::DoCommand { units: vec![member], command: CommandType::COMMAND_PROMOTION, data1: pr.idx() as i32, data2: -1, alt: false, confirmed: false };
     assert_eq!(refused(run(&mut g, &cmd)), command::AUTOMATIC_PROMOTIONS);
@@ -429,6 +432,7 @@ fn mage_inside_commissioned_army_can_be_promoted_with_whole_army_selected() {
     g.player_army_sync(H);
     assert!(g.units[adept].promotion_ready);
     assert!(!g.unit_promotion_is_automatic(adept));
+    assert!(flag(&view::unit_json(&Viewer::new(&g, H, false), adept), "promo_ready"));
     let all = g.army_units(a);
     assert!(all.contains(&adept) && all.iter().any(|&u| g.unit_promotion_is_automatic(u)));
     // Whole army selected: promotions are offered for the mage and apply only to the mage.
@@ -480,6 +484,39 @@ fn unit_panel_exposes_muster_and_commission_actions_and_hud_summary() {
 }
 
 #[test]
+fn a_shared_archetype_can_be_chosen_for_one_soldier_without_spending_the_others_pick() {
+    let (mut g, _, a) = game();
+    let ids = g.army_units(a);
+    let (first, second) = (ids[0], ids[1]);
+    // Identical drafts guarantee an overlap without depending on a particular roll.
+    g.units[second].ai_birthmark = g.units[first].ai_birthmark;
+    let xp = g.py_get_experience_needed(1, H);
+    for u in [first, second] {
+        g.unit_set_experience(u, xp, -1);
+        g.unit_test_promotion_ready(u);
+    }
+    let ready = |g: &Game, u| flag(&view::unit_json(&Viewer::new(g, H, false), u), "promo_ready");
+    assert!(ready(&g, first) && ready(&g, second));
+    let options = g.unit_promotion_options(second);
+    assert_eq!(options.len(), 3);
+    let group = g.units[first].group;
+    for (u, choice) in [(first, options[0]), (second, options[1])] {
+        let reply = view::units::group(&Viewer::new(&g, H, false), &[u]).unwrap();
+        let action = arr(&reply, "actions").into_iter().find(|j| text(j, "kind") == "promotion" && int(j, "promotion") == choice.idx() as i64).unwrap();
+        let cmd = Command::from_json(g.d, action.get("cmd").unwrap()).unwrap();
+        run(&mut g, &cmd).unwrap();
+        assert!(!ready(&g, u));
+        assert!(g.units[u].has_promotion[choice]);
+        assert_eq!(g.units[u].group, group);
+        if u == first {
+            assert!(ready(&g, second));
+            assert_eq!(g.unit_promotion_options(second), options);
+        }
+    }
+    assert!(!g.units[second].has_promotion[options[0]]);
+}
+
+#[test]
 fn promotion_menu_ai_and_unit_card_agree_about_the_same_career() {
     let (mut g, _, a) = game();
     let u = g.army_units(a)[0];
@@ -490,6 +527,7 @@ fn promotion_menu_ai_and_unit_card_agree_about_the_same_career() {
     for label in ["archetype", "specialty"] {
         let v = Viewer::new(&g, H, false);
         let actions = view::units::actions(&v, &[u]);
+        assert!(flag(&view::unit_json(&v, u), "promo_ready"));
         let offers: Vec<_> = actions.iter().filter(|a| a.get("kind").and_then(Json::as_str) == Some("promotion")).collect();
         assert_eq!(offers.len(), 3, "{label}");
         let chosen = ffh_ai::units::best_promotion(&g, u).unwrap();
@@ -505,6 +543,7 @@ fn promotion_menu_ai_and_unit_card_agree_about_the_same_career() {
     }
     let v = Viewer::new(&g, H, false);
     let unit = view::units::unit_details(&v,u);
+    assert!(!flag(&unit, "promo_ready"));
     let career = unit.get("career").unwrap();
     assert_eq!(career.get("primary").and_then(Json::as_i64), Some(picks[0].idx() as i64));
     assert_eq!(career.get("secondary").and_then(Json::as_i64), Some(picks[1].idx() as i64));

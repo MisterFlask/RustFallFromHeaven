@@ -16,6 +16,7 @@ import { effectsOf, infoTip, partsList } from "./infotips.js";
 import { exploreShort, exploreFull } from "./explore.js";
 import { battleTerrain, openPlan, preferredRow, flashBattle, engageBrief, keywordReminders } from "./engagements.js";
 import { unitCard } from "./unit_card.js";
+import { openPromotions, promoteUnit, promotionBadge, readyToPromote } from "./promotions.js";
 import { portLine, seaLineWarns } from "./sea.js";
 import { addHelp } from "./help.js";
 import { plotNotes } from "./marks.js";
@@ -169,7 +170,9 @@ export function initUnits(view, panelEl) {
   // The squad board's units show the unit card as their tooltip.
   setSquadUnitTip((u, hint) => cardOf({ ...(reply()?.units?.find((d) => d.id === u.id) ?? {}), ...u }, hint));
   on("applied", (c, reply) => {
-    if (c?.units && S.sel && c.units.some((u) => S.sel.units.includes(u))) advance = { x: S.sel.x, y: S.sel.y };
+    // A promotion isn't an order to move on, even for a squad out of moves.
+    if (c?.c === "do_command" && tname("CommandType", c.command) === "COMMAND_PROMOTION") advance = null;
+    else if (c?.units && S.sel && c.units.some((u) => S.sel.units.includes(u))) advance = { x: S.sel.x, y: S.sel.y };
     // Engagement combat: the battle the command launched (several units may fall at once, and
     // the selected ones may not have fought) flashes from its report, not from the HP diff.
     if (reply?.r?.battle) {
@@ -650,6 +653,8 @@ export async function doAction(a) {
   if (a.kind === "army" && a.army === "absorb") {
     if (a.cmd?.army !== selectionArmy(S.sel)) return;
   } else if (a.cmd?.units && unitsKey(a.cmd.units) !== unitsKey(S.sel?.units)) return;
+  // A multi-selection's combined offers are never player orders.
+  if (a.kind === "promotion") return openPromotions(S.sel?.units ?? []);
   if ((a.cmd?.c === "cast_at" || a.cmd?.c === "break_ice") && !(S.sel?.units ?? []).includes(a.cmd.unit)) return;
   if (a.kind === "spell" && a.target_kind) return castTargeted(a);
   // Trade (docs/TRADE.md 3.2): Establish route opens its dialog (trade.js), which sends the order.
@@ -1466,7 +1471,6 @@ const SECTIONS = [
   ["Trade", (a) => a.kind === "trade"],
   ["Automation", (a) => a.kind === "automate"],
   ["Spells", (a) => a.kind === "spell"],
-  ["Promotions", (a) => a.kind === "promotion"],
   ["Upgrades", (a) => a.kind === "upgrade"],
 ];
 
@@ -1815,7 +1819,6 @@ function commandSummary(units) {
 }
 
 function openRoster(units) {
-  const groups = namedCommands(units);
   const selected = new Set(S.sel.units);
   const choose = (members, ev) => {
     m.close(null);
@@ -1824,7 +1827,11 @@ function openRoster(units) {
   const m = openModal({
     title: `Roster · ${units.length} units`, tag: "roster", wide: true,
     buttons: [{ label: "Close", value: null }],
-    body: [h("div.command-roster",
+  });
+  const redraw = () => {
+    if (m.closed) return;
+    const groups = namedCommands(units.map((u) => S.units.get(u.id)).filter(Boolean));
+    m.setBody(h("div.command-roster",
       groups.map((group) => h("section.roster-group",
         h("button.link.roster-title", { onclick: (ev) => choose(group.units, ev) }, `${group.title} · ${group.units.length}`),
         h("div.roster-members", group.units.map((u) => {
@@ -1838,12 +1845,14 @@ function openRoster(units) {
               unitFigure(u.type, u.owner, 34) ?? unitIcon(u.type, ownerLook(u.owner)),
               h("span", h("b", name), h("small", `Level ${u.level ?? 1} · ${u.hp}/${u.max_hp} HP`)),
             ),
-            h("button.roster-info", { "aria-label": `Inspect ${name}`, title: "Unit card", onclick: () => openUnitCard(u.id) }, "i"),
+            promotionBadge(u, redraw),
+            h("button.roster-info", { "aria-label": `Inspect ${name}`, title: "Unit card", onclick: () => openUnitCard(u.id, redraw) }, "i"),
           );
         })),
       )),
-    )],
-  });
+    ));
+  };
+  redraw();
 }
 
 /** Ordinary formation numbers are useful only while the player can edit those squads. */
@@ -1999,7 +2008,7 @@ function engageLine(u) {
 function stateChips(u) {
   const act = activityOf(u);
   return [
-    u.promo_ready ? h("span.badge.promo", "promote") : null,
+    readyToPromote(u) ? h("span.badge.promo", "Promotion ready") : null,
     automationBadge(u),
     armyBadge(u),
     u.summon_turns ? h("span.badge", `${u.summon_turns} turns left`) : null,
@@ -2182,22 +2191,22 @@ function unitChip(u, { portrait = false, px = portrait ? 48 : 34, selected = fal
     return touchy() ? "Tap: select its group." : selected ? LIT_CHIP_HINT : CHIP_HINT;
   };
   const act = activityOf(u);
-  const mark = u.promo_ready
-    ? isoIcon("promote", { px: 16, cls: "chip-mark" })
-    : automated(u)
+  const badge = promotionBadge(u);
+  const mark = badge ? null : automated(u)
       ? isoIcon("automate", { px: 16, cls: "chip-mark" })
       : act && ACTIVITY_ICONS[act]
         ? isoIcon(ACTIVITY_ICONS[act], { px: 16, cls: "chip-mark" })
         : null;
   const mv = u.moves === undefined ? null : u.moves <= 0 ? "spent" : u.moves < u.max_moves ? "part" : "full";
   const frac = u.hp / Math.max(1, u.max_hp);
-  return h(
+  const label = inspectOnly ? `Inspect ${name}${u.level != null ? `, level ${u.level}` : ""}, ${u.hp} of ${u.max_hp} health`
+    : portrait ? `${name}: its unit card` : name;
+  const chip = h(
     `button.unit-chip${portrait ? ".portrait" : ""}`,
     {
       "data-unit": u.id,
       class: [u.transport !== null && u.transport !== undefined ? "cargo" : "", selected ? "selected" : ""].filter(Boolean).join(" ") || undefined,
-      "aria-label": inspectOnly ? `Inspect ${name}${u.level != null ? `, level ${u.level}` : ""}, ${u.hp} of ${u.max_hp} health`
-        : portrait ? `${name}: its unit card` : name,
+      "aria-label": badge ? `${label}, promotion ready` : label,
       "aria-pressed": portrait ? undefined : selected ? "true" : "false",
       tip: () => shortTip(u, hint()),
       onclick: portrait ? (ev) => pickTile(u, ev, inspectOnly) : (ev) => pickUnit(u, ev),
@@ -2208,6 +2217,7 @@ function unitChip(u, { portrait = false, px = portrait ? 48 : 34, selected = fal
     u.cargo?.length ? h("span.chip-count", { title: "Units on board" }, String(u.cargo.length)) : null,
     h("span.chip-hp", h(`span${frac * 4 < 1 ? ".low" : frac < 1 ? ".hurt" : ""}`, { style: { width: `${Math.round(100 * Math.max(0, Math.min(1, frac)))}%` } })),
   );
+  return badge ? h("span.promotion-tile", chip, badge) : chip;
 }
 
 /** A unit's fighting numbers in short (the view's `attack`, `defense`, `strength`;
@@ -2232,7 +2242,8 @@ const TILE_HINT = "Click: its card. Ctrl-click: take it out of the selection.";
 function shortTip(u, hint) {
   const hurt = u.max_hp && u.hp < u.max_hp ? `${Math.round((100 * u.hp) / u.max_hp)}% health` : null;
   const line = [u.level !== undefined ? `Level ${u.level}` : null, u.moves !== undefined ? `${moves(u.moves)}/${moves(u.max_moves)} moves` : null, hurt].filter(Boolean).join(" · ");
-  return [h("div.tip-title", h("b", u.name ?? dname("UnitType", u.type))), line ? h("div.dim.tip-unit-line", line) : null, h("div.tip-hint", hint)];
+  return [h("div.tip-title", h("b", u.name ?? dname("UnitType", u.type))), line ? h("div.dim.tip-unit-line", line) : null,
+    readyToPromote(u) ? h("div.promotion-ready", "Promotion ready") : null, h("div.tip-hint", hint)];
 }
 
 /** Ctrl/Cmd can remove a unit from a regular gallery. Inspecting a force's
@@ -2251,7 +2262,7 @@ function pickTile(u, ev, inspectOnly) {
  *  its figure, each promotion's help as a tooltip, its keywords' reminders in a column of their
  *  own (beside the card on a wide window, under it on a narrow one). The details are the `group`
  *  reply's when it has the unit, else a `group` query's for it alone. */
-export function openUnitCard(id) {
+export function openUnitCard(id, changed) {
   const base = S.units.get(id);
   const nameOf = (u) => u.name ?? dname("UnitType", u.type);
   const m = openModal({ title: base ? nameOf(base) : "Unit", tag: "unit-card", className: "unit-card-modal", body: [h("p.dim", "…")], buttons: [{ label: "Close", primary: true, value: null }] });
@@ -2261,6 +2272,13 @@ export function openUnitCard(id) {
     if (u.type === undefined) return m.setBody(h("p.dim", "The unit is gone."));
     const [card, reminders] = unitCard(u, { chips: stateChips(u), figure: unitFigure(u.type, u.owner, 56) ?? unitIcon(u.type, ownerLook(u.owner)), inDialog: true });
     m.setBody(h("div.uc-dialog", card, reminders));
+    if (readyToPromote(u)) {
+      m.setButtons([{ label: "Promote", primary: true, onClick: () => {
+        // Keep the card on cancel. Once trained, return to the underlying squad.
+        promoteUnit(u, () => { m.close("promoted"); changed?.(); });
+      } }, { label: "Close", value: null }]);
+      m.el.querySelector(".modal-buttons button:last-child")?.focus({ preventScroll: true });
+    }
   };
   const have = reply()?.units?.find((d) => d.id === id);
   if (have) show(have);
@@ -2287,7 +2305,7 @@ function unitRow(u, selected) {
       u.transport !== null && u.transport !== undefined ? h("span.dim", "↳ ") : null,
       u.unit_combat !== undefined && u.unit_combat !== null && !isoSkin() ? typeIcon("unitcombat", u.unit_combat, 8, { title: dname("UnitCombatType", u.unit_combat) }) : null,
       u.name ?? dname("UnitType", u.type),
-      u.promo_ready ? h("span.badge.promo", "promote") : null,
+      promotionBadge(u),
       automationBadge(u),
       armyBadge(u),
       squadBadge(u),
@@ -2384,8 +2402,9 @@ export function renderPanel() {
     h("button", { onclick: splitAll, disabled: S.sel.units.length < 2, title: "Split selected units into separate groups" }, "Split"),
     h("button", { onclick: () => selectNext(), title: "Next unit awaiting orders [Tab]" }, "Next"),
   );
-  if (r?.actions?.some((a) => a.kind === "promotion" && a.enabled)) {
-    tools.append(h("button.promote", { onclick: () => openPromotions(), title: "Choose a promotion" }, "Promote…"));
+  const eligible = S.sel.units.filter((id) => readyToPromote(S.units.get(id)));
+  if (eligible.length) {
+    tools.append(h("button.promote", { onclick: () => openPromotions(eligible), title: "Choose one unit to promote" }, `Promote (${eligible.length})`));
   }
   const military = !!me()?.hero_squads_only;
   if (military && own.length > 1) {
@@ -2603,11 +2622,12 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
     : military && ordered.length > 1
       ? h("button.link.small.command-shortcut", { onclick: () => openRoster(ordered) }, "Roster…") : null;
   const face = d ? portrait(d.type, d.owner, { tip: () => shortTip(d, touchy() ? "Tap: its card." : "Click: its card."), onOpen: open }) : null;
+  const badge = d && promotionBadge(d);
   fill(
     panel,
     h(
       "div.iso-card",
-      face,
+      badge ? h("div.promotion-tile.promotion-face", face, badge) : face,
       h(
         "div.iso-card-mid",
         { class: gallery ? "has-gallery" : undefined },
@@ -2625,43 +2645,6 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
   updateInsets();
 }
 
-/** The promotions the selection can take, with their descriptions: a click promotes (every
- *  selected unit that can, as `CvNetDoCommand` with COMMAND_PROMOTION). */
-export function openPromotions() {
-  const r = reply();
-  const list = K.sortActions((r?.actions ?? []).filter((a) => a.kind === "promotion"), S.data);
-  const stage = list.every((a) => a.training === list[0]?.training) ? list[0]?.training : null;
-  const advice = {
-    archetype: "This choice is permanent. Each level above 1 adds the listed stats, including levels already earned.",
-    specialty: "Choose one permanent damage bonus. Your archetype continues to improve with every level.",
-    "card ability": "Learn one ability from your cards. It leaves your two training choices and level unchanged.",
-    "primary sphere": "Choose a sphere from your available mana. Its passive belongs to this wizard. Both spheres advance with Channeling.",
-    "secondary sphere": "Choose another sphere from your available mana. It grants spells through your Channeling rank. Only the primary grants a passive.",
-  };
-  const m = openModal({
-    title: stage ? `Choose ${stage === "archetype" ? "an" : "a"} ${stage}` : "Promotions",
-    tag: "promotions",
-    wide: true,
-    body: [
-      advice[stage] ? h("p", advice[stage]) : null,
-      list.length
-        ? h(
-            "div.options",
-            list.map((a) =>
-              h(
-                "button.option",
-                { disabled: !a.enabled, "data-promotion": a.promotion, onclick: async () => (await doAction(a), m.close("promoted")) },
-                h("span", dname("PromotionType", a.promotion)),
-                effectsOf("PromotionType", a.promotion) ? h("small", markup(effectsOf("PromotionType", a.promotion))) : null,
-              ),
-            ),
-          )
-        : h("p.dim", "No promotions available."),
-    ],
-    buttons: [{ label: "Close", value: null }],
-  });
-  return m;
-}
 
 /** The selection's spells with their help (the spell's XML help, as the button's tooltip has
  *  it): castable ones cast on a click. */

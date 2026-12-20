@@ -1166,7 +1166,7 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
   }
   html.iso body.side-folded #side { max-height: 64px; overflow: hidden; }
   html.iso #side-toggle { width: 40px; height: 40px; padding: 0; }
-  html.iso .iso-portrait { display: none; }
+  html.iso .iso-portrait, html.iso .promotion-face { display: none; }
   /* Where the portrait is hidden, the name line's link opens the unit's card. */
   html.iso .iso-name .unit-details { display: inline; }
   html.iso .iso-card { flex-wrap: wrap; gap: 4px 12px; }
@@ -1185,6 +1185,7 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
      plot; the implementer's choice for the small screen): a squad, or the strip, with no other
      unit to show goes with them. */
   html.iso .iso-card-mid.has-gallery .iso-strip .unit-chip.selected,
+  html.iso .iso-card-mid.has-gallery .iso-strip .promotion-tile:has(.unit-chip.selected),
   html.iso .iso-card-mid.has-gallery .iso-strip .strip-squad:not(:has(.unit-chip:not(.selected))),
   html.iso .iso-card-mid.has-gallery .iso-strip:not(.command-strip):not(:has(.unit-chip:not(.selected))) { display: none; }
   html.iso .iso-card-right { flex: 1 1 100%; min-width: 0; max-width: none; gap: 6px; }
@@ -1319,6 +1320,12 @@ html.iso .strip-num {
   color: var(--iso-gold); background: rgba(10, 10, 12, 0.92);
 }
 html.iso .strip-units { display: flex; flex-wrap: wrap; gap: 4px; padding-top: 4px; }
+html.iso.hd2d .iso-card .iso-tools button.promote:not(.link):not(.close) {
+  border-color: #f1c768; color: #ffe7a4; background: linear-gradient(#65471f, #352413); font-weight: 700;
+}
+@media (max-width: 990px) {
+  html.iso.hd2d .iso-card .promotion-face { display: none; }
+}
 html.iso .iso-strip:has(.strip-squad) { gap: 10px 8px; padding-top: 10px; }
 
 /* Military State. One command per button. Keep ready states and head counts separate

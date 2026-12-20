@@ -1423,6 +1423,34 @@ html:not(.iso) #opt-music-volume { accent-color: var(--c-gold); }
 /* The unit panel: cargo under its transport, the promote button. */
 .unit-row.cargo { margin-left: 14px; }
 button.promote { border-color: var(--c-ochre); color: var(--c-vellum); }
+/* The gold arrow is a separate target from the figure underneath it. */
+.promotion-tile { display: inline-flex; position: relative; min-width: 0; flex: none; }
+.promotion-face { align-self: center; }
+html body button.promotion-badge:not([disabled]) {
+  display: inline-grid; place-items: center; flex: none; vertical-align: middle;
+  width: 24px; height: 24px; min-width: 0; min-height: 0; padding: 0; margin: 0;
+  border: 1px solid #ffe9a0; border-image: none; border-radius: 50%;
+  background: linear-gradient(#fff3b0, #efb649 72%, #c18a2c); color: #231508;
+  box-shadow: 0 0 0 1px #241c11, 0 2px 4px #000a; font: bold 19px/1 "Segoe UI", sans-serif;
+  text-shadow: none; cursor: pointer;
+}
+html body button.promotion-badge:is(:hover,:focus-visible):not([disabled]) {
+  outline: 2px solid #fff6c6; outline-offset: 1px; background: #fff2a5; color: #15101a;
+}
+.promotion-tile > .promotion-badge { position: absolute; top: 0; right: 0; z-index: 2; }
+.promotion-face > .promotion-badge { left: 0; right: auto; }
+.sq-grid > .promotion-badge { z-index: 2; justify-self: end; align-self: start; }
+.sq-unit.can-promote .sq-off { top: auto; bottom: 1px; }
+.promotion-heading, .promotion-title, button.option.promotion-member {
+  display: flex; align-items: center; flex-direction: row; gap: 10px;
+}
+.promotion-heading { flex-wrap: wrap; margin-bottom: 12px; }
+.promotion-heading h3 { margin: 0; }
+.promotion-heading button { margin-left: auto; }
+.promotion-menu .option { white-space: normal; overflow-wrap: anywhere; }
+.promotion-menu .option small { display: block; }
+.promotion-ready, .promotion-title, .promotion-result { color: #ffdc85; font-weight: bold; }
+.promotion-menu .promotion-result { margin-top: 0; }
 
 /* ------------------------------------------------------------------------------------------
    With the art (html.art): the ui set's nine-slice frames, bitmap text and cursors. */

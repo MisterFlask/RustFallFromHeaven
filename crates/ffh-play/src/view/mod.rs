@@ -528,7 +528,9 @@ pub fn unit_json(v: &Viewer, u: UnitId) -> Json {
         j.set("max_moves", g.unit_max_moves(u));
         j.set("xp", unit.experience);
         j.set("xp_needed", g.unit_experience_needed(u));
-        j.set("promo_ready", unit.promotion_ready);
+        // A medal promises an order the player can give this unit now. Automatic
+        // soldiers, guards and units with no legal offer do not get one.
+        j.set("promo_ready", units::can_choose_promotion(g, u));
         j.set("activity", grp.filter(|&gr| g.groups.contains(gr)).map(|gr| Json::idx(g.groups[gr].activity_type)));
         j.set("transport", unit.transport_unit);
         j.set("summon_turns", (unit.duration > 0).then_some(unit.duration));

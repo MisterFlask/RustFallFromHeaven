@@ -47,8 +47,9 @@ export const S = {
 const listeners = new Map();
 
 export function on(ev, fn) {
-  if (!listeners.has(ev)) listeners.set(ev, []);
-  listeners.get(ev).push(fn);
+  if (!listeners.has(ev)) listeners.set(ev, new Set());
+  listeners.get(ev).add(fn);
+  return () => listeners.get(ev).delete(fn);
 }
 
 export function emit(ev, ...args) {
@@ -133,6 +134,7 @@ export function setView(view) {
   // Each player's colour: its civilization's own (flags.js), another for a second player of it.
   const civOf = (p) => (typeof p.civ === "number" ? tname("CivilizationType", p.civ) : p.civ ?? null)?.replace(/^CIVILIZATION_/, "").toLowerCase() ?? null;
   setPlayerColors(assignColors(view.players.map((p) => ({ id: p.id, civ: civOf(p), barbarian: !!p.barbarian }))));
+  emit("view", view);
 }
 
 export function setMap(map) {
