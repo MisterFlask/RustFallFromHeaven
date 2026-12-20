@@ -128,8 +128,9 @@ soft ceiling and the listener's volume (`out`).
 
 ## The player
 
-- It starts on the player's first key or click (`mousedown`, `pointerup`, `touchend`, `keydown`):
-  browsers let a page make sound only after one. It fades in over 3 s.
+- Music is off by default. Turning it on in **Options → Sound** starts a 3 s fade-in.
+  On later visits, if music is still enabled, it starts on the player's first key or click
+  (`mousedown`, `pointerup`, `touchend`, `keydown`).
 - It loops: a playing, the piece's silence (`gap`: 8 s for Vigil, none for Onslaught), the next.
   In Vigil, every second playing hands the first theme (bars 4-11) to the horn, an octave down, and
   the horn's answer (bars 20-23) to the flute, an octave up (the lines' `alt`).
