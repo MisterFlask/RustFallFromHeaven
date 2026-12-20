@@ -189,7 +189,7 @@ pub fn goals(g: &Game, p: PlayerId) -> Vec<Goal> {
             }
             Step::CodeOfLaws => {
                 let commerce = g.player_get_commerce_rate(p, CommerceType::COMMERCE_GOLD) + g.player_get_commerce_rate(p, CommerceType::COMMERCE_RESEARCH);
-                if pl.cities.len() >= 4 || g.player_get_total_maintenance(p) * 5 > commerce.max(1) {
+                if civ.beelines.contains(&"TECH_CODE_OF_LAWS") || pl.cities.len() >= 4 || g.player_get_total_maintenance(p) * 5 > commerce.max(1) {
                     push("TECH_CODE_OF_LAWS", "economy");
                 }
             }

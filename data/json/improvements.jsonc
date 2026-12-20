@@ -1340,7 +1340,7 @@
         "tech_yields": [0, 2, 0]
       },
       {
-        "prereq_tech": "TECH_FEUDALISM",
+        "prereq_tech": "TECH_TAXATION",
         "tech_yields": [0, 2, 0]
       }
     ],

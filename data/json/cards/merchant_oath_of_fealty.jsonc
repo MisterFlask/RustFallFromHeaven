@@ -10,7 +10,7 @@
       "cost": -1,
       "advanced_start_cost": -1,
       "band": 2,
-      "and_pre_reqs": ["TECH_FEUDALISM"],
+      "and_pre_reqs": ["TECH_CODE_OF_LAWS"],
       "card_suit": "UNITCLASS_MERCHANT",
       "flavors": {"FLAVOR_SCIENCE": 1}
     }

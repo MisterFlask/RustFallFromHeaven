@@ -29,15 +29,33 @@ use ffh_core::ids::*;
 use ffh_data::*;
 
 use super::CivPlay;
+use crate::production::Choice;
 use crate::view::View;
 use crate::Ai;
 
 pub struct Calabim;
 
 impl CivPlay for Calabim {
-    /// FfH's `AI_chooseTech` research plan (`tech_plan::goals`).
+    /// Bronze Working opens the Moroi line. Code of Laws opens the Manor for Vampires.
     fn tech_goals(&self, _g: &Game, _p: PlayerId) -> super::TechGoals {
-        super::TechGoals { beelines: vec!["TECH_FEUDALISM"], ..Default::default() }
+        super::TechGoals {
+            early_military: Some("TECH_BRONZE_WORKING"),
+            beelines: vec!["TECH_BRONZE_WORKING", "TECH_CODE_OF_LAWS"],
+            ..Default::default()
+        }
+    }
+
+    fn production(&self, _ai: &Ai, g: &Game, c: CityId, threat: i32) -> Option<Choice> {
+        let p = g.cities[c].owner;
+        let unit = first_vampire(g, p)?;
+        if threat > 0 || !g.city_offers_unit(c, unit) || !g.city_can_train(c, unit, false, false, false, false) {
+            return None;
+        }
+        let at_war = g.team_get_at_war_count(g.players[p].team, true) > 0;
+        if !crate::economy::can_afford_unit(g, p, true, at_war) {
+            return None;
+        }
+        Some(Choice::Train(unit, UnitAIType::UNITAI_ATTACK))
     }
 
     fn turn(&self, _ai: &Ai, g: &mut Game, v: &mut View) {
@@ -57,6 +75,38 @@ impl CivPlay for Calabim {
             _ => value,
         }
     }
+}
+
+/// A Moroi upgrade satisfies the same need as training a Vampire from scratch.
+fn first_vampire(g: &Game, p: PlayerId) -> Option<UnitType> {
+    let unit = g.d.t::<UnitType>("UNIT_VAMPIRE");
+    let pl = &g.players[p];
+    if pl.unit_class_making[g.d.units[unit].unit_class_type?] > 0
+        || pl.units.iter().any(|&id| g.units[id].unit_type == unit && !g.units[id].death_delay)
+    {
+        return None;
+    }
+    Some(unit)
+}
+
+/// Ordinary cities and governors both ask for unit facilities. Pick a single
+/// legal site, even if the empire already owns a foreign Courthouse.
+pub(super) fn first_manor(g: &Game, c: CityId) -> Option<BuildingType> {
+    let p = g.cities[c].owner;
+    let pl = &g.players[p];
+    let unit = first_vampire(g, p)?;
+    let manor = g.d.units[unit].prereq_building?;
+    if pl.building_class_making[g.d.buildings[manor].building_class_type?] > 0
+        || pl.cities.iter().any(|&city| g.city_num_building(city, manor) > 0)
+        || !g.player_can_train(p, unit, false, false, false)
+    {
+        return None;
+    }
+    let site = pl.cities.iter().copied()
+        .filter(|&city| g.cities[city].population >= 2 && g.city_can_field_after_research(city, unit, &[], Some(manor)))
+        .map(|city| (g.city_production_turns_left_building(city, manor, 0), city))
+        .min()?;
+    (site.1 == c && site.0 <= 50 && g.city_can_construct(c, manor, false, false, false)).then_some(manor)
 }
 
 /// Feast in a city with a citizen above its happy cap (it does not work, so losing it costs
@@ -102,5 +152,52 @@ fn tithe(g: &mut Game, p: PlayerId) {
         .max_by_key(|&(v, o)| (v, std::cmp::Reverse(o)));
     if let Some((_, o)) = best {
         super::world_spell::cast_at(g, p, "SPELL_NAME_THE_TITHE", ffh_core::structs::SpellTarget::Player(o));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn first_manor_and_vampire_use_one_safe_site() {
+        let mut g = crate::testkit::one_landmass_game_with(41, &["CIVILIZATION_CALABIM"]);
+        let d = g.d;
+        let p = PlayerId(0);
+        let team = g.players[p].team;
+        let a = g.player_init_city(p, 4, 5, true, true);
+        let b = g.player_init_city(p, 12, 5, true, true);
+        for (city, hammers) in [(a, 5), (b, 20)] {
+            g.city_set_population(city, 3);
+            g.city_change_base_yield_rate(city, YieldType::YIELD_PRODUCTION, hammers);
+            g.city_change_base_yield_rate(city, YieldType::YIELD_COMMERCE, 30);
+        }
+        let manor = d.t::<BuildingType>("BUILDING_GOVERNORS_MANOR");
+        let unit = d.t::<UnitType>("UNIT_VAMPIRE");
+        let bronze = d.t::<TechType>("TECH_BRONZE_WORKING");
+        let law = d.t::<TechType>("TECH_CODE_OF_LAWS");
+        g.teams[team].has_tech[bronze] = true;
+        g.teams[team].has_tech[law] = false;
+        assert_eq!(first_manor(&g, b), None);
+        g.teams[team].has_tech[law] = true;
+        assert_eq!(first_manor(&g, a), None);
+        assert_eq!(crate::production::enabler_building(&g, b, 0), Some(manor));
+        let class = d.buildings[manor].building_class_type.unwrap();
+        g.players[p].building_class_making[class] = 1;
+        assert_eq!(first_manor(&g, b), None);
+        g.players[p].building_class_making[class] = 0;
+        assert!(!g.city_can_train(b, unit, false, false, false, false));
+        g.city_set_num_real_building(b, manor, 1);
+        assert_eq!(first_manor(&g, a), None);
+        let ai = Ai::new();
+        let order = |g: &Game| Calabim.production(&ai, g, b, 0);
+        assert_eq!(Calabim.production(&ai, &g, b, 1), None);
+        assert_eq!(order(&g), Some(Choice::Train(unit, UnitAIType::UNITAI_ATTACK)));
+        let class = d.units[unit].unit_class_type.unwrap();
+        g.players[p].unit_class_making[class] = 1;
+        assert_eq!(order(&g), None);
+        g.players[p].unit_class_making[class] = 0;
+        g.player_init_unit(p, unit, 12, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        assert_eq!(order(&g), None);
     }
 }

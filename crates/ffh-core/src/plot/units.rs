@@ -1386,10 +1386,10 @@ impl Game {
     /// Why plot `p` refuses training `unit` (the first check of `CvPlot::canTrain` that fails),
     /// `None` when it allows it.
     pub fn plot_train_refusal(&self, p: PlotIdx, unit: UnitType, _continue: bool, test_visible: bool) -> Option<PlotTrainRefusal> {
-        self.plot_training_requirements(p, unit, test_visible, true)
+        self.plot_training_requirements(p, unit, test_visible, true, None)
     }
 
-    pub(crate) fn plot_training_requirements(&self, p: PlotIdx, unit: UnitType, test_visible: bool, shared: bool) -> Option<PlotTrainRefusal> {
+    pub(crate) fn plot_training_requirements(&self, p: PlotIdx, unit: UnitType, test_visible: bool, shared: bool, facility: Option<BuildingType>) -> Option<PlotTrainRefusal> {
         let d = self.d;
         let info = &d.units[unit];
         let plot = &self.map.plots[p];
@@ -1488,7 +1488,7 @@ impl Game {
                     let Some(city) = city else {
                         return Some(PlotTrainRefusal::Building(building));
                     };
-                    if self.city_num_building(city, building) == 0 {
+                    if facility != Some(building) && self.city_num_building(city, building) == 0 {
                         let special_building = d.buildings[building].special_building_type;
                         // (`GET_PLAYER(getOwnerINLINE())`: a city plot is always owned.)
                         let owner = plot.owner.expect("CvPlot::canTrain: city plot without an owner");
@@ -1501,7 +1501,7 @@ impl Game {
                     let Some(city) = city else {
                         return Some(PlotTrainRefusal::BuildingClass(building_class));
                     };
-                    let available = if shared {
+                    let available = facility.is_some_and(|b| d.buildings[b].building_class_type == Some(building_class)) || if shared {
                         self.city_training_source(city, unit).is_some()
                     } else {
                         self.city_is_has_building_class(city, building_class)
