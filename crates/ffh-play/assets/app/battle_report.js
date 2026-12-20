@@ -5,7 +5,7 @@
 import { h } from "./dom.js";
 import { withCalc } from "./calc.js";
 import { finalState, fates, defendersOnTile, resultWords, logLines, viewerSide, uname, hpOf, xpBy, shoreShots, shoreText, oneRound, sideIdentity, PRESS_ON } from "./battle_log.js";
-import { loadArt, unitXY, pic, deadPic, faceFlip, animated, headChip, btn, add, partsEl, hpBar, groundLine, roleBadge, sidePanel } from "./battle_stage.js";
+import { loadArt, unitXY, pic, idlePic, deadPic, faceFlip, headChip, btn, add, partsEl, hpBar, groundLine, roleBadge, sidePanel } from "./battle_stage.js";
 import { SPEEDS } from "./battle_watch.js";
 
 export const NAME = "report";
@@ -56,7 +56,7 @@ export function frame(ctx, _dt, now) {
   if (!R.ready) return;
   const L = R.log;
   const sides = L.sides;
-  const anim = animated(sides);
+  const reduced = ctx.reduced();
   const figs = [];
   for (const f of L.fighters) {
     const pos = R.st.pos[f.b];
@@ -67,8 +67,8 @@ export function frame(ctx, _dt, now) {
     if (status === "dead") {
       const dp = deadPic(f, sides);
       Object.assign(fig, dp ? { pic: dp, alpha: 0.85, ringAlpha: 0.25 } : { fallen: true, pic: pic(f, sides), ringAlpha: 0.25 });
-    } else if (status === "afraid") Object.assign(fig, { pic: pic(f, sides, "idle", now + f.b * 137, true), alpha: 0.45, ringAlpha: 0.3 });
-    else Object.assign(fig, { pic: pic(f, sides, anim(f) ? "idle" : null, now + f.b * 137, true), bar: { hp: R.st.hp[f.b], max: f.max_hp * 100 } });
+    } else if (status === "afraid") Object.assign(fig, { pic: idlePic(f, sides, now, reduced), alpha: 0.45, ringAlpha: 0.3 });
+    else Object.assign(fig, { pic: idlePic(f, sides, now, reduced), bar: { hp: R.st.hp[f.b], max: f.max_hp * 100 } });
     figs.push(fig);
   }
   ctx.stage.draw({ figs });

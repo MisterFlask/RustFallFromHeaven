@@ -7,7 +7,7 @@
 import { h, toast } from "./dom.js";
 import { me as player } from "./state.js";
 import { uname, ROWS, actionAt, actionText, reachText, specials, oneRound, slotSum, placeOf, slotsUsed, stat, hpOf, tyLabel, assaultLine, sideIdentity } from "./battle_log.js";
-import { loadArt, unitXY, figBox, pic, faceFlip, headChip, uiIcon, btn, add, groundLine, roleBadge, sidePanel, FRAME_W, FRAME_H } from "./battle_stage.js";
+import { loadArt, unitXY, figBox, idlePic, faceFlip, headChip, uiIcon, btn, add, groundLine, roleBadge, sidePanel, FRAME_W, FRAME_H } from "./battle_stage.js";
 import { roman } from "./squads.js";
 import { battleChoices } from "./engagements.js";
 
@@ -179,6 +179,7 @@ const posOf = (b) => (P.F[b].side === me ? P.place.get(b) : P.def.get(b)) ?? nul
 function scene(now) {
   const sides = P.pv.sides;
   const G = P.ctx.stage.G;
+  const reduced = P.ctx.reduced();
   const figs = [];
   for (const f of P.F) {
     const pos = posOf(f.b);
@@ -191,7 +192,7 @@ function scene(now) {
       y,
       side: f.side,
       large: f.large,
-      pic: pic(f, sides, "idle", now + f.b * 137, true),
+      pic: idlePic(f, sides, now, reduced),
       flip: faceFlip(f, sides),
       sel: null,
       glow: P.hover === f.b ? "#ffffff" : null,

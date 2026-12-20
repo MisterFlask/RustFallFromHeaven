@@ -19,7 +19,7 @@ const { unitSpriteKeys, civShortName } = await import("../app/iso.js");
 const { stackFigures } = await import("../app/stacks.js");
 const { dyeFor } = await import("../app/r3d/hd2d/civdye.js");
 const { boatCard, dressSpriteStatic, dressSpriteUnits, PX, SQUAD, squadSpots, WONDER, SITE_VIEW, standingSite } = await import("../app/r3d/hd2d/dress.js");
-const { IDLE, IDLE_FRAME, idleCard, SpriteLayer } = await import("../app/r3d/hd2d/sprites.js");
+const { IDLE, IDLE_FRAME, idleCard, idleLayout, SpriteLayer } = await import("../app/r3d/hd2d/sprites.js");
 const { plotMoods, moodEmitters, M, CIV_MOOD, RELIGION_MOOD, combine } = await import("../app/r3d/hd2d/mood.js");
 const { CLIFF } = await import("../app/r3d/hd2d/config.js");
 const { Scene, riverPoints, riverLevel, riverFall, cascadeFeet } = await import("../app/r3d/scene.js");
@@ -180,6 +180,7 @@ test("every unit type of the game stands as a sprite of the isometric renderer's
   for (let t = 0; t < data.tables.UnitType.length; t++) {
     const key = unitSpriteKeys(t, null).find((k) => Object.hasOwn(SPRITES, k));
     assert.ok(key, `${data.tables.UnitType[t].type} has no sprite`);
+    assert.ok(IDLE[key], `${key} has no idle`);
   }
 });
 
@@ -712,23 +713,34 @@ test("squadSpots: rows centred, front nearest the camera, each row's figures sid
   [-S3.dx, 0, S3.dx].forEach((x, k) => assert.ok(near(p[k].ox, x)));
 });
 
-test("the figures that breathe have their idle strips, and stand where their sprites would", () => {
-  for (const [key, name] of Object.entries(IDLE)) {
-    const s = SPRITES[key];
-    assert.ok(s, `${key} is a sprite`);
-    assert.ok(s.w <= IDLE_FRAME.w && s.h <= IDLE_FRAME.h, `${key} fits the idle frame`);
-    // The strip: four 160 x 128 frames side by side (the PNG header's size).
+test("every unit sprite has a moving idle, with the original art and foot anchor intact", () => {
+  for (const [key, info] of Object.entries(SPRITES)) {
+    if (!key.startsWith("unit_")) continue;
+    const name = IDLE[key];
+    assert.equal(name, key.slice(5));
+    const { w, h, cols, rows, layers } = idleLayout(info);
+    assert.ok(info.w <= w && info.h <= h && w * cols <= 256 && h * rows <= 256, key);
+    assert.equal(cols * rows * layers, IDLE_FRAME.n, key);
     const strip = readPng(fileURLToPath(new URL(`../app/anim/${name}_idle.png`, import.meta.url)));
-    assert.deepEqual([strip.w, strip.h], [IDLE_FRAME.w * IDLE_FRAME.n, IDLE_FRAME.h], `${name}_idle.png`);
+    assert.deepEqual([strip.w, strip.h], [IDLE_FRAME.w * IDLE_FRAME.n, h], `${name}_idle.png`);
     // Frame 0 is the sprite itself, pixel for pixel, at x = floor(80 - w / 2) on its foot row, and
     // nothing else (a strip made from an older export of the sprite would show that one on the map).
     const sp = readPng(fileURLToPath(new URL(`../app/iso/${key}.png`, import.meta.url)));
     const x0 = Math.floor(IDLE_FRAME.w / 2 - sp.w / 2);
-    const y0 = IDLE_FRAME.h - sp.h;
+    const y0 = h - sp.h;
+    const trim = (IDLE_FRAME.w - w) / 2;
+    let moving = false;
     let wrong = 0;
-    for (let y = 0; y < IDLE_FRAME.h; y++) {
+    for (let y = 0; y < h; y++) {
       for (let x = 0; x < IDLE_FRAME.w; x++) {
         const f = (y * strip.w + x) * 4;
+        // Side trimming for the atlas must be lossless on all four frames.
+        for (let i = 0; i < IDLE_FRAME.n; i++) {
+          const j = f + i * IDLE_FRAME.w * 4;
+          const alpha = strip.px[j + 3];
+          if (alpha && (x < trim || x >= IDLE_FRAME.w - trim)) assert.fail(`${key} clipped in frame ${i}`);
+          if (!moving && alpha > 32 && [0, 1, 2, 3].some((c) => Math.abs(strip.px[j + c] - strip.px[f + c]) > 12)) moving = true;
+        }
         const inside = x >= x0 && x < x0 + sp.w && y >= y0;
         const s = inside ? ((y - y0) * sp.w + x - x0) * 4 : -1;
         const a = inside ? sp.px[s + 3] : 0;
@@ -737,16 +749,13 @@ test("the figures that breathe have their idle strips, and stand where their spr
       }
     }
     assert.equal(wrong, 0, `${name}_idle.png frame 0 is ${key}.png`);
-  }
-  // The frame's card: the frame's size at the sprite's scale, its base under the sprite's middle
-  // (the recipe places a w-wide sprite at x = floor(80 - w / 2)), mirrored with the art.
-  for (const w of [96, 97, 105]) {
-    const r = { w: w * PX.unit, h: 120 * PX.unit, flip: false };
-    const c = idleCard(r, { w, h: 120 });
-    assert.ok(Math.abs(c.w - IDLE_FRAME.w * PX.unit) < 1e-9 && Math.abs(c.h - IDLE_FRAME.h * PX.unit) < 1e-9);
-    const mid = Math.floor(80 - w / 2) + w / 2;
-    assert.equal(c.anchor * IDLE_FRAME.w, mid);
-    assert.equal(idleCard({ ...r, flip: true }, { w, h: 120 }).anchor * IDLE_FRAME.w, IDLE_FRAME.w - mid);
+    assert.ok(moving, `${name} stands still`);
+    const r = { w: info.w * PX.unit, h: info.h * PX.unit, flip: false };
+    const c = idleCard(r, info);
+    assert.ok(Math.abs(c.w - w * PX.unit) < 1e-9 && Math.abs(c.h - h * PX.unit) < 1e-9);
+    const mid = x0 - trim + sp.w / 2;
+    assert.equal(c.anchor * w, mid);
+    assert.equal(idleCard({ ...r, flip: true }, info).anchor * w, w - mid);
   }
 });
 

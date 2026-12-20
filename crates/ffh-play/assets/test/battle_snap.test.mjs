@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import * as S from "../app/battle_snap.js";
 import { KEY_POSES } from "../app/key_poses.js";
-import { STRIKE_HIT, ANIMS, figOf, faceFlip, leanTurn, geom, cellXY, fieldArt, gateArt, MISSILES, PORTRAIT_FRAMES, battleLayout, superOf } from "../app/battle_stage.js";
+import { STRIKE_HIT, ANIMS, figOf, faceFlip, animated, loadArt, idlePic, pic, deadPic, leanTurn, geom, cellXY, fieldArt, gateArt, MISSILES, PORTRAIT_FRAMES, battleLayout, superOf } from "../app/battle_stage.js";
 import { FIXTURES } from "../app/battle_fixture.js";
 import { WIND } from "../app/battle_spellfx.js";
 
@@ -17,6 +17,38 @@ const events = Object.values(FIXTURES).flatMap((fx) => fx.logs.flatMap((l) => l.
 const hit = (o = {}) => ({ target: 1, dmg: 1500, ...o });
 const ev = (kind, hits, more = {}) => ({ round: 1, pass: 1, actor: 0, kind, target: hits[0]?.target ?? null, hits, ...more });
 const HEAL = { round: 1, pass: 1, actor: 0, kind: "Heal", target: 1, hits: [], heal: { target: 1, amount: 900 } };
+
+test("idle-only fighters loop independently of strike and death sets, including tall and variant art", async (t) => {
+  const requested = new Set();
+  const original = globalThis.Image;
+  t.after(() => { globalThis.Image = original; });
+  globalThis.Image = class {
+    set src(url) {
+      requested.add(url.split("/").pop());
+      if (url.includes("/anim/")) {
+        const png = fs.readFileSync(new URL(url));
+        this.width = png.readUInt32BE(16);
+        this.height = png.readUInt32BE(20);
+      }
+      queueMicrotask(() => this.onload());
+    }
+  };
+  const fighters = ["MILITIA", "ACHERON", "OGRE", "OGRE_EMBERS", "WARRIOR"].map((name, b) => ({ unit_type: `UNIT_${name}`, b, side: 0 }));
+  await loadArt({ fighters, sides: [] });
+  for (const f of fighters) {
+    const full = f.unit_type === "UNIT_WARRIOR";
+    assert.equal(animated([])(f), full);
+    assert.equal(!!deadPic(f, []), full);
+    assert.ok(requested.has(`${figOf(f, []).short}_idle.png`));
+    assert.equal(requested.has(`${figOf(f, []).short}_strike.png`), full);
+    const p = idlePic(f, [], 500, true);
+    assert.deepEqual([p.anim, p.sx, p.ax, p.ay], ["idle", 0, 80, f.b === 1 ? 142 : 126]);
+    for (const ms of [0, 250, 500, 750, 1000]) {
+      assert.equal(idlePic(f, [], ms, false).sx, Math.floor((ms + f.b * 137) / 250) % 4 * 160);
+    }
+  }
+  assert.equal(pic(fighters[4], [], "strike", STRIKE_HIT).sx, 4 * 160);
+});
 
 /** The frame of strip `anim` shown `ms` into it. */
 function frameOf(anim, ms) {

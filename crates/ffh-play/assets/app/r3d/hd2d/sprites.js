@@ -4,8 +4,8 @@
 // cards that stand them in the 3D world, built from the records hd2d/dress.js makes. Drawn by the
 // HD-2D passes (hd2d/passes.js) in the scene, the sun's shadow map and the overlays.
 //
-// A unit sprite with an anim-sprint idle (IDLE) is stored as its idle strip instead: the four
-// frames, two to a layer, and its card plays them (the cards' vertex shader picks the frame).
+// Every unit has a four-frame strip. Most fit in one layer after trimming the transparent sides.
+// The cards' vertex shader selects the frame for the scene, shadows and overlays.
 
 import { SPRITES } from "../../iso/sprites.js";
 import { ownerBand } from "../../iso.js";
@@ -20,158 +20,18 @@ const LEVELS = 9;
 /** Floats a card instance: iPosRot, iScale, iTint, iTeam, aExtra. */
 const FLOATS = 20;
 
-/** The unit sprites that breathe: sprite key -> its idle strip (`app/anim/<name>_idle.png`, a copy
- *  of anim-sprint's `final_<name>/sheet_idle.png`: four 160 x 128 frames side by side, 250 ms each,
- *  frame 0 the sprite itself, its feet at (80, 126); anim-sprint/ANIMATING_UNITS.md). */
-export const IDLE = {
-  unit_adept: "adept",
-  unit_amurites_adept: "amurites_adept",
-  unit_amurites_horseman: "amurites_horseman",
-  unit_amurites_settler: "amurites_settler",
-  unit_amurites_warrior: "amurites_warrior",
-  unit_amurites_worker: "amurites_worker",
-  unit_axeman: "axeman",
-  unit_balor: "balor",
-  unit_balseraphs_adept: "balseraphs_adept",
-  unit_balseraphs_horseman: "balseraphs_horseman",
-  unit_balseraphs_settler: "balseraphs_settler",
-  unit_balseraphs_warrior: "balseraphs_warrior",
-  unit_balseraphs_worker: "balseraphs_worker",
-  unit_bannor_adept: "bannor_adept",
-  unit_bannor_axeman: "bannor_axeman",
-  unit_bannor_horseman: "bannor_horseman",
-  unit_bannor_settler: "bannor_settler",
-  unit_bannor_warrior: "bannor_warrior",
-  unit_bannor_worker: "bannor_worker",
-  unit_barbarian_axeman: "barbarian_axeman",
-  unit_barbarian_warrior: "barbarian_warrior",
-  unit_barbarian_worker: "barbarian_worker",
-  unit_basium: "basium",
-  unit_calabim_adept: "calabim_adept",
-  unit_calabim_horseman: "calabim_horseman",
-  unit_calabim_settler: "calabim_settler",
-  unit_calabim_worker: "calabim_worker",
-  unit_champion: "champion",
-  unit_chaos_marauder: "chaos_marauder",
-  unit_clan_of_embers_axeman: "clan_of_embers_axeman",
-  unit_clan_of_embers_settler: "clan_of_embers_settler",
-  unit_clan_of_embers_warrior: "clan_of_embers_warrior",
-  unit_clan_of_embers_worker: "clan_of_embers_worker",
-  unit_donal: "donal",
-  unit_doviello_horseman: "doviello_horseman",
-  unit_doviello_settler: "doviello_settler",
-  unit_doviello_worker: "doviello_worker",
-  unit_eidolon: "eidolon",
-  unit_elohim_adept: "elohim_adept",
-  unit_elohim_axeman: "elohim_axeman",
-  unit_elohim_horseman: "elohim_horseman",
-  unit_elohim_settler: "elohim_settler",
-  unit_elohim_warrior: "elohim_warrior",
-  unit_elohim_worker: "elohim_worker",
-  unit_goblin: "goblin",
-  unit_grigori_adept: "grigori_adept",
-  unit_grigori_axeman: "grigori_axeman",
-  unit_grigori_horseman: "grigori_horseman",
-  unit_grigori_medic: "grigori_medic",
-  unit_grigori_settler: "grigori_settler",
-  unit_grigori_warrior: "grigori_warrior",
-  unit_grigori_worker: "grigori_worker",
-  unit_guybrush: "guybrush",
-  unit_hellhound: "hellhound",
-  unit_herald: "herald",
-  unit_hippus_adept: "hippus_adept",
-  unit_hippus_axeman: "hippus_axeman",
-  unit_hippus_horseman: "hippus_horseman",
-  unit_hippus_settler: "hippus_settler",
-  unit_hippus_warrior: "hippus_warrior",
-  unit_hippus_worker: "hippus_worker",
-  unit_horseman: "horseman",
-  unit_hyborem: "hyborem",
-  unit_illians_adept: "illians_adept",
-  unit_illians_axeman: "illians_axeman",
-  unit_illians_horseman: "illians_horseman",
-  unit_illians_settler: "illians_settler",
-  unit_illians_warrior: "illians_warrior",
-  unit_illians_worker: "illians_worker",
-  unit_imp: "imp",
-  unit_infernal_axeman: "infernal_axeman",
-  unit_infernal_horseman: "infernal_horseman",
-  unit_infernal_settler: "infernal_settler",
-  unit_infernal_warrior: "infernal_warrior",
-  unit_infernal_worker: "infernal_worker",
-  unit_khazad_adept: "khazad_adept",
-  unit_khazad_axeman: "khazad_axeman",
-  unit_khazad_settler: "khazad_settler",
-  unit_khazad_warrior: "khazad_warrior",
-  unit_khazad_worker: "khazad_worker",
-  unit_kuriotates_adept: "kuriotates_adept",
-  unit_kuriotates_settler: "kuriotates_settler",
-  unit_kuriotates_warrior: "kuriotates_warrior",
-  unit_kuriotates_worker: "kuriotates_worker",
-  unit_lanun_adept: "lanun_adept",
-  unit_lanun_horseman: "lanun_horseman",
-  unit_lanun_settler: "lanun_settler",
-  unit_lanun_warrior: "lanun_warrior",
-  unit_lanun_worker: "lanun_worker",
-  unit_lizardman: "lizardman",
-  unit_ljosalfar_adept: "ljosalfar_adept",
-  unit_ljosalfar_archer: "ljosalfar_archer",
-  unit_ljosalfar_horseman: "ljosalfar_horseman",
-  unit_ljosalfar_settler: "ljosalfar_settler",
-  unit_ljosalfar_warrior: "ljosalfar_warrior",
-  unit_ljosalfar_worker: "ljosalfar_worker",
-  unit_losha: "losha",
-  unit_luchuirp_adept: "luchuirp_adept",
-  unit_luchuirp_settler: "luchuirp_settler",
-  unit_luchuirp_warrior: "luchuirp_warrior",
-  unit_malakim_adept: "malakim_adept",
-  unit_malakim_horseman: "malakim_horseman",
-  unit_malakim_settler: "malakim_settler",
-  unit_malakim_warrior: "malakim_warrior",
-  unit_malakim_worker: "malakim_worker",
-  unit_manes: "manes",
-  unit_mardero: "mardero",
-  unit_maros: "maros",
-  unit_mercurians_adept: "mercurians_adept",
-  unit_mercurians_axeman: "mercurians_axeman",
-  unit_mercurians_horseman: "mercurians_horseman",
-  unit_mercurians_settler: "mercurians_settler",
-  unit_mercurians_worker: "mercurians_worker",
-  unit_ogre_embers: "ogre",
-  unit_ophanim: "ophanim",
-  unit_paladin: "paladin",
-  unit_phalanx: "phalanx",
-  unit_pit_beast: "pit_beast",
-  unit_repentant_angel: "repentant_angel",
-  unit_seraph: "seraph",
-  unit_settler: "settler",
-  unit_sheaim_adept: "sheaim_adept",
-  unit_sheaim_horseman: "sheaim_horseman",
-  unit_sheaim_mage: "sheaim_mage",
-  unit_sheaim_settler: "sheaim_settler",
-  unit_sheaim_warrior: "sheaim_warrior",
-  unit_sheaim_worker: "sheaim_worker",
-  unit_sidar_adept: "sidar_adept",
-  unit_sidar_axeman: "sidar_axeman",
-  unit_sidar_horseman: "sidar_horseman",
-  unit_sidar_settler: "sidar_settler",
-  unit_sidar_warrior: "sidar_warrior",
-  unit_sidar_worker: "sidar_worker",
-  unit_skeleton: "skeleton",
-  unit_sphener: "sphener",
-  unit_succubus: "succubus",
-  unit_svartalfar_adept: "svartalfar_adept",
-  unit_svartalfar_horseman: "svartalfar_horseman",
-  unit_svartalfar_settler: "svartalfar_settler",
-  unit_svartalfar_warrior: "svartalfar_warrior",
-  unit_svartalfar_worker: "svartalfar_worker",
-  unit_swordsman: "swordsman",
-  unit_tar_demon: "tar_demon",
-  unit_warrior: "warrior",
-  unit_worker: "worker",
-};
-/** An idle frame (art px) and the frames of a strip. The cards' shader plays them (SPRITE_VS). */
+/** Each unit's strip is app/anim/<short name>_idle.png, four frames side by side. */
+export const IDLE = Object.fromEntries(Object.keys(SPRITES).filter((key) => key.startsWith("unit_")).map((key) => [key, key.slice(5)]));
 export const IDLE_FRAME = { w: 160, h: 128, n: 4 };
+
+/** Most units have enough transparent margin to pack four frames into a 256-square layer.
+ *  Leave a gutter around the ink for mipmaps. Large figures retain their native scale. */
+export function idleLayout(info) {
+  const w = info.w <= 116 ? 128 : IDLE_FRAME.w;
+  const h = info.h > 124 ? 144 : IDLE_FRAME.h;
+  const cols = Math.floor(LAYER / w), rows = Math.floor(LAYER / h);
+  return { w, h, cols, rows, layers: IDLE_FRAME.n / (cols * rows) };
+}
 /** The card flag of an idle strip (iScale.w; SPRITE_VS). */
 export const IDLE_FLAG = 32;
 /** A card drawn draped (SPRITE_VS): its record's `drape` is a grid of vertices in the world
@@ -194,10 +54,10 @@ const DRAPED_FLOATS = 7 + FLOATS;
  *  `r` is the sprite's card); flipped, the anchor mirrors with the art. */
 export function idleCard(r, info) {
   const px = r.w / info.w;
-  // (The recipe places the sprite at x = floor(80 - w / 2): an odd width is half a pixel left.)
-  const mid = Math.floor(IDLE_FRAME.w / 2 - info.w / 2) + info.w / 2;
-  const anchor = mid / IDLE_FRAME.w;
-  return { w: IDLE_FRAME.w * px, h: IDLE_FRAME.h * px, anchor: r.flip ? 1 - anchor : anchor };
+  const { w, h } = idleLayout(info);
+  // The recipe rounds the left edge down. Odd-width sprites sit half a pixel left of centre.
+  const anchor = (Math.floor((w - info.w) / 2) + info.w / 2) / w;
+  return { w: w * px, h: h * px, anchor: r.flip ? 1 - anchor : anchor };
 }
 
 function canvas(w, h) {
@@ -231,9 +91,9 @@ export class SpriteAtlas {
     this.gl = gl;
     this.onload = onload;
     /** key -> { layer, layers, ready, failed, w, h, u, v, idle } (`idle`: the layers hold its
-     *  idle strip, two frames each, the first above). */
+     *  idle strip, packed according to idleLayout). */
     this.entries = new Map();
-    /** The next free layer (an idle strip takes two). */
+    /** The next free layer. */
     this.next = 0;
     /** layer -> the 256-square canvas uploaded there (kept for a re-upload when the array grows). */
     this.sources = [];
@@ -310,9 +170,9 @@ export class SpriteAtlas {
     return IDLE[b ? b.key : key] ?? null;
   }
 
-  /** The layers sprite `key` takes: two for an idle strip's four frames, else one. */
+  /** The layers sprite `key` takes, including all its frames. */
   layersOf(key) {
-    return this.idle(key) ? IDLE_FRAME.n / 2 : 1;
+    return this.idle(key) ? idleLayout(this.info(key)).layers : 1;
   }
 
   /** Room for `n` layers in all: the array grows once to the next power of two (the original
@@ -350,7 +210,7 @@ export class SpriteAtlas {
       this.entries.set(key, e);
       const drawn = this.drawn.get(key);
       if (drawn) this.store(e, drawn);
-      else if (layers > 1) this.loadIdle(key, e);
+      else if (this.idle(key)) this.loadIdle(key, e);
       else this.load(key, e);
     }
     return e.ready ? e : null;
@@ -377,8 +237,7 @@ export class SpriteAtlas {
       });
   }
 
-  /** Sprite `key`'s idle strip into its two layers, frames 0 and 1 in the first (one above the
-   *  other: 160 x 256), 2 and 3 in the second. A strip that does not load leaves the sprite. */
+  /** Pack frames in row-major order, as read by SPRITE_VS. Fall back to the sprite on error. */
   loadIdle(key, e) {
     if (this.pending === 0) performance.mark("hd2d:sprites-busy");
     this.pending++;
@@ -388,13 +247,16 @@ export class SpriteAtlas {
     im.src = new URL(`../../anim/${this.idle(key)}_idle.png`, import.meta.url).href;
     im.decode()
       .then(() => {
-        const { w, h, n } = IDLE_FRAME;
-        for (let l = 0; l < n / 2; l++) {
-          // (In memory: willReadFrequently keeps Chrome's 2D canvas off the GPU.)
-          const c = canvas(w, 2 * h);
+        const { w, h, cols, rows } = idleLayout(this.info(key));
+        if (im.width !== IDLE_FRAME.w * IDLE_FRAME.n || im.height !== h) throw new Error("Invalid idle strip size");
+        const trim = (IDLE_FRAME.w - w) / 2;
+        for (let l = 0; l < e.layers; l++) {
+          const c = canvas(cols * w, rows * h);
           const g = c.getContext("2d", { willReadFrequently: true });
-          g.drawImage(im, 2 * l * w, 0, w, h, 0, 0, w, h);
-          g.drawImage(im, (2 * l + 1) * w, 0, w, h, 0, h, w, h);
+          for (let j = 0; j < cols * rows; j++) {
+            const frame = l * cols * rows + j;
+            g.drawImage(im, frame * IDLE_FRAME.w + trim, 0, w, h, (j % cols) * w, Math.floor(j / cols) * h, w, h);
+          }
           const src = b ? recoloured(c, b.paint) : c;
           this.sources[e.layer + l] = src;
           this.upload(e.layer + l, src);

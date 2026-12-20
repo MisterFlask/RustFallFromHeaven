@@ -82,11 +82,12 @@ Each holds, per animation `idle`, `strike`, `flinch`, `death`:
   lower diagonal, mirror every frame; the 160-wide canvas mirrors about the anchor. Upper facings need back views, which
   this method does not make.
 - The game ships a set's strips in `crates/ffh-play/assets/app/anim/<unit>_<anim>.png` (copies of `sheet_<anim>.png`).
-  The HD-2D map plays the idle of every M7 sprite listed in `IDLE` (`assets/app/r3d/hd2d/sprites.js`): to make a new
-  unit breathe on the map, copy its `sheet_idle.png` there and add its sprite key to that table. The battle screens
-  play the four animations of the sets in `ANIM_SETS` (`assets/app/battle_stage.js`). The horsemen's idles in that
-  table came from the mounted rig of the unmerged `anim-all` branch (its `lib/quad.py`), not from this recipe, which
-  has poses for bipeds only (`UNITS.md`, "Idle only").
+  Every M7 unit sprite needs a matching idle strip. Both the HD-2D map and battle screens
+  find it from the sprite key. For `unit_ogre_embers`, the original ogre rig, use
+  `ogre_embers_idle.png`. The generic `unit_ogre` has its own `ogre_idle.png`.
+  The idle-only builder (`lib/idle.py`, see `UNITS.md`) uses taller frames for sprites over
+  124 px tall, with the anchor at (80, 142). The battle stage's `ANIM_SETS` lists only
+  the full strike, flinch and death sets, independently of idle coverage.
 
 `spec.md` is the sprint's contract (with a correction for rule 1). `beats.md` is the beat sheet: its main tables are the
 far set (lower-left units such as the ogre and Hyborem; the sprint's swordsman sets used them too, against rule 1), and

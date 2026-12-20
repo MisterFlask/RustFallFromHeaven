@@ -291,28 +291,22 @@ column of each sphere).
   Banners are drawn by code into the same array (the owner's colour stays a runtime choice).
   Painted cities use a separate texture array with the same format. The first frame waits
   for both sets of images together, subject to the same time limit.
-* **Idle figures**: a unit sprite with an anim-sprint idle (`sprites.js` `IDLE`: 145 of them, the
-  generic adept, axeman, champion, horseman, phalanx, settler, swordsman, warrior and worker, the
-  goblin, lizardman, ogre, paladin and skeleton, the heroes Donal, Guybrush, Hyborem, Losha and
-  Maros, the demons' and angels' units and heroes (the balor, basium, chaos marauder, eidolon,
-  hellhound, herald, imp, manes, mardero, ophanim, pit beast, repentant angel, seraph, sphener,
-  succubus and tar demon; 2026-12-08), and all 110 of the civilizations' own variants: every warrior
-  (19, the barbarians' included), axeman (11), worker (21), settler (21), adept (18) and horseman
-  (17), the Ljosalfar archer, the Grigori medic and the Sheaim mage) is stored as its idle strip
-  (`assets/app/anim/<unit>_idle.png`: four 160 × 128 frames, the sprite's own pixels bent by a
-  mesh warp, frame 0 the sprite itself; anim-sprint/ANIMATING_UNITS.md), two frames a layer, one
-  above the other (the frames' empty rows round the seam keep the mipmaps apart). Its card is the
-  frame's, the sprite in it standing where the sprite's own card would; the vertex shader picks the
-  frame, 250 ms each from the figure's own phase, so a group does not breathe in step. While the
-  map does not animate (`animate` off, or reduced motion) it shows frame 0. The horsemen's idles
-  come from the mounted rig of the unmerged `anim-all` branch (its `lib/quad.py`: the horse's head,
-  neck and back rise a pixel, the tail flicks, the rider breathes, the hooves stay planted); the
-  strips are shipped, not the rig. A test checks that every strip's frame 0 is its sprite, pixel
-  for pixel, so a sprite exported again needs its strip made again.
+* **Idle figures**. Every unit sprite has a four-frame idle in `assets/app/anim/<name>_idle.png`.
+  The key `unit_<name>` picks the same art on the HD-2D map and battle screens. Frame zero
+  matches the standing sprite pixel for pixel, centred horizontally and aligned to the bottom.
+  Each frame lasts 250 ms. The vertex shader offsets the loop by the unit's phase so a squad
+  breathes out of step. Turning off animation or enabling reduced motion holds the map on frame zero.
+  See `anim-sprint/UNITS.md` for the rigs and how to add a unit.
+  `idleLayout` in `sprites.js` packs frames in row-major order. All strips are 160 px per frame,
+  128 high or 144 for sprites over 124 high. For sprites up to 116 px wide, trim 16 transparent
+  pixels from each side of the frame on upload. Most strips then fit in one 256-square layer.
+  Wider or taller units take two layers, or four if both. The card keeps the original scale and
+  foot position, including the half-pixel correction for odd widths. The scene, sun shadows and
+  overlays all sample the same frame. The HD-2D test checks every frame for clipping.
 * **Civilization dyes** (`civdye.js`; docs/ART.md §7.4): a shared unit figure of a civilization
   with a dye is loaded as its variant `key~civ` (`SpriteAtlas.dyed`, the same mechanism as an
   owner's `key@css`), its cloth recoloured on the CPU before upload, idle strip included. Each civ
-  in play adds a layer (two for an idle strip) per shared troop type it fields.
+  in play adds a copy of the strip for each shared troop type it fields.
 * **Cards**: one instanced quad per card, its base point on the ground. It faces the camera
   (`lean` 1; 0 stands it upright, foreshortened by the pitch), so a sprite keeps the proportions it
   was drawn with. Its **depth is an upright card's** at the same base (the vertex shader puts the
@@ -1783,7 +1777,7 @@ distance each closes:
    rivers are broader and braided, and a river's mouth over the land's face is a chute of white
    water, a waterfall only where it faces the camera.
 4. **Darker, moodier sprite variants and figures facing left or animated** (unit art; set aside by
-   the owner). The anim-sprint idles now play (§5, "Idle figures"), for the 145 sprites that have one.
+   the owner). All unit sprites now play their idles (§5, "Idle figures").
 5. **The sky and the map's edge** (code): a small map's edge shows the 3D renderer's void.
 6. **On a real GPU**: batches 3 and 4 were judged on software renders; the palette's numbers should
    be re-measured on the owner's GPU (§6's table).
@@ -1843,19 +1837,11 @@ site and mana cards (the isometric map and its interface: `iso.js`, `isoui.js`, 
   event (Armageddon, a spreading hell) changes them only through the terrain and the owners. The
   Malakim's heat shimmer and the Lanun's coloured sea were suggested and not built (the shimmer needs
   a screen distortion the mood pass has not; the sea's colour a channel of its own).
-* **Many figures stand still**: 145 of the 444 unit sprites breathe (§5), among them the common
-  ones (warriors, axemen, workers, settlers, adepts and horsemen, generic and every
-  civilization's). Next: the other riders and centaurs, whose unit files are on `anim-all` and
-  breathe with its mounted rig as the horsemen do: the knight, horse archer, death knight,
-  shadowrider, mounted mercenary, the four centaurs, the two wolf riders and the boar and bison
-  riders (that branch has the camel archer's file too). The animals, the other archers and
-  casters, and most heroes and unique units stand still as well; an idle for a biped needs only its
-  unit file (anim-sprint/ANIMATING_UNITS.md; no image calls). Figures are mirrored when facing
-  west, so their painted light then comes from the upper right.
-  An idle figure's contact shadow is a 96-wide sprite's (the card is the 160-wide frame), a little
-  narrow under Hyborem (105).
-* **The main sprite array** holds one sprite per 256-texel layer, however small (an idle
-  strip takes two). The city paintings have their own array (§5c). A game with many distinct
+* **Mirroring and shadows**. Figures are mirrored when facing west, so their painted light
+  then comes from the upper right. The contact shadow stays 96 art pixels wide, which can be
+  narrow under the largest creatures.
+* **The main sprite array** uses one 256-texel layer per sprite or one to four per idle strip.
+  The city paintings have their own array (§5c). A game with many distinct
   figures and props can still pass 256 layers in the main array, which then
   doubles to 512 (about 180 MB of texture with mipmaps, capped at the GPU's limit). Packing small
   cards several to a layer would need an offset per card in the instance data.
@@ -1864,8 +1850,7 @@ site and mana cards (the isometric map and its interface: `iso.js`, `isoui.js`, 
   step; a volcano's snow and the sea floor still the 3D renderer's painting; one
   tile of art a ground; the water not yet in the cards' medium.
 * Next, by value: new art per §10; the first frame's stall on Direct3D 11
-  (§8: cheaper terrain, water and prop shaders); picking by card; idle frames for the
-  other riders and centaurs (above), then the other common units still standing; a sky or haze bank beyond the map's north edge.
+  (§8: cheaper terrain, water and prop shaders); picking by card; a sky or haze bank beyond the map's north edge.
 
 ## 14. Provenance
 

@@ -16,8 +16,8 @@ export const BANNER_SWAY = 0.035;
  *  base point (where its feet or its painted ground's front stand) is iPosRot.xyz.
  *    iPosRot  base x, y, z, layer of the sprite array
  *    iScale   width, height (world units), phase, flags (1 flip, 2 banner, 4 shadow caster,
- *             8 fade the painted ground at the foot, 16 scenery, 32 an idle strip: four frames, two to a layer from this one, the
- *             second below the first, 64 draped, 128 city or landmark, 256 resource,
+ *             8 fade the painted ground at the foot, 16 scenery, 32 a four-frame idle strip (idleLayout),
+ *             64 draped, 128 city or landmark, 256 resource,
  *             512 selected unit, 1024 rear rank, 2048 shade the lower city wall)
  *    iTint    u extent, v extent (of the 256-texel layer; a frame's), object id, glow
  *    iTeam    owner colour, depth bias (toward the eye, world units)
@@ -94,8 +94,8 @@ void main() {
   vec3 p, pu;
   if (uMode > 1.5) {
     // Contact shadow: an ellipse on the ground under the figure, draped on the height field. (An
-    // idle strip's card is its 160-wide frame: the ellipse is the 96-wide sprite's.)
-    float cw = idle ? w * 0.6 : w;
+    // idle frame may have trimmed margins. Keep the same 96-art-pixel contact width.)
+    float cw = idle ? w * (96.0 / (256.0 * iTint.x)) : w;
     // A short shadow away from the sun. Boots and wheels share the same
     // footprint, scaled to the visible frame rather than the full idle strip.
     vec2 away = vec2(-uSunDir.x, uSunDir.z);
@@ -127,8 +127,15 @@ void main() {
     pu += normalize(uEye - pu) * iTeam.a;
     vCard = aPos.xy;
   }
-  vUv = vec2((flip ? 1.0 - u : u) * iTint.x, (1.0 - y + float(frame % 2)) * iTint.y);
-  vLayer = iPosRot.w + float(frame / 2);
+  vUv = vec2(flip ? 1.0 - u : u, 1.0 - y) * iTint.xy;
+  vLayer = iPosRot.w;
+  if (frame != 0) {
+    // idleLayout: each dimension holds either one frame or two, in row-major order.
+    int cols = iTint.x <= 0.5 ? 2 : 1;
+    int rows = iTint.y <= 0.5 ? 2 : 1;
+    vUv += vec2(frame % cols, (frame / cols) % rows) * iTint.xy;
+    vLayer += float(frame / (cols * rows));
+  }
   vTeam = iTeam;
   vId = iTint.z;
   vGlow = iTint.w;

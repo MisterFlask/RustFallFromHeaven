@@ -6,10 +6,9 @@
 // a function of a scene description (figures, effects), so the screens own their state. Canvas and
 // DOM; the geometry is the battle overlay's 1280 x 800 frame (battle.js centres it).
 //
-// Art: the M7 sprites (`app/iso`, docs/ISO.md) and, for the units that have them, the anim-sprint
-// sets (`app/anim/<unit>_<idle|strike|flinch|death>.png`: strips of 160 x 128 frames, the feet
-// at (80, 126); anim-sprint/ANIMATING_UNITS.md). Pixel art is drawn at 1x, but for the watch
-// screen's breathing (a squash of 2% at most) and its snap (battle_snap.js: a lean, up to 8% larger).
+// Art: M7 sprites and idle strips for every fighter. Five full sets also have strike, flinch
+// and death strips. Frames are 160 wide with the feet 2 px above bottom centre, including tall
+// units (anim-sprint/ANIMATING_UNITS.md). Pixel art is drawn at 1x outside the watch screen's snap.
 // Key poses (`app/pose/<unit>_<attack|dodge|hit>.png`) are held frames, normally 160 x 128, wider
 // for large units like Basium, feet at (width / 2, 126). Impact cards (`app/fx/<card>_<back|front>.png`)
 // are what a ranged blow does where it lands (anim-sprint/ANIMATING_UNITS.md, "Impact cards and key
@@ -98,7 +97,6 @@ const RANGED_CARDS = {
 };
 /** ms from the start of the strike strip to its blow (the frame the hit lands on). */
 export const STRIKE_HIT = 430;
-const ANIM_FRAME = { w: 160, h: 128, ax: 80, ay: 126 };
 /** M7 unit sprites that face lower-left (the rest face lower-right), from the anim-sprint roster's
  *  facings (anim-sprint/roster_classified.json on the anim-all branch). */
 const FACES_LEFT = new Set(["auric", "auric_ascended", "azer", "balseraphs_adept", "barbarian_axeman", "barnaxus", "berserker", "bloodpet", "chalid", "champion", "circle_of_urd", "clockwork_golem", "crusader", "demagog", "dwarven_soldier_runes", "flesh_golem", "harlequin", "high_priest_of_the_veil", "hill_giant", "illians_settler", "kraken", "lich", "lightbringer", "lucian", "monk", "myconid", "ogre_embers", "priest_of_kilmorph", "priest_of_leaves", "priest_of_the_veil", "revelers", "sheaim_mage", "valkyrie", "workboat"]);
@@ -436,7 +434,9 @@ export function loadArt({ fighters, plot, from, sides }) {
     const fig = figOf(f, sides);
     jobs.push(figSprite(fig));
     if (MISSILES.includes(fig.shot)) jobs.push(loadImage(`fx:${fig.shot}:front`, fxUrl(fig.shot, "front")));
-    if (fig.anim) for (const a of Object.keys(ANIMS)) jobs.push(loadImage(dyedKey(fig, `anim:${fig.anim}:${a}`), animUrl(fig.anim, a), fig.dye));
+    for (const a of fig.anim ? Object.keys(ANIMS) : ["idle"]) {
+      jobs.push(loadImage(dyedKey(fig, `anim:${fig.short}:${a}`), animUrl(fig.short, a), fig.dye));
+    }
     for (const k of fig.poses) jobs.push(loadImage(dyedKey(fig, `pose:${fig.short}:${k}`), poseUrl(fig.short, k), fig.dye));
   }
   for (const c of IMPACT_CARDS) for (const l of ["back", "front"]) jobs.push(loadImage(`fx:${c}:${l}`, fxUrl(c, l)));
@@ -1172,6 +1172,11 @@ function frameAt(ms, list, loop) {
   return list.length - 1;
 }
 
+/** Standing fighters share the map's idle strips. Stagger the start and respect reduced motion. */
+export function idlePic(f, sides, wall, reduced) {
+  return pic(f, sides, "idle", reduced ? 0 : wall + f.b * 137, true);
+}
+
 /** The picture of fighter `f`: animation `anim` at `ms` when it has the set, its key pose when
  *  `anim` names one it has ("attack", "dodge", "hit"), else its sprite. */
 export function pic(f, sides, anim = null, ms = 0, loop = false) {
@@ -1181,9 +1186,12 @@ export function pic(f, sides, anim = null, ms = 0, loop = false) {
     const im = IMG.get(dyedKey(fig, `pose:${fig.short}:${anim}`));
     if (im) return { im, sx: 0, w: im.width, h: im.height, ax: im.width / 2, ay: im.height - 2, anim };
   }
-  if (anim && fig.anim) {
-    const im = IMG.get(dyedKey(fig, `anim:${fig.anim}:${anim}`));
-    if (im) return { im, sx: frameAt(ms, ANIMS[anim], loop) * ANIM_FRAME.w, w: ANIM_FRAME.w, h: ANIM_FRAME.h, ax: ANIM_FRAME.ax, ay: ANIM_FRAME.ay, anim };
+  if (anim === "idle" || (anim && fig.anim)) {
+    const im = IMG.get(dyedKey(fig, `anim:${fig.short}:${anim}`));
+    if (im) {
+      const w = im.width / ANIMS[anim].length, h = im.height;
+      return { im, sx: frameAt(ms, ANIMS[anim], loop) * w, w, h, ax: w / 2, ay: h - 2, anim };
+    }
   }
   let im = IMG.get(dyedKey(fig, fig.key));
   if (im && fig.scale) im = scaledImage(dyedKey(fig, fig.key), im, fig.scale);

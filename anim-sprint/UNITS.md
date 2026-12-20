@@ -1,10 +1,44 @@
 # Which units are animated
 
-Status of the M7 unit sprites (`tools/m7/roster/units/`, the first 56 of them). The method and its limits are in
-`ANIMATING_UNITS.md`; this file says what has been done with it, what is waiting and why. The game plays the idles on
-the HD-2D map (`IDLE` in `crates/ffh-play/assets/app/r3d/hd2d/sprites.js`) and the four animations of some sets on the
-battle screens (`ANIM_SETS` in `assets/app/battle_stage.js`). The hero, religion and unique-unit sprites added to the
-roster on 2026-10-28 are not animated, except four heroes (below) and three idles ("Idle only").
+## Idle coverage
+
+All 489 `unit_*` sprites in `crates/ffh-play/assets/app/iso/` have a one-second idle.
+The HD-2D map and the battle plan, watch and report screens use these strips. The battle
+stage still chooses action poses and death effects separately. Reduced motion holds the rest pose.
+
+The first 145 loops stay intact, including the Clan of Embers ogre (its file is now
+`ogre_embers_idle.png`). Of the other 344, 173 use joint rigs from `anim-all` and 50 use
+its procedural motion for ships, siege engines, large creatures and other special bodies.
+The remaining 121 use `lib/idle.py` with the sprint's sharpened mesh warp and control points
+relative to the sprite's opaque bounds. Dropped equipment catches a moving glint instead.
+The generic ogre and the Clan of Embers ogre have different art.
+
+### Building an idle
+
+Run from the repository root with Pillow, NumPy and SciPy installed. The basic builder
+works from the exported sprite. Pass the sprite name without `unit_`.
+
+```sh
+python anim-sprint/lib/idle.py --out anim-sprint/work/idles militia ogre
+```
+
+To reproduce the older rigs used for the other 223 additions, supply the animation tools
+and joint files from revision `4eb82898` on `anim-all`. The builder uses the current game art.
+
+```sh
+mkdir -p anim-sprint/work/rigs
+git archive 4eb82898 anim-sprint/lib anim-sprint/m7/lib anim-sprint/units 'anim-sprint/poses*.json' anim-sprint/roster_classified.json | tar -x -C anim-sprint/work/rigs
+python anim-sprint/lib/idle.py --sprint anim-sprint/work/rigs/anim-sprint --out anim-sprint/work/idles knight wolf archmage acheron frigate
+```
+
+Review the loop, including the last frame back to the first. Put the approved
+`<name>_idle.png` in `crates/ffh-play/assets/app/anim/`. The client derives the filename
+from the sprite key. Run `node --test crates/ffh-play/assets/test/hd2d.test.mjs` to check
+the frame dimensions, original art, motion, atlas margins and foot anchor for the entire roster.
+
+## Earlier animation work
+
+The following notes describe the first sets and the remaining work on full combat animations.
 
 ## Done: idle, strike, flinch, death
 
@@ -61,12 +95,9 @@ files (`body_plan: "mounted"`, mount and rider joints) and the rig that breathes
 that branch, 4eb82898; it reproduces its own `final_horseman/sheet_idle.png` bit for bit, which is shipped as it is)
 and only the strips came to master (`crates/ffh-play/assets/app/anim/<unit>_idle.png`); their sets, unit files and
 code stay on that branch. All 18 look lower-right; the horse's head, neck and back and the rider rise a pixel, the
-tail flicks on frame 3, the planted hooves do not move, and the horse/rider seams do not tear. Next with that rig: the
-other riders and centaurs, whose unit files are on that branch too (`knight`, `horse_archer`, `death_knight`,
-`shadowrider`, `mercenary_mounted`, the four centaurs, `wolf_rider`, `frostling_wolf_rider`, `boar_rider`,
-`bison_rider`, `camel_archer`).
+tail flicks on frame 3, the planted hooves do not move, and the horse/rider seams do not tear. The later batch used the same rig for the other riders and centaurs.
 
-## Not started, same body plan (melee biped), each needs a decision first
+## Full action sets still needed for melee bipeds
 
 - `commander`: one arm outstretched with a gold-pommelled baton, a cape; the far (screen-right) hand.
 - `assassin`: two daggers; the recipe holds one weapon (say the other hand is an empty fist, or accept a dagger in each).
@@ -77,7 +108,7 @@ other riders and centaurs, whose unit files are on that branch too (`knight`, `h
   the guides always draw a sword blade, so every text must name the fists or claws.
 - `hill_giant`: 134 px tall, over the 128 px canvas the recipe refuses (see "Canvas size" in the guide).
 
-## Not startable: the method has no poses for the body plan
+## Other full action sets needing different poses
 
 The guide says to build a new pose file first, written for the unit's pose set and with all 16 texts overridden, and
 says to report it rather than animate it with a sword swing. Not built.
@@ -89,7 +120,3 @@ says to report it rather than animate it with a sword swing. Not built.
 - animals (`bear`, `lion`, `wolf`, `giant_spider`, `sea_serpent`);
 - ships (`frigate`, `trireme`, `workboat`), siege (`catapult`);
 - elementals (`air_elemental`, `earth_elemental`, `fire_elemental`, `water_elemental`).
-
-Their idle is the one thing that needs no model: the same mesh-warp breath, with joints placed for the body plan. Four of
-these bipeds have one now (`adept`, `settler`, `ljosalfar_archer`, `sheaim_mage`: "Idle only"), and so does the
-`horseman`, with the mounted rig of the `anim-all` branch ("Idle only"); this recipe has not been tried on a non-biped.

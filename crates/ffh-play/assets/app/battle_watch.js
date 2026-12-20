@@ -19,7 +19,7 @@
 import { h } from "./dom.js";
 import { withCalc } from "./calc.js";
 import { initialState, applyEvent, leaderReactions, verdictReactions, logLines, viewerSide, resultWords, fates, headOf, uname, sideIdentity, PRESS_ON } from "./battle_log.js";
-import { loadArt, loadLeaderFaces, unitXY, cellXY, pic, deadPic, faceFlip, animated, keyPoses, unitCard, unitShot, figOf, pixGlyph, GLYPH, btn, add, partsEl, sidePanel, CHUNK, CAM_1X, WATCH_ZOOM, WATCH_BAND, watchCam, camLerp } from "./battle_stage.js";
+import { loadArt, loadLeaderFaces, unitXY, cellXY, pic, idlePic, deadPic, faceFlip, animated, keyPoses, unitCard, unitShot, figOf, pixGlyph, GLYPH, btn, add, partsEl, sidePanel, CHUNK, CAM_1X, WATCH_ZOOM, WATCH_BAND, watchCam, camLerp } from "./battle_stage.js";
 import { Snap, breath, LEAD, zoomLimits } from "./battle_snap.js";
 import { darken } from "./banner.js";
 
@@ -312,6 +312,7 @@ function draw(ctx, now, wall) {
   const sides = W.log.sides;
   const G = ctx.stage.G;
   ctx.stage.setCam(camAt(now));
+  const reduced = ctx.reduced();
   const figs = [];
   for (const f of W.F) {
     const pos = W.st.pos[f.b];
@@ -336,7 +337,7 @@ function draw(ctx, now, wall) {
       fig.dx = (f.side === 0 ? -1 : 1) * 60 * t;
       fig.ring = false;
       if (fig.alpha <= 0) continue;
-      fig.pic = pic(f, sides, animd ? "idle" : null, wall + f.b * 137, true);
+      fig.pic = idlePic(f, sides, wall, reduced);
       figs.push(fig);
       continue;
     }
@@ -357,9 +358,8 @@ function draw(ctx, now, wall) {
       figs.push(fig);
       continue;
     }
-    fig.sy = breath(f.b, f.side, wall);
     if (status === "afraid") {
-      fig.pic = pic(f, sides, "idle", wall + f.b * 137, true);
+      fig.pic = idlePic(f, sides, wall, reduced);
       fig.alpha = 0.45;
       fig.ringAlpha = 0.3;
       figs.push(fig);
@@ -367,7 +367,8 @@ function draw(ctx, now, wall) {
     }
     // lifted out by the snap: the stage keeps its ring, the snap draws the rest
     if (!W.snap.lifts(f.b, now)) {
-      fig.pic = pic(f, sides, animd ? "idle" : null, wall + f.b * 137, true);
+      fig.pic = idlePic(f, sides, wall, reduced);
+      if (!reduced && !fig.pic?.anim) fig.sy = breath(f.b, f.side, wall);
       fig.bar = barOf(f.b, now);
     }
     figs.push(fig);
