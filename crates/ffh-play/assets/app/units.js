@@ -1738,8 +1738,8 @@ function armyBadge(u) {
   return null;
 }
 
-/** A command gets one selectable portrait even when its army fights multiple battles. The
- *  separate roster keeps individual inspection, promotions and split selections available. */
+/** The strip selects a whole command. Its card shows the members, and Roster
+ *  keeps individual selection, promotions and split selections available. */
 function namedCommands(units) {
   const groups = commandGroups(units);
   const order = { army: 0, hero: 1, garrison: 2, guards: 3, type: 4, cargo: 5 };
@@ -1777,7 +1777,7 @@ function commandButton(group, selected) {
       "aria-pressed": marked === n ? "true" : marked ? "mixed" : "false",
       "aria-label": `${title}, ${summary}`,
       tip: () => [title, h("div", summary), marked && marked < n ? h("div", `${marked} selected`) : null,
-        h("div.tip-hint", touchy() ? "Tap to select. Open Roster to inspect a unit." : "Click to select. Ctrl-click to add or remove this group.")],
+        h("div.tip-hint", touchy() ? "Tap to select. Tap a unit on the card to inspect it." : "Click to select. Ctrl-click to add or remove this group.")],
       onclick: (ev) => select(commandSelection(S.sel.units, units, ev.ctrlKey || ev.metaKey)),
     },
     h("span.command-art",
@@ -1789,14 +1789,23 @@ function commandButton(group, selected) {
   );
 }
 
+/** Show every member of the selection, including soldiers outside the current
+ *  battle line. Portraits inspect individuals without changing who gets orders. */
 function commandSummary(units) {
   const force = stackForce(units);
   const healthy = units.filter((u) => u.hp >= u.max_hp).length;
   const left = Math.min(...units.map((u) => u.moves ?? 0));
-  const lead = units.reduce((a, b) => (a.force ?? 0) >= (b.force ?? 0) ? a : b);
-  const line = (icon, label, value) => h("div.command-stat", isoIcon(icon, { px: 21 }), h("span", label), h("b", value));
+  const line = (icon, label, value) =>
+    h("div.command-stat", { title: label }, isoIcon(icon, { px: 18 }), h("span.label", label), h("b", value));
   return h("div.iso-gallery.command-summary",
-    h("div.command-portrait", unitFigure(lead.type, lead.owner, 62, 62) ?? unitIcon(lead.type, ownerLook(lead.owner))),
+    h("div.command-members", {
+      role: "group", "aria-label": "Inspect selected units",
+      // Use native button navigation and activation here. The map binds
+      // these keys to cycling groups, skipping orders and ending the turn.
+      onkeydown: (ev) => {
+        if (ev.key === "Tab" || (!ev.shiftKey && (ev.key === "Enter" || ev.key === " "))) ev.stopPropagation();
+      },
+    }, units.map((u) => unitChip(u, { portrait: true, inspectOnly: true, px: 35 }))),
     h("div.command-stats",
       force ? line("strength", "Force", forceLabel(force)) : null,
       units.every((u) => u.guard) ? null : line("moves", "Moves left", moves(left)),
@@ -2161,12 +2170,17 @@ function automated(u) {
  *  its health under it, a pip for its moves (green: all left, amber: some, dark red: none) and a
  *  corner mark (a promotion waiting, else automated or what it is doing); a unit aboard a
  *  transport dashed. `portrait`: a tile of the card's gallery (the selected units: the figure on
- *  the painted meadow; a click opens its card, Ctrl-click takes it out of the selection), else a
+ *  the painted meadow; a click opens its card, Ctrl-click removes it unless `inspectOnly`), else a
  *  chip of the strip (the plot's units, `selected` lit: a click selects its group, Ctrl-click adds
  *  it to the selection or takes a lit one out). Its tooltip is short (`shortTip`); the whole card
  *  is the gallery's dialog. */
-function unitChip(u, { portrait = false, px = portrait ? 48 : 34, selected = false } = {}) {
+function unitChip(u, { portrait = false, px = portrait ? 48 : 34, selected = false, inspectOnly = false } = {}) {
   const name = u.name ?? dname("UnitType", u.type);
+  const hint = () => {
+    if (inspectOnly) return "Open unit card";
+    if (portrait) return touchy() ? "Tap: its card." : TILE_HINT;
+    return touchy() ? "Tap: select its group." : selected ? LIT_CHIP_HINT : CHIP_HINT;
+  };
   const act = activityOf(u);
   const mark = u.promo_ready
     ? isoIcon("promote", { px: 16, cls: "chip-mark" })
@@ -2182,10 +2196,11 @@ function unitChip(u, { portrait = false, px = portrait ? 48 : 34, selected = fal
     {
       "data-unit": u.id,
       class: [u.transport !== null && u.transport !== undefined ? "cargo" : "", selected ? "selected" : ""].filter(Boolean).join(" ") || undefined,
-      "aria-label": portrait ? `${name}: its unit card` : name,
+      "aria-label": inspectOnly ? `Inspect ${name}${u.level != null ? `, level ${u.level}` : ""}, ${u.hp} of ${u.max_hp} health`
+        : portrait ? `${name}: its unit card` : name,
       "aria-pressed": portrait ? undefined : selected ? "true" : "false",
-      tip: () => shortTip(u, portrait ? (touchy() ? "Tap: its card." : TILE_HINT) : touchy() ? "Tap: select its group." : selected ? LIT_CHIP_HINT : CHIP_HINT),
-      onclick: portrait ? (ev) => pickTile(u, ev) : (ev) => pickUnit(u, ev),
+      tip: () => shortTip(u, hint()),
+      onclick: portrait ? (ev) => pickTile(u, ev, inspectOnly) : (ev) => pickUnit(u, ev),
     },
     unitFigure(u.type, u.owner, px) ?? h("span.chip-abbr", name.slice(0, 2)),
     mv ? h(`span.chip-moves.${mv}`) : null,
@@ -2220,14 +2235,16 @@ function shortTip(u, hint) {
   return [h("div.tip-title", h("b", u.name ?? dname("UnitType", u.type))), line ? h("div.dim.tip-unit-line", line) : null, h("div.tip-hint", hint)];
 }
 
-/** A click on a tile of the gallery: its card in a dialog; with Ctrl (Cmd), the unit taken out of
- *  the selection. */
-function pickTile(u, ev) {
-  if (ev.ctrlKey || ev.metaKey) {
+/** Ctrl/Cmd can remove a unit from a regular gallery. Inspecting a force's
+ *  members always keeps the selection intact. */
+function pickTile(u, ev, inspectOnly) {
+  if (!inspectOnly && (ev.ctrlKey || ev.metaKey)) {
     select((S.sel?.units ?? []).filter((id) => id !== u.id));
     return;
   }
-  openUnitCard(u.id);
+  const portrait = ev.currentTarget;
+  const card = openUnitCard(u.id);
+  if (inspectOnly && ev.detail === 0) card.done.then(() => portrait.focus({ preventScroll: true }));
 }
 
 /** Unit `id`'s card (unit_card.js) in a dialog, closed by Close, Escape or ×: its state's chips,
@@ -2485,8 +2502,8 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
   const seals = d && look.art && promotions?.length ? h("div.seals", woundsFirst(promotions).map((p) => sealEl(p, d, 2))) : null;
   // The plot's units, transports with their cargo after them: the selected ones in the card's
   // gallery (several) or its portrait (one), the others in the strip.
-  // Keep the complete tile visible. In Military State each portrait is a selectable
-  // command, regardless of which soldiers the engine will field at the next battle.
+  // In Military State each strip button selects one command, regardless of
+  // which soldiers the engine will field at the next battle.
   const military = !!me()?.hero_squads_only;
   const commands = military ? namedCommands(ordered) : [];
   const selectedIds = new Set(S.sel.units);
@@ -2511,6 +2528,7 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
     return { nodes, squads: true };
   };
   const selected = ordered.filter((u) => selectedIds.has(u.id));
+  const showMembers = military && !one && active?.kind !== "hero";
   const tilesFor = (u) => unitChip(withDetails(u), { portrait: true, px: selected.length > 12 ? 34 : 48 });
   let gallery = null;
   if (!one && selected.length) {
@@ -2518,8 +2536,8 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
     if (layout) {
       const grid = readOnlyGrid(layout, (id) => S.units.get(id), (u) => unitChip(withDetails(u), { portrait: true, px: 32 }));
       gallery = h("div.iso-gallery.hero-summary", { role: "group", "aria-label": `${active.title} · formation` }, grid);
-    } else if (military && active?.kind !== "hero") {
-      gallery = commandSummary(selected);
+    } else if (showMembers) {
+      gallery = commandSummary(selected.map(withDetails));
     } else {
       const portraits = military ? { nodes: active.units.map(tilesFor), squads: false } : grouped(selected, tilesFor);
       gallery = h("div.iso-gallery", { class: selected.length > 12 ? "dense" : "", role: "group", "aria-label": "The selected units" }, portraits.nodes);
@@ -2594,10 +2612,7 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
         "div.iso-card-mid",
         { class: gallery ? "has-gallery" : undefined },
         h("h3.iso-name", name, multiCount, h("span.dim.coords", ` (${x}, ${y})`), detailsLink, quick, h("button.close.deselect", { title: "Deselect [Esc]", "aria-label": "Deselect", onclick: () => clearSelection() }, "×")),
-        armyStatus,
-        plate,
-        seals,
-        gallery,
+        showMembers ? [gallery, active?.kind === "guards" ? null : armyStatus] : [armyStatus, plate, seals, gallery],
         strip,
         others,
       ),

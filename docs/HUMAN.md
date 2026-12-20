@@ -515,11 +515,14 @@ characteristics"; `units.js` `renderCard`). The strip accounts for the entire pl
 
 **Military State.** Each army, hero squad, garrison and guard force has one
 selectable portrait and count. Workers and other civilians group by type.
-Click or tap a portrait to select the whole force. Ctrl/Cmd-click adds or
-removes that force. The card shows the army's combined force, remaining movement
-and healthy head count. A hero with companions shows their actual formation.
-Open **Roster** for individual selection and unit cards. The phone keeps the
-same command buttons below the card. Companions appear once with their hero.
+Click or tap a button in the strip to select the whole force. Ctrl/Cmd-click
+adds or removes that force. Under the army name, every soldier has a portrait.
+Click or tap one to inspect that soldier while the army stays selected.
+With a portrait focused, Tab moves to the next portrait and Enter or Space
+opens the unit card. On desktop, long lists scroll above the totals for
+force, remaining movement and healthy head count. Companions appear once
+with their hero in their actual formation. Open **Roster** to select
+individuals. On a phone the strip sits below the card.
 
 **Other civics.** With several units selected,
 in place of one unit's portrait and numbers, a gallery of the selected units' portraits (each its

@@ -27,7 +27,7 @@ addHelp({
     h(
       "ul",
       h("li", "One battle is one squad against one squad. A squad is a grid of 3 rows (front, middle, rear) by 3 lanes and holds up to 5 places. A large unit fills two cells side by side and counts 2."),
-      h("li", "Under Military State select an army, garrison or hero by its portrait. The game arranges ordinary troops. Choose Roster to inspect individual units."),
+      h("li", "Under Military State choose an army, garrison or hero in the strip to give orders. Open any portrait under the name to inspect that unit while the force stays selected. The game arranges ordinary troops. Use Roster to select individual units."),
       h("li", "Open Hero squads to choose a soldier on the same tile, then an empty cell in the hero’s grid. You control the positions of the hero and their companions. Release a companion to return them to ordinary duty."),
       h("li", "A city's guards form its guard squad. The game arranges it, and no other unit joins it."),
       h("li", "Outside Military State you can also arrange ordinary squads. Moving a unit by hand fixes its position. Auto lets the game arrange that squad again."),

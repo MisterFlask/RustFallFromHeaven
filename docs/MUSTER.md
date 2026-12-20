@@ -423,10 +423,11 @@ and `muster-civic`).
   reminder holds what a formal army is.
 - **Unit panel.** Under Military State the strip holds one entry for each army,
   hero squad, garrison, guard force or group of like civilians on the tile.
-  Companions appear with the hero only. Selecting an army shows its force, moves
-  and health, while selecting a hero with companions shows their actual cells.
-  **Roster** opens individual unit cards and selections. Whole-army orders such
-  as **Muster** stay available when some soldiers serve with heroes.
+  Selecting an army shows every soldier under its command, along with the
+  army's force, moves and health. Open a portrait to inspect a soldier while
+  the army stays selected. Companions appear in their cells with the hero.
+  **Roster** lets you select individuals. Whole-army orders such as **Muster**
+  stay available when some soldiers serve with heroes.
 - **Hero squads.** Choose an eligible soldier and a cell, or drag between the
   roster and the grid. A member can swap places with another of the same size
   within that grid. **Release companion** returns a soldier to ordinary duty.

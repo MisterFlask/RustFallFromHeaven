@@ -1178,7 +1178,7 @@ body.battle-open :is(#top, #side, #bottom, #iso-rail, #iso-corner, #iso-city) * 
   html.iso.hd2d .iso-gallery button.unit-chip.portrait:hover:not([disabled]) {
     width: 48px; height: 48px; background-position: -76px -78px; background-size: 200px 133px;
   }
-  html.iso .iso-gallery:not(.dense, .hero-summary) .unit-chip.portrait .figure { zoom: 0.71; }
+  html.iso .iso-gallery:not(.dense, .hero-summary, .command-summary) .unit-chip.portrait .figure { zoom: 0.71; }
   html.iso .iso-strip { margin-top: 4px; }
   html.iso .iso-strip > .strip-label { display: block; flex: 1 1 100%; font-size: 14px; line-height: 16px; color: var(--iso-dim); }
   /* Under a gallery the strip does not draw the gallery's units again (the two together are the
@@ -1369,15 +1369,53 @@ html.iso .army-line.compact { font-size: 13px; line-height: 17px; margin-block: 
 html.iso .army-line.compact .army-places { margin-left: 0; }
 html.iso .army-line.compact .muster-station-line { display: inline; }
 html.iso .army-line.compact .muster-station-line::before { content: " · "; }
-html.iso .iso-gallery.command-summary { display: flex; align-items: center; flex-wrap: nowrap; gap: 10px; padding: 3px 2px; }
-html.iso .command-portrait {
-  flex: none; display: grid; place-items: center; width: 68px; height: 74px; border-radius: 4px;
-  background: radial-gradient(ellipse at 45% 25%, #786036, #423923 52%, #131520);
-  box-shadow: inset 0 0 10px #090711c9, 0 0 0 1px #bd9656;
+/* One button in the strip gives orders to the force. The portraits below it
+   open individual cards. A long roster scrolls independently of the totals. */
+html.iso .iso-gallery.command-summary {
+  container-type: inline-size; flex-flow: column nowrap; gap: 2px;
 }
-html.iso .command-stats { flex: 1; min-width: 100px; }
-html.iso .command-stat { display: flex; gap: 5px; align-items: center; font-size: 13px; line-height: 22px; }
-html.iso .command-stat b { margin-left: auto; color: var(--iso-gold-lt); }
+html.iso .command-members {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 45px; gap: 4px; padding: 2px;
+  overflow-y: auto; min-height: 0; scrollbar-width: thin;
+}
+@container (width >= 220px) {
+  html.iso .command-members:has(> :nth-child(9)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  html.iso .command-members:has(> :nth-child(11)) { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; }
+}
+/* Hold the cell size on hover, including under the HD-2D gallery rules. */
+html.iso .iso-card-mid .iso-gallery.command-summary .command-members button.unit-chip.portrait {
+  width: 100%; height: 100%; min-height: 0; padding: 0; margin: 0;
+  background: linear-gradient(#303d51, #141c2a); border: 1px solid #88744f; border-image: none;
+  border-radius: 4px; box-shadow: none;
+}
+html.iso .command-members .unit-chip .chip-mark { width: 12px; height: 12px; }
+html.iso .command-members .unit-chip .chip-hp { height: 3px; }
+html.iso .command-members .unit-chip .figure { margin-bottom: 5px; zoom: var(--member-scale, 1); }
+html.iso .iso-card-mid .iso-gallery .command-members button.unit-chip.portrait:is(:hover,:focus-visible) {
+  border-color: var(--iso-gold-lt); outline: 1px solid var(--iso-gold-lt); outline-offset: 0;
+  background: linear-gradient(#594830, #221e1a);
+}
+html.iso .command-stats { display: flex; justify-content: space-around; gap: 4px; flex: none; }
+html.iso .command-stat { display: flex; gap: 4px; align-items: center; font-size: 13px; line-height: 20px; white-space: nowrap; }
+html.iso .command-stat b { color: var(--iso-gold-lt); }
+@container (width < 294px) {
+  html.iso .command-stat .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (min-width: 761px) and (min-height: 521px) {
+  /* Fit a full army in three rows. On a phone the panel itself can scroll,
+     so the buttons there stay full size for touch. */
+  html.iso .command-members:has(> :nth-child(13)) { grid-auto-rows: 33px; padding: 1px; gap: 2px; --member-scale: 0.74; }
+  html.iso .iso-card-mid:has(.command-summary) > .iso-name { flex: none; }
+  html.iso .iso-card-mid:has(.command-summary) > .army-line { max-height: 45px; line-height: 15px; overflow: auto; scrollbar-width: thin; }
+  html.iso .army-line.compact button.link.small { padding-block: 0; line-height: 13px; min-height: 0; }
+  @media (max-width: 900px) {
+    html.iso .iso-card-mid:has(.command-summary) .iso-name .coords { display: none; }
+  }
+  @media (max-height: 610px) {
+    html.iso .command-members { grid-auto-rows: 33px; gap: 2px; padding: 1px; --member-scale: 0.74; }
+    html.iso .iso-card-mid:has(.command-summary) .iso-name .deselect { min-height: 0; padding-block: 0; line-height: 18px; }
+  }
+}
 @media (max-width: 760px), (max-height: 520px) {
   html.iso .iso-name:has(.command-shortcut) .coords { display: none; }
   html.iso .iso-name button.command-shortcut { display: inline; flex: none; padding: 2px 4px; min-height: 36px; }
