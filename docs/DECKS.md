@@ -2885,7 +2885,7 @@ one-off world spell. A few change the diplomatic landscape. All of them:
   *Expert:* one army for the whole empire; build it between your fronts.
 
 **Merchant**
-- **Client Kingdom** (II, needs Feudalism; world spell). Release one to three connected cities
+- **Client Kingdom** (II, needs Code of Laws; world spell). Release one to three connected cities
   of yours (not the capital) as a new civ: an unused civilization that fits the cities, else
   yours under a new name. It is your vassal while you hold more power.
   *Expert:* the far cities you cannot defend become a buffer that fights with you.
@@ -3079,7 +3079,7 @@ Clan of Embers' world spell For the Horde, which turns barbarians to the Clan's 
   garrisons and walls.
 - **Expert:** cast it on the leader just before your own war on it, so it fights on two fronts.
 
-**2. Oath of Fealty** · Merchant · II · needs Feudalism · world spell
+**2. Oath of Fealty** · Merchant · II · needs Code of Laws · world spell
 - **Requires:** you are at war with a civ whose power is a third of yours or less.
 - **Effect:** that civ becomes your vassal at once: the war ends, its cities and
   units become a vassal's.

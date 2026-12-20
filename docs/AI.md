@@ -901,7 +901,7 @@ has founded yet, unless we know one of the three early religion techs or have a 
 (Sanitation for agnostics); Code of Laws once there are 4+ cities or maintenance takes a fifth
 of the commerce; Writing (not for `TRAIT_BARBARIAN`); Mysticism, Festivals, Cartography,
 Sailing for coastal empires; Trade, Sanitation, Currency, Construction, Taxation; the per-civ
-beelines (Amurites Bowyers/Sorcery, Bannor Fanaticism, Calabim Feudalism, Hippus and
+beelines (Amurites Bowyers/Sorcery, Bannor Fanaticism, Calabim Bronze Working and Code of Laws, Hippus and
 Kuriotates Stirrups, Sheaim Corruption of Spirit/Necromancy/Sorcery, Sidar and Svartalfar
 Poisons, Luchuirp Construction then Elementalism/Sorcery, Elohim and Malakim Priesthood, Iron
 Working for the Khazad, Clan of Embers, Doviello, Lanun, Grigori, Illians and Balseraphs, then

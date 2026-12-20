@@ -5842,6 +5842,28 @@ and Stir from Slumber (Drifa) as soon as it could. Dev 12.5% -> 17.5% (2 / 0), s
    is priced for an earlier game than the one in which the AI reaches Philosophy); it would only
    matter with earlier Philosophy or with the priests casting in strikes (see casters).
 
+### First Governor's Manor and Vampire (Calabim, 2026-12-20)
+
+The 64 standard-price Marches games at `f55ac8e5` had 35 Calabim starts. Only
+17 fielded a Vampire. In the separate price experiment that kept the first
+400 points and 12% of the rest, with Future Tech at full price, 33 of 35
+learned Feudalism but only 20 had a Manor. The generic facility comparison
+missed the Vampire's value to an army of Moroi.
+
+With Feudalism retired, the Calabim pursue Bronze Working and Code of Laws.
+Direct cities and governors consider one first Manor, in the eligible city
+with the shortest build time. A safe city prioritizes an affordable Vampire
+while none is present or on order. A Moroi upgrade meets the same need.
+
+Replaying the 35 Calabim maps with the original prices, Quick speed, Noble,
+low seas, temperate climate and the same starting leaders gave 30 first
+Manors and 30 first Vampires. The median gap was seven turns. All 17 previous
+Vampire users still fielded one, a median 72 turns earlier in those pairs.
+The number fielding a Vampire at least 20 turns before game end rose from 12
+to 28. These are first sightings at turn boundaries, including upgrades.
+This measures the combined rules and AI change. It does not isolate either
+effect or establish that a human Vampire rush is balanced.
+
 ### Vampires, Feast, Gift Vampirism, River of Blood held (Calabim, `efb8d23`)
 
 Vampires were set back from `UNITAI_FEASTING` to `UNITAI_ATTACK`; Feast was cast in a city above

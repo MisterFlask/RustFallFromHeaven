@@ -16189,7 +16189,7 @@
       "favorite_early_wonder": "BUILDINGCLASS_SYLIVENS_PERFECT_LYRE",
       "favorite_late_wonder": "BUILDINGCLASS_EYES_AND_EARS_NETWORK",
       "somnium_aggressiveness": 90,
-      "favorite_tech": "TECH_FEUDALISM",
+      "favorite_tech": "TECH_CODE_OF_LAWS",
       "favorite_unit_combat": "UNITCOMBAT_MELEE",
       "favorite_wonder": "BUILDING_SOUL_FORGE",
       "religion_weight_modifiers": {
@@ -16381,7 +16381,7 @@
       "favorite_early_wonder": "BUILDINGCLASS_SYLIVENS_PERFECT_LYRE",
       "favorite_late_wonder": "BUILDINGCLASS_EYES_AND_EARS_NETWORK",
       "somnium_aggressiveness": 55,
-      "favorite_tech": "TECH_FEUDALISM",
+      "favorite_tech": "TECH_CODE_OF_LAWS",
       "favorite_unit_combat": "UNITCOMBAT_MELEE",
       "favorite_wonder": "BUILDING_PILLAR_OF_CHAINS",
       "religion_weight_modifiers": {
@@ -16570,7 +16570,7 @@
       "favorite_early_wonder": "BUILDINGCLASS_SYLIVENS_PERFECT_LYRE",
       "favorite_late_wonder": "BUILDINGCLASS_EYES_AND_EARS_NETWORK",
       "somnium_aggressiveness": 90,
-      "favorite_tech": "TECH_FEUDALISM",
+      "favorite_tech": "TECH_CODE_OF_LAWS",
       "favorite_unit_combat": "UNITCOMBAT_MELEE",
       "favorite_wonder": "BUILDING_SOUL_FORGE",
       "religion_weight_modifiers": {

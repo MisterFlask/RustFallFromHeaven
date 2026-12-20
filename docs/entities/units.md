@@ -349,7 +349,7 @@ work. "Strength" now means a ship's or a sea animal's (their headers' N/N).
 
 **What it does.** The Calabim Axeman, with Burning Blood: it can enrage itself (+1 move, Blitz, +20% attack and defense, wearing off at 10% a turn), at a 20% betrayal chance (the unit may go over to the barbarians). It upgrades to the Vampire (Champion line) or the Chariot, and a level-4 Moroi can receive Gift Vampirism from a vampire.
 
-**Playing it well.** The Calabim's line toward vampires: level Moroi on barbarians, give the level-4 ones Vampirism, and upgrade the veterans into Vampires once Feudalism and a Governor's Manor are in. Burning Blood is a gamble for a decisive attack only.
+**Playing it well.** The Calabim's line toward vampires: level Moroi on barbarians, give the level-4 ones Vampirism, and upgrade the veterans into Vampires in a city with a Governor's Manor once you know Bronze Working. Burning Blood is a gamble for a decisive attack only.
 
 **AI: Valued.** As the Axeman (`production::best_unit`, `production::enabler_building`, `units::upkeep` into the Vampire). Burning Blood is `bAllowAI` 0, so the AI never casts it. `civs::calabim` counts level-4+ Moroi as recipients when it values Gift Vampirism. Moroi trained as garrisons stay garrisons when upgraded (docs/AI.md, "Unique units in play").
 
@@ -471,13 +471,13 @@ work. "Strength" now means a ship's or a sea animal's (their headers' N/N).
 **AI: Incidental.** Only by upgrade (`units::upkeep`), where the Repentant Angel (attack 150 plus 40 holy) outranks it whenever the rules allow both, so an Angel becomes a Valkyrie only when Warhorses is missing or four Repentant Angels exist. Immortality is not counted; Sacrifice is `bAllowAI` 0.
 
 ### Vampire (`UNIT_VAMPIRE`)
-*Melee, tier 3 · 180 hammers · HP 60, attack 50, defense 50, 1 move · Feudalism and a Governor's Manor · Calabim only, replaces the Champion*
+*Melee, tier 3 · 180 hammers · HP 60, attack 50, defense 50, 1 move · Bronze Working and a Governor's Manor · Calabim only, replaces the Champion*
 
 **What it does.** The Calabim's signature unit: attack and defense 50 (armor 3, resistance to mounted units) with the Vampire promotion (+10% attack, defense and magic defense, +5 healing), Body I, Channeling I-II and Death I. It Feasts (in a Calabim city of size 3+, a citizen dies, the city gets 3 turns of hurry anger, and the Vampire gains population - 2 experience), Feeds on Bloodpets, Gifts Vampirism to level 6+ units (level 4+ Moroi) on its plot, casts Raise Skeleton, and gives the Haste aura (Body I) to the units on its tile. It upgrades to the Vampire Lord (level 12), the Brujah, Paladin, Eidolon and Knight.
 
 **Playing it well.** Feast in big cities with unhappy citizens to level vampires quickly, spread Vampirism to your veterans, and lead with Hasted, skeleton-screened stacks. Their power is experience, not their sheet: a level-10 vampire with a few skeletons is worth a stack.
 
-**AI: Valued.** Trained for its attack (`production::role_ok`: Defense, Attack); at 50 for 180 hammers and needing a Governor's Manor, it comes mostly by Moroi upgrades (`units::upkeep`), from turn 280 on in the traced games (docs/AI_LOG.md, "Vampires, Feast..."). The rules put every new Vampire on `UNITAI_FEASTING`, which no part of the AI plays; `civs::calabim::turn` puts it back on `UNITAI_ATTACK`. Feast and Gift Vampirism are valued by `civs::calabim` (Feast only above the happy cap and below 30 experience), Raise Skeleton by `magic.rs` (Haste is an aura). Vampires spent 49% of their turns in garrisons (docs/AI.md, "Unique units in play").
+**AI: Valued.** The Calabim research Bronze Working and Code of Laws and prioritize a first Governor's Manor. A safe city trains a Vampire if the empire can afford one and has none in service or in training. A Moroi upgrade also fills this need. The rules put every new Vampire on `UNITAI_FEASTING`, which no part of the AI plays; `civs::calabim::turn` puts it back on `UNITAI_ATTACK`. Feast and Gift Vampirism are valued by `civs::calabim` (Feast only above the happy cap and below 30 experience), Raise Skeleton by `magic.rs` (Haste is an aura). Vampires spent 49% of their turns in garrisons (docs/AI.md, "Unique units in play").
 
 ### Vampire Lord (`UNIT_VAMPIRE_LORD`)
 *Melee, tier 4 · 240 hammers · HP 60, attack 90, defense 90, 1 move · Divine Essence and a Training Yard · by upgrade only, from a level-12 unit · Calabim only, replaces the Immortal · national unit, 4 at most*
@@ -754,7 +754,7 @@ work. "Strength" now means a ship's or a sea animal's (their headers' N/N).
 **AI: Partial.** Production trains it only where it wins on attack: its Attack power (928 for 180 hammers) loses to the Horseman and Horse Archer wherever a Stable stands, so it is trained in Empyrean cities without one. Research never values it (`research::unit_available` skips religious units). Blinding Light, Wonder-only, is worth 0. Its sight of hidden units helps the stack it rides with, but nothing sends it hunting assassins.
 
 ### Royal Guard (`UNIT_ROYAL_GUARD`)
-*Mounted, tier 3 · 180 hammers · HP 50, attack 44, defense 64, 3 moves · Feudalism, the Aristocracy civic, Horse or Nightmare · national unit (4) · every civilization · leaves if Aristocracy is dropped*
+*Mounted, tier 3 · 180 hammers · HP 50, attack 44, defense 64, 3 moves · Stirrups, the Aristocracy civic, Horse or Nightmare · national unit (4) · every civilization · leaves if Aristocracy is dropped*
 
 **What it does.** A mounted bodyguard: attack 44, defense 64, 3 moves, and it keeps defensive bonuses. It starts with Guardsman (attackers that target the weakest unit cannot do so in its stack, which matters only outside formation battles now) and Spirit II, which gives the Hope spell: in a city, a Hope building (+1 happiness, +4 culture, Courage for the units there) that lasts while a caster stays. It abandons a civilization that drops Aristocracy.
 

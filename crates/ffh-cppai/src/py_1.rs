@@ -441,8 +441,10 @@ impl Cai {
             }
 
             if is_civ("CIVILIZATION_CALABIM") {
-                if !has("TECH_FEUDALISM") {
-                    tech = Some(tn("TECH_FEUDALISM"));
+                if !has("TECH_BRONZE_WORKING") {
+                    tech = Some(tn("TECH_BRONZE_WORKING"));
+                } else if !has("TECH_CODE_OF_LAWS") {
+                    tech = Some(tn("TECH_CODE_OF_LAWS"));
                 }
             }
 

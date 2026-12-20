@@ -255,6 +255,13 @@ pub fn production(ai: &Ai, g: &Game, c: CityId, threat: i32) -> Option<Choice> {
     of(g, g.cities[c].owner).production(ai, g, c, threat)
 }
 
+pub(crate) fn unit_facility(g: &Game, c: CityId) -> Option<BuildingType> {
+    match civ(g, g.cities[c].owner) {
+        Civ::Calabim => calabim::first_manor(g, c),
+        _ => None,
+    }
+}
+
 pub fn turn(ai: &Ai, g: &mut Game, v: &mut View) {
     of(g, v.p).turn(ai, g, v)
 }

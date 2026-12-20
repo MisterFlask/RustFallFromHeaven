@@ -3580,7 +3580,7 @@
       "UNITAI_CITY_COUNTER": true
     },
     "prereq_building": "BUILDING_GOVERNORS_MANOR",
-    "prereq_tech": "TECH_FEUDALISM",
+    "prereq_tech": "TECH_BRONZE_WORKING",
     "cost": 180,
     "advanced_start_cost": 100,
     "min_area_size": -1,
@@ -10572,7 +10572,7 @@
     "pillage": true,
     "unit_class_upgrades": {"UNITCLASS_KNIGHT": true},
     "unit_ais": {"UNITAI_ATTACK": true, "UNITAI_PILLAGE": true},
-    "prereq_tech": "TECH_FEUDALISM",
+    "prereq_tech": "TECH_STIRRUPS",
     "prereq_or_bonuses": ["BONUS_HORSE", "BONUS_NIGHTMARE"],
     "cost": 180,
     "advanced_start_cost": -1,

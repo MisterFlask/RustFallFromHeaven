@@ -386,10 +386,9 @@ cap and where Vampires (the Calabim Champion) are trained.
 
 **AI: Partial.** The maintenance saving is read and the extra unhappiness counted as a cost, so
 in a city at its cap its value is often negative; the hammers from unhappy citizens and the war
-weariness are not read. It counts in the escape research (`finance::escape_tech`). The Vampire (5)
-is not a third better than the Moroi (4), so `production::enabler_building` does not build it for
-them; docs/AI_LOG.md ("Vampires, Feast, Gift Vampirism") notes that the Calabim's vampire play is
-gated behind Feudalism, Governor's Manors and Moroi upgrades.
+weariness are not read. It counts in the escape research (`finance::escape_tech`). The Calabim prioritize
+the first Manor in the eligible city that can finish it soonest. This applies under governors
+as well as direct rule. Later Manors compete on their ordinary merits.
 
 ### Granary (`BUILDING_GRANARY`)
 *City building · 120 hammers · Agriculture · every civilization but the Infernal · 20% food kept*
@@ -1215,7 +1214,7 @@ value the spell at -4 a gold (-720) with nothing to set against it (`casting::ff
 casts it.
 
 ### Hall of Kings (`BUILDING_HALL_OF_KINGS`)
-*World wonder · 600 hammers (double speed with Marble) · Feudalism · every civilization ·
+*World wonder · 600 hammers (double speed with Marble) · Drama · every civilization ·
 favourite of Cassiel and Ethne*
 
 **What it does.** +2 culture from every specialist in all cities of its owner, +10 culture and 2
