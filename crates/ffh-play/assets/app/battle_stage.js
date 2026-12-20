@@ -21,7 +21,7 @@ import { unitSpriteKeys, ISO_TABLES } from "./iso.js";
 import { tyName, tyIdx, ROWS, groundTags, sideIdentity } from "./battle_log.js";
 import { KEY_POSES } from "./key_poses.js";
 import { FX } from "./battle_spellfx.js";
-import { civDye, dyeFor } from "./r3d/hd2d/civdye.js";
+import { roleSprite, unitStyle, paintUnit } from "./unit_art.js";
 import { bannerIn, ownerColor, darken, rgbOf, BANNER_FOOT, sideBadge, sideLeader } from "./banner.js";
 import { portraitKey } from "./portraits.js";
 import { CIV_DYES } from "./r3d/hd2d/civdye.js";
@@ -229,15 +229,15 @@ const PENDING = new Map();
 const SRC = new WeakMap();
 const srcOf = (im) => im.src ?? SRC.get(im);
 
-/** Image `key` from `url`, dyed in civilization `dye`'s colours (civdye.js) when given. */
-function loadImage(key, url, dye = null) {
+/** Cache a figure variant separately from other equipment, tiers and team colours. */
+function loadImage(key, url, style = null) {
   if (IMG.has(key)) return Promise.resolve(IMG.get(key));
   if (PENDING.has(key)) return PENDING.get(key);
   const p = new Promise((resolve) => {
     const im = new Image();
     im.onload = () => {
-      const out = dye ? dyedImage(im, dye) : im;
-      if (dye) SRC.set(out, key);
+      const out = !style ? im : key.startsWith("anim:") ? paintUnit(im, style, 160, im.height) : paintUnit(im, style);
+      if (style) SRC.set(out, key);
       IMG.set(key, out);
       resolve(out);
     };
@@ -254,24 +254,11 @@ function loadImage(key, url, dye = null) {
 
 const sprite = (key) => (SPRITES[key] ? loadImage(key, spriteUrl(key)) : Promise.resolve(null));
 
-/** `im` on a canvas, dyed in civilization `civ`'s colours. */
-function dyedImage(im, civ) {
-  const c = document.createElement("canvas");
-  c.width = im.width;
-  c.height = im.height;
-  const g = c.getContext("2d", { willReadFrequently: true });
-  g.drawImage(im, 0, 0);
-  const d = g.getImageData(0, 0, c.width, c.height);
-  civDye(d.data, civ);
-  g.putImageData(d, 0, 0);
-  return c;
-}
-
 /** An image key of figure `fig`'s art (`id`), its dye's variant when the figure is dyed. */
-const dyedKey = (fig, id) => (fig.dye ? `${id}~${fig.dye}` : id);
+const dyedKey = (fig, id) => (fig.style ? `${id}~${fig.style.id}` : id);
 
 /** Figure `fig`'s sprite, dyed when it is. */
-const figSprite = (fig) => (SPRITES[fig.key] ? loadImage(dyedKey(fig, fig.key), spriteUrl(fig.key), fig.dye) : Promise.resolve(null));
+const figSprite = (fig) => (SPRITES[fig.key] ? loadImage(dyedKey(fig, fig.key), spriteUrl(fig.key), fig.style) : Promise.resolve(null));
 
 /** The civilization's short name (`calabim`) of a side's `civ` (index or type name). */
 function civShort(civ) {
@@ -291,9 +278,9 @@ export function figOf(f, sides) {
   const keys = t >= 0 ? unitSpriteKeys(t, civ) : [];
   const own = tyName("UnitType", f.unit_type);
   if (own) keys.unshift(`unit_${own.replace(/^UNIT_/, "").toLowerCase()}`);
-  const key = keys.find((k) => SPRITES[k]) ?? "unit_swordsman";
+  const key = roleSprite(t, f.look) ?? keys.find((k) => SPRITES[k]) ?? "unit_swordsman";
   const short = key.replace(/^unit_/, "");
-  fig = { key, dye: dyeFor(key, civ), anim: ANIM_SETS[short] ? short : null, short, poses: new Set(KEY_POSES[short] ?? []), card: (own && UNIT_CARDS[own]) || null, shot: (own && RANGED_CARDS[own]) || null, left: FACES_LEFT.has(short) };
+  fig = { key, style: unitStyle(key, t, civ, f.look), anim: ANIM_SETS[short] ? short : null, short, poses: new Set(KEY_POSES[short] ?? []), card: (own && UNIT_CARDS[own]) || null, shot: (own && RANGED_CARDS[own]) || null, left: FACES_LEFT.has(short) };
   FIGS.set(f, fig);
   return fig;
 }
@@ -435,9 +422,9 @@ export function loadArt({ fighters, plot, from, sides }) {
     jobs.push(figSprite(fig));
     if (MISSILES.includes(fig.shot)) jobs.push(loadImage(`fx:${fig.shot}:front`, fxUrl(fig.shot, "front")));
     for (const a of fig.anim ? Object.keys(ANIMS) : ["idle"]) {
-      jobs.push(loadImage(dyedKey(fig, `anim:${fig.short}:${a}`), animUrl(fig.short, a), fig.dye));
+      jobs.push(loadImage(dyedKey(fig, `anim:${fig.short}:${a}`), animUrl(fig.short, a), fig.style));
     }
-    for (const k of fig.poses) jobs.push(loadImage(dyedKey(fig, `pose:${fig.short}:${k}`), poseUrl(fig.short, k), fig.dye));
+    for (const k of fig.poses) jobs.push(loadImage(dyedKey(fig, `pose:${fig.short}:${k}`), poseUrl(fig.short, k), fig.style));
   }
   for (const c of IMPACT_CARDS) for (const l of ["back", "front"]) jobs.push(loadImage(`fx:${c}:${l}`, fxUrl(c, l)));
   for (const c of SPELL_CARDS) for (const l of ["back", "front"]) jobs.push(loadImage(`fx:spell_${c}:${l}`, fxUrl(`spell_${c}`, l)));

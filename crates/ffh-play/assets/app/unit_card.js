@@ -72,7 +72,7 @@ function header({ unit, type, t, name, figure, owner, showName = true }) {
   sub = sub.filter(Boolean);
   return h(
     "div.uc-head",
-    h("div.uc-portrait", figure ?? unitFigure(type, owner, 56) ?? h("span.uc-abbr", name.slice(0, 2))),
+    h("div.uc-portrait", figure ?? unitFigure(type, owner, 56, 56, unit?.look) ?? h("span.uc-abbr", name.slice(0, 2))),
     h("div.uc-id", showName ? h("div.uc-name", name) : null, sub.length ? h("div.uc-sub", sub.join(" · ")) : null, bars),
   );
 }
@@ -222,11 +222,11 @@ export function unitCard(u, { chips = [], hint = null, figure = null, inDialog =
       "div.unit-card",
       header({ unit: u, type: u.type, t, name: u.name ?? dname("UnitType", u.type), figure, owner: u.owner, showName: !inDialog }),
       statTiles(u),
-      u.career?.primary != null
+      u.career?.primary != null || u.career?.secondary != null
         ? h(
             "div.uc-sec",
             h("div.uc-label", u.career.caster ? "Spheres" : "Training"),
-            h("strong", dname("PromotionType", u.career.primary)),
+            h("strong", u.career.primary == null ? "Choose an archetype" : dname("PromotionType", u.career.primary)),
             u.career.secondary != null ? ` · ${dname("PromotionType", u.career.secondary)}` : null,
             u.career.growth && u.level > 1 ? h("div.uc-hint", `From levels · ${u.career.growth}`) : null,
           )

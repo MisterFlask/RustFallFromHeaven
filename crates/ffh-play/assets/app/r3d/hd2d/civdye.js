@@ -111,7 +111,7 @@ function hueGap(a, b) {
  *  hues within 40 degrees of it take the main colour, the rest of the lit, saturated cloth (isSecond)
  *  the second; each keeps
  *  its shading, shifted so that its mean lightness is the colour's. */
-export function civDye(p, civ) {
+export function civDye(p, civ, blueOnly = false) {
   const dye = CIV_DYES[civ];
   if (!dye) return;
   const hsl = [];
@@ -120,6 +120,8 @@ export function civDye(p, civ) {
     if (p[i + 3] === 0) continue;
     const c = toHsl(p[i], p[i + 1], p[i + 2]);
     if (!isCloth(...c)) continue;
+    // The role sheets reserve saturated blue cloth. Leave skin, hair and race colours alone.
+    if (blueOnly && (c[0] < 210 || c[0] > 242 || c[1] < 0.48)) continue;
     hsl.push(i, c);
     // (The main hue from lit cloth: the art's dark shading ramp under hair and leather is purple
     // and red.)

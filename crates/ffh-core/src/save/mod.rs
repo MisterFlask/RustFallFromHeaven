@@ -268,7 +268,8 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   the second participant in a row swap and the new personal effects. Formats 93 and 94
 ///   have a different table and battle layout.
 /// - 96: same layout as 95. Retire Feudalism and transfer the cached tech effects once.
-pub const FORMAT_VERSION: u32 = 96;
+/// - 97: battle fighters remember their appearance. Older logs use plain figures.
+pub const FORMAT_VERSION: u32 = 97;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -384,7 +385,8 @@ impl Game {
             return Err(LoadError::NotASave);
         }
         let version = u32::from_le_bytes(r.bytes(4)?.try_into().expect("4 bytes"));
-        if version != FORMAT_VERSION && version != 95 {
+        r.version = version;
+        if !(95..=FORMAT_VERSION).contains(&version) {
             return Err(LoadError::UnsupportedVersion { found: version, supported: FORMAT_VERSION });
         }
         let saved = Vec::<FingerprintEntry>::read(&mut r)?;

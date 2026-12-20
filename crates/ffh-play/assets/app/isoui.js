@@ -19,6 +19,7 @@ import { S, me, dname, tname, turns, orderName, emit, isBarbarian } from "./stat
 import * as T from "./tiles.js";
 import { h, fill, COMPACT, compactScreen, typeIconOf } from "./dom.js";
 import { installIsoFont } from "./isofont.js";
+import { paintUnit, unitStyle } from "./unit_art.js";
 import { SPRITES } from "./iso/sprites.js";
 import { CARDS, IMPROVEMENTS } from "./r3d/hd2d/art/index.js";
 import { ISO_TABLES, unitSpriteKeys, civShortName } from "./iso.js";
@@ -34,10 +35,10 @@ export const skin = { on: false, view: null };
 /** The sprite standing in for unit type `type` of `owner`: the isometric map's choice, or (under
  *  another map that wears this interface, the HD-2D one) the first of the same candidates that
  *  exists. */
-function unitKeyOf(type, owner) {
+function unitKeyOf(type, owner, look) {
   const iso = skin.view?.iso;
-  if (iso) return iso.unitKey(type, owner);
-  return unitSpriteKeys(type, civShortName(owner)).find((k) => Object.hasOwn(SPRITES, k)) ?? null;
+  if (iso) return iso.unitKey(type, owner, look);
+  return unitSpriteKeys(type, civShortName(owner), look).find((k) => Object.hasOwn(SPRITES, k)) ?? null;
 }
 
 export function isoSkin() {
@@ -299,7 +300,7 @@ export function unlockIcon(kind, type) {
 /** The selection's portrait (one unit selected): its map figure on the painted meadow
  *  (`ui_backdrop`), in a gold frame; `tip` its tooltip (else its type's card); with `onOpen`, a
  *  button (a click, Enter or Space calls it). */
-export function portrait(type, owner, { tip = null, onOpen = null } = {}) {
+export function portrait(type, owner, { tip = null, onOpen = null, look } = {}) {
   const attrs = { tip: tip ?? infoTip("UnitType", type) };
   if (onOpen) {
     Object.assign(attrs, {
@@ -317,15 +318,31 @@ export function portrait(type, owner, { tip = null, onOpen = null } = {}) {
     });
   }
   // The HD-2D orders panel has a 74px frame with a 2px border on each side.
-  const figure = unitFigure(type, owner, 84, hd2dSkin() ? 70 : 84);
+  const figure = unitFigure(type, owner, 84, hd2dSkin() ? 70 : 84, look);
   return h("div.iso-portrait", attrs, figure, onOpen ? h("span.portrait-card-cue", { "aria-hidden": "true" }, "i") : null);
 }
 
 /** Unit type `type`'s map figure for `owner`, fitted into `maxWidth` by `px` CSS pixels. */
-export function unitFigure(type, owner, px, maxWidth = px) {
-  const key = unitKeyOf(type, owner);
-  return key ? spriteIcon(key, px, { cls: "figure", maxWidth }) : null;
+export function unitFigure(type, owner, px, maxWidth = px, look) {
+  const key = unitKeyOf(type, owner, look);
+  if (!key) return null;
+  const el = spriteIcon(key, px, { cls: "figure", maxWidth });
+  const style = look && unitStyle(key, type, civShortName(owner), look);
+  if (el && style) {
+    // Keep the same opaque box and sizing as spriteIcon. Share the painted source
+    // across the selection, promotion preview, tooltips and squad tokens.
+    const id = `${key}~${style.id}`;
+    if (!portraits.has(id)) {
+      const im = new Image();
+      im.src = spriteUrl(key);
+      portraits.set(id, im.decode().then(() => paintUnit(im, style).toDataURL()).catch(() => spriteUrl(key)));
+    }
+    portraits.get(id).then((url) => { el.style.backgroundImage = `url(${url})`; });
+  }
+  return el;
 }
+
+const portraits = new Map();
 
 // ---------------------------------------------------------------------------------------------
 // Frames: nine-slices drawn on the 2 px grid

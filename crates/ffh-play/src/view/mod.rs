@@ -502,6 +502,7 @@ pub fn unit_json(v: &Viewer, u: UnitId) -> Json {
     let unit = &g.units[u];
     let mut j = crate::jobj! {
         "id" => u,
+        "look" => battles::appearance_json(g.unit_appearance(u), g.unit_is_hero(u)),
         "owner" => v.unit_owner(u),
         "type" => Json::idx(unit.unit_type),
         "x" => unit.x,

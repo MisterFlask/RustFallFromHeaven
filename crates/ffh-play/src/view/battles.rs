@@ -312,6 +312,7 @@ fn plan_fighter(g: &Game, u: UnitId, side: Side, place: Option<(u8, u8)>, in_cit
     LogFighter {
         unit: u,
         unit_type: unit.unit_type,
+        appearance: g.unit_appearance(u),
         name: unit.name.clone(),
         owner: unit.owner,
         shown_owner: g.unit_get_visual_owner(u, Some(viewer_team)),
@@ -373,6 +374,15 @@ fn fighter_promotions(g: &Game, f: &LogFighter) -> Vec<PromotionType> {
     }
 }
 
+pub(super) fn appearance_json(look: UnitAppearance, hero: bool) -> Json {
+    crate::jobj! {
+        "primary" => Json::opt_idx(look.primary),
+        "race" => Json::opt_idx(look.race),
+        "metal" => look.metal,
+        "hero" => hero,
+    }
+}
+
 /// A fighter as the screens read it (`b` its index); `owner` the owner to show the viewer. Its A
 /// and Dv against an ordinary opponent are `a_x100` and `dv_x100` (`a` and `dv` their parts);
 /// `bonus_action`: a tier 4 unit or a hero (its extra action is in `actions`); `splash`: it has
@@ -392,6 +402,7 @@ fn fighter_json(g: &Game, b: usize, f: &LogFighter, owner: PlayerId) -> Json {
         "summoner" => f.summoner,
         "on_kill" => f.on_kill,
         "unit_type" => Json::idx(f.unit_type),
+        "look" => appearance_json(f.appearance, f.hero),
         "name" => name,
         "owner" => owner,
         "side" => side_ix(f.side),

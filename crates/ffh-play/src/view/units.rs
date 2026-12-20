@@ -473,7 +473,12 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
         if selection::can_do_command(g, units, CommandType::COMMAND_UPGRADE, k, -1, true) {
             let enabled = selection::can_do_command(g, units, CommandType::COMMAND_UPGRADE, k, -1, false);
             let price: i32 = units.iter().filter(|&&u| g.unit_can_upgrade(u, Some(t), true)).map(|&u| g.unit_upgrade_price(u, t)).sum();
-            push("upgrade", enabled, command_cmd(units, CommandType::COMMAND_UPGRADE, k, -1), crate::jobj! { "unit" => Json::idx(t), "price" => price });
+            let retrain = units.iter().any(|&u| {
+                g.unit_can_upgrade(u, Some(t), true) && g.unit_career(u).primary.is_some_and(|p| !g.training_fits_type(t, p))
+            });
+            push("upgrade", enabled, command_cmd(units, CommandType::COMMAND_UPGRADE, k, -1), crate::jobj! {
+                "unit" => Json::idx(t), "price" => price, "retrain" => retrain,
+            });
         }
     }
 

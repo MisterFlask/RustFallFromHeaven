@@ -21,7 +21,7 @@ import * as T from "../../tiles.js";
 import { stackState, stackFigures } from "../../stacks.js";
 import { isBarbarian } from "../../state.js";
 import { unitSpriteKeys, civShortName, ISO_TABLES } from "../../iso.js";
-import { dyeFor } from "./civdye.js";
+import { unitStyle } from "../../unit_art.js";
 import { landFormation } from "./formation.js";
 import { hashf, hash32, rng, noise2 } from "../noise.js";
 import { SEA, DRAFT, FEAT, KIND, GROUND, RIVER_BANK, RIVER_HALF, RIVER_WANDER } from "../world.js";
@@ -1191,8 +1191,10 @@ export function dressSpriteUnits(world, map, atlas, buoys = null) {
     for (const f of stackFigures(units, top, beside)) {
       // (A shared figure in its civilization's dye, civdye.js.)
       const civ = civShortName(f.owner);
-      const found = first(atlas, unitSpriteKeys(f.art ?? f.type, civ));
-      const key = found && dyeFor(found, civ) ? atlas.dyed(found, civ) : found;
+      const type = f.art ?? f.type;
+      const found = first(atlas, unitSpriteKeys(type, civ, f.look));
+      const style = found && unitStyle(found, type, civ, f.look);
+      const key = style ? atlas.dyed(found, style.dye, style) : found;
       if (key) figs.push({ u: f, key, art: atlas.info(key), dom: domOf(f) });
     }
     if (!figs.length) continue;

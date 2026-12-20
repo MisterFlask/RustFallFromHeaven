@@ -181,6 +181,61 @@ fn two_spheres_from_all_owned_mana_keep_their_ranks_and_one_mutation_on_upgrade(
 }
 
 #[test]
+fn incompatible_primary_reopens_only_that_slot_and_replaces_its_growth() {
+    for (src, dst, lost) in [
+        ("UNIT_WARRIOR", "UNIT_ARCHER", "PROMOTION_ARCHETYPE_MAULER"),
+        ("UNIT_DISCIPLE_THE_ORDER", "UNIT_CRUSADER", "PROMOTION_ARCHETYPE_PHYSICIAN"),
+    ] {
+        let mut w = world();
+        let u = w.unit(src, 10, 6);
+        let d = w.g.d;
+        let p = d.t::<PromotionType>(lost);
+        level(&mut w.g, u, 6);
+        assert!(w.g.training_fits_type(w.g.units[u].unit_type, p));
+        w.g.unit_set_has_promotion(u, p, true);
+        let specialty = w.g.unit_training_options(u)[0];
+        pick(&mut w.g, u, specialty);
+        let next = w.unit(dst, 10, 6);
+        let base = w.g.units[next].stat_pct;
+        w.g.unit_convert(next, u);
+        assert!(w.g.units[next].promotion_ready);
+        assert_eq!(w.g.unit_career(next).primary, None);
+        assert_eq!(w.g.unit_career(next).secondary, Some(specialty));
+        let draft = w.g.unit_promotion_options(next);
+        assert_eq!(draft.len(), 3);
+        assert!(!draft.contains(&p));
+        let mut g = Game::load(d, &w.g.save()).unwrap();
+        assert_eq!(g.unit_promotion_options(next), draft);
+        pick(&mut g, next, draft[0]);
+        assert_eq!(g.unit_career(next).secondary, Some(specialty));
+        assert!(g.unit_training_options(next).is_empty());
+        for i in 0..base.len() {
+            let bonus = |p: PromotionType| d.promotions[p].stat_changes[i].percent + 5 * d.promotions[p].growth[i].percent;
+            assert_eq!(g.units[next].stat_pct[i], base[i] + bonus(specialty) + bonus(draft[0]));
+        }
+    }
+}
+
+#[test]
+fn legal_primary_survives_a_change_of_class_even_outside_the_new_draft() {
+    let mut w = world();
+    let u = w.unit("UNIT_WARRIOR", 10, 6);
+    let next = w.unit("UNIT_ARCHER", 10, 6);
+    let p = w.g.d.t::<PromotionType>("PROMOTION_ARCHETYPE_WITCH_HUNTER");
+    level(&mut w.g, u, 2);
+    level(&mut w.g, next, 2);
+    let seed = (0..100).find(|&i| {
+        w.g.units[next].ai_birthmark = i;
+        !w.g.unit_training_options(next).contains(&p)
+    }).unwrap();
+    w.g.units[u].ai_birthmark = seed;
+    w.g.unit_set_has_promotion(u, p, true);
+    w.g.unit_convert(next, u);
+    assert_eq!(w.g.unit_career(next).primary, Some(p));
+    assert!(w.g.unit_training_options(next).is_empty());
+}
+
+#[test]
 fn a_disciple_upgrading_to_a_mage_keeps_veterancy_and_gets_two_spheres() {
     let mut w = world();
     let d = w.g.d;

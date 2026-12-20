@@ -153,6 +153,7 @@ fn report(g: &Game, c: CityId, logged: bool) -> BattleReport {
     let fighter = |side: Side, unit: UnitId, fate: LogFate| LogFighter {
         unit,
         unit_type: warrior,
+        appearance: Default::default(),
         name: String::new(),
         owner: PlayerId(side.index() as u8 + 1),
         shown_owner: PlayerId(side.index() as u8 + 1),

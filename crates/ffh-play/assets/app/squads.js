@@ -182,7 +182,7 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, military
               ? (u.hero ? "Move the hero within the grid." : "Choose a cell to reposition this companion or release them from duty.")
               : coarse() ? "Tap it, then tap a cell: it moves there (onto a unit: they swap)." : "Drag it to a cell (onto a unit: they swap), to another squad or to New squad."),
           },
-          u.type !== null ? unitFigure(u.type, u.owner, span > 1 ? 40 : 30) ?? h("span.sq-abbr", name.slice(0, 2)) : h("span.sq-abbr", "?"),
+          u.type !== null ? unitFigure(u.type, u.owner, span > 1 ? 40 : 30, undefined, u.look) ?? h("span.sq-abbr", name.slice(0, 2)) : h("span.sq-abbr", "?"),
           u.level !== undefined ? h("span.sq-lv", String(u.level)) : null,
           off ? h("span.sq-off", { "aria-hidden": "true" }, "!") : null,
         ),
@@ -243,7 +243,7 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, military
         "aria-pressed": String(picked === u.id), class: picked === u.id ? "picked" : "",
         tip: () => unitTip(u, "Choose this soldier to serve with a hero."),
       },
-      unitFigure(u.type, u.owner, 34) ?? h("span.sq-abbr", unitName(u).slice(0, 2)),
+      unitFigure(u.type, u.owner, 34, 34, u.look) ?? h("span.sq-abbr", unitName(u).slice(0, 2)),
       u.level != null ? h("span.sq-lv", String(u.level)) : null,
       u.max_hp ? h("span.chip-hp", h("span", { style: { width: `${Math.round(100 * u.hp / u.max_hp)}%` } })) : null,
     );
@@ -367,7 +367,7 @@ export function readOnlyGrid(s, unitOf, chip = null) {
           style: pos,
           tip: () => unitTip({ ...u, squad: { id: s.id, num: s.num, cell: c, auto: s.auto, hero: s.hero, automatic: s.automatic, dealt: s.dealt } }, null),
         },
-        u.type !== null ? unitFigure(u.type, u.owner, span > 1 ? 40 : 30) ?? h("span.sq-abbr", name.slice(0, 2)) : h("span.sq-abbr", "?"),
+        u.type !== null ? unitFigure(u.type, u.owner, span > 1 ? 40 : 30, undefined, u.look) ?? h("span.sq-abbr", name.slice(0, 2)) : h("span.sq-abbr", "?"),
         u.level !== undefined ? h("span.sq-lv", String(u.level)) : null,
       ),
     );

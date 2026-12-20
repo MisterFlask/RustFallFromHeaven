@@ -276,6 +276,31 @@ pub enum LogFate {
     SatOut,
 }
 
+/// The visible part of a fighter's training and equipment at the time of battle.
+/// Save these independently of the live unit, which can die or upgrade before replay.
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
+pub struct UnitAppearance {
+    pub primary: Option<PromotionType>,
+    pub race: Option<PromotionType>,
+    pub metal: u8,
+}
+
+impl Game {
+    pub fn unit_appearance(&self, u: UnitId) -> UnitAppearance {
+        let unit = &self.units[u];
+        let d = &self.d.defines;
+        let weapons = [d.weapon_promotion_tier1, d.weapon_promotion_tier2, d.weapon_promotion_tier3];
+        let metal = weapons.iter().rposition(|&id| {
+            opt_from_i32::<PromotionType>(id).is_some_and(|p| unit.has_promotion[p])
+        });
+        UnitAppearance {
+            primary: self.unit_career(u).primary,
+            race: unit.race,
+            metal: metal.map_or(0, |i| i as u8 + 1),
+        }
+    }
+}
+
 /// A unit on either plot (spec section 2's fighter).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LogFighter {
@@ -283,6 +308,7 @@ pub struct LogFighter {
     /// ([`LogFighter::NO_UNIT`]).
     pub unit: UnitId,
     pub unit_type: UnitType,
+    pub appearance: UnitAppearance,
     /// Its own name (heroes, renamed units; empty for most).
     pub name: String,
     /// Its real owner and the owner the other side saw.

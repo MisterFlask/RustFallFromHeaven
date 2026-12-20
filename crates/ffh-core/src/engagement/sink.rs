@@ -117,6 +117,7 @@ impl Sink {
         let f = LogFighter {
             unit: u,
             unit_type: unit.unit_type,
+            appearance: g.unit_appearance(u),
             name: unit.name.clone(),
             owner: unit.owner,
             shown_owner: g.unit_get_visual_owner(u, other_team),
@@ -280,6 +281,7 @@ impl Sink {
             let caster = x.magic.summoner.map_or(0, |c| map[c as usize]);
             let mut lf = self.log.fighters[caster].clone();
             lf.unit = LogFighter::NO_UNIT;
+            lf.appearance = Default::default();
             lf.unit_type = g.d.ty::<ffh_data::UnitType>("UNIT_SWORDSMAN").unwrap_or(lf.unit_type);
             lf.name = ILLUSION_NAME.to_string();
             lf.place = None;

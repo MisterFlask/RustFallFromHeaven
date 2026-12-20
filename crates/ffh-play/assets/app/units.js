@@ -1569,7 +1569,8 @@ function actionButton(a) {
  *  be done now (`why`) and its calculation under it, and the order (`label`, `key`) as its hint. */
 function upgradeTip(a, label, key) {
   const why = !a.enabled && a.why ? h("div.tip-requires", markup(a.why)) : null;
-  const extra = [why, calcTip(a.calc)].filter(Boolean);
+  const retrain = a.retrain ? h("div.tip-effects", "Incompatible training will be replaced. Choose again after upgrading.") : null;
+  const extra = [why, retrain, calcTip(a.calc)].filter(Boolean);
   return infoTip("UnitType", a.unit, { hint: key ? `${label} [${key}]` : label, extra: extra.length ? extra : null });
 }
 
@@ -1785,7 +1786,7 @@ function commandButton(group, selected) {
       onclick: (ev) => select(commandSelection(S.sel.units, units, ev.ctrlKey || ev.metaKey)),
     },
     h("span.command-art",
-      unitFigure(lead.type, lead.owner, 36, 42) ?? unitIcon(lead.type, ownerLook(lead.owner)),
+      unitFigure(lead.type, lead.owner, 36, 42, lead.look) ?? unitIcon(lead.type, ownerLook(lead.owner)),
       h("span.command-count", String(n)),
       group.kind !== "guards" ? h(`span.chip-moves.${!movable ? "spent" : movable < n ? "part" : "full"}`) : null,
     ),
@@ -1842,7 +1843,7 @@ function openRoster(units) {
               tip: () => shortTip(u, "Select this unit. Ctrl-click to add or remove it."),
               onclick: (ev) => choose([u], ev),
             },
-              unitFigure(u.type, u.owner, 34) ?? unitIcon(u.type, ownerLook(u.owner)),
+              unitFigure(u.type, u.owner, 34, 34, u.look) ?? unitIcon(u.type, ownerLook(u.owner)),
               h("span", h("b", name), h("small", `Level ${u.level ?? 1} · ${u.hp}/${u.max_hp} HP`)),
             ),
             promotionBadge(u, redraw),
@@ -2025,7 +2026,7 @@ function stateChips(u) {
 
 /** Unit `u`'s card (unit_card.js) as a tooltip: its state's chips, `hint` its click's. */
 function cardOf(u, hint = null) {
-  return unitCard(u, { chips: stateChips(u), hint, figure: unitFigure(u.type, u.owner, 56) ?? unitIcon(u.type, ownerLook(u.owner)) });
+  return unitCard(u, { chips: stateChips(u), hint, figure: unitFigure(u.type, u.owner, 56, 56, u.look) ?? unitIcon(u.type, ownerLook(u.owner)) });
 }
 
 const CLICK_HINT = "Click: select its group. Ctrl-click: add or remove this unit.";
@@ -2211,7 +2212,7 @@ function unitChip(u, { portrait = false, px = portrait ? 48 : 34, selected = fal
       tip: () => shortTip(u, hint()),
       onclick: portrait ? (ev) => pickTile(u, ev, inspectOnly) : (ev) => pickUnit(u, ev),
     },
-    unitFigure(u.type, u.owner, px) ?? h("span.chip-abbr", name.slice(0, 2)),
+    unitFigure(u.type, u.owner, px, px, u.look) ?? h("span.chip-abbr", name.slice(0, 2)),
     mv ? h(`span.chip-moves.${mv}`) : null,
     mark,
     u.cargo?.length ? h("span.chip-count", { title: "Units on board" }, String(u.cargo.length)) : null,
@@ -2270,7 +2271,7 @@ export function openUnitCard(id, changed) {
     if (m.closed) return;
     const u = { ...(S.units.get(id) ?? {}), ...(d ?? {}) };
     if (u.type === undefined) return m.setBody(h("p.dim", "The unit is gone."));
-    const [card, reminders] = unitCard(u, { chips: stateChips(u), figure: unitFigure(u.type, u.owner, 56) ?? unitIcon(u.type, ownerLook(u.owner)), inDialog: true });
+    const [card, reminders] = unitCard(u, { chips: stateChips(u), figure: unitFigure(u.type, u.owner, 56, 56, u.look) ?? unitIcon(u.type, ownerLook(u.owner)), inDialog: true });
     m.setBody(h("div.uc-dialog", card, reminders));
     if (readyToPromote(u)) {
       m.setButtons([{ label: "Promote", primary: true, onClick: () => {
@@ -2621,7 +2622,7 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
     ? h("button.link.small.command-shortcut", { onclick: () => openSquads(), "aria-label": "Arrange hero squads" }, "Arrange…")
     : military && ordered.length > 1
       ? h("button.link.small.command-shortcut", { onclick: () => openRoster(ordered) }, "Roster…") : null;
-  const face = d ? portrait(d.type, d.owner, { tip: () => shortTip(d, touchy() ? "Tap: its card." : "Click: its card."), onOpen: open }) : null;
+  const face = d ? portrait(d.type, d.owner, { look: d.look, tip: () => shortTip(d, touchy() ? "Tap: its card." : "Click: its card."), onOpen: open }) : null;
   const badge = d && promotionBadge(d);
   fill(
     panel,

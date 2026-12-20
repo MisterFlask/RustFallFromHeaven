@@ -11,7 +11,7 @@ import { render as markup } from "./markup.js";
 import { unitFigure, isoPromotionIcon } from "./isoui.js";
 
 const ADVICE = {
-  archetype: "This choice is permanent. Each level above 1 adds the listed stats, including levels already earned.",
+  archetype: "Each level above 1 adds the listed stats, including levels already earned. If an upgrade cannot use this archetype, choose a new one.",
   specialty: "Choose one permanent damage bonus. Your archetype continues to improve with every level.",
   "card ability": "Learn one ability from your cards. It leaves your two training choices and level unchanged.",
   "primary sphere": "Choose a permanent sphere from your available mana. Its passive belongs to this wizard. Both spheres advance with Channeling.",
@@ -118,7 +118,7 @@ export function openPromotions(ids, target = null, changed = null) {
         previous != null && next ? h("button.primary", { onclick: () => choose(next.id) }, "Next eligible") : null),
       h("div.options", members.map((u) =>
         h("button.option.promotion-member", { "data-promote-unit": u.id, onclick: () => choose(u.id) },
-          unitFigure(u.type, u.owner, 36), h("span", identity(u), u.id === previous ? h("small", "Another choice available") : null)))),
+          unitFigure(u.type, u.owner, 36, 36, u.look), h("span", identity(u), u.id === previous ? h("small", "Another choice available") : null)))),
     );
   }
 
@@ -147,7 +147,7 @@ export function openPromotions(ids, target = null, changed = null) {
     const unit = S.units.get(id);
     if (!readyToPromote(unit)) return roster();
     const version = S.view.view_version;
-    const heading = h("div.promotion-heading", unitFigure(unit.type, unit.owner, 42),
+    const heading = h("div.promotion-heading", unitFigure(unit.type, unit.owner, 42, 42, unit.look),
       h("div", h("h3", promotionName(unit)), h("div", `Level ${unit.level} · ${position(unit)}`)),
       ready().length > 1 ? h("button.small", { onclick: () => { ++request; roster(); } }, `Ready (${ready().length})`) : null);
     show(heading, h("p.dim", "Loading choices…"));
@@ -164,6 +164,7 @@ export function openPromotions(ids, target = null, changed = null) {
         h("div.options", list.map((a) => {
           const effects = effectsOf("PromotionType", a.promotion);
           return h("button.option", { "data-promotion": a.promotion, onclick: () => apply(unit, a, ticket, version) },
+            stage === "archetype" ? unitFigure(unit.type, unit.owner, 72, 72, { ...unit.look, primary: a.promotion }) : null,
             h("span.promotion-title", isoPromotionIcon(tname("PromotionType", a.promotion), { px: 16 }), dname("PromotionType", a.promotion)),
             effects ? h("small", markup(effects)) : null);
         })),

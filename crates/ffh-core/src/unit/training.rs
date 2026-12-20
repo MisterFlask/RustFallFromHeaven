@@ -99,23 +99,31 @@ impl Game {
         self.training_options(u, self.unit_career(u))
     }
 
+    /// Permanent requirements, shared by the draft and conversion. A veteran need not
+    /// roll the same offer twice, and losing a mana source doesn't revoke a sphere.
+    pub fn training_fits_type(&self, ty: UnitType, p: PromotionType) -> bool {
+        let info = &self.d.promotions[p];
+        self.d.units[ty].unit_combat_type.is_some_and(|class| info.unit_combat[class])
+            && (!matches!(info.training, Some(Training::Primary(Archetype::Physician)))
+                || self.d.engage_rows(ty).iter().any(|r| r.kind == ActionKind::Heal))
+    }
+
     fn training_options(&self, u: UnitId, career: Career) -> Vec<PromotionType> {
         let d = self.d;
         let unit = &self.units[u];
         let first = career.primary.is_none();
-        if career.secondary.is_some() || (unit.free_promotion_pick <= 0 && unit.level < if first { 2 } else { 3 }) {
+        if (!first && career.secondary.is_some()) || (unit.free_promotion_pick <= 0 && unit.level < if first { 2 } else { 3 }) {
             return Vec::new();
         }
         let caster = self.unit_is_training_caster(u);
         if caster && !unit.has_promotion[d.t::<PromotionType>("PROMOTION_CHANNELING1")] {
             return Vec::new(); // An Apprentice keeps the choice until it upgrades.
         }
-        let class = self.unit_get_unit_combat_type(u).unwrap();
         let civ = &d.civilizations[self.unit_get_civilization_type(u)].base.type_;
         let mut pool = Vec::new();
         for &p in &d.training_promotions {
             let info = &d.promotions[p];
-            if !info.unit_combat[class] || unit.has_promotion[p] {
+            if unit.has_promotion[p] || !self.training_fits_type(unit.unit_type, p) {
                 continue;
             }
             let Some(training) = info.training else { continue };
@@ -123,12 +131,7 @@ impl Game {
                 continue;
             }
             let w = match training {
-                Training::Primary(a) if !caster => {
-                    if a == Archetype::Physician && !d.engage_rows(unit.unit_type).iter().any(|r| r.kind == ActionKind::Heal) {
-                        continue;
-                    }
-                    weight(civ, a)
-                }
+                Training::Primary(a) if !caster => weight(civ, a),
                 Training::Specialty(_) if !caster => 1,
                 Training::Sphere(a, rank) | Training::SecondSphere(a, rank) if caster => {
                     if career.archetype(d) == Some(a) {
@@ -175,7 +178,7 @@ impl Game {
             return Vec::new();
         }
         let career = self.unit_career(u);
-        if career.secondary.is_none() {
+        if career.primary.is_none() || career.secondary.is_none() {
             return self.training_options(u, career);
         }
         let d = self.d;

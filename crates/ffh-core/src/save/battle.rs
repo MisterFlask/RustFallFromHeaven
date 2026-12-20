@@ -47,8 +47,23 @@ persist_enum!(SlotSource {
     20 => Improvement(i),
 });
 
+impl super::Persist for UnitAppearance {
+    fn write(&self, w: &mut super::Writer) {
+        self.primary.write(w);
+        self.race.write(w);
+        self.metal.write(w);
+    }
+
+    fn read(r: &mut super::Reader<'_>) -> Result<Self, super::LoadError> {
+        if r.version < 97 {
+            return Ok(Self::default());
+        }
+        Ok(Self { primary: super::Persist::read(r)?, race: super::Persist::read(r)?, metal: r.u8()? })
+    }
+}
+
 persist_struct!(LogFighter {
-    unit, unit_type, name, owner, shown_owner, side, place, large, level, xp, hero, max_hp,
+    unit, unit_type, appearance, name, owner, shown_owner, side, place, large, level, xp, hero, max_hp,
     hp_start, hp_battle, speed, first_strikes, chance_first_strikes, rolled_first_strikes, actions,
     spell, accuracy, evasion, crit, anti_flank, flanker, withdraw_pct, combat_limit, collateral_limit,
     def_strike, immune, fear, a, dv, mag, mdef, fate, dealt, taken, healed, summoner, on_kill,
@@ -165,6 +180,7 @@ mod tests {
         LogFighter {
             unit: UnitId(17),
             unit_type: UnitType(5),
+            appearance: UnitAppearance { metal: 2, ..Default::default() },
             name: String::new(),
             owner: PlayerId(1),
             shown_owner: PlayerId(8),
@@ -406,6 +422,26 @@ mod tests {
         let summary = BattleReport { log: None, ..r };
         let n = round_trip(&summary);
         assert!(n < 100, "{n} bytes");
+    }
+
+    #[test]
+    fn old_fighters_have_no_appearance_bytes() {
+        let mut f = fighter(Side::Attacker, None, None);
+        f.appearance = UnitAppearance::default();
+        let mut w = Writer::new();
+        f.write(&mut w);
+        let mut bytes = w.into_bytes();
+        let mut header = Reader::new(&bytes);
+        UnitId::read(&mut header).unwrap();
+        UnitType::read(&mut header).unwrap();
+        let offset = bytes.len() - header.remaining();
+        bytes.drain(offset..offset + 3); // two absent promotions and the metal rank
+        for version in [95, 96] {
+            let mut r = Reader::new(&bytes);
+            r.version = version;
+            assert_eq!(LogFighter::read(&mut r).unwrap(), f);
+            assert_eq!(r.remaining(), 0);
+        }
     }
 
     #[test]

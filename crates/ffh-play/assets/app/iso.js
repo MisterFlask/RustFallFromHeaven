@@ -24,6 +24,7 @@ import { S, me, tname, isBarbarian } from "./state.js";
 import * as T from "./tiles.js";
 import { drawBanner, darken } from "./banner.js";
 import { stackHead, stackReady, unitMoves } from "./stacks.js";
+import { roleSprite, unitStyle, paintUnit } from "./unit_art.js";
 import { SPRITES } from "./iso/sprites.js";
 import { MANA_SPRITES, drawnImprovement, improvementContainsMana, manaSpriteKey } from "./mana-art.js";
 import { drawCityWork } from "./citywork.js";
@@ -242,7 +243,7 @@ export function civShortName(owner) {
  *  first: `unit_<civ>_<type>`, the type when it replaces its class's, `unit_<civ>_<class>`, the type and its aliases, the class and its
  *  aliases, settler or worker by ability, the combat type's and the domain's stand-ins, then the
  *  swordsman. The first that exists is the unit's sprite (also the HD-2D map's, docs/HD2D.md). */
-export function unitSpriteKeys(type, civ) {
+export function unitSpriteKeys(type, civ, look) {
   const info = S.data?.tables?.UnitType?.[type] ?? {};
   // An equipment item (EQUIPMENT_GODSLAYER) lies on the map as its own object, the treasure chest
   // when it has none.
@@ -262,7 +263,10 @@ export function unitSpriteKeys(type, civ) {
   const combat = COMBAT_SPRITES[tname("UnitCombatType", info.unit_combat)];
   const domain = DOMAIN_SPRITES[tname("DomainType", info.domain)];
   for (const n of [combat, domain, "swordsman"]) if (n) names.push(n, ...(UNIT_ALIASES[n] ?? []));
-  return names.map((n) => `unit_${n}`);
+  const keys = names.map((n) => `unit_${n}`);
+  const role = roleSprite(type, look);
+  if (role) keys.unshift(role);
+  return keys;
 }
 
 function canvas(w, h) {
@@ -436,6 +440,17 @@ class SpriteStore {
     ownerBand(d.data, css);
     g.putImageData(d, 0, 0);
     this.drawn.set(id, c);
+    this.base.set(id, key);
+    return id;
+  }
+
+  unit(key, style) {
+    if (!style) return key;
+    const id = `${key}~${style.id}`;
+    if (this.drawn.has(id)) return id;
+    const src = this.source(key);
+    if (!src) return key;
+    this.drawn.set(id, paintUnit(src, style));
     this.base.set(id, key);
     return id;
   }
@@ -656,11 +671,11 @@ export class IsoMap {
   }
 
   /** The sprite standing in for unit type `type` owned by `owner` (memoised). */
-  unitKey(type, owner) {
+  unitKey(type, owner, look) {
     const civ = this.civKey(owner);
-    const memo = `${type}|${civ}`;
+    const memo = `${type}|${civ}|${roleSprite(type, look) ?? ""}`;
     if (this.unitKeys.has(memo)) return this.unitKeys.get(memo);
-    const key = this.pick(unitSpriteKeys(type, civ));
+    const key = this.pick(unitSpriteKeys(type, civ, look));
     this.unitKeys.set(memo, key);
     return key;
   }
@@ -973,7 +988,9 @@ export class IsoMap {
     for (const st of stacks) {
       const { top, c } = st;
       // (A caravan on water is drawn as a ship: the view's `art`, docs/TRADE.md 2.)
-      const key = this.unitKey(top.art ?? top.type, top.owner);
+      const type = top.art ?? top.type;
+      const base = this.unitKey(type, top.owner, top.look);
+      const key = base && this.sprites.unit(base, unitStyle(base, type, this.civKey(top.owner), top.look));
       const off = this.slideOffset(top.id, now);
       const gate = cityAt.has(c.k);
       st.flag = null;

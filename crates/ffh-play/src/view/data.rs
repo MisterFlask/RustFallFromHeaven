@@ -191,6 +191,9 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
                 j.set("religion", Json::idx(r));
             }
             j.set("tier", u.tier);
+            if d.engage_rows(UnitType::from_usize(i)).iter().any(|r| r.kind == ActionKind::Heal) {
+                j.set("healer", true);
+            }
             j.set("found", u.found);
             j.set("worker", u.builds.iter().any(|&b| b));
             // The unit card (`view::unit_card`, `view::help::unit::card`): a fresh unit's battle

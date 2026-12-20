@@ -274,6 +274,17 @@ impl Game {
                 if changes_path && d.promotions[promotion].training.is_some_and(|t| !matches!(t, Training::Mutation(_))) {
                     continue;
                 }
+                // Leave an incompatible primary open, without copying its growth. The
+                // specialty and unrelated grants survive a change of martial class.
+                if self.units[u].unit_type != self.units[from].unit_type
+                    && matches!(d.promotions[promotion].training, Some(Training::Primary(_)))
+                    && !self.training_fits_type(self.units[u].unit_type, promotion)
+                {
+                    if self.units[from].level < 2 && self.units[u].free_promotion_pick == 0 {
+                        self.unit_change_free_promotion_pick(u, 1);
+                    }
+                    continue;
+                }
                 if promotion.i() == d.defines.mutated_promotion {
                     // Copies the flag without applying the promotion's effects (C++ writes
                     // `m_pabHasPromotion` directly).
