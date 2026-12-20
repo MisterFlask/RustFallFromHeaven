@@ -48287,7 +48287,7 @@
   ],
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
-  "height": 88,
+  "height": 96,
   "pixel": 1
  },
  "unit_role_angel_mounted_abductor": {
@@ -48329,6 +48329,18 @@
  "unit_role_angel_mounted_juggernaut": {
   "kind": "unit",
   "file": "roster/units/unit_role_angel_mounted_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_angel_mounted_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_mounted_melee_witch_hunter.png",
   "size": [
    96,
    120
@@ -48650,6 +48662,18 @@
   "height": 98,
   "pixel": 1
  },
+ "unit_role_centaur_mounted_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_centaur_mounted_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
  "unit_role_centaur_mounted_reaper": {
   "kind": "unit",
   "file": "roster/units/unit_role_centaur_mounted_reaper.png",
@@ -48960,6 +48984,18 @@
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
   "height": 96,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_mounted_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_mounted_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
   "pixel": 1
  },
  "unit_role_dark_elf_mounted_reaper": {
@@ -49406,6 +49442,18 @@
   "height": 96,
   "pixel": 1
  },
+ "unit_role_demon_mounted_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_mounted_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
  "unit_role_demon_mounted_reaper": {
   "kind": "unit",
   "file": "roster/units/unit_role_demon_mounted_reaper.png",
@@ -49848,6 +49896,18 @@
   "anchor": "canvas bottom-centre on tile centre",
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
   "height": 95,
+  "pixel": 1
+ },
+ "unit_role_dwarf_mounted_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_mounted_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 90,
   "pixel": 1
  },
  "unit_role_dwarf_mounted_reaper": {
@@ -50294,6 +50354,18 @@
   "height": 98,
   "pixel": 1
  },
+ "unit_role_elf_mounted_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_mounted_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
  "unit_role_elf_mounted_reaper": {
   "kind": "unit",
   "file": "roster/units/unit_role_elf_mounted_reaper.png",
@@ -50729,6 +50801,18 @@
  "unit_role_human_mounted_juggernaut": {
   "kind": "unit",
   "file": "roster/units/unit_role_human_mounted_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_human_mounted_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_mounted_melee_witch_hunter.png",
   "size": [
    96,
    120
@@ -51317,6 +51401,18 @@
  "unit_role_orc_mounted_juggernaut": {
   "kind": "unit",
   "file": "roster/units/unit_role_orc_mounted_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Primary archetype sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_orc_mounted_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_mounted_melee_witch_hunter.png",
   "size": [
    96,
    120

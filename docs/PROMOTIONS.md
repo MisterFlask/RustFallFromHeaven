@@ -47,10 +47,15 @@ in the squad. Units trained automatically have no manual promotion button.
 The promotion menu previews each martial choice on the selected unit. The map,
 unit card, formation and battle use the same primary. A secondary specialty
 leaves the figure unchanged. A Witch Hunter wears a buckled hat with a wide brim.
+Melee Witch Hunters carry a sword and lantern. Mounted Witch Hunters carry a
+crossbow if their unit type can shoot from any formation row and a sword otherwise.
+Changing rows during battle leaves the weapon unchanged.
 
-Each full set has 37 figures across melee (8), mounted (7), recon (6), archers (5),
-healing disciples (6) and other disciples (5). A Heal action in any formation row
-determines whether a disciple uses the robed set. The same check gates Physician.
+Each full set has 37 class and primary combinations across melee (8), mounted (7),
+recon (6), archers (5), healing disciples (6) and other disciples (5). The two
+mounted Witch Hunter weapons bring each set to 38 figures. A Heal action in any
+formation row determines whether a disciple uses the robed set. The same check
+gates Physician.
 
 - Human troops share one set. Elves, dark elves, dwarves, orcs and demons have
   full sets of their own. Angels, centaurs, undead, lizardmen, Beastmen and
@@ -66,7 +71,7 @@ determines whether a disciple uses the robed set. The same check gates Physician
 
 The art lives in `tools/m7/roster/units/unit_role_*.png`. Each filename encodes
 the body, class and primary. `assets/app/unit_art.js` resolves the figure and
-paints the variants when the client loads a sprite. Each of the 291 figures
+paints the variants when the client loads a sprite. Each of the 299 figures
 has a separate attack, hit and dodge in `assets/app/pose/`. A healer uses the
 attack drawing for its action. The asset tests check the six complete sets
 against the promotion data and the combat poses for every figure.

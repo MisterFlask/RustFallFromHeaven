@@ -44,6 +44,37 @@ test("each legal martial class and primary has its own sprite for every full set
   assert.equal(seen.size, 6 * 37);
 });
 
+test("only mounted Witch Hunters with a shooting row keep the crossbow", () => {
+  const data = fs.readFileSync(new URL("../../../../data/json/units.jsonc", import.meta.url), "utf8");
+  const units = JSON.parse(data.replace(/\/\/.*$/gm, ""));
+  function mounted(name) {
+    const u = units.find((v) => v.type === "UNIT_" + name);
+    const i = add(name, 2, u.tier);
+    UnitType[i].battle = { engage_rows: u.engage_rows.map(({ action, count }) => ({
+      kind: action[0] + action.slice(1).toLowerCase(), n: count,
+    })) };
+    return i;
+  }
+  const horseman = mounted("HORSEMAN"), archer = mounted("HORSE_ARCHER");
+  const centaur = mounted("CENTAUR"), centaurArcher = mounted("CENTAUR_ARCHER");
+  const primary = promo("ARCHETYPE_WITCH_HUNTER");
+  for (const body of ["human", "elf", "dark_elf", "dwarf", "orc", "demon", "angel", "centaur"]) {
+    const look = { primary, race: body === "human" ? null : promo(body.toUpperCase()) };
+    const [rider, shooter] = body === "centaur" ? [centaur, centaurArcher] : [horseman, archer];
+    for (const [type, slot] of [[rider, "mounted_melee"], [shooter, "mounted"]]) {
+      const key = `unit_role_${body}_${slot}_witch_hunter`;
+      assert.equal(unitSpriteKeys(type, "bannor", look)[0], key);
+      assert.equal(figOf({ side: 0, unit_type: type, look }, [{ civ: 0 }]).key, key);
+      assert.ok(fs.existsSync(new URL(`../app/anim/${key.slice(5)}_idle.png`, import.meta.url)), key);
+    }
+  }
+  assert.equal(roleSprite(mounted("KNIGHT"), { primary }), "unit_role_human_mounted_melee_witch_hunter");
+  assert.equal(roleSprite(mounted("CAMEL_ARCHER"), { primary }), null);
+  assert.equal(roleSprite(common[1], { primary }), "unit_role_human_archer_witch_hunter");
+  const other = { primary: promo("ARCHETYPE_JUGGERNAUT") };
+  assert.equal(roleSprite(horseman, other), roleSprite(archer, other));
+});
+
 test("every archetype figure, including the special bodies, has three distinct combat poses", () => {
   const poses = ["attack", "dodge", "hit"];
   for (const key of Object.keys(SPRITES).filter((k) => k.startsWith("unit_role_"))) {

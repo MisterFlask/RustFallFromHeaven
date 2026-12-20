@@ -30,6 +30,11 @@ export function roleSprite(type, look) {
   if (!role || !t || look.hero || ORIGINAL.has(t.type)) return null;
   let cls = tname("UnitCombatType", t.unit_combat)?.replace(/^UNITCOMBAT_/, "").toLowerCase();
   if (cls === "disciple") cls = t.healer ? "healer" : "paladin";
+  // Horse archers can charge in front. Their other rows still call for a crossbow.
+  if (cls === "mounted" && role === "witch_hunter" &&
+      !t.battle?.engage_rows?.some((row) => row.kind === "Shoot" && row.n > 0)) {
+    cls = "mounted_melee";
+  }
   const race = tname("PromotionType", look.race)?.replace(/^PROMOTION_/, "").toLowerCase();
   // A captured or converted unit keeps its body. The current owner supplies only the dye.
   const body = UNIQUE[t.type] ?? race ?? "human";
@@ -71,13 +76,14 @@ export function unitStyle(key, type, civ, look) {
 
 // Only the silver pixels in a weapon's part of the drawing take the metal ramp.
 // Coordinates are fractions of opaque bounds, allowing larger weapons and short bodies.
+// The optional fifth value excludes dark pixels where a bright blade passes the hat brim.
 const WEAPONS = {
   melee_juggernaut: [[0.08, 0.49, 0.4, 0.83], [0.66, 0.49, 1, 0.83]],
   melee_bulwark: [[0.44, 0.28, 1, 1]],
   melee_mauler: [[0.57, 0, 1, 0.45]],
   melee_breacher: [[0, 0.46, 1, 0.77]],
   melee_berserker: [[0, 0.06, 0.31, 0.55], [0.7, 0.06, 1, 0.55]],
-  melee_witch_hunter: [[0.8, 0.33, 1, 0.58]],
+  melee_witch_hunter: [[0.74, 0.15, 1, 0.53, 125]],
   melee_pikeman: [[0.67, 0, 1, 0.31]],
   melee_duelist: [[0.6, 0, 1, 0.55]],
   recon_duelist: [[0, 0.57, 0.32, 0.95], [0.7, 0.57, 1, 0.95]],
@@ -88,6 +94,7 @@ const WEAPONS = {
   mounted_reaper: [[0.12, 0, 1, 0.32]],
   mounted_skirmisher: [[0, 0, 0.34, 0.24], [0.71, 0, 1, 0.29]],
   mounted_juggernaut: [[0.66, 0, 1, 0.44]],
+  mounted_melee_witch_hunter: [[0.67, 0.07, 1, 0.38, 125]],
   archer_skirmisher: [],
   healer_physician: [],
 };
@@ -99,9 +106,9 @@ function weaponRegions(key, pose, [x, y, right, bottom]) {
   if (pose) return POSE_WEAPONS[key]?.[pose] ?? [];
   const slot = key.match(/_(melee|archer|mounted|recon|healer|paladin)_.+$/)?.[0].slice(1);
   const regions = WEAPONS[slot] ?? [[0.64, 0, 1, 0.71]];
-  return regions.map(([x0, y0, x1, y1]) => [
+  return regions.map(([x0, y0, x1, y1, minBlue]) => [
     Math.round(x + x0 * (right - x)), Math.round(y + y0 * (bottom - y)),
-    x + x1 * (right - x), y + y1 * (bottom - y),
+    x + x1 * (right - x), y + y1 * (bottom - y), minBlue,
   ]);
 }
 
@@ -109,12 +116,12 @@ function weaponPixels(p, w, box, { key, metal }, pose) {
   const [hue, sat, shift] = METALS[metal];
   // The smaller, hand-marked pose regions can include warm reflections on steel.
   const warmth = pose ? 28 : 9;
-  for (const [x0, y0, x1, y1] of weaponRegions(key, pose, box)) {
+  for (const [x0, y0, x1, y1, minBlue = 53] of weaponRegions(key, pose, box)) {
     for (let j = y0; j < y1; j++) {
       for (let i = x0; i < x1; i++) {
         const k = (j * w + i) * 4;
         const r = p[k], g = p[k + 1], b = p[k + 2];
-        if (!p[k + 3] || b < 53 || b < r - warmth || Math.max(r, g, b) - Math.min(r, g, b) > 52) continue;
+        if (!p[k + 3] || b < minBlue || b < r - warmth || Math.max(r, g, b) - Math.min(r, g, b) > 52) continue;
         // Keep saturated blue shadows in the cloth sample. Removing even a few
         // of them shifts the mean lightness used by civDye for the whole coat.
         if (b > r && b > g && toHsl(r, g, b)[1] >= 0.48) continue;

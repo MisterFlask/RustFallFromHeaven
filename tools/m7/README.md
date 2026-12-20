@@ -247,7 +247,17 @@ A key that isn't in `roster/` is drawn as a placeholder, and `scene` prints a wa
 python m7.py unit --name unit_hill_giant --height 132 --desc-file work/hill_giant.txt
 ```
 
-**Anchors, in order.** Prompts can refer to "the second image", "the last image", and so on.
+**Primary archetypes.** Use [the Witch Hunter sheet](anchors/anchor_archetype.png)
+as the style reference for `unit_role_*` sprites. Read it left to right, top to
+bottom for idle, attack, hit and dodge. Keep the large head, simple eyes, thick
+plum outline and broad steps of flat colour across all four poses. Use other
+figures to identify equipment, body and mount. Keep saturated blue for cloth
+that takes the owner's dye. Check each silhouette at game size and 2× battle
+zoom. The face should remain readable and the weapon should stand out against
+hair, wings and clothing. See [the combat art guide](../../anim-sprint/ANIMATING_UNITS.md)
+for frame sizes, foot placement and metal tinting.
+
+**Anchors for single units, in order.** Prompts can refer to "the second image", "the last image", and so on.
 1. `anchors/anchor_units.png`: the master style sheet, four reference figures at 3×. Added automatically.
 2. A **roster sheet** of accepted sprites in this game. The default is `anchors/anchor_roster_r1.png` (swordsman, worker, priest, Hyborem). This was the single strongest consistency lever: every round-2 variant matched the roster's outline colour, pixel size and proportions on the first try. Pass `--roster anchors/anchor_roster_<faction>.png` to use a faction sheet.
 3. Optionally, one reference crop with `--ref` for a close archetype:
