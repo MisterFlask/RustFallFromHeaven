@@ -439,6 +439,10 @@ impl Game {
     /// Why player `p` cannot train `unit` (the first check of `canTrain` that fails), `None` when
     /// it can.
     pub fn player_train_refusal(&self, p: PlayerId, unit: UnitType, continue_: bool, test_visible: bool, ignore_cost: bool) -> Option<PlayerTrainRefusal> {
+        self.train_refusal_with_techs(p, unit, continue_, test_visible, ignore_cost, &[])
+    }
+
+    pub(crate) fn train_refusal_with_techs(&self, p: PlayerId, unit: UnitType, continue_: bool, test_visible: bool, ignore_cost: bool, extra: &[TechType]) -> Option<PlayerTrainRefusal> {
         let d = self.d;
         let info = &d.units[unit];
         let unit_class = unit_class_of(d, unit);
@@ -460,14 +464,14 @@ impl Game {
         }
 
         if let Some(tech) = info.prereq_and_tech {
-            if !self.team_is_has_tech(team, Some(tech)) {
+            if !extra.contains(&tech) && !self.team_is_has_tech(team, Some(tech)) {
                 return Some(PlayerTrainRefusal::Tech(tech));
             }
         }
 
         // C++ scans the NUM_UNIT_AND_TECH_PREREQS slots and skips NO_TECH.
         for &tech in &info.prereq_and_techs {
-            if !self.team_is_has_tech(team, Some(tech)) {
+            if !extra.contains(&tech) && !self.team_is_has_tech(team, Some(tech)) {
                 return Some(PlayerTrainRefusal::Tech(tech));
             }
         }
@@ -981,6 +985,10 @@ impl Game {
     /// Why player `p` cannot construct `building` (the first check of `canConstruct` that fails),
     /// `None` when it can.
     pub fn player_construct_refusal(&self, p: PlayerId, building: BuildingType, continue_: bool, test_visible: bool, ignore_cost: bool) -> Option<PlayerConstructRefusal> {
+        self.construct_refusal_with_techs(p, building, continue_, test_visible, ignore_cost, &[])
+    }
+
+    pub(crate) fn construct_refusal_with_techs(&self, p: PlayerId, building: BuildingType, continue_: bool, test_visible: bool, ignore_cost: bool, extra: &[TechType]) -> Option<PlayerConstructRefusal> {
         let d = self.d;
         let info = &d.buildings[building];
         let building_class = building_class_of(d, building);
@@ -994,7 +1002,7 @@ impl Game {
         }
 
         if let Some(tech) = info.prereq_and_tech {
-            if !self.team_is_has_tech(team, Some(tech)) {
+            if !extra.contains(&tech) && !self.team_is_has_tech(team, Some(tech)) {
                 return Some(PlayerConstructRefusal::Tech(tech));
             }
             if crate::deck::wonder_building(d, tech) == Some(building) && self.wonder_placed(tech) {
@@ -1004,7 +1012,7 @@ impl Game {
 
         for &tech in &info.prereq_and_techs {
             if let Some(tech) = tech {
-                if !self.team_is_has_tech(team, Some(tech)) {
+                if !extra.contains(&tech) && !self.team_is_has_tech(team, Some(tech)) {
                     return Some(PlayerConstructRefusal::Tech(tech));
                 }
             }
@@ -1016,7 +1024,7 @@ impl Game {
 
         if let Some(special_building) = info.special_building_type {
             if let Some(tech) = d.special_buildings[special_building].tech_prereq {
-                if !self.team_is_has_tech(team, Some(tech)) {
+                if !extra.contains(&tech) && !self.team_is_has_tech(team, Some(tech)) {
                     return Some(PlayerConstructRefusal::SpecialBuildingTech(tech));
                 }
             }

@@ -17,12 +17,14 @@ use ffh_data::*;
 /// A source city must pass the entire training check on its own, including obsolescence.
 /// Ordinary recruitment can share facilities. Upgrading an existing unit stays local.
 #[derive(Clone, Copy, Default)]
-struct TrainCheck {
+struct TrainCheck<'a> {
     cont: bool,
     test_visible: bool,
     ignore_cost: bool,
     ignore_upgrades: bool,
     shared: bool,
+    extra: &'a [TechType],
+    facility: Option<BuildingType>,
 }
 
 impl Game {
@@ -200,10 +202,10 @@ impl Game {
     /// Why city `c` cannot train `unit` (the first check of `canTrain` that fails), `None` when it
     /// can. FFH: min level and outpost check, then `canUpgrade`.
     pub fn city_train_refusal(&self, c: CityId, unit: UnitType, cont: bool, test_visible: bool, ignore_cost: bool, ignore_upgrades: bool) -> Option<TrainRefusal> {
-        self.city_check_training(c, unit, TrainCheck { cont, test_visible, ignore_cost, ignore_upgrades, shared: true })
+        self.city_check_training(c, unit, TrainCheck { cont, test_visible, ignore_cost, ignore_upgrades, shared: true, ..Default::default() })
     }
 
-    fn city_check_training(&self, c: CityId, unit: UnitType, check: TrainCheck) -> Option<TrainRefusal> {
+    fn city_check_training(&self, c: CityId, unit: UnitType, check: TrainCheck<'_>) -> Option<TrainRefusal> {
         let min_level = self.d.units[unit].min_level;
         if min_level > 0 {
             return Some(TrainRefusal::MinLevel(min_level));
@@ -248,11 +250,26 @@ impl Game {
     /// Why [`Game::city_can_upgrade_as`] refuses (its first failing check), `None` when it allows.
     #[allow(clippy::too_many_arguments)]
     pub fn city_upgrade_refusal_as(&self, c: CityId, unit: UnitType, cont: bool, test_visible: bool, ignore_cost: bool, ignore_upgrades: bool, civ: Option<CivilizationType>) -> Option<TrainRefusal> {
-        self.city_unit_refusal(c, unit, TrainCheck { cont, test_visible, ignore_cost, ignore_upgrades, shared: false }, civ)
+        self.city_unit_refusal(c, unit, TrainCheck { cont, test_visible, ignore_cost, ignore_upgrades, shared: false, ..Default::default() }, civ)
     }
 
-    fn city_unit_refusal(&self, c: CityId, unit: UnitType, check: TrainCheck, civ: Option<CivilizationType>) -> Option<TrainRefusal> {
-        let TrainCheck { cont, test_visible, ignore_cost, ignore_upgrades, shared } = check;
+    /// Preview the city's training or local upgrade requirements after research, optionally
+    /// including one training facility it could then build. The caller checks the veteran for
+    /// upgrades. Resources, religion, existing orders and class limits stay as they are now.
+    pub fn city_can_field_after_research(&self, c: CityId, unit: UnitType, extra: &[TechType], facility: Option<BuildingType>) -> bool {
+        if self.cities[c].outpost || facility.is_some_and(|b| !self.city_can_construct_after_research(c, b, extra)) {
+            return false;
+        }
+        let check = TrainCheck { extra, facility, ignore_upgrades: true, ..Default::default() };
+        if self.d.units[unit].min_level > 0 {
+            self.city_unit_refusal(c, unit, check, None).is_none()
+        } else {
+            self.city_check_training(c, unit, TrainCheck { shared: true, ..check }).is_none()
+        }
+    }
+
+    fn city_unit_refusal(&self, c: CityId, unit: UnitType, check: TrainCheck<'_>, civ: Option<CivilizationType>) -> Option<TrainRefusal> {
+        let TrainCheck { cont, test_visible, ignore_cost, ignore_upgrades, shared, extra, facility } = check;
         let d = self.d;
         let city_civ = civ.unwrap_or_else(|| self.city_civilization_type(c));
         let owner = self.cities[c].owner;
@@ -270,7 +287,7 @@ impl Game {
             }
         }
 
-        if let Some(r) = self.player_train_refusal(owner, unit, cont, test_visible, ignore_cost || trained.is_some()) {
+        if let Some(r) = self.train_refusal_with_techs(owner, unit, cont, test_visible, ignore_cost || trained.is_some(), extra) {
             return Some(TrainRefusal::Player(r));
         }
 
@@ -283,7 +300,7 @@ impl Game {
             }
         }
 
-        if let Some(r) = self.plot_training_requirements(self.city_plot(c), unit, test_visible, shared) {
+        if let Some(r) = self.plot_training_requirements(self.city_plot(c), unit, test_visible, shared, facility) {
             return Some(TrainRefusal::Plot(r));
         }
 
@@ -350,6 +367,16 @@ impl Game {
     /// Why city `c` cannot construct `building` (the first check of `canConstruct` that fails),
     /// `None` when it can. Python `canConstruct` / `cannotConstruct` callbacks.
     pub fn city_construct_refusal(&self, c: CityId, building: BuildingType, cont: bool, test_visible: bool, ignore_cost: bool) -> Option<ConstructRefusal> {
+        self.city_construct_with_techs(c, building, cont, test_visible, ignore_cost, &[])
+    }
+
+    /// Test a new order under the normal rules, assuming only the given tech prerequisites.
+    /// This does not grant the techs or simulate their effects on the map.
+    pub fn city_can_construct_after_research(&self, c: CityId, building: BuildingType, extra: &[TechType]) -> bool {
+        self.city_construct_with_techs(c, building, false, false, false, extra).is_none()
+    }
+
+    fn city_construct_with_techs(&self, c: CityId, building: BuildingType, cont: bool, test_visible: bool, ignore_cost: bool, extra: &[TechType]) -> Option<ConstructRefusal> {
         let d = self.d;
         let defines = &d.defines;
         let city = &self.cities[c];
@@ -365,7 +392,7 @@ impl Game {
             return None;
         }
 
-        if let Some(r) = self.player_construct_refusal(owner, building, cont, test_visible, ignore_cost) {
+        if let Some(r) = self.construct_refusal_with_techs(owner, building, cont, test_visible, ignore_cost, extra) {
             return Some(ConstructRefusal::Player(r));
         }
 

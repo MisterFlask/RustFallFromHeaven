@@ -24,6 +24,8 @@ use ffh_core::ids::*;
 use ffh_data::*;
 
 use crate::values::values;
+mod unlocks;
+pub(crate) use unlocks::can_field;
 
 /// Per-choice snapshot of the player's situation.
 struct Ctx {
@@ -32,12 +34,13 @@ struct Ctx {
     num_cities: i32,
     /// Plots in our cities' radii (owned by us or nobody).
     plots: Vec<PlotIdx>,
+    /// Improvements that pay a new yield immediately, one per working citizen.
+    worked: Vec<ImprovementType>,
     best_defense: i64,
     best_attack: i64,
     /// Military pressure: 1 (peace, no barbarians seen) .. 6.
     pressure: i64,
-    /// Some city cannot grow because of unhappiness.
-    unhappy_cities: i32,
+    civics: crate::empire::CivicChoices,
     rate: i32,
     /// Our landmass is full (see `naval::home_is_full`).
     home_full: bool,
@@ -52,10 +55,8 @@ struct Ctx {
     siege_want: bool,
 }
 
-/// Unit types `p` could train with its techs plus `extra` (ignores resources). A unit that needs a
-/// building (`PrereqBuilding`: siege engines, Knights, Hornguard, War Machines...) counts once the
-/// techs for the building are there too, unless the building needs a religion (temples):
-/// production builds it for the unit (`production::enabler_building`, `campaign::army_choice`).
+/// Repeatable land troops we could field with the extra techs, including through
+/// a training facility we could build. Limited troops have a separate comparison.
 fn unit_available(g: &Game, p: PlayerId, ctx: &Ctx, u: UnitType, extra: &[TechType]) -> bool {
     let d = g.d;
     let info = &d.units[u];
@@ -69,25 +70,11 @@ fn unit_available(g: &Game, p: PlayerId, ctx: &Ctx, u: UnitType, extra: &[TechTy
     if info.prereq_religion.is_some() || info.state_religion.is_some() || info.min_level > 0 {
         return false;
     }
-    if info.default_unit_ai_type == Some(UnitAIType::UNITAI_HERO) || d.unit_classes[class].max_player_instances > 0 || d.unit_classes[class].max_global_instances > 0 {
+    let k = &d.unit_classes[class];
+    if info.default_unit_ai_type == Some(UnitAIType::UNITAI_HERO) || k.max_player_instances >= 0 || k.max_global_instances >= 0 || k.max_team_instances >= 0 {
         return false;
     }
-    let has = |t: TechType| extra.contains(&t) || g.team_is_has_tech(ctx.team, Some(t));
-    if let Some(b) = info.prereq_building {
-        let bi = &d.buildings[b];
-        if bi.prereq_religion.is_some() || bi.state_religion.is_some() {
-            return false;
-        }
-        if !bi.prereq_and_tech.map_or(true, has) || !bi.prereq_and_techs.iter().flatten().all(|&t| has(t)) {
-            return false;
-        }
-    }
-    if let Some(t) = info.prereq_and_tech {
-        if !has(t) {
-            return false;
-        }
-    }
-    info.prereq_and_techs.iter().all(|&t| has(t)) && !g.player_is_barbarian(p)
+    !g.player_is_barbarian(p) && can_field(g, p, u, extra)
 }
 
 fn unit_defense(d: &GameData, info: &UnitInfo) -> i64 {
@@ -182,18 +169,18 @@ fn make_ctx(g: &Game, p: PlayerId) -> Ctx {
     let pl = &g.players[p];
     let team = pl.team;
     let mut plots = Vec::new();
-    let mut unhappy_cities = 0;
+    let mut worked = Vec::new();
     for &c in &pl.cities {
         for i in 0..NUM_CITY_PLOTS {
             if let Some(q) = g.city_index_plot(c, i) {
+                if g.cities[c].working_plot[i] {
+                    worked.extend(g.map.plots[q].improvement_type);
+                }
                 let owner = g.map.plots[q].owner;
                 if (owner.is_none() || owner == Some(p)) && !plots.contains(&q) {
                     plots.push(q);
                 }
             }
-        }
-        if g.city_happy_level(c) - g.city_unhappy_level(c, 0) <= 0 {
-            unhappy_cities += 1;
         }
     }
     // Military pressure: barbarian (non-animal) and enemy units seen near our cities.
@@ -215,10 +202,11 @@ fn make_ctx(g: &Game, p: PlayerId) -> Ctx {
         civ: g.player_get_civilization_type(p),
         num_cities: pl.cities.len() as i32,
         plots,
+        worked,
         best_defense: 0,
         best_attack: 0,
         pressure,
-        unhappy_cities,
+        civics: crate::empire::CivicChoices::new(g, p),
         rate: g.player_calculate_research_rate(p, None).max(1),
         home_full: crate::naval::home_is_full(g, p) || crate::naval::settler_waiting(g, p).is_some(),
         has_transport: false,
@@ -274,14 +262,15 @@ pub fn choose(g: &Game, p: PlayerId) -> Option<TechType> {
     }
     let ctx = make_ctx(g, p);
     let trace_tech = crate::trace_on(p) && std::env::var("FFH_AI_TRACE_TECH").is_ok();
-    let bonus = goal_bonus(g, p, &ctx, trace_tech);
+    let defense = defense_goal(g, p, &ctx);
+    let bonus = goal_bonus(g, p, &ctx, defense, trace_tech);
     // victory-pursuit: the techs our victory goal needs (victory.rs), beelined on top of the plan.
     let victory_plan = crate::victory::plan_ours(g, p);
     let goal_techs = crate::victory::goal_techs(g, p, &victory_plan);
     // A lifeboat of our own has a date (the timer's end), and its estimate counts all our
     // research on its path: nothing else is researched meanwhile but a defender for cities in
     // danger, the cheapest technology of the path first.
-    if crate::victory::prepares(&victory_plan) && defense_goal(g, p, &ctx).is_none() {
+    if crate::victory::prepares(&victory_plan) && defense.is_none() {
         let next = goal_techs.iter().copied().filter(|&t| g.player_can_research(p, t)).min_by_key(|&t| (crate::tech_plan::effective_left(g, p, t), t));
         if let Some(t) = next {
             crate::trace!(g, p, "research {} (our lifeboat's path)", g.d.techs[t].base.type_);
@@ -297,17 +286,28 @@ pub fn choose(g: &Game, p: PlayerId) -> Option<TechType> {
         if g.team_is_has_tech(team, Some(t)) || !g.player_can_research(p, t) {
             continue;
         }
-        let mut value = tech_value(g, p, t, &ctx) as i64;
+        let mut value = tech_value(g, p, t, &ctx, &[t]) as i64;
         value += bonus.iter().filter(|b| b.0 == t).map(|b| b.1).sum::<i64>();
         // Lookahead: a share of what the techs this one leads to are worth.
         for &child in &values(g.d).tech_children[t] {
-            if !g.team_is_has_tech(team, Some(child)) {
-                value += (tech_value_static(g, p, child) + builds_value(g, p, child, &ctx)) as i64 / 4;
+            if !g.team_is_has_tech(team, Some(child)) && g.player_can_ever_research(p, child) {
+                // An alternative prerequisite already satisfied does not make this
+                // tech a gateway. Never count a second route to an open child.
+                let next = &g.d.techs[child];
+                if !next.prereq_and_techs.contains(&t) && next.prereq_or_techs.iter().any(|&o| g.team_is_has_tech(team, Some(o))) {
+                    continue;
+                }
                 // A better unit one step further (Mining -> Bronze Working) counts in part.
                 let or_ok = g.d.techs[child].prereq_or_techs.is_empty() || g.d.techs[child].prereq_or_techs.iter().any(|&o| o == t || g.team_is_has_tech(team, Some(o)));
                 if or_ok {
                     let others_known = g.d.techs[child].prereq_and_techs.iter().all(|&a| a == t || g.team_is_has_tech(team, Some(a)));
                     if others_known {
+                        let pair = [t, child];
+                        let unlocked = unlocks::civics(&ctx, child, &[t]) + unlocks::buildings(g, p, child, &pair, false)
+                            + unlocks::weapons(g, p, &ctx, child)
+                            + unlocks::specialists(g, p, &ctx, child, &pair, false);
+                        let child_value = tech_value_static(g, p, child) + builds_value(g, p, child, &ctx) + unlocked;
+                        value += i64::from(with_flavor(g, p, child, child_value)) / 4;
                         value += military_value(g, p, &ctx, &[t, child]) as i64 / 2 - military_value(g, p, &ctx, &[t]) as i64 / 2;
                     }
                 }
@@ -315,6 +315,13 @@ pub fn choose(g: &Game, p: PlayerId) -> Option<TechType> {
         }
         let left = crate::tech_plan::effective_left(g, p, t);
         let mut turns = left / ctx.rate as i64;
+        // Once the ending has a known date, prefer techs that can still pay off.
+        // The special victory and emergency orders keep their own priorities.
+        if let Some(limit) = g.armageddon_turns_left() {
+            if !goal_techs.contains(&t) && left > i64::from(limit) * i64::from(ctx.rate) && defense != Some(t) {
+                value /= 8;
+            }
+        }
         if goal_techs.contains(&t) {
             // A beeline: worth more, and a long research no longer counts against it.
             value = value * 2 + GOAL_TECH_BONUS;
@@ -471,10 +478,10 @@ fn siege_step_tech(g: &Game, p: PlayerId) -> Option<TechType> {
 /// per turn. The plan's part is at least [`PLAN_FLOOR_PER_TURN`] per turn of the step. The
 /// situational terms of `tech_value` (military pressure, transports, processes) are not scaled
 /// down: they still win when they are large. A [`defense_goal`] comes first.
-fn goal_bonus(g: &Game, p: PlayerId, ctx: &Ctx, trace: bool) -> Vec<(TechType, i64)> {
+fn goal_bonus(g: &Game, p: PlayerId, ctx: &Ctx, defense: Option<TechType>, trace: bool) -> Vec<(TechType, i64)> {
     let rate = ctx.rate as i64;
     let mut out: Vec<(TechType, i64)> = Vec::new();
-    if let Some(t) = defense_goal(g, p, ctx) {
+    if let Some(t) = defense {
         let turns = crate::tech_plan::effective_left(g, p, t) / rate;
         out.push((t, DEFENSE_SCORE * (turns + 4) / 1000));
         if trace {
@@ -516,13 +523,19 @@ fn goal_bonus(g: &Game, p: PlayerId, ctx: &Ctx, trace: bool) -> Vec<(TechType, i
         }
     }
     let mut n = 0;
-    for goal in crate::tech_plan::goals(g, p) {
+    let mut goals = crate::tech_plan::goals(g, p);
+    let slot = goals.iter().position(|goal| goal.stage == "magic").unwrap_or(goals.len());
+    let upgrade = if slot < PLAN_GOALS && !g.player_is_barbarian(p) { unlocks::follow_up(g, p, ctx) } else { None };
+    if let Some((tech, _)) = upgrade.filter(|&(t, _)| !goals.iter().any(|goal| goal.tech == t)) {
+        goals.insert(slot, crate::tech_plan::Goal { tech, stage: "field-upgrade" });
+    }
+    for goal in goals {
         if n >= PLAN_GOALS {
             break;
         }
         let Some(path) = crate::tech_plan::path(g, p, goal.tech) else { continue };
         let weight = if n == 0 { 100 } else { SECOND_GOAL_PCT };
-        let own = tech_value(g, p, goal.tech, ctx) as i64;
+        let own = tech_value(g, p, goal.tech, ctx, &path.techs) as i64;
         let turns: Vec<i64> = path.techs.iter().map(|&t| crate::tech_plan::effective_left(g, p, t) / rate).collect();
         let path_turns: i64 = turns.iter().sum();
         for (i, &t) in path.techs.iter().enumerate() {
@@ -531,7 +544,13 @@ fn goal_bonus(g: &Game, p: PlayerId, ctx: &Ctx, trace: bool) -> Vec<(TechType, i
             }
             // The goal itself already counts its own value.
             let own_share = if t == goal.tech { 0 } else { own * (turns[i] + 4) / (path_turns + 4) };
-            let plan_share = (PLAN_VALUE * (turns[i] + 4) / (path_turns + 4)).max(PLAN_FLOOR_PER_TURN * (turns[i] + 4));
+            // An optional field upgrade earns priority in proportion to what the
+            // army gains. It never gets the guaranteed floor of an opening goal.
+            let plan_share = if let Some((_, benefit)) = upgrade.filter(|&(t, _)| t == goal.tech && goal.stage == "field-upgrade") {
+                benefit.min(PLAN_VALUE) * (turns[i] + 4) / (path_turns + 4)
+            } else {
+                (PLAN_VALUE * (turns[i] + 4) / (path_turns + 4)).max(PLAN_FLOOR_PER_TURN * (turns[i] + 4))
+            };
             out.push((t, (own_share + plan_share) * weight / 100));
         }
         if trace {
@@ -566,8 +585,15 @@ const LAND_WEIGHT: i32 = 36;
 /// count are valued apart (`mana::tech_value`; no improvement can stand on them).
 fn builds_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
     let d = g.d;
-    let mut total = 0;
-    total += crate::mana::tech_value(g, p, t);
+    let mut total = crate::mana::tech_value(g, p, t);
+    let research = crate::economy::spend_pct(g, p);
+    let yw = [20, 15, if research < 50 { 9 * (200 - 2 * research) / 100 } else { 9 }];
+    // Existing farms, mines, workshops etc. gain the tech's yield immediately.
+    // No worker time or access to a newly revealed resource is needed.
+    for &imp in &ctx.worked {
+        let delta = &d.improvements[imp].tech_yield_changes[t];
+        total += delta.iter().zip(yw).map(|(y, w)| y * w).sum::<i32>() * LAND_WEIGHT;
+    }
     for binfo in d.builds.iter() {
         if binfo.tech_prereq != Some(t) {
             continue;
@@ -586,8 +612,6 @@ fn builds_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
                 _ => break,
             }
         }
-        let research = crate::economy::spend_pct(g, p);
-        let yw = [20, 15, if research < 50 { 9 * (200 - 2 * research) / 100 } else { 9 }];
         let mut gains: Vec<i32> = Vec::new();
         for &q in &ctx.plots {
             let plot = &g.map.plots[q];
@@ -639,18 +663,9 @@ fn tech_value_static(g: &Game, p: PlayerId, t: TechType) -> i32 {
     let vals = values(d);
     let unlocks = &vals.tech_unlocks[t];
     let pl = &g.players[p];
-    let civ = g.player_get_civilization_type(p);
     let num_cities = pl.cities.len() as i32;
     let leader = pl.personality_type.map(|l| &d.leader_heads[l]);
     let mut value = 50 + info.ai_weight.min(500) / 5;
-    for &b in &unlocks.buildings {
-        let Some(class) = d.buildings[b].building_class_type else { continue };
-        if civ.and_then(|c| d.civ_building(c, class)) != Some(b) {
-            continue;
-        }
-        value += vals.building_value[b].max(0) * num_cities.clamp(1, 6) / 4;
-    }
-    value += 60 * unlocks.civics.len() as i32;
     if let Some(r) = unlocks.religion {
         if g.religion_game_turn_founded[r] == -1 && !pl.agnostic {
             // Founding it: the holy city, a free disciple, temples and the religion's civics.
@@ -666,12 +681,18 @@ fn tech_value_static(g: &Game, p: PlayerId, t: TechType) -> i32 {
         if l.favorite_tech == Some(t) {
             value += 200;
         }
-        let flavor: i32 = l.flavor_value.iter().zip(info.flavor_value.iter()).map(|(a, b)| a * b).sum();
-        value += flavor * 2;
     }
     value += info.trade_routes * crate::caravans::route_worth_x100(g, p) / 2 + info.happiness * 80 * num_cities.max(1) + info.health * 50 * num_cities.max(1);
     value += info.worker_speed_modifier * 2;
     value
+}
+
+/// A leader's interests scale the benefits the empire can use. Tech flavors are
+/// percentage weights. A military label alone used to buy thousands of points.
+fn with_flavor(g: &Game, p: PlayerId, t: TechType, value: i32) -> i32 {
+    let Some(l) = g.players[p].personality_type else { return value };
+    let flavor: i32 = g.d.leader_heads[l].flavor_value.iter().zip(g.d.techs[t].flavor_value.iter()).map(|(a, b)| a * b).sum();
+    value + value * (flavor / 100).clamp(-25, 40) / 100
 }
 
 /// A better defender / attacker from `techs`, weighted by the pressure we are under.
@@ -693,7 +714,7 @@ fn military_value(g: &Game, p: PlayerId, ctx: &Ctx, techs: &[TechType]) -> i32 {
 }
 
 /// What tech `t` is worth to player `p` now, before cost.
-fn tech_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
+fn tech_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx, path: &[TechType]) -> i32 {
     let d = g.d;
     let vals = values(d);
     let unlocks = &vals.tech_unlocks[t];
@@ -710,23 +731,22 @@ fn tech_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
         value += 60 * met.min(5);
     }
 
-    // Civics better than what we run now (City States and Aristocracy cut maintenance).
-    for &civic in &unlocks.civics {
-        let Some(opt) = d.civics[civic].civic_option_type else { continue };
-        let current = pl.civics[opt].map_or(0, |c| crate::empire::civic_value(g, p, c));
-        value += ((crate::empire::civic_value(g, p, civic) - current) / 4).clamp(0, 2000);
-    }
+    value += unlocks::civics(ctx, t, path);
+    value += unlocks::weapons(g, p, ctx, t);
+    value += unlocks::buildings(g, p, t, path, true);
+    value += unlocks::specialists(g, p, ctx, t, path, false);
 
     // Ships: when our landmass is full, the first transport (and the tech before it).
     if ctx.home_full && !ctx.has_transport {
-        let transport_tech = |t: TechType| {
-            vals.tech_unlocks[t].units.iter().any(|&u| {
+        let transport_tech = |step: TechType, extra: &[TechType]| {
+            vals.tech_unlocks[step].units.iter().any(|&u| {
                 crate::naval::is_transport_type(&d.units[u]) && d.units[u].unit_class_type.and_then(|cl| ctx.civ.and_then(|c| d.civ_unit(c, cl))) == Some(u)
+                    && can_field(g, p, u, extra)
             })
         };
-        if transport_tech(t) {
+        if transport_tech(t, path) {
             value += 1500 + 200 * ctx.num_cities.min(8);
-        } else if vals.tech_children[t].iter().any(|&ch| transport_tech(ch)) {
+        } else if vals.tech_children[t].iter().any(|&ch| !g.team_is_has_tech(ctx.team, Some(ch)) && g.player_can_ever_research(p, ch) && transport_tech(ch, &[t, ch])) {
             value += 600;
         }
     }
@@ -748,39 +768,10 @@ fn tech_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
     // Casters: the first arcane unit.
     if let Some(l) = leader {
         let civ = ctx.civ;
-        let has_mage_now = d.units.keys().any(|u| d.units[u].default_unit_ai_type == Some(UnitAIType::UNITAI_MAGE) && unit_available(g, p, ctx, u, &[]));
-        if !has_mage_now
-            && unlocks.units.iter().any(|&u| d.units[u].default_unit_ai_type == Some(UnitAIType::UNITAI_MAGE) && d.units[u].unit_class_type.and_then(|cl| civ.and_then(|c| d.civ_unit(c, cl))) == Some(u))
-        {
+        let mage = |u: UnitType, extra: &[TechType]| d.units[u].default_unit_ai_type == Some(UnitAIType::UNITAI_MAGE)
+            && d.units[u].unit_class_type.and_then(|cl| civ.and_then(|c| d.civ_unit(c, cl))) == Some(u) && can_field(g, p, u, extra);
+        if unlocks.units.iter().any(|&u| mage(u, path)) && !d.units.keys().any(|u| mage(u, &[])) {
             value += 150 + l.ai_value_mage.max(0) * 2;
-        }
-    }
-
-    // Buildings for our cities as they are now (libraries where there is research to
-    // multiply, markets where there is gold, ...): production's marginal value per turn in
-    // the six cities that gain most.
-    for &b in &unlocks.buildings {
-        let binfo = &d.buildings[b];
-        let Some(class) = binfo.building_class_type else { continue };
-        if ctx.civ.and_then(|c| d.civ_building(c, class)) != Some(b) || binfo.prereq_religion.is_some() || d.building_classes[class].max_global_instances > 0 {
-            continue;
-        }
-        let mut gains: Vec<i32> = pl.cities.iter().map(|&c| crate::production::building_value(g, c, b, 0).max(0)).collect();
-        gains.sort_unstable_by(|a, b| b.cmp(a));
-        value += gains.iter().take(6).sum::<i32>() / 4;
-    }
-
-    // Happiness buildings when cities are capped.
-    if ctx.unhappy_cities > 0 {
-        for &b in &unlocks.buildings {
-            let binfo = &d.buildings[b];
-            let Some(class) = binfo.building_class_type else { continue };
-            if ctx.civ.and_then(|c| d.civ_building(c, class)) != Some(b) || binfo.prereq_religion.is_some() {
-                continue;
-            }
-            if binfo.happiness > 0 {
-                value += binfo.happiness * 120 * ctx.unhappy_cities.min(6);
-            }
         }
     }
 
@@ -798,7 +789,7 @@ fn tech_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
         }
     }
     // (Every term adds to the value: the caster school's comes before content's, `ext::tech_value`.)
-    let value = crate::magic::school_tech_value(g, p, t, value);
+    let value = crate::magic::school_tech_value(g, p, t, with_flavor(g, p, t, value));
     crate::ext::tech_value(g, p, t, value).max(1) // civ-mechanics, trait-play
 }
 
@@ -807,8 +798,7 @@ mod tests {
     use super::*;
     use ffh_core::setup::GameSetup;
 
-    #[test]
-    fn defense_goal_under_pressure_without_archers() {
+    fn two_cities() -> Game {
         // Two civilizations set by hand (whose archers defend cities), each with a city founded
         // by hand; no turn is played.
         let d = ffh_data::global();
@@ -831,6 +821,152 @@ mod tests {
             let (x, y) = g.map.xy(q);
             g.player_init_city(p, x, y, true, true);
         }
+        g
+    }
+
+    #[test]
+    fn crusade_only_helps_the_bannor_at_war() {
+        let mut g = two_cities();
+        let (bannor, elohim) = (PlayerId(0), PlayerId(1));
+        let fanaticism = g.d.t("TECH_FANATICISM");
+        let value = |g: &Game, p| unlocks::civics(&make_ctx(g, p), fanaticism, &[]);
+        assert_eq!(value(&g, bannor), 0);
+        let (a, b) = (g.players[bannor].team, g.players[elohim].team);
+        g.team_meet(a, b, false);
+        g.team_declare_war(a, b, false, None);
+        assert_eq!(value(&g, elohim), 0);
+        assert!(value(&g, bannor) > 0);
+    }
+
+    #[test]
+    fn a_tower_needs_its_mana_and_only_pays_once() {
+        let mut g = two_cities();
+        let p = PlayerId(0);
+        let t = g.d.t("TECH_ELEMENTALISM");
+        let b = g.d.t::<BuildingType>("BUILDING_TOWER_OF_THE_ELEMENTS");
+        let class = g.d.buildings[b].building_class_type.unwrap();
+        let c = g.players[p].cities[0];
+        let q = g.map.plot_ids().find(|&q| !g.plot_is_water(q) && !g.plot_is_impassable(q) && g.map.plots[q].owner.is_none()).unwrap();
+        let (x, y) = g.map.xy(q);
+        g.player_init_city(p, x, y, true, true);
+        let other = g.players[p].cities[1];
+        let value = |g: &Game| unlocks::buildings(g, p, t, &[t], true);
+        assert!(!g.city_can_construct_after_research(c, b, &[t]));
+        let mut best = 0;
+        for site in [c, other] {
+            for name in ["BONUS_MANA_FIRE", "BONUS_MANA_WATER"] {
+                g.city_change_num_bonuses(site, g.d.t(name), 1);
+            }
+            assert!(g.city_can_construct_after_research(site, b, &[t]));
+            assert!(!g.city_can_construct(site, b, false, false, false));
+            best = best.max(crate::production::building_value(&g, site, b, 0));
+        }
+        assert!(best > 0);
+        let both = value(&g);
+        g.players[p].building_class_making[class] = 1;
+        assert_eq!(both - value(&g), (best + values(g.d).building_value[b].max(0)) / 4);
+        assert!(!g.team_is_has_tech(g.players[p].team, Some(t)));
+    }
+
+    #[test]
+    fn knights_require_horses_and_get_more_credit_with_a_stable() {
+        let mut g = two_cities();
+        let p = PlayerId(0);
+        let c = g.players[p].cities[0];
+        let t = g.d.t("TECH_WARHORSES");
+        let riding = g.d.t("TECH_HORSEBACK_RIDING");
+        let stable = g.d.t("BUILDING_STABLE");
+        let knight = g.d.t("UNIT_KNIGHT");
+        let value = |g: &Game| unlocks::specialists(g, p, &make_ctx(g, p), t, &[riding, t], false);
+        assert_eq!(value(&g), 0);
+        g.city_change_num_bonuses(c, g.d.t("BONUS_HORSE"), 1);
+        assert!(!can_field(&g, p, knight, &[t]));
+        let later = value(&g);
+        assert!(later > 0);
+        g.city_set_num_real_building(c, stable, 1);
+        assert!(value(&g) > later);
+        assert!(!g.city_can_train(c, knight, false, false, false, false));
+        let plan = |g: &Game| unlocks::specialists(g, p, &make_ctx(g, p), t, &[t], true);
+        assert_eq!(plan(&g), 0, "no one can upgrade yet");
+        g.player_init_unit(p, g.d.t("UNIT_HORSE_ARCHER"), g.cities[c].x, g.cities[c].y, Some(UnitAIType::UNITAI_ATTACK), None);
+        assert!(plan(&g) > 0);
+        g.city_change_num_bonuses(c, g.d.t("BONUS_HORSE"), -1);
+        assert_eq!(plan(&g), 0, "losing a resource removes the goal");
+    }
+
+    #[test]
+    fn yield_gains_count_the_mines_we_work() {
+        let g = two_cities();
+        let p = PlayerId(0);
+        let mut ctx = make_ctx(&g, p);
+        let t = g.d.t("TECH_BLASTING_POWDER");
+        let before = builds_value(&g, p, t, &ctx);
+        ctx.worked.push(g.d.t("IMPROVEMENT_FARM"));
+        assert_eq!(builds_value(&g, p, t, &ctx), before);
+        let mine = g.d.t::<ImprovementType>("IMPROVEMENT_MINE");
+        ctx.worked.extend([mine, mine]);
+        assert_eq!(builds_value(&g, p, t, &ctx) - before, 2 * 15 * LAND_WEIGHT);
+    }
+
+    #[test]
+    fn new_metal_only_benefits_soldiers_who_could_improve() {
+        let mut g = two_cities();
+        let p = PlayerId(0);
+        let c = g.players[p].cities[0];
+        let t = g.d.t("TECH_MITHRIL_WORKING");
+        let value = |g: &Game| unlocks::weapons(g, p, &make_ctx(g, p), t);
+        let before = value(&g);
+        let u = g.player_init_unit(p, g.d.t("UNIT_CHAMPION"), g.cities[c].x, g.cities[c].y, Some(UnitAIType::UNITAI_ATTACK), None);
+        let bare = value(&g);
+        assert!(bare > before);
+        g.unit_set_has_promotion(u, g.d.t("PROMOTION_IRON_WEAPONS"), true);
+        assert!(before < value(&g) && value(&g) < bare);
+        g.unit_set_has_promotion(u, g.d.t("PROMOTION_MITHRIL_WEAPONS"), true);
+        assert_eq!(value(&g), before);
+    }
+
+    #[test]
+    fn a_strong_city_defender_does_not_hide_an_attack_upgrade() {
+        let mut g = two_cities();
+        let p = PlayerId(0);
+        let c = g.players[p].cities[0];
+        let t = g.d.t("TECH_RAGE");
+        g.city_set_num_real_building(c, g.d.t("BUILDING_TRAINING_YARD"), 1);
+        g.player_init_unit(p, g.d.t("UNIT_CHAMPION"), g.cities[c].x, g.cities[c].y, Some(UnitAIType::UNITAI_ATTACK), None);
+        let mut ctx = make_ctx(&g, p);
+        ctx.best_defense = 2000;
+        ctx.best_attack = 600;
+        let benefit = |g: &Game| unlocks::specialists(g, p, &ctx, t, &[t], true);
+        let one = benefit(&g);
+        assert!(one > 0);
+        let limit = g.d.unit_classes[g.d.t::<UnitClassType>("UNITCLASS_BERSERKER")].max_player_instances;
+        for count in 2..=limit + 1 {
+            g.player_init_unit(p, g.d.t("UNIT_CHAMPION"), g.cities[c].x, g.cities[c].y, Some(UnitAIType::UNITAI_ATTACK), None);
+            assert_eq!(benefit(&g), one * count.min(limit));
+        }
+        ctx.best_attack = 2000;
+        assert_eq!(unlocks::specialists(&g, p, &ctx, t, &[t], true), 0);
+    }
+
+    #[test]
+    fn archmage_requires_an_eligible_veteran() {
+        let mut g = two_cities();
+        let p = PlayerId(0);
+        let c = g.players[p].cities[0];
+        let t = g.d.t("TECH_STRENGTH_OF_WILL");
+        let value = |g: &Game| unlocks::specialists(g, p, &make_ctx(g, p), t, &[t], true);
+        g.city_change_num_bonuses(c, g.d.t("BONUS_REAGENTS"), 1);
+        let u = g.player_init_unit(p, g.d.t("UNIT_MAGE"), g.cities[c].x, g.cities[c].y, Some(UnitAIType::UNITAI_MAGE), None);
+        g.units[u].level = 5;
+        assert_eq!(value(&g), 0);
+        g.units[u].level = 6;
+        assert!(value(&g) > 0);
+    }
+
+    #[test]
+    fn defense_goal_under_pressure_without_archers() {
+        let mut g = two_cities();
+        let d = g.d;
         let archery = d.t::<TechType>("TECH_ARCHERY");
         // A civ whose archer is an archer-level city defender and who has none yet.
         let p = g
@@ -855,7 +991,7 @@ mod tests {
         ctx.pressure = DEFENSE_PRESSURE;
         assert_eq!(defense_goal(&g, p, &ctx), Some(archery));
         // It leads the research choice whatever its cost.
-        assert!(goal_bonus(&g, p, &ctx, false).iter().any(|&(t, v)| t == archery && v >= DEFENSE_SCORE * 4 / 1000));
+        assert!(goal_bonus(&g, p, &ctx, defense_goal(&g, p, &ctx), false).iter().any(|&(t, v)| t == archery && v >= DEFENSE_SCORE * 4 / 1000));
         // Archers known: no defense goal.
         g.team_set_has_tech(team, archery, true, Some(p), false, false);
         let mut ctx = make_ctx(&g, p);

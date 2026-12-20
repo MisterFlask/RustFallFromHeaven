@@ -139,6 +139,51 @@ pub(crate) fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
     v
 }
 
+/// The same choices as a civic review, plus alternatives for which *only* a tech is
+/// missing. Evaluate each civic once per research decision. Temporary requirements
+/// (war, state religion, alignment, council mandates) are reconsidered next decision.
+pub(crate) struct CivicChoices(Vec<CivicChoice>);
+
+struct CivicChoice {
+    civic: CivicType,
+    option: CivicOptionType,
+    needs: Option<TechType>,
+    worth: i32,
+}
+
+impl CivicChoices {
+    pub(crate) fn new(g: &Game, p: PlayerId) -> Self {
+        use ffh_core::player::civics_religion::CivicRefusal;
+        let mut choices = Vec::new();
+        for civic in g.d.civics.keys() {
+            let Some(option) = g.d.civics[civic].civic_option_type else { continue };
+            let needs = match g.player_civic_refusals(p, civic).as_slice() {
+                [] => None,
+                [CivicRefusal::Tech(t)] if g.player_can_ever_research(p, *t) => Some(*t),
+                _ => continue,
+            };
+            choices.push(CivicChoice { civic, option, needs, worth: civic_value(g, p, civic) });
+        }
+        Self(choices)
+    }
+
+    /// Only the best new choice in each slot can displace the best alternative. A
+    /// prerequisite on the way to a goal can itself unlock that alternative.
+    pub(crate) fn improvements(&self, tech: TechType, prior: &[TechType], mut visit: impl FnMut(CivicType, Option<CivicType>, i32)) {
+        for new in self.0.iter().filter(|c| c.needs == Some(tech)) {
+            let same = || self.0.iter().filter(|c| c.option == new.option);
+            if same().any(|c| c.needs == Some(tech) && (c.worth > new.worth || (c.worth == new.worth && c.civic < new.civic))) {
+                continue;
+            }
+            let old = same().filter(|c| c.needs.is_none_or(|t| t != tech && prior.contains(&t))).max_by_key(|c| (c.worth, std::cmp::Reverse(c.civic)));
+            let gain = new.worth - old.map_or(0, |c| c.worth);
+            if gain > 0 {
+                visit(new.civic, old.map(|c| c.civic), gain);
+            }
+        }
+    }
+}
+
 /// A gold a turn in civic points: on the civic scale ([`valuation::civic_gold_value`], the
 /// finance guard's when larger); derived, the building scale's gold from the finance state
 /// ([`valuation::gold_points`]) over [`valuation::CIVIC_POINT`].
@@ -318,6 +363,10 @@ fn city_value(g: &Game, c: CityId, info: &CivicInfo, state: Option<ReligionType>
         let mut m = info.military_production_modifier;
         if state.is_some_and(|r| city.has_religion[r]) {
             m += info.state_religion_unit_production_modifier;
+            // The same experience premium as a training building, only where
+            // the state religion reaches a city actually training troops.
+            let production = g.city_yield_rate(c, YieldType::YIELD_PRODUCTION).min(15);
+            v += info.state_religion_free_experience * production * 4 / val::CIVIC_POINT;
         }
         v += m * g.city_yield_rate(c, YieldType::YIELD_PRODUCTION) * wp / 100;
     }
@@ -583,6 +632,33 @@ fn sliders(g: &mut Game, p: PlayerId) {
 mod tests {
     use super::*;
     use crate::testkit::one_landmass_game;
+
+    #[test]
+    fn research_only_counts_the_best_improvement_in_each_civic_option() {
+        let d = ffh_data::global();
+        let now = d.t("TECH_CODE_OF_LAWS");
+        let next = d.t("TECH_RELIGIOUS_LAW");
+        let choice = |name, needs, worth| {
+            let civic = d.t::<CivicType>(name);
+            CivicChoice { civic, option: d.civics[civic].civic_option_type.unwrap(), needs, worth }
+        };
+        let choices = CivicChoices(vec![
+            choice("CIVIC_DESPOTISM", None, 50),
+            choice("CIVIC_CITY_STATES", None, 90),
+            choice("CIVIC_ARISTOCRACY", Some(now), 130),
+            choice("CIVIC_THEOCRACY", Some(next), 120),
+            choice("CIVIC_NATIONHOOD", None, 80),
+            choice("CIVIC_SOCIAL_ORDER", Some(next), 100),
+            choice("CIVIC_CRUSADE", Some(next), 100),
+        ]);
+        let gains = |prior: &[TechType]| {
+            let mut result = Vec::new();
+            choices.improvements(next, prior, |_, _, v| result.push(v));
+            result
+        };
+        assert_eq!(gains(&[]), [30, 20], "compare against the best available rival, count a tie once");
+        assert_eq!(gains(&[now, next]), [20], "a better prerequisite civic removes the benefit");
+    }
 
     /// A civic's food is worth the growth it brings, and at least a hammer a food: at the happy
     /// cap, where the growth is nothing, the citizens trade the food for other yields.

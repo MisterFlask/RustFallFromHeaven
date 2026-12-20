@@ -427,8 +427,8 @@ fn least_valued(g: &Game, p: PlayerId) -> Option<UnitId> {
 // ---------------------------------------------------------------------------------------------
 
 /// The cheapest way out of a deficit through research: among the techs that unlock a civic we
-/// would adopt (by `empire::civic_value`) and that costs at least 3 gold per turn less than the
-/// one we run (City States or Aristocracy out of Despotism), or a building that cuts our
+/// would adopt (by `empire::civic_value`) and that saves at least 3 gold per turn over
+/// our current civic and our best alternative, or a building that cuts our
 /// cities' maintenance by that much (Courthouse; counted at half, it is built one city at a
 /// time), the one with the most gold saved per beaker on the way (prerequisites included).
 /// `None` unless there is a deficit at the target share and research is down to 30% or the
@@ -450,19 +450,20 @@ pub fn escape_tech(g: &Game, p: PlayerId) -> Option<TechType> {
             gains.push((t, v));
         }
     };
-    let current = &g.players[p].civics;
-    for c in d.civics.keys() {
-        let info = &d.civics[c];
-        let (Some(t), Some(opt)) = (info.tech_prereq, info.civic_option_type) else { continue };
-        if g.team_is_has_tech(team, Some(t)) || !g.player_can_ever_research(p, t) {
+    let choices = crate::empire::CivicChoices::new(g, p);
+    for t in d.techs.keys() {
+        if crate::values::values(d).tech_unlocks[t].civics.is_empty() || g.team_is_has_tech(team, Some(t)) {
             continue;
         }
-        let Some(cur) = current[opt] else { continue };
-        let saved = civic_cost_x100(g, p, cur) - civic_cost_x100(g, p, c);
-        if saved < 300 || crate::empire::civic_value(g, p, c) <= crate::empire::civic_value(g, p, cur) {
-            continue;
-        }
-        add(t, saved);
+        let Some(path) = crate::tech_plan::path(g, p, t) else { continue };
+        choices.improvements(t, &path.techs, |c, old, _| {
+            let Some(opt) = d.civics[c].civic_option_type else { return };
+            let (Some(cur), Some(old)) = (g.players[p].civics[opt], old) else { return };
+            let saved = civic_cost_x100(g, p, cur).min(civic_cost_x100(g, p, old)) - civic_cost_x100(g, p, c);
+            if saved >= 300 {
+                add(t, saved);
+            }
+        });
     }
     for b in d.buildings.keys() {
         let info = &d.buildings[b];
@@ -477,7 +478,8 @@ pub fn escape_tech(g: &Game, p: PlayerId) -> Option<TechType> {
         if d.civ_building(civ, class) != Some(b) || d.building_classes[class].max_global_instances > 0 || d.building_classes[class].max_player_instances > 0 {
             continue;
         }
-        let saved: i32 = g.players[p].cities.iter().map(|&c| -info.maintenance_modifier * g.cities[c].maintenance.max(0) / 100).sum();
+        let saved: i32 = g.players[p].cities.iter().filter(|&&c| g.city_can_construct_after_research(c, b, &[t]))
+            .map(|&c| -info.maintenance_modifier * g.cities[c].maintenance.max(0) / 100).sum();
         if saved / 2 >= 300 {
             add(t, saved / 2);
         }

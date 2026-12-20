@@ -32,6 +32,62 @@ Each entry answers three questions, from the games themselves (counts with `ffh 
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Research for the empire that will use it (2026-12-19, kept)
+
+The baseline is 9270dd41. The standard choice gave every civic a flat bonus, then priced even
+Crusade for a civilization that could never run it. The same score multiplied the Tower of the
+Elements by up to six cities. Knights, Archmages and High Priests could earn zero military
+credit even for an army ready to use them. Leader flavor alone could be worth thousands of
+points on the strength of a military label. The changes and their scales are in AI.md, Research.
+
+Measured with temporary logging of ordinary research spending and completions, the scores offered
+at each choice, and turn snapshots. 64 paired Standard Marches games, seeds 1 to 64, seven random
+AI seats, Noble, Quick, temperate, low seas. Same starting civilizations and leaders within each
+pair. A finish is a technology completed by an ordinary research turn. A discovery supplied
+entirely by other means is excluded. A seat can count in several branches.
+
+| Starting seats finishing a capstone | Before | After |
+|---|---:|---:|
+| Any | 89 | 135 |
+| Arcane | 7 | 4 |
+| Faith | 2 | 1 |
+| Steel | 19 | 9 |
+| Cavalry | 4 | 41 |
+| Artifice | 43 | 45 |
+| Wild | 26 | 47 |
+| Mercantile | 51 | 77 |
+
+These checks include repeated offers to the same player.
+
+- Crusade earned credit in 0 of 1,071 Fanaticism evaluations outside the Bannor, and 15 of 42
+  for the Bannor. Fanaticism still outranked Religious Law on 151 of 153 first joint offers.
+  Religious Law would improve a civic in 13 of 1,858 evaluations. Only 12 of 1,858 had a veteran of
+  the right line and level for Theology. A positive projected Theology unit gain remained in
+  6 of 1,858 after checking resources, religion, cities and limits.
+- Elementalism outranked Necromancy on 155 of 411 first joint offers, formerly 392 of 406.
+  Warhorses got specialist credit in 368 of 409 evaluations. Of 41 finishing it,
+  30 fielded a tier-three or higher unit requiring it at a turn boundary.
+- A first draft gave a field upgrade the opening plan's full bonus. Animal Mastery alone
+  went from 26 to 151 finishes. A second version with a smaller bonus still gave 121 finishes
+  and only 10 of those players fielded one of its units. Now a direct upgrade needs an actual
+  candidate to enter the plan, missing facilities cost turns and each combat role competes
+  separately. Of the 47 players who finished Animal Mastery, 6 fielded its units.
+- Replaying the 29 baseline games with a finish in Rage, Mithril Weapons, Warhorses, Theology
+  or Animal Mastery with a unit log reproduced their choices and outcomes. Of the 19 who
+  finished Rage, 15 fielded its units. A draft awarding one soldier's benefit to the whole
+  upgrade pool lost all 19 Rage finishes. Each actual candidate now contributes up to the
+  class limit (four at most). All 6 players who finished Rage fielded its units.
+  The number who knew both prerequisites, Fanaticism and Iron Working, fell from 132 to 37.
+  Mithril Working rose from 8 finishes to 19, with Mithril Weapons rising from 2 to 3.
+
+Across all starting seats at turn 200, population -1.1%, military units +6.2%, power -1.7%,
+known technologies -4.5%, cities lost +9.7%. Ordinary research spending before turn 200 was
+down 2.0%. Capstones reached by turn 200 went from 28 players to 81. The median end turn was
+225 before and 221 after. Also ran seeds 1 to 4 with a Rush opponent in slot zero and again
+with Horde. The other six seats lost 41 cities before and 34 after against Rush by turn 200.
+Against Horde they lost 48 before and 35 after. These checks can flag a large break.
+They do not measure a win-rate change.
+
 ## Strongholds change hands only by capture (2026-12-19; a rules change, the AI's answer ad hoc)
 
 The rule and whose call each part is: docs/CARDS.md, section 1 ("How a stronghold changes hands").

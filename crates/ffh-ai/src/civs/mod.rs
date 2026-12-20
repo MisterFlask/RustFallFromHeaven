@@ -390,7 +390,7 @@ fn unique_unit_tech_value(g: &Game, p: PlayerId, t: TechType) -> i32 {
             techs.extend(d.buildings[b].prereq_and_tech);
             techs.extend(d.buildings[b].prereq_and_techs.iter().flatten().copied());
         }
-        if techs.contains(&t) {
+        if techs.contains(&t) && crate::research::can_field(g, p, u, &techs) {
             value += if techs.iter().all(|&x| has(x)) { 1500 } else { 500 };
         }
     }
