@@ -56,7 +56,7 @@ const LOG: &[&str] = &[
 ];
 const SIDE: &[&str] = &["player", "shown_player", "civ", "leader", "leader_name", "label", "lanes", "ordered"];
 const FIGHTER: &[&str] = &[
-    "b", "unit", "illusion", "summoner", "on_kill", "unit_type", "name", "owner", "side", "lane", "row", "large", "level", "xp", "hero", "promotions", "max_hp", "hp_start", "hp_battle", "speed",
+    "b", "unit", "illusion", "summoner", "on_kill", "unit_type", "look", "name", "owner", "side", "lane", "row", "large", "level", "xp", "hero", "promotions", "max_hp", "hp_start", "hp_battle", "speed",
     "first_strikes", "chance_first_strikes", "rolled_first_strikes", "actions", "bonus_action", "spell", "accuracy", "evasion", "crit", "anti_flank", "flanker", "withdraw_pct",
     "combat_limit", "collateral_limit", "splash", "def_strike", "immune", "fear", "a_x100", "dv_x100", "ma_x100", "md_x100", "a", "dv", "mag", "mdef", "fate", "dealt", "taken", "healed",
 ];
@@ -160,8 +160,13 @@ fn the_staged_engagement_is_fought_through_engage_and_its_log_has_the_screens_fi
     }
     assert_eq!(keys(pv.get("ground").unwrap()), sorted(GROUND));
     assert_eq!(keys(pv.get("params").unwrap()), sorted(PARAMS));
-    for f in arr(&pv, "fighters") {
-        assert_eq!(keys(&f), sorted(FIGHTER));
+    let planned = arr(&pv, "fighters");
+    for f in &planned {
+        assert_eq!(keys(f), sorted(FIGHTER));
+        let look = f.get("look").unwrap();
+        assert_eq!(keys(look), sorted(&["primary", "race", "metal", "hero"]));
+        assert_eq!(look.get("hero"), f.get("hero"));
+        assert!((0..=3).contains(&int(look, "metal")));
         for a in arr(&f, "actions") {
             assert!(KINDS.contains(&a.get("kind").and_then(Json::as_str).unwrap_or("?")), "{a:?}");
             assert!(int(&a, "n") >= 0);
@@ -233,6 +238,8 @@ fn the_staged_engagement_is_fought_through_engage_and_its_log_has_the_screens_fi
     assert_eq!(fighters.len(), st.units.len() + st.defenders.len(), "every unit of both sides is in the log");
     for (b, f) in fighters.iter().enumerate() {
         assert_eq!(keys(f), sorted(FIGHTER));
+        let before = planned.iter().find(|p| p.get("unit") == f.get("unit")).unwrap();
+        assert_eq!(f.get("look"), before.get("look"), "even casualties retain their battle appearance");
         assert_eq!(int(f, "b"), b as i64);
         assert_eq!(keys(f.get("a").unwrap()), sorted(STAT));
         assert_eq!(keys(f.get("dv").unwrap()), sorted(STAT));
