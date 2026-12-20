@@ -12,7 +12,7 @@
 // map) the client draws as before. `window.ffh` exposes the state for the screenshot tools.
 
 import * as api from "./api.js";
-import { S, setData, setView, setMap, on, emit, resetDismissed, clearDismissed, popupQueue, endTurnMessage, cycleCity, observing, eventMarkers } from "./state.js";
+import { S, setData, setView, setMap, on, emit, resetDismissed, clearDismissed, newDiscoveries, popupQueue, endTurnMessage, cycleCity, observing, eventMarkers } from "./state.js";
 import { MapView } from "./map.js";
 import * as units from "./units.js";
 import { openCity, ownCities, stepCityScreen } from "./city.js";
@@ -54,6 +54,7 @@ let viewKey = null;
 /** The turn of the last control point (a new one starts the turn's report and popups). */
 let lastTurn = null;
 let popupsRunning = false;
+const discoveries = [];
 let overShown = null;
 let stuckShown = null;
 let connected = true;
@@ -172,6 +173,7 @@ setErrorHook((text) => {
 
 function clearGame() {
   if (!S.view && !S.map) return;
+  discoveries.length = 0;
   setView(null);
   setMap(null);
   S.sel = null;
@@ -195,7 +197,7 @@ function clearGame() {
 
 /** The dialogs that belong to one game (closed when another game arrives); the load, options,
  *  tools and crash dialogs stay. */
-const GAME_DIALOGS = ["city", "decision", "election", "event", "vote", "promotions", "spells", "trade", "leader", "diplomacy", "cities", "civics", "finance", "religion", "techtree", "inspect", "gate", "over", "stuck", "takeover", "save", "armies", "governors", "vassals", "form-vassal", "crusade", "crusade-lend", "crusades", "troops", "sea", "seas"];
+const GAME_DIALOGS = ["city", "decision", "election", "event", "vote", "promotions", "spells", "trade", "leader", "diplomacy", "cities", "civics", "finance", "religion", "discovery", "techtree", "inspect", "gate", "over", "stuck", "takeover", "save", "armies", "governors", "vassals", "form-vassal", "crusade", "crusade-lend", "crusades", "troops", "sea", "seas"];
 
 /** Fetches the view (and the map when its revision changed) when the status says it changed. */
 async function refreshView(st) {
@@ -226,6 +228,10 @@ async function refreshView(st) {
     // Its battles are new to this page.
     resetShownBattles();
   }
+  // Remember discoveries even during a blocking decision or another open dialog. Don’t
+  // replay a save’s existing knowledge or announce a spectator’s AI research.
+  if (newGame || tools.spectating() || observing(st) || me()?.player !== view.me?.player || me()?.team !== view.me?.team) discoveries.length = 0;
+  else discoveries.push(...newDiscoveries(me(), view.me));
   setView(view);
   if (newGame || st.turn !== 0 || view.cities.some((c) => c.owner === me()?.player)) mapView.endOpening();
   if (newGame || !S.map || st.map_rev !== S.map.map_rev) {
@@ -364,7 +370,7 @@ async function onControl(st) {
 }
 
 /** Shows the deferred popups one at a time, in C++ order (events, votes, elections, then the
- *  crusade calls, research, idle cities); "Later" sets one aside for the turn. */
+ *  crusade calls, discoveries, research, idle cities); "Later" sets one aside for the turn. */
 async function runPopups() {
   if (popupsRunning) return;
   popupsRunning = true;
@@ -374,7 +380,7 @@ async function runPopups() {
       // The battle screens (engagement combat) hold the popups until they close, and the battles
       // waiting to show until they have shown.
       if (S.status?.phase !== "human" || modalOpen() || sending() || tools.spectating() || document.body.classList.contains("battle-open") || battlesPending()) break;
-      const q = popupQueue(S.view?.pending, S.dismissed, S.status.turn);
+      const q = popupQueue(S.view?.pending, S.dismissed, S.status.turn, discoveries);
       if (!q.length) break;
       const p = q[0];
       // Asked once per turn: answered, or set aside until the end-turn gate reopens it.
@@ -384,7 +390,10 @@ async function runPopups() {
       else if (p.kind === "vote") await screens.openVote(p.vote);
       else if (p.kind === "election") await screens.openElection(p.election);
       else if (p.kind === "crusade") await crusade.openCall(p.call);
-      else if (p.kind === "research") await empire.openTechTree({ popup: true });
+      else if (p.kind === "discovery") {
+        discoveries.shift();
+        await empire.openDiscovery(p, q[1]?.kind === "research");
+      } else if (p.kind === "research") await empire.openTechTree({ popup: true });
       else {
         mapView.reveal(S.cities.get(p.city)?.x ?? 0, S.cities.get(p.city)?.y ?? 0);
         await openCity(p.city, { popup: true });
@@ -812,6 +821,7 @@ function wire() {
     closeAll();
     units.clearWaypoints();
     S.sel = null;
+    gameKey = null;
     viewKey = null;
     clearDismissed();
     refreshStatus();

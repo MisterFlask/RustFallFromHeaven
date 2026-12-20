@@ -498,6 +498,17 @@ test("pluckSamples: finite, normalised, faded, in tune", () => {
 // ---------------------------------------------------------------------------------------------
 // The player, without Web Audio
 
+test("music is off by default and remembers when the player turns it on", async () => {
+  stored.delete("ffh.music");
+  const { music: firstVisit } = await import("../app/music.js?firstVisit");
+  firstVisit.init();
+  assert.equal(firstVisit.on, false);
+  firstVisit.setOn(true);
+  const { music: nextVisit } = await import("../app/music.js?nextVisit");
+  nextVisit.init();
+  assert.equal(nextVisit.on, true);
+});
+
 test("music without Web Audio: no sound, no throw, the choice remembered", () => {
   assert.equal(music.available, false);
   stored.set("ffh.music", JSON.stringify({ on: false, volume: 0.3 }));

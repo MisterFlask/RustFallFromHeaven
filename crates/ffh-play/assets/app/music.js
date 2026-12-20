@@ -1,6 +1,6 @@
 // The game's music (docs/MUSIC.md): played by the page from the score (music_score.js) on the
-// orchestra (music_synth.js), no sound files. It starts with the player's first key or click (a
-// browser lets a page make sound only then), fades in, and loops with a silence between playings.
+// orchestra (music_synth.js), no sound files. Music is off by default. When enabled, it starts
+// on the player's first key or click, fades in, and loops with a silence between playings.
 // Options has its switch, the piece and the volume (tools.js); the choice is remembered (localStorage).
 //
 // Nothing here may break the game: every entry point catches, and a browser without Web Audio
@@ -97,7 +97,7 @@ const DEFAULT_PIECE = "vigil";
 const SWAP_FADE = 0.3;
 
 const state = {
-  on: true,
+  on: false,
   volume: 0.8,
   /** The chosen piece's id: a key of `PIECES`. */
   piece: DEFAULT_PIECE,

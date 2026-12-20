@@ -1,8 +1,7 @@
-//! What researching a tech brings the human: C++ `CvGameTextMgr::setTechHelp` with its
-//! `bPlayerContext` (the active player's civilization's own units and buildings; only what the
-//! player cannot do yet; the free unit, free techs and religion only while nobody knows the tech)
-//! and `bTreeInfo` ("Leads to"), without the name, the cost line and Sid's tips, which the screens
-//! show themselves.
+//! What researching a tech brings the human: C++ `CvGameTextMgr::setTechHelp` with player
+//! context (the civilization's units and buildings) and "Leads to". For prospective research
+//! list what the player cannot do yet. Once known, retain the effects for the discovery
+//! dialog and later reference. The screens add the name, cost and tips themselves.
 
 use ffh_core::game::Game;
 use ffh_core::ids::*;
@@ -11,7 +10,7 @@ use ffh_data::*;
 use super::{changes_help, color, finish, list_help, txt, Arg, COMMERCE_ICONS, NEWLINE, YIELD_ICONS};
 use crate::names;
 
-/// What tech `t` gives player `p` that it cannot have yet, as the help lists it: the player's own
+/// What tech `t` gives player `p`, as the help lists it: the player's own
 /// units and buildings ("Can Train", "Can Construct"), the worker's builds ("Can ..."), the civics
 /// ("Enables"), the religions the first to discover it founds (which the help leaves unnamed
 /// with "pick religion") and the mana spheres that count from it (`BonusInfo::tech_free`: "Mana
@@ -55,6 +54,7 @@ fn civ_building(g: &Game, p: PlayerId, class: BuildingClassType) -> Option<Build
 pub fn unlocks(g: &Game, p: PlayerId, t: TechType) -> Unlocks {
     let d = g.d;
     let ours = |c: Option<CivilizationType>| c.is_none() || c == g.player_get_civilization_type(p);
+    let known = g.teams[g.players[p].team].has_tech[t];
     let units = d
         .unit_classes
         .keys()
@@ -62,7 +62,7 @@ pub fn unlocks(g: &Game, p: PlayerId, t: TechType) -> Unlocks {
         .filter_map(|class| civ_unit(g, p, class))
         .filter(|&u| {
             let ui = &d.units[u];
-            !g.player_can_train(p, u, false, false, false) && (ui.prereq_and_tech == Some(t) || ui.prereq_and_techs.contains(&t))
+            (ui.prereq_and_tech == Some(t) || ui.prereq_and_techs.contains(&t)) && (known || !g.player_can_train(p, u, false, false, false))
         })
         .collect();
     let buildings = d
@@ -72,7 +72,7 @@ pub fn unlocks(g: &Game, p: PlayerId, t: TechType) -> Unlocks {
         .filter_map(|class| civ_building(g, p, class))
         .filter(|&bl| {
             let bi = &d.buildings[bl];
-            !g.player_can_construct(p, bl, false, true, false) && (bi.prereq_and_tech == Some(t) || bi.prereq_and_techs.contains(&Some(t)))
+            (bi.prereq_and_tech == Some(t) || bi.prereq_and_techs.contains(&Some(t))) && (known || !g.player_can_construct(p, bl, false, true, false))
         })
         .collect();
     // C++ `buildImprovementString`: a build without its own tech is allowed by its feature techs
@@ -89,8 +89,8 @@ pub fn unlocks(g: &Game, p: PlayerId, t: TechType) -> Unlocks {
         })
         .collect();
     let civics = d.civics.keys().filter(|&x| d.civics[x].tech_prereq == Some(t) && ours(d.civics[x].prereq_civilization)).collect();
-    let religions = if g.count_known_tech_num_teams(t) == 0 {
-        d.religions.keys().filter(|&r| !g.religion_slot_taken[r] && d.religions[r].tech_prereq == Some(t)).collect()
+    let religions = if known || g.count_known_tech_num_teams(t) == 0 {
+        d.religions.keys().filter(|&r| (known || !g.religion_slot_taken[r]) && d.religions[r].tech_prereq == Some(t)).collect()
     } else {
         Vec::new()
     };
@@ -211,7 +211,9 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
     let team = pl.team;
     let info = &d.techs[t];
     let mut b = String::new();
-    let nobody_knows = g.count_known_tech_num_teams(t) == 0;
+    let known = g.teams[team].has_tech[t];
+    // On a learned tech the label describes the first-discovery rule, not a reward due now.
+    let show_first = known || g.count_known_tech_num_teams(t) == 0;
     // A great person's card (docs/CARDS.md): what it is, and which of its needs the team knows.
     card_lines(d, t, &mut b, Some(&|x| g.team_is_has_tech(team, Some(x))));
 
@@ -243,15 +245,16 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
     // C++ `buildMoveString`: the moves a route gains.
     let denom = d.defines.move_denominator;
     for r in d.routes.keys() {
-        let cost = d.routes[r].movement_cost + g.teams[team].route_change[r];
-        let diff = denom / cost.max(1) - denom / (cost + d.routes[r].tech_movement_change[t]).max(1);
+        let change = d.routes[r].tech_movement_change[t];
+        let cost = d.routes[r].movement_cost + g.teams[team].route_change[r] - if known { change } else { 0 };
+        let diff = denom / cost.max(1) - denom / (cost + change).max(1);
         if diff != 0 {
             b.push_str(NEWLINE);
             b.push_str(&txt(d, "TXT_KEY_UNIT_MOVEMENT", &[Arg::N(-diff), Arg::S(&names::display(d, r))]));
         }
     }
     // The free unit and the free techs of the first to discover it.
-    if let Some(u) = g.player_get_tech_free_unit(p, t).filter(|_| nobody_knows) {
+    if let Some(u) = g.player_get_tech_free_unit(p, t).filter(|_| show_first) {
         b.push_str(NEWLINE);
         b.push_str(&txt(
             d,
@@ -286,7 +289,7 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
         b.push_str(NEWLINE);
         b.push_str(&format!("[ICON_BULLET]{:+} squad {}", n, if n.abs() == 1 { "place" } else { "places" }));
     }
-    if info.first_free_techs > 0 && nobody_knows {
+    if info.first_free_techs > 0 && show_first {
         b.push_str(NEWLINE);
         b.push_str(&if info.first_free_techs == 1 {
             txt(d, "TXT_KEY_TECH_FIRST_FREE_TECH", &[])
@@ -295,7 +298,7 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
         });
     }
 
-    // What the team gains once (each only while it does not have it yet).
+    // A prospective tech only lists rules the team would gain.
     let flags: [(bool, bool, &str); 9] = [
         (info.extra_water_see_from, g.team_is_extra_water_see_from(team), "TXT_KEY_UNIT_EXTRA_SIGHT"),
         (info.map_centering, g.teams[team].map_centering, "TXT_KEY_MISC_CENTERS_MAP"),
@@ -313,7 +316,7 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
         (info.bridge_building, g.team_is_bridge_building(team), "TXT_KEY_MISC_ENABLES_BRIDGE_BUILDING"),
     ];
     for (gives, has, key) in flags {
-        if gives && !has {
+        if gives && (known || !has) {
             b.push_str(NEWLINE);
             b.push_str(&txt(d, key, &[]));
         }
@@ -346,7 +349,7 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
             "TXT_KEY_MISC_ENABLES_VASSAL_STATES",
         ),
     ] {
-        if gives && !has {
+        if gives && (known || !has) {
             b.push_str(NEWLINE);
             b.push_str(&txt(d, key, &[]));
         }
@@ -365,18 +368,18 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
         }
     }
     for k in 0..CommerceType::NUM {
-        if info.commerce_flexible[k] && !g.team_is_commerce_flexible(team, CommerceType::from_usize(k)) {
+        if info.commerce_flexible[k] && (known || !g.team_is_commerce_flexible(team, CommerceType::from_usize(k))) {
             b.push_str(NEWLINE);
             b.push_str(&txt(d, "TXT_KEY_MISC_ADJUST_COMMERCE_RATE", &[Arg::S(COMMERCE_ICONS[k])]));
         }
     }
     for terrain in d.terrains.keys() {
-        if info.terrain_trade[terrain] && !g.team_is_terrain_trade(team, terrain) {
+        if info.terrain_trade[terrain] && (known || !g.team_is_terrain_trade(team, terrain)) {
             b.push_str(NEWLINE);
             b.push_str(&txt(d, "TXT_KEY_MISC_ENABLES_ON_TERRAIN", &[Arg::S("[ICON_TRADE]"), Arg::S(&names::display(d, terrain))]));
         }
     }
-    if info.river_trade && !g.team_is_river_trade(team) {
+    if info.river_trade && (known || !g.team_is_river_trade(team)) {
         b.push_str(NEWLINE);
         let rivers = txt(d, "TXT_KEY_MISC_RIVERS", &[]);
         b.push_str(&txt(d, "TXT_KEY_MISC_ENABLES_ON_TERRAIN", &[Arg::S("[ICON_TRADE]"), Arg::S(&rivers)]));
@@ -422,7 +425,7 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
         first = false;
     }
 
-    // The units, buildings and projects it allows that the player cannot have yet.
+    // The units, buildings and projects it allows.
     for (i, &u) in un.units.iter().enumerate() {
         list_help(&mut b, &format!("{NEWLINE}{}", txt(d, "TXT_KEY_TECH_CAN_TRAIN", &[])), &color("COLOR_UNIT_TEXT", &names::display(d, u)), ", ", i == 0);
     }
@@ -432,7 +435,7 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
     let mut first = true;
     for pr in d.projects.keys() {
         let pi = &d.projects[pr];
-        if pi.tech_prereq == Some(t) && !g.player_is_production_maxed_project(p, pr) && !g.player_can_create(p, pr, false, true) && ours(pi.prereq_civilization) {
+        if pi.tech_prereq == Some(t) && !g.player_is_production_maxed_project(p, pr) && (known || !g.player_can_create(p, pr, false, true)) && ours(pi.prereq_civilization) {
             list_help(&mut b, &format!("{NEWLINE}{}", txt(d, "TXT_KEY_TECH_CAN_CREATE", &[])), &color("COLOR_PROJECT_TEXT", &names::display(d, pr)), ", ", first);
             first = false;
         }
@@ -445,7 +448,7 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
         list_help(&mut b, &txt(d, "TXT_KEY_MISC_CAN_BUILD", &[]), &color("COLOR_HIGHLIGHT_TEXT", &names::display(d, pr)), ", ", first);
         first = false;
     }
-    // The religions the first to discover it founds (those not founded yet).
+    // The religions the first to discover it founds.
     let mut first = true;
     for &r in &un.religions {
         if first {
@@ -457,7 +460,7 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
     }
     let mut first = true;
     for c in d.corporations.keys() {
-        if g.is_corporation_founded(c) || d.corporations[c].tech_prereq != Some(t) || !nobody_knows {
+        if (!known && g.is_corporation_founded(c)) || d.corporations[c].tech_prereq != Some(t) || !show_first {
             continue;
         }
         if first {
@@ -484,10 +487,10 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
         first = false;
     }
 
-    // C++ `buildSingleLineTechTreeString`: the techs it leads to that the player cannot research yet.
+    // Include newly researchable successors on the discovery screen.
     let mut first = true;
     for o in d.techs.keys() {
-        if g.teams[team].has_tech[o] || g.player_can_research(p, o) || d.techs[o].disable {
+        if g.teams[team].has_tech[o] || (!known && g.player_can_research(p, o)) || d.techs[o].disable {
             continue;
         }
         if d.techs[o].prereq_or_techs.contains(&t) || d.techs[o].prereq_and_techs.contains(&t) {

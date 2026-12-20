@@ -215,6 +215,20 @@ pub fn me(v: &Viewer) -> Json {
         "gold" => pl.gold,
         "gold_rate" => g.player_calculate_gold_rate(h),
         "research" => research,
+        // Changes since the last view drive the discovery dialogs, including mid-turn gifts
+        // and Future Tech (repeatable technologies never set has_tech). Exclude cards.
+        "tech_counts" => {
+            let team = &g.teams[v.team];
+            let mut known = Json::obj();
+            for t in d.techs.keys() {
+                let info = &d.techs[t];
+                let count = if info.repeat { team.tech_count[t] } else { i32::from(team.has_tech[t]) };
+                if count > 0 && !info.disable && info.card.is_none() {
+                    known.set(&t.idx().to_string(), count);
+                }
+            }
+            known
+        },
         // Inspiration (docs/PORTING.md, "Inspiration"): the Inspired techs not known yet, and the
         // turn of the next draw.
         "inspired" => Json::Arr(pl.inspired.iter().filter(|&&t| !g.team_is_has_tech(v.team, Some(t))).map(|&t| Json::idx(t)).collect()),
