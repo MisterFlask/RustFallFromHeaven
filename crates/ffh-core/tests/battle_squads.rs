@@ -234,7 +234,7 @@ fn military_state(w: &mut World) {
     let option = w.g.d.civics[civic].civic_option_type.unwrap();
     w.g.player_set_civics(w.p0, option, Some(civic));
     w.g.player_army_sync(w.p0);
-    assert!(w.g.player_hero_squads_only(w.p0));
+    assert!(w.g.player_commission_civic(w.p0).is_some());
 }
 
 /// Heroes keep their own orders even when they arrive beside an army. Either a front-line
@@ -363,9 +363,54 @@ fn quick_attacks_use_the_selected_army_or_hero() {
     }
 }
 
-/// The exception follows the hero, not the civic's commission cap or the soldier's old body.
+/// Under Military State only an army's squads are the game's. A garrison's and a plain group's
+/// start Auto and can be arranged by hand, as without the civic.
 #[test]
-fn military_state_locks_garrisons_and_uncommissioned_squads_but_allows_an_escort() {
+fn under_military_state_only_an_armys_squads_are_automatic() {
+    let mut w = world();
+    let (p, at) = (w.p0, w.from);
+    let (x, y) = w.g.map.xy(at);
+    w.g.player_init_city(p, x, y, true, true);
+    let (army, soldiers) = w.army(p, at, &[("UNIT_AXEMAN", 3)], false);
+    military_state(&mut w);
+    assert!(w.g.army_squads_dealt(army));
+    let members = w.units(p, "UNIT_WARRIOR", at, 3);
+    let (group, free) = w.army(p, at, &[("UNIT_ARCHER", 2)], false);
+    assert!(!w.g.army_squads_dealt(group));
+    for of in [&members, &free] {
+        let old = w.g.units[of[0]].squad.unwrap();
+        assert!(!w.g.squads[old].hand_set && !w.g.squads[old].dealt, "Auto until arranged");
+        w.g.squad_move(p, of[0], SquadDest::Squad(old), Some(8)).unwrap();
+        assert!(w.g.squads[old].hand_set);
+        w.g.squad_move(p, of[0], SquadDest::New, None).unwrap();
+        let own = w.g.units[of[0]].squad.unwrap();
+        assert_ne!(own, old);
+        // The hand-set squads last through a sync and a save.
+        let loaded = Game::load(w.g.d, &w.g.save()).unwrap();
+        assert_eq!(loaded.squad_layouts_at(p, at), w.g.squad_layouts_at(p, at));
+        assert!(loaded.squads[old].hand_set && loaded.squads[own].hand_set);
+        w.g.squad_auto_sort(p, &[old, own]).unwrap();
+        assert!(!w.g.squads[w.g.units[of[0]].squad.unwrap()].hand_set);
+    }
+    // The army's soldiers take no such order, and no other soldier enters its squad.
+    let record = soldiers.iter().find_map(|&u| w.g.units[u].squad).unwrap();
+    let plain = w.g.units[free[0]].squad.unwrap();
+    assert!(w.g.squad_move(p, soldiers[0], SquadDest::New, None).is_err());
+    assert!(w.g.squad_move(p, soldiers[0], SquadDest::Squad(plain), None).is_err());
+    assert!(w.g.squad_move(p, free[0], SquadDest::Squad(record), None).is_err());
+    assert!(w.g.squad_set_auto(p, record).is_err());
+    // The civic's end changes nothing for the group.
+    w.g.squad_move(p, free[0], SquadDest::Squad(plain), Some(8)).unwrap();
+    let civic = w.g.player_commission_civic(p).unwrap();
+    w.g.player_set_civics(p, w.g.d.civics[civic].civic_option_type.unwrap(), None);
+    w.g.player_army_sync(p);
+    assert_eq!((w.g.units[free[0]].squad, w.g.units[free[0]].squad_cell), (Some(plain), 8));
+}
+
+/// A hero takes companions from any body on the tile, under the civic too; each goes back to its
+/// own body when the hero marches away.
+#[test]
+fn a_hero_takes_companions_from_a_garrison_and_a_group() {
     let mut w = world();
     let (p, at) = (w.p0, w.from);
     let (x, y) = w.g.map.xy(at);
@@ -379,11 +424,6 @@ fn military_state_locks_garrisons_and_uncommissioned_squads_but_allows_an_escort
     let t = w.g.units[second].squad.unwrap();
     assert_ne!(s, t);
     for u in [members[0], free[0]] {
-        let old = w.g.units[u].squad.unwrap();
-        assert!(w.g.squad_move(p, u, SquadDest::New, None).is_err());
-        assert!(w.g.squad_move(p, u, SquadDest::Squad(old), Some(8)).is_err());
-        assert!(w.g.squad_set_auto(p, old).is_err());
-        assert!(w.g.squad_auto_sort(p, &[old]).is_err());
         w.g.squad_move(p, u, SquadDest::Squad(s), None).unwrap();
         assert_eq!(w.g.units[u].squad, Some(s));
     }
@@ -395,7 +435,6 @@ fn military_state_locks_garrisons_and_uncommissioned_squads_but_allows_an_escort
     assert_ne!(w.g.units[members[0]].squad, Some(t));
     assert!(w.g.squad_move(p, members[0], SquadDest::Squad(w.g.units[second].squad.unwrap()), None).is_err());
     assert_eq!(w.g.units[free[0]].squad, Some(s));
-    assert!(!w.g.squads[w.g.units[members[0]].squad.unwrap()].hand_set);
 }
 
 #[test]

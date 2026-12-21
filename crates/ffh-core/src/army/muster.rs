@@ -72,15 +72,15 @@ impl Game {
 
     /// Why army `a`'s Muster of city `c` no longer holds; `None`: it holds.
     fn muster_end_reason(&self, a: ArmyId, c: CityId) -> Option<&'static str> {
-        let Some(army) = self.armies.get(a) else { return Some("the army is gone") };
+        let Some(army) = self.armies.get(a) else { return Some("the group is gone") };
         if !self.cities.contains(c) || self.cities[c].owner != army.owner {
             return Some("the city is lost");
         }
         if army.disband_to.is_some() {
-            return Some("the army disbanded");
+            return Some("the group disbanded");
         }
         if army.domain != ArmyDomain::Land || self.army_plot(a) != Some(self.city_plot(c)) {
-            return Some("the army left the city");
+            return Some("the group left the city");
         }
         None
     }
@@ -105,20 +105,20 @@ impl Game {
     /// if it can. An army that already holds a Muster of its city may add picks there even if the
     /// city has come under siege or occupation since.
     pub fn army_muster_refusal(&self, a: ArmyId) -> Option<&'static str> {
-        let Some(army) = self.armies.get(a) else { return Some("No such army.") };
+        let Some(army) = self.armies.get(a) else { return Some("No such group.") };
         if army.domain != ArmyDomain::Land {
             return Some("A fleet does not muster.");
         }
         if army.disband_to.is_some() {
-            return Some("The army is disbanding.");
+            return Some("The group is disbanding.");
         }
         if self.army_units(a).iter().any(|&u| self.unit_is_cargo(u)) {
-            return Some("The army is carried by ships.");
+            return Some("The group is carried by ships.");
         }
         if self.army_plot(a).is_none() {
-            return Some("The army is not on the map.");
+            return Some("The group is not on the map.");
         }
-        let Some(c) = self.army_own_city(a) else { return Some("The army is not in one of your cities.") };
+        let Some(c) = self.army_own_city(a) else { return Some("The group is not in one of your cities.") };
         if self.cities[c].outpost {
             return Some("An outpost trains no units.");
         }
@@ -143,7 +143,7 @@ impl Game {
         let c = self.army_own_city(a)?;
         let name = self.d.text.name(&self.d.units[unit].base.description);
         if !self.unit_type_is_army_unit(unit) {
-            return Some(format!("{name} does not serve in armies."));
+            return Some(format!("{name} does not serve in groups."));
         }
         if !self.city_can_train(c, unit, false, false, false, false) {
             return Some(format!("The city cannot train {name}."));
@@ -331,7 +331,7 @@ impl Game {
     /// the order it holds there. All the picks are placed or none.
     pub fn army_muster(&mut self, p: PlayerId, a: ArmyId, picks: &[UnitType], ai: Option<UnitAIType>) -> MusterResult {
         if !self.armies.contains(a) || self.armies[a].owner != p {
-            return Err("No such army.".into());
+            return Err("No such group.".into());
         }
         if picks.is_empty() {
             return Err("No units picked.".into());
@@ -340,7 +340,7 @@ impl Game {
         if let Some(why) = self.army_muster_command_refusal(a, picks) {
             return Err(why);
         }
-        let c = self.army_own_city(a).ok_or_else(|| "The army is not in one of your cities.".to_string())?;
+        let c = self.army_own_city(a).ok_or_else(|| "The group is not in one of your cities.".to_string())?;
         let data2 = opt_to_i32(ai);
         if self.army_muster_from_pool(a) {
             // The pool's picks are the army's: each checked with the earlier ones counted (unit
@@ -377,7 +377,7 @@ impl Game {
                 self.armies[a].station = Station::None;
                 self.caravan_escort_ended(a, target, "a muster order");
             }
-            Station::Muster(_) => self.army_muster_end(a, "the army left the city"),
+            Station::Muster(_) => self.army_muster_end(a, "the group left the city"),
             _ => self.armies[a].station = Station::None,
         }
         self.armies[a].station = Station::Muster(c);
@@ -423,11 +423,11 @@ impl Game {
     /// progress stays with the muster); taking the last off ends the order.
     pub fn army_muster_remove(&mut self, p: PlayerId, a: ArmyId, index: usize) -> MusterResult {
         if !self.armies.contains(a) || self.armies[a].owner != p {
-            return Err("No such army.".into());
+            return Err("No such group.".into());
         }
-        let Station::Muster(c) = self.armies[a].station else { return Err("The army does not muster.".into()) };
+        let Station::Muster(c) = self.armies[a].station else { return Err("The group does not muster.".into()) };
         if !self.cities.contains(c) || self.cities[c].owner != p {
-            return Err("The army does not muster.".into());
+            return Err("The group does not muster.".into());
         }
         if self.army_muster_from_pool(a) {
             if index >= self.armies[a].muster_picks.len() {

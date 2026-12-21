@@ -99,7 +99,7 @@ pub fn sally(v: &Viewer, c: CityId) -> Json {
     crate::jobj! { "posture" => city.sally.name(), "options" => Json::Arr(options), "rule" => SALLY_RULE }
 }
 
-/// A land army's standing order (the unit panel's army line, the Armies screen): `kind` (`none`,
+/// A land army's standing order (the unit panel's army line, the Military screen): `kind` (`none`,
 /// `raid`), `city` and `text` (`Raiding Vallus.`; an order that no longer holds: `Raiding
 /// Vallus: ends at the end of your turn (the war ended).`). `none` has no text.
 pub fn station(v: &Viewer, a: ArmyId) -> Json {

@@ -2,7 +2,7 @@
 // Screenshots of the dead the rules remember (ffh-core's unit/fallen.rs; CLAUDE.md, "Show UI
 // changes in a screenshot"): phone-readable crops at deviceScaleFactor 2 on the HD-2D map of the
 // "has fallen" alert, the Wounded hero's line and its calculation, the Hero and Wounded
-// promotions' text, Resurrection's choice of the dead, and the Armies screen's sections of heroes
+// promotions' text, Resurrection's choice of the dead, and the Military screen's sections of heroes
 // recovering and of the dead within Resurrection's reach.
 //
 //   node tools/heroes-shots.mjs --bin <built>/ffh-play [--out DIR] [--assets crates/ffh-play/assets]
@@ -182,10 +182,10 @@ async function main() {
 
     }
 
-    // (5) The Armies screen's sections.
+    // (5) The Military screen's sections.
     // (Not awaited: the screen's promise settles when it closes.)
     await page.evaluate(() => { window.ffh.openScreen("armies"); });
-    await until(() => page.evaluate(() => !!document.querySelector('.modal[data-tag="armies"] .fallen-list')), "the Armies screen's dead", 20000);
+    await until(() => page.evaluate(() => !!document.querySelector('.modal[data-tag="armies"] .fallen-list')), "the Military screen's dead", 20000);
     await sleep(500);
     await page.evaluate(() => document.querySelector('.modal[data-tag="armies"] .fallen-list').scrollIntoView({ block: "center" }));
     await sleep(300);

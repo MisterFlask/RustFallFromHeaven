@@ -385,7 +385,7 @@ impl Persist for UnitSex {
     }
 
     fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
-        if r.version < 98 {
+        if r.version < 99 {
             return Ok(Self::Unspecified);
         }
         match r.u8()? {

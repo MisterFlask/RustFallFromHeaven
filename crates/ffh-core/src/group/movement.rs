@@ -587,7 +587,7 @@ impl Game {
         }
         // A quick attack should use the same force as choosing Attack in the plan.
         // Resolve this only after the move's visibility and declaration checks.
-        let squad = if human && matches!(order, AttackOrder::Move) && self.player_hero_squads_only(owner) {
+        let squad = if human && matches!(order, AttackOrder::Move) && self.player_commission_civic(owner).is_some() {
             self.engage_moving_squad(from, dest, &test, &members)
         } else {
             squad

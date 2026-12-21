@@ -30,7 +30,7 @@ fn the_cap_grows_with_cities() {
 fn the_command_and_its_refusals() {
     let mut w = world();
     let a = w.army(3, 10, 6);
-    assert_eq!(w.g.armies[a].name, "1st Squad");
+    assert_eq!(w.g.armies[a].name, "1st Group");
     assert_eq!(w.g.army_commission_refusal(a), Some("Requires Military State.".to_string()));
     assert!(w.g.army_commission(P0, a).is_err());
     w.adopt();
@@ -40,7 +40,7 @@ fn the_command_and_its_refusals() {
     assert_eq!(w.g.army_commission_refusal(a), Some("Already an army.".to_string()));
     w.g.army_decommission(P0, a).unwrap();
     assert!(!w.g.armies[a].commissioned);
-    assert_eq!(w.g.armies[a].name, "1st Squad");
+    assert_eq!(w.g.armies[a].name, "1st Group");
     assert!(w.told("1st Army dissolved."));
     assert!(w.g.army_decommission(P0, a).is_err());
     w.g.army_commission(P0, a).unwrap();
@@ -61,7 +61,7 @@ fn the_command_and_its_refusals() {
     // A disbanding squad.
     w.g.army_disband(P0, third).unwrap();
     w.g.army_decommission(P0, lone).unwrap();
-    assert_eq!(w.g.army_commission_refusal(third), Some("The squad is disbanding.".to_string()));
+    assert_eq!(w.g.army_commission_refusal(third), Some("The group is disbanding.".to_string()));
     ffh_harness::check::check(&w.g);
 }
 

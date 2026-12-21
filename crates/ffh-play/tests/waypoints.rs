@@ -1,6 +1,6 @@
 //! Waypoints through the human's command layer and views (docs/ARMIES.md, the protocol in
 //! docs/HUMAN.md), on `ffh-play stage waypoints`: `city_waypoint` sets, refuses and clears a
-//! city's waypoint; the city screen's, the Armies screen's and the units' waypoint fields; a unit
+//! city's waypoint; the city screen's, the Military screen's and the units' waypoint fields; a unit
 //! on its way takes orders, and an order ends its waypoint.
 
 mod common;
@@ -61,7 +61,7 @@ fn city_wp(g: &Game, h: PlayerId, c: CityId) -> Json {
     view::city::city(&Viewer::new(g, h, false), c).unwrap().get("waypoint").cloned().unwrap()
 }
 
-/// The Armies screen's entry of army `a`.
+/// The Military screen's entry of army `a`.
 fn screen_army(g: &Game, h: PlayerId, a: ArmyId) -> Json {
     let s = view::armies::screen(&Viewer::new(g, h, false));
     arr(&s, "armies").into_iter().find(|j| int(j, "id") == a.0 as i64).expect("the army on the screen")
@@ -92,7 +92,7 @@ fn the_command_sets_refuses_and_clears_a_city_waypoint() {
     assert_eq!((text(&wp, "kind"), text(&wp, "name")), ("plot", format!("plot {x}, {y}").as_str()), "{wp}");
     assert_eq!((int(&wp, "x"), int(&wp, "y")), (x as i64, y as i64));
     // Refused: no such army, a plot off the map, a plot not revealed, another's city.
-    assert!(refused(run(g, h, &Command::CityWaypoint { city: st.capital, to: Some(WaypointTo::Army(ArmyId(9999))) })).contains("no such army"));
+    assert!(refused(run(g, h, &Command::CityWaypoint { city: st.capital, to: Some(WaypointTo::Army(ArmyId(9999))) })).contains("no such group"));
     assert!(matches!(run(g, h, &Command::CityWaypoint { city: st.capital, to: Some(WaypointTo::Plot(-1, 0)) }), Err(CmdErr::Invalid(_))));
     let team = g.players[h].team;
     if let Some(dark) = g.map.plot_ids().find(|&q| !g.map.plots[q].revealed[team]) {

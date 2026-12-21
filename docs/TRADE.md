@@ -360,7 +360,7 @@ the dialog, the screen) and `trade_view.js` (pure, `test/trade.test.mjs`); the k
 (`keywords.jsonc`). Then (the same day) cargo, refit and escorts: the offers' `cargo` selectors
 and `refits`, the command `refit_route`, each caravan's cargo line and escorts, others' routes'
 `Brings:`, `army_station` with `escort_caravan` for a land army or a fleet, the Escort actions and
-the Armies screen's selectors, the escort's line and why it waits (derived in the view from the
+the Military screen's selectors, the escort's line and why it waits (derived in the view from the
 route's slot), the plunder in the battle plan, a unit's `art` type (a caravan on water drawn with
 the Galley's figure, on land with the Settler's: an alias in the sprite lookup; its own land
 figure since 2026-11-24, section 13). The pay with the
@@ -680,10 +680,10 @@ Choices made where this section was silent (each open to change):
   defends a battle, chosen as the best for the defender, the rest are its reserve. The caravan,
   loose, keeps a squad of its own, so an escorting army usually fights in its place (the test sees
   the army's unit fight and the caravan stand in reserve).
-- **Messages**, with the group's own name: `1st Squad escorts Caravan: A to B (1).` / `1st Squad
-  waits: Caravan: A to B (1): caravan lost.` (or `route closed.`) / `1st Squad: escort of Caravan: A
-  to B (1) ended: a move order.` (or `the route ended`). A land group is a Squad until it is formed
-  into an Army under Military State.
+- **Messages**, with the group's own name: `1st Group escorts Caravan: A to B (1).` / `1st Group
+  waits: Caravan: A to B (1): caravan lost.` (or `route closed.`) / `1st Group: escort of Caravan: A
+  to B (1) ended: a move order.` (or `the route ended`). A land group is a Group until it is formed
+  into an army under Military State.
 - Existing escorts (a fleet's of an army or a group) play as before: they follow on water only.
 
 ## 17. As built: the cost of routes (2026-11-21)

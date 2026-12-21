@@ -168,12 +168,10 @@ whoever the tile's first unit belongs to.
   garrison. Resolve these cells before automatic arrivals or an army's deal.
   Soldiers cannot appear in both forces. A lost or departed hero leaves the
   companions under normal rules unless another hero remains in the squad.
-- *Military State.* Only formations containing a hero are editable. Assign a
-  soldier to an empty cell, swap members of equal size within the same squad,
-  or release a companion. This works for any eligible soldier on the same
-  plot, including one outside the current battle line. Ordinary formations
-  in garrisons and uncommissioned groups are automatic under this civic.
-- *Auto and hand-set.* Outside Military State an ordinary squad is Auto until its owner moves a unit in or out of it: an Auto
+- *Military State.* The squads of an army (a commissioned one, below) are the game's; every other
+  squad is arranged as under any civic (docs/MUSTER.md, section 7). An army's soldiers can still
+  join a hero, including one outside the current battle line.
+- *Auto and hand-set.* An ordinary squad is Auto until its owner moves a unit in or out of it: an Auto
   squad is arranged by the auto formation (below) whenever it is read. A hand-set squad keeps its
   units' cells; a unit that dies leaves its cell empty.
 - *The layout* (`Game::squad_layouts_at`): each unit keeps its squad and cell while they are valid

@@ -269,8 +269,10 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   have a different table and battle layout.
 /// - 96: same layout as 95. Retire Feudalism and transfer the cached tech effects once.
 /// - 97: battle fighters remember their appearance. Older logs use plain figures.
-/// - 98: unit sex in live, fallen and battle records. Give unnamed live troops identities on load.
-pub const FORMAT_VERSION: u32 = 98;
+/// - 98: same layout as 97. Default names of land groups say "Group", or "Army" under a
+///   commission (they said "Squad", and "Army" for any).
+/// - 99: unit sex in live, fallen and battle records. Give unnamed live troops identities on load.
+pub const FORMAT_VERSION: u32 = 99;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -409,12 +411,34 @@ impl Game {
             g.retire_feudalism();
         }
         if version < 98 {
+            g.rename_default_groups();
+        }
+        if version < 99 {
             let ids: Vec<_> = g.units.iter().map(|(u, _)| u).collect();
             for u in ids {
                 g.assign_unit_identity(u);
             }
         }
         Ok(g)
+    }
+
+    /// Before format 98 a land group's default name was "Nth Squad", and before that "Nth Army"
+    /// for any. Names the player typed stay.
+    fn rename_default_groups(&mut self) {
+        for p in self.player_ids() {
+            for a in self.players[p].armies.clone() {
+                let army = &self.armies[a];
+                if army.domain != crate::army::ArmyDomain::Land {
+                    continue;
+                }
+                let kind = if army.commissioned { "Army" } else { "Group" };
+                let Some(old) = ["Squad", "Army"].into_iter().filter(|&k| k != kind).find(|k| Self::is_default_ordinal_name(&army.name, k)) else { continue };
+                // The number it had, if no other group has it.
+                let same = format!("{}{kind}", army.name.strip_suffix(old).expect("a default name"));
+                let taken = self.players[p].armies.iter().any(|&b| self.armies[b].name == same);
+                self.armies[a].name = if taken { self.next_ordinal_name(p, kind) } else { same };
+            }
+        }
     }
 
     /// Format 95 stored Feudalism's effects on teams and players. Its disabled slot
@@ -1452,7 +1476,7 @@ mod tests {
     }
 
     #[test]
-    fn format_97_names_only_unnamed_troops_without_spending_random_draws() {
+    fn old_saves_name_only_unnamed_troops_without_spending_random_draws() {
         let mut g = small_game(5);
         let p = PlayerId(0);
         let u = g.players[p].units[0];
@@ -1462,15 +1486,46 @@ mod tests {
         let b = g.player_init_unit(p, warrior, x, y, None, None);
         g.units[a].name.clear();
         g.unit_set_name(b, "Cairn".into());
+        for version in [95, 96, 97, 98] {
+            let bytes = legacy_save(&g, version);
+            let h = Game::load(g.d, &bytes).unwrap();
+            assert!(!h.units[a].name.is_empty());
+            assert_ne!(h.units[a].sex, crate::unit::UnitSex::Unspecified);
+            assert_eq!(h.units[b].name, "Cairn");
+            assert_eq!(h.soren_rand, g.soren_rand);
+            assert_eq!(h.map_rand, g.map_rand);
+            assert_eq!(h.save(), Game::load(g.d, &bytes).unwrap().save());
+            assert_eq!(h.save(), Game::load(g.d, &h.save()).unwrap().save());
+        }
+    }
+
+    #[test]
+    fn default_group_names_are_converted_once_from_older_saves() {
+        let mut g = small_game(11);
+        let p = PlayerId(0);
+        let units: Vec<crate::ids::UnitId> = g.players[p].units.iter().copied().filter(|&u| g.unit_army_domain(u) == Some(crate::army::ArmyDomain::Land)).take(1).collect();
+        let (x, y) = (g.units[units[0]].x, g.units[units[0]].y);
+        let ty = g.units[units[0]].unit_type;
+        let armies: Vec<crate::ids::ArmyId> = (0..5)
+            .map(|_| {
+                let u = g.player_init_unit(p, ty, x, y, None, None);
+                g.army_form(p, &[u]).expect("formed")
+            })
+            .collect();
+        for &a in &g.players[p].armies.clone() {
+            g.armies[a].name = format!("Host {}", a.0);
+        }
+        for (&a, name) in armies.iter().zip(["2nd Squad", "3rd Army", "2nd Army", "Red Squad", "4th Army"]) {
+            g.armies[a].name = name.to_string();
+        }
+        g.armies[armies[4]].commissioned = true;
+        let names = |g: &Game| armies.iter().map(|&a| g.armies[a].name.clone()).collect::<Vec<_>>();
         let bytes = legacy_save(&g, 97);
-        let h = Game::load(g.d, &bytes).unwrap();
-        assert!(!h.units[a].name.is_empty());
-        assert_ne!(h.units[a].sex, crate::unit::UnitSex::Unspecified);
-        assert_eq!(h.units[b].name, "Cairn");
-        assert_eq!(h.soren_rand, g.soren_rand);
-        assert_eq!(h.map_rand, g.map_rand);
-        assert_eq!(h.save(), Game::load(g.d, &bytes).unwrap().save());
-        assert_eq!(h.save(), Game::load(g.d, &h.save()).unwrap().save());
+        // The number stays where it is free; typed names and an army's stay.
+        assert_eq!(names(&Game::load(g.d, &bytes).unwrap()), ["2nd Group", "3rd Group", "1st Group", "Red Squad", "4th Army"]);
+        // Group names have been current since 98, even when upgrading individual recruits.
+        assert_eq!(names(&Game::load(g.d, &legacy_save(&g, 98)).unwrap()), names(&g));
+        assert_eq!(names(&Game::load(g.d, &g.save()).unwrap()), names(&g));
     }
 
     #[test]

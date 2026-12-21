@@ -11,7 +11,7 @@
 //   calculation), pillage-refused.png (the pillage order disabled on the fields, its reason in the
 //   card's description), then the order taken: raid-army-line.png (the panel's army line,
 //   `Raiding <city>.`), raid-stop.png (Stop raiding with its tooltip) and
-//   armies-raiding.png (the Armies screen's row).
+//   armies-raiding.png (the Military screen's row).
 // - `overrun` (`stage raid-overrun`, the human's city raided, its raid step run): raid-plate.png
 //   (the HD-2D plate `<city> · Overrun` ringed in amber), city-raid.png (the city screen's Raid
 //   section with its calculation's tooltip open), city-sally.png (the Sally selector) and
@@ -180,11 +180,11 @@ async function shotsOrder(browser, bin, saves) {
     await hover(page, stop);
     await crop(page, [stop, ...TIP], "raid-stop.png", { maxW: 700 });
     await unhover(page, stop);
-    // The Armies screen's row (not awaited: the screen's promise settles when it closes).
+    // The Military screen's row (not awaited: the screen's promise settles when it closes).
     await page.evaluate(() => {
       window.ffh.openScreen("armies");
     });
-    await until(() => page.evaluate(() => !!document.querySelector('.modal[data-tag="armies"] .raid-station')), "the Armies screen's Raid line", 20000);
+    await until(() => page.evaluate(() => !!document.querySelector('.modal[data-tag="armies"] .raid-station')), "the Military screen's Raid line", 20000);
     await sleep(600);
     await page.evaluate(() => document.querySelector('.modal[data-tag="armies"] .raid-station').scrollIntoView({ block: "center" }));
     await sleep(300);

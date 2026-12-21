@@ -151,14 +151,14 @@ fn the_command_is_refused_in_the_rules_words() {
     let w = warrior(&g);
     let worker = g.d.t::<UnitType>("UNIT_WORKER");
     assert_eq!(refused(run(&mut g, &Command::ArmyMuster { army: a, units: vec![] })), "No units picked.");
-    assert_eq!(refused(run(&mut g, &Command::ArmyMuster { army: a, units: vec![w, worker] })), "Worker does not serve in armies.");
+    assert_eq!(refused(run(&mut g, &Command::ArmyMuster { army: a, units: vec![w, worker] })), "Worker does not serve in groups.");
     // All or none: nothing was placed.
     assert!(g.cities[c].order_queue.iter().all(|o| o.muster.is_none()));
     assert_eq!(g.armies[a].station, Station::None);
     // The order is taken by `army_muster`, not `army_station`.
     assert_eq!(refused(run(&mut g, &Command::ArmyStation { army: a, station: Station::Muster(c) })), "use the muster command");
     // No pick to take off.
-    assert_eq!(refused(run(&mut g, &Command::ArmyMusterRemove { army: a, index: 0 })), "The army does not muster.");
+    assert_eq!(refused(run(&mut g, &Command::ArmyMusterRemove { army: a, index: 0 })), "The group does not muster.");
     // Another's army; an army that is gone.
     let theirs = g.armies.iter().map(|(id, _)| id).find(|&b| g.armies[b].owner != H);
     if let Some(b) = theirs {
@@ -182,9 +182,9 @@ fn the_command_is_refused_in_the_rules_words() {
     g.player_army_sync(H);
     let m = army_view(&g, a).get("muster").cloned().unwrap();
     assert!(!flag(&m, "can"), "{m}");
-    assert_eq!(text(&m, "refusal"), "The army is not in one of your cities.");
+    assert_eq!(text(&m, "refusal"), "The group is not in one of your cities.");
     assert_eq!(m.get("paid_by"), Some(&Json::Null), "{m}");
-    assert_eq!(refused(run(&mut g, &Command::ArmyMuster { army: a, units: vec![w] })), "The army is not in one of your cities.");
+    assert_eq!(refused(run(&mut g, &Command::ArmyMuster { army: a, units: vec![w] })), "The group is not in one of your cities.");
     assert!(arr(&dialog(&g, a), "options").is_empty());
 }
 

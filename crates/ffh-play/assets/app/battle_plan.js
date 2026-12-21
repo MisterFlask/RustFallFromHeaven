@@ -105,11 +105,11 @@ function planSquad() {
   return P.pv?.squads?.[P.pv.squad] ?? null;
 }
 
-/** Name the force the player selected. Numbered formations are meaningful only
- *  where they can be managed individually. */
+/** An army goes by its name (its squads are formed at each battle), any other squad by its
+ *  number. */
 function squadLabel(s, several) {
   if (s.hero != null) return P.F?.find((f) => f.unit === s.hero)?.name ?? "Hero squad";
-  if (s.dealt || s.automatic) return s.body || "Troops";
+  if (s.dealt) return s.body || "Army";
   const name = s.number ? `Squad ${roman(s.number)}` : "Unassigned";
   return several && s.body ? `${name} (${s.body})` : name;
 }
@@ -121,8 +121,8 @@ function pickSquad(ctx, s) {
   plan(ctx);
 }
 
-/** A Military State order chooses a force. Give its controls the whole lower
- *  panel, so an army has one entry no matter how many soldiers it brings. */
+/** With an army among the attackers (`byForce`) its choice needs a name and a face: the choices
+ *  take the whole lower panel, an army one entry no matter how many soldiers it brings. */
 function squadLines(ctx, byForce = false) {
   const pv = P.pv;
   const choices = battleChoices(pv);
@@ -165,7 +165,7 @@ function defSquadLine() {
   const d = P.pv?.def_squad;
   if (!d) return null;
   // (A squad the rules have not numbered yet: units that arrived since their owner's last turn.)
-  if (d.automatic && d.hero == null) return null;
+  if (d.dealt && d.hero == null) return null;
   const named = d.hero != null || d.number ? squadLabel(d, false) : P.def?.size ? "Unassigned" : null;
   return named ? h("div.bt-row.wrap.small.bt-def-squad", { title: "Of their squads that fought the fewest battles this turn, the one with the best result against yours." }, h("span.dim", "Fighting: "), h("b", named)) : null;
 }
@@ -335,7 +335,7 @@ function render(ctx) {
   const mineOut = F.filter((f) => f.side === me && !P.place.has(f.b));
   const theirsIn = F.filter((f) => f.side !== me && P.def.has(f.b));
   const theirsOut = F.filter((f) => f.side !== me && !P.def.has(f.b));
-  const byForce = player()?.hero_squads_only && pv.squads?.length;
+  const byForce = pv.squads?.some((s) => s.dealt);
   // ---- top left: the attacker (your side)
   add(
     ui,
@@ -397,14 +397,14 @@ function render(ctx) {
       squadLines(ctx, true),
       h("div.small.dim.bt-squad-note", planSquad()?.hero != null
         ? "Your hero squad keeps its formation."
-        : "The game chooses which soldiers fight."),
+        : planSquad()?.dealt ? "The game chooses which of the army's soldiers fight." : "Arrange the formation in Squads… or Military [F5]."),
     ));
     // The selected force can be on a later row when several armies join a siege.
     // Scroll only the list, never the battlefield or the phone's stacked panels.
     const pick = ui.querySelector(".bt-force-pick.on");
     if (pick) pick.parentElement.scrollTop = pick.offsetTop - pick.parentElement.clientHeight + pick.offsetHeight + 4;
   } else {
-    // Other civics retain individual unit inspection beside the squad controls.
+    // Without an army: individual unit inspection beside the squad controls.
     const sittingOut = mineOut.map((f) =>
       tipped(f, h("div.bt-bench", { "data-b": f.b, tabIndex: 0, "aria-label": uname(pv, f.b, { type: true }) },
         headChip(f, pv.sides, { w: 56, h: 54 }), h("span.bt-ell.small", uname(pv, f.b)))),
@@ -415,9 +415,7 @@ function render(ctx) {
       sittingOut.length ? h("div.bt-benchlist", sittingOut) : h("div.dim.small", "Everyone is fighting."),
       h("div.small.dim.bt-squad-note", planSquad()?.hero != null
         ? "Your hero squad keeps its formation."
-        : planSquad()?.dealt || planSquad()?.automatic
-          ? "The game chooses which soldiers fight."
-          : "Arrange the formation in Squads… or Armies [F5]."),
+        : "Arrange the formation in Squads… or Military [F5]."),
     ));
   }
   // ---- bottom right: the forecast, Attack

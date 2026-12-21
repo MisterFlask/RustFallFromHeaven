@@ -1,7 +1,7 @@
 //! Military State through the human's command layer and views (docs/MUSTER.md, sections 4 to 10;
 //! the protocol in docs/HUMAN.md): `army_commission` and `army_decommission` with the rules'
 //! refusals, the squad commands and the promote command refused for a commissioned army, the
-//! Armies screen's head (commissions, the soldiers' curve, each with its calculation) under and
+//! Military screen's head (commissions, the soldiers' curve, each with its calculation) under and
 //! outside the civic, a commissioned army's card, the Muster dialog of a muster from the pool,
 //! the finance lines, the city screen's pool line, the civics preview's commission lines and the
 //! keyword, and a muster from the pool delivered over a few turns of a game that cannot end
@@ -105,12 +105,12 @@ fn lines(j: &Json, key: &str) -> Vec<String> {
     arr(j, key).iter().map(|l| l.as_str().unwrap().to_string()).collect()
 }
 
-/// The Armies screen.
+/// The Military screen.
 fn screen(g: &Game) -> Json {
     view::armies::screen(&Viewer::new(g, H, false))
 }
 
-/// The Armies screen's card of army `a`.
+/// The Military screen's card of army `a`.
 fn card(g: &Game, a: ArmyId) -> Json {
     arr(&screen(g), "armies").into_iter().find(|j| int(j, "id") == a.0 as i64).expect("the army's card")
 }
@@ -468,7 +468,7 @@ fn unit_panel_exposes_muster_and_commission_actions_and_hud_summary() {
     assert!(acts.iter().any(|j| j.get("army").and_then(Json::as_str) == Some("decommission") && flag(j, "enabled")));
     assert!(acts.iter().any(|j| j.get("army").and_then(Json::as_str) == Some("end_muster") && flag(j, "enabled")));
     let scr = screen(&g);
-    let pool = scr.get("pool").expect("pool summary on Armies screen");
+    let pool = scr.get("pool").expect("pool summary on Military screen");
     assert!(int(pool, "levy_percent") > 0, "{pool}");
     assert_eq!(arr(pool, "queue").len(), 1);
     let card_a = card(&g, a);

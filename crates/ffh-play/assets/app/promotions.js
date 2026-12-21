@@ -26,7 +26,7 @@ export function readyToPromote(u) {
 // force without a permanent formation, follow its command or movement group.
 export function promotionPeers(unit, tile) {
   const same = (u) => {
-    if (unit.squad?.id != null && !unit.squad.automatic && !unit.squad.dealt) return u.squad?.id === unit.squad.id;
+    if (unit.squad?.id != null && !unit.squad.dealt) return u.squad?.id === unit.squad.id;
     if (u.squad?.hero != null) return false;
     if (unit.army != null) return u.army === unit.army;
     if (unit.garrison != null) return u.garrison === unit.garrison;

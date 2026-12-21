@@ -11,21 +11,19 @@
 // Part `muster` (a new game):
 // - muster-dialog.png: the Muster dialog: the army's units by type, who pays, its orders with
 //   their turns, what the city trains with its turns, three units picked.
-// - muster-army-card.png: the army's card on the Armies screen: its muster line and End muster.
+// - muster-army-card.png: the army's card on the Military screen: its muster line and End muster.
 // - muster-city-queue.png: the capital's production queue: the labelled picks, then its own order.
 //
 // Part `commissions`, on the `muster` stage (crates/ffh-play/src/stage/muster.rs: Military State,
-// three cities, a commissioned army mustering from the pool, two armies of Warriors past the
+// three cities, an army mustering from the pool, two armies of Warriors past the
 // allowance):
-// - armies-commissions.png: the Armies screen's head (commissions, soldiers) and its first card
-//   (an army that may be given a commission).
-// - armies-commissioned-card.png: the commissioned army's card and roster.
+// - armies-commissions.png: the Military screen's head (armies, soldiers) and its first card.
+// - armies-commissioned-card.png: the army's card and roster.
 // - armies-soldiers-calc.png, armies-commissions-calc.png: the head with each line's calculation.
 // - muster-dialog-pool.png: its Muster dialog: `Paid by: the pool`, the places, the pool's turns.
 // - finance-soldier-upkeep.png: the finance screen's gold lines, the curve's calculation open.
 // Part `civics`, on the `muster-civic` stage (the same armies, the civic not adopted):
-// - civics-military-state-preview.png: the civics preview of Military State (`3 armies will be
-//   commissioned.`), under the columns.
+// - civics-military-state-preview.png: the civics preview of Military State (`3 armies will be formed.`), under the columns.
 // - civics-military-state.png: the civic's tooltip and the keyword's reminder.
 
 import fs from "node:fs";
@@ -146,9 +144,9 @@ async function shotsCommissions(browser, bin, saves) {
     const press = (sel) => page.evaluate((s) => document.querySelector(s).click(), sel);
     await page.evaluate(() => void window.ffh.openScreen("armies"));
     const card = `.army-card[data-army="${st.army}"]`;
-    await until(() => page.evaluate((s) => !!document.querySelector(`${s} .army-roster summary`) && !!document.querySelector(".army-head .soldier-line"), card), "the Armies screen's head and the commissioned card", 90000);
+    await until(() => page.evaluate((s) => !!document.querySelector(`${s} .army-roster summary`) && !!document.querySelector(".army-head .soldier-line"), card), "the Military screen's head and the army's card", 90000);
     await sleep(800);
-    // The screen as it is: the head's lines, then the top (commissioned) army's card.
+    // The screen as it is: the head's lines, then the top army's card.
     await page.evaluate(() => {
       const body = document.querySelector('.modal[data-tag="armies"] .modal-body');
       if (body) body.scrollTop = 0;
@@ -156,7 +154,7 @@ async function shotsCommissions(browser, bin, saves) {
     await sleep(400);
     const top = await page.evaluate(() => document.querySelector(".army-list .army-card").dataset.army);
     await shoot(page, await boxOf(page, ['.modal[data-tag="armies"] .modal-head', ".army-head", `.army-card[data-army="${top}"]`], 6), "armies-commissions.png");
-    // The commissioned army's card with the optional unit roster expanded.
+    // The army's card with the optional unit roster expanded.
     await press(`${card} .army-roster summary`);
     await page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: "start" }), card);
     await sleep(400);
@@ -171,7 +169,7 @@ async function shotsCommissions(browser, bin, saves) {
     await shoot(page, await boxOf(page, [".army-head", ...TIP], 6), "armies-soldiers-calc.png");
     await clear(page);
     await page.evaluate(() => void window.ffh.openScreen("armies"));
-    await until(() => page.evaluate(() => !!document.querySelector(".army-head .commission-line")), "the Armies screen's head", 90000);
+    await until(() => page.evaluate(() => !!document.querySelector(".army-head .commission-line")), "the Military screen's head", 90000);
     await sleep(500);
     await page.evaluate(() => {
       const body = document.querySelector('.modal[data-tag="armies"] .modal-body');
@@ -181,7 +179,7 @@ async function shotsCommissions(browser, bin, saves) {
     await hover(page, ".army-head .commission-line");
     await shoot(page, await boxOf(page, [".army-head", ...TIP], 6), "armies-commissions-calc.png");
     await clear(page);
-    // The Muster dialog of the commissioned army (with two picks staged to show live places/turns).
+    // The Muster dialog of the army (with two picks staged to show live places/turns).
     await page.evaluate(() => void window.ffh.openScreen("armies"));
     await until(() => page.evaluate((s) => !!document.querySelector(`${s} button.muster-open`), card), "the card's Muster", 60000);
     await sleep(500);
@@ -198,13 +196,13 @@ async function shotsCommissions(browser, bin, saves) {
     await sleep(400);
     await shoot(page, await boxOf(page, ['.modal[data-tag="muster"]'], 4), "muster-dialog-pool.png");
     await clear(page);
-    // The unit panel for the selected commissioned army (Next/Reserve gallery, Muster…, Remove commission)
+    // The unit panel for the selected army (its gallery, Muster…, Dissolve army)
     // and the top HUD bar (Muster pool levy & Soldier upkeep warning pills).
     await page.evaluate((armyId) => {
       const a = (window.ffh.S.view.armies ?? []).find((x) => x.id === armyId);
       if (a) window.ffh.units.select(a.units, { center: true });
     }, st.army);
-    await until(() => page.evaluate(() => !!document.querySelector('#unit-panel button.action[data-type="muster"]') && !!document.querySelector("#muster-pool-button")), "the commissioned army unit panel and HUD pills", 60000);
+    await until(() => page.evaluate(() => !!document.querySelector('#unit-panel button.action[data-type="muster"]') && !!document.querySelector("#muster-pool-button")), "the army's unit panel and HUD pills", 60000);
     await page.evaluate(() => {
       if (document.body.classList.contains("pad-map")) document.querySelector("#side-toggle")?.click();
     });
@@ -316,7 +314,7 @@ async function shotsMuster(browser, bin, saves) {
     }, [found.x, found.y]);
     console.log(`capital ${st.city}, army ${st.army}, options ${st.options.length}`);
     await sleep(1000);
-    // The Armies screen: the army's card.
+    // The Military screen: the army's card.
     await page.evaluate(() => {
       window.ffh.openScreen("armies");
     });

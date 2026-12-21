@@ -1425,7 +1425,7 @@ fn squad_at(g: &Game, h: PlayerId, s: SquadId) -> Result<(PlotIdx, Vec<ffh_core:
 /// The refusals of a command a city guard is given (docs/SIEGES.md: guards take no orders).
 pub const GUARD_NO_MOVE: &str = "City guards cannot move.";
 /// An army command with a city guard.
-pub const GUARD_NO_ARMY: &str = "City guards cannot join an army.";
+pub const GUARD_NO_ARMY: &str = "City guards cannot join a group.";
 /// A squad command that would move a city guard, or move a unit into a guard squad.
 pub const GUARD_OWN_SQUAD: &str = "City guards hold their own squad.";
 
@@ -1871,7 +1871,7 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
             }
             let plot = g.army_units_plot(h, units).map_err(cannot)?;
             if g.army_plot(*army) != Some(plot) {
-                return Err(cannot("the army is not on their plot"));
+                return Err(cannot("the group is not on their plot"));
             }
             Plan::Apply(Action::Army(cmd.clone()))
         }
@@ -1955,7 +1955,7 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                         return Err(cannot("no such caravan to escort"));
                     }
                     if g.armies[*army].disband_to.is_some() {
-                        return Err(cannot(if g.army_is_fleet(*army) { "the fleet is disbanding" } else { "the army is disbanding" }));
+                        return Err(cannot(if g.army_is_fleet(*army) { "the fleet is disbanding" } else { "the group is disbanding" }));
                     }
                 }
                 Station::None | Station::Raid(_) | Station::Muster(_) => {}
@@ -1979,7 +1979,7 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
         Command::ArmyMusterRemove { army, index } => {
             army_of(g, h, *army)?;
             if *index < 0 || !g.army_muster_picks(*army).iter().any(|&(i, _, _)| i == *index as usize) {
-                return Err(cannot(if g.army_muster_city(*army).is_some() { "No such pick." } else { "The army does not muster." }));
+                return Err(cannot(if g.army_muster_city(*army).is_some() { "No such pick." } else { "The group does not muster." }));
             }
             Plan::Apply(Action::Army(cmd.clone()))
         }
@@ -2120,7 +2120,7 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                     if g.army_is_fleet(*a) {
                         return Err(cannot("a fleet fights the duel, not in battles"));
                     }
-                    g.army_plot(*a).ok_or_else(|| cannot("the army is not on the map"))?
+                    g.army_plot(*a).ok_or_else(|| cannot("the group is not on the map"))?
                 }
                 EngageBy::Units(units) => {
                     selection_of(g, h, units)?;
@@ -2432,7 +2432,7 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                 "none" => W::None,
                 "assault" => W::Assault(CityId(u32::try_from(target.ok_or_else(|| invalid("missing target city"))?).map_err(|_| invalid("bad city id"))?)),
                 "defend" => W::Defend(CityId(u32::try_from(target.ok_or_else(|| invalid("missing target city"))?).map_err(|_| invalid("bad city id"))?)),
-                "support" => W::Support(ArmyId(u32::try_from(target.ok_or_else(|| invalid("missing target army"))?).map_err(|_| invalid("bad army id"))?)),
+                "support" => W::Support(ArmyId(u32::try_from(target.ok_or_else(|| invalid("missing target group"))?).map_err(|_| invalid("bad army id"))?)),
                 "raid" => W::Raid(CityId(u32::try_from(target.ok_or_else(|| invalid("missing target city"))?).map_err(|_| invalid("bad city id"))?)),
                 other => return Err(invalid(format!("unknown waypoint kind {other:?}"))),
             };

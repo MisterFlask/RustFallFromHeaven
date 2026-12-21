@@ -426,7 +426,7 @@ mod tests {
     }
 
     #[test]
-    fn old_fighters_have_no_appearance_bytes() {
+    fn older_fighters_load_with_their_recorded_appearance() {
         let mut f = fighter(Side::Attacker, None, None);
         f.appearance = UnitAppearance::default();
         let mut w = Writer::new();
@@ -436,11 +436,13 @@ mod tests {
         UnitId::read(&mut header).unwrap();
         UnitType::read(&mut header).unwrap();
         let offset = bytes.len() - header.remaining();
-        bytes.remove(offset + 3); // version 97 kept two absent promotions and the metal rank
-        let mut r = Reader::new(&bytes);
-        r.version = 97;
-        assert_eq!(LogFighter::read(&mut r).unwrap(), f);
-        assert_eq!(r.remaining(), 0);
+        bytes.remove(offset + 3); // 97 and 98 kept two absent promotions and the metal rank
+        for version in [97, 98] {
+            let mut r = Reader::new(&bytes);
+            r.version = version;
+            assert_eq!(LogFighter::read(&mut r).unwrap(), f);
+            assert_eq!(r.remaining(), 0);
+        }
         bytes.drain(offset..offset + 3);
         for version in [95, 96] {
             let mut r = Reader::new(&bytes);

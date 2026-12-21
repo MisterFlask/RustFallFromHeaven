@@ -295,7 +295,7 @@ the living and the full count, each living guard's HP left, the growth, the must
   guard: 2 turns.`, `No muster while besieged.`, `Half muster: besieged with an open harbor. Next
   guard: N turns.` or `No muster during occupation.` (nothing when the squad is full), with the
   Guard keyword's reminder beside it. The garrison's list counts soldiers and names the guards
-  apart (`Guards: 5 Wall Guard`), as the Armies screen's city rows do.
+  apart (`Guards: 5 Wall Guard`), as the Military screen's city rows do.
 - **Under siege**: the Besieged chip's tooltip reads `Besieged by 3 enemy units next to the
   city.` and `No healing from the city. Guards do not heal or return.` (with an open harbour:
   `City healing and guard muster run at half rate while the harbor stays open.`).
@@ -303,7 +303,7 @@ the living and the full count, each living guard's HP left, the growth, the must
   4 units` and `City guards take no orders.`, and offers no action; the end-turn gate and the
   unit cycle skip them. The Squads dialog shows the guard squad read-only under `Thariss guards`.
   Refusals: `City guards cannot move.`, `City guards cannot be disbanded.`, `City guards cannot
-  be upgraded.`, `City guards cannot join an army.`, `City guards hold their own squad.`, `City
+  be upgraded.`, `City guards cannot join a group.`, `City guards hold their own squad.`, `City
   guards cast no spells.`, `City guards take no orders.`
 - **The keyword Guard** (`KEYWORD_GUARD`, data/json/keywords.jsonc), its reminder a line a rule:
   `Every city has a guard squad matching its owner's squad size (up to 5). Their type is set by
@@ -410,7 +410,7 @@ that move a unit (routs, bumps, spells, teleports) are not voluntary moves and s
 test is in the path finder's step (`path_valid_step`, run for a held group), so the human's moves,
 the AI's and the client's path preview agree.
 
-The army's panel and the Armies screen say `Besieged in Vallus: moves only to attack until the
+The army's panel and the Military screen say `Besieged in Vallus: moves only to attack until the
 siege lifts.` (the army's `held`); a path query out of the city that is no attack is refused with
 the same words (`held`), shown in the path's tooltip in place of `No path`. The AI gives a held
 army no special handling: the path finder refuses every move out but an attack, so its moves are

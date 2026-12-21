@@ -32,7 +32,7 @@ addHelp({
       "ul",
       h("li", "Conquest wars: choose whether each vassal campaigns offensively or holds home territory."),
       h("li", "Raid wars: vassals hold home by default and never escalate a raid war on their own. The 2-squad raid limit is shared across your bloc."),
-      h("li", "Waypoints: assign an enemy city to assault or raid, a bloc city to defend, or one of your land armies to support."),
+      h("li", "Waypoints: assign an enemy city to assault or raid, a bloc city to defend, or one of your land groups to support."),
     ),
     h("h4", "Resources and mana"),
     h(
@@ -61,7 +61,7 @@ function waypointSelect(targets, current, onPick) {
     groups.push(h("optgroup", { label: "Defend city" }, targets.defend.map((c) => opt(`defend:${c.id}`, `Defend ${c.name} (${c.owner_name})`))));
   }
   if (targets.support?.length) {
-    groups.push(h("optgroup", { label: "Support army" }, targets.support.map((a) => opt(`support:${a.id}`, `Support ${a.name} (${a.units})`))));
+    groups.push(h("optgroup", { label: "Support group" }, targets.support.map((a) => opt(`support:${a.id}`, `Support ${a.name} (${a.units})`))));
   }
   if (targets.raid?.length) {
     groups.push(h("optgroup", { label: "Raid city" }, targets.raid.map((c) => opt(`raid:${c.id}`, `Raid ${c.name} (${c.owner_name})`))));

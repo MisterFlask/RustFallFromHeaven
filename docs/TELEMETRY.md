@@ -79,7 +79,7 @@ the naval facts (the `sea*`, `ship_built*` and `hammers` counts; the `naval_firs
 | `engage_strike` | `n`: engagements with defensive strikes that hit | strikes that hit |
 | `engage_missile` | `hit`, `kill`, `miss`: missile strikes (Fireball, Meteor) | – |
 | `raid` | `order` (an army took the Raid order: docs/RAIDS.md), `driven_off` (a sally drove it off), counted for the raider; `stripped` (a countryside stripped), counted for the city's owner | – |
-| `raid_end` | why a Raid order ended (`a move order`, `an attack`, `its order`, `a muster order`, `driven off`, `the war ended`, `the army left the countryside`, `the army is gone`, `a fleet does not raid`, `the city is gone`, `the city changed hands`, `the countryside is stripped`), counted for the raider | – |
+| `raid_end` | why a Raid order ended (`a move order`, `an attack`, `its order`, `a muster order`, `driven off`, `the war ended`, `the group left the countryside`, `the group is gone`, `a fleet does not raid`, `the city is gone`, `the city changed hands`, `the countryside is stripped`), counted for the raider | – |
 | `raid_sally` | `won`, `lost`, `even`: a guard's sally, by the guard's result, counted for the city's owner | – |
 | `raid_take` / `raid_lost` | `overrun`, `contested`: a raid's take, for each raiding army's owner / for the city's owner | the gold / the production and commerce lost |
 | `died` | cause | – |

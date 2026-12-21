@@ -285,7 +285,7 @@ impl Game {
 
     /// Why army `a` may not take the Raid order on city `c` now (section 3); `None`: it may.
     pub fn army_raid_refusal(&self, a: ArmyId, c: CityId) -> Option<&'static str> {
-        let Some(army) = self.armies.get(a) else { return Some("No such army.") };
+        let Some(army) = self.armies.get(a) else { return Some("No such group.") };
         if army.domain != crate::army::ArmyDomain::Land {
             return Some("A fleet does not raid.");
         }
@@ -293,7 +293,7 @@ impl Game {
             return Some("The barbarians do not raid.");
         }
         if army.disband_to.is_some() {
-            return Some("The army is disbanding.");
+            return Some("The group is disbanding.");
         }
         if !self.cities.contains(c) {
             return Some("No such city.");
@@ -306,22 +306,22 @@ impl Game {
         if !self.at_war(team, self.city_team(c)) {
             return Some("Requires war with the city's owner.");
         }
-        let Some(plot) = self.army_plot(a) else { return Some("The army is not on the map.") };
+        let Some(plot) = self.army_plot(a) else { return Some("The group is not on the map.") };
         if !self.plot_in_countryside(plot, c) {
-            return Some("The army is not on the city's countryside.");
+            return Some("The group is not on the city's countryside.");
         }
         if self.cities[c].raid_stripped > 0 {
             return Some("The countryside is stripped.");
         }
         if army.station == Station::Raid(c) {
-            return Some("The army raids this city already.");
+            return Some("The group raids this city already.");
         }
         None
     }
 
     /// Why army `a`'s Raid order on city `c` no longer holds (section 3); `None`: it holds.
     pub fn army_raid_end_reason(&self, a: ArmyId, c: CityId) -> Option<&'static str> {
-        let Some(army) = self.armies.get(a) else { return Some("the army is gone") };
+        let Some(army) = self.armies.get(a) else { return Some("the group is gone") };
         if army.domain != crate::army::ArmyDomain::Land {
             return Some("a fleet does not raid");
         }
@@ -337,7 +337,7 @@ impl Game {
             return Some("the war ended");
         }
         if !self.army_plot(a).is_some_and(|plot| self.plot_in_countryside(plot, c)) {
-            return Some("the army left the countryside");
+            return Some("the group left the countryside");
         }
         if self.cities[c].raid_stripped > 0 {
             return Some("the countryside is stripped");
@@ -702,7 +702,7 @@ impl Game {
             line("Commerce", YieldType::YIELD_COMMERCE, calc.commerce_without, calc.commerce_with, calc.commerce_lost),
             format!("Loss: {} + {} = {}.", calc.production_lost, calc.commerce_lost, calc.total),
         ];
-        let name = |a: ArmyId| self.armies.get(a).map_or_else(|| "an army".to_string(), |ar| ar.name.clone());
+        let name = |a: ArmyId| self.armies.get(a).map_or_else(|| "a group".to_string(), |ar| ar.name.clone());
         let n = calc.shares.len() as i32;
         if n > 1 {
             let rest = calc.total % n;

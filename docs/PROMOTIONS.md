@@ -318,9 +318,9 @@ validation. `ffh-core/src/engagement/training.rs` prepares fighters and contextu
 bonuses. `ffh-battle/src/training.rs` resolves the mechanics for both play and forecasts.
 The game retains its one-round battle structure with multiple passes.
 
-Save format **98** records each fighter’s name, sex, primary, race and weapon
+Save format **99** records each fighter’s name, sex, primary, race and weapon
 metal when the battle starts. A replay therefore shows the same people even
-after casualties or upgrades. Loading formats **95** through **97** gives
+after casualties or upgrades. Loading formats **95** through **98** gives
 unnamed living recruits identities and preserves historical battle records.
-Format **97** recorded equipment and race. The earlier two formats use the
+Formats **97** and **98** recorded equipment and race. Formats **95** and **96** use the
 original unit figures in replays. Older saves use a different promotion table.

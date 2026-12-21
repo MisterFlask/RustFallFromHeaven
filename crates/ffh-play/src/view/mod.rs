@@ -248,7 +248,8 @@ pub fn me(v: &Viewer) -> Json {
         "doom" => crate::view::cards::doom_json(v),
         "mana" => Json::Arr(mana),
         "squad_places" => g.player_squad_places(h),
-        "hero_squads_only" => g.player_hero_squads_only(h),
+        // The military civic (docs/MUSTER.md, section 5): the map's strip lists whole forces.
+        "military_state" => g.player_commission_civic(h).is_some(),
         "stasis" => crate::jobj! {
             "research" => pl.disable_research, "production" => pl.disable_production, "spells" => pl.disable_spellcasting,
         },

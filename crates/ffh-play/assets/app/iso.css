@@ -392,6 +392,7 @@ html.iso .unit-chip .chip-count { position: absolute; right: 3px; bottom: 7px; c
   html.iso .iso-card-right { align-self: stretch; min-height: 0; overflow-y: auto; }
   /* The gallery scrolls by itself when its tiles do not fit the card's height. */
   html.iso .iso-card-mid.has-gallery { align-self: stretch; min-height: 0; }
+  html.iso .iso-card-mid.has-gallery > .iso-name { flex: none; }
   html.iso .iso-card-mid.has-gallery > .iso-gallery { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
   /* The orders scroll by themselves when they do not fit; the description box stays below them. */
   html.iso .iso-card-right > .iso-scroll { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 0; overflow-y: auto; }

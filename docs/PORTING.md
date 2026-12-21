@@ -167,8 +167,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     (`unit_command_count`).
   Save format 97 added fighter appearances to battle replays.
 
-- **Individual recruits.** Format 98 remembers male and female variants on living units,
-  fallen units and battle records. Loading formats 95 through 97 gives unnamed living recruits
+- **Individual recruits.** Format 99 remembers male and female variants on living units,
+  fallen units and battle records. Loading formats 95 through 98 gives unnamed living recruits
   a name and appearance based on their current civilization, preserves existing names and
   historical battle logs, and consumes no game or map random draws.
 
@@ -336,7 +336,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   - *Every starting player begins with one field squad of three*: 2 Militia and one unit by
     civilization (`start_squads` in `civilizations.jsonc`): a Slinger; a Mender for the Bannor, the
     Elohim and the Malakim; a Mystic for the Amurites and the Sheaim; a Scout for the Hippus, the
-    Clan of Embers and the Svartalfar. It stands on the starting plot as the 1st Squad
+    Clan of Embers and the Svartalfar. It stands on the starting plot as the 1st Group
     (`player_init_start_squads`), only at game setup: a player that enters later gets none. FFH2's
     free Warrior (the Khazad's two) is gone; the Settler, the Scout and the other free units stay.
     `INITIAL_BASE_FREE_UNITS` is 7 (FFH2: 4), so the squad costs no upkeep. Armies whose units were
@@ -348,7 +348,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   - *A squad's places* start at 3 (`ENGAGEMENT_SQUAD_PLACES_BASE`), 4 from Warfare and 5 from
     Military Strategy (`squad_places_change`; `Game::player_squad_places`), at most
     `ENGAGEMENT_SQUAD_PLACES` (5). Warfare needs only Education (Bronze Working too in FFH2);
-    Military Strategy needs Warfare and Philosophy and costs 1400 (480). A commissioned army's
+    Military Strategy needs Warfare and Philosophy and costs 1400 (480). An army's
     places, the raid war's squad count and a city's guards follow the owner's squad. The barbarians
     follow their band size instead (3, 4, 5 by the turn).
   - *Palace Guard* (`UNIT_PALACE_GUARD`): the capital's guards (HP 60, attack and defence 35, magic
@@ -891,15 +891,19 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   commission to a land army and takes it back at will. A commissioned army is left out of the
   curve up to 4 squads (20 places), musters from the pool, has its squads formed at each battle
   and has its soldiers promoted automatically. Adopting the civic commissions the largest armies
-  up to the cap. Leaving it drops every commission and restores ordinary squad editing. A land
-  group is named a Squad ("1st Squad") and an Army while commissioned; a name the player gave
-  stays.
+  up to the cap. Leaving it drops every commission, and those armies are groups again.
   Losing cities removes no commissions.
-- **Hero squads under Military State** (2026-12-20, docs/MUSTER.md section 7).
-  Ordinary forces are managed as a whole, including garrisons and uncommissioned
-  land groups. Heroes always have hand-set squads. The player can assign
-  ordinary soldiers to a hero on the same tile, move them between cells or
-  release them. Companions retain their parent affiliation while together
+- **Squads, groups and armies** (2026-12-21, docs/MUSTER.md sections 2 and 7). Under Military State
+  only an army's (a commissioned army's) squads are formed by the game. Groups that are not armies
+  and city garrisons keep squads their owner can arrange, Auto until then, as under any civic. This
+  makes the civic slightly stronger: from 2026-12-20 until then it made every squad without a hero
+  automatic, so a group past the cap on armies lost its squads for nothing. On screen a squad is 1
+  to 5 soldiers who battle together, a group is units that move together, and an army is a group
+  whose squads the game forms; `commission` is only the code's word. Default names in older saves
+  become `Nth Group` (`Nth Army` for an army).
+- **Hero squads** (2026-12-20, docs/MUSTER.md section 7). Heroes have hand-set squads under every
+  civic. The player can assign ordinary soldiers to a hero on the same tile, an army's too, move
+  them between cells or release them. Companions retain their parent affiliation while together
   and fight with their hero only. If the forces march separately the regular
   soldiers keep the army's identity and commission. Older saves with heroes
   in automatic lines open with separate hero formations.

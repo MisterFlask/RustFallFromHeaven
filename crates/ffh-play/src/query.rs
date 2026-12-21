@@ -53,7 +53,7 @@ pub enum Query {
     Civics { with: Vec<CivicType> },
     Religions,
     Players,
-    /// The Armies screen (docs/ARMIES.md): the human's armies and garrisons, with the units on
+    /// The Military screen (docs/ARMIES.md): the human's armies and garrisons, with the units on
     /// their way to each.
     Armies,
     /// The Governors screen (docs/GOVERNORS.md): who runs the cities, the priorities, the

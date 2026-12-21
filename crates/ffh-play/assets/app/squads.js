@@ -2,15 +2,17 @@
 // say of squads. A squad is a grid of 3 rows (front, middle, rear) by 3 lanes holding up to 5
 // places (a large unit fills two cells side by side and counts 2); one battle is one squad
 // against one squad. The board shows the squads of a plot (the `group` query's `squads`) or of an
-// army (the Armies screen's): drag a unit to a cell (an empty one: it moves; a unit there: the two
+// army (the Military screen's): drag a unit to a cell (an empty one: it moves; a unit there: the two
 // swap), to another squad, or to "New squad" (`squad_move`); on a touch screen tap the unit, then
 // the cell. A squad is Auto (arranged by the rules) until a unit is moved in or out of it; Auto
 // gives it back to the rules (`squad_auto`), Auto-sort deals the units of the ticked squads into as
 // few squads as hold them (`squad_sort`). Every change is the server's: the board sends the
 // command and redraws from the reply it is given.
 //
-// Under Military State only a hero's grid is editable. Ordinary troops, including
-// soldiers between battles, appear together by their parent army or garrison.
+// Words: a squad is 1 to 5 soldiers who battle together; a group moves together and is made of
+// squads the player can arrange; an army (Military State) is a group whose squads the game forms
+// at each battle (`dealt`). An army's soldiers have no grid here, so where a hero stands with an
+// army its soldiers are listed beside the hero's grid, to be chosen as companions.
 
 import { h, coarse } from "./dom.js";
 import { dname, unitLabel } from "./state.js";
@@ -28,14 +30,15 @@ addHelp({
     h(
       "ul",
       h("li", "One battle is one squad against one squad. A squad is a grid of 3 rows (front, middle, rear) by 3 lanes and holds up to 5 places. A large unit fills two cells side by side and counts 2."),
-      h("li", "Under Military State choose an army, garrison or hero in the strip to give orders. Open any portrait under the name to inspect that unit while the force stays selected. The game arranges ordinary troops. Use Roster to select individual units."),
-      h("li", "Open Hero squads to choose a soldier on the same tile, then an empty cell in the hero’s grid. You control the positions of the hero and their companions. Release a companion to return them to ordinary duty."),
+      h("li", "A group moves together and is made of squads you can arrange. Moving a unit by hand fixes its position. Auto lets the game arrange that squad again."),
+      h("li", "An army (Military State) is a group whose squads the game forms at each battle. You cannot arrange them."),
+      h("li", "A hero's squad is always arranged by hand. Choose a soldier on the same tile, then an empty cell in the hero’s grid. A companion from an army stays in the hero's squad until you release them."),
       h("li", "A city's guards form its guard squad. The game arranges it, and no other unit joins it."),
-      h("li", "Outside Military State you can also arrange ordinary squads. Moving a unit by hand fixes its position. Auto lets the game arrange that squad again."),
-      h("li", "New units join an ordinary squad with space in their preferred row or form a new squad. Only you can add a companion to a hero squad."),
+      h("li", "Under Military State the unit strip lists whole armies, groups, garrisons and heroes. Choose one to give it orders. Use Roster to select individual units."),
+      h("li", "New units join a squad of their group with space in their preferred row or form a new squad. Only you can add a companion to a hero's squad."),
       h("li", "Auto-sort packs units from the checked squads into as few squads as possible, placing the strongest front-line units first, and switches them back to Auto."),
       h("li", "! marks a unit standing outside the row where it has the most actions."),
-      h("li", "Under Military State the battle plan opens with your selected force when it can attack. Otherwise the strongest eligible formation goes first."),
+      h("li", "Under Military State the battle plan opens with the army, group or hero you selected when it can attack. Otherwise your strongest squad goes first."),
       h("li", "Among the squads that have fought the fewest battles this turn, the one with the best matchup against the attacker defends."),
       h("li", "To inspect another player’s squads, choose their tile and open Squads… in the tile panel. Hover over a unit for its card."),
       h("li", "Open the squad board from the unit panel. Drag a unit to a slot, or tap the unit and then its destination. Within a squad you can swap two units of the same size."),
@@ -102,21 +105,25 @@ async function send(c, done) {
 
 /** The squad board for `squads` (a `squads` listing), with `unitOf(id)` the view's unit and
  *  `changed()` called after each command (it re-reads the squads and redraws). `bodies`: show
- *  each squad's body (an army's name, a garrison, Loose) when the squads are of several.
+ *  each squad's body (a group's name, a garrison, Loose) when the squads are of several.
+ *  `army`: an army stands here. Its squads are the game's, so with a hero here its soldiers are
+ *  `recruits` (`[{label, units}]`), listed beside the heroes' grids.
  *  `readOnly`: another player's squads (the plot panel's Squads…): the grid and the unit cards,
  *  no ticks, no Auto, no moves. */
-export function squadBoard(squads, { unitOf, changed, readOnly = false, military = false, recruits = [], picked = null }) {
+export function squadBoard(squads, { unitOf, changed, readOnly = false, army = false, recruits = [], picked = null }) {
   if (readOnly) return readOnlyBoard(squads ?? [], unitOf);
-  const all_ = (squads ?? []).filter((s) => s.id != null && !s.dealt && !s.automatic && (!military || s.hero != null));
+  const all_ = (squads ?? []).filter((s) => s.id != null && !s.dealt);
   const guarded = all_.filter((s) => s.kind === "guard");
   const list = all_.filter((s) => s.kind !== "guard");
   const free = list.filter((s) => s.hero == null);
   const heroes = list.filter((s) => s.hero != null);
   for (const id of [...ticked]) if (!free.some((s) => s.id === id)) ticked.delete(id);
+  // The heroes' grids apart, with the army's soldiers beside them.
+  const workspace = army && heroes.length > 0;
   const bodies = new Set(list.map((s) => `${s.kind}:${s.army ?? s.city ?? ""}`));
-  const root = h("div.sq-board", { "data-squads": list.length, class: military ? "hero-board" : "" });
+  const root = h("div.sq-board", { "data-squads": list.length, class: workspace ? "hero-board" : "" });
   const redraw = (next = null) => {
-    const board = squadBoard(squads, { unitOf, changed, military, recruits, picked: next });
+    const board = squadBoard(squads, { unitOf, changed, army, recruits, picked: next });
     const restore = root.contains(document.activeElement);
     root.replaceWith(board);
     if (restore && next != null) board.querySelector(`.sq-unit[data-unit="${next}"]`)?.focus({ preventScroll: true });
@@ -128,13 +135,14 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, military
   const canRelease = (unit) => unit != null && heroes.some((s) => s.cells.includes(unit) &&
     s.cells.some((id) => id != null && id !== unit && unitOf(id)?.hero));
   const toNew = (unit) => {
-    if (!military || canRelease(unit)) return move(unit, null, null);
+    if (!workspace || canRelease(unit) || free.some((s) => s.cells.includes(unit))) return move(unit, null, null);
     redraw();
   };
   const unitName = (unit) => unit ? unitLabel(unit) : "Hero";
 
   const card = (s) => {
     const leader = s.hero != null ? unitOf(s.hero) : null;
+    const lead = workspace && s.hero != null;
     const attach = picked != null && !s.cells.includes(picked);
     const cells = [];
     for (let c = 0; c < 9; c++) {
@@ -178,7 +186,7 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, military
             style: pos,
             // The card with the board's squad and cell (the card's row plan and its line for a
             // unit outside its best row read them).
-            tip: () => unitTip({ ...u, squad: { id: s.id, num: s.num, cell: c, auto: s.auto, hero: s.hero } }, military
+            tip: () => unitTip({ ...u, squad: { id: s.id, num: s.num, cell: c, auto: s.auto, hero: s.hero } }, lead
               ? (u.hero ? "Move the hero within the grid." : "Choose a cell to reposition this companion or release them from duty.")
               : coarse() ? "Tap it, then tap a cell: it moves there (onto a unit: they swap)." : "Drag it to a cell (onto a unit: they swap), to another squad or to New squad."),
           },
@@ -218,7 +226,7 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, military
       ),
       !leader && bodies.size > 1 ? h("div.sq-body.dim", s.body) : null,
       h("div.sq-grid", labels, cells, tokens),
-      military ? h("button.small.sq-attach", {
+      lead ? h("button.small.sq-attach", {
         disabled: !attach || s.places >= s.max_places, onclick: () => move(picked, s.id, null),
         title: "Assign the selected soldier to a free cell in their preferred row when possible.",
       }, s.places >= s.max_places ? "Squad full" : "Assign here")
@@ -227,8 +235,11 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, military
   };
 
   const guardCards = guarded.map((s) => guardCard(s, unitOf));
-  if (military) {
-    if (!heroes.length) return h("p.dim", "Only heroes command hand-arranged squads under Military State. There are no heroes here.");
+  if (!list.length) {
+    root.append(army ? h("p.dim", "An army's squads are formed at each battle.") : null, h("div.sq-list", guardCards));
+    return root;
+  }
+  if (workspace) {
     const pickedUnit = picked != null ? unitOf(picked) : null;
     const release = canRelease(picked);
     const split = pickedUnit?.hero && release;
@@ -258,27 +269,22 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, military
           }, split ? "Separate heroes" : "Release companion"),
         ),
         h("div.sq-soldiers",
-          h("h4", "Available soldiers"),
+          h("h4", "Army soldiers"),
           recruits.length ? recruits.map((group) => h("section.sq-recruits",
             h("div.sq-origin", group.label, h("span.dim", ` · ${group.units.length}`)),
             h("div.sq-choices", group.units.map((u) => {
               const badge = promotionBadge(u, changed);
               return badge ? h("span.promotion-tile", token(u), badge) : token(u);
             })),
-          )) : h("p.dim", "No other soldiers here can join a hero."),
+          )) : h("p.dim", free.length ? "Choose a soldier from the squads below." : "No other soldiers here can join a hero."),
           h("p.dim.small", "Companions fight with their hero. Release them to return them to their army or garrison."),
         ),
       ),
     );
-    wire(root, { list, move, toNew, redraw, picked });
-    return root;
   }
   const all = free.length > 0 && free.every((s) => ticked.has(s.id));
   const n = free.filter((s) => ticked.has(s.id)).length;
-  if (!list.length) {
-    root.append(h("div.sq-list", guardCards));
-    return root;
-  }
+  const rest = workspace ? free : list;
   root.append(
     free.length ? h(
       "div.sq-bar",
@@ -298,7 +304,8 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, military
       ),
       h("span.dim.small.sq-hint", coarse() ? "Tap a unit, then a cell." : "Drag a unit to a cell or a squad."),
     ) : null,
-    h("div.sq-list", list.map(card), guardCards, h("div.sq-new", { "data-new": 1, class: picked !== null ? "target" : "" }, "New squad")),
+    rest.length || guardCards.length ? h("div.sq-list", rest.map(card), guardCards,
+      rest.length ? h("div.sq-new", { "data-new": 1, class: picked !== null ? "target" : "" }, "New squad") : null) : null,
   );
   wire(root, { list, move, toNew, redraw, picked });
   return root;
@@ -365,7 +372,7 @@ export function readOnlyGrid(s, unitOf, chip = null) {
           "aria-label": `${name}${u.level !== undefined ? `, level ${u.level}` : ""}, ${ROWS[row].toLowerCase()}, lane ${(c % LANES) + 1}`,
           class: span > 1 ? "large" : "",
           style: pos,
-          tip: () => unitTip({ ...u, squad: { id: s.id, num: s.num, cell: c, auto: s.auto, hero: s.hero, automatic: s.automatic, dealt: s.dealt } }, null),
+          tip: () => unitTip({ ...u, squad: { id: s.id, num: s.num, cell: c, auto: s.auto, hero: s.hero, dealt: s.dealt } }, null),
         },
         u.type !== null ? unitFigure(u.type, u.owner, span > 1 ? 40 : 30, undefined, u.look) ?? h("span.sq-abbr", name.slice(0, 2)) : h("span.sq-abbr", "?"),
         u.level !== undefined ? h("span.sq-lv", String(u.level)) : null,
@@ -396,7 +403,7 @@ function readOnlyBoard(list, unitOf) {
   const label = (s) => {
     const hero = s.hero != null ? unitOf(s.hero) : null;
     if (hero) return unitLabel(hero);
-    if (s.automatic || s.dealt) return s.kind === "loose" ? "Troops" : s.body;
+    if (s.dealt) return s.body;
     return squadName(s);
   };
   return h(
@@ -409,7 +416,7 @@ function readOnlyBoard(list, unitOf) {
           "div.sq-card",
           { "data-squad": s.id },
           h("div.sq-head", h("span.sq-name", label(s)), h("span.sq-count", { title: "A large unit takes two places." }, `${s.places}/${s.max_places ?? 5}`)),
-          bodies.size > 1 && s.hero == null && !s.automatic && !s.dealt ? h("div.sq-body.dim", s.body) : null,
+          bodies.size > 1 && s.hero == null && !s.dealt ? h("div.sq-body.dim", s.body) : null,
           readOnlyGrid(s, unitOf),
         ),
       ),
@@ -526,7 +533,7 @@ function wire(root, { list, move, toNew, redraw, picked }) {
 /**
  * The Military State strip shows commands on this tile. A soldier retains its parent army
  * or garrison while assigned to a hero. Give its one portrait to the hero, before looking
- * at the parent. A battle's current automatic lineup plays no part in this grouping.
+ * at the parent. The squad an army fields now plays no part in this grouping.
  */
 export function commandGroups(units) {
   const groups = new Map();
@@ -567,8 +574,8 @@ export function boardUnits(units, squads) {
   for (const s of squads ?? []) {
     s.cells.forEach((id, cell) => {
       if (id == null || placements.has(id)) return;
-      const { id: squad, num, hero, auto, automatic, dealt } = s;
-      placements.set(id, { id: squad, num, hero, cell, auto, automatic, dealt });
+      const { id: squad, num, hero, auto, dealt } = s;
+      placements.set(id, { id: squad, num, hero, cell, auto, dealt });
     });
   }
   return units.map((u) => ({ ...u, squad: placements.get(u.id) ?? null }));

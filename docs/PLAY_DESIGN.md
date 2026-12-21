@@ -803,9 +803,10 @@ The interface has changed most since the phases. What was decided, with where it
   refuses is left out, one refused only for the moment is greyed.
 * **The strip on the unit card always shows the whole tile**, the selected units lit (the owner's
   decision, 2026-12-19). Before, it left the selected ones out when several were selected.
-* **Squad and Army** (2026-12-19): a hand-managed body is a Squad, one formed under Military State an
-  Army. Before, both were armies and the second a "commissioned army"; the protocol still says so
-  (docs/MUSTER.md).
+* **Squad, group and army** (the owner's words, 2026-12-21): a squad is 1 to 5 soldiers who battle
+  together, a group is units that move together, and an army is a group under Military State whose
+  squads the game forms. Before, a group was an "army" (until 2026-12-19) and then a "Squad"; the
+  protocol still says `army` (docs/MUSTER.md, section 2).
 * **Promotions are given to one squad member at a time** (2026-12-19), from the panel, a portrait or a
   formation. Before, the order went to every member that could take it.
 * **Every battle opens at 1×**, with the speeds beside Replay (2026-12-17), and the leaders' portraits

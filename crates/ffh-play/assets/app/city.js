@@ -921,7 +921,7 @@ function queueView(c, remove, { compact = false } = {}) {
             h("span.order-name", orderName(o.order, o.type)),
             h("span.dim.order-turns", o.turns !== null ? ` ${turns(o.turns)}` : ""),
             // A muster pick (docs/MUSTER.md): a lead order, labelled with its army.
-            o.muster ? h("span.muster-tag", { title: "Joins the army when trained. A lead order: it stays ahead of the city's own orders." }, `${hd2dSkin() ? "" : " · "}Muster: ${o.muster}`) : o.empire ? h("span.dim.empire-tag", hd2dSkin() ? "Empire order" : " · empire order") : null,
+            o.muster ? h("span.muster-tag", { title: "Joins the group when trained. A lead order: it stays ahead of the city's own orders." }, `${hd2dSkin() ? "" : " · "}Muster: ${o.muster}`) : o.empire ? h("span.dim.empire-tag", hd2dSkin() ? "Empire order" : " · empire order") : null,
             // The exe pops an order only while the queue holds more than one (CvGameInterface
             // `getOrderQueueLength() > 1`); the only order is replaced by choosing another.
             // In a governed city only an empire order comes off (the governor resumes after it).

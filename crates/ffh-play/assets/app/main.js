@@ -606,7 +606,7 @@ function onKey(ev) {
     const layer = { 1: "terrain", 2: "political", 3: "yield", 4: "sea", 5: "trade" }[k];
     if (layer) return handled(), setLayer(layer);
   }
-  // Shift+F5: Trade (docs/TRADE.md, section 9), beside F5's Armies.
+  // Shift+F5: Trade (docs/TRADE.md, section 9), beside F5's Military.
   if (k === "F5" && ev.shiftKey && !ctrl && !ev.altKey) {
     handled();
     return openScreen("trade");

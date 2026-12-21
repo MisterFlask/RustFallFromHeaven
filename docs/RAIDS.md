@@ -149,12 +149,12 @@ docs/HUMAN.md, "Raids"; shots in `docs/shots/raids/`, made by `tools/raids-shots
   the remainder 1 to the 1st Army.` with several raiders, `2nd Army: 9 + 100% (Raiders) = 18
   gold.`; the percents are the city's yield modifier over 100, with and without the raid). Refused
   (`army_raid_refusal`), it is shown disabled with the reason in red first in its tooltip (`why`).
-  (The texts name the army's group: since 2026-12-19 that is a "1st Squad" unless it was formed into
-  an Army under Military State, docs/ARMIES.md.) Not shown on no enemy countryside. While the army holds the order: `Stop raiding` (`army:
+  (The texts name the army's group: that is a "1st Group" unless it was formed into an
+  army under Military State, docs/ARMIES.md.) Not shown on no enemy countryside. While the army holds the order: `Stop raiding` (`army:
   "stop_raid"`, `army_station` with no station; tooltip `The 2nd Army ends its Raid order on
   Prespur.`).
 - **The army's line.** A land army's `station` (`{kind: none}` or `{kind: raid, city, text,
-  holds}`): `Raiding Prespur.` on the unit panel's army line and on the Armies screen's row, with a
+  holds}`): `Raiding Prespur.` on the unit panel's army line and on the Military screen's row, with a
   `Stop raiding` button there; an order that no longer holds says `Raiding Prespur: ends at the
   end of your turn (the war ended).`
 - **The pillage order** on fields is shown disabled with `Fields are raided, not pillaged.`
@@ -362,14 +362,14 @@ pub fn unit_pillage_refusal(&self, u: UnitId, plot: PlotIdx) -> Option<&'static 
 
 ### Decisions beyond the text
 
-- **Refusal texts** (`army_raid_refusal`): `No such army.`, `A fleet does not raid.`, `The
-  barbarians do not raid.`, `The army is disbanding.`, `No such city.`, `Barbarian cities are not
-  raided.`, `Requires war with the city's owner.`, `The army is not on the map.`, `The army is not
-  on the city's countryside.`, `The countryside is stripped.`, `The army raids this city
+- **Refusal texts** (`army_raid_refusal`): `No such group.`, `A fleet does not raid.`, `The
+  barbarians do not raid.`, `The group is disbanding.`, `No such city.`, `Barbarian cities are not
+  raided.`, `Requires war with the city's owner.`, `The group is not on the map.`, `The group is not
+  on the city's countryside.`, `The countryside is stripped.`, `The group raids this city
   already.` An army may take the order with no moves left.
-- **Ending reasons** (`army_raid_end_reason`, the messages' and `raid_end`'s words): `the army is
+- **Ending reasons** (`army_raid_end_reason`, the messages' and `raid_end`'s words): `the group is
   gone`, `the city is gone`, `the city changed hands` (a captured city is a new `CityId`, so this
-  is the city's team becoming the raider's), `the war ended`, `the army left the countryside`,
+  is the city's team becoming the raider's), `the war ended`, `the group left the countryside`,
   `the countryside is stripped`; and by the order's ending: `a move order`, `an attack`, `its
   order` (its owner ended it), `driven off`. An order that no longer holds is not valid at once
   (`army_raid_city` is `None`, the city's raiders leave it out) and is cleared, with its message,

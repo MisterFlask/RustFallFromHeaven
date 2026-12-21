@@ -11,7 +11,7 @@ shore fire in `crates/ffh-core/src/engagement/shore.rs`, tests in `crates/ffh-co
 with section 8's Patrol bullet and the transports' range test; its client in `crates/ffh-play`
 (`view/seas.rs`, `app/seas.js`, `app/sea.js`; docs/HUMAN.md); phase 3 (section 7, fleets) built in
 the rules (`crates/ffh-core/src/army/fleet.rs`), the AI (`crates/ffh-ai/src/warships.rs` gives the
-standing orders) and the client (the Armies screen's Fleets section), tests in
+standing orders) and the client (the Military screen's Fleets section), tests in
 `crates/ffh-core/tests/fleets.rs`; phase 4 (section 9, outposts) in `crates/ffh-core/src/outposts.rs`.
 This game's own rules, not FFH2's (the owner's direction, 2026-11-10: the naval game inherited from
 Civ4 is irrelevant and there are no colonial adventures). Marked **(default)**: a value or rule chosen
@@ -770,7 +770,7 @@ pointer:
 - the battle preview and report: each side's ships that fire, with their shots;
 - a **Seas** screen: one row per sea the player has seen: name, control, your strength, the
   enemy's, your ports on it, your lanes through it; a click shows the sea on the map;
-- the Armies screen gains a **Fleets** section (phase 3): ships, standing order (a selector:
+- the Military screen gains a **Fleets** section (phase 3): ships, standing order (a selector:
   none, Patrol with a sea, Escort with its target), wear;
 - the Cities list shows outposts as rows marked `outpost`, with the lane's state, and a `Raise to
   city (150 gold)` action in the outpost's panel (phase 4);
