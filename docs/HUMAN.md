@@ -1280,10 +1280,11 @@ attack; Attack or `Enter`), **the battle** (the log played
 one action at a time as a snap, the owner's pick of the battle-feel spike, 2026-10-31: every
 unit breathes; with the punch pack of 2026-11-29 (the same pick: all key frames, no narrator's
 line) a melee attacker dashes in over 70 ms, afterimages behind it, to stand in front of its
-target on the target's own lane, so every melee blow reads across the screen (a shot, a spell or
-a heal keeps a 20 ms still lead); on the contact frame the pair cuts to its impact poses (the
-strike strip's contact frame and the target's flinch frame where the unit has anim-sprint frames,
-else the attacker's lunge and the target's flinch from `app/pose`), lifted above the field with an
+target on the target's own lane, so every melee blow reads across the screen.
+Shots and heals have a 20 ms lead. A spell gathers at the caster's hand.
+The actor holds the pose for the action in the log through impact and return.
+A Horse Archer shoots with a bow, charges with a lance and draws a blade for
+a close strike when the terrain breaks a charge. The pair appears above the field with an
 ink outline, and everything staged freezes for a hit-stop (130 ms on a crit, 110 on a kill, else
 60 to 110 by the share of the target's HP the blow took, x0.8 for a plain ranged hit; none on a
 miss or a heal) under a four-point star at the contact, the struck in a full white flash; on crits
@@ -1342,11 +1343,11 @@ its HP bar while it lasts, which is the rest of the battle (a hex that only make
 actions wears off with their last skip; an arrow up in the spell's colour, an arrow down for a hex;
 `battle_spellfx.js`); a bombard lunges and its blow lands as one held
 image (the impact card, `app/fx`: the rubble arrives fast over the target, brakes hard, holds and
-fades, larger over a splash's group; anim-sprint/ANIMATING_UNITS.md, "Impact cards and key poses"), a
-ranger stays on his cell and his hawk strikes for him (his card), splash targets snap together, a
-knock-back eases
-back a row on the return, an escape leaves after it; no shake, no impact frame and no close-up
-under reduced motion; each side's
+fades, larger over a splash's group, as described in anim-sprint/ANIMATING_UNITS.md under
+"Impact cards and key poses"). For a shot, a Ranger sends its hawk or uses its primary's
+weapon. For a strike, it closes the distance. Splash targets react together. Knock-back moves
+the target back one row during the return. A unit that escapes leaves the field afterward.
+Reduced motion turns off shake, the impact frame and the close-up. Each side shows its
 standing units, with its flag, its leader's portrait and name, and its role (**Attacking**, at the
 top left, or **Defending**, at the top right). On contact the leader whose unit
 takes damage or leaves the line looks dismayed, and the other looks smug. A clean dodge

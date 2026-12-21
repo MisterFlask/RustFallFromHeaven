@@ -71,9 +71,11 @@ unit with a career can no longer pick them.
 The promotion menu previews each martial choice on the selected unit. The map,
 unit card, formation and battle use the same primary. A secondary specialty
 leaves the figure unchanged. A Witch Hunter wears a buckled hat with a wide brim.
-Melee Witch Hunters carry a sword and lantern. Mounted Witch Hunters carry a
-crossbow if their unit type can shoot from any formation row and a sword otherwise.
-Changing rows during battle leaves the weapon unchanged.
+A Witch Hunter on foot carries a sword and lantern into melee. A mounted
+Witch Hunter who can shoot carries a crossbow on the map. In a replay the
+action determines the weapon. The same rider fires from the saddle, lowers
+a weapon for a charge and swings at close range if the terrain breaks the
+charge. A spell uses a casting gesture even on a unit with a physical weapon.
 
 Each full set has 37 class and primary combinations across melee (8), mounted (7),
 recon (6), archers (5), healing disciples (6) and other disciples (5). The two
@@ -117,11 +119,13 @@ gates Physician.
 The art lives in `tools/m7/roster/units/unit_role_*.png`. Recruit filenames end
 in `_untrained` and identify the body and starting equipment. Specialist filenames
 identify the body, class and primary. `assets/app/unit_art.js` selects and paints
-the figure at load time. All 156 recruit figures and 386 specialists have separate
-attack, hit and dodge drawings in `assets/app/pose/`. A healer uses the attack
-drawing for its action. The asset tests check the six complete sets and twelve
-unit-specific sets against the promotion data. They also check the portrait,
-idle strip and combat poses for every figure.
+the figure at load time. All 156 recruit figures and 386 specialists have
+separate drawings in `assets/app/pose/` for their supported attacks, hits
+and dodges. A healer can mend an ally, cast a learned spell or strike in
+melee. A defensive strike uses the shooting pose. The tests resolve the
+attacks of each eligible unit with its primary, including units from cards
+and bodies gained through conversion. They also check the portrait, idle
+strip and metal tint regions for every figure.
 
 ## Martial archetypes
 

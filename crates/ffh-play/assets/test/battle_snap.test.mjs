@@ -11,7 +11,7 @@ import * as S from "../app/battle_snap.js";
 import { KEY_POSES } from "../app/key_poses.js";
 import { STRIKE_HIT, ANIMS, figOf, faceFlip, animated, loadArt, idlePic, pic, deadPic, leanTurn, geom, cellXY, fieldArt, gateArt, MISSILES, PORTRAIT_FRAMES, battleLayout, superOf } from "../app/battle_stage.js";
 import { FIXTURES } from "../app/battle_fixture.js";
-import { WIND } from "../app/battle_spellfx.js";
+import { WIND, handOf } from "../app/battle_spellfx.js";
 
 const events = Object.values(FIXTURES).flatMap((fx) => fx.logs.flatMap((l) => l.log.events));
 const hit = (o = {}) => ({ target: 1, dmg: 1500, ...o });
@@ -48,6 +48,10 @@ test("idle-only fighters loop independently of strike and death sets, including 
     }
   }
   assert.equal(pic(fighters[4], [], "strike", STRIKE_HIT).sx, 4 * 160);
+  assert.ok(!requested.has("warrior_cast.png"), "a formation needs no contact frames");
+  await loadArt({ fighters, sides: [], events: [ev("Shoot", [hit()], { note: "Mutation" })] });
+  assert.ok(requested.has("warrior_cast.png"));
+  assert.ok(requested.has("spines_front.png"));
 });
 
 /** The frame of strip `anim` shown `ms` into it. */
@@ -319,24 +323,80 @@ test("key poses: a unit without strips holds its one attack or hit frame for the
   assert.equal(S.poseOf({ kind: "bombard", actor: true }, ph(P, 300), false, null, new Set(["hit"])).anim, null);
 });
 
-test("a unit's own card: the ranger's strike is his hawk, landing from his cell, timed as a strike", () => {
+test("a unit's own card: the battering ram strikes from its cell and keeps melee timing", () => {
   const e = ev("Strike", [hit()]);
-  const P = S.planOf(e, "hawk");
-  // its beat is a strike's, its hit-stop a shot's, from his cell with no dash-in
+  const P = S.planOf(e, "ram");
+  // its beat is a strike's, its hit-stop a shot's, from its cell with no dash-in
   const M = S.planOf(e);
-  assert.deepEqual([P.melee, P.ranged, P.hold - P.stop, P.card, S.impactOf(P)], [false, true, M.hold - M.stop, "hawk", "hawk"]);
+  assert.deepEqual([P.melee, P.ranged, P.hold - P.stop, P.card, S.impactOf(P)], [false, true, M.hold - M.stop, "ram", "ram"]);
   assert.deepEqual([P.stop, P.pre, P.impact], [Math.round(M.stop * 0.8), 0, S.LEAD]);
-  assert.equal(S.rolesOf(e, "hawk").get(0).kind, "shoot", "he stays on his cell");
+  assert.equal(S.rolesOf(e, "ram").get(0).kind, "shoot", "it stays on its cell");
   const at = (b) => ({ x: [100, 400][b], y: [200, 300][b], large: false });
-  const st = S.stageOf(e, at, 1, "hawk");
+  const st = S.stageOf(e, at, 1, "ram");
   const a = st.roles.get(0);
   const along = a.off[0] * st.dir[0] + a.off[1] * st.dir[1];
-  assert.ok(along > 4 && along < 8, "he steps into the release, no lunge across the field");
+  assert.ok(along > 4 && along < 8, "it drives forward, no lunge across the field");
   assert.equal(st.sparks.length, 0);
   assert.equal(S.poseOf({ kind: "shoot", actor: true }, S.phaseOf(P, 300), false, null, new Set(["attack"])).anim, "attack");
   // without a card a strike stays melee; a heal ignores the card
   assert.equal(S.planOf(e).melee, true);
-  assert.equal(S.planOf(HEAL, "hawk").card, null);
+  assert.equal(S.planOf(HEAL, "ram").card, null);
+});
+
+test("a horse archer holds the resolved attack through the approach, impact and return", () => {
+  const snap = new S.Snap({
+    feet: (b) => [100 + 300 * b, 200], onField: () => true, large: () => false,
+    side: (b) => b, bar: () => null, reduced: () => false, shot: () => "arrows",
+  });
+  const keys = new Set(KEY_POSES.role_human_mounted_untrained);
+  // Same horse and rider. A charge grounded by terrain or a city comes through as Strike.
+  for (const [kind, pose, card] of [
+    ["Charge", "charge", null], ["Strike", "melee", null], ["Stab", "melee", null],
+    ["Shoot", "attack", "arrows"], ["DefStrike", "attack", "arrows"],
+    ["Spell", "cast", "spell_fire"], ["Cast", "cast", "spell_fire"],
+  ]) {
+    const P = snap.begin(ev(kind, [hit({ miss: true })], { fx: "fire" }), 0, 1);
+    assert.equal(S.impactOf(P), card, kind);
+    const actor = snap.cur.roles.get(0);
+    for (const t of [P.pre ? -1 : 0, 0, P.hold - 1, P.hold + P.ret - 1]) {
+      const phase = snap.phase(t + P.impact);
+      const held = S.poseOf(actor, phase, false, null, keys);
+      assert.deepEqual([held.anim, held.lean, held.scale], [pose, 0, 1], kind);
+      assert.equal(S.poseOf(actor, phase, false, null, new Set(["attack"])).anim, "attack");
+    }
+    const target = snap.cur.roles.get(1);
+    assert.equal(S.poseOf(target, snap.phase(P.impact), false, null, keys).anim, "dodge");
+  }
+});
+
+test("self-targeting magic keeps the caster's gesture as well as the target's glow", () => {
+  const heal = { ...HEAL, target: 0, heal: { target: 0, amount: 800 } };
+  const ward = ev("Spell", [], { charm: { enemy: false }, charmed: [0, 1] });
+  const keys = new Set(KEY_POSES.role_human_healer_physician);
+  for (const [e, kind, anim] of [[heal, "healed", "attack"], [ward, "charmed", "cast"], [{ ...heal, note: "Recovery" }, "healed", null]]) {
+    const r = S.rolesOf(e).get(0);
+    const p = S.poseOf(r, S.phaseOf(S.planOf(e), 50), false, null, keys);
+    assert.deepEqual([r.kind, r.actor, p.anim], [kind, false, anim]);
+    assert.ok(p.glow);
+  }
+  assert.equal(S.rolesOf(ward).get(1).action, undefined);
+  // The caster faces the enemy even if the first friendly target stands behind it.
+  assert.deepEqual(handOf([100, 100], 0), [143, 40]);
+  assert.deepEqual(handOf([100, 100], 1), [57, 40]);
+});
+
+test("a spell, a mutation and a melee strike each supersede the shooter's usual projectile", () => {
+  const ranger = figOf({ side: 0, unit_type: "UNIT_RANGER" }, null);
+  assert.deepEqual([ranger.card, ranger.shot], [null, "hawk"]);
+  assert.equal(S.planOf(ev("Strike", [hit()]), ranger.card).melee, true);
+  const spell = S.planOf(ev("Spell", [hit()], { fx: "frost" }), "ram");
+  assert.deepEqual([spell.pre, spell.card, S.impactOf(spell)], [WIND, null, "spell_frost"]);
+  const e = ev("Shoot", [hit()], { note: "Mutation" });
+  const P = S.planOf(e, "arrows");
+  assert.equal(S.impactOf(P), "spines");
+  const actor = S.rolesOf(e, "arrows").get(0);
+  const keys = new Set(KEY_POSES.role_human_adept_untrained);
+  assert.equal(S.poseOf(actor, S.phaseOf(P, 0), false, null, keys).anim, "shoot");
 });
 
 test("captions: the attack's name over the field for all but a plain strike or shot", () => {
@@ -355,7 +415,7 @@ test("ranged cards: a unit's shots and bombards land as its card, its other blow
   assert.equal(figOf({ side: 0, unit_type: "UNIT_CANNON" }, null).shot, "cannonshot");
   assert.equal(figOf({ side: 0, unit_type: "UNIT_SLINGER" }, null).shot, "sling");
   assert.equal(figOf({ side: 0, unit_type: "UNIT_ARQUEBUS" }, null).shot, "musket");
-  // the battering ram strikes as a melee unit: its every blow is its card, as the ranger's hawk
+  // the battering ram strikes as a melee unit: its every blow is its card, even on a miss
   assert.deepEqual([figOf({ side: 0, unit_type: "UNIT_BATTERING_RAM" }, null).card, figOf({ side: 0, unit_type: "UNIT_BATTERING_RAM" }, null).shot], ["ram", null]);
   assert.equal(figOf({ side: 0, unit_type: "UNIT_CATAPULT" }, null).shot, null, "the catapult keeps the rubble");
   const env = { feet: (b) => [100 + 300 * b, 200], onField: () => true, large: () => false, side: (b) => b, bar: () => null, reduced: () => false, card: () => null, shot: () => "arrows" };
@@ -602,7 +662,7 @@ test("directional missiles face the victim from either side, including the left-
   const im = { width: 80, height: 92 };
   for (const dx of [-1, 1]) {
     snap.cur = { dir: [dx, 0] };
-    for (const card of ["arrows", "javelin", "bolt"]) {
+    for (const card of ["arrows", "javelin", ...MISSILES]) {
       let flip = false;
       const g = { save() {}, restore() {}, translate() {}, scale(x) { flip = x < 0; }, drawImage() {} };
       snap.drawProjectile(g, { t: 0, hold: true }, "front", card, im, { feet: [500, 400], scale: 1 });
@@ -611,13 +671,18 @@ test("directional missiles face the victim from either side, including the left-
   }
 });
 
-test("each declared dodge is a packed key pose and each single-layer missile has a foreground", () => {
+test("each declared pose has a packed frame and each single-layer missile has a foreground", () => {
   for (const [unit, poses] of Object.entries(KEY_POSES)) {
-    if (!poses.includes("dodge")) continue;
-    const pic = fs.readFileSync(new URL(`../app/pose/${unit}_dodge.png`, import.meta.url));
-    // Basium spreads his wings in the dodge. Like his lunge, it uses the large-unit width/2 anchor.
-    const width = unit === "basium" ? 192 : 160;
-    assert.deepEqual([pic.readUInt32BE(16), pic.readUInt32BE(20), pic[24], pic[25]], [width, 128, 8, 6], unit);
+    for (const pose of poses) {
+      const file = `../app/pose/${unit}_${pose}.png`;
+      const pic = fs.readFileSync(new URL(file, import.meta.url));
+      const width = pic.readUInt32BE(16), height = pic.readUInt32BE(20);
+      assert.deepEqual([pic[24], pic[25]], [8, 6], file); // RGBA
+      // The feet stay at the bottom centre, including on larger action frames.
+      assert.ok(width >= 160 && width % 2 === 0 && height >= 128, file);
+      // Basium spreads his wings in the dodge.
+      if (pose === "dodge") assert.deepEqual([width, height], [unit === "basium" ? 192 : 160, 128], file);
+    }
   }
   for (const key of MISSILES) assert.ok(fs.existsSync(new URL(`../app/fx/${key}_front.png`, import.meta.url)), key);
   for (const f of Object.values(FIXTURES).flatMap((fx) => fx.logs.flatMap(({ log }) => log.fighters))) {

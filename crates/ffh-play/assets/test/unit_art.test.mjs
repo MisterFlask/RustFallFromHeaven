@@ -6,6 +6,7 @@ import { SPRITES } from "../app/iso/sprites.js";
 import { KEY_POSES } from "../app/key_poses.js";
 import { POSE_WEAPONS } from "../app/pose_weapons.js";
 import { recruitLook, unitSpriteKeys } from "../app/iso.js";
+import { phaseOf, planOf, poseOf, rolesOf } from "../app/battle_snap.js";
 import { ANIMS, PORTRAIT_FRAMES, figOf } from "../app/battle_stage.js";
 import { drawInsignia, paintUnit, roleSprite, unitStyle } from "../app/unit_art.js";
 import { civDye } from "../app/r3d/hd2d/civdye.js";
@@ -73,7 +74,7 @@ test("recruits show their starting kit on the map and in combat before choosing 
       assert.equal(fig.style.dye, "bannor");
       assert.equal(fig.style.tier, UnitType[type].tier);
       assert.equal(fig.style.metal, 3);
-      assert.deepEqual(fig.poses, new Set(["attack", "hit", "dodge"]));
+      assert.deepEqual(fig.poses, new Set(KEY_POSES[fig.short]));
     }
   }
   assert.equal(roleSprite(axeman, { primary: null }), "unit_role_human_axeman_untrained");
@@ -143,7 +144,7 @@ test("a special body without a specialist drawing keeps its own poses and gains 
     const fig = figOf({ side: 0, unit_type: type, look }, [{ civ: 0 }]);
     assert.equal(fig.key, key);
     assert.equal(fig.style.seal, "duelist");
-    assert.deepEqual(fig.poses, new Set(["attack", "hit", "dodge"]));
+    assert.deepEqual(fig.poses, new Set(KEY_POSES[fig.short]));
   }
 });
 
@@ -201,21 +202,128 @@ test("faction troops keep their body and show every legal primary on the map and
       assert.equal(fig.style.tier, u.tier);
       assert.equal(fig.style.dye, "bannor");
       assert.equal(fig.style.seal, null);
-      assert.deepEqual(fig.poses, new Set(["attack", "hit", "dodge"]));
+      assert.deepEqual(fig.poses, new Set(KEY_POSES[fig.short]));
     }
   }
   assert.equal(seen.size, 5 * 8 + 2 * 6 + 5 * 7);
 });
 
-test("every recruit and archetype figure has a portrait, an idle strip and three distinct combat poses", () => {
-  const poses = ["attack", "dodge", "hit"];
+function attackPose(fig, kind, shot = null) {
+  const hit = { target: 1, dmg: 100 };
+  const e = kind === "Heal"
+    ? { actor: 0, kind, heal: { target: 1, amount: 100 }, hits: [] }
+    : { actor: 0, kind, hits: [hit] };
+  const card = kind === "Shoot" ? shot : fig.card;
+  const actor = rolesOf(e, card).get(0);
+  return poseOf(actor, phaseOf(planOf(e, card), 0), !!fig.anim, null, fig.poses).anim;
+}
+
+function checkAttacks(u, fig, kinds) {
+  const used = new Map();
+  for (const kind of kinds) {
+    const anim = attackPose(fig, kind, fig.shot);
+    const label = [u.type, fig.short, kind].join(" ");
+    assert.ok(fig.poses.has(anim) || (fig.anim && anim === "strike"), label);
+    if (kind === "Shoot" && u.unit_combat !== "UNITCOMBAT_ADEPT") assert.ok(fig.shot, label);
+    assert.ok(!used.has(anim), label + " doubles as " + used.get(anim));
+    used.set(anim, kind);
+  }
+}
+
+test("every role, recruit and hero has a distinct drawing for each of its possible attacks", () => {
+  // Include card units and converted bodies. A figure can serve several units, each
+  // bringing different rows, defensive strikes or equipment to the same primary.
+  const cards = new URL("../../../../data/json/cards/", import.meta.url);
+  const cardUnits = fs.readdirSync(cards).filter((f) => f.endsWith(".jsonc")).flatMap((f) =>
+    JSON.parse(fs.readFileSync(new URL(f, cards), "utf8").replace(/\/\/.*$/gm, "")).units ?? []);
+  const races = [null, ...PromotionType.flatMap((p, i) => p.race ? [i] : [])];
+  const seen = new Set();
+  for (const u of [...units, ...cardUnits]) {
+    const combat = UnitCombatType.findIndex((c) => c.type === u.unit_combat);
+    if (!u.unit_combat || !u.engage_rows || u.no_experience) continue;
+    const healer = u.engage_rows.some((r) => r.action === "HEAL");
+    const rows = u.engage_rows.map(({ action, count }) => ({ kind: action[0] + action.slice(1).toLowerCase(), n: count }));
+    // A charge may resolve as a strike. Teach Spellcasting can give a non-mage a spell,
+    // and a Chaos mutation can let an adept shoot or strike from an otherwise magical kit.
+    const kinds = new Set(rows.filter((r) => r.n && r.kind !== "None").map((r) => r.kind === "Stab" ? "Strike" : r.kind));
+    if (kinds.has("Charge") || u.unit_combat === "UNITCOMBAT_ADEPT") kinds.add("Strike");
+    if (u.defensive_strike_chance || u.unit_combat === "UNITCOMBAT_ADEPT") kinds.add("Shoot");
+    if (u.unit_combat !== "UNITCOMBAT_ANIMAL") kinds.add("Spell");
+    if (u.engage_first_pass?.action === "BOMBARD") kinds.add("Bombard");
+    // The Champion event can grant Hero to a veteran. It then uses its original unit art.
+    checkAttacks(u, figOf({ side: 0, unit_type: u.type, look: { hero: true } }, []), kinds);
+    if (combat < 0 || u.free_promotions?.PROMOTION_HERO) continue;
+    const type = add(u.type.slice(5), combat, u.tier, healer);
+    UnitType[type].battle = { engage_rows: rows };
+    const primaries = PromotionType.flatMap((p, i) =>
+      p.type.startsWith("PROMOTION_ARCHETYPE_") && p.unit_combats[u.unit_combat] && (healer || p.training !== "PHYSICIAN") ? [i] : []);
+    for (const primary of [null, ...primaries]) for (const race of races) {
+      const look = { primary, race };
+      if (!roleSprite(type, look)) continue;
+      const fig = figOf({ side: 0, unit_type: type, look }, [{ civ: 0 }]);
+      checkAttacks(u, fig, kinds);
+      seen.add(fig.key);
+    }
+  }
+  assert.deepEqual(seen, new Set(Object.keys(SPRITES).filter((k) => k.startsWith("unit_role_"))));
+});
+
+test("a mounted Witch Hunter changes weapon with the action and keeps the primary outfit", () => {
+  const type = troop("HORSE_ARCHER");
+  const look = { primary: promo("ARCHETYPE_WITCH_HUNTER"), race: promo("DARK_ELF") };
+  const fig = figOf({ side: 1, unit_type: type, look }, [{}, { civ: 0 }]);
+  assert.equal(fig.short, "role_dark_elf_mounted_witch_hunter");
+  assert.equal(fig.shot, "quarrel");
+  assert.deepEqual(["Charge", "Strike", "Shoot", "Spell"].map((k) => attackPose(fig, k, fig.shot)),
+    ["charge", "melee", "attack", "cast"]);
+});
+
+test("a shared recruit draws its own ranged weapon and a trained unit fires its primary's projectile", () => {
+  function figure(name, primary = null, hero = false) {
+    const look = { primary: primary && promo("ARCHETYPE_" + primary), hero };
+    return figOf({ side: 0, unit_type: troop(name), look }, [{ civ: 0 }]);
+  }
+  for (const [unit, card, pose] of [
+    ["SCOUT", "knives", "shoot"], ["RANGER", "hawk", "hawk"], ["HUNTER", "arrows", "arrows"],
+    ["DEVOUT", "sunlance", "sunlance"], ["REVELERS", "vial", "vial"], ["DIVIDED_SOUL", "phantom", "phantom"],
+  ]) {
+    const fig = figure(unit);
+    assert.equal(fig.short, "role_human_recon_untrained");
+    assert.equal(fig.shot, card);
+    assert.equal(attackPose(fig, "Shoot", fig.shot), pose);
+    assert.equal(attackPose(fig, "Strike"), "attack");
+  }
+  for (const [role, card] of [
+    ["ABDUCTOR", "hook"], ["DUELIST", "knives"], ["MARKSMAN", "arrows"],
+    ["REAPER", "arrows"], ["SKIRMISHER", "javelin"], ["WITCH_HUNTER", "quarrel"],
+  ]) {
+    const fig = figure("RANGER", role);
+    assert.equal(fig.card, null);
+    assert.equal(fig.shot, card);
+    assert.notEqual(attackPose(fig, "Shoot", card), attackPose(fig, "Strike"));
+  }
+  assert.equal(figure("FIREBOW", "MARKSMAN").shot, "fire_arrow");
+  assert.equal(figure("ARCHER", "HARPOONIST").shot, "harpoon");
+  assert.equal(figure("LONGBOWMAN", "FUSILLADE").shot, "musket");
+  assert.equal(figure("CROSSBOWMAN").shot, "quarrel");
+  assert.equal(figure("HELLHOUND", "DUELIST").shot, "fireball");
+  assert.equal(figure("MYCONID", "REAPER").shot, "spores");
+  // A Grigori adventurer can keep its hero art when it becomes a horse archer.
+  const hero = figure("HORSE_ARCHER", "DUELIST", true);
+  assert.equal(hero.short, "horse_archer");
+  assert.deepEqual(["Charge", "Strike", "Shoot", "Spell"].map((k) => attackPose(hero, k, hero.shot)),
+    ["charge", "melee", "attack", "cast"]);
+});
+
+test("every recruit and archetype figure has a portrait, an idle strip and distinct combat poses", () => {
   for (const key of Object.keys(SPRITES).filter((k) => k.startsWith("unit_role_"))) {
     const short = key.slice("unit_".length);
     assert.ok(PORTRAIT_FRAMES[short], key);
     const strip = fs.readFileSync(new URL(`../app/anim/${short}_idle.png`, import.meta.url));
     assert.equal(strip.readUInt32BE(16), 160 * ANIMS.idle.length, key);
     assert.equal(strip.readUInt32BE(20), 128, key);
-    assert.deepEqual(KEY_POSES[short], poses, key);
+    const poses = KEY_POSES[short];
+    for (const expected of ["attack", "dodge", "hit"]) assert.ok(poses.includes(expected), key);
     const frames = [];
     for (const pose of poses) {
       const file = `../app/pose/${short}_${pose}.png`;
@@ -259,7 +367,7 @@ test("map and battle agree on a role, tier and material change independently of 
   const fig = figOf({ side: 0, unit_type: warrior, look }, [{ civ: 0 }]);
   assert.equal(fig.key, key);
   assert.equal(fig.anim, null);
-  assert.deepEqual(fig.poses, new Set(["attack", "hit", "dodge"]));
+  assert.deepEqual(fig.poses, new Set(KEY_POSES[fig.short]));
   assert.equal(fig.style.dye, "bannor");
   assert.equal(roleSprite(axeman, { ...look, secondary: 6 }), key);
   assert.equal(unitStyle(key, axeman, "bannor", look).tier, 2);
@@ -359,28 +467,35 @@ test("a primary seal and a tier shield stay legible together on small and large 
 });
 
 test("the pose moves the metal tint without changing the team's cloth", () => {
-  const key = "unit_role_human_melee_mauler";
   const savedDocument = globalThis.document;
-  const width = 160, height = 128;
-  const [x, y] = POSE_WEAPONS[key].attack[0];
-  const start = (y * width + x) * 4;
-  const paint = (metal, pose) => {
-    const data = new Uint8ClampedArray(width * height * 4);
-    // A silver hammer next to dark blue cloth inside the attack region, plus
-    // brighter blue fabric elsewhere on the same figure.
-    data.set([154, 150, 154, 255, 9, 16, 60, 255], start);
-    data.set([20, 80, 190, 255], 0);
-    const ctx = { drawImage() {}, getImageData: () => ({ data }), putImageData() {}, setTransform() {} };
-    globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
-    paintUnit({ width, height }, { key, drawn: true, dye: "bannor", metal }, width, height, { battle: true, pose });
-    return data;
-  };
-  try {
-    const plain = paint(0, "attack"), strike = paint(3, "attack");
+  const check = (key, weapon, other) => {
+    const file = `../app/pose/${key.slice(5)}_${weapon}.png`;
+    const png = fs.readFileSync(new URL(file, import.meta.url));
+    const width = png.readUInt32BE(16), height = png.readUInt32BE(20);
+    const [x, y] = POSE_WEAPONS[key][weapon][0];
+    const start = (y * width + x) * 4;
+    const paint = (metal, pose) => {
+      const data = new Uint8ClampedArray(width * height * 4);
+      // A silver weapon next to dark blue cloth inside the metal region, plus
+      // brighter blue fabric elsewhere on the same figure.
+      data.set([154, 150, 154, 255, 9, 16, 60, 255], start);
+      data.set([20, 80, 190, 255], 0);
+      const ctx = { drawImage() {}, getImageData: () => ({ data }), putImageData() {}, setTransform() {} };
+      globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+      paintUnit({ width, height }, { key, drawn: true, dye: "bannor", metal }, width, height, { battle: true, pose });
+      return data;
+    };
+    const plain = paint(0, weapon), strike = paint(3, weapon);
     assert.notDeepEqual(strike.slice(start, start + 3), plain.slice(start, start + 3));
     assert.deepEqual(strike.slice(start + 4, start + 8), plain.slice(start + 4, start + 8));
     assert.deepEqual(strike.slice(0, 4), plain.slice(0, 4));
-    assert.deepEqual(paint(3, "hit"), plain);
+    assert.deepEqual(paint(3, other), plain);
+  };
+  try {
+    check("unit_role_human_melee_mauler", "attack", "hit");
+    for (const action of ["charge", "melee", "attack"]) {
+      check("unit_role_dark_elf_mounted_witch_hunter", action, "cast");
+    }
   } finally {
     if (savedDocument === undefined) delete globalThis.document;
     else globalThis.document = savedDocument;
