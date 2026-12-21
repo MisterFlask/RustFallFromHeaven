@@ -122,7 +122,9 @@ leaves a hole.
   plaque over the front of its base (size, name, turns left on its build for your own; a star on a
   capital). As in the 2D renderer a garrison would hide its city, so it shows only while selected
   or sliding (at the gate, front-right); the city's banner carries its count.
-- **Units:** the first sprite that exists of: `unit_<civilization>_<type>` (e.g.
+- **Units:** an untrained recruit or a specialist takes its role's figure, `unit_role_*`
+  (`unit_art.js` `roleSprite`; docs/PROMOTIONS.md, "Recognizing a unit"). Any other unit takes the
+  first sprite that exists of: `unit_<civilization>_<type>` (e.g.
   `unit_ljosalfar_archer`, `unit_sheaim_mage`), `<civilization>_<class>`, the type
   (`unit_swordsman` for UNIT_SWORDSMAN), the type's aliases, the class (`unit_axeman` for
   UNITCLASS_AXEMAN), the class's aliases (`UNIT_ALIASES`), settler or worker by ability, then the
@@ -178,7 +180,9 @@ Everything below is in `tools/m7/roster/` with its exact prompt in `tools/m7/pro
 - **Settlements and buildings:** city village, town and castle (one plot each), the 2x2 city;
   cottage, hamlet, fort, watchtower, lumbermill, windmill, workshop, mine, camp, lair, ruins,
   graveyard, goblin fort, harbor; the mage guild and temple of leaves (not on the map yet).
-- **Units (444):** the first 56 (settler, worker, warrior, scout, hunter, archer, crossbowman, axeman,
+- **Units (1,031: 489 by type and civilization, 542 by role).** The 542 role figures
+  (`unit_role_*`; 2026-12-19 to 21) are 156 recruits and 386 specialists, shared across tiers.
+  Before them, the first 56 (settler, worker, warrior, scout, hunter, archer, crossbowman, axeman,
   swordsman, phalanx, champion, adept, mage, archmage, disciple, priest, paladin, druid, assassin, great
   person, commander, goblin, lizardman, skeleton; horseman, knight, chariot, war elephant, catapult,
   trireme, frigate, workboat; wolf, bear, lion, giant spider, griffon, werewolf, demon, manes, the four
@@ -241,16 +245,20 @@ ask for solid nets; the cottage is deliberately small, padded to sit in the midd
 
 - **Roads, rivers and coasts** are drawn as lines and banks, not art: the README's main gap to the
   reference look (neighbour-aware river and coast overlays, roads along tile edges).
-- **Units:** every unit type and equipment pickup has its own sprite (section 7). Civilization looks cover the warrior, axeman, adept, worker, settler and
-  horseman; the archers, spearmen, swordsmen, priests and later units are shared.
+- **Units:** every unit type and equipment pickup has its own sprite, and recruits and specialists
+  wear their role's and their people's figure (section 7).
 - **Resources** by family; the exact resource shows on hover.
 - The minimap is MapView's top-down one.
 
 ## 9. The interface
 
-While the isometric renderer draws the map, the client's chrome is redrawn after the reference
-screenshot's panels too (`assets/app/isoui.js`, `iso.css`, everything under `html.iso`): the map
-fills the page and the interface floats over it.
+While the HD-2D or the isometric map draws, the client's chrome is this interface
+(`assets/app/isoui.js`, `iso.css`, everything under `html.iso`): the map fills the page and the
+interface floats over it. The screens and their contents are shared; the dress is not. **Over the
+HD-2D map it wears another look and, on a desktop, another layout** (`hd2d.css`, docs/HD2D.md §9:
+obsidian panels, Vollkorn lettering, the advisors' rail at the right, the minimap at the bottom
+left). The layout, frames, and lettering below are the isometric map's own, after the reference
+screenshot's panels.
 
 - **Layout** (the reference's): a single top bar (the date and turn; the empire's numbers with
   their icons, "245 (+18)"; the system buttons as icon tiles: options, save, load, new game,
@@ -266,7 +274,7 @@ fills the page and the interface floats over it.
   "Units"); the stack buttons over its orders as icon tiles in one flow, over
   a description of the one pointed at with its key and help (a box as large as the largest of
   them, so pointing moves nothing); spells, promotions and upgrades as labelled buttons. The
-  plot's units, the selected ones lit, stand over the card as a strip of icons on the map (Civ4's
+  plot's units, always all of them with the selected ones lit, stand over the card as a strip of icons on the map (Civ4's
   unit buttons; `units.js` `unitChip`): each its figure with its health under it, a pip for its
   moves (green: all left, amber: some, dark red: spent) and a corner mark (a promotion waiting,
   else automated or its activity); the gallery's tiles carry the same marks. Their tooltips are
@@ -298,7 +306,7 @@ fills the page and the interface floats over it.
   and cut smooth at twice the display size (`ui.py cut --smooth`: 96 and 64 px files shown at 48 and
   32 CSS px or smaller, so they stay sharp on 2x screens; `iso.css` draws `.iso-icon` smoothly, the
   map sprites stay pixelated; `citywork.js` scales the yields and citizens with smoothing). 30 sheets
-  of sixteen, about 480 icons:
+  of sixteen at first, now about 800 icons:
   * the original 64 (`prompts/ui/stats|menu|orders|misc.txt`: yields, commerce, mood, health, the
     top bar's, the menu's, the orders', the layers');
   * every order and state that used to borrow another's picture (espionage, infiltrate, steal
@@ -315,6 +323,8 @@ fills the page and the interface floats over it.
     2026-11-24), on its order's button and on the world-spell buttons; a spell without one shows
     the shared `ui_spell`. Not drawn yet (the lists are written; the API's credit ran out): the 16
     of `spa10` (Peace of the Seven Pines ... Recruit Mercenary) and `spell_form_wolf_pack`.
+
+  * every civic and the Revolution button (`ui_civic_<type>`, 2026-12-08).
 
   The lists of the new ones are written by `tools/m7/prompts/ui/all_icons.py` (`icons01`..`icons22`,
   `icons23` holding better descriptions of 16) plus `sample_misc`, `sample_buildings` and
@@ -363,6 +373,9 @@ without work, else the one the governor would free, `city_worst_citizen`). A cli
 it or stops working it (`TASK_CHANGE_WORKING_PLOT`, as the grid's buttons do); other clicks on the
 map do nothing meanwhile.
 
+Over the HD-2D map the screen is pared down (2026-12-15): the world's chrome hides behind it and
+the map draws the working plots only (docs/HD2D.md §9).
+
 The rest of the screen stands in panels. At the top, under the title, the yields: the size, food
 (grown less eaten, the growth bar, when the city grows), production (the build's bar and turns),
 then the commerce: the city's commerce, a bar splitting it by the empire's rates, and each
@@ -380,10 +393,14 @@ a dialog; the flat renderer keeps the grid.
 
 The battle plan, the battle and its report (`battle*.js`; docs/HUMAN.md, "The battle screens")
 wear this skin whatever the renderer: an overlay of the design's 1280 x 800 frame over the map
-darkened almost to black (the interface steps aside meanwhile), the anim-sprint strips
-(`app/anim/`, the units that have them) for idle, strike, flinch, death and walk, and procedural
-motion for the rest; the panels, buttons and Herald of this section (iso.css, "the battle
-screens"). Phones are not laid out yet (the frame is scaled down to fit them).
+darkened almost to black (the interface steps aside meanwhile), in this section's panels, buttons
+and lettering (iso.css, "the battle screens"), or the HD-2D map's (hd2d.css). Every fighter plays
+its idle strip (`app/anim/`) and holds a drawn pose (`app/pose/`) while it attacks, is hit, or
+dodges (some have no dodge). Five figures (axeman, champion, phalanx, swordsman, warrior: `ANIM_SETS`) have full strike,
+flinch and death strips instead. The rest of the motion is procedural.
+
+On a screen taller than wide the frame is laid out anew (`battleLayout`): the two leaders, the
+odds, the field, the reserves and the orders in one column, the controls at a scale of their own.
 
 The look (the aesthetic pass of 2026-11-21, and the pass of 2026-11-29, the owner's pick from a
 spike with before/after clips: the side-by-side battlefield and the snap's punch pack, docs/HUMAN.md,
@@ -404,16 +421,18 @@ by ffmpeg, for how a battle moves, which stills cannot show; its flags in its he
   same height on both sides), a no-man's-land between the two fronts with the gold contact line
   down its middle. Each side's block is a parallelogram leaning outward toward the viewer (a lane
   lower down stands 18 px further from the centre). The fronts are 64 px apart at lane 0, the
-  columns 100 px wide (72 and 112 until the 5-place squads made the lines short, 2026-12-07), the lanes 88 px apart with up to 3 lanes, 74 with 4, 58 with more. The
+  columns 100 px wide (72 and 112 until the 5-place squads made the lines short, 2026-12-07), the lanes 88 px apart with up to 3 lanes, 74 with 4, 58 with more
+  (the plan spreads them wider: columns 112, lanes 106, 80, and 64). The
   M7 sprites face only the two lower diagonals: on the isometric diamond this replaced, the
   defender's strike frames pointed away from its target and a blow across lanes crossed the
   crowded centre.
-* **The battlefield is a lit diorama** (`battle_stage.js` `buildBoard`, the `LIGHT` table): M7
-  tiles on their isometric lattice over the whole frame (the attacker's plot's terrain on the left
-  half, the defender's on the right, blended over a soft seam), their colour pulled a third of the
-  way to grey so the units are the most saturated thing on it; the ground off the field a little
-  darker and falling off into the dark; a warm pool of light on the field (the two blocks and the
-  no-man's-land); the canvas masked to a wide ellipse (iso.css), so no edge of it shows on any
+* **The battlefield is painted** (2026-12-19; `battle_stage.js` `fieldArt`, `buildBoard`, the
+  `LIGHT` table): one of five paintings by terrain (`fx/field_meadow`, `_straw`, `_frost`, `_ash`,
+  and `_ruins` for a city on grass or marsh), the attacker's plot's on the left half, the
+  defender's on the right, blended over a soft seam. Water and unknown terrain keep the M7 tiles on
+  their isometric lattice, which was the whole battlefield before. The ground's colour is muted a
+  little so the units are the most saturated thing on it, and it falls off into the dark away from
+  the field; a warm pool of light lies on the field (the two blocks and the no-man's-land); the canvas masked to a wide ellipse (iso.css), so no edge of it shows on any
   screen. A side's cells are told by their outline and the units' rings in its battle colour
   (battle_stage.js `sideColors`, 2026-12-08): the colour its figures wear, its civilization's dye
   (civdye.js), so an army is known by its coats; a colour too dark to read is skipped and the second
@@ -422,8 +441,9 @@ by ffmpeg, for how a battle moves, which stills cannot show; its flags in its he
   wash over the ground; each side's standard (the map's banner, `banner.js`) stands behind its rear
   rank, in the middle lane (the defender's in the bottom lane at a city), its flag flying away
   from the enemy. A wood's trees stand round the field on its plot's half,
-  thinning out toward the seam, each darkened as the ground under it; the city stands behind the
-  defender's rear column, at the right. A unit stands on a soft shadow in a thin ring; its HP bar
+  thinning out toward the seam, each darkened as the ground under it (the HD-2D map's painted
+  trees); at a city its people's painted gate (`fx/gate_<civilization>`, 33 of them) stands behind
+  the defender's rear column, at the right. A unit stands on a soft shadow in a thin ring; its HP bar
   has a dark frame (the part a blow took shows in cream for 380 ms, then shrinks away over
   240 ms), and the plan's chance to fall sits beside it on a dark pill, led by a small skull so it is not read
 as health (not drawn at 0%). The
@@ -434,7 +454,9 @@ as health (not drawn at 0%). The
   (`.bt-tl`, `.bt-tr`, `.bt-bl`, `.bt-br`), as tall as their content (the bottom ones at most 290 px,
   which the log's panel fills; while the battle is watched the log is a ticker 112 px tall, its
   last lines, until it is opened); the sides' panels on the plan and the battle lead with the
-  side's flag and its leader's portrait (`banner.js` `sideBadge`), mirrored on the right;
+  side's flag, its leader's portrait and whether it attacks or defends (`banner.js` `sideBadge`,
+  `.bt-role`), mirrored on the right; the portraits react to a heavy blow and to the verdict, smug
+  or dismayed (`fx/leader_*_smug`, `_dismay`; the main leaders only);
   between the top two, the plaque during the battle ("Pass N" in a one-round battle, the round and pass in a battle of more) and the
   result's banner at its end and on the report.
 * **The close-up** (2026-11-29, the owner's pick: crits and kills only): on a melee crit or kill
@@ -451,9 +473,12 @@ as health (not drawn at 0%). The
 * **Two text sizes**: 20 px for titles, names, values and buttons, 15 px for everything else. No
   text is at Herald's 10 px but the chance to fall on the canvas.
 
-Open: on phones the frame is still only scaled down; the squads stand on 3 lanes (5 places), so
-the spacing of 4 lanes and more is only reached by old logs; a unit with a death strip leaves a body where it fell and one
-without leaves remains, two different looks for the fallen.
+* **Speed**: every battle is watched at 1x unless a replay asks for another (2026-12-17); the
+  controls offer up to 8x.
+
+Open: the squads stand on 3 lanes (5 places), so the spacing of 4 lanes and more is only reached by
+old logs; a unit with a death strip leaves a body where it fell and one without leaves remains, two
+different looks for the fallen.
 
 ### Phones
 

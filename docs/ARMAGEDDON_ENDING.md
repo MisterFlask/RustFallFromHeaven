@@ -1,12 +1,17 @@
 # The Armageddon ending and the lifeboats: design brief
 
-Status: built in the main game (2026-12-06); Carcosa held by the Infernals and the demonic
-victory at the timer's end since 2026-12-08 (the owner's ruling); the AI plays it since 2026-12-07 (docs/AI.md,
-"The Armageddon ending"; Open, 1 for what it does not do); the Tower, the Altar and the culture
-lifeboat within reach and no cultural victory since 2026-12-13 ("The lifeboats within reach"). The rules are in `crates/ffh-core/src/armageddon.rs` (tests:
-`crates/ffh-core/tests/armageddon.rs`), the client's part in
-`crates/ffh-play/src/view/armageddon.rs` (docs/HUMAN.md, "The Armageddon ending"). This file
-records the purpose, the rules as ruled, what was considered and dropped, and what is still open.
+Status: built, and the rules below are those in the game. The AI plays the ending and prepares
+lifeboats of its own (docs/AI.md, "The Armageddon ending"; Open, 1 for what it does not do). The
+rules are in `crates/ffh-core/src/armageddon.rs` (tests: `crates/ffh-core/tests/armageddon.rs`),
+the client's part in `crates/ffh-play/src/view/armageddon.rs` (docs/HUMAN.md, "The Armageddon
+ending"). This file records the purpose, the rules as ruled, what was considered and dropped, and
+what is still open.
+
+The rules in short: the counter reaches 100 by turn 300 at the latest unless somebody holds it
+down; Carcosa then rises, held by the Infernals, and 100 turns later the game ends. Whoever holds a
+lifeboat (Carcosa, the city of a Tower of Mastery or of a final Altar, the most cultured city) wins
+alone; if no mortal holds one, the demonic side wins together. Conquest wins at any time,
+domination only before 100. There is no cultural, religious or score victory.
 
 Not FFH2: it replaces most of FFH2's victory conditions. It is in every game, not behind an
 option, and its changes are listed in docs/PORTING.md ("Changes from FFH2").
@@ -27,21 +32,24 @@ each player needs, in place of everyone attacking whoever is ahead.
 
 ## Before the counter reaches 100
 
-- **Victories.** Conquest and domination win the game as they do now. There is no cultural
+- **Victories.** Conquest and domination win the game. There is no cultural
   victory (the owner's ruling, 2026-12-13: see "The lifeboats within reach"), no religious
-  victory, no time victory and no score victory.
+  victory and no score victory; the turn limit ends a game without Armageddon ("Turn 400 without
+  Armageddon", below).
 - **The Tower of Mastery and the Altar of the Luonnotar** do not win the game. Each gives its
   owner a bonus (the Tower one of every mana sphere, the owner's ruling, 2026-12-13; the final
   Altar its own effects: "The lifeboats within reach"), and completing either raises the
-  Armageddon counter by 20. Their cities are lifeboats once the counter reaches 100 (below).
+  Armageddon counter by 20. Each is limited to one per player, not one in the world, so several
+  can stand. Their cities are lifeboats once the counter reaches 100 (below).
 - **The counter.** The doom clock stands (the owner's ruling, 2026-12-06; docs/PORTING.md,
   "The doom clock"): the clock alone brings the counter to 100 by turn 300 at Normal speed. It
   replaces this brief's first rule, a rise of 1 every fourth turn with nothing forcing 100. The
   mechanics already in the game that raise or lower the counter stay. The Elohim may lower it
   as far as they are able, until it reaches 100.
-- **Hyborem** is summoned when the counter reaches 75, if nobody has summoned him by then,
-  whatever else is happening (the owner's ruling, 2026-12-06; it was 50). There is no game
-  option without Hyborem and Basium (the owner's ruling, 2026-12-08: it added nothing).
+- **Hyborem** is summoned when the counter reaches 75, if the Infernals have never been in the
+  game by then (`infernals_ever`), whatever else is happening (the owner's ruling, 2026-12-06; it
+  was 50). There is no game option without Hyborem and Basium (the owner's ruling, 2026-12-08: it
+  added nothing).
   **(default)** With no summoner he arrives as he does when summoned, on unowned land as far as
   possible from every capital; on owned land if there is none.
 - **Conquest at any time** (the owner's ruling, 2026-12-06): a civilization wins the moment
@@ -76,8 +84,8 @@ each player needs, in place of everyone attacking whoever is ahead.
 ## Lifeboats
 
 - Carcosa.
-- The city of the Tower of Mastery.
-- The city of the Altar of the Luonnotar.
+- The city of each Tower of Mastery.
+- The city of each final Altar of the Luonnotar.
 - The most cultured city: the city with the most culture on the turn the counter reaches 100,
   of those at Influential culture or above (the owner's ruling, 2026-12-13; until then
   Legendary, ten times as much). The title is locked then (the owner's ruling, 2026-12-06): it
@@ -250,9 +258,10 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
 
 0. **Who wins at turn 400 without Armageddon** (the owner's proposal, 2026-12-06, not yet
    ruled): the Elohim and the non-Elohim player with the highest score, so that the Elohim
-   have a natural ally in whoever leads. A vassal is never that player. With the doom clock, this result needs the counter lowered by more than the clock
-   and every other source raise it, for the whole game; what in the game lowers it today is a
-   few single effects, so the result needs a repeatable way to lower the counter.
+   have a natural ally in whoever leads. A vassal is never that player. With the doom clock, this
+   result needs the counter lowered by more than the clock and every other source raise it, for
+   the whole game; what in the game lowers it today is a few single effects, so the result needs
+   a repeatable way to lower the counter.
 1. **The AI** plays the ending after 100 (docs/AI.md, "The Armageddon ending") and, since
    2026-12-14, prepares a lifeboat of its own when one is within reach (docs/AI.md, "Victory
    pursuit": the towers and the Tower of Mastery, the Altar's stages with its Great Prophets and

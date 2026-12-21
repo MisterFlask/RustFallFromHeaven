@@ -9,7 +9,7 @@
 // Art: M7 sprites and idle strips for every fighter. Five full sets also have strike, flinch
 // and death strips. Frames are 160 wide with the feet 2 px above bottom centre, including tall
 // units (anim-sprint/ANIMATING_UNITS.md). Pixel art is drawn at 1x outside the watch screen's snap.
-// Key poses (`app/pose/<unit>_<attack|dodge|hit>.png`) are held frames, normally 160 x 128, wider
+// Key poses (`app/pose/<unit>_<pose>.png`) are held frames, normally 160 x 128, wider
 // for large units like Basium, feet at (width / 2, 126). Impact cards (`app/fx/<card>_<back|front>.png`)
 // are what a ranged blow does where it lands (anim-sprint/ANIMATING_UNITS.md, "Impact cards and key
 // poses"; made by anim-sprint/lib/impact_cards.py). A unit without a death strip falls in a white
@@ -44,21 +44,19 @@ export const ANIMS = {
   flinch: [80, 120, 120, 120],
   death: [80, 120, 140, 200, 80, 80, 80, 400],
 };
-// The key poses the client ships (key_poses.js, written with them): by the short name of the M7
-// sprite, `attack` (held while it strikes, shoots, bombards or casts), `dodge` on a miss and
-// `hit` (held while it is struck).
 /** The impact cards the client ships (each a `back` layer, drawn behind the target, and a `front`). */
 export const IMPACT_CARDS = ["rubble", "hawk", "arrows", "javelin", "cannonshot", "sling", "musket", "ram"];
 /** Small missiles carried over the target in a single foreground layer. */
-export const MISSILES = ["bolt", "barb", "fire_arrow", "dawn_arrow", "knives", "icespear", "spores", "web", "fireball", "sunlance", "vial", "phantom"];
+export const MISSILES = ["bolt", "barb", "hook", "harpoon", "quarrel", "spines", "fire_arrow", "dawn_arrow", "knives", "icespear", "spores", "web", "fireball", "sunlance", "vial", "phantom"];
 /** The spell looks (battle_spellfx.js `FX`) with an impact card of their own in app/fx
  *  (`spell_<fx>_back|front.png`, anim-sprint/lib/gemini_cards.py), and those with a projectile
  *  (`spell_<fx>_proj.png`, anim-sprint/lib/spell_fx.py). The others are drawn. */
 export const SPELL_CARDS = ["fire", "frost", "lightning", "death", "holy", "nature", "water", "arcane", "starfall"];
 export const SPELL_PROJS = [];
-/** Units whose every blow lands as their own impact card, by unit type: the ranger's hawk strikes
- *  for him, the battering ram's head drives into its target (each stays on its cell, as a shooter does). */
-const UNIT_CARDS = { UNIT_RANGER: "hawk", UNIT_BATTERING_RAM: "ram" };
+/** A ram drives its head into the target from its cell, even on a Strike. */
+const UNIT_CARDS = { UNIT_BATTERING_RAM: "ram" };
+/** Chaos can grant a natural shot independently of the unit's usual attacks. */
+export const MUTATION_SHOT = "spines";
 /** The cards units' shots and bombards land as, by unit type (anim-sprint/lib/gemini_cards.py): the bows'
  *  and crossbows' arrows, the javelin thrower's javelins, the
  *  slingers' stones, the arquebus's ball, the cannons' shot. Their other actions (a
@@ -80,6 +78,7 @@ const RANGED_CARDS = {
   UNIT_TEUTORIX: "musket",
   UNIT_GOBLIN: "barb",
   UNIT_LIZARDMAN: "barb",
+  UNIT_RANGER: "hawk",
   UNIT_BEASTMASTER: "hawk",
   UNIT_LIZARDMAN_BEASTMASTER: "hawk",
   UNIT_AIRSHIP: "cannonshot",
@@ -95,11 +94,32 @@ const RANGED_CARDS = {
   UNIT_SCOUT: "knives",
   UNIT_REVELERS: "vial",
 };
+// Match the projectile to the weapon drawn in the primary's kit. Natural attacks and
+// recruits have their own missiles. Keep the enchanted arrow when a bow can fire it.
+function shotOf(short, own) {
+  const shot = RANGED_CARDS[own];
+  if (!shot) return null;
+  if (own === "UNIT_HELLHOUND") return shot;
+  if (own === "UNIT_MYCONID") return short.endsWith("_recon_marksman") ? "arrows" : shot;
+  if (short.endsWith("_goblin_recon_untrained")) return "barb";
+  if (short.endsWith("_archer_harpoonist")) return "harpoon";
+  if (short.endsWith("_archer_fusillade")) return "musket";
+  if (short.endsWith("_recon_abductor")) return "hook";
+  if (short.endsWith("_crossbow_untrained") || /_(archer|recon|mounted)_witch_hunter$/.test(short)) return "quarrel";
+  if (short.endsWith("_recon_duelist")) return "knives";
+  if (short.endsWith("_recon_skirmisher")) return "javelin";
+  if (/_recon_(marksman|reaper)$/.test(short)) return "arrows";
+  if (/_archer_(marksman|skirmisher|untrained)$/.test(short)) {
+    return shot === "fire_arrow" || shot === "dawn_arrow" ? shot : "arrows";
+  }
+  return shot;
+}
+
 /** ms from the start of the strike strip to its blow (the frame the hit lands on). */
 export const STRIKE_HIT = 430;
 /** M7 unit sprites that face lower-left (the rest face lower-right), from the anim-sprint roster's
  *  facings (anim-sprint/roster_classified.json on the anim-all branch). */
-const FACES_LEFT = new Set(["auric", "auric_ascended", "azer", "balseraphs_adept", "barbarian_axeman", "barnaxus", "berserker", "bloodpet", "chalid", "champion", "circle_of_urd", "clockwork_golem", "crusader", "demagog", "dwarven_soldier_runes", "flesh_golem", "harlequin", "high_priest_of_the_veil", "hill_giant", "illians_settler", "kraken", "lich", "lightbringer", "lucian", "monk", "myconid", "ogre_embers", "priest_of_kilmorph", "priest_of_leaves", "priest_of_the_veil", "revelers", "sheaim_mage", "valkyrie", "workboat"]);
+const FACES_LEFT = new Set(["auric_ascended", "azer", "balseraphs_adept", "barbarian_axeman", "berserker", "bloodpet", "champion", "circle_of_urd", "clockwork_golem", "crusader", "demagog", "dwarven_soldier_runes", "flesh_golem", "harlequin", "high_priest_of_the_veil", "female_hill_giant", "hill_giant", "illians_settler", "kraken", "lightbringer", "lucian", "monk", "myconid", "ogre_embers", "priest_of_kilmorph", "priest_of_leaves", "priest_of_the_veil", "revelers", "sheaim_mage", "valkyrie", "workboat"]);
 
 export const COLORS = {
   you: "#8fb6ff",
@@ -281,7 +301,9 @@ export function figOf(f, sides) {
   if (own && !f.look?.sex && !keys[0]?.startsWith("unit_role_")) keys.unshift(`unit_${own.replace(/^UNIT_/, "").toLowerCase()}`);
   const key = keys.find((k) => SPRITES[k]) ?? "unit_swordsman";
   const short = key.replace(/^unit_/, "");
-  fig = { key, style: unitStyle(key, t, civ, f.look), anim: ANIM_SETS[short] ? short : null, short, poses: new Set(KEY_POSES[short] ?? []), card: (own && UNIT_CARDS[own]) || null, shot: (own && RANGED_CARDS[own]) || null, left: FACES_LEFT.has(short) };
+  const poses = new Set(KEY_POSES[short] ?? []);
+  const card = UNIT_CARDS[own] ?? null;
+  fig = { key, style: unitStyle(key, t, civ, f.look), anim: ANIM_SETS[short] ? short : null, short, poses, card, shot: shotOf(short, own), left: FACES_LEFT.has(short) };
   FIGS.set(f, fig);
   return fig;
 }
@@ -289,7 +311,7 @@ export function figOf(f, sides) {
 /** Whether fighter `f` has an animation set (it strikes, flinches and dies with its frames). */
 export const animated = (sides) => (f) => !!figOf(f, sides).anim;
 
-/** Fighter `f`'s key poses: a Set of "attack", "hit" and "dodge" (empty: none). */
+/** Fighter `f`'s held actions and reactions, shared by the windup, impact and return. */
 export const keyPoses = (sides) => (f) => figOf(f, sides).poses;
 
 /** Fighter `f`'s own impact card (its blows land as it, from its cell), or null. */
@@ -401,7 +423,7 @@ export async function loadLeaderFaces(side) {
 
 /** Loads the art a battle needs: the board's tiles, overlays and scenery, every fighter's sprite
  *  and the animation strips the screens draw. */
-export function loadArt({ fighters, plot, from, sides }) {
+export function loadArt({ fighters, plot, from, sides, events }) {
   const jobs = [];
   for (const p of [plot, from]) {
     if (!p) continue;
@@ -421,11 +443,21 @@ export function loadArt({ fighters, plot, from, sides }) {
   for (const f of fighters) {
     const fig = figOf(f, sides);
     jobs.push(figSprite(fig));
-    if (MISSILES.includes(fig.shot)) jobs.push(loadImage(`fx:${fig.shot}:front`, fxUrl(fig.shot, "front")));
     for (const a of fig.anim ? Object.keys(ANIMS) : ["idle"]) {
       jobs.push(loadImage(dyedKey(fig, `anim:${fig.short}:${a}`), animUrl(fig.short, a), fig.style));
     }
-    for (const k of fig.poses) jobs.push(loadImage(dyedKey(fig, `pose:${fig.short}:${k}`), poseUrl(fig.short, k), fig.style, k));
+    // The formation screen and report use the standing art and strips only. A shared
+    // scout body needs just its own weapon, not every possible recruit's projectile.
+    if (!events) continue;
+    if (MISSILES.includes(fig.shot)) jobs.push(loadImage(`fx:${fig.shot}:front`, fxUrl(fig.shot, "front")));
+    for (const k of fig.poses) {
+      if (k !== fig.shot && (MISSILES.includes(k) || IMPACT_CARDS.includes(k))) continue;
+      jobs.push(loadImage(dyedKey(fig, `pose:${fig.short}:${k}`), poseUrl(fig.short, k), fig.style, k));
+    }
+  }
+  if (!events) return Promise.all(jobs);
+  if (events.some((e) => e.note === "Mutation" && e.kind === "Shoot")) {
+    jobs.push(loadImage(`fx:${MUTATION_SHOT}:front`, fxUrl(MUTATION_SHOT, "front")));
   }
   for (const c of IMPACT_CARDS) for (const l of ["back", "front"]) jobs.push(loadImage(`fx:${c}:${l}`, fxUrl(c, l)));
   for (const c of SPELL_CARDS) for (const l of ["back", "front"]) jobs.push(loadImage(`fx:spell_${c}:${l}`, fxUrl(`spell_${c}`, l)));
@@ -1166,7 +1198,7 @@ export function idlePic(f, sides, wall, reduced) {
 }
 
 /** The picture of fighter `f`: animation `anim` at `ms` when it has the set, its key pose when
- *  `anim` names one it has ("attack", "dodge", "hit"), else its sprite. */
+ *  `anim` names one it has, else its sprite. */
 export function pic(f, sides, anim = null, ms = 0, loop = false) {
   const fig = figOf(f, sides);
   if (anim && fig.poses.has(anim)) {

@@ -1,11 +1,10 @@
 # Engagement combat
 
 This game's own land combat (not FFH2's), and the game's only land combat: it is not an option
-(the owner's decision, 2026-11-03: `GAMEOPTION_ENGAGEMENTS` was removed, and with it the
-requirement of `GAMEOPTION_ARMIES`, which nothing in a battle needs: an army commander's aura
-applies only to units in an army). Every game fights engagements, the AI-only games of
-`ffh autoplay`, `ffh-stress` and `ai_metrics.py` too (AI measurements from before 2026-11-03 are of
-the duel); saves made before do not load (the game options changed). When units attack a land plot, they fight a **formation battle** (revision 4, the
+(the owner's decision, 2026-11-03: `GAMEOPTION_ENGAGEMENTS` was removed). Every game fights
+engagements, the AI-only games of `ffh autoplay`, `ffh-stress` and `ai_metrics.py` too (AI
+measurements from before 2026-11-03 are of the duel). When units attack a land plot, they fight a
+**formation battle** (revision 4, the
 owner's Ogre Battle-style engagements, 2026-10-31, designed in a browser prototype): each side's
 units stand on a grid of three rows by its lanes and act by row and speed in one round of passes
 (three rounds until 2026-11-21, two until 2026-11-29); a side loses when all its units in the battle fall, else when more of them fall, else when they
@@ -216,7 +215,8 @@ whoever the tile's first unit belongs to.
   moves the whole stack off the plot.
 - *The AI* leaves hero squads intact and auto-sorts each ordinary body whose squads could be fewer
   (`squad_bodies_to_sort`) at the start and the end of its turn (`ffh-ai/src/squads.rs`).
-- *A commissioned army* (docs/MUSTER.md, section 7; 2026-12-01) has no squads of its own: at
+- *A commissioned army* (on screen simply an "Army", a land group formed into one under Military
+  State; docs/MUSTER.md, section 7; 2026-12-01) has no squads of its own: at
   each battle one squad is dealt from its units that can fight it, each kind's share of
   auto-sort's first squad, the units that fought the fewest battles this turn first
   (`Unit::fought`), then the healthiest. A soldier can leave the deal to
@@ -260,8 +260,9 @@ An action is STRIKE, CHARGE, STAB, SHOOT, SPELL, BOMBARD, HEAL or NONE. A row's 
 exactly when its action is not NONE, and some row acts; rows that are not three, an unknown action
 or rows that break those rules warn at load and read as none. A unit's **kind** is what it does from
 the row it prefers (the first of its rank order); the auto formation sorts by it. A striker that
-holds a promotion with `anti_flank` (Formation) is **anti-flanking** (Q7). A **flanker** is a unit
-whose rows have a CHARGE.
+holds a promotion with `anti_flank` (Formation) is **anti-flanking** (Q7), and so is any unit with the
+Pikeman career, whatever it does and wherever it stands (docs/PROMOTIONS.md;
+`Game::unit_engage_anti_flank`). A **flanker** is a unit whose rows have a CHARGE.
 
 When the roles went (2026-11-06), each unit type's rows and rank order were written from the role
 it had, so every battle played the same (same seeds, same game checksums). Those were:
@@ -283,7 +284,8 @@ middle row, then the front, then the rear (2026-11-06); the Battering Ram fights
 (2 strike / 1 strike / 1 strike, front first) instead of bombarding from the back (2026-12-09).
 
 A unit's numbers (HP, attack, defence, magic, magic defence, accuracy, evasion, crit, speed) are its
-own stat sheet's (docs/UNIT_STATS.md; below). The sheets began as the roles' old values (HP as it
+own stat sheet's plus what its promotions and levels add (docs/UNIT_STATS.md, docs/PROMOTIONS.md;
+below). The sheets began as the roles' old values (HP as it
 was before the halving of 2026-11-29, above, which made them 60, 50, 40, 35 and 30): HP 120
 frontline, 100 flanker, 80 archer and siege, 70 arcane and divine, 60 assassin; attack and defence
 the unit's strength times the role's percent (flanker 110/80, assassin 120/60, archer and siege
@@ -293,7 +295,8 @@ archer 4, siege 1, arcane and divine 3; evasion 10 for flankers and 15 for assas
 
 Units of tier `ENGAGEMENT_EXTRA_ACTION_TIER` (4) and above and heroes get
 `ENGAGEMENT_EXTRA_ACTIONS` (1) more actions in their best row, the row with the most (the first
-such). Speed is the unit's (below) plus `ENGAGEMENT_FIRST_STRIKE_SPEED` (2) per first strike and per
+such). The Fusillade career gives one more there too, its hits at 80%. Speed is the unit's (below)
+plus `ENGAGEMENT_FIRST_STRIKE_SPEED` (2) per first strike and per
 chance first strike rolled at the battle's start (first strikes are speed now; immunity to first
 strikes has no effect in an engagement).
 
@@ -344,7 +347,7 @@ percentages) needs its reminder in `data/text/en.tsv` changed with it.
     missing at least half of the heal (the most hurt ally, as HEAL);
   * its **charms and hexes** (`battle_charm`: `{"side": "OWN"|"ENEMY", "rows": "FRONT"|"ALL",
     "damage", "taken", "accuracy", "evasion", "crit", "speed"}`) of a sphere tier no lower than
-    its damage spell's (`GameData::spell_tier`: Fire III's Firestorm is 3, Law I's Hold the Line 1;
+    its damage spell's (`GameData::spell_tier`: Fire II's Fireball is 2, Law I's Hold the Line 1;
     the bolt is 0). As the battle opens (round 0, with the opening casts, the casters in their order
     of speed) every fighter that knows one casts ONE charm or hex at the opening, for no action: a
     caster (a SPELL action in its rows) the first of
@@ -369,7 +372,7 @@ percentages) needs its reminder in `data/text/en.tsv` changed with it.
     Crown of Brilliance) before a heal; then the lower id. So Bambur opens with Keen Edge, a Vampire
     with Quicken, a Priest of Winter with Chill, Mardero with Corrode, Loki with Daze, a Firebow and
     a Seraph with Firebolt, a Radiant Guard and Ratha with Sunburst, a Fire II golem with Fireball,
-    a Death Knight with Grave Touch, a Druid and Yvain with Thornlash, a Devout and a Sphener with
+    a Druid and Yvain with Thornlash, a Devout and a Sphener with
     Mend, Arthendain with Healing Light. A charm or hex is cast with the casters' charms (by speed);
     a damage spell or heal with the opening casts (after the charms, by speed, Contingency's with
     them). Its damage spell is the caster's spell (its power, pattern or splash, the target's
@@ -394,9 +397,12 @@ percentages) needs its reminder in `data/text/en.tsv` changed with it.
   So a caster of several spheres casts its first charm or hex of its damage spell's tier or above
   as the battle opens, then its damage spell with every SPELL action, the same at every target (its
   damage type is not chosen against each target's resistances), or its heal when an ally is hurt
-  enough: a mage with Fire I and Enchantment I opens with Keen Edge, then casts Firebolt; an
-  archmage with Fire III and Law I casts only Firestorm; one with Fire III and Law III opens with
-  Aegis, then casts Firestorm; one with Earth I to III opens with Quake, then casts the bolt.
+  enough. A caster has at most two spheres of its own choice (docs/PROMOTIONS.md, "Arcane careers"):
+  a mage with Fire I and Enchantment I opens with Keen Edge, then casts Firebolt; one with Fire II
+  and Law I casts only Fireball. An attack that belongs to a creature (Fire III's Firestorm) is that
+  creature's, on the caster's command ("Summons"), not the caster's damage spell: an archmage with
+  Fire III and Law III opens with Aegis, then commands its Fire Elemental, and casts Fireball itself
+  once the elemental has fallen.
 
   **Wonder** (Chaos III; the owner's request, 2026-11-06): a `battle_wonder` (`{"SPELL_X":
   weight, ..}`) is a damage spell whose every cast rolls one of its outcomes by weight ("Engagement
@@ -537,6 +543,29 @@ getting through, unless the hitter has `armor_piercing`.
 rolls it; on a success the hit does nothing and the unit leaves the battle alive. Never a city's
 defenders (Q3; the resolver enforces it), and never from a hit of a unit with `pursuit`.
 
+**Careers** (2026-12-20; the tables of abilities, growth and specialties are in docs/PROMOTIONS.md).
+A veteran's primary promotion (a martial archetype, or a caster's first sphere) changes the rules
+above for that unit; `engagement/training.rs` prepares it and `ffh-battle/src/training.rs` resolves
+it, in battles and forecasts alike:
+- *Reach.* A Witch Hunter reaches arcane units in any row and goes for them first; a Marksman
+  reaches any row and ignores evasion; an Abductor goes for the rear until it has pulled someone. A
+  Breacher's attacks are CLEAVE when it attacks a city.
+- *Displacement*, besides a crit's knock-back. The first direct hit of a Harpoonist, an Abductor or a
+  Water caster on a rear enemy pulls it to the front of its lane, and a Mauler's first shoves its
+  target to the rear, once a battle each. A unit of the same size in the way swaps rows with it. A
+  Bulwark or an Earth caster is never displaced, by a crit either.
+- *Defence.* A Juggernaut loses at most 30% of its max HP to a hit; a Life caster survives its first
+  lethal damage at 1 HP and cannot die for the rest of that pass; a Law caster takes no crits; a
+  Duelist makes the first physical attack on it pass two accuracy rolls; a Mind caster makes the
+  first attack on it miss, a spell too, with no roll.
+- *Order.* An Air caster has +6 speed in the first pass; an Ice caster's hits take 4 speed and 15
+  accuracy from each enemy struck, once each.
+- *Damage after the hit.* A Fire caster's direct hits burn for another 25% at the end of the pass; a
+  Nature caster returns poison damage to whoever hits it.
+- A Chaos caster's spells can crit.
+- A specialty (the secondary promotion) is a term of the pair's percentage under "Hits". Those that
+  read the ground or a city do not count in a sally.
+
 **The ground** (the defended plot's, `Game::engage_ground`; the owner's decision of 2026-11-21
 replaced frontage's slots with each ground's own lines; `formation::Ground::rules` lists those that
 apply, several multiply):
@@ -559,8 +588,12 @@ without `bRiver`) is served to the screens with it; wading changes speed, not da
 penalty as a negative number; a report saved before 2026-11-29 keeps the old `{pct, first_round:
 true}`).
 
-**The great-person cards' battle effects** (docs/CARDS.md, section 2, "New data keys"; the set-up's
-`engagement/arms.rs`, the resolver's `ffh-battle/src/arms_cards.rs`): a defended city's buildings strike
+**The cards' battle effects** (docs/CARDS.md, section 2, "New data keys"; the set-up's
+`engagement/arms.rs`, the resolver's `ffh-battle/src/arms_cards.rs`). Since 2026-12-18 a card is a True
+Wonder held by a barbarian stronghold, no longer a Great Person's; the Moat, the Thunderhead Tower,
+the Last Stand Hymn, the Unconquered City, the Trench, the Templar and the Free City Charter keep
+their data and rules but are never placed in a game (docs/EXILED_CARDS.md). A defended city's
+buildings strike
 the attacker's rear row before the battle (`pre_battle_damage`), hold its melee in the first pass
 of the first battle there each turn (`hold_melee_passes`, a `Held` note), give the defenders a last
 stand (`last_stand_damage`) or more damage while the city has never changed hands
@@ -626,10 +659,10 @@ The squad rules are in `engagement/summons.rs` and the command resolver is in
 - **Who calls one** (`Game::unit_battle_summons`): every committed unit, on either side, that knows
   a battle summon (its promotion, unit, unit class, unit combat and religion prerequisites as for
   battle spells, the spell's civilization and its Python requirement: the Sand Lion's desert)
-  calls its bound summon (by default its strongest: `GameData::battle_summons`: the summoned type's attack plus defence plus
-  ten times its typed strength, then its HP, then the lower id), unless it is lost.
-  `Game::unit_command_count` allows one body normally and two with Twincast, the Summoner
-  trait or both. A summon calls none.
+  calls its bound summon (by default its strongest: `GameData::battle_summons`: the summoned type's
+  attack plus defence plus its typed attack points, then its HP, then the lower id), unless it is lost.
+  `Game::unit_command_count` allows one body normally and two with the Summoner trait, Twincast
+  (which nothing grants today) or both. A summon calls none.
 - **How many and where** (`Game::engage_summon_calls`, at the set-up, after both formations): summons
   stand in the squad's places like any unit (the owner's decision, 2026-12-08; until then a side
   called up to `ENGAGEMENT_SUMMON_EXTRA_SLOTS`, 2, beyond its squad). A side calls summons into the
@@ -692,13 +725,14 @@ duel's terms. Magic and magic defence take only the unit's own points and percen
 changed two rows of the term table (stats.rs's module comment): **the defended plot's own defence
 no longer adds to Dv** (its terrain or feature cover, hills, a fort's improvement defence, the
 city's building and culture defence, FfH's range defence: the duel's `plot_defense_modifier`) and
-**`CITY_BARBARIAN_DEFENSE_MODIFIER` is gone** (a defended-plot term). The ground's rules above and
-the slots replace them. What stays on the defending side are the unit's own terms: its
+**`CITY_BARBARIAN_DEFENSE_MODIFIER` is gone** (a defended-plot term). The ground's rules above
+replace them. What stays on the defending side are the unit's own terms: its
 fortification, its city defence in a city (`iCityDefense`, promotions), its hills defence on hills,
 its feature (else terrain) defence. Everything else is as before: the promotions' own percentages,
 Homeland, Stigmata, the bonuses against the opponent (unit combat, class, promotions, domain,
 animals), the handicap's on the target, the attacker's city, hills, feature and terrain attack and
-the amphibious term, the river (slots, Q9). **The place bonuses count on both sides** (the owner's
+the amphibious term. A river crossed is no term: it costs speed ("The ground"). **The place bonuses
+count on both sides** (the owner's
 rule, 2026-11-05): the defender's own terms above are on its A as well as its Dv, and the
 attacker's city, hills, feature and terrain attack on its Dv as well as its A, since both sides hit
 in a formation battle (G1 had put each on one side, as in the duel). The amphibious penalty stays
@@ -718,8 +752,8 @@ prototype's `autoArrange`): one unit of each kind first (what it does from the r
 casters, healers, bombards, stabbers (the old roles' order: Screen, Frontline, Archer, Flanker,
 Arcane, Divine, Siege, Assassin), then the rest in that order; within a kind the healthy units first (not below `ENGAGEMENT_AUTO_MIN_HP_PERCENT`), then the strongest (its
 A on its side against nobody in particular, with its promotions; a large unit's counts double), then
-the lower unit id; while the slots last (a large unit needs 2; units without `bRiver` at most the
-ordinary slots, Q9's river rule). Then the large units are placed first, each unit in the first row
+the lower unit id; while the slots last (a large unit needs 2). Then the large units are placed
+first, each unit in the first row
 of its rank order (`engage_row_order`) with room, the lanes nearest the centre first (then the
 lower); while another large unit is still to place, a large unit does not split a pair of free
 cells (it starts after an even run of free cells on its left). Deterministic, no RNG, the same for
@@ -855,9 +889,13 @@ fighter with chance first strikes in fighter order ("Engagement first strikes", 
 pass each mover's coin in fighter order ("Engagement order"); per action a Wonder's outcome
 ("Engagement wonder"), a physical one's miss ("Engagement miss"), if it lands the crit roll of strike, charge, stab and shoot ("Engagement
 crit"), r ("Engagement hit"), the target's withdrawal if the hit would kill it ("Engagement
-withdraw"), a creator's roll on a kill ("Engagement create", "Summons" above), then each splashed neighbour's r and withdrawal in (lane, row) order (not one at its
+withdraw"), before the miss the extra accuracy roll of the first physical attack on a Duelist
+("Duelist dodge"), a creator's roll on a kill ("Engagement create", "Summons" above), then each
+splashed neighbour's r and withdrawal in (lane, row) order (not one at its
 floor or fully protected from collateral damage); a heal's r
-("Engagement heal"); an action with no target and a heal with no one hurt draw nothing; then the
+("Engagement heal"); a Chaos II mutation's attack ("Mutation miss" in place of "Engagement miss", and
+"Warped flesh target" and "Warped flesh power" for that mutation); an action with no target, a heal
+with no one hurt and Mirror Image's dodge draw nothing; then the
 post-battle steps' (combat-apply, poison, the per-kill effects' own rolls, the flight's plot).
 
 **The resolver's API** (`engagement::formation`, pure: nothing of `Game`): `Formation::new(params,
@@ -1159,8 +1197,8 @@ The spec (the owner's, revision 4) holds; these were left open and are decided s
   the attacker's formation by lane then row, then the defender's; so the same formation is the same
   battle however the order lists it.
 - A large unit's HP is in its stat sheet (150% of its old role's when the sheets were derived).
-- The forest flag of the ground is a feature with `iEngagementSlotsChange` below 0 (the forests and
-  the jungle); the city flag a city on the plot (a fort is not a city here).
+- The forest flag of the ground is a feature with `engagement_forest` (the forests and the
+  jungle); the city flag a city on the plot (a fort is not a city here).
 - The auto formation's strength is the unit's A against nobody in particular on its side (its
   attack with its promotions), for both sides.
 - Barrage's extra collateral damage and Drill's protection scale only a collateral splash, as in
@@ -1186,18 +1224,13 @@ The spec (the owner's, revision 4) holds; these were left open and are decided s
 
 - A city whose only defenders are ships in port is attacked with today's duel (ships never defend
   land in an engagement, but nothing else defends there).
-- **Mages and summons** (the owner's decisions, 2026-11-05): mages fight in person, in the line,
-  as they do (that they are harder to keep alive is accepted; easier training can make up for it
-  if they turn out too weak); battle spells are done ("Battle spells" above); summons in battle,
-  units created on a kill and the end of Extension I and II are done ("Summons" above). The Summoner
-  trait is a large bonus to its summons' strength, not more turns (done: Summoner's Bond, +50% HP,
-  attack, defence, magic and magic defence; docs/PORTING.md, "Balance"; replaced 2026-12-08: the
-  trait doubles a caster's summons, docs/PORTING.md "Spells without micromanagement").
+- **Mages** (the owner's decision, 2026-11-05) fight in person, in the line. That they are harder to
+  keep alive is accepted; easier training can make up for it if they turn out too weak.
 - The summons' open points: Wonder's creatures and the Black Mirror's and Hall of Mirrors' copies
   are still map summons with a duration; the plan's figures do not show the summons (the forecast
   panel lists them); the barbarians' attack odds (the duel's) count none.
-- Phase 7: spells in combat phases, the Guardsman's bodyguard, commander auras
-  (the hooks are in place: plan section 14). The three spell hooks, `engage_pre_battle`,
+- Phase 7: spells in combat phases, the Guardsman's bodyguard, commander auras. The three spell
+  hooks, `engage_pre_battle`,
   `engage_opening_spells` and `engage_post_battle_spells` (`engage.rs`), are called at their places;
   no spell is cast through them yet (`engage_pre_battle` returns only the starvation of units in an
   invested city, docs/SIEGES.md; the other two return nothing); the first two return `BattleEffect`s (a modifier scales the pair table, a

@@ -2,11 +2,12 @@
 
 ## Idle coverage
 
-All 489 `unit_*` sprites in `crates/ffh-play/assets/app/iso/` have a one-second idle.
+All 1,031 `unit_*` sprites in `crates/ffh-play/assets/app/iso/` have a one-second idle: 489 units by
+type and civilization, 156 recruits and 386 specialists (`unit_role_*`).
 The HD-2D map and the battle plan, watch and report screens use these strips. The battle
 stage still chooses action poses and death effects separately. Reduced motion holds the rest pose.
 
-The first 145 loops stay intact, including the Clan of Embers ogre (its file is now
+Of the 489, the first 145 loops stay intact, including the Clan of Embers ogre (its file is now
 `ogre_embers_idle.png`). Of the other 344, 173 use joint rigs from `anim-all` and 50 use
 its procedural motion for ships, siege engines, large creatures and other special bodies.
 The remaining 121 use `lib/idle.py` with the sprint's sharpened mesh warp and control points
@@ -38,7 +39,10 @@ the frame dimensions, original art, motion, atlas margins and foot anchor for th
 
 ## Earlier animation work
 
-The following notes describe the first sets and the remaining work on full combat animations.
+The following notes describe the first sets and which units have no full combat animation. The battle
+screens no longer wait for one: every formation fighter holds a drawn attack and hit pose, and most a
+dodge (`app/pose/`; ANIMATING_UNITS.md, "Impact cards and key poses"). Only `axeman`, `champion`,
+`phalanx`, `swordsman` and `warrior` play full strips in the game (`ANIM_SETS` in `battle_stage.js`).
 
 ## Done: idle, strike, flinch, death
 
@@ -97,7 +101,7 @@ and only the strips came to master (`crates/ffh-play/assets/app/anim/<unit>_idle
 code stay on that branch. All 18 look lower-right; the horse's head, neck and back and the rider rise a pixel, the
 tail flicks on frame 3, the planted hooves do not move, and the horse/rider seams do not tear. The later batch used the same rig for the other riders and centaurs.
 
-## Full action sets still needed for melee bipeds
+## Melee bipeds without a full action set
 
 - `commander`: one arm outstretched with a gold-pommelled baton, a cape; the far (screen-right) hand.
 - `assassin`: two daggers; the recipe holds one weapon (say the other hand is an empty fist, or accept a dagger in each).
@@ -108,7 +112,7 @@ tail flicks on frame 3, the planted hooves do not move, and the horse/rider seam
   the guides always draw a sword blade, so every text must name the fists or claws.
 - `hill_giant`: 134 px tall, over the 128 px canvas the recipe refuses (see "Canvas size" in the guide).
 
-## Other full action sets needing different poses
+## Units whose full action set needs different poses
 
 The guide says to build a new pose file first, written for the unit's pose set and with all 16 texts overridden, and
 says to report it rather than animate it with a sword swing. Not built.

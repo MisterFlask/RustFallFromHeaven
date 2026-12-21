@@ -452,18 +452,21 @@ card is made.
 
 | Piece | File | What it is |
 |---|---|---|
-| key pose `attack` | `crates/ffh-play/assets/app/pose/<unit>_attack.png` | the unit at the moment it acts (the catapult's arm thrown, its bucket empty) |
+| key pose `attack` | `crates/ffh-play/assets/app/pose/<unit>_attack.png` | the figure's usual action, such as the catapult's arm thrown with its bucket empty |
+| other actions | `crates/ffh-play/assets/app/pose/<unit>_<pose>.png` | an alternate action for this figure, or its weapon-specific shot |
 | key pose `hit` | `crates/ffh-play/assets/app/pose/<unit>_hit.png` | the deepest point of its recoil |
 | key pose `dodge` | `crates/ffh-play/assets/app/pose/<unit>_dodge.png` | a sidestep, crouch or deflection, including units with strips |
 | impact card | `crates/ffh-play/assets/app/fx/<card>_back.png`, `<card>_front.png` | the blow where it lands, in two layers on one canvas: `back` behind the target (dust, smoke, the glow of a fire), `front` over it (the stones, the flames' body). The card stands on its bottom centre, which lands 2 px below the target's feet. |
 
 `<unit>` is the M7 sprite's short name (`unit_catapult` → `catapult`). A unit with the full anim-sprint strips
 (`app/anim`) already holds one frame of each: its strike strip's blow (frame 4) and its flinch's recoil (frame 1), so it
-needs only a dodge. The other formation fighters use three stills. A new pose faces the same way as
-its standing sprite. Each key pose is one 160×128 frame, wider if a large figure needs it. Keep
-the feet anchored at (width / 2, 126) and leave room for the weapon at full extension. Basium’s
+needs a dodge and any additional actions. Other formation fighters also use stills for their
+usual attack and recoil. Each new pose faces the same way as
+its standing sprite. Start with a 160×128 frame. Allow extra width or height for large figures
+and extended weapons. Keep the width even and anchor the feet two pixels above the bottom
+centre at (width / 2, height − 2). Basium’s
 sword and wings use 208×128 for the strike, 176×128 for the recoil and 192×128 for the dodge.
-Review the three poses beside the standing unit on a flat background. Run
+Review all poses beside the standing unit on a flat background. Run
 `python anim-sprint/lib/pose_batch.py install --from <folder>` from the repository root to install
 finished PNGs and refresh `app/key_poses.js`. The folder can also be empty for an index refresh.
 
@@ -475,12 +478,30 @@ large reserve card. If the automatic crop finds a weapon, rider’s mount or plu
 sprite’s short name to `PORTRAIT_FRAMES` in `battle_stage.js` with `[centerX, centerY, width]` in
 the original sprite’s pixels, before the figure is flipped. The crop is shared across dyes.
 
-The 156 recruits and 386 primary archetype figures each have three poses (1,626 PNGs). Use the
-[Witch Hunter sheet](../tools/m7/anchors/anchor_archetype.png) as the style reference
-for all four states, including the idle. Each pose uses the same
-body and equipment as its idle strip. Recruit keys end in `_untrained`. The training seal
-stays separate on bodies with a single outfit. A healer’s action uses the attack slot. The tier
-shield stays by the leading foot in battle, clear of the next lane’s HP bar. Mark exposed
+Use the [Witch Hunter sheet](../tools/m7/anchors/anchor_archetype.png) for the 156 recruits
+and 386 primary archetype figures. Keep the same body, costume, colors, mount and facing in
+each pose. Recruit keys end in `_untrained`. A seal shows the primary on bodies with one outfit.
+
+The replay picks the action from the resolved event. In `battle_snap.js`, `rolesOf` keeps the
+actor's action even if it also receives its own Ward or heal. `poseOf` first looks for a shot
+named for its projectile (such as `hawk` on a shared recon recruit), then the action below,
+then the usual strike strip or `attack`. Keep the drawing through the hit and the return.
+
+| Logged action | Pose slot | Readable cue |
+|---|---|---|
+| Charge | `charge` | Mount at full stretch, weapon lowered for the pass |
+| Strike or Stab | `melee` | Close swing or thrust, also used for a grounded charge |
+| Shoot or DefStrike | `shoot` | Bow, crossbow, gun, thrown weapon or natural shot from the unit's own cell |
+| Spell, including a charm or hex | `cast` | Raise the forward hand toward the orb, about 43 px ahead and 60 px above the feet |
+| Heal | `heal` | Blessing or medical aid. Passive Recovery keeps the recipient's glow |
+| Bombard | `bombard` | Siege weapon releasing its shot |
+
+Only draw slots the figure needs. For example, a Horse Archer recruit uses `attack` for its
+bow and adds `charge`, `melee` and `cast`. Check all rows and units that share the figure,
+including taught spells and Chaos mutations. A new action suffix must be a single word so
+the installer can split it from the unit name.
+
+The tier shield stays by the leading foot in battle, clear of the next lane’s HP bar. Mark exposed
 weapon metal in `app/pose_weapons.js` using each pose’s own pixel coordinates. For `idle`, use
 the standing sprite and allow for the two-pixel rise of the upper body. The client translates
 these rectangles into each frame of the map atlas and the battle strip. Leave out hidden weapons.
@@ -555,19 +576,15 @@ another combat result.
   which appears in place on each unit struck, no flight) and `_proj.png` (the projectile, drawn facing right), listed
   in `SPELL_CARDS` (the cards) and `SPELL_PROJS` (the projectiles) in `app/battle_stage.js`. A look without them is drawn (its flight and impact marks). Add the card's name to `IMPACT_CARDS` in
   `battle_stage.js` as well (the list of files it loads).
-- `UNIT_CARDS` in `app/battle_stage.js`, by unit type: `{ UNIT_RANGER: "hawk", UNIT_BATTERING_RAM: "ram" }` (the ram fights as a melee unit since
-  2026-12-09; its card is its own head driving in). A unit with a card of its own lands
-  every blow as it, and its blows are staged as shots: it stays on its cell (stepping 6 px into the release) instead of
-  lunging across the field, and its strike's timing stays a strike's. The ranger's hawk is the first. His attack
-  pose is his arm raised and flung toward the target, hand open, the hawk just launched (`lib/ranger_launch.py`,
-  below). The card is the hawk's own strike frame diving talons first, with loose feathers behind the target. Claw
-  rakes under the talons were tried and dropped: the owner found the card stronger without them. A unit without an
-  attack pose keeps its sprite (the lizardman ranger's art still shows its hawk on its shoulder).
-- `RANGED_CARDS` in `app/battle_stage.js`, by unit type: the card a unit's shots and bombards (only those) land as:
-  arrows, bolts, javelins, sling stones, muskets, cannon fire and the specialty shots. `MISSILES`
-  lists the single-layer shots. They need only `app/fx/<name>_front.png`. On a hit the impact follows
-  the held recoil. On a miss it stays at the old position. `impactsAt` places a volley over each
-  target and centres a blast over the group. A horse archer's charge stays a charge.
+- `UNIT_CARDS` in `app/battle_stage.js` keeps the battering ram on its cell when it strikes.
+  Its head drives into the target. A spell always uses its own effects.
+- `RANGED_CARDS` gives each unit its usual shot or bombard. `shotOf` matches the projectile
+  to the primary's equipment. A Ranger recruit launches its hawk when shooting and wields a
+  blade when striking. A Witch Hunter fires a quarrel and a recon Abductor throws a hook. A
+  mounted shot leaves the rider on its cell. A charge takes the rider across the field.
+- `MISSILES` lists single-layer shots. Each needs `app/fx/<name>_front.png`. On a hit the
+  impact follows the recoil. On a miss it stays at the old position. `impactsAt` places
+  a volley over each target and centres a blast over the group.
 - `DIRECTED_CARDS` in `app/battle_snap.js` lists shots drawn toward the right. The javelin is drawn
   toward the left. Both orientations mirror for a shot from the opposite side. Rubble has no direction.
 - `crates/ffh-play/build.rs` embeds `app/pose` and `app/fx` (the server and the static site); new files there need
@@ -581,7 +598,7 @@ the sprite lean and a streak as a fallback.
    shape in it), holy (a pillar of light), nature (thorny vines bursting up), water (a crashing wave), arcane (a violet
    star in a ring of runes; the magic bolt's look) and starfall (a falling star), keyed by the spell's look, not its
    name. The other looks (body, chaos, earth and so on: charms and hexes for now) have none.
-2. ~~*The ranger's hawk*~~: done (5 November 2026; `UNIT_CARDS` above). The ranger, hunter and beastmaster all
+2. ~~*The ranger's hawk*~~: done (5 November 2026, now in `RANGED_CARDS` above). The ranger, hunter and beastmaster all
    have hit and dodge poses.
    The scout has an attack pose too (a sword lunge; prompt only, above).
 3. ~~*Shots*~~: done (9 December 2026; `RANGED_CARDS`): arrows, javelins, sling stones (the slingers, the fawn) and
@@ -595,7 +612,8 @@ the sprite lean and a streak as a fallback.
 
 Sources, cheapest first: a finished set's frames (`anim-all` has 60: the siege engines, elementals, ships,
 the wolf, the horseman, the hawk and more; `pose` above); else one image-model edit per pose of the static
-sprite, two per unit (the local Klein model with the pose LoRA, `lib/klein.py`); cards are code-drawn
+sprite, two per unit (the local Klein model with the pose LoRA through `lib/prompt_pose.py`; its `klein.py` is on the
+`anim-all` branch only); cards are code-drawn
 (`lib/impact_cards.py`) or one image-model call each.
 
 **Checking one:** the pure parts (which pose and card an action takes) are tested in
@@ -689,7 +707,7 @@ ranked first by every judge, and the idle and strike leads (0.2 and 0.3) are too
   where it strikes, under neutral letters. They read Hyborem as looking lower-left, against this guide's first call of
   lower-right, so his first post-rule set struck the wrong way. The round also exposed a prompt bug (the per-cell facing
   sentence was sent unformatted) and gaps in this guide found by a second cold run (on the worker, up to step 1e). The
-  bug and the guide gaps are fixed (a two-handed unit has still not been generated), and the three worked examples were
+  bug and the guide gaps are fixed (the axeman and Maros have since tried a two-handed unit), and the three worked examples were
   made again.
 - **Blind verification, round B** (`judging/post_rule/round_b.json`), on the regenerated sets: every new set strikes
   where its sprite looks (3 of 3 judges each), and the sprint's swordsman set fails again (3 of 3). Old set → new set,

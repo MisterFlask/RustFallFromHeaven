@@ -2495,7 +2495,9 @@ function cropRow(mb, L, hw, crest, tone) {
  *  lifting one. */
 function buildBeds(mb, r, variant) {
   const rows = variant + 1, gap = 1 / 14, L = 0.2, n = 5;
-  const greens = ["#46682a", "#527430", "#5c7e36", "#3e6028"].map((c) => J(c, r, 0.05));
+  // (Muted: the scene's light and grade brighten them, and a stronger green broke into neon stripes
+  // against the dark soil zoomed out, on hell's ground most.)
+  const greens = ["#4a5433", "#535d39", "#5b6540", "#434d2f"].map((c) => J(c, r, 0.05));
   mb.mat = MAT.FOLIAGE;
   for (let j = 0; j < rows; j++) {
     const crest = [];
@@ -2613,20 +2615,20 @@ function bridgeFootings(mb, r, X, zEnd) {
 /** An arched stone bridge along z: a humped deck between parapets with a coping over one arch (0)
  *  or two arches on a pier with cutwaters (1), each arch ringed with lighter voussoirs and dark
  *  inside, square end posts, footings down into both banks. The deck's ends (y = 0) meet the
- *  banks: it spans 0.68 and its arches 0.44, over a river whose water is at most 0.44 wide and
- *  whose bank tops are 0.3 from its line (world.js RIVER_BANK), where the footings stand. */
+ *  banks: it spans 0.86 and its arches 0.63, over a river whose water is at most 0.63 wide and
+ *  whose bank tops are 0.385 from its line (world.js RIVER_BANK), where the footings stand. */
 function buildArchBridge(mb, r, variant) {
   // A humpback: the deck rises well over the banks, so the arches stand clear of the water (a
   // river's surface is only a few hundredths under its banks).
-  const Lh = 0.34, W = 0.1, pt = 0.015, ph = 0.026, rt = 0.017;
+  const Lh = 0.43, W = 0.1, pt = 0.015, ph = 0.026, rt = 0.017;
   const X = W / 2 + pt, deep = -0.14, ys = -0.075;
-  const top = (z) => 0.004 + 0.064 * Math.pow(Math.max(0, Math.cos((Math.PI * z) / (2 * Lh))), 1.3);
-  const arches = (variant ? [[-0.115, 0.11], [0.115, 0.11]] : [[0, 0.22]]).map(([c, a]) => ({ c, a, yc: top(c) - 0.032 }));
+  const top = (z) => 0.004 + 0.078 * Math.pow(Math.max(0, Math.cos((Math.PI * z) / (2 * Lh))), 1.3);
+  const arches = (variant ? [[-0.163, 0.15], [0.163, 0.15]] : [[0, 0.315]]).map(([c, a]) => ({ c, a, yc: top(c) - 0.032 }));
   const archAt = (za, zb) => arches.find((q) => za >= q.c - q.a - 1e-6 && zb <= q.c + q.a + 1e-6);
   const curve = (q, z) => ys + (q.yc - ys) * Math.sqrt(Math.max(0, 1 - ((z - q.c) / q.a) ** 2));
   // Stations along z: the ends, the solid stretches' middles, dense over each arch.
   const zs = [-Lh, Lh];
-  const N = arches.length > 1 ? 7 : 10;
+  const N = arches.length > 1 ? 9 : 14;
   for (const q of arches) for (let k = 0; k <= N; k++) zs.push(q.c - q.a * Math.cos((Math.PI * k) / N));
   zs.push((-Lh + arches[0].c - arches[0].a) / 2, (Lh + arches[arches.length - 1].c + arches[arches.length - 1].a) / 2);
   zs.sort((a, b) => a - b);
@@ -2688,16 +2690,16 @@ function buildArchBridge(mb, r, variant) {
 
 recipe("bridge.arch", { variants: 2, build: (mb, r, { variant }) => buildArchBridge(mb, r, variant) });
 
-/** A flat slab bridge along z: a deck of big pale flagstones on piers with cutwaters (two, or one),
+/** A flat slab bridge along z: a deck of big pale flagstones on piers with cutwaters (two, or three),
  *  low walls of blocks along both sides, square posts at the ends, footings in both banks; it
- *  spans 0.68, its footings on the bank tops 0.3 from the river's line (as the arched bridge). */
+ *  spans 0.86, its footings on the bank tops 0.385 from the river's line (as the arched bridge). */
 function buildSlabBridge(mb, r, variant) {
-  const Lh = 0.34, W = 0.112, pt = 0.016, ph = 0.017, th = 0.03, y0 = 0.008;
+  const Lh = 0.43, W = 0.112, pt = 0.016, ph = 0.017, th = 0.03, y0 = 0.008;
   const X = W / 2 + pt, deep = -0.14;
   // The flagstones over a dark bed (their joints).
   mb.color = C(BRIDGE_STONE.shade);
   qn(mb, [-W / 2, y0 - 0.002, -Lh], [W / 2, y0 - 0.002, -Lh], [W / 2, y0 - 0.002, Lh], [-W / 2, y0 - 0.002, Lh], [0, 1, 0]);
-  const n = 9;
+  const n = 11;
   for (let k = 0; k < n; k++) {
     const za = -Lh + ((2 * Lh) / n) * k + 0.002, zb = -Lh + ((2 * Lh) / n) * (k + 1) - 0.002;
     // Some courses are two stones side by side.
@@ -2729,7 +2731,7 @@ function buildSlabBridge(mb, r, variant) {
   mb.color = C(BRIDGE_STONE.shade);
   qn(mb, [-X, y0 - th, -Lh], [X, y0 - th, -Lh], [X, y0 - th, Lh], [-X, y0 - th, Lh], [0, -1, 0]);
   // Piers in the water, pointed up- and downstream (the river runs along x).
-  for (const pz of variant ? [0] : [-0.11, 0.11]) {
+  for (const pz of variant ? [-0.17, 0, 0.17] : [-0.12, 0.12]) {
     at(mb, 0, deep, pz, 0, () => {
       mb.color = J(BRIDGE_STONE.wall, r, 0.05);
       const d = 0.05, w = X + 0.012, tip = 0.035;

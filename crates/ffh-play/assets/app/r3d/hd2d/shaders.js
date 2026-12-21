@@ -611,7 +611,10 @@ void main() {
     vec3 slate = mix(vec3(Ld) * vec3(0.9, 0.95, 1.04), col, 0.7) * 0.8;
     // Read dark wine in the troughs and pick out foam and glints in amber. Keep the
     // wavelet contrast through the final red cast instead of crushing the dark half.
-    vec3 blood = vec3(0.065, 0.016, 0.046) + vec3(0.98, 0.19, 0.19) * Ld;
+    // The water's light is dim by then (waterLight), so its values are spread first: the waves
+    // and the names lettered on the sea went flat.
+    float Lw = Ld + (smoothstep(0.06, 0.34, Ld) - 0.3) * 0.2;
+    vec3 blood = max(vec3(0.0), vec3(0.075, 0.018, 0.046) + vec3(0.98, 0.19, 0.19) * Lw);
     blood += vec3(0.68, 0.46, 0.21) * smoothstep(0.34, 0.78, Ld);
     col = mix(col, mix(slate, blood, smoothstep(0.35, 0.95, d)), sea * min(1.0, d * 2.0) * 0.92 * (1.0 - hot));
     // The dusk's golden cast, strongest at the counter's middle, given way to the red as the end

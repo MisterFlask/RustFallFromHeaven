@@ -50,8 +50,9 @@ The decisions:
 
 - A player's routes are limited to `Player::trade_routes` (`INITIAL_TRADE_ROUTES`, now 2
   **(default)**, plus 1 for each tech and civic that has `trade_routes`) plus the game's
-  `trade_routes` (the votes). `coastal_trade_routes` (a civic, the Lanun's building) add routes
-  that only a coastal city can be the origin of.
+  `trade_routes` (the votes). Today that is Currency, Trade, and the Foreign Trade civic, +1 each.
+  `coastal_trade_routes` (Foreign Trade +1, the Great Lighthouse +2) add routes that only a coastal
+  city can be the origin of.
 - A city is the origin of at most 1 route plus its `extra_trade_routes` (the buildings that have
   `trade_routes`). It is the destination of any number.
 - `MAX_TRADE_ROUTES` is removed. With today's data a civilization has 2 to about 6 routes.
@@ -679,9 +680,10 @@ Choices made where this section was silent (each open to change):
   defends a battle, chosen as the best for the defender, the rest are its reserve. The caravan,
   loose, keeps a squad of its own, so an escorting army usually fights in its place (the test sees
   the army's unit fight and the caravan stand in reserve).
-- **Messages**: `1st Army escorts Caravan: A to B (1).` / `1st Army waits: Caravan: A to B (1):
-  caravan lost.` (or `route closed.`) / `1st Army: escort of Caravan: A to B (1) ended: a move
-  order.` (or `the route ended`).
+- **Messages**, with the group's own name: `1st Squad escorts Caravan: A to B (1).` / `1st Squad
+  waits: Caravan: A to B (1): caravan lost.` (or `route closed.`) / `1st Squad: escort of Caravan: A
+  to B (1) ended: a move order.` (or `the route ended`). A land group is a Squad until it is formed
+  into an Army under Military State.
 - Existing escorts (a fleet's of an army or a group) play as before: they follow on water only.
 
 ## 17. As built: the cost of routes (2026-11-21)

@@ -21,7 +21,7 @@
 // dodge, leaving the blow at the vacated spot; a heal glows with motes; a shot or a spell snaps the shooter on its own cell with the shot
 // arriving as a streak, or, for a kind with an impact card (a bombard: the rubble), with one still
 // image of the blow on the target from the cut, held and fading on the return (a
-// unit with a card of its own, the ranger's hawk, strikes that way from its cell); splash targets
+// unit with a card of its own, the battering ram, strikes that way from its cell); splash targets
 // snap together; a knock-back eases its target back a row during the return; one that escapes a
 // killing blow leaves the field after it. On crits and kills only, the rest of the field drops
 // into a shade round a pool of light on the pair. The blow's hard-edged marks are drawn at 1x and
@@ -40,7 +40,7 @@
 //
 // Key frames, not motion (the owner's call, 2026-11-05, on the catapult's rubble): each fighter of a
 // snap holds one frame for the whole beat (the strike strip's blow and the flinch's recoil, or a
-// unit's key poses: `attack`, `hit` and `dodge`, app/pose), and the blow itself is one held image (the impact
+// unit's held action, hit and dodge poses in app/pose), and the blow itself is one held image (the impact
 // card, app/fx). anim-sprint/ANIMATING_UNITS.md, "Impact cards and key poses", says how to add them.
 // The blow staged across the screen on its target's lane, and the dash-in, the hit-stop, the
 // recoil and the scaled shake with it, are the owner's pick of 2026-11-29 from the battle screens'
@@ -57,7 +57,7 @@
 // node (assets/test/battle_snap.test.mjs); the drawing needs a canvas.
 
 import { kindOf, kindKey, dmgText, spellName } from "./battle_log.js";
-import { drawPicX, leanTurn, silhouette, impactPic, spellPic, camToWorld, STRIKE_HIT, FRAME_W, FRAME_H, SPELL_CARDS, MISSILES } from "./battle_stage.js";
+import { drawPicX, leanTurn, silhouette, impactPic, spellPic, camToWorld, STRIKE_HIT, FRAME_W, FRAME_H, SPELL_CARDS, MISSILES, MUTATION_SHOT } from "./battle_stage.js";
 import { WIND, fxOf, isCharm, charmEffect, windOf, handOf, ring, orb, gather, flight, impact, charmMark } from "./battle_spellfx.js";
 
 /** ms of stillness before a ranged action's or a heal's contact frame (the snap needs a still
@@ -92,7 +92,7 @@ const DIRECTED_CARDS = new Set(["hawk", "arrows", "javelin", "sling", "musket", 
  *  shot (a defensive strike is a shot) and for a charm (its name is over the units it lands on). */
 export function captionOf(e) {
   if (!e || e.kind === "DefStrike" || isCharm(e)) return null;
-  const k = kindKey(e.kind);
+  const k = stagedKind(e);
   if (k === "Spell") return spellName(e.spell);
   return k === "Strike" || k === "Shoot" || k === "None" ? null : k;
 }
@@ -135,9 +135,8 @@ export function breath(b, side, wall) {
 // ---------------------------------------------------------------------------------------------
 // The plan of an action
 
-/** The action kind an event is staged as: a defensive strike is a shot (its striker may stand in
- *  the reserve, off the field). */
-export const stagedKind = (e) => (e.kind === "DefStrike" ? "Shoot" : kindKey(e.kind));
+/** A defensive strike is a shot, even when its striker stands in reserve. */
+export const stagedKind = (e) => (e.kind === "DefStrike" ? "Shoot" : e.kind === "Cast" ? "Spell" : kindKey(e.kind));
 
 /** How event `e` plays at 1x (ms); `card`: the actor's own impact card (its blows land as it,
  *  from its cell: staged as ranged, timed as its kind); `max`: the primary target's maximum HP
@@ -160,12 +159,15 @@ export function planOf(e, card = null, max = null) {
   if (!hits.length && !e.heal) return { snap: false, impact: 120, end: 520 };
   const kind = stagedKind(e);
   const K = kindOf(kind);
+  // Opening spells and mutations can belong to fighters with their own physical impact card.
+  if (kind === "Spell") card = null;
+  if (kind === "Shoot" && e.note === "Mutation") card = MUTATION_SHOT;
   const heal = !!e.heal && !hits.length;
   const meleeKind = !heal && !!K.melee;
   const melee = meleeKind && !card;
   const ranged = !melee && !heal;
   // a damage spell winds up, then flies (battle_spellfx.js)
-  const spell = kind === "Spell" && ranged && !card;
+  const spell = kind === "Spell" && ranged;
   const crit = hits.some((h) => h.crit && !h.miss);
   const kill = hits.some((h) => h.killed);
   const miss = hits.length > 0 && hits.every((h) => h.miss);
@@ -244,26 +246,33 @@ export function recoilOf(P, r, ph) {
   return r.kind === "hit" || r.kind === "kill" ? P.kn * k : 0;
 }
 
-/** The units event `e` stages and their roles: a Map fighter -> `{b, kind, primary, knock, h}`.
+/** The units event `e` stages and their roles: a Map fighter -> `{b, kind, action, primary, knock, h}`.
  *  The actor's kind: "melee", "shoot", "bombard", "spell" or "healer"; a target's: "hit", "kill",
  *  "miss", "escape" or "healed" (`primary`: the first target; the rest are its splash). */
 export function rolesOf(e, card = null) {
   const P = planOf(e, card);
   const roles = new Map();
   if (!P.snap) return roles;
+  const acting = P.heal ? "healer" : P.melee ? "melee" : P.spell ? "spell" : P.kind === "Bombard" ? "bombard" : "shoot";
   if (e.actor !== null && e.actor !== undefined) {
-    const kind = P.heal ? "healer" : P.melee ? "melee" : { Shoot: "shoot", Bombard: "bombard", Spell: "spell" }[P.kind] ?? "shoot";
-    roles.set(e.actor, { b: e.actor, kind, actor: true, primary: false, knock: false, h: null });
+    roles.set(e.actor, { b: e.actor, kind: acting, actor: true, primary: false, knock: false, h: null });
   }
   if (P.charm) {
     e.charmed.forEach((b, n) => roles.set(b, { b, kind: P.hex ? "hexed" : "charmed", actor: false, primary: n === 0, knock: false, h: null }));
-    return roles;
+  } else {
+    const list = P.heal ? [{ target: e.heal.target, heal: e.heal.amount }] : e.hits;
+    list.forEach((h, n) => {
+      const kind = h.heal !== undefined ? "healed" : h.miss ? "miss" : h.withdrew ? "escape" : h.killed ? "kill" : "hit";
+      roles.set(h.target, { b: h.target, kind, actor: false, primary: n === 0, knock: e.knocked?.unit === h.target, h });
+    });
   }
-  const list = P.heal ? [{ target: e.heal.target, heal: e.heal.amount }] : e.hits;
-  list.forEach((h, n) => {
-    const kind = h.heal !== undefined ? "healed" : h.miss ? "miss" : h.withdrew ? "escape" : h.killed ? "kill" : "hit";
-    roles.set(h.target, { b: h.target, kind, actor: false, primary: n === 0, knock: e.knocked?.unit === h.target, h });
-  });
+  // Use the resolved blow. A grounded charge is a Strike, even if the row still says Charge.
+  // A caster caught in its own charm or heal keeps the gesture alongside the target effects.
+  const actor = roles.get(e.actor);
+  if (actor && e.note !== "Recovery") {
+    actor.action = P.kind === "Charge" ? "charge" : ACTION_POSE[acting];
+    if (acting === "shoot") actor.shot = P.card;
+  }
   return roles;
 }
 
@@ -308,7 +317,7 @@ export function stageOf(e, at, seed, card = null, limits = null) {
     if (across) [ar.off, ar.creep] = [[tAt.x - dx * 10 - dx * sep - A.x, tAt.y + 1 - A.y], [dx * 6, 0]];
     else if (P.heal || P.charm) [ar.off, ar.creep] = [[0, -4], [0, -2]];
     else if (P.kind === "Bombard") [ar.off, ar.creep] = [[dx * 10, dy * 10], [dx * 5, dy * 5]];
-    // one whose own card strikes (the ranger loosing his hawk) steps into it
+    // a shooter steps into the release
     else if (P.card) [ar.off, ar.creep] = [[dx * 6, dy * 6], [dx * 3, dy * 3]];
     else [ar.off, ar.creep] = [[-dx * 4, -dy * 4], [-dx * 2, -dy * 2]];
   }
@@ -452,7 +461,7 @@ export function toneOf(e, P = planOf(e)) {
 
 /** The pose of a unit in role `r` (`{kind, primary}`, and `tone` for a caster) at phase `ph`:
  *  `anim`/`ms` a frame of its strip (when `animated`: `clean` drops the strike frames' smear), or
- *  one of its key poses (`keys`, a Set: "attack" for the actor, "hit" for one struck), else its
+ *  one of its key poses (`keys`, a Set), else its
  *  sprite under `lean` (radians, + forward) and `scale`; and `tint`/`tintA`, `glow`. */
 export function poseOf(r, ph, animated, tone = null, keys = null) {
   const p = { anim: null, ms: 0, clean: false, lean: 0, scale: 1, tint: null, tintA: 0, glow: null };
@@ -505,13 +514,17 @@ export function poseOf(r, ph, animated, tone = null, keys = null) {
       Object.assign(p, { tint: tone?.dark ?? "#2a1238", tintA: (0.45 - 0.2 * c) * k, lean: -0.05 * k });
       break;
   }
-  // a key pose replaces the lean: the one frame held for the whole snap, the return included
-  const key = ACTOR_KINDS.has(r.kind) ? "attack" : r.kind === "hit" || r.kind === "kill" ? "hit" : null;
-  if (key && !p.anim && keys?.has(key)) Object.assign(p, { anim: key, ms: 0, lean: 0, scale: 1 });
+  // Hold the same weapon through the approach, impact and return. Each drawing supplies its
+  // usual action as "attack", with other actions in their own slots. Strips still supply the
+  // default strike and flinch. Recruits sharing a figure can shoot with different equipment.
+  const action = r.shot && keys?.has(r.shot) ? r.shot : r.action ?? ACTION_POSE[r.kind];
+  const key = action ? "attack" : r.kind === "hit" || r.kind === "kill" ? "hit" : null;
+  if (action && keys?.has(action)) Object.assign(p, { anim: action, clean: false, ms: 0, lean: 0, scale: 1 });
+  else if (key && !p.anim && keys?.has(key)) Object.assign(p, { anim: key, ms: 0, lean: 0, scale: 1 });
   return p;
 }
 
-const ACTOR_KINDS = new Set(["melee", "shoot", "bombard", "spell", "healer"]);
+const ACTION_POSE = { melee: "melee", shoot: "shoot", bombard: "bombard", spell: "cast", healer: "heal" };
 
 // ---------------------------------------------------------------------------------------------
 // The snap on the stage
@@ -572,7 +585,8 @@ export class Snap {
   begin(e, now, seq) {
     const env = this.env;
     const actor = e.actor !== null && e.actor !== undefined ? e.actor : null;
-    const ranged = stagedKind(e) === "Shoot" || stagedKind(e) === "Bombard";
+    const kind = stagedKind(e);
+    const ranged = kind === "Shoot" || kind === "Bombard";
     const card = actor === null ? null : env.card?.(actor) ?? (ranged ? env.shot?.(actor) : null) ?? null;
     const maxOf = (b) => (b !== null && b !== undefined ? env.bar(b)?.max ?? null : null);
     const P = planOf(e, card, maxOf(primaryOf(e)));
@@ -770,11 +784,12 @@ export class Snap {
     let pic = null;
     let po = { anim: null, ms: 0, lean: 0, scale: 1, tint: null, tintA: 0, glow: null };
     if (raised >= 0) ({ pic, po } = this.dashPic(ar, ph, wall));
-    if (raised >= 0 && po.anim === "attack") Object.assign(po, { tint: st.light, tintA: 0.35 * raised, glow: raised > 0.3 ? st.light : null });
+    if (raised >= 0 && (po.anim === "attack" || po.anim === "cast")) Object.assign(po, { tint: st.light, tintA: 0.35 * raised, glow: raised > 0.3 ? st.light : null });
     if (!pic) pic = this.env.pic(ar.b, this.env.animated(ar.b) ? "idle" : null, wall + ar.b * 137, true);
     if (pic) this.drawFig(stage, g, ar, pic, A, po, breath(ar.b, this.env.side(ar.b), wall), 1, null);
     const h = pixLayer(0, 0);
-    const hand = handOf(A, C.dir);
+    // A charm can target its caster or allies behind them. Their hands still face the foe.
+    const hand = handOf(A, this.env.side(ar.b));
     gather(h, g, st, A, hand, w, tw, C.seed);
     orb(h, g, st, hand, w, f, tw, C.seed);
     if (f > 0 && !C.P.charm) flight(h, g, st, hand, this.torsos(), C.dir, f, tw, { proj: spellPic(C.P.fx, "proj") }, C.seed, this.sky());

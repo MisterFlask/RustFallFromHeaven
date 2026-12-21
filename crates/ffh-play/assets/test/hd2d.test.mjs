@@ -22,7 +22,8 @@ const { bannerKey, boatCard, dressSpriteStatic, dressSpriteUnits, PX, SQUAD, squ
 const { IDLE, IDLE_FRAME, idleCard, idleLayout, SpriteLayer } = await import("../app/r3d/hd2d/sprites.js");
 const { plotMoods, moodEmitters, M, CIV_MOOD, RELIGION_MOOD, combine } = await import("../app/r3d/hd2d/mood.js");
 const { CLIFF } = await import("../app/r3d/hd2d/config.js");
-const { Scene, riverPoints, riverLevel, riverFall, cascadeFeet } = await import("../app/r3d/scene.js");
+const { Scene } = await import("../app/r3d/scene.js");
+const { riverPoints, riverLevel, riverFall, cascadeFeet, riverMesh, SHEET, SHEET_SPAN, POOL } = await import("../app/r3d/rivers.js");
 
 /** The atlas as the dressing sees it (hd2d/sprites.js SpriteAtlas): the PNG sprites, their owners'
  *  variants (`key@css`, recoloured as they load), their civilizations' dyes (`key~civ`) and the
@@ -408,6 +409,21 @@ test("strategic zoom only repeats an owner's label for a detached or focused sta
   assert.ok(put(pin(230, 135, 1)), "a different army");
   assert.ok(put({ ...pin(75, 170), hovered: true }), "inspecting a neighbour");
   assert.ok(put(pin(560, 135)), "a separate front");
+});
+
+test("the strategic view names only enemies and the stack in focus, and drops the small marks", async () => {
+  const { namesOwner, smallMarkAlpha } = await import("../app/r3d/hud.js");
+  const pin = (rel, o = {}) => ({ s: { picked: !!o.picked }, rel, hovered: !!o.hovered });
+  assert.ok(namesOwner(pin("enemy")));
+  for (const rel of ["own", "peace", "ally"]) {
+    assert.ok(!namesOwner(pin(rel)), rel);
+    assert.ok(namesOwner(pin(rel, { picked: true })) && namesOwner(pin(rel, { hovered: true })), rel);
+  }
+  assert.equal(smallMarkAlpha(96), 1);
+  assert.equal(smallMarkAlpha(72), 1);
+  assert.ok(smallMarkAlpha(56) > 0.3 && smallMarkAlpha(56) < 0.9);
+  assert.ok(smallMarkAlpha(40) < 0.05);
+  assert.equal(smallMarkAlpha(28), 0);
 });
 
 test("an army beside a city keeps the nameplate clear when its own front is open", async () => {
@@ -1337,7 +1353,7 @@ test("only real fields get farm props, and regional lighting never puts objects 
   }
 });
 
-/** How steeply each river's water runs, point by point (scene.js riverFall, the ribbon's aExtra.w). */
+/** How steeply each river's water runs, point by point (rivers.js riverFall, the ribbon's aExtra.w). */
 function riverFalls(map) {
   const w = new World(map, { cliff: CLIFF });
   return w.rivers.flatMap((line) => {
@@ -1376,6 +1392,75 @@ test("rivers turn to white water where they fall off the hills, not on level lan
   for (const turns of [[[5, 8], [5, 0]], [[6, 8], [6, 0]], [[2, 8], [2, 6], [5, 6], [5, 3], [8, 3], [8, 0]]]) {
     const top = Math.max(...riverFalls(buildMap(data, level, { rivers: riverBits(corners(turns)) })));
     assert.ok(top < 0.24, `a river on level land runs at most ${top.toFixed(3)} a plot`);
+  }
+});
+
+/** A river's mesh by its parts (rivers.js): the ribbon's triangles, the sheet's and the pool's
+ *  vertices, [{x, y, h, u, part}] in map coordinates. */
+function riverParts(w) {
+  const { data, cascades } = riverMesh(w);
+  const all = [];
+  for (let k = 0; k < data.length; k += 9) all.push({ x: data[k], y: -data[k + 2], h: data[k + 1], u: data[k + 3], part: data[k + 5] });
+  return { all, cascades, ribbon: all.filter((q) => q.part <= 1), sheet: all.filter((q) => q.part >= SHEET && q.part < POOL), pool: all.filter((q) => q.part >= POOL) };
+}
+
+test("a river runs on to the sea it ends beside, and falls from the land there whichever way it faces", () => {
+  // The sea along one side of the map, and a river straight down to it.
+  const land = Array(8).fill("........");
+  const sides = [
+    ["south", land.map((r, k) => (k >= 5 ? "~~~~~~~~" : r)), [[4, 7], [4, 6], [4, 5], [4, 4], [4, 3]], [0, -1]],
+    ["north", land.map((r, k) => (k < 3 ? "~~~~~~~~" : r)), [[4, 1], [4, 2], [4, 3], [4, 4], [4, 5]], [0, 1]],
+    ["east", land.map(() => ".....~~~"), [[1, 4], [2, 4], [3, 4], [4, 4], [5, 4]], [1, 0]],
+    ["west", land.map(() => "~~~....."), [[7, 4], [6, 4], [5, 4], [4, 4], [3, 4]], [-1, 0]],
+  ];
+  for (const [name, rows, corners, [dx, dy]] of sides) {
+    const w = new World(buildMap(data, rows, { rivers: riverBits(corners) }), { cliff: CLIFF });
+    assert.equal(w.mouths.length, 1, `${name}: one mouth, none at the source`);
+    const [o] = w.mouths;
+    assert.ok(Math.abs(w.shoreAt(o.x, o.y)) < 0.01, `${name}: the mouth is on the shore`);
+    assert.ok(o.dx * dx + o.dy * dy > 0.7, `${name}: the river runs seaward there`);
+    const { sheet, pool, cascades } = riverParts(w);
+    assert.ok(sheet.length > 0 && pool.length > 0, `${name}: a fall`);
+    const lip = sheet.filter((q) => q.part === SHEET), foot = sheet.filter((q) => q.part >= SHEET + SHEET_SPAN - 1e-9);
+    for (const q of lip) assert.ok(q.h > 0.1, `${name}: the lip stands high over the sea (${q.h})`);
+    for (const q of foot) {
+      assert.ok(Math.abs(q.h) < 0.01, `${name}: the sheet reaches the sea`);
+      assert.ok(w.shoreAt(q.x, q.y) < 0, `${name}: clear of the rock`);
+    }
+    // The lip follows the shore under the water that is drawn.
+    for (const q of lip) if (Math.abs(q.u) < 1) assert.ok(Math.abs(w.shoreAt(q.x, q.y)) < 0.06, `${name}: the lip is on the rim`);
+    assert.ok(cascades.filter((c) => w.shoreAt(c.x, -c.z) < 0).length >= 3, `${name}: spray at its foot`);
+  }
+});
+
+test("a river far from water, and one on low ground, have no fall", () => {
+  const corners = [[2, 4], [3, 4], [4, 4], [5, 4]];
+  const inland = new World(buildMap(data, Array(8).fill("........"), { rivers: riverBits(corners) }), { cliff: CLIFF });
+  assert.equal(inland.mouths.length, 0);
+  assert.equal(riverParts(inland).sheet.length, 0);
+  // Without the land's face (the 3D renderer) the river runs out level.
+  const flat = new World(buildMap(data, Array(8).fill("......~~"), { rivers: riverBits([...corners, [6, 4]]) }));
+  assert.equal(flat.mouths.length, 1);
+  assert.equal(riverParts(flat).sheet.length, 0);
+});
+
+test("a broad river's ribbon does not fold over itself in its turns", () => {
+  const corners = [[2, 9], [2, 7], [3, 7], [3, 6], [4, 6], [4, 4], [3, 4], [3, 3], [5, 3], [5, 1]];
+  const line = [corners[0]];
+  for (const [tx, ty] of corners.slice(1)) {
+    let [x, y] = line[line.length - 1];
+    while (x !== tx || y !== ty) line.push([(x += Math.sign(tx - x)), (y += Math.sign(ty - y))]);
+  }
+  const w = new World(buildMap(data, Array(10).fill("........"), { rivers: riverBits(line) }), { cliff: CLIFF });
+  const { ribbon } = riverParts(w);
+  assert.ok(ribbon.length > 100);
+  let sign = 0;
+  for (let k = 0; k < ribbon.length; k += 3) {
+    const [a, b, c] = ribbon.slice(k, k + 3);
+    const area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    if (Math.abs(area) < 1e-6) continue;
+    sign ||= Math.sign(area);
+    assert.equal(Math.sign(area), sign, `folded at ${a.x.toFixed(2)}, ${a.y.toFixed(2)}`);
   }
 });
 

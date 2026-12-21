@@ -2,7 +2,8 @@
 
 **Status: the base of the HD-2D map; its own mode retired** (the owner's decision, 2026-10-31). The
 HD-2D map (docs/HD2D.md), the browser client's default renderer, is this renderer with the
-isometric sprites standing in its world; the isometric 2.5D map (docs/ISO.md) is its fallback, and
+isometric map's sprites and its own painted cards standing in its world; the isometric 2.5D map
+(docs/ISO.md, deprecated) is its fallback, and
 the flat, sprite-less debug renderer remains (the 2D pixel-art map, docs/ART.md, is retired too). The mode described
 here, everything modelled, is no longer offered to players (`?renderer=3d` and a remembered "3d"
 open the HD-2D map); the r3d lab still draws it, to work on the ground, water, light and pipeline
@@ -67,9 +68,9 @@ node tools/r3d-lab.mjs --serve             # open /lab/lab.html?scene=showcase
   looked at, `cam.ts` pixels per plot), input (click, right-click, drag-pan, wheel and key zoom,
   hover tooltip), the overlays (`overlay.hover/sel/targets/path/waypoints/units`), the layers
   (terrain, political, yield), the minimap and combat flashes. It draws with one of its renderers:
-  the flat one (in `map.js`), `artmap.js` (2D pixel art, chunks baked by a worker), or `iso.js`
-  (2:1 isometric sprites), which owns its own projection: MapView delegates `draw()`,
-  `screenToMap()`, `screenOf()`, `panDelta()` and `zooms()` to it.
+  the flat one (in `map.js`) or `iso.js` (2:1 isometric sprites), which owns its own projection:
+  MapView delegates `draw()`, `screenToMap()`, `screenOf()`, `panDelta()` and `zooms()` to it. (A
+  third, `artmap.js`, the 2D pixel-art map, was retired 2026-10-31.)
 * **Selection and orders** (`units.js`) work in plot coordinates through MapView's handlers, so a
   renderer only has to map screen points to plots and back.
 
@@ -86,6 +87,7 @@ assets/app/
     world.js      plot kinds and the continuous heightfield (coasts, hills, mountains, rivers)
     terrain.js    terrain chunk meshes; per-plot data textures
     decals.js     CPU-painted world layers: roads, fields, wet banks, settlement ground, light pools
+    rivers.js     the rivers' water as a mesh: ribbons, falls at the mouths, their pools (§5.2)
     scene.js      GPU scene: terrain chunks, sea, rivers, instanced props by asset and chunk,
                   rings and path, particles; the draw callbacks of the pipeline
     pipeline.js   the passes (shadow, scene, SSAO, glow, compose, finish, overlays)
@@ -320,11 +322,17 @@ ribbons along their beds (`vExtra` = across the channel, -1..1, and the distance
 water is drawn last, over a grab of the scene (`Pipeline.grab`), so `WATER_FS` can read what lies
 under and around it:
 
-* **Rivers** are broad: `world.js` `RIVER_HALF` (0.19) from the river line to the water's edge, which
-  wanders by up to `RIVER_WANDER` (0.03; at most 0.44 plot of water), and `RIVER_BANK` (0.3) to the
-  bank tops. The lines are Chaikin-smoothed from the plot corners (turns of radius ~0.35, so the wide
-  ribbon never folds), with a long low meander that fades at the ends; at a junction the main line
-  runs straight through and the tributary ends inside its water. The bed is flat under the water,
+* **Rivers** are broad: `world.js` `RIVER_HALF` (0.28) from the river line to the water's edge, which
+  wanders by up to `RIVER_WANDER` (0.035; at most 0.63 plot of water), and `RIVER_BANK` (0.385) to the
+  bank tops (until 2026-12-21 0.19, 0.03 and 0.3). What keeps off a river reads these: bridges span
+  0.86 of a plot, fields and fences stop at the bank tops, towns, garrisons and carts stand clear of
+  the water. The lines turn on arcs of half a plot's radius round the plot corners, the widest two
+  edges leave room for (`rounded`; the ribbon would fold over itself in a tighter turn), with a long
+  low meander that fades at the ends; at a junction the main line runs straight through and the
+  tributary ends inside its water. A river whose last corner lies within 0.45 of the water runs on to
+  it in a bend (`toShore`): a plot's corner is on land up to a third of a plot from the drawn shore,
+  so a river that ended there stopped short of the sea. `World.mouths` keeps where each crosses the
+  shore. The mesh is made in `rivers.js` (`riverMesh`). The bed is flat under the water,
   then a steep cut bank; the terrain mesh is too coarse to draw that shoreline, so `WATER_FS` draws
   it (a world-anchored wandering edge, antialiased, rounded where a river is capped). Ribbons carry
   the bend and the distance past the river's end (`aFlow`). River water is painted rather than seen
@@ -333,11 +341,11 @@ under and around it:
   Foam (`riverFoam`): thin tapered streaks down the channel swinging into swirls, white water piled
   against the outer bank of bends, a foam line along the banks, rings round rocks and wakes behind
   them (from the grabbed depth); each layer moves at one speed, and remembered water stays still.
-  Where a river runs steeply (the ribbon's `aExtra.w`, `scene.js` `riverFall`: the water's drop a
+  Where a river runs steeply (the ribbon's `aExtra.w`, `rivers.js` `riverFall`: the water's drop a
   plot along its line, carried about half a plot past the foot; on level land it stays under about
   0.2) the water turns
   white, streaked down the slope and running fast, its edge broken by a noise -- the falls off the
-  hills and over the HD-2D map's face into the sea. The rings and wakes are off there (from
+  hills; over the HD-2D map's face into the sea stands a sheet of its own (docs/HD2D.md §5f). The rings and wakes are off there (from
   a drop of 0.15 to 0.3): their depth tests take the water for level over a bed well beneath it,
   and on a slope the terrain mesh (RES vertices a plot) comes up to the surface, so they found the
   bed all over the slope and drew their lace on it as a net of white cracks.
@@ -477,8 +485,10 @@ recipe("tree.oak", { variants: 8, build(mb, r, { variant, param }) { /* model wi
   and conifers 0.36-0.45 but placed at 1.2-1.3x (on the map a broadleaf stands ~0.38-0.46, a conifer
   ~0.43-0.52, x0.75-1.25 in woods and x0.8-1.15 in the open), a grass tuft ~0.11, a bush ~0.1 tall
   and 0.15 across, great ancient trees 0.8-1.1, houses ~0.15, keeps 0.3-0.4, towers 0.4-0.55,
-  resource markers 0.10-0.20. A city reaches `CATALOG.cityReach` from its plot centre and keeps
-  within its own plot (the owner's rule, 2026-12-16; docs/HD2D.md §5c): a wall ring at 0.4, an
+  resource markers 0.10-0.20. What follows on cities is the modelled town, which the HD-2D map draws
+  only where a city's painting is missing (docs/HD2D.md §5c). A city reaches `CATALOG.cityReach`
+  from its plot centre and keeps
+  within its own plot (the owner's rule, 2026-12-16): a wall ring at 0.4, an
   unwalled town at min(0.43, 0.36 + 0.008 s) for its size s (+1 for a capital). What it cannot
   spread it builds up and fills in: its buildings are scaled 1.7 (a village) down to 0.85 (size
   15+) and stretched upward with size, each kind within a height limit (a keep 0.5-0.86, a tower
@@ -545,7 +555,7 @@ mountain, so a grassy pedestal cannot swallow its lower slopes. Volcanoes keep t
 The base is the lowest visible ground sampled across its scaled footprint (`foundation` in the
 feature entry, `dress.js`), with the model's skirt buried under it; at a shore the foundation stops
 at sea level, where water hides the skirt. Peaks have no crags or boulders of the `rocks` entry any
-more, and no prop cards in the HD-2D mode. Picking still reads the relief, not the model.
+more, and no boulder cards in the HD-2D mode, only tufts and bracken at the foot. Picking still reads the relief, not the model.
 
 Budgets (triangles, full detail): trees ≤ ~700 (great trees ~2100), units ≤ ~2000, houses ≤ ~250,
 keeps ≤ ~1800, a walled size-12 capital ~3–15k (simplified ~6k), ground clutter (tufts, flowers) ≤ 40
@@ -595,7 +605,7 @@ marker and a town's reach, trees also out of the line of sight to what stands on
 it, or a city; a structure moves to the back of its plot when a
 unit stands there; resources at the front-left; bridges where a road crosses a river edge (the
 catalog's `bridge(ctx)`: an arched stone humpback, one arch or two on a pier, mostly on east-west
-roads where the arch shows, or a flat slab bridge with low walls, mostly north-south; 0.68 long with
+roads where the arch shows, or a flat slab bridge with low walls, mostly north-south; 0.86 long with
 footings on the bank tops, centred where the road meets the river's line); a unit
 stack shows its top unit with up to two of its company behind it (at a city, at its gate).
 
@@ -721,6 +731,9 @@ A played game at turn 44 (visible land, remembered land under the mist, the clou
   real cards come back without anyone copying commands or numbers; anyone the owner shares it with
   can run it, and saving needs Contributor access or more. `node tools/r3d-bench.mjs --save SAVE
   --check` runs one case headless (`#quick-software`) to prove the page works; `--serve` serves it.
+  **Out of date (2026-12-21):** the tool copies only three of the client's modules from outside
+  `r3d/` (`APP_FILES`), and the renderer now imports many more, so the assembled page cannot load
+  until that list is brought up to date.
   The location hash takes plain tokens: `#quick` (one case), `#software` (run on a software
   rasteriser too; `globalThis.FFH_FORCE3D`, the page's form of `?force3d=1`).
 * **Software or GPU.** The lab, compare and perf tools render with SwiftShader by default (software:
@@ -1190,8 +1203,8 @@ does), a `Program` no longer waits for its link: the programs compile together o
 threads while the page stays live, and each reads its status and uniforms when done (`finish`, or on
 first use). `Map3D.ready()` (`gl.js` `whenCompiled`) polls them between frames, and the renderer
 draws only once they are done; `MapView.useR3d` awaits it. A start that takes over 1.5 s shows
-"Preparing the HD-2D map (compiling its shaders)…" (main.js `useHd2d`); one that takes over `COMPILE_TIMEOUT_MS` (45 s)
-gives up and the client falls back to the isometric map with a message (`slow-shaders`), as for a
+"Preparing the HD-2D map (compiling its shaders)…" (main.js `useHd2d`); one that takes over `COMPILE_TIMEOUT_MS` (45 s;
+three times that for a packed scene, whose programs all compile inside this wait) gives up and the client falls back to the isometric map with a message (`slow-shaders`), as for a
 software renderer. The renderer given up leaves its compiling programs and its context alone
 (`Map3D.dispose`): ANGLE waits for a compile in progress before it deletes a program or a context,
 which stalled the GPU process until the tab crashed. Its other GPU objects (targets, meshes,
@@ -1348,8 +1361,9 @@ What is not there, or not good enough yet, as of this prototype:
   4080 and an RTX 4060 laptop, an Intel UHD; docs/HD2D.md §8, and §11.1 here), and the GPU bench
   (§10) collects runs on real cards; the quality ladder's thresholds are still tuned mostly against
   those few machines.
-* **Motion.** Units glide between plots and idle (breathing, capes, wings, tails, wind); there are
-  no attack, death or work animations, and combat shows only the 2D flashes.
+* **Motion.** Units glide between plots and idle (breathing, capes, wings, tails, wind; on the HD-2D
+  map each sprite's drawn idle, docs/HD2D.md §5); there are no attack, death or work animations on
+  the map, where combat shows only the 2D flashes. The battle screens show the blows.
 * **Always daylight, by choice.** There is one `daylight` light (a warm, high sun); no dusk,
   night or day/night cycle.
 * **Faces and hands** are blank at the closest zoom; crossbowmen and slingers use the bow and
@@ -1361,8 +1375,8 @@ What is not there, or not good enough yet, as of this prototype:
 * **Particles** draw after the paint passes and cannot be occluded behind tall props per pixel
   (a point sprite is depth-tested at its centre).
 * **Water** mirrors only what is on screen (a screen-space march; past the frame's edge it falls back
-  to the painted sky), draws a river's drops only as white water on its sloping ribbon (no
-  falling sheet stands off a cliff; the terrain mesh cannot draw one), and lakes share the sea's surface and colours (only their floor differs). The rollers follow the
+  to the painted sky), draws a river's drops inland only as white water on its sloping ribbon (a falling sheet stands
+  only at a mouth on the HD-2D map, docs/HD2D.md §5f), and lakes share the sea's surface and colours (only their floor differs). The rollers follow the
   depth's contours, gated to where the floor rises toward land; a baked distance-to-shore field would
   run them parallel to every coast by construction. Where a river crosses the beach into the sea a
   short sliver of river colour can remain (the ribbon is cut where the uncut ground is below sea
@@ -1416,6 +1430,6 @@ value). The brush marks on objects stay until buildings and rocks carry their st
 
 Still short of the target (measured on the reference frame): dark foliage masses ~6-7% of the frame
 against ~11.7% in the target (more and darker trees, especially round the town); the river is about
-half the target's width (`RIVER_HALF`; widening it means re-checking bridges and the river rules of
-towns and fields); green/golden in-between hues 24% of the ground against 31%; the panning
+three quarters of the target's width (0.56 of a plot since 2026-12-21; a wider one would leave a plot
+between two rivers no ground to stand on); green/golden in-between hues 24% of the ground against 31%; the panning
 stability's mean difference is above the first batch's (crisper detail).

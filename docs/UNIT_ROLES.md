@@ -1,20 +1,38 @@
 # Unit roles: levers for diverse compositions
 
-**Status: built** (2026-11-06; the owner: "implement this; tune numbers as needed"). The levers
-of section 2 that are marked engine are built but L7 (reach), L9 (interception, beyond anti-flank
-and the Shieldbearer card's shield, docs/CARDS.md), crit immunity and L17 (knock-back); L16
-(charms and hexes) was built with the casters' sphere spells (docs/EARLY_UNITS.md section 2,
-section 9 below). Section 9 has the values as built and what the balance lab measured. Sections 0 to 8 are the proposal as written (2026-11-06: battles of
-three rounds, twice today's HP and a +100% first-round charge; since 2026-11-29 a battle is one
-round, every unit has half the HP and the charge deals +50% over the battle, docs/ENGAGEMENTS.md,
-"One round, half the HP", so their numbers by round, their HP and the charge's weight are the
-rules of then). It follows the owner's
-balance target (docs/ENGAGEMENTS.md, "Balance lab"): every unit of every tier has a
-valuable place in some lineup, and every formation has a formation that beats it. Units past a
-national class's limit are a deliberate sink and are not balanced for. **The auto formation is out
-of scope** (the owner, 2026-11-06): everything below assumes each side's units stand where they
-serve best; where the lab's results came from the auto formation's placement, that is said and set
-aside. Values marked **(default)** are Claude's proposals; none is decided.
+**Status: built** (2026-11-06; the owner: "implement this; tune numbers as needed"), and **extended
+by careers** (2026-12-20, [Promotions and veterancy](PROMOTIONS.md)). A unit's role comes from two
+places today:
+
+- **Its type:** its rows, attack patterns, damage and resistance by unit combat, armor, heal
+  percent and target preference in `data/json/units.jsonc`. Section 9 has the values; they are
+  still in force except where it says otherwise.
+- **Its career:** the primary a veteran picks at level 2 adds a role of its own (a Pikeman guards,
+  a Marksman snipes, a Bulwark holds the line), whatever its type, and the specialty at level 3 a
+  matchup. FFH2's promotion tree is gone for land units, so **no unit trains Formation any more**:
+  it is only the Phalanx's, the Nullstone Golem's, the Stoneskin Ogre's and Verdandi's own, and the
+  Guard a player makes is the Pikeman (melee and disciple units, when their draft of three offers
+  it; anti-flank from any row, +30% against mounted units, which it targets first).
+
+Levers this proposal left unbuilt that careers built: reach (L7: a Marksman hits any row, a Witch
+Hunter an arcane unit in any row), a shove and a pull (L17: Mauler; Harpoonist, Abductor, the Water
+sphere), units that cannot be moved (L17: Bulwark, the Earth sphere) and immunity to crits (L10:
+the Law sphere). Still not built: interception of shots or stabs beyond the Shieldbearer card's
+shield (L9, docs/CARDS.md) and actions per lane for large units (L19). `pursuit` (L13) is a working
+key that no unit or promotion uses.
+
+Sections 0 to 8 are the proposal as written on 2026-11-06 and are a record: "today" in them is that
+day, their promotions are the old tree, and their numbers are of battles of three rounds with twice
+today's HP and a +100% first-round charge (since 2026-11-29 a battle is one round, every unit has
+half the HP and the charge deals +50% over the battle, docs/ENGAGEMENTS.md, "One round, half the
+HP"). The Skirmisher in their squads was a unit, an early national archer removed on 2026-11-29, not
+the primary of that name. The proposal follows the owner's balance target (docs/ENGAGEMENTS.md,
+"Balance lab"): every unit of every tier has a valuable place in some lineup, and every formation
+has a formation that beats it. Units past a national class's limit are a deliberate sink and are not
+balanced for. **The auto formation is out of scope** (the owner, 2026-11-06): everything below
+assumes each side's units stand where they serve best; where the lab's results came from the auto
+formation's placement, that is said and set aside. Values marked **(default)** were proposals for
+the lab to tune.
 
 ## 0. What the lab shows
 
@@ -85,18 +103,18 @@ hits that type, the defence half when that type hits it) of +100% makes a unit d
 
 ### 2.1 The owner's six
 
-| # | Lever | Today | Note |
+| # | Lever | On 2026-11-06 | Note |
 |---|---|---|---|
 | L1 | Damage to a unit type | `unit_combat_mods` (attack half), `unit_class_attack_mods`, on units and promotions | acts on A (the table above). A **damage multiplier** key (`damage_vs`, engine) would make "+50% damage" mean +50% |
 | L2 | Resistance to damage from a unit type | `unit_combat_mods` (defence half) | the same; a `resist_vs` multiplier (engine) |
 | L3 | Attacks from a rank | `engage_rows` counts | tier 4 and heroes add 1 in the best row |
 | L4 | Targets an attack hits | one target; splash (collateral units, battle spells) hits the neighbours at 50% | **engine**: an attack pattern per row (section 2.3) |
-| L5 | Damage type | `damage_type_combats` (typed strength added to A, less the target's resistance); spells have types | 8 types: physical, fire, cold, lightning, poison, death, holy, unholy |
+| L5 | Damage type | `damage_type_attacks` (then `damage_type_combats`; typed attack added to A, less the target's resistance); spells have types | 8 types: physical, fire, cold, lightning, poison, death, holy, unholy |
 | L6 | Resistance to a damage type | `damage_type_resists` | applies to typed strength and to spells |
 
 ### 2.2 Other levers
 
-| # | Lever | Today | What it gives |
+| # | Lever | On 2026-11-06 | What it gives |
 |---|---|---|---|
 | L7 | Reach of an action | fixed per kind | **engine**: a shot at the front (javelins), a strike that reaches the second row (polearms), a stab only at the back row |
 | L8 | Target priority | fixed per kind | **engine**: a unit that goes for mounted units, casters and healers, the wounded, the largest |
@@ -214,16 +232,17 @@ cavalry dive into a loss; the lab measures how many it takes.
 
 ## 5. Ground (L18)
 
-The ground should favour roles, not decide battles (P7). Options, each a define or the units'
-own bonuses: hills' attacker penalty from 75% to 85% **(default)**; mounted units -25% in a forest
-(on top of no charge) so the Ranger and Guard have their ground; the walls as they are, now that
-the siege is in the lab.
+(Of these only the hills were changed, to 85%, and set back to 75% with one-round battles; mounted
+units have no forest penalty of their own beyond the lost charge.) The ground should favour roles,
+not decide battles (P7). Options, each a define or the units' own bonuses: hills' attacker penalty
+from 75% to 85% **(default)**; mounted units -25% in a forest (on top of no charge) so the Ranger
+and Guard have their ground; the walls as they are, now that the siege is in the lab.
 
 ## 6. How to measure
 
 - **Formations:** with the auto formation out of scope, each squad should fight in its best
   formation. The lab's `@front|@middle|@rear` overrides do it by hand; a formation search per squad
-  (try each unit's rows, keep the best against a reference field) is the tool to build.
+  (try each unit's rows, keep the best against a reference field) is the tool to build (not built).
 - **Targets**, per tech level and ground (`battles_meta.py`): no squad that nothing beats by 2
   standard errors; every unit in the equilibrium support (5% or more) of some ground, or in a top-5
   squad; no unit strictly dominated by a unit of the same cost and availability (`swaps`).
@@ -239,35 +258,40 @@ what was built for each.
    (Built: `damage_vs` and `resist_vs` damage multipliers, next to the old percentages.)
 2. The early Guard: the Hunter as anti-cavalry skirmisher, Formation on the Axeman, or a new unit?
    (Built: both, the Hunter +75% against mounted units and Formation +50% damage to and
-   resistance against them.)
+   resistance against them. Formation cannot be trained since 2026-12-20; the Pikeman primary has
+   its place, with +30% damage and no resistance.)
 3. Which attack patterns (2.3) to build: volley, pierce, sweep, cleave, trample, heal row.
    (Built: all of them; a heal's SWEEP is the heal row.)
 4. Flat armour (L11): yes or no, and how much. (Built: `armor` 2 to 4 and `armor_piercing`.)
 5. Siege engines in the field: keep them weak (their place is the siege), or give them a sweep?
    (Built: kept weak, no sweep; +100% against city guards and large units.)
-6. The ground: should hills stay stronger than walls?
+6. The ground: should hills stay stronger than walls? (Not answered; section 5.)
 7. The late duplicates (Crossbowman, Marksman, Arquebus): three roles as above, or fewer units?
    (Built: three roles, section 9.)
 8. HP by tier (L14) for P6, or armour and patterns only? (Armour and patterns built; HP is not
    by tier.)
 
-## 8. Build order (if accepted)
+## 8. Build order
+
+Steps 1 to 3 were built on 2026-11-06; step 4 was not.
 
 1. Data only (no engine): L1, L2, L3, L5, L6 values above; Formation; the Phalanx's and the
    Arquebus's numbers. Run the lab after each group.
 2. Engine: attack patterns (L4), damage multipliers by type (L1, L2), flat armour (L11), target
    priority (L8).
-3. docs/EARLY_UNITS.md's E2 (charms and hexes) for the supports.
+3. docs/EARLY_UNITS.md's E2 (charms and hexes); built for the arcane casters, not for the priests.
 4. A formation search in the lab.
 
 ## 9. As built
 
 **Engine** (docs/ENGAGEMENTS.md has the rules): attack patterns (VOLLEY, PIERCE, SWEEP, CLEAVE,
 TRAMPLE; a heal's SWEEP heals the row), `damage_vs` and `resist_vs` by unit combat as damage
-multipliers (and `damage_vs_large`, `damage_vs_guards`: `damage_vs_walls` until 2026-11-30), `armor` and `armor_piercing`, `pursuit`,
-`heal_percent`, `target_preference`, `pass_percent` (`round_percent`, by round, until 2026-11-29); the auto formation places two large units side
-by side in a row of 4 lanes. Promotions take `damage_vs`, `resist_vs`, `armor`, `armor_piercing`,
-`pursuit`. The unit and promotion help lists them.
+multipliers (and `damage_vs_large`, `damage_vs_guards`: `damage_vs_walls` until 2026-11-30), `armor`
+and `armor_piercing`, `pursuit`, `heal_percent`, `target_preference`, `pass_percent`
+(`round_percent`, by round, until 2026-11-29); the auto formation places two large units side by
+side in a row of 4 lanes. Promotions take `damage_vs`, `resist_vs`, `armor`, `armor_piercing`,
+`pursuit`: Bulwark and the Earth sphere have armor 5, Breacher armor piercing, and Witch Hunter,
+Pikeman and the six class specialties `damage_vs`. The unit and promotion help lists them.
 
 **Values** (tuned in the lab, 9 rounds; a class's change applies to its units whose rows are the
 default unit's, a stat change to the default unit only):
@@ -302,9 +326,11 @@ default unit's, a stat change to the default unit only):
 | Disciple Empyrean, Disciple Fellowship Of Leaves, Disciple Octopus Overlords, Disciple Runes Of Kilmorph, Disciple The Ashen Veil, Disciple The Order | rows strike 1 / heal 2 sweep / heal 2 sweep; heal 60% |
 | Priest Of Kilmorph, Priest Of Leaves, Priest Of The Empyrean, Priest Of The Order, Priest Of The Overlords, Priest Of The Veil, Priest Of Winter | rows strike 1 / heal 2 sweep / heal 2 sweep; heal 75% |
 | High Priest Of Kilmorph, High Priest Of Leaves, High Priest Of The Empyrean, High Priest Of The Order, High Priest Of The Overlords, High Priest Of The Veil, High Priest Of Winter | rows strike 1 / heal 2 sweep / heal 2 sweep; heal 70% |
-| Formation (promotion) | damage +50% Mounted; resistance +50% Mounted |
+| Formation (promotion; a land unit cannot pick it since 2026-12-20) | damage +50% Mounted; resistance +50% Mounted |
 
-Defines: ENGAGEMENT_HILLS_ATTACKER_PERCENT 85 (75 again since one-round battles, 2026-11-29: docs/ENGAGEMENTS.md, "One round, half the HP"), ENGAGEMENT_SWEEP_PERCENT 50 (ENGAGEMENT_BOLT_PERCENT 80, back to 60 with the sphere spells)
+Defines: ENGAGEMENT_HILLS_ATTACKER_PERCENT 85 (75 again since one-round battles, 2026-11-29:
+docs/ENGAGEMENTS.md, "One round, half the HP"), ENGAGEMENT_SWEEP_PERCENT 50 (ENGAGEMENT_BOLT_PERCENT
+80, back to 60 with the sphere spells)
 
 Differences from the proposal, from the lab: the Hunter keeps one shot from the middle (two made
 eight Hunters the best squad on every ground early); the Crusader gets no free Formation (it took
@@ -313,12 +339,12 @@ an answer to Horse Archers; the Longbowman deals +50% to mounted units (and +25%
 volleys; casters get speed 5 (the Archmage 4) and a ward against arrows (50%), since they died
 before acting; healers heal more (Disciple 60%, Priest 75%, High Priest 70% with its extra action),
 in sweeps; the Arquebus keeps its accuracy; the bolt was 80% (from 60) until the sphere spells
-below took its place, and is 60% again; costs below.
+below took its place, and is 60% again.
 
 **What the lab measured** (measured before one-round battles, 2026-11-29: three rounds, twice the
 HP; the change is known to move the mounted squads' weight, which the first-round charge carried,
-and the defender's edge on hills; compact squad round robins per tech level, 57-70 squads at an equal
-budget on open land, the best 16 and the best squad with each unit type on forest, hills and a
+and the defender's edge on hills; compact squad round robins per tech level, 57-70 squads at an
+equal budget on open land, the best 16 and the best squad with each unit type on forest, hills and a
 walled, fortified city after 3 turns of siege; 20 battles a matchup, both roles; the attacker's
 mounted units in front, the defender in the auto formation). Squads that nothing beats by 2 standard
 errors, per tech level and ground, before (2026-11-06, docs/ENGAGEMENTS.md: 40 to 60 battles a
@@ -351,17 +377,21 @@ damage before the assault (the lab counted neither before: healers looked worse 
 and siege engines got no credit for their bombards). The auto formation still places a second
 charger behind the strikers (out of scope); the lab puts the attacker's mounted units in front.
 
-**Casters' sphere spells** (measured before one-round battles, 2026-11-29: three rounds, twice the
-HP, every charm and hex cast with a SPELL action, so "the charm costs a Fire action" and the opening
-action no longer hold: a caster now opens with one charm or hex for no action; the owner's requests, 2026-11-06: adepts that matter in a battle,
-battle spells beyond Fire II, sphere III and Wonder's roll; the spells are in docs/ENGAGEMENTS.md,
-"Battle spells"). Every sphere I gives an adept a battle spell: six damage spells (Fire, Air,
-Water, Nature, Sun, Death), a heal (Life) and eleven charms and hexes (lever L11, built with them);
-several spheres II give a mage a stronger one, and every sphere III an archmage one more (Chaos
-III: Wonder, a roll of strong outcomes). Tuned in a marginal lab: a core squad (4 Axemen and 2 Archers early, 4
-Champions and 2 Longbowmen mid) plus two of X, X each sphere's caster, the plain bolt caster, or
-the core units again (and a Disciple or Priest); a round robin on open land and in a forest, 30
-battles a matchup, both roles (`battles_squads.py casters OUT`, then `ffh battles` and
+**Casters' sphere spells** (the spells measured here are those of 2026-11-06; since 2026-12-20 a
+sphere tier has at most one battle effect and several are summons that attack on their wizard's
+orders, so Grave Touch, Battle Hymn, Bramble Snare, Nightfall and Quake are no longer a sphere's:
+[Promotions and veterancy](PROMOTIONS.md), and the table in docs/ENGAGEMENTS.md, "Battle spells".
+Measured before one-round battles, 2026-11-29: three rounds, twice the HP, every charm and hex cast
+with a SPELL action, so "the charm costs a Fire action" and the opening action no longer hold: a
+caster now opens with one charm or hex for no action; the owner's requests, 2026-11-06: adepts that
+matter in a battle, battle spells beyond Fire II, sphere III and Wonder's roll). Every sphere I gave
+an adept a battle spell: six damage spells (Fire, Air, Water, Nature, Sun, Death), a heal (Life) and
+eleven charms and hexes (lever L16, built with them); several spheres II gave a mage a stronger one,
+and every sphere III an archmage one more (Chaos III: Wonder, a roll of strong outcomes). (Today
+Death I and Spirit I have map spells only.) Tuned in a marginal lab: a core squad (4 Axemen and 2
+Archers early, 4 Champions and 2 Longbowmen mid) plus two of X, X each sphere's caster, the plain
+bolt caster, or the core units again (and a Disciple or Priest); a round robin on open land and in a
+forest, 30 battles a matchup, both roles (`battles_squads.py casters OUT`, then `ffh battles` and
 `battles_meta.py meta early|mid`). After five rounds of numbers:
 
 - Early (22 squads): every sphere's pair of adepts but Mind's (-0.5) does better against the
@@ -404,8 +434,10 @@ an ally lacks half of it. After the changes (docs/PORTING.md, "Buff spells that 
 pairs pay (above 0 by 2 standard errors): early charms +3 to +8 in both contexts, Mend +9.5 alone
 and +2.9 next to Firebolt; mid +4.8 to +18; late +9 to +39.
 
-**Open:** the remaining unbeaten squads above; the auto formation's chargers; the engine levers
-not built (reach, interception beyond anti-flank and the Shieldbearer, crit immunity, knock-back); the AI does not yet choose squads by
-these roles (it values the new promotion keys when it promotes, and counts a caster with any battle
-spell as one that marches with the army); a caster's damage type chosen against each target's
-resistances.
+**Open:** the remaining unbeaten squads above, and what careers and one-round battles did to them
+(the round robins here have not been run again); the auto formation's chargers; the engine levers
+not built (interception beyond anti-flank and the Shieldbearer, a large unit's actions per lane);
+the AI does not choose squads by these roles when it trains (`production::best_unit` weighs power;
+only a tier-1 squad gets back-row units, and a back row past tier 1 was measured and not kept,
+docs/AI_LOG.md), though it picks primaries its other units on the plot lack; a caster's damage type
+chosen against each target's resistances.

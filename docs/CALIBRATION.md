@@ -164,7 +164,8 @@ separates) and recall is high at a yes rate the decision can afford (every yes c
 moved, a sortie not made). A gate that says yes to 90% of the cities it is asked about has
 precision close to the base rate whatever its recall.
 
-**Probabilities** (`holds2_now`, `holds2_reinforced`, `strike2`, `assault2`, `attack2`, `field2`, the
+**Probabilities** (`holds2_*` and `holds3_*`, `strike2` and `strike3`, `assault2` and `assault3`,
+`attack2` and `attack3`, `field2`, `oracle_lost` and `oracle_lost_reinforced`, the
 old `attack`, `field`, `strike`, `assault`, `sea_attack`, and with `FFH_AI_SHADOW_THREAT=1`
 `incoming*`, `lost2_*`). **The reliability table is the measure**: per tenth of the predicted pct
 (0-9, 10-19, .., 90-100), n, the mean predicted pct and the observed rate. A calibrated estimator's
@@ -252,10 +253,10 @@ same game with telemetry on and off.
   battle with a unit pressing on is not struck by the city's buildings; the battles go on until
   the plot falls, nobody can attack, or `FORECAST_MAX_ASSAULT_BATTLES` = 24. Elsewhere each unit
   fights once, as in the waves. Plans are built once per (entry, formation, defenders left).
-  Ledger only (`strike3`, `assault3`): no decision reads it. (Status 2026-12-10: since 2026-12-06
-  the strike decides on it, in stages: `engage_forecast_assault_staged` makes the plans once and
-  plays more runs only where the first look is close to a bar, read through
-  `forecast::decide_assault`; section "P1c".) Test
+  The strike decides on it since 2026-12-06 (section "P1c"), in stages:
+  `engage_forecast_assault_staged` makes the plans once and plays more runs only where the first
+  look is close to a bar, read through `forecast::decide_assault`. A run its bounds cut short is
+  left out of the estimate. Test
   `the_forecast_of_an_assault_presses_on` (5 Champions in one squad take a guarded city the
   waves never take; units with their battles spent there this turn do not; the same Champions
   in five one-unit squads take it less often; elsewhere, one squad, within sampling of the
@@ -276,11 +277,12 @@ battles (waves).
 - `attack_turn(g, cache, attacks, target)`, `assault(g, cache, attacks, city)`: the turn's battles
   (`by_plot` groups our units next to the target by plot, the plot with the most first).
 - `assault_pressing(g, cache, attacks, city)`: the same with the attackers pressing on
-  (`engage_forecast_assault`); `ring(g, p, units, target)`: every unit of ours that can attack
+  (`engage_forecast_assault_staged`); `ring(g, p, units, target)`: every unit of ours that can attack
   from the plots `units` stand on, by plot; `attack_verdict(g, units, u, from, target)`: unit
-  `u`'s attack as the ledger scores it (`engage_forecast_if_verdicts`; not cached). Ledger only.
+  `u`'s attack as the ledger scores it (`engage_forecast_if_verdicts`; not cached). These three are
+  read by the ledger only.
 - `decide_turn`, `decide_assault` (switch `FORECAST`): the forecast an attack decision reads, the
-  waves or the assault pressing on, played with `FAST_RUNS` first and again with `RUNS` when the
+  waves (the field attacks and the group assault) or the assault pressing on (the strike), played with `FAST_RUNS` first and again with `RUNS` when the
   chance the plot falls is within `RECHECK_MARGIN` of one of the decision's bars.
 - `Est`: `p_take` (the plot falls), `p_wipe`, `p_repulsed` (per mille), own and enemy losses
   (x100), committed fighters per side.
@@ -372,13 +374,14 @@ reinforcements counted (whether they came is not recorded).
 
 Done since: the strike and field go/no-go on `strike2` and `field2` (switch `FORECAST`). Not done:
 the formation of the survivors reordered by their damage within a run of waves. The
-attack-likelihood estimate is below; no defence is built on it yet.
+attack-likelihood estimate is below; the military allocator's defence job and the fortification
+demand are built on what came of it (section "Layer 1's `lost`").
 
 ### P1: the near-zero bin (2026-12-05)
 
 docs/AI_ARCHITECTURE.md, section 4.4: strikes forecast under 10% took the city 26% of the time
-and attacks forecast under 10% won 76% of the time. Ledger only: no decision changed (the AI
-still acts on `forecast::decide_turn`); the new kinds are recorded beside the old at the same
+and attacks forecast under 10% won 76% of the time. Ledger only: no decision changed in this step
+(the strike moved in P1c, below); the new kinds are recorded beside the old at the same
 sites, with the same outcome, horizon and `acted`. Seeds 1-12 are the Phase 0 base's games (6
 civs, standard map, 300 turns, telemetry on); seeds 101-112 are fresh.
 
@@ -768,13 +771,14 @@ attacks is nearly the chance of the loss (23 of its 25 attacks within 0-1 turns 
 
 ## Incoming attacks (`threat.rs`)
 
-The second half of the defensive question: will a stack attack this city, when, and with what.
-Recorded in the ledger only; **no decision uses it**, and with telemetry off none of it runs
-(`ffh stats` gives the same checksum before and after, with telemetry on or off: checked on seeds
-1-4, 300 turns). (Status 2026-12-10: still true of `threat::incoming`; its directional baseline,
-`threat::Approach` of section "P3", is now read by Layer 1's `oracle::city_threat` and `lost_with`,
-on which the military allocator's defence job acts: section "Layer 1's `lost`",
-docs/AI_ARCHITECTURE.md, phase 3b.)
+The second half of the defensive question: will a stack attack this city, when, and with what. Two
+estimators:
+- **`threat::incoming`**, the forecast-based one described first: recorded in the ledger only; no
+  decision uses it, and with telemetry off none of it runs.
+- **`threat::Approach`**, the directional baseline of section "P3": as good at about 1% of the
+  cost. The one decisions read, through Layer 1's `oracle::lost_with`, on which the military
+  allocator's defence job acts every turn (section "Layer 1's `lost`"; docs/AI_ARCHITECTURE.md,
+  section 6).
 
 ### The estimator (`crates/ffh-ai/src/threat.rs`)
 
@@ -1044,8 +1048,8 @@ game's own time: still far above a per-turn decision's 10%.
 **Recommendation.** For the chance of an attack, the baseline: as good on fresh seeds at about 1%
 of the game's time against 50-83%. The forecasts belong to the other half, the chance the city
 falls when attacked, where `forecast::holds` already forecasts the stacks within 2 turns of a
-threatened city ("P4" for how far that half orders the losses). threat.rs stays in the ledger as
-the benchmark until a decision reads one of them.
+threatened city ("P4" for how far that half orders the losses). Done so: Layer 1 reads the baseline, and
+`threat::incoming` stays in the ledger as the benchmark.
 
 ## Layer 1's `lost` (`oracle::city_threat`, 2026-12-06)
 
@@ -1115,8 +1119,9 @@ observed); `oracle_lost_reinforced` +0.22. In the base games `holds2_now` scored
 **Cost** (telemetry off, seeds 1-12, computed for every city of every civilization each turn
 and not acted on, so the games are the same, with identical checksums): game CPU 1.71 times the
 base (median of the per-seed ratios, 1.12-3.65; 365 -> 781 s in all). The forecasts of the
-battle are the cost. It runs only with telemetry on; a gate that reads it needs its own bound
-first.
+battle are the cost. `city_threat` itself runs only with telemetry on; what decisions read
+of it is bounded (`oracle::lost_reaches` and `lost_with`, 10 runs, in the military allocator:
+docs/PERF.md, "the military allocator's plan").
 
 **As a gate.** `View::peril` on `lost` (in peril at 7.6%, or besieged) was measured and not kept
 (docs/AI_LOG.md, "The peril gate on Layer 1's `lost`"): at today's rate of alarms on the fresh
@@ -1166,7 +1171,9 @@ base's 45,925 rows.
 
 So 10 runs keep the estimator's skill.
 
-**The defence read** (`oracle::defence`). It fires when the city has no defender. It also fires
+**The defence read** (`oracle::defence`; measured as the defence step and not kept, so only
+`FFH_THREAT_COST=defence` runs it; its bar and runs are the military allocator's). It fires when
+the city has no defender. It also fires
 when `lost` is at or above `DEFENCE_LOST` = 64 and the soonest strike's eta is before the turns
 to train the city's defender.
 

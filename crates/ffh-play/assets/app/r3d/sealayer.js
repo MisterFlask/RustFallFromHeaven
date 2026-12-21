@@ -422,7 +422,7 @@ export class SeaLayer {
     const nameAlpha = this.names ? seaNameAlpha(f.ts, f.layer) : 0;
     if (nameAlpha > 0) {
       const q = pl.p.seaMark;
-      q.use().set(MU).set({ uDisplay: 0, uNames: this.namesTex, uNameAlpha: nameAlpha, uNameCol: rgbOf(SEA_LOOK.name.color) });
+      q.use().set(MU).set({ uDisplay: 0, uNames: this.namesTex, uNameAlpha: nameAlpha * (1 + SEA_LOOK.name.doomLift * (fr.doom ?? 0)), uNameCol: rgbOf(SEA_LOOK.name.color) });
       for (const copy of scene.copies ?? [0]) {
         q.set({ uCopyX: copy });
         this.names.draw();

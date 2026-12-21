@@ -1,7 +1,15 @@
 # Armies
 
 This game's own rules, not FFH2's: the second system of the owner's design spec "FfH Culture
-Actions & Army Combat" (2026-10-29), "Armies and recruitment". Land combat units serve in named
+Actions & Army Combat" (2026-10-29), "Armies and recruitment".
+
+**Two words on screen, one in the rules** (2026-12-19). In the code and in this file an *army* is
+any named land group (`Army`). The player sees such a group as a **Squad** ("1st Squad"), and as an
+**Army** ("1st Army") only once it has been formed into one under Military State, which the code and
+docs/MUSTER.md call a *commissioned* army. (Until then every land group was an "Army" and forming
+one was giving it a "commission".)
+
+Land combat units serve in named
 armies or in a city's garrison. A trained unit appears in the city that trained it, as in Civ4; a
 city may have a **waypoint** (a plot, or one of its owner's armies), and the units it trains walk
 there under an ordinary go-to order, which their owner can replace with any other. This file says
@@ -20,7 +28,7 @@ measurements showed no benefit for what they cost the player in control of units
 | Waypoints (2026-11-23) | rules, saves, telemetry, UI (city screen, Armies screen, unit panel) | done |
 | Muster (2026-12-01) | an army's standing order to train units into it where it stands (docs/MUSTER.md) | done |
 | The military civic (2026-12-01) | the soldiers' upkeep curve, commissions, the muster pool, battle squads, automatic promotion (docs/MUSTER.md, sections 4 to 8) | done |
-| 6 Engagement combat | formation battles (revision 4: no stances), commander | in progress: formation battles in the rules (docs/ENGAGEMENTS.md, 2026-10-31) |
+| 6 Engagement combat | formation battles (revision 4: no stances), commander | formation battles done (docs/ENGAGEMENTS.md, 2026-10-31); no commander: a hero leads a hand-set squad instead (below) |
 | 7 FfH layer | Incite Mutiny (a cultural action against an army: there are no cultural actions since 2026-11-21), commander auras | later |
 
 Code: rules `crates/ffh-core/src/army/` (`mod.rs`: armies, garrisons, the sync, the commands, the
@@ -70,25 +78,29 @@ unit that has it, and so a unit type that gives it for free), summons (a duratio
 as heroes do), the Caravan and the barbarians' units. Ships, air
 units, settlers, workers and missionaries are not army units either, nor are a city's guards
 (immovable, in their own squad: below, "Garrisons"). The others move on their own,
-or along with an army's group (a hero travelling with an army is not in it: the commander slot is
-phase 6).
+or along with an army's group (a hero travelling with an army is not in it, though soldiers of the
+army can serve in the hero's squad: above, "Hero squads").
 
 **Mages and recon units are army units** (the owner's decision, 2026-11-29). Until then mages
 (`UNITCOMBAT_ADEPT`) and recon units (`UNITCOMBAT_RECON`) were apart, as heroes are: they moved on
 their own and stood in an army's squad only while on its plot. Now they serve in armies and
 garrisons like any soldier: they stand in their body's squads, follow a waypoint to an army, are
 counted by Upgrade all, are held in an invested city with their army (docs/SIEGES.md, "Armies held
-in an invested city"), and a lone scout or caster is a one-unit army ("Nth Army", as any). (Until
+in an invested city"), and a lone scout or caster is a one-unit army ("Nth Squad", as any). (Until
 supply lines were removed the same day, an army of recon units only needed no supply line.) One
 consequence of the rule as written: a Caravan's guard tier (the
 highest tier of an army unit its origin can train, docs/TRADE.md 4.2) counts the city's mages and
 recon units too.
 
-*Planned, not built* (the owner's stated direction, 2026-11-29): mages and recon units will each
-get their functions in and out of combat from specific promotions.
+The owner's direction of that day, that mages and recon units get their functions from specific
+promotions, is built for battle (2026-12-20, docs/PROMOTIONS.md): a mage chooses two spheres, a
+recon unit an archetype and a specialty. A sphere can also bring map spells; a recon career does
+nothing outside battle.
 
-**Armies.** An army is a persistent, named container (`Army`, `Unit::army`): "1st Army", "2nd
-Army", ... (the lowest free number), renamed at will. Its units are kept in one selection group, so
+**Armies.** An army is a persistent, named container (`Army`, `Unit::army`): "1st Squad", "2nd
+Squad", ... (the lowest free number), renamed at will. Formed into an Army under Military State it
+becomes "1st Army", "2nd Army", ... by the same rule, and "Nth Squad" again when dissolved; a name
+its owner gave stays (`army_commission_set`). Its units are kept in one selection group, so
 it moves as one at the speed of its slowest member, as a Civ4 group does; several armies may share
 a plot. An army unit on its own outside a city (after a split, a move out of a city) is a one-unit
 army. An army has no commander. `Army::target_size` is the AI's bookkeeping (the size its war
@@ -108,7 +120,9 @@ unit's move, the AI's grouping), so after every human command, after each army c
 battle, after a loan of units to a crusade (the lender's) and in each
 player's turn processing (Civ4's doTurn) the armies are settled with the groups: each group of army
 units has one army; the oldest group holding units of an army keeps that army, so a part that split
-off becomes a new army; a group whose units had none gets a new one (a garrison group stays the
+off becomes a new army (the regular troops claim it before a hero's companions do). Where a group
+holds units of several, an army formed under Military State is kept over an ordinary squad, else the
+older (2026-12-18); a group whose units had none gets a new one (a garrison group stays the
 garrison); an army without units is gone. Units on their way to a waypoint are left out: they are
 in no army until they arrive. Once the armies are settled, the units on their way that stand on
 their target's plot arrive (below), and the armies are settled again.
@@ -117,7 +131,7 @@ their target's plot arrive (below), and the armies are settled again.
 
 - *Form a new army* of the selected units (from armies or a garrison).
 - *Split into a new army*: some units of one army.
-- *Join the N-th Army*: the selected units join an army on their plot (garrison units included);
+- *Join* another army: the selected units join an army on their plot (garrison units included);
   *Merge into* when the whole army is selected. The cities and units whose waypoint is the merged
   army name the army it joined; the fleets escorting it escort that army.
 - *Join the garrison* of the city they stand in.
@@ -144,17 +158,17 @@ distant city's units are sent to one.
 `army/upkeep.rs`, `army/commission.rs`). Armies are not capped; soldiers cost. Past 35 counted
 soldiers each one costs 1 gold per turn more than the one before, on top of the unit upkeep. A
 city's garrison is not counted up to one squad, so a squad in every city is free of the curve.
-Under Military State a player holds commissions (2, plus 1 per 3 cities) and gives them to land
-armies at will. A commissioned army:
+Under Military State a player may form 2 Armies, plus 1 per 3 cities, from its land groups, and
+dissolve them at will. Such a commissioned army:
 
 - is not counted by the curve, up to 4 of its owner's squads (12 to 20 places as squad sizes
   grow with technology, docs/ENGAGEMENTS.md, "The field");
 - musters from the pool: every city gives 30% of its production while its picks are unfinished,
-  the unit still trained by the city it stands in, up to the commission's places;
+  the unit still trained by the city it stands in, up to the places it covers;
 - has no squads of its own: one squad is dealt at each battle (docs/MUSTER.md, section 7);
 - has its soldiers promoted automatically (not its arcane casters and heroes).
 
-An army without a commission is as legal as before: it pays the curve past the allowance,
+An uncommissioned army (a Squad on screen) is as legal as before: it pays the curve past the allowance,
 musters from the city it stands in and keeps its hand-picked promotions. Under
 Military State the rules arrange all ordinary formations, including uncommissioned
 groups and garrisons. The player can assign, position or release companions
@@ -198,7 +212,7 @@ army or fleet of its owner.
   ("Warrior: no way to the 2nd Army. It waits for orders.").
 - *Arrival* (once a turn, and in every army sync): its waypoint is cleared. To an army or fleet it
   joins that army (the explicit join: the army keeps its name, group and orders;
-  "Warrior joined the 1st Army."). To a plot outside its owner's cities it joins the oldest army of
+  "Warrior joined the 1st Squad."). To a plot outside its owner's cities it joins the oldest army of
   its owner and its domain standing there (by the turn it was formed), else it stays alone (a
   one-unit army by the sync). On a plot of one of its owner's cities it is in the garrison.
 - *Target gone*: an army destroyed or disbanded clears the waypoints naming it (a message for each
@@ -225,8 +239,9 @@ and hungers with the city (docs/SIEGES.md).
 - **An army entering a city stays an army.** It does not dissolve into the garrison (armies pass
   through cities); *Join the garrison* is one click.
 - **Armies are their groups.** Civ4's own Group, Split and Ctrl-click selections still work and
-  keep the armies consistent through the sync: grouping two armies merges them (the older army
-  keeps its name and takes the other's waypoints), splitting a group splits its army. So no unit is
+  keep the armies consistent through the sync: grouping two armies merges them (the older army, or
+  the one formed under Military State, keeps its name and takes the other's waypoints), splitting a
+  group splits its army. So no unit is
   ever in two places, and nothing a Civ4 player is used to stops working.
 - **A unit on its way is in no army and no garrison.** It walks alone under its go-to, so it is not
   a one-unit army, and it does not swell the garrison of a city it
@@ -254,7 +269,7 @@ and hungers with the city (docs/SIEGES.md).
   gathers units before they set out would be a next step if lone units are picked off too often.
 
 **The start** (2026-11-29; the home squad removed 2026-11-30; docs/START.md): every player that
-starts the game begins with one army on its starting plot, the 1st Army (its field squad, three
+starts the game begins with one army on its starting plot, the 1st Squad (its field squad, three
 attack units since 2026-12-01: two Militia and one unit of its civilization), one Auto squad. It
 is the only army formed during setup. Its capital is held by the city's Palace Guards (the Palace's
 guard type) from the turn it is founded. (From 2026-11-29 to 2026-11-30 a home squad of
@@ -303,10 +318,10 @@ turn 150. The measurements of the removed requisition are in docs/AI_LOG.md.
   city can train with its turns). Its card says which cities have it as their waypoint ("Waypoint
   of") and which units are on their way to it ("On the way"). The screen's head shows the
   soldiers' upkeep (`Soldiers: 41 counted. Allowance: 35. Upkeep: +21 gold per turn.`) and, under
-  Military State, the commissions in use (`Commissions: 1 / 3`), each with its calculation; a
-  land army's card then has Commission or Remove commission, and a commissioned army's card
-  shows its units and its next battle's squad instead of a squad board (docs/MUSTER.md, section
-  10).
+  Military State, the armies in use (`Armies: 1 / 3`), each with its calculation. Armies and Squads
+  are then separate sections, a squad's card has `Form army` and an army's `Dissolve army`; an
+  army's card lists its units by type with a roster instead of a squad board (docs/MUSTER.md,
+  section 10).
 - **City screen.** A waypoint line with a selector: none, one of the player's armies (fleets for a
   coastal city), or a plot picked on the map (a pick-a-plot mode). It sends `city_waypoint`
   (`city`, `to`: null, `{"army": id}` or `{"plot": [x, y]}`), docs/HUMAN.md. Under the queue: the

@@ -1,8 +1,31 @@
 # Resource secret techs: Armageddon-revealed map strategies
 
-Status: design only (2026-12-02, the owner's discussion). Nothing is built. This file records the
-purpose, the rules decided so far, the design guardrails, the candidate pool, what was considered
-and dropped, what was measured, and what is still open.
+**Status: not built. No part of this is in the game** (checked 2026-12-21): no secret tech, no waves
+at 25 / 50 / 75, no tiers, no count of the map's resources at the start, and none of the units,
+wonders, or buildings named below. The squad movement lock of section 6 is not built either. It is a
+design (2026-12-02, the owner's discussion), still planned (TODO.md). This file records the purpose,
+the rules decided so far, the design guardrails, the candidate pool, what was considered and
+dropped, what was measured, and what is still open.
+
+**What has changed in the game since the review.** The text and tables below are the review's, of
+2026-12-02, except where a line says otherwise. Read them with these in mind:
+
+- **Ivory and Fur need Exploration, not Hunting** (2026-12-17, docs/WORKS.md). Every civilization can
+  count them early, so the reason for putting them in wave 2 (2.3, 4.3) is gone. The waves need
+  another look.
+- **Early technologies are cheaper** (2026-12-17, docs/START.md): Animal Husbandry 130, Calendar 120,
+  Masonry 110. The research paces of 8.5 are of the older costs, and of Normal speed; the default is
+  Quick since 2026-12-04.
+- **Great people hold no cards** (2026-12-18). The cards are Wonders held in strongholds
+  (docs/STRONGHOLD_WONDERS.md) or out of the game (docs/EXILED_CARDS.md). Wine's tier 1 (4.5), a
+  steadier draw from the bards' deck, has nothing left to draw from. Where an entry was cut or changed
+  for repeating a card, check whether the card can still be reached: Stoicism, the Gold Standard, the
+  Transmutation Charter, Starmetal Meteor, and Tidecall cannot.
+- **Limits of 2.1.** A city has no limit of national wonders (below), so section 9's question 11 is
+  answered as the game stands.
+- **The new-game screen** opens on the Marches, Standard, six opponents (2026-12-05), so the Marches
+  column of 8.6 is the nearer to a default game: Silk, Gems, Incense, and Sugar are the scarce fuels
+  there, and most others have 3 or 4 copies.
 
 **Reviewed 2026-12-02** against the game as built (master `5bc01bbf`) and 64 AI games (section 8).
 The review changed no decided rule. What it added or rewrote is marked **proposed (review)**:
@@ -64,7 +87,7 @@ something here):
 
 | This file | Meaning as built |
 |---|---|
-| national wonder | a building class with `max_player_instances` 1. A city holds at most 2 (`MAX_NATIONAL_WONDERS_PER_CITY`); a tech's wonder takes one of those places |
+| national wonder | a building class with `max_player_instances` 1. A city may hold any number: `MAX_NATIONAL_WONDERS_PER_CITY` is 2 in `global_defines.jsonc`, but `global_defines_alt.jsonc` overrides it with -1, no limit |
 | national unit, limit N | a unit class with `max_player_instances` N. As built the limit is soft: past it each one costs 500% (`NATIONAL_UNIT_OVER_LIMIT_COST_PERCENT`). A tech's units use `hard_limit`, as the casters do, so that the fuel sets the number and not gold |
 | national hero | the draft's "National Champion": a unit with the Hero promotion, limit 1 per civilization. Today's heroes are one per world; this is a new kind |
 | the tech's building, the tech's unit | the draft's "Unique Building / Unique Unit". Here "unique unit" already means a civilization's replacement for a standard class |
@@ -120,12 +143,12 @@ something here):
   the tech that lets the fuel be traded (`tech_city_trade`, and `tech_reveal`) and has built the
   improvement that connects it, which has a tech of its own (`data/json/builds.jsonc`). Without
   them a civilization's share is 0 whatever it owns. The secret tech lists them as its needs
-  (`and_pre_reqs`, as a card's needs): Hunting for Ivory and Fur, Masonry for Marble, Calendar for
-  Silk and Sugar, Philosophy and Calendar (the Plantation) for Incense, Knowledge of the Ether and
-  Calendar for Reagents, Mining for Gold and Gems, Crafting for Wine, Agriculture for Wheat,
-  Animal Husbandry for Cow and Nightmare, Necromancy and Masonry (the Quarry) for Sheut Stone,
-  Sailing for Whale, Fishing for Fish, Mithril Working for Mithril, Blasting Powder for
-  Gunpowder.
+  (`and_pre_reqs`, as a card's needs): Exploration for Ivory and Fur (Hunting until 2026-12-17),
+  Masonry for Marble, Calendar for Silk and Sugar, Philosophy and Calendar (the Plantation) for
+  Incense, Knowledge of the Ether and Calendar for Reagents, Mining for Gold and Gems, Crafting for
+  Wine, Agriculture for Wheat, Animal Husbandry for Cow and Nightmare, Necromancy and Masonry (the
+  Quarry) for Sheut Stone, Sailing for Whale, Fishing for Fish, Mithril Working for Mithril,
+  Blasting Powder for Gunpowder.
 - **A fuel belongs to the wave by which its techs can be known.** Measured (section 8.5): the
   median AI knows 5 techs when wave 1 comes, 9 at wave 2 and 14 at wave 3, of 84. Crafting,
   Mining and Agriculture are known to nearly all at wave 1; Calendar (cost 160), Masonry (140) and
@@ -190,7 +213,7 @@ which resources make good fuel (guardrail 14):
 | Buildings that grant a copy (`free_bonus`) | Gold (the Khazad palace, the Dragon's Horde), Gems (the Dragon's Horde), Silk (a Spider Pen, which a captured Giant Spider builds, one a city) |
 | Mine discoveries | Gold, Gems, Mithril, Gunpowder |
 | Lairs | Gold, Gems, Fish |
-| Cards | Starmetal Meteor adds Mithril; Transmutation Charter turns one resource of a group into another on the caster's own plot (luxuries: Ivory, Wine, Fur, Gold, Silk, Gems, Sugar, Whale; strategic: Gunpowder, Mithril, Reagents; food: Fish, Wheat, Cow) |
+| Cards (neither can be reached now) | Starmetal Meteor adds Mithril; Transmutation Charter turns one resource of a group into another on the caster's own plot (luxuries: Ivory, Wine, Fur, Gold, Silk, Gems, Sugar, Whale; strategic: Gunpowder, Mithril, Reagents; food: Fish, Wheat, Cow) |
 | Land to sea and back (Sea Recedes, Tidecall), Meteor craters | any; Fish and Whale most |
 
 A share can therefore pass 100% of the start count, and a fuel can leave the map. In the 64 games
@@ -575,8 +598,9 @@ continues from 4.4.
 
 10. **Wine, *The Red Vintage*** (the bards' deck; needs Crafting)
     - **Tier 1:** national wonder *The Grand Cellars*: +3 great-person points a turn toward a
-      Great Bard (`great_people_rate_change`). A Great Bard is dealt a card of the bards' suit at
-      birth (`docs/CARDS.md`, section 1), so the tier is a steadier draw from that deck.
+      Great Bard (`great_people_rate_change`). When this was written a Great Bard was dealt a card
+      of the bards' suit at birth, so the tier was a steadier draw from that deck; no great person
+      holds a card now.
     - **Tier 2:** units trained in the Cellars' city gain **Bacchant** (immune to fear, +1
       movement).
     - **Counter:** the Cellars stands in one city.
@@ -935,7 +959,7 @@ and Theology 0% at every wave.
 Counts at the start over 64 maps each: the median, and the share of maps with fewer than 2 / fewer
 than 3.
 
-| Fuel | Fractal, Small, 4 civilizations (the new-game default) | Marches, Standard, 6 |
+| Fuel | Fractal, Small, 4 civilizations (the new-game default until 2026-12-05) | Marches, Standard, 6 (its default since, with 6 opponents) |
 |---|---|---|
 | Ivory | 2; 19% / 77% | 4; 0% / 5% |
 | Wine | 2; 0% / 58% | 4; 0% / 0% |
@@ -956,8 +980,8 @@ than 3.
 | Cow | 5 | 18 |
 | Fish | 13 | 16 |
 
-- **On the default map most fuels have 2 copies**, which is why the deal check is 2 and a tier of
-  rank k needs k copies (2.2, 2.5). Tier 2 is then both copies on the map.
+- **On the Small Fractal map, then the default, most fuels have 2 copies**, which is why the deal
+  check is 2 and a tier of rank k needs k copies (2.2, 2.5). Tier 2 is then both copies on the map.
 - **On Marches the far-shore resources are the scarcest.** Gems, Incense and Silk are placed on
   far shores only (`far_shore`), one or two of each a map, and Sugar is mostly absent. Of the
   first batch Incense is dealt on under half of Marches maps and Silk on a little over half.
@@ -1004,9 +1028,8 @@ In the order the review would ask them. Each has the review's recommendation; no
 10. **Overlap with rolled perks** (section 1): overseas maintenance, double culture, dual-cast and
     supercharged cavalry are on the perks' candidate list and were in this draft. Which system
     gets each, if perks are delivered again?
-11. **National wonders per city.** A tech's wonder takes one of a city's two places. Leave it (a
-    choice of city) or raise the limit for every national wonder? No exemption for these alone
-    (guardrail 7). *Recommended:* leave it.
+11. **National wonders per city.** Asked on the belief that a city holds two at most. There is no
+    limit (2.1), so nothing is to be decided unless a limit is wanted for every national wonder.
 12. **Emergent unique improvements at AC thresholds** (the draft's question 5): raised in the same
     discussion as a companion idea. *Recommended:* a brief of its own; this file has enough to
     carry.

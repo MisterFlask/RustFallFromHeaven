@@ -35,6 +35,40 @@ squad from its founding (docs/SIEGES.md), so the capital's guards take the home 
   multiplier (`ai_starting_unit_multiplier`) multiplies the civilization's free units, not the
   squad.
 
+- **A map with strongholds.** The barbarian strongholds that hold the Wonders are founded and
+  staffed after the players' units, at least 8 plots from every starting plot (docs/MAPGEN.md,
+  "Strongholds").
+
+**The settings a game opens with.** The new-game screen offers six opponents on the Marches,
+Standard size, temperate, low sea, with a new random seed each time (the owner's choice,
+2026-12-05), at Quick speed (the default since 2026-12-04). Tests, bots, and omitted setup fields
+start from `NewGame::new` instead. The measurements below were taken before those changes.
+
+## The first turns
+
+Since 2026-12-17 (`2d284fcf`, "Turn-0 building fork, worker pacing, den gold, and 4 root-tech
+wonders"):
+
+- **Three buildings need no technology**: the Monument (50 hammers; it was 60, at Ancient Chants),
+  the Herbalist (55, +1 health; it was 90, at Agriculture), and the Palisade (40; it also gives
+  +15% military production). The Elder Council (60, +2 research) comes at Ancient Chants (it was
+  Mysticism), and the Granary costs 75 (it was 120).
+- **Cheaper early technologies**: Agriculture, Ancient Chants, and Exploration 50 (80), Crafting 70
+  (120), Masonry 110 (140), Calendar 120 (160), Animal Husbandry 130 (180), Mining 140 (200).
+- **The Road needs no technology and the Camp comes at Exploration** (docs/WORKS.md).
+- **A World Wonder at each root technology**, each with +1 Great Person point a turn:
+
+| Wonder | Technology | Cost | Effect | Great Person | Double speed with |
+|---|---|---|---|---|---|
+| Standing Stones | Ancient Chants | 150 | a free Monument in every city, +4 culture | Prophet | Marble, Incense |
+| Patrian Kiln | Crafting | 160 | +2 production, +50% worker speed, +2 culture | Engineer | Gold, Wine |
+| First Hearth | Agriculture | 160 | +2 food, +2 culture; +1 health and +1 population in every city | Merchant | Wheat, Cow |
+| Wayfarer's Cairn | Exploration | 150 | units trained here get Mobility I and Sentry, recon units +3 XP; +2 culture | Merchant | Deer, Fur |
+
+- **Clearing a start den pays 75 gold** (it was 40; docs/MAPGEN.md, "Start dens").
+
+Costs are at Normal speed. None of this has been measured in games.
+
 ## The kits
 
 | Civilization | Field squad | Why |
@@ -45,8 +79,8 @@ squad from its founding (docs/SIEGES.md), so the capital's guards take the home 
 | Hippus, Clan of Embers, Svartalfar | 2 Militia, Scout (Goblin for Clan of Embers) | riders, raiders, and recon |
 
 The home squads removed on 2026-11-30 were 3 Warriors with a Slinger and a Novice (the Elohim: 2
-Novices; the Ljosalfar and the Grigori: 2 Slingers), created with `UNITAI_CITY_DEFENSE` as the 1st
-Army and released into the capital's garrison.
+Novices; the Ljosalfar and the Grigori: 2 Slingers), created with `UNITAI_CITY_DEFENSE` as the
+first army and released into the capital's garrison.
 
 **None:** the Mercurians and the Infernals (they enter later, with units of their own), the
 barbarians, `CIVILIZATION_RANDOM` (a pick, resolved to a civilization before the start), and the
@@ -60,8 +94,10 @@ units, calls `player_init_start_squads`: the field squad's units are created on 
 **starting plot**, for a human as for an AI (no scatter, no random draw), formed into one army
 (`army_form` without its sync), then the armies are synced and the army's squads auto-sorted
 (`squad_auto_sort_body`), so it stands as one Auto squad with its two Militia in the front row. The
-field squad is the **1st Army**, the player's one army at the start (the other starting units get
-their one-unit armies at that sync, after it).
+field squad is named the **1st Squad** (the 1st Army until 2026-12-19) and is the player's first
+group; the other starting units get their one-unit groups at that sync, after it. In the code every
+such group is an `Army`; the player reads "Squad" for a land group and "Army" only once it is formed
+into one under Military State (docs/MUSTER.md), when a default name changes with it.
 
 - **Unit AI**: the field squad's units are created with `UNITAI_ATTACK`, for every player (the AI
   reads it; for a human it matters only under automation).
@@ -74,7 +110,7 @@ their one-unit armies at that sync, after it).
 - `regenerate_map` syncs every player's armies and squads after killing the units, so no army is
   left without units. The army sync and `army_form` first drop the armies whose units were all
   killed since the last sync, before a new army takes the first free name (so after the starting
-  units are killed, as many tests do, a new army is the "1st Army" again). The groups the squads'
+  units are killed, as many tests do, a new one is the "1st Squad" again). The groups the squads'
   units were created in, left empty by the forming, are removed.
 - What runs after `init_free_units` in `set_initial_items` and `game_init` (the AI's found-value
   hook, `init_events`, `ev_game_start`) reads units and plots only; nothing there reads armies or
@@ -83,10 +119,10 @@ their one-unit armies at that sync, after it).
 
 ## What the player sees
 
-On turn 0 the Settler and the 1st Army stand on the starting plot (the Scout and the other free
+On turn 0 the Settler and the 1st Squad stand on the starting plot (the Scout and the other free
 units where they were placed before: a human's around the plot, an AI's on it). The unit panel
-lists the four units of the plot; Squads… shows the army as one squad of three (3/3), its two
-Militia in the front row; the Armies screen lists the 1st Army and the Scout's one-unit army. When
+lists the four units of the plot; Squads… shows the group as one squad of three (3/3), its two
+Militia in the front row; the Armies screen lists the 1st Squad and the Scout's one-unit squad. When
 the Settler founds the capital, its three Palace Guards stand in it.
 The capital's guard squad shows as any city's does (docs/SIEGES.md, "What the player sees of a
 guard squad"). No text or tutorial named the starting Warrior.
@@ -222,7 +258,6 @@ capital, the rush does not pay. A human rushing is not measured.
 - **The defender's squad pick** (docs/ENGAGEMENTS.md, "Squads") compares losses in sum, so a
   stack with a lone straggler squad fields the straggler, loses, and the whole stack is pushed
   off the plot. Auto-sorted stacks rarely have one; a hand-set stack can.
-- **The three new units borrow sprites** (the Skirmisher's, the Adept's, the Lightbringer's).
 
 ## Tests
 

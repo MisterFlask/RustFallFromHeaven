@@ -4,6 +4,9 @@ A unit keeps its unit combat, equipment and place in the upgrade tree. Its first
 decisions define a career. The first gives it a personal mechanic and determines which stats
 increase with experience. The second gives it a situational advantage or another sphere.
 
+Built 2026-12-20, in place of FFH2's promotion tree for every land unit that fights ("What
+became of the old tree", below).
+
 ## When to choose
 
 The gold arrow on a portrait or squad position means you can choose a promotion for that unit
@@ -23,10 +26,10 @@ in the squad. Units trained automatically have no manual promotion button.
   separate matchup bonus.
 - An eligible land fighter draws three distinct legal options per slot. The draft uses the
   unit's saved birthmark. Opening the menu, inspecting a forecast and reloading the game
-  never reroll it. The pool depends on unit combat. A civilization’s favored primary
-  archetypes have triple weight. A Bannor warrior is more likely to see Pikeman and Witch
-  Hunter, while a Doviello warrior favors Berserker and Mauler. The AI considers the same
-  offers and favors roles its nearby army lacks.
+  never reroll it. The pool depends on unit combat, and a civilization’s two favored primaries
+  have triple weight in it (both under "Martial archetypes"). Every specialty is in every
+  martial pool at equal weight. The AI considers the same offers and favors roles its nearby
+  army lacks.
 - An upgrade keeps any primary the new unit can learn, even if it falls outside
   that unit’s three offers. If a martial primary becomes illegal, the unit keeps
   its specialty and level and chooses a new primary. An Acolyte who becomes a
@@ -37,19 +40,42 @@ in the squad. Units trained automatically have no manual promotion button.
 - The normal level menu ends after those choices. Learning a card can unlock a separate,
   one-time ability for a trained veteran that meets that card’s prerequisites. The
   Homunculus keeps its special starting spell choice. Hero gifts, equipment, event awards,
-  races, conditions, naval promotions and air promotions retain their own rules.
+  races and conditions retain their own rules.
 - The unit card shows the primary, secondary and total growth. A commissioned army handles
   its regular soldiers’ choices automatically. Heroes and arcane units remain under manual
   control.
+
+## What became of the old tree
+
+FFH2's level-up promotions (Combat, Drill, Flanking, City Raider, City Garrison, Woodsman,
+Guerilla, Cover, Shock, Formation, Mobility, Magic Resistance, Twincast and the rest) are still
+rows of `data/json/promotions.jsonc` and still do what they say on a unit that holds one. A land
+unit with a career can no longer pick them.
+
+- **Where a land unit still gets one:** free with its type (the Phalanx's Formation, the
+  Marksman's Marksman, the priests' Medic), from a leader trait (Aggressive’s Combat I,
+  Spiritual’s Mobility I, Raiders’ Commando, Magic Resistant’s Magic Resistance), a building, a
+  spell, an event, a stronghold's garrison or a ritual (Nature's Revolt).
+- **Who keeps the old menu:** units without a career that can still earn experience
+  (`Game::unit_uses_training`). Those are the ships, which level through Combat, Drill, Flanking,
+  Barrage, Navigation and their other `UNITCOMBAT_NAVAL` promotions, one level a pick as in FFH2,
+  and the Homunculus, whose only choice is its starting spell.
+- **Out of reach on land today:** promotions with no source but a level pick, among them Combat
+  III to V, Twincast and Formation II. Rules that read a hero's picks stop with them: Barnaxus
+  can no longer train the Combat promotions that give his owner's golems Empower.
+- **Free spheres are gone.** An arcane unit no longer starts with spheres for two, three or four
+  copies of a mana (FFH2’s `onUnitCreated`).
 
 ## Recognizing a unit
 
 The promotion menu previews each martial choice on the selected unit. The map,
 unit card, formation and battle use the same primary. A secondary specialty
 leaves the figure unchanged. A Witch Hunter wears a buckled hat with a wide brim.
-Melee Witch Hunters carry a sword and lantern. Mounted Witch Hunters carry a
-crossbow if their unit type can shoot from any formation row and a sword otherwise.
-Changing rows during battle leaves the weapon unchanged.
+A Witch Hunter on foot carries a sword and lantern into melee. A mounted
+Witch Hunter who can shoot carries a crossbow on the map. In a replay the
+action determines the weapon. The same rider fires from the saddle, lowers
+a weapon for a charge and swings at close range if the terrain breaks the
+charge. A spell uses a casting gesture even on a unit with a physical weapon.
 
 Each full set has 37 class and primary combinations across melee (8), mounted (7),
 recon (6), archers (5), healing disciples (6) and other disciples (5). The two
@@ -78,8 +104,9 @@ gates Physician.
 - Nineteen special units, including the War Elephant, Gryphon Riders and
   the Witch-Hunter from the Prophet card, use a single figure and show their
   martial primary with a seal. This keeps the mount or signature equipment
-  visible through training. Guards use their own uniforms. Named heroes,
-  world units, animals and siege engines keep their original art.
+  visible through training. Guards and the Scorpion Clan’s Goblin Chariot
+  have their own variants. Named heroes, world units, animals and siege
+  engines keep their original art.
 - A shield shows one to four bars for the unit type’s tier. Gaining experience
   alone never changes that mark. A separate strip shows equipped bronze, iron
   (steel blue) or mithril (turquoise). The same colours tint exposed weapon
@@ -93,11 +120,13 @@ gates Physician.
 The art lives in `tools/m7/roster/units/unit_role_*.png`. Recruit filenames end
 in `_untrained` and identify the body and starting equipment. Specialist filenames
 identify the body, class and primary. `assets/app/unit_art.js` selects and paints
-the figure at load time. Recruits and specialists have separate attack, hit
-and dodge drawings in `assets/app/pose/`. A healer uses the attack
-drawing for its action. The asset tests check the six complete sets and twelve
-unit-specific sets against the promotion data. They also check the portrait,
-idle strip and combat poses for every figure.
+the figure at load time. Recruits and specialists of both sexes have
+separate drawings in `assets/app/pose/` for their supported attacks, hits
+and dodges. A healer can mend an ally, cast a learned spell or strike in
+melee. A defensive strike uses the shooting pose. The tests resolve the
+attacks of each eligible unit with its primary, including units from cards
+and bodies gained through conversion. They also check the portrait, idle
+strip and metal tint regions for every figure.
 
 ## Individual recruits
 
@@ -124,10 +153,10 @@ equipment, race and mount.
 
 ## Martial archetypes
 
-The three tank choices have different counters. Juggernaut limits a single heavy blow.
-Bulwark subtracts armor on every physical hit and can hold a formation against displacement.
-Duelist makes the first physical attack roll for accuracy twice. Follow-up attacks, armor piercing and
-spells each change which of these is most useful.
+The three tank choices have different counters. Juggernaut limits a single heavy blow. Bulwark
+subtracts armor on every physical hit and can hold a formation against displacement. Duelist makes
+the first physical attack roll for accuracy twice. Follow-up attacks, armor piercing and spells each
+change which of these is most useful.
 
 | Primary | Ability | Growth per level |
 |---|---|---|
@@ -146,6 +175,44 @@ spells each change which of these is most useful.
 | Reaper | Attacks deal +50% damage to enemies below half HP. | +7% HP, +16% ATK, +9% DEF, +6% MAG, +7% MDEF, +2 CRIT |
 | Fusillade | One extra attack in the best row. Each hit deals 20% less damage. | +7% HP, +12% ATK, +8% DEF, +6% MAG, +8% MDEF, +1 ACC |
 | Physician | Heals are 50% stronger. Restores 10% of own maximum HP after each healing action. | +8% HP, +9% ATK, +10% DEF, +13% MAG, +13% MDEF |
+
+Which unit combats draw which primaries (`unit_combats` in the data; Physician also needs a Heal
+action in one of the unit’s rows):
+
+| Unit combat | Pool |
+|---|---|
+| Melee | Juggernaut, Bulwark, Duelist, Mauler, Witch Hunter, Pikeman, Berserker, Breacher |
+| Mounted | Juggernaut, Duelist, Abductor, Witch Hunter, Berserker, Skirmisher, Reaper |
+| Recon | Duelist, Abductor, Witch Hunter, Marksman, Skirmisher, Reaper |
+| Archer | Harpoonist, Witch Hunter, Marksman, Skirmisher, Fusillade |
+| Disciple | Juggernaut, Bulwark, Duelist, Witch Hunter, Pikeman, Physician |
+| Siege | Bulwark, Mauler, Harpoonist, Marksman, Breacher, Fusillade |
+| Animal | Juggernaut, Duelist, Mauler, Berserker, Skirmisher, Reaper |
+| Beast | Juggernaut, Bulwark, Mauler, Berserker, Reaper |
+
+The favored primaries by the unit’s civilization (`weight` in `unit/training.rs`; a civilization
+not listed favors none):
+
+| Civilization | Favors |
+|---|---|
+| Bannor | Pikeman, Witch Hunter |
+| Ljosalfar | Marksman, Fusillade |
+| Hippus | Abductor, Skirmisher |
+| Khazad, Luchuirp | Bulwark, Breacher |
+| Svartalfar, Sidar | Duelist, Reaper |
+| Doviello, Clan of Embers | Berserker, Mauler |
+| Lanun | Harpoonist, Duelist |
+| Calabim | Juggernaut, Reaper |
+| Elohim | Physician, Bulwark |
+| Malakim | Skirmisher, Breacher |
+| Mercurians | Pikeman, Physician |
+| Kuriotates | Abductor, Juggernaut |
+| Grigori | Witch Hunter, Duelist |
+| Amurites | Witch Hunter, Marksman |
+| Balseraphs | Harpoonist, Abductor |
+| Sheaim | Reaper, Witch Hunter |
+| Infernal | Berserker, Juggernaut |
+| Illians | Mauler, Bulwark |
 
 A pull or shove stays in the victim’s lane and changes its row immediately. An equal-size
 occupant swaps places in the same action. A fixed defense, an anchored fighter or a
@@ -182,11 +249,11 @@ The number of choices is unlimited by the martial draft. Extra copies still matt
 affinity, buildings and other resource effects. They grant no free ranks. Losing mana does
 not remove a learned sphere.
 
-Each chosen sphere follows Channeling I, II and III. Only the primary grants its passive
-and growth. A spell or summon is available from either slot. The [battle spell table](ENGAGEMENTS.md#the-rules)
-lists each tier’s battle effect. A tier may also have map spells. Ice always works on
-damaging hits regardless of initiative. Accuracy changes immediately. The next pass
-uses the affected unit’s new speed when sorting its actions.
+Each chosen sphere follows Channeling I, II and III. Only the primary grants its passive and growth.
+A spell or summon is available from either slot. The [battle spell table](ENGAGEMENTS.md#the-rules)
+lists each tier’s battle effect. A tier may also have map spells. Ice always works on damaging hits
+regardless of initiative. Accuracy changes immediately. The next pass uses the affected unit’s new
+speed when sorting its actions.
 
 | Primary sphere | Passive | Growth per level |
 |---|---|---|
@@ -211,8 +278,9 @@ uses the affected unit’s new speed when sorting its actions.
 
 ### Summons
 
-A wizard spends its own attack to order every surviving bound creature once. Summoner
-or Twincast allows two bodies, capped at two even with both. A heal or an illusion that
+A wizard spends its own attack to order every surviving bound creature once. It has one body,
+or two under a leader with the Summoner trait (or with Twincast, which nothing grants today); two
+is the cap even with both. A heal or an illusion that
 uses the action leaves no second attack for commands. Killing the caster stops orders.
 Losing the last summon lets the caster use its own attacks again. Bodies still occupy
 squad places and can be hit, moved or killed.

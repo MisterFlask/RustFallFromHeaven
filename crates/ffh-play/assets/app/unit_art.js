@@ -80,7 +80,8 @@ export function roleSprite(type, look) {
   if (!recruit && !primary) return null;
   const role = recruit || fixed ? "untrained" : primary;
   if (cls === "disciple") cls = t.healer ? "healer" : "paladin";
-  // Horse archers can charge in front. Their other rows still call for a bow.
+  // Keep the bow or crossbow on the map for mounted shooters. The replay switches to a
+  // lance or blade on contact, including on a charge grounded by the terrain.
   if (cls === "mounted" && (role === "untrained" || role === "witch_hunter") &&
       !t.battle?.engage_rows?.some((row) => row.kind === "Shoot" && row.n > 0)) {
     cls = "mounted_melee";

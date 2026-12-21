@@ -300,8 +300,8 @@ export function dressStatic(world, map, plots = null, env = staticEnv(world)) {
       // Bridges where a road crosses a river edge to a routed neighbour (south and east edges;
       // each crossing belongs to one plot). The road runs straight across (decals.js), and the
       // bridge stands where it passes nearest the river's (smoothed, meandering) line, its deck at
-      // the higher bank top (about 0.3 either side of the line, past water at most 0.44 wide): the
-      // bridges span 0.68, their footings on the bank tops.
+      // the higher bank top (RIVER_BANK either side of the line, past water at most 0.63 wide): the
+      // bridges span 0.86, their footings on the bank tops.
       if (map.route[i] >= 0 && map.river[i] > 0) {
         const bridge = (nx, ny, mx, my, yaw) => {
           const j = world.index(nx, ny);
@@ -468,7 +468,7 @@ function placeBank(world, map, ctx, place) {
       const mx = x + 0.5 + lx, my = y + 0.5 - lz;
       const d = world.riverDist(mx, my);
       if (d > RIVER_BANK + 0.1) continue;
-      if (cross.some(([cx, cy]) => Math.hypot(mx - cx, my - cy) < 0.42)) continue;
+      if (cross.some(([cx, cy]) => Math.hypot(mx - cx, my - cy) < 0.5)) continue;
       if (ctx.held && Math.hypot(lx, lz) < 0.27) continue;
       if (ctx.inTown(lx, lz)) continue;
       if (ctx.improvement && inField(i, ctx.improvement, ctx.bonus, ctx.rivers, lx, lz, 0.03)) continue;
@@ -514,7 +514,7 @@ function placeBank(world, map, ctx, place) {
       my += vy * (d - want);
       const lx = mx - x - 0.5, lz = y + 0.5 - my;
       if (Math.abs(lx) > 0.5 || Math.abs(lz) > 0.5) continue;
-      if (cross.some(([cx, cy]) => Math.hypot(mx - cx, my - cy) < 0.44)) continue;
+      if (cross.some(([cx, cy]) => Math.hypot(mx - cx, my - cy) < 0.52)) continue;
       if (ctx.held && Math.hypot(lx, lz) < 0.27) continue;
       if (ctx.inTown(lx, lz)) continue;
       if (ctx.improvement && inField(i, ctx.improvement, ctx.bonus, ctx.rivers, lx, lz, 0.03)) continue;

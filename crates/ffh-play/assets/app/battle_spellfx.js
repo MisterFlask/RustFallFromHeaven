@@ -81,9 +81,8 @@ export function windOf(u) {
   return { g: Math.min(1, u / s), f: u <= s ? 0 : Math.min(1, (u - s) / FLY) };
 }
 
-/** Where a spell leaves its caster: its raised hand, a little toward the enemy (`dir`), at feet
- *  `A`. */
-export const handOf = (A, dir) => [A[0] + dir[0] * 28, A[1] - 52];
+/** Spell origin at the outstretched palm, measured from the caster's feet. */
+export const handOf = (A, side) => [A[0] + (side === 1 ? -43 : 43), A[1] - 60];
 
 /** Point `k` (0..1) along the flight of `travel` from `a` to `b` (the torsos): an arc rises, a wisp
  *  weaves, a wave keeps to the ground, the rest fly straight. */

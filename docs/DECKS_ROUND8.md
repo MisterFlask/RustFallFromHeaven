@@ -1,18 +1,43 @@
 # Decks, round 8: 100 great-person candidates, 50 Armageddon candidates
 
-**Status: design draft** (2026-11-07). Written against every verdict and principle in
-`docs/DECKS.md` (sections 7, 10, 11.3, 12-15), then put through adversarial review (results at
-the end of this file). Every card kept by the owner (C.7) is built, as docs/CARDS.md section 5
-lists, some changed since; five Armageddon cards were built and then cut (C.5).
+The candidates of 2026-11-07, as first drafted, and their adversarial review (section C). They were
+written against every verdict and principle in `docs/DECKS.md` (sections 7, 10, 11.3, 12-15). The
+card texts below are the drafts, not the rules in the game: section C.4 amended many, the built units
+have about half the hit points of the sheets here, and what is built is in docs/CARDS.md section 5
+and each card's file.
+
+**What became of them:** the 54 great-person cards the owner kept and 15 Armageddon cards were built.
+Since then the great-person deck itself has gone (2026-12-17/18: the cards are the Wonders of
+barbarian strongholds, docs/CARDS.md section 1), so today:
+
+- **In play as Wonders (20):**
+  - Sage: G01 Elemental Foundry, G04 Evoker, G05 Abjurer, G06 Spellsword, G09 (as the Elemental
+    Forge), G16 Arcane Fortress, G18 Gravity Well.
+  - Prophet: P01 Living Walls, P03 (as the Hall of Judgment), P05 The Whisperer, P10 Herald of
+    Agares, P11 Halo.
+  - Engineer: E04 Siege Ballista, E07 Wall of the Kings, E12 Siege Lines, E13 Powder Charge, E15
+    Siege Colossus.
+  - Merchant: M02 Prize Courts, M06 Beast Market.
+  - Bard: B15 Wardance.
+- **A civic (1):** G19 Magocracy, at Sorcery.
+- **Built, then exiled (33):** in the data, out of play (docs/EXILED_CARDS.md): G07, G10, G12, G14,
+  G17; P04, P06, P07, P12, P16, P17, P18, P19; E05, E10, E11, E14; M01, M03, M07, M08, M09, M10, M18,
+  M19; B02, B06, B07, B08, B11, B13, B14, B18.
+- **Armageddon cards in play (10):** A01 The Wild Awakens, A02 The Sea Recedes, A04 The Scaled
+  Kingdom, A06 The Brood, A09 Volcanic Spring, A11 Werewolf Moon, A22 (as The Falling of the
+  Wings; the Court of Mammon until 2026-12-05), A33 The Blade Returns, A40 The Sky Falls, A49 The
+  Long Night.
+- **Everything else** was cut in review (C.4, C.5) or by the owner (C.7), or, for five Armageddon
+  cards, after it was built (C.5).
 
 Conventions:
 - **national, N** = N at the normal cost, then 500% each; **hard** = a true limit.
 - **Bands:** I Ancient, II Classical, III Medieval.
-- **world spell** = once per game.
+- **world spell** = once per game. (All the cards that are one are exiled.)
 - **ritual** = a project built in a city with production; **repeatable** = it may be built
   again after it completes.
-- **Religion cards** (marked with a faith) can be drawn whatever your religion. Besides their
-  effect, they spread that faith to three of your cities.
+- **Religion cards** (marked with a faith): besides their effect, they spread that faith to three of
+  your cities, as the Wonders with a faith do now.
 - **Stat scale:**
 
   | Unit | HP | Attack | Defence | Other |
@@ -755,8 +780,8 @@ Admiralty, Prize Courts and Leviathans Rise.
   - the National Epic already doubles a city's great-people points;
   - Orthus already appears at turn 75;
   - Drifa already has the drafted dragon's stats.
-- **The AI has no naval combat and no blockade** (docs/AI.md). Cards whose payoff is beating
-  AI ships pay little now.
+- **The AI had no naval combat and no blockade** then, so cards whose payoff is beating AI ships
+  paid little. (It fights at sea now: docs/AI.md, "Naval".)
 
 ### C.3 Rules for the decks that follow from them
 
@@ -771,8 +796,7 @@ Admiralty, Prize Courts and Leviathans Rise.
 5. **One Fear card at most.** This round's Herald of Agares or the pool's Dread Banner. A dragon
    says whether it has Fear.
 6. **No card makes a stack invisible on the map.**
-7. **Naval cards are fine** (the owner, 2026-11-07). An AI sprint will give the AI naval combat;
-   until then, their payoff against the AI is small.
+7. **Naval cards are fine** (the owner, 2026-11-07).
 8. **Every card is checked before it enters the deck** against the 21 civ world spells, the civs'
    unique units, and the existing spells, promotions and rituals.
 9. **Regions are defined** as the largest connected group of unowned plots of a terrain or
@@ -994,8 +1018,8 @@ A30, A32, A39, A48 and A50 were built, then cut by the owner on 2026-11-08 (docs
 - **Leviathans Rise, Unbound Elementals, the Gargoyles Wake, Orthus's Host:** "more barbs and
   animals" is mostly uninteresting and encourages defensive play.
 
-**Not yet ruled on:** Templar's Oath, Call the Leviathan, the Unconquered City. (All three were
-built: docs/CARDS.md section 5.)
+**Not ruled on then:** Templar's Oath, Call the Leviathan, the Unconquered City. (All three were
+built, and are exiled now.)
 
 **Counts after this round:**
 - **Great-person cards:** 54 (16 A, 33 B, 5 C or open). Elemental Forge and the Siege Colossus

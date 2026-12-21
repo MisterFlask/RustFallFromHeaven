@@ -3,7 +3,8 @@
 A probe is the standard AI (`crates/ffh-ai`) with a few of its priorities overridden so that it
 pushes one strategic direction as hard as it can and neglects the rest (the owner's decision,
 2026-11-10): an early rush, one unit line massed, settling without pause, a turtle that only
-researches, casters and summons above all, pillaging, culture, a religion spread everywhere. Built: Rush, Horde, Turtle, Expand; build another when a question needs it.
+researches, casters and summons above all, pillaging, culture, a religion spread everywhere. Built:
+Rush, Horde, Turtle, Expand; build another when a question needs it.
 
 - **What they are for.** (a) Balance: a strategy that wins far more or far less than the standard
   AI when pushed to the limit is a candidate overpowered or underpowered strategy, in the rules or
@@ -175,6 +176,10 @@ To find a probe stuck (an army that never declares, no target found, bankrupt), 
 declaration with the force that covers the city) among the standard decisions.
 
 ## Measured (2026-11-10)
+
+A dated reading: the rules have changed since (city guards and the muster, the Armageddon ending,
+which ends most games between turns 200 and 250, no cultural victory), so replay the base before
+comparing with it. Later probe games, each beside the change it tested, are in docs/AI_LOG.md.
 
 Slot 0 forced to the Hippus (seeds 1-6) and the Ljosalfar (seeds 1-6): 12 games per side, 6 civs,
 standard map, 300 turns, the standard AI everywhere else; the standard side is the same civilization
