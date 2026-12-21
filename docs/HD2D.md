@@ -821,8 +821,17 @@ changed):
   texture's second channel, `SHORE_FIELD`: a face's height does not interpolate; the rivers'
   program keeps the ground itself). Broken stone, a wet band of sand or frost-covered scree meets
   the sea according to bank height and ground type. `dressShores` scatters stones in small groups
-  on the submerged side of the zero contour. Rivers turn white as they fall from a hill or into
-  the sea.
+  on the submerged side of the zero contour. Rivers turn white as they fall from a hill.
+* **A river falls into the sea** (2026-12-21, `r3d/rivers.js`): at a mouth on high ground the
+  river keeps its height to the rim of the land, and in ten strips across, each to its own place on
+  the shore, goes over it: a sheet thrown clear of the rock (0.07 of a plot and a third of its drop)
+  down to the sea, and a pool of churned water a third of a plot out from its foot, with spray.
+  It is geometry, not a card, so it reads from the front and from either side; facing away from the
+  camera, its lip, its spray and the pool beyond the rim show. The shader (`WATER_FS`, `falls`) runs
+  the lip out of the river's own colour into white strands with darker water between, fraying at the
+  sides and the foot. The part a vertex belongs to is its `aExtra.z` (`SHEET`, `POOL`). The shore
+  has no cove within 0.45 of a mouth (`MOUTH_HIGH`), so there is a drop. A river with the sea at both
+  ends runs both ways from its middle. Without `cliff` (the 3D renderer) a river runs out level.
 
 * **What stands on the land** takes its height from the same `heightAt`: a figure, a mine or a
   tree stands on a crown or at its foot, never in the face. What belongs to a land plot stands on
@@ -831,8 +840,7 @@ changed):
   drawn back toward the plot's middle, and no tree or tuft of a land plot stands in the water. The
   borders, the grid and the plots' marks are not drawn on a face (`OVERLAY_FS`).
 
-Not done: a river's mouth is a chute of white water that reads as a waterfall only where it faces
-the camera; a peak is still the 3D renderer's model (the owner's choice, §5b); a scarp stands only
+Not done: a river falling off a hill inland is white water on a slope, not a sheet; a peak is still the 3D renderer's model (the owner's choice, §5b); a scarp stands only
 on the side a hill turns to the camera; a face takes no cast shadow; what reads the height's
 texture or drapes a patch still ramps across a step (a card's contact shadow within a fifth of a
 plot of a face, a unit's ring on the land's rim, a sea lane at a port); the far zoom's coarse grid
@@ -1555,9 +1563,9 @@ distance each closes:
 2. **Cities drawn for this camera**: closed by the painted cities (§5c), after the town kit and the
    modelled towns (§5i).
 3. **True cliffs and wide water** (code, the terrain). The cliffs are closed by the terrain pass
-   (§5f: the mesh cuts a sheer face at the shore and at a hill's scarp). What remains: the target's
-   rivers are broader and braided, and a river's mouth over the land's face is a chute of white
-   water, a waterfall only where it faces the camera.
+   (§5f: the mesh cuts a sheer face at the shore and at a hill's scarp). Rivers are half as broad
+   again since 2026-12-21 and fall into the sea as waterfalls (§5f). What remains: the target's are a
+   little broader still, and braided.
 4. **Darker, moodier sprite variants and figures drawn facing left** (unit art; set aside by the
    owner). Every unit sprite plays its idle on the map (§5, "Idle figures"); the attack, hit, and
    dodge poses play in the battle screens only.
@@ -1629,7 +1637,7 @@ site and mana cards (the isometric map and its interface: `iso.js`, `isoui.js`, 
   figures and props can still pass 256 layers in the main array, which then
   doubles to 512 (about 180 MB of texture with mipmaps, capped at the GPU's limit). Packing small
   cards several to a layer would need an offset per card in the instance data.
-* **The terrain pass's loose ends** (§5f, §5g): a river's mouth over the land's face; a scarp only
+* **The terrain pass's loose ends** (§5f, §5g): a scarp only
   on the side a hill turns to the camera; contact shadows, rings and sea lanes ramping across a
   step; a volcano's snow and the sea floor still the 3D renderer's painting; one
   tile of art a ground; the water not yet in the cards' medium.

@@ -157,6 +157,7 @@ pub const ASSETS: &[(&str, &str, &str)] = &[
     ("app/r3d/mesh.js", JS, include_str!("../../assets/app/r3d/mesh.js")),
     ("app/r3d/noise.js", JS, include_str!("../../assets/app/r3d/noise.js")),
     ("app/r3d/pipeline.js", JS, include_str!("../../assets/app/r3d/pipeline.js")),
+    ("app/r3d/rivers.js", JS, include_str!("../../assets/app/r3d/rivers.js")),
     ("app/r3d/scene.js", JS, include_str!("../../assets/app/r3d/scene.js")),
     ("app/r3d/sealayer.js", JS, include_str!("../../assets/app/r3d/sealayer.js")),
     ("app/r3d/ritual.js", JS, include_str!("../../assets/app/r3d/ritual.js")),
