@@ -61,6 +61,12 @@ gates Physician.
   full sets of their own. Angels, centaurs, undead, lizardmen, Beastmen and
   vampires have figures for specific classes. The unit’s race travels with it.
   The visible owner supplies the cloth dye.
+- Ogres, Stoneskin Ogres, Ogre Warchiefs, Freaks and Balors each have eight
+  melee figures. Hellhounds and Myconids each have six recon figures. Bison
+  Riders, War Tortoises, Camel Archers, Fyrdwell and Nyxkin keep their mounts
+  for all seven mounted primaries. The first two use swords as Witch Hunters,
+  and the other three use crossbows. These figures stay with the unit when
+  it changes hands.
 - Untrained units keep their original art. Heroes, animals, siege engines and
   other bodies without a matching figure retain their art and display a small
   seal for a martial primary. Arcane spheres keep their existing icons.
@@ -75,10 +81,11 @@ gates Physician.
 
 The art lives in `tools/m7/roster/units/unit_role_*.png`. Each filename encodes
 the body, class and primary. `assets/app/unit_art.js` resolves the figure and
-paints the variants when the client loads a sprite. Each of the 299 figures
+paints the variants when the client loads a sprite. Each of the 386 figures
 has a separate attack, hit and dodge in `assets/app/pose/`. A healer uses the
 attack drawing for its action. The asset tests check the six complete sets
-against the promotion data and the combat poses for every figure.
+and the twelve unit-specific sets against the promotion data. They also
+check the portrait, idle strip and combat poses for every figure.
 
 ## Martial archetypes
 

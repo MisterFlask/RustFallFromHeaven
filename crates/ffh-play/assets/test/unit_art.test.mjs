@@ -44,19 +44,20 @@ test("each legal martial class and primary has its own sprite for every full set
   assert.equal(seen.size, 6 * 37);
 });
 
+const data = fs.readFileSync(new URL("../../../../data/json/units.jsonc", import.meta.url), "utf8");
+const units = JSON.parse(data.replace(/\/\/.*$/gm, ""));
+function troop(name) {
+  const u = units.find((v) => v.type === "UNIT_" + name);
+  const i = add(name, UnitCombatType.findIndex((c) => c.type === u.unit_combat), u.tier);
+  UnitType[i].battle = { engage_rows: u.engage_rows.map(({ action, count }) => ({
+    kind: action[0] + action.slice(1).toLowerCase(), n: count,
+  })) };
+  return i;
+}
+
 test("only mounted Witch Hunters with a shooting row keep the crossbow", () => {
-  const data = fs.readFileSync(new URL("../../../../data/json/units.jsonc", import.meta.url), "utf8");
-  const units = JSON.parse(data.replace(/\/\/.*$/gm, ""));
-  function mounted(name) {
-    const u = units.find((v) => v.type === "UNIT_" + name);
-    const i = add(name, 2, u.tier);
-    UnitType[i].battle = { engage_rows: u.engage_rows.map(({ action, count }) => ({
-      kind: action[0] + action.slice(1).toLowerCase(), n: count,
-    })) };
-    return i;
-  }
-  const horseman = mounted("HORSEMAN"), archer = mounted("HORSE_ARCHER");
-  const centaur = mounted("CENTAUR"), centaurArcher = mounted("CENTAUR_ARCHER");
+  const horseman = troop("HORSEMAN"), archer = troop("HORSE_ARCHER");
+  const centaur = troop("CENTAUR"), centaurArcher = troop("CENTAUR_ARCHER");
   const primary = promo("ARCHETYPE_WITCH_HUNTER");
   for (const body of ["human", "elf", "dark_elf", "dwarf", "orc", "demon", "angel", "centaur"]) {
     const look = { primary, race: body === "human" ? null : promo(body.toUpperCase()) };
@@ -68,11 +69,49 @@ test("only mounted Witch Hunters with a shooting row keep the crossbow", () => {
       assert.ok(fs.existsSync(new URL(`../app/anim/${key.slice(5)}_idle.png`, import.meta.url)), key);
     }
   }
-  assert.equal(roleSprite(mounted("KNIGHT"), { primary }), "unit_role_human_mounted_melee_witch_hunter");
-  assert.equal(roleSprite(mounted("CAMEL_ARCHER"), { primary }), null);
+  assert.equal(roleSprite(troop("KNIGHT"), { primary }), "unit_role_human_mounted_melee_witch_hunter");
+  for (const name of ["CAMEL_ARCHER", "FYRDWELL", "NYXKIN"]) {
+    assert.equal(roleSprite(troop(name), { primary }), `unit_role_${name.toLowerCase()}_mounted_witch_hunter`);
+  }
+  for (const name of ["BISON_RIDER", "WAR_TORTOISE"]) {
+    assert.equal(roleSprite(troop(name), { primary }), `unit_role_${name.toLowerCase()}_mounted_melee_witch_hunter`);
+  }
   assert.equal(roleSprite(common[1], { primary }), "unit_role_human_archer_witch_hunter");
   const other = { primary: promo("ARCHETYPE_JUGGERNAUT") };
   assert.equal(roleSprite(horseman, other), roleSprite(archer, other));
+});
+
+test("faction troops keep their body and show every legal primary on the map and in battle", () => {
+  const seen = new Set();
+  for (const name of [
+    "OGRE", "STONESKIN_OGRE", "OGRE_WARCHIEF", "FREAK", "BALOR", "HELLHOUND", "MYCONID",
+    "BISON_RIDER", "WAR_TORTOISE", "CAMEL_ARCHER", "FYRDWELL", "NYXKIN",
+  ]) {
+    const type = troop(name);
+    const u = UnitType[type], combat = UnitCombatType[u.unit_combat].type;
+    const cls = combat.slice("UNITCOMBAT_".length).toLowerCase();
+    assert.equal(roleSprite(type, { primary: null }), null);
+    for (const [primary, p] of PromotionType.entries()) {
+      if (!p.type.startsWith("PROMOTION_ARCHETYPE_") || !p.unit_combats[combat]) continue;
+      const look = { primary, race: promo("ORC"), metal: 1 };
+      const key = unitSpriteKeys(type, "bannor", look)[0];
+      const role = p.type.slice("PROMOTION_ARCHETYPE_".length).toLowerCase();
+      assert.ok(key.startsWith(`unit_role_${name.toLowerCase()}_${cls}_`), key);
+      assert.ok(key.endsWith(`_${role}`), key);
+      assert.ok(fs.existsSync(new URL(`../app/iso/${key}.png`, import.meta.url)), key);
+      assert.ok(!seen.has(key), key);
+      seen.add(key);
+      assert.equal(roleSprite(type, { primary }), key);
+      assert.equal(roleSprite(type, { ...look, hero: true }), null);
+      const fig = figOf({ side: 0, unit_type: type, look }, [{ civ: 0 }]);
+      assert.equal(fig.key, key);
+      assert.equal(fig.style.tier, u.tier);
+      assert.equal(fig.style.dye, "bannor");
+      assert.equal(fig.style.seal, null);
+      assert.deepEqual(fig.poses, new Set(["attack", "hit", "dodge"]));
+    }
+  }
+  assert.equal(seen.size, 5 * 8 + 2 * 6 + 5 * 7);
 });
 
 test("every archetype figure has a portrait, an idle strip and three distinct combat poses", () => {
@@ -154,19 +193,19 @@ test("team dye on role sheets changes blue fabric and leaves skin and metal alon
   assert.deepEqual(p.slice(4), before.slice(4));
 });
 
-test("weapon dye follows the standing sprite into every idle frame on the map and in combat", () => {
-  const key = "unit_role_human_melee_mauler";
+function checkIdleDye(key) {
   const [x, y] = POSE_WEAPONS[key].idle[0];
   const savedDocument = globalThis.document;
   try {
     // Unit card, HD-2D atlas, battle strip.
-    for (const [fw, fh, cols, rows] of [[96, 120, 1, 1], [128, 128, 2, 2], [160, 128, 4, 1]]) {
+    const { w, h } = SPRITES[key];
+    for (const [fw, fh, cols, rows] of [[w, h, 1, 1], [128, 128, 2, 2], [160, 128, 4, 1]]) {
       const width = fw * cols, height = fh * rows;
       const data = new Uint8ClampedArray(width * height * 4);
       const metal = [154, 150, 154, 255], marks = [];
       for (let i = 0; i < cols * rows; i++) {
-        const left = (i % cols) * fw + (fw - SPRITES[key].w) / 2;
-        const top = Math.floor(i / cols) * fh + fh - SPRITES[key].h;
+        const left = (i % cols) * fw + (fw - w) / 2;
+        const top = Math.floor(i / cols) * fh + fh - h;
         const pos = ((top + y) * width + left + x) * 4;
         data.set(metal, pos);
         data.set(metal, pos - 4);
@@ -184,6 +223,11 @@ test("weapon dye follows the standing sprite into every idle frame on the map an
     if (savedDocument === undefined) delete globalThis.document;
     else globalThis.document = savedDocument;
   }
+}
+
+test("weapon dye follows standard and wide sprites into every map and combat idle frame", () => {
+  checkIdleDye("unit_role_human_melee_mauler");
+  checkIdleDye("unit_role_ogre_warchief_melee_mauler");
 });
 
 test("individual HD-2D shields stay centred when a figure turns", () => {

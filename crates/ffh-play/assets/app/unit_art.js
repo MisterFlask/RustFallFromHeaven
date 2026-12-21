@@ -8,15 +8,17 @@ import { CIV_DYES, civDye, dyeFor, fromHsl, toHsl } from "./r3d/hd2d/civdye.js";
 const UNIQUE = {
   UNIT_BEASTMAN: "beastman", UNIT_SONS_OF_ASENA: "beastman", UNIT_BATTLEMASTER: "beastman",
   UNIT_VAMPIRE: "vampire", UNIT_VAMPIRE_LORD: "vampire", UNIT_BRUJAH: "vampire",
+  UNIT_OGRE: "ogre", UNIT_STONESKIN_OGRE: "stoneskin_ogre", UNIT_OGRE_WARCHIEF: "ogre_warchief",
+  UNIT_BALOR: "balor", UNIT_FREAK: "freak", UNIT_HELLHOUND: "hellhound", UNIT_MYCONID: "myconid",
+  UNIT_BISON_RIDER: "bison_rider", UNIT_WAR_TORTOISE: "war_tortoise",
+  UNIT_CAMEL_ARCHER: "camel_archer", UNIT_FYRDWELL: "fyrdwell", UNIT_NYXKIN: "nyxkin",
 };
 
 // Keep a distinctive anatomy, vehicle or mount even when its combat class is humanoid.
 const ORIGINAL = new Set([
-  "HELLHOUND", "MYCONID", "SPIDERKIN", "FAWN", "SATYR", "SLITHERKING", "FREAK",
-  "MINOTAUR", "OGRE", "OGRE_WARCHIEF", "STONESKIN_OGRE", "MISTFORM", "SPECTRE",
-  "BALOR", "SUCCUBUS", "TAR_DEMON", "CHARIOT", "CHARIOT_SCORPION_CLAN",
-  "WAR_ELEPHANT", "WAR_MACHINE", "WAR_TORTOISE", "GRYPHON_RIDER", "BISON_RIDER",
-  "NYXKIN", "FYRDWELL", "CAMEL_ARCHER", "RATHA",
+  "SPIDERKIN", "FAWN", "SATYR", "SLITHERKING", "MINOTAUR", "MISTFORM", "SPECTRE",
+  "SUCCUBUS", "TAR_DEMON", "CHARIOT", "CHARIOT_SCORPION_CLAN",
+  "WAR_ELEPHANT", "WAR_MACHINE", "GRYPHON_RIDER", "RATHA",
 ].map((s) => "UNIT_" + s));
 
 function roleOf(look) {
