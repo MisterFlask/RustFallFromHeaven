@@ -497,6 +497,13 @@ can be discovered now (its help in the tooltip; a "card" badge on the unit's row
 Discover action names the card ("Discover: Abjurer") and, while it cannot be cast, says what is
 missing ("Needs Astronomy."). Units in a transport are listed under it.
 
+**Unit names.** Recruits get a single given name from the civilization that recruited them.
+The card shows the name alongside the type, as in **Adela · Militia**. The name and the
+male or female figure stay with the unit through training, upgrades, capture and resurrection.
+Neither affects combat. Select an individual to see their name when a plot tooltip groups
+similar troops. A unit with hidden nationality conceals its name from opponents while disguised.
+Heroes and great people keep their established names.
+
 **Promoting squad members.** A gold up arrow on a portrait or formation position opens that
 member's choices. You can also inspect a portrait and press **Promote** on the unit card.
 **Promote (2)** on the selection panel lets you choose between two ready members by level and

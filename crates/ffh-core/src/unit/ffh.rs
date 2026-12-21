@@ -1110,10 +1110,17 @@ impl Game {
             SpellTarget::City(c) => self.cities.get(c).map_or_else(|| format!("City {}", c.0), |city| text(&city.name)),
             SpellTarget::Unit(t) => match self.units.get(t) {
                 Some(unit) => {
-                    let name = if unit.name.is_empty() { text(&d.units[unit.unit_type].base.description) } else { text(&unit.name) };
-                    // Another player's unit says whose it is.
+                    // Keep the unit type visible in a list of recruits and respect hidden nationality.
                     let owner = self.units.get(caster).map(|c| c.owner);
-                    let whose = if owner == Some(unit.owner) { String::new() } else { format!(" ({})", text(&self.player_get_name(unit.owner))) };
+                    let shown = self.unit_get_visual_owner(t, owner.map(|p| self.players[p].team));
+                    let name = if shown != unit.owner || unit.name.is_empty() {
+                        text(&d.units[unit.unit_type].base.description)
+                    } else if unit.sex != super::UnitSex::Unspecified {
+                        self.unit_get_name(t)
+                    } else {
+                        text(&unit.name)
+                    };
+                    let whose = if owner == Some(shown) { String::new() } else { format!(" ({})", text(&self.player_get_name(shown))) };
                     format!("{name}, level {}{whose}", unit.level)
                 }
                 None => format!("Unit {}", t.0),

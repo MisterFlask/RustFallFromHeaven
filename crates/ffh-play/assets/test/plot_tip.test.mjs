@@ -19,6 +19,17 @@ test("your own stack: alike units counted, no owner label, nothing for the norma
   assert.equal(rest, 0);
 });
 
+test("a lone recruit is named, alike troops group by type, and fixed characters stay separate", () => {
+  const a = unit(0, 1, { name: "Thea", look: { sex: "female" } });
+  const b = unit(0, 1, { name: "Hugo", look: { sex: "male" } });
+  const hero = unit(0, 1, { name: "Donal", look: { hero: true } });
+  const entries = (xs) => texts(stackGroups(unitRows(xs), opts).groups[0]);
+  assert.deepEqual(entries([a]), ["Thea"]);
+  assert.deepEqual(entries([a, b, hero]), ["Warrior ×2", "Donal"]);
+  assert.equal(a.name, "Thea");
+  assert.equal(b.name, "Hugo");
+});
+
 test("a mixed plot: each owner labelled, yours too, in order of first appearance", () => {
   const units = [unit(1, 4), unit(0, 1), unit(1, 4)];
   const { groups } = stackGroups(unitRows(units), opts);

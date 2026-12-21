@@ -97,6 +97,16 @@
   "civilizations": [
     {
       "type": "CIVILIZATION_SCALED_KINGDOM",
+      "male_names": [
+        "Axtl", "Azak", "Chaac", "Coatl", "Etzak", "Hiss", "Itzul", "Ixal",
+        "Kax", "Ketza", "Kotal", "Litz", "Mexi", "Ozel", "Qetzal", "Sazek",
+        "Sotek", "Tez", "Tikal", "Ulak", "Xala", "Xitz", "Yax", "Ziss"
+      ],
+      "female_names": [
+        "Achi", "Azala", "Citla", "Ezta", "Huitzi", "Irza", "Ixchel", "Izel",
+        "Kalli", "Ketzali", "Lixa", "Misa", "Nalli", "Nicte", "Ocia", "Qira",
+        "Sazi", "Shala", "Tila", "Tziri", "Uxra", "Xochi", "Yali", "Zuna"
+      ],
       "description": "TXT_KEY_CIV_SCALED_KINGDOM_DESC",
       "short_description": "TXT_KEY_CIV_SCALED_KINGDOM_SHORT_DESC",
       "adjective": "TXT_KEY_CIV_SCALED_KINGDOM_ADJECTIVE",

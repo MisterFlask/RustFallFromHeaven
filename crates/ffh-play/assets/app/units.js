@@ -3,7 +3,7 @@
 // modes (go-to, route-to, range attack: pick a plot), grouping, and cycling over the ready groups.
 
 import * as api from "./api.js";
-import { S, emit, on, dname, tname, tidx, me, unitsAt, ownUnitsAt, cityAt, plotClickStep, immobileUnits, playerName, readyGroups, selectableGroups, nextSelectableGroup, cycleGroups, selectableGroupsOnPlot, option, moves, turns, info, observing, eventKind } from "./state.js";
+import { S, emit, on, dname, unitLabel, tname, tidx, me, unitsAt, ownUnitsAt, cityAt, plotClickStep, immobileUnits, playerName, readyGroups, selectableGroups, nextSelectableGroup, cycleGroups, selectableGroupsOnPlot, option, moves, turns, info, observing, eventKind } from "./state.js";
 import * as K from "./hotkeys.js";
 import { h, fill, toast, toastNode, coarse, errorText } from "./dom.js";
 import { ask, openModal } from "./modals.js";
@@ -1162,7 +1162,7 @@ function showTip() {
     // panel's Squads…).
     const known = new Map((p && p.x === x && p.y === y ? (p.units ?? []) : []).map((u) => [u.id, u]));
     const rows = unitRows(units, known);
-    const { groups, rest } = stackGroups(rows, { me: me()?.player, nameOf: (u) => (u.name ? u.name : dname("UnitType", u.type)), ownerName: playerName });
+    const { groups, rest } = stackGroups(rows, { me: me()?.player, nameOf: unitLabel, ownerName: playerName });
     const named = (e) => [e.name, e.n > 1 ? ` ×${e.n}` : "", e.meta ? h("span.dim", ` (${e.meta})`) : null];
     for (const g of groups) {
       const label = g.label !== null ? h("span.dim", `${g.label}: `) : null;
@@ -1750,7 +1750,7 @@ function namedCommands(units) {
   const order = { army: 0, hero: 1, garrison: 2, guards: 3, type: 4, cargo: 5 };
   for (const g of groups) {
     const u = g.lead;
-    const name = u.name ?? dname("UnitType", u.type);
+    const name = g.kind === "type" ? dname("UnitType", u.type) : unitLabel(u);
     const army = g.kind === "army" ? armyById(g.id) : null;
     const city = cityAt(u.x, u.y)?.name;
     g.label = g.kind === "army" ? army?.name ?? "Army"
@@ -1836,7 +1836,7 @@ function openRoster(units) {
       groups.map((group) => h("section.roster-group",
         h("button.link.roster-title", { onclick: (ev) => choose(group.units, ev) }, `${group.title} · ${group.units.length}`),
         h("div.roster-members", group.units.map((u) => {
-          const name = u.name ?? dname("UnitType", u.type);
+          const name = unitLabel(u);
           return h("div.roster-member", { class: selected.has(u.id) ? "selected" : "", "data-unit": u.id },
             h("button.roster-pick", {
               "aria-pressed": String(selected.has(u.id)),
@@ -2185,7 +2185,7 @@ function automated(u) {
  *  it to the selection or takes a lit one out). Its tooltip is short (`shortTip`); the whole card
  *  is the gallery's dialog. */
 function unitChip(u, { portrait = false, px = portrait ? 48 : 34, selected = false, inspectOnly = false } = {}) {
-  const name = u.name ?? dname("UnitType", u.type);
+  const name = unitLabel(u);
   const hint = () => {
     if (inspectOnly) return "Open unit card";
     if (portrait) return touchy() ? "Tap: its card." : TILE_HINT;
@@ -2243,7 +2243,7 @@ const TILE_HINT = "Click: its card. Ctrl-click: take it out of the selection.";
 function shortTip(u, hint) {
   const hurt = u.max_hp && u.hp < u.max_hp ? `${Math.round((100 * u.hp) / u.max_hp)}% health` : null;
   const line = [u.level !== undefined ? `Level ${u.level}` : null, u.moves !== undefined ? `${moves(u.moves)}/${moves(u.max_moves)} moves` : null, hurt].filter(Boolean).join(" · ");
-  return [h("div.tip-title", h("b", u.name ?? dname("UnitType", u.type))), line ? h("div.dim.tip-unit-line", line) : null,
+  return [h("div.tip-title", h("b", unitLabel(u))), line ? h("div.dim.tip-unit-line", line) : null,
     readyToPromote(u) ? h("div.promotion-ready", "Promotion ready") : null, h("div.tip-hint", hint)];
 }
 
@@ -2265,8 +2265,7 @@ function pickTile(u, ev, inspectOnly) {
  *  reply's when it has the unit, else a `group` query's for it alone. */
 export function openUnitCard(id, changed) {
   const base = S.units.get(id);
-  const nameOf = (u) => u.name ?? dname("UnitType", u.type);
-  const m = openModal({ title: base ? nameOf(base) : "Unit", tag: "unit-card", className: "unit-card-modal", body: [h("p.dim", "…")], buttons: [{ label: "Close", primary: true, value: null }] });
+  const m = openModal({ title: base ? unitLabel(base) : "Unit", tag: "unit-card", className: "unit-card-modal", body: [h("p.dim", "…")], buttons: [{ label: "Close", primary: true, value: null }] });
   const show = (d) => {
     if (m.closed) return;
     const u = { ...(S.units.get(id) ?? {}), ...(d ?? {}) };
@@ -2305,7 +2304,7 @@ function unitRow(u, selected) {
       "span.unit-name",
       u.transport !== null && u.transport !== undefined ? h("span.dim", "↳ ") : null,
       u.unit_combat !== undefined && u.unit_combat !== null && !isoSkin() ? typeIcon("unitcombat", u.unit_combat, 8, { title: dname("UnitCombatType", u.unit_combat) }) : null,
-      u.name ?? dname("UnitType", u.type),
+      unitLabel(u),
       promotionBadge(u),
       automationBadge(u),
       armyBadge(u),
@@ -2384,7 +2383,7 @@ export function renderPanel() {
   const head = h(
     "div.panel-head",
     lead ? h("span.unit-head", { tip: infoTip("UnitType", lead.type) }, unitIcon(lead.type, ownerLook(lead.owner))) : null,
-    h("h3", own.length === 1 ? dname("UnitType", own[0].type) : `${S.sel.units.length} of ${own.length} units`),
+    h("h3", own.length === 1 ? unitLabel(own[0]) : `${S.sel.units.length} of ${own.length} units`),
     h("span.dim", ` (${x}, ${y})`),
     h("button.close.deselect", { title: "Deselect [Esc]", "aria-label": "Deselect", onclick: () => clearSelection() }, "×"),
   );
@@ -2465,7 +2464,7 @@ export function renderPanel() {
       actions.push(h("div.section", h("h4", title, more ? " " : null, more), h("div.actions", list.map(actionButton))));
     }
   }
-  const others = foreign.length ? h("div.section", h("h4", "Others here"), foreign.map((u) => h("div.dim", `${dname("UnitType", u.type)} (${ownerText(u)})`))) : null;
+  const others = foreign.length ? h("div.section", h("h4", "Others here"), foreign.map((u) => h("div.dim", `${unitLabel(u)} (${ownerText(u)})`))) : null;
   const what = mode?.cast ? "a target" : "a tile";
   const pick = mode?.place ? placePrompt(mode.action, { completed: mode.completed, touch: touchy() }) : mapView?.pad ? (isGoTo(mode?.action) ? "Go To: choose the destination." : `${mode && actionLabel(mode.action)}: choose ${what}.`) : touchy() ? (isGoTo(mode?.action) ? "Tap a tile to move there." : `Tap ${what}: ${mode && actionLabel(mode.action)}.`) : isGoTo(mode?.action) ? "Click a tile to move there (Shift: add waypoints; Esc cancels)." : `Choose ${what}: ${mode && actionLabel(mode.action)} (Esc cancels).`;
   // One hint at a time: waypoints being laid say more than the go-to mode they are laid in.
@@ -2612,7 +2611,7 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
   const desc = state.length ? h("div.iso-desc", h("div.iso-desc-one.shown", state), hd2d ? null : [...descs.values()]) : null;
   // One unit: its name (and where the portrait is hidden, a link to its card); several: its army/squad
   // name if the selection is one group, else how many.
-  const name = d ? (d.name ?? dname("UnitType", d.type)) : active?.title ?? selArmy?.name ?? `${S.sel.units.length} of ${own.length} units`;
+  const name = d ? unitLabel(d) : active?.title ?? selArmy?.name ?? `${S.sel.units.length} of ${own.length} units`;
   const multiCount = !d && (active || selArmy) ? h("span.dim", active ? ` · ${selected.length}` : ` · ${S.sel.units.length} of ${own.length} units`) : null;
   const open = d ? () => openUnitCard(d.id) : null;
   const detailsLink = d ? h("button.link.small.unit-details", { title: "Its unit card", onclick: open }, "details") : null;
@@ -2712,7 +2711,7 @@ async function renderPlotInfo(x, y, selUnits = S.sel?.units ?? null) {
   const units = list.map((u) =>
     h(
       "div.plot-unit",
-      `${dname("UnitType", u.type)} (${ownerText(u)})${ratingShort(u) ? ` ${ratingShort(u)}` : ""} ${Math.round((100 * u.hp) / u.max_hp)}%`,
+      `${unitLabel(u)} (${ownerText(u)})${ratingShort(u) ? ` ${ratingShort(u)}` : ""} ${Math.round((100 * u.hp) / u.max_hp)}%`,
       u.level > 1 ? h("span.dim", ` L${u.level}`) : null,
       role(u) || orders(u) ? h("div.dim.small", [role(u) ? `AI: ${role(u)}` : null, orders(u) ? `orders: ${orders(u)}` : null].filter(Boolean).join(" · "), ` · #${u.id}${u.group !== undefined && u.group !== null ? ` g${u.group}` : ""}`) : null,
     ),

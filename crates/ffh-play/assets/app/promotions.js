@@ -1,7 +1,7 @@
 // A squad order can affect every eligible soldier. A promotion always uses the
 // command from one soldier's own query, independent of the map's order selection.
 import * as api from "./api.js";
-import { S, dname, me, observing, on, ownUnitsAt, tname } from "./state.js";
+import { S, dname, unitLabel, me, observing, on, ownUnitsAt, tname } from "./state.js";
 import { h, errorText, toast } from "./dom.js";
 import { openModal } from "./modals.js";
 import { run } from "./commands.js";
@@ -42,7 +42,7 @@ export function promotionOffers(actions, id) {
 }
 
 function promotionName(u) {
-  return u.name ?? dname("UnitType", u.type);
+  return unitLabel(u);
 }
 
 function position(u) {

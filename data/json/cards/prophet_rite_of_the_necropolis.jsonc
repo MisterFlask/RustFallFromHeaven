@@ -124,6 +124,16 @@
   "civilizations": [
     {
       "type": "CIVILIZATION_NECROPOLIS",
+      "male_names": [
+        "Akhen", "Anub", "Aram", "Aser", "Djed", "Enkil", "Heka", "Imhotep",
+        "Kamos", "Khai", "Khepri", "Makal", "Menes", "Nefru", "Osir", "Paser",
+        "Qeb", "Ren", "Seti", "Sutek", "Tarek", "Usir", "Zahir", "Zoser"
+      ],
+      "female_names": [
+        "Ament", "Anka", "Asenath", "Bast", "Dendera", "Eset", "Hathra", "Iset",
+        "Kesi", "Khara", "Merit", "Mut", "Naima", "Nefra", "Neith", "Neri",
+        "Nutra", "Qetesh", "Raia", "Sekhet", "Seret", "Tia", "Wenet", "Zahra"
+      ],
       "description": "TXT_KEY_CIV_NECROPOLIS_DESC",
       "short_description": "TXT_KEY_CIV_NECROPOLIS_SHORT_DESC",
       "adjective": "TXT_KEY_CIV_NECROPOLIS_ADJECTIVE",

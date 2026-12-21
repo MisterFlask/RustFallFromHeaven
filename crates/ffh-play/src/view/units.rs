@@ -1023,7 +1023,6 @@ pub fn unit_details(v: &Viewer, u: UnitId) -> Json {
     let unit = &g.units[u];
     let info = &d.units[unit.unit_type];
     let mut j = unit_json(v, u);
-    j.set("name", if unit.name.is_empty() { Json::Null } else { Json::from(crate::names::text(d, &unit.name)) });
     unit_ratings(g, u, &mut j);
     j.set("domain", Json::idx(g.unit_get_domain_type(u)));
     j.set("unit_combat", Json::opt_idx(info.unit_combat_type));

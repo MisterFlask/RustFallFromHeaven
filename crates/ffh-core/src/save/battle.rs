@@ -52,13 +52,14 @@ impl super::Persist for UnitAppearance {
         self.primary.write(w);
         self.race.write(w);
         self.metal.write(w);
+        self.sex.write(w);
     }
 
     fn read(r: &mut super::Reader<'_>) -> Result<Self, super::LoadError> {
         if r.version < 97 {
             return Ok(Self::default());
         }
-        Ok(Self { primary: super::Persist::read(r)?, race: super::Persist::read(r)?, metal: r.u8()? })
+        Ok(Self { primary: super::Persist::read(r)?, race: super::Persist::read(r)?, metal: r.u8()?, sex: super::Persist::read(r)? })
     }
 }
 
@@ -180,7 +181,7 @@ mod tests {
         LogFighter {
             unit: UnitId(17),
             unit_type: UnitType(5),
-            appearance: UnitAppearance { metal: 2, ..Default::default() },
+            appearance: UnitAppearance { metal: 2, sex: crate::unit::UnitSex::Female, ..Default::default() },
             name: String::new(),
             owner: PlayerId(1),
             shown_owner: PlayerId(8),
@@ -435,7 +436,12 @@ mod tests {
         UnitId::read(&mut header).unwrap();
         UnitType::read(&mut header).unwrap();
         let offset = bytes.len() - header.remaining();
-        bytes.drain(offset..offset + 3); // two absent promotions and the metal rank
+        bytes.remove(offset + 3); // version 97 kept two absent promotions and the metal rank
+        let mut r = Reader::new(&bytes);
+        r.version = 97;
+        assert_eq!(LogFighter::read(&mut r).unwrap(), f);
+        assert_eq!(r.remaining(), 0);
+        bytes.drain(offset..offset + 3);
         for version in [95, 96] {
             let mut r = Reader::new(&bytes);
             r.version = version;

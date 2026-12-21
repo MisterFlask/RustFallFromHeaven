@@ -140,7 +140,11 @@ fn resurrection_brings_back_a_chosen_dead_unit_within_its_reach() {
     g.unit_set_level(champion, 3);
     let t = g.units[champion].unit_type;
     let start = g.game_turn();
+    let name = g.units[champion].name.clone();
+    let sex = g.units[champion].sex;
+    assert!(!name.is_empty());
     kill_by_harm(&mut g, champion);
+    g = Game::load(d, &g.save()).unwrap();
     assert_eq!(g.players[p].fallen.len(), 1);
 
     // A Life III caster offers it as Resurrection's choice.
@@ -152,6 +156,8 @@ fn resurrection_brings_back_a_chosen_dead_unit_within_its_reach() {
     assert!(g.resurrect_fallen(caster, champion.0 as i32));
     let back: Vec<UnitId> = g.players[p].units.iter().copied().filter(|&u| g.units[u].unit_type == t).collect();
     assert_eq!(back.len(), 1);
+    assert_eq!(g.units[back[0]].name, name);
+    assert_eq!(g.units[back[0]].sex, sex);
     assert!(g.units[back[0]].has_promotion[combat1]);
     assert_eq!((g.units[back[0]].level, g.units[back[0]].experience), (3, 12));
     assert!(g.players[p].fallen.is_empty());

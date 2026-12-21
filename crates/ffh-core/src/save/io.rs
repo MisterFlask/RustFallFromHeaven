@@ -25,6 +25,9 @@ use crate::slab::Slab;
 #[derive(Default)]
 pub struct Writer {
     pub(crate) buf: Vec<u8>,
+    /// Write the pre-98 unit layout for migration fixtures.
+    #[cfg(test)]
+    pub(super) legacy_units: bool,
 }
 
 impl Writer {

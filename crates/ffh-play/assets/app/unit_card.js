@@ -14,7 +14,7 @@
 // `rowPlan`, `battleHp`, `squadLine`, `keywordReminders`): the client does no rules arithmetic.
 
 import { h } from "./dom.js";
-import { S, info, dname, moves, me } from "./state.js";
+import { S, info, dname, unitLabel, moves, me } from "./state.js";
 import { render as markup } from "./markup.js";
 import { promotionIcon } from "./look.js";
 import { unitFigure } from "./isoui.js";
@@ -220,7 +220,7 @@ export function unitCard(u, { chips = [], hint = null, figure = null, inDialog =
   return [
     h(
       "div.unit-card",
-      header({ unit: u, type: u.type, t, name: u.name ?? dname("UnitType", u.type), figure, owner: u.owner, showName: !inDialog }),
+      header({ unit: u, type: u.type, t, name: unitLabel(u), figure, owner: u.owner, showName: !inDialog }),
       statTiles(u),
       u.career?.primary != null || u.career?.secondary != null
         ? h(

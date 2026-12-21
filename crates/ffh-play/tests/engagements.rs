@@ -164,7 +164,12 @@ fn the_staged_engagement_is_fought_through_engage_and_its_log_has_the_screens_fi
     for f in &planned {
         assert_eq!(keys(f), sorted(FIGHTER));
         let look = f.get("look").unwrap();
-        assert_eq!(keys(look), sorted(&["primary", "race", "metal", "hero"]));
+        assert_eq!(keys(look), sorted(&["primary", "race", "metal", "hero", "sex"]));
+        let u = UnitId(int(f, "unit") as u32);
+        if s.g.units[u].sex != ffh_core::unit::UnitSex::Unspecified {
+            assert!(matches!(look.get("sex").and_then(Json::as_str), Some("male" | "female")));
+            assert_eq!(f.get("name").and_then(Json::as_str), Some(s.g.units[u].name.as_str()));
+        }
         assert_eq!(look.get("hero"), f.get("hero"));
         assert!((0..=3).contains(&int(look, "metal")));
         for a in arr(&f, "actions") {
@@ -240,6 +245,7 @@ fn the_staged_engagement_is_fought_through_engage_and_its_log_has_the_screens_fi
         assert_eq!(keys(f), sorted(FIGHTER));
         let before = planned.iter().find(|p| p.get("unit") == f.get("unit")).unwrap();
         assert_eq!(f.get("look"), before.get("look"), "even casualties retain their battle appearance");
+        assert_eq!(f.get("name"), before.get("name"), "casualties retain their names too");
         assert_eq!(int(f, "b"), b as i64);
         assert_eq!(keys(f.get("a").unwrap()), sorted(STAT));
         assert_eq!(keys(f.get("dv").unwrap()), sorted(STAT));

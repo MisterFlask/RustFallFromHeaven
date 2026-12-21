@@ -6,7 +6,7 @@
 // AIAutoPlay one turn at a time) with the whole map shown, paused or stepped at will.
 
 import * as api from "./api.js";
-import { S, emit, dname, tidx, me, observing, unitsAt, playerName } from "./state.js";
+import { S, emit, dname, unitLabel, tidx, me, observing, unitsAt, playerName } from "./state.js";
 import { prefs, defendedMode } from "./engagements.js";
 import { h, fill, toast, errorText } from "./dom.js";
 import { openModal, closeTag } from "./modals.js";
@@ -363,7 +363,7 @@ export function copyText(text) {
 function plotUnitsLine(x, y) {
   const us = unitsAt(x, y);
   if (!us.length) return "No units.";
-  const names = us.slice(0, 6).map((u) => `${dname("UnitType", u.type)} (${playerName(u.owner)})`);
+  const names = us.slice(0, 6).map((u) => `${unitLabel(u)} (${playerName(u.owner)})`);
   return `${us.length} unit${us.length > 1 ? "s" : ""}: ${names.join(", ")}${us.length > 6 ? ", …" : ""}`;
 }
 

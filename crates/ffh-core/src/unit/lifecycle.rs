@@ -203,6 +203,7 @@ impl Game {
             }
         }
 
+        self.assign_unit_identity(u);
         self.ev_unit_created(u);
         if self.units.contains(u) && self.unit_uses_training(u) && self.units[u].free_promotion_pick > 0 {
             self.unit_test_promotion_ready(u);
@@ -359,8 +360,10 @@ impl Game {
         let experience = std::cmp::max(0, (self.units[from].experience * our_modifier) / old_modifier);
         self.unit_set_experience(u, experience, -1);
 
-        let name = self.units[from].name.clone();
-        self.unit_set_name(u, name);
+        if !self.units[from].name.is_empty() {
+            self.units[u].name = self.units[from].name.clone();
+            self.units[u].sex = self.units[from].sex;
+        }
         // `setLeaderUnitType` (C++ also reloads the entity: graphics).
         self.units[u].leader_unit_type = self.units[from].leader_unit_type;
 
@@ -374,6 +377,7 @@ impl Game {
         // FfH: Added by Kael 10/03/2008
         if !is_world_unit_class(d, info_unit_class(info)) && is_world_unit_class(d, self.unit_get_unit_class_type(from)) {
             let name = self.unit_get_name(from);
+            self.units[u].sex = self.units[from].sex;
             self.unit_set_name(u, name);
         }
 
@@ -601,6 +605,11 @@ impl Game {
             capture_unit_type = Some(unit_type);
         }
         let race = self.units[u].race;
+        // Capture deletes the original before it creates the replacement.
+        let identity = capturing_player.and_then(|_| {
+            let unit = &self.units[u];
+            (!unit.name.is_empty()).then(|| (unit.name.clone(), unit.sex))
+        });
         // FfH: End Modify
 
         self.unit_set_xy(u, INVALID_PLOT_COORD, INVALID_PLOT_COORD, true);
@@ -626,6 +635,10 @@ impl Game {
             if keep {
                 let (px, py) = self.map.xy(plot);
                 let captured = self.player_init_unit(capturer, capture_unit, px, py, None, None);
+                if let Some((name, sex)) = identity {
+                    self.units[captured].name = name;
+                    self.units[captured].sex = sex;
+                }
 
                 // FfH: Added by Kael 08/18/2008
                 if let Some(captured_race) = self.units[captured].race {

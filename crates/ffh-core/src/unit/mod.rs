@@ -33,6 +33,8 @@ mod ffh;
 pub use ffh::{CreateBuildingRefusal, CreateUnitRefusal, NoEffect, SpellRefusal, SummonHow};
 pub mod order_refusal;
 pub use order_refusal::*;
+mod identity;
+pub use identity::UnitSex;
 mod lifecycle;
 pub use lifecycle::UnitEventRefusal;
 mod missions;
@@ -516,6 +518,7 @@ pub struct Unit {
     pub extra_domain_modifier: [i32; DomainType::NUM],
     /// C++ `m_szName` (`getNameNoDesc`; set through `unit_set_name`).
     pub name: String,
+    pub sex: UnitSex,
     /// C++ `m_szScriptData` (`getScriptData`, `setScriptData`).
     pub script_data: String,
     /// C++ `m_pabHasPromotion` (`isHasPromotion`; set through `unit_set_has_promotion`).
@@ -784,6 +787,7 @@ impl Unit {
             transport_unit: None,
             extra_domain_modifier: [0; DomainType::NUM],
             name: String::new(),
+            sex: UnitSex::Unspecified,
             script_data: String::new(),
             has_promotion: IdxVec::new(),
             terrain_double_move_count: IdxVec::new(),

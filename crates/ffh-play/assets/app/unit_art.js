@@ -57,9 +57,19 @@ function roleOf(look) {
   return p?.startsWith("PROMOTION_ARCHETYPE_") ? p.slice("PROMOTION_ARCHETYPE_".length).toLowerCase() : null;
 }
 
+// Pick a counterpart only after resolving the exact kit. A missing drawing
+// must never substitute another weapon, race or mount. Previews have no sex.
+export function personalSprite(key, look) {
+  if (!look?.sex) return key;
+  const prefix = key.startsWith("unit_role_") ? "unit_role_" : "unit_";
+  const variant = prefix + look.sex + "_" + key.slice(prefix.length);
+  return Object.hasOwn(SPRITES, variant) ? variant : key;
+}
+
 export function roleSprite(type, look) {
   const t = info("UnitType", type);
-  if (!look || !t || look.hero || ORIGINAL.has(t.type)) return null;
+  // A soldier who earns Hero after recruitment keeps their individual figure.
+  if (!look || !t || (look.hero && !look.sex) || ORIGINAL.has(t.type)) return null;
   let cls = tname("UnitCombatType", t.unit_combat)?.replace(/^UNITCOMBAT_/, "").toLowerCase();
   // Learning a mana sphere changes spells, leaving the caster in the same outfit.
   const sphere = cls === "adept" && tname("PromotionType", look.primary)?.startsWith("PROMOTION_PRIMARY_");
@@ -80,10 +90,10 @@ export function roleSprite(type, look) {
   const body = fixed ?? (recruit ? RECRUIT_BODY[t.type] : null) ?? UNIQUE[t.type] ?? race ?? "human";
   if (recruit && RECRUIT[t.type]) {
     const kit = `unit_role_${body}_${RECRUIT[t.type]}_untrained`;
-    if (Object.hasOwn(SPRITES, kit)) return kit;
+    if (Object.hasOwn(SPRITES, kit)) return personalSprite(kit, look);
   }
   const key = `unit_role_${body}_${cls}_${role}`;
-  return Object.hasOwn(SPRITES, key) ? key : null;
+  return Object.hasOwn(SPRITES, key) ? personalSprite(key, look) : null;
 }
 
 // A class without a role sheet keeps its figure and wears a small role seal.
@@ -111,7 +121,7 @@ export function unitStyle(key, type, civ, look) {
   const role = roleOf(look);
   const drawn = key.startsWith("unit_role_");
   const tier = look && t?.unit_combat != null && t.tier > 0 ? Math.min(4, t.tier) : 0;
-  const dye = drawn ? (Object.hasOwn(CIV_DYES, civ) ? civ : null) : dyeFor(key, civ);
+  const dye = drawn ? (Object.hasOwn(CIV_DYES, civ) ? civ : null) : dyeFor(key.replace(/^unit_(female|male)_/, "unit_"), civ);
   const seal = (!drawn || key.endsWith("_untrained")) && SEALS[role] ? role : null;
   const metal = look?.metal || 0;
   if (!dye && !tier && !seal && !metal) return null;

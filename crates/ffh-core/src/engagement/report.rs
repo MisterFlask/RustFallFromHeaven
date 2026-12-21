@@ -283,6 +283,7 @@ pub struct UnitAppearance {
     pub primary: Option<PromotionType>,
     pub race: Option<PromotionType>,
     pub metal: u8,
+    pub sex: crate::unit::UnitSex,
 }
 
 impl Game {
@@ -297,6 +298,7 @@ impl Game {
             primary: self.unit_career(u).primary,
             race: unit.race,
             metal: metal.map_or(0, |i| i as u8 + 1),
+            sex: unit.sex,
         }
     }
 }
@@ -309,7 +311,7 @@ pub struct LogFighter {
     pub unit: UnitId,
     pub unit_type: UnitType,
     pub appearance: UnitAppearance,
-    /// Its own name (heroes, renamed units; empty for most).
+    /// Its personal name at the time of battle, or empty to use the unit type.
     pub name: String,
     /// Its real owner and the owner the other side saw.
     pub owner: PlayerId,

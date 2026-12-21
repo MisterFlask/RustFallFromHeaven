@@ -34,6 +34,7 @@ pub struct FallenUnit {
     pub unit_type: UnitType,
     /// Its own name (empty: its type's).
     pub name: String,
+    pub sex: super::UnitSex,
     pub ai_type: Option<UnitAIType>,
     pub experience: i32,
     pub level: i32,
@@ -185,6 +186,7 @@ impl Game {
             id: u,
             unit_type: unit.unit_type,
             name: unit.name.clone(),
+            sex: unit.sex,
             ai_type: unit.ai_type,
             experience: unit.experience,
             level: unit.level,
@@ -243,6 +245,7 @@ impl Game {
         let u = self.player_init_unit(p, rec.unit_type, x, y, rec.ai_type, None);
         if !rec.name.is_empty() {
             self.unit_set_name(u, rec.name.clone());
+            self.units[u].sex = rec.sex;
         }
         // Restore the persistent mutation before granting Chaos II.
         if let Some(&pr) = rec.promotions.iter().find(|&&p| matches!(self.d.promotions[p].training, Some(ffh_data::Training::Mutation(_)))) {

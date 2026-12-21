@@ -78,8 +78,8 @@ gates Physician.
 - Nineteen special units, including the War Elephant, Gryphon Riders and
   the Witch-Hunter from the Prophet card, use a single figure and show their
   martial primary with a seal. This keeps the mount or signature equipment
-  visible through training. Heroes, world units, guards without experience,
-  animals and siege engines keep their original recruit art.
+  visible through training. Guards use their own uniforms. Named heroes,
+  world units, animals and siege engines keep their original art.
 - A shield shows one to four bars for the unit type’s tier. Gaining experience
   alone never changes that mark. A separate strip shows equipped bronze, iron
   (steel blue) or mithril (turquoise). The same colours tint exposed weapon
@@ -93,11 +93,34 @@ gates Physician.
 The art lives in `tools/m7/roster/units/unit_role_*.png`. Recruit filenames end
 in `_untrained` and identify the body and starting equipment. Specialist filenames
 identify the body, class and primary. `assets/app/unit_art.js` selects and paints
-the figure at load time. All 156 recruit figures and 386 specialists have separate
-attack, hit and dodge drawings in `assets/app/pose/`. A healer uses the attack
+the figure at load time. Recruits and specialists have separate attack, hit
+and dodge drawings in `assets/app/pose/`. A healer uses the attack
 drawing for its action. The asset tests check the six complete sets and twelve
 unit-specific sets against the promotion data. They also check the portrait,
 idle strip and combat poses for every figure.
+
+## Individual recruits
+
+Most humanoid units have an equal chance of a male or female figure. The choice
+is cosmetic. An orc rider keeps the same wolf, for example, and both figures
+wear the same tier mark and carry the weapon for the chosen primary. Roles such
+as the Valkyrie and Satyr have a fixed sex on direct recruitment. Upgrades
+keep the existing identity, so a female Fawn can become a female Satyr.
+Great people and characters named by the story keep their own identities.
+
+`unit/identity.rs` uses the unit's existing birthmark and id to choose an
+appearance and one given name. Each civilization, including those created by
+cards, supplies two alphabetized lists, `male_names` and `female_names`. A
+new unit prefers names its owner has yet to use among living units. When the
+list runs out it chooses among the least used. The save stores the name itself
+so a change of owner or an edit to a list cannot rename an existing unit.
+
+The client receives the given name in `name` and the variant in `look.sex`
+(`male`, `female` or `null`). The map, portrait and battle screens resolve
+the equipment first and then look for the matching variant, such as
+`unit_role_female_elf_archer_untrained` or `unit_female_bannor_worker`.
+A preview uses the original drawing. Missing variants keep the exact original
+equipment, race and mount.
 
 ## Martial archetypes
 
@@ -227,7 +250,9 @@ validation. `ffh-core/src/engagement/training.rs` prepares fighters and contextu
 bonuses. `ffh-battle/src/training.rs` resolves the mechanics for both play and forecasts.
 The game retains its one-round battle structure with multiple passes.
 
-Save format **97** records each fighter’s primary, race and weapon metal when the
-battle starts, so casualties and later upgrades keep their battle appearance in
-replays. Formats **95** and **96** still load. Their existing battle logs show
-the original unit figures. Earlier saves use a different promotion table.
+Save format **98** records each fighter’s name, sex, primary, race and weapon
+metal when the battle starts. A replay therefore shows the same people even
+after casualties or upgrades. Loading formats **95** through **97** gives
+unnamed living recruits identities and preserves historical battle records.
+Format **97** recorded equipment and race. The earlier two formats use the
+original unit figures in replays. Older saves use a different promotion table.

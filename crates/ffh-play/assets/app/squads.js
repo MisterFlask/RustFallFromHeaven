@@ -13,7 +13,7 @@
 // soldiers between battles, appear together by their parent army or garrison.
 
 import { h, coarse } from "./dom.js";
-import { dname } from "./state.js";
+import { dname, unitLabel } from "./state.js";
 import { run } from "./commands.js";
 import { unitFigure } from "./isoui.js";
 import { promotionBadge, readyToPromote } from "./promotions.js";
@@ -85,7 +85,7 @@ export function offRowText(u, row) {
 
 /** The tooltip of a unit on the board, `(u, hint)`: units.js sets the unit card (unit_card.js),
  *  with `hint` what a drag or a tap does. */
-let unitTip = (u, hint) => [dname("UnitType", u.type), h("div.tip-hint", hint)];
+let unitTip = (u, hint) => [unitLabel(u), h("div.tip-hint", hint)];
 
 export function setSquadUnitTip(f) {
   unitTip = f;
@@ -131,7 +131,7 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, military
     if (!military || canRelease(unit)) return move(unit, null, null);
     redraw();
   };
-  const unitName = (unit) => unit?.name ?? (unit ? dname("UnitType", unit.type) : "Hero");
+  const unitName = (unit) => unit ? unitLabel(unit) : "Hero";
 
   const card = (s) => {
     const leader = s.hero != null ? unitOf(s.hero) : null;
@@ -161,7 +161,7 @@ export function squadBoard(squads, { unitOf, changed, readOnly = false, military
       const row = Math.floor(c / LANES);
       const span = s.cells[c + 1] === id && (c % LANES) < LANES - 1 ? 2 : 1;
       const off = offRowText(u, row);
-      const name = u.name ?? (u.type !== null ? dname("UnitType", u.type) : `#${id}`);
+      const name = u.type !== null ? unitLabel(u) : `#${id}`;
       const pos = { gridRow: String(row + 1), gridColumn: `${(c % LANES) + 2} / span ${span}` };
       const badge = promotionBadge(u, changed);
       tokens.push(
@@ -312,7 +312,7 @@ function summonTokens(s, unitOf) {
     const span = m.large ? 2 : 1;
     const caster = unitOf(m.caster);
     const name = dname("UnitType", m.type);
-    const by = caster ? caster.name ?? dname("UnitType", caster.type) : "its caster";
+    const by = caster ? unitLabel(caster) : "its caster";
     return h(
       "div.sq-summon",
       {
@@ -343,7 +343,7 @@ export function readOnlyGrid(s, unitOf, chip = null) {
     const u = unitOf(id) ?? { id, type: null };
     const row = Math.floor(c / LANES);
     const span = s.cells[c + 1] === id && (c % LANES) < LANES - 1 ? 2 : 1;
-    const name = u.name ?? (u.type !== null ? dname("UnitType", u.type) : `#${id}`);
+    const name = u.type !== null ? unitLabel(u) : `#${id}`;
     const pos = { gridRow: String(row + 1), gridColumn: `${(c % LANES) + 2} / span ${span}` };
     if (chip) {
       const tile = chip(u);
@@ -395,7 +395,7 @@ function readOnlyBoard(list, unitOf) {
   const bodies = new Set(list.map((s) => `${s.kind}:${s.army ?? s.city ?? ""}`));
   const label = (s) => {
     const hero = s.hero != null ? unitOf(s.hero) : null;
-    if (hero) return hero.name ?? dname("UnitType", hero.type);
+    if (hero) return unitLabel(hero);
     if (s.automatic || s.dealt) return s.kind === "loose" ? "Troops" : s.body;
     return squadName(s);
   };

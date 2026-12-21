@@ -11,7 +11,7 @@
 // `can_work` per plot, `enabled` per hurry and buildable item).
 
 import * as api from "./api.js";
-import { S, dname, tname, orderName, info, turns, me, emit, tidx, ORDER_KINDS } from "./state.js";
+import { S, dname, unitLabel, tname, orderName, info, turns, me, emit, tidx, ORDER_KINDS } from "./state.js";
 import { h, signed, setText, tapModes, compactScreen, padMode, errorText, toast } from "./dom.js";
 import { openModal, ask } from "./modals.js";
 import { run } from "./commands.js";
@@ -855,7 +855,7 @@ function buildingsView(c, reload) {
   const b = c.buildings.map((x) => h("span.chip", { tip: infoTip("BuildingType", x.building) }, typeIcon("building", x.building, 8), dname("BuildingType", x.building), x.free && !x.real ? h("span.dim", " (free)") : null));
   const r = c.religions.map((x) => h("span.chip", typeIcon("religion", x.religion, 8), dname("ReligionType", x.religion), x.holy ? h("span.good", " ★ holy city") : null));
   // The soldiers, then the city's guards as one entry (`Guards: 5 Wall Guard`).
-  const units = c.garrison.filter((u) => !u.guard).map((u) => h("span.chip", `${dname("UnitType", u.type)}${u.owner !== me()?.player ? ` (${u.owner})` : ""}`));
+  const units = c.garrison.filter((u) => !u.guard).map((u) => h("span.chip", `${unitLabel(u)}${u.owner !== me()?.player ? ` (${u.owner})` : ""}`));
   const guards = guardsEntry(c.garrison.filter((u) => u.guard).map((u) => u.type), (t) => dname("UnitType", t));
   if (guards) units.push(h("span.chip.guards-entry", guards));
   return [

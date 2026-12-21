@@ -4,7 +4,7 @@
 // command resent with the answer.
 
 import * as api from "./api.js";
-import { S, emit, on, dname, info, teamName, gateLines, loadUnitCommand, tradeItemLabel, observing, OBSERVER_COMMANDS } from "./state.js";
+import { S, emit, on, dname, unitLabel, info, teamName, gateLines, loadUnitCommand, tradeItemLabel, observing, OBSERVER_COMMANDS } from "./state.js";
 import { ask } from "./modals.js";
 import { h, toast, busy, errorText } from "./dom.js";
 import { showBattles, battleShown, battlesMuted, battlesPending, keywordReminders } from "./engagements.js";
@@ -165,7 +165,7 @@ async function answerConfirm(c, confirm) {
     case "load_unit": {
       const choices = confirm.transports.map((t) => {
         const u = S.units.get(t);
-        return { label: u ? `${dname("UnitType", u.type)} (${t})` : `Unit ${t}`, value: t };
+        return { label: u ? `${unitLabel(u)} (${t})` : `Unit ${t}`, value: t };
       });
       choices.push({ label: "Cancel", value: null });
       const t = await ask("Load into which transport?", "Several transports have room.", choices);

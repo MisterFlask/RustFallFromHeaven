@@ -26,7 +26,7 @@ use crate::rng::Rng;
 use crate::setup::{GameSetup, PlayerSetup, SlotStatus};
 use crate::structs::*;
 use crate::team::Team;
-use crate::unit::Unit;
+use crate::unit::{Unit, UnitSex};
 use ffh_data::*;
 
 // ---- typed indices (ffh-data `define_idx!`, inner u16) and entity ids ----
@@ -371,7 +371,33 @@ persist_struct!(Crusade {
 persist_struct!(LentRecord { crusade, lender, strength, turn, credited, engaged });
 
 use crate::unit::fallen::FallenUnit;
-persist_struct!(FallenUnit { id, unit_type, name, ai_type, experience, level, promotions, religion, wounds, died, returns });
+impl Persist for UnitSex {
+    fn write(&self, w: &mut Writer) {
+        #[cfg(test)]
+        if w.legacy_units {
+            return;
+        }
+        w.u8(match self {
+            Self::Unspecified => 0,
+            Self::Male => 1,
+            Self::Female => 2,
+        });
+    }
+
+    fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
+        if r.version < 98 {
+            return Ok(Self::Unspecified);
+        }
+        match r.u8()? {
+            0 => Ok(Self::Unspecified),
+            1 => Ok(Self::Male),
+            2 => Ok(Self::Female),
+            _ => Err(LoadError::Corrupt("invalid unit sex".into())),
+        }
+    }
+}
+
+persist_struct!(FallenUnit { id, unit_type, name, sex, ai_type, experience, level, promotions, religion, wounds, died, returns });
 persist_struct!(LenderReport { player, called, obligation, refused, delivered, credit, late_credit, spoils, cities });
 persist_struct!(CrusadeReport {
     id, kind, target, start_turn, end_turn, reason, pool, wealth, delivered, engaged, refusals, lenders,
@@ -442,7 +468,7 @@ persist_struct!(Unit {
     scenario_counter, spell_caster_xp, spell_damage_modify, total_damage_type_attack,
     work_rate_modify, bonus_affinity, bonus_affinity_amount, damage_type_attack, damage_type_resist,
     auto_spell_cast, owner, capturing_player, unit_type, leader_unit_type, combat_unit,
-    transport_unit, extra_domain_modifier, name, script_data, has_promotion,
+    transport_unit, extra_domain_modifier, name, sex, script_data, has_promotion,
     terrain_double_move_count, feature_double_move_count, extra_terrain_attack_percent,
     extra_terrain_defense_percent, extra_feature_attack_percent, extra_feature_defense_percent,
     extra_unit_combat_modifier, ai_birthmark, ai_type, ai_groupflag, ai_origin_x, ai_origin_y,

@@ -600,3 +600,11 @@ test("sideIdentity: role, leader, civilization, viewer side, barbarians, and cru
   const cAtt = L.sideIdentity(crusade, 0);
   assert.deepEqual([cAtt.leader, cAtt.civ, cAtt.barbarian], ["Crusade against Flauros", null, false]);
 });
+
+test("replays keep given names short and include the unit type in details", () => {
+  const f = { name: "Thea", side: 0, unit_type: "UNIT_AXEMAN", look: { sex: "female" } };
+  const log = { fighters: [f, { ...f, name: "Axeman" }] };
+  assert.equal(L.uname(log, 0), "Thea");
+  assert.equal(L.uname(log, 0, { type: true }), "Thea · Axeman");
+  assert.equal(L.uname(log, 1, { type: true }), "Axeman");
+});

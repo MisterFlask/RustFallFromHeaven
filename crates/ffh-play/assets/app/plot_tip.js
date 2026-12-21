@@ -3,7 +3,7 @@
 // level above 1, health below 100%) in parentheses. Pure: no DOM, no state.
 
 /** The units of a plot as rows of alike units, in order of first appearance: `{key, u, health, n,
- *  force}`. Alike: same owner, type, name, level and health. A unit with a line of its own (Wounds,
+ *  force}`. Alike: same owner, type, level and health. Only special names split a group. A unit with a line of its own (Wounds,
  *  a card, a caravan) is a row of its own (`key` null). `known` maps a unit id to the plot query's
  *  fields for it, merged over the view's. */
 export function unitRows(units, known = new Map()) {
@@ -12,10 +12,13 @@ export function unitRows(units, known = new Map()) {
     const u = { ...u0, ...(known.get(u0.id) ?? {}) };
     const health = u.hp < u.max_hp ? Math.round((100 * u.hp) / u.max_hp) : 100;
     const own = Boolean(u.wounds || u.caravan);
-    const key = own ? null : `${u.owner}|${u.type}|${u.name ?? ""}|${u.level}|${health}`;
+    // List a lone recruit by name, but keep whole companies legible.
+    const name = u.look?.sex ? "" : u.name ?? "";
+    const key = own ? null : `${u.owner}|${u.type}|${name}|${u.level}|${health}`;
     const same = key && rows.find((r) => r.key === key);
     const f = u.force ?? 0;
     if (same) {
+      if (same.u.look?.sex) same.u.name = null;
       same.n += 1;
       same.force += f;
     } else rows.push({ key, u, health, n: 1, force: f });

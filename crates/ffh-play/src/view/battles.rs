@@ -379,6 +379,11 @@ pub(super) fn appearance_json(look: UnitAppearance, hero: bool) -> Json {
         "primary" => Json::opt_idx(look.primary),
         "race" => Json::opt_idx(look.race),
         "metal" => look.metal,
+        "sex" => match look.sex {
+            ffh_core::unit::UnitSex::Male => Some("male"),
+            ffh_core::unit::UnitSex::Female => Some("female"),
+            ffh_core::unit::UnitSex::Unspecified => None,
+        },
         "hero" => hero,
     }
 }
@@ -390,7 +395,7 @@ pub(super) fn appearance_json(look: UnitAppearance, hero: bool) -> Json {
 /// splash is the spell's own: `spell` says it, and only its Spell actions splash so).
 fn fighter_json(g: &Game, b: usize, f: &LogFighter, owner: PlayerId) -> Json {
     let d = g.d;
-    let name = if f.name.is_empty() { names::display(d, f.unit_type).into_owned() } else { names::text(d, &f.name).to_string() };
+    let name = if f.name.is_empty() || owner != f.owner { names::display(d, f.unit_type).into_owned() } else { names::text(d, &f.name).to_string() };
     let immune: Vec<Json> = [(Immunities::DEF_STRIKE, "DefStrike"), (Immunities::FEAR, "Fear")].into_iter().filter(|&(bit, _)| f.immune.has(bit)).map(|(_, n)| Json::from(n)).collect();
     crate::jobj! {
         "b" => b,

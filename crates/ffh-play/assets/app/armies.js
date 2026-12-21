@@ -33,7 +33,7 @@
 // board arranges those soldiers. The Muster dialog covers the pool and places.
 
 import * as api from "./api.js";
-import { S, dname, cityAt, me, emit } from "./state.js";
+import { S, dname, unitLabel, cityAt, me, emit } from "./state.js";
 import { h, errorText, toast } from "./dom.js";
 import { openModal, ask } from "./modals.js";
 import { run } from "./commands.js";
@@ -340,9 +340,9 @@ function rosterView(a, reload) {
       units.map((u) => {
         const hurt = u.max_hp && u.hp < u.max_hp ? ` · ${Math.round((100 * u.hp) / u.max_hp)}% HP` : "";
         const hero = u.squad?.hero != null ? S.units.get(u.squad.hero) : null;
-        return h("li", { "data-unit": u.id }, u.name ?? dname("UnitType", u.type),
+        return h("li", { "data-unit": u.id }, unitLabel(u),
           u.level !== undefined ? h("span.dim", ` · L${u.level}${hurt}`) : null,
-          hero ? h("span.with-hero", ` · With ${hero.name ?? dname("UnitType", hero.type)}`) : null,
+          hero ? h("span.with-hero", ` · With ${unitLabel(hero)}`) : null,
           promotionBadge(u, reload));
       }),
     ),
@@ -486,7 +486,7 @@ function waypointCard(a, garrisons, act, goUnit) {
             "ul.waypoint-unit-list",
             units.map((u) => {
               const place = (a.waypoint_places ?? [])[(a.waypoint_units ?? []).indexOf(u.id)];
-              return h("li", h("button.link.small", { onclick: () => goUnit(u), title: "Select it on the map" }, place ? `${dname("UnitType", u.type)}, ${place}` : dname("UnitType", u.type)));
+              return h("li", h("button.link.small", { onclick: () => goUnit(u), title: "Select it on the map" }, place ? `${unitLabel(u)}, ${place}` : unitLabel(u)));
             }),
           ),
         )
@@ -505,7 +505,7 @@ export function heroService(ids, compact = false) {
   if (!attached.size) return null;
   const lines = [...attached].map(([id, n]) => {
     const u = S.units.get(id);
-    return `${n} with ${u ? u.name ?? dname("UnitType", u.type) : "a hero"}`;
+    return `${n} with ${u ? unitLabel(u) : "a hero"}`;
   });
   const here = ids.length - [...attached.values()].reduce((a, b) => a + b, 0);
   const who = lines.join(" · ");
@@ -846,7 +846,11 @@ function fallenSections(r) {
       h("h4", { title: "A Life III caster's Resurrection brings one back, with its promotions and experience." }, `Fallen, within Resurrection's reach (${dead.length})`),
       h(
         "ul.fallen-list",
-        dead.map((x) => h("li", h("b", x.name), h("span.dim", ` · level ${x.level} · died turn ${x.died} · ${x.turns === 1 ? "1 turn" : `${x.turns} turns`} left`))),
+        dead.map((x) => {
+          const type = dname("UnitType", x.type);
+          const label = x.name && x.name !== type ? `${x.name} · ${type}` : type;
+          return h("li", h("b", label), h("span.dim", ` · level ${x.level} · died turn ${x.died} · ${x.turns === 1 ? "1 turn" : `${x.turns} turns`} left`));
+        }),
       ),
     );
   }

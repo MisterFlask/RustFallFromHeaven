@@ -177,6 +177,16 @@
   "civilizations": [
     {
       "type": "CIVILIZATION_HILL_CLANS",
+      "male_names": [
+        "Arg", "Bronn", "Crag", "Dorg", "Dun", "Erok", "Gar", "Gor",
+        "Grun", "Harg", "Hurr", "Korg", "Marn", "Mog", "Norg", "Ogg",
+        "Rogg", "Skar", "Tarn", "Thorg", "Ugg", "Urn", "Varr", "Worg"
+      ],
+      "female_names": [
+        "Agga", "Alda", "Bera", "Bruna", "Darga", "Dorna", "Elda", "Gora",
+        "Grunna", "Halla", "Harra", "Jora", "Korga", "Mirga", "Morna", "Ragna",
+        "Roka", "Skara", "Thora", "Torga", "Ulda", "Urga", "Vanna", "Yara"
+      ],
       "description": "TXT_KEY_CIV_HILL_CLANS_DESC",
       "short_description": "TXT_KEY_CIV_HILL_CLANS_SHORT_DESC",
       "adjective": "TXT_KEY_CIV_HILL_CLANS_ADJECTIVE",

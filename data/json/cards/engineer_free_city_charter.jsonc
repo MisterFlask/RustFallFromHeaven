@@ -89,6 +89,16 @@
   "civilizations": [
     {
       "type": "CIVILIZATION_FREE_CITY",
+      "male_names": [
+        "Alton", "Bram", "Cadoc", "Davy", "Ewan", "Finn", "Giles", "Hugh",
+        "Ivo", "Jack", "Keir", "Lem", "Milo", "Ned", "Orrin", "Perry",
+        "Quill", "Reed", "Simon", "Tomas", "Ulric", "Vincent", "Will", "Zach"
+      ],
+      "female_names": [
+        "Agnes", "Bess", "Clara", "Daisy", "Emma", "Fern", "Gwen", "Hattie",
+        "Ida", "Jane", "Kate", "Lucy", "Molly", "Nell", "Olive", "Pippa",
+        "Rose", "Sara", "Tess", "Una", "Vera", "Wendy", "Willa", "Zella"
+      ],
       "description": "TXT_KEY_CIV_FREE_CITY_DESC",
       "short_description": "TXT_KEY_CIV_FREE_CITY_SHORT_DESC",
       "adjective": "TXT_KEY_CIV_FREE_CITY_ADJECTIVE",

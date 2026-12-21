@@ -140,6 +140,16 @@
   "civilizations": [
     {
       "type": "CIVILIZATION_BROOD",
+      "male_names": [
+        "Arak", "Athrik", "Chiss", "Drax", "Ezik", "Hesh", "Ikrix", "Ishk",
+        "Keth", "Khaz", "Klik", "Kriss", "Loth", "Malth", "Neth", "Orrix",
+        "Rakk", "Sareth", "Sekh", "Sketh", "Thrix", "Uvek", "Vek", "Xith"
+      ],
+      "female_names": [
+        "Aksha", "Arissa", "Azri", "Chira", "Dreshi", "Eshka", "Isha", "Issa",
+        "Ixa", "Kesha", "Kira", "Kithra", "Lysra", "Mira", "Nisha", "Nixa",
+        "Raksha", "Sesha", "Shira", "Sika", "Tissa", "Vesha", "Xera", "Zissa"
+      ],
       "description": "TXT_KEY_CIV_BROOD_DESC",
       "short_description": "TXT_KEY_CIV_BROOD_SHORT_DESC",
       "adjective": "TXT_KEY_CIV_BROOD_ADJECTIVE",

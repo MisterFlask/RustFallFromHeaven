@@ -654,7 +654,7 @@ export const dev = {
     return W.log;
   },
   fates: () => (W.log ? fates(W.log, W.st) : null),
-  name: (b) => (W.log ? uname(W.log, b) : ""),
+  name: (b) => (W.log ? uname(W.log, b, { type: true }) : ""),
   fig: (b) => (W.log ? figOf(W.F[b], W.log.sides) : null),
   LEAD,
 };

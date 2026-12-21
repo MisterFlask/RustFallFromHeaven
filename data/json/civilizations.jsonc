@@ -6,6 +6,24 @@
 [
   {
     "type": "CIVILIZATION_BANNOR",
+    "male_names": [
+      "Aldric", "Alwin", "Ansel", "Anton", "Armand", "Arno", "Athel", "Bastian",
+      "Beric", "Bertram", "Blaise", "Bram", "Cadoc", "Cedric", "Clovis", "Conrad",
+      "Corvin", "Crispin", "Cuthred", "Darius", "Edmund", "Edric", "Edwin", "Emeric",
+      "Evander", "Florian", "Fulke", "Gareth", "Giles", "Godfrey", "Gregory", "Hadrian",
+      "Hugo", "Isidore", "Jasper", "Julian", "Justus", "Lambert", "Leon", "Lucan",
+      "Magnus", "Martin", "Matthias", "Odo", "Osric", "Pascal", "Quentin", "Raymond",
+      "Roland", "Severin", "Theobald", "Titus", "Tristan", "Ulrich", "Victor", "Walter"
+    ],
+    "female_names": [
+      "Adela", "Agnes", "Alina", "Amabel", "Amice", "Annelise", "Astrid", "Aveline",
+      "Beatrice", "Blanche", "Brigida", "Cecily", "Celeste", "Clara", "Clemence", "Constance",
+      "Delia", "Edith", "Eliane", "Elise", "Elspeth", "Emma", "Estelle", "Eva",
+      "Felicia", "Gabrielle", "Genevieve", "Giselle", "Gloria", "Helena", "Hilde", "Ida",
+      "Irene", "Isabel", "Joan", "Judith", "Justina", "Livia", "Lucille", "Lydia",
+      "Maud", "Millicent", "Miranda", "Odelia", "Philippa", "Rhea", "Rosalind", "Sabine",
+      "Seraphine", "Sibyl", "Thea", "Ursula", "Vera", "Viola", "Winifred", "Ysabel"
+    ],
     "description": "TXT_KEY_CIV_BANNOR_DESC",
     "short_description": "TXT_KEY_CIV_BANNOR_SHORT_DESC",
     "adjective": "TXT_KEY_CIV_BANNOR_ADJECTIVE",
@@ -94,6 +112,24 @@
   },
   {
     "type": "CIVILIZATION_MALAKIM",
+    "male_names": [
+      "Adil", "Akram", "Anwar", "Arif", "Asim", "Ayman", "Azhar", "Bashir",
+      "Bilal", "Burhan", "Daler", "Dawud", "Farid", "Firas", "Hadi", "Hakim",
+      "Hamid", "Harun", "Idris", "Ilyas", "Imran", "Isam", "Jamal", "Jasim",
+      "Jawad", "Kamil", "Karim", "Khalil", "Latif", "Malik", "Marwan", "Mazin",
+      "Munir", "Nadir", "Nasir", "Nizar", "Omar", "Qasim", "Rafi", "Rami",
+      "Rashid", "Rayan", "Ridwan", "Sabir", "Said", "Salim", "Samir", "Tariq",
+      "Walid", "Yahya", "Yasin", "Yusef", "Zahir", "Zayd", "Ziad", "Zuhair"
+    ],
+    "female_names": [
+      "Aida", "Aisha", "Amira", "Anisa", "Asma", "Aziza", "Basma", "Dalal",
+      "Dima", "Farah", "Fatima", "Ghada", "Habiba", "Hala", "Hana", "Hasna",
+      "Hiba", "Iman", "Inaya", "Jamila", "Karima", "Khadija", "Laila", "Lamia",
+      "Latifa", "Lina", "Maha", "Mariam", "Maysoon", "Nadia", "Naima", "Nawal",
+      "Noor", "Rania", "Reem", "Rima", "Sabah", "Safiya", "Sahar", "Salma",
+      "Samira", "Sana", "Shams", "Shirin", "Soraya", "Suha", "Tahira", "Wafa",
+      "Yara", "Yasmin", "Zahra", "Zaina", "Zakia", "Zaynab", "Ziba", "Zoya"
+    ],
     "description": "TXT_KEY_CIV_MALAKIM_DESC",
     "short_description": "TXT_KEY_CIV_MALAKIM_SHORT_DESC",
     "adjective": "TXT_KEY_CIV_MALAKIM_ADJECTIVE",
@@ -189,6 +225,24 @@
   },
   {
     "type": "CIVILIZATION_ELOHIM",
+    "male_names": [
+      "Abel", "Adriel", "Amos", "Anselm", "Asa", "Asher", "Benedict", "Blaine",
+      "Cadell", "Caelan", "Caspar", "Clement", "Cyprian", "Daniel", "Davin", "Elian",
+      "Elias", "Elisha", "Enoch", "Ethan", "Ezra", "Gabriel", "Gideon", "Hadriel",
+      "Heled", "Hiram", "Isaac", "Isaiah", "Javan", "Joel", "Jonah", "Jorah",
+      "Josiah", "Jude", "Justyn", "Levi", "Luciel", "Malachi", "Matthan", "Micah",
+      "Nathan", "Nehem", "Noam", "Oren", "Pascal", "Rafael", "Reuben", "Salem",
+      "Samuel", "Silas", "Simeon", "Tobias", "Uri", "Uriel", "Zachary", "Zephan"
+    ],
+    "female_names": [
+      "Abigail", "Adina", "Althea", "Amity", "Anah", "Ariel", "Atara", "Bethany",
+      "Cadence", "Charity", "Chloe", "Damaris", "Dinah", "Eden", "Elara", "Elin",
+      "Elora", "Esther", "Eunice", "Faith", "Felicity", "Galina", "Grace", "Hadassah",
+      "Hanelle", "Hope", "Iris", "Jael", "Joanna", "Joy", "Kezia", "Leah",
+      "Liora", "Lydia", "Mara", "Mercy", "Miriam", "Naomi", "Neriah", "Noelle",
+      "Olive", "Patience", "Peace", "Phoebe", "Rachel", "Rebecca", "Ruth", "Sela",
+      "Selah", "Shiloh", "Susanna", "Tamar", "Tirzah", "Verity", "Yael", "Zipporah"
+    ],
     "description": "TXT_KEY_CIV_ELOHIM_DESC",
     "short_description": "TXT_KEY_CIV_ELOHIM_SHORT_DESC",
     "adjective": "TXT_KEY_CIV_ELOHIM_ADJECTIVE",
@@ -282,6 +336,24 @@
   },
   {
     "type": "CIVILIZATION_MERCURIANS",
+    "male_names": [
+      "Abdiel", "Adriel", "Aeroniel", "Amriel", "Anael", "Ananiel", "Asaph", "Azrael",
+      "Barachiel", "Bariel", "Camael", "Casiel", "Chamuel", "Danel", "Duma", "Elemiel",
+      "Elyon", "Eremiel", "Esdras", "Galiel", "Gavriel", "Hadraniel", "Haniel", "Hariel",
+      "Haziel", "Ithuriel", "Jophiel", "Kemuel", "Lahabiel", "Lailahiel", "Mael", "Malkiel",
+      "Matariel", "Metatron", "Nahum", "Neriel", "Ophiel", "Orifiel", "Peniel", "Raguel",
+      "Ramiel", "Raziel", "Rehael", "Remiel", "Sachiel", "Samael", "Saraph", "Sarion",
+      "Selaphiel", "Sered", "Shamsiel", "Tarmiel", "Uzziel", "Verchiel", "Zadkiel", "Zuriel"
+    ],
+    "female_names": [
+      "Aderet", "Adira", "Aelia", "Ahava", "Aliel", "Amana", "Aniel", "Arava",
+      "Ariella", "Atarah", "Azaria", "Baraka", "Batya", "Calia", "Charis", "Dalia",
+      "Dara", "Eirene", "Eliora", "Emuna", "Erelia", "Esriel", "Galilea", "Gavriela",
+      "Hadara", "Hallel", "Hava", "Irit", "Isara", "Jemima", "Keziah", "Kinneret",
+      "Leora", "Liliah", "Malka", "Meira", "Meriel", "Mikaia", "Naama", "Neria",
+      "Nerissa", "Noga", "Odelia", "Ora", "Oriah", "Penina", "Raphaela", "Rina",
+      "Ruhama", "Sarai", "Sephira", "Shira", "Talya", "Tova", "Urielis", "Zivah"
+    ],
     "description": "TXT_KEY_CIV_MERCURIANS_DESC",
     "short_description": "TXT_KEY_CIV_MERCURIANS_SHORT_DESC",
     "adjective": "TXT_KEY_CIV_MERCURIANS_ADJECTIVE",
@@ -368,6 +440,24 @@
   },
   {
     "type": "CIVILIZATION_LUCHUIRP",
+    "male_names": [
+      "Agnar", "Albin", "Baffin", "Bardi", "Bevil", "Bimli", "Boddin", "Bori",
+      "Brindle", "Brokk", "Burin", "Dalli", "Dori", "Dromm", "Ebbin", "Eirik",
+      "Fendrin", "Fildi", "Finnik", "Folli", "Frigg", "Gimri", "Glin", "Gorm",
+      "Grennik", "Grimbli", "Hafnir", "Hildi", "Holgi", "Hurin", "Ingvi", "Jorri",
+      "Kalli", "Kelin", "Ketti", "Kilvi", "Knud", "Lodin", "Magni", "Marn",
+      "Molli", "Nibbin", "Nori", "Olli", "Orri", "Perri", "Rikki", "Sindri",
+      "Skorri", "Snorri", "Thori", "Tobbin", "Tulli", "Viggi", "Vindri", "Wendel"
+    ],
+    "female_names": [
+      "Adda", "Aggi", "Alva", "Anni", "Audra", "Bera", "Birgit", "Bitta",
+      "Brinna", "Dagny", "Dalla", "Disa", "Dora", "Edda", "Eila", "Eiri",
+      "Embla", "Fia", "Finna", "Frida", "Gerda", "Gildi", "Ginna", "Glima",
+      "Greta", "Grima", "Gudni", "Halla", "Hedda", "Helga", "Inga", "Janna",
+      "Jora", "Kaja", "Ketta", "Kiri", "Lilli", "Linna", "Lova", "Magga",
+      "Milla", "Minna", "Nella", "Oda", "Orla", "Petra", "Ragna", "Rilla",
+      "Sanna", "Sigrid", "Skadi", "Tilda", "Tora", "Ulla", "Vigga", "Yrsa"
+    ],
     "description": "TXT_KEY_CIV_LUCHUIRP_DESC",
     "short_description": "TXT_KEY_CIV_LUCHUIRP_SHORT_DESC",
     "adjective": "TXT_KEY_CIV_LUCHUIRP_ADJECTIVE",
@@ -478,6 +568,24 @@
   },
   {
     "type": "CIVILIZATION_KURIOTATES",
+    "male_names": [
+      "Acastus", "Aeson", "Akis", "Alcaeus", "Alcander", "Alexios", "Anax", "Ariston",
+      "Asterion", "Atlas", "Belleron", "Callias", "Castor", "Cimon", "Cleon", "Cosmus",
+      "Cyran", "Damon", "Dorian", "Drakon", "Ector", "Eleon", "Elpidon", "Emrys",
+      "Eryx", "Evandros", "Galen", "Hector", "Helion", "Icarus", "Jason", "Kyros",
+      "Leander", "Leonidas", "Linus", "Lysander", "Lysias", "Marius", "Melas", "Nestor",
+      "Nikos", "Orion", "Otho", "Paris", "Philo", "Pollux", "Proteus", "Silvan",
+      "Solon", "Telamon", "Theron", "Timon", "Titus", "Tycho", "Xander", "Zenon"
+    ],
+    "female_names": [
+      "Acacia", "Aelia", "Agatha", "Althea", "Amara", "Andra", "Ariadne", "Astraea",
+      "Berenice", "Calista", "Calliope", "Cassandra", "Celine", "Chloe", "Clio", "Cora",
+      "Cynthia", "Daphne", "Delia", "Dione", "Dorothea", "Echo", "Electra", "Elene",
+      "Elysia", "Eudora", "Europa", "Gaia", "Helena", "Hera", "Ianthe", "Iris",
+      "Ismene", "Jocasta", "Larissa", "Leda", "Lyra", "Maia", "Melia", "Myra",
+      "Nereida", "Olympia", "Penelope", "Phoebe", "Psyche", "Rhea", "Selena", "Sofia",
+      "Thalia", "Theodora", "Thetis", "Xanthe", "Yara", "Zenobia", "Zoe", "Zosia"
+    ],
     "description": "TXT_KEY_CIV_KURIOTATES_DESC",
     "short_description": "TXT_KEY_CIV_KURIOTATES_SHORT_DESC",
     "adjective": "TXT_KEY_CIV_KURIOTATES_ADJECTIVE",
@@ -581,6 +689,24 @@
   },
   {
     "type": "CIVILIZATION_LJOSALFAR",
+    "male_names": [
+      "Aelion", "Aeren", "Aevor", "Alaron", "Aldren", "Amarin", "Anor", "Aravel",
+      "Arion", "Belen", "Caeril", "Calaen", "Celeth", "Ceryn", "Daeron", "Doran",
+      "Edhel", "Elarion", "Elion", "Elith", "Eluvir", "Emrys", "Endril", "Eol",
+      "Erian", "Estel", "Faelar", "Faelen", "Finar", "Finrel", "Galen", "Galion",
+      "Gilas", "Haldren", "Ilion", "Iriel", "Laeron", "Lanthir", "Leor", "Lindel",
+      "Lorien", "Maelor", "Melian", "Mereth", "Miron", "Nael", "Norion", "Orinel",
+      "Oryn", "Rian", "Silvan", "Taelar", "Thalion", "Tirion", "Vael", "Veyrin"
+    ],
+    "female_names": [
+      "Aelira", "Aeriel", "Alara", "Alasse", "Amriel", "Anwen", "Aralyn", "Arianwen",
+      "Aster", "Caelia", "Caliel", "Celea", "Cerys", "Daelyn", "Eilwen", "Elanor",
+      "Eleniel", "Elira", "Eluned", "Emelith", "Enya", "Eowen", "Estara", "Evriel",
+      "Faelith", "Fara", "Fionne", "Galara", "Gilwen", "Ilara", "Ilsa", "Ithil",
+      "Laelith", "Lark", "Lethiel", "Liora", "Lirien", "Lithia", "Loriel", "Luinel",
+      "Maelis", "Melora", "Meriel", "Naeris", "Nimue", "Nuala", "Oria", "Rhoswen",
+      "Serel", "Sylva", "Taelia", "Teleri", "Thalia", "Tiriel", "Vaela", "Ysera"
+    ],
     "description": "TXT_KEY_CIV_LJOSALFAR_DESC",
     "short_description": "TXT_KEY_CIV_LJOSALFAR_SHORT_DESC",
     "adjective": "TXT_KEY_CIV_LJOSALFAR_ADJECTIVE",
@@ -688,6 +814,24 @@
   },
   {
     "type": "CIVILIZATION_KHAZAD",
+    "male_names": [
+      "Argrim", "Askar", "Baldrin", "Barak", "Bordin", "Borin", "Bragar", "Brand",
+      "Brogar", "Bronn", "Buri", "Dainar", "Dalin", "Dargan", "Dori", "Dragar",
+      "Durik", "Dval", "Einar", "Fargrim", "Fjor", "Flint", "Frar", "Galdur",
+      "Garin", "Gorrin", "Gralin", "Grond", "Gunnar", "Hakon", "Harbek", "Hroth",
+      "Ivar", "Karad", "Kargan", "Kazrik", "Keld", "Korgan", "Krag", "Logrim",
+      "Mordrin", "Norgrim", "Orik", "Ragnir", "Rurik", "Skald", "Skarn", "Thorin",
+      "Thrain", "Thrond", "Torak", "Tormund", "Ulfar", "Varrik", "Vondal", "Wulfric"
+    ],
+    "female_names": [
+      "Alda", "Anka", "Arna", "Astrid", "Audhild", "Birna", "Bodil", "Borghild",
+      "Bruni", "Brynja", "Dagna", "Dagrun", "Disa", "Drifa", "Eira", "Eldrid",
+      "Estrid", "Fara", "Fjola", "Freydis", "Frigg", "Gertrud", "Gisela", "Gormla",
+      "Grenda", "Gudrun", "Gunhild", "Harka", "Helmi", "Herdis", "Hilda", "Hjordis",
+      "Ingrid", "Irma", "Jorunn", "Kara", "Kilda", "Korga", "Magda", "Marna",
+      "Ragnhild", "Runa", "Sif", "Sigrun", "Solveig", "Svanhild", "Thora", "Thrud",
+      "Torvi", "Truda", "Ulfhild", "Una", "Valdis", "Vigdis", "Yngva", "Yrsa"
+    ],
     "description": "TXT_KEY_CIV_KHAZAD_DESC",
     "short_description": "TXT_KEY_CIV_KHAZAD_SHORT_DESC",
     "adjective": "TXT_KEY_CIV_KHAZAD_ADJECTIVE",
@@ -798,6 +942,24 @@
   },
   {
     "type": "CIVILIZATION_SIDAR",
+    "male_names": [
+      "Amon", "Ansel", "Aram", "Arvel", "Ashur", "Aven", "Barel", "Cael",
+      "Caer", "Caron", "Cavan", "Corven", "Darien", "Dorian", "Eber", "Elam",
+      "Elior", "Enoch", "Eran", "Eris", "Eshel", "Evan", "Galen", "Halden",
+      "Harel", "Iden", "Isen", "Jaren", "Kalen", "Leth", "Lucen", "Maeron",
+      "Malen", "Maris", "Morven", "Nadir", "Neven", "Niall", "Oren", "Orin",
+      "Orrel", "Rael", "Ravena", "Revan", "Sable", "Sael", "Seth", "Silas",
+      "Soren", "Talin", "Thane", "Vaeren", "Valen", "Vesper", "Wren", "Yoren"
+    ],
+    "female_names": [
+      "Aerin", "Amaris", "Anais", "Aria", "Ash", "Avenna", "Bela", "Calia",
+      "Celia", "Ceryn", "Darya", "Delphine", "Dusk", "Eira", "Elen", "Elia",
+      "Eriselle", "Evra", "Faye", "Hala", "Ilse", "Ines", "Iris", "Isolde",
+      "Iva", "Kaia", "Letha", "Lira", "Lune", "Lyra", "Maeve", "Melis",
+      "Miren", "Mist", "Mora", "Nerys", "Nessa", "Nira", "Nyra", "Opal",
+      "Oriana", "Pearl", "Rae", "Rhea", "Selene", "Seren", "Shara", "Sila",
+      "Siona", "Syra", "Talia", "Una", "Vale", "Vela", "Vesna", "Willa"
+    ],
     "description": "TXT_KEY_CIV_SIDAR_DESC",
     "short_description": "TXT_KEY_CIV_SIDAR_SHORT_DESC",
     "adjective": "TXT_KEY_CIV_SIDAR_ADJECTIVE",
@@ -888,6 +1050,24 @@
   },
   {
     "type": "CIVILIZATION_LANUN",
+    "male_names": [
+      "Alec", "Alistair", "Ambrose", "Anders", "Arlen", "Avery", "Baird", "Barnaby",
+      "Bart", "Bran", "Brant", "Burke", "Callum", "Caspian", "Corin", "Cormac",
+      "Declan", "Drake", "Duncan", "Eamon", "Edmund", "Finn", "Flynn", "Francis",
+      "Galen", "Gavin", "Gil", "Graham", "Grey", "Hector", "Hugh", "Ian",
+      "Jack", "Jasper", "Keir", "Lachlan", "Liam", "Lorn", "Malcolm", "Morgan",
+      "Nathan", "Ned", "Neil", "Owen", "Pierce", "Quinn", "Reed", "Rian",
+      "Ronan", "Rowan", "Seamus", "Shane", "Silas", "Taran", "Tom", "Wade"
+    ],
+    "female_names": [
+      "Ada", "Aileen", "Ailsa", "Anne", "Anwen", "Bess", "Bonnie", "Bridget",
+      "Calla", "Cara", "Catrin", "Charlotte", "Clara", "Cora", "Coral", "Cordelia",
+      "Daisy", "Darcy", "Delia", "Edith", "Eileen", "Elsie", "Erin", "Fiona",
+      "Flora", "Grace", "Gwen", "Harriet", "Hazel", "Isla", "Ivy", "Jane",
+      "Jean", "Jessie", "Kate", "Lark", "Lily", "Mabel", "Maeve", "Maggie",
+      "Marina", "Mary", "May", "Molly", "Nell", "Nora", "Olive", "Pearl",
+      "Rosalie", "Rose", "Ruby", "Saoirse", "Skye", "Tara", "Una", "Wren"
+    ],
     "description": "TXT_KEY_CIV_LANUN_DESC",
     "short_description": "TXT_KEY_CIV_LANUN_SHORT_DESC",
     "adjective": "TXT_KEY_CIV_LANUN_ADJECTIVE",
@@ -979,6 +1159,24 @@
   },
   {
     "type": "CIVILIZATION_GRIGORI",
+    "male_names": [
+      "Aaron", "Abram", "Adan", "Aiden", "Alaric", "Alec", "Amos", "Andreas",
+      "Aram", "Arthur", "Basel", "Ben", "Caius", "Caleb", "Cassian", "Daniel",
+      "David", "Elias", "Emil", "Ephraim", "Erik", "Felix", "Finn", "Gabriel",
+      "George", "Gideon", "Isaac", "Jacob", "Jared", "Jesse", "Joel", "John",
+      "Jonas", "Jude", "Julian", "Karl", "Leo", "Levi", "Lucas", "Mark",
+      "Martin", "Micah", "Nathan", "Noah", "Oscar", "Paul", "Perrin", "Philip",
+      "Reuben", "Samuel", "Seth", "Simon", "Stephen", "Theo", "Thomas", "Tobias"
+    ],
+    "female_names": [
+      "Ada", "Alice", "Anna", "Anya", "Ava", "Beatrice", "Beth", "Clara",
+      "Delia", "Diana", "Dora", "Eden", "Elena", "Elisa", "Ella", "Emma",
+      "Esther", "Eva", "Eve", "Flora", "Grace", "Hester", "Ida", "Iris",
+      "Isabel", "Jane", "Joanna", "Julia", "June", "Leah", "Lena", "Lila",
+      "Lily", "Lucy", "Lydia", "Mara", "Martha", "Maya", "Miriam", "Naomi",
+      "Nina", "Nora", "Olivia", "Rachel", "Rebecca", "Rose", "Ruth", "Sarah",
+      "Sofia", "Stella", "Susanna", "Sylvia", "Tessa", "Vera", "Violet", "Zoe"
+    ],
     "description": "TXT_KEY_CIV_GRIGORI_DESC",
     "short_description": "TXT_KEY_CIV_GRIGORI_SHORT_DESC",
     "adjective": "TXT_KEY_CIV_GRIGORI_ADJECTIVE",
@@ -1087,6 +1285,24 @@
   },
   {
     "type": "CIVILIZATION_HIPPUS",
+    "male_names": [
+      "Altan", "Arban", "Arslan", "Aruk", "Aslan", "Batu", "Bayan", "Berke",
+      "Boran", "Buril", "Chadag", "Chagan", "Chulu", "Dorje", "Dulan", "Erden",
+      "Esen", "Gan", "Gantulga", "Goran", "Hadan", "Jagun", "Jebe", "Jochi",
+      "Kadar", "Kagan", "Khasar", "Kulan", "Mandu", "Mergen", "Mongke", "Naran",
+      "Nergui", "Ogul", "Ordu", "Otgon", "Qara", "Saran", "Sayan", "Subai",
+      "Sukh", "Suld", "Taban", "Targan", "Tegin", "Temur", "Tengri", "Tolui",
+      "Toran", "Tulga", "Ulan", "Uren", "Yesun", "Yul", "Zeren", "Zorig"
+    ],
+    "female_names": [
+      "Alima", "Altani", "Anar", "Ariun", "Asena", "Aylin", "Badam", "Bayarma",
+      "Bolor", "Borte", "Chimeg", "Dana", "Daria", "Delger", "Erdene", "Esuna",
+      "Gerel", "Goyon", "Hulan", "Ildiz", "Inara", "Jargal", "Kara", "Khatun",
+      "Khulan", "Kira", "Kulanai", "Manda", "Maral", "Mergenai", "Nara", "Narantuya",
+      "Nergel", "Nomun", "Oyun", "Qali", "Saranai", "Saruul", "Selenge", "Sola",
+      "Solongo", "Suna", "Tana", "Teguna", "Tsolmon", "Tuul", "Tuya", "Urga",
+      "Urna", "Uyan", "Uyanga", "Yana", "Yesui", "Yildiz", "Zara", "Zaya"
+    ],
     "description": "TXT_KEY_CIV_HIPPUS_DESC",
     "short_description": "TXT_KEY_CIV_HIPPUS_SHORT_DESC",
     "adjective": "TXT_KEY_CIV_HIPPUS_ADJECTIVE",
@@ -1182,6 +1398,24 @@
   },
   {
     "type": "CIVILIZATION_AMURITES",
+    "male_names": [
+      "Aldren", "Alistair", "Ambrose", "Ansel", "Arcan", "Arlen", "Aurelio", "Balthus",
+      "Caius", "Cassian", "Cedric", "Corwin", "Cyran", "Dorian", "Edric", "Eldon",
+      "Elian", "Emeric", "Emrys", "Erasmus", "Evander", "Felix", "Galen", "Hadrian",
+      "Hector", "Ilarion", "Isidore", "Jasper", "Julian", "Kieran", "Lazarus", "Leander",
+      "Lucien", "Lysander", "Malachai", "Marcus", "Marius", "Merin", "Merrick", "Octavian",
+      "Orin", "Oswin", "Percival", "Phineas", "Quill", "Remus", "Roland", "Silas",
+      "Thaddeus", "Theron", "Tobias", "Tristan", "Valerian", "Victor", "Xavier", "Zeno"
+    ],
+    "female_names": [
+      "Adara", "Aelia", "Agnes", "Althea", "Amalia", "Andromeda", "Anthea", "Araminta",
+      "Ariadne", "Aster", "Aurora", "Beatrix", "Calista", "Camilla", "Celeste", "Circe",
+      "Claudia", "Cordelia", "Dahlia", "Diana", "Elara", "Elena", "Elodie", "Esme",
+      "Estella", "Eudora", "Flora", "Helena", "Imogen", "Iris", "Isadora", "Julia",
+      "Lavinia", "Leonora", "Lilith", "Lucinda", "Lyra", "Matilda", "Minerva", "Miranda",
+      "Nadia", "Ophelia", "Oriana", "Penelope", "Phoebe", "Portia", "Rowena", "Selene",
+      "Sibyl", "Stella", "Sybil", "Tabitha", "Thalia", "Ursula", "Vesper", "Viola"
+    ],
     "description": "TXT_KEY_CIV_AMURITES_DESC",
     "short_description": "TXT_KEY_CIV_AMURITES_SHORT_DESC",
     "adjective": "TXT_KEY_CIV_AMURITES_ADJECTIVE",
@@ -1274,6 +1508,24 @@
   },
   {
     "type": "CIVILIZATION_DOVIELLO",
+    "male_names": [
+      "Agnar", "Arne", "Asgeir", "Asmund", "Baldur", "Bjorn", "Brand", "Brann",
+      "Dag", "Einar", "Eirik", "Erik", "Eskil", "Fenrik", "Finn", "Fjorn",
+      "Frode", "Geir", "Gorm", "Grimm", "Grimur", "Gunnar", "Hakon", "Halfdan",
+      "Harald", "Hauk", "Helgi", "Hrolf", "Ivar", "Jarl", "Keld", "Kjell",
+      "Knut", "Leif", "Magni", "Njord", "Olaf", "Ragnvald", "Rolf", "Rorik",
+      "Sigurd", "Skall", "Skari", "Stein", "Sten", "Sven", "Thorir", "Torben",
+      "Torkel", "Trygve", "Ulf", "Valgard", "Vidar", "Viggo", "Wulf", "Yngvar"
+    ],
+    "female_names": [
+      "Agna", "Alva", "Asa", "Astrid", "Auja", "Bera", "Birna", "Bodil",
+      "Brenna", "Brynhild", "Dagmar", "Disa", "Edda", "Eira", "Embla", "Erika",
+      "Freya", "Frida", "Frigg", "Gerda", "Greta", "Gudrun", "Gunn", "Halla",
+      "Hedda", "Helga", "Hervor", "Hilda", "Hulda", "Inga", "Ingrid", "Iona",
+      "Jora", "Kara", "Kari", "Katla", "Liv", "Ragnhild", "Runa", "Sigrid",
+      "Sigrun", "Skadi", "Solveig", "Svala", "Thora", "Thordis", "Thyra", "Tora",
+      "Torunn", "Ulla", "Unn", "Valda", "Varga", "Vigdis", "Ylva", "Yrsa"
+    ],
     "description": "TXT_KEY_CIV_DOVIELLO_DESC",
     "short_description": "TXT_KEY_CIV_DOVIELLO_SHORT_DESC",
     "adjective": "TXT_KEY_CIV_DOVIELLO_ADJECTIVE",
@@ -1383,6 +1635,24 @@
   },
   {
     "type": "CIVILIZATION_BALSERAPHS",
+    "male_names": [
+      "Alonzo", "Ambroise", "Arlequin", "Arlo", "Armand", "Basel", "Bastian", "Bellin",
+      "Benoit", "Beppe", "Berlioz", "Carlo", "Caspar", "Cato", "Celio", "Clovis",
+      "Cosimo", "Crispin", "Dante", "Dario", "Dorian", "Enzo", "Felix", "Florian",
+      "Florin", "Gaston", "Gino", "Gullio", "Hugo", "Jacques", "Jasper", "Jules",
+      "Lazlo", "Leo", "Lorenzo", "Lucio", "Matteo", "Milo", "Nico", "Octave",
+      "Orfeo", "Paolo", "Pascal", "Piero", "Pippo", "Remy", "Renzo", "Rocco",
+      "Romeo", "Silvio", "Tito", "Tristan", "Valentin", "Yves", "Zeno", "Zorzi"
+    ],
+    "female_names": [
+      "Adora", "Allegra", "Amelie", "Anise", "Arabella", "Aria", "Babette", "Bella",
+      "Bianca", "Brio", "Camille", "Carlotta", "Celeste", "Celine", "Cherry", "Chloe",
+      "Clara", "Cleo", "Colette", "Columbina", "Coral", "Cosette", "Dahlia", "Delphine",
+      "Domino", "Esme", "Fifi", "Fiorella", "Flora", "Gigi", "Giselle", "Iris",
+      "Isabella", "Juliette", "Lila", "Lola", "Lucia", "Luna", "Margot", "Melodie",
+      "Mimi", "Mina", "Odette", "Olympia", "Opal", "Pippa", "Poppy", "Rosina",
+      "Ruby", "Serafina", "Solange", "Stella", "Sylvie", "Viola", "Yvette", "Zita"
+    ],
     "description": "TXT_KEY_CIV_BALSERAPHS_DESC",
     "short_description": "TXT_KEY_CIV_BALSERAPHS_SHORT_DESC",
     "adjective": "TXT_KEY_CIV_BALSERAPHS_ADJECTIVE",
@@ -1480,6 +1750,24 @@
   },
   {
     "type": "CIVILIZATION_CLAN_OF_EMBERS",
+    "male_names": [
+      "Argak", "Azrak", "Bagruk", "Bolg", "Borzug", "Brak", "Brog", "Brug",
+      "Dakka", "Drak", "Drok", "Durg", "Gash", "Ghor", "Gok", "Gorag",
+      "Gorm", "Gorruk", "Grash", "Grom", "Gruk", "Gulg", "Harg", "Karg",
+      "Krag", "Krusk", "Lug", "Mak", "Mogg", "Mok", "Murg", "Nag",
+      "Nek", "Nok", "Ogrul", "Ormak", "Rag", "Rakka", "Rok", "Ruk",
+      "Sarg", "Skarn", "Snag", "Sog", "Thrak", "Torug", "Ugruk", "Urg",
+      "Urmak", "Varg", "Vor", "Wag", "Wort", "Zag", "Zorg", "Zuk"
+    ],
+    "female_names": [
+      "Agra", "Akka", "Arga", "Asha", "Azra", "Bagga", "Borka", "Brakka",
+      "Bruga", "Daga", "Darsha", "Drakka", "Dura", "Gasha", "Ghara", "Giska",
+      "Gora", "Grasha", "Grikka", "Gruna", "Gulda", "Hagra", "Ishka", "Jorga",
+      "Kara", "Kraga", "Krisha", "Lorga", "Magra", "Masha", "Mogga", "Morka",
+      "Nagra", "Noka", "Ogra", "Raga", "Risha", "Roka", "Rukha", "Sarga",
+      "Shara", "Shura", "Skara", "Skorra", "Sorka", "Thraka", "Torga", "Urga",
+      "Ursha", "Varka", "Vasha", "Yagra", "Zagra", "Zarka", "Zora", "Zugra"
+    ],
     "description": "TXT_KEY_CIV_CLAN_OF_EMBERS_DESC",
     "short_description": "TXT_KEY_CIV_CLAN_OF_EMBERS_SHORT_DESC",
     "adjective": "TXT_KEY_CIV_CLAN_OF_EMBERS_ADJECTIVE",
@@ -1595,6 +1883,24 @@
   },
   {
     "type": "CIVILIZATION_SVARTALFAR",
+    "male_names": [
+      "Aelric", "Aethan", "Alvyr", "Arak", "Aravel", "Asryn", "Bael", "Bryn",
+      "Caeris", "Ciar", "Dael", "Dareth", "Darion", "Drevyn", "Drystan", "Eilvar",
+      "Erynd", "Falren", "Fenris", "Hadril", "Ilyan", "Ithryn", "Kael", "Keth",
+      "Kyran", "Laeth", "Lirien", "Mael", "Malyr", "Melanth", "Moriel", "Naevan",
+      "Nerez", "Nithar", "Orven", "Rael", "Riven", "Rylen", "Saevan", "Sareth",
+      "Selvar", "Silren", "Syth", "Taevan", "Talryn", "Therin", "Vaelor", "Valryn",
+      "Varis", "Velric", "Veyl", "Voren", "Xaran", "Xyr", "Zael", "Zareth"
+    ],
+    "female_names": [
+      "Aelith", "Aera", "Althaea", "Amra", "Arachnia", "Arvyn", "Ashara", "Baela",
+      "Caelia", "Ceryth", "Daera", "Delyth", "Driselle", "Eilith", "Elara", "Ellira",
+      "Feyra", "Illyra", "Iria", "Isil", "Kaela", "Kerys", "Lethra", "Lilura",
+      "Lira", "Maeve", "Malira", "Melantha", "Myrra", "Naeva", "Nerith", "Nuala",
+      "Nyx", "Olwen", "Raeva", "Ravena", "Rilith", "Selira", "Shae", "Shyra",
+      "Silara", "Soryn", "Syrel", "Tala", "Telira", "Thesriel", "Vala", "Velyra",
+      "Vexia", "Viessa", "Xara", "Xyra", "Ysola", "Zaera", "Zariel", "Zylia"
+    ],
     "description": "TXT_KEY_CIV_SVARTALFAR_DESC",
     "short_description": "TXT_KEY_CIV_SVARTALFAR_SHORT_DESC",
     "adjective": "TXT_KEY_CIV_SVARTALFAR_ADJECTIVE",
@@ -1704,6 +2010,24 @@
   },
   {
     "type": "CIVILIZATION_CALABIM",
+    "male_names": [
+      "Adrian", "Alaric", "Alin", "Ambrose", "Anatol", "Andrei", "Anton", "Augustin",
+      "Bastian", "Boris", "Casimir", "Cezar", "Claudiu", "Constantin", "Corvin", "Cosmin",
+      "Damian", "Dan", "Dorian", "Doru", "Dragomir", "Emil", "Felix", "Florian",
+      "Gabriel", "Gregor", "Iancu", "Igor", "Ilie", "Iustin", "Leon", "Lucien",
+      "Matei", "Mihai", "Mircea", "Nicolae", "Octavian", "Orlok", "Petru", "Radu",
+      "Razvan", "Remus", "Roman", "Severin", "Silviu", "Sorin", "Stefan", "Teodor",
+      "Valentin", "Valeriu", "Vasile", "Victor", "Vincent", "Virgil", "Vlad", "Zoran"
+    ],
+    "female_names": [
+      "Adela", "Adriana", "Alina", "Ana", "Anastasia", "Antonia", "Bianca", "Carmilla",
+      "Catalina", "Clara", "Claudia", "Corina", "Cosmina", "Danica", "Daria", "Delia",
+      "Doina", "Elena", "Elisabeta", "Emilia", "Eva", "Florina", "Gabriela", "Helena",
+      "Ilinca", "Ioana", "Irina", "Isabela", "Ivana", "Lavinia", "Liliana", "Livia",
+      "Lucia", "Magdalena", "Mara", "Mariana", "Marta", "Mina", "Mirela", "Nadia",
+      "Natalia", "Nicoleta", "Octavia", "Otilia", "Petra", "Raluca", "Roxana", "Sabina",
+      "Silvia", "Simona", "Sorina", "Tatiana", "Valeria", "Vera", "Violeta", "Zina"
+    ],
     "description": "TXT_KEY_CIV_CALABIM_DESC",
     "short_description": "TXT_KEY_CIV_CALABIM_SHORT_DESC",
     "adjective": "TXT_KEY_CIV_CALABIM_ADJECTIVE",
@@ -1801,6 +2125,24 @@
   },
   {
     "type": "CIVILIZATION_SHEAIM",
+    "male_names": [
+      "Abrax", "Adram", "Ahron", "Amon", "Anwar", "Arak", "Asher", "Avar",
+      "Azar", "Balam", "Bel", "Belial", "Cassar", "Dagon", "Damar", "Dantal",
+      "Enoch", "Erevan", "Ezra", "Garan", "Hadrak", "Hesh", "Iram", "Jareth",
+      "Kael", "Kazar", "Kesh", "Kharon", "Korin", "Lamech", "Leth", "Malach",
+      "Malphas", "Mordai", "Naberius", "Narek", "Orbas", "Orin", "Paimon", "Quorin",
+      "Ravel", "Razan", "Sargon", "Seth", "Shadar", "Solon", "Talek", "Tamir",
+      "Theros", "Urian", "Varan", "Vassago", "Xeran", "Zagan", "Zahir", "Zareth"
+    ],
+    "female_names": [
+      "Adara", "Alecto", "Althea", "Amaya", "Anara", "Ashara", "Astara", "Aziza",
+      "Belara", "Calia", "Candra", "Chandra", "Damaris", "Delara", "Eresh", "Evara",
+      "Farah", "Hadira", "Hecate", "Ilyra", "Inanna", "Irena", "Ishtar", "Jezra",
+      "Kamea", "Kasia", "Kira", "Lamia", "Lilith", "Lyssa", "Mara", "Melira",
+      "Morgana", "Nahema", "Nara", "Nerissa", "Nyra", "Ophelia", "Persephone", "Qira",
+      "Ravena", "Reva", "Sabra", "Saria", "Seris", "Seshat", "Shara", "Syra",
+      "Thera", "Vala", "Vesta", "Xara", "Yara", "Zalia", "Zaria", "Zira"
+    ],
     "description": "TXT_KEY_CIV_SHEAIM_DESC",
     "short_description": "TXT_KEY_CIV_SHEAIM_SHORT_DESC",
     "adjective": "TXT_KEY_CIV_SHEAIM_ADJECTIVE",
@@ -1899,6 +2241,24 @@
   },
   {
     "type": "CIVILIZATION_INFERNAL",
+    "male_names": [
+      "Abaddon", "Amon", "Andras", "Arioch", "Asmodeus", "Astar", "Azazel", "Bael",
+      "Balam", "Belial", "Belor", "Berith", "Bifron", "Cain", "Choron", "Dagon",
+      "Dantalion", "Decarab", "Ereth", "Focalor", "Foras", "Furcas", "Gaap", "Gremor",
+      "Halphas", "Iblis", "Ipos", "Kharon", "Levius", "Lucifuge", "Malphas", "Mammon",
+      "Marchos", "Moloch", "Naberius", "Nergal", "Orobas", "Ose", "Paimon", "Raum",
+      "Ronove", "Samael", "Seere", "Shax", "Sitri", "Stolas", "Valak", "Valefor",
+      "Vapula", "Vassago", "Vex", "Vorath", "Xaphan", "Zagan", "Zepar", "Zorath"
+    ],
+    "female_names": [
+      "Abyssia", "Agrat", "Alecto", "Alessa", "Amarra", "Amaya", "Ardat", "Ashera",
+      "Astarte", "Azara", "Baela", "Belith", "Carmine", "Cinder", "Circe", "Dabria",
+      "Daeva", "Desma", "Eresh", "Eris", "Fara", "Furina", "Halia", "Hecate",
+      "Inanna", "Ishara", "Jezebel", "Kali", "Keres", "Lamia", "Lilith", "Lyssa",
+      "Maera", "Malora", "Mavra", "Megara", "Melinoe", "Naamah", "Neira", "Nemesis",
+      "Nyx", "Onera", "Ravena", "Rhea", "Salome", "Selkis", "Seris", "Stheno",
+      "Syrax", "Tisiphone", "Vala", "Veira", "Vexa", "Xara", "Zaganah", "Zephra"
+    ],
     "description": "TXT_KEY_CIV_INFERNAL_DESC",
     "short_description": "TXT_KEY_CIV_INFERNAL_SHORT_DESC",
     "adjective": "TXT_KEY_CIV_INFERNAL_ADJECTIVE",
@@ -2006,6 +2366,24 @@
   },
   {
     "type": "CIVILIZATION_ILLIANS",
+    "male_names": [
+      "Aegir", "Alvar", "Andor", "Arne", "Arvid", "Asger", "Aslak", "Balder",
+      "Birger", "Bjarni", "Brandr", "Brynjar", "Caspar", "Dagur", "Egil", "Einar",
+      "Eldar", "Erik", "Esben", "Eystein", "Falk", "Finni", "Geir", "Gerd",
+      "Gunnar", "Halvar", "Harald", "Hrafn", "Hroar", "Ingvar", "Isak", "Ivar",
+      "Jarl", "Jon", "Kjetil", "Lars", "Leif", "Mads", "Njall", "Olaf",
+      "Orvar", "Ragnor", "Sigurd", "Sindri", "Skald", "Snorre", "Stig", "Svend",
+      "Thorsten", "Torvald", "Ulf", "Vali", "Vidar", "Viggo", "Vilhelm", "Yngvi"
+    ],
+    "female_names": [
+      "Alva", "Asta", "Astrid", "Audur", "Bergljot", "Birgit", "Bjork", "Brynja",
+      "Dagny", "Disa", "Edda", "Eira", "Embla", "Erika", "Eydis", "Freja",
+      "Frida", "Frigg", "Gerda", "Gro", "Gudrun", "Halla", "Hedvig", "Helga",
+      "Hilda", "Hjordis", "Hulda", "Ida", "Inga", "Ingrid", "Iona", "Irsa",
+      "Iselin", "Jora", "Kari", "Katla", "Liv", "Nanna", "Ragna", "Runa",
+      "Saga", "Signe", "Sigrid", "Silja", "Solveig", "Svala", "Svea", "Thora",
+      "Thyra", "Tove", "Ulla", "Una", "Valdis", "Vigdis", "Ylva", "Yrsa"
+    ],
     "description": "TXT_KEY_CIV_ILLIANS_DESC",
     "short_description": "TXT_KEY_CIV_ILLIANS_SHORT_DESC",
     "adjective": "TXT_KEY_CIV_ILLIANS_ADJECTIVE",
@@ -2099,6 +2477,24 @@
   },
   {
     "type": "CIVILIZATION_BARBARIAN",
+    "male_names": [
+      "Arok", "Bagor", "Barl", "Berg", "Borak", "Brak", "Bran", "Brusk",
+      "Cadoc", "Crag", "Darg", "Dorn", "Drak", "Drek", "Drust", "Fang",
+      "Gar", "Gorak", "Grak", "Grim", "Grunt", "Hagar", "Harn", "Jarl",
+      "Karg", "Keld", "Krag", "Kron", "Lork", "Magar", "Marn", "Marok",
+      "Mogrul", "Narok", "Ogg", "Orik", "Ragor", "Rauk", "Rok", "Rurik",
+      "Skarn", "Skoll", "Sten", "Tarn", "Tharn", "Tor", "Trog", "Ulf",
+      "Uruk", "Varg", "Vorak", "Warg", "Wulf", "Zark", "Zog", "Zorn"
+    ],
+    "female_names": [
+      "Aga", "Akra", "Arka", "Asha", "Bera", "Borka", "Brakka", "Brenna",
+      "Dagra", "Dara", "Dorga", "Dura", "Elda", "Esha", "Fara", "Freka",
+      "Gera", "Graga", "Grima", "Gruna", "Haga", "Hara", "Hilda", "Isha",
+      "Jaga", "Kara", "Kora", "Kraga", "Larka", "Lora", "Magra", "Mara",
+      "Mora", "Nara", "Norga", "Ogra", "Orka", "Ragna", "Rika", "Risha",
+      "Roka", "Runa", "Sarka", "Skara", "Sora", "Tara", "Thara", "Torga",
+      "Ulka", "Ursa", "Varga", "Vora", "Yara", "Zaga", "Zora", "Zuna"
+    ],
     "description": "TXT_KEY_CIV_BARBARIAN_DESC",
     "short_description": "TXT_KEY_CIV_BARBARIAN_SHORT_DESC",
     "adjective": "TXT_KEY_CIV_BARBARIAN_ADJECTIVE",

@@ -177,7 +177,7 @@ function fatesPanel(ctx, L, fs) {
     const id = sideIdentity(L, side);
     const chip = (b, kind) => {
       const f = L.fighters[b];
-      const title = `${uname(L, b)}: ${kind === "fallen" ? "fell" : kind === "escaped" ? "escaped a killing blow and left the field" : kind === "afraid" ? "sat out, afraid" : `${hpOf(R.st.hp[b])} of ${f.max_hp} HP`}${xp[b] ? `, +${xp[b]} XP` : ""}`;
+      const title = `${uname(L, b, { type: true })}: ${kind === "fallen" ? "fell" : kind === "escaped" ? "escaped a killing blow and left the field" : kind === "afraid" ? "sat out, afraid" : `${hpOf(R.st.hp[b])} of ${f.max_hp} HP`}${xp[b] ? `, +${xp[b]} XP` : ""}`;
       return h(
         `span.bt-fate.${kind}`,
         { title, "data-b": b },

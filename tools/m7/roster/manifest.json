@@ -54697,5 +54697,7097 @@
   "source": "Untrained unit sheets, docs/PROMOTIONS.md",
   "height": 90,
   "pixel": 1
+ },
+ "unit_female_amurites_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_amurites_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_female_amurites_worker": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_amurites_worker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_female_balseraphs_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_balseraphs_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_female_balseraphs_worker": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_balseraphs_worker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_female_bannor_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_bannor_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_female_bannor_worker": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_bannor_worker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_female_barbarian_worker": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_barbarian_worker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_female_calabim_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_calabim_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_female_calabim_worker": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_calabim_worker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_female_chariot_scorpion_clan": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_chariot_scorpion_clan.png",
+  "size": [
+   97,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_female_clan_giant": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_clan_giant.png",
+  "size": [
+   124,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 112,
+  "pixel": 1
+ },
+ "unit_female_clan_of_embers_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_clan_of_embers_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_female_clan_of_embers_worker": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_clan_of_embers_worker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_female_djinn": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_djinn.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_female_doviello_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_doviello_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_female_doviello_worker": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_doviello_worker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_female_elohim_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_elohim_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_female_elohim_worker": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_elohim_worker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_female_greater_werewolf": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_greater_werewolf.png",
+  "size": [
+   106,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 114,
+  "pixel": 1
+ },
+ "unit_female_grigori_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_grigori_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_female_grigori_worker": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_grigori_worker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_female_hill_giant": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_hill_giant.png",
+  "size": [
+   107,
+   134
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 132,
+  "pixel": 1
+ },
+ "unit_female_hippus_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_hippus_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_female_hippus_worker": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_hippus_worker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_female_illians_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_illians_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_female_illians_worker": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_illians_worker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_female_infernal_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_infernal_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_female_infernal_worker": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_infernal_worker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_female_khazad_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_khazad_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_female_khazad_worker": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_khazad_worker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 70,
+  "pixel": 1
+ },
+ "unit_female_kuriotates_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_kuriotates_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_female_kuriotates_worker": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_kuriotates_worker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_female_lanun_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_lanun_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_female_lanun_worker": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_lanun_worker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_female_ljosalfar_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_ljosalfar_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_female_ljosalfar_worker": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_ljosalfar_worker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_female_luchuirp_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_luchuirp_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_female_lutist": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_lutist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_female_malakim_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_malakim_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_female_malakim_worker": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_malakim_worker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_female_masker": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_masker.png",
+  "size": [
+   102,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_female_mercurians_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_mercurians_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_female_mercurians_worker": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_mercurians_worker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_female_palace_guard": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_palace_guard.png",
+  "size": [
+   110,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_female_palisade_guard": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_palisade_guard.png",
+  "size": [
+   102,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_female_paymaster": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_paymaster.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_female_pioneer": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_pioneer.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_female_ravenous_werewolf": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_ravenous_werewolf.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_female_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_female_shade": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_shade.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_female_sheaim_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_sheaim_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_female_sheaim_worker": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_sheaim_worker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_female_sidar_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_sidar_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_female_sidar_worker": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_sidar_worker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_female_slave": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_slave.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_female_svartalfar_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_svartalfar_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_female_svartalfar_worker": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_svartalfar_worker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_female_town_guard": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_town_guard.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_female_wall_guard": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_wall_guard.png",
+  "size": [
+   100,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_female_war_drummer": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_war_drummer.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_female_werewolf": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_werewolf.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 104,
+  "pixel": 1
+ },
+ "unit_female_worker": {
+  "kind": "unit",
+  "file": "roster/units/unit_female_worker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_male_amurites_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_male_amurites_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_male_elohim_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_male_elohim_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_male_ljosalfar_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_male_ljosalfar_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_male_ljosalfar_worker": {
+  "kind": "unit",
+  "file": "roster/units/unit_male_ljosalfar_worker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_male_masker": {
+  "kind": "unit",
+  "file": "roster/units/unit_male_masker.png",
+  "size": [
+   102,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_male_svartalfar_settler": {
+  "kind": "unit",
+  "file": "roster/units/unit_male_svartalfar_settler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_male_svartalfar_worker": {
+  "kind": "unit",
+  "file": "roster/units/unit_male_svartalfar_worker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_male_wall_guard": {
+  "kind": "unit",
+  "file": "roster/units/unit_male_wall_guard.png",
+  "size": [
+   100,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_angel_melee_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_melee_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_female_angel_melee_breacher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_melee_breacher.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 93,
+  "pixel": 1
+ },
+ "unit_role_female_angel_melee_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_melee_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_female_angel_melee_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_melee_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_female_angel_melee_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_melee_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 97,
+  "pixel": 1
+ },
+ "unit_role_female_angel_melee_mauler": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_melee_mauler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_angel_melee_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_melee_pikeman.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 102,
+  "pixel": 1
+ },
+ "unit_role_female_angel_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_role_female_angel_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_female_angel_mounted_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_mounted_abductor.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_angel_mounted_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_mounted_berserker.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 106,
+  "pixel": 1
+ },
+ "unit_role_female_angel_mounted_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_mounted_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 106,
+  "pixel": 1
+ },
+ "unit_role_female_angel_mounted_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_mounted_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 106,
+  "pixel": 1
+ },
+ "unit_role_female_angel_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 110,
+  "pixel": 1
+ },
+ "unit_role_female_angel_mounted_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_mounted_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_female_angel_mounted_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_mounted_reaper.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_angel_mounted_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_mounted_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 103,
+  "pixel": 1
+ },
+ "unit_role_female_angel_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 110,
+  "pixel": 1
+ },
+ "unit_role_female_angel_mounted_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_mounted_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 106,
+  "pixel": 1
+ },
+ "unit_role_female_angel_paladin_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_paladin_bulwark.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_angel_paladin_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_paladin_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 100,
+  "pixel": 1
+ },
+ "unit_role_female_angel_paladin_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_paladin_juggernaut.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_angel_paladin_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_paladin_pikeman.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 106,
+  "pixel": 1
+ },
+ "unit_role_female_angel_paladin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_paladin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_angel_paladin_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_paladin_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_female_angel_recon_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_recon_abductor.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_female_angel_recon_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_recon_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_female_angel_recon_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_recon_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_angel_recon_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_recon_reaper.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_angel_recon_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_recon_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_role_female_angel_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_angel_recon_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_angel_recon_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_female_azer_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_azer_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 81,
+  "pixel": 1
+ },
+ "unit_role_female_balor_melee_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_balor_melee_berserker.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 109,
+  "pixel": 1
+ },
+ "unit_role_female_balor_melee_breacher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_balor_melee_breacher.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 109,
+  "pixel": 1
+ },
+ "unit_role_female_balor_melee_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_balor_melee_bulwark.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 109,
+  "pixel": 1
+ },
+ "unit_role_female_balor_melee_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_balor_melee_duelist.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 109,
+  "pixel": 1
+ },
+ "unit_role_female_balor_melee_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_balor_melee_juggernaut.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 109,
+  "pixel": 1
+ },
+ "unit_role_female_balor_melee_mauler": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_balor_melee_mauler.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 109,
+  "pixel": 1
+ },
+ "unit_role_female_balor_melee_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_balor_melee_pikeman.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 114,
+  "pixel": 1
+ },
+ "unit_role_female_balor_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_balor_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 103,
+  "pixel": 1
+ },
+ "unit_role_female_balor_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_balor_melee_witch_hunter.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 109,
+  "pixel": 1
+ },
+ "unit_role_female_beastman_melee_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_beastman_melee_berserker.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 93,
+  "pixel": 1
+ },
+ "unit_role_female_beastman_melee_breacher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_beastman_melee_breacher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 93,
+  "pixel": 1
+ },
+ "unit_role_female_beastman_melee_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_beastman_melee_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_female_beastman_melee_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_beastman_melee_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_role_female_beastman_melee_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_beastman_melee_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_female_beastman_melee_mauler": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_beastman_melee_mauler.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_female_beastman_melee_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_beastman_melee_pikeman.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 104,
+  "pixel": 1
+ },
+ "unit_role_female_beastman_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_beastman_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_beastman_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_beastman_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_bison_rider_mounted_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_bison_rider_mounted_abductor.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 106,
+  "pixel": 1
+ },
+ "unit_role_female_bison_rider_mounted_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_bison_rider_mounted_berserker.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 106,
+  "pixel": 1
+ },
+ "unit_role_female_bison_rider_mounted_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_bison_rider_mounted_duelist.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 106,
+  "pixel": 1
+ },
+ "unit_role_female_bison_rider_mounted_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_bison_rider_mounted_juggernaut.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 106,
+  "pixel": 1
+ },
+ "unit_role_female_bison_rider_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_bison_rider_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 106,
+  "pixel": 1
+ },
+ "unit_role_female_bison_rider_mounted_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_bison_rider_mounted_melee_witch_hunter.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 106,
+  "pixel": 1
+ },
+ "unit_role_female_bison_rider_mounted_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_bison_rider_mounted_reaper.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 106,
+  "pixel": 1
+ },
+ "unit_role_female_bison_rider_mounted_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_bison_rider_mounted_skirmisher.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 106,
+  "pixel": 1
+ },
+ "unit_role_female_bloodpet_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_bloodpet_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 83,
+  "pixel": 1
+ },
+ "unit_role_female_camel_archer_mounted_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_camel_archer_mounted_abductor.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 104,
+  "pixel": 1
+ },
+ "unit_role_female_camel_archer_mounted_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_camel_archer_mounted_berserker.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 104,
+  "pixel": 1
+ },
+ "unit_role_female_camel_archer_mounted_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_camel_archer_mounted_duelist.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 104,
+  "pixel": 1
+ },
+ "unit_role_female_camel_archer_mounted_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_camel_archer_mounted_juggernaut.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 104,
+  "pixel": 1
+ },
+ "unit_role_female_camel_archer_mounted_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_camel_archer_mounted_reaper.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 104,
+  "pixel": 1
+ },
+ "unit_role_female_camel_archer_mounted_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_camel_archer_mounted_skirmisher.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 104,
+  "pixel": 1
+ },
+ "unit_role_female_camel_archer_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_camel_archer_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 104,
+  "pixel": 1
+ },
+ "unit_role_female_camel_archer_mounted_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_camel_archer_mounted_witch_hunter.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 104,
+  "pixel": 1
+ },
+ "unit_role_female_centaur_mounted_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_centaur_mounted_abductor.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_centaur_mounted_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_centaur_mounted_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_female_centaur_mounted_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_centaur_mounted_duelist.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 97,
+  "pixel": 1
+ },
+ "unit_role_female_centaur_mounted_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_centaur_mounted_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_centaur_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_centaur_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 105,
+  "pixel": 1
+ },
+ "unit_role_female_centaur_mounted_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_centaur_mounted_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_female_centaur_mounted_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_centaur_mounted_reaper.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_female_centaur_mounted_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_centaur_mounted_skirmisher.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_centaur_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_centaur_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 105,
+  "pixel": 1
+ },
+ "unit_role_female_centaur_mounted_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_centaur_mounted_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_chariot_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_chariot_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_adept_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_adept_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_archer_fusillade": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_archer_fusillade.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_archer_harpoonist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_archer_harpoonist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_archer_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_archer_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_archer_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_archer_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 81,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_archer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_archer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_archer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_archer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_assassin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_assassin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_crossbow_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_crossbow_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_healer_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_healer_bulwark.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_healer_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_healer_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_healer_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_healer_juggernaut.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_healer_physician": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_healer_physician.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_healer_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_healer_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 97,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_healer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_healer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_healer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_healer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_melee_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_melee_berserker.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_melee_breacher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_melee_breacher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_melee_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_melee_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_melee_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_melee_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_melee_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_melee_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_melee_mauler": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_melee_mauler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_melee_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_melee_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_militia_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_militia_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 83,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_mounted_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_mounted_abductor.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_mounted_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_mounted_berserker.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_mounted_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_mounted_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_mounted_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_mounted_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 102,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_mounted_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_mounted_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_mounted_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_mounted_reaper.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_mounted_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_mounted_skirmisher.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 102,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_mounted_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_mounted_witch_hunter.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_mystic_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_mystic_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_paladin_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_paladin_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_paladin_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_paladin_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 93,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_paladin_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_paladin_juggernaut.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_paladin_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_paladin_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_paladin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_paladin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_paladin_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_paladin_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_phalanx_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_phalanx_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_recon_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_recon_abductor.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_recon_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_recon_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_recon_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_recon_marksman.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_recon_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_recon_reaper.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_recon_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_recon_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_recon_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_recon_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_slinger_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_slinger_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 80,
+  "pixel": 1
+ },
+ "unit_role_female_dark_elf_warrior_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dark_elf_warrior_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_female_dawn_knight_paladin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dawn_knight_paladin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 105,
+  "pixel": 1
+ },
+ "unit_role_female_dawnbringer_archer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dawnbringer_archer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_demon_adept_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_adept_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_female_demon_archer_fusillade": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_archer_fusillade.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_demon_archer_harpoonist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_archer_harpoonist.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 97,
+  "pixel": 1
+ },
+ "unit_role_female_demon_archer_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_archer_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_demon_archer_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_archer_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 83,
+  "pixel": 1
+ },
+ "unit_role_female_demon_archer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_archer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_demon_archer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_archer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_demon_assassin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_assassin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_demon_axeman_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_axeman_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_demon_crossbow_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_crossbow_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_demon_healer_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_healer_bulwark.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_demon_healer_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_healer_duelist.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_demon_healer_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_healer_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_female_demon_healer_physician": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_healer_physician.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_demon_healer_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_healer_pikeman.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 100,
+  "pixel": 1
+ },
+ "unit_role_female_demon_healer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_healer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_demon_healer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_healer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_demon_imp_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_imp_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 80,
+  "pixel": 1
+ },
+ "unit_role_female_demon_melee_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_melee_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_female_demon_melee_breacher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_melee_breacher.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_female_demon_melee_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_melee_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_demon_melee_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_melee_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_demon_melee_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_melee_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 93,
+  "pixel": 1
+ },
+ "unit_role_female_demon_melee_mauler": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_melee_mauler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_demon_melee_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_melee_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 102,
+  "pixel": 1
+ },
+ "unit_role_female_demon_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_female_demon_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_demon_militia_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_militia_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_female_demon_mounted_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_mounted_abductor.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_demon_mounted_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_mounted_berserker.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 97,
+  "pixel": 1
+ },
+ "unit_role_female_demon_mounted_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_mounted_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_female_demon_mounted_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_mounted_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 97,
+  "pixel": 1
+ },
+ "unit_role_female_demon_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 105,
+  "pixel": 1
+ },
+ "unit_role_female_demon_mounted_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_mounted_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_female_demon_mounted_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_mounted_reaper.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 102,
+  "pixel": 1
+ },
+ "unit_role_female_demon_mounted_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_mounted_skirmisher.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 100,
+  "pixel": 1
+ },
+ "unit_role_female_demon_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 105,
+  "pixel": 1
+ },
+ "unit_role_female_demon_mounted_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_mounted_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 102,
+  "pixel": 1
+ },
+ "unit_role_female_demon_mystic_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_mystic_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_female_demon_paladin_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_paladin_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_female_demon_paladin_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_paladin_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_female_demon_paladin_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_paladin_juggernaut.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 97,
+  "pixel": 1
+ },
+ "unit_role_female_demon_paladin_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_paladin_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 102,
+  "pixel": 1
+ },
+ "unit_role_female_demon_paladin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_paladin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_female_demon_paladin_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_paladin_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_demon_phalanx_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_phalanx_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_demon_recon_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_recon_abductor.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_female_demon_recon_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_recon_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_female_demon_recon_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_recon_marksman.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_demon_recon_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_recon_reaper.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_role_female_demon_recon_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_recon_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_female_demon_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_female_demon_recon_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_recon_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_demon_slinger_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_slinger_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_female_demon_warrior_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_demon_warrior_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_adept_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_adept_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_archer_fusillade": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_archer_fusillade.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 76,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_archer_harpoonist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_archer_harpoonist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_archer_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_archer_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 79,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_archer_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_archer_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 72,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_archer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_archer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 77,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_archer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_archer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 79,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_arquebus_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_arquebus_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 77,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_assassin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_assassin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 76,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_axeman_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_axeman_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 77,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_crossbow_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_crossbow_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 77,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_healer_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_healer_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 79,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_healer_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_healer_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 79,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_healer_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_healer_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_healer_physician": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_healer_physician.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 77,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_healer_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_healer_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_healer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_healer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 77,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_healer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_healer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 79,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_melee_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_melee_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_melee_breacher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_melee_breacher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_melee_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_melee_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 76,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_melee_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_melee_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 79,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_melee_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_melee_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 80,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_melee_mauler": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_melee_mauler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 77,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_melee_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_melee_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 77,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_militia_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_militia_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 74,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_mounted_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_mounted_abductor.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_mounted_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_mounted_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 81,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_mounted_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_mounted_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_mounted_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_mounted_juggernaut.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_mounted_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_mounted_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_mounted_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_mounted_reaper.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_mounted_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_mounted_skirmisher.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_mounted_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_mounted_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_mystic_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_mystic_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 73,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_paladin_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_paladin_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_paladin_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_paladin_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 83,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_paladin_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_paladin_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_paladin_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_paladin_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_paladin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_paladin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_paladin_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_paladin_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 79,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_phalanx_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_phalanx_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_recon_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_recon_abductor.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 75,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_recon_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_recon_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 75,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_recon_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_recon_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 75,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_recon_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_recon_reaper.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 81,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_recon_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_recon_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 77,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 73,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_recon_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_recon_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 79,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_slinger_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_slinger_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 71,
+  "pixel": 1
+ },
+ "unit_role_female_dwarf_warrior_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_dwarf_warrior_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 73,
+  "pixel": 1
+ },
+ "unit_role_female_elf_adept_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_adept_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_elf_archer_fusillade": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_archer_fusillade.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_female_elf_archer_harpoonist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_archer_harpoonist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_role_female_elf_archer_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_archer_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_elf_archer_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_archer_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 81,
+  "pixel": 1
+ },
+ "unit_role_female_elf_archer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_archer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_elf_archer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_archer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_elf_assassin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_assassin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_female_elf_healer_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_healer_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_elf_healer_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_healer_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_elf_healer_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_healer_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_elf_healer_physician": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_healer_physician.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_elf_healer_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_healer_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 97,
+  "pixel": 1
+ },
+ "unit_role_female_elf_healer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_healer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_elf_healer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_healer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_elf_melee_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_melee_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_elf_melee_breacher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_melee_breacher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_elf_melee_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_melee_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_female_elf_melee_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_melee_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_elf_melee_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_melee_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_female_elf_melee_mauler": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_melee_mauler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_elf_melee_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_melee_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_elf_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_female_elf_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_elf_militia_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_militia_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 83,
+  "pixel": 1
+ },
+ "unit_role_female_elf_mounted_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_mounted_abductor.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_elf_mounted_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_mounted_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_elf_mounted_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_mounted_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_elf_mounted_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_mounted_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_elf_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 102,
+  "pixel": 1
+ },
+ "unit_role_female_elf_mounted_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_mounted_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_female_elf_mounted_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_mounted_reaper.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_elf_mounted_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_mounted_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_elf_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 102,
+  "pixel": 1
+ },
+ "unit_role_female_elf_mounted_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_mounted_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_elf_mystic_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_mystic_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_female_elf_paladin_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_paladin_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_elf_paladin_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_paladin_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 93,
+  "pixel": 1
+ },
+ "unit_role_female_elf_paladin_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_paladin_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_role_female_elf_paladin_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_paladin_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_elf_paladin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_paladin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_elf_paladin_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_paladin_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_elf_phalanx_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_phalanx_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_female_elf_recon_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_recon_abductor.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_female_elf_recon_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_recon_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_female_elf_recon_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_recon_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_elf_recon_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_recon_reaper.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_female_elf_recon_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_recon_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_female_elf_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_female_elf_recon_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_recon_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_elf_slinger_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_slinger_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 80,
+  "pixel": 1
+ },
+ "unit_role_female_elf_warrior_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_elf_warrior_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_female_fawn_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_fawn_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 76,
+  "pixel": 1
+ },
+ "unit_role_female_flagbearer_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_flagbearer_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 111,
+  "pixel": 1
+ },
+ "unit_role_female_freak_melee_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_freak_melee_berserker.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_female_freak_melee_breacher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_freak_melee_breacher.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_female_freak_melee_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_freak_melee_bulwark.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_female_freak_melee_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_freak_melee_duelist.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_female_freak_melee_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_freak_melee_juggernaut.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_female_freak_melee_mauler": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_freak_melee_mauler.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_female_freak_melee_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_freak_melee_pikeman.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_female_freak_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_freak_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_female_freak_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_freak_melee_witch_hunter.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_female_frostling_archer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_frostling_archer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_female_frostling_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_frostling_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_female_frostling_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_frostling_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 76,
+  "pixel": 1
+ },
+ "unit_role_female_fyrdwell_mounted_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_fyrdwell_mounted_abductor.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_fyrdwell_mounted_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_fyrdwell_mounted_berserker.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_fyrdwell_mounted_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_fyrdwell_mounted_duelist.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_fyrdwell_mounted_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_fyrdwell_mounted_juggernaut.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_fyrdwell_mounted_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_fyrdwell_mounted_reaper.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_fyrdwell_mounted_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_fyrdwell_mounted_skirmisher.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_fyrdwell_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_fyrdwell_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_fyrdwell_mounted_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_fyrdwell_mounted_witch_hunter.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_goblin_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_goblin_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 73,
+  "pixel": 1
+ },
+ "unit_role_female_grigori_medic_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_grigori_medic_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_gryphon_rider_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_gryphon_rider_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 107,
+  "pixel": 1
+ },
+ "unit_role_female_herald_of_agares_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_herald_of_agares_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 103,
+  "pixel": 1
+ },
+ "unit_role_female_host_illusionist_adept_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_host_illusionist_adept_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_human_adept_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_adept_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_human_archer_fusillade": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_archer_fusillade.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_female_human_archer_harpoonist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_archer_harpoonist.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_role_female_human_archer_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_archer_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_human_archer_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_archer_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 81,
+  "pixel": 1
+ },
+ "unit_role_female_human_archer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_archer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_human_archer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_archer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_human_arquebus_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_arquebus_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_human_assassin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_assassin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_female_human_axeman_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_axeman_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_human_crossbow_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_crossbow_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_human_healer_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_healer_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_human_healer_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_healer_duelist.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_human_healer_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_healer_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_role_female_human_healer_physician": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_healer_physician.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_human_healer_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_healer_pikeman.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 97,
+  "pixel": 1
+ },
+ "unit_role_female_human_healer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_healer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_human_healer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_healer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_human_javelin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_javelin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_human_melee_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_melee_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_human_melee_breacher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_melee_breacher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_human_melee_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_melee_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_female_human_melee_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_melee_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_human_melee_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_melee_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_female_human_melee_mauler": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_melee_mauler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_human_melee_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_melee_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_human_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_female_human_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_human_militia_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_militia_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 83,
+  "pixel": 1
+ },
+ "unit_role_female_human_mounted_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_mounted_abductor.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_female_human_mounted_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_mounted_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_human_mounted_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_mounted_duelist.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_human_mounted_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_mounted_juggernaut.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_human_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 102,
+  "pixel": 1
+ },
+ "unit_role_female_human_mounted_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_mounted_melee_witch_hunter.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_female_human_mounted_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_mounted_reaper.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_human_mounted_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_mounted_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_human_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 102,
+  "pixel": 1
+ },
+ "unit_role_female_human_mounted_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_mounted_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_human_mystic_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_mystic_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_female_human_paladin_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_paladin_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_human_paladin_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_paladin_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 93,
+  "pixel": 1
+ },
+ "unit_role_female_human_paladin_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_paladin_juggernaut.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_role_female_human_paladin_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_paladin_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_human_paladin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_paladin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_human_paladin_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_paladin_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_human_phalanx_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_phalanx_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_female_human_recon_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_recon_abductor.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_female_human_recon_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_recon_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_role_female_human_recon_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_recon_marksman.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_human_recon_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_recon_reaper.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_human_recon_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_recon_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_female_human_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_female_human_recon_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_recon_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_human_slinger_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_slinger_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 80,
+  "pixel": 1
+ },
+ "unit_role_female_human_warrior_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_human_warrior_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_female_lich_adept_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_lich_adept_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 102,
+  "pixel": 1
+ },
+ "unit_role_female_lizardman_assassin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_lizardman_assassin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_female_lizardman_healer_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_lizardman_healer_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_lizardman_healer_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_lizardman_healer_duelist.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_lizardman_healer_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_lizardman_healer_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_lizardman_healer_physician": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_lizardman_healer_physician.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_lizardman_healer_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_lizardman_healer_pikeman.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_lizardman_healer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_lizardman_healer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_lizardman_healer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_lizardman_healer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_lizardman_recon_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_lizardman_recon_abductor.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 83,
+  "pixel": 1
+ },
+ "unit_role_female_lizardman_recon_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_lizardman_recon_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_female_lizardman_recon_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_lizardman_recon_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_lizardman_recon_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_lizardman_recon_reaper.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_lizardman_recon_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_lizardman_recon_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_female_lizardman_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_lizardman_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_female_lizardman_recon_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_lizardman_recon_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_mimic_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_mimic_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_female_minotaur_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_minotaur_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 106,
+  "pixel": 1
+ },
+ "unit_role_female_nyxkin_mounted_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_nyxkin_mounted_abductor.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_nyxkin_mounted_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_nyxkin_mounted_berserker.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_nyxkin_mounted_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_nyxkin_mounted_duelist.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_nyxkin_mounted_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_nyxkin_mounted_juggernaut.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_nyxkin_mounted_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_nyxkin_mounted_reaper.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_nyxkin_mounted_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_nyxkin_mounted_skirmisher.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_nyxkin_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_nyxkin_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_nyxkin_mounted_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_nyxkin_mounted_witch_hunter.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_ogre_melee_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_ogre_melee_berserker.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_ogre_melee_breacher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_ogre_melee_breacher.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_ogre_melee_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_ogre_melee_bulwark.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_ogre_melee_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_ogre_melee_duelist.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_ogre_melee_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_ogre_melee_juggernaut.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_ogre_melee_mauler": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_ogre_melee_mauler.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_ogre_melee_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_ogre_melee_pikeman.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 106,
+  "pixel": 1
+ },
+ "unit_role_female_ogre_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_ogre_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_ogre_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_ogre_melee_witch_hunter.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_ogre_warchief_melee_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_ogre_warchief_melee_berserker.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 109,
+  "pixel": 1
+ },
+ "unit_role_female_ogre_warchief_melee_breacher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_ogre_warchief_melee_breacher.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 109,
+  "pixel": 1
+ },
+ "unit_role_female_ogre_warchief_melee_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_ogre_warchief_melee_bulwark.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 109,
+  "pixel": 1
+ },
+ "unit_role_female_ogre_warchief_melee_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_ogre_warchief_melee_duelist.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 109,
+  "pixel": 1
+ },
+ "unit_role_female_ogre_warchief_melee_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_ogre_warchief_melee_juggernaut.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 109,
+  "pixel": 1
+ },
+ "unit_role_female_ogre_warchief_melee_mauler": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_ogre_warchief_melee_mauler.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 109,
+  "pixel": 1
+ },
+ "unit_role_female_ogre_warchief_melee_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_ogre_warchief_melee_pikeman.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 114,
+  "pixel": 1
+ },
+ "unit_role_female_ogre_warchief_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_ogre_warchief_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 104,
+  "pixel": 1
+ },
+ "unit_role_female_ogre_warchief_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_ogre_warchief_melee_witch_hunter.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 109,
+  "pixel": 1
+ },
+ "unit_role_female_orc_adept_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_adept_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_role_female_orc_archer_fusillade": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_archer_fusillade.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_female_orc_archer_harpoonist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_archer_harpoonist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_female_orc_archer_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_archer_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_female_orc_archer_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_archer_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 83,
+  "pixel": 1
+ },
+ "unit_role_female_orc_archer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_archer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_orc_archer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_archer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_female_orc_assassin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_assassin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_female_orc_axeman_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_axeman_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_orc_crossbow_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_crossbow_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_orc_healer_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_healer_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_female_orc_healer_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_healer_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_female_orc_healer_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_healer_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_role_female_orc_healer_physician": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_healer_physician.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_orc_healer_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_healer_pikeman.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_orc_healer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_healer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_orc_healer_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_healer_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_female_orc_melee_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_melee_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_female_orc_melee_breacher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_melee_breacher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_female_orc_melee_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_melee_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_female_orc_melee_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_melee_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_female_orc_melee_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_melee_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_female_orc_melee_mauler": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_melee_mauler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_orc_melee_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_melee_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_orc_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_orc_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_orc_militia_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_militia_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_female_orc_mounted_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_mounted_abductor.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 100,
+  "pixel": 1
+ },
+ "unit_role_female_orc_mounted_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_mounted_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_role_female_orc_mounted_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_mounted_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_role_female_orc_mounted_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_mounted_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_orc_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 103,
+  "pixel": 1
+ },
+ "unit_role_female_orc_mounted_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_mounted_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_female_orc_mounted_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_mounted_reaper.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_orc_mounted_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_mounted_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_role_female_orc_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 103,
+  "pixel": 1
+ },
+ "unit_role_female_orc_mounted_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_mounted_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_female_orc_mystic_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_mystic_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_female_orc_paladin_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_paladin_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_role_female_orc_paladin_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_paladin_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_female_orc_paladin_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_paladin_juggernaut.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_female_orc_paladin_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_paladin_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_female_orc_paladin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_paladin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_role_female_orc_paladin_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_paladin_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_female_orc_recon_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_recon_abductor.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_orc_recon_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_recon_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_orc_recon_marksman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_recon_marksman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_orc_recon_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_recon_reaper.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 93,
+  "pixel": 1
+ },
+ "unit_role_female_orc_recon_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_recon_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_orc_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_female_orc_recon_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_recon_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_female_orc_slinger_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_slinger_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_female_orc_warrior_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_orc_warrior_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_female_ratha_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_ratha_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_runeguard_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_runeguard_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_female_satyr_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_satyr_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_spiderkin_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_spiderkin_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_female_stoneskin_ogre_melee_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_stoneskin_ogre_melee_berserker.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 104,
+  "pixel": 1
+ },
+ "unit_role_female_stoneskin_ogre_melee_breacher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_stoneskin_ogre_melee_breacher.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 104,
+  "pixel": 1
+ },
+ "unit_role_female_stoneskin_ogre_melee_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_stoneskin_ogre_melee_bulwark.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 104,
+  "pixel": 1
+ },
+ "unit_role_female_stoneskin_ogre_melee_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_stoneskin_ogre_melee_duelist.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 104,
+  "pixel": 1
+ },
+ "unit_role_female_stoneskin_ogre_melee_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_stoneskin_ogre_melee_juggernaut.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 104,
+  "pixel": 1
+ },
+ "unit_role_female_stoneskin_ogre_melee_mauler": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_stoneskin_ogre_melee_mauler.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 104,
+  "pixel": 1
+ },
+ "unit_role_female_stoneskin_ogre_melee_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_stoneskin_ogre_melee_pikeman.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 109,
+  "pixel": 1
+ },
+ "unit_role_female_stoneskin_ogre_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_stoneskin_ogre_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 104,
+  "pixel": 1
+ },
+ "unit_role_female_stoneskin_ogre_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_stoneskin_ogre_melee_witch_hunter.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 104,
+  "pixel": 1
+ },
+ "unit_role_female_vampire_melee_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_vampire_melee_berserker.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_vampire_melee_breacher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_vampire_melee_breacher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_vampire_melee_bulwark": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_vampire_melee_bulwark.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_female_vampire_melee_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_vampire_melee_duelist.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_vampire_melee_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_vampire_melee_juggernaut.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_female_vampire_melee_mauler": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_vampire_melee_mauler.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_female_vampire_melee_pikeman": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_vampire_melee_pikeman.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_female_vampire_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_vampire_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_female_vampire_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_vampire_melee_witch_hunter.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_female_war_elephant_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_war_elephant_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 108,
+  "pixel": 1
+ },
+ "unit_role_female_war_tortoise_mounted_abductor": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_war_tortoise_mounted_abductor.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 108,
+  "pixel": 1
+ },
+ "unit_role_female_war_tortoise_mounted_berserker": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_war_tortoise_mounted_berserker.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 108,
+  "pixel": 1
+ },
+ "unit_role_female_war_tortoise_mounted_duelist": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_war_tortoise_mounted_duelist.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 108,
+  "pixel": 1
+ },
+ "unit_role_female_war_tortoise_mounted_juggernaut": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_war_tortoise_mounted_juggernaut.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 108,
+  "pixel": 1
+ },
+ "unit_role_female_war_tortoise_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_war_tortoise_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 108,
+  "pixel": 1
+ },
+ "unit_role_female_war_tortoise_mounted_melee_witch_hunter": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_war_tortoise_mounted_melee_witch_hunter.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 108,
+  "pixel": 1
+ },
+ "unit_role_female_war_tortoise_mounted_reaper": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_war_tortoise_mounted_reaper.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 108,
+  "pixel": 1
+ },
+ "unit_role_female_war_tortoise_mounted_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_war_tortoise_mounted_skirmisher.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 108,
+  "pixel": 1
+ },
+ "unit_role_female_whisperer_healer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_whisperer_healer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_female_witch_hunter_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_female_witch_hunter_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_male_centaur_mounted_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_male_centaur_mounted_skirmisher.png",
+  "size": [
+   96,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_male_centaur_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_male_centaur_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 105,
+  "pixel": 1
+ },
+ "unit_role_male_dawnbringer_archer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_male_dawnbringer_archer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_male_frostling_archer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_male_frostling_archer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_male_frostling_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_male_frostling_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_male_frostling_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_male_frostling_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 76,
+  "pixel": 1
+ },
+ "unit_role_male_fyrdwell_mounted_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_male_fyrdwell_mounted_skirmisher.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_male_fyrdwell_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_male_fyrdwell_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_male_host_illusionist_adept_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_male_host_illusionist_adept_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_male_nyxkin_mounted_skirmisher": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_male_nyxkin_mounted_skirmisher.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_male_nyxkin_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_male_nyxkin_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_male_runeguard_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_male_runeguard_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Unit variant sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
  }
 }

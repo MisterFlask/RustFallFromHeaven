@@ -261,7 +261,7 @@ export function unitInfo(pv, f, { pos, fc } = {}) {
   const per = fc?.per?.find((p) => p.b === f.b);
   const id = sideIdentity(pv, f.side);
   return [
-    h("div.bt-row.wrap", roleBadge(f.side, { past: true, compact: true }), id.leader ? [h(`span.small.${id.tone || "dim"}`, id.leader), h("span.dim.small", "·")] : null, h("b", uname(pv, f.b)), f.level > 1 ? h("span.dim.small", `level ${f.level}`) : null),
+    h("div.bt-row.wrap", roleBadge(f.side, { past: true, compact: true }), id.leader ? [h(`span.small.${id.tone || "dim"}`, id.leader), h("span.dim.small", "·")] : null, h("b", uname(pv, f.b, { type: true })), f.level > 1 ? h("span.dim.small", `level ${f.level}`) : null),
     f.large ? h("div.small", "Large") : null,
     h("div.small", h("span.amber", `ATK ${stat(f.a_x100)}`), " · ", h("span.frost", `DEF ${stat(f.dv_x100)}`), f.ma_x100 >= 10 ? ` · MAG ${stat(f.ma_x100)}` : "", ` · MDEF ${stat(f.md_x100)} · ${hpOf(f.hp_start)} of ${f.max_hp} HP · speed ${f.speed}`),
     (f.promotions ?? []).length ? h("div.small.dim", f.promotions.map((p) => tyLabel("PromotionType", p)).join(", ")) : null,
@@ -406,7 +406,7 @@ function render(ctx) {
   } else {
     // Other civics retain individual unit inspection beside the squad controls.
     const sittingOut = mineOut.map((f) =>
-      tipped(f, h("div.bt-bench", { "data-b": f.b, tabIndex: 0, "aria-label": uname(pv, f.b) },
+      tipped(f, h("div.bt-bench", { "data-b": f.b, tabIndex: 0, "aria-label": uname(pv, f.b, { type: true }) },
         headChip(f, pv.sides, { w: 56, h: 54 }), h("span.bt-ell.small", uname(pv, f.b)))),
     );
     add(ui, pnl(

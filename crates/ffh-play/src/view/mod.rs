@@ -503,6 +503,8 @@ pub fn unit_json(v: &Viewer, u: UnitId) -> Json {
     let mut j = crate::jobj! {
         "id" => u,
         "look" => battles::appearance_json(g.unit_appearance(u), g.unit_is_hero(u)),
+        // A civilization's names would give away a disguised owner.
+        "name" => (!unit.name.is_empty() && v.unit_owner(u) == unit.owner).then(|| crate::names::text(g.d, &unit.name)),
         "owner" => v.unit_owner(u),
         "type" => Json::idx(unit.unit_type),
         "x" => unit.x,

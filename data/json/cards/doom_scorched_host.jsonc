@@ -202,6 +202,16 @@
   "civilizations": [
     {
       "type": "CIVILIZATION_SCORCHED_HOST",
+      "male_names": [
+        "Adriel", "Afriel", "Anath", "Ashur", "Azrel", "Barak", "Damar", "Erem",
+        "Farel", "Hazor", "Ithran", "Karel", "Khaziel", "Malach", "Morden", "Nahal",
+        "Othriel", "Ramiel", "Razan", "Samael", "Seir", "Teraph", "Uziel", "Zev"
+      ],
+      "female_names": [
+        "Adara", "Amira", "Ashira", "Azara", "Brimna", "Cindra", "Dara", "Ember",
+        "Eshara", "Fira", "Hadra", "Helia", "Iria", "Jezira", "Kaira", "Lilita",
+        "Mara", "Naara", "Oriah", "Pyrra", "Sera", "Shula", "Talya", "Zohra"
+      ],
       "description": "TXT_KEY_CIV_SCORCHED_HOST_DESC",
       "short_description": "TXT_KEY_CIV_SCORCHED_HOST_SHORT_DESC",
       "adjective": "TXT_KEY_CIV_SCORCHED_HOST_ADJECTIVE",

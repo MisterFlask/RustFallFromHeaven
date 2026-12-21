@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { S } from "../app/state.js";
+import { S, unitLabel } from "../app/state.js";
 import { SPRITES } from "../app/iso/sprites.js";
 import { KEY_POSES } from "../app/key_poses.js";
 import { POSE_WEAPONS } from "../app/pose_weapons.js";
 import { recruitLook, unitSpriteKeys } from "../app/iso.js";
 import { ANIMS, PORTRAIT_FRAMES, figOf } from "../app/battle_stage.js";
-import { drawInsignia, paintUnit, roleSprite, unitStyle } from "../app/unit_art.js";
+import { drawInsignia, paintUnit, personalSprite, roleSprite, unitStyle } from "../app/unit_art.js";
 import { civDye } from "../app/r3d/hd2d/civdye.js";
 
 const source = fs.readFileSync(new URL("../../../../data/json/promotions.jsonc", import.meta.url), "utf8");
@@ -23,6 +23,20 @@ const beastman = add("BEASTMAN", 0, 1), wolf = add("WEREWOLF", 5, 3);
 const common = [warrior, add("ARCHER", 1, 2), add("HORSEMAN", 2, 2), add("SCOUT", 3, 1), add("CRUSADER", 4, 3), add("DISCIPLE_THE_ORDER", 4, 2, true)];
 S.data = { tables: { UnitType, UnitCombatType, PromotionType, CivilizationType: [{ type: "CIVILIZATION_BANNOR" }] } };
 
+function checkPair(type, look, key) {
+  for (const sex of ["male", "female"]) {
+    const variant = key.replace("unit_role_", `unit_role_${sex}_`);
+    const expected = sex === "male" && !SPRITES[variant] ? key : variant;
+    const person = { ...look, sex };
+    assert.equal(unitSpriteKeys(type, "bannor", person)[0], expected);
+    const fig = figOf({ side: 0, unit_type: type, look: person }, [{ civ: 0 }]);
+    assert.equal(fig.key, expected);
+    assert.deepEqual(fig.poses, new Set(["attack", "hit", "dodge"]));
+    assert.equal(fig.style.dye, "bannor");
+    assert.equal(fig.style.metal, look.metal ?? 0);
+  }
+}
+
 test("each legal martial class and primary has its own sprite for every full set", () => {
   const seen = new Set();
   for (const body of [null, "ELF", "DARK_ELF", "DWARF", "ORC", "DEMON"]) {
@@ -36,6 +50,7 @@ test("each legal martial class and primary has its own sprite for every full set
         assert.ok(key, [body, u.type, p.type].join(" "));
         assert.ok(!seen.has(key), key);
         assert.equal(SPRITES[key].h, 120);
+        checkPair(type, { primary, race }, key);
         assert.ok(fs.existsSync(new URL("../app/iso/" + key + ".png", import.meta.url)));
         seen.add(key);
       }
@@ -67,6 +82,7 @@ test("recruits show their starting kit on the map and in combat before choosing 
     for (const [type, kit] of types) {
       const key = `unit_role_${body}_${kit}_untrained`;
       assert.equal(unitSpriteKeys(type, "bannor", look)[0], key);
+      checkPair(type, look, key);
       const fig = figOf({ side: 0, unit_type: type, look }, [{ civ: 0 }]);
       assert.equal(fig.key, key);
       assert.equal(fig.style.seal, null);
@@ -82,6 +98,64 @@ test("recruits show their starting kit on the map and in combat before choosing 
   assert.equal(roleSprite(warrior, { primary: null, hero: true }), null);
   assert.equal(roleSprite(warrior, undefined), null);
   assert.equal(roleSprite(wolf, { primary: null }), null);
+});
+
+test("a name supplements the type, and a fixed character keeps their original label and art", () => {
+  const look = { sex: "female" };
+  assert.equal(unitLabel({ type: warrior, name: "Thea", look }), "Thea · Warrior");
+  assert.equal(unitLabel({ type: warrior, name: null, look }), "Warrior");
+  assert.equal(unitLabel({ type: warrior, name: "Donal", look: { hero: true } }), "Donal");
+  const hero = add("DONAL", 0, 3);
+  const fixed = unitSpriteKeys(hero, "bannor", { hero: true, sex: null }).find((k) => SPRITES[k]);
+  assert.equal(fixed, "unit_donal");
+  assert.equal(roleSprite(warrior, { ...look, hero: true }), roleSprite(warrior, look));
+  assert.equal(roleSprite(wolf, look), null);
+});
+
+test("civilian and guard variants use their own equipment on the map and in a battle", () => {
+  for (const [name, key] of [["WORKER", "bannor_worker"], ["SETTLER", "bannor_settler"], ["TOWN_GUARD", "town_guard"]]) {
+    const type = add(name, name === "TOWN_GUARD" ? 0 : null, 1);
+    UnitType[type].no_experience = true;
+    for (const sex of ["female", "male"]) {
+      const look = { sex };
+      const expected = "unit_" + (sex === "female" ? "female_" : "") + key;
+      assert.equal(unitSpriteKeys(type, "bannor", look).find((k) => SPRITES[k]), expected);
+      assert.equal(figOf({ side: 0, unit_type: type, look }, [{ civ: 0 }]).key, expected);
+    }
+  }
+});
+
+test("both variants can have custom art while an unassigned preview keeps the original", () => {
+  const type = add("SETTLER", null, 1);
+  const civ = S.data.tables.CivilizationType.push({ type: "CIVILIZATION_LJOSALFAR" }) - 1;
+  try {
+    for (const sex of [null, "male", "female"]) {
+      const look = { sex };
+      const expected = "unit_" + (sex ? sex + "_" : "") + "ljosalfar_settler";
+      assert.equal(unitSpriteKeys(type, "ljosalfar", look).find((k) => SPRITES[k]), expected);
+      if (sex) assert.equal(figOf({ side: 0, unit_type: type, look }, [{ civ }]).key, expected);
+    }
+  } finally {
+    S.data.tables.CivilizationType.pop();
+  }
+});
+
+test("each variant has the original kit's poses, a face and a map animation", () => {
+  for (const key of Object.keys(SPRITES)) {
+    const m = /^unit_(role_)?(male|female)_(.*)$/.exec(key);
+    if (!m) continue;
+    const base = "unit_" + (m[1] ?? "") + m[3], short = key.slice(5);
+    assert.ok(SPRITES[base], key);
+    assert.equal(personalSprite(base, { sex: m[2] }), key);
+    assert.ok(PORTRAIT_FRAMES[short], key);
+    assert.deepEqual(KEY_POSES[short], KEY_POSES[base.slice(5)], key);
+    const strip = fs.readFileSync(new URL(`../app/anim/${short}_idle.png`, import.meta.url));
+    assert.equal(strip.readUInt32BE(16), 160 * ANIMS.idle.length, key);
+    assert.equal(strip.readUInt32BE(20), SPRITES[key].h > 124 ? 144 : 128, key);
+    for (const pose of KEY_POSES[short]) {
+      assert.ok(fs.existsSync(new URL(`../app/pose/${short}_${pose}.png`, import.meta.url)), key);
+    }
+  }
 });
 
 test("production previews use the starting race, and live units keep their own race", () => {
@@ -126,6 +200,8 @@ test("cards and spells preserve distinctive mounts, clothing and caster bodies",
   for (const [type, key] of [[witch, "unit_role_witch_hunter_recon_untrained"], [gryphon, "unit_role_gryphon_rider_mounted_melee_untrained"]]) {
     assert.equal(roleSprite(type, before), key);
     assert.equal(roleSprite(type, after), key);
+    checkPair(type, before, key);
+    checkPair(type, after, key);
     assert.equal(unitStyle(key, type, "bannor", after).seal, "duelist");
   }
   const lich = troop("LICH");
@@ -133,13 +209,15 @@ test("cards and spells preserve distinctive mounts, clothing and caster bodies",
 });
 
 test("a special body without a specialist drawing keeps its own poses and gains a seal", () => {
-  for (const [name, slot] of [["WAR_ELEPHANT", "mounted_melee"], ["FAWN", "recon"], ["MINOTAUR", "melee"]]) {
+  for (const [name, slot] of [["WAR_ELEPHANT", "mounted_melee"], ["FAWN", "recon"], ["SATYR", "recon"], ["MINOTAUR", "melee"]]) {
     const type = troop(name);
     const key = `unit_role_${name.toLowerCase()}_${slot}_untrained`;
     const look = { race: promo("ELF"), primary: null };
+    checkPair(type, look, key);
     assert.equal(roleSprite(type, look), key);
     assert.equal(unitStyle(key, type, "bannor", look).seal, null);
     look.primary = promo("ARCHETYPE_DUELIST");
+    checkPair(type, look, key);
     const fig = figOf({ side: 0, unit_type: type, look }, [{ civ: 0 }]);
     assert.equal(fig.key, key);
     assert.equal(fig.style.seal, "duelist");
@@ -195,6 +273,7 @@ test("faction troops keep their body and show every legal primary on the map and
       assert.ok(!seen.has(key), key);
       seen.add(key);
       assert.equal(roleSprite(type, { primary }), key);
+      if (name !== "HELLHOUND" && name !== "MYCONID") checkPair(type, look, key);
       assert.equal(roleSprite(type, { ...look, hero: true }), null);
       const fig = figOf({ side: 0, unit_type: type, look }, [{ civ: 0 }]);
       assert.equal(fig.key, key);
@@ -320,6 +399,7 @@ function checkIdleDye(key) {
 
 test("weapon dye follows standard and wide sprites into every map and combat idle frame", () => {
   checkIdleDye("unit_role_human_melee_mauler");
+  checkIdleDye("unit_role_female_human_melee_mauler");
   checkIdleDye("unit_role_human_militia_untrained");
   checkIdleDye("unit_role_ogre_warchief_melee_mauler");
 });

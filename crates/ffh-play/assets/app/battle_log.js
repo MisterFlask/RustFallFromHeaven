@@ -361,14 +361,18 @@ export function sideIdentity(model, side, { players = S.players, owners = S.owne
 }
 
 /** Fighter `b`'s name: "Axeman 2" when its side has more than one of that name (numbered in the
- *  fighters' order), else "Axeman"; `side`: with "your" / "their"; `cap`: capitalized. */
-export function uname(log, b, { side = false, cap = false } = {}) {
+ *  fighters' order), else "Axeman". Detail views include a named recruit's unit type. */
+export function uname(log, b, { side = false, cap = false, type = false } = {}) {
   const F = log.fighters;
   const f = F[b];
   if (!f) return "?";
   const same = F.filter((g) => g.side === f.side && g.name === f.name);
   let s = f.name;
   if (same.length > 1) s += ` ${same.indexOf(f) + 1}`;
+  if (type && f.look?.sex) {
+    const label = tyLabel("UnitType", f.unit_type);
+    if (label !== f.name) s += ` · ${label}`;
+  }
   if (side) s = (f.side === viewerSide(log) ? "your " : "their ") + s;
   if (cap) s = s[0].toUpperCase() + s.slice(1);
   return s;

@@ -88,6 +88,12 @@ export function dname(kind, i) {
   return e ? e.name || humanize(e.type) : `${kind} ${i}`;
 }
 
+/** A named recruit keeps its unit type visible beside its given name. */
+export function unitLabel(u) {
+  const type = dname("UnitType", u.type);
+  return u.name && u.look?.sex ? `${u.name} · ${type}` : u.name || type;
+}
+
 /** The type name of entry `i` of `kind` ("UNIT_WARRIOR"). */
 export function tname(kind, i) {
   return info(kind, i)?.type ?? null;

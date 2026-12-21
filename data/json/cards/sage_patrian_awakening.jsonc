@@ -131,6 +131,16 @@
   "civilizations": [
     {
       "type": "CIVILIZATION_PATRIANS",
+      "male_names": [
+        "Aelius", "Antonius", "Brutus", "Caius", "Cassius", "Cato", "Claudius", "Decimus",
+        "Fabius", "Felix", "Gaius", "Hadrian", "Julius", "Lucius", "Marcus", "Maximus",
+        "Octavius", "Paulus", "Quintus", "Rufus", "Sextus", "Tiberius", "Titus", "Valerius"
+      ],
+      "female_names": [
+        "Aelia", "Antonia", "Aurelia", "Camilla", "Cassia", "Claudia", "Cornelia", "Domitia",
+        "Drusilla", "Fabia", "Flavia", "Helena", "Julia", "Livia", "Lucia", "Marcella",
+        "Octavia", "Portia", "Prisca", "Sabina", "Tullia", "Valeria", "Vibia", "Vita"
+      ],
       "description": "TXT_KEY_CIV_PATRIANS_DESC",
       "short_description": "TXT_KEY_CIV_PATRIANS_SHORT_DESC",
       "adjective": "TXT_KEY_CIV_PATRIANS_ADJECTIVE",

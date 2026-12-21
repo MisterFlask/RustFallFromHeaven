@@ -232,6 +232,8 @@ fn hidden_units_stay_hidden() {
     }
     let masked_json = arr(&view, "units").iter().find(|u| int(u, "id") == masked.0 as i64).expect("the masked unit is visible");
     assert_eq!(int(masked_json, "owner"), s.g.barbarian_player().0 as i64, "hidden nationality shows a barbarian");
+    assert!(!s.g.units[masked].name.is_empty());
+    assert_eq!(masked_json.get("name"), Some(&Json::Null), "a personal name could give away the owner");
     // The plot query of the fogged plot shows no units; an attack preview there has no target.
     let plot = wire(&s, Query::Plot { x: fx, y: fy, units: vec![], squads: false });
     assert_eq!(int(&plot, "vis"), 1);
@@ -269,6 +271,7 @@ fn hidden_units_stay_hidden() {
     }
     let masked_json = arr(&view, "units").iter().find(|u| int(u, "id") == masked.0 as i64).unwrap();
     assert_eq!(int(masked_json, "owner"), ai.0 as i64);
+    assert_eq!(masked_json.get("name").and_then(Json::as_str), Some(s.g.units[masked].name.as_str()));
     s.set_reveal(false);
     check_fog(&s, s.g.game_turn());
 }

@@ -209,6 +209,16 @@
   "civilizations": [
     {
       "type": "CIVILIZATION_DAWN_KNIGHTS",
+      "male_names": [
+        "Alden", "Benedict", "Cadric", "Clement", "Darian", "Eamon", "Edric", "Florian",
+        "Gareth", "Gideon", "Hugo", "Jasper", "Justus", "Leofric", "Lucius", "Martin",
+        "Odo", "Roland", "Silas", "Theon", "Tristan", "Ulrich", "Victor", "Wilfred"
+      ],
+      "female_names": [
+        "Adela", "Alina", "Beatrix", "Celia", "Clara", "Edith", "Eleanor", "Estelle",
+        "Faith", "Grace", "Helena", "Ida", "Joan", "Judith", "Lucille", "Mira",
+        "Ora", "Rosalind", "Sabine", "Serena", "Thea", "Ursula", "Vivien", "Willa"
+      ],
       "description": "TXT_KEY_CIV_DAWN_KNIGHTS_DESC",
       "short_description": "TXT_KEY_CIV_DAWN_KNIGHTS_SHORT_DESC",
       "adjective": "TXT_KEY_CIV_DAWN_KNIGHTS_ADJECTIVE",

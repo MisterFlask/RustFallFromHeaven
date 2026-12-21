@@ -14,15 +14,22 @@
 // health), shown on the stat sheet's scale: a healthy Axeman is 40, as its ATK.
 
 import * as api from "./api.js";
-import { S, dname, teamName } from "./state.js";
+import { S, dname, unitLabel, teamName } from "./state.js";
 import { h, toast, errorText } from "./dom.js";
 import { openModal, ask } from "./modals.js";
 import { addHelp } from "./help.js";
 import { run } from "./commands.js";
 import { playerPortrait, PORTRAIT } from "./portraits.js";
-import { isoSkin, unlockIcon } from "./isoui.js";
+import { isoSkin, unitFigure } from "./isoui.js";
 import { playerColor } from "./tiles.js";
 import { forceLabel } from "./stacks.js";
+
+function lendUnit(u, box) {
+  const unit = S.units.get(u.unit) ?? u;
+  const figure = isoSkin() ? unitFigure(unit.type, unit.owner, 32, 32, unit.look) : null;
+  return h("label.check", { "data-unit": u.unit }, box, figure,
+    ` ${unitLabel(unit)} · force ${forceLabel(u.strength)} · at (${u.x}, ${u.y})`);
+}
 
 /** The map hooks (main.js `init`): `centerOn(x, y)` brings the camera to a plot. */
 const hooks = { centerOn: null };
@@ -245,13 +252,12 @@ export async function openLend(id) {
     "Lend",
   );
   update();
-  const figure = (u) => (isoSkin() ? unlockIcon("units", u.type) : null);
   m.setBody(
     h("p", hostSwatch(c.host), `The Host fights ${teamName(c.target)} until turn ${c.end}.`),
     units.length
       ? h(
           "div.checks.lend-units",
-          units.map((u, i) => h("label.check", { "data-unit": u.unit }, boxes[i], figure(u), ` ${dname("UnitType", u.type)} · force ${forceLabel(u.strength)} · at (${u.x}, ${u.y})`)),
+          units.map((u, i) => lendUnit(u, boxes[i])),
         )
       : h("p.dim", "None of your units can be lent now."),
     total,
@@ -376,7 +382,6 @@ export async function openTroops({ lend, other, way, maxTurns, current = null })
   } else {
     strength = h("input", { type: "number", id: "troops-strength", min: 5, step: 5, value: current ? forceLabel(current.strength) : "40" });
   }
-  const figure = (u) => (isoSkin() ? unlockIcon("units", u.type) : null);
   const m = openModal({
     title: lend ? `Lend troops to ${name}` : `Ask ${name} for troops`,
     help: "loans",
@@ -387,7 +392,7 @@ export async function openTroops({ lend, other, way, maxTurns, current = null })
         ? units.length
           ? h(
               "div.checks.lend-units",
-              units.map((u, i) => h("label.check", { "data-unit": u.unit }, boxes[i], figure(u), ` ${dname("UnitType", u.type)} · force ${forceLabel(u.strength)} · at (${u.x}, ${u.y})`)),
+              units.map((u, i) => lendUnit(u, boxes[i])),
             )
           : h("p.dim", "None of your units can be lent now.")
         : null,

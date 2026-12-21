@@ -134,6 +134,16 @@
   "civilizations": [
     {
       "type": "CIVILIZATION_FEY_COURT",
+      "male_names": [
+        "Aeric", "Alder", "Ash", "Bran", "Briar", "Cael", "Cian", "Corin",
+        "Elian", "Faelan", "Fen", "Finvar", "Ivor", "Lark", "Lorcan", "Niall",
+        "Oisin", "Orrin", "Reed", "Rowan", "Silvan", "Thorn", "Valen", "Yarrow"
+      ],
+      "female_names": [
+        "Aileen", "Aisling", "Brigid", "Caoimhe", "Cerys", "Clover", "Deirdre", "Elowen",
+        "Fern", "Fia", "Hazel", "Holly", "Ivy", "Maeve", "Mairin", "Nessa",
+        "Niamh", "Nora", "Orla", "Riona", "Rosheen", "Saoirse", "Willow", "Wren"
+      ],
       "description": "TXT_KEY_CIV_FEY_COURT_DESC",
       "short_description": "TXT_KEY_CIV_FEY_COURT_SHORT_DESC",
       "adjective": "TXT_KEY_CIV_FEY_COURT_ADJECTIVE",

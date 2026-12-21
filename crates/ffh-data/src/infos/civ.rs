@@ -181,6 +181,9 @@ pub struct CivilizationInfo {
     pub ai_playable: bool,
     /// C++ `getCityNames(i)` (`getNumCityNames()` is the length).
     pub city_names: Vec<String>,
+    /// Single given names for new humanoid units, in alphabetical order.
+    pub male_names: Vec<String>,
+    pub female_names: Vec<String>,
     /// `<Buildings>` as read, per building class: `None` = the class default applies,
     /// `Some(b)` = this civ's override (`Some(None)` = `NONE`, the civ cannot build the
     /// class). If `<Buildings>` is absent C++ leaves the array NULL and the getter returns
@@ -280,6 +283,8 @@ pub fn read_civilization(rd: &Rd) -> CivilizationInfo {
         playable: rd.bool("playable"),
         ai_playable: rd.bool("ai_playable"),
         city_names: rd.string_list("cities"),
+        male_names: rd.string_list("male_names"),
+        female_names: rd.string_list("female_names"),
         civilization_building_overrides: class_overrides(rd, "buildings"),
         civilization_unit_overrides: class_overrides(rd, "units"),
         civilization_free_units_class: rd.pairs_int("free_unit_classes", 0),

@@ -139,6 +139,16 @@
   "civilizations": [
     {
       "type": "CIVILIZATION_FREE_COMPANIES",
+      "male_names": [
+        "Aldo", "Berto", "Cesare", "Dante", "Dario", "Enzo", "Fabio", "Gianni",
+        "Gino", "Guido", "Ivo", "Leone", "Luca", "Marco", "Matteo", "Nico",
+        "Orso", "Paolo", "Piero", "Renzo", "Sandro", "Silvio", "Tito", "Vittor"
+      ],
+      "female_names": [
+        "Alda", "Alessia", "Bianca", "Carla", "Chiara", "Dina", "Elena", "Emilia",
+        "Fiore", "Franca", "Gina", "Giulia", "Isabella", "Lia", "Lucia", "Luna",
+        "Marta", "Nina", "Paola", "Rosa", "Siena", "Silvia", "Tessa", "Viola"
+      ],
       "description": "TXT_KEY_CIV_FREE_COMPANIES_DESC",
       "short_description": "TXT_KEY_CIV_FREE_COMPANIES_SHORT_DESC",
       "adjective": "TXT_KEY_CIV_FREE_COMPANIES_ADJECTIVE",

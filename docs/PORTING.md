@@ -107,8 +107,10 @@ went wrong", below.)
   the primary automatically. A martial upgrade that loses eligibility reopens the primary
   and preserves the specialty. The unit’s race, combat class and primary determine its
   figure. Tier and weapon metal have separate marks. Bound creatures attack on their
-  wizard’s orders. Save format 97 preserves the fighter’s appearance for battle replays
-  and reads formats 95 and 96.
+  wizard’s orders. Save format 97 added fighter appearances to battle replays. Format 98
+  remembers male and female variants on live units, fallen units and battle records. Loading
+  formats 95 through 97 gives unnamed living recruits a name and appearance, leaves existing
+  names and historical battle logs intact and consumes no game or map random draws.
 
 - **The AI prices the gold it gives instead of capping it** (the owner's decision, 2026-12-10;
   ffh-ai, docs/AI.md "Resources and gold"): `AI_maxGoldTrade` is gone. The AI counts one-off gold

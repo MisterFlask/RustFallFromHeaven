@@ -269,7 +269,8 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 ///   have a different table and battle layout.
 /// - 96: same layout as 95. Retire Feudalism and transfer the cached tech effects once.
 /// - 97: battle fighters remember their appearance. Older logs use plain figures.
-pub const FORMAT_VERSION: u32 = 97;
+/// - 98: unit sex in live, fallen and battle records. Give unnamed live troops identities on load.
+pub const FORMAT_VERSION: u32 = 98;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -406,6 +407,12 @@ impl Game {
         g.retire_magocracy_wonder();
         if version == 95 {
             g.retire_feudalism();
+        }
+        if version < 98 {
+            let ids: Vec<_> = g.units.iter().map(|(u, _)| u).collect();
+            for u in ids {
+                g.assign_unit_identity(u);
+            }
         }
         Ok(g)
     }
@@ -1434,6 +1441,38 @@ mod tests {
         assert_eq!(h.units.next_id(), g.units.next_id());
     }
 
+    fn legacy_save(g: &Game, version: u32) -> Vec<u8> {
+        let mut w = Writer::new();
+        w.legacy_units = true;
+        w.bytes(MAGIC);
+        w.bytes(&version.to_le_bytes());
+        data_fingerprint(g.d).write(&mut w);
+        write_game(g, &mut w);
+        w.into_bytes()
+    }
+
+    #[test]
+    fn format_97_names_only_unnamed_troops_without_spending_random_draws() {
+        let mut g = small_game(5);
+        let p = PlayerId(0);
+        let u = g.players[p].units[0];
+        let (x, y) = (g.units[u].x, g.units[u].y);
+        let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");
+        let a = g.player_init_unit(p, warrior, x, y, None, None);
+        let b = g.player_init_unit(p, warrior, x, y, None, None);
+        g.units[a].name.clear();
+        g.unit_set_name(b, "Cairn".into());
+        let bytes = legacy_save(&g, 97);
+        let h = Game::load(g.d, &bytes).unwrap();
+        assert!(!h.units[a].name.is_empty());
+        assert_ne!(h.units[a].sex, crate::unit::UnitSex::Unspecified);
+        assert_eq!(h.units[b].name, "Cairn");
+        assert_eq!(h.soren_rand, g.soren_rand);
+        assert_eq!(h.map_rand, g.map_rand);
+        assert_eq!(h.save(), Game::load(g.d, &bytes).unwrap().save());
+        assert_eq!(h.save(), Game::load(g.d, &h.save()).unwrap().save());
+    }
+
     #[test]
     fn format_95_retires_feudalism_once_and_preserves_other_research() {
         let mut g = small_game(5);
@@ -1465,9 +1504,7 @@ mod tests {
         g.players[researcher].researching_tech[old] = true;
         g.players[researcher].inspired = vec![old];
         g.players[researcher].inspired_before = vec![old];
-        let mut bytes = g.save();
-        bytes[8..12].copy_from_slice(&95u32.to_le_bytes());
-        let h = Game::load(d, &bytes).unwrap();
+        let h = Game::load(d, &legacy_save(&g, 95)).unwrap();
         assert!(!h.teams[a].has_tech[old]);
         assert_eq!((h.players[owner].assets, h.players[owner].tech_score), (assets, score));
         assert_eq!(h.players[owner].overflow_research, g.players[owner].overflow_research);

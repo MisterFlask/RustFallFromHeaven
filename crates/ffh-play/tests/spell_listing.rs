@@ -137,6 +137,7 @@ fn a_targeted_spell_without_a_target_is_not_listed() {
         id: UnitId(1_000_000),
         unit_type: d.t::<UnitType>("UNIT_WARRIOR"),
         name: String::new(),
+        sex: Default::default(),
         ai_type: None,
         experience: 0,
         level: 1,

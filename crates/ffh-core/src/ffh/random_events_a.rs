@@ -939,6 +939,7 @@ fn do_bandit_nietz3(g: &mut Game, _event: EventType, data: &EventTriggeredData) 
     let Some(city) = data_city(g, data) else { return };
     let (x, y) = city_xy(g, city);
     let unit = init_unit(g, data.player, d.t::<UnitType>("UNIT_HORSEMAN"), x, y);
+    g.units[unit].sex = crate::unit::UnitSex::Unspecified;
     g.unit_set_name(unit, "Nietz the Bandit Lord".to_string());
     g.unit_set_has_promotion(unit, d.t::<PromotionType>("PROMOTION_HERO"), true);
     g.unit_set_has_promotion(unit, d.t::<PromotionType>("PROMOTION_MOBILITY1"), true);

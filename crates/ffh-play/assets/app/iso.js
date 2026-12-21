@@ -24,7 +24,7 @@ import { S, me, info, tname, isBarbarian } from "./state.js";
 import * as T from "./tiles.js";
 import { drawBanner, darken } from "./banner.js";
 import { stackHead, stackReady, unitMoves } from "./stacks.js";
-import { roleSprite, unitStyle, paintUnit } from "./unit_art.js";
+import { personalSprite, roleSprite, unitStyle, paintUnit } from "./unit_art.js";
 import { SPRITES } from "./iso/sprites.js";
 import { MANA_SPRITES, drawnImprovement, improvementContainsMana, manaSpriteKey } from "./mana-art.js";
 import { drawCityWork } from "./citywork.js";
@@ -276,7 +276,7 @@ export function unitSpriteKeys(type, civ, look) {
   const combat = COMBAT_SPRITES[tname("UnitCombatType", info.unit_combat)];
   const domain = DOMAIN_SPRITES[tname("DomainType", info.domain)];
   for (const n of [combat, domain, "swordsman"]) if (n) names.push(n, ...(UNIT_ALIASES[n] ?? []));
-  const keys = names.map((n) => `unit_${n}`);
+  const keys = names.map((n) => personalSprite(`unit_${n}`, look));
   const role = roleSprite(type, look);
   if (role) keys.unshift(role);
   return keys;
@@ -686,7 +686,7 @@ export class IsoMap {
   /** The sprite standing in for unit type `type` owned by `owner` (memoised). */
   unitKey(type, owner, look) {
     const civ = this.civKey(owner);
-    const memo = `${type}|${civ}|${roleSprite(type, look) ?? ""}`;
+    const memo = `${type}|${civ}|${roleSprite(type, look) ?? look?.sex ?? ""}`;
     if (this.unitKeys.has(memo)) return this.unitKeys.get(memo);
     const key = this.pick(unitSpriteKeys(type, civ, look));
     this.unitKeys.set(memo, key);
