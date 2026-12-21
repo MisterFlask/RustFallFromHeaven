@@ -1583,8 +1583,9 @@ mod tests {
         let bytes = g.save();
         assert_eq!(Game::load(d, b"nope").err(), Some(LoadError::NotASave));
         let mut v = bytes.clone();
-        v[8] = 99;
-        assert!(matches!(Game::load(d, &v), Err(LoadError::UnsupportedVersion { found: 99, .. })));
+        let future = FORMAT_VERSION + 1;
+        v[8..12].copy_from_slice(&future.to_le_bytes());
+        assert_eq!(Game::load(d, &v).err(), Some(LoadError::UnsupportedVersion { found: future, supported: FORMAT_VERSION }));
         assert_eq!(Game::load(d, &bytes[..bytes.len() - 1]).err(), Some(LoadError::Truncated));
         let mut v = bytes.clone();
         v.push(0);
