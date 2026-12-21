@@ -20,7 +20,7 @@
 // shadows and the selection highlight are drawn here, not baked into sprites, so the owner's colour
 // stays a runtime choice.
 
-import { S, me, tname, isBarbarian } from "./state.js";
+import { S, me, info, tname, isBarbarian } from "./state.js";
 import * as T from "./tiles.js";
 import { drawBanner, darken } from "./banner.js";
 import { stackHead, stackReady, unitMoves } from "./stacks.js";
@@ -233,10 +233,23 @@ function shortName(type, prefix) {
   return type?.startsWith(prefix) ? type.slice(prefix.length).toLowerCase() : null;
 }
 
+function ownerCiv(owner) {
+  return owner === me()?.player ? me()?.civ : S.players.get(owner)?.civ;
+}
+
 /** The short name of `owner`'s civilization (`clan_of_embers`), the prefix of its own sprites. */
 export function civShortName(owner) {
-  const civIdx = owner === me()?.player ? me()?.civ : S.players.get(owner)?.civ;
-  return shortName(tname("CivilizationType", civIdx), "CIVILIZATION_");
+  return shortName(tname("CivilizationType", ownerCiv(owner)), "CIVILIZATION_");
+}
+
+/** Type cards and production orders have no soldier yet. Only preview a recruit
+ *  when the type has a matching drawing. Live units supply their own appearance. */
+export function recruitLook(type, owner) {
+  const t = info("UnitType", type);
+  if (!t || t.free_promotions?.some((p) => tname("PromotionType", p) === "PROMOTION_HERO")) return null;
+  const race = t.race ?? info("CivilizationType", ownerCiv(owner))?.default_race ?? null;
+  const look = { race, primary: null };
+  return roleSprite(type, look) ? look : null;
 }
 
 /** The sprites that may stand in for unit type `type` of civilization `civ` (its short name), best

@@ -52825,5 +52825,1877 @@
   "source": "Primary archetype sheets, docs/PROMOTIONS.md",
   "height": 108,
   "pixel": 1
+ },
+ "unit_role_angel_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_role_angel_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 110,
+  "pixel": 1
+ },
+ "unit_role_angel_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 110,
+  "pixel": 1
+ },
+ "unit_role_angel_paladin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_paladin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_angel_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_angel_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_azer_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_azer_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 81,
+  "pixel": 1
+ },
+ "unit_role_balor_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_balor_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 103,
+  "pixel": 1
+ },
+ "unit_role_beastman_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_beastman_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_bison_rider_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_bison_rider_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 106,
+  "pixel": 1
+ },
+ "unit_role_bloodpet_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_bloodpet_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 83,
+  "pixel": 1
+ },
+ "unit_role_camel_archer_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_camel_archer_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 104,
+  "pixel": 1
+ },
+ "unit_role_centaur_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_centaur_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 105,
+  "pixel": 1
+ },
+ "unit_role_centaur_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_centaur_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 105,
+  "pixel": 1
+ },
+ "unit_role_chariot_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_chariot_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_adept_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_adept_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_archer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_archer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_assassin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_assassin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_crossbow_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_crossbow_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_healer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_healer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_militia_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_militia_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 83,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 102,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 102,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_mystic_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_mystic_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_paladin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_paladin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_phalanx_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_phalanx_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_slinger_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_slinger_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 80,
+  "pixel": 1
+ },
+ "unit_role_dark_elf_warrior_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dark_elf_warrior_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_demon_adept_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_adept_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_demon_archer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_archer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_demon_assassin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_assassin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_demon_axeman_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_axeman_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_demon_crossbow_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_crossbow_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_demon_healer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_healer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_demon_imp_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_imp_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 80,
+  "pixel": 1
+ },
+ "unit_role_demon_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_demon_militia_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_militia_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_demon_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 105,
+  "pixel": 1
+ },
+ "unit_role_demon_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 105,
+  "pixel": 1
+ },
+ "unit_role_demon_mystic_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_mystic_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_demon_paladin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_paladin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_demon_phalanx_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_phalanx_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_demon_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_demon_slinger_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_slinger_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_demon_warrior_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_demon_warrior_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_dwarf_adept_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_adept_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_dwarf_archer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_archer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 77,
+  "pixel": 1
+ },
+ "unit_role_dwarf_arquebus_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_arquebus_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 77,
+  "pixel": 1
+ },
+ "unit_role_dwarf_assassin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_assassin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 76,
+  "pixel": 1
+ },
+ "unit_role_dwarf_axeman_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_axeman_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 77,
+  "pixel": 1
+ },
+ "unit_role_dwarf_crossbow_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_crossbow_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 77,
+  "pixel": 1
+ },
+ "unit_role_dwarf_healer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_healer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 77,
+  "pixel": 1
+ },
+ "unit_role_dwarf_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 77,
+  "pixel": 1
+ },
+ "unit_role_dwarf_militia_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_militia_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 74,
+  "pixel": 1
+ },
+ "unit_role_dwarf_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_dwarf_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_dwarf_mystic_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_mystic_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 73,
+  "pixel": 1
+ },
+ "unit_role_dwarf_paladin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_paladin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_dwarf_phalanx_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_phalanx_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_dwarf_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 73,
+  "pixel": 1
+ },
+ "unit_role_dwarf_slinger_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_slinger_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 71,
+  "pixel": 1
+ },
+ "unit_role_dwarf_warrior_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dwarf_warrior_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 73,
+  "pixel": 1
+ },
+ "unit_role_elf_adept_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_adept_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_elf_archer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_archer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_elf_assassin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_assassin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_elf_healer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_healer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_elf_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_elf_militia_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_militia_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 83,
+  "pixel": 1
+ },
+ "unit_role_elf_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 102,
+  "pixel": 1
+ },
+ "unit_role_elf_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 102,
+  "pixel": 1
+ },
+ "unit_role_elf_mystic_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_mystic_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_elf_paladin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_paladin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_elf_phalanx_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_phalanx_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_elf_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_elf_slinger_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_slinger_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 80,
+  "pixel": 1
+ },
+ "unit_role_elf_warrior_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_elf_warrior_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_fawn_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_fawn_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 76,
+  "pixel": 1
+ },
+ "unit_role_flagbearer_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_flagbearer_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 111,
+  "pixel": 1
+ },
+ "unit_role_freak_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_freak_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_frostling_archer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_frostling_archer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 78,
+  "pixel": 1
+ },
+ "unit_role_frostling_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_frostling_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_frostling_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_frostling_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 76,
+  "pixel": 1
+ },
+ "unit_role_fyrdwell_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_fyrdwell_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_goblin_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_goblin_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 73,
+  "pixel": 1
+ },
+ "unit_role_grigori_medic_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_grigori_medic_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_hellhound_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_hellhound_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 76,
+  "pixel": 1
+ },
+ "unit_role_human_adept_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_adept_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_human_archer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_archer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_human_arquebus_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_arquebus_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_human_assassin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_assassin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_human_axeman_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_axeman_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_human_crossbow_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_crossbow_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_human_healer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_healer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_human_javelin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_javelin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_human_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_human_militia_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_militia_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 83,
+  "pixel": 1
+ },
+ "unit_role_human_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 102,
+  "pixel": 1
+ },
+ "unit_role_human_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 102,
+  "pixel": 1
+ },
+ "unit_role_human_mystic_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_mystic_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_human_paladin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_paladin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 92,
+  "pixel": 1
+ },
+ "unit_role_human_phalanx_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_phalanx_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 96,
+  "pixel": 1
+ },
+ "unit_role_human_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_human_slinger_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_slinger_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 80,
+  "pixel": 1
+ },
+ "unit_role_human_warrior_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_human_warrior_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_ice_elemental_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_ice_elemental_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 109,
+  "pixel": 1
+ },
+ "unit_role_lizardman_assassin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_lizardman_assassin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_lizardman_healer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_lizardman_healer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_lizardman_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_lizardman_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_mimic_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_mimic_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_minotaur_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_minotaur_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 106,
+  "pixel": 1
+ },
+ "unit_role_mistform_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_mistform_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 83,
+  "pixel": 1
+ },
+ "unit_role_myconid_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_myconid_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
+ },
+ "unit_role_nyxkin_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_nyxkin_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_ogre_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_ogre_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 101,
+  "pixel": 1
+ },
+ "unit_role_ogre_warchief_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_ogre_warchief_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 104,
+  "pixel": 1
+ },
+ "unit_role_orc_adept_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_adept_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_role_orc_archer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_archer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_orc_assassin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_assassin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_orc_axeman_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_axeman_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_orc_crossbow_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_crossbow_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_orc_healer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_healer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 88,
+  "pixel": 1
+ },
+ "unit_role_orc_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_orc_militia_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_militia_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 85,
+  "pixel": 1
+ },
+ "unit_role_orc_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 103,
+  "pixel": 1
+ },
+ "unit_role_orc_mounted_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_mounted_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 103,
+  "pixel": 1
+ },
+ "unit_role_orc_mystic_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_mystic_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_orc_paladin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_paladin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 94,
+  "pixel": 1
+ },
+ "unit_role_orc_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_orc_slinger_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_slinger_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_orc_warrior_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_orc_warrior_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_ratha_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_ratha_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 99,
+  "pixel": 1
+ },
+ "unit_role_satyr_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_satyr_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_spectre_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_spectre_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_stoneskin_ogre_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_stoneskin_ogre_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 104,
+  "pixel": 1
+ },
+ "unit_role_succubus_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_succubus_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 91,
+  "pixel": 1
+ },
+ "unit_role_tar_demon_paladin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_tar_demon_paladin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 82,
+  "pixel": 1
+ },
+ "unit_role_undead_drown_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_undead_drown_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_undead_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_undead_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_undead_pyre_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_undead_pyre_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_undead_zombie_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_undead_zombie_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 86,
+  "pixel": 1
+ },
+ "unit_role_vampire_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_vampire_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 87,
+  "pixel": 1
+ },
+ "unit_role_war_elephant_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_war_elephant_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 108,
+  "pixel": 1
+ },
+ "unit_role_war_tortoise_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_war_tortoise_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 108,
+  "pixel": 1
+ },
+ "unit_role_dawn_knight_paladin_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dawn_knight_paladin_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 105,
+  "pixel": 1
+ },
+ "unit_role_dawnbringer_archer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_dawnbringer_archer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_gryphon_rider_mounted_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_gryphon_rider_mounted_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 107,
+  "pixel": 1
+ },
+ "unit_role_herald_of_agares_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_herald_of_agares_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 103,
+  "pixel": 1
+ },
+ "unit_role_homunculus_adept_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_homunculus_adept_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 69,
+  "pixel": 1
+ },
+ "unit_role_host_illusionist_adept_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_host_illusionist_adept_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_lich_adept_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_lich_adept_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 102,
+  "pixel": 1
+ },
+ "unit_role_mobius_witch_adept_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_mobius_witch_adept_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 95,
+  "pixel": 1
+ },
+ "unit_role_runeguard_melee_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_runeguard_melee_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 84,
+  "pixel": 1
+ },
+ "unit_role_spiderkin_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_spiderkin_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 98,
+  "pixel": 1
+ },
+ "unit_role_whisperer_healer_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_whisperer_healer_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 89,
+  "pixel": 1
+ },
+ "unit_role_witch_hunter_recon_untrained": {
+  "kind": "unit",
+  "file": "roster/units/unit_role_witch_hunter_recon_untrained.png",
+  "size": [
+   116,
+   120
+  ],
+  "anchor": "canvas bottom-centre on tile centre",
+  "source": "Untrained unit sheets, docs/PROMOTIONS.md",
+  "height": 90,
+  "pixel": 1
  }
 }

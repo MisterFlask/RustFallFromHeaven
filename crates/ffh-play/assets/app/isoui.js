@@ -22,7 +22,7 @@ import { installIsoFont } from "./isofont.js";
 import { paintUnit, unitStyle } from "./unit_art.js";
 import { SPRITES } from "./iso/sprites.js";
 import { CARDS, IMPROVEMENTS } from "./r3d/hd2d/art/index.js";
-import { ISO_TABLES, unitSpriteKeys, civShortName } from "./iso.js";
+import { ISO_TABLES, unitSpriteKeys, civShortName, recruitLook } from "./iso.js";
 import * as api from "./api.js";
 import { infoTip, moodTip } from "./infotips.js";
 import { raidTone } from "./raids.js";
@@ -232,8 +232,8 @@ export function actionIcon(a, px = 40) {
   else if (a.kind === "spell") name = spellIconName(a.spell);
   else if (a.kind === "promotion") name = "promote";
   else if (a.kind === "upgrade") {
-    const key = unitKeyOf(a.unit, me()?.player);
-    if (key && Object.hasOwn(SPRITES, key)) return h("span.iso-build", spriteIcon(key, px), isoIcon("upgrade", { px: 16, cls: "badge" }));
+    const figure = unitFigure(a.unit, me()?.player, px);
+    if (figure) return h("span.iso-build", figure, isoIcon("upgrade", { px: 16, cls: "badge" }));
     name = "upgrade";
   }
   const size = { px: px > 32 ? 48 : 32 };
@@ -271,8 +271,7 @@ export function techIcon(id, px) {
  *  lists them), else the interface icon of its kind. */
 export function unlockIcon(kind, type) {
   if (kind === "units") {
-    const key = unitKeyOf(type, me()?.player);
-    const fig = key && Object.hasOwn(SPRITES, key) ? spriteIcon(key, 32) : null;
+    const fig = unitFigure(type, me()?.player, 32);
     if (fig) return fig;
   } else if (kind === "builds") {
     const b = buildSprite(S.data?.tables?.BuildType?.[type]);
@@ -323,7 +322,7 @@ export function portrait(type, owner, { tip = null, onOpen = null, look } = {}) 
 }
 
 /** Unit type `type`'s map figure for `owner`, fitted into `maxWidth` by `px` CSS pixels. */
-export function unitFigure(type, owner, px, maxWidth = px, look) {
+export function unitFigure(type, owner, px, maxWidth = px, look = recruitLook(type, owner)) {
   const key = unitKeyOf(type, owner, look);
   if (!key) return null;
   const el = spriteIcon(key, px, { cls: "figure", maxWidth });
@@ -999,8 +998,7 @@ export async function renderCityPanel() {
 export function queueIcon(q) {
   const order = tname("OrderType", q.order);
   if (order === "ORDER_TRAIN") {
-    const key = unitKeyOf(q.type, me()?.player);
-    const el = key ? spriteIcon(key, 32) : null;
+    const el = unitFigure(q.type, me()?.player, 32);
     if (el) return h("span.iso-qicon", el);
   }
   if (order === "ORDER_CONSTRUCT" && hd2dSkin()) {

@@ -475,10 +475,11 @@ large reserve card. If the automatic crop finds a weapon, rider’s mount or plu
 sprite’s short name to `PORTRAIT_FRAMES` in `battle_stage.js` with `[centerX, centerY, width]` in
 the original sprite’s pixels, before the figure is flipped. The crop is shared across dyes.
 
-The 386 primary archetype figures each have three poses (1,158 PNGs). Use the
+The 156 recruits and 386 primary archetype figures each have three poses (1,626 PNGs). Use the
 [Witch Hunter sheet](../tools/m7/anchors/anchor_archetype.png) as the style reference
 for all four states, including the idle. Each pose uses the same
-body, class and primary as its idle strip. A healer’s action uses the attack slot. The tier
+body and equipment as its idle strip. Recruit keys end in `_untrained`. The training seal
+stays separate on bodies with a single outfit. A healer’s action uses the attack slot. The tier
 shield stays by the leading foot in battle, clear of the next lane’s HP bar. Mark exposed
 weapon metal in `app/pose_weapons.js` using each pose’s own pixel coordinates. For `idle`, use
 the standing sprite and allow for the two-pixel rise of the upper body. The client translates

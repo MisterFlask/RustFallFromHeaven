@@ -372,10 +372,11 @@ column of each sphere).
   it last walked. The owner's banner stands behind the left flank. At home a garrison shares
   the city's standard. Visiting troops keep their own.
   A field standard carries one tier shield below the charge when every unit on the plot is
-  visible as an archetype figure with the same owner, tier and metal. The taller pole keeps
+  visible as a recruit or specialist with the same owner, tier and metal. The taller pole keeps
   the mark above plumes and riders. Other groups keep individual shields centred under
-  each archetype figure so a neighbour in the same rank cannot cover the mark. Weapon
-  colour stays with the figure in both cases.
+  each such figure so a neighbour in the same rank cannot cover the mark. A role
+  seal sits beside the shield or alone if the flag carries the tier. The seal
+  and weapon colour always stay with the fighter.
 * **Land formations.** Small field parties use `squadSpots` in `dress.js`. It centres the occupied
   rows on the stack, skips empty rows and counts a large unit as two cells. A lone guard
   stands at the gate at 80% of field scale. Settler caravans keep their wagon and escort layout.

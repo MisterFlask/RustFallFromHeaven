@@ -5,15 +5,15 @@ import { S } from "../app/state.js";
 import { SPRITES } from "../app/iso/sprites.js";
 import { KEY_POSES } from "../app/key_poses.js";
 import { POSE_WEAPONS } from "../app/pose_weapons.js";
-import { unitSpriteKeys } from "../app/iso.js";
+import { recruitLook, unitSpriteKeys } from "../app/iso.js";
 import { ANIMS, PORTRAIT_FRAMES, figOf } from "../app/battle_stage.js";
-import { paintUnit, roleSprite, unitStyle } from "../app/unit_art.js";
+import { drawInsignia, paintUnit, roleSprite, unitStyle } from "../app/unit_art.js";
 import { civDye } from "../app/r3d/hd2d/civdye.js";
 
 const source = fs.readFileSync(new URL("../../../../data/json/promotions.jsonc", import.meta.url), "utf8");
 const PromotionType = JSON.parse(source.replace(/\/\/.*$/gm, ""));
 const promo = (name) => PromotionType.findIndex((p) => p.type === "PROMOTION_" + name);
-const UnitCombatType = ["MELEE", "ARCHER", "MOUNTED", "RECON", "DISCIPLE", "BEAST"].map((c) => ({ type: "UNITCOMBAT_" + c }));
+const UnitCombatType = ["MELEE", "ARCHER", "MOUNTED", "RECON", "DISCIPLE", "BEAST", "ADEPT"].map((c) => ({ type: "UNITCOMBAT_" + c }));
 const UnitType = [];
 function add(name, combat, tier, healer = false) {
   return UnitType.push({ type: "UNIT_" + name, unit_combat: combat, tier, healer }) - 1;
@@ -48,12 +48,104 @@ const data = fs.readFileSync(new URL("../../../../data/json/units.jsonc", import
 const units = JSON.parse(data.replace(/\/\/.*$/gm, ""));
 function troop(name) {
   const u = units.find((v) => v.type === "UNIT_" + name);
-  const i = add(name, UnitCombatType.findIndex((c) => c.type === u.unit_combat), u.tier);
+  const i = add(name, UnitCombatType.findIndex((c) => c.type === u.unit_combat), u.tier, u.engage_rows.some((r) => r.action === "HEAL"));
   UnitType[i].battle = { engage_rows: u.engage_rows.map(({ action, count }) => ({
     kind: action[0] + action.slice(1).toLowerCase(), n: count,
   })) };
   return i;
 }
+
+test("recruits show their starting kit on the map and in combat before choosing a primary", () => {
+  const kits = {
+    MILITIA: "militia", WARRIOR: "warrior", SWORDSMAN: "melee", SLINGER: "slinger", ARCHER: "archer",
+    SCOUT: "recon", ASSASSIN: "assassin", NOVICE: "healer", CRUSADER: "paladin", APPRENTICE: "mystic",
+    ADEPT: "adept", HORSEMAN: "mounted_melee", HORSE_ARCHER: "mounted",
+  };
+  const types = Object.entries(kits).map(([name, kit]) => [troop(name), kit]);
+  for (const body of ["human", "elf", "dark_elf", "dwarf", "orc", "demon"]) {
+    const look = { primary: null, race: body === "human" ? null : promo(body.toUpperCase()), metal: 3 };
+    for (const [type, kit] of types) {
+      const key = `unit_role_${body}_${kit}_untrained`;
+      assert.equal(unitSpriteKeys(type, "bannor", look)[0], key);
+      const fig = figOf({ side: 0, unit_type: type, look }, [{ civ: 0 }]);
+      assert.equal(fig.key, key);
+      assert.equal(fig.style.seal, null);
+      assert.equal(fig.style.dye, "bannor");
+      assert.equal(fig.style.tier, UnitType[type].tier);
+      assert.equal(fig.style.metal, 3);
+      assert.deepEqual(fig.poses, new Set(["attack", "hit", "dodge"]));
+    }
+  }
+  assert.equal(roleSprite(axeman, { primary: null }), "unit_role_human_axeman_untrained");
+  assert.equal(roleSprite(troop("ADEPT"), { primary: promo("PRIMARY_FIRE") }), "unit_role_human_adept_untrained");
+  assert.equal(roleSprite(warrior, { primary: promo("PRIMARY_FIRE") }), null);
+  assert.equal(roleSprite(warrior, { primary: null, hero: true }), null);
+  assert.equal(roleSprite(warrior, undefined), null);
+  assert.equal(roleSprite(wolf, { primary: null }), null);
+});
+
+test("production previews use the starting race, and live units keep their own race", () => {
+  const civ = S.data.tables.CivilizationType.push({ type: "CIVILIZATION_SVARTALFAR", default_race: promo("DARK_ELF") }) - 1;
+  const owner = 41;
+  S.players.set(owner, { civ });
+  try {
+    const rider = troop("CENTAUR_ARCHER");
+    UnitType[rider].race = promo("CENTAUR");
+    assert.equal(roleSprite(rider, recruitLook(rider, owner)), "unit_role_centaur_mounted_untrained");
+    assert.equal(roleSprite(warrior, recruitLook(warrior, owner)), "unit_role_dark_elf_warrior_untrained");
+    assert.equal(unitSpriteKeys(warrior, "svartalfar", { primary: null, race: null })[0], "unit_role_human_warrior_untrained");
+    const guard = add("TOWN_GUARD", 0, 1);
+    UnitType[guard].no_experience = true;
+    assert.equal(recruitLook(guard, owner), null);
+    const hero = add("BASIUM", 0, 4);
+    UnitType[hero].free_promotions = [promo("HERO")];
+    assert.equal(recruitLook(hero, owner), null);
+    const world = add("ORTHUS", 0, 2);
+    S.data.tables.UnitClassType = [{ world: true }];
+    UnitType[world].class = 0;
+    assert.equal(recruitLook(world, owner), null);
+    assert.equal(roleSprite(world, { primary: null }), null);
+  } finally {
+    delete S.data.tables.UnitClassType;
+    S.players.delete(owner);
+    S.data.tables.CivilizationType.pop();
+  }
+});
+
+test("a Goblin starts with its own kit and takes the orc recon primary", () => {
+  const look = { primary: null, race: promo("ORC") };
+  for (const type of [troop("GOBLIN"), troop("GOBLIN_SCORPION_CLAN")]) {
+    assert.equal(roleSprite(type, look), "unit_role_goblin_recon_untrained");
+    assert.equal(roleSprite(type, { ...look, primary: promo("ARCHETYPE_REAPER") }), "unit_role_orc_recon_reaper");
+  }
+});
+
+test("cards and spells preserve distinctive mounts, clothing and caster bodies", () => {
+  const witch = add("WITCH_HUNTER", 3, 3), gryphon = add("GRYPHON_RIDER", 2, 3);
+  const before = { primary: null }, after = { primary: promo("ARCHETYPE_DUELIST") };
+  for (const [type, key] of [[witch, "unit_role_witch_hunter_recon_untrained"], [gryphon, "unit_role_gryphon_rider_mounted_melee_untrained"]]) {
+    assert.equal(roleSprite(type, before), key);
+    assert.equal(roleSprite(type, after), key);
+    assert.equal(unitStyle(key, type, "bannor", after).seal, "duelist");
+  }
+  const lich = troop("LICH");
+  assert.equal(roleSprite(lich, { race: promo("UNDEAD"), primary: promo("PRIMARY_DEATH") }), "unit_role_lich_adept_untrained");
+});
+
+test("a special body without a specialist drawing keeps its own poses and gains a seal", () => {
+  for (const [name, slot] of [["WAR_ELEPHANT", "mounted_melee"], ["FAWN", "recon"], ["MINOTAUR", "melee"]]) {
+    const type = troop(name);
+    const key = `unit_role_${name.toLowerCase()}_${slot}_untrained`;
+    const look = { race: promo("ELF"), primary: null };
+    assert.equal(roleSprite(type, look), key);
+    assert.equal(unitStyle(key, type, "bannor", look).seal, null);
+    look.primary = promo("ARCHETYPE_DUELIST");
+    const fig = figOf({ side: 0, unit_type: type, look }, [{ civ: 0 }]);
+    assert.equal(fig.key, key);
+    assert.equal(fig.style.seal, "duelist");
+    assert.deepEqual(fig.poses, new Set(["attack", "hit", "dodge"]));
+  }
+});
 
 test("only mounted Witch Hunters with a shooting row keep the crossbow", () => {
   const horseman = troop("HORSEMAN"), archer = troop("HORSE_ARCHER");
@@ -90,7 +182,8 @@ test("faction troops keep their body and show every legal primary on the map and
     const type = troop(name);
     const u = UnitType[type], combat = UnitCombatType[u.unit_combat].type;
     const cls = combat.slice("UNITCOMBAT_".length).toLowerCase();
-    assert.equal(roleSprite(type, { primary: null }), null);
+    const base = roleSprite(type, { primary: null });
+    assert.ok(base.startsWith(`unit_role_${name.toLowerCase()}_${cls}_`) && base.endsWith("_untrained"), name);
     for (const [primary, p] of PromotionType.entries()) {
       if (!p.type.startsWith("PROMOTION_ARCHETYPE_") || !p.unit_combats[combat]) continue;
       const look = { primary, race: promo("ORC"), metal: 1 };
@@ -114,7 +207,7 @@ test("faction troops keep their body and show every legal primary on the map and
   assert.equal(seen.size, 5 * 8 + 2 * 6 + 5 * 7);
 });
 
-test("every archetype figure has a portrait, an idle strip and three distinct combat poses", () => {
+test("every recruit and archetype figure has a portrait, an idle strip and three distinct combat poses", () => {
   const poses = ["attack", "dodge", "hit"];
   for (const key of Object.keys(SPRITES).filter((k) => k.startsWith("unit_role_"))) {
     const short = key.slice("unit_".length);
@@ -173,7 +266,7 @@ test("map and battle agree on a role, tier and material change independently of 
   const ids = [0, 1, 2, 3].map((metal) => unitStyle(key, warrior, "bannor", { ...look, metal }).id);
   assert.equal(new Set(ids).size, 4);
   assert.ok(!ids.includes(unitStyle(key, axeman, "bannor", look).id));
-  assert.equal(roleSprite(warrior, { ...look, primary: null }), null);
+  assert.equal(roleSprite(warrior, { ...look, primary: null }), "unit_role_dark_elf_warrior_untrained");
   assert.equal(roleSprite(warrior, { ...look, hero: true }), null);
   assert.equal(roleSprite(beastman, look), "unit_role_beastman_melee_witch_hunter");
 });
@@ -227,6 +320,7 @@ function checkIdleDye(key) {
 
 test("weapon dye follows standard and wide sprites into every map and combat idle frame", () => {
   checkIdleDye("unit_role_human_melee_mauler");
+  checkIdleDye("unit_role_human_militia_untrained");
   checkIdleDye("unit_role_ogre_warchief_melee_mauler");
 });
 
@@ -244,6 +338,23 @@ test("individual HD-2D shields stay centred when a figure turns", () => {
   } finally {
     if (savedDocument === undefined) delete globalThis.document;
     else globalThis.document = savedDocument;
+  }
+});
+
+test("a primary seal and a tier shield stay legible together on small and large recruits", () => {
+  for (const key of ["unit_role_fawn_recon_untrained", "unit_role_war_elephant_mounted_melee_untrained"]) {
+    const { w, box } = SPRITES[key];
+    for (const placement of ["corner", "squad", "battle"]) {
+      const marks = [];
+      const ctx = { fillRect(x, y, width, height) {
+        // The shield background is drawn first. The seal is a 21 px square.
+        if (!marks.length || (width === 21 && height === 21)) marks.push([x, x + width]);
+      } };
+      drawInsignia(ctx, { key, tier: 4, seal: "duelist" }, box, placement);
+      assert.equal(marks.length, 2);
+      const [first, second] = marks.sort((a, b) => a[0] - b[0]);
+      assert.ok(first[0] >= 0 && first[1] < second[0] && second[1] <= w, key + " " + placement);
+    }
   }
 });
 

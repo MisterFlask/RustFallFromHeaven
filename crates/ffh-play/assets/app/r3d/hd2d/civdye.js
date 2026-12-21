@@ -1,12 +1,7 @@
-// A civilization's palette on the shared unit figures (docs/HD2D.md, "Civilization dyes"). About a
-// third of the unit art is drawn once per civilization (its warriors, axemen, adepts, horsemen,
-// settlers and workers: `unit_<civ>_<type>`); every other unit is one figure shared by all. The
-// shared troops and civilians below are dyed in their owner's civilization's colours as they load:
-// the cloth of the figure (its saturated pixels outside the skin, leather, wood and gold hues) takes
-// the civilization's main colour where the figure's main cloth hue is, and its second colour where
-// the figure wears another. Figures whose colours are their identity -- monsters, animals, named
-// heroes, elementals, ships, siege engines, equipment, a faith's clergy and the races drawn as such
-// (lizardmen, goblins, frostlings) -- are not dyed (docs/ART.md §7.4).
+// A civilization's palette on shared figures (docs/HD2D.md, "Civilization dyes").
+// unit_art.js dyes the blue cloth of recruits and specialists in their owner's main colour.
+// For other shared art, DYED below lists the units that use both colours. Figures specific
+// to one civilization and named heroes keep their original colours (docs/ART.md §7.4).
 
 /** The civilization's dye, `[main, second]`, picked from its own figures' cloth (the short name of
  *  `civShortName`). */

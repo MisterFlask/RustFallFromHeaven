@@ -142,6 +142,9 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
         "UnitClassType" => {
             let uc = &d.unit_classes[UnitClassType::from_usize(i)];
             j.set("default_unit", Json::opt_idx(uc.default_unit_index));
+            if ffh_core::utils::is_world_unit_class(d, UnitClassType::from_usize(i)) {
+                j.set("world", true);
+            }
         }
         "BuildingClassType" => {
             let bc = &d.building_classes[BuildingClassType::from_usize(i)];
@@ -191,6 +194,14 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
                 j.set("religion", Json::idx(r));
             }
             j.set("tier", u.tier);
+            if u.no_experience {
+                j.set("no_experience", true);
+            }
+            // A recruit preview has no live unit yet. An innate race (e.g. a Centaur)
+            // takes precedence over the civilization's default, just as at unit creation.
+            if let Some(race) = u.free_promotions.keys().find(|&p| u.free_promotions[p] && d.promotions[p].race) {
+                j.set("race", Json::idx(race));
+            }
             if d.engage_rows(UnitType::from_usize(i)).iter().any(|r| r.kind == ActionKind::Heal) {
                 j.set("healer", true);
             }
@@ -376,6 +387,9 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             // The sea's help (units.js): the water plots more a turn its units in boats move.
             let civ = CivilizationType::from_usize(i);
             let c = &d.civilizations[civ];
+            if let Some(race) = c.default_race.filter(|&p| d.promotions[p].race) {
+                j.set("default_race", Json::idx(race));
+            }
             if c.embarked_moves_change != 0 {
                 j.set("embarked_moves_change", c.embarked_moves_change);
             }

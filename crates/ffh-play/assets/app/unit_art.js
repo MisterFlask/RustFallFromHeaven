@@ -1,4 +1,4 @@
-// One figure per body, combat class and primary. The same paint runs at sprite load
+// Recruits show their kit. Specialists show their primary. The same paint runs at sprite load
 // in the portrait, isometric, HD-2D and battle caches. No per-frame pixel reads.
 import { info, tname } from "./state.js";
 import { POSE_WEAPONS } from "./pose_weapons.js";
@@ -14,11 +14,42 @@ const UNIQUE = {
   UNIT_CAMEL_ARCHER: "camel_archer", UNIT_FYRDWELL: "fyrdwell", UNIT_NYXKIN: "nyxkin",
 };
 
+// Before a martial primary supplies the equipment, show the unit's own kit.
+// Unlisted upgrades share a class figure and keep their individual tier badges.
+const RECRUIT = {
+  UNIT_MILITIA: "militia", UNIT_WARRIOR: "warrior", UNIT_AXEMAN: "axeman", UNIT_PHALANX: "phalanx",
+  UNIT_SLINGER: "slinger", UNIT_DWARVEN_SLINGER: "slinger", UNIT_CROSSBOWMAN: "crossbow",
+  UNIT_ARQUEBUS: "arquebus", UNIT_JAVELIN_THROWER: "javelin",
+  UNIT_ASSASSIN: "assassin", UNIT_SHADOW: "assassin", UNIT_DWARVEN_SHADOW: "assassin",
+  UNIT_LIZARDMAN_ASSASSIN: "assassin", UNIT_GHOST: "assassin",
+  UNIT_APPRENTICE: "mystic", UNIT_IMP: "imp",
+  UNIT_DISEASED_CORPSE: "zombie", UNIT_PYRE_ZOMBIE: "pyre", UNIT_DROWN: "drown",
+};
+
+// Distinctive starting outfits, including units gained through spells and cards.
+const RECRUIT_BODY = {
+  UNIT_GOBLIN: "goblin", UNIT_GOBLIN_SCORPION_CLAN: "goblin", UNIT_GRIGORI_MEDIC: "grigori_medic",
+  UNIT_FLAGBEARER: "flagbearer", UNIT_MIMIC: "mimic", UNIT_BLOODPET: "bloodpet",
+  UNIT_LICH: "lich", UNIT_HOMUNCULUS: "homunculus", UNIT_HOST_ILLUSIONIST: "host_illusionist",
+  UNIT_MOBIUS_WITCH: "mobius_witch", UNIT_DAWNBRINGER: "dawnbringer", UNIT_WHISPERER: "whisperer",
+  UNIT_HERALD_OF_AGARES: "herald_of_agares", UNIT_RUNEGUARD: "runeguard",
+};
+
+// These bodies have one drawing. A seal continues to show their martial primary.
+const ONE_FIGURE = {
+  UNIT_CHARIOT: "chariot", UNIT_RATHA: "ratha", UNIT_WAR_ELEPHANT: "war_elephant",
+  UNIT_FAWN: "fawn", UNIT_SATYR: "satyr", UNIT_MINOTAUR: "minotaur",
+  UNIT_AZER: "azer", UNIT_ICE_ELEMENTAL: "ice_elemental", UNIT_MISTFORM: "mistform",
+  UNIT_SPECTRE: "spectre", UNIT_SUCCUBUS: "succubus", UNIT_TAR_DEMON: "tar_demon",
+  UNIT_FROSTLING: "frostling", UNIT_FROSTLING_ARCHER: "frostling", UNIT_FROSTLING_WOLF_RIDER: "frostling",
+  UNIT_GRYPHON_RIDER: "gryphon_rider", UNIT_SPIDERKIN: "spiderkin", UNIT_DAWN_KNIGHT: "dawn_knight",
+  // The card's Witch-Hunter is a unit type in its own right, even before training.
+  UNIT_WITCH_HUNTER: "witch_hunter",
+};
+
 // Keep a distinctive anatomy, vehicle or mount even when its combat class is humanoid.
 const ORIGINAL = new Set([
-  "SPIDERKIN", "FAWN", "SATYR", "SLITHERKING", "MINOTAUR", "MISTFORM", "SPECTRE",
-  "SUCCUBUS", "TAR_DEMON", "CHARIOT", "CHARIOT_SCORPION_CLAN",
-  "WAR_ELEPHANT", "WAR_MACHINE", "GRYPHON_RIDER", "RATHA",
+  "SLITHERKING", "CHARIOT_SCORPION_CLAN", "WAR_MACHINE",
 ].map((s) => "UNIT_" + s));
 
 function roleOf(look) {
@@ -27,19 +58,30 @@ function roleOf(look) {
 }
 
 export function roleSprite(type, look) {
-  const role = roleOf(look);
   const t = info("UnitType", type);
-  if (!role || !t || look.hero || ORIGINAL.has(t.type)) return null;
+  if (!look || !t || look.hero || ORIGINAL.has(t.type)) return null;
   let cls = tname("UnitCombatType", t.unit_combat)?.replace(/^UNITCOMBAT_/, "").toLowerCase();
+  // Learning a mana sphere changes spells, leaving the caster in the same outfit.
+  const sphere = cls === "adept" && tname("PromotionType", look.primary)?.startsWith("PROMOTION_PRIMARY_");
+  const recruit = look.primary == null || sphere;
+  if (recruit && (t.no_experience || info("UnitClassType", t.class)?.world)) return null;
+  const fixed = ONE_FIGURE[t.type];
+  const primary = roleOf(look);
+  if (!recruit && !primary) return null;
+  const role = recruit || fixed ? "untrained" : primary;
   if (cls === "disciple") cls = t.healer ? "healer" : "paladin";
-  // Horse archers can charge in front. Their other rows still call for a crossbow.
-  if (cls === "mounted" && role === "witch_hunter" &&
+  // Horse archers can charge in front. Their other rows still call for a bow.
+  if (cls === "mounted" && (role === "untrained" || role === "witch_hunter") &&
       !t.battle?.engage_rows?.some((row) => row.kind === "Shoot" && row.n > 0)) {
     cls = "mounted_melee";
   }
   const race = tname("PromotionType", look.race)?.replace(/^PROMOTION_/, "").toLowerCase();
   // A captured or converted unit keeps its body. The current owner supplies only the dye.
-  const body = UNIQUE[t.type] ?? race ?? "human";
+  const body = fixed ?? (recruit ? RECRUIT_BODY[t.type] : null) ?? UNIQUE[t.type] ?? race ?? "human";
+  if (recruit && RECRUIT[t.type]) {
+    const kit = `unit_role_${body}_${RECRUIT[t.type]}_untrained`;
+    if (Object.hasOwn(SPRITES, kit)) return kit;
+  }
   const key = `unit_role_${body}_${cls}_${role}`;
   return Object.hasOwn(SPRITES, key) ? key : null;
 }
@@ -70,7 +112,7 @@ export function unitStyle(key, type, civ, look) {
   const drawn = key.startsWith("unit_role_");
   const tier = look && t?.unit_combat != null && t.tier > 0 ? Math.min(4, t.tier) : 0;
   const dye = drawn ? (Object.hasOwn(CIV_DYES, civ) ? civ : null) : dyeFor(key, civ);
-  const seal = !drawn && SEALS[role] ? role : null;
+  const seal = (!drawn || key.endsWith("_untrained")) && SEALS[role] ? role : null;
   const metal = look?.metal || 0;
   if (!dye && !tier && !seal && !metal) return null;
   return withTier({ key, dye, metal, seal, drawn }, tier);
@@ -123,7 +165,7 @@ export function drawInsignia(g, style, [left, , right, bottom], placement = "cor
     // directly under its fighter, even after the figure turns around.
     let x = left;
     if (compact) x = SPRITES[style.key].w / 2 + 9;
-    if (placement === "squad") x = (SPRITES[style.key].w - w) / 2;
+    if (placement === "squad") x = (SPRITES[style.key].w - w) / 2 - (seal ? 12 : 0);
     const y = bottom - h;
     rect("#100d13", x, y, w, h - 3);
     rect("#100d13", x + 4, bottom - 3, w - 8, 3);
@@ -140,11 +182,16 @@ export function drawInsignia(g, style, [left, , right, bottom], placement = "cor
     }
   }
   if (seal) {
-    rect("#151220", right - 21, bottom - 21, 21, 21);
-    rect("#bd914e", right - 19, bottom - 19, 17, 17);
-    rect("#432739", right - 18, bottom - 18, 15, 15);
+    // On the battle line, put the seal by the other foot. In a squad centre
+    // both marks as a pair, or just the seal when the flag carries the tier.
+    let x = right - 21;
+    if (placement === "battle") x = SPRITES[style.key].w / 2 - 29;
+    if (placement === "squad") x = SPRITES[style.key].w / 2 + (tier ? 3 : -11);
+    rect("#151220", x, bottom - 21, 21, 21);
+    rect("#bd914e", x + 2, bottom - 19, 17, 17);
+    rect("#432739", x + 3, bottom - 18, 15, 15);
     SEALS[seal].forEach((row, j) => {
-      for (let i = 0; i < 7; i++) if (row & (64 >> i)) rect("#fff6d5", right - 17 + i * 2, bottom - 17 + j * 2, 2, 2);
+      for (let i = 0; i < 7; i++) if (row & (64 >> i)) rect("#fff6d5", x + 4 + i * 2, bottom - 17 + j * 2, 2, 2);
     });
   }
 }

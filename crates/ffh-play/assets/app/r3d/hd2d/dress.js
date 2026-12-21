@@ -455,7 +455,8 @@ export function bannerKey(atlas, css, civ = null, badge = null) {
   // owner's colour (flags.js: its cloth, field and charge).
   const g = c.getContext("2d", { willReadFrequently: true });
   drawFlag(g, civ, cssHex(css), !!badge);
-  if (badge) drawInsignia(g, badge, [9, 0, 35, 58]);
+  // A primary seal belongs to its fighter, even when everyone shares a tier.
+  if (badge) drawInsignia(g, { tier: badge.tier, metal: badge.metal }, [9, 0, 35, 58]);
   atlas.put(key, c);
   return key;
 }

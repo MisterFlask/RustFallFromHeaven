@@ -18,7 +18,7 @@ const { CARDS, GROUNDS, IMPROVEMENTS, RESOURCES } = await import("../app/r3d/hd2
 const { unitSpriteKeys, civShortName } = await import("../app/iso.js");
 const { stackFigures } = await import("../app/stacks.js");
 const { dyeFor } = await import("../app/r3d/hd2d/civdye.js");
-const { boatCard, dressSpriteStatic, dressSpriteUnits, PX, SQUAD, squadSpots, WONDER, SITE_VIEW, standingSite } = await import("../app/r3d/hd2d/dress.js");
+const { bannerKey, boatCard, dressSpriteStatic, dressSpriteUnits, PX, SQUAD, squadSpots, WONDER, SITE_VIEW, standingSite } = await import("../app/r3d/hd2d/dress.js");
 const { IDLE, IDLE_FRAME, idleCard, idleLayout, SpriteLayer } = await import("../app/r3d/hd2d/sprites.js");
 const { plotMoods, moodEmitters, M, CIV_MOOD, RELIGION_MOOD, combine } = await import("../app/r3d/hd2d/mood.js");
 const { CLIFF } = await import("../app/r3d/hd2d/config.js");
@@ -265,6 +265,27 @@ test("a field standard can carry a shared tier and metal without losing individu
     assert.deepEqual(drawn.map((s) => s.tier), [2, 2]);
   } finally {
     St.setData(data);
+  }
+});
+
+test("the shared flag never borrows the first fighter's primary seal", () => {
+  const saved = globalThis.OffscreenCanvas;
+  const render = (seal) => {
+    const pixels = [];
+    globalThis.OffscreenCanvas = class {
+      constructor(w, h) { this.height = h; }
+      getContext() {
+        return { canvas: this, fillRect(...args) { pixels.push([this.fillStyle, ...args]); } };
+      }
+    };
+    const key = bannerKey({ has: () => false, put() {} }, "#b3262a", "bannor", { tier: 3, metal: 2, seal });
+    return { key, pixels };
+  };
+  try {
+    assert.deepEqual(render("duelist"), render(null));
+  } finally {
+    if (saved === undefined) delete globalThis.OffscreenCanvas;
+    else globalThis.OffscreenCanvas = saved;
   }
 });
 

@@ -67,25 +67,37 @@ gates Physician.
   for all seven mounted primaries. The first two use swords as Witch Hunters,
   and the other three use crossbows. These figures stay with the unit when
   it changes hands.
-- Untrained units keep their original art. Heroes, animals, siege engines and
-  other bodies without a matching figure retain their art and display a small
-  seal for a martial primary. Arcane spheres keep their existing icons.
+- Before choosing a primary, a recruit carries its starting equipment. A
+  Militia soldier has a spear, a Warrior has a club and a Mystic carries a
+  book. Upgrades in the same line can share an outfit. The shield shows their
+  tier. A new martial primary replaces the recruit with its specialist figure.
+  Learning a mana sphere keeps the caster's outfit and the sphere's icon.
+- A production order or tech preview uses the unit type's innate race first,
+  then the civilization's default. Existing units always use their actual race.
+  A captured Warrior keeps its body even when a new owner changes the dye.
+- Nineteen special units, including the War Elephant, Gryphon Riders and
+  the Witch-Hunter from the Prophet card, use a single figure and show their
+  martial primary with a seal. This keeps the mount or signature equipment
+  visible through training. Heroes, world units, guards without experience,
+  animals and siege engines keep their original recruit art.
 - A shield shows one to four bars for the unit type’s tier. Gaining experience
   alone never changes that mark. A separate strip shows equipped bronze, iron
   (steel blue) or mithril (turquoise). The same colours tint exposed weapon
   metal. The strip stays visible with a stowed weapon.
-- On the HD-2D map, a lone archetype figure or a fully visible group with one
-  owner, tier and metal wears the shield on the field standard. Mixed groups
-  and home garrisons keep a shield at each fighter’s feet. Combat and the
-  isometric map always use individual shields.
+- On the HD-2D map, a field standard can carry the shield for one fighter
+  or a fully visible group of recruits and specialists sharing an owner, tier
+  and metal. Mixed groups and home garrisons keep a shield at each fighter’s
+  feet. A role seal always stays with its fighter. Combat and the isometric
+  map always use individual shields.
 
-The art lives in `tools/m7/roster/units/unit_role_*.png`. Each filename encodes
-the body, class and primary. `assets/app/unit_art.js` resolves the figure and
-paints the variants when the client loads a sprite. Each of the 386 figures
-has a separate attack, hit and dodge in `assets/app/pose/`. A healer uses the
-attack drawing for its action. The asset tests check the six complete sets
-and the twelve unit-specific sets against the promotion data. They also
-check the portrait, idle strip and combat poses for every figure.
+The art lives in `tools/m7/roster/units/unit_role_*.png`. Recruit filenames end
+in `_untrained` and identify the body and starting equipment. Specialist filenames
+identify the body, class and primary. `assets/app/unit_art.js` selects and paints
+the figure at load time. All 156 recruit figures and 386 specialists have separate
+attack, hit and dodge drawings in `assets/app/pose/`. A healer uses the attack
+drawing for its action. The asset tests check the six complete sets and twelve
+unit-specific sets against the promotion data. They also check the portrait,
+idle strip and combat poses for every figure.
 
 ## Martial archetypes
 
