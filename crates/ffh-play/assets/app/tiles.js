@@ -237,6 +237,9 @@ export const TERRAIN_COLORS = {
   TERRAIN_CRATER: "#5c5650",
 };
 
+/** The minimap's water at Armageddon counter 100 (map.js drawMini). */
+export const DOOM_SEA_COLORS = { TERRAIN_COAST: "#7a1c28", TERRAIN_OCEAN: "#4a0f1c" };
+
 /** Sea Ice (the Illians' Frozen Passage; the map's `sea_ice` layer): the flat renderers' tint. */
 export const SEA_ICE_COLOR = "#c4dceb";
 

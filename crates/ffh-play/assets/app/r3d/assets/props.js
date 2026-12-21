@@ -2495,7 +2495,9 @@ function cropRow(mb, L, hw, crest, tone) {
  *  lifting one. */
 function buildBeds(mb, r, variant) {
   const rows = variant + 1, gap = 1 / 14, L = 0.2, n = 5;
-  const greens = ["#46682a", "#527430", "#5c7e36", "#3e6028"].map((c) => J(c, r, 0.05));
+  // (Muted: the scene's light and grade brighten them, and a stronger green broke into neon stripes
+  // against the dark soil zoomed out, on hell's ground most.)
+  const greens = ["#4a5433", "#535d39", "#5b6540", "#434d2f"].map((c) => J(c, r, 0.05));
   mb.mat = MAT.FOLIAGE;
   for (let j = 0; j < rows; j++) {
     const crest = [];

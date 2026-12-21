@@ -410,6 +410,21 @@ test("strategic zoom only repeats an owner's label for a detached or focused sta
   assert.ok(put(pin(560, 135)), "a separate front");
 });
 
+test("the strategic view names only enemies and the stack in focus, and drops the small marks", async () => {
+  const { namesOwner, smallMarkAlpha } = await import("../app/r3d/hud.js");
+  const pin = (rel, o = {}) => ({ s: { picked: !!o.picked }, rel, hovered: !!o.hovered });
+  assert.ok(namesOwner(pin("enemy")));
+  for (const rel of ["own", "peace", "ally"]) {
+    assert.ok(!namesOwner(pin(rel)), rel);
+    assert.ok(namesOwner(pin(rel, { picked: true })) && namesOwner(pin(rel, { hovered: true })), rel);
+  }
+  assert.equal(smallMarkAlpha(96), 1);
+  assert.equal(smallMarkAlpha(72), 1);
+  assert.ok(smallMarkAlpha(56) > 0.3 && smallMarkAlpha(56) < 0.9);
+  assert.ok(smallMarkAlpha(40) < 0.05);
+  assert.equal(smallMarkAlpha(28), 0);
+});
+
 test("an army beside a city keeps the nameplate clear when its own front is open", async () => {
   const { OwnerLabelLayout } = await import("../app/r3d/hud.js");
   const { world, map, view } = garrisonScene(riders, { field: true });

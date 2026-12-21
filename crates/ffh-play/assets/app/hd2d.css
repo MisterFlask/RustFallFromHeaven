@@ -828,8 +828,15 @@ html.iso.hd2d .title-status:empty { display: none; }
   html.iso.hd2d .iso-card-mid.has-gallery { width: min(320px, 38%); }
   html.iso.hd2d .iso-name { font-size: 16px; line-height: 20px; }
   html.iso.hd2d .iso-card-mid:not(.has-gallery) {
-    display: grid; grid-template-columns: 1fr 1fr; align-content: center; align-items: center;
+    display: grid; grid-template-columns: 1fr 1fr; align-content: safe center; align-items: center;
     column-gap: 8px;
+    /* Each row keeps its content's height, and a column taller than the card scrolls: shrunk rows
+       drew the seals over the battle line and the plot's other units. */
+    grid-auto-rows: max-content; overflow: hidden auto; scrollbar-width: thin;
+  }
+  /* A long row of seals gets a wider column, so it stays one row. */
+  @media (min-width: 991px) {
+    html.iso.hd2d .iso-card-mid:not(.has-gallery):has(.seals > :nth-child(7)) { width: 268px; }
   }
   html.iso.hd2d .iso-card-mid > :is(.iso-name, .seals, .section),
   html.iso.hd2d .iso-plate .siege-status { grid-column: 1 / -1; }

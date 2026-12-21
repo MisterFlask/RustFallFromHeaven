@@ -26,6 +26,27 @@ import { ISO_TABLES } from "../iso.js";
 import { SPRITES } from "../iso/sprites.js";
 
 const FONT = "system-ui, 'DejaVu Sans', 'Segoe UI', sans-serif";
+/** The names on the map (cities, Wonders, armies' owners): the interface's lettering (hd2d.css
+ *  --iso-font). Numbers keep the plain face, which reads better small. */
+const NAME_FONT = "Vollkorn, 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif";
+let nameFontAsked = false;
+/** A canvas does not wait for a web font: ask for its weights once and draw again when they come. */
+function askNameFont(redraw) {
+  if (nameFontAsked || typeof document === "undefined" || !document.fonts?.load) return;
+  nameFontAsked = true;
+  Promise.all([400, 600, 700].map((w) => document.fonts.load(`${w} 14px Vollkorn`))).then(redraw, () => {});
+}
+
+/** How strongly the terrain map shows its small marks (resource pins, whole guard pips) at `ts` px
+ *  a plot: whole at the play zoom, gone on the strategic view, where they would cover the land. */
+export function smallMarkAlpha(ts) {
+  const t = Math.max(0, Math.min(1, (ts - 38) / 32));
+  return t * t * (3 - 2 * t);
+}
+
+/** Whether a stack's owner is named beside its shield on the strategic view: only the stack picked
+ *  or pointed at, and enemies. Elsewhere the shield's colour says whose it is. */
+export const namesOwner = (pin) => !!pin.s.picked || !!pin.hovered || pin.rel === "enemy";
 
 /** The stack tags' and plates' colours by the owner's relation to the viewer (stacks.js
  *  `relationOf`): [body, rim]. */
@@ -215,6 +236,7 @@ function drawHudParts(r3d, cam) {
   if (!v.map || !r3d.world) return;
   const ts = r3d.ts;
   const mine = me()?.player;
+  askNameFont(() => v.request?.());
   const inView = (p, m = 40) => p && p.x > -m && p.y > -m && p.x < v.vw + m && p.y < v.vh + m;
 
   // The city works through the ground itself. World labels, force badges and resource
@@ -277,7 +299,10 @@ function drawHudParts(r3d, cam) {
   // read where the props disappear among the rocks and shrubs (F12); dimmed on remembered (fogged)
   // plots, as the city plates are. Fog of war is intact: the server sends -1 for unrevealed plots
   // and the remembered bonus for fogged ones.
-  if (ts >= 36 && v.map.bonus && (r3d.resourceChips?.() ?? true)) {
+  // On the terrain map they fade out on the way to the strategic view (`smallMarkAlpha`); the other
+  // layers keep them.
+  const small = r3d.mode === "hd2d" && v.layer === "terrain" ? smallMarkAlpha(ts) : 1;
+  if (ts >= 36 && small > 0.05 && v.map.bonus && (r3d.resourceChips?.() ?? true)) {
     const map = v.map;
     const rr = r3d.visibleRect(cam);
     // On the terrain map the sprite does most of the work close in. Leave the pin
@@ -309,7 +334,7 @@ function drawHudParts(r3d, cam) {
         const mk = resourceMarker(type, dname("BonusType", b), rad, dpr);
         // Keep the disc clear of owner names. The thin stem can cross one.
         taken?.add([p.x - mk.ox, p.y - mk.oy, p.x + mk.ox, p.y - mk.oy + 2 * mk.ox]);
-        g.globalAlpha = fogged ? 0.55 : compact && !type.startsWith("BONUS_MANA") ? 0.88 : 1;
+        g.globalAlpha = small * (fogged ? 0.55 : compact && !type.startsWith("BONUS_MANA") ? 0.88 : 1);
         g.drawImage(mk, Math.round((p.x - mk.ox) * dpr), Math.round((p.y - mk.oy) * dpr));
       }
     }
@@ -319,7 +344,8 @@ function drawHudParts(r3d, cam) {
   // Zoomed far out the figures are too small to tell apart: each stack also gets a counter, a
   // small shield in its owner's colour on a stem over the figure (the strategy map's pieces),
   // carrying the stack's force (blank for a stack without force); its outline says the relation,
-  // triangles over an enemy's its threat. Beside it, its owner by name (`drawOwnerLabels`).
+  // triangles over an enemy's its threat. Beside an enemy's, the picked one and the one pointed at,
+  // its owner by name (`drawOwnerLabels`).
   // Leave the shields in place. Choose a side for the names after the city plates have
   // claimed their space, so a wide city name or Wonder can't cut an owner's name in half.
   const pins = [];
@@ -424,7 +450,9 @@ function drawHudParts(r3d, cam) {
     const col = T.playerColor(city.owner, S.players.get(city.owner)?.barbarian);
     const seen = city.visible !== false;
     const fs = Math.max(10, Math.min(15, Math.round(ts * 0.15)));
-    g.font = `600 ${fs}px ${FONT}`;
+    // (The serif's letters are smaller for their size: a pixel more.)
+    const nameFont = `600 ${fs + 1}px ${NAME_FONT}`;
+    g.font = nameFont;
     const name = ts >= 40 ? (city.name ?? "") + outpostTag(city) + plateTag(city) : "";
     const tw = g.measureText(name).width;
     const sizeR = fs * 0.78;
@@ -471,7 +499,7 @@ function drawHudParts(r3d, cam) {
     }
     g.fillText(sizeStr, x + sizeR + 1, p.y + 0.5);
     if (name) {
-      g.font = `600 ${fs}px ${FONT}`;
+      g.font = nameFont;
       g.fillStyle = city.owner === mine ? "#ffe9a8" : "#efe6d4";
       g.textAlign = "left";
       g.fillText(name, x + sizeR * 2 + 4 + pad, p.y + 0.5);
@@ -497,8 +525,11 @@ function drawHudParts(r3d, cam) {
     }
     // City guards (guard_view.js): a pip a guard place, filled by a living guard's HP left, an
     // empty outline for a fallen one.
+    // On the strategic view a garrison at full strength shows none (`smallMarkAlpha`).
     const pips = platePips(city);
-    if (pips.length) {
+    const pipAlpha = ring || pips.some((q) => q.fallen || q.pct < 100) ? 1 : small;
+    if (pips.length && pipAlpha > 0.05) {
+      g.globalAlpha = (seen ? 1 : 0.7) * pipAlpha;
       const tw2 = Math.max(5, fs * 0.5);
       const th2 = Math.max(7, fs * 0.72);
       const gap = 3;
@@ -524,6 +555,7 @@ function drawHudParts(r3d, cam) {
         }
         sx += tw2 + gap;
       }
+      g.globalAlpha = seen ? 1 : 0.7;
     }
     if (city.capital) {
       labels.add([x, y - fs, x + sizeR * 2 + 2, y]);
@@ -541,7 +573,7 @@ function drawHudParts(r3d, cam) {
     if (wfs) {
       const tier = city.stronghold && city.wonder_band ? ["I", "II", "III"][Math.min(2, Math.max(0, city.wonder_band - 1))] : "";
       const wname = ts >= 36 ? `✦ ${dname("TechType", city.wonder)}${tier ? ` · ${tier}` : ""}` : `✦${tier ? ` ${tier}` : ""}`;
-      g.font = `700 ${wfs}px ${FONT}`;
+      g.font = `700 ${wfs + 1}px ${NAME_FONT}`;
       const wtw = g.measureText(wname).width;
       const wpad = Math.max(6, Math.round(wfs * 0.6));
       const ww = wtw + wpad * 2;
@@ -563,7 +595,7 @@ function drawHudParts(r3d, cam) {
       g.strokeStyle = "#f4c85a";
       roundRect(g, wx, wy, ww, wh, wh / 2);
       g.stroke();
-      g.font = `700 ${wfs}px ${FONT}`;
+      g.font = `700 ${wfs + 1}px ${NAME_FONT}`;
       g.fillStyle = "#ffe89e";
       g.textAlign = "center";
       g.textBaseline = "middle";
@@ -763,8 +795,8 @@ export function cityPlateLayout(city, fs, desired, feet) {
   return { h, wfs, above, centre };
 }
 
-/** Keep every shield. Label nearby armies of one owner at their strongest stack with room
- *  for a name. The selection and hover come first, then threats, visitors and our own stacks. */
+/** Keep every shield. Name the owners `namesOwner` allows, nearby armies of one owner at their
+ *  strongest stack with room for a name. The selection and hover come first, then threats, visitors and our own stacks. */
 function drawOwnerLabels(g, pins, fs, taken) {
   const priority = (p) => p.s.picked ? 0 : p.hovered ? 1 : p.rel === "enemy" ? 2 : p.rel === "own" ? 4 : 3;
   pins.sort((a, b) => priority(a) - priority(b) || b.level - a.level || b.force - a.force);
@@ -773,10 +805,11 @@ function drawOwnerLabels(g, pins, fs, taken) {
   g.textAlign = "left";
   g.textBaseline = "middle";
   for (const p of pins) {
+    if (!namesOwner(p)) continue;
     const lines = ownerLines(p.s.top.owner);
     if (!lines.length) continue;
     const two = lines.length > 1;
-    const fonts = lines.map((_, j) => (j === 0 && two ? `600 ${fs}px ${FONT}` : `400 ${fs - (two ? 1 : 0)}px ${FONT}`));
+    const fonts = lines.map((_, j) => (j === 0 && two ? `600 ${fs + 1}px ${NAME_FONT}` : `400 ${fs + (two ? 0 : 1)}px ${NAME_FONT}`));
     let tw = 0;
     lines.forEach((t, j) => {
       g.font = fonts[j];

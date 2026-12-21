@@ -484,6 +484,8 @@ export function drawHarbourMark(g, city, cx, cy, r, u = 1) {
 export const SEA_LOOK = {
   name: {
     color: "#efe4c6",
+    // How much stronger the names are lettered on the blood-red sea of Armageddon counter 100.
+    doomLift: 0.25,
     on: { far: 0.5, close: 0.16, farTs: 40, closeTs: 168 },
     off: { far: 0.26, farTs: 28, untilTs: 50 },
   },

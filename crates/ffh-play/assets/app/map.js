@@ -1853,6 +1853,12 @@ export class MapView {
     }
     const map = this.map;
     if (!map) return;
+    // The sea reddens with the Armageddon counter, as on the HD-2D map (its `doom`).
+    const doom = Math.round((this.r3d?.doom?.().land ?? 0) * 20) / 20;
+    if (this.miniDoom !== doom) {
+      this.miniDoom = doom;
+      this.miniImage = null;
+    }
     if (!this.miniImage) {
       const img = new ImageData(map.w, map.h);
       const rgb = (css) => {
@@ -1866,7 +1872,11 @@ export class MapView {
           const o = ((map.h - 1 - y) * map.w + x) * 4;
           let col = null;
           if (map.vis[k] > 0) {
-            col = rgb(map.sea_ice?.[k] === 1 ? T.SEA_ICE_COLOR : T.terrainColor(tname("TerrainType", map.terrain[k])));
+            const terrain = tname("TerrainType", map.terrain[k]);
+            const ice = map.sea_ice?.[k] === 1;
+            col = rgb(ice ? T.SEA_ICE_COLOR : T.terrainColor(terrain));
+            const blood = !ice && doom > 0 ? T.DOOM_SEA_COLORS[terrain] : null;
+            if (blood) col = rgb(blood).map((v, i) => Math.round(col[i] + (v - col[i]) * doom));
             if (map.owner[k] >= 0) {
               const pc = rgb(ownerColor(map.owner[k]));
               col = col.map((v, i) => Math.round(v * 0.4 + pc[i] * 0.6));
