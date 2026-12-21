@@ -205,7 +205,7 @@ impl Game {
         self.group_plot(g)
     }
 
-    /// Whether `name` is an auto-generated default name (`"1st Squad"`, `"2nd Army"`, ...).
+    /// Whether `name` is an auto-generated default name (`"1st Group"`, `"2nd Army"`, ...).
     pub(crate) fn is_default_ordinal_name(name: &str, kind: &str) -> bool {
         let Some(prefix) = name.strip_suffix(&format!(" {kind}")) else {
             return false;
@@ -227,12 +227,12 @@ impl Game {
         (1..).map(|n| format!("{} {kind}", ordinal(n))).find(|n| !taken.contains(n)).expect("a free name")
     }
 
-    /// A new group of `p`: land groups start as `"Nth Squad"` (promoted to `"Nth Army"` when
+    /// A new group of `p`: land groups start as `"Nth Group"` (renamed `"Nth Army"` when
     /// formed into an army under Military State); fleets start as `"Nth Fleet"`, numbered apart.
     fn army_create(&mut self, p: PlayerId, domain: ArmyDomain) -> ArmyId {
         self.players[p].army_count += 1;
         let kind = match domain {
-            ArmyDomain::Land => "Squad",
+            ArmyDomain::Land => "Group",
             ArmyDomain::Sea => "Fleet",
         };
         let name = self.next_ordinal_name(p, kind);
@@ -246,7 +246,7 @@ impl Game {
     fn army_delete(&mut self, a: ArmyId) {
         let owner = self.armies[a].owner;
         // Its muster ends: its picks are withdrawn (muster.rs).
-        self.army_muster_end(a, "the army is gone");
+        self.army_muster_end(a, "the group is gone");
         self.army_waypoints_gone(a);
         self.armies.remove(a);
         self.players[owner].armies.retain(|&x| x != a);
@@ -262,7 +262,7 @@ impl Game {
     /// Army `from` of `p` was merged into army `to`: the fleets escorting it escort `to`, and the
     /// waypoints naming it name `to`. Its muster ends (`to` keeps its own order).
     fn army_redirect(&mut self, p: PlayerId, from: ArmyId, to: ArmyId) {
-        self.army_muster_end(from, "the army merged");
+        self.army_muster_end(from, "the group merged");
         self.fleet_target_gone(p, from, Some(to));
         self.army_waypoints_redirect(p, from, to);
     }
@@ -458,10 +458,10 @@ impl Game {
                 return Err("not your unit");
             }
             let Some(domain) = self.unit_army_domain(u) else {
-                return Err("heroes, summons, animals and ships without a strength or cargo room are not in armies or fleets");
+                return Err("heroes, summons, animals and ships without a strength or cargo room are not in groups or fleets");
             };
             if units.first().is_some_and(|&f| self.unit_army_domain(f) != Some(domain)) {
-                return Err("ships serve in fleets, land units in armies: not both at once");
+                return Err("ships serve in fleets, land units in groups: not both at once");
             }
             let q = self.unit_plot_opt(u).ok_or("a unit is not on the map")?;
             if plot.is_some_and(|x| x != q) {
@@ -537,16 +537,16 @@ impl Game {
     /// Whether `units` may join army `into` ([`Game::army_join`]), else why not.
     fn army_check_join(&self, p: PlayerId, units: &[UnitId], into: ArmyId) -> ArmyResult {
         if !self.armies.contains(into) || self.armies[into].owner != p {
-            return Err("no such army");
+            return Err("no such group");
         }
         let plot = self.army_units_plot(p, units)?;
         if self.army_plot(into) != Some(plot) {
-            return Err("the army is not on their plot");
+            return Err("the group is not on their plot");
         }
         if self.unit_army_domain(units[0]) != Some(self.armies[into].domain) {
-            return Err("ships serve in fleets, land units in armies");
+            return Err("ships serve in fleets, land units in groups");
         }
-        self.armies[into].group.ok_or("the army has no group")?;
+        self.armies[into].group.ok_or("the group is not on the map")?;
         Ok(())
     }
 
@@ -554,16 +554,16 @@ impl Game {
     /// ending waypoints: the explicit join, `into` keeping its name, order and counters.
     pub(crate) fn army_join_units(&mut self, p: PlayerId, units: &[UnitId], into: ArmyId) -> ArmyResult {
         if !self.armies.contains(into) || self.armies[into].owner != p {
-            return Err("no such army");
+            return Err("no such group");
         }
         let plot = self.army_units_plot(p, units)?;
         if self.army_plot(into) != Some(plot) {
-            return Err("the army is not on their plot");
+            return Err("the group is not on their plot");
         }
         if self.unit_army_domain(units[0]) != Some(self.armies[into].domain) {
-            return Err("ships serve in fleets, land units in armies");
+            return Err("ships serve in fleets, land units in groups");
         }
-        let grp = self.armies[into].group.ok_or("the army has no group")?;
+        let grp = self.armies[into].group.ok_or("the group is not on the map")?;
         let mut left: Vec<ArmyId> = Vec::new();
         for &u in units {
             if let Some(a) = self.units[u].army.filter(|&a| a != into) {
@@ -585,7 +585,7 @@ impl Game {
     /// Merges army `from` into army `into` (both `p`'s, on one plot).
     pub fn army_merge(&mut self, p: PlayerId, from: ArmyId, into: ArmyId) -> ArmyResult {
         if from == into || !self.armies.contains(from) || self.armies[from].owner != p {
-            return Err("no such armies");
+            return Err("no such groups");
         }
         let units = self.army_units(from);
         self.army_join(p, &units, into)
@@ -622,7 +622,7 @@ impl Game {
     /// Renames army `a`.
     pub fn army_rename(&mut self, p: PlayerId, a: ArmyId, name: &str) -> ArmyResult {
         if !self.armies.contains(a) || self.armies[a].owner != p {
-            return Err("no such army");
+            return Err("no such group");
         }
         let name = name.trim();
         if name.is_empty() || name.chars().count() > 40 {
@@ -636,9 +636,9 @@ impl Game {
     /// `p` (a move order) and join its garrison there.
     pub fn army_disband(&mut self, p: PlayerId, a: ArmyId) -> ArmyResult {
         if !self.armies.contains(a) || self.armies[a].owner != p {
-            return Err("no such army");
+            return Err("no such group");
         }
-        let plot = self.army_plot(a).ok_or("the army is not on the map")?;
+        let plot = self.army_plot(a).ok_or("the group is not on the map")?;
         let here = self.map.plots[plot].plot_city.filter(|&c| self.cities.contains(c) && self.cities[c].owner == p);
         let fleet = self.armies[a].domain == ArmyDomain::Sea;
         let target = match here {
@@ -650,7 +650,7 @@ impl Game {
             return Err("you have no port to sail to");
         }
         // Disbanded, it musters no more (muster.rs).
-        self.army_muster_end(a, "the army disbanded");
+        self.army_muster_end(a, "the group disbanded");
         self.armies[a].station = Station::None;
         let Some(c) = target else { return Err("you have no city to go to") };
         // Disbanded, it is no waypoint (waypoint.rs).
@@ -693,7 +693,7 @@ impl Game {
     /// the gold lasts. Returns how many were upgraded.
     pub fn army_upgrade_all(&mut self, p: PlayerId, a: ArmyId) -> Result<i32, &'static str> {
         if !self.armies.contains(a) || self.armies[a].owner != p {
-            return Err("no such army");
+            return Err("no such group");
         }
         let mut done = 0;
         for u in self.army_upgrade_order(a) {
@@ -715,11 +715,11 @@ impl Game {
         self.players[p].cities.iter().copied().min_by_key(|&c| (self.plot_distance(x, y, self.cities[c].x, self.cities[c].y), c))
     }
 
-    /// An army's name in messages ("the 2nd Army"; "an army" when it is gone).
+    /// An army's name in messages ("the 2nd Army"; "a group" when it is gone).
     pub fn army_display_name(&self, a: ArmyId) -> String {
         match self.armies.get(a) {
             Some(army) => format!("the {}", army.name),
-            None => "an army".to_string(),
+            None => "a group".to_string(),
         }
     }
 

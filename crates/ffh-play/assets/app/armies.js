@@ -1,7 +1,7 @@
-// Armies (this game's own rules, docs/ARMIES.md): the Armies screen (F5) and the city screen's
+// Groups and armies (this game's own rules, docs/ARMIES.md): the Military screen (F5) and the city screen's
 // garrison line.
 //
-// Land combat units serve in armies (named, moving as one) or in a city's garrison. A unit a city
+// Land combat units serve in groups (named, moving as one) or in a city's garrison. A unit a city
 // trains appears in its city, in its garrison, as any unit. The `armies` query lists the armies
 // and the garrisons; the buttons send `army_rename`, `army_upgrade` and `army_disband`, which the
 // server checks.
@@ -25,12 +25,11 @@
 // `kind: "muster"`) with End muster (`army_station` with no station). The dialog sends
 // `army_muster` (the pending picks) and `army_muster_remove` (an order taken off).
 //
-// Military State (docs/MUSTER.md, sections 4 to 8): the screen's head shows the commissions in use
+// Military State (docs/MUSTER.md, sections 4 to 8): the screen's head shows the armies in use
 // (`commissions`, under the civic) and the soldiers' upkeep curve (`soldiers`), each with its
-// calculation (calc.js). A land army's card has Commission / Remove commission (`commission`:
-// `army_commission`, `army_decommission`). Military State lists troops by army and
-// shows which soldiers currently serve with a hero. Only the map's Hero squads
-// board arranges those soldiers. The Muster dialog covers the pool and places.
+// calculation (calc.js). A land group's card has Form army / Dissolve army (`commission`:
+// `army_commission`, `army_decommission`). An army's card lists its soldiers and which of
+// them serve with a hero; a group's has its squad board. The Muster dialog covers the pool and places.
 
 import * as api from "./api.js";
 import { S, dname, cityAt, me, emit } from "./state.js";
@@ -46,27 +45,33 @@ import { caravanStationValue, caravanStation } from "./trade_view.js";
 import { guardsEntry } from "./guard_view.js";
 import { withCalc } from "./calc.js";
 
-// ---- the rules, in the help display (help.js; the Armies screen's (i) opens it) ---------------
+// ---- the rules, in the help display (help.js; the Military screen's (i) opens it) ---------------
 
 addHelp({
   id: "armies",
   group: "Game options",
-  title: "Armies and garrisons",
+  title: "Groups, armies and garrisons",
   body: () => [
-    h("p", "Land combat units serve in armies, which move as one, or in a city's garrison. Heroes, summons and animals move on their own."),
-    h("h4", "Forming armies"),
+    h("p", "Land combat units serve in groups, which move as one, or in a city's garrison. Heroes, summons and animals move on their own."),
+    h("h4", "Groups"),
     h(
       "ul",
-      h("li", "Units outside your cities form armies: select some and choose Form a new army. An army can merge into another."),
-      h("li", "In a city, an army's units can join its garrison; a garrison unit that leaves the city forms an army again. A disbanded army marches to the nearest of your cities and joins its garrison there."),
+      h("li", "Units outside your cities form groups: select some and choose Form a new group. A group can merge into another. Its squads (1 to 5 soldiers who battle together) are yours to arrange."),
+      h("li", "In a city, a group's units can join its garrison; a garrison unit that leaves the city forms a group again. A disbanded group marches to the nearest of your cities and joins its garrison there."),
+    ),
+    h("h4", "Armies"),
+    h(
+      "ul",
+      h("li", "Under Military State, Form army turns a group into an army. The game forms an army's squads at each battle and promotes its soldiers."),
+      h("li", "Dissolve army turns it back into a group."),
     ),
     h("h4", "Besieged cities"),
-    h("ul", h("li", "An army in a besieged city can only leave to attack until the siege is lifted.")),
+    h("ul", h("li", "A group in a besieged city can only leave to attack until the siege is lifted.")),
     h("h4", "Fleets"),
     h(
       "ul",
       h("li", "Warships and transport ships serve in fleets that move together. A ship at sea forms its own fleet; a ship in port outside a fleet acts alone. Fleets use naval range and wear."),
-      h("li", "Standing orders (Armies screen): Patrol a sea within range sends the fleet to the nearest tile of that sea to begin patrolling. Escort an army or fleet follows it onto water tiles whenever within reach that turn. Any manual move cancels the standing order."),
+      h("li", "Standing orders (Military screen): Patrol a sea within range sends the fleet to the nearest tile of that sea to begin patrolling. Escort a group or fleet follows it onto water tiles whenever within reach that turn. Any manual move cancels the standing order."),
       h("li", "Disbanding a fleet sends its ships to your nearest port as individual vessels."),
     ),
     h("h4", "Muster"),
@@ -77,7 +82,7 @@ addHelp({
     h("h4", "Waypoints"),
     h(
       "ul",
-      h("li", "A city's waypoint can target one of your armies, a fleet (for coastal cities), or a tile. Set it on the city screen or via Cities… on an army card [F5]."),
+      h("li", "A city's waypoint can target one of your groups, a fleet (for coastal cities), or a tile. Set it on the city screen or via Cities… on a group card [F5]."),
       ...WAYPOINT_RULES.map((t) => h("li", t)),
     ),
   ],
@@ -85,9 +90,9 @@ addHelp({
 
 /** The Muster order's rules, bare, for the help and the dialog's tooltip (docs/MUSTER.md, 3). */
 export const MUSTER_RULES = [
-  "An army in one of your cities can muster: pick units the city can train, and each one joins the army when trained.",
+  "A group in one of your cities can muster: pick units the city can train, and each one joins the group when trained.",
   "Each pick is an order at the head of the city's queue, ahead of its own production, and paid by that city.",
-  "Moving the army ends the muster. Unfinished orders are withdrawn; their production stays in the city.",
+  "Moving the group ends the muster. Unfinished orders are withdrawn; their production stays in the city.",
 ];
 
 /** The tooltip of End muster. */
@@ -164,7 +169,7 @@ export function musterPendingState(r, pending) {
 /** The Muster dialog of land army `armyId` (docs/MUSTER.md, section 10): where it stands, its
  *  units by type, who pays, its orders (each with ✕), what the city can train (each with +), the
  *  pending picks, and Muster / End muster / Close. It re-reads the `muster` query after every
- *  command; `changed` runs after each (the Armies screen re-reads itself). */
+ *  command; `changed` runs after each (the Military screen re-reads itself). */
 export async function openMuster(armyId, changed = () => {}) {
   const m = openModal({ title: "Muster", body: [h("p.dim", "…")], tag: "muster", className: "muster-dialog", help: "armies", buttons: [{ label: "Close", value: null }] });
   /** The pending picks: unit types in the order they were added. */
@@ -325,7 +330,7 @@ function setTitle(m, text) {
   if (t) t.textContent = text;
 }
 
-/** Military State shows a whole army and an optional roster. Companions still
+/** An army's card shows its roster, not squads (they are formed at each battle). Companions still
  *  count towards their parent army's places, even while serving with a hero. */
 const rosterOpen = new Set();
 
@@ -351,7 +356,7 @@ function rosterView(a, reload) {
   return roster;
 }
 
-/** The armies whose squad board is open on the Armies screen (kept when the screen is re-read). */
+/** The armies whose squad board is open on the Military screen (kept when the screen is re-read). */
 const squadsOpen = new Set();
 
 /** Squads (docs/ENGAGEMENTS.md, "Squads"): army `a`'s squads as a board under a fold, or null;
@@ -373,9 +378,9 @@ function squadsView(a, reload) {
 
 /** The waypoint rules, bare, for the help and the city screen's tooltip. */
 export const WAYPOINT_RULES = [
-  "Units trained in the city automatically move toward the waypoint. Army/fleet waypoints send eligible units; tile waypoints send combat units (land units to land, ships to water).",
-  "While en route, a unit does not belong to an army or garrison. Giving it any manual order cancels its waypoint.",
-  "On arrival, it joins the target army (or, on a tile, your oldest army or city garrison there); otherwise it stands alone. If no path exists, it waits for orders.",
+  "Units trained in the city automatically move toward the waypoint. Group and fleet waypoints send eligible units; tile waypoints send combat units (land units to land, ships to water).",
+  "While en route, a unit does not belong to a group or garrison. Giving it any manual order cancels its waypoint.",
+  "On arrival, it joins the target group (or, on a tile, your oldest group or city garrison there); otherwise it stands alone. If no path exists, it waits for orders.",
   "In a governed city, only units from your empire orders follow the waypoint.",
 ];
 
@@ -447,10 +452,10 @@ export function waypointView(c, reload, close) {
   );
 }
 
-/** The armies whose Cities… checklist is open on the Armies screen (kept when it is re-read). */
+/** The armies whose Cities… checklist is open on the Military screen (kept when it is re-read). */
 const waypointsOpen = new Set();
 
-/** Army or fleet `a`'s waypoint lines on the Armies screen: `Waypoint of: …` with Cities… (a
+/** Army or fleet `a`'s waypoint lines on the Military screen: `Waypoint of: …` with Cities… (a
  *  checklist of `garrisons`, the screen's cities: a tick makes this army the city's waypoint, an
  *  untick clears it; a fleet only for a coastal city) and `On the way: n` with the units (a click
  *  selects one: `goUnit`). `act` sends a command and re-reads the screen. */
@@ -471,7 +476,7 @@ function waypointCard(a, garrisons, act, goUnit) {
   const pick = h(
     "details.waypoint-pick",
     { "data-army": a.id, ontoggle: (ev) => (ev.target.open ? waypointsOpen.add(a.id) : waypointsOpen.delete(a.id)) },
-    h("summary", { title: "Tick a city: its new units walk to this army" }, "Cities…"),
+    h("summary", { title: "Tick a city: its new units walk to it" }, "Cities…"),
     h("div.waypoint-cities", rows),
   );
   if (waypointsOpen.has(a.id)) pick.open = true;
@@ -575,7 +580,7 @@ export function stationControl(f, seas, targets, set) {
     "span.station",
     { title: (f.escort_caravans ?? []).length ? ESCORT_LINE : null },
     h("span", "Standing order "),
-    h("select.fleet-station", { "aria-label": "Standing order", title: "Patrol: the fleet sails to the sea and patrols it. Escort: it follows the army or fleet when that ends a move on water and it can reach it this turn. A move order ends it.", onchange: (ev) => pick(ev.target.value) }, opts),
+    h("select.fleet-station", { "aria-label": "Standing order", title: "Patrol: the fleet sails to the sea and patrols it. Escort: it follows the group or fleet when that ends a move on water and it can reach it this turn. A move order ends it.", onchange: (ev) => pick(ev.target.value) }, opts),
   );
 }
 
@@ -609,10 +614,10 @@ export function escortControl(a, set) {
   );
 }
 
-/** The Armies screen (F5): every army (name, units, place), every fleet (its standing order and
+/** The Military screen (F5): every group and army (name, units, place), every fleet (its standing order and
  *  wear) and every garrison. */
 export async function openArmies({ select, centerOn } = {}) {
-  const m = openModal({ title: "Armies", body: [h("p.dim", "…")], tag: "armies", wide: true, buttons: [{ label: "Close", value: null }], help: "armies" });
+  const m = openModal({ title: "Military", body: [h("p.dim", "…")], tag: "armies", wide: true, buttons: [{ label: "Close", value: null }], help: "armies" });
   const load = async () => {
     let r;
     try {
@@ -635,7 +640,7 @@ export async function openArmies({ select, centerOn } = {}) {
       const one = n === 1;
       const where = city && city.owner === me()?.player ? `${one ? "joins" : "join"} the garrison of ${city.name}` : `${one ? "marches" : "march"} to the nearest of your cities and ${one ? "joins" : "join"} its garrison`;
       const fleet = a.domain === "sea";
-      const kind = fleet ? "fleet" : a.commissioned ? "army" : "squad";
+      const kind = fleet ? "fleet" : a.commissioned ? "army" : "group";
       const v = await ask(`Disband the ${kind}?`, fleet ? `Disband the ${a.name}? Its ${one ? "ship" : `${n} ships`} ${city && city.owner === me()?.player ? "stay in port" : "sail to the nearest of your ports"}, in no fleet.` : `Disband the ${a.name}? Its ${one ? "unit" : `${n} units`} ${where}.`, [
         { label: "Disband", value: true, primary: true, danger: true },
         { label: "Cancel", value: null },
@@ -653,7 +658,7 @@ export async function openArmies({ select, centerOn } = {}) {
       const places = a.places ?? n;
       const cap = a.commission_places ?? null;
       const overCap = a.commissioned && cap !== null && places > cap;
-      const kind = a.commissioned ? "army" : "squad";
+      const kind = a.commissioned ? "army" : "group";
       const go = () => {
         if (a.x === null) return;
         m.close(null);
@@ -692,7 +697,7 @@ export async function openArmies({ select, centerOn } = {}) {
                 ` · ${places}/${cap} places`,
               )
             : null,
-          a.commissioned ? h("span.badge.commissioned", { title: "Military State covers upkeep within the army’s cap, supplies recruits from the pool and manages ordinary troops." }, "Army") : null,
+          a.commissioned ? h("span.badge.commissioned", { title: "The game forms this army’s squads at each battle." }, "Army") : null,
           a.x !== null ? h("button.link.small.army-place", { onclick: go, title: `Select the ${kind} on the map` }, a.place ?? "on the map") : null,
           a.disband_to ? h("span.dim", ` · disbanded: marching to ${a.disband_to}`) : null,
         ),
@@ -725,17 +730,17 @@ export async function openArmies({ select, centerOn } = {}) {
           // Military State (docs/MUSTER.md, section 5): Form army / Dissolve army.
           a.commission
             ? a.commission.commissioned
-              ? h("button.small.decommission", { onclick: dissolve, title: a.station?.kind === "muster" ? "End this army’s commission and discard its active pool muster progress" : "End this army’s commission" }, "Dissolve army")
-              : h("button.small.commission", { disabled: !!a.commission.refusal, title: a.commission.refusal ?? "Form an army from this squad", onclick: () => act({ c: "army_commission", army: a.id }) }, "Form army")
+              ? h("button.small.decommission", { onclick: dissolve, title: a.station?.kind === "muster" ? "The army becomes a group again. Its muster from the pool is dropped" : "The army becomes a group again" }, "Dissolve army")
+              : h("button.small.commission", { disabled: !!a.commission.refusal, title: a.commission.refusal ?? "Turn this group into an army", onclick: () => act({ c: "army_commission", army: a.id }) }, "Form army")
             : null,
           a.disband_to ? null : h("button.small.danger", { onclick: () => disband(a), title: "Its units march to the nearest of your cities and join its garrison there" }, "Disband"),
         ),
         ...waypointCard(a, r.garrisons, act, goUnit),
-        a.commissioned || me()?.hero_squads_only ? rosterView(a, load) : squadsView(a, load),
+        a.commissioned ? rosterView(a, load) : squadsView(a, load),
       );
     };
     const formalArmies = r.armies.filter((a) => a.commissioned).map(landCard);
-    const squadsList = r.armies.filter((a) => !a.commissioned).map(landCard);
+    const groups = r.armies.filter((a) => !a.commissioned).map(landCard);
     // Fleets (docs/NAVAL.md, section 7).
     const fleets = (r.fleets ?? []).map((f) => {
       const n = f.units.length;
@@ -805,8 +810,8 @@ export async function openArmies({ select, centerOn } = {}) {
       head,
       showArmiesSection ? h("h4", `Armies (${formalArmies.length})`) : null,
       showArmiesSection ? (formalArmies.length ? h("div.army-list", formalArmies) : h("p.dim", "None.")) : null,
-      h("h4", `Squads (${squadsList.length})`),
-      squadsList.length ? h("div.army-list.squad-list", squadsList) : h("p.dim", "None."),
+      h("h4", `Groups (${groups.length})`),
+      groups.length ? h("div.army-list.group-list", groups) : h("p.dim", "None."),
       h("h4", `Fleets (${fleets.length})`),
       fleets.length ? h("div.army-list.fleet-list", fleets) : h("p.dim", "None."),
       h("h4", "Garrisons"),
@@ -862,7 +867,7 @@ export function garrisonView(c) {
   return h("div.army-garrison.dim", `Garrison: ${ids.length ? composition(ids) : "none"}`, guards ? ` · ${guards}` : null);
 }
 
-/** The Armies screen's guards entry of a city (` · Guards: 5 Wall Guard`), from their unit ids;
+/** The Military screen's guards entry of a city (` · Guards: 5 Wall Guard`), from their unit ids;
  *  null for none. */
 function guardsLine(ids) {
   const types = (ids ?? []).map((id) => S.units.get(id)?.type).filter((t) => t !== undefined && t !== null);

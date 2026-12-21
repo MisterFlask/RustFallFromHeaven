@@ -125,7 +125,7 @@ fn the_refusals() {
     let warrior = w.ty("UNIT_WARRIOR");
     // Not in a city.
     let field = w.army(1, 10, 6);
-    assert_eq!(w.g.army_muster_refusal(field), Some("The army is not in one of your cities."));
+    assert_eq!(w.g.army_muster_refusal(field), Some("The group is not in one of your cities."));
     assert!(w.g.army_muster(P0, field, &[warrior], None).is_err());
     assert_eq!(w.g.army_muster_turns(field, warrior), -1);
     // A fleet.
@@ -146,7 +146,7 @@ fn the_refusals() {
     w.g.city_set_occupation_timer(w.home, 0);
     // Not a soldier; a unit the city cannot train.
     let worker = w.ty("UNIT_WORKER");
-    assert_eq!(w.g.army_muster_pick_refusal(a, worker), Some("Worker does not serve in armies.".to_string()));
+    assert_eq!(w.g.army_muster_pick_refusal(a, worker), Some("Worker does not serve in groups.".to_string()));
     let champion = w.ty("UNIT_CHAMPION");
     assert!(w.g.army_muster_pick_refusal(a, champion).is_some_and(|why| why.starts_with("The city cannot train")));
     assert_eq!(w.g.army_muster_pick_refusal(a, warrior), None);
@@ -171,7 +171,7 @@ fn picks_lead_a_hand_run_city_and_go_behind_earlier_picks() {
     w.g.army_muster(P0, a, &[warrior], None).unwrap();
     assert_eq!(w.g.armies[a].station, Station::Muster(w.home));
     assert_eq!(w.g.army_muster_city(a), Some(w.home));
-    assert!(w.told(&format!("1st Squad musters in {}.", w.city_name(w.home))));
+    assert!(w.told(&format!("1st Group musters in {}.", w.city_name(w.home))));
     assert_eq!(w.g.groups[grp].activity_type, ActivityType::ACTIVITY_SLEEP);
     w.g.army_muster(P0, a, &[warrior], None).unwrap();
     w.g.army_muster(P0, a, &[warrior], None).unwrap();
@@ -231,7 +231,7 @@ fn delivery_joins_the_army_not_the_waypoint_and_the_last_ends_the_order() {
     assert_eq!(w.g.units[u].waypoint, None, "a pick never follows the waypoint");
     assert_eq!(w.g.unit_garrison_city(u), None);
     assert!(w.g.units[u].experience >= 4, "trained as the city trains: its experience");
-    assert!(w.told("Warrior joined the 1st Squad."));
+    assert!(w.told("Warrior joined the 1st Group."));
     assert_eq!(w.g.armies[a].station, Station::Muster(w.home), "a pick left");
     // An ordinary order of a soldier still follows the waypoint.
     w.g.city_push_order(w.home, OrderType::ORDER_TRAIN, warrior.i(), -1, false, false, true, false);
@@ -242,7 +242,7 @@ fn delivery_joins_the_army_not_the_waypoint_and_the_last_ends_the_order() {
     let v = w.finish(w.home, "UNIT_WARRIOR", 0);
     assert_eq!(w.g.units[v].army, Some(a));
     assert_eq!(w.g.armies[a].station, Station::None);
-    assert!(w.told(&format!("1st Squad: muster complete in {}.", w.city_name(w.home))));
+    assert!(w.told(&format!("1st Group: muster complete in {}.", w.city_name(w.home))));
     assert_ne!(w.g.groups[grp.unwrap()].activity_type, ActivityType::ACTIVITY_SLEEP, "it waits for orders");
     assert_eq!(w.g.army_units(a).len(), 4);
     w.g.player_army_sync(P0);
@@ -275,7 +275,7 @@ fn a_move_order_ends_it_and_withdraws_the_picks_keeping_the_production() {
     assert_eq!(w.g.armies[a].station, Station::None);
     assert!(!w.any_pick());
     assert_eq!(w.g.cities[w.home].unit_production[warrior], 5, "the production stays with the unit type");
-    assert!(w.told(&format!("1st Squad: muster ended in {} (a move order). 2 orders withdrawn.", w.city_name(w.home))));
+    assert!(w.told(&format!("1st Group: muster ended in {} (a move order). 2 orders withdrawn.", w.city_name(w.home))));
 }
 
 #[test]
@@ -289,7 +289,7 @@ fn its_owner_ends_it_or_removes_picks() {
     assert_eq!(w.g.army_muster_picks(a).iter().map(|&(i, t, _)| (i, t)).collect::<Vec<_>>(), vec![(0, scout)]);
     w.g.army_muster_remove(P0, a, 0).unwrap();
     assert_eq!(w.g.armies[a].station, Station::None);
-    assert!(w.told(&format!("1st Squad: muster ended in {} (no orders left).", w.city_name(w.home))));
+    assert!(w.told(&format!("1st Group: muster ended in {} (no orders left).", w.city_name(w.home))));
     // Ended by its owner: one order withdrawn.
     w.g.army_muster(P0, a, &[warrior], None).unwrap();
     w.g.army_set_station(P0, a, Station::None).unwrap();
@@ -357,7 +357,7 @@ fn the_army_gone_merged_or_disbanded_and_the_city_lost_leave_no_pick() {
     // Disbanded.
     w.g.army_disband(P0, into).unwrap();
     assert!(!w.any_pick());
-    assert!(w.told("(the army disbanded). 1 order withdrawn."));
+    assert!(w.told("(the group disbanded). 1 order withdrawn."));
     // The army walks out without a move order: the sync ends it.
     let b = w.home_army();
     w.g.army_muster(P0, b, &[warrior], None).unwrap();
@@ -366,7 +366,7 @@ fn the_army_gone_merged_or_disbanded_and_the_city_lost_leave_no_pick() {
     }
     w.g.player_army_sync(P0);
     assert!(w.g.armies[b].station == Station::None && !w.any_pick());
-    assert!(w.told("(the army left the city)"));
+    assert!(w.told("(the group left the city)"));
     // The city lost.
     let c = w.home_army();
     w.g.army_muster(P0, c, &[warrior], None).unwrap();

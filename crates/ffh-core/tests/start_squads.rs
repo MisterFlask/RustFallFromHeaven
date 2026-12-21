@@ -45,7 +45,7 @@ fn check_start(g: &Game, p: PlayerId) {
     let layouts = g.squad_layouts_at(p, start);
     for (i, squad) in kit.iter().enumerate() {
         let a = armies[i];
-        assert_eq!(g.armies[a].name, "1st Squad");
+        assert_eq!(g.armies[a].name, "1st Group");
         assert_eq!(g.army_plot(a), Some(start), "{p:?}: army {i} on the starting plot");
         let units = g.army_units(a);
         let mut have: Vec<UnitType> = units.iter().map(|&u| g.units[u].unit_type).collect();
@@ -133,6 +133,6 @@ fn killed_starting_units_leave_no_army_names_taken() {
     let w = g.d.t::<UnitType>("UNIT_WARRIOR");
     let units: Vec<UnitId> = (0..2).map(|_| g.player_init_unit(p, w, x, y, None, None)).collect();
     let a = g.army_form(p, &units).expect("formed");
-    assert_eq!(g.armies[a].name, "1st Squad");
+    assert_eq!(g.armies[a].name, "1st Group");
     assert_eq!(g.players[p].armies, vec![a]);
 }

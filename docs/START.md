@@ -60,7 +60,7 @@ units, calls `player_init_start_squads`: the field squad's units are created on 
 **starting plot**, for a human as for an AI (no scatter, no random draw), formed into one army
 (`army_form` without its sync), then the armies are synced and the army's squads auto-sorted
 (`squad_auto_sort_body`), so it stands as one Auto squad with its two Militia in the front row. The
-field squad is the **1st Army**, the player's one army at the start (the other starting units get
+field squad is the **1st Group**, the player's one group at the start (the other starting units get
 their one-unit armies at that sync, after it).
 
 - **Unit AI**: the field squad's units are created with `UNITAI_ATTACK`, for every player (the AI
@@ -74,7 +74,7 @@ their one-unit armies at that sync, after it).
 - `regenerate_map` syncs every player's armies and squads after killing the units, so no army is
   left without units. The army sync and `army_form` first drop the armies whose units were all
   killed since the last sync, before a new army takes the first free name (so after the starting
-  units are killed, as many tests do, a new army is the "1st Army" again). The groups the squads'
+  units are killed, as many tests do, a new group is the "1st Group" again). The groups the squads'
   units were created in, left empty by the forming, are removed.
 - What runs after `init_free_units` in `set_initial_items` and `game_init` (the AI's found-value
   hook, `init_events`, `ev_game_start`) reads units and plots only; nothing there reads armies or
@@ -83,10 +83,10 @@ their one-unit armies at that sync, after it).
 
 ## What the player sees
 
-On turn 0 the Settler and the 1st Army stand on the starting plot (the Scout and the other free
+On turn 0 the Settler and the 1st Group stand on the starting plot (the Scout and the other free
 units where they were placed before: a human's around the plot, an AI's on it). The unit panel
 lists the four units of the plot; Squads… shows the army as one squad of three (3/3), its two
-Militia in the front row; the Armies screen lists the 1st Army and the Scout's one-unit army. When
+Militia in the front row; the Military screen lists the 1st Group and the Scout's one-unit army. When
 the Settler founds the capital, its three Palace Guards stand in it.
 The capital's guard squad shows as any city's does (docs/SIEGES.md, "What the player sees of a
 guard squad"). No text or tutorial named the starting Warrior.

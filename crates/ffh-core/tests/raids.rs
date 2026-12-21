@@ -142,7 +142,7 @@ fn the_order_is_refused_and_taken() {
     let mut w = world();
     let c = w.city;
     let far = w.army(w.p0, "UNIT_WARRIOR", 20, 5);
-    assert_eq!(w.g.army_raid_refusal(far, c), Some("The army is not on the city's countryside."));
+    assert_eq!(w.g.army_raid_refusal(far, c), Some("The group is not on the city's countryside."));
     let a = w.army(w.p0, "UNIT_WARRIOR", 12, 5);
     // No war: refused.
     let (t0, t1) = (w.g.players[w.p0].team, w.g.players[w.p1].team);
@@ -165,7 +165,7 @@ fn the_order_is_refused_and_taken() {
     let grp = w.g.armies[a].group.unwrap();
     assert_eq!(w.g.groups[grp].activity_type, ActivityType::ACTIVITY_SLEEP);
     assert!(w.logged("raids"));
-    assert_eq!(w.g.army_raid_refusal(a, c), Some("The army raids this city already."));
+    assert_eq!(w.g.army_raid_refusal(a, c), Some("The group raids this city already."));
     // A fleet's orders are not a land army's.
     assert!(w.g.army_set_station(w.p0, a, Station::Patrol(SeaId::from_usize(0))).is_err());
 }

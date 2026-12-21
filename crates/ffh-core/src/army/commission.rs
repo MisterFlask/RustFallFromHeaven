@@ -119,7 +119,7 @@ impl Game {
 
     /// Why group `a` cannot form an army now; `None` if it can.
     pub fn army_commission_refusal(&self, a: ArmyId) -> Option<String> {
-        let Some(army) = self.armies.get(a) else { return Some("No such squad.".into()) };
+        let Some(army) = self.armies.get(a) else { return Some("No such group.".into()) };
         let p = army.owner;
         if self.player_commission_civic(p).is_none() {
             return Some(format!("Requires {}.", self.commission_civic_name()));
@@ -128,7 +128,7 @@ impl Game {
             return Some("A fleet cannot form an army.".into());
         }
         if army.disband_to.is_some() {
-            return Some("The squad is disbanding.".into());
+            return Some("The group is disbanding.".into());
         }
         if self.player_is_crusade_host(p) {
             return Some("A crusade's Host cannot form an army.".into());
@@ -143,11 +143,11 @@ impl Game {
         None
     }
 
-    /// Player `p` forms an army from squad `a` ([`Game::army_commission_refusal`]): its muster
+    /// Player `p` forms an army from group `a` ([`Game::army_commission_refusal`]): its muster
     /// under way ends, then its pending promotions are picked.
     pub fn army_commission(&mut self, p: PlayerId, a: ArmyId) -> MusterResult {
         if !self.armies.contains(a) || self.armies[a].owner != p {
-            return Err("No such squad.".into());
+            return Err("No such group.".into());
         }
         if let Some(why) = self.army_commission_refusal(a) {
             return Err(why);
@@ -159,7 +159,7 @@ impl Game {
         Ok(())
     }
 
-    /// Player `p` dissolves army `a` back into squads: its muster from the pool under way ends
+    /// Player `p` dissolves army `a` back into a group: its muster from the pool under way ends
     /// (its picks and progress dropped).
     pub fn army_decommission(&mut self, p: PlayerId, a: ArmyId) -> MusterResult {
         if !self.armies.contains(a) || self.armies[a].owner != p {
@@ -174,8 +174,8 @@ impl Game {
         Ok(())
     }
 
-    /// Group `a` becomes an army (`on`) or dissolves back into squads: its muster under way ends
-    /// first, and a default `"Nth Squad"` / `"Nth Army"` name updates to match (custom names stay).
+    /// Group `a` becomes an army (`on`) or back into a group: its muster under way ends
+    /// first, and a default `"Nth Group"` / `"Nth Army"` name updates to match (custom names stay).
     fn army_commission_set(&mut self, a: ArmyId, on: bool) {
         if self.armies[a].commissioned == on {
             return;
@@ -183,10 +183,10 @@ impl Game {
         self.army_muster_end(a, if on { "formed into an army" } else { "army dissolved" });
         self.armies[a].commissioned = on;
         let p = self.armies[a].owner;
-        if on && Self::is_default_ordinal_name(&self.armies[a].name, "Squad") {
+        if on && Self::is_default_ordinal_name(&self.armies[a].name, "Group") {
             self.armies[a].name = self.next_ordinal_name(p, "Army");
         } else if !on && Self::is_default_ordinal_name(&self.armies[a].name, "Army") {
-            self.armies[a].name = self.next_ordinal_name(p, "Squad");
+            self.armies[a].name = self.next_ordinal_name(p, "Group");
         }
         self.tel_commission(p, if on { "given" } else { "ended" });
         self.player_muster_update_levy(p);
@@ -195,8 +195,8 @@ impl Game {
     }
 
     /// Player `p`'s civics changed (`player_set_civics`): `had` whether it held the military
-    /// civic before. Gained: its largest land squads of two or more units form armies up to
-    /// the cap. Lost: every army is dissolved back into squads. Each with one message.
+    /// civic before. Gained: its largest land groups of two or more units form armies up to
+    /// the cap. Lost: every army is dissolved back into a group. Each with one message.
     pub(crate) fn player_commission_civic_changed(&mut self, p: PlayerId, had: bool) {
         let has = self.player_commission_civic(p).is_some();
         if had == has {

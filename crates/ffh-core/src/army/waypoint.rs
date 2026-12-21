@@ -150,10 +150,10 @@ impl Game {
                 Ok(())
             }
             Some(Waypoint::Army(a)) => {
-                let Some(army) = self.armies.get(a).filter(|ar| ar.owner == p) else { return Err("no such army") };
+                let Some(army) = self.armies.get(a).filter(|ar| ar.owner == p) else { return Err("no such group") };
                 let fleet = army.domain == ArmyDomain::Sea;
                 if army.disband_to.is_some() {
-                    return Err(if fleet { "that fleet is disbanding" } else { "that army is disbanding" });
+                    return Err(if fleet { "that fleet is disbanding" } else { "that group is disbanding" });
                 }
                 if fleet && !self.city_is_port(c) {
                     return Err("a fleet is a waypoint only for a coastal city");

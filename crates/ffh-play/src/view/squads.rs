@@ -1,5 +1,5 @@
 //! Squads as the human sees them (docs/ENGAGEMENTS.md, "Squads"): each of its units' `squad`
-//! (`{id, num, cell, auto}`), and the squads of a plot (the `group` query's, the Armies screen's
+//! (`{id, num, cell, auto}`), and the squads of a plot (the `group` query's, the Military screen's
 //! per army) for the squad board; and where every listed unit stands on the map (`stand`). Pure,
 //! like every view.
 
@@ -15,8 +15,8 @@ use crate::view::{city_name, Viewer};
 
 /// The last synced formation and cell, or null when the unit has no cell.
 /// `num` is its one-based position within its body. `auto` tracks the layout
-/// mode. `automatic` locks player editing under Military State, and `dealt`
-/// identifies a commissioned army's temporary line. `hero` names the leader
+/// mode, and `dealt` a commissioned army's temporary line, which the player cannot
+/// arrange. `hero` names the leader
 /// of a hand-set hero formation, shared across all its members.
 pub fn unit_squad(g: &Game, u: UnitId) -> Json {
     let unit = &g.units[u];
@@ -39,7 +39,7 @@ pub fn unit_squad(g: &Game, u: UnitId) -> Json {
     }
     crate::jobj! {
         "id" => s, "num" => before.len() + 1, "cell" => unit.squad_cell, "auto" => !sq.hand_set, "dealt" => sq.dealt,
-        "hero" => hero, "automatic" => sq.dealt || (hero.is_none() && g.player_hero_squads_only(unit.owner))
+        "hero" => hero,
     }
 }
 
@@ -168,7 +168,6 @@ fn layout_json(g: &Game, owner: PlayerId, l: &SquadLayout, num: u32) -> Json {
         // A commissioned army's squad (docs/MUSTER.md, section 7): dealt at each battle, read only.
         "dealt" => dealt,
         "hero" => hero,
-        "automatic" => dealt || (hero.is_none() && g.player_hero_squads_only(owner)),
         "reserve" => reserve,
         "places" => places,
         "max_places" => max_places,
@@ -179,7 +178,7 @@ fn layout_json(g: &Game, owner: PlayerId, l: &SquadLayout, num: u32) -> Json {
 }
 
 /// The human's squads on `plot` (all of its bodies there, or only `body`'s), in the rules' order:
-/// `[{id, num, body (its label), kind ("army" | "garrison" | "guard" | "loose"), army, city, auto, automatic, hero, dealt, places,
+/// `[{id, num, body (its label), kind ("army" | "garrison" | "guard" | "loose"), army, city, auto, hero, dealt, places,
 /// max_places, cells (9 unit ids or null, row * 3 + lane, row 0 the front; a large unit in both
 /// of its cells), summons ([{cell, type, caster, large}]: its casters' bound summons)}]`. Empty for a plot the human has no squads on (or another player's units).
 pub fn plot_squads(v: &Viewer, plot: PlotIdx, body: Option<SquadBody>) -> Json {

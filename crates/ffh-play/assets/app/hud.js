@@ -390,7 +390,7 @@ export function renderTop() {
       h("div", mp.text),
       queueRows.length ? h("div.tip-effects", queueRows) : null,
       calcTip(mp.calc),
-      h("div.tip-hint", "Click: the Armies screen [F5]"),
+      h("div.tip-hint", "Click: the Military screen [F5]"),
     ].filter(Boolean);
     items.push(
       sep(),
@@ -407,7 +407,7 @@ export function renderTop() {
     const tip = [
       h("div.tip-title", "Soldier upkeep past allowance"),
       calcTip(su.calc),
-      h("div.tip-hint", "Click: the Armies screen [F5]"),
+      h("div.tip-hint", "Click: the Military screen [F5]"),
     ].filter(Boolean);
     items.push(
       sep(),

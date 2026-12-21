@@ -6,34 +6,40 @@ import assert from "node:assert/strict";
 import { S, setData } from "../app/state.js";
 import { outcomeFor, battleLine, battleMarkers, battleById, battleTerrain, engageBrief, engageStats, battleHp, rowPlan, cardRows, keywordReminders, squadLine, battlesToShow, battleChoices, openingSquad } from "../app/engagements.js";
 
-test("battle choices follow whole commands and keep hero squads distinct", () => {
-  const line = (squad, unit, extra) => ({ squad, automatic: true, formation: [{ unit }], ...extra });
+test("battle choices: an army is one, a group's or garrison's squads and heroes one each", () => {
+  const line = (squad, unit, extra) => ({ squad, formation: [{ unit }], ...extra });
   const pv = { squad: 0, squads: [
-    line(50, 60, { army: 0, body: "Dawn", dealt: true }),
+    line(50, 60, { army: 0, body: "Dawn", dealt: true, power: 5 }),
     line(51, 20, { body: "Evermore garrison", power: 10 }),
     line(52, 21, { body: "Evermore garrison", power: 20 }),
-    line(0, 0, { hero: 0, automatic: false, formation: [{ unit: 0 }, { unit: 6 }] }),
-    line(55, 5, { hero: 5, automatic: false }),
+    line(0, 0, { hero: 0, body: "Loose", formation: [{ unit: 0 }, { unit: 6 }] }),
+    line(55, 5, { hero: 5, body: "Loose" }),
+    line(56, 30, { army: 2, body: "2nd Group", power: 8 }),
+    line(57, 31, { army: 2, body: "2nd Group", power: 9 }),
   ] };
-  assert.deepEqual(battleChoices(pv).map(({ s }) => s.squad), [50, 52, 0, 55]);
+  const ids = (list) => battleChoices({ ...pv, squads: list }).map(({ s }) => s.squad);
+  assert.deepEqual(ids(pv.squads), [50, 51, 52, 0, 55, 56, 57]);
+  assert.deepEqual(ids([...pv.squads, line(58, 61, { army: 0, dealt: true, power: 1 })]), [50, 51, 52, 0, 55, 56, 57]);
+  // The plan opens on the force that was sent: its strongest squad, or the hero's.
   assert.equal(openingSquad(pv, { units: [0, 6] }), 0);
   assert.equal(openingSquad(pv, { units: [60, 0, 6] }), null);
   assert.equal(openingSquad(pv, { units: [20, 21] }), 52);
+  assert.equal(openingSquad(pv, { units: [30] }), 57);
+  assert.equal(openingSquad(pv, { army: 2 }), 57);
   assert.equal(openingSquad(pv, { units: [100] }), null);
   assert.equal(openingSquad(pv, { army: 0 }), null);
   assert.equal(openingSquad({ ...pv, squad: 3 }, { army: 0 }), 50);
-  assert.deepEqual(battleChoices({ ...pv, squad: 1 }).map(({ i }) => i), [0, 1, 3, 4]);
-  assert.equal(battleChoices({ squads: pv.squads.map((s) => ({ ...s, automatic: false })) }).length, 5);
+  // Without Military State a group leaves the choice to the rules; a hero still leads.
+  assert.equal(openingSquad(pv, { units: [30] }, false), null);
+  assert.equal(openingSquad(pv, { units: [0, 6] }, false), 0);
 });
 
 test("unit cards only show a fixed row for a formation the player can arrange", () => {
   const u = { engage_actions: [{ kind: "Shoot", n: 1 }, { kind: "Shoot", n: 2 }, { kind: "Shoot", n: 2 }] };
-  for (const flag of ["automatic", "dealt"]) {
-    const soldier = { ...u, squad: { cell: 1, [flag]: true } };
-    assert.equal(squadLine(soldier), null);
-    assert.equal(rowPlan(soldier).here, null);
-    assert.equal(rowPlan(soldier).warn, null);
-  }
+  const soldier = { ...u, squad: { cell: 1, dealt: true } };
+  assert.equal(squadLine(soldier), null);
+  assert.equal(rowPlan(soldier).here, null);
+  assert.equal(rowPlan(soldier).warn, null);
   const companion = { ...u, squad: { hero: 0, cell: 1 } };
   assert.equal(squadLine(companion), "Hero squad · front, lane 2");
   assert.equal(rowPlan(companion).here, 0);

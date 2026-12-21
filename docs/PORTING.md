@@ -281,14 +281,14 @@ went wrong", below.)
   default 3 Warriors, a Slinger and an Apprentice; eight civilizations have their own (a Novice for
   the Bannor, two Apprentices for the Amurites and Sheaim, four Warriors and no Apprentice for the
   Khazad and the Doviello, Scouts for the Hippus, the Clan of Embers and the Svartalfar). The units
-  are created on the starting plot, for a human as for an AI, as the 1st Army
+  are created on the starting plot, for a human as for an AI, as the 1st Group
   (`player_init_start_squads`, unit AI attack), only at game setup: players that enter later get
   none. FFH2's free Warrior (the Khazad's two) is gone; the Settler, the Scout and the other free
   units stay. `INITIAL_BASE_FREE_UNITS` is 9 (FFH2: 4), so the five cost no upkeep at any
   handicap. Armies whose units were all killed are dropped before a new army is named.
   **The home squad is removed** (2026-11-30, the lead's default with the city guards, accepted in
   advance by the owner): from 2026-11-29 a second squad of five city-defense units (by default 3
-  Warriors, a Slinger and a Novice) started as the 1st Army and garrisoned the capital, and
+  Warriors, a Slinger and a Novice) started as the 1st Group and garrisoned the capital, and
   `INITIAL_BASE_FREE_UNITS` was 14; now the capital's five Town Guards hold it (docs/SIEGES.md),
   so no capital starts with ten defenders. AI: the field squad hunts and gives the settlers'
   escorts, and the army a war needs counts a squad more (`diplomacy::army_needed_for_war`); the
@@ -881,13 +881,19 @@ flag.
   commission to a land army and takes it back at will. A commissioned army is left out of the
   curve up to 4 squads (20 places), musters from the pool, has its squads formed at each battle
   and has its soldiers promoted automatically. Adopting the civic commissions the largest armies
-  up to the cap. Leaving it drops every commission and restores ordinary squad editing.
+  up to the cap. Leaving it drops every commission, and those armies are groups again.
   Losing cities removes no commissions.
-- **Hero squads under Military State** (2026-12-20, docs/MUSTER.md section 7).
-  Ordinary forces are managed as a whole, including garrisons and uncommissioned
-  land groups. Heroes always have hand-set squads. The player can assign
-  ordinary soldiers to a hero on the same tile, move them between cells or
-  release them. Companions retain their parent affiliation while together
+- **Squads, groups and armies** (2026-12-21, docs/MUSTER.md sections 2 and 7). Under Military State
+  only an army's (a commissioned army's) squads are formed by the game. Groups that are not armies
+  and city garrisons keep squads their owner can arrange, Auto until then, as under any civic. This
+  makes the civic slightly stronger: from 2026-12-20 until then it made every squad without a hero
+  automatic, so a group past the cap on armies lost its squads for nothing. On screen a squad is 1
+  to 5 soldiers who battle together, a group is units that move together, and an army is a group
+  whose squads the game forms; `commission` is only the code's word. Default names in older saves
+  become `Nth Group` (`Nth Army` for an army).
+- **Hero squads** (2026-12-20, docs/MUSTER.md section 7). Heroes have hand-set squads under every
+  civic. The player can assign ordinary soldiers to a hero on the same tile, an army's too, move
+  them between cells or release them. Companions retain their parent affiliation while together
   and fight with their hero only. If the forces march separately the regular
   soldiers keep the army's identity and commission. Older saves with heroes
   in automatic lines open with separate hero formations.

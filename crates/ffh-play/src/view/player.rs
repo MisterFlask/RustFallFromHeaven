@@ -258,8 +258,8 @@ pub fn civics(v: &Viewer, with: &[CivicType]) -> Json {
             // human's cities (outposts not counted).
             "rule_change" => rule_change,
             "cities" => cities,
-            // The military civic adopted or left: `3 armies will be commissioned.`, `3
-            // commissions will end.`; null for no change.
+            // The military civic adopted or left: `3 armies will be formed.`, `3
+            // armies will be dissolved.`; null for no change.
             "commission_change" => commission_change,
             "support_change" => support_preview(g, h, &set),
         };

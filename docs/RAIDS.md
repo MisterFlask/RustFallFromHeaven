@@ -153,7 +153,7 @@ docs/HUMAN.md, "Raids"; shots in `docs/shots/raids/`, made by `tools/raids-shots
   "stop_raid"`, `army_station` with no station; tooltip `The 2nd Army ends its Raid order on
   Prespur.`).
 - **The army's line.** A land army's `station` (`{kind: none}` or `{kind: raid, city, text,
-  holds}`): `Raiding Prespur.` on the unit panel's army line and on the Armies screen's row, with a
+  holds}`): `Raiding Prespur.` on the unit panel's army line and on the Military screen's row, with a
   `Stop raiding` button there; an order that no longer holds says `Raiding Prespur: ends at the
   end of your turn (the war ended).`
 - **The pillage order** on fields is shown disabled with `Fields are raided, not pillaged.`

@@ -1148,7 +1148,7 @@ export async function openCivics() {
           // This game's governors: a governed civic governs every city; leaving one changes none.
           p.rule_change ? h("div.civic-rule-change", ruleChangeLine(p)) : null,
           p.rule_change ? h("div.civic-rule-change.workers", workersChangeLine(p)) : null,
-          // This game's military civic (docs/MUSTER.md, section 5): the commissions given or ended.
+          // This game's military civic (docs/MUSTER.md, section 5): the armies formed or dissolved.
           p.commission_change ? h("div.civic-rule-change.commissions", p.commission_change) : null,
           p.support_change ? supportPreview(p.support_change) : null,
         )
@@ -1193,7 +1193,7 @@ function civicTip(x) {
     x.soldier_support ? h("div.tip-hint", x.soldier_support) : null,
     e?.strategy ? h("div.tip-strategy", markup(e.strategy)) : null,
     h("div.tip-hint", `Upkeep ${x.upkeep} gold${x.anarchy ? `; ${turns(x.anarchy)} of anarchy alone` : ""}`),
-    // The reminders of the keywords its text marks (Military State's Commission): side boxes.
+    // The reminders of the keywords its text marks (Military State's Army): side boxes.
     remindersNode(e?.reminders),
   ];
 }

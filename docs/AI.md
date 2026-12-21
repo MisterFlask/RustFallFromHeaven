@@ -2503,7 +2503,7 @@ marching recruits").
   city's own fighter for the emergency switch.
 - **Defenders in the garrison.** A city defender that walked to another of its cities was an army
   of one there (the rules keep an army that enters a city an army); it joins that city's garrison,
-  so the garrison shows what holds the city and the Armies screen only the field armies (a taken-over
+  so the garrison shows what holds the city and the Military screen only the field armies (a taken-over
   turn-180 game had 10 armies of one unit, most of them defenders in cities).
 - **Casters and explorers in armies** (2026-11-29: the rules made mages and recon units army
   units, docs/ARMIES.md). A rules change, so the AI was made to go on as before, not measured

@@ -528,10 +528,10 @@ impl Game {
             }
             VassalWaypoint::Support(a) => {
                 if !self.armies.contains(a) || self.armies[a].disband_to.is_some() {
-                    return Some("That army no longer exists.");
+                    return Some("That group no longer exists.");
                 }
                 if self.armies[a].owner != master {
-                    return Some("Can only support one of your own armies.");
+                    return Some("Can only support one of your own groups.");
                 }
                 if self.armies[a].domain != ArmyDomain::Land {
                     return Some("Cannot support a fleet.");
@@ -702,8 +702,8 @@ impl Game {
                 if let Some((n, a)) = largest_army.filter(|&(n, _)| n > 0) {
                     let loc = self.army_plot(a).and_then(|q| self.nearest_city_label(q));
                     match loc {
-                        Some(where_str) => format!("Main army: {n} units {where_str}."),
-                        None => format!("Main army: {n} units on the map."),
+                        Some(where_str) => format!("Main group: {n} units {where_str}."),
+                        None => format!("Main group: {n} units on the map."),
                     }
                 } else if mandate == VassalMandate::Economy {
                     "Garrisons only; focused on economy.".to_string()

@@ -1,5 +1,5 @@
 //! This game's armies as the human sees them (docs/ARMIES.md): the view's `armies` (the human's
-//! armies and fleets), the Armies screen (`armies` query: its armies, its fleets,
+//! armies and fleets), the Military screen (`armies` query: its armies, its fleets,
 //! docs/NAVAL.md section 7), the city screen's garrison and the cities' waypoints, and the Muster
 //! order (docs/MUSTER.md: each land army's `muster`, the `muster` query of its dialog).
 
@@ -197,7 +197,7 @@ fn commission_json(v: &Viewer, a: ArmyId) -> Json {
 }
 
 /// Summary of player `p`'s empire-wide muster pool while any commissioned army holds a pool muster
-/// (active or paused); `Json::Null` when none does. Shared by the Armies screen head and the HUD.
+/// (active or paused); `Json::Null` when none does. Shared by the Military screen head and the HUD.
 pub fn pool_summary(v: &Viewer) -> Json {
     let g = v.g;
     let h = v.h;
@@ -261,7 +261,7 @@ pub fn pool_summary(v: &Viewer) -> Json {
     }
 }
 
-/// The Armies screen's head (docs/MUSTER.md, section 10): `commissions` (null without the civic:
+/// The Military screen's head (docs/MUSTER.md, section 10): `commissions` (null without the civic:
 /// `{used, cap, text: "Commissions: 1 / 3", calc}`), `soldiers` (the upkeep curve, section 4),
 /// and `pool` (active/paused empire muster pool summary, or null).
 fn head_json(v: &Viewer) -> (Json, Json, Json) {
@@ -489,7 +489,7 @@ pub fn armies(v: &Viewer) -> Json {
     Json::Arr(g.players[v.h].armies.iter().filter(|&&a| g.armies.contains(a)).map(|&a| army_json(v, a, false)).collect())
 }
 
-/// `armies`: the Armies screen. The armies (as the view's, with their squads), each city's
+/// `armies`: the Military screen. The armies (as the view's, with their squads), each city's
 /// garrison. Its Fleets section (docs/NAVAL.md, section 7): `fleets` (as the
 /// armies, with their standing orders and wear), `seas` (the seas a fleet may be sent to patrol:
 /// `{id, name}`, those in the human's range) and `escort_targets` (the armies and fleets a fleet

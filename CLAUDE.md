@@ -117,6 +117,12 @@ Full AI design principles, the 7-step measurement loop, and probe rules live in 
 
 ## Rules text and tooltips
 
+- **Squad, group, army** (the owner's words, 2026-12-21; do not repurpose them in player-facing
+  text). A **squad** is only ever 1 to 5 soldiers who battle together. A **group** is units that
+  move together, made of squads the player can arrange. An **army** is only a group under Military
+  State, whose squads the game forms at each battle. Never show the player "commission": it is the
+  code's word for being an army (`Army::commissioned`; the code's `Army` is any land group or
+  fleet). See `docs/MUSTER.md` sections 2 and 7.
 - **Bare, idiomatic mechanical text:** labels, numbers, and the rule itself — no lore fluff or
   mood, written in clear strategy-game UI English (`tile`, not `plot`; `Click:` / `On completion:`;
   `per turn`; scannable `\n`-separated bullets for 3+ rules; active voice; Oxford comma). Full

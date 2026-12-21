@@ -186,7 +186,7 @@ impl Game {
     /// a Muster is taken only by [`Game::army_muster`], and another order ends it.
     pub fn army_set_station(&mut self, p: PlayerId, a: ArmyId, station: Station) -> ArmyResult {
         if !self.armies.contains(a) || self.armies[a].owner != p {
-            return Err("no such army");
+            return Err("no such group");
         }
         let fleet = self.armies[a].domain == ArmyDomain::Sea;
         match station {
@@ -200,7 +200,7 @@ impl Game {
             _ => {}
         }
         if self.armies[a].disband_to.is_some() && station != Station::None {
-            return Err(if fleet { "the fleet is disbanding" } else { "the army is disbanding" });
+            return Err(if fleet { "the fleet is disbanding" } else { "the group is disbanding" });
         }
         match station {
             Station::None => {
@@ -237,7 +237,7 @@ impl Game {
             }
             Station::Escort(EscortTarget::Army(b)) => {
                 if b == a || !self.armies.contains(b) || self.armies[b].owner != p {
-                    return Err("no such army to escort");
+                    return Err("no such group to escort");
                 }
             }
             Station::Escort(EscortTarget::Group(gr)) => {

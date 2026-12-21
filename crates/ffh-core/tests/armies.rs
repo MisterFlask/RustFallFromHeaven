@@ -94,7 +94,7 @@ fn units_in_a_city_are_its_garrison_and_units_outside_are_armies() {
     g.player_army_sync(p0);
     let army = g.units[v].army.expect("a one-unit army");
     assert_eq!(g.army_units(army), vec![v]);
-    assert_eq!(g.armies[army].name, "1st Squad");
+    assert_eq!(g.armies[army].name, "1st Group");
 }
 
 #[test]
@@ -193,7 +193,7 @@ fn adepts_and_scouts_serve_in_armies_and_garrisons() {
     let alone = g.army_split(p0, &[scout]).expect("split");
     assert_eq!(g.army_units(alone), vec![scout]);
     assert!(g.army_is_recon_only(alone) && !g.army_is_recon_only(army));
-    assert!(g.armies[alone].name.ends_with(" Squad"));
+    assert!(g.armies[alone].name.ends_with(" Group"));
 }
 
 /// A hero type is no army unit type (no army keeps a hero).

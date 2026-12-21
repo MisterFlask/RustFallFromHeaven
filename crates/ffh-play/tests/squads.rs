@@ -1,6 +1,6 @@
 //! Squads through the human's command layer and views (docs/ENGAGEMENTS.md, "Squads"; the
 //! protocol in docs/HUMAN.md): `squad_move`, `squad_auto` and `squad_sort` on a staged army, and
-//! what the unit views, the `group` query and the Armies screen show of its squads after each.
+//! what the unit views, the `group` query and the Military screen show of its squads after each.
 //! Asserts only what holds for any arrangement the rules' auto formation makes.
 
 use ffh_core::game::Game;
@@ -192,7 +192,7 @@ fn squad_commands_change_the_board_the_views_show() {
     let (mut g, army, units) = game();
     let list = check_consistent(&g, &units);
     assert!(list.iter().all(|sq| flag(sq, "auto")), "new squads are Auto: {list:?}");
-    // The Armies screen lists the army's squads, as the group query does.
+    // The Military screen lists the army's squads, as the group query does.
     let screen = view::armies::screen(&Viewer::new(&g, H, false));
     let e = screen.get("armies").and_then(Json::as_arr).unwrap().iter().find(|j| int(j, "id") == army.0 as i64).unwrap().clone();
     assert_eq!(e.get("squads").and_then(Json::as_arr).map(|a| a.len()), Some(list.len()), "{e}");
@@ -245,6 +245,11 @@ fn squad_commands_change_the_board_the_views_show() {
     assert!(list.iter().all(|sq| flag(sq, "auto")), "{list:?}");
 }
 
+/// Squad `s` in the listing of unit `u`'s plot.
+fn listed_squad(g: &Game, u: UnitId, s: SquadId) -> Json {
+    squads(g, &[u]).into_iter().find(|q| int(q, "id") == s.0 as i64).expect("the squad is listed")
+}
+
 #[test]
 fn military_state_orders_and_views_distinguish_gildens_escort_from_the_army() {
     let (mut g, a, units) = game();
@@ -260,13 +265,13 @@ fn military_state_orders_and_views_distinguish_gildens_escort_from_the_army() {
     let outside = units.iter().copied().find(|&u| g.units[u].squad.is_none()).unwrap();
     let ordinary = g.units[line].squad.unwrap();
     let v = Viewer::new(&g, H, false);
-    assert!(flag(&view::me(&v), "hero_squads_only"));
+    assert!(flag(&view::me(&v), "military_state"));
     let roster = listed(&v);
     assert!(flag(&listed_unit(&roster, hero), "hero"));
     assert!(flag(&listed_unit(&roster, outside), "can_escort"));
     assert!(listed_unit(&roster, worker).get("can_escort").is_none());
     let layout = squads(&g, &[hero]);
-    assert!(flag(layout.iter().find(|s| flag(s, "dealt")).unwrap(), "automatic"));
+    assert!(layout.iter().any(|s| flag(s, "dealt")));
     let enter = |unit| Command::SquadMove { unit, squad: Some(sid), cell: None };
     let before = g.save();
     refused(run(&mut g, &enter(worker)));
@@ -282,7 +287,7 @@ fn military_state_orders_and_views_distinguish_gildens_escort_from_the_army() {
     assert_eq!(where_is(&layout, line).0, index);
     let fixed = &layout[index];
     assert_eq!(int(fixed, "hero"), hero.0 as i64);
-    assert!(!flag(fixed, "automatic") && !flag(fixed, "auto") && !flag(fixed, "dealt"));
+    assert!(!flag(fixed, "auto") && !flag(fixed, "dealt"));
     let v = Viewer::new(&g, H, false);
     let soldier = listed_unit(&listed(&v), outside);
     assert_eq!(int(&soldier, "army"), a.0 as i64);
@@ -296,14 +301,17 @@ fn military_state_orders_and_views_distinguish_gildens_escort_from_the_army() {
     g.army_decommission(H, a).unwrap();
     let normal = g.units[outside].squad.unwrap();
     assert!(!g.squad_is_dealt(normal));
-    refused(run(&mut g, &Command::SquadMove { unit: outside, squad: Some(normal), cell: Some(1) }));
-    refused(run(&mut g, &Command::SquadAuto { squad: normal }));
-    refused(run(&mut g, &Command::SquadSort { squads: vec![normal] }));
+    // A group again: its squads can be arranged, though the civic stays.
+    let free = (0..9).find(|&c| squads(&g, &[outside]).iter().all(|s| int(s, "id") != normal.0 as i64 || s.get("cells").and_then(Json::as_arr).unwrap()[c as usize].is_null())).unwrap();
+    run(&mut g, &Command::SquadMove { unit: outside, squad: Some(normal), cell: Some(free) }).unwrap();
+    assert!(!flag(&listed_squad(&g, outside, normal), "auto"));
+    run(&mut g, &Command::SquadAuto { squad: normal }).unwrap();
+    run(&mut g, &Command::SquadSort { squads: vec![normal] }).unwrap();
+    assert!(flag(&listed_squad(&g, outside, normal), "auto"));
     run(&mut g, &enter(outside)).unwrap();
-    // Removing the civic, unlike just ending one commission, restores ordinary editing.
     g.player_set_civics(H, option, None);
     g.player_army_sync(H);
-    assert!(!flag(&view::me(&Viewer::new(&g, H, false)), "hero_squads_only"));
+    assert!(!flag(&view::me(&Viewer::new(&g, H, false)), "military_state"));
     assert_eq!(g.units[outside].squad, Some(sid));
     let ordinary = units.iter().find_map(|&u| g.units[u].squad.filter(|&s| s != sid)).unwrap();
     run(&mut g, &Command::SquadAuto { squad: ordinary }).unwrap();

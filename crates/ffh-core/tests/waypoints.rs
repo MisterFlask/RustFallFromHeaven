@@ -188,7 +188,7 @@ fn a_unit_trained_with_an_army_waypoint_walks_there_and_joins_it() {
     assert_eq!(w.g.armies[army].group, grp, "the army keeps its group");
     assert_eq!(w.g.units[u].group, grp);
     assert_eq!(w.g.army_units(army).len(), 3);
-    assert!(w.told("Warrior joined the 1st Squad."));
+    assert!(w.told("Warrior joined the 1st Group."));
     assert!(w.g.army_waypoint_units(army).is_empty());
 }
 
@@ -230,7 +230,7 @@ fn an_army_in_the_city_takes_the_unit_at_once() {
     assert_eq!(w.g.units[u].waypoint, None);
     assert_eq!(w.g.units[u].army, Some(army));
     assert_eq!(w.g.units[u].group, w.g.armies[army].group);
-    assert!(w.told("Warrior joined the 1st Squad."));
+    assert!(w.told("Warrior joined the 1st Group."));
 }
 
 #[test]
@@ -410,8 +410,8 @@ fn an_army_destroyed_or_disbanded_clears_its_waypoints_and_a_merged_one_hands_th
     assert_eq!(w.g.cities[w.home].waypoint, None);
     assert_eq!(w.g.units[u].waypoint, None);
     assert!(w.g.groups[w.g.units[u].group.unwrap()].mission_queue.is_empty());
-    assert!(w.told("waypoint cleared. The 1st Squad is gone."));
-    assert!(w.told("Warrior: the 1st Squad is gone. It waits for orders."));
+    assert!(w.told("waypoint cleared. The 1st Group is gone."));
+    assert!(w.told("Warrior: the 1st Group is gone. It waits for orders."));
     // Disbanded (it walks to a city: it stays an army a while, but no waypoint).
     let army = w.army(1, 12, 6);
     w.g.city_set_waypoint(P0, w.home, Some(Waypoint::Army(army))).unwrap();
@@ -509,7 +509,7 @@ fn setting_a_waypoint_is_checked() {
     w.g.map.plots[q].revealed[t] = false;
     assert_eq!(w.g.city_check_waypoint(P0, w.home, Some(Waypoint::Plot(q))), Err("that plot is not revealed"));
     assert_eq!(w.g.city_check_waypoint(P0, w.home, Some(Waypoint::Plot(PlotIdx(100_000)))), Err("that plot is not on the map"));
-    assert_eq!(w.g.city_check_waypoint(P0, w.home, Some(Waypoint::Army(ArmyId(999)))), Err("no such army"));
+    assert_eq!(w.g.city_check_waypoint(P0, w.home, Some(Waypoint::Army(ArmyId(999)))), Err("no such group"));
     w.g.city_set_waypoint(P0, w.home, Some(Waypoint::Plot(w.at(9, 6)))).unwrap();
     assert_eq!(w.g.waypoint_name(Waypoint::Plot(w.at(9, 6))), "plot 9, 6");
     w.g.city_set_waypoint(P0, w.home, None).unwrap();

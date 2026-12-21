@@ -20,7 +20,7 @@
 //   caravan-ship.png (a caravan at sea drawn as a ship), caravan-land.png (the rival's caravan on
 //   land: the Settler's figure) [ready]; refit-action.png and refit-dialog.png (a Caravan in the
 //   port), escort-line.png (the escorting army's line), escort-actions.png (Stop escorting and
-//   Escort with the pace rule), armies-escort.png (the Armies screen's Escort selector) [routes].
+//   Escort with the pace rule), armies-escort.png (the Military screen's Escort selector) [routes].
 // - `checks` (`stage trade-routes` on `?renderer=flat` and `?renderer=iso`): check-flat-layer.png,
 //   check-iso-layer.png (the Trade layer on the other two maps).
 // - `closed` (`stage trade-closed`): trade-screen-closed.png (a route closed with its reason).
@@ -283,7 +283,7 @@ async function shotsRoutes(browser, bin, saves) {
     await crop(page, ['.modal[data-tag="refit"]'], "refit-dialog.png", { maxW: 760, maxH: 1000 });
     await page.keyboard.press("Escape");
     await sleep(500);
-    // Escort: the army's unit panel (its line and the Escort actions), then the Armies screen.
+    // Escort: the army's unit panel (its line and the Escort actions), then the Military screen.
     await selectUnits(page, st.escort_units, '#unit-panel button.action[data-type="escort_caravan"]');
     await page.mouse.move(4, 4);
     await sleep(400);
@@ -295,7 +295,7 @@ async function shotsRoutes(browser, bin, saves) {
     await page.evaluate(() => {
       window.ffh.openScreen("armies");
     });
-    await until(() => page.evaluate(() => !!document.querySelector('.modal[data-tag="armies"] .escort-station')), "the Armies screen's escort", 20000);
+    await until(() => page.evaluate(() => !!document.querySelector('.modal[data-tag="armies"] .escort-station')), "the Military screen's escort", 20000);
     await sleep(600);
     await page.evaluate(() => {
       const c = document.querySelector('.modal[data-tag="armies"] .escort-station').closest(".army-card");

@@ -1,4 +1,9 @@
-# Armies
+# Groups and armies
+
+**Words** (the owner's decision, 2026-12-21; docs/MUSTER.md, section 2). On screen a **squad** is 1
+to 5 soldiers who battle together, a **group** is units that move together, made of squads the
+player can arrange (`1st Group`), and an **army** is a group under Military State whose squads the
+game forms at each battle (`1st Army`). In the code and in this file `Army` is any of the last two.
 
 This game's own rules, not FFH2's: the second system of the owner's design spec "FfH Culture
 Actions & Army Combat" (2026-10-29), "Armies and recruitment". Land combat units serve in named
@@ -17,7 +22,7 @@ measurements showed no benefit for what they cost the player in control of units
 |---|---|---|
 | 4 Armies and recruitment | armies, garrisons, form / split / join / merge / garrison / rename / disband / upgrade all, AI, UI | done |
 | 5 Governors | (the "Feed army" mode, replaced by requisition on 2026-10-31, itself removed on 2026-11-23) | done |
-| Waypoints (2026-11-23) | rules, saves, telemetry, UI (city screen, Armies screen, unit panel) | done |
+| Waypoints (2026-11-23) | rules, saves, telemetry, UI (city screen, Military screen, unit panel) | done |
 | Muster (2026-12-01) | an army's standing order to train units into it where it stands (docs/MUSTER.md) | done |
 | The military civic (2026-12-01) | the soldiers' upkeep curve, commissions, the muster pool, battle squads, automatic promotion (docs/MUSTER.md, sections 4 to 8) | done |
 | 6 Engagement combat | formation battles (revision 4: no stances), commander | in progress: formation battles in the rules (docs/ENGAGEMENTS.md, 2026-10-31) |
@@ -125,7 +130,7 @@ their target's plot arrive (below), and the armies are settled again.
   arrive; the army is no waypoint from then on. In a city it is *Join the garrison*.
 - *Upgrade all*: each unit takes its best upgrade (the strongest, then the dearest), the most
   experienced first, while the gold lasts.
-- *Rename* (the Armies screen).
+- *Rename* (the Military screen).
 
 **Recruitment.** A trained unit is created in the city that trained it as any unit (build effects,
 experience, promotions, upkeep, unit class limits); an army unit is then in the city's garrison,
@@ -155,10 +160,8 @@ armies at will. A commissioned army:
 - has its soldiers promoted automatically (not its arcane casters and heroes).
 
 An army without a commission is as legal as before: it pays the curve past the allowance,
-musters from the city it stands in and keeps its hand-picked promotions. Under
-Military State the rules arrange all ordinary formations, including uncommissioned
-groups and garrisons. The player can assign, position or release companions
-through **Hero squads**. Other civics allow hand-setting ordinary squads too.
+musters from the city it stands in and keeps its hand-picked promotions and its squads, which
+its owner can arrange under every civic (since 2026-12-21; docs/MUSTER.md, section 7).
 
 **Waypoints** (`army/waypoint.rs`). A city may have a waypoint (`City::waypoint`): a plot, or an
 army or fleet of its owner.
@@ -254,7 +257,7 @@ and hungers with the city (docs/SIEGES.md).
   gathers units before they set out would be a next step if lone units are picked off too often.
 
 **The start** (2026-11-29; the home squad removed 2026-11-30; docs/START.md): every player that
-starts the game begins with one army on its starting plot, the 1st Army (its field squad, three
+starts the game begins with one army on its starting plot, the 1st Group (its field squad, three
 attack units since 2026-12-01: two Militia and one unit of its civilization), one Auto squad. It
 is the only army formed during setup. Its capital is held by the city's Palace Guards (the Palace's
 guard type) from the turn it is founded. (From 2026-11-29 to 2026-11-30 a home squad of
@@ -297,15 +300,15 @@ turn 150. The measurements of the removed requisition are in docs/AI_LOG.md.
 
 ## UI (ffh-play)
 
-- **Armies screen** (F5, the menu's Armies): each army has its name (editable), units, place
+- **Military screen** (F5, the menu's Military): each army has its name (editable), units, place
   (`in Kwythellar`, `near Kwythellar`: a click selects it on the map), Upgrade all, Disband and
   Muster (docs/MUSTER.md, section 10: a dialog with the army's units by type and each unit its
   city can train with its turns). Its card says which cities have it as their waypoint ("Waypoint
   of") and which units are on their way to it ("On the way"). The screen's head shows the
   soldiers' upkeep (`Soldiers: 41 counted. Allowance: 35. Upkeep: +21 gold per turn.`) and, under
-  Military State, the commissions in use (`Commissions: 1 / 3`), each with its calculation; a
-  land army's card then has Commission or Remove commission, and a commissioned army's card
-  shows its units and its next battle's squad instead of a squad board (docs/MUSTER.md, section
+  Military State, the armies in use (`Armies: 1 / 3`), each with its calculation; a
+  land group's card then has Form army or Dissolve army, and an army's card
+  shows its roster instead of a squad board (docs/MUSTER.md, section
   10).
 - **City screen.** A waypoint line with a selector: none, one of the player's armies (fleets for a
   coastal city), or a plot picked on the map (a pick-a-plot mode). It sends `city_waypoint`
@@ -313,6 +316,6 @@ turn 150. The measurements of the removed requisition are in docs/AI_LOG.md.
   city's garrison.
 - **Unit panel.** Each unit's row shows its army (amber) or "garrison". A
   unit on its way says so: "Waypoint: the 2nd Army (3 turns)". With a whole army selected, a line
-  gives its size, with a link to the Armies screen.
+  gives its size, with a link to the Military screen.
 - **Messages**: a unit with no way to its city's waypoint, a unit joining its army on arrival, a
   waypoint ended (no way there, its army gone) and a city's waypoint cleared.

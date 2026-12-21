@@ -30,7 +30,7 @@ fight in the auto formation. So careful play means arranging a grid before every
 edge, nothing can be prepared for a defence, and most battles are the auto formation anyway.
 
 A tactic moves the decision from the battle to the army. An army has one standing tactic, chosen on
-the Armies screen and changed rarely; it says who of the army fights when the slots are few and
+the Military screen and changed rarely; it says who of the army fights when the slots are few and
 where the kinds of units stand. Every battle of that army, attacking or defending, is arranged by
 it. The grid of one battle is never edited by hand.
 
@@ -175,9 +175,9 @@ a help of bare rules, one bullet a rule (CLAUDE.md, "Rules text and tooltips"), 
 
 **Human play (ffh-play).**
 - Commands `army_tactic {army, tactic}` and `garrison_tactic {city, tactic}`; views: each army's
-  `tactic` and `tactic_next` on the Armies screen's data, the city's on the city query's
+  `tactic` and `tactic_next` on the Military screen's data, the city's on the city query's
   `governance`/garrison part; the static data lists the tactics (name, help).
-- Client: the Armies screen shows each army's tactic as a selector (four options, the help as the
+- Client: the Military screen shows each army's tactic as a selector (four options, the help as the
   tooltip, "from next turn" while a change is pending); the city screen the garrison's, next to
   where units trained there go. The battle plan's board stops taking drags and clicks that move
   units, and loses Auto-arrange: it shows the formation the tactic gives, and names both sides'

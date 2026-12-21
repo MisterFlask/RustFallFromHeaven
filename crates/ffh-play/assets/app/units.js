@@ -65,7 +65,7 @@ addHelp({
         "ul",
         h("li", `After you research Sailing, land units board small boats automatically when they enter water without a transport. They can cross ${q("embarked_moves", (v) => `${v} water tile${v === 1 ? "" : "s"} per turn`, "a limited number of water tiles per turn")}${boatsMore}.`),
         h("li", `In boats: ${q("embarked_strength", (v) => `strength ${v}`, "a fixed strength")} with no modifier, cannot attack or enter a plot with an enemy, does not heal, fortify, cast, build or found. It can move, wait or be deleted.`),
-        h("li", "An army in boats is supplied while in range of a port."),
+        h("li", "A group in boats is supplied while in range of a port."),
       ),
       h("h4", "Wear"),
       h(
@@ -280,7 +280,7 @@ export function selectGroup(g, opts) {
   if (!grp) return;
   const first = S.units.get(grp.units[0]);
   const tile = first ? ownUnitsAt(first.x, first.y) : [];
-  select(groupSelection(grp.units, tile, me()?.hero_squads_only), opts);
+  select(groupSelection(grp.units, tile, me()?.military_state), opts);
 }
 
 export function clearSelection() {
@@ -663,7 +663,7 @@ export async function doAction(a) {
   if (a.kind === "army" && a.army === "muster") return openMuster(a.army_id, () => refreshGroup());
   if (a.kind === "army" && (a.pool_progress ?? 0) > 0) {
     const id = selectionArmy(S.sel);
-    const name = (id !== null ? armyById(id)?.name : null) ?? "This army";
+    const name = (id !== null ? armyById(id)?.name : null) ?? "This group";
     const [title, label] =
       a.army === "decommission"
         ? ["Dissolve army?", "Dissolve & drop muster"]
@@ -1727,7 +1727,10 @@ export function armyById(id) {
   return id === null || id === undefined ? null : (S.view?.armies ?? []).find((a) => a.id === id) ?? null;
 }
 
-/** The unit's army (its name), "garrison", or "waypoint" (on
+/** Whether unit `u`'s group is an army (Military State): the game forms its squads. */
+const inArmy = (u) => !!armyById(u.army)?.commissioned;
+
+/** The unit's group or army (its name), "garrison", or "waypoint" (on
  *  its way to a city's waypoint: in no army and no garrison); null without armies or for a unit
  *  outside them (heroes, summons, animals, ships, workers). */
 function armyBadge(u) {
@@ -1753,7 +1756,7 @@ function namedCommands(units) {
     const name = u.name ?? dname("UnitType", u.type);
     const army = g.kind === "army" ? armyById(g.id) : null;
     const city = cityAt(u.x, u.y)?.name;
-    g.label = g.kind === "army" ? army?.name ?? "Army"
+    g.label = g.kind === "army" ? army?.name ?? "Group"
       : g.kind === "hero" ? name
       : g.kind === "garrison" ? "Garrison"
       : g.kind === "guards" ? "Guards"
@@ -1782,7 +1785,7 @@ function commandButton(group, selected) {
       "aria-pressed": marked === n ? "true" : marked ? "mixed" : "false",
       "aria-label": `${title}, ${summary}`,
       tip: () => [title, h("div", summary), marked && marked < n ? h("div", `${marked} selected`) : null,
-        h("div.tip-hint", touchy() ? "Tap to select. Tap a unit on the card to inspect it." : "Click to select. Ctrl-click to add or remove this group.")],
+        h("div.tip-hint", touchy() ? "Tap to select. Tap a unit on the card to inspect it." : "Click to select. Ctrl-click to add or remove it.")],
       onclick: (ev) => select(commandSelection(S.sel.units, units, ev.ctrlKey || ev.metaKey)),
     },
     h("span.command-art",
@@ -1856,9 +1859,9 @@ function openRoster(units) {
   redraw();
 }
 
-/** Ordinary formation numbers are useful only while the player can edit those squads. */
+/** A squad's number is useful only where the player can arrange it: not in an army. */
 function squadBadge(u) {
-  if (!u.squad || u.squad.automatic || u.squad.dealt) return null;
+  if (!u.squad || u.squad.dealt) return null;
   if (u.squad.hero != null) {
     const hero = S.units.get(u.squad.hero);
     return h("span.badge.squad", hero ? dname("UnitType", hero.type) : "Hero squad");
@@ -1872,9 +1875,8 @@ export async function openSquads() {
   if (!S.sel) return;
   let units = [...S.sel.units];
   const { x, y } = S.sel;
-  const military = !!me()?.hero_squads_only;
-  const active = military && selectedCommand(commandGroups(ownUnitsAt(x, y)), units);
-  const m = openModal({ title: military ? "Hero squads" : "Squads", tag: "squads", wide: true, body: [h("p.dim", "…")], buttons: [{ label: "Close", value: null }], help: "squads" });
+  const active = !!me()?.military_state && selectedCommand(commandGroups(ownUnitsAt(x, y)), units);
+  const m = openModal({ title: "Squads", tag: "squads", wide: true, body: [h("p.dim", "…")], buttons: [{ label: "Close", value: null }], help: "squads" });
   const load = async () => {
     let r;
     try {
@@ -1886,8 +1888,9 @@ export async function openSquads() {
     if (m.closed) return;
     const details = new Map((r.units ?? []).map((u) => [u.id, u]));
     const unitOf = (id) => (S.units.get(id) || details.get(id) ? { ...(S.units.get(id) ?? {}), ...(details.get(id) ?? {}) } : null);
-    const roster = military ? boardUnits(ownUnitsAt(x, y), r.squads) : [];
-    const recruits = military ? namedCommands(escortCandidates(roster)) : [];
+    const roster = boardUnits(ownUnitsAt(x, y), r.squads);
+    const army = roster.some(inArmy);
+    const recruits = army ? namedCommands(escortCandidates(roster).filter(inArmy)) : [];
     // Keep the selection on the same command while its head count changes. If
     // the last member joined a hero, follow them into the new formation.
     if (active && S.sel?.x === x && S.sel.y === y && unitsKey(units) === unitsKey(S.sel.units)) {
@@ -1899,7 +1902,7 @@ export async function openSquads() {
         select(units);
       }
     }
-    m.setBody(r.squads?.length ? squadBoard(r.squads, { unitOf, changed: load, military, recruits }) : h("p.dim", "No squads here."));
+    m.setBody(r.squads?.length ? squadBoard(r.squads, { unitOf, changed: load, army, recruits }) : h("p.dim", "No squads here."));
   };
   await load();
   return m;
@@ -2048,12 +2051,12 @@ function armyLine() {
   const places = a.places ?? n;
   const cap = a.commission_places ?? null;
   const overCap = a.commissioned && cap !== null && places > cap;
-  const compact = isoSkin() && me()?.hero_squads_only && sel.length > 1 && selectionArmy(S.sel) === a.id;
+  const compact = isoSkin() && me()?.military_state && sel.length > 1 && selectionArmy(S.sel) === a.id;
   return h(
     "div.army-line", { class: compact ? "compact" : "" },
     compact ? null : h("b", a.name),
     // Military State (docs/MUSTER.md, section 5).
-    !compact && a.commissioned ? h("span.badge.commissioned", { title: "Military State covers upkeep within the army’s cap, supplies recruits from the pool and manages ordinary troops." }, "Army") : null,
+    !compact && a.commissioned ? h("span.badge.commissioned", { title: "The game forms this army’s squads at each battle." }, "Army") : null,
     compact ? heroService(a.units, true) : h("span.dim", ` · ${n} ${fleet ? "ship" : "unit"}${n === 1 ? "" : "s"}`),
     a.commissioned && cap !== null
       ? h(
@@ -2073,7 +2076,7 @@ function armyLine() {
     a.disband_to ? h("span.dim", ` · disbanding to ${a.disband_to}`) : null,
     a.waypoint_units?.length ? h("span.dim", ` · on the way: ${a.waypoint_units.length}`) : null,
     " ",
-    h("button.link.small", { onclick: () => emit("open-screen", "armies"), title: "The Armies screen [F5]" }, "armies"),
+    h("button.link.small", { onclick: () => emit("open-screen", "armies"), title: "The Military screen [F5]" }, "military"),
     // Held in an invested city (docs/SIEGES.md).
     a.held ? h("div.warn.army-held", a.held) : null,
   );
@@ -2105,7 +2108,7 @@ function selectionArmy(sel, { attack = false } = {}) {
   // (A fleet fights the duel, not in battles: docs/NAVAL.md, 7.1.)
   if (!a || a.domain === "sea") return null;
   if (a.units.length === sel.units.length && a.units.every((u) => sel.units.includes(u))) return a.id;
-  if (attack || !me()?.hero_squads_only) return null;
+  if (attack || !me()?.military_state) return null;
   return a.units.every((id) => sel.units.includes(id) === (S.units.get(id)?.squad?.hero == null)) ? a.id : null;
 }
 
@@ -2407,15 +2410,11 @@ export function renderPanel() {
   if (eligible.length) {
     tools.append(h("button.promote", { onclick: () => openPromotions(eligible), title: "Choose one unit to promote" }, `Promote (${eligible.length})`));
   }
-  const military = !!me()?.hero_squads_only;
-  if (military && own.length > 1) {
+  if (me()?.military_state && own.length > 1) {
     tools.append(h("button.roster-open", { onclick: () => openRoster(ordered), title: "Inspect or select units individually" }, "Roster…"));
   }
-  if (!observing() && r?.squads?.some((s) => !military || s.hero != null)) {
-    tools.append(h("button.squads-open", {
-      onclick: () => openSquads(),
-      title: military ? "Assign companions and arrange hero squads" : "Manage squads here",
-    }, military ? "Hero squads…" : "Squads…"));
+  if (!observing() && r?.squads?.some((s) => !s.dealt)) {
+    tools.append(h("button.squads-open", { onclick: () => openSquads(), title: "Arrange the squads here" }, "Squads…"));
   }
   const city = cityAt(x, y);
   if (city && city.owner === me()?.player) {
@@ -2524,7 +2523,7 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
   // gallery (several) or its portrait (one), the others in the strip.
   // In Military State each strip button selects one command, regardless of
   // which soldiers the engine will field at the next battle.
-  const military = !!me()?.hero_squads_only;
+  const military = !!me()?.military_state;
   const commands = military ? namedCommands(ordered) : [];
   const selectedIds = new Set(S.sel.units);
   const active = selectedCommand(commands, selectedIds);
@@ -2548,7 +2547,9 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
     return { nodes, squads: true };
   };
   const selected = ordered.filter((u) => selectedIds.has(u.id));
-  const showMembers = military && !one && active?.kind !== "hero";
+  // A group's or garrison's card shows its squads (they can be arranged); an army's, a mixed
+  // selection's and the guards' all members together.
+  const showMembers = military && !one && !(active && (active.kind === "hero" || ((active.kind === "army" || active.kind === "garrison") && !active.units.some(inArmy))));
   const tilesFor = (u) => unitChip(withDetails(u), { portrait: true, px: selected.length > 12 ? 34 : 48 });
   let gallery = null;
   if (!one && selected.length) {
@@ -2559,7 +2560,7 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
     } else if (showMembers) {
       gallery = commandSummary(selected.map(withDetails));
     } else {
-      const portraits = military ? { nodes: active.units.map(tilesFor), squads: false } : grouped(selected, tilesFor);
+      const portraits = active?.kind === "hero" ? { nodes: active.units.map(tilesFor), squads: false } : grouped(selected, tilesFor);
       gallery = h("div.iso-gallery", { class: selected.length > 12 ? "dense" : "", role: "group", "aria-label": "The selected units" }, portraits.nodes);
       if (portraits.squads) wireStripDrag(gallery);
     }
@@ -2592,7 +2593,7 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
       const ls = acts.filter((a) => listedAction(a));
       if (tl.length) tiles.push(h("div.iso-tiles", { "data-section": title, title: null }, tl.map(actionButton)));
       if (ls.length) {
-        const heading = title === "Army" ? (selArmy?.domain === "sea" ? "Fleet" : military ? "Army orders" : selArmy?.commissioned ? "Army" : "Squad") : title;
+        const heading = title === "Army" ? (selArmy?.domain === "sea" ? "Fleet" : selArmy?.commissioned ? "Army" : "Group") : title;
         const more = title === "Spells" ? h("button.link.small", { onclick: () => openSpells(), title: "Every spell with its description" }, "details") : null;
         listed.push(h("div.iso-listed", h("h4", heading, more ? " " : null, more), h("div.actions", ls.map(actionButton))));
       }

@@ -1,5 +1,5 @@
 //! Fleets as the human sees and commands them (docs/NAVAL.md, section 7 and 10; the protocol in
-//! docs/HUMAN.md): the Armies screen's Fleets section (a fleet with its standing order, wear and
+//! docs/HUMAN.md): the Military screen's Fleets section (a fleet with its standing order, wear and
 //! the seas it may patrol), `army_station` setting and ending a standing order, the unit panel's
 //! fleet actions, and the refusals (no standing order for an army); on a situation
 //! built by hand.

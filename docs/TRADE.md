@@ -359,7 +359,7 @@ the dialog, the screen) and `trade_view.js` (pure, `test/trade.test.mjs`); the k
 (`keywords.jsonc`). Then (the same day) cargo, refit and escorts: the offers' `cargo` selectors
 and `refits`, the command `refit_route`, each caravan's cargo line and escorts, others' routes'
 `Brings:`, `army_station` with `escort_caravan` for a land army or a fleet, the Escort actions and
-the Armies screen's selectors, the escort's line and why it waits (derived in the view from the
+the Military screen's selectors, the escort's line and why it waits (derived in the view from the
 route's slot), the plunder in the battle plan, a unit's `art` type (a caravan on water drawn with
 the Galley's figure, on land with the Settler's: an alias in the sprite lookup; its own land
 figure since 2026-11-24, section 13). The pay with the

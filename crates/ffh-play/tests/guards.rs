@@ -1,7 +1,7 @@
 //! City guards in the human's views and commands (docs/SIEGES.md; view/guards.rs): the city
 //! entries' and the city query's `guards`, the refusals of the commands a guard is given, the unit
 //! panel's actions for a selection of guards, the end-turn gate and the group cycle, the Squads
-//! board's guard body, the Armies screen's guards entry, and the help lines of the wall buildings
+//! board's guard body, the Military screen's guards entry, and the help lines of the wall buildings
 //! and the guard types. Asserts only what holds for any seed: the cities are built by hand.
 
 use ffh_core::game::Game;
@@ -121,8 +121,8 @@ fn guards_take_no_orders_and_say_why() {
     let one = vec![guards[0]];
     let (x, y) = (g.cities[c].x, g.cities[c].y);
     assert_eq!(refusal(&g, &Command::Move { units: one.clone(), x: x + 1, y, append: false, declare_war: None, confirm_end_siege: false }), "City guards cannot move.");
-    assert_eq!(refusal(&g, &Command::ArmyForm { units: one.clone() }), "City guards cannot join an army.");
-    assert_eq!(refusal(&g, &Command::ArmyGarrison { units: one.clone() }), "City guards cannot join an army.");
+    assert_eq!(refusal(&g, &Command::ArmyForm { units: one.clone() }), "City guards cannot join a group.");
+    assert_eq!(refusal(&g, &Command::ArmyGarrison { units: one.clone() }), "City guards cannot join a group.");
     assert_eq!(refusal(&g, &Command::SquadMove { unit: guards[0], squad: None, cell: None }), "City guards hold their own squad.");
     let squad = g.units[guards[0]].squad.expect("a guard stands in a squad");
     assert_eq!(refusal(&g, &Command::SquadAuto { squad }), "City guards hold their own squad.");
@@ -176,7 +176,7 @@ fn the_guard_squad_is_its_citys_and_the_garrisons_list_it_apart() {
     let squads = grp.get("squads").and_then(Json::as_arr).unwrap();
     let gs = squads.iter().find(|s| text(s, "kind") == "guard").unwrap_or_else(|| panic!("{grp}"));
     assert_eq!(text(gs, "body"), format!("{} guards", view::city_name(&g, c)));
-    // The Armies screen: the city's guards beside its garrison.
+    // The Military screen: the city's guards beside its garrison.
     let screen = view::armies::screen(&v);
     let row = screen.get("garrisons").and_then(Json::as_arr).unwrap().iter().find(|r| int(r, "city") == c.0 as i64).unwrap().clone();
     let ids: Vec<i64> = row.get("guards").and_then(Json::as_arr).unwrap().iter().filter_map(Json::as_i64).collect();

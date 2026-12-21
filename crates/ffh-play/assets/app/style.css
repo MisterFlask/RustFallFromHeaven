@@ -578,7 +578,7 @@ ol.queue button { margin-left: 8px; }
 .tap-mode.always { display: flex; }
 button.build .cost { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
 .swatch { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border: 1px solid var(--c-void); vertical-align: 0; }
-/* This game's armies (armies.js): the unit row's army badge, the Armies screen's cards, the city
+/* This game's armies (armies.js): the unit row's army badge, the Military screen's cards, the city
    screen's garrison line. */
 .badge.army { color: var(--c-vellum); border-color: var(--c-ochre); }
 .badge.army.warn, .badge.warn { color: var(--warn); border-color: var(--warn); }
@@ -647,7 +647,7 @@ ul.muster-pending li, ol.muster-orders li { padding: 2px 0; }
 .muster-option .muster-add { min-height: 32px; font-weight: bold; }
 .muster-dialog .muster-remove, ul.muster-pending button { min-width: 32px; min-height: 28px; }
 .army-garrison { margin: 4px 0; }
-/* Military State (armies.js, squads.js, hud.js; docs/MUSTER.md): the Armies screen's head, a
+/* Military State (armies.js, squads.js, hud.js; docs/MUSTER.md): the Military screen's head, a
    commission badge, collapsible roster and HUD pills. */
 .army-head { display: flex; flex-direction: column; gap: 2px; margin: 0 0 6px; }
 .army-head .pool-line { color: var(--c-ochre); }

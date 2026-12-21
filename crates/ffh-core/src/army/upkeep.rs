@@ -110,7 +110,7 @@ impl Game {
 
     /// The calculation of player `p`'s curve for a tooltip (docs/PLAY_DESIGN.md 4.9), a line per
     /// step, only the steps that apply: `Soldiers: 58.`, `In garrisons (5 places per city): 12.`,
-    /// `In commissioned armies (20 places each): 5.`, `Counted: 58 − 12 − 5 = 41.`,
+    /// `In armies (20 places each): 5.`, `Counted: 58 − 12 − 5 = 41.`,
     /// `Allowance: 35.`, `Past it: 6. Upkeep: 1 + 2 + … + 6 = 21 gold per turn.` (`Past it: 0.`
     /// when none is). The gold before the handicap's percents.
     pub fn player_soldier_upkeep_calc(&self, p: PlayerId) -> Vec<String> {

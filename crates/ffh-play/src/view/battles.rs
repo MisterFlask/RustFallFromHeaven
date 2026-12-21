@@ -973,7 +973,7 @@ fn attack_origin(v: &Viewer, by: &EngageBy) -> Result<PlotIdx, QueryErr> {
         EngageBy::Army(a) => match g.armies.get(*a) {
             None => Err(QueryErr::Gone),
             Some(army) if army.owner != v.h => Err(QueryErr::NotOwner),
-            Some(_) => g.army_plot(*a).ok_or_else(|| invalid("the army is not on the map")),
+            Some(_) => g.army_plot(*a).ok_or_else(|| invalid("the group is not on the map")),
         },
         EngageBy::Units(units) => {
             crate::view::units::check_selection(v, units)?;
@@ -1084,10 +1084,9 @@ pub fn engage_preview(v: &Viewer, by: &EngageBy, to: (i32, i32), squad: Option<S
             .collect(),
     );
     let crossing = g.plot_is_river_crossing(from, g.direction_xy_plots(from, dest));
-    // Only name heroes who are visible participants. Power uses the resolver's
-    // own ranking when the client offers one choice per automatic force.
+    // Only name heroes who are visible participants. Power is the resolver's own ranking: the
+    // client offers one choice per army.
     let leader = |line: &[Place]| line.iter().map(|p| p.unit).filter(|&u| g.unit_is_hero(u)).min();
-    let military = g.player_hero_squads_only(h);
     Ok(crate::jobj! {
         "plot" => plot_now(v, dest, crossing),
         "from" => plot_now(v, from, false),
@@ -1107,7 +1106,6 @@ pub fn engage_preview(v: &Viewer, by: &EngageBy, to: (i32, i32), squad: Option<S
             "body" => squad_body_label(g, s.body),
             "army" => match s.body { ffh_core::army::SquadBody::Army(a) => Some(a), _ => None },
             "hero" => leader(&s.places),
-            "automatic" => military && leader(&s.places).is_none(),
             "power" => g.engage_formation_power(&s.places, Side::Attacker, &ctx),
             "dealt" => s.squad.is_some_and(|sq| g.squad_is_dealt(sq)) || matches!(s.body, ffh_core::army::SquadBody::Army(a) if g.army_squads_dealt(a)),
             "formation" => formation_json(&s.places),
@@ -1115,7 +1113,7 @@ pub fn engage_preview(v: &Viewer, by: &EngageBy, to: (i32, i32), squad: Option<S
         "squad" => pv.squad,
         "def_squad" => crate::jobj! {
             "squad" => pv.def_squad, "number" => pv.def_squad_number, "hero" => leader(&pv.def_formation),
-            "automatic" => g.player_hero_squads_only(def_player),
+            "dealt" => pv.def_squad.is_some_and(|s| g.squad_is_dealt(s)),
         },
         "reserve" => bs(&pv.reserve, Side::Attacker),
         "def_formation" => formation_json(&pv.def_formation),

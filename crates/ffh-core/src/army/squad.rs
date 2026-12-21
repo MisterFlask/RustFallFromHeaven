@@ -1,5 +1,7 @@
 //! Squads (the owner's design, 2026-11-21; docs/ENGAGEMENTS.md, "Squads"): the units a battle
-//! commits. Every land fighting unit stands in a squad: a grid of 3 rows (front, middle, rear) by
+//! commits. In the player's words a **squad** is 1 to 5 soldiers who battle together, a **group**
+//! is an [`super::Army`] whose squads can be arranged, and an **army** is a commissioned one,
+//! whose squads the game forms for each battle. Every land fighting unit stands in a squad: a grid of 3 rows (front, middle, rear) by
 //! 3 lanes holding up to `ENGAGEMENT_SQUAD_PLACES` (5) places, a large unit filling two cells side
 //! by side in one row and counting 2. One battle is one squad against one squad.
 //!
@@ -11,7 +13,7 @@
 //!
 //! **Hero squads.** A hero has a hand-set formation. A soldier assigned to the hero stays on its
 //! army or garrison roster but fights in the hero's squad while they stand together. Resolve
-//! those cells before dealing any army. Under Military State only these squads can be edited.
+//! those cells before dealing any army.
 //!
 //! **Auto and hand-set.** Other squads are Auto until the player moves a unit in or out of them. An Auto
 //! squad is arranged by the rules' auto formation (its strength order by each unit's attack rating)
@@ -37,8 +39,8 @@
 //! **Commands.** [`Game::squad_move`] transfers a soldier between ordinary bodies via
 //! [`Game::squad_rehome`]. Joining a hero changes only the squad and cell. A companion can
 //! return to normal duty through [`SquadDest::New`]. The player can swap same-sized members
-//! within a formation. [`Game::squad_set_auto`] and [`Game::squad_auto_sort`] are for ordinary
-//! squads outside Military State. Sorting packs the chosen squads, strongest front-line
+//! within a formation. [`Game::squad_set_auto`] and [`Game::squad_auto_sort`] are for the squads
+//! of any body but a commissioned army, under every civic. Sorting packs the chosen squads, strongest front-line
 //! units first in snake order, then the other kinds in the auto formation's order.
 //!
 //! **A commissioned army** (docs/MUSTER.md, section 7: a land army with `Army::commissioned`) has
@@ -64,7 +66,6 @@ use crate::ids::*;
 /// section 7).
 pub const SQUADS_DEALT: &str = "An army's squads are formed at each battle.";
 
-const HEROES_ONLY: &str = "Under Military State you can only arrange a hero's squad.";
 const HERO_MANUAL: &str = "A hero's squad is always arranged by hand.";
 
 /// Lanes of a squad's grid (and of each side of a battle).
@@ -231,11 +232,6 @@ impl Game {
     /// army.
     pub fn army_squads_dealt(&self, a: ArmyId) -> bool {
         self.armies.get(a).is_some_and(|ar| ar.commissioned && ar.domain == ArmyDomain::Land)
-    }
-
-    /// The civic applies to the whole player, including uncommissioned armies and garrisons.
-    pub fn player_hero_squads_only(&self, p: PlayerId) -> bool {
-        self.player_commission_civic(p).is_some()
     }
 
     /// A stable name for a squad with several heroes, independent of the cells they occupy.
@@ -478,7 +474,6 @@ impl Game {
         let mut units: Vec<UnitId> = self.map.plots[plot].units.iter().copied().filter(|&u| self.units.contains(u) && self.units[u].owner == p && self.unit_in_squads(u)).collect();
         units.sort();
         let cap = self.player_squad_places(p);
-        let automatic = self.player_hero_squads_only(p);
         let mut heroes = self.hero_layouts(p, plot, &units, cap);
         // The units each valid squad keeps.
         let mut by_squad: BTreeMap<SquadId, Vec<UnitId>> = BTreeMap::new();
@@ -540,7 +535,7 @@ impl Game {
         order.sort_by_key(|&s| (self.squads[s].body.rank(), s));
         for s in order {
             let sq = &self.squads[s];
-            let mut layout = SquadLayout::new(p, Some(s), sq.body, sq.hand_set && !automatic);
+            let mut layout = SquadLayout::new(p, Some(s), sq.body, sq.hand_set);
             let mut kept: Vec<UnitId> = Vec::new();
             let mut places = 0;
             for &u in &by_squad[&s] {
@@ -771,8 +766,7 @@ impl Game {
                     _ => self.squads.insert_with(|id| Squad { id, owner: p, body: l.body, hand_set: l.hand_set, fought_turn: -1, fought: 0, dealt: dealt.is_some() }),
                 };
                 used.insert(id);
-                // This also upgrades an old hero's formation, and clears former hand-set
-                // cells when Military State takes over ordinary squads.
+                // This also upgrades an old hero's formation.
                 self.squads[id].body = l.body;
                 self.squads[id].hand_set = l.hand_set;
                 if let Some(a) = dealt {
@@ -835,20 +829,16 @@ impl Game {
         let from = source.and_then(|l| l.squad);
         let in_hero = source.is_some_and(|l| self.squad_hero(l).is_some());
         let dealt = self.squad_body_dealt(self.unit_squad_body(u)).is_some() || from.is_some_and(|s| self.squad_is_dealt(s));
-        let automatic = self.player_hero_squads_only(p);
         let size = self.squad_size(u);
         if cell.is_some_and(|c| c as usize >= SQUAD_CELLS || (c % SQUAD_LANES) as i32 + size > SQUAD_LANES as i32) {
             return Err("that cell is outside the squad");
         }
         let SquadDest::Squad(s) = dest else {
-            // Taking a companion out of a hero squad returns it to normal duty. It never
-            // creates a second, editable squad under Military State.
-            let release = in_hero && !self.unit_is_hero(u) && (automatic || dealt || cell.is_none());
+            // Taking a companion out of a hero squad returns it to normal duty. A soldier of a
+            // commissioned army never gets a squad of its own.
+            let release = in_hero && !self.unit_is_hero(u) && (dealt || cell.is_none());
             if !in_hero && dealt {
                 return Err(SQUADS_DEALT);
-            }
-            if !in_hero && automatic {
-                return Err(HEROES_ONLY);
             }
             if source.ok_or("that unit stands in no squad")?.units().len() <= 1 {
                 return Err("that unit is already a squad of its own");
@@ -871,9 +861,6 @@ impl Game {
         let hero = self.squad_hero(target).is_some();
         if !hero && dealt {
             return Err(SQUADS_DEALT);
-        }
-        if !hero && automatic {
-            return Err(HEROES_ONLY);
         }
         let cell = match cell {
             Some(c) => c,
@@ -925,7 +912,7 @@ impl Game {
             self.squad_rehome(p, u, body)?;
         }
         if let Some(s) = plan.from.filter(|&s| self.squads.contains(s)) {
-            if !self.squad_is_dealt(s) && !self.player_hero_squads_only(p) {
+            if !self.squad_is_dealt(s) {
                 self.squads[s].hand_set = true;
             }
         }
@@ -978,13 +965,13 @@ impl Game {
         match body {
             SquadBody::Army(a) => {
                 if !self.armies.contains(a) || self.armies[a].owner != p {
-                    return Err("no such army");
+                    return Err("no such group");
                 }
                 if self.army_plot(a) != Some(plot) {
-                    return Err("the army is not on their plot");
+                    return Err("the group is not on their plot");
                 }
                 if self.unit_army_domain(u) != Some(self.armies[a].domain) {
-                    return Err("ships serve in fleets, land units in armies");
+                    return Err("ships serve in fleets, land units in groups");
                 }
                 Ok(())
             }
@@ -1001,8 +988,8 @@ impl Game {
         }
     }
 
-    /// Neither Auto nor sorting can detach a hero or its chosen companions. Military State
-    /// already arranges all ordinary formations without player orders.
+    /// Neither Auto nor sorting can detach a hero or its chosen companions, nor touch a
+    /// commissioned army's squad.
     pub fn squad_auto_check(&self, p: PlayerId, s: SquadId) -> Result<(), &'static str> {
         if !self.squads.contains(s) || self.squads[s].owner != p {
             return Err("no such squad");
@@ -1012,9 +999,6 @@ impl Game {
         }
         if self.players[p].units.iter().any(|&u| self.units[u].squad == Some(s) && self.unit_is_hero(u)) {
             return Err(HERO_MANUAL);
-        }
-        if self.player_hero_squads_only(p) {
-            return Err(HEROES_ONLY);
         }
         Ok(())
     }
@@ -1036,7 +1020,6 @@ impl Game {
         self.squad_sort_ordinary(p, list)
     }
 
-    /// Internal automatic sorting remains available to the rules under Military State.
     fn squad_sort_ordinary(&mut self, p: PlayerId, list: &[SquadId]) -> Result<(), &'static str> {
         if list.is_empty() {
             return Err("no squads chosen");
