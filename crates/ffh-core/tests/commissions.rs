@@ -61,7 +61,7 @@ fn the_command_and_its_refusals() {
     // A disbanding squad.
     w.g.army_disband(P0, third).unwrap();
     w.g.army_decommission(P0, lone).unwrap();
-    assert_eq!(w.g.army_commission_refusal(third), Some("The squad is disbanding.".to_string()));
+    assert_eq!(w.g.army_commission_refusal(third), Some("The group is disbanding.".to_string()));
     ffh_harness::check::check(&w.g);
 }
 

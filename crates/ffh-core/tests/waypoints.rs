@@ -419,7 +419,7 @@ fn an_army_destroyed_or_disbanded_clears_its_waypoints_and_a_merged_one_hands_th
     w.g.army_disband(P0, army).unwrap();
     assert_eq!(w.g.cities[w.home].waypoint, None);
     assert_eq!(w.g.units[v].waypoint, None);
-    assert_eq!(w.g.city_check_waypoint(P0, w.home, Some(Waypoint::Army(army))), Err("that army is disbanding"));
+    assert_eq!(w.g.city_check_waypoint(P0, w.home, Some(Waypoint::Army(army))), Err("that group is disbanding"));
     // Merged into another.
     let from = w.army(1, 14, 6);
     let into = w.army(1, 14, 6);

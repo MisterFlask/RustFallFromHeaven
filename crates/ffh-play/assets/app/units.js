@@ -2076,7 +2076,7 @@ function armyLine() {
     a.disband_to ? h("span.dim", ` · disbanding to ${a.disband_to}`) : null,
     a.waypoint_units?.length ? h("span.dim", ` · on the way: ${a.waypoint_units.length}`) : null,
     " ",
-    h("button.link.small", { onclick: () => emit("open-screen", "armies"), title: "The Military screen [F5]" }, "military"),
+    h("button.link.small", { onclick: () => emit("open-screen", "armies"), title: "The Military screen [F5]" }, "Military screen"),
     // Held in an invested city (docs/SIEGES.md).
     a.held ? h("div.warn.army-held", a.held) : null,
   );
@@ -2634,7 +2634,7 @@ function renderCard({ own, ordered, r, details, lead, promotions, tools, status,
         "div.iso-card-mid",
         { class: gallery ? "has-gallery" : undefined },
         h("h3.iso-name", name, multiCount, h("span.dim.coords", ` (${x}, ${y})`), detailsLink, quick, h("button.close.deselect", { title: "Deselect [Esc]", "aria-label": "Deselect", onclick: () => clearSelection() }, "×")),
-        showMembers ? [gallery, active?.kind === "guards" ? null : armyStatus] : [armyStatus, plate, seals, gallery],
+        military && gallery ? [gallery, active?.kind === "guards" ? null : armyStatus] : [armyStatus, plate, seals, gallery],
         strip,
         others,
       ),

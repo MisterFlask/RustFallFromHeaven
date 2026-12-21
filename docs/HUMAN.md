@@ -1869,7 +1869,7 @@ the battle tactics and their commands were removed on 2026-11-21 (docs/TACTICS.m
 | `push_order {city, order, data, alt, shift, ctrl}`, `pop_order {city, index}` | the production queue. In a governed city `push_order` places an empire order and `pop_order` takes one off |
 | `do_task {city, task, data1, data2, option, alt, shift, ctrl}` | the city screen's other clicks: specialists by +1 or -1 where the screen shows the button, plots, hurry, emphasis, `TASK_LIBERATE` with `data1` 0 |
 | `choose_specialty {city, option}` | a city perk from the city's offers (docs/SPECIALTIES.md); the turn does not end while one is open |
-| `city_waypoint {city, to}` | the waypoint of the units the city trains from then on (docs/ARMIES.md): null, `{"army": id}` or `{"plot": [x, y]}`. "that plot is not revealed", "no such army", "that army is disbanding", "a fleet is a waypoint only for a coastal city" |
+| `city_waypoint {city, to}` | the waypoint of the units the city trains from then on (docs/ARMIES.md): null, `{"army": id}` or `{"plot": [x, y]}`. "that plot is not revealed", "no such group", "that group is disbanding", "a fleet is a waypoint only for a coastal city" |
 | `city_sally {city, posture}` | docs/RAIDS.md section 4: `Never`, `Favoured` or `Always`, any case |
 | `raise_outpost {city}` | an outpost becomes a city for its cost in gold (docs/NAVAL.md 9.2) |
 | `raze_city {city}` | the Armageddon ending (docs/ARMAGEDDON_ENDING.md): raze a city of yours; `cannot` with the reason of the city query's `ending.raze.why` |

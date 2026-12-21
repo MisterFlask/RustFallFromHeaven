@@ -362,14 +362,14 @@ pub fn unit_pillage_refusal(&self, u: UnitId, plot: PlotIdx) -> Option<&'static 
 
 ### Decisions beyond the text
 
-- **Refusal texts** (`army_raid_refusal`): `No such army.`, `A fleet does not raid.`, `The
-  barbarians do not raid.`, `The army is disbanding.`, `No such city.`, `Barbarian cities are not
-  raided.`, `Requires war with the city's owner.`, `The army is not on the map.`, `The army is not
-  on the city's countryside.`, `The countryside is stripped.`, `The army raids this city
+- **Refusal texts** (`army_raid_refusal`): `No such group.`, `A fleet does not raid.`, `The
+  barbarians do not raid.`, `The group is disbanding.`, `No such city.`, `Barbarian cities are not
+  raided.`, `Requires war with the city's owner.`, `The group is not on the map.`, `The group is not
+  on the city's countryside.`, `The countryside is stripped.`, `The group raids this city
   already.` An army may take the order with no moves left.
-- **Ending reasons** (`army_raid_end_reason`, the messages' and `raid_end`'s words): `the army is
+- **Ending reasons** (`army_raid_end_reason`, the messages' and `raid_end`'s words): `the group is
   gone`, `the city is gone`, `the city changed hands` (a captured city is a new `CityId`, so this
-  is the city's team becoming the raider's), `the war ended`, `the army left the countryside`,
+  is the city's team becoming the raider's), `the war ended`, `the group left the countryside`,
   `the countryside is stripped`; and by the order's ending: `a move order`, `an attack`, `its
   order` (its owner ended it), `driven off`. An order that no longer holds is not valid at once
   (`army_raid_city` is `None`, the city's raiders leave it out) and is cleared, with its message,

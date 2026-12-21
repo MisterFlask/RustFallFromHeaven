@@ -303,7 +303,7 @@ the living and the full count, each living guard's HP left, the growth, the must
   4 units` and `City guards take no orders.`, and offers no action; the end-turn gate and the
   unit cycle skip them. The Squads dialog shows the guard squad read-only under `Thariss guards`.
   Refusals: `City guards cannot move.`, `City guards cannot be disbanded.`, `City guards cannot
-  be upgraded.`, `City guards cannot join an army.`, `City guards hold their own squad.`, `City
+  be upgraded.`, `City guards cannot join a group.`, `City guards hold their own squad.`, `City
   guards cast no spells.`, `City guards take no orders.`
 - **The keyword Guard** (`KEYWORD_GUARD`, data/json/keywords.jsonc), its reminder a line a rule:
   `Every city has a guard squad matching its owner's squad size (up to 5). Their type is set by
