@@ -1,6 +1,7 @@
 # The sea: range, boats, control, fleets, far shores
 
-**Status: spec (2026-11-10). Built in four phases; each phase's status is in its heading. Phase 1
+**Status: built (the spec of 2026-11-10, in four phases, the rules, the AI, and the client).** What is
+left out or not built is said where it applies. **Where the code is:** phase 1
 (section 3) built in the rules (`crates/ffh-core/src/naval.rs`, the boats rules in the unit code,
 tests in `crates/ffh-core/tests/naval.rs`)
 with the AI minimum of section 8's first two bullets (`crates/ffh-ai/src/naval.rs`); the client's
@@ -11,10 +12,9 @@ with section 8's Patrol bullet and the transports' range test; its client in `cr
 (`view/seas.rs`, `app/seas.js`, `app/sea.js`; docs/HUMAN.md); phase 3 (section 7, fleets) built in
 the rules (`crates/ffh-core/src/army/fleet.rs`), the AI (`crates/ffh-ai/src/warships.rs` gives the
 standing orders) and the client (the Armies screen's Fleets section), tests in
-`crates/ffh-core/tests/fleets.rs`.** This
-game's own rules, not FFH2's (the owner's direction, 2026-11-10: the naval game inherited from
-Civ4 is irrelevant and there are no colonial adventures). This file is the spec for the
-implementation. Marked **(default)**: a value or rule chosen
+`crates/ffh-core/tests/fleets.rs`; phase 4 (section 9, outposts) in `crates/ffh-core/src/outposts.rs`.
+This game's own rules, not FFH2's (the owner's direction, 2026-11-10: the naval game inherited from
+Civ4 is irrelevant and there are no colonial adventures). Marked **(default)**: a value or rule chosen
 for a point the owner left open, open to change when it plays badly.
 
 Not built, on purpose: boarding and capture, and a formation battle at sea (the owner, 2026-11-10:
@@ -70,7 +70,9 @@ the sea three things:
 ### 3.2 Boats: land units cross water
 
 Once a team knows **Sailing**, its land units, including settlers and heroes, can enter water
-**in boats** without building a transport. Each step in boats requires Sailing. A unit already
+**in boats** without building a transport (since 2026-12-19; until then no technology was needed).
+Each step in boats requires Sailing, the unit's own team's: a crusade's Host has no technologies, so
+its units take no boats (docs/CRUSADE.md). A unit already
 at sea in an older save can still land. Boarding a ship, flying, water walking, Causeways and
 Ferries follow their own rules.
 
@@ -93,6 +95,11 @@ Ferries follow their own rules.
 - **Who defends.** Civ4's best-defender rule already puts a warship before a unit of strength 1,
   so a ship on the same plot is the escort.
 - **Barbarians and animals** never use boats.
+- **Sea Ice** (the Illians' Frozen Passage) is water that land units cross on foot and no ship
+  enters. A ship clears it with the order **Break ice**, offered when Sea Ice is adjacent: a plot
+  with no unit on it, or the ship's own plot when it is alone there. The ship is held 2 turns and the
+  plot then thaws. An order and not a spell (the owner's decision, 2026-12-17), it needs no movement
+  points (`unit_break_ice`, `crates/ffh-core/src/ffh/world_ritual_spells/illians.rs`).
 
 ### 3.3 Supply at sea (removed)
 
@@ -667,9 +674,9 @@ Choices made where this spec was silent (each open to change):
   the contested gold is for open lanes, once per sea along the lane, to the players of the
   strongest enemy team on Patrol there (shared as the cut's gold). Raid gold is new gold: the
   outpost's owner pays nothing.
-- **Wheeled City** (a card): an outpost cannot be packed up (`city_pack_up_refusal`: `An outpost
-  cannot be packed up.`). A starved outpost is no port for a fleet either (its nearest port, the Patrol
-  seas: both read the range field).
+- **Wheeled City** (a card no game reaches now, docs/EXILED_CARDS.md): an outpost cannot be packed
+  up (`city_pack_up_refusal`: `An outpost cannot be packed up.`). A starved outpost is no port for a
+  fleet either (its nearest port, the Patrol seas: both read the range field).
 - **Starving** from the turn start where the count passes `LANE_STARVE_TURNS`; the range fields are
   dropped when an outpost starts or stops starving. **Divergence**: a lane's "in range" also counts
   the outpost's own range (its water within the team's range of steps), starved or not: read

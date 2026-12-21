@@ -1,17 +1,17 @@
 # Rules that treat AI players differently
 
-Inventory (2026-10-19) of every branch in the rules (`crates/ffh-core`, ported from the FFH2 0.41
+Inventory of every branch in the rules (`crates/ffh-core`, ported from the FFH2 0.41
 DLL and rules Python) whose outcome depends on whether a player is human or AI, plus the AI-only
 branches of the Python the port did not take into the rules. Each group says what it is and
 whether it is a hack (AI behaviour policy written as a rule, which belongs in `ffh-ai`) or a
 legitimate rule. Moving a group into the AI is a decision per group (CLAUDE.md, "AI changes");
-done so far: the world spells (A1) and the `bAllowAI` flag (D). Line numbers are as of commit
-`cc572951` (2026-12-10 review).
+done so far: the world spells (A1) and the `bAllowAI` flag (D). Nothing else in the "Suggested
+order" at the end has been started. Sites are named by function; the last sweep was 2026-12-21.
 
-Counts (2026-12-10): the rules read the human flag about 230 times outside tests (`.human`,
-`*_is_human`), plus 7 `group_ai_is_controlled` sites, 24 reads of handicap AI fields (the 8 inert
-per-era reads went with eras, 2026-11-10), no `bAllowAI` read (D) and 3 autorun sites; every read
-is in one of the groups below.
+Counts (2026-12-21): the rules read the human flag about 220 times outside tests (`.human`,
+`*_is_human`), plus 7 `group_ai_is_controlled` sites, about 25 reads of handicap AI fields, no
+`bAllowAI` read in the rules (D; telemetry reads it) and 3 autorun sites (when a game with no human
+ends); every read is in one of the groups below.
 
 ## A. AI behaviour policy in the rules (hacks)
 
@@ -56,36 +56,37 @@ moving them needs the same conditions in the AI (as for the world spells), which
 
 | # | where | what the AI does differently | `ffh-ai` relies on it |
 |---|---|---|---|
-| a | `group/movement.rs:381-422` (`CvSelectionGroup::groupAttack`, `group_attack_force_inner`) | an AI group attacking an enemy city whose least damaged guard falls in 1-7 bombard turns (`group_get_bombard_turns`, docs/SIEGES.md) bombards with every unit and ends the head's moves instead of attacking (a human attacks); the pre-attack AI casting there is the hook `AiHook::GroupAttackSpells`, which `ffh-ai` ignores (the C++ AI port casts there) | yes: `campaign.rs` bombards with its siege engines before it strikes |
-| b | `movement.rs:993-1007` (`AI_getBestGroupAttacker`) | for an AI group, war wizards need 95% odds and heroes 60% (FfH: 85%; a dead hero returns, `unit/fallen.rs`) to be chosen as the attacker, units above level 4 count half below 95% | implicitly (assaults) |
-| c | `movement.rs:1066-1078` (`AI_getBestGroupSacrifice`) | AI war wizards, heroes and units above level 4 are never sacrificed below 68% odds | as b |
-| d | `player/civics_religion.rs:924` (`canDoReligion`) | an AI cannot "do" a religion its leader weights below 0 (a human: only at -100 or less); feeds conversion and forced-religion deals | yes: `empire.rs` filters religions through `player_can_convert` |
-| e | `civics_religion.rs:954-967` (`canConvert`, `player_convert_refusal`) | an AI cannot convert to a religion weighted below 0 (the favourite-religion part is inert: only the C++ AI port sets a favourite religion) | yes |
-| f | `unit/promotions.rs:439` (`canUpgrade`) | AI missionary-AI units below level 2 cannot upgrade (stops priest spam) | yes: upgrades and priest training |
-| g | `promotions.rs:448` | AI permanent-defense units cannot upgrade to units without a defensive bonus -- inert, nothing sets the flag | no: delete |
-| h | `unit/ffh.rs:1546-1561` (`castCreateUnit`, `unit_summon`) | an AI caster's summon is flagged for suicide mode, a Fireball summon bombards at once, temporary summons join the caster's group | yes: `casting.rs` reads `ai_suicide_summon` |
-| i | `unit/ffh.rs:2347` (`doImmortalRebirth`) | a reborn AI immortal gets a heal mission | no |
-| j | `unit/missions.rs:442` (`CvUnit::found`) | an AI settler's counter-AI escorts leave its group | mostly inert |
-| k | `ffh/custom.rs:750` (`giftUnit`) | a Manes given to an AI Infernal joins a city as population, (100 - 5 x pop)% of the time; a human keeps the unit | no |
-| l | `player/diplomacy_trade.rs:336` (`canTradeItem`) | an AI keeps one copy of a resource it trades; a human may trade its last | little: `trade.rs` keeps a copy anyway |
-| m | `path.rs` (several; `ai_get_plot_danger`, `path.rs:917`) (path callbacks, `AI_getPlotDanger`) | AI groups that cannot fight avoid danger, AI land groups path only within their area, attack paths weigh defences, border danger counts for the AI only | heavily: decision support inside the shared path finder; low priority |
-| n | `path.rs` (`Game::path_ai_sea_blocked`, the flag `MOVE_BOATS`; this game's sea, 2026-11-10, docs/NAVAL.md section 8) | an AI-controlled ship in its team's range never paths out of it; an AI-controlled land group never paths onto water it would be at sea on, unless the search passes `MOVE_BOATS`, and then only onto water in range (or a plot where its units would board a ship of its team); a human's groups (not automated) path over any water, its ships kept in range only when the move asks (`MOVE_SEA_RANGE`, docs/NAVAL.md 7.1) | yes: `ffh-ai` `naval.rs` (`walk_home_in_boats`), `reach.rs`; a human's automated groups get it too. |
+| a | `group/movement.rs` `group_attack_force_inner` (`CvSelectionGroup::groupAttack`) | an AI group attacking an enemy city whose least damaged guard falls in 1-7 bombard turns (`group_get_bombard_turns`, docs/SIEGES.md) bombards with every unit and ends the head's moves instead of attacking (a human attacks); the pre-attack AI casting there is the hook `AiHook::GroupAttackSpells`, which `ffh-ai` ignores (the C++ AI port casts there) | yes: `campaign.rs` bombards with its siege engines before it strikes |
+| b | `movement.rs` `group_ai_get_best_group_attacker` | for an AI group, war wizards need 95% odds and heroes 60% (FfH: 85%; a dead hero returns, `unit/fallen.rs`) to be chosen as the attacker, units above level 4 count half below 95% | implicitly (assaults) |
+| c | `movement.rs` `group_ai_get_best_group_sacrifice` | AI war wizards, heroes and units above level 4 count as the least valued sacrifice (value 1) | as b |
+| d | `player/civics_religion.rs` `player_religion_refusal` (`canDoReligion`) | an AI cannot "do" a religion its leader weights below 0 (a human: only at -100 or less); feeds conversion and forced-religion deals | yes: `empire.rs` filters religions through `player_can_convert` |
+| e | `civics_religion.rs` `player_convert_refusal` (`canConvert`) | an AI cannot convert to a religion weighted below 0 (the favourite-religion part is inert: only the C++ AI port sets a favourite religion) | yes |
+| f | `unit/promotions.rs` `unit_upgrade_refusal` (`canUpgrade`) | AI missionary-AI units below level 2 cannot upgrade (stops priest spam) | yes: upgrades and priest training |
+| g | the same | AI permanent-defense units cannot upgrade to units without a defensive bonus -- inert for `ffh-ai`: only the C++ AI port sets the flag | no: delete |
+| h | `unit/ffh.rs` `unit_summon` (`castCreateUnit`) | an AI caster's summon is flagged for suicide mode, a Fireball summon bombards at once, temporary summons join the caster's group | yes: `casting.rs` and `magic.rs` read `ai_suicide_summon` |
+| i | `unit/ffh.rs` `unit_do_immortal_rebirth` | a reborn AI immortal gets a heal mission | no |
+| j | `unit/missions.rs` `unit_found` | an AI settler's counter-AI escorts leave its group | mostly inert |
+| k | `ffh/custom.rs` `cf_gift_unit` (`giftUnit`) | a Manes given to an AI Infernal joins a city as population, (100 - 5 x pop)% of the time; a human keeps the unit | no |
+| l | `player/diplomacy_trade.rs` `player_can_trade_item` (`canTradeItem`) | an AI keeps one copy of a resource it trades; a human may trade its last | little: `trade.rs` keeps a copy anyway |
+| m | `path.rs` (path callbacks; `ai_get_plot_danger`) | AI groups that cannot fight avoid danger, AI land groups path only within their area, attack paths weigh defences, border danger counts for the AI only | heavily: decision support inside the shared path finder; low priority |
+| n | `path.rs` (`Game::path_ai_sea_blocked`, the flag `MOVE_BOATS`; this game's sea, docs/NAVAL.md section 8) | an AI-controlled ship in its team's range never paths out of it; an AI-controlled land group never paths onto water it would be at sea on, unless the search passes `MOVE_BOATS`, and then only onto water in range (or a plot where its units would board a ship of its team; boats need Sailing, for every player); a human's groups (not automated) path over any water, its ships kept in range only when the move asks (`MOVE_SEA_RANGE`, docs/NAVAL.md 7.1) | yes: `ffh-ai` `naval.rs` (`walk_home_in_boats`), `reach.rs`; a human's automated groups get it too. |
 
 **A4. AI shortcuts written as rules**
-- **Lairs** (`unit/lifecycle.rs:1272`, `CvUnit::setXY`): an AI unit at war with the barbarians that
+- **Lairs** (`unit/lifecycle.rs` `unit_set_xy`): an AI unit at war with the barbarians that
   enters any lair destroys it; a human unit destroys only non-permanent ones and explores the
   permanent ones (Barrow, Goblin Fort, Ruins) with the Explore Lair spells, which the AI cannot cast
   (`bAllowAI` 0). `ffh-ai` targets lairs this way (`military.rs`). Needs a design decision.
-  (A lair's `clear_gold`, the start dens' 40, is paid to either: docs/MAPGEN.md, "Start dens".)
-- **Information** (`unit/movement.rs:403-460`, `plot/units.rs:447`, the path finder's revealed
-  checks; `canMoveInto`, `movementCost`): the AI moves with full information (enemy checks on
+  (A lair's `clear_gold`, the start dens' 75, is paid to either: docs/MAPGEN.md, "Start dens".)
+- **Information** (`unit/movement.rs` `unit_can_move_into`, `plot/units.rs` `plot_movement_cost`,
+  the path finder's revealed checks): the AI moves with full information (enemy checks on
   unseen plots, the real owner rather than the revealed one, real terrain costs on unrevealed
   plots). An information advantage `ffh-ai` relies on throughout; expensive to remove.
-- **Godslayer** (`ffh/events.rs:1903, 1915`, `ev_ascension`): the sword goes to a human rival first
+- **Godslayer** (`ffh/events.rs` `ev_ascension`): the sword goes to a human rival first
   (+2000 to the pick); a human gets it through an event that hides it on a remote plot, an AI in its
   capital.
-- **Barbarian city production** (`ffh/custom.rs:860`, `CustomFunctions.BarbCityProduction`): AI
-  production code in the rules (called from `ffh-ai` `production_alloc.rs`); not a rule, belongs in
+- **Barbarian city production** (`ffh/custom.rs` `cf_barb_city_production`, `cf_barb_city_unit`;
+  `CustomFunctions.BarbCityProduction`): AI production code in the rules (called from `ffh-ai`
+  `production_alloc.rs`, and for a stronghold's garrison `production.rs`); not a rule, belongs in
   the AI.
 - **City specialties** (`city/specialties.rs`, `city_offer_specialty`; this game's,
   docs/SPECIALTIES.md): an AI city's specialty is picked by the rules as soon as it is offered
@@ -95,15 +96,15 @@ moving them needs the same conditions in the AI (as for the world spells), which
 ## B. Difficulty handicap (legitimate: Civ4's difficulty system)
 
 The handicap tables give AI players their own percentages: train, construct and create costs
-(`player/units.rs:599/1293/1338`), growth, unit cost and supply, inflation, war weariness
-(`player/economy.rs`), civic upkeep, upgrade price, work rate, free XP, the animal and barbarian
-combat bonuses (`unit/combat.rs:1415-1450`, `combat_handicap_terms`), starting units
-(`player/start.rs`), free techs (`game/setup_init.rs:468`) and the starting-plot pick order. At the
+(`player/units.rs`, `player_get_production_needed_*`), growth, unit cost and supply, inflation, war weariness
+(`player/economy.rs`), civic upkeep, upgrade price, work rate, free XP (`city/turn.rs`, `city_apply_build_effects`), the animal and barbarian
+combat bonuses (`unit/combat.rs`, `combat_handicap_terms`), starting units
+(`player/start.rs`), free techs (`game/setup_init.rs`, `init_free_state`) and the starting-plot pick order. At the
 standard handicap (Noble, which AI-only games use) the AI already gets construct 85%, unit supply
 50%, upgrade cost 25%, inflation 50%, war weariness 70% and +25% against barbarians; in all-AI
 games these apply to every player alike. Hard-coded, not scaled by difficulty: an AI city's
-initial production of 10 (`city/turn.rs:198`) and free units for an AI that has met a human
-(`player/economy.rs:226`). The AI-assist options `AI_NO_MINIMUM_LEVEL` and `AI_NO_BUILDING_PREREQS`
+initial production of 10 (`INITIAL_AI_CITY_PRODUCTION`, `city_init`) and, for an AI that has met a
+human, a free unit and a free military unit a city (`player_unit_cost_with_soldier_support`). The AI-assist options `AI_NO_MINIMUM_LEVEL` and `AI_NO_BUILDING_PREREQS`
 are gone (2026-11-10): the AI trains and builds by the same rules as a human. The per-era AI modifier, 0 at every difficulty, went with eras (2026-11-10).
 
 ## C. Decisions a human makes in a popup and the AI by code (no rules difference)
@@ -131,7 +132,7 @@ Heroic Gesture 2, Great Mediator 2 (`ffh/random_events_b.rs`: `do_heroic_gesture
   "Changes from FFH2"); ffh-ai keeps them out of its generic casting (`casting::castable_spells`)
   and casts Arena Battle, Sacrifice Altar, Wane and Kidnap by logic of their own (`unflagged.rs`,
   `civs/`); the C++ AI port keeps the check. Opening another one is now an ffh-ai change alone. This
-  game's spells added five more without `allow_ai` (62 of 320 now): Wellspring, Name the Tithe, The
+  game's spells added five more without `allow_ai` (62 of 319 now): Wellspring, Name the Tithe, The
   Cull, Steer the Storm and Enter the Delve, each cast by ffh-ai logic of its own (`civs/`,
   `lanun_khazad.rs`).
 - Trigger `bOtherPlayerAI` (Saundra, Switch Civs never pick a human as the other player),
@@ -141,13 +142,13 @@ Heroic Gesture 2, Great Mediator 2 (`ffh/random_events_b.rs`: `do_heroic_gesture
 ## E. Other asymmetries
 
 - **Human-only rules that could be made symmetric**: stale production decays only in human cities
-  (`city/turn.rs:1243, 1262`, a BtS anti-exploit); free techs through `chooseTech` reach only
-  humans (Iron Orb option 3 gives an AI nothing; `player/economy.rs:710`, `random_events_a.rs:1449`,
-  `team/tech.rs:547`); only a human entering Letum Frigus gets its reward (`spells_b.rs:2263`), and
+  (`city_do_decay`, a BtS anti-exploit); free techs through `chooseTech` reach only
+  humans (Iron Orb option 3 gives an AI nothing: `player_choose_tech`, `apply_iron_orb3`; an AI member of a
+  human team gets no first-to-discover tech: `team_set_has_tech`); only a human entering Letum Frigus gets its reward (`on_move_letum_frigus`), and
   the seven unique-feature events (`canTriggerUniqueFeature*`) and Parith trigger only for humans
   (`random_events_a.rs`); only human Elohim see the unique improvements at the start
-  (`ffh/events.rs:211`); the barbarians declare war only on a human Barbarian-trait civilization
-  that is far ahead (`events.rs:336`).
+  (`ev_game_start`); the barbarians declare war only on a human Barbarian-trait civilization
+  that is far ahead (score at least 1.5 times the second's, from turn 20: `ev_begin_player_turn`).
 - **Legitimate**: the challenge options (One City Challenge, Always War,
   changing difficulty: about 20 sites), the BtS trade rules between human and AI teams (a human
   cannot become an AI's vassal, only AI teams sell war or peace with third parties, an embargo, or a
@@ -155,11 +156,11 @@ Heroic Gesture 2, Great Mediator 2 (`ffh/random_events_b.rs`: `do_heroic_gesture
   is played by the AI from then on (`team/diplomacy.rs`, `team_set_vassal`; docs/VASSALS.md 6.1),
   Impersonate Leader cannot be cast in a human player's city (`spells_a.rs`,
   `req_impersonate_leader`), the event semantics that need a human's attitude
-  (`player/events.rs:1417`), Earth Day pushing a civic onto AI civilizations, Switch Civs for a
+  (`player_event_refusal`), Earth Day pushing a civic onto AI civilizations, Switch Civs for a
   leading human, holy-city and headquarters preference within mixed teams, minor ones (a traded
-  city keeps its anger timers only for a human receiver; human starting units are scattered; only
-  a human land unit steps straight onto a ship of its team, `unit/movement.rs:327`; trophies count
-  for humans only).
+  city keeps its anger timers only for a human receiver; human starting units are scattered; only a
+  human can set a spell to cast by itself, `unit_can_spell_automate`; trophies count for humans
+  only).
 - Plot flags that only scenarios set (`move_disabled_human` / `_ai`): inert.
 
 ## Not ported as rules (AI policy in the Python)
@@ -175,8 +176,8 @@ Heroic Gesture 2, Great Mediator 2 (`ffh/random_events_b.rs`: `do_heroic_gesture
   Ragnarok only for evil AIs), `cannotCreate` (never Purge the Unfaithful, no Samhain under 4
   cities, no projects early or in weak cities): not applied anywhere.
 - `CustomFunctions.warScript` / `dogpile`: replaced by `ffh-ai`'s diplomacy; `onUnitBuilt`'s AI
-  unit-AI quotas, `AI_chooseProduction`, `AI_chooseTech`, `AI_MageTurn` and the C++ AI calls (77
-  `// AI:` markers, including the pre-attack casting in `groupAttack`): replaced or omitted.
+  unit-AI quotas, `AI_chooseProduction`, `AI_chooseTech`, `AI_MageTurn` and the C++ AI calls (the
+  `// AI:` markers in `ffh-core`, including the pre-attack casting in `groupAttack`): replaced or omitted.
 
 ## Suggested order for moving the hacks
 

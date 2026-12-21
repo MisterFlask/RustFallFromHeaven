@@ -22,12 +22,19 @@ A *worker* (`UnitInfo::worker`) is a unit whose own builds improve the land or t
 |---|---|---|---|---|
 | Worker | every civilization but the Luchuirp | 75 | 100 | roads, the land improvements (Farm, Mine, Workshop, Lumbermill, Windmill, Plantation, Quarry, Pasture, Camp, Winery, Cottage), Fort, Remove Jungle, Remove Forest |
 | Mud Golem | the Luchuirp (their Worker) | 100 | 150 | as the Worker; strength 0/2 |
-| Pioneer | the Pioneers card (national: 4) | 90 | 300 | as the Worker; captured, it becomes a Worker |
-| Work Boat | every civilization (sea) | 30 | 100 | Fishing Boats and Whaling Boats (the boat is used up), the Causeway; the Lanun's Pirate Cove is its cast |
+| Work Boat | every civilization (sea) | 30 | 100 | Fishing Boats and Whaling Boats (the boat is used up), and the Causeway with its Wonder; the Lanun's Pirate Cove is its cast |
 
 A work rate is what a unit adds to a build each turn; several units on a plot add up; the progress
 stays on the plot. The owner's work rate modifiers (civics, techs, buildings, traits) apply as in
-FFH2.
+FFH2: the Caste System's +50%, and since 2026-12-17 the Patrian Kiln's (a World Wonder at Crafting,
+docs/START.md).
+
+The Pioneer (90 hammers, rate 300) is still in the data, but no game reaches it: its card, Pioneers,
+left the pool when the great-person cards became stronghold Wonders (docs/EXILED_CARDS.md).
+
+**What opens a build.** Since 2026-12-17 the Road needs no technology and the Camp needs
+Exploration, which also connects Deer, Fur, and Ivory (until then: Exploration for the Road, Hunting
+for the Camp). The Farm needs Agriculture and the Mine needs Mining.
 
 **Slaves** build what a Worker builds, at half its rate (50). A Slave is not a worker for the
 governed civics' rule below: it takes its owner's orders under every civic. It is still sold, shown
@@ -36,30 +43,32 @@ in the Freak Show, sent to the arena, or made a Beastman by the Doviello.
 **Others.** No unit builds a mana node (the owner, 2026-11-29): a mana resource counts for its
 plot's owner from its sphere's technology, with no improvement (docs/PORTING.md, "Changes from
 FFH2"). A plot with mana takes no worker improvement (the owner, 2026-11-29), only a route
-(default). Soldiers build nothing: no roads, no forts, none of the cards' works.
+(default). Soldiers build nothing: no roads, no forts, none of the Wonders' works.
 
 **Captures**, as in FFH2: a Worker is captured as a Worker, a Slave as a Slave; a Mud Golem and a
-Work Boat have no capture class and are destroyed. A captured Settler becomes a Worker; a captured
-Pioneer becomes a Worker.
+Work Boat have no capture class and are destroyed. A captured Settler becomes a Worker.
 
 **Grants**, as in FFH2: the goody hut's Worker, the handicaps' free workers for the AI, the
-Mercurian Gate's two, the Infernals' one, a barbarian-freed city's, the Scorched Host's and the
-Patrians' (cards); Maponos's Cradle makes a Worker when no city site is free. The Doviello turn a
+Mercurian Gate's two, the Infernals' one, a barbarian-freed city's, the Scorched Host's (an
+Armageddon card); Maponos's Cradle makes a Worker when no city site is free. The Doviello turn a
 Worker into a Beastman (a cast); the barbarian world spell turns workers into wolves; the Crusade
 civic forbids Workers and Work Boats.
 
-## Builds the cards add
+## Builds the stronghold Wonders add
 
-A card's build takes the builders of its `same_builders_as` build (docs/CARDS.md):
+Four Wonders held in strongholds (docs/STRONGHOLD_WONDERS.md) let their holder's workers build
+something new. Such a build takes the builders of its `same_builders_as` build (docs/CARDS.md):
 
-| Build | Builders |
-|---|---|
-| Siege Lines, Canal Locks, Wayside Shrines, Trench | the Road's: Workers, Mud Golems, Pioneers, Slaves |
-| Trading Post | the Fort's: Workers, Mud Golems, Pioneers, Slaves |
-| Causeway | the Work Boat |
+| Build | Wonder | Builders |
+|---|---|---|
+| Siege Lines | Siege Engineers' Guild | the Road's: Workers, Mud Golems, Slaves |
+| Canal Locks | The Great Locks | the Road's |
+| Trading Post | The Frontier Charter | the Fort's: Workers, Mud Golems, Slaves |
+| Causeway | Giant's Causeway | the Work Boat |
 
-Earthshaper's Decree (a world spell) builds the Workers' builds that keep the plot's feature and
-resource.
+Wayside Shrines, the Trench, and Earthshaper's Decree (a world spell that improved many plots at
+once) are cards outside the Wonder pool: their data and rules remain and no game reaches them
+(docs/EXILED_CARDS.md).
 
 ## Automation
 

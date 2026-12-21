@@ -1,21 +1,25 @@
-# AI changes that did not move the win rate
+# AI log: AI changes, what the games showed, what was kept
 
-AI changes that were measured and did not hold -- no gain, a loss, or a gain on development seeds
-that fresh seeds did not confirm -- with what the games showed, so a later attempt can start from
-it instead of repeating the idea. Until 2026-11-03 an entry was required before every revert; AI
-changes are now checked for their local effect over many simulated games, not by the win rate
-(CLAUDE.md, "AI changes"; docs/AI.md, "How AI changes are checked"; the owner's decision), so this is a record, added to when an attempt is
-worth remembering. Older failures from before this
-log are recorded where they were measured in docs/AI.md (in particular "Looked promising on
-development seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
+One entry per AI change or rules change the AI answered, newest first: what it was for, what the
+games showed, and whether it was kept. A failed attempt is recorded so a later one can start from it
+instead of repeating the idea. AI changes are checked for their local effect over many simulated
+games, not by the win rate, and a conceptually right change that cannot be shown to help may be kept
+on judgment (CLAUDE.md, "AI changes"; docs/AI.md, "How AI changes are checked"; the owner's
+decisions). Entries keep the numbers and the rules of their day; a line starting "**Since:**" says
+where a verdict was later reversed or its subject removed.
 
-Each entry answers three questions, from the games themselves (counts with `ffh stats
---detail`, per-checkpoint paired comparisons, `FFH_AI_TRACE` replays), not from the idea:
+Until 2026-11-03 this was a log of changes that did not move the win rate, an entry was required
+before every revert, and each answered three questions from the games themselves (counts with
+`ffh stats --detail`, per-checkpoint paired comparisons, `FFH_AI_TRACE` replays), not from the idea.
+Many later entries keep that form:
 1. **Why it made sense**: the mechanism and the evidence that it was missing.
 2. **Why it did not move the win rate in the games**: what actually happened when it fired --
    how often, when, what the units or cities did, what it cost.
 3. **What it implies**: the correct version of the improvement, the generic gap underneath, or a
    balance verdict when the content itself is weak in this game.
+
+Older failures are recorded where they were measured in docs/AI.md ("Looked promising on development
+seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
 
 ## How the entries were measured (the rules until 2026-11-03)
 
@@ -1276,6 +1280,9 @@ civilizations'.
      civics and improvements together.
 
 ## Gold by the finance state (2026-12-07; Phase 4b, gold's function; kept on judgment for buildings and deals, not for civics)
+
+**Since:** the derived civics read `gold_points` too, since the civics merged (2026-12-08); only the
+civics not derived keep 15 / 40 (`empire::civic_gold_weight`).
 
 docs/AI_ARCHITECTURE.md, 5.3 and Build status row 4b. Gold is priced on three scales, each
 switched by a flag of `finance::state`:
@@ -2685,6 +2692,8 @@ within a pair.
 
 ## Civics by what they do (2026-12-06; Phase 4b, civics; measured, not kept; Military State's outright kept)
 
+**Since:** kept one option at a time from 2026-12-07 ("Civics one option at a time", above).
+
 docs/AI_ARCHITECTURE.md, Phase 4b, civics. `empire::civic_value` rests on the XML `iAIWeight` a
 city and on hand constants (a commerce at 4 or 9 points, a gold of upkeep at 15 or 40, a food at
 20, a yield modifier at 3 points a percent per ten citizens, a free specialist 30 a city, a happy
@@ -3049,6 +3058,9 @@ games, and the clean build plays the throwaway's games on the new rule.
    at 60-89% read 40-90 per mille high), the assaults whose runs end early being the shorter ones.
 
 ## Food and culture by what they grow (2026-12-06; Phase 4b, buildings: kept)
+
+**Since:** the cultural victory was removed 2026-12-14; `victory_culture_points` now prices the city
+a culture lifeboat needs.
 
 Phase 4b's second step in the buildings domain (docs/AI_ARCHITECTURE.md, section 5.3): a
 building's food and food kept priced as the citizens they grow, its culture as the plots of the
@@ -3421,6 +3433,9 @@ change of a seed run next to each other, one CPU slot each, host load 4.0-10.8 (
 
 ## The undefended barbarian falls, counted; the Palisade before the siege (2026-12-06; counted; two `FortifyBuilding` variants measured, not kept)
 
+**Since:** `FortifyBuilding` was built on `lost_with_building` and kept (2026-12-07; "The
+fortification demand on `lost_with_building`", above).
+
 docs/AI_ARCHITECTURE.md, Phase 5b and section 7.5: recount the cities lost to barbarians, then
 build the half the counts point to. Counted at Quick on seeds 1-12, 300 turns, six civs,
 Standard, base `7794856`, with a throwaway instrument: each AI city with a raider within 6 plots
@@ -3673,6 +3688,9 @@ battle emptied) and two measuring switches, removed after.
    need not be in the squad sent) read the waves.
 
 ## The raiding party's walk, continued (2026-12-06; `merge_here` keeps off the party's units: kept; the walk's reach from the rules: kept, a no-op; the war's view at the declaration and the party not taking units: not kept)
+
+**Since:** the party's tag is set again after the skip (2026-12-14; "The raiding party's tag",
+above).
 
 The three causes the previous entry left, one change each, in its own commit. Throwaway trace
 (seeds 1-12, 6 civs, standard maps, 300 turns, telemetry on), base `02ffaec`; each change judged
@@ -4066,6 +4084,9 @@ a back-row unit at every tier, not only while the best attacker is tier 1. Count
    back-row units whose row action is a heal (not changed here).
 
 ## The civic cliff: Military State without its outright win (2026-12-05; not kept)
+
+**Since:** measured twice more, with the commerce term fixed and on derived civics, and not kept
+again; the outright stays (`valuation::COMMISSION_OUTRIGHT`).
 
 The Phase 2 item of docs/AI_ARCHITECTURE.md: price the gold a turn the commissions lift off the
 soldiers' upkeep curve (`armies::commission_saving`) at the civic scale's gold weight (15, 40
@@ -4676,6 +4697,8 @@ war that would, is to be judged in play.
 
 ## Courting is a cultural channel (2026-11-20, the fourth build; a rules change, not measured)
 
+**Since:** the Houses and their AI were removed 2026-11-28.
+
 **Built, in every game** (git history of docs/PERSONS.md, "The fourth build"; git history of docs/CULTURE.md). A rules change is
 not gated on the AI (CLAUDE.md). The guardrail ran 12 seeds × 300 turns, 6 civilizations, against
 94be8522 (base → new). Turn 100 is identical: no channel is set before turn 110.
@@ -4719,6 +4742,8 @@ games.
 
 ## Houses without Persons of Note (2026-11-19, the third build; a rules change, not measured)
 
+**Since:** the Houses and their AI were removed 2026-11-28.
+
 **Built, in every game** (git history of docs/PERSONS.md, "The third build"). A rules change is not gated on the
 AI (CLAUDE.md); the guardrail, 12 seeds x 300 turns against b4779d45, base -> new. Read with care:
 a House is a player and a team of its own, so the per-player means fall with the player count
@@ -4741,6 +4766,9 @@ among AIs those rules do not fire; they are a human liege's. Time a turn 34.9 ->
 the players). Nothing broad broke.
 
 ## The memory of wrongs (2026-11-18, the owner's decision; a rules change, not measured)
+
+**Since:** the bought-House memory went with the Houses (2026-11-28); `MEMORY_DECLARED_WAR` and
+`MEMORY_TOOK_CITY` stay.
 
 **Built, in every game** (git history of docs/PERSONS.md, rule 15; docs/PORTING.md "Changes from FFH2"). Before
 it, `relation_parts` had no memory of a war or a conquest: a war counted -2 `at war` while it
@@ -5000,6 +5028,9 @@ off), which leaves out what the other traits' players do to their neighbours.
    200, cities taken +0.8 (t 1.7), research at turn 300 -8 (t -2.3: the price of the wars).
 
 ### Summoners summoning more without more casters (kept, but did not do it alone)
+
+**Since:** the 1.5x for the longer summon was removed 2026-12-08 ("Spells without micromanagement",
+above).
 
 1. The first version's Summoner leaders summoned 15 times a game (fresh seeds 7401-7420): casters
    came around turn 300 and summoned only in fights. Three changes aimed at that: research toward
@@ -5506,6 +5537,9 @@ condition already held in two games of three, and the spell is worth more the la
 (it resets a higher threshold); if anything the expert waits longer, not less.
 
 ## Sanctuary and March of the Trees at a losing war (2026-10-22, off by default)
+
+**Since:** the switch and its rule were removed 2026-11-10 (`151be0e8`), so
+`FFH_AI_WS_LOSING_WAR_ONLY` does nothing.
 
 1. More Naval AI casts both defensive world spells only when the civilizations at war with it
    have 1.5 times its power (`reqSanctuary`, `reqMarchOfTheTrees`), and the round-5 entry below

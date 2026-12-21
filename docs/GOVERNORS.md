@@ -51,7 +51,7 @@ government is about them). A civic may carry `governed`; City States and Aristoc
   hand-run core and no cap. Adopting one hands every city run by hand over at once, with one
   message; no city can be taken back while it lasts (`City States: every city is run by a
   governor.`).
-- *Under any other civic* (Despotism, God King, Republic, Theocracy, ...) a city is run by hand
+- *Under any other civic* (Despotism, God King, Republic, Theocracy, Magocracy) a city is run by hand
   unless its owner hands it to a governor. The owner hands over any of its cities and takes any
   back at will: no cost, no delay, city by city (the city screen's `Hand to a governor` and `Run
   by hand`, the Governors screen's toggles). An empire may be mixed; a governed city in it is
@@ -107,7 +107,11 @@ docs/HOUSES.md and went with them on 2026-11-28, `governor_names.jsonc` included
 experience modifiers, there is no bench, and nothing is assigned.
 
 **What a governor builds** (ffh-ai `governor.rs`, for the human's cities and the AI's alike):
-1. the garrison the city's danger asks for (the city AI's quota and the role's defenders; while the city has no defender or the enemy within 3 tiles overwhelms its garrison, `oracle::garrison_endangered`, one more defender each time, with no cap since 2026-12-05: before, it stopped at the quota plus 2);
+1. the garrison the city's danger asks for (the city AI's quota and the role's defenders; while the
+   city has no defender or the enemy within 3 tiles overwhelms its garrison,
+   `oracle::garrison_endangered`, one more defender each time, with no cap since 2026-12-05: before,
+   it stopped at the quota plus 2), and the building that gives the city better guards where the
+   danger asks for it (`crates/ffh-ai/src/fortify.rs`);
 2. a building that opens units (since 2026-11-24; such a building has no value of its own, and a
    governed city cannot be ordered to build one, so before this no governed city got one): the
    building that lets the city train a defender or attacker a third better than its best now, in
@@ -122,9 +126,8 @@ experience modifiers, there is no bench, and nothing is assigned.
    the AI's horizon (since 2026-12-06: docs/AI_LOG.md, "Happiness and health by the citizens they
    unblock"; before, fixed tiers by how near the cap the city was); the city's food and food kept
    are worth the citizens they grow sooner within the horizon, nothing at a cap, and culture the
-   plots of the next border level where the citizens lack plots, or in a city a cultural victory
-   needs the commerce the culture slider spends for it (since 2026-12-06: docs/AI_LOG.md, "Food
-   and culture by what they grow"; before, a food 200, food kept `food_kept x food / 4`, and a
+   plots of the next border level where the citizens lack plots (since 2026-12-06: docs/AI_LOG.md,
+   "Food and culture by what they grow"; before, a food 200, food kept `food_kept x food / 4`, and a
    border term no culture building reached);
 4. a missionary, for a role that weighs religion, while the state religion misses our cities;
 5. the process the role prefers (research, gold or culture).
@@ -216,8 +219,8 @@ history of docs/HOUSES.md and docs/CULTURE.md).
   The earlier point that tall play had only two governments (both hand-run civics by Mysticism) is
   resolved: every government but City States and Aristocracy lets cities be run by hand.
 - **The size costs of Despotism and God King** were raised on 2026-11-10 to price ruling by hand;
-  ruling by hand is now the default of four governments (Despotism, God King, Republic, Theocracy),
-  and only those two pay for it.
+  ruling by hand is now the default of five governments (Despotism, God King, Republic, Theocracy,
+  and, since 2026-12-19, Magocracy), and only those two pay for it.
 - **A great-people role**, and whether every role should have an empire-level output shown.
 - **The AI's wonders.** With empire orders the AIs build about 60% more world wonders by turn 300
   than before the change (8 seeds; docs/AI.md, "Governors"); founding, captures and army sizes are

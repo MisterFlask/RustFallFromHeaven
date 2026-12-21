@@ -528,10 +528,10 @@ whoever clears it: something for the starting squads to fight in the first turns
 - **The den** is an ordinary lair besides: it spawns its animal (`UNITAI_ATTACK`, roaming) at the
   handicap's `lair_spawn_rate`, and a unit at war with the barbarians that enters it destroys it
   (`unit_set_xy`).
-- **The reward.** An improvement's `clear_gold` (both dens 40) goes to the owner of the unit that
-  destroys it by entering it, human or AI, with the log line `Lion Den cleared: +40 gold.` No RNG.
-  The den's tooltip and help entry say it (`Clearing it: +40 ¤`, from the data:
-  `view/improvement_help.rs`).
+- **The reward.** An improvement's `clear_gold` (both dens 75; 40 until 2026-12-17) goes to the
+  owner of the unit that destroys it by entering it, human or AI, with the log line
+  `Lion Den cleared: +75 gold.` No RNG. The den's tooltip and help entry say it (`Clearing it: +75
+  ¤`, from the data: `view/improvement_help.rs`).
 - **A pack that loses a battle** on its den without dying is pushed back with the line's
   survivors (docs/ENGAGEMENTS.md, "Squads"): a survivor off the den plays as any barbarian
   garrison and does not walk back.
@@ -540,7 +540,7 @@ whoever clears it: something for the starting squads to fight in the first turns
 - **In AI games** (6 seeds, standard map, 6 civs, Noble, 100 turns; 2026-11-29, measured before
   the walk condition, when dens could stand across water): of 36 dens, 30
   stood at turn 25, 19 at turn 50 and 15 at turn 100 (the rest cleared by their own player or a
-  neighbour, 40 gold each); no capital was lost by turn 100; the packs of the dens still standing
+  neighbour, 40 gold each then); no capital was lost by turn 100; the packs of the dens still standing
   were all on them at turn 100.
 - **Barbarian-trait leaders** are at peace with the barbarians and cannot attack their den until
   that peace ends (accepted).
@@ -552,6 +552,25 @@ time and cost the squad 0.07 to 0.24 units; three Lions fall 90-99% of the time 
 0.62 units; a Bear with two Wolves 98-100% and about 0.6 units. Animals get nothing from
 fortifying, forest or hills in these battles, so the den's ground hardly changes the fight.
 
+## Strongholds
+
+Barbarian cities that each hold one Wonder (docs/CARDS.md, section 1; the roster is
+docs/STRONGHOLD_WONDERS.md), on every map type, since 2026-12-18. `Game::place_wonder_strongholds`
+(`crates/ffh-core/src/deck/mod.rs`) founds them at the end of `set_initial_items`, after the start
+dens and the players' units, with the game's RNG. A game with No Barbarians has none.
+
+- **How many.** The civilizations plus 2, at least 3 and at most 12. A quarter of them (at least 1)
+  are tier III; half of the rest, rounded down (at least 1), are tier II; the others are tier I. Six
+  civilizations: 3 / 3 / 2. Each draws a different Wonder of its tier. When no plot is left the
+  tier gets fewer.
+- **Where.** Land that is not impassable, with no city, improvement, or mana, at least 8 / 9 / 11
+  plots (tier I / II / III) from every starting plot and 6 from every city. With no such plot, the
+  distance to a city falls to 4; the distance to a start never falls. Of the plots left, the best by
+  the barbarians' city-site value, a random 0 to 199, and the tier's own preference: tier I about 8
+  plots from the nearest start, tier II about 11, tier III the farther the better, up to 24.
+- **What stands in it** (population, buildings, garrison, promotions by tier): docs/CARDS.md,
+  section 1.
+
 ## Checks
 
 Erebus geometry tests cover all normal map scales and multiple seeds: repeatability, valid
@@ -559,9 +578,7 @@ outflow gates, connected seas, nonwrapping boundaries, usable land and terminati
 `crates/ffh-play/tests/erebus.rs` exercises setup validation and round trips, human/observed
 selection, full game creation, starting plots, rivers, sea-level sizing, cold climate and saving
 and loading; `crates/ffh-play/tests/marches.rs` does the same for Marches (sizes from `layout::dims`,
-starts, save and load, an observed game). Browser checks exercise the new-game selector (every map
-type) and both native and WebAssembly hosts.
-
+starts, save and load, an observed game).
 
 ## Erebus Terra
 

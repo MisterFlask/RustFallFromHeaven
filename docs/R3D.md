@@ -2,7 +2,8 @@
 
 **Status: the base of the HD-2D map; its own mode retired** (the owner's decision, 2026-10-31). The
 HD-2D map (docs/HD2D.md), the browser client's default renderer, is this renderer with the
-isometric sprites standing in its world; the isometric 2.5D map (docs/ISO.md) is its fallback, and
+isometric map's sprites and its own painted cards standing in its world; the isometric 2.5D map
+(docs/ISO.md, deprecated) is its fallback, and
 the flat, sprite-less debug renderer remains (the 2D pixel-art map, docs/ART.md, is retired too). The mode described
 here, everything modelled, is no longer offered to players (`?renderer=3d` and a remembered "3d"
 open the HD-2D map); the r3d lab still draws it, to work on the ground, water, light and pipeline
@@ -67,9 +68,9 @@ node tools/r3d-lab.mjs --serve             # open /lab/lab.html?scene=showcase
   looked at, `cam.ts` pixels per plot), input (click, right-click, drag-pan, wheel and key zoom,
   hover tooltip), the overlays (`overlay.hover/sel/targets/path/waypoints/units`), the layers
   (terrain, political, yield), the minimap and combat flashes. It draws with one of its renderers:
-  the flat one (in `map.js`), `artmap.js` (2D pixel art, chunks baked by a worker), or `iso.js`
-  (2:1 isometric sprites), which owns its own projection: MapView delegates `draw()`,
-  `screenToMap()`, `screenOf()`, `panDelta()` and `zooms()` to it.
+  the flat one (in `map.js`) or `iso.js` (2:1 isometric sprites), which owns its own projection:
+  MapView delegates `draw()`, `screenToMap()`, `screenOf()`, `panDelta()` and `zooms()` to it. (A
+  third, `artmap.js`, the 2D pixel-art map, was retired 2026-10-31.)
 * **Selection and orders** (`units.js`) work in plot coordinates through MapView's handlers, so a
   renderer only has to map screen points to plots and back.
 
@@ -484,8 +485,10 @@ recipe("tree.oak", { variants: 8, build(mb, r, { variant, param }) { /* model wi
   and conifers 0.36-0.45 but placed at 1.2-1.3x (on the map a broadleaf stands ~0.38-0.46, a conifer
   ~0.43-0.52, x0.75-1.25 in woods and x0.8-1.15 in the open), a grass tuft ~0.11, a bush ~0.1 tall
   and 0.15 across, great ancient trees 0.8-1.1, houses ~0.15, keeps 0.3-0.4, towers 0.4-0.55,
-  resource markers 0.10-0.20. A city reaches `CATALOG.cityReach` from its plot centre and keeps
-  within its own plot (the owner's rule, 2026-12-16; docs/HD2D.md §5c): a wall ring at 0.4, an
+  resource markers 0.10-0.20. What follows on cities is the modelled town, which the HD-2D map draws
+  only where a city's painting is missing (docs/HD2D.md §5c). A city reaches `CATALOG.cityReach`
+  from its plot centre and keeps
+  within its own plot (the owner's rule, 2026-12-16): a wall ring at 0.4, an
   unwalled town at min(0.43, 0.36 + 0.008 s) for its size s (+1 for a capital). What it cannot
   spread it builds up and fills in: its buildings are scaled 1.7 (a village) down to 0.85 (size
   15+) and stretched upward with size, each kind within a height limit (a keep 0.5-0.86, a tower
@@ -552,7 +555,7 @@ mountain, so a grassy pedestal cannot swallow its lower slopes. Volcanoes keep t
 The base is the lowest visible ground sampled across its scaled footprint (`foundation` in the
 feature entry, `dress.js`), with the model's skirt buried under it; at a shore the foundation stops
 at sea level, where water hides the skirt. Peaks have no crags or boulders of the `rocks` entry any
-more, and no prop cards in the HD-2D mode. Picking still reads the relief, not the model.
+more, and no boulder cards in the HD-2D mode, only tufts and bracken at the foot. Picking still reads the relief, not the model.
 
 Budgets (triangles, full detail): trees ≤ ~700 (great trees ~2100), units ≤ ~2000, houses ≤ ~250,
 keeps ≤ ~1800, a walled size-12 capital ~3–15k (simplified ~6k), ground clutter (tufts, flowers) ≤ 40
@@ -728,6 +731,9 @@ A played game at turn 44 (visible land, remembered land under the mist, the clou
   real cards come back without anyone copying commands or numbers; anyone the owner shares it with
   can run it, and saving needs Contributor access or more. `node tools/r3d-bench.mjs --save SAVE
   --check` runs one case headless (`#quick-software`) to prove the page works; `--serve` serves it.
+  **Out of date (2026-12-21):** the tool copies only three of the client's modules from outside
+  `r3d/` (`APP_FILES`), and the renderer now imports many more, so the assembled page cannot load
+  until that list is brought up to date.
   The location hash takes plain tokens: `#quick` (one case), `#software` (run on a software
   rasteriser too; `globalThis.FFH_FORCE3D`, the page's form of `?force3d=1`).
 * **Software or GPU.** The lab, compare and perf tools render with SwiftShader by default (software:
@@ -1197,8 +1203,8 @@ does), a `Program` no longer waits for its link: the programs compile together o
 threads while the page stays live, and each reads its status and uniforms when done (`finish`, or on
 first use). `Map3D.ready()` (`gl.js` `whenCompiled`) polls them between frames, and the renderer
 draws only once they are done; `MapView.useR3d` awaits it. A start that takes over 1.5 s shows
-"Preparing the HD-2D map (compiling its shaders)…" (main.js `useHd2d`); one that takes over `COMPILE_TIMEOUT_MS` (45 s)
-gives up and the client falls back to the isometric map with a message (`slow-shaders`), as for a
+"Preparing the HD-2D map (compiling its shaders)…" (main.js `useHd2d`); one that takes over `COMPILE_TIMEOUT_MS` (45 s;
+three times that for a packed scene, whose programs all compile inside this wait) gives up and the client falls back to the isometric map with a message (`slow-shaders`), as for a
 software renderer. The renderer given up leaves its compiling programs and its context alone
 (`Map3D.dispose`): ANGLE waits for a compile in progress before it deletes a program or a context,
 which stalled the GPU process until the tab crashed. Its other GPU objects (targets, meshes,
@@ -1355,8 +1361,9 @@ What is not there, or not good enough yet, as of this prototype:
   4080 and an RTX 4060 laptop, an Intel UHD; docs/HD2D.md §8, and §11.1 here), and the GPU bench
   (§10) collects runs on real cards; the quality ladder's thresholds are still tuned mostly against
   those few machines.
-* **Motion.** Units glide between plots and idle (breathing, capes, wings, tails, wind); there are
-  no attack, death or work animations, and combat shows only the 2D flashes.
+* **Motion.** Units glide between plots and idle (breathing, capes, wings, tails, wind; on the HD-2D
+  map each sprite's drawn idle, docs/HD2D.md §5); there are no attack, death or work animations on
+  the map, where combat shows only the 2D flashes. The battle screens show the blows.
 * **Always daylight, by choice.** There is one `daylight` light (a warm, high sun); no dusk,
   night or day/night cycle.
 * **Faces and hands** are blank at the closest zoom; crossbowmen and slingers use the bow and

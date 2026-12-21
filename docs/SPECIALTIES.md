@@ -64,8 +64,9 @@ against them before it is added.
 
 ## 2. Rules
 
-- At Developing (culture level index 3: 100 culture at Normal speed), a city offers three
-  distinct, uniformly drawn eligible entries. The capital participates. Outposts do not.
+- At Developing (culture level index 3: 100 culture at Normal speed, 50 at Quick, the default), a
+  city offers three distinct, uniformly drawn eligible entries. The capital participates. Outposts
+  do not.
 - The player picks one permanent effect. The turn cannot end until all perk choices are
   answered, even with a forced end turn. “Later” sets the dialog aside without discarding it.
 - Offers, their rolled unit classes and the selection are saved; loading or querying cannot

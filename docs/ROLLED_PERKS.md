@@ -1,21 +1,20 @@
 # Rolled perks: design brief
 
-Status: perks have had no delivery since Houses were removed on 2026-11-28 (docs/EMPIRE.md,
-section 11); the 42 perk traits (`TRAIT_PERK_<FAMILY>_<tier>` in `data/json/traits.jsonc`) remain
-in the data, applied by nothing, never selectable and no leader's own. The timed offers and the
-hidden adjustment below are not built. This file records the purpose, the decisions made, what was
-considered and dropped, and what is still open.
+Status: **not built, and still wanted "potentially"** (the owner, 2026-11-28: "I still quite like the
+timed offers system. It's a different thing from perks, though."; TODO.md, "Timed offers: reconcile
+with the Houses' perks"). This file records the purpose, the decisions made, what was considered
+and dropped, and what is still open.
 
-## Perks with Houses (2026-11-21 to 2026-11-28)
-
-On 2026-11-21 the owner made perks arrive with Houses (git history of docs/HOUSES.md, rule 9); the Houses were removed on 2026-11-28. Each House's
-formation offers a pick of three leaders, each with a perk of a different family; the perk is the
-House leader's trait and applies in the House's cities (off while the House is Furious); its tier
-is set by the turn the House forms (tier 1 before turn 100, tier 2 from turn 100, tier 3 from turn
-200). 14 families of three tiers are in the data (`TRAIT_PERK_<FAMILY>_<tier>` in
-`data/json/traits.jsonc`, 42 rows). The timed offers to the player's own leader on turns 100, 200
-and 300 and the hidden adjustment are not built. The purpose and the candidate list below stay as
-the design record.
+**What is in the game:** 42 perk traits in 14 families of three tiers (`TRAIT_PERK_<FAMILY>_<tier>`
+in `data/json/traits.jsonc`), applied by nothing, never selectable and no leader's own. They were
+written for Houses. From 2026-11-21 (the owner's decision) to 2026-11-28 perks arrived with Houses,
+each House's formation offering a pick of three leaders with a perk of a different family, which
+then applied in that House's cities; Houses were removed on 2026-11-28 (docs/EMPIRE.md, section 11;
+the rules are in the git history of docs/HOUSES.md, rule 9). Their numbers have not been checked for
+a whole empire. Several grant FFH2 promotions (Combat, Shock, Drill, City Garrison, Flanking,
+Mobility, Twincast) that a land unit can no longer pick when it levels
+([Promotions and veterancy](PROMOTIONS.md)); nothing else grants Twincast. The city perks of
+docs/SPECIALTIES.md are another system.
 
 Not FFH2: a new rules layer of this game. When built it is in every game, not behind an option.
 
@@ -115,7 +114,8 @@ The owner's list (2026-11-14):
 Brainstormed, not decided:
 
 - War: captured cities keep their buildings and do not riot; pillaging yields triple gold plus
-  research; the hero returns to the capital some turns after dying.
+  research; the hero returns to the capital some turns after dying (every hero
+  has since 2026-11-21: docs/PORTING.md, "Heroes return after they die").
 - Magic: summons are permanent, up to a cap; rituals cost half; vassals and open-borders
   partners share their mana.
 - Hell: hell terrain is fertile for the player; the player can move the Armageddon counter
@@ -126,8 +126,8 @@ Brainstormed, not decided:
   player and none to enemies.
 - Diplomacy and culture: each civilization following the player's state religion pays gold per
   city; a culture flip also takes the garrison.
-- Perks that bend this game's own systems (governors, armies, cultural actions, crusades,
-  works, cards) are the ones no other game has.
+- Perks that bend this game's own systems (governors, armies, crusades, works,
+  cards) are the ones no other game has.
 
 Design notes on perks:
 

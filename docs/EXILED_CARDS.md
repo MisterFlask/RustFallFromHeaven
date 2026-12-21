@@ -1,54 +1,63 @@
 # Exiled Cards (Not in the True Wonder Pool)
 
-When Great Person cards (suits + `SPELL_DISCOVER_CARD`) were scrapped in favour of **True Wonders** housed in barbarian strongholds (2026-12-17, `docs/CARDS.md`), **54 high-impact persistent cards** became capturable True Wonders (`ffh_core::deck::is_true_wonder`), with National/World Wonder buildings held directly inside their stronghold (`wonder_building`).
+Fifty cards of the old great-person deck are still in the data, and no normal game reaches them:
+no stronghold houses them, and nothing discovers, researches or trades a card's technology
+(`docs/CARDS.md`, section 1). The other 53 are the
+[active stronghold Wonders](STRONGHOLD_WONDERS.md). **Magocracy**, the 104th card, has been an
+ordinary government civic at Sorcery since 2026-12-19; its disabled technology entry only keeps the
+indices of saved games.
 
-**Magocracy** has since moved to the regular government choices at Sorcery, leaving [53 active Wonders](STRONGHOLD_WONDERS.md). Its disabled technology entry preserves saved indices.
+- **30 one-shot cards**: world spells (`SpellInfo::once` or `SpellInfo::global`), eight of which
+  found a new civilization. A spell cast once does not fit a city whose holder has the Wonder only
+  while it holds the city. Out since the great-person cards became True Wonders (2026-12-17).
+- **20 Tier C persistent cards** (`EXILED_WONDERS` in `crates/ffh-core/src/deck/mod.rs`), trimmed on
+  2026-12-18 for being over-gated, plain stat sticks, high-micro, or non-national city-defence
+  buildings that clash with capturable strongholds.
 
-The **50 cards** below are excluded from barbarian stronghold spawning and unreachable in normal games:
-- **30 one-shot world spells and new-civilization spawners** (`SpellInfo::once` or `SpellInfo::global`), which do not fit a capturable city wonder.
-- **20 Tier C persistent cards** (`EXILED_WONDERS` in `crates/ffh-core/src/deck/mod.rs`) trimmed for being over-gated, plain stat sticks, high-micro, or non-national city-defense buildings that clash with capturable strongholds.
-
-Their data and rules remain intact in `data/json/cards/` and `crates/ffh-core/src/ffh/cards/` so they can be repurposed later (for example, as epic lair relics, world rituals, or events).
+Their data and rules remain whole in `data/json/cards/` and `crates/ffh-core/src/ffh/cards/`, so they
+can be repurposed (as epic lair relics, world rituals or events). The "candidate for" notes below
+are ideas: none is built or approved. A card's exact effect is its `help` text in its file; some of
+those texts still speak of the great-person deck ("Drawn by evil civilizations only").
 
 ## New-civilization spawners (8)
 
 | Card | Tier | File | Notes / Future Home |
 |---|---|---|---|
-| Wake the Hill Clans | I | `engineer_wake_the_hill_clans.jsonc` | One-shot minor civ spawn; candidate for mountain lair / ritual |
-| Free City Charter | II | `engineer_free_city_charter.jsonc` | One-shot city release; candidate for civic / diplomatic action |
-| Call the Aifon | II | `merchant_call_the_aifon.jsonc` | One-shot sea civ return; candidate for coastal relic / ritual |
-| The Condottieri Free State | III | `merchant_condottieri.jsonc` | One-shot mercenary civ spawn; candidate for high-gold ritual |
-| Founding of the Dawn Knights | III | `prophet_dawn_knights.jsonc` | One-shot crusade order spawn; candidate for Order/Empyrean ritual |
-| The Fey Court Awakens | III | `prophet_fey_court.jsonc` | One-shot fey civ spawn; candidate for ancient forest lair / ritual |
-| Rite of the Necropolis | III | `prophet_rite_of_the_necropolis.jsonc` | One-shot undead civ spawn; candidate for Ashen Veil / Armageddon event |
+| Wake the Hill Clans | I | `engineer_wake_the_hill_clans.jsonc` | One-shot giant vassal on unowned hills; candidate for mountain lair / ritual |
+| Free City Charter | II | `engineer_free_city_charter.jsonc` | One of your cities becomes a friendly one-city civilization with a Wall of Stone; candidate for civic / diplomatic action |
+| Call the Aifon | II | `merchant_call_the_aifon.jsonc` | One-shot sea-people vassal on an unowned coast; candidate for coastal relic / ritual |
+| The Condottieri Free State | III | `merchant_condottieri.jsonc` | One-shot mercenary vassal spawn; candidate for high-gold ritual |
+| Founding of the Dawn Knights | III | `prophet_dawn_knights.jsonc` | One-shot vassal knightly order of the Order; candidate for Order/Empyrean ritual |
+| The Fey Court Awakens | III | `prophet_fey_court.jsonc` | One-shot fey vassal in an unowned forest of 12 or more plots; candidate for ancient forest lair / ritual |
+| Rite of the Necropolis | III | `prophet_rite_of_the_necropolis.jsonc` | One-shot undead civ on the three City Ruins nearest your capital; candidate for Ashen Veil / Armageddon event |
 | The Patrian Awakening | III | `sage_patrian_awakening.jsonc` | One-shot Patrian vassal spawn on Remnants of Patria; candidate for unique feature quest |
 
 ## One-shot world spells (22)
 
 | Card | Tier | File | Notes / Future Home |
 |---|---|---|---|
-| Anointed Champion | II | `bard_anointed_champion.jsonc` | Grants Hero + 2 levels once; candidate for epic lair reward |
-| Cultural Annexation | II | `bard_cultural_annexation.jsonc` | Flips border city once; candidate for Great Bard ability |
+| Anointed Champion | II | `bard_anointed_champion.jsonc` | Grants Hero and the experience for two promotions once; candidate for epic lair reward |
+| Cultural Annexation | II | `bard_cultural_annexation.jsonc` | Flips a city near your borders where you have 30% of the culture, without war; candidate for Great Bard ability |
 | Legacy of Kings | II | `bard_legacy_of_kings.jsonc` | Grants permanent leader trait once; candidate for palace/dynasty quest |
-| Masque of the Red Death | III | `bard_masque_of_the_red_death.jsonc` | Global plague/unrest spell once; candidate for Armageddon / Undercouncil |
-| Sing the Stones | II | `bard_sing_the_stones.jsonc` | Instant walls/fortifications once; candidate for ritual |
-| The Usurper's Crown | III | `bard_usurpers_crown.jsonc` | Triggers rival civil war once; candidate for espionage / Undercouncil |
-| Dragon's Oath | III | `bard_dragons_oath.jsonc` | Summons dragon ally once; candidate for epic lair / dragon hoard |
-| Earthshaper's Decree | III | `engineer_earthshapers_decree.jsonc` | Mass terraforming spell once; candidate for late-game ritual |
-| Bazaar of Wonders | III | `merchant_bazaar_of_wonders.jsonc` | One-shot wonder/artifact purchase; candidate for merchant event |
-| Grand Order | III | `merchant_grand_order.jsonc` | Instant empire-wide production once; candidate for Golden Age perk |
-| Mammon's Bargain | II | `merchant_mammons_bargain.jsonc` | Gold-for-power pact once; candidate for Esus / Mammon event |
-| Oath of Fealty | II | `merchant_oath_of_fealty.jsonc` | One-shot vassalization / tribute spell; candidate for diplomacy |
-| Purchase Charter | III | `merchant_purchase_charter.jsonc` | Buys a foreign city once; candidate for high-gold diplomatic deal |
-| Transmutation Charter | II | `merchant_transmutation_charter.jsonc` | Converts resource once; candidate for alchemy ritual |
-| Call of the Faithful | III | `prophet_call_of_the_faithful.jsonc` | Mass zealot levy once; candidate for crusade / religion ritual |
-| Call the Leviathan | II | `prophet_call_the_leviathan.jsonc` | Summons sea monster once; candidate for Octopus Overlords ritual |
-| Judgment of Junil | II | `prophet_judgment_of_junil.jsonc` | Smite evil armies once; candidate for Order ritual |
-| Astral Leap | III | `sage_astral_leap.jsonc` | Teleports a stack once; candidate for Arcane Lore ritual / Tower perk |
-| Mirror Colony | III | `sage_mirror_colony.jsonc` | Splits off a mirror colony once; candidate for arcane ritual |
-| The Plagiarist's Lens | III | `sage_plagiarists_lens.jsonc` | Copied another civ's card once; obsolete without GP cards |
+| Masque of the Red Death | III | `bard_masque_of_the_red_death.jsonc` | Halves the population of one visible city of a civilization you are at war with; candidate for Armageddon / Undercouncil |
+| Sing the Stones | II | `bard_sing_the_stones.jsonc` | City Ruins you have seen within 3 plots of your borders become your cities, size 3; candidate for ritual |
+| The Usurper's Crown | III | `bard_usurpers_crown.jsonc` | A third of the cities of a rival with 8 or more secede under the Usurper; candidate for espionage / Undercouncil |
+| Dragon's Oath | III | `bard_dragons_oath.jsonc` | Sylvarith, a dragon, joins you in your capital; candidate for epic lair / dragon hoard |
+| Earthshaper's Decree | III | `engineer_earthshapers_decree.jsonc` | Every empty land plot in your borders gets its best improvement at once; candidate for late-game ritual |
+| Bazaar of Wonders | III | `merchant_bazaar_of_wonders.jsonc` | Completes a world wonder one of your cities is building, for 3 gold a hammer; candidate for merchant event |
+| Grand Order | III | `merchant_grand_order.jsonc` | Every city completes its current unit or ordinary building, up to 10 turns of production; candidate for Golden Age perk |
+| Mammon's Bargain | II | `merchant_mammons_bargain.jsonc` | +1500 gold and +10 Armageddon counter; candidate for Esus / Mammon event |
+| Oath of Fealty | II | `merchant_oath_of_fealty.jsonc` | A civilization you are at war with, at a third of your power or less, becomes your vassal; candidate for diplomacy |
+| Purchase Charter | III | `merchant_purchase_charter.jsonc` | Buys a city of 5 population or less from a civilization at peace with you; candidate for high-gold diplomatic deal |
+| Transmutation Charter | II | `merchant_transmutation_charter.jsonc` | Turns one resource you own into another of its group; candidate for alchemy ritual |
+| Call of the Faithful | III | `prophet_call_of_the_faithful.jsonc` | Your state religion's heroes that no player has alive join you; candidate for crusade / religion ritual |
+| Call the Leviathan | II | `prophet_call_the_leviathan.jsonc` | The Leviathan joins you, or a Kraken while one lives; candidate for Octopus Overlords ritual |
+| Judgment of Junil | II | `prophet_judgment_of_junil.jsonc` | 20 turns of enforced truce with one civilization; candidate for Order ritual |
+| Astral Leap | III | `sage_astral_leap.jsonc` | Moves your units on one of your cities' plots to a land plot you see; candidate for Arcane Lore ritual / Tower perk |
+| Mirror Colony | III | `sage_mirror_colony.jsonc` | Founds two of your cities on the largest unowned region, with a Mirror Gate to your capital; candidate for arcane ritual |
+| The Plagiarist's Lens | III | `sage_plagiarists_lens.jsonc` | Learned a card another civilization knew; obsolete without great-person cards |
 | Seal of Binding | III | `sage_seal_of_binding.jsonc` | Holds a world unit/hero for 20 turns once; candidate for Arcane ritual |
-| Starmetal Meteor | II | `sage_starmetal_meteor.jsonc` | Drops a Mithril meteor once; candidate for Astronomy ritual / event |
+| Starmetal Meteor | II | `sage_starmetal_meteor.jsonc` | Puts Mithril on an empty plot near your borders; candidate for Astronomy ritual / event |
 
 ## Trimmed Tier C persistent cards (20)
 

@@ -12,13 +12,17 @@ region, glowing borders and a tilt-shift blur. The look target is the owner's re
 [docs/art/hd2d-reference.png](art/hd2d-reference.png). It reads the game state only: no rule, save
 or protocol changed for it.
 
-Phase 1 answers one question: **do today's sprites hold up in a lit 3D world?** No new art was made
-and no image model was used. The answer is in §2; the gaps that new art would close are in §10.
+It has since outgrown the isometric sprites it started from: the ground, the woods, the shores, the
+towns, the landmarks and the resources have art of the mode's own (§5b to §5g), and most troops wear
+a recruit's or a specialist's figure (§5).
 
-Contents: 1 running it · 2 the answer · 3 architecture · 4 what is reused · 5 the sprites ·
-5b the mode's own art · 5c painted cities and their fallback · 5d towns that stand out · 5h flags and colours · 5i mockups: 3D towns · 6 light, moods and the post passes · 7 the lab and tools · 8 on a real GPU · 9 cities and the camera · 9b the board under the picture ·
-10 the gaps to the reference · 11 configuration · 12 removing it · 13 limitations and next steps ·
-14 provenance.
+Contents: 1 running it · 2 how it got here · 3 architecture · 4 what is reused · 5 the sprites ·
+5b the mode's own art · 5c painted cities and their fallback · 5d how a town stands out ·
+5e sites and resources · 5f the land in steps · 5g the ground as pixel art · 5h flags and colours ·
+5i the choice of towns: cards, models, paintings · 6 light, moods and the post passes ·
+6b a city's ritual · 7 the lab and tools · 8 on a real GPU · 9 cities, the camera and the interface ·
+9b the board under the picture · 10 the gaps to the reference · 11 configuration · 12 removing it ·
+13 limitations and next steps · 14 provenance.
 
 ---
 
@@ -47,9 +51,12 @@ cargo build --release
 * The mode's module (`r3d/hd2d/index.js`) is loaded on demand; a page on another renderer never
   loads it, nor does the 3D renderer alone (the r3d lab's own mode).
 
-## 2. The answer: the sprites hold up
+## 2. How it got here: the sprites hold up
 
-**Yes.** On a real GPU, in the lab composition and in a real AI game at turn 200, today's sprites
+This section is the record of the batches that built the mode. What the map draws today is in §5 on.
+
+**Phase 1** asked one question: do the isometric map's sprites hold up in a lit 3D world? No new art
+was made and no image model was used. **They do.** On a real GPU, in the lab composition and in a real AI game at turn 200, today's sprites
 stand in the lit 3D world without new art: units read as figures (a dark one-pixel rim, a contact
 shadow and their banner carry them on any ground, a busy wood or hell's red included), the
 civilizations' towns sit in the land as diorama pieces at the mode's camera (30-42°, §9), pixels
@@ -57,7 +64,7 @@ stay crisp close up and do not shimmer as the perspective scales them (§8), and
 placed where the sprites' painted light comes from, never contradicts them. What does not hold up
 is the *medium* around them: the 3D renderer's smooth painterly ground and modelled trees read as a
 different hand from the pixel-art cards, and the settlement sprites' painted ground limits the
-camera. Those are the gaps new art would close (§10). The review round (one visual and one code
+camera. Those are the gaps new art then closed (§5b, §5c, §5g). The review round (one visual and one code
 critic on the combined result) found the layer that blends the cards into the world too heavy —
 hell's grade washing rivers and roads to lava, figures lost red on red, beams and shafts washing
 out the top-left, improvements oversized with hard isometric bases, groups merging into one blot,
@@ -82,16 +89,16 @@ to the target's palette (§6, "the land's palette"), wears the isometric map's f
 over a full-bleed map at the 3D renderer's gameplay zoom (§9), stands the woods as denser crowds of
 smaller trees, fills open ground with clumps of small props drawn by code and rims the coasts and
 river banks with stones (§5b). The image-model art for more prop kinds (huts, ruins, elven and
-corrupted clutter: `tools/hd2d/gen.py`) waits on API credit; nothing was generated for this batch.
+corrupted clutter: `tools/hd2d/gen.py`) waited on API credit; nothing was generated for this batch.
 The shots below are the second batch's, on the owner's GPU; [hd2d/batch3.jpg](hd2d/batch3.jpg) is
 the third's (software renders: the lab before and after, and the real game).
 
 **The fourth batch** closed the gaps the third left (§10), still without the image model (the API
 account had no credit): designed props drawn by code -- huts, a well, ruins, gardens, the corrupted
 land's obelisks and altars, hell's bones and vents, elven lanterns -- with towns spilling over their
-walls into houses and gardens (§5b); towns graded about half as the land is, their windows and fires
+walls into houses and gardens (both since taken off the map as misleading, §5b); towns graded about half as the land is, their windows and fires
 lit (§5, §6); a raised bank where the land meets its water and waterfalls where a river drops toward
-the camera (§5b); the floating interface as dark glass, smaller on a desktop (§9; since re-dressed as wood and gilt); and the shade
+the camera (§5b); the floating interface as dark glass, smaller on a desktop (§9; since re-dressed twice); and the shade
 pulled back toward the target's (§6). [hd2d/batch4.jpg](hd2d/batch4.jpg) shows it (software
 renders).
 
@@ -102,13 +109,15 @@ the land. Each city is now a town composed of many cards from a kit of pixel-art
 for this camera by OpenAI's `gpt-image-2.5-sunburst` (§5c): its civilization's landmark at the back,
 its family's houses packed round it, more and further out as it grows, walls with towers and a gate
 round a walled city, every piece at the prop cards' density, lit, shaded and in its owner's colour.
-[hd2d/towns.jpg](hd2d/towns.jpg) shows it before and after (software renders). The other answer,
-towns as 3D geometry with pixel-art surfaces, replaced it on 2026-12-16 (§5c, §5i).
+[hd2d/towns.jpg](hd2d/towns.jpg) shows it before and after (software renders). The kit is retired:
+towns as 3D geometry replaced it on 2026-12-16, and a painting per civilization replaced those by
+2026-12-19 (§5c, §5i).
 
 **The sixth batch** made those towns stand out at the gameplay zoom, where they had read less than
 the old bright cards (§5d): four switches -- the towns larger, lit and outlined, on a clearing in
 their own fields, flying their owner's banners over the roofs -- compared alone in
-[hd2d/towns-stand-out.jpg](hd2d/towns-stand-out.jpg) and on by default in a moderate mix.
+[hd2d/towns-stand-out.jpg](hd2d/towns-stand-out.jpg) and on by default in a moderate mix. The
+light and the clearing remain.
 
 **The terrain pass** (2026-11-16) took up the two things the look target's land has and the
 mode's did not (the owner's direction: the land should be beautiful; no unit or resource art
@@ -120,6 +129,11 @@ tile of pixel art in the cards' hand, laid at the cards' density with its texels
 own colours, the borders between grounds cut hard and wandering off the grid, with broad patches
 a tone darker or lighter; roads, fields, worn earth and river banks in the same pixels.
 [hd2d/terrain-pass.jpg](hd2d/terrain-pass.jpg) shows it before and after (on the owner's GPU).
+
+**The First Light pass** (2026-12-19) painted the landscape: most ground tiles, the rock faces, the
+trees, bushes, reeds and shore stones, the clouds and the waves (below, §5b, §5g).
+
+The pictures are dated records of their batch:
 
 | | |
 |---|---|
@@ -133,7 +147,7 @@ a tone darker or lighter; roads, fields, worn earth and river banks in the same 
 | a real game (the `stage corrupt` save at (46, 27)), 96 px a plot | [hd2d/game.jpg](hd2d/game.jpg) |
 | the same, close (168) and far (40) | [hd2d/game-close.jpg](hd2d/game-close.jpg), [hd2d/game-far.jpg](hd2d/game-far.jpg) |
 | the same spot in the isometric and 3D renderers | [hd2d/game-iso.jpg](hd2d/game-iso.jpg), [hd2d/game-3d.jpg](hd2d/game-3d.jpg) |
-| the game's screen at turn 0 (2026-11-28): the wood-and-gilt interface (§9) over the cloud sea (docs/R3D.md §9) | [hd2d/interface-wood.jpg](hd2d/interface-wood.jpg) |
+| the game's screen at turn 0 (2026-11-28): the retired wood-and-gilt interface (§9) over the cloud sea (docs/R3D.md §9) | [hd2d/interface-wood.jpg](hd2d/interface-wood.jpg) |
 | unit groups, 2x | [hd2d/groups.jpg](hd2d/groups.jpg) |
 | hell land | [hd2d/hell.jpg](hd2d/hell.jpg) |
 | a settlement at four camera pitches | [hd2d/city-pitch.jpg](hd2d/city-pitch.jpg) |
@@ -178,7 +192,8 @@ normal map.
   per scene. Each uses a 1024² tile with a feathered 128 px overlap at upload, mipmaps and a
   whole number of repeats across the map. Failed decodes leave a transparent pixel so the
   underlying materials still work. `gnd_face`, `gnd_lichen`, `gnd_rock`, `gnd_dirt`, `gnd_straw`,
-  `gnd_sand` and `gnd_marsh` have painted RGB with their original alpha masks. Keep the tile
+  `gnd_sand` and `gnd_marsh` have painted RGB with their original alpha masks (the other tiles are
+  still the code-drawn ones). Keep the tile
   dimensions and masks when repacking them.
 * **Scenery.** Mature trees rise at the back of a grove. Front rows stay low near a party,
   site or city. `bracken_*` and `sedge_1` fill the edges, `bluff_*` sits at exposed steps and
@@ -217,6 +232,7 @@ assets/app/
   look.js, tools.js, main.js, map.js    the renderer choice "hd2d" (≈25 lines)
   iso.js                                unitSpriteKeys / civShortName exported (the unit's sprite as
                                         the isometric map chooses it; its behaviour is unchanged)
+  unit_art.js                           recruit and specialist figures, dyes, metal and marks (§5)
   hd2d.css                              the interface's dress over the HD-2D map (§9)
   r3d/
     map3d.js     + mode hooks: loadCfg/saveCfg, light, presets and panel rows, dressEnv,
@@ -237,18 +253,20 @@ assets/app/
       config.js   the HD-2D preset, its light, its panel rows (stored apart: ffh.hd2d.config.5)
       dress.js    which card stands where: unit groups and banners, cities, buildings, resources,
                   light beams, the Sea layer's buoys (docs/R3D.md §5.3); the claims
+      formation.js  fits a garrison or a field army to its plot in ranks (§5, "Land formations")
       mood.js     the per-plot mood channel and its particles
       sprites.js  the sprite and city texture arrays and the card instance buffers
       civdye.js   the civilizations' dyes of shared unit figures (§5)
       passes.js   the pipeline extension
       shaders.js  the cards, their shadows and ghosts, the beams, the post passes
-      art/        the mode's own art: gnd_*.png (the ground's tiles and the faces' strips, drawn
-                  by tools/hd2d/ground.py and cliffs.py), the prop cards, index.js (written by
-                  tools/hd2d/art.py)
+      art/        the mode's own art: gnd_*.png (the ground's tiles and the faces' strip, §5g),
+                  clouds, meadow and waves.webp, the painted cities, the sites, resources and
+                  prop cards, index.js (written by tools/hd2d/art.py)
 r3d-lab/          scene=hd2d, renderer=hd2d, compile.html (§7)
 tools/            r3d-lab.mjs --capture, r3d-perf.mjs, r3d-compare.mjs hd2d shots,
                   hd2d/art.py (the art's post-processing), hd2d/ground.py and cliffs.py (the
-                  ground drawn by code), trees.py, rocks.py, draw.py (cards drawn by code)
+                  ground's first, code-drawn versions), trees.py, rocks.py, draw.py (cards drawn by
+                  code; most have painted successors, §5b)
 ```
 
 The mode is the 3D renderer with a handful of hook methods overridden (`MapHd2d extends Map3D`)
@@ -303,10 +321,26 @@ column of each sphere).
   Wider or taller units take two layers, or four if both. The card keeps the original scale and
   foot position, including the half-pixel correction for odd widths. The scene, sun shadows and
   overlays all sample the same frame. The HD-2D test checks every frame for clipping.
-* **Civilization dyes** (`civdye.js`; docs/ART.md §7.4): a shared unit figure of a civilization
-  with a dye is loaded as its variant `key~civ` (`SpriteAtlas.dyed`, the same mechanism as an
-  owner's `key@css`), its cloth recoloured on the CPU before upload, idle strip included. Each civ
-  in play adds a copy of the strip for each shared troop type it fields.
+* **Recruits and specialists** (`app/unit_art.js`, 2026-12-20 and 21; the rules are in
+  docs/PROMOTIONS.md "Recognizing a unit"). Most troops no longer wear their unit type's own
+  sprite. Before its martial primary a unit is one of 156 recruits, chosen by its starting
+  equipment, race and unique body (`unit_role_<body>_<kit>_untrained`); after it, one of 386
+  specialists by race, class and primary (`unit_role_<body>_<class>_<primary>`), shared by every
+  tier of the class. `roleSprite` puts that key ahead of the type's (`iso.js` `unitSpriteKeys`),
+  on the map, in the battle and in the previews alike. Heroes, world units, animals, siege engines,
+  ships and guards without experience keep the type's own figure. `paintUnit` adds the owner's dye,
+  tints the exposed weapon by its metal (`pose_weapons.js`) and draws the tier shield and, on a body
+  with one drawing, the primary's seal.
+* **Civilization dyes** (`civdye.js`; docs/ART.md §7.4): a figure of a civilization with a dye is
+  loaded as its variant (`SpriteAtlas.dyed`: `key~civ`, or `key~` and the style's id when it also
+  carries a tier, a metal or a seal; the same mechanism as an owner's `key@css`), its cloth
+  recoloured on the CPU before upload, idle strip included. Recruits and specialists take the
+  civilization's main colour on their blue cloth; the other shared figures (`DYED`) take both
+  colours. The 21 base civilizations and the barbarians have a dye; a card civilization has none,
+  and its figures keep the art's blue.
+* **Bound summons** (2026-12-08): a caster's summons stand in the squad as figures of their own in
+  their cells (`stacks.js` `summonFigures`, the view's `summon_figures`), lit from within
+  (`SUMMON_GLOW` 0.6).
 * **Cards**: one instanced quad per card, its base point on the ground. It faces the camera
   (`lean` 1; 0 stands it upright, foreshortened by the pitch), so a sprite keeps the proportions it
   was drawn with. Its **depth is an upright card's** at the same base (the vertex shader puts the
@@ -414,28 +448,17 @@ column of each sphere).
   stands at the front left. Garrison figures start at 80% of field scale and favour the
   near side of the gate. The force shield keeps to the open side of the standard even
   when a narrow bank pushes the formation toward the middle of the town.
-  A standing improvement (`iso.js` `improvementSprites`:
-  cottages, forts, towers, mines, mills, camps, lairs, ruins, mana nodes, boats) is a card likewise,
-  smaller than a city, its painted ground thinned out over its foot by a dither fixed to the art's
-  texels (it melts into the 3D land instead of ending in the isometric diamond's edge). Its foot
-  stands on the ground at the plot's front edge on level land, stepped back off a river. (That is
-  an isometric sprite's card. Every standing improvement now has the mode's own art, an object
-  with no ground painted round it, which stands inside its plot and is not dithered: §5e.)
-  On hills (`hillWorkFoot`, 2026-11-21) the foot goes where the ground under the card's whole
-  painted diamond is flattest -- the diamond an upright card shows as ground reaching back from its
-  foot, as deep as the card is wide -- on one level (a crown or the shelf, never across a scarp),
-  off the water and clear of river channels, and the card stands at that ground's mean height. (Until
-  then `hilltopFoot` put the foot on the summit at its height: the diamond lay over the land falling
-  away behind and beside the summit, and the work floated over its hill, against the sky on a hill
-  at the back of the view.) Placement alone could not hide it: a hill's crown is smaller than a
-  mine's diamond, and the close zooms' lower camera reads an upright card's painted ground as
-  reaching further back. So a hill work drawn from an isometric sprite is **draped**
-  (`drapeGrid`, hd2d/sprites.js `buildDraped`, `SPRITE_VS` flag 64): its card below the diamond's
-  corners is a grid on the land (7 columns, 5 rows, each vertex at `heightAt` there, as the
-  terrain's mesh), and above them it stands from the corners' row. The painted ground follows the
-  dome; seen from the camera's pitch rather than the art's 30°, it foreshortens as the ground does.
-  The HD-2D sites' own art has no painted ground and is not draped. Checked at 56, 96, 128, 168
-  and 220 px a plot. Tribal villages are
+  A standing improvement (cottages, forts, towers, mines, mills, camps, lairs, ruins, mana nodes,
+  boats) is a card likewise, smaller than a city: the mode's own art, an object with no ground
+  painted round it, which stands inside its plot (§5e).
+  On hills (`hillWorkFoot`, 2026-11-21) the foot goes where the ground under the card's base is
+  flattest -- a diamond reaching back from its foot, as deep as the card is wide -- on one level (a
+  crown or the shelf, never across a scarp), off the water and clear of river channels, and the card
+  stands at that ground's mean height. (On the summit, as first tried, a work floated over its hill.)
+  An improvement with no card of its own would fall back to its isometric sprite
+  (`iso.js` `improvementSprites`), whose painted ground is dithered out at its foot and, on a hill,
+  draped over the land (`drapeGrid`, hd2d/sprites.js `buildDraped`, `SPRITE_VS` flag 64). None
+  does today. Tribal villages are
   five separate smaller hut cards about a clearing; each hut samples its own ground contact.
   Flat works (farms, pastures, plantations, wineries, quarries) stay the 3D renderer's fields.
   A resource is its family's prop at the plot's front-left; under a standing improvement it lies
@@ -445,7 +468,7 @@ column of each sphere).
   `scene=sites&renderer=hd2d` compares villages on flat land and a jungle hill, hilltop works,
   mountains and mana-producing landmarks. Resources reserve a small clearing around their opaque
   sprite bounds, across neighbouring plots too: trees' crowns, bushes, rocks and shore props keep
-  off their silhouettes over the camera's 30–42° pitch range. The check uses the resource's actual
+  off their silhouettes over the camera's 30–50° pitch range. The check uses the resource's actual
   position beside an improvement, accounts for hills and map wrapping, and leaves the rest of the
   dressing unchanged. Resource sprites take their own plot's fog visibility. Painted towns
   take 30% of the regional grade. Mana and gems still feed the bloom. A card's claim
@@ -458,149 +481,83 @@ column of each sphere).
 
 ## 5b. The mode's own art: pixel ground and prop cards
 
-The first review found the gap was the medium around the sprites (§10). The second batch closes
-its two largest parts with art of the mode's own, drawn by a local image model (FLUX 3 Image Klein
-in ComfyUI on the owner's PC) and brought to one contract by `tools/hd2d/art.py`, as `tools/m7`
-does for the isometric sprites. No unit art changed.
+The first review found the gap was the medium around the sprites (§10). The second batch began to
+close it with art of the mode's own: ground tiles and single-object prop cards on one contract
+(`tools/hd2d/art.py`: a limited palette, hard alpha, a dark one-pixel rim, light from the upper
+left), as `tools/m7` has for the isometric sprites. No unit art changed. Most of that first set has
+been redrawn since: in code (2026-11-14 to 16), then as paintings (2026-12-19).
 
-* **Pixel-art ground**, as it was until the terrain pass of 2026-11-16 (§5g: the tiles are drawn
-  by code now, laid at the cards' density and shown in their own colours)
-  (`hd2d/art/gnd_*.png`): grass, dry straw, packed dirt, sand, tundra moss
-  and lichen, snow and broken rock, drawn top-down, then pixelated to 128 art pixels a tile (two
-  texels each: about the sprites' density on screen), their palettes cut to 40 colours, made
-  seamless by a dithered cross-fade (each edge takes, more often the nearer it is, what lies one
-  tile further in the source), their height taken from their value into alpha. The mode loads them
-  into **its scene's** material layers (`materials.js` GRASS, STRAW, DIRT, SAND, LICHEN, SNOW,
-  ROCK; the crop, reed and noise layers stay), with their mean colours: the terrain shader tints a
-  layer by its mean (`matTint`, `matShade`), so the land keeps its painted design — which ground
-  lies where, the meadow's golden patches, the plot centres — and takes the pixel art's texture.
-  No shader changed; the 3D renderer's own layers are untouched.
-* **The stand-in as the ground** (the owner's call, 2026-11-03). The ground is
-  the terrain shader compiled with the stand-in's defines (hd2d/config.js `TERRAIN_STANDIN`,
-  docs/R3D.md §11.1 "Two stages"): the pixel-art materials blended across the plots under each
-  ground's mean tones, lit, shadowed and fogged as before, without the painting's value noises,
-  the materials' relief bump or their second scale. In play the full painting did not show: the
-  turn-200 `stage corrupt` save at (44, 14), the two grounds from one camera, had 16%, 9% and 5% of
-  the frame's pixels off by more than 8 of 255 at 168, 96 and 40 px a plot, nearly all bare ground,
-  and the one change seen close up was a peak's rock, softer without its relief. Where the
-  painting carries a design the stand-in loses it: on the lab's showcase the tone (9 × 9 pixels
-  averaged) moves by more than 8 on 29% of the pixels (20% on `scene=hd2d`) -- the hell grounds'
-  own marks (the mood pass's glowing cracks over them stay), the marsh's pools, the dunes, ice
-  cracks, the meadow's golden patches, and the warped edges between grounds, which turn to soft
-  blobs. What it gains: half the program (1358 instructions against 2742), so no second stage at
-  the start (the full terrain's compile, about 1.9 s on Direct3D, is gone), and a cheaper frame
-  (SwiftShader, the lab's `scene=hd2d`, one run: 2856 to 2432 ms; an integrated GPU's gain is
-  still to measure). (The switch back to the full painting with the two stages, `terrainStandin`,
-  was removed 2026-11-10.) Since 2026-11-16 the grounds themselves are §5g's tiles; the stand-in's
-  defines still shape what is left of the 3D renderer's painting in the mode's program.
-* **Prop cards** (`hd2d/art/*.png`, indexed by `hd2d/art/index.js`): single trees (jungle,
-  ancient elven giants, dead; the broadleaf trees, pines and snowy pines were the image model's
-  too until 2026-11-14 and are drawn by code now, below), bushes, wildflowers, violet
-  crystals and lava rocks, drawn as single objects on white, cut out, scaled to a card a set
-  number of art pixels tall, their palette cut and a dark outline added; the trees and bushes with
-  their middle values deepened (a gamma of 1.25-1.35: the model paints foliage a bright lime, the
-  look target's woods are deep greens under bright tips). **Woods** stand as a crowd of small
-  trees (their number and size: "The woods' trees drawn by code", below), the back row left out and the middle kept low where something stands on the plot
-  behind (species by feature and ground: oaks and pines,
-  pines and snowy pines in the cold, jungle trees, an ancient wood's one or two giants among oaks,
-  dead trees in burnt woods and hell), thinned where a stack or an improvement holds the plot; **open
-  ground** carries low plants. A field can have fences and haystacks. Shore stones follow
-  actual water edges. The plants keep off rivers, roads, a town's footprint and
-  the spot a stack stands on; they cast their outline into the sun's shadow map and a contact
-  shadow, so a wood is dark beneath. What they replace is **claimed** from the 3D dressing
-  (`claims.trees`, `.flora`, `.rocks`): no modelled tree, plant or rock stands in the mode.
-* **Small props drawn by code** (`tools/hd2d/draw.py`, batch 3): grass tufts (green and dry),
-  reeds, standing stones and fences -- each a few muted tones a material shaded from the upper left, with
-  the cards' dark outline, written as art cards (`art.py index` lists them). Small enough that code
-  draws them well; anything with a design (a hut, a ruin) is left to the image model.
-* **Density** (batch 3): woods were five by five trees a plot (four by four before) at 0.58 of a
-  lone prop's scale, with grass at their sunny edge; open ground's props gather round one or two
-  clumps a plot; farms, pastures, cottages and the land round a town added fences and haystacks
-  (since 2026-11-15 only a plot with a farmed improvement, `FARMED`, carries them; bare land round
-  a town stays open).
-* **The woods' trees drawn by code** (`tools/hd2d/trees.py`, 2026-11-14; they replace the image
-  model's oaks, pines and snowy pines: 150-pixel paintings shown at a fifth of their size read as
-  a lumpy lime mass). The recipe is the owner's isometric tile sketch: a crown is a cluster of
-  spheres shaded from the upper left into five hard tones of one ramp, a crease of shade where a
-  nearer lump overlaps the one behind, leaves as two-pixel dashes, a one-pixel outline inside the
-  silhouette; a conifer is tiers of lumps. Five broadleaf cards (round, wide and tall crowns, three
-  green ramps) and five conifers (two snowy), about 45 art pixels tall, shown about a third of a
-  plot tall (`DRAWN` in `dress.js`: near one art pixel a screen pixel at the gameplay zoom).
-  A wood is four rows of four, every other row shifted half a step, reaching a little over the
-  plot's edge, thinned by a noise field of the map (not of the plot) into clumps and glades that
-  run across plots: about twelve trees a plot. Flat woods are three broadleaf to one conifer,
-  hill woods one to one. Jungle, ancient and dead trees are still the image model's cards.
-* **Stones and haystacks drawn by code** (`tools/hd2d/rocks.py`, 2026-11-14, the trees' recipe cut
-  for stone; they replace the image model's two boulders, 48-pixel paintings shown at a third of
-  their size, and draw.py's shore stones, pebbles and haystacks, noisy lumps the owner reported:
-  the shore stones ran together into a grey smear along every coast). A card is a few separate
-  stones, each an angular silhouette flat at its foot and broken into planar facets, a facet one
-  of five hard tones by the way it faces the light (a lit top, a middle face, a shaded side), a
-  highlight on a lit facet's edge, a crease where a nearer stone overlaps, a few cracks, the
-  outline inside the silhouette. Four boulders (`rock_*`, about 20 art pixels tall, one warm, one
-  mossy), six shore cards (`shore_*`: two to four wet stones in a loose row under caps of moss)
-  and three of pebbles; three haystacks (`hay_*`: the trees' lumps in straw, a point over a broad
-  skirt, the straw as short strokes down the stack). All stand at the small props' scale (`FINE`).
+* **The ground** is §5g's tiles over §5f's stepped mesh. It is drawn by the terrain shader compiled
+  with the stand-in's defines (hd2d/config.js `TERRAIN_STANDIN`, the owner's call, 2026-11-03;
+  docs/R3D.md §11.1 "Two stages"): the pixel-art materials blended across the plots, without the 3D
+  renderer's painting, its value noises, relief bump or second scale. In play the full painting did
+  not show: the turn-200 `stage corrupt` save at (44, 14), the two grounds from one camera, had 16%,
+  9% and 5% of the frame's pixels off by more than 8 of 255 at 168, 96 and 40 px a plot. The
+  stand-in is half the program (1358 instructions against 2742), so there is no second stage at the
+  start (the full terrain's compile, about 1.9 s on Direct3D, is gone), and a cheaper frame
+  (SwiftShader, the lab's `scene=hd2d`, one run: 2856 to 2432 ms).
+* **Prop cards** (`hd2d/art/*.png`, indexed by `hd2d/art/index.js`): trees, bushes, bracken,
+  flowers, sedge, grass, reeds, shore stones, reefs, ledges, pebbles, fences and haystacks. They keep
+  off rivers, roads, a town's footprint and the spot a stack stands on, cast their outline into the
+  sun's shadow map and a contact shadow. What they replace is **claimed** from the 3D dressing
+  (`claims.trees`, `.flora`, `.rocks`, `.banks`): no modelled tree, plant, rock or bank stands in
+  the mode.
+* **Woods** (`woodOf`, `TREE` 0.68 of a lone prop's scale). A wood is four rows of four trees, every
+  other row shifted half a step, reaching a little over the plot's edge, thinned by a noise field of
+  the map (not of the plot) into clumps and glades that run across plots. The rear rows are drawn
+  taller than the front (1.45, 1.25, 1.04 and 0.83 times), and in a forest or jungle one mature tree
+  rises over the grove. A wood with something standing on it or on the plot behind stays at the plain
+  scale; behind, the back row is left out and the next kept low. Species go by feature and ground:
+  three broadleaf to one conifer on flat land, one to one on hills, pines and snowy pines in the
+  cold, jungle trees, one giant among an ancient wood's oaks, dead trees in burnt woods and hell.
+  Bracken and flowers stand on the sides of a wood that face open ground.
+  The trees are paintings since 2026-12-19. Before that the oaks and pines were drawn by code
+  (`tools/hd2d/trees.py`, 2026-11-14, after the owner's isometric tile sketch: a crown is a cluster
+  of spheres in five hard tones with leaves as two-pixel dashes), because the first image-model
+  trees, 150-pixel paintings shown at a fifth of their size, read as a lumpy lime mass.
 * **Mountains are models** (2026-11-15): a peak is the 3D renderer's `feat.mountain` (docs/R3D.md
   "Asset recipes"), a faceted massif of ridges and gullies under snow, lit and shadowed by the sun
-  like any model; the peaks' boulder and pebble cards are gone. (A card drawn by code as the trees
-  are was tried first and dropped the same day: the owner preferred a more detailed model.)
-  The mood pass's land palette (`MOOD_FS`) no longer lifts the cards' middle and dark values (the
-  ground's only): their darks are painted, and lifted, a wood read flat and pale.
-* **Open ground says what it is.** `groundCover` places green tufts on grassland, dry
-  tufts on plains, sparse tufts on tundra and reeds on marsh. Bracken and flowers gather
-  at the edges. Faction and faith change the atmosphere (§6). They never create objects on
-  a plot. A Sheaim city's crystal belongs to its painted skyline. A separate mana deposit,
-  mine, shrine or wreck must come from the map data. Changing a plot's owner leaves the
-  terrain dressing in place.
-  Hills read through turf-capped scarps (docs/R3D.md §4), with a grassy crown,
-  short soil-and-stone exposures and broad grassy shoulders. Hill mines are 0.82 of the
-  usual improvement-card scale and stand where their apron lies on the hill (`hillWorkFoot`, §5),
-  keeping it off river banks.
-  The meadow's ground (shaders.js `G_GRASS`) no longer mixes the two either: a grassland stays green
-  and a plains golden, their patches interleaving only where they meet (they had been a tenth
-  and three quarters golden).
-* **Retired scenery.** The catalogue still includes the old regional props, including
-  the obelisks, floating crystals, shrines, mine entrances and shipwrecks. Their former
-  placement made ordinary plots look like destinations. The code-drawn props from batch 4
-  and the image sheets `frost_arcane`, `holy_ash` and `folk` from `tools/hd2d/gen.py`
-  remain available for reference. Use the lab's `scene=moods&renderer=hd2d` with
-  `&civs=A,B,C,D&religions=R1,,R3,` to compare the lighting on matching terrain.
-* **The image model's versions** (`tools/hd2d/props.json`, `tools/hd2d/local_props.py`): every
-  designed prop as one entry -- the card it replaces (a numbered new name joins its kind's
-  variants such as `hut_3` or `ruin_3`), what to
-  draw, its height in art pixels (the code-drawn card's, so the dressing's scale holds). On the
-  owner's PC the local FLUX in ComfyUI runs them for free:
+  like any model. No boulder card stands on it; its plot takes the same low cover as open ground.
+  (A card drawn by code as the trees were was tried first and dropped the same day: the owner
+  preferred a more detailed model.)
+* **Open ground says what it is.** `groundCover` places green tufts on grassland, dry tufts on
+  plains, sparse tufts on tundra and reeds on marsh; snow, desert and the hell grounds stay bare.
+  Bracken, flowers and sedge gather at the edges, and a `bluff_*` ledge sits on a hill's exposed
+  step. Fences and haystacks stand only on a plot with a farmed improvement (`FARMED`): bare land
+  round a town stays open (2026-11-15).
+  A freestanding object must tell the player something about its plot (2026-12-19). Faction and
+  faith change the atmosphere (§6). They never create objects on a plot: a mana deposit, mine,
+  shrine or wreck comes from the map data, and changing a plot's owner leaves its dressing in place.
+  Hills read through turf-capped scarps (§5f), with a grassy crown, short soil-and-stone exposures
+  and broad grassy shoulders. Hill mines are 0.82 of the usual improvement-card scale.
+* **Retired scenery.** The catalogue still includes props no longer placed: huts, a well, ruins,
+  gardens, stalls, obelisks, crystals, lava rocks, shrines, mine entrances, shipwrecks and boulders
+  (`rock_*`). Their placement made ordinary plots look like destinations. The houses, gardens and
+  haystacks that spilled over a town's walls onto the plots round it (`townRing`) went earlier, on
+  2026-11-15. The files remain for reference.
+* **Shores** (`dressShores`): the look target's land ends at its water in dark stones. Along every
+  coast and lake shore a 14 × 14 sampling of the plot (and a quarter plot past its edges, as the
+  warped coast wanders off the grid) finds the shallows 0.03 to 0.155 of a plot off the land's face
+  (by the shore field over its slope: §5f) and stands shore stones there in groups, with sand
+  showing between them. About half the empty coastal plots beside dry land, clear of ships, deposits
+  and river mouths, carry an off-centre reef (`shore_reef_*`). Along rivers, just outside the water's
+  edge (`RIVER_HALF` + 0.01 to 0.055), stand smaller stones, pebbles and now and then reeds. One a
+  cell of 0.17 plot at most, on a global grid, so neighbouring plots never stack theirs.
+* **Falling water** is the water's own (docs/R3D.md §5.2, "Rivers"): where a river's surface drops
+  steeply, off the hills or over the land's face, it turns white, streaks running fast down the slope
+  and churned on in the pool at its foot, with spray (`cascadeFeet`). A card of pixel-art white water
+  stood across each drop until 2026-11-03 (`dressFalls`): an opaque rectangle over painted water, it
+  read as a sticker, and the owner reported it.
+* **How the cards were made.** The shipped files in `art/` are the originals; the scripts recreate
+  earlier designs, except where a card is still theirs. Still drawn by code: the fences
+  (`tools/hd2d/draw.py`), the haystacks and pebbles (`tools/hd2d/rocks.py`). The retired props came from a local image model (FLUX 3 Image Klein in ComfyUI on the owner's PC), from
+  `tools/hd2d/gen.py` or from code. `tools/hd2d/props.json` and `tools/hd2d/local_props.py` can redraw
+  every designed prop at the size of the card it replaces:
   `python tools/hd2d/local_props.py --workflow W.json` (W.json: a text-to-image workflow saved in
-  ComfyUI's API format; the script writes the prompt, negative, seed and a 1024 square into it),
-  three candidates a prop by default, a contact sheet (`target/hd2d-local/sheet.png`), then the
-  chosen ones (`--pick hut_1=2,...`; `--cards` to re-card without generating) through `art.py prop`
-  and `index`. Tested against a stand-in ComfyUI server only: the first real run is the owner's.
-* **Towns spilled over their walls** (batch 4, `townRing`; removed 2026-11-15, "Remove decorative
-  clutter from bare terrain": the plots round a town now stay open): on the open plots within two of
-  a town, houses (one or two a plot next to it, now and then one beyond), gardens, a well, fences
-  and haystacks, as the look target's towns spread into the land round them.
-* **Raised banks and waterfalls** (batch 4; the bank gave way to the land's face on 2026-11-16,
-  §5f, the white water stays): the mode's world raised dry land 0.04 over its water
-  (world.js `bank`, `MapHd2d.worldOpts`; the 3D renderer's is 0), all but a narrow strip over the
-  waterline, so the shore climbs in a short steep step the terrain shader draws as rock, a boulder of
-  the bank now and then among the shore stones. (The terrain mesh, six vertices a plot, cannot draw a
-  true cliff face.) Where a river's surface drops steeply (off the hills, over the bank into the
-  sea) the water itself turns white: streaks running fast down the slope, churned on in the pool at
-  its foot, from any side (docs/R3D.md §5.2, "Rivers"). (Until 2026-11-03 a card of pixel-art white
-  water stood across each drop facing the camera, `dressFalls`: an opaque rectangle with straight
-  edges over painted water, it read as a sticker, and the owner reported it with the cracks below
-  as artifacts in the river. Behind the cards, the river's depth-found rock collars and wakes took
-  the sloping bed for something in the stream and drew a net of white cracks over every drop;
-  they are now off where a river runs steeply.)
-* **Shores** (batch 3, `dressShores`): the look target's land ends at its water in dark
-  stones. Along every coast and lake shore a 14 × 14 sampling of the plot (and a quarter plot past
-  its edges, as the warped coast wanders off the grid) finds the shallows a little way off the
-  land's face (0.02 to 0.075 of a plot out, by the shore field over its slope: §5f) and stands a
-  shore stone there, now and then a boulder, in a loose row (until 2026-11-16 a rim of stones and
-  pebbles where the ground fell through the waterline on a beach); along rivers, just outside the water's edge
-  (`RIVER_HALF` + 0.01-0.055), smaller stones, pebbles and now and then reeds. One a cell of 0.17
-  plot at most, on a global grid, so neighbouring plots never stack theirs.
+  ComfyUI's API format), three candidates a prop by default, a contact sheet
+  (`target/hd2d-local/sheet.png`), then the chosen ones (`--pick hut_1=2,...`; `--cards` to re-card
+  without generating) through `art.py prop` and `index`. Tested against a stand-in ComfyUI server
+  only. Of the props in its list only the fences and haystacks are still placed.
 
 ## 5c. Painted cities by civilization (2026-12-19)
 
@@ -653,234 +610,86 @@ pixels; the pictures' cities are 265 to 380 across), so at the nearest zoom it i
 picture. Sheet:
 [hd2d/khazad-cities.jpg](hd2d/khazad-cities.jpg).
 
-### Modelled towns (2026-12-16)
+### Modelled towns: the fallback (2026-12-16)
 
-The 3D dressing's `r3d/assets/architecture.js` `cityLayout` builds a plan of
-streets, a landmark (a keep, a great tree, a moot hall), halls, towers and houses, and round a
-walled city a wall ring with towers and a gate, in eleven families and sub-styles
-(`CIV_FAMILY`). The owner chose it over the kit of cards below after the mockups of §5i ("3D plus
-art pass"). The mode adds three things to the models.
+A city whose painting is missing stands as the 3D dressing's modelled town
+(`r3d/assets/architecture.js` `cityLayout`): a plan of streets, a landmark (a keep, a great tree, a
+moot hall), halls, towers and houses, and round a walled city a wall ring with towers and a gate, in
+eleven families and sub-styles (`CIV_FAMILY`). It was every city's look for a few days: the owner
+chose it over the kit of cards below after the mockups of §5i ("3D plus art pass"), then the
+paintings replaced it, the Khazad's on 2026-12-17 and everyone's on 2026-12-19. The r3d lab's own 3D
+mode always draws it. The HD-2D mode adds:
 
-* **Pixel surfaces** (`PIXEL_TOWN`, `r3d/shaders.js` `PROP_FS`; always on in this mode,
-  `MapHd2d.propDefines`). A grid of texels 220 a plot in the object's own space, each one flat
-  colour: stone courses, roof shingles, planks, plaster's flecks, and clumps of foliage on a tree's
-  crown (a lit cap, a dark skirt), chosen by the face's slope and its baked colour. Light is taken
-  at the texel's centre and laid in three steps a stop with a dither; the patterns fade as a texel
-  passes under a screen pixel. Dark pigments are lifted (up to 1.7 times below a luminance of
-  0.09), colours are 18% more saturated and the shade has a floor (0.26 of the sun's and sky's
-  light), so the dark families (Calabim, Sheaim, Svartalfar, Infernal) keep their palette and
-  still read on dark ground.
-* **An outline** (`hd2d/shaders.js` `MOOD_FS`, from the depth and normals of what the prop shader
-  marked, keep mask 0.97): one dark pixel at the side and bottom silhouette edges, a light rim
-  along the top edges, a fainter dark line along creases. A town takes 30% of the region's grade.
-* **The owner's banner** as a card at its front-left (`dressSpriteStatic`), in the civilization's
-  flag (§5h). The models carry the owner's colour on roofs, awnings and pennants themselves.
+* **Pixel surfaces** (`PIXEL_TOWN`, `r3d/shaders.js` `PROP_FS`; `MapHd2d.propDefines`): a grid of
+  texels 220 a plot in the object's own space, each one flat colour (stone courses, shingles, planks,
+  plaster's flecks, clumps of foliage), chosen by the face's slope and its baked colour. Dark
+  pigments are lifted and the shade has a floor, so the dark families still read on dark ground.
+* **An outline** (`hd2d/shaders.js` `MOOD_FS`, keep mask 0.97): one dark pixel at the side and bottom
+  silhouette edges, a light rim along the top edges, a fainter dark line along creases.
 
 **Within the tile** (the owner's rule; `cityReach`, the scale contract of docs/R3D.md §6). A wall
-ring stands 0.4 of a plot from the centre, its corners kept a tower's width inside the plot's edges
-and never bulging round the garrison; an open town has 0.37 to 0.43 of a plot by size. The props
-keep out of that reach and out of the lane to its gate (`townShape`, `cityNear`); the land's trees
-stay the mode's cards (`claims.trees`), so the layout's own trees are dropped.
+ring stands 0.4 of a plot from the centre, its corners kept a tower's width inside the plot's edges;
+an open town has 0.37 to 0.43 of a plot by size. The props keep out of that reach and out of the lane
+to its gate (`townShape`, `cityNear`), round a painted town as well.
 
-**A populous town is denser and taller** (the owner; `cityLayout`). The footprint cannot grow past
-the plot, so the population shows inward and upward. `tall` runs 0 at size 2 to 1 at size 15 (a
-capital counts one more).
+**A populous town is denser and taller** (the owner). The footprint cannot grow past the plot, so the
+population shows inward and upward: `tall` runs 0 at size 2 to 1 at size 15 (a capital counts one
+more). Buildings shrink and close up as it grows (`CHUNK`), every one is stretched upward (`TALL`),
+and each kind has a height limit that rises with it (`HIGH`), so the roofs mound up to the keep and
+no tower becomes a pencil. `test/hd2d.test.mjs` holds the rules. Sheets:
+[hd2d/towns-3d.jpg](hd2d/towns-3d.jpg) (sixteen civilizations at four sizes),
+[hd2d/towns-3d-top.jpg](hd2d/towns-3d-top.jpg) (from above) and
+[hd2d/towns-3d-game.jpg](hd2d/towns-3d-game.jpg) (a turn-200 game).
 
-* Buildings are built 1.7 times their modelled size in a village and 0.85 times in a metropolis
-  (`CHUNK` 1.3 x (1.3 - 0.65 `tall`)): a village is a few large buildings, which read at the play
-  zoom where forty small ones are texture; a great city is many, close-built. The gaps between
-  lots close with it (to 0.3).
-* Every building is stretched upward with `tall` (`TALL`: a house up to twice its height, towers,
-  halls and the keep 1.9 times, walls 1.6), houses and halls up to 35% more toward the centre, so
-  the roofs mound up to the keep.
-* Each kind has a height limit that rises with `tall` (`HIGH`, in plots: a house 0.3 to 0.42, a
-  hall 0.34 to 0.5, a tower 0.46 to 0.8, the keep 0.5 to 0.86, a wall 0.11 to 0.18). A keep or a
-  tower more than a fifth over its limit is built smaller, whole, so it is never a pencil; an
-  elven great tree, as wide as it is tall, takes 0.88 of the keep's limit and so stays over its
-  own tile.
-* A village is never its landmark alone: where the garrison's ground, a river or a great tree's
-  roots leave no room for a full house, three smaller ones stand close in.
-
-`test/hd2d.test.mjs` holds the rules: every building inside its plot's edges, a wall ring with a
-gate and towers for a walled city, more houses and houses taller for their width as the town
-grows, the same state the same town. Sheets: [hd2d/towns-3d.jpg](hd2d/towns-3d.jpg)
-(sixteen civilizations at sizes 3, 7, 11 and 16, at the play zoom),
-[hd2d/towns-3d-top.jpg](hd2d/towns-3d-top.jpg) (from above, against the plots' corner marks) and
-[hd2d/towns-3d-game.jpg](hd2d/towns-3d-game.jpg) (a turn-200 game at the play zoom and nearer).
-
-**What it costs.** A town is geometry, where it was a dozen or two cards. Measured on a turn-200
-game with 58 cities (`tools/r3d-perf.mjs`, SwiftShader, two runs, against the card towns with
-`--assets`): at 40 px a plot 174k prop triangles and 786 draws where the cards had 131k and 544,
-a frame 2085 ms against 2005 (the scene pass 930 against 889); at 96 px a plot 134k against 83k
-triangles, a frame 2428 ms against 2500 (within the runs' spread); the dressing 472 ms against
-498. `tools/r3d-huge.mjs` (the Huge revealed map) draws its frame in 4.9 s of its 30.
+**What the models cost** against the card towns, on a turn-200 game with 58 cities
+(`tools/r3d-perf.mjs`, SwiftShader, two runs): at 40 px a plot 174k prop triangles and 786 draws where
+the cards had 131k and 544, a frame 2085 ms against 2005; at 96 px a plot 134k against 83k triangles,
+a frame 2428 ms against 2500 (within the runs' spread).
 
 ### The kit of cards (batch 5; retired 2026-12-16)
 
-What follows is the record of the towns this replaced. Its code (`dressTown`, the per-owner card
-variants) is gone; its 121 cards are kept out of the client in `tools/hd2d/town-cards/`, where the
-pixel-style dataset of `tools/pixel-lora` reads them, and `tools/hd2d/towns.py` and `towns.json`
-remain as the way they were made.
+The fifth batch built each city from a kit of single buildings drawn for this camera: 121 cards in
+eleven architecture families (four houses, a tower, wall segments, a gate and a corner tower each) and
+a landmark for each of 22 civilizations, laid out by the city's id, growing with its size, the
+owner's colour on roofs, domes and banners. It replaced the isometric settlement sprite, whose painted
+diamond stood up as one card read as a sticker.
+[hd2d/town-kit.png](hd2d/town-kit.png) shows the pieces. It went because a town reached two plots and
+more and neighbours ran into one another, and because a card cannot show population inside a tile
+(§5i).
 
-The fifth batch closes §10's second gap, "cities drawn for this camera". The isometric settlement
-sprite was drawn for a 2:1 view along a plot's diagonal, at 0.0088 of a plot an art pixel; the land
-round it was the prop cards' 0.0031. Its painted walled diamond stood up as one card, so a city
-cast no shadow, took one tint, and read as a sticker. A city is now built from a kit of single
-buildings drawn for this camera, each its own card.
+Its code (`dressTown`) is gone. Its cards are kept out of the client in `tools/hd2d/town-cards/`,
+where the pixel-style dataset of `tools/pixel-lora` reads them; `tools/hd2d/towns.py` and `towns.json`
+(the prompts) remain as the way they were made: sheets from `gen.py` with an accepted sheet as the
+style reference, cut apart by their alpha and carded at a set height. The cost was $1.19 for 19 calls
+at list prices, recorded in `tools/hd2d/usage.jsonl`; eight more calls ended in an HTTP 502 before
+streaming, and whether those were billed is unknown. What its review taught still holds: light a tall
+card where its walls and roof are, not at its foot, or its neighbours' shadows darken all of it;
+recolour a card before its mipmaps are built, since a shader sees the colour band already blended with
+its neighbours at far zooms; and four variants of a house repeat visibly in rows unless mirrored and
+varied in scale.
 
-* **The kit** (`tools/hd2d/towns.json`, `art/town_*.png`: 121 cards). Eleven architecture families:
-  the 3D renderer's (`architecture.js` `CIV_FAMILY`), with its sub-styles made families of their own.
-  * human: the Bannor, Elohim, Mercurians, Kuriotates, Grigori, Hippus and Balseraphs;
-  * arcane: the Amurites and Sidar; north: the Illians and Doviello;
-  * elven: the Ljosalfar; darkelf: the Svartalfar;
-  * dwarven: the Khazad and Luchuirp; gothic: the Calabim; infernal: the Infernal and Sheaim;
-  * tribal: the Clan of Embers and the barbarians; desert: the Malakim; coastal: the Lanun.
+## 5d. How a town stands out (batch 6)
 
-  A family has four houses, a tower, two wall segments, a gate and a corner tower
-  (`town_<family>_<piece>_<n>`). Each of the 22 civilizations, barbarians included, has a landmark
-  (`town_lm_<civ>`): a keep, temple or palace of its culture that rises over the roofs. Examples:
-  the Bannor's fortified cathedral, the Ljosalfar's spires woven round a living tree, the Khazad's
-  hold carved into a crag, the Sheaim's planar-gate ziggurat, the Lanun's lighthouse keep. Every
-  piece is one object, seen front-on from about 30° up, looking along the plot's side (not the
-  isometric diagonal), lit from the upper left, with its foot a straight line. Heights are in art
-  pixels:
+Two switches of the panel (`config.js`; 0 to 1, 0 turns it off, for one page
+`?r3d={"townLight":0}`; the `plain` preset turns both off, and a change redresses the map,
+`MapHd2d.setConfig`):
 
-  | piece | art px | plot heights |
-  |---|---|---|
-  | house | 64-104 | about a quarter of a plot |
-  | tower | 140-160 | |
-  | wall segment | 54-62 | |
-  | gate | 100-106 | |
-  | corner tower | 108-118 | |
-  | landmark | 190-242 | about three quarters of a plot |
+* **Light** (`townLight`, 0.5): the cities' pools in the 3D renderer's light layer (`decals.js`
+  `rasterLight`) are brighter and wider, through a hook, `Map3D.cityLight` (1 for the 3D renderer,
+  here 1 + 2 × `townLight`).
+* **Clearing** (`townClearing`, 0.5): what stands tall (trees, bushes, ledges) keeps up to 0.6 of a
+  plot further from a town; grass, flowers and the fields do not.
 
-  The cards stand at `PX.prop`, the prop cards' density. The two widest landmarks were drawn
-  shorter, so that no card exceeds the atlas's 256-texel layer.
-* **The owner's colour.** The prompts reserve saturated royal blue for what should carry the owner's
-  colour: roofs, domes, spires, banners. The atlas makes each piece's owner variant as it loads
-  (`SpriteAtlas.owned`: `key@css`, recoloured by `iso.js` `ownerBand`, the isometric map's recolour,
-  now shared). The old city card in this mode was never recoloured: its blue showed for every owner.
-  * **Variants only where needed.** Each variant takes a layer of the sprite array, so only the 78
-    pieces that carry the band get one. `art.py index` marks them `band` in `art/index.js`. The rest
-    (most walls, the low houses) are shared by every owner.
-  * **Recoloured before upload.** The recolour is done on the CPU before the mipmaps are built. A
-    recolour in the shader would see the band blended with its neighbours at far zooms and miss it.
-  * **A capped array.** The array still doubles as it fills, but only up to the GPU's
-    `MAX_ARRAY_TEXTURE_LAYERS`. Past that a sprite is not drawn, and the console says so once.
-* **The layout** (`dress.js` `dressTown`) is deterministic from the city's id.
-  * **Reach.** The town's reach is the 3D renderer's (`CATALOG.cityReach`), so the HUD's plate,
-    which stands just in front of that reach, stays in front of the town: an ellipse `reach + 0.06`
-    across, `0.78 reach` deep, centred 0.05 behind the plot's centre. A village keeps to about its
-    plot; a great walled city spills to about 0.9.
-  * **The landmark.** It stands at the back centre. If the back is wet (a river along the plot's
-    back edge), it steps toward the front until it reaches dry ground. It grows with the town,
-    within the props' own spread of scales: 0.78 for a village, 1 for a town, 1.12 for a city (9+),
-    0.06 more for a capital, at most 1.18.
-  * **Towers and houses.** A town (size 4+) has one family tower, a city two, at the back corners.
-    Houses number 4 + 1.6 a size point, 2 more for a capital, at most 26. They are scattered at
-    random in the ellipse, more often the taller ones toward the back, so the roofs climb toward the
-    landmark. The heights are well mixed, so the two houses that carry the owner's colour are not
-    all at the back; right before the landmark stand only the lowest, so its lower storeys show.
-    Houses and towers are mirrored at random and vary from 0.9 to 1.06 in scale, as the land's props
-    do: four variants a family do not repeat in rows.
-  * **Walls.** A walled city (`city.walls`) gets a ring just outside the houses: the gate at the
-    front middle, corner towers at the sides and front corners (not the back corners, where the
-    family's towers stand), and a segment every 0.24 or so of the ring between them. On the sides,
-    where the ring runs into the view, the segments stand one behind another.
-  * **Overlap.** Two pieces at about the same depth never overlap. One well in front of another may
-    hide its lower part: roofs behind roofs, a dense town.
-  * **Where pieces may stand.** They keep off water and rivers, a lane along each road from the
-    plot, and the garrison's and banner's spots. They also keep off a neighbouring plot that is
-    unrevealed, a peak, or holds a city, an improvement or a stack.
-  * **Each piece's card.** Each piece is its own card with the town flag: half graded, its warm
-    lights glowing. It casts its outline into the sun's map and a contact shadow, and is fogged as
-    the city's plot. It is tinted by the light where its walls and roof are, at about half its
-    height (`SPRITE_VS`). Taken at its foot, a town's taller pieces behind would shade a whole house
-    by its doorstep.
-* **Round the town.** The props keep out of its reach, and out of a lane before its middle: the
-  way to the gate, where the plate stands. (The houses that spilled onto the plots round it,
-  `townRing`, the town's own in its owner's colour, were removed 2026-11-15: the plots round a town
-  carry no houses, huts, gardens or farm props unless they hold a farmed improvement.)
-* **Fallback.** A family with no cards stands as the isometric settlement, as before.
-* **Making it.**
-  * `python3 tools/hd2d/gen.py town:<family> --quality high --size 1024x1024 --ref human.png`: a
-    family's sheet in a 3 × 3 grid, the accepted human sheet as the style reference.
-  * `gen.py landmark:<n> --quality high --ref <its families' sheets>`: four landmarks in a 2 × 2
-    grid, 1024 × 1536.
-  * `python3 tools/hd2d/towns.py SHEET_PNG SHEET [k=PIECE ...]`: cuts the sheet apart (`art.py
-    split`, cut by the sheet's alpha; a small part beside an object, such as a floating crystal or
-    smoke, joins it) and cards each piece at its height. Cards are cut to 48 colours and saved as
-    palette PNGs (lossless, a third of RGBA's size: the kit is 1 MB).
-  * Then `art.py index`.
+A painted town also has a floor under its light in shade and takes only 30% of the regional grade
+(§5c, §6).
 
-  `gen.py` streams its calls: high quality takes 40-50 s, and a silent connection was cut by the
-  environment's proxy (HTTP 502) after about a minute.
-
-  **The review round** (one visual and one code critic) found:
-  * the town cores dark, each house tinted by the sun at its foot in its neighbours' shadows;
-  * the owner's colour missing from the town fronts and the houses round it;
-  * the landmark too large in a village and crowded in a city by eight identical round towers;
-  * the four houses of a family repeating in rows;
-  * the landmark able to stand in a river along the plot's back edge;
-  * the dressing half as slow again (the kit worked out per prop);
-  * a layer of the sprite array per owner for every piece.
-
-  Each was fixed as above. Every sheet was looked at and accepted
-  (prompts in `towns.json`). The cost was $1.19 for 19 calls at list prices, recorded in
-  `tools/hd2d/usage.jsonl`. Eight more calls ended in an HTTP 502 before streaming; whether those
-  were billed is unknown.
-
-## 5d. Towns that stand out (batch 6)
-
-(Of the four switches below, two remain with the modelled towns of §5c: `townLight`, now only the
-brighter, wider pools of light on the ground round a town, and `townClearing`. `townScale` went
-with the rule that a town keeps within its tile, `townBanners` with the cards; the models fly
-their own pennants. The rest of this section is the record of the card towns.)
-
-The owner liked the kit's towns, but at the gameplay zoom they stood out less than the old bright
-isometric cards. Four ways to make them stand out were tried, each a switch in the panel
-(`config.js`; 0 or 1 turns it off, for one page `?r3d={"townBanners":0}`):
-
-* **Size** (`townScale`, 1 to 1.6). Every piece is larger by this factor, and so is the spread
-  between them (`townShape`, `dressTown`), so the town is denser and larger at once. The pieces'
-  pixels get coarser by the same factor: at 1.25 an art pixel is 0.0039 of a plot, still 2.3 times
-  finer than the old card's. A larger town reaches further onto the plots round it; the HUD's plate
-  keeps its place, at the walls' foot in a great walled city.
-* **Lit** (`townLight`, 0 to 1). It works in the cards' shader (`SPRITE_FS`) and on the ground:
-  * each piece takes the figures' dark one-pixel outline, so roofs read against a wood;
-  * it is brighter (up to 24%) and never in deep shade;
-  * its windows feed the bloom up to 2.6 times as much, and a little of every pixel, warmed, feeds
-    it too, so the whole town glows softly, as the look target's golden town does;
-  * the cities' pools in the 3D renderer's light layer (`decals.js` `rasterLight`) grow up to three
-    times as bright and 30% wider, through a hook, `Map3D.cityLight`, that is 1 for the 3D
-    renderer.
-* **Clearing** (`townClearing`, 0 to 1). What stands tall (trees, bushes, rocks) keeps up to 0.6 of
-  a plot further from a town; grass, flowers and the fields do not. (It also laid garden plots,
-  haystacks and fences on the plots round it, `fields`, until 2026-11-15: a clearing adds no
-  farmland now.)
-* **Banners** (`townBanners`, 0 to 1). The owner's banner, drawn by code, flies from behind the
-  landmark, higher than anything in the town (0.7 to 1.1 of the city banner's height), and a great
-  city's (size 9+) towers fly smaller ones. Like all banners they ripple, take the figures' rim and
-  keep their colours under the moods.
-
-[hd2d/towns-stand-out.jpg](hd2d/towns-stand-out.jpg) shows each alone (size at 1.35, the others at
-1) and the default, on the lab's two views:
-
-* **Size** does the most. Eärlann and Aurelis take their place on the map, and a great walled city
-  dominates its land. In the cities scene, where cities stand two plots apart, larger towns run into
-  each other; a real game's cities stand further apart.
-* **Lit** turns a town into a lighter, glowing block. At full strength it washes the detail out, so
-  the default takes half.
-* **Clearing** shows where a town stands in a wood or among clutter; in the lab's open scenes it
-  adds mostly fields.
-* **Banners** mark a town from afar. Several to a town and larger, as first tried, they buried the
-  towns and the plates behind them; hence one over the landmark, and pennants only on a great city's
-  towers.
-
-**The default** combined them: size 1.25, lit 0.5, clearing 0.5, banners 0.6 (today: lit 0.5,
-clearing 0.5). The `plain` preset
-turns them off; any of them can be turned off in the panel. A change to any of them redresses
-the map (`MapHd2d.setConfig`).
+They are what is left of four ways tried on the kit's card towns, which stood out less at the gameplay
+zoom than the old bright isometric cards. [hd2d/towns-stand-out.jpg](hd2d/towns-stand-out.jpg) shows
+each alone. **Size** did the most, but larger towns ran into each other; it went with the rule that a
+town keeps within its tile. **Lit** at full strength washed the detail out, hence half. **Clearing**
+shows where a town stands in a wood. **Banners** over the roofs marked a town from afar but, several
+to a town and larger, buried the towns and the plates behind them; they went with the cards, and one
+standard at the front left is the town's only flag now.
 
 ## 5e. Bespoke map sites and resources
 
@@ -991,8 +800,8 @@ changed):
   face (steep ground, a volcano's flank, is still ground), and 2 + its rim's height long. A Huge
   map's 56 chunks build in 0.8 s against the plain grid's 0.5. A reveal in the map's edge rows also
   rebuilds the unknown's chunk past the edge (the unknown there turns low beside known water).
-* **The faces** (`shaders.js` `CLIFF_FACE`; `hd2d/art/gnd_face.png`, drawn by
-  `tools/hd2d/cliffs.py`). A face is drawn from a strip of pixel-art rock laid down from its rim at
+* **The faces** (`shaders.js` `CLIFF_FACE`; `hd2d/art/gnd_face.png`: painted since 2026-12-19 over
+  the alpha of the strip `tools/hd2d/cliffs.py` drew). A face is drawn from a strip of pixel-art rock laid down from its rim at
   the cards' density (124 art pixels a plot along it and down it; along a wrapping map's width a
   whole number of strips), its texels sharp while they are larger than a pixel: living rock broken
   into blocks of very uneven size, each standing out of the face, level with it or set back -- a
@@ -1043,9 +852,11 @@ Until this pass the ground was the 3D renderer's painting under seven image-mode
 laid at twice the cards' density and tinted to each ground's mean tone: at the gameplay zoom a
 soft, smooth surface under crisp cards -- two media. Now the ground is art in the cards' hand:
 
-* **The tiles** (`hd2d/art/gnd_*.png`: 256 x 256 art pixels, a texel each; drawn by
-  `tools/hd2d/ground.py`, the trees' and the stones' recipe cut for ground -- hard tones of one
-  ramp, lit from the upper left, marks a few pixels across). Grass (blades, tufts, flecks of light
+* **The tiles** (`hd2d/art/gnd_*.png`: 256 x 256 art pixels, a texel each). `tools/hd2d/ground.py`
+  drew them all, hard tones of one ramp, lit from the upper left, marks a few pixels across. Since
+  2026-12-19 the dirt, moss, marsh, rock, sand and straw have painted colours over the same alpha;
+  grass, snow, the hell grounds and the field crops are still the script's. Running it again would
+  put the old ones back. Grass (blades, tufts, flecks of light
   and shade, flowers in drifts), prairie straw combed along the wind, sand under short crests,
   packed dirt with pebbles, pale stony tundra with tufts of moss and frost, wind-carved snow, marsh
   with pools and reeds, rock, the three hell grounds (charred sand with embers, plates of basalt
@@ -1054,8 +865,8 @@ soft, smooth surface under crisp cards -- two media. Now the ground is art in th
   layers (`MapHd2d` `GROUND_LAYER`: those of the 3D renderer's ground they replace, and four of the
   mode's own after its twelve, `extraMaterials`).
 * **Laid as a card is drawn** (`shaders.js` `PIXEL_GROUND`). A tile lies at the small cards'
-  density east-west (124 art pixels a plot) and at 0.55 of it north-south: the view foreshortens
-  the ground by about the sine of the camera's pitch, so an art pixel comes out square on the
+  density east-west (124 art pixels a plot) and at 0.67 of it north-south (`PIX_TILES`; 0.55 until
+  the camera rose, §9b): the view foreshortens the ground by about the sine of the camera's pitch, so an art pixel comes out square on the
   screen and a blade drawn upright stands upright, as on a card (a tile's first row is its north).
   Its texels are sharp while they are larger than a screen pixel (the cards' filter) and
   mip-filtered when smaller. And the ground's whole painting is worked out at the art pixel's
@@ -1117,7 +928,7 @@ join now); the faces as paving (redrawn).
 
 ## 5h. Flags, and each civilization's colours (2026-12-16)
 
-Every banner on the map (a city's, the pennants over its roofs, a stack's) was one design, a
+Every banner on the map (a city's, a stack's) was one design, a
 four-pointed star in a ring, in a colour taken from the player's slot. Each civilization now flies
 its own flag in its own colour (`assets/app/flags.js`).
 
@@ -1127,7 +938,9 @@ its own flag in its own colour (`assets/app/flags.js`).
   lozenges, a dark foot) and a charge 15 art pixels wide -- the Bannor's sword, the Khazad's hammer
   and anvil, the Lanun's anchor, the Illians' snowflake, the Doviello's claw marks, the
   Svartalfar's spider and so on, the barbarians' skull on a ragged cloth. The old star is the
-  Grigori's. `hd2d/dress.js` `bannerKey(atlas, css, civ)` draws it into the banner sprite.
+  Grigori's, and the flag of every civilization without an entry: the card civilizations have none
+  yet, nor a colour or a dye of their own. `hd2d/dress.js` `bannerKey` draws it into the banner
+  sprite, with a field army's shared tier shield on a taller pole (§5).
 * **Recolourable.** The design is drawn from the owner's colour, not painted in fixed ones: the
   field takes it, and `flagOf` keeps the other two apart from it -- a second colour too like the
   field gives way to a darker or paler tone of it, an ink that would not read on it to cream or
@@ -1141,70 +954,30 @@ its own flag in its own colour (`assets/app/flags.js`).
   player whose civilization is not known to the client takes a spare. The barbarians stay dark red.
   The colours are a proposal, shown with the flags in [hd2d/flags.png](hd2d/flags.png).
 
-## 5i. Mockups: towns as 3D geometry, towns within their tile (2026-12-16)
+## 5i. The choice of towns: cards, models, paintings (2026-12-16 to 19)
 
 The owner weighed actual 3D cities against the kit's cards, and asked that a city not reach past
-its own tile. Three panel switches rendered the alternatives on the same scenes. The owner chose
-"3D plus art pass"; the switches are removed and §5c describes the towns as they now are. This
-section is the record of the comparison (its numbers are the mockups', not today's).
-
-* **`townModel`**: 0 the kit's cards; 1 the 3D dressing's modelled town as it was built for the
-  retired 3D mode (`assets/architecture.js`: a plan of streets, a keep, halls, houses, a wall ring
-  with towers and a gate, eleven families); 2 the same models with pixel-art surfaces
-  (`PIXEL_TOWN`, shaders.js `PROP_FS`): a grid of texels 220 a plot in the object's own space, each
-  one flat colour -- stone courses, shingles, planks, plaster's flecks, by the face's slope and
-  its baked colour -- its light taken at the texel's centre and laid in three steps a stop, the
-  patterns fading as they pass under a screen pixel, and a dark one-pixel outline at the
-  silhouette and along creases, drawn in the mood pass from the depth and normals; 3 a hybrid, the
-  modelled wall ring round the kit's card houses and landmark.
-* **`townChunk`** (1 to 2): the modelled buildings that much larger within the same reach, so
-  fewer of them: a town of a few large buildings reads at the gameplay zoom where one of forty
-  small ones is texture.
-* **`townFit`** (the 3D mockups always): a town keeps within its own plot (`catalog.js`
-  `TOWN_FIT`). The reach is capped (a wall ring 0.4 of a plot from the centre, an open town 0.32 to
-  0.43 by size), the wall no longer goes out round the garrison's stand and its corners are kept a
-  tower's width inside the plot's edges, the towns are not scaled up (`townScale` is left out), and
-  no card stands past the plot's side edges (the landmark at most 0.86 of a plot wide). What it
-  cannot do for the cards: a landmark three quarters of a plot tall, seen from 40°, covers most of
-  the plot behind it wherever it stands. The modelled keep is about a third of a plot tall and
-  stays inside its plot on the screen too.
-* **A populous town is denser and taller** (owner, 2026-12-16; `cityLayout`, fitted towns only).
-  The footprint cannot grow past the plot, so the population shows upward and inward: `tall` runs
-  0 at size 2 to 1 at size 15 (a capital counts one more). The houses' footprint shrinks with it
-  (1.15 down to 0.65 of `townChunk`) and the gaps between lots close to 0.3, so more buildings
-  stand in the same ring; every building is stretched upward (`TALL`: a house up to twice its
-  height, a tower 2.6 times, the keep 1.9, the wall 1.8), and houses and halls half as much again
-  toward the centre, so the skyline rises to the keep. The fitted cards pack closer with size
-  (`dressTown`'s overlap rule relaxed by up to 45%), but a card cannot be made taller without
-  redrawing it.
+its own tile. Panel switches, since removed, rendered the alternatives on the same scenes: the kit's
+cards, the retired 3D mode's modelled towns, the same models with pixel-art surfaces, and a hybrid (the
+modelled wall round the kit's houses), each as it was and fitted inside its plot. The owner chose "3D
+plus art pass" on 2026-12-16. On the 17th the owner supplied pictures of a painted Khazad city, and by
+the 19th every civilization had a painting of its own (§5c), which keeps to the tile and shows its size by three
+drawn tiers.
 
 The sheets are in `docs/hd2d/`: `city-3d-game.jpg` (a turn-200 game at the play zoom),
 `city-3d-close.jpg` (all five variants close up), `city-3d-families.jpg` (eight civilizations by
 size), `city-3d-grow.jpg` (the size ladder) and `city-3d-top.jpg` (from above, against the grid).
-What they show:
+What they showed:
 
-* **Keeping a town within its tile fixes most of what was wrong with the cards.** Today's towns
-  reach two tiles and more; neighbours' walls and roofs run into one another and a large town
-  reads as a heap of layered cutouts. Fitted, each is a compact, bright, legible place, and in the
-  real game at the play zoom the fitted cards are the clearest of the three.
-* **Only the models show population inside a tile.** Fitted cards at sizes 9, 13 and 18 are nearly
-  the same picture; the models at those sizes are visibly denser and taller. Cards would need a
-  taller tier of drawn pieces to say the same.
-* **The models are the only towns that are places**: a wall that goes round, shadows that fall
-  across the streets, a silhouette for each family from every angle. They also keep to the tile on
-  the screen, where a card landmark covers the tile behind.
-* **The models lose colour and detail to the cards.** At the play zoom a texel is a third of a
-  screen pixel, so the pixel surfaces are invisible and the town is its massing, outline and
-  colour; the dark families (Calabim, Sheaim) sink into dark ground where the cards' drawn
-  highlights hold. The elven canopy is blobs. That is an art pass on the models, not a fault of
-  the approach.
-* **The hybrid is the weakest**: two media in one town.
-
-**The art pass** that followed the choice (§5c has the values): foliage texels on the crowns in
-place of smooth blobs, the light top rim in the outline, the dark pigments' lift and the shade's
-floor for the dark families, height limits by kind so that the stretch for size never makes a
-pencil tower and the elven great tree stays over its tile, larger buildings and a little more
-ground for villages, and at least three houses beside a village's landmark.
+* **Keeping a town within its tile fixes most of what was wrong with the cards.** The kit's towns
+  reached two tiles and more; neighbours' walls and roofs ran into one another and a large town
+  read as a heap of layered cutouts. Fitted, each was a compact, bright, legible place.
+* **Of the two, only the models showed population inside a tile.** Fitted cards at sizes 9, 13 and
+  18 were nearly the same picture; cards would need a taller tier of drawn pieces to say the same.
+* **The models lost colour and detail to the cards.** At the play zoom a texel is a third of a
+  screen pixel, so the pixel surfaces are invisible and the town is its massing, outline and colour;
+  the dark families sank into dark ground, and the elven canopy was blobs. An art pass followed (§5c).
+* **The hybrid was the weakest**: two media in one town.
 
 ## 6. Light, moods and the post passes
 
@@ -1277,45 +1050,29 @@ ground for villages, and at least three houses beside a village's landmark.
   chroma of earth, foliage and water (a third and two fifths before) and a twenty-fifth of the
   rest, and its olive and teal pushes are under half as strong. The finish pass has a
   **brightness** (a gamma over the whole picture, figures included: 1.3 here, 1 in the other
-  looks; a row in the panel), saturation 1.3 (the gamma washes colour out; this gives it back),
-  contrast 1.1 and a vignette of 0.18 (0.42 before, which dimmed the corners by two fifths).
+  looks; a row in the panel), a raised saturation (the gamma washes colour out; this gives it back),
+  a contrast just over 1 and a light vignette (0.42 before, which dimmed the corners by two fifths);
+  the painted landscape of 2026-12-19 retuned these with the haze, mist and clouds, and §11 has
+  today's values.
   Exposure and the sky's fill were not the lever: the cards cancel the exposure and the filmic
   curve (`invFilmic(lin) / uExposure`), so raising them lifts the ground only. The light shafts
   went from 0.6 to 0.45 (the gamma lifts their haze too). The gamma also lightens the unknown's
-  cover and fogged land: not retuned here. The saved panel settings' key went to
-  `ffh.hd2d.config.4`.
-* **The Armageddon counter** (the owner's request, 2026-11-17, after two mock-ups: a green map at
-  the start, a dark red one at counter 100). The map's light and grade follow the counter of the
+  cover and fogged land: not retuned here.
+* **The Armageddon counter** turns the water, and only the water (the sea and the rivers), from its
+  own blue to a dark blood-red. It follows the counter of the
   player the view follows (`me().armageddon`; `?doom=<counter>` previews a value for one page,
-  never saved). Two curves from the counter's share of 100, `x` (`config.js doomOf`): the **light**
-  takes `x` -- `doomLight` blends LIGHT through `LIGHT_DUSK` at 50 (a low amber sun, a golden haze)
-  to `LIGHT_DOOM` at 100 (a red sun, a blood-red fill, a dark ember haze; a straight blend from the
-  blue haze to the red one went through mauve) -- and the **land** takes `x^1.6`, so it dies later
-  than the light turns (counter 20: the land 8%, still green; 50: a third; 100: whole). In the mood
-  pass (`uDusk` = x, `uDoom` = x^1.6; after the land palette, before the towns' and figures' share
-  of the grade): a golden cast at the middle, given way to the red; the foliage withers toward
-  olive-brown; the sea (by its keep mask, mostly 0 -- not by hue, which the grade's colour moves --
-  by the water's mark, the object id -1) dulls to slate, then goes to a dark blood-red, the rivers
-  with it; the land darkens under a red cast, the shade to maroon, the distance to an ember haze,
-  the corners close in; from about 60 the hell grounds' glowing cracks open on all land (the
-  ground's keep mask only). What glows (the emission: lava, fire, mana, the towns' lights) keeps its
-  colour and stands out the more; figures take a quarter of the change in value, towns a little
-  under half, as with the region moods. At counter 0 the light is LIGHT itself and the pass adds
-  nothing. Screenshots: `docs/hd2d/armageddon-0-50-100.jpg`. Not done: the sprites themselves
-  (dead or bare trees, ash in the air) do not change.
-  **Water only** (the owner's call, 2026-11-23, after trying a version that kept more of the
-  land's contrast: the map was hard to read as the counter climbed). The counter no longer changes
-  the land: the frame's light is LIGHT at every counter, and the foliage's withering, the red cast
-  on the land, the cracks on all land, the ember distance and the closing corners over the land
-  are gone, so the paragraph above and its screenshots describe the land as it was. The water
-  (the sea and the rivers) keeps the whole treatment: it alone is lit by `doomLight`
-  (`hd2d/index.js waterLight`, uniforms laid over the frame's for the water's draw, the light's
-  exposure folded into its colours), and the mood pass's Armageddon block applies where the
-  water's shader left its mark (the object id -1 in the emission's alpha, `WATER_FS`; its keep
-  mask is 0 as a model's is, which had turned mountains and farms red with the sea). In it the
-  sea keeps most of its colour at the middle of the counter and deepens (no grey slate), then
-  goes to a dark blood-red; the red cast is heavier on its shade than on what is lit. Measured
-  on one scene at counters 50 and 100: the water's colour as before, the land's as at counter 0.
+  never saved), as its share of 100, `x` (`config.js doomOf`). The water is lit by `doomLight`
+  (`hd2d/index.js waterLight`: LIGHT blended through `LIGHT_DUSK` at 50, a low amber sun, to
+  `LIGHT_DOOM` at 100, a red one; uniforms laid over the frame's for the water's draw, the light's
+  exposure folded into its colours), and the mood pass's Armageddon block (`uDusk` = x,
+  `uDoom` = x^1.6) applies where the water's shader left its mark (the object id -1 in the emission's
+  alpha, `WATER_FS`; its keep mask is 0 as a model's is, so it cannot be told by that). The sea keeps
+  most of its colour at the middle of the counter and deepens, then goes red, heavier on its shade
+  than on what is lit.
+  The land does not change: the frame's light is LIGHT at every counter. As first built (the owner's
+  request, 2026-11-17, `docs/hd2d/armageddon-0-50-100.jpg`) the whole map withered and reddened;
+  the owner made it water only on 2026-11-23, because the map was hard to read as the counter
+  climbed.
   **The red sea keeps its waves** (2026-12-21). The dim light had flattened it to one dark red with
   its names lost in it: the grade now spreads the water's values before colouring them, the seas'
   names are lettered a little stronger with the counter (`SEA_LOOK.name.doomLift`), and the
@@ -1334,7 +1091,8 @@ ground for villages, and at least three houses beside a village's landmark.
   resources (0.3); mages' towers retain 1.5-plot columns. Soft additive light, shimmering.
 * **Glowing borders**: the overlay's border becomes a hot core in the owner's colour, meandering a
   little inside the owner's side (so the plot grid does not show in it; where two realms meet each
-  draws its own colour), its light spilling softly over that side; **no grid**.
+  draws its own colour), its light spilling softly over that side, thinner on the terrain layer than
+  on the political one (a halo of 0.22 against 0.49).
 * **Mended pixels**: the HD-2D compose gives a non-finite pixel its neighbours' mean, as a guard
   (the 3D renderer's terrain wrote some on a real GPU and its water spread them, until fixed:
   docs/R3D.md §5.2).
@@ -1433,7 +1191,11 @@ another).
   owner's banner, and towns stay within their plots. Modelled walls have a gate and towers. No houses stand
   round a town and bare plots carry no huts, hay or fences; nothing stands on, and no mood comes
   from, an unrevealed plot).
-* **Art**: `tools/hd2d/draw.py` (the props drawn by code), `tools/hd2d/trees.py` (the woods' trees), `tools/hd2d/rocks.py` (stones and haystacks), `tools/hd2d/ground.py` (the ground's tiles, §5g; `--sheet OUT.png` for a look at them) and `tools/hd2d/cliffs.py` (the faces' strips, §5f), `tools/hd2d/local_props.py` (the image
+* **Art**: `tools/hd2d/draw.py` (the props drawn by code), `tools/hd2d/trees.py` (the woods'
+  trees), `tools/hd2d/rocks.py` (stones and haystacks), `tools/hd2d/ground.py` (the ground's tiles,
+  §5g; `--sheet OUT.png` for a look at them) and `tools/hd2d/cliffs.py` (the faces' strips, §5f):
+  paintings have replaced part of what these four drew (§5b, §5f, §5g), so running one again puts
+  the older drawing back; `tools/hd2d/local_props.py` (the image
   model's, through a local ComfyUI, §5b), `tools/hd2d/gen.py` (sheets from OpenAI's
   `gpt-image-2.5-sunburst`, pinned to its 2026-09-08 snapshot -- gpt-image-1 was shut down on
   2026-10-23 -- the prop sheets of nine and the retired town kit's sheets of `tools/hd2d/towns.json`, with
@@ -1624,25 +1386,31 @@ target does, and its figures take about the target's share of the screen.
 rail, the city panel over the map; main.js `syncSkin`), as the look target's, not the plain one's
 sidebar and bars round a boxed map. Its unit portraits and build icons take the sprite the
 isometric map would choose (`unitKeyOf`), as there is no isometric map behind it. Over the HD-2D
-map it wears its own dress (`hd2d.css`, `html.iso.hd2d`, set by `syncSkin`), after the owner's
-mock-up of a storybook fantasy strategy game (2026-11-28; it replaced the dark-glass dress of
-2026-11-02, after the HD-2D role-playing games' menus, which the owner found utilitarian). Panels of
-carved dark wood (almost opaque, a faint grain drawn by an SVG noise tile) in gilt frames with
-rounded corners, lit from the upper left: a dark outline, a gold bevel, a dark inner line, and on
-the large panels a fine gold hairline a few pixels inside with a stud and two leaves at each
-corner. The frames are iso.css's frame variables redefined as vector border-images (inline SVG,
-crisp at any zoom; each box's `border-radius` matches its art): tiles and buttons take a thinner rim
-without ornaments, whose states differ by rim and fill (pointed at: brighter, with a warm glow;
-pressed: darker, inset; disabled: a dull rim and grey-brown fill; danger: red-orange; primary and
-chosen: the bright rim on a gold-tinted fill). Darker inset plates inside the panels (the card's
-numbers, the description, inputs); the advisors' rail a column of gold-rimmed icon tiles that open
-into their label when pointed at; End turn the corner's plaque in the primary frame; dialogs titled
-over a double gold rule with a diamond, a round gilt close button; section headings gold and
-letter-spaced over a fading gold rule; list rows lit by a warm gold band fading to the right. The
-lettering is Vollkorn (SIL Open Font License 1.1; embedded in the client, `app/fonts/`, its licence
-`app/fonts/OFL.txt` beside it, so nothing is fetched from the internet), warm cream with lining
-figures: the semibold face for ordinary bold, the bold for titles, the italic for the top bar's
-prompt (choose research, in sky blue). The M7 set supplies most controls and the labels over the map have their own type.
+map it wears its own dress and layout (`hd2d.css`, `html.iso.hd2d`, set by `syncSkin`):
+**Obsidian & Filigree**, since 2026-12-15. It replaced the carved wood and gilt of 2026-11-28, which
+had replaced the dark glass of 2026-11-02. Panels are translucent obsidian slate framed by fine
+burnished-gold hairlines with corner diamonds (vector border-images in inline SVG, redefining
+iso.css's frame variables); dialogs are opaque. The battle screens and the city overlay speak the
+same language.
+
+On a desktop window (at least 761 × 521) the layout is the mode's own too:
+
+* a 42 px bar across the top, the empire's numbers on the left, the turn and the icon menu on the
+  right; the world rituals float in a pill under it, centred;
+* top left, the civilization's hanging pennant (`#hd-pennant`), with the turn report folded into a
+  pill below it;
+* top right, a round research medallion (`#hd-research-dock`) above the advisors' rail of 35 px
+  crests, grouped as realm, arcana, war, and foreign; the quick city panel stands beside the rail;
+* bottom left, the minimap with its column of lens and zoom buttons;
+* bottom right, the compact unit card beside the round End turn medallion.
+
+The isometric fallback keeps iso.css's look and layout untouched.
+
+The lettering is Vollkorn (SIL Open Font License 1.1; embedded in the client, `app/fonts/`, its
+licence `app/fonts/OFL.txt` beside it, so nothing is fetched from the internet), warm cream with
+lining figures: the semibold face for ordinary bold, the bold for titles, the italic for the top
+bar's prompt (choose research, in sky blue). The M7 set supplies most controls and the labels over
+the map have their own type.
 Map panels use a smaller scale on desktop so the board stays in view.
 The selection portrait fits the sprite's opaque bounds into the 70 × 84 pixels available
 inside the frame above the foot margin. Selection and unit card portraits blend a pixelated
@@ -1761,9 +1529,10 @@ as owned. What was built for it:
   place empty.
 
 * **Where a selection can go** (units.js `syncReach`, the `reach` query of docs/PLAY_DESIGN.md
-  4.6; scene.js `marksData`; `OVERLAY_FS`): with units of yours selected, each plot their group
-  reaches this turn carries a pale wash (alpha 0.13) and a band just inside its edge (0.6); a plot
-  whose move is an attack is red (0.20, 0.75). The client asks once a selection and a view; the
+  4.6; scene.js `marksData`; `OVERLAY_FS`): with units of yours selected, one thin line with a dark
+  halo runs round the whole of the ground their group reaches this turn, over a barely visible
+  wash (alpha 0.045), with no lines between the plots inside. Each plot whose move is an attack
+  keeps a red box of its own (0.20). The client asks once a selection and a view; the
   plots go in the marks texture's blue channel (128, an attack 255); a target's mark replaces the
   reach's on its plot; the marks are drawn only while the selection stands where they were asked
   for. Only the HD-2D map draws them.
@@ -1788,25 +1557,18 @@ Batches 3 and 4 closed the gaps the second batch's review ranked (the palette, t
 interface, prop density, designed props, towns, shores and banks). What remains, by how much of the
 distance each closes:
 
-1. **Art with a hand behind it** (the image model). The props drawn by code read well at their size
-   but are simple; huts, ruins, shrines and each region's things drawn by the image model would
-   match the trees' and the target's detail. `tools/hd2d/gen.py` asks for them in sheets of nine
-   (`gpt-image-2.5-sunburst`, billed by token: $5 a million text tokens in, $8 image in, $30 image
-   out; `art.py split` cuts a sheet apart).
-2. **Cities drawn for this camera** (new art): closed by batch 5's town kit, and again by the
-   modelled towns that replaced it (§5c), whose walls do run into the view. What remained with
-   the kit:
-   the pieces are flat cards, so a wall ring's sides are segments standing one behind another
-   rather than a wall running into the view. The landmark cannot exceed the atlas's 256-texel
-   layer at the props' density, about 0.8 of a plot; the reference's palace is somewhat taller
-   against its figures. The parallel answer, towns as 3D geometry with pixel-art textures, would
-   close the first; a larger atlas layer for a few cards would close the second.
+1. **Art with a hand behind it**: closed by the painted woods, shores, sites and faces of December
+   2026 (§5b, §5e, §5f). The region's loose scenery that this item asked for was removed instead
+   (§5b).
+2. **Cities drawn for this camera**: closed by the painted cities (§5c), after the town kit and the
+   modelled towns (§5i).
 3. **True cliffs and wide water** (code, the terrain). The cliffs are closed by the terrain pass
-   (§5f: the mesh cuts a sheer face at the shore and at a hill's scarp). Rivers are half as broad again since
-   2026-12-21 and fall into the sea as waterfalls (§5f). What remains: the target's are a little
-   broader still, and braided.
-4. **Darker, moodier sprite variants and figures facing left or animated** (unit art; set aside by
-   the owner). All unit sprites now play their idles (§5, "Idle figures").
+   (§5f: the mesh cuts a sheer face at the shore and at a hill's scarp). Rivers are half as broad
+   again since 2026-12-21 and fall into the sea as waterfalls (§5f). What remains: the target's are a
+   little broader still, and braided.
+4. **Darker, moodier sprite variants and figures drawn facing left** (unit art; set aside by the
+   owner). Every unit sprite plays its idle on the map (§5, "Idle figures"); the attack, hit, and
+   dodge poses play in the battle screens only.
 5. **The sky and the map's edge** (code): a small map's edge shows the 3D renderer's void.
 6. **On a real GPU**: batches 3 and 4 were judged on software renders; the palette's numbers should
    be re-measured on the owner's GPU (§6's table).
@@ -1816,10 +1578,10 @@ distance each closes:
 `r3d/hd2d/config.js`: the `hd2d` preset (the 3D renderer's painterly switches with: a lower camera,
 `pitch` 42 and `fov` 30; `grid` 0.2 drawn as corner marks, `gridTicks` 1, §9b; the towns' switches, §5d: `townLight` 0.5,
 `townClearing` 0.5; deeper shade, `stylize` 0.7, `ssao` 0.85; `brightness` 1.3,
-`saturation` 1.3 and `contrast` 1.1 (the brighter map, §6), `vignette` 0.18, `haze`
-0.1, `mist` 0.08, `clouds` 0.3, `glow` 1.0) and the mode's own switches: `tiltShift` (0.3), `mood` (1), `landGrade` (1, the land's palette, §6), `bloom` (0.8, from a lower threshold),
+`saturation` 1.24 and `contrast` 1.15 (the brighter map, §6), `vignette` 0.25, `haze`
+0.23, `mist` 0.105, `clouds` 0.54, `glow` 1.0, `tiltShift` 0.3) and the mode's own switches: `mood` (1), `landGrade` (1, the land's palette, §6), `bloom` (0.8, from a lower threshold),
 `beams` (1), `borderGlow` (1), `borderTint` (1, §9b), `contact` (1), `lean` (1). `LIGHT` gives little sky and ground fill
-(0.5 and 0.15). The `plain` preset turns the stylisation and the mode's passes off (the cards stay).
+(0.56 and 0.15). The `plain` preset turns the stylisation and the mode's passes off (the cards stay).
 Its `LIGHT` is the one light. Stored apart from the 3D renderer's look (`ffh.hd2d.config.5`, renamed
 when the look changes enough that a saved panel tuning would mislead); the panel offers the 3D
 switches that apply (not the brush dabs, which the mode's terrain is compiled without, §8; the grid row tunes the corner marks)
@@ -1848,7 +1610,8 @@ in the lab, the `hd2d` shots in
 `r3d-compare.mjs`, and `app/hd2d.css` (its `ASSETS` line and its link in `index.html`); `r3d-perf.mjs` measures only the
 mode and goes with it. The hooks left in the 3D renderer's files are
 its defaults and do no harm. Other screens import from the mode's folder now, so move these out of
-it first: `civdye.js` (the battle screens' sides, `battle_stage.js`) and `art/index.js` with the
+it first: `civdye.js` (the battle screens' sides, `battle_stage.js`, and the recruits' and
+specialists' cloth, `unit_art.js`) and `art/index.js` with the
 site and mana cards (the isometric map and its interface: `iso.js`, `isoui.js`, `mana-art.js`).
 
 ## 13. Limitations and next steps
@@ -1878,22 +1641,20 @@ site and mana cards (the isometric map and its interface: `iso.js`, `isoui.js`, 
   on the side a hill turns to the camera; contact shadows, rings and sea lanes ramping across a
   step; a volcano's snow and the sea floor still the 3D renderer's painting; one
   tile of art a ground; the water not yet in the cards' medium.
-* Next, by value: new art per §10; the first frame's stall on Direct3D 11
+* Next, by value: the first frame's stall on Direct3D 11
   (§8: cheaper terrain, water and prop shaders); picking by card; a sky or haze bank beyond the map's north edge.
 
 ## 14. Provenance
 
 The units, buildings and resources are the isometric renderer's sprites (docs/ISO.md: drawn by an
-image model and brought to one contract by code in `tools/m7/`), as are the cities of a family
-without the town kit. The ground's tiles and the faces' strips (`gnd_*.png`) are drawn by code
-(`tools/hd2d/ground.py`, `cliffs.py`; since 2026-11-16: the seven ground layers before them were
-the image model's). The prop
+image model and brought to one contract by code in `tools/m7/`). The cities are paintings (§5c),
+and since 2026-12-19 so are the woods, the shores' stones and reeds, the faces, and several ground
+tiles (§5b, §5f, §5g). The rest of the ground's tiles (`gnd_*.png`) are drawn by code
+(`tools/hd2d/ground.py`, `cliffs.py`; since 2026-11-16). The older prop
 cards in `assets/app/r3d/hd2d/art/` were drawn by FLUX 3 Image Klein (Black Forest Labs) running
 locally in ComfyUI, and post-processed by `tools/hd2d/art.py` (prompts in §5b's spirit: 16-bit
-pixel art, top-down for ground, a single object lit from the upper left on white for props). The grass, reeds, standing stones and
-fences are drawn by code (`tools/hd2d/draw.py`), as are the woods' oaks, pines and snowy pines
-(`tools/hd2d/trees.py`, after the owner's tile sketch) and the boulders, shore stones, pebbles and
-haystacks (`tools/hd2d/rocks.py`, the same recipe). `tools/hd2d/gen.py`
+pixel art, top-down for ground, a single object lit from the upper left on white for props). Some small props are drawn by code (`tools/hd2d/draw.py`, `rocks.py`);
+`trees.py` drew the woods' trees until the paintings replaced them. `tools/hd2d/gen.py`
 asks OpenAI's `gpt-image-2.5-sunburst` (snapshot 2026-09-08) for sheets of props on a transparent
 background (cut apart by `art.py split`, then carded by `prop`). **The town kit**
 (retired; `tools/hd2d/town-cards/town_*.png`, §5c) was drawn by `gpt-image-2.5-sunburst-2026-09-08` through `gen.py` (prompts

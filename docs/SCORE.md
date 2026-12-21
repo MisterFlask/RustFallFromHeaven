@@ -8,6 +8,12 @@ relative to the other civs. FFH2's own score (`CvGameUtils.calculateScore`) was 
 purpose (a user decision; listed in `docs/PORTING.md` under "Changes from FFH2"). FFH2's
 formula stays available as the *legacy score* for tools.
 
+What a game's end reads from it has narrowed since it was designed. With Armageddon, which every
+game has unless its option is off, the lifeboats decide the end, not the score. The score decides
+only the turn limit of a game without Armageddon, and there only when the Elohim are not in the game
+(docs/ARMAGEDDON_ENDING.md). The cultural victory was removed on 2026-12-14. The measurements below
+are of games at Normal speed that had the cultural victory and ran to a 690-turn limit.
+
 Code: `Game::world_score_shares` / `Game::world_scores` and the apportionment
 `apportion_score` in `crates/ffh-core/src/game/turn.rs`; `update_score` caches the result.
 
@@ -122,9 +128,9 @@ unit changes.
 
 | Consumer | Behaviour with v2 |
 |---|---|
-| Time victory (`test_victory_team`, end score) | the team with the largest share of the world's people, land and knowledge at max turns wins; a tie means no winner, as in C++. It differs from FFH2's winner in 10 of the 26 time games of the dataset; the closest final margin was 3 bp, no exact ties. |
-| Score victory (`target_score`) | the target is in bp: 5000 = half the world; 0 = off. |
-| ffh-stress `victory` matrix (`target_score: 150`) | still fires as soon as victory tests start: a leader always holds >= 10000/N >= 150 bp for N <= 66. |
+| Time victory (`armageddon_test_victory`, `turn_limit_winners`) | at the turn limit without Armageddon: the Elohim win if they are in the game and not a vassal, else the team with the largest share of the world's people, land and knowledge; tied teams win together. As measured, with a tie as no winner and no Elohim rule, it differs from FFH2's winner in 10 of the 26 time games of the dataset; the closest final margin was 3 bp, no exact ties. |
+| Score victory (`target_score`) | the target is in bp: 5000 = half the world; 0 = off. No victory in `data/json/victories.jsonc` uses it now, so a target ends no game. |
+| ffh-stress `victory` matrix (`target_score: 150`) | set, and without effect for the same reason. |
 | Ranks (`update_score`; ties to the higher index) | unchanged, computed from `world_scores()`. |
 | Cut Losers, High to Low, Flexible Difficulty | cut, demote or adjust by real standing. |
 | Barbarian-trait war (human Barbarian-trait civs: own >= 1.5x the rank-1 player) | identical up to turn 100; somewhat more frequent mid-game: player-level leader >= 1.5x the runner-up in 6/11/11/14% of snapshots at turns 150/200/300/500, against 3/8/6/11% with FFH2's score. |
@@ -134,8 +140,8 @@ unit changes.
 | Saves | same fields, new meaning (the switch bumped `save::FORMAT_VERSION` to 2). |
 
 The C++ AI's uses (attitude, votes, tech trade -- gone with technology from deals -- surrender, FINAL_WAR at 90%) read ranks and ratios;
-they are not ported and would work unchanged. Hall of Fame and replay final scores are not ported;
-the final/victory branches of `getScoreComponent` were deleted.
+they are not ported to `ffh-ai` and would work unchanged. Hall of Fame and replay final scores are
+not ported; the final/victory branches of `getScoreComponent` were deleted.
 
 ## 6. --until-supremacy
 
@@ -158,8 +164,11 @@ winner):
 On held-out every shortlisted rule fired in 5/12 games with 3/5 right, so the start turn was
 chosen on fit: moving it from 150 to 200 removes an early false fire (std6 205). The two misses are
 real reversals: small4 306 (the Dovie held 2x the people at turns 200-300, then the Ljosalfar
-overtook them by turn 400) and std6 206 (a cultural victory by a trailing civ). Other game speeds
-could scale `min_turn` by `estimate_end_turn / 690` (not done).
+overtook them by turn 400) and std6 206 (a cultural victory by a trailing civ).
+
+The rule is not scaled by game speed and has not been measured again since the turn limit became the
+doom clock plus the timer: 400 turns at Normal, 268 at Quick, the default speed. At Quick it can fire
+only in the last quarter of a game.
 
 ## 7. Why this design
 
@@ -234,8 +243,8 @@ techs, so team sums jumped when such members arrived.
   cultural winner leads a little less often late (T3: 56% vs 61% on all games).
 - **Early game.** Before cities exist, civs differ only by starting techs: the leader /
   runner-up ratio at turn 10 has a median of 1.08 (FFH2's score: 1.00).
-- **Ties.** The leader is tied at bp resolution in 19-20 of 2430 snapshots, mostly early. Time
-  victory treats a tie as no winner, as C++ does.
+- **Ties.** The leader is tied at bp resolution in 19-20 of 2430 snapshots, mostly early. At
+  the turn limit tied teams win together.
 - **Vassal rule untested** on real games; a small deviation from `getPopScore`/`getLandScore`.
 - **Elimination AUC** is lower in the harness (T2<=100 .80 vs .95) only because 0-city Mercurians
   survive through their team while holding nothing; among starting civs it is .957 vs .941 for

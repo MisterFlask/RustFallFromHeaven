@@ -1,15 +1,22 @@
 # Porting map: CvTeam, CvSelectionGroup, CvDeal
 
+**What this map is for today.** It records where each C++ function went when the rules were
+ported. The code is no longer kept parallel to the C++: a rule may have changed under the same
+name, so read the Rust for what the game does now and `docs/PORTING.md` ("Changes from FFH2") for
+what changed. Use this map to find a rule's FFH2 origin, or a C++ name's Rust counterpart; a row
+marked "removed" says why the function is gone. This game's own modules are not in it
+(`docs/ARCHITECTURE.md`, "Systems beyond FFH2").
+
 Map of the Rust port of `CvTeam` (+ the rules-visible parts of `CvTeamAI`),
 `CvSelectionGroup` (+ `CvSelectionGroupAI`) and `CvDeal`. Each Rust file below has a table
 listing every C++ function it holds, with the C++ line range (signature to closing brace,
 in `/home/user/ref/ffh2/CvGameCoreDLL/`) and line count.
 
-**Status: ported and audited.** Every function is ported (no `todo!` left), and each file was
-compared line by line with the C++ in the audit wave.
+**Status: ported and audited.** Every function was ported, and each file was compared line by line
+with the C++ in the audit wave.
 
-Read `CLAUDE.md` ("Rules engine conventions") first; this page only adds
-what is specific to these three classes.
+The conventions are in `docs/PORTING.md` ("Porting conventions"); this page only adds what is
+specific to these three classes.
 
 ## Summary
 
@@ -125,7 +132,7 @@ Other `CvTeamAI`/`CvSelectionGroupAI` functions (trade denials, `AI_doWar`, `AI_
 `AI_separate`, stack strength, ...) are AI: omit with a `// AI:` comment or route decisions
 through `controller.rs`.
 
-**Python and events** (call the `crate::ffh::*` ports, per CLAUDE.md): `CvTeam::canDeclareWar`
+**Python and events** (call the `crate::ffh::*` ports): `CvTeam::canDeclareWar`
 -> CvGameUtils `canDeclareWar` (only when `USE_CAN_DECLARE_WAR_CALLBACK`, 0 in FFH2 data);
 `setHasTech` -> CvGameUtils `doHolyCityTech` (FFH returns False) and event `techAcquired`;
 `declareWar`/`makePeace` -> `changeWar`; `makeHasMet` -> `firstContact`; `setVassal` ->
@@ -150,7 +157,7 @@ C++ lines: **311** total; 6 functions, all ported.
 
 ### `crates/ffh-core/src/team/diplomacy.rs`
 
-C++ lines: **1895** total; 43 functions, all ported.
+C++ lines: **1895** total; 43 functions, 1 since removed.
 
 | C++ function | C++ lines | # | Rust | Status |
 |---|---|---:|---|---|
@@ -247,7 +254,7 @@ C++ lines: **1463** total; 40 functions, all ported.
 
 ### `crates/ffh-core/src/team/misc.rs`
 
-C++ lines: **1519** total; 63 functions, all ported.
+C++ lines: **1519** total; 63 functions, 5 since removed.
 
 | C++ function | C++ lines | # | Rust | Status |
 |---|---|---:|---|---|
@@ -330,7 +337,7 @@ C++ lines: **77** total; 6 functions, all ported.
 
 ### `crates/ffh-core/src/group/missions.rs`
 
-C++ lines: **1549** total; 18 functions, all ported.
+C++ lines: **1549** total; 18 functions, 2 since removed.
 
 | C++ function | C++ lines | # | Rust | Status |
 |---|---|---:|---|---|
@@ -355,7 +362,7 @@ C++ lines: **1549** total; 18 functions, all ported.
 
 ### `crates/ffh-core/src/group/movement.rs`
 
-C++ lines: **1348** total; 26 functions, all ported.
+C++ lines: **1348** total; 26 functions, 3 since removed.
 
 | C++ function | C++ lines | # | Rust | Status |
 |---|---|---:|---|---|
@@ -388,7 +395,7 @@ C++ lines: **1348** total; 26 functions, all ported.
 
 ### `crates/ffh-core/src/group/misc.rs`
 
-C++ lines: **1464** total; 60 functions, all ported.
+C++ lines: **1464** total; 60 functions, 2 since removed.
 
 | C++ function | C++ lines | # | Rust | Status |
 |---|---|---:|---|---|

@@ -1,9 +1,11 @@
 # Porting status
 
-The rules port is complete: every rules function of the FFH2 0.41 DLL and rules Python is ported
-(no `todo!()` is left in `ffh-core`), and an audit wave has compared every `ffh-core` file and the
-`ffh-data` loaders line by line with the C++/Python. Per-class function maps live in
-`docs/porting/*.md`; the AI (new code) is described in `docs/AI.md`.
+The rules port is complete: every rules function of the FFH2 0.41 DLL and rules Python was ported,
+and an audit wave compared every `ffh-core` file and the `ffh-data` loaders line by line with the
+C++/Python. The game has moved on since ("Changes from FFH2" below, most of this file), and what was
+replaced or removed is gone from the code. The tables record the port; per-class function maps, with
+what became of each function, are in `docs/porting/*.md`; the AI (new code) is described in
+`docs/AI.md`, the code as it is in `docs/ARCHITECTURE.md`.
 
 Legend: **done** = fully ported and tested; **ported + audited** = every function ported, then
 re-read against the original in the audit wave (see "Audit and stress testing" below).
@@ -34,7 +36,7 @@ re-read against the original in the audit wave (see "Audit and stress testing" b
 | CvPlayer | player/ | ported + audited ([player.md](porting/player.md)) |
 | CvTeam / CvSelectionGroup / CvDeal | team/, group/, deal.rs | ported + audited ([team_group_deal.md](porting/team_group_deal.md)) |
 | CvGame / CvGameCoreUtils / CvMapGenerator | game/, utils.rs, path.rs, mapgen/ | ported + audited ([game.md](porting/game.md)); `FAStar` (exe) re-implemented in path.rs |
-| CvPlayerAI::AI_foundValue (+ bonus values) | found_value.rs | ported + audited (rules need it: start plots, barbarian cities); `AI_baseBonusVal` cached and reset as in C++ |
+| CvPlayerAI::AI_foundValue (+ bonus values) | found_value.rs | ported + audited (rules need it: start plots, barbarian cities); `AI_baseBonusVal` computed when asked (C++ caches it) |
 | CvCityAI::AI_assignWorkingPlots | governor.rs | new code: C++ rules-visible steps kept, choice by the governor |
 | CvFractal | mapgen/fractal.rs | done (bit-exact, parity-tested) |
 | Map scripts (BTS Fractal.py, FFH2 Erebus/Creation; Marches, new) | mapscript.rs, mapscript/erebus.rs, mapscript/marches.rs, mapscript/marches/layout.rs | Fractal, native Erebus and Erebus Terra (Old World starts, smaller resource-rich New World), and Marches (this game's own: homelands, marches, wilds, far shores planned in the rules' units); geography and coverage in MAPGEN.md |
@@ -67,7 +69,8 @@ blocks); `git log --grep audit` lists the commits. Most groups had no findings. 
 - Text defines not listed in `SetPostGlobalsGlobalDefines` (e.g. `FLOOD_PLAINS_FEATURE`) read as -1
   like C++, so flood plains are removed when a city is founded, as in the original DLL.
 
-**Stress runs.** `ffh-stress` (see README) played about 1,400 AI games over the settings matrix
+**Stress runs.** During the port `ffh-stress` (see README) played about 1,400 AI games over the
+settings matrix
 (game speeds, handicaps, start eras, world sizes, 2 to 35 civs, climates, sea levels, options, teams,
 victories), also on a build with debug assertions and overflow checks, with bookkeeping
 cross-checks (cities, units, groups, areas, teams) every 5 turns. Debug assertions that the C++
@@ -91,32 +94,79 @@ went wrong", below.)
 
 ## Changes from FFH2
 
+Every way the port's rules differ from FFH2 0.41, so the starting point can be reconstructed.
+Matching FFH2 is not a requirement (CLAUDE.md, "FFH2 is the starting point"): this list records
+the differences; it does not ask for them to be undone.
+
+The rules as they stood before the first sweeping rules change are the tag `classic-1`, which stays
+playable at https://misterflask.github.io/RustFallFromHeaven/classic/ (docs/WEB.md, "The classic
+site"). The systems this game added after it (the owner's design spec "FfH Culture Actions & Army
+Combat", 2026-10-29, was the first) were game options until 2026-11-05 (engagement combat until
+2026-11-03); the owner's decision made them part of every game, so FFH2's rules without them are
+no longer playable side by side.
+
+Entries run roughly from the newest to the oldest within each part: this game's own systems first,
+then "Balance", then the differences that came with the port. A save format named in an entry is the
+one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
+
+**This game's own systems**
+
+- **Early-game pacing** (2026-12-17). What a civilization can build and research on its first
+  turns is a choice between several openings instead of one, and the first turns are shorter:
+  - *Cheaper first technologies:* Agriculture, Ancient Chants and Exploration 80 -> 50 beakers,
+    Crafting 120 -> 70, Animal Husbandry 180 -> 130, Calendar 160 -> 120, Masonry 140 -> 110, Mining
+    200 -> 140.
+  - *Buildings from the start:* the Monument needs no technology (was Ancient Chants) and costs 50
+    hammers (60); the Herbalist needs none (was Agriculture) and costs 55 (90). The Granary costs
+    75 (120), the Elder Council comes at Ancient Chants (was Mysticism), and the Palisade gives its
+    city +15% military production.
+  - *Workers:* a Road needs no technology (was Exploration); Camps, and the Deer, Fur and Ivory they
+    connect, come at Exploration (was Hunting).
+  - *Dens* pay 75 gold when cleared (40 before; "A guarded den near every start" below).
+  - *Four world wonders at the root technologies*, each at double speed with either of its
+    resources: the Standing Stones (Ancient Chants, 150 hammers; Marble or Incense): a free Monument
+    in every city of the owner; the Patrian Kiln (Crafting, 160; Gold or Wine): workers 50% faster,
+    +2 production; the First Hearth (Agriculture, 160; Wheat or Cow): +1 population and +1 health in
+    every city, +2 food; the Wayfarer's Cairn (Exploration, 150; Deer or Fur): Mobility I and Sentry
+    free to the units its city trains, recon units trained there +3 experience. Each also gives +2
+    culture (the Stones +4).
 - **Feudalism retired** (2026-12-20). Once ordinary vassalage moved to Code of Laws,
   this branch ended in a handful of specialized rewards. Vampires remain the Calabim
   Champion replacement and require Bronze Working and a Governor's Manor (Code of Laws).
   Royal Guards require Stirrups, Aristocracy and either Horses or Nightmares. Drama unlocks
   the Hall of Kings. Taxation adds two production at the Remnants of Patria. Honor permits
-  permanent alliances when enabled. Code of Laws gates the Oath of Fealty card and the
+  permanent alliances when enabled. Code of Laws gates the
   Fugitive event. Other research prices are unchanged.
   Format 96 keeps a disabled slot to preserve indices and accepts format 95 saves. Loading
+  a format 95 save
   removes the old research and Inspiration entries, returns unfinished team progress once as
   overflow and applies the alliance and tile effects according to the new prerequisites.
 
-- **[Promotions and veterancy](PROMOTIONS.md).** Land units choose a primary archetype and
-  a contextual specialty. Arcane casters choose two available mana spheres. Growth follows
-  the primary automatically. A martial upgrade that loses eligibility reopens the primary
-  and preserves the specialty. The unit’s race, combat class and primary determine its
-  figure. Tier and weapon metal have separate marks. Bound creatures attack on their
-  wizard’s orders. Save format 97 preserves the fighter’s appearance for battle replays
-  and reads formats 95 and 96.
+- **Careers replace the promotion tree on land** (2026-12-20; [docs/PROMOTIONS.md](PROMOTIONS.md)).
+  In FFH2 a unit picks one promotion a level from one long list. Now a land unit that fights picks
+  two and grows by itself:
+  - *Two choices:* a primary archetype at level 2 and a specialty at level 3, each from three offers
+    drawn from the unit's saved birthmark (a civilization's two favoured archetypes weigh triple).
+    An arcane caster picks two spheres of the mana its owner has instead; each sphere's rank follows
+    the caster's Channeling. A card's promotion can still be learned after both.
+  - *Growth:* every level above 1 raises the unit's stats by its primary's growth. Levels are
+    awarded as the experience comes, chosen for or not, and each halves the unit's damage once.
+  - *An upgrade* keeps what the new unit can still learn; an archetype it cannot is chosen again.
+  - *Gone on land:* the level-up picks of FFH2's tree (Combat, Drill, City Raider, Woodsman and the
+    rest: their rows stay, given free by units, traits, buildings, spells and events), and the free
+    spheres an adept started with for extra copies of a mana (`onUnitCreated`). Ships keep the old
+    menu. Rules that read a unit's picks stop with them: Barnaxus can no longer train the Combat
+    promotions that give golems Empower, and no recon unit can learn Subdue Animal (two events still
+    give it) or Subdue Beasts (nothing does), so on land animals are rarely captured and
+    beasts never (a ship with Leviathan Harpoons still can).
+  - *Sphere spells:* Battle Hymn, Bramble Snare, Grave Touch, Nightfall and Quake are no longer
+    known from their spheres (`taught_only` in `spells.jsonc`: a card's promotion can still teach
+    one). Chaos II gives a permanent random mutation. Fair Winds no longer adds 25% withdrawal.
+  - *Summons strike only on their caster's action* ("Bound summons" below), and a caster never leads
+    more than two bodies in a battle, with Twincast and a Summoner's doubling together
+    (`unit_command_count`).
+  Save formats 95 and 97 (the fighter's appearance, for battle replays).
 
-- **The AI prices the gold it gives instead of capping it** (the owner's decision, 2026-12-10;
-  ffh-ai, docs/AI.md "Resources and gold"): `AI_maxGoldTrade` is gone. The AI counts one-off gold
-  it gives at what it costs it: its spare gold at its deal percentage, the gold it needs dearer
-  the deeper the deal reaches into it (up to 4 times at its floor), none below its floor (the
-  Khazad's vault level). Its own tributes, war bribes and resource purchases pay what that price
-  affords, and a human's request for its gold is judged at that price. The trade screen offers
-  either side's whole treasury; gold per turn is unchanged. No rules change.
 - **Innate battle spells** (the owner's decision, 2026-12-10; docs/ENGAGEMENTS.md, "Battle
   spells"): a unit that knows a battle spell (damage, heal, charm or hex) but has no SPELL action
   (magic 0: the Firebow, the Seraph, the Radiant Guard, Ratha, Bambur, the Vampires, the Death
@@ -150,7 +200,8 @@ went wrong", below.)
   squad's cells its battles call it into) and on the squad board, takes no orders, costs no upkeep
   and is never attacked apart from its caster; it joins each of the caster's battles at full health,
   and one that falls is gone until its owner's next turn. In FFH2 a summon was cast each turn as a
-  map unit with a duration. Save format 88.
+  map unit with a duration. Since 2026-12-20 a summon strikes only when its caster commands it
+  (docs/PROMOTIONS.md; docs/ENGAGEMENTS.md, "Summons"). Save format 88.
 - **Spells without micromanagement** (the owner's decisions, 2026-12-08: combat spells part of
   combat, summons a unit in each of the caster's battles, non-combat spells without buffing units
   one by one). Combat spells and battle summons were already so (docs/ENGAGEMENTS.md, "Battle
@@ -162,7 +213,8 @@ went wrong", below.)
     at most the squad's places), in the auto formation, auto-sort, a commissioned army's deal, a
     unit's arrival and a hand move; upkeep and muster count units as before.
   - **The Summoner trait doubles a caster's summons** (new trait key `summon_multiplier`, 2), on
-    the map (Raise Skeleton, Summon Treant: `create_unit_num`) and in battle, times Twincast's 2.
+    the map (Raise Skeleton, Summon Treant: `create_unit_num`) and in battle (with Twincast too, no
+    more than two bodies a caster since 2026-12-20).
     Summoner's Bond (+50% HP, attack, defence, magic and magic defence on its summons, 2026-11-05)
     and the trait key `summon_promotion` are gone, and with them the AI's 3/2 on a Summoner's
     summons (`summon_turns`). Wonder's creatures and the Hall of Mirrors' copies get nothing from
@@ -208,15 +260,16 @@ went wrong", below.)
   A guard the muster makes comes at `GUARD_MUSTER_HP_PERCENT` (25) of its HP. Weak guards heal by
   the usual rule: not while the city is besieged (unless a port's harbour is open), then a guard's
   heal rate a turn. Occupation still stops the muster **(default)**; a founded city's squad is
-  whole as before; barbarian cities follow the same rules; the Free City Charter still gives Wall
-  Guards at once, whole. Soldiers still do not fight in the guards' squad (the owner's decision,
+  whole as before; barbarian cities follow the same rules. Soldiers still do not fight in the
+  guards' squad (the owner's decision,
   no change). A guard is made on its city's plot without a move's effects (`unit_set_xy`, as a
   battle's summons): it pushes out or captures no unit, takes no city and sets off no
   improvement's or feature's move effect, so a culture revolt to an enemy still kills the old
   owner's units in the city (FFH2's rule) rather than the new squad capturing or withdrawing them.
 - **The Armageddon ending replaces most victories** (docs/ARMAGEDDON_ENDING.md; the owner's
   design, built 2026-12-06). FFH2's Tower of Mastery, Altar of the Luonnotar, religious and
-  score victories are gone; the victories are conquest (at any time), domination and cultural
+  score victories are gone, and so is the cultural victory since 2026-12-13 (next entry); the
+  victories are conquest (at any time), domination
   (until the counter reaches 100), the turn limit's, and the ending's two. At 100 the counter
   stops, a timer starts (100 turns at Normal), and Carcosa rises, held by the Infernals (a new
   Infernal civilization if none is alive; since 2026-12-08, the owner's ruling: until then a
@@ -225,8 +278,9 @@ went wrong", below.)
   at 100) when the timer runs out wins, several civilizations together; if no civilization that
   can win that way holds one, the Infernals, the Scorched Host, the Sheaim and the civilization
   of Hyborem's Contract (a new ritual) win (until 2026-12-08: when the last lifeboat was razed,
-  at once); vassals never win; a game can end with no winner. Hyborem is summoned at 75 if
-  nobody has summoned him. The Tower and the final Altar each add 20 to the counter when built.
+  at once); vassals never win; a game can end with no winner. Hyborem comes at 75 if the
+  Infernals were never in the game (once in it, even dead, they are not called again). The Tower
+  and the final Altar each add 20 to the counter when built.
   The Infernals, the Sheaim and the Contract's civilization can raze their own cities. The turn
   limit is the doom clock plus the timer (400 turns at Normal, 268 Quick; FFH2: 690 and 480),
   and at it the Elohim win if in the game, else the highest score. The AI plays the ending
@@ -269,35 +323,34 @@ went wrong", below.)
   measurement: runs that give no speed play Quick, so measurements from before 2026-12-04 (at
   Normal) are not comparable turn for turn with later ones. Constants documented "at normal
   speed" stay so; the rules scale them by the game speed as before.
-- **Squad size progression (3 -> 4 -> 5), Militia starting squads, Palace Guards, and gated Mystics/Menders** (the owner's decisions, 2026-12-01; docs/START.md, docs/EARLY_UNITS.md, docs/SIEGES.md, docs/ENGAGEMENTS.md, docs/BARBARIANS.md):
-  - **Squad size unlocks with technology:** squads start at `ENGAGEMENT_SQUAD_PLACES_BASE` (3) places (`Game::team_squad_places` / `player_squad_places`), grow to 4 at **Warfare** (`squad_places_change: 1`; cost 320, freed from requiring Bronze Working so only Education is needed), and grow to `ENGAGEMENT_SQUAD_PLACES` (5) at **Military Strategy** (`squad_places_change: 1`; removed from the Artifice Doctrine, cost raised 480 -> 1400, requires Warfare and Philosophy). Commissions (`4 * player_squad_places`: 12 -> 16 -> 20 places), city garrisons, raid-war squad counts, and city guard caps scale with the owner's squad size. Barbarians keep `BARBARIAN_BAND_SIZE` (3 -> 4 -> 5 by turn).
-  - **Militia (`UNIT_MILITIA` / `UNITCLASS_MILITIA`):** starting-squad-only melee unit (cost -1, HP 60, ATK 20, DEF 20, MDEF 15, upgrades to `UNITCLASS_WARRIOR`). Every playable civilization now starts with one 3-unit field squad of 2 Militia + 1 civ-flavored unit (Slinger by default; Mender for Bannor/Elohim/Malakim; Mystic for Amurites/Sheaim; Scout for Hippus/Clan of Embers/Svartalfar). `INITIAL_BASE_FREE_UNITS` is lowered 9 -> 7 (FFH2's 4 + 3 starting squad units).
-  - **Palace Guard (`UNIT_PALACE_GUARD` / `UNITCLASS_PALACE_GUARD`):** capital guard type (rank 3, HP 60, ATK 35, DEF 35, MDEF 28), inherited by every `BUILDINGCLASS_PALACE` building from the class's default building. Sits above Town Guard (rank 1) and Palisade Guard (rank 2), and below Wall Guard (rank 4, bumped from 3) and Treant Guard (rank 5, bumped from 4). Every city's guard cap is `player_squad_places(owner).min(CITY_GUARDS)` (barbarians: `barbarian_band_size().min(CITY_GUARDS)`).
-  - **Tier-1 backliners renamed and attached to utility buildings:** `UNIT_APPRENTICE` is displayed as **Mystic** and requires `BUILDINGCLASS_ELDER_COUNCIL` (the Calabim lack Elder Council and therefore cannot train Mystics); `UNIT_NOVICE` is displayed as **Mender** and both Mender and Lightbringer require `BUILDINGCLASS_HERBALIST`; Slinger stays ungated.
-- **Every starting player begins with a squad of five tier-1 units** (the owner's idea,
-  2026-11-29: an immediate experience of combat; the details delegated; docs/START.md; revised to
-  a 3-unit Militia squad on 2026-12-01 above). A
-  civilization's kit, its field squad, is `start_squads` in data/json/civilizations.jsonc: by
-  default 3 Warriors, a Slinger and an Apprentice; eight civilizations have their own (a Novice for
-  the Bannor, two Apprentices for the Amurites and Sheaim, four Warriors and no Apprentice for the
-  Khazad and the Doviello, Scouts for the Hippus, the Clan of Embers and the Svartalfar). The units
-  are created on the starting plot, for a human as for an AI, as the 1st Army
-  (`player_init_start_squads`, unit AI attack), only at game setup: players that enter later get
-  none. FFH2's free Warrior (the Khazad's two) is gone; the Settler, the Scout and the other free
-  units stay. `INITIAL_BASE_FREE_UNITS` is 9 (FFH2: 4), so the five cost no upkeep at any
-  handicap. Armies whose units were all killed are dropped before a new army is named.
-  **The home squad is removed** (2026-11-30, the lead's default with the city guards, accepted in
-  advance by the owner): from 2026-11-29 a second squad of five city-defense units (by default 3
-  Warriors, a Slinger and a Novice) started as the 1st Army and garrisoned the capital, and
-  `INITIAL_BASE_FREE_UNITS` was 14; now the capital's five Town Guards hold it (docs/SIEGES.md),
-  so no capital starts with ten defenders. AI: the field squad hunts and gives the settlers'
-  escorts, and the army a war needs counts a squad more (`diplomacy::army_needed_for_war`); the
-  first capital's keep of five (`units::capital_keep`) went with the home squad. Measured with the
-  two squads, 16 AI games to turn 200 against master before the
-  squads, the tier-1 units and the dens (docs/START.md, "The whole package"): military units 12.2
-  against 4.2 at turn 25 and 27.2 against 20.6 at turn 200; cities and technologies about the same;
-  civilization cities taken by barbarians 19 against 40; cities civilizations took from each other
-  78 against 51, and 4 of the 96 starting civilizations eliminated against none.
+- **The Cataclysm mode is gone** (built 2026-11-26, removed 2026-12-08 in `b070ef98`): an alternate
+  ruleset in crates of its own, which changed no rule of this game.
+- **Starting squads, and squads that grow with technology** (the owner's ideas and decisions,
+  2026-11-29 and 2026-12-01: an immediate experience of combat; docs/START.md, docs/EARLY_UNITS.md,
+  docs/SIEGES.md, docs/ENGAGEMENTS.md):
+  - *Every starting player begins with one field squad of three*: 2 Militia and one unit by
+    civilization (`start_squads` in `civilizations.jsonc`): a Slinger; a Mender for the Bannor, the
+    Elohim and the Malakim; a Mystic for the Amurites and the Sheaim; a Scout for the Hippus, the
+    Clan of Embers and the Svartalfar. It stands on the starting plot as the 1st Squad
+    (`player_init_start_squads`), only at game setup: a player that enters later gets none. FFH2's
+    free Warrior (the Khazad's two) is gone; the Settler, the Scout and the other free units stay.
+    `INITIAL_BASE_FREE_UNITS` is 7 (FFH2: 4), so the squad costs no upkeep. Armies whose units were
+    all killed are dropped before a new army is named. (From 2026-11-29 to 2026-12-01 the squad was
+    five tier-1 units; for its first day a second squad of five held the capital, which the city
+    guards made needless. docs/START.md has the measurements.)
+  - *Militia* (`UNIT_MILITIA`): melee, only in the starting squads (never trained): HP 60, attack
+    and defence 20, magic defence 15; upgrades to the Warrior.
+  - *A squad's places* start at 3 (`ENGAGEMENT_SQUAD_PLACES_BASE`), 4 from Warfare and 5 from
+    Military Strategy (`squad_places_change`; `Game::player_squad_places`), at most
+    `ENGAGEMENT_SQUAD_PLACES` (5). Warfare needs only Education (Bronze Working too in FFH2);
+    Military Strategy needs Warfare and Philosophy and costs 1400 (480). A commissioned army's
+    places, the raid war's squad count and a city's guards follow the owner's squad. The barbarians
+    follow their band size instead (3, 4, 5 by the turn).
+  - *Palace Guard* (`UNIT_PALACE_GUARD`): the capital's guards (HP 60, attack and defence 35, magic
+    defence 28), between the Palisade Guard and the Wall Guard; every palace gives them.
+  - *Mystics and Menders need a building:* `UNIT_APPRENTICE` is called the Mystic and needs an Elder
+    Council (so the Calabim, who have none, train no Mystics); `UNIT_NOVICE` is called the Mender,
+    and it and the Malakim's Lightbringer need a Herbalist. The Slinger needs nothing.
 - **A guarded den near every start; clearing a den pays gold** (2026-11-29, with the starting
   squads, so that they have something to fight: a lone animal is no fight for a squad, and a
   neighbour's squad at parity is one the attacker loses; docs/MAPGEN.md, "Start dens"). At setup
@@ -307,17 +360,18 @@ went wrong", below.)
   never leaves it (the improvement's `den_guards`: Lions; a Bear and Wolves; the handicap's
   `start_den_guards` places 2 of them up to Noble, 3 from Prince; unit AI city defence, and ffh-ai
   holds a barbarian garrison unit on a lair, the Goblin Forts' archers too). A unit that destroys a
-  lair by entering it gains its owner the improvement's `clear_gold` (40 for the two dens, human or
+  lair by entering it gains its owner the improvement's `clear_gold` (75 for the two dens since
+  2026-12-17, 40 before; human or
   AI; FFH2 paid nothing): that also pays for the dens barbarian Lions and Bears make. In the lab one
   starting squad takes two Lions every time and loses 0.07 to 0.24 units, three Lions in 90-99% of
   attacks for 0.17 to 0.62 units.
 - **Barbarians set out in bands sized by the turn** (the owner's decision, 2026-11-29: "have barbs
   start arriving in groups tuned to the turn number"; docs/BARBARIANS.md). A band is barbarian land
-  units on one plot, one group and one squad. Its size is `BARBARIAN_BAND_SIZE` (3 since
-  2026-12-01; 2 until 2026-11-30, then 4: below) up to the first
+  units on one plot, one group and one squad. Its size is `BARBARIAN_BAND_SIZE` (3) up to the first
   barbarian turn, one more every `BARBARIAN_BAND_TURNS` (40, scaled by the speed's `barb_percent`)
-  turns after it, at most `BARBARIAN_BAND_MAX` (5) and a squad's places (`ENGAGEMENT_SQUAD_PLACES`):
-  at Noble and Normal speed, with the size of 3, 3 from turn 35, 4 from 75, 5 from 115. FFH2 made every barbarian unit singly. Three
+  turns after it, at most `BARBARIAN_BAND_MAX` (5): at Noble and Normal speed 3 from turn 35, 4 from
+  75, 5 from 115. (The first size was 2, then 4 from 2026-11-30, and 3 since the squads that grow,
+  2026-12-01.) FFH2 made every barbarian unit singly. Three
   sources, each making FFH2's number of units in expectation:
   the wilderness spawn (`create_barbarian_units`) makes whole bands only, of `min(size, the area's
   quota)` units, when the area lacks that many (`max(1, (needed / 6 + 1) / n)` bands a turn; FFH2
@@ -328,22 +382,18 @@ went wrong", below.)
   the barbarian player is always the AI's). Ships and animals still come singly, as do the units
   other rules make (werewolves, Explore Lair's results, the Armageddon's). A band judges an attack
   on the rules' forecast of its squad against the defenders' and attacks at 50%, as lone barbarians
-  do on their duel odds. Over 16 games of 200 turns against the rules before (with bands starting
-  at 2): civilization cities
+  do on their duel odds. Measured over 16 games of 200 turns against the rules before, with bands
+  starting at 2: civilization cities
   barbarians took or razed 35 against 37; non-animal barbarian units alive at turn 200, 42 a game
   against 32.5 (about 6 of them waiting in their cities; bands live longer than single raiders);
   bands of 4 attacked a civilization city 20 times, took it 4 times and wiped its defending squad
   14 times.
-- **Barbarian bands start at 4** (the owner's decision, 2026-11-30: "increase the squad size of
-  barbarians, to perhaps 4 at the start"; docs/BARBARIANS.md), with the city guards (below):
-  `BARBARIAN_BAND_SIZE` 2 -> 4, `BARBARIAN_BAND_TURNS` 40 and `BARBARIAN_BAND_MAX` 5 unchanged, so
-  4 until the first barbarian turn + 39, then 5. Lairs of non-animals spawn fours at a quarter of
-  the chance. Not measured in games yet. (Back to 3 on 2026-12-01 with the squad size
-  progression, above: 3, then 4, then 5.)
 - **City guards replace Sentinels** (the owner's decision, 2026-11-30; docs/SIEGES.md). Every city
-  has a guard squad of up to five guards, real units of a type set by its wall building (Town
-  Guard; Palisade Guard with a Palisade; Wall Guard with Walls or a Wall of Stone; the Living
-  Walls' Treant Guard). FFH2 has no such units. What differs from FFH2:
+  has a guard squad of up to five guards, real units of a type set by its buildings, the highest
+  rank winning (Town Guard; Palisade Guard with a Palisade; Palace Guard in a capital; Wall Guard
+  with Walls or a Wall of Stone; the Living Walls' Treant Guard). FFH2 has no such units. (From
+  2026-11-04 to then a walled city had two Sentinels, wall sections that stood in the defender's
+  front row.) What differs from FFH2:
   - free defenders: a city is founded with a full squad (`city_guard_cap`: its owner's squad
     places, 3 to 5 since 2026-12-01, at most `CITY_GUARDS` 5; a barbarian city's, the band
     size), a city whose owner changes gets a squad of its
@@ -363,22 +413,8 @@ went wrong", below.)
     below 50%);
   - muster and the type change wait while the city is besieged; a besieged port with an open
     harbour musters at half the rate.
-  Gone with the Sentinels: `UNIT_SENTINEL`, the buildings' `sentinels`, `SENTINEL_REPAIR_PERCENT`,
-  the field's Sentinels (`battle_sentinels`, `battle_sentinel_defense`), `shots_at_walls`, and the
-  Sentinels' interception and "Sentinels first" targeting; `damage_vs_walls` is `damage_vs_guards`,
-  `sentinel_ranged_resist` is `guard_ranged_resist`, `sentinel_unit` is the building's
-  `guard_unit`, `sentinel_repair_change` is `guard_muster_change`. Measured in the lab and in played
-  games (docs/SIEGES.md, "Measured").
-- **The cards' guard effects** (2026-11-30, with the city guards; docs/CARDS.md): the Bastion
-  gives the defenders of its plot +50% defence (`battle_defender_defense`, the larger of it and an
-  improvement's `engagement_defense`) in place of its Sentinels **(default)**; the Cairn has
-  `engagement_defense` 75 (was 50 and a Sentinel) **(default)**; Fire Arrows keep +100% damage to
-  guards only; the Powder Charge kills every guard of an adjacent city at war, with no battle
-  **(default)**; the Siege Colossus's first pass is a plain BOMBARD; the Arcane Fortress's guards
-  take 50% less from bombards, BOMBARD and SHOOT; the Living Walls make the city's guards Treant
-  Guards; the Free City Charter's building has Wall Guards, +50 muster and +50% defence, and the
-  new Free City's guards are mustered at once **(default)**; the Halo, the Whisperer, the Last Stand Hymn, the Unconquered City and
-  the Font of Rebirth treat a guard as any unit.
+    Measured in the lab and in played
+    games (docs/SIEGES.md, "Measured").
 - **A unit that changes hands leaves a ship that does not** (a fix, 2026-11-29; `unit_convert`).
   FFH2's `CvUnit::convert` puts the new unit aboard the old unit's transport, whoever owns it.
   Here it boards that transport only when the transport is its own team's, as boarding asks of
@@ -407,20 +443,23 @@ went wrong", below.)
 - **Tier-1 roots of the archer, mage and priest lines; the Scout hunts casters and healers**
   (2026-11-29: the owner's idea of primitive versions of those lines, so that early squads are not
   all Warriors; the details delegated; docs/EARLY_UNITS.md "Tier-1 roots"). Three unit types
-  trainable from the start, with no technology or building: the **Slinger** (`UNIT_SLINGER`, archer,
+  trainable with no technology: the **Slinger** (`UNIT_SLINGER`, archer,
   25 hammers: 80 HP, attack 25, defence 20; shoots 1 / 2 / 2; +30% damage to melee units; upgrades
-  to the Archer), the **Apprentice** (`UNIT_APPRENTICE`, arcane, 30: the Adept's sheet and rows
+  to the Archer), the **Mystic** (`UNIT_APPRENTICE`, the Apprentice until 2026-12-01; arcane, 30, in
+  a city with an Elder Council: the Adept's sheet and rows
   without Channeling I, so no sphere and only the magic bolt in a battle, no experience over time,
   no free promotion pick; upgrades to the Adept, its experience kept) and the
-  **Novice** (`UNIT_NOVICE`, disciple, 30: 70 HP, attack 20, defence 10; the Disciples' rows at heal
+  **Mender** (`UNIT_NOVICE`, the Novice until 2026-12-01; disciple, 30, in a city with a Herbalist:
+  70 HP, attack 20, defence 10; the Disciples' rows at heal
   45%; no religion and none spread; upgrades to the Disciple of a religion its owner can train). The
-  Lightbringer is the Malakim's unit of the Novice's class (`UNITCLASS_LIGHTBRINGER` is gone): the
-  Novice's rows, heal and cost (30, was 60), its Sentry kept. The Grigori have no Novice, the
+  Lightbringer is the Malakim's unit of the Mender's class (`UNITCLASS_LIGHTBRINGER` is gone): the
+  Mender's rows, heal and cost (30, was 60), its Sentry kept. The Grigori have no Mender, the
   barbarians only the Slinger, the Mercurians none of the three. Create Puppet needs Channeling I.
   The tier-1 units of the Scout's class (Scout, Goblin, Scorpion Clan Goblin) deal +75% damage to
   adepts and disciples and attack them first. The Warrior keeps both its upgrades. Why these
   numbers (the HP above are before the halving of the same day, "One-round battles, half the HP"
-  below: the Slinger has 40, the Novice 35): a squad has 5 places on 3 lanes, so five Warriors stand 3 in front and 2 behind, and a
+  below: the Slinger has 40, the Mender 35): a full squad has 5 places on 3 lanes, so five Warriors
+  stand 3 in front and 2 behind, and a
   back-row unit has to beat that fourth and fifth Warrior. Versions scaled down from tier 2 did not
   (the lab, 3 Warriors and 2 of the unit against 5 Warriors, 200 battles a matchup, net share of HP:
   a Slinger at attack 20 -6.1, the old Lightbringer for everyone -10.6, an Adept at two thirds
@@ -521,7 +560,7 @@ went wrong", below.)
   squads of a side on the other's land at the end of its turn make it a war declared by that
   side; a war declared on it does too. It ends with a peace treaty, or after
   `RAID_WAR_QUIET_TURNS` (8) turns with no squad of either side on the other's land, followed by
-  a truce of `RAID_WAR_TRUCE_TURNS` (10). Powder Charge and Siege Lines need a war of conquest.
+  a truce of `RAID_WAR_TRUCE_TURNS` (10). The Powder Charge and Siege Lines need a war of conquest.
   Save format 75.
 - **Casus belli; war weariness by a war's standing; defensive pacts** (2026-11-29;
   docs/RAIDS.md, section 14; `crates/ffh-core/src/casus_belli.rs`). A team holds a casus belli
@@ -555,8 +594,8 @@ went wrong", below.)
   III, still 7 turns' delay) no longer brings back the civilization's dead hero: its caster
   chooses one of its civilization's units that died by harm in the last 20 turns (scaled to the
   speed), not a hero, a summon, equipment or a unit with an instance limit, which returns on the
-  caster's plot with its promotions and experience; a captured unit is not remembered. Call of
-  the Faithful and the Shrine of the Champion count a recovering hero as alive. The AI risks
+  caster's plot with its promotions and experience; a captured unit is not remembered. The Shrine of
+  the Champion counts a recovering hero as alive. The AI risks
   heroes more: the group's attacker rule takes a hero at 60% odds (FfH: 85%), and the AI's
   precious-unit bar for heroes is 60% plus 1% a level and 5% a Wound, at most 90% (was 85% plus
   1% a level, at most 99%); it casts Resurrection from a city on its most valuable dead unit of
@@ -583,18 +622,15 @@ went wrong", below.)
   random sphere from the 17 standard node types, using the map RNG after start normalization
   and far-shore placement. Same seed, same resources. Ice remains special to Letum Frigus.
   Earth Mana, Fire Mana, and the other spheres are resources before any improvement is built;
-  a caster builds only the matching node to connect them, with the existing technology and
-  trade requirements. Pillaging and rebuilding never change the resource. Dispel Magic only
-  removes unit promotions; the Mana Grafting card and spell are removed. Nodes discovered
+  and nothing changes which sphere a deposit has. (Until 2026-11-29 a caster built the matching node
+  to connect one: next entry.) Dispel Magic only removes unit promotions. Nodes discovered
   during play (lairs, Rites of Oghma) also get random, fixed spheres. Unique mana features and
   Wellspring keep their existing sphere or creation choice. The AI connects the resources it
   owns and values their technology, rather than choosing a sphere to turn raw mana into.
-  Saves using the removed card's data tables are rejected by the existing data fingerprint.
 - **Mana needs no node** (the owner, 2026-11-29: building a node "just feels like busywork";
   "Don't require the mana node to have stuff built on it, just block off other improvements and
   have the mana node grant whatever its thing is at the relevant magic tech"; "we can remove the
-  ability to build mana nodes anywhere, ever"). This replaces the "a caster builds only the
-  matching node" part of the entry above. Code: `crates/ffh-core/src/mana.rs`.
+  ability to build mana nodes anywhere, ever"). Code: `crates/ffh-core/src/mana.rs`.
   - A mana sphere's resource on a plot a player owns counts for that player once its team knows
     the sphere's technology, with no improvement: Elementalism (Air, Earth, Fire, Water),
     Alteration (Body, Enchantment, Nature), Necromancy (Chaos, Death, Entropy, Shadow), Divination
@@ -629,82 +665,53 @@ went wrong", below.)
 
   Save format 80.
 
-Every way the port's rules differ from FFH2 0.41, so the starting point can be reconstructed.
-Matching FFH2 is not a requirement (CLAUDE.md, "FFH2 is the starting point"): this list records
-the differences; it does not ask for them to be undone.
-
-The rules as they stood before the first sweeping rules change are the tag `classic-1`, which
-stays playable at https://misterflask.github.io/RustFallFromHeaven/classic/ (docs/WEB.md, "The
-classic site"); the changes below up to that tag are its differences from FFH2.
-
-**This game's own systems** (after `classic-1`: the owner's design spec "FfH Culture Actions &
-Army Combat", 2026-10-29). They were game options until 2026-11-05 (engagement combat until
-2026-11-03); the owner's decision made them part of every game, so FFH2's rules without them are
-no longer playable side by side. Save format 16 removed the last three options and the crusade
-flag.
-
 - **Assaults: pressing on at a city** (the owner's decision, 2026-11-29; docs/ENGAGEMENTS.md,
   "Pressing on at a city"). A unit that attacked a city, and lives, may attack it again the same
   turn at no movement: `ENGAGEMENT_ASSAULT_BATTLES` (3) battles against it a turn, each an ordinary
   battle (the player: Press on after a battle; the AI: its attack test again). Only the first costs
-  the attack; Blitz keeps its extra attack for another plot. The Thunderhead Tower strikes an
-  assault's first battle only. One battle never took a defended city (0 in 400); pressing on, a
+  the attack; Blitz keeps its extra attack for another plot. One battle never took a defended city
+  (0 in 400); pressing on, a
   squad with an edge takes an unwalled one in 48 to 76% of turns, a walled one in 4.5%.
 - **One-round battles, half the HP** (the owner's decision, 2026-11-29; docs/ENGAGEMENTS.md, "One
-  round, half the HP"). A formation battle is one round (`ENGAGEMENT_ROUNDS` 2 -> 1), and every unit's stat sheet HP is halved, rounded half up (a frontline unit
-  120 -> 60, a large one 180 -> 90, the Sentinel 100 -> 50; the cards' units likewise). Why:
+  round, half the HP"). A formation battle is one round (`ENGAGEMENT_ROUNDS` 1: three rounds until
+  2026-11-21, two until this), and every unit's stat sheet HP is halved, rounded half up (a
+  frontline unit 120 -> 60, a large one 180 -> 90; the cards' units likewise). Why:
   battles are half as long to watch; the same share of an army falls, since a battle's hits are
   halved with the HP (an even hit still takes 20 HP: three kill a frontline unit, six did); speed
-  counts for more. What was tied to round 1 or to a round's boundary was re-cut:
+  counts for more. What was tied to round 1 now covers the battle or its first pass:
   `ENGAGEMENT_CHARGE_BONUS` 100 -> 50, over the whole battle (measured: it keeps the mounted
   squads' margin where it was); units wading a river (no `bRiver`) act at their speed less
-  `ENGAGEMENT_WADING_SPEED_PENALTY` (6), never below 0, for the battle, in place of 50% damage in
-  round 1 (`ENGAGEMENT_WADING_PERCENT` gone); the Trench's attacker hits 80% for the battle (60% in
-  round 1); the Moat and the Fog hold melee and shots in the first pass (`hold_melee_passes`,
-  `hold_shot_passes`), the Siege Colossus bombards in the first pass (`engage_first_pass`), war
-  drums' speed and the Whisperer's madness last the first pass (each was round 1); every fighter
+  `ENGAGEMENT_WADING_SPEED_PENALTY` (6), never below 0, in place of 50% damage in round 1; every
+  fighter
   casts one charm or hex it knows as the battle opens, for no action, and its SPELL actions are
-  its damage spell or heal (it cast each with a SPELL action before, none in the last round); the
-  Lullaby is cast so too; the Abjurer ends the enemy's charms at the start of the second pass
-  (round 2); `round_percent` is `pass_percent` (the same values by pass); the Templar heals the ally
-  behind 10 HP after the first pass (20 at each round's end); `ENGAGEMENT_MISSILE_PERCENT` 50 -> 25
+  its damage spell or heal; `round_percent` is `pass_percent` (the same values by pass);
+  `ENGAGEMENT_MISSILE_PERCENT` 50 -> 25
   and a ship's shore fire half a SHOOT hit; `ENGAGEMENT_HILLS_ATTACKER_PERCENT` 85 -> 75 (an edge
-  compounds less in one round: measured, it keeps the hills where they were). Unchanged: base damage, heals, armor, first strikes,
-  Wardance, the Spellsword, the Sentinels' rule, the hits that are a percent of max HP (the
-  defensive strike, the Thunderhead Tower, the Halo). The balance lab has a ground word `river`.
-  (Sentinels were replaced by city guards on 2026-11-30: docs/SIEGES.md.)
+  compounds less in one round: measured, it keeps the hills where they were). Unchanged: base
+  damage, heals, armor, first strikes and the hits that are a percent of max HP (the defensive
+  strike, the Halo).
 
 - **Squads; frontage gone; the ground's own rules** (the owner's decision, 2026-11-21;
   docs/ENGAGEMENTS.md, "Squads" and "The ground"). Every land fighting unit stands in a squad: a
-  grid of 3 rows by 3 lanes holding `ENGAGEMENT_SQUAD_PLACES` (5) places, a large unit 2, kept
+  grid of 3 rows by 3 lanes holding its owner's squad places (3 to 5: "Starting squads" above), a
+  large unit 2, kept
   between battles. Armies and garrisons are divided into squads, Auto (the auto formation) until
   the player hand-sets one; a new unit joins the first squad with room and a free cell in its best
   row, else forms a squad of one; auto-sort deals chosen squads into as few as hold them. One
   battle is one squad against one squad (it was up to 8 units a side, 10 on open land, 6 in forest,
   jungle and on hills): the order names the attacking squad (else the strongest); the defenders
   field, of the squads that fought the fewest battles this turn, the one with the best result over
-  `ENGAGEMENT_DEFENSE_PICK_RUNS` (6) battles on a private RNG. With the same day's result rule (a
+  `ENGAGEMENT_DEFENSE_PICK_RUNS` (6) battles on a private RNG. A side's places are those of the
+  owner of the squad that fights, on a tile shared by two players too (2026-12-19). With the same
+  day's result rule (a
   lost battle outside a city pushes every defender on the plot back), one squad's lost battle moves
-  the whole stack off the plot, its reserve squads too. Frontage goes: no slots by terrain,
-  feature or hills (`iEngagementSlotsChange`, `ENGAGEMENT_SLOTS_*` gone), no river slots, no slot
-  cost for a city's Sentinels (they stood in the defender's front cells on top of its squad,
-  displacing its units to the nearest free cell, until the city guards replaced them on
-  2026-11-30: docs/SIEGES.md), no Trench slot
-  cut. The ground's lines instead: in a forest or jungle stabs deal 150% and large units 75%; on
-  open flat land large units deal 120%; on hills the attacker's charges lose the first-round bonus;
-  a marsh stops charges and large units deal 75%; an attacker crossing a river deals 50% in round 1
-  with its units that do not cross rivers freely (`bRiver`); the Trench makes the attacker's hits
-  60% in round 1 (`engagement_attacker_first_round_percent`). Battle tactics are retired (squads
-  do their work). The proposal's longer battles on open ground were not built: battles last two
-  rounds everywhere (the owner's decision of the same day). Save format 57.
-
-- **Formation battles last two rounds** (the owner's decision, 2026-11-21; was three):
-  `ENGAGEMENT_ROUNDS` 3 -> 2. A battle ends after its second round, or earlier when a side has no
-  unit left on the field. Fewer units fall per attack, so a held plot or city takes more attacks.
-  A unit's third `round_percent` value no longer applies (the Berserker, Balor, Brujah, Circle of
-  Urd and Clockwork Golem ramp 110/130/150 and now reach 130); a one-round hold (the Moat's) now
-  covers half the battle. Saves are unaffected (the rule is data). (One round since 2026-11-29:
-  "One-round battles, half the HP" above.)
+  the whole stack off the plot, its reserve squads too. The number of units that fight no longer
+  depends on the ground. The ground's lines instead: in a forest or jungle stabs deal 150% and large
+  units 75%; on open flat land large units deal 120%; on hills the attacker's charges lose their
+  bonus; a marsh stops charges and large units deal 75%; a river slows the attackers that wade it
+  ("One-round battles" above). The standing battle tactics of 2026-11-09 (Line, Charge, Volley,
+  Vanguard; docs/TACTICS.md) went with it: every Auto squad stands as the Line did. The proposal's
+  longer battles on open ground were not built. Save format 57.
 
 - **Lair exploration: choose between two results** (the owner's decision, 2026-11-14).
   Ordinary, epic and event-triggered explorations keep their category roll, then offer two
@@ -777,13 +784,10 @@ flag.
   ritual, a repeatable project of the spell's civilization (`PROJECT_RITUAL_<NAME>`, `world_ritual`;
   Divine Retribution the Mercurians', Hyborem's Whisper the Infernal's) needing the spell's tech;
   cost 100, or 150 for Sanctuary, Revelry, Hyborem's Whisper, Worldbreak, Divine Retribution,
-  Frozen Passage, Raging Seas and River of Blood; each completion by the player doubles the next cost
-  (no cap on the count). A completion leaves a charge in its city; the charge is the empire's: any
-  unit meeting the spell's other requirements casts the spell while a city of the owner holds a
-  charge, and the cast spends it. A captured or destroyed city loses its charges. A player holds at
-  most one charge and builds the ritual in one city at a time. As every ritual since 2026-11-12
-  (below, "Every project is a Ritual"), its production is lost when it is taken off the head of
-  its city's queue, and it is not hurried with gold. Every player is told when one begins, is
+  Frozen Passage, Raging Seas and The Tithe, and 60 for The Cull; each completion by the player
+  doubles the next cost (no cap on the count). A completion casts the spell or leaves the owner one
+  pending cast ("World spells: no held charge" above; for the first day it left a charge in the
+  city). A player builds the ritual in one city at a time. Every player is told when one begins, is
   abandoned or completes. The Sanctuary's is not built while the Elohim's Sanctuary holds.
   `GAMEOPTION_NO_WORLD_SPELLS` forbids the rituals too. Birthright Regained, which in FFH2 let the
   world spell be cast again, undoes one doubling of the ritual's cost and needs a completion
@@ -801,7 +805,7 @@ flag.
   and nothing doubles. Why: one named victim, at war, announced by its ritual, so it can be
   answered.
 - **Doviello: The Cull replaces Wild Hunt** (the owner's design, 2026-11-11). Wild Hunt made a
-  wolf for every combat unit. The Cull (Ritual: The Cull, cost 60; the charge spent by any unit)
+  wolf for every combat unit. The Cull (Ritual: The Cull, cost 60; its cast made by any unit)
   targets a plot with 2 or more of the caster's owner's land units with strength: the weaker half
   (by base strength, then experience, then unit id; rounded down) is killed, and the survivors
   share the killed units' experience plus 5 for each, the remainder one each to the strongest.
@@ -820,15 +824,16 @@ flag.
   gains that mana resource and its node, permanently. `Player::disable_spellcasting` stays in the
   engine, unused by the data.
   **Placed by the player, not cast by a unit** (the owner's decision, 2026-11-12): Wellspring no
-  longer needs an arcane (Adept-line) unit, nor any unit: the player places it with the charge
-  (`SpellInfo::place_on_charge`, `Game::player_place`: the charge spent, the cast counted and
+  longer needs an arcane (Adept-line) unit, nor any unit: the player places it when the ritual
+  completes (`SpellInfo::place_on_charge`, `Game::player_place`: the pending cast spent, the cast
+  counted and
   announced, the node placed; no unit loses its action, no miscast). No unit can cast it. The
   human's placement opens by itself when the ritual completes (docs/HUMAN.md, "World rituals").
   **Ritual: Wellspring needs Knowledge of the Ether** (the owner's decision, 2026-11-12;
   `tech_prereq` in projects.jsonc). Fire and Death nodes count only once the team knows it
   (`tech_city_trade`; the other 15 typed manas need no tech), so a Wellspring before it could
-  place a node that gave nothing. A charge held from before (an old save) is still placed, the tech
-  or not. The production list shows the ritual disabled, `Requires Knowledge of the Ether.`
+  place a node that gave nothing. The production list shows the ritual disabled, `Requires Knowledge
+  of the Ether.`
 
 - **Raging Seas is a storm the Lanun steer; Mother Lode is replaced by The Delve** (the owner's
   decision, 2026-11-11; save format 38). Raging Seas (FFH2: 75 cold damage, two draws, to every
@@ -881,7 +886,9 @@ flag.
   commission to a land army and takes it back at will. A commissioned army is left out of the
   curve up to 4 squads (20 places), musters from the pool, has its squads formed at each battle
   and has its soldiers promoted automatically. Adopting the civic commissions the largest armies
-  up to the cap. Leaving it drops every commission and restores ordinary squad editing.
+  up to the cap. Leaving it drops every commission and restores ordinary squad editing. A land
+  group is named a Squad ("1st Squad") and an Army while commissioned; a name the player gave
+  stays.
   Losing cities removes no commissions.
 - **Hero squads under Military State** (2026-12-20, docs/MUSTER.md section 7).
   Ordinary forces are managed as a whole, including garrisons and uncommissioned
@@ -955,7 +962,7 @@ flag.
   channels, both removed on 2026-11-21: git history of docs/PERSONS.md and docs/CULTURE.md.
   Their history: git history of docs/HOUSES.md.)
 - **Culture** is the engine's own rules (FFH2's, with the changes listed here): borders, culture
-  levels, foreign-culture anger, revolt and flip, the culture victory. There are no cultural
+  levels, foreign-culture anger, revolt and flip. There are no cultural
   channels: Court, Guard and Spread Religion were removed on 2026-11-21 (save format 62), Foment
   Revolt and the per-city channels on 2026-11-20, the cultural queue of timed actions on
   2026-10-30.
@@ -999,12 +1006,9 @@ flag.
   vassal: its cities pass whole to that vassal, with its techs and the land units in its cities,
   and it is eliminated. `Player::absorbed_by`, save format 74. Why (the owner): "if the old civ
   capitulates the whole civ ends up with the new vassal instead of the old owner."
-- **Vassals are plain vassals**, FFH2's (2026-11-21; superseded in part 2026-12-01 below): no
-  House, levy or record, and techs are not shared between master and vassal; maintenance is FFH2's
-  distance, city-count and colony maintenance (with vassal cities excluded from master
-  maintenance).
 - **Vassal control, tribute, auto resources, palace mana, and diplomatic bloc** (the owner's
-  decisions, 2026-12-01; docs/VASSALS.md section 6, save format 84):
+  decisions, 2026-12-01; docs/VASSALS.md section 6, save format 84). Otherwise a vassal is FFH2's:
+  techs are not shared with its master.
   - *Always AI, no victory, one diplomatic bloc*: vassals cannot win any victory, are always
     AI-controlled, never push back on mandates, and conduct no independent third-party diplomacy
     (`player_can_contact`, `player_can_trade_item`); open borders cascade across the bloc and the
@@ -1047,25 +1051,11 @@ flag.
     percent / 100` halved to its scale (2 a step, rounded away from zero), capped at -3: a
     declared war -2, two -3; a city taken -1, two -2, four -3.
   Why: the AI forgot a war the turn it ended and minded no conquest. Save format 50.
-- **Battle tactics** (docs/TACTICS.md; 2026-11-09, the owner's direction "doctrines before grids"):
-  every army has a standing battle tactic, and every city one for its garrison (`battle_tactics.jsonc`:
-  Line, Charge, Volley, Vanguard; four tactics). A side's auto formation in every battle, attacking or
-  defending, is arranged by the tactic of the army (or garrison) most of its units belong to: which
-  units take the slots and where the kinds of units stand. Line is the auto formation as it was
-  (every army, garrison and the barbarians start and stay in it unless changed), so battles of
-  armies in Line play as before. A change takes effect at the start of the owner's next turn; a new
-  army takes the tactic of the body most of its units came from, a city that changes hands goes back
-  to Line. Save format 28. **Retired 2026-11-21** with the squads (above, "Squads; frontage gone"):
-  `battle_tactics.jsonc` is gone, and every Auto squad is arranged as Line was (docs/TACTICS.md).
-- **Supply lines: added, then removed** (docs/SUPPLY.md). Added 2026-11-10 (the owner's design):
-  every army outside its owner's borders needed a supply line over land to a city or a ship of its
-  team within a budget; cut, it was hungry (no healing), then starving (HP lost, less damage
-  dealt). It replaced the armies' first supply rule (within `ARMY_SUPPLY_RANGE` of the trade network, which
-  only paused recruits). Save format 29. **Removed 2026-11-29** (the owner's decision: complicated,
-  and lines drawn across the map that rarely mattered): there is no army supply rule of any kind,
-  an army in the field heals as FFH2's units do, and nothing gives a reason to build roads behind a
-  campaign. The `ARMY_SUPPLY_RANGE` rule does not come back. Save format 79
-  (`Army::unsupplied_turns` gone).
+- **No army supply rule** (docs/SUPPLY.md; the owner's decision, 2026-11-29): an army in the field
+  heals as FFH2's units do, wherever it is, and nothing gives a reason to build roads behind a
+  campaign. From 2026-11-10 an army outside its owner's borders had needed a supply line over land,
+  and before that to stand within a range of the trade network; both were removed as complicated and
+  rarely decisive, and neither comes back. Save format 79.
 - **Armies held in an invested city** (the owner's decision, 2026-11-23; docs/SIEGES.md, "Armies
   held in an invested city"): a land unit of a land army standing in an invested city of its team
   leaves the city only to attack until the investment ends. Kept when supply lines were removed
@@ -1074,8 +1064,7 @@ flag.
   city counter advances under at least 3 visible non-animal adjacent enemy land soldiers and half
   its physical defending force, rounded up. An open harbour prevents it. Two turns of Hunger
   (`SIEGE_HUNGER_TURNS`) block all healing; later turns take 10% HP down to 25% and reduce battle
-  damage by 25%. Applies to every physical unit in the city but its guards (Sentinels until
-  2026-11-30). One relieved
+  damage by 25%. Applies to every physical unit in the city but its guards. One relieved
   turn pauses the counter; two consecutive ones reset it. Counter and relief progress survive
   capture. Previews name a withdrawal's effect; commands ask before ending an investment past
   Hunger. AI investing forces hold, garrisons can sortie, and local armies respond to invested
@@ -1117,9 +1106,9 @@ flag.
   and its trade does not cross them; a coastal city all of whose seas are closed is blockaded.
   *Interception*: a group that steps onto a plot of a sea where an enemy patrols is attacked once
   by that enemy's strongest ship on Patrol there with at least 50% odds (a duel, the ship does not
-  move; each ship once a turn). *A port under siege* with an open harbour heals its units and repairs
-  its Sentinels at half the city's rate (FFH2 and docs/SIEGES.md before: none; since 2026-11-30 it
-  heals and musters its guards at half the rate, docs/SIEGES.md). *Shore fire*: before round 1 of a battle on land, up
+  move; each ship once a turn). *A port under siege* with an open harbour heals its units and
+  musters its guards at half the city's rate (docs/SIEGES.md). *Shore fire*: before a battle on
+  land, up
   to 3 warships with a bombard rate per side on the water next to it fire once each (once a turn),
   a SHOOT hit each that never takes a unit below 1 HP. Save format 34.
 - **The sea, phase 3: fleets** (docs/NAVAL.md, section 7; 2026-11-11, the owner's direction). A
@@ -1127,7 +1116,7 @@ flag.
   container at sea (`Army::domain`): kept in one group, formed, split, joined, merged, renamed,
   disbanded (the ships sail to the nearest port, then belong to no fleet), a coastal city's
   waypoint (its ships sail to the fleet), upgrade all;
-  no battle tactic, no garrison (a ship in port in no fleet is simply a ship; a lone ship at sea is a
+  no garrison (a ship in port in no fleet is simply a ship; a lone ship at sea is a
   one-ship fleet). A fleet holds a standing order the rules carry out: Patrol of a sea (it sails
   there and patrols) or Escort of an army or group (it moves onto its target's water plot after each
   of the target's steps when it can reach it that turn); a move order ends it. An army carried by
@@ -1149,41 +1138,33 @@ flag.
   it starves (-1 population a turn, to 1; no port). An open lane through a sea where an enemy
   patrols without holding it pays that enemy 4 gold a turn. An open lane carries its owner's trade
   over the water. Save format 36.
-- **Engagement combat** (docs/ENGAGEMENTS.md; not an option since 2026-11-03, the owner's
-  decision: `GAMEOPTION_ENGAGEMENTS` was removed, every game fights it, the AI-only ones too, with or
-  without armies; older saves do not load): a land attack is a **formation battle** (revision 4,
-  the owner's Ogre Battle-style engagements, 2026-10-31), not a duel. Each side has its slots (10 a
-  side on open land, fewer on rough ground and against a walled city's Sentinels; slots went with
-  the squads, 2026-11-21) and a grid of three rows by
-  `max(2, ceil((slots + 2) / 3))` lanes; the attacker stands in the formation its order gives (the
-  player's) or the rules' auto formation, the defender in the auto formation; large units (giants,
-  elephants, dragons, golems, treants, ...) fill two cells and have 150% HP. Units take one of eight
-  roles (Frontline, Screen, Flanker, Assassin, Archer, Siege, Arcane, Divine) that say what they do
-  from each row (strike, charge, stab, shoot, bombard, cast, heal) with their speed, dodge and crits;
+- **Engagement combat** (docs/ENGAGEMENTS.md; the owner's Ogre Battle-style engagements,
+  2026-10-31): a land attack is a **formation battle** between two squads, not a duel. Each side
+  stands on a grid of three rows and three lanes, the attacker in the formation its order gives (the
+  player's) or the rules' auto formation, the defender in its squad's; large units (giants,
+  elephants, dragons, golems, treants, ...) fill two cells. A unit's kind and role (Frontline,
+  Screen, Flanker, Assassin, Archer, Siege, Arcane, Divine) say what it does from each row (strike,
+  charge, stab, shoot, bombard, cast, heal), its stat sheet how fast and how well;
   units of tier 4 and heroes act once more. Fear sits units out and defensive strikes open the
-  battle (reserves included), then one round of passes (three rounds until 2026-11-21, two until 2026-11-29, above), fastest first (first strikes are speed),
+  battle (reserves included), then come passes, fastest first (first strikes are speed),
   every hit landing at once: melee reaches the front of a lane, shots, spells and stones its back,
-  stabs anyone, a cavalry charge anyone in the field (+50% over the battle; twice as hard in the first round until 2026-11-29), each unit
+  stabs anyone, a cavalry charge anyone in the field (+50%); each unit
   takes the units within a lane of it first, then the kill on offer or the most hurt; misses, crits
   and knock-backs; collateral damage splashes its hits on the target's neighbours (Barrage
   strengthens it, Drill's protection weakens it); a withdrawal
   replaces a killing hit (never a city's defenders). The ground: a city halves the attacker's
   arrows, a forest or jungle halves arrows and stones and stops flanking, hills weaken the
-  attacker's hits and strengthen the defender's arrows; the plot's own defence (cover, hills,
-  walls, culture) no longer adds to the defenders' strength. The plot falls only when no defender
-  is left on it: then the launching group moves in (a city is captured); otherwise nobody moves.
+  attacker's hits and strengthen the defender's arrows; the plot's own defence is in the units'
+  numbers ("Place bonuses" below). Who wins and when the plot falls is the next entry.
   Kill credit per kill (G2) and the post-battle effects as for a duel's winner; no Fear rout.
-  Stances are gone. Ships and air units keep the duel; missiles strike one unit (at half a
-  battle's hit, against the plot's own defence, as before the formation battles). Save format 10.
-  (Who wins and when the plot falls changed on 2026-11-21: the next entry.)
+  Ships and air units keep the duel; missiles strike one unit. Save format 10.
 - **A battle has a loser; the losing defenders are pushed back** (the owner's rules, 2026-11-21;
   docs/ENGAGEMENTS.md, "The engagement", step 6). The loser is found by the first of three rules
   that tells the sides apart: (1) a side all of whose units in the battle fell loses; (2) the side
   with more units fallen loses; (3) the side that lost more HP loses (every one of its units' HP
   when the engagement began less its HP at the end: a fallen unit's all of it, a withdrawn one's
   all it had left, as its withdrawal took the place of a killing hit; heals in the battle taken
-  back; a city's Sentinels, which count in this rule only, on the defender's side, until the city
-  guards, units like any other, replaced them on 2026-11-30; the opening's
+  back; the opening's
   defensive strikes and pre-battle damage included); none: no loser. (The first version that day
   had rule 3 alone; it let a line that wiped out wounded defenders lose.) When the defenders lost outside a city, every defender left on the plot (the
   line's survivors, those that sat out, the reserve) is pushed back to a plot next to it, the
@@ -1237,20 +1218,13 @@ flag.
   Why: units of a role were clones, and the takeable promotions are balanced against each other.
   Spells outside battles keep FfH's damage bonus: a promotion's `spell_damage_modify` is its own
   key again, apart from its battle magic.
-- **Sieges and Sentinels** (docs/SIEGES.md; the owner's design, 2026-11-04). A city with walls
-  (Palisade, Walls, Wall of Stone: `iSentinels`) has two Sentinels, wall sections that fight in the
-  defender's front row with `UNIT_SENTINEL`'s values (weak blows, 100 HP), their HP and Dv grown by
-  the city's defence. They cost each side a slot (the city's defence no longer costs the attacker
-  any), intercept the arrows and spells aimed down their lanes, are bombarded first by siege, give
-  no XP, and count for capture: a walled city falls only when they are breached, and a walled city
-  with no soldiers fights with them. A city with an enemy land unit next to it is besieged: its
-  units get no heal from the city and its Sentinels do not repair (10% a turn otherwise); walls
-  built under siege start breached, a conquered city's are breached. A bombard hits the Sentinels
+- **Sieges** (docs/SIEGES.md; the owner's design, 2026-11-04). A city with an enemy land unit next
+  to it is besieged: its units get no heal from the city, and its guards neither heal nor muster. A
+  bombard hits the guards
   (its rate less the walls' bombard defence, in percent of their HP) and the soldiers (half that,
-  never below half their HP), no longer the city's defence. Each kill's XP is shared equally by the
-  killing side's units in the battle (it was shared by damage dealt). Save format 14. (Sentinels
-  were replaced by city guards on 2026-11-30: above, "City guards replace Sentinels", and
-  docs/SIEGES.md.)
+  never below half their HP), no longer the city's defence. A walled city with no soldiers still
+  fights, with its guards. Each kill's XP is shared equally by the killing side's units in the
+  battle (it was shared by damage dealt). Save format 14.
 - **Gifts and demands** (`crates/ffh-core/src/tribute.rs`; the owner's design, 2026-11-03). A
   deal proposed from the diplomacy screen in which the proposer only gives is a gift, one in which
   it only takes is a demand. The receiver of a gift and the payer of a demand record it with its
@@ -1306,42 +1280,43 @@ flag.
   owner's decision, 2026-11-28). Workers improve the land as in FFH2 (the cities' work crews of
   2026-11-09 to 2026-11-28 are gone: docs/WORKS.md, "History"). This game's own: under a civic with
   `governed` (City States, Aristocracy) every worker of its player (unit key `worker`: the Worker,
-  the Mud Golem, the Pioneer, the Work Boat; not the Slave) is automated (`AUTOMATE_BUILD`) and its
+  the Mud Golem, the Work Boat; not the Slave) is automated (`AUTOMATE_BUILD`) and its
   owner cannot take it off: adopting such a civic automates them all with one message
   (`City States: workers are automated.`), a worker gained is automated, and the owner's orders
   about its work, its moves and its automation are refused with that text (`crates/ffh-core/src/workers.rs`);
   it may still be disbanded, cast its spells, be promoted, upgraded or gifted. Leaving the civic
   changes no worker. A governed city's governor trains no Worker or Work Boat: they are the
-  player's empire orders (docs/GOVERNORS.md). Soldiers build nothing, as in FFH2: the cards' builds
-  (Siege Lines, Canal Locks, Wayside Shrines, Trench, the Trading Post) are workers' builds.
+  player's empire orders (docs/GOVERNORS.md). Soldiers build nothing, as in FFH2: the Wonders'
+  builds (Siege Lines, Canals, the Trading Post) are workers' builds.
   Fields (the improvements marked `field`) are raided through their city, not pillaged: see the
   Raids entry above. Save format 69 (the crews' state removed).
 
-- **The decks / True Wonders** (docs/CARDS.md, docs/EXILED_CARDS.md; save format 92):
-  - **True Wonders in barbarian strongholds** (2026-12-17; replaced great-person cards, suits, and
-    `SPELL_DISCOVER_CARD`). At map generation (`place_wonder_strongholds`), `(alive_civs + 2).clamp(3, 12)`
-    barbarian strongholds of Tiers I, II, and III spawn across the map with garrison-locked
-    defenders (`UNITAI_CITY_DEFENSE`), each housing one unique persistent True Wonder (`City::wonder`,
-    drawn from the 53 active Wonders in [the roster](STRONGHOLD_WONDERS.md); 30 one-shot world spells/new-civ spawners and 20
-    Tier C cards are exiled to `docs/EXILED_CARDS.md`). Any True Wonder that unlocks a National or
-    World Wonder building (`wonder_building`) is pre-built directly inside its stronghold, cannot
-    be built elsewhere while placed, and is always preserved on capture (firing on-acquisition
-    hooks such as the site reveal from Dome of the Second Sky). Holding the city grants its wonder tech to a
-    non-barbarian team; losing or razing the city revokes it (and reverts any civic gated on it). Card techs are
-    never researched or traded.
-    A stronghold trains only what refills the garrison it was founded with, and never the
-    Acheron or Tumtum (2026-12-18, a default of the AI work, not the owner's decision; docs/CARDS.md
-    section 1): as a barbarian city it had trained FfH2's barbarian list without end from turn 0.
-    A stronghold changes hands only by capture (2026-12-19; docs/CARDS.md section 1). In FFH2 a
-    barbarian city revolts to the civilization whose culture leads on its plot, with no garrison
-    test; a stronghold never revolts, Loki's Disrupt never flips one and Hyborem's Whisper never
-    gives one (the card spell Cultural Annexation, not in the data now, could not either;
-    defaults of the 2026-12-19 review, on the owner's direction that a stronghold need some
-    commitment: 54 of 90 strongholds taken in 24 games had needed no fight). Rantine's
-    Convert City still takes one and consumes him (the owner's rule, 2026-12-19); converting any
-    other barbarian city leaves him alive, as in FFH2.
-    its own flag, never the civilization's world spell. Some spells are cast at a distance (a plot, city, unit, player or
-    option chosen). Each card is listed in docs/CARDS.md section 5.
+- **The decks / True Wonders** (docs/CARDS.md, docs/STRONGHOLD_WONDERS.md):
+  - **Wonders in barbarian strongholds** (2026-12-17 and 2026-12-18; "True Wonder" in the code).
+    When the map is made, `civilizations + 2` strongholds (3 to 12) are founded for the barbarians,
+    none under No Barbarians: a quarter of them tier III and half of the rest tier II, at least one
+    of each, the others tier I (`place_wonder_strongholds`). Each holds a different Wonder drawn
+    from its tier's share of the 53, a card technology with a lasting effect.
+    - *Holding the city is having the Wonder:* the holder's team knows its technology while it holds
+      the city; losing or razing the city takes it back, with a civic it opened. A Wonder's
+      technology is never researched or traded. The national or world wonder it unlocks stands in
+      the stronghold already, always survives the capture and can be built nowhere else. A faith's
+      Wonder spreads its religion to three of its captor's cities.
+    - *The garrison* is the two archers of any barbarian city and, tier I: 2 Warriors and an Archer
+      behind a Palisade; II: 2 Axemen, 2 Archers and an Adept behind Walls; III: 2 Champions, a Hill
+      Giant, 2 Longbowmen and a Mage behind Walls, with a Mage Guild; population 2, 4 and 6, and the
+      City Garrison and Combat promotions by tier. A stronghold trains only what refills that
+      garrison, and never the Acheron or Tumtum (2026-12-18, **default**).
+    - *It changes hands only by capture* (2026-12-19). In FFH2 a barbarian city revolts to the
+      civilization whose culture leads on its plot, with no garrison test; a stronghold never
+      revolts, Loki's Disrupt never flips one and Hyborem's Whisper never gives one (**defaults**,
+      on the owner's direction that a stronghold need some commitment: 54 of 90 strongholds taken in
+      24 games had needed no fight). Rantine's Convert City still takes one and consumes him (the
+      owner's rule, 2026-12-19); converting any other barbarian city leaves him alive, as in FFH2.
+    - *What they replaced:* from 2026-11-07 a great person could discover a card from its suit's
+      deck (`SPELL_DISCOVER_CARD`), a technology its team then kept. Great people carry no cards
+      now. Of the 104 cards, 53 are the Wonders, 50 are in the data but in no game ("Cards out of
+      play" below) and Magocracy is an ordinary civic.
   - **The Armageddon deck.** FFH2's fixed Armageddon events become cards dealt face down to the
     counter's slots (10, 20, ... 90, 100) on the first turn: one card a slot, a chain's stages in
     the later slots they name. FFH2's events are cards: Blight 30, the Four Horsemen 40-50-60-70
@@ -1366,299 +1341,115 @@ flag.
     lairs, Aeron's Chosen, alignment picks) still fire. Crime, which only enabled random
     events, is gone: the global and city crime, the crime of buildings, votes and events, and the
     triggers' crime thresholds (a new city no longer draws two random numbers for it).
-  - **The cards' rules** (one line a card: suit, band, needs; docs/CARDS.md section 5 has their
-    status and section 2 the data keys they added):
-    - *Wall of the Kings* (Engineer, II, Engineering; world wonder): land units at war with the
-      owner, and barbarians, end their move when they enter its borders from outside (the path
-      finder knows it).
-    - *Harbor Chain* (Engineer, II, Sailing; coastal building): ships at war with the city's
-      owner, and barbarian ships, cannot enter the water plots next to the city.
-    - *Siege Lines* (Engineer, II, Construction; worker build): only next to a city of a civ at
-      war with the builder, also in that civ's land; the holder's units on it heal as in their own
-      city.
-    - *Powder Charge* (Engineer, III, Blasting Powder; national unit, 2): Detonate next to a city
-      of a civ at war with living guards kills every guard of that city, with no battle, and uses
-      the Charge up (it breached the Sentinels until 2026-11-30).
-    - *Prize Courts* (Merchant, II, Sailing; national building): the owner's ships capture an
-      enemy ship they defeat half the time.
-    - *Hall of Judgment* (Prophet, the Order, Orders from Heaven; national building): the owner's
-      conquests keep every capturable building and lose no population.
-    - *Causeway* (Engineer, I, Fishing): Work Boats build a dam on a Coast plot next to land
-      (the boat is used up); land units walk onto and over it, with +50% defence there; ships
-      cannot enter it.
-    - *Canal Locks* (Engineer, II, Engineering): Workers dig a canal on a land plot in their
-      borders next to water or another canal; ships enter it unless it is in the land of a civ at
-      war with them, and cannot defend there.
-    - *Mountaineering* (Engineer, II, Engineering): the holder's land units enter peaks at 3 moves,
-      with +50% defence and sight 3 there.
-    - *Ferries* (Engineer, I, Fishing): the holder's land units cross a one-plot strait (water
-      with land on two opposite sides) as land.
-    - *Wheeled City* (Engineer, III, Mithril Working; building): Pack Up turns a city (not the
-      capital or a holy city) into a City Caravan keeping its name, population and buildings
-      (its culture, religions and stores are lost); Unpack refounds it within 12 plots of
-      where it packed up. The caravan cannot fight and is destroyed when captured.
-    - *Forest Paths* (Prophet, I, Way of the Forests): in the holder's borders its units cross
-      forest and jungle as open ground; enemies that start their turn in such a plot there have a
-      move less (never below one).
-    - *Wayside Shrines* (Prophet, I, Priesthood; worker build on a route, also outside the
-      borders): the holder's units on it heal as in their own city.
-    - *False Colours* (Prophet, evil, II, Deception): the Masker (national unit, 2) raises false
-      colours over the owner's units on its plot until their next turn; under them they may attack
-      units of a civ at peace on land without a declaration (not vassals, masters, barbarians or
-      crusade hosts). The war is declared at the battle, whose defenders have no fortification and
-      no defensive strikes; the colours are spent by that battle.
-    - *Astral Leap* (Sage, III, Pass Through the Ether; world spell at a plot): cast by a unit in
-      one of your cities at a visible land plot with no unit or city of another team; the city's
-      units that can enter it move there with no moves left (not an attack).
-    - *Seal of Binding* (Sage, III, Strength of Will; world spell at a unit): a world unit or hero
-      you see, of a civ at war with you or of the barbarians, cannot move, attack or cast for 20
-      turns; it still defends.
-    - *Masque of the Red Death* (Bard, evil, III, Malevolent Designs; world spell at a city): a
-      city you see of a civ at war with you, of 2 or more population, loses half its population.
-    - *Purchase Charter* (Merchant, III, Mercantilism; world spell at a city): buy a city of a civ
-      you have met and are at peace with, within 6 plots of your borders, of 5 or less population,
-      not a capital, holy city or world-wonder city, for 100 gold a population and 2 gold a hammer
-      of its buildings; the owner gets the gold and -4 attitude toward you.
-    - *Cultural Annexation* (Bard, II, Philosophy; world spell at a city): a foreign city, not a
-      capital, within 3 plots of your borders, where your culture is at least 30% of its plot's,
-      joins you as in a culture flip; the owner gets -4 attitude toward you.
-    - *Transmutation Charter* (Merchant, II, Alteration; world spell at a choice): a resource on a
-      plot of yours becomes another of its group (strategic, luxury or food; water for water, land
-      for land).
-    - *Bazaar of Wonders* (Merchant, III, Mercantilism; world spell at a city): a city of yours
-      building a world wonder (not a victory wonder) completes it at once, for 3 gold a hammer it
-      still needs.
-    - *Call of the Faithful* (Prophet, III, Theology; world spell): the state religion's heroes
-      that no player has alive join you, in its holy city if yours, else your capital.
-    - *Grand Order* (Merchant, III, Guilds; world spell): each city's current unit or non-wonder
-      building gets up to 10 turns of the city's production, completing it if enough.
-    - *Mammon's Bargain* (Merchant, evil, II, Currency; world spell): +1500 gold and +10 to the
-      Armageddon counter.
-    - *Thunderhead Tower* (Sage, II, Elementalism; building): at the start of every battle at its
-      city, after the morale check and the defensive strikes, each attacking unit in the rear row
-      loses 30% of its max HP, less its lightning resistance, never below 1 HP.
-    - *Arcane Fortress* (Sage, III, Arcane Lore; national wonder, never captured): its city's
-      guards take 50% less damage from map bombards and from Bombard and Shoot in battle
-      (`guard_ranged_resist`; its Sentinels until 2026-11-30).
-    - *Elemental Forge* (Sage, II, Elementalism; buildings): a city builds a Fire Forge (needs
-      Fire mana) or a Storm Forge (needs Air mana), not both; the units it trains deal fire or
-      lightning damage with their physical attack (cut by the target's resistance) and are immune
-      to that element.
-    - *Living Walls* (Prophet, the Fellowship of Leaves, Way of the Forests; national building):
-      its city's guards are Treant Guards (HP 90, attack 100, defence 30), still grown by the
-      city's defence (until 2026-11-30 its Sentinels had the Treant's HP and attack).
-    - *Templar* (Prophet, the Order, Orders from Heaven; promotion for Crusaders): at the end of
-      each battle round the unit heals the nearest ally behind it 20 HP; immune to fear.
-    - *Herald of Agares* (Prophet, the Ashen Veil, Malevolent Designs; one per player): a tier 4
-      demon with Fear, trained in a city with the Ashen Veil.
-    - *Siege Ballista* (Engineer, II, Mathematics; tier 2): Bombard Pierce from the middle and rear
-      rows, combat limit 100, no collateral damage; upgrades to the Cannon.
-    - *Trench* (Engineer, I, Mining; any worker, on the Fort's terrains or hills in its borders):
-      the attacker of its plot has 3 fewer battle slots (the minimum still applies).
-    - *Moat* (Engineer, I, Masonry; building): in the first battle at its city each game turn, the
-      attacker's Strike, Charge and Stab in round 1 are spent.
-    - *Siege Colossus* (Engineer, III, Machinery; one per player, tier 4, large): Bombard in round
-      1, then Strike with Trample from the front, +100% damage to guards (`damage_vs_guards`); it
-      bombards cities up to 2 plots away, and a city it bombards counts as besieged until its next
-      turn (its guards do not heal or muster).
-    - *The Unconquered City* (Bard, II, Code of Laws; building, never captured): while its city has
-      never changed hands, its defenders (its guards among them) deal 50% more damage.
-    - *Last Stand Hymn* (Bard, II, Drama; building): in a battle at its city, once half the
-      defender's units in the battle have fallen, the rest deal double damage.
-    - *Wardance* (Bard, II, Bronze Working; promotion for melee units of level 5): the unit's
-      first Strike or Charge each round cleaves.
-    - Map generation draws no random number for a card's improvement that never appears, so the
-      cards leave the generated maps as they were.
-    - *Starmetal Meteor* (Sage, II, Astronomy; world spell at a plot): a land plot you see within
-      6 plots of your borders, not a peak, with no city, improvement, or unit or resource you see,
-      loses its feature and gains Mithril.
-    - *Anointed Champion* (Bard, II, Arete; world spell at a unit): a unit of yours that can fight,
-      not a hero or a summon, becomes a hero and gains the experience for two more promotions.
-    - *Legacy of Kings* (Bard, II, Philosophy; world spell at a choice): your leader gains one of
-      the ten common traits it lacks, for good (the Adaptive and Insane swaps keep it).
-    - *Evoker* (Sage, II, Sorcery; promotion, casters of level 4): its damage spells deal 50% more;
-      it casts no charm, hex or heal.
-    - *Abjurer* (Sage, II, Alteration; promotion, casters of level 4): while it is on the field the
-      enemy's hexes (Madness and Gravity Well included) do not reach its side, and the enemy's
-      charms end at the start of rounds 2 and 3.
-    - *Spellsword* (Sage, II, Alteration; six promotions, melee units of level 3, one each): its
-      first strike each round is its spell, cast with half its attack as its magic.
-    - *Gravity Well* (Sage, II, Alteration; promotion, casters with Earth I): in the line when the
-      battle starts, it turns the enemy's charges into strikes for the battle.
-    - *The Whisperer* (Prophet, the Octopus Overlords, Message from the Deep; national unit, 2):
-      in round 1 the enemy unit with the highest attack hits its own side.
-    - *Halo* (Prophet, the Empyrean, Honor; promotion, disciples of level 3): once a battle its
-      heal brings back the first of its side to fall, at 25% HP.
-    - *Spellbreaker* (Sage, II, Alteration; promotion, melee units of level 2): +100% damage to
-      summoned units and illusions; its hits end the target's charms and the effect of its
-      dispellable promotions for the battle.
-    - *Contingency* (Sage, II, Sorcery; two promotions for mages, one held at a time, spent when it
-      fires): Strike (a defending mage casts its damage spell before round 1) or Recall (a killing
-      hit sends the mage to its capital with 1 HP).
-    - *Battlemage* (Sage, III, Arcane Lore; promotion, mages of level 5): its damage spells hit the
-      whole target row, and from the front row it casts as many spells as from its best row.
-    - *Lullaby of Ceridwen* (Bard, II, Philosophy; the Lutist, national unit, 2): its hex makes each
-      enemy unit in the enemy's rearmost row in use skip its next action.
-    - *Illusory Host* (Bard, III, Strength of Will; the Host Illusionist): its first spell action
-      puts 4 illusory soldiers in its side's free cells; they do not act, die to any spell's hit and
-      exist only in the battle.
-    - *Familiars* (Sage, I, Mysticism; national unit, 4): bound to the highest-level caster in its
-      stack, it takes the first spell or shot aimed at that caster in battle; the caster gains 1
-      XP a turn while they share a plot.
-    - *Homunculus Vats* (Sage, I, Alteration; national building): trains the Homunculus (national,
-      3), which takes one of 18 promotions each teaching one sphere I battle spell.
+  - **Magocracy** (2026-12-19) is a Government civic that Sorcery opens: +10% research in every
+    city, arcane units at half cost, other units at +25%. It is in no stronghold (it was a card,
+    then a Wonder). FFH2 has no such civic.
+  - **The Wonders' rules** (the name on the map; numbers and requirements in
+    docs/STRONGHOLD_WONDERS.md and the card files, the data keys in docs/CARDS.md section 2). "The
+    holder" is the civilization that holds the stronghold; a unit it "opens" is trained in any of
+    the holder's cities, a national unit unless said otherwise.
+    - *Movement and the map.* Wall of the Kings: land units at war with the holder, and barbarians,
+      end their move when they enter its borders. Labyrinth of the Wilds: the holder's units cross
+      forest and jungle in its borders as open ground; enemies that start their turn in such a plot
+      there have a move less (never below one). Stairway to the Peaks: the holder's land units enter
+      peaks at 3 moves, with +50% defence and sight 3 there. The Ferryman's Bell: its land units
+      cross a one-plot strait (water with land on two opposite sides) as land. Giant's Causeway:
+      Work Boats build a Causeway on a Coast plot next to land (the boat is used up); land units
+      walk over it, with +50% defence, and ships cannot enter it. The Great Locks: workers dig a
+      Canal on a land plot in the holder's borders next to water or another canal; ships enter it
+      unless it is in the land of a civilization at war with them, and cannot defend there. The
+      Frontier Charter: workers build a Trading Post outside every border, 3 plots or more from
+      every city; its plot and the land around it are the builder's territory whatever the culture,
+      until it is pillaged. Dome of the Second Sky: its holder's team sees every mana plot, unique
+      feature, lair and goody hut; recon units trained there have +1 sight. Tower of Storms: the
+      Weather Engine ritual (300, repeatable) spends each completion on a Blizzard (no healing, a
+      move less), a Storm (Shoot and Bombard deal half damage) or a Fog (no Shoot in a battle's
+      first pass; units hidden from afar) over 5 plots around a plot within 10 of the city, for the
+      rest of the turn and the next 5.
+    - *Sieges.* Siege Engineers' Guild: workers build Siege Lines next to a city of a civilization
+      at war with the builder, in its land too; the holder's units on them heal as in a city.
+      Sappers' Powder Mill: the Powder Charge (2) kills every guard of an adjacent city at war, with
+      no battle, and is used up. Arcane Fortress: its city's guards take 50% less from bombards,
+      Bombard and Shoot (`guard_ranged_resist`). Living Walls: its city's guards are Treant Guards
+      (HP 90, attack 100). Brazier of the Archers: the Fire Arrows promotion, +100% damage to guards
+      (`damage_vs_guards`). Forge of the Colossus: the Siege Colossus (one, tier 4, large) bombards
+      in the first pass, then strikes with trample, +100% to guards; on the map it bombards a city
+      up to 2 plots away, which counts as besieged until its next turn. Great Ballista Works: the
+      Siege Ballista (tier 2, not national), whose Bombard pierces the lane and can kill. Junil's
+      Hall of Mercy: the holder's conquests keep every capturable building and lose no population.
+    - *Units.* Garden of Familiars: the Familiar (4) is bound to the highest-level caster in its
+      stack and takes the first spell or shot aimed at it in a battle; the caster gains 1 XP a turn
+      beside it. Homunculus Vats: its city trains the Homunculus (3), a caster with one sphere I
+      battle spell of its owner's choice. Lantern of Lugus: the Dawnbringer (2), an archer whose
+      shots deal holy damage and who sees invisible units within 2 plots. Drums of the Fearless: the
+      War Drummer (2); while it fights, its side is immune to fear and has +1 speed in the first
+      pass. Quarry of Walking Stones: the Cairn Golem (3) becomes a permanent Cairn on a hill: +75%
+      defence for the defender there, sight 3. Citadel of Runes: the Runeguard (4), immune in battle
+      to spell damage, charms and hexes. Gryphon Eyrie: Gryphon Riders (4, with a Stable) fly,
+      cannot end a turn over water, and charge any enemy on any ground. Hall of False Banners: the
+      Masker (2) raises false colours over its stack for a turn: the stack may attack units of a
+      civilization at peace on land with no declaration; the battle declares the war, and its
+      defenders get no fortification and no defensive strikes. Shrine of Whispers: while a Whisperer
+      (2) is in the line at the start, the enemy unit with the highest attack hits its own side in
+      the first pass. Witch Hunters' Lodge: the Witch-Hunter (3) stabs, +100% damage to adepts and
+      disciples, which it attacks first; immune to hexes. Ceridwen's Lute: the Lutist (2), whose hex
+      makes the units of the enemy's rearmost row in use skip their next action. Mirror of a
+      Thousand Faces: the Host Illusionist (2) puts 4 illusory soldiers in its side's free cells,
+      which do not act and die to any spell. Clockwork Foundry: the Automaton (6), not alive, immune
+      to charms and hexes, gains no experience and heals only in a city with a Forge. Bastion
+      Workshop: the Bastion (one) cannot attack; its side's units have +50% defence when its plot is
+      attacked (`battle_defender_defense`). Gate of Agares: the Herald of Agares (one, in a city
+      with the Ashen Veil), a tier 4 demon with Fear. Mercenaries' Treasury: the Paymaster (1) buys
+      an adjacent enemy unit (not a hero or a world unit) for three times its hammer cost. Elemental
+      Foundry: its city trains Air, Earth, Fire and Water Elementals at 300 with that mana, one of
+      each, then at 500%. Gilded Legion Hall: its city chooses a civilization its owner has met and
+      trains that civilization's units at 150% cost. The Wild Menagerie: Beast Markets train Bears
+      (75), Lions (50) and Tigers (75).
+    - *Promotions* (a land unit learns them after its career, docs/PROMOTIONS.md). Court of Dancing
+      Blades: Wardance (melee, level 5), whose first Strike or Charge cleaves. Hall of Shields:
+      Shieldbearer (melee, level 3) takes the shots, stones and damage spells aimed down its lane, at 50% less.
+      Blade of Dispelling: Spellbreaker (melee, level 2), +100% damage to summons and illusions,
+      whose hits end the target's charms and dispellable promotions for the battle. Spellsword
+      Academy: Spellsword (melee, level 3; six spells, one each) casts its spell in place of its
+      first strike, with half its attack as its magic. Halo of Resurrection: Halo (disciples, level
+      3) brings back the first of its side to fall, once a battle, at 25% HP. Tower of Evocation:
+      Evoker (casters, level 4), +50% spell damage, no charm, hex or heal. Sanctum of Abjuration:
+      Abjurer (casters, level 4): enemy hexes do not reach its side, and the enemy's charms end at
+      the second pass. The Great Lodestone: Gravity Well (casters with Earth I) turns the enemy's
+      charges into strikes. Codex of Contingencies: a mage holds one of two, spent when it fires:
+      Strike (it casts its damage spell before the battle when its plot is attacked) or Recall (a
+      killing hit sends it to the capital with 1 HP). College of Battle Magic: Battlemage (mages,
+      level 5), whose damage spells hit the target's whole row, and who casts as many from the
+      front. Spire of the Archmagi: a caster trained in its city takes one sphere I promotion of a
+      mana its owner has. Harpoon of the Deep: Leviathan Harpoons (ships), double naval damage
+      against sea beasts and the largest ships; the ship captures the Kraken or Leviathan it
+      defeats.
+    - *Cities and commerce.* Maponos's Cradle: +2 food, and a free Settler every 20 turns (a Worker
+      when no city site is free within 10 plots). Chalice of Rebirth: the Font of Rebirth, a
+      building: the first time a unit of its owner would die in a battle within 3 plots, it is
+      carried to the city at 10% HP; a second death is final. Anvil of Fire and Storm: a Fire Forge
+      (Fire mana) or a Storm Forge (Air mana), one a city: units trained there deal fire or
+      lightning damage with their physical attack and are immune to it. Admiralty Prize Court: the
+      holder's ships capture half the ships they defeat. Orrery of Ceridwen: +2 research per 10
+      points of the Armageddon counter, and its holder sees the next two Armageddon cards before
+      they are revealed.
     - A charm or hex aimed at the "rear" lands on the side's rearmost row in use; a unit holds at
       most one battle-spell promotion and one strike-spell promotion.
-    - **Civilizations born mid-game** (docs/CARDS.md section 6): a card's new civilization gets a
-      new player slot (`Game::add_player_slot`: no card waits for a free one), knows its founder's techs but the
-      cards, and is its founder's vassal (under No Vassal States, or with a founder that is a
-      vassal, it signs open borders and a defensive pact instead). No other war or peace is forced:
-      its leanings are attitude modifiers. Like every civilization it is at war with the
-      barbarians on both sides.
-    - *The Patrian Awakening* (Sage, III, Arcane Lore; world spell): the Patrians, two cities (the
-      first beside the Remnants of Patria when no civilization owns them), Mage Guilds in every
-      city, casters trained at level 3 with Channeling II; the Archon leads them; +4 toward the
-      caster.
-    - *Founding of the Dawn Knights* (Prophet, the Order, good, Righteousness; world spell): a good
-      order of two cities with four Dawn Knights (Paladin strength, its own uncapped class) and the
-      Grand Master; its units heal fully after a battle won against evil civilizations; +4 toward
-      good civilizations.
-    - *The Fey Court Awakens* (Prophet, the Fellowship of Leaves, Commune with Nature; world spell):
-      the Fey Court in the largest unclaimed forest, with Satyrs, Fawns, Treants and the Erlking;
-      its units have +50% defence and +2 first strikes in forest.
-    - *The Condottieri Free State* (Merchant, III, Mercantilism; world spell): the Free Companies,
-      with 6 Mercenaries, 1000 gold and the Captain-General; they have +100% gold and buy units at
-      2 gold a hammer left under any civic.
-    - *Free City Charter* (Engineer, II, Construction; world spell at a city): one of your cities
-      other than the capital becomes the Free City of its name, an independent civilization (not a
-      vassal) with your land units in it, a Wall of Stone, a full guard squad of Wall Guards at
-      once and one more each turn (3 Sentinels until 2026-11-30), and +50% defence for the units
-      fighting in it; +4 toward you.
-    - *Mirror Colony* (Sage, III, Pass Through the Ether; world spell): two cities of yours on the
-      largest unclaimed region; a Mirror Gate in your capital and the first of them, through which
-      a land unit steps between your gate cities that hold no enemy unit (its moves spent).
-    - **The AI's attitude counts the rules' attitude modifiers** (`ai_attitude_extra`, at half: FFH's
-      4 is about a step, the AI's step is 2): the Infernal Pact's +4 toward its founder and the
-      cards' modifiers now change what the AI thinks.
-    - *Pioneers* (Engineer, I, Crafting; national unit, 4): a worker with three times the work rate;
-      captured, it becomes a Worker.
-    - *Gold Standard* (Merchant, III, Mercantilism; Economy civic): its player buys units at 2 gold a
-      hammer left with the gold hurry, under any Labor civic (the Condottieri's rate); -20%
-      research.
-    - *Beast Market* (Merchant, I, Hunting; building): the city trains Bears (75), Lions (50) and
-      Tigers (75).
-    - *Admiralty* (Merchant, II, Sailing; national building, water cities) and *Academy of War*
-      (Bard, II, Military Strategy; national building): ships, or land units, trained there start
-      with 5 experience.
-    - *Elemental Foundry* (Sage, II, Elementalism; national building): trains Air, Earth, Fire and
-      Water Elementals at 300 where its owner has that mana, one of each, then at 500%.
-    - *Magocracy* is a Government civic available with Sorcery alone. Its adopter gains
-      +10% research in all cities. Arcane units cost 50% less and other units cost 25% more.
-      Format 94 credited the research bonus once for existing adopters in format 93 saves.
-      Magocracy no longer appears in strongholds.
-      Loading a save with the former Wonder removes the Wonder and its team unlock but
-      preserves the city, its garrison, and the saved technology indices. Rulers using
-      Magocracy keep it with Sorcery and return to Despotism otherwise.
-    - *Golems of the Earthmother* (Prophet, the Runes of Kilmorph, Mithril Working): the Mithril
-      Golem needs no Armageddon counter and costs 600.
-    - *Trading Post* (Merchant, II, Trade; worker build): only outside every border, 3 plots or more
-      from every city; its plot and the land plots around it are its builder's territory whatever
-      the culture, until it is pillaged.
-    - *Font of Rebirth* (Prophet, II, Priesthood, not drawn by evil players; building): the first
-      time a land unit of its owner would die in a battle within 3 plots, it is carried to the city
-      at 10% HP instead; a second death is final.
-    - *Spire of the Archmagi* (Sage, II, Sorcery; national building): each unit trained there takes
-      one sphere I promotion it can acquire, its owner's choice.
-    - *Mana Grafting* was removed when mana resources became fixed (see above).
-    - *Stoicism* (Sage, II, Philosophy; Cultural Values civic): war weariness causes no unhappiness;
-      -15% culture.
-    - *Maponos's Cradle* (Prophet, I, Agriculture; national building): +2 food, and every 20 turns a
-      free Settler (a Worker when no city site is free within 10 plots).
-    - *Agares's Well* (Prophet, evil, II, Way of the Wicked; national building): its owner picks one
-      of 17 mana resources for the city; +3 to the Armageddon counter when built.
-    - *Paymaster* (Merchant, III, Guilds; national unit, 1): Buy Out takes an adjacent enemy unit
-      (not a hero or a world unit) for three times its hammer cost in gold.
-    - *Muster* (Bard, II, Military Strategy; a process): 1 experience per 30 hammers, spread over the
-      city's units.
-    - *Sing the Stones* (Bard, II, Drama; world spell): every City Ruins your team has seen within
-      3 plots of your borders, where you could found a city, becomes a city of yours of size 3.
-    - *Dragon's Oath* (Bard, III, Animal Mastery; world spell): Sylvarith, a dragon of your own (one
-      in the world, large, 180 HP, 150/120, Drifa's movement, Breath Fire, no Fear), joins you in
-      your capital; it can be called again once it is dead.
-    - *Call the Leviathan* (Prophet, the Octopus Overlords, Message from the Deep; world spell at a
-      coastal city): the Leviathan comes, or a Kraken while a Leviathan lives.
-    - *Judgment of Junil* (Prophet, good, II, Orders from Heaven; world spell at a player): a war
-      with the civilization named ends, and a 20-turn truce holds: neither can declare war on the
-      other or its vassals, defensive pacts, vassals and votes cannot start it, and their units
-      are not enemies.
-    - *Earthshaper's Decree* (Engineer, III, Machinery; world spell): every unimproved land plot you
-      own gets the Workers' best improvement there that keeps its feature and resource (one that
-      connects its resource first).
-    - *The Second Sky* (Sage, I, Calendar; national wonder): when built, your team sees every plot
-      with a mana resource, a unique feature, a lair or a goody hut; recon units trained there have
-      +1 sight.
-    - *The Plagiarist's Lens* (Sage, III, Arcane Lore; world spell at a choice): your team learns a
-      card a civilization you have met knows; each civilization that knows it gets -2 attitude
-      toward you, for good.
-    - *Weather Engine* (Engineer, III, Machinery; ritual, 300, repeatable): each completion leaves a
-      charge, spent on Blizzard (no healing, a move less), Storm (Shoot and Bombard deal half
-      damage) or Fog (no Shoot in round 1; units hidden from afar) over 5 plots around a plot within
-      10 of the city, for this turn and the next 5.
-    - *Tidecall of Danalin* (Prophet, II, Message from the Deep; ritual, 150, coastal cities):
-      its charge turns a flat land plot within 3 plots of the city, next to water, into Coast.
-    - *Pillar of Dawn* (Prophet, the Empyrean, Righteousness; ritual, 500, each completion costs
-      twice the last): for 10 turns your units within 5 plots of the city heal fully each turn.
-    - *Rite of the Necropolis* (Prophet, III, Malevolent Designs, not drawn by good players; world
-      spell): the Necropolis rises on the three City Ruins nearest the caster's capital, three cities
-      of size 2 with Walls and Pyre Zombies, led by the Lich-Prince; +4 toward the caster, -4 toward
-      good civilizations, not a vassal. The living units killed in a land battle on its land rise as
-      its Pyre Zombies.
-    - *Wake the Hill Clans* (Engineer, I, Mining; world spell): two cities on a hill site with 6
-      unowned hills or peaks around it, with Hill Giants and Thrumm; the caster's vassal; +1
-      production on its plots on hills.
-    - *The Usurper's Crown* (Bard, III, Rage; world spell at a player): a civilization of 8 or more
-      cities loses the third of them farthest from its capital to a usurper of its own civilization
-      (with their buildings and garrisons) led by a hero; +4 toward the caster, -6 toward the
-      parent.
-    - *Oath of Fealty* (Merchant, II, Code of Laws; world spell at a player): a civilization at war
-      with the caster, of a third of its power or less, makes peace and becomes its vassal.
-    - *Call the Aifon* (Merchant, II, Sailing; world spell): two cities on an ocean coast of the
-      largest unowned region; the Deep Mother (a Kraken) leads them, and their land units walk on
-      water; the caster's vassal.
-    - **Civilizations born without a founder** (the Armageddon cards below) know every tech that at
-      least half the civilizations' teams know, and are played by the AI.
-    - *Sanctified Steel* (Prophet, II, Priesthood; building): the melee, beast and disciple units
-      its city trains have Demon Slaying and Undead Slaying.
-    - *Shieldbearer* (Engineer, II, Bronze Working; promotion, melee units of level 3): in the front
-      row it takes the shots, stones and damage spells aimed down its lanes, at 50% less damage.
-    - *Fire Arrows* (Engineer, I, Archery; promotion, archers): +100% damage to guards
-      (`damage_vs_guards`; until 2026-11-30 its shots also hit the standing Sentinels first).
-    - *War Drums* (Bard, I, Festivals; the War Drummer, national unit, 2): while it fights, its side
-      is immune to fear and has +1 speed in round 1.
-    - *Leviathan Harpoons* (Merchant, II, Optics; promotion, ships): double naval damage against sea
-      beasts and the largest ships; its ship captures the Kraken and the Leviathan it defeats.
-    - *Runeguard* (Engineer, II, Construction; national unit, 4): in battle immune to spell damage,
-      charms and hexes.
-    - *Witch-Hunter* (Prophet, II, Priesthood; national unit, 3): a stabber with +100% damage to
-      adepts and disciples, which it attacks first; immune to hexes.
-    - *Gryphon Riders* (Bard, II, Animal Handling; national unit, 4, needs a Stable): flying, it
-      cannot end a turn over water, and its charge works as in the open on any ground.
-    - *The Gilded Legion* (Merchant, III, Mercantilism; national building): its city chooses a
-      civilization it has met and trains that civilization's units at 150% cost.
-    - *Cairn Golem* (Engineer, I, Masonry; national unit, 3): Raise the Cairn turns it into a
-      permanent Cairn on a hill: +75% defence for the defender in battles there (+50% and a
-      Sentinel until 2026-11-30), sight
-      3 for units on it.
-    - *Automatons* (Engineer, III, Mithril Working; national unit, 6): not alive (immune to fear),
-      immune to charms and hexes in battle, no experience, healing only in a city with a Forge.
-    - *Bastion* (Engineer, III, Machinery; one per player, cannot attack): when its plot is
-      attacked, its side's units have +50% defence (`battle_defender_defense`; two more Sentinels
-      at +100% HP and defence until 2026-11-30).
-    - *Lantern of Lugus* (Prophet, good, I, Ancient Chants; the Dawnbringer, national unit, 2): an archer whose shots deal holy damage; it sees invisible units within 2
-      plots.
-    - *Orrery of Ceridwen* (Sage, II, Astronomy; world wonder): its city has +2 research per 10
-      points of the Armageddon counter, and its owner sees the next two Armageddon cards before
-      they are revealed.
+    - Map generation draws no random number for a card's improvement that never appears.
+  - **Cards out of play** (docs/EXILED_CARDS.md). Fifty cards are still in the data, with their
+    code, but no stronghold holds them and nothing else gives their technology: 30 one-shot world
+    spells (eight of which found a new civilization), out with the great-person deck on 2026-12-17,
+    and 20 lasting ones (`EXILED_WONDERS` in `deck/mod.rs`) cut on 2026-12-18 as over-gated, plain
+    stat sticks, fiddly, or defences of a city that changes hands. A 105th, Mana Grafting, left the
+    data when mana resources became fixed.
+  - **Civilizations born mid-game** (docs/CARDS.md section 6): a new civilization gets a new player
+    slot (`Game::add_player_slot`: none waits for a free one). No war or peace is forced on it: its
+    leanings are attitude modifiers, and like every civilization it is at war with the barbarians.
+    One born without a founder (the Armageddon cards below) knows every technology that at least
+    half the civilizations' teams know, and is played by the AI.
+  - **The AI's attitude counts the rules' attitude modifiers** (`ai_attitude_extra`, at half: FFH's
+    4 is about a step, the AI's step is 2): the Infernal Pact's +4 toward its founder and the
+    cards' modifiers change what the AI thinks.
   - **The Armageddon cards** (the counter's slot; each is dealt to its slot or not, docs/CARDS.md
     section 4). A card that brings barbarians is dealt again under No Barbarians. The Lairs
     Deepen, The Second Sun, The Twilight of the Gods, The Gathering and The Godless Age were cut
@@ -1708,16 +1499,16 @@ flag.
       civilization with more than 3 cities and a capital (not the Sheaim, the Infernals, the
       barbarians or crusade Hosts) loses the quarter of its cities farthest from its capital
       (rounded down, at least one; ties to the lower city id). They secede as a new faction of the
-      same civilization type, released as the Usurper's Crown releases (buildings, culture, land
-      garrisons; heroes stay), the most populous its capital, named "<civilization> of <capital>".
+      same civilization type, with their buildings, culture and land garrisons (heroes stay), the
+      most populous its capital, named "<civilization> of <capital>".
       Its leader is drawn from the available preferred minor leaders of its civilization
       (`preferred_breakaway`, the owner's decision, 2026-11-15), before unused major or legacy
       minor leaders. Each of the 21 original civilizations has ten preferred minor leaders.
       Each has personal traits, an alignment, a backstory and a portrait.
       Availability checks do not draw RNG, and a leader ever in play is not reused.
       Generic city revolts, Sovereign City and colonial releases use the same preference;
-      their new faction takes its chosen leader's alignment. The Usurper's Crown keeps its
-      dedicated civilization and hero. The definitions in `cards/zz_minor_leaders.jsonc` and
+      their new faction takes its chosen leader's alignment. The definitions in
+      `cards/zz_minor_leaders.jsonc` and
       `cards/zzz_minor_leaders.jsonc` append the minor leaders in order and preserve earlier indices.
       Saves from before this addition can load when their leader list is an exact prefix of
       the current list and every other data fingerprint matches; no state-layout change.
@@ -1731,8 +1522,8 @@ flag.
       military strength, not heroes, not a city's last unit, never leaving it stronger than its
       parent. Played only when a civilization splits.
     - **The Infernal Pact is FFH2's again** (2026-11-08): the first team to learn it brings the
-      Infernals whatever the Armageddon deck did (batch B8 had made them come once a game, by the
-      Pact or the card). Whoever brings them, they do not learn their patron's cards.
+      Infernals whatever the Armageddon deck did. Whoever brings them, they do not learn their
+      patron's cards.
 
 **Balance** (after `classic-1`, each the owner's decision)
 
@@ -1742,18 +1533,18 @@ flag.
   (volley, pierce, sweep, cleave, trample; a sweeping heal heals a row), damage against and
   resistance to unit combats as damage multipliers (`damage_vs`, `resist_vs`, and against large
   units and walls), flat armor and armor piercing, pursuit (no withdrawal from its hits), a unit's own
-  heal power, target preference, damage by round; and the auto formation places two large units
-  side by side in a row of 4 lanes (it left the second a row back, and a fourth out). The unit values
+  heal power, target preference, damage by pass. The unit values
   that use them, tuned in the balance lab: archers and longbowmen against melee (longbowmen also
   against mounted, in volleys), mounted raiders against back-line units, hunters, rangers and
   crossbowmen against mounted, Formation +50% damage to and -50% from mounted (free on the
-  Phalanx, now the Guard: attack 90, defence 130, armor), the Champion and Immortal as armored
-  lines, trampling chariots and knights, cleaving berserkers that grow stronger each round,
+  Phalanx: attack 90, defence 130, armor), the Champion and Immortal as armored lines, trampling
+  chariots and knights, cleaving berserkers that grow stronger each pass,
   piercing bolts and faster casters with a ward against arrows, sweeping heals and stronger healers,
   siege engines against walls and large units, assassins and marksmen that go for casters and
-  healers first. Costs: Chariot 120 to 100, War Elephant 90 to 100, Horse Archer 120 to 150, Ranger
-  150 to 120. Defines: `ENGAGEMENT_HILLS_ATTACKER_PERCENT` 75 to 85, `ENGAGEMENT_BOLT_PERCENT` 60
-  to 80, new `ENGAGEMENT_VOLLEY_PERCENT`, `_PIERCE_`, `_SWEEP_`, `_CLEAVE_`, `_TRAMPLE_`. The AI
+  healers first. Costs: Chariot 120 to 100, War Elephant 90 to 100, Horse Archer and its kin (the
+  Camel and Centaur Archers, Fyrdwell, Nyxkin) 120 to 150 with their withdrawal chance 35 to 25,
+  Ranger 150 to 120. New defines `ENGAGEMENT_VOLLEY_PERCENT`, `_PIERCE_`, `_SWEEP_`, `_CLEAVE_`,
+  `_TRAMPLE_`. The AI
   values the new promotion keys (Formation's) when it promotes.
 
 - **Sphere spells in battle** (2026-11-06; the owner's request: adepts that matter in a battle, and
@@ -1763,12 +1554,14 @@ flag.
   the caster's side or hexes on the enemy's, for the battle: Quicken, Keen Edge, Hold the Line,
   Tremor, Shadow Veil, Battle Hymn, Wild Edge, Corrode, Daze, Ward, Chill), and seven spheres II
   give a mage a stronger one (Tidal Surge, Sunburst, Death Grip, Frost Lance, Stone Ward, Bramble
-  Snare, Healing Light). A caster casts each charm it knows with its first spell actions, then its
+  Snare, Healing Light). (Since 2026-12-20 Battle Hymn, Grave Touch, Bramble Snare and the third
+  spheres' Quake and Nightfall are no longer known from a sphere: "Careers" above.) A caster casts
+  one charm or hex as the battle opens and spends its spell actions on its
   damage spell, or its heal when an ally is hurt by half the heal; its damage spell is the one with
   the most output (power times its pattern's extra targets), then the most damage. The map spells
   that only dealt damage are battle spells now, as Maelstrom: Entropy III's Wither, Mary's
-  Contagion, the Empyrean's Crown of Brilliance (no longer cast on the map). The magic bolt is back
-  at 60% (`ENGAGEMENT_BOLT_PERCENT`, 80 since the unit roles). New spell keys `battle_power`,
+  Contagion, the Empyrean's Crown of Brilliance (no longer cast on the map). The magic bolt is at
+  60% (`ENGAGEMENT_BOLT_PERCENT`). New spell keys `battle_power`,
   `battle_pattern`, `battle_heal`, `battle_charm`; new spells, so saves made before do not load.
   The AI counts a caster with any battle spell (a charm or heal too) as one that marches with the
   army.
@@ -1783,7 +1576,7 @@ flag.
   weight (strong damage, a heal, charms and hexes on a side; one in 18 a backfire, one in 18
   nothing), new battle-only spells known by no unit. A caster casts no charm of a lower sphere
   tier than its damage spell (an archmage with Firestorm skips Hold the Line), the highest sphere
-  first, and none in the battle's last round (it cast every one in id order, in any round). New spell
+  first. New spell
   key `battle_wonder`; new spells, so saves made before do not load.
 
 - **Buff spells that pay** (2026-11-06; the owner's request: whether casters do better without
@@ -1791,8 +1584,8 @@ flag.
   barely paid, and Mend, Healing Light, Restoration, Bramble Snare and Nightfall did not pay or
   cost next to Fire's damage spell. Now: Battle Hymn own side +5% damage and +10 accuracy (+20
   accuracy); Tremor +5% taken and -2 speed (-1); Chill +5% taken; Bramble Snare +15% taken (+10);
-  Nightfall also -10% taken; Mend 68 (60), Healing Light 80 (70), Restoration 130 (110). Every
-  charm, hex and heal now pays, with its sphere alone and next to Fire.
+  Nightfall also -10% taken; Mend 68 (60), Healing Light 80 (70), Restoration 130 (110). In that lab
+  every charm, hex and heal then paid, with its sphere alone and next to Fire.
 
 - **Recon units fight from any row** (2026-11-06; the Ogre Battle 64 Valkyrie pattern; this game's
   engagement combat, docs/ENGAGEMENTS.md, not FFH2's). The 20 recon unit types that do not stab
@@ -1822,27 +1615,22 @@ flag.
   civ held 1-10 national units past the old limit at the end of every game (the Bannor of seed 7
   11 Paladins and 7 Berserkers), all after turn 400, when tier 4 arrives in these games.
 
-- **The Summoner trait makes summons much stronger** (superseded 2026-12-08: it doubles a
-  caster's summons instead, "Spells without micromanagement" above) (2026-11-05; `traits.jsonc`, a new trait key
-  `summon_promotion`). Every unit a spell of a Summoner leader's units summons (temporary or
-  lasting, a puppet too) gets the new `PROMOTION_SUMMONERS_BOND`: +50% HP, attack, defence, magic
-  and magic defence. FFH2's Summoner gave its summons a turn more (`iSummonDuration` 1) and its
-  adepts the Summoner promotion (their summons with Combat I), and FFH2's Python gave a Summoner's
-  Wonder creatures and Hall of Mirrors copies more turns (2 for 1; 5 for 3, by tier); none of that
-  is the trait's now (the Summoner promotion stays a hero's): those creatures and copies get the
-  Bond too. Keelyn, Tebryn, Os-Gabella and Hyborem have it (and
-  Malchavic, who leads no civilization). One new promotion: saves made before do not load.
+- **The Summoner trait** no longer does what FFH2's did (its summons a turn longer,
+  `iSummonDuration` 1, and its adepts the Summoner promotion; more turns for its Wonder creatures
+  and Hall of Mirrors copies): since 2026-12-08 it doubles a caster's summons ("Spells without
+  micromanagement" above), after a month of making them half again as strong. Keelyn, Tebryn,
+  Os-Gabella and Hyborem have it (and Malchavic, who leads no civilization); the Summoner promotion
+  stays a hero's.
 
 - **A caster's summons fight in its battles, not on the map** (2026-11-09, the owner's decisions of
   2026-11-05; docs/ENGAGEMENTS.md, "Summons"). The temporary summon spells (`SpellInfo::battle_summon`,
   derived: a temporary land unit that can fight, not a missile: Summon Air, Earth, Fire, Ice and
   Water Elemental, Aurealis, Balor, Djinn, Einherjar, Mistform, Pit Beast, Sand Lion, Spectre and
   Wraith, Create Puppet and Loki's) are no longer cast on the map. Every committed unit that knows
-  one calls its strongest into each battle it fights, on either side (twice with Twincast), within
-  `ENGAGEMENT_SUMMON_EXTRA_SLOTS` (2) slots a side beyond its committed units (since 2026-12-08:
-  in the squad's free places, "Spells without micromanagement" above), in free cells near
-  its caster; the summon is a real unit made as the spell made it (summon perks, copied promotions,
-  the Summoner's Bond) and leaves the game after the battle, before the result (a plot whose last
+  one calls its bound summon into each battle it fights, on either side (twice with Twincast), in
+  the squad's free places near its caster ("Bound summons" and "Spells without micromanagement"
+  above); the summon is a real unit made as the spell made it (summon perks, copied promotions but
+  no career) and leaves the game after the battle, before the result (a plot whose last
   defenders were summons falls). It shares no battle XP. FFH2's summons lasted a turn on the map
   and attacked or covered the stack there. Lasting summons (Raise Skeleton, Summon Tiger and
   Treant, Graft Flesh, the Kraken), missiles (Breathe Fire, the Barge's Fireball), the Floating Eye,
@@ -1903,10 +1691,10 @@ flag.
   - **Revolt strength:** +1 per adjacent plot the culture's owner holds (was era + 1).
   - **The handicap's per-era AI factor:** deleted (0 at every difficulty).
   - **Anarchy:** the first era's 50% is `ANARCHY_LENGTH_PERCENT` (rules_defines.jsonc);
-    **advanced start:** the first era's 600 points are `ADVANCED_START_POINTS`.
-  - **Cards:** each card's band (1-3, its old era) is `band` in its card file; the deck deals
-    from the lowest band that still holds cards of the suit (after the alignment filters), with
-    the same single draw: the deck is dealt in band order, whatever the player's progress.
+    the first era's 600 advanced-start points are `ADVANCED_START_POINTS`, read by nothing since the
+    advanced start went (below).
+  - **Cards:** each card's band (1-3, its old era) is `band` in its card file; it is now the tier of
+    the stronghold that can hold it.
   - **Tech score** (the score's knowledge share): a tech's base research cost / 100, at least 1
     (was era + 1).
   - **Bonus value** (`AI_baseBonusVal`, used by found values): the era-distance scaling of the
@@ -1915,9 +1703,9 @@ flag.
     whose tech is unknown passes (it used to fail two eras ahead).
   - **The AI** (ffh-ai): the leader's early tech hints and animal training buildings stop at
     `research::LATE_GAME_TECHS` (36) known techs, cards not counted, where the Medieval techs
-    began in AI games (6 seeds, standard settings, before the change: median 37); advanced
-    start's improvement target and the Plagiarist's Lens pick use no era (the Lens takes the
-    highest card band). The C++ AI benchmark (ffh-cppai) reads `defs::tech_stage` (0, 1, 2 at
+    began in AI games (6 seeds, standard settings, before the change: median 37); the Plagiarist's
+    Lens pick takes the highest card band. The C++ AI benchmark (ffh-cppai) reads `defs::tech_stage`
+    (0, 1, 2 at
     5 and 36 known techs) where it read the player's era; its terms that were constant in the
     first three eras are dropped.
   - Start normalization's "city trade tech no later than the start era" filter is dropped: no
@@ -1943,7 +1731,8 @@ flag.
 - **No "No Hyborem or Basium" option** (the owner's decision, 2026-12-08: it added nothing;
   save format 89). `GAMEOPTION_NO_HYBOREM_OR_BASIUM` (FFH2's "Compact Enforced") is gone: the
   Infernals and the Mercurians can always enter the game (the Infernal Pact, the Mercurian Gate,
-  Hyborem at 75), and the Armageddon ending always has Infernals to hold Carcosa.
+  Hyborem at 75 if the Infernals never were), and the Armageddon ending always has Infernals to
+  hold Carcosa.
 - **No advanced start, no espionage** (the owner's request, 2026-11-10: no switch without a
   reason to exist; save format 32). A default game plays as before.
   - **`GAMEOPTION_ADVANCED_START` is gone**, and the advanced-start subsystem with it: no game
@@ -2023,16 +1812,8 @@ flag.
   arriving there) could step into an adjacent empty enemy city and take it. A city being founded
   next to a goody hut met it: its culture claimed the hut, the hut gave a unit on a plot held by a
   barbarian, and the barbarian, pushed off, took the half-built city (a crash: seed 16, 5 civs,
-  small map, with the research paths, since replaced by Inspiration, off). The unit now withdraws elsewhere, or dies when it has
+  small map). The unit now withdraws elsewhere, or dies when it has
   nowhere else to go.
-- **The Skirmisher, an early national unit** (added 2026-11-06; **removed 2026-11-29**, superseded
-  by the tier-1 roots, `docs/EARLY_UNITS.md`, "Tier-1 roots"). `UNITCLASS_SKIRMISHER` and
-  `UNIT_SKIRMISHER` were an early national archer (2 per player at 50 hammers, then 500%) added
-  before the archer, arcane and disciple lines had tier-1 roots. The two AI fixes introduced with it
-  remain for all national units: unit choice weighs a national unit at the over-limit price once its
-  units alive and in production fill the limit, and a settler's escort is never one (`docs/AI.md`,
-  "Production" and "Settlers and escorts"). The Slinger continues to use its sprite asset
-  (`unit_skirmisher.png`).
 
 **Container order and path finding**
 
@@ -2086,16 +1867,14 @@ removes every promotion and building and compares the saves)
 
 **Unreachable content removed** (2026-10-28): the 138 random-event callbacks of
 CvRandomEventInterface.py that no FFH2 XML references (stock BtS events: Gold Rush, Influenza,
-the Crusade, Blessed Sea, Holy Mountain, Tsunami, ...) were ported and are now deleted; the rules
+the Crusade, Blessed Sea, Holy Mountain, Tsunami, ...) were ported and then deleted; the rules
 could never run them.
-- **`getCombatOdds`** uses IEEE single precision with the same operations as the source types; the
-  original ran on the x87 FPU, so rounding at a 0.5/1000 edge could differ in rare cases (it only
-  feeds AI pillage decisions and the combat log).
+Those the data does have no longer come up either ("No random events" above).
 
 **Decisions that were popups or AI calls**
 
 - **Controller decisions.** Every C++ AI decision and human popup that rules code waits on goes
-  through `Controller` for every player: random-event choices (`choose_event`), diplomatic votes
+  through `Controller` for every player: event choices (`choose_event`), diplomatic votes
   and elections (`diplo_vote`, `choose_election`), research and free techs, production,
   conquered cities, trade acceptance (`consider_offer`). Event texts are stored as English
   templates; messages go to the game log.
@@ -2129,13 +1908,13 @@ could never run them.
   conditions under `if pPlayer.isHuman() == False:` -- Stasis, Legends, Rally, River of Blood and
   Gifts of Nantosuelta at 5 cities, Warcry at war with 25 units, Veil of Night at peace with 25,
   Wild Hunt at war with 20, Into the Mist at 40 units, Sanctuary, March of the Trees and Divine
-  Retribution at war with two teams, Raging Seas at war with a fleet worth more than 10 (since 2026-11-11 the AI casts the reworked spell at war with a civilization), Ardor at
+  Retribution at war with two teams, Raging Seas at war with a fleet worth more than 10, Ardor at
   5 great people, Revelry at 25 population, Religious Fervor with 5 cities of the state religion,
-  For the Horde with 60 barbarian units, Mother Lode at 10 mines (the spell is gone since 2026-11-11), Arcane Lacuna with 7 typed mana
+  For the Horde with 60 barbarian units, Mother Lode at 10 mines, Arcane Lacuna with 7 typed mana
   bonuses on the map, Worldbreak at an Armageddon counter of 50. They are the old AI's timing for
-  its once-a-game spell, not rules: the port drops them from the rules, and ffh-ai applies the
-  same conditions as its default timing (`world_spells::ready`), so the move alone changes no AI
-  game. Hyborem's Whisper had none.
+  its once-a-game spell, not rules: the port drops them from the rules, and ffh-ai reads those that
+  still have a spell as its default timing for starting the ritual
+  (`world_spells::ready_for_ritual`; a pending cast is made at once). Hyborem's Whisper had none.
 - **A spell's `bAllowAI` is the AIs' to apply** (user decision, 2026-10-27). C++ `CvUnit::canCast`
   refuses a spell without `bAllowAI` (57 of the 267) to every AI player. That is the old AI's
   policy -- spells it could not value -- not a rule, so `unit_can_cast` no longer checks it: the
@@ -2176,17 +1955,17 @@ could never run them.
   `player_legacy_score` for tools; no rule reads it. The final/victory variants of
   `getScoreComponent` (Hall of Fame, replays: not ported) were removed. Save format 2.
   Player-visible effects:
-  - **Time victory** goes to the team with the largest share of the world at max turns (a tie
+  - **The turn limit** (when the Elohim are not in the game: "The Armageddon ending" above) goes to
+    the team with the largest share of the world at max turns (a tie
     still means no winner). In the 26 time-victory games of the score dataset the winner changed
     in 10.
-  - **Score victory**: `target_score` is in basis points of the world (5000 = half); 0 = off.
   - **Scored land follows a plot that turns between water and land** (2026-11-21): a plot owned
     long enough to count for the score enters scored land when it becomes land and leaves it when
     it sinks (`plot_set_plot_type_with`). `CvPlot::setPlotType` changed only the total land, so a
     scored water plot made land was subtracted, when its owner lost it, from scored land it had
     never been added to, and a sunk one stayed counted.
   - **Ranks** (`updateScore`, ties to the higher index) follow the new score, and with them
-    Ascension's Godslayer target, the switch-civs random event (rank 1 human) and the Cut Losers,
+    Ascension's Godslayer target, the switch-civs event (rank 1 human) and the Cut Losers,
     High to Low and Flexible Difficulty challenge options.
   - **Barbarian-trait war** (a human Barbarian-trait civ at 1.5x the rank-1 player's score):
     identical up to turn 100, somewhat more frequent mid-game (a player leads the runner-up by
@@ -2217,10 +1996,13 @@ could never run them.
   line in anyone's hands (a captured Centaur to a Centaur Archer), as `UpgradeCiv` intends.
 - **`deleteCity` clears the plots' working-city references** to the dead city (C++ leaves them,
   but `getWorkingCity()` then returns NULL, which is equivalent).
+- **`getCombatOdds`** uses IEEE single precision with the same operations as the source types; the
+  original ran on the x87 FPU, so rounding at a 0.5/1000 edge could differ in rare cases (it only
+  feeds AI pillage decisions and the combat log).
 - **Python `getUnitPlayerID`** (CustomFunctions) finds any unit by id; the original only found
   units whose per-player slot was below the unit count, so some lair events silently failed.
 - **Unspecified C++ evaluation order** (two RNG draws in one expression) follows MSVC x86:
-  call arguments right to left, binary operands left to right (see CLAUDE.md).
+  call arguments right to left, binary operands left to right.
 - **`convert` never makes a unit its own transport.** `initUnit` places a new unit before its free
   promotions, so the Kuriotates Airship (a land unit that flies by its free Flying promotion, with
   room for land units) made by upgrading a Frigate at sea boards that Frigate; `convert` then hands
@@ -2251,7 +2033,10 @@ the owner's decision made them part of every game, the AI-only ones too)**
   ("dedicate or defy": refusing defies the resolution at the deadline), lending declares war on the
   target, lent units earn their lender contribution when they kill or die, and dissolution drafts
   the Host's cities and gold by contribution. Allied loans are small, agreed, time-limited crusades,
-  priced freely by the rest of the deal (an ongoing payment runs as long as the loan). Save
+  priced freely by the rest of the deal (an ongoing payment runs as long as the loan). A Host that a
+  vassal lent to (or attacks) gets passage through the lands of its master and of every other vassal
+  of that master as well, as open borders belong to the whole bloc; a master at war with the Host
+  grants none (2026-12-18). Save
   formats 11 and 12; 16 removed the flag (`CrusadeRules::enabled`).
 
 **Bookkeeping that went wrong** (2026-11-09, a code review; each a counter or event C++ got wrong
@@ -2281,7 +2066,8 @@ that no player chooses):
 - **A unit sent to a capital that does not exist stays where it is** (Escape, Wonder's teleport,
   Kidnap, the Amurite and Malakim pilgrimage events): the Python sent it to (-1, -1), off the map,
   and its next turn failed.
-- **Stoicism and war weariness**: a war weariness ended while Stoicism hid it is cleared, instead of coming back when Stoicism ends.
+- **Stoicism and war weariness** (the civic is out of play: "Cards out of play" above): a war
+  weariness ended while Stoicism hid it is cleared, instead of coming back when Stoicism ends.
 - **Crusade Hosts are not counted as civilizations** in the domination land threshold, the
   domination population runner-up and the barbarians' free-tech rate (docs/CRUSADE.md said so).
 - **A player added to an existing team counts once** in its member count (Mercurians,
@@ -2430,12 +2216,7 @@ FFH2 Python talked to the DLL through `Cy*` wrappers (`CyUnit`, `CyCity`, `CyPla
 ## Next steps
 
 1. **A controller hook** for the remaining rules-side stand-in: the barbarian city defender
-   (`AI_bestUnitAI`; the city's conscript unit stands in, `player/cities.rs`). (The favorite
-   religion, `AI_doFavoriteReligion`, is reached through `Controller::hook`,
-   `AiHook::PlayerTurnSephi`, and run by ffh-cppai only. `confirm_settlement`, Kuriotates
-   `BUTTONPOPUP_CONFIRMSETTLEMENT`, was built and then removed with the question, 2026-11-20.
-   Save/load is built: `crates/ffh-core/src/save/`, docs/ARCHITECTURE.md "Saved games".
-   Scenarios are out of scope.)
+   (`AI_bestUnitAI`; the city's conscript unit stands in, `player/cities.rs`).
 2. **AI quality**: see `docs/AI.md` for the current AI and its known gaps.
 3. Keep the stress matrix green after rules changes (`ffh-stress batch --matrix all`, also on the
    checked build).

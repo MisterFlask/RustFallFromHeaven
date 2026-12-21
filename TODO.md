@@ -5,15 +5,15 @@ entry per item: what it is, the decisions already made, what is still open, and 
 hold the detail. Open work on a built area lives in that area's doc (CLAUDE.md). Remove an entry
 when its work is merged (the area doc then describes it as built).
 
-## Mages and recon units: functions from promotions
+## Recon units: functions on the map
 
 The owner's direction (2026-11-29): "game plan is to give them both in or out of combat
-functionality based on specific promotion, same with recon units". Decided and built with it:
-mages and recon units are army units (docs/ARMIES.md, "Army units"). Not designed yet: which promotions,
-what each gives in a battle and what on the map, and what a unit without them does (the
-Mystic (`UNIT_APPRENTICE`), docs/EARLY_UNITS.md "Tier-1 roots", is the mage with none: the magic bolt only). The
-Scout's bonus against adepts and disciples is on the unit type today; it may become one of those
-promotions.
+functionality based on specific promotion, same with recon units". The battle half is built: a
+unit's first two promotion choices decide what it does (docs/PROMOTIONS.md), and a mage's two
+spheres also give it map spells. Not designed: what a recon unit's choice gives it on the map; its
+primaries and specialties are battle rules only. The Scout's +75% damage against adepts and
+disciples is still on the unit type (`damage_vs` in `data/json/units.jsonc`), beside the Witch
+Hunter primary and the Mage Slayer and Priest Hunter specialties, which cover the same ground.
 
 ## Units aboard another team's ship
 
@@ -43,7 +43,7 @@ build (docs/RAIDS.md, section 11):
   cost more than the tribute (the demands of docs/PORTING.md, "Gifts and demands").
 - **A militia building.** The owner's idea: a building that strengthens the defence of the land
   a city works. As discussed: more damage for the guard in a sally, or a militia unit in its
-  squad (the Cairn card's Sentinel is the precedent), its own cheap early building, seen on the
+  squad, its own cheap early building, seen on the
   map from outside. Open: name, cost, technology, numbers.
 - **A resource's term.** Raiding a resource plot takes the resource for some turns (the raider
   has it, the owner does not): the one plot outside a city's work that matters.
@@ -99,7 +99,7 @@ with Hell resources using original proto-hell counts). Imports and Caravan cargo
 scales up trade valuation for resources tied to revealed techs. Trained units are untouched if
 supply drops.
 
-Still open (docs/RESOURCE_TECHS.md, section 7): tech prerequisites and beaker costs, whether waves
+Still open (docs/RESOURCE_TECHS.md, section 9): tech prerequisites and beaker costs, whether waves
 telegraph 5 AC ahead, final percentage triple, curation of the 20-entry draft pool, and whether
 emergent unique improvements on the AC clock follow separately.
 
@@ -130,8 +130,7 @@ To reconcile:
   their numbers suit a whole empire is not checked), or a list of their own (docs/ROLLED_PERKS.md,
   "Candidate perks").
 - If the timed offers are not built: the 42 traits are deleted from the data.
-- docs/ROLLED_PERKS.md calls itself "superseded in its delivery"; its status line and its open
-  questions are brought up to date with the answer.
+- docs/ROLLED_PERKS.md records the design as not built; it is brought up to date with the answer.
 
 ## Calculated numbers: the other screens
 
@@ -146,8 +145,7 @@ client (2026-11-20) found these without one, most looked at first (file:function
 
 - **Top bar** (hud.js `renderTop`): the turns to finish research (no research rate shown); the
   score % (the tip names "average of your shares" without the three shares; no tip at all in
-  diplo.js and the game-over screen); the Armageddon counter (the tip lists the deck, not what
-  raised it).
+  diplo.js and the game-over screen).
 - **City screen** (city.js): production a turn (`summaryRow`, `productionView`: the payload's
   `base` and `modifier` are sent and unused); build and production turns; turns to grow; the food
   grown; gold, research and espionage (`commerceView`: parts inline, the modifier never combined);
