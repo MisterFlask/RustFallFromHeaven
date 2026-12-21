@@ -1065,6 +1065,10 @@ What they showed:
   request, 2026-11-17, `docs/hd2d/armageddon-0-50-100.jpg`) the whole map withered and reddened;
   the owner made it water only on 2026-11-23, because the map was hard to read as the counter
   climbed.
+  **The red sea keeps its waves** (2026-12-21). The dim light had flattened it to one dark red with
+  its names lost in it: the grade now spreads the water's values before colouring them, the seas'
+  names are lettered a little stronger with the counter (`SEA_LOOK.name.doomLift`), and the
+  minimap's water reddens in step (`map.js drawMini`, `tiles.js DOOM_SEA_COLORS`).
 * **No light shafts** (removed, the owner's call, 2026-11-21). The mode had a half-resolution pass
   (`RAYS_FS`, config `rays` 0.45): a sunlit haze scattered through the gaps of a drifting cloud
   layer, and broad soft beams painted fanning down from the sun beyond the upper left of the view.
@@ -1527,6 +1531,17 @@ as owned. What was built for it:
 
 Checked with `tools/r3d-huge.mjs` (a Huge map fully revealed: 10.7 s of the 30 s limit under
 SwiftShader).
+
+### Fewer marks zoomed out (2026-12-21)
+
+* Under 60 px a plot every stack keeps its shield, but only an enemy's, the picked one's and the
+  hovered one's owner is named beside it (`hud.js namesOwner`): the shield's colour says the rest.
+* On the terrain layer the resource pins and the pips of a garrison at full strength fade from 70 px
+  a plot and are gone at 40 (`smallMarkAlpha`). A hurt, besieged or raided garrison keeps its pips,
+  and the other layers keep every resource pin.
+* City, Wonder and owner names are in the interface's Vollkorn (`NAME_FONT`); numbers keep the plain
+  face.
+* The corner marks are not drawn over the mist on remembered sea.
 
 ## 10. The gaps to the reference
 

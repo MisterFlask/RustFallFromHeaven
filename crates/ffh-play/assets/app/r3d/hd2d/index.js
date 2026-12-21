@@ -626,6 +626,7 @@ export class MapHd2d extends Map3D {
     const planning = o.path || o.waypoints || o.targets || o.city || v.layer !== "terrain";
     fr.uniforms.uQuietReach = atCamp && !planning ? 0.79 : 0;
     fr.waterLight = this.waterLight();
+    fr.doom = this.doom().land;
   }
 }
 

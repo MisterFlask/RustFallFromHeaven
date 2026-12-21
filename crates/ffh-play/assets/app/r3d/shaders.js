@@ -3607,13 +3607,14 @@ void main() {
   if (uGrid > 0.0 && uGridTicks > 0.5) {
     // Or only its corners: each plot edge drawn within 0.07 of a plot of a corner, so each corner
     // shows a small cross -- a pale core in a thin dark halo, laid over (straight alpha). At half
-    // strength on water (the plot's ground: world.js GROUND, shallows to ocean).
+    // strength on water (the plot's ground: world.js GROUND, shallows to ocean), and none where the
+    // mist lies on remembered sea (WATER_FS): they would stand on top of the cloud.
     vec2 d = min(f, 1.0 - f);
     float dm = min(d.x, d.y);
     float tick = 1.0 - smoothstep(0.037, 0.07, max(d.x, d.y));
     if (tick > 0.0 && dm < 0.04) {
       int g = int(texelFetch(uTerrain, ci, 0).r * 255.0 + 0.5);
-      float k = ((g >= 10 && g <= 12) ? 0.5 : 1.0) * (1.0 - uQuietReach);
+      float k = ((g >= 10 && g <= 12) ? 0.5 * smoothstep(0.62, 0.97, v) : 1.0) * (1.0 - uQuietReach);
       float core = (1.0 - smoothstep(0.003, 0.012, dm)) * tick;
       float halo = (1.0 - smoothstep(0.016, 0.036, dm)) * (1.0 - core) * tick;
       acc = overA(acc, vec3(0.05, 0.04, 0.03), halo * min(1.0, uGrid * 1.5) * k);
