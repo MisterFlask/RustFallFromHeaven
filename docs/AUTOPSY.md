@@ -35,7 +35,9 @@ In `crates/ffh-core/src/telemetry_autopsy.rs`, only when telemetry is on.
 battle): the attacker `p`, the defender `vs` (the city's owner, else the first defender's owner),
 `x`, `y`, `city`, the plot's owner `owner` and the launch plot's `from_owner` (-1: unowned),
 `att_n` / `att_str` (the committed force), `def_n` / `def_str` / `def_full` (the military of teams
-at war with the attacker on the plot; `def_full` at full hit points). The `engagement` event that
+at war with the attacker on the plot; `def_full` at full hit points). Military is land units that
+can fight: a city's guards, which are immobile, are never counted, so `def_n` 0 means no soldier
+beside them. The `engagement` event that
 follows (docs/TELEMETRY.md) has the result and the losses; the script pairs them by turn, player
 and plot.
 
@@ -188,11 +190,14 @@ toward its class's instance cost). Ships lost in a city that falls are not a `se
 
 ### First baseline (2026-11-10; standard AI, 6 civs, standard map)
 
+A dated reading, from before the AI's warships fought (`warships.rs`), the sea rules of docs/NAVAL.md
+and the map types beyond Fractal (`ffh --map`; docs/MAPGEN.md).
+
 Seeds 1-16 at 300 turns, the same 16 seeds with `--sea-level SEALEVEL_HIGH`
 (`--arg='--sea-level SEALEVEL_HIGH'`), and seeds 1-8 to the end (`--turns 700 --arg=--until-supremacy`;
 seed 2 panics at turn 468 in the rules, `city_production_experience` on a city gone, with or without
-telemetry, so 7 games). The map script is always Fractal (continent grain 2, 78% water
-+ the sea level's change): there is no archipelago or islands script and no option that makes one,
+telemetry, so 7 games). The map script was always Fractal (continent grain 2, 78% water
++ the sea level's change): there was no other script and no option that made islands,
 and high sea level only moves water from 80% to 85.5% (landmasses with a start: 2.6 -> 2.9 a game).
 
 The counts that matter:

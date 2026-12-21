@@ -1,8 +1,28 @@
 # Stronghold Wonders
 
-**Magocracy** is a government unlocked by **Sorcery** alone. Capturing or losing a city has no effect on your right to adopt it.
+The roster of the 53 Wonders that barbarian strongholds hold, by tier. The rules, the staffing and
+the code are in docs/CARDS.md, section 1; the 50 cards that are in the data but never placed are in
+docs/EXILED_CARDS.md. In short:
 
-The 53 Wonders below are grouped by the tier of their starting stronghold. The first column gives the name on the map. A dash in the last column means the name is unchanged. The 44 renames leave the rewards and their requirements intact.
+- Strongholds replaced the great-person card deck on 2026-12-18: great people carry no cards, and
+  nothing discovers, researches or trades a Wonder's technology.
+- A new game founds `civilizations + 2` strongholds (3 to 12), each with a different Wonder drawn
+  from its tier's list below, so most of the roster is absent from any one game. The No Barbarians
+  option places none.
+- Whoever holds the city has the Wonder and loses it with the city. Razing the city removes the
+  Wonder from the game.
+- A stronghold changes hands only by capture, or by Rantine's Convert City, which consumes him (the
+  owner, 2026-12-19). It never revolts to culture.
+- The player reads "Wonder", not "True Wonder" (the owner, 2026-12-19); "True Wonder" is the name in
+  the code and in docs/CARDS.md.
+
+**Magocracy** is not among them since 2026-12-19: it is a government that any civilization can adopt
+once it knows **Sorcery** (+10% research in every city, adepts at half cost, other units at +25%).
+Capturing or losing a city has no effect on it.
+
+The first column gives the name on the map. A dash in the last column means the name is unchanged;
+the other 44 were renamed on 2026-12-19 for the site or relic a player captures, with their rewards
+and requirements as they were.
 
 ## Tier I strongholds
 

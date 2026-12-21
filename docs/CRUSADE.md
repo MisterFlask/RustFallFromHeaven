@@ -54,14 +54,16 @@ player reset, which also clears the other players' and teams' entries about the 
 **target's civilization** (cities it captures keep their buildings by class) and the barbarian
 leader (no traits), its civilization trait removed and a neutral alignment, so a unit gains
 nothing by changing owner. It has no techs, no research and no costs (commerce goes to gold: the
-sacked wealth), no events and no diplomacy. It is at war with the target, the target's vassals
-and the barbarians, set directly (no declaration cascade: no defensive pacts or vassal chains
-reach it), and at peace with everyone else: nobody can declare war on it and it never makes
-peace before dissolution. It has open borders with its lenders and the victim (for a vassal,
+sacked wealth), no events and no diplomacy. With no techs it lacks Sailing, which boats need since
+2026-12-19 (docs/NAVAL.md, 3.2), so its land units cannot cross water (unless they fly or walk on
+it): a Host fights on the landmass where its units were lent. It is at war with the target, the
+target's vassals and the barbarians, set directly (no declaration cascade: no defensive pacts or
+vassal chains reach it), and at peace with everyone else: nobody can declare war on it and it never
+makes peace before dissolution. It has open borders with its lenders and the victim (for a vassal,
 with its master and so with the master's every vassal: open borders belong to the bloc,
-docs/VASSALS.md 6.1), heals there as at home, and learns each lender's map when it lends. At dissolution the slot dies, its culture is
-wiped from the map, and the slot is free for the next crusade. Hosts are not scored and not
-counted as civilizations.
+docs/VASSALS.md 6.1), heals there as at home, and learns each lender's map when it lends. At
+dissolution the slot dies, its culture is wiped from the map, and the slot is free for the next
+crusade. Hosts are not scored and not counted as civilizations.
 
 **Calling.** `crusade_call(kind, target, victim, objective, term, deadline, called)`. Objectives:
 `Term`, `Capture(plots)`, `Recover` (the victim's cities the target took). Obligation:
@@ -142,14 +144,14 @@ diplomacy screen and AI trade valuation index it): the payment and anything else
 normal trade items. One general per borrower and target; each lender's units leave when its own
 term ends. Captures go to the borrower at once (no draft); at the end its gold and any city go to
 the borrower. **Price**: whatever the two sides put in the deal, as in any trade (gold, gold per
-turn, technologies, resources, ...); there is no fixed upkeep (an earlier version charged the
-borrower 1 gold per lent unit per turn: the owner's call, 2026-11-01, to price loans freely). An
-ongoing item (gold per turn, a resource, open borders) runs as long as the loan: its deal is
-recorded on the lender (`Lender::deals`), ended with the loan, and a payment cancelled (by either
-side, or by the rules when it can no longer be paid) ends the loan. **Return at expiry**:
-straight home; **lender's war after expiry**: as War end above. Ends early when the borrower
-makes peace with the target, the target is gone, lender and borrower go to war, or the payment
-is cancelled.
+turn, resources, open borders, ...; no technology, which is in no deal since 2026-11-28); there is
+no fixed upkeep (an earlier version charged the borrower 1 gold per lent unit per turn: the owner's
+call, 2026-11-01, to price loans freely). An ongoing item (gold per turn, a resource, open borders)
+runs as long as the loan: its deal is recorded on the lender (`Lender::deals`), ended with the loan,
+and a payment cancelled (by either side, or by the rules when it can no longer be paid) ends the
+loan. **Return at expiry**: straight home; **lender's war after expiry**: as War end above. Ends
+early when the borrower makes peace with the target, the target is gone, lender and borrower go to
+war, or the payment is cancelled.
 
 ## AI (`ffh-ai/src/crusade.rs`)
 

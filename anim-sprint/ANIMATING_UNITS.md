@@ -595,7 +595,8 @@ the sprite lean and a streak as a fallback.
 
 Sources, cheapest first: a finished set's frames (`anim-all` has 60: the siege engines, elementals, ships,
 the wolf, the horseman, the hawk and more; `pose` above); else one image-model edit per pose of the static
-sprite, two per unit (the local Klein model with the pose LoRA, `lib/klein.py`); cards are code-drawn
+sprite, two per unit (the local Klein model with the pose LoRA through `lib/prompt_pose.py`; its `klein.py` is on the
+`anim-all` branch only); cards are code-drawn
 (`lib/impact_cards.py`) or one image-model call each.
 
 **Checking one:** the pure parts (which pose and card an action takes) are tested in
@@ -689,7 +690,7 @@ ranked first by every judge, and the idle and strike leads (0.2 and 0.3) are too
   where it strikes, under neutral letters. They read Hyborem as looking lower-left, against this guide's first call of
   lower-right, so his first post-rule set struck the wrong way. The round also exposed a prompt bug (the per-cell facing
   sentence was sent unformatted) and gaps in this guide found by a second cold run (on the worker, up to step 1e). The
-  bug and the guide gaps are fixed (a two-handed unit has still not been generated), and the three worked examples were
+  bug and the guide gaps are fixed (the axeman and Maros have since tried a two-handed unit), and the three worked examples were
   made again.
 - **Blind verification, round B** (`judging/post_rule/round_b.json`), on the regenerated sets: every new set strikes
   where its sprite looks (3 of 3 judges each), and the sprint's swordsman set fails again (3 of 3). Old set → new set,

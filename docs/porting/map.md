@@ -1,5 +1,12 @@
 # Porting map: CvMap, CvPlot, CvArea, CvPlotGroup
 
+**What this map is for today.** It records where each C++ function went when the rules were
+ported. The code is no longer kept parallel to the C++: a rule may have changed under the same
+name, so read the Rust for what the game does now and `docs/PORTING.md` ("Changes from FFH2") for
+what changed. Use this map to find a rule's FFH2 origin, or a C++ name's Rust counterpart; a row
+marked "removed" says why the function is gone. This game's own modules are not in it
+(`docs/ARCHITECTURE.md`, "Systems beyond FFH2").
+
 **Status: ported and audited.** The structs carry every gameplay data member, constructors
 reproduce C++ `reset()`/`init()`, and every rules method is an `impl Game` (or `impl Map`) method
 with a complete body (no `todo!` left); each file was compared line by line with the C++ in the
@@ -152,7 +159,7 @@ Getters/setters without logic (or whose only side effects are UI) are fields; `c
 Status: `ported` = body done (all of them). Rust names without a type prefix
 are `impl Game` methods.
 
-### `map.rs` (37 C++ functions, 801 C++ lines, all ported)
+### `map.rs` (37 C++ functions, 801 C++ lines; 4 since removed)
 
 | C++ | lines | # | Rust | status |
 |---|---|---:|---|---|
@@ -407,7 +414,7 @@ are `impl Game` methods.
 | `CvPlot::doCulture` | 8837-8940 | 104 | `plot_do_culture` | ported |
 | `CvPlot::countFriendlyCulture` | 10416-10434 | 19 | `plot_count_friendly_culture` | ported |
 
-### `plot/units.rs` (47 C++ functions, 1844 C++ lines, all ported)
+### `plot/units.rs` (47 C++ functions, 1844 C++ lines; 5 since removed)
 
 | C++ | lines | # | Rust | status |
 |---|---|---:|---|---|

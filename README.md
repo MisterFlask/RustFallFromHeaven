@@ -14,8 +14,8 @@ Play in the browser, nothing to install (on a phone too): https://misterflask.gi
   searches and per-unit plot scans) and in Python callbacks. Here the rules are compiled
   Rust, the Python is Rust, and the AI is designed for bounded cost per turn.
 - **A stable base for changes.** One language, typed data tables, deterministic simulation
-  (same seed = same game), and tests. FFH2 0.41 is the starting point, not an invariant: once
-  the base is stable and attractive, the game will change sweepingly.
+  (same seed = same game), and tests. FFH2 0.41 is the starting point, not an invariant: the
+  game has changed sweepingly since (`docs/PORTING.md`, "Changes from FFH2").
 
 ## Layout
 
@@ -102,7 +102,8 @@ AI (new), the exe's closed-source A* (re-implemented over the DLL's own callback
 map types (Fractal, Erebus, Erebus Terra and this game's own Marches, `docs/MAPGEN.md`) and the
 game score (a share of the world, `docs/SCORE.md`), they now include new game systems: formation
 battles and armies (`docs/ENGAGEMENTS.md`, `docs/ARMIES.md`), sieges, raids, governors, vassals,
-trade, cards and more (the area docs listed in `CLAUDE.md`).
+trade, Wonders held in barbarian strongholds, soldiers' careers, the Armageddon ending and more
+(the area docs listed in `CLAUDE.md`).
 
 ## Status
 

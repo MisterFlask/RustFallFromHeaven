@@ -1,12 +1,19 @@
 # The decks as built
 
-The great-person deck of secret techs and the Armageddon deck: how they work in the code, and
-how a card is added. The design, the owner's verdicts and every card's spec are in
-`docs/DECKS.md` and `docs/DECKS_ROUND8.md`; this file is the implementation.
+The stronghold Wonders (the cards that were once a great-person deck) and the Armageddon deck: how
+they work in the code, and how a card is added. The design, the owner's verdicts and every card's
+first spec are in `docs/DECKS.md` and `docs/DECKS_ROUND8.md`; this file is the implementation, and
+where they differ this one is right.
+
+The 103 cards in the data are **53 True Wonders**, each housed by a barbarian stronghold (section 1),
+and **50 exiled cards** that no normal game reaches (docs/EXILED_CARDS.md). A 104th, Magocracy, is an
+ordinary civic. Section 5 says which is which. The Armageddon deck (section 4) is separate: 16 cards,
+all in play.
 
 ## 1. True Wonders in barbarian strongholds
 
-*(2026-12-17/18: replaced the great-person card deck. Suits, `Unit::card`, and `SPELL_DISCOVER_CARD` are removed; 50 cards — 30 one-shot world spells/new-civ spawners and 20 trimmed Tier C cards — are exiled to `docs/EXILED_CARDS.md`, leaving 54 active True Wonders at that time.)*
+*(Since 2026-12-17/18, in place of the great-person deck. Great people carry no cards: the draw,
+`Unit::card`, `SPELL_DISCOVER_CARD` and the rules that read a card's suit or alignment are gone.)*
 
 **Current roster** — [53 stronghold Wonders, their rewards, and former names](STRONGHOLD_WONDERS.md). Magocracy is a Government civic unlocked by Sorcery. Citadels, relics, and other Wonders have their own names. Keep the name of a prebuilt Wonder building identical to its map label, and give ordinary unlocks such as units, promotions, and constructible buildings their own names.
 
@@ -30,7 +37,8 @@ how a card is added. The design, the owner's verdicts and every card's spec are 
 - **Faith (`card_religion`):** claiming a wonder with a faith spreads that religion to three of the conqueror's cities without it, the most populous first.
 
 **Strongholds at map generation** (`Game::place_wonder_strongholds`, called from `set_initial_items`, skipped under `GAMEOPTION_NO_BARBARIANS`):
-- Places `(alive_civs + 2).clamp(3, 12)` unique barbarian strongholds split across Tiers I, II, and III, spaced away from starting plots (≥ 8 tiles) and each other.
+- Places `(alive_civs + 2).clamp(3, 12)` strongholds. A quarter (rounded down, at least 1) are tier III, half of the rest (rounded down, at least 1) tier II, and what remains tier I.
+- Distance (`find_wonder_stronghold_plot`): at least 8 plots from every starting plot for tier I, 9 for II and 11 for III, and at least 6 from any city; where no plot fits, 8 and 4. Tiers I and II favour contested ground between civilizations, tier III remote land.
 - Each stronghold houses one unique True Wonder (`City::wonder`, plus its National/World Wonder building if any) and is staffed with garrison-locked defenders (`UNITAI_CITY_DEFENSE`, held in the city by `ffh-ai/src/units.rs`):
   - **Tier I:** pop 2, Palisade, 2 Warriors + 1 Archer (City Garrison I).
   - **Tier II:** pop 4, Walls, 2 Axemen + 2 Archers + 1 Adept (Combat I, City Garrison I).
@@ -40,7 +48,7 @@ how a card is added. The design, the owner's verdicts and every card's spec are 
 **How a stronghold changes hands** (`Game::city_is_stronghold`: a barbarian city that holds a True Wonder; 2026-12-19). By capture only, with one exception:
 - **No culture revolt.** Any other barbarian city joins the civilization whose culture leads on its plot, with no garrison test and no warning revolt (FfH2's rule, `plot_do_culture`); a stronghold never revolts. A civilization's borders can close around it; the city stays the barbarians' until it is taken.
 - **Rantine's Convert City takes one and consumes him** (the owner's rule, 2026-12-19). Its requirement is unchanged (he stands in the city and no barbarian unit there out-rates him); converting any other barbarian city leaves him alive.
-- **Loki's Disrupt never flips one** (the culture loss and the anger stay; its help says so), **Hyborem's Whisper never gives one** (`cf_get_ashen_veil_city` passes it over), and Cultural Annexation (a card not in the data now) could not target one.
+- **Loki's Disrupt never flips one** (the culture loss and the anger stay; its help says so), **Hyborem's Whisper never gives one** (`cf_get_ashen_veil_city` passes it over), and Cultural Annexation (an exiled card) cannot target one.
 - A wonder city a civilization holds is not a stronghold: it revolts, is traded and is converted as any city of that civilization; one the barbarians retake is a stronghold again.
 - Why: the owner's direction of 2026-12-19, that a stronghold be tricky to take and need some commitment. In 24 games (seeds 1-24, six civilizations, Standard map, Quick) 90 of the 192 strongholds changed hands, and 54 of the 90 without a fight: 38 by culture revolt (8 of the 10 tier III strongholds taken went this way) and 16 to Rantine; 36 fell to an assault, which cost the AI 7 units lost for a tier I. With the rule, in the same games: 55 changed hands, 51 by assault (30 of the 72 tier I, 13 of the 72 tier II, 8 of the 48 tier III; 6.5, 6.2 and 8 units lost for one) and 4 to Rantine. Rantine's rule is the owner's; no culture revolt, Disrupt and Hyborem's Whisper are defaults of that review, not the owner's decisions.
 - Told to the player: the Stronghold keyword (`KEYWORD_STRONGHOLD`) with its tier on the city's plot tooltip and on the HD-2D plate's mark, and Convert City's help (`TXT_KEY_SPELL_CONVERT_CITY_RANTINE_HELP`; a unit's spell action shows its keywords' reminders since then). Its reminder: "A barbarian city that holds a Wonder. Changes owner only by capture or Rantine's Convert City. Never revolts to culture. Trains units only to refill its garrison. Tier I to III: garrison strength." Screenshots: `docs/shots/strongholds/` (`ffh-play stage stronghold`, and `stage stronghold-building` for a Wonder with its building; `tools/stronghold-shots.mjs`).
@@ -52,7 +60,9 @@ how a card is added. The design, the owner's verdicts and every card's spec are 
 - Holding a city with `City::wonder == Some(w)` grants `w` to a non-barbarian team (`player_acquire_city_as`). Barbarians guard strongholds without claiming their empire-wide tech (though pre-built defensive buildings like *Living Walls* and *Arcane Fortress* actively defend the stronghold).
 - Losing the city (capture, transfer, or razing in `city_kill_as`) revokes `w` from the old team if it holds no other copy, and reverts any civic whose `tech_prereq == Some(w)` to that category's default civic.
 
-**AI:** each card's own content acts through `ffh-ai` next to the system it belongs to (`ext::CONTENT_TURN`, production, casting). Great-person card holding/discovery AI is removed.
+**A Wonder's promotion** (Wardance, Shieldbearer, Fire Arrows, Spellbreaker, Spellsword, Evoker, Abjurer, Battlemage, Halo, Contingency, Gravity Well; `GameData::card_promotions`) is outside the career tree of 2026-12-20 (docs/PROMOTIONS.md). A land unit takes one only after both career choices, once its team has the Wonder and it meets the promotion's class, level and spell requirements; it holds at most one, and the pick costs no level (`Game::unit_promotion_options`). Ships have no career and pick Leviathan Harpoons as an ordinary promotion.
+
+**AI:** each card's own content acts through `ffh-ai` next to the system it belongs to (`ext::CONTENT_TURN`, production, casting).
 
 ## 2. A card's files
 
@@ -88,25 +98,31 @@ bare rules text (CLAUDE.md, "Rules text and tooltips").
   ],
   "promotions": [ /* PROMOTION_ABJURER, "tech_prereq": "TECH_CARD_ABJURER", ... */ ],
   "text": {
-    "TXT_KEY_TECH_CARD_ABJURER": "Abjurer",
+    "TXT_KEY_TECH_CARD_ABJURER": "Sanctum of Abjuration",
     "TXT_KEY_TECH_CARD_ABJURER_HELP": "...",
     "TXT_KEY_TECH_CARD_ABJURER_PEDIA": "..."
   }
 }
 ```
 
+`card_suit` is what makes a tech a card (`TechInfo::card`); the suit itself, like
+`card_block_alignment`, is read by no rule now. `band` is the tier of the stronghold that houses the
+card, and `card_religion` the faith that gaining it spreads. A new card with no `once` or `global`
+spell, and not listed in `EXILED_WONDERS`, joins the stronghold pool by itself. The tech's name is the
+stronghold's label on the map, and what it unlocks keeps a name of its own ("Current roster",
+section 1); the files keep the cards' first names.
+
 **Rules code:** a card's callbacks (`py_result`, `py_requirement`, `py_targets`, promotion
 `py_per_turn`) go in `crates/ffh-core/src/ffh/cards/<batch>.rs`, one module per batch of cards
-(`map_rules.rs`, `world_spells.rs`, `battle_magic.rs`, ...; `deck.rs` is the deck's own, `world.rs`
-the shared helpers). Each module registers them by name in its `find_*` lookups and is listed in
-`cards::MODULES`. Rules that are not callbacks go where the rule they change lives, with a
+(`map_rules.rs`, `world_spells.rs`, `battle_magic.rs`, ...; `world.rs` holds the shared helpers).
+Each module registers them by name in its `find_*` lookups and is listed in `cards::MODULES`. Rules that are not callbacks go where the rule they change lives, with a
 comment naming the card.
 
 **Counts:** tests that count a table, or check every entry of it against FFH2's numbers, count the
 game's own entries: the first `len() - card_entry_count(table)` ids.
 
 **Records:** each card that changes the rules is listed in docs/PORTING.md ("Changes from
-FFH2", the decks entry). Its row in section 5 below gets its status.
+FFH2", the decks entry), and has its row in section 5 below.
 
 **New data keys** the cards read (each has its reader in `ffh-data` and its line in ffh-play's
 help):
@@ -168,7 +184,7 @@ help):
 | civilizations | `unit_promotion` | The Fey Court Awakens, Founding of the Dawn Knights | a promotion every land unit of the civilization gets when it is created (`unit_init`) |
 | traits, civics | `unit_rush_gold` | The Condottieri Free State (a trait), Gold Standard (a civic) | its player buys units at this many gold per hammer left, under any Labor civic (the most its traits and civics give; the gold hurry, `player_unit_rush_gold`) |
 | buildings | `defender_defense` | Free City Charter | percent more defence for the units fighting in the city (the most of its buildings; an engagement's defence terms) |
-| techs | `card_block_alignment` | Font of Rebirth | players of this alignment do not draw the card (a [good or neutral] card blocks evil; section 1) |
+| techs | `card_block_alignment` | Font of Rebirth | nothing now: it kept players of this alignment from drawing the card, and no rule has read it since the draw went (2026-12-17) |
 | buildings | `train_units` `[{unit, cost, bonus, national}]` | Beast Market, Elemental Foundry | the city trains each unit (one without a cost of its own) at `cost`, where it has `bonus`; past `national` units of the class, each costs `NATIONAL_UNIT_OVER_LIMIT_COST_PERCENT` |
 | buildings | `free_bonus_choices` | Agares's Well | when it is built its owner chooses one of these resources (`Controller::choose_free_bonus`; kept in `City::free_bonus_choices` while the city has the building); the city has one of it |
 | buildings | `free_promotion_choices` | Spire of the Archmagi | a unit trained in the city takes one it can acquire, its owner's choice (`Controller::choose_free_promotion`) |
@@ -242,6 +258,11 @@ Bastion gives its plot's defenders +50% defence (`battle_defender_defense`) and 
 cannot attack adds nothing to its stack's attacks.
 
 ## 3. Card world spells and remote targets
+
+Every card with a once-a-game world spell is exiled, so no normal game offers one; the machinery below
+works and its tests run it. In play from this section are the remote targets (used by the spells of
+the Weather Engine and the Gilded Legion, among others), the Weather Engine's ritual, the only card
+ritual left (Tidecall and the Pillar of Dawn are exiled), and the civilizations' world rituals.
 
 - **A card's world spell** is a spell with `"once": true` and `"tech_prereq"` its card. Any unit of
   its owner can cast it, once a game for the owner's team: a card is its team's, so a teammate
@@ -555,135 +576,152 @@ gone too: no state, no `crime` / `prereq_crime` data keys, no help line.
 
 ## 5. Status
 
-Which cards are built. The specs are in docs/DECKS_ROUND8.md (round 8: G, P, E, M, B and A
-ids) and docs/DECKS.md (sections 3, 9.4, 10.1, 12, 13).
+Every card in the data, by the name of its file and first spec: docs/DECKS_ROUND8.md for those with
+an id (G, P, E, M, B), docs/DECKS.md sections 3, 6.4, 7.3 and 11-15 for the others. All are built.
+Names in the specs that are not listed here were never built or were cut (Mana Grafting was built
+and removed: mana spheres are fixed). The faith is the one a Wonder spreads when it is gained.
 
-| Card | Suit | Status |
+**True Wonders (53).** `*`: its building stands in the stronghold.
+
+| Card | On the map | Tier | As built |
+|---|---|---|---|
+| G05 Abjurer (`sage_abjurer`) | Sanctum of Abjuration | II |  |
+| G16 Arcane Fortress (`sage_arcane_fortress`) | Arcane Fortress* | III | `guard_ranged_resist` 50 |
+| Battlemage (`sage_battlemage`) | College of Battle Magic | III |  |
+| Contingency (`sage_contingency`) | Codex of Contingencies | II | Strike and Recall, one held at a time, lost when it fires |
+| G09 Elemental Forge (`sage_elemental_forge`) | Anvil of Fire and Storm | II | the owner's rework of Elemental Attunement: the Fire Forge and the Storm Forge, one a city |
+| G01 Elemental Foundry (`sage_elemental_foundry`) | Elemental Foundry* | II | Air, Earth, Fire and Water, 300 hammers each |
+| G04 Evoker (`sage_evoker`) | Tower of Evocation | II |  |
+| Familiars (`sage_familiars`) | Garden of Familiars | I |  |
+| G18 Gravity Well (`sage_gravity_well`) | The Great Lodestone | II |  |
+| Homunculus Vats (`sage_homunculus_vats`) | Homunculus Vats* | I | a spell promotion chosen when trained |
+| Orrery of Ceridwen (`sage_orrery_of_ceridwen`) | Orrery of Ceridwen* | II | world wonder; sight 2, +2 research per 10 points of the counter |
+| The Second Sky (`sage_second_sky`) | Dome of the Second Sky* | I | `reveals_sites`; recon units trained there +1 sight |
+| Spellbreaker (`sage_spellbreaker`) | Blade of Dispelling | II |  |
+| G06 Spellsword (`sage_spellsword`) | Spellsword Academy | II | six promotions, one a unit |
+| Spire of the Archmagi (`sage_spire_of_the_archmagi`) | Spire of the Archmagi* | II |  |
+| False Colours (`prophet_false_colours`) | Hall of False Banners | II | land battles only |
+| Font of Rebirth (`prophet_font_of_rebirth`) | Chalice of Rebirth | II |  |
+| Forest Paths (`prophet_forest_paths`) | Labyrinth of the Wilds | I |  |
+| P03 Hall of Judgment (`prophet_hall_of_judgment`) | Junil's Hall of Mercy* | II | first drafted as Courts of Junil; faith: the Order |
+| P11 Halo (`prophet_halo`) | Halo of Resurrection | II | it can bring back a guard, as any unit; faith: the Empyrean |
+| P10 Herald of Agares (`prophet_herald_of_agares`) | Gate of Agares | III | faith: the Ashen Veil |
+| Lantern of Lugus (`prophet_lantern_of_lugus`) | Lantern of Lugus | I | the Dawnbringer: no Glare; an archer's rows and levers, its shots holy |
+| P01 Living Walls (`prophet_living_walls`) | Living Walls* | II | `guard_unit`: its city's guards are Treant Guards; faith: the Fellowship of Leaves |
+| Maponos's Cradle (`prophet_maponos_cradle`) | Maponos's Cradle* | I |  |
+| P05 The Whisperer (`prophet_whisperer`) | Shrine of Whispers | II | faith: the Octopus Overlords |
+| Witch-Hunter (`prophet_witch_hunter`) | Witch Hunters' Lodge | II |  |
+| Automatons (`engineer_automatons`) | Clockwork Foundry | III | without the spec's supply part: the game has no supply rule |
+| Bastion (`engineer_bastion`) | Bastion Workshop | III | `battle_defender_defense` 50 when its plot is attacked, not in its stack's attacks |
+| Cairn Golem (`engineer_cairn_golem`) | Quarry of Walking Stones | I | Raise the Cairn; the Cairn's `engagement_defense` 75 **(default)** |
+| Canal Locks (`engineer_canal_locks`) | The Great Locks | II |  |
+| Causeway (`engineer_causeway`) | Giant's Causeway | I | a dam: ships cannot enter it; built by Work Boats |
+| Ferries (`engineer_ferries`) | The Ferryman's Bell | I |  |
+| Fire Arrows (`engineer_fire_arrows`) | Brazier of the Archers | I |  |
+| Mountaineering (`engineer_mountaineering`) | Stairway to the Peaks | II |  |
+| E13 Powder Charge (`engineer_powder_charge`) | Sappers' Powder Mill | III | next to a city at full war with living guards (the most, then the first in direction order): the Charge is used up and every guard is killed, no battle **(default)** |
+| Runeguard (`engineer_runeguard`) | Citadel of Runes | II | `battle_immune`; FFH2's `immune_to_magic` is still map only |
+| Shieldbearer (`engineer_shieldbearer`) | Hall of Shields | II |  |
+| E04 Siege Ballista (`engineer_siege_ballista`) | Great Ballista Works | II |  |
+| E15 Siege Colossus (`engineer_siege_colossus`) | Forge of the Colossus | III | the owner's rework: its first pass is a plain BOMBARD, `damage_vs_guards` 100; its bombard on the map makes the city count as besieged until the city's next turn |
+| E12 Siege Lines (`engineer_siege_lines`) | Siege Engineers' Guild | II |  |
+| E07 Wall of the Kings (`engineer_wall_of_the_kings`) | Wall of the Kings* | II |  |
+| Weather Engine (`engineer_weather_engine`) | Tower of Storms | III | ritual, 300 hammers, with a charge: Blizzard, Storm, Fog |
+| M06 Beast Market (`merchant_beast_market`) | The Wild Menagerie | I |  |
+| The Gilded Legion (`merchant_gilded_legion`) | Gilded Legion Hall* | III | the choice is a spell of a unit in the city |
+| Leviathan Harpoons (`merchant_leviathan_harpoons`) | Harpoon of the Deep | II | the large ships are the tier 4 ones, the Man-o-War and the Queen of the Line |
+| Paymaster (`merchant_paymaster`) | Mercenaries' Treasury | III |  |
+| M02 Prize Courts (`merchant_prize_courts`) | Admiralty Prize Court* | II |  |
+| Trading Post (`merchant_trading_post`) | The Frontier Charter | II | claims land plots only |
+| Gryphon Riders (`bard_gryphon_riders`) | Gryphon Eyrie | II | withdrawal 25%, as the other riders: not in the spec's sheet |
+| Illusory Host (`bard_illusory_host`) | Mirror of a Thousand Faces | III | `UNIT_HOST_ILLUSIONIST` |
+| Lullaby of Ceridwen (`bard_lullaby_of_ceridwen`) | Ceridwen's Lute | II | the Lutist |
+| War Drums (`bard_war_drums`) | Drums of the Fearless | I | the War Drummer |
+| B15 Wardance (`bard_wardance`) | Court of Dancing Blades | II |  |
+
+**Exiled (50).** In the data, not in play; why, and what each could become: docs/EXILED_CARDS.md.
+
+| Card | Tier | Kind | As built |
+|---|---|---|---|
+| G07 Astral Leap (`sage_astral_leap`) | III | once a game | `cards/world_spells.rs` |
+| Mirror Colony (`sage_mirror_colony`) | III | once a game |  |
+| G12 The Patrian Awakening (`sage_patrian_awakening`) | III | once a game |  |
+| The Plagiarist's Lens (`sage_plagiarists_lens`) | III | once a game | -2 attitude from each holder, for good; pointless without the deck |
+| G10 Seal of Binding (`sage_seal_of_binding`) | III | once a game | `cards/world_spells.rs` |
+| G17 Starmetal Meteor (`sage_starmetal_meteor`) | II | once a game |  |
+| P16 Call of the Faithful (`prophet_call_of_the_faithful`) | III | once a game | `cards/world_spells.rs` |
+| P06 Call the Leviathan (`prophet_call_the_leviathan`) | II | once a game | a Kraken while a Leviathan lives; faith: the Octopus Overlords |
+| P19 The Fey Court Awakens (`prophet_fey_court`) | III | once a game | faith: the Fellowship of Leaves |
+| P18 Founding of the Dawn Knights (`prophet_dawn_knights`) | III | once a game | faith: the Order |
+| Judgment of Junil (`prophet_judgment_of_junil`) | II | once a game | 20 turns of truce (`Team::truce_until`); a war ends |
+| Rite of the Necropolis (`prophet_rite_of_the_necropolis`) | III | once a game | its cities start with two Pyre Zombies each |
+| Earthshaper's Decree (`engineer_earthshapers_decree`) | III | once a game | the Workers' builds that keep the plot's feature and resource |
+| Free City Charter (`engineer_free_city_charter`) | II | once a game | reworked: `guard_unit: UNIT_WALL_GUARD`, `guard_muster_change` 50, `defender_defense` 50; the city's guard squad is made again, whole, at once **(default)** |
+| Wake the Hill Clans (`engineer_wake_the_hill_clans`) | I | once a game | the hills: 6 or more within 3 plots of its first city |
+| M03 Bazaar of Wonders (`merchant_bazaar_of_wonders`) | III | once a game | `cards/world_spells.rs` |
+| Call the Aifon (`merchant_call_the_aifon`) | II | once a game | four Axemen and two Archers |
+| M07 The Condottieri Free State (`merchant_condottieri`) | III | once a game |  |
+| M19 Grand Order (`merchant_grand_order`) | III | once a game | `cards/world_spells.rs` |
+| M18 Mammon's Bargain (`merchant_mammons_bargain`) | II | once a game | `cards/world_spells.rs` |
+| Oath of Fealty (`merchant_oath_of_fealty`) | II | once a game | world spell at a player; not under No Vassal States |
+| M08 Purchase Charter (`merchant_purchase_charter`) | III | once a game | `cards/world_spells.rs` |
+| M09 Transmutation Charter (`merchant_transmutation_charter`) | II | once a game | `cards/world_spells.rs` |
+| B18 Anointed Champion (`bard_anointed_champion`) | II | once a game |  |
+| B06 Cultural Annexation (`bard_cultural_annexation`) | II | once a game | `cards/world_spells.rs` |
+| B13 Dragon's Oath (`bard_dragons_oath`) | III | once a game | Sylvarith in the capital, one in the world; Breath Fire is its own copy (no Dragon promotion, which gives Fear) |
+| B07 Legacy of Kings (`bard_legacy_of_kings`) | II | once a game |  |
+| B08 Masque of the Red Death (`bard_masque_of_the_red_death`) | III | once a game | `cards/world_spells.rs` |
+| B02 Sing the Stones (`bard_sing_the_stones`) | II | once a game | the City Ruins within 3 plots of the borders where a city may be founded |
+| The Usurper's Crown (`bard_usurpers_crown`) | III | once a game | world spell at a player |
+| Stoicism (`sage_stoicism`) | II | trimmed |  |
+| G14 Thunderhead Tower (`sage_thunderhead_tower`) | II | trimmed |  |
+| Agares's Well (`prophet_agares_well`) | II | trimmed |  |
+| P07 Golems of the Earthmother (`prophet_golems_of_the_earthmother`) | III | trimmed | faith: the Runes of Kilmorph |
+| P12 Pillar of Dawn (`prophet_pillar_of_dawn`) | III | trimmed | ritual, 500 hammers, each completion twice the last; faith: the Empyrean |
+| P17 Sanctified Steel (`prophet_sanctified_steel`) | II | trimmed | no religion needed in the city |
+| P04 Templar (`prophet_templar`) | II | trimmed | a promotion for Crusaders; faith: the Order |
+| Tidecall of Danalin (`prophet_tidecall_of_danalin`) | II | trimmed | ritual in a coastal city, 150 hammers, with a charge |
+| Wayside Shrines (`prophet_wayside_shrines`) | I | trimmed | heals as in a city; the +1 culture left out |
+| E10 Harbor Chain (`engineer_harbor_chain`) | II | trimmed |  |
+| E14 Moat (`engineer_moat`) | I | trimmed |  |
+| E11 Pioneers (`engineer_pioneers`) | I | trimmed | a national worker, 4, work rate 300 |
+| E05 Trench (`engineer_trench`) | I | trimmed |  |
+| Wheeled City (`engineer_wheeled_city`) | III | trimmed | not in the capital or a holy city |
+| M10 Admiralty (`merchant_admiralty`) | II | trimmed | ships trained in its city start with 5 experience, two picks |
+| M01 Gold Standard (`merchant_gold_standard`) | III | trimmed |  |
+| Academy of War (`bard_academy_of_war`) | II | trimmed | land units trained in its city start with 5 experience: both career choices at once |
+| B14 Last Stand Hymn (`bard_last_stand_hymn`) | II | trimmed |  |
+| Muster (`bard_muster`) | II | trimmed |  |
+| B11 The Unconquered City (`bard_unconquered_city`) | II | trimmed |  |
+
+**Magocracy** (G19, `sage_magocracy`) is a Government civic any civilization can adopt with Sorcery,
+since 2026-12-19: +10% research in all its cities, adepts at half cost, other units +25%.
+
+**Armageddon cards (16).** FFH2's five (Blight 30, the Four Horsemen 40-70, Hellfire 80, Wrath 90,
+Apocalypse 100) and eleven of this game's:
+
+| Card | Slot | As built |
 |---|---|---|
-| (the deck itself: deal, discover, once spells, targets, Armageddon deck) | | built |
-| E11 Pioneers | Engineer | built (a national worker, 4, work rate 300; +100% to the cities' crews from 2026-11-09 to 2026-11-28, docs/WORKS.md) |
-| M01 Gold Standard | Merchant | built |
-| M06 Beast Market | Merchant | built |
-| M10 Admiralty | Merchant | built (free picks: 5 experience, two promotions) |
-| G01 Elemental Foundry | Sage | built (300 hammers an elemental) |
-| G19 Magocracy | Government | Requires Sorcery. +10% research in all cities, −50% production cost for arcane units, +25% for other units. |
-| P07 Golems of the Earthmother | Prophet (Runes of Kilmorph) | built |
-| Trading Post | Merchant | built (II; claims land plots only) |
-| Font of Rebirth | Prophet [good or neutral] | built |
-| Spire of the Archmagi | Sage | built |
-| Academy of War | Bard | built (free picks: 5 experience, two promotions) |
-| Mana Grafting | Sage | removed: mana resource spheres are fixed |
-| Stoicism | Sage | built |
-| Maponos's Cradle | Prophet | built |
-| Agares's Well | Prophet [evil] | built (II) |
-| Paymaster | Merchant | built |
-| Muster | Bard | built (II) |
-| E07 Wall of the Kings | Engineer | built |
-| E10 Harbor Chain | Engineer | built |
-| E12 Siege Lines | Engineer | built |
-| E13 Powder Charge | Engineer | built (since 2026-11-30, next to a city at full war with living guards, the most then the first in direction order, the Charge is used up and every guard of the city is killed, no battle **(default)**; it breached the Sentinels before; its target text: `Requires a city at war with you next to the caster, with guards.`) |
-| M02 Prize Courts | Merchant | built |
-| P03 Hall of Judgment (Courts of Junil renamed) | Prophet | built |
-| Causeway | Engineer | built (a dam: ships cannot enter it; built by Work Boats) |
-| Canal Locks | Engineer | built |
-| Mountaineering | Engineer | built |
-| Ferries | Engineer | built |
-| Wheeled City | Engineer | built (not in the capital or a holy city) |
-| Forest Paths | Prophet | built |
-| Wayside Shrines | Prophet | built (the +1 culture left out) |
-| False Colours | Prophet | built (land battles only) |
-| G07 Astral Leap | Sage | built (world spell at a plot; batch B3, `cards/world_spells.rs`) |
-| G10 Seal of Binding | Sage | built (world spell at a unit; B3) |
-| B08 Masque of the Red Death | Bard | built (world spell at a city; B3) |
-| M08 Purchase Charter | Merchant | built (world spell at a city; B3) |
-| B06 Cultural Annexation | Bard | built (world spell at a city; B3) |
-| M09 Transmutation Charter | Merchant | built (world spell at a choice: plot and resource; B3) |
-| M03 Bazaar of Wonders | Merchant | built (world spell at a city of yours building the wonder; B3) |
-| P16 Call of the Faithful | Prophet | built (world spell; B3) |
-| M19 Grand Order | Merchant | built (world spell; B3) |
-| M18 Mammon's Bargain | Merchant | built (world spell; B3) |
-| G14 Thunderhead Tower | Sage | built (`sage_thunderhead_tower.jsonc`) |
-| G16 Arcane Fortress | Sage | built (`sage_arcane_fortress.jsonc`; `guard_ranged_resist` 50 since 2026-11-30) |
-| Elemental Forge (G09's rework) | Sage | built: the Fire Forge and the Storm Forge (`sage_elemental_forge.jsonc`) |
-| P01 Living Walls | Prophet (the Fellowship of Leaves) | built (`prophet_living_walls.jsonc`; since 2026-11-30 `guard_unit: UNIT_TREANT_GUARD`, its city's guards Treant Guards) |
-| P04 Templar | Prophet (the Order) | built: a promotion for Crusaders (`prophet_templar.jsonc`) |
-| P10 Herald of Agares | Prophet (the Ashen Veil) | built (`prophet_herald_of_agares.jsonc`) |
-| E04 Siege Ballista | Engineer | built (`engineer_siege_ballista.jsonc`) |
-| E05 Trench | Engineer | built (`engineer_trench.jsonc`) |
-| E14 Moat | Engineer | built (`engineer_moat.jsonc`) |
-| E15 Siege Colossus (the owner's rework) | Engineer | built (`engineer_siege_colossus.jsonc`; since 2026-11-30 its first pass is a plain BOMBARD, no "Sentinels first", with `damage_vs_guards` 100; its bombard still makes the city count as besieged until the city's next turn, cleared after the guards' step) |
-| B11 The Unconquered City | Bard | built (`bard_unconquered_city.jsonc`) |
-| B14 Last Stand Hymn | Bard | built (`bard_last_stand_hymn.jsonc`) |
-| B15 Wardance | Bard | built (`bard_wardance.jsonc`) |
-| Orrery of Ceridwen (DECKS.md 3.1) | Sage II | built: world wonder, `sage_orrery_of_ceridwen.jsonc`; sight 2, +2 research per 10 counter |
-| A01 The Wild Awakens (20) | Armageddon | built |
-| A02 The Sea Recedes (30) | Armageddon | built: the sea named at the reveal |
-| A09 Volcanic Spring (40) | Armageddon | built: the hills named at the reveal |
-| A11 Werewolf Moon (40) | Armageddon | built |
-| A33 The Blade Returns (50) | Armageddon | built |
-| A40 The Sky Falls (80) | Armageddon | built: Crater (half the land of each struck city's radius; unimprovable, unworkable) |
-| A49 The Long Night (100) | Armageddon | built: lasting |
-| (the decks' UI: a held card, Discover, cards in the help and the tech tree, card world spells, `cast_at` and target picks, the Armageddon deck in the HUD) | | built |
-| G17 Starmetal Meteor | Sage | built |
-| B07 Legacy of Kings | Bard | built |
-| B18 Anointed Champion | Bard | built |
-| G04 Evoker (`sage_evoker`) | Sage | built |
-| G05 Abjurer (`sage_abjurer`) | Sage | built |
-| G06 Spellsword (`sage_spellsword`: six promotions, one a unit) | Sage | built |
-| G18 Gravity Well (`sage_gravity_well`) | Sage | built |
-| P05 The Whisperer (`prophet_whisperer`) | Prophet | built |
-| P11 Halo (`prophet_halo`) | Prophet | built (a guard is a unit like any other for it since 2026-11-30, as for the Whisperer, the Last Stand Hymn, the Unconquered City and the Font of Rebirth) |
-| Spellbreaker (`sage_spellbreaker`) | Sage | built |
-| Contingency (`sage_contingency`: Strike and Recall, one held at a time) | Sage | built |
-| Battlemage (`sage_battlemage`) | Sage | built |
-| Lullaby of Ceridwen (`bard_lullaby_of_ceridwen`: the Lutist) | Bard | built |
-| Illusory Host (`bard_illusory_host`: `UNIT_HOST_ILLUSIONIST`) | Bard | built |
-| Familiars (`sage_familiars`) | Sage | built |
-| Homunculus Vats (`sage_homunculus_vats`: a spell promotion chosen when trained) | Sage | built |
-| B02 Sing the Stones (`bard_sing_the_stones`) | Bard | built (world spell; batch B7, `cards/world_spells_2.rs`): the City Ruins within 3 plots of the borders where a city may be founded |
-| B13 Dragon's Oath (`bard_dragons_oath`: `UNIT_SYLVARITH`) | Bard | built (world spell; B7): Sylvarith in the capital, one in the world; Breath Fire is its own copy (no Dragon promotion, which gives Fear) |
-| P06 Call the Leviathan (`prophet_call_the_leviathan`) | Prophet (the Octopus Overlords) | built (world spell at a coastal city; B7): a Kraken while a Leviathan lives |
-| Judgment of Junil (`prophet_judgment_of_junil`) | Prophet [good] | built (world spell at a player; B7): needs Orders from Heaven (the Scales of Junil's); a war ends; 20 turns of truce (`Team::truce_until`) |
-| Earthshaper's Decree (`engineer_earthshapers_decree`) | Engineer | built (world spell; B7): the Workers' builds that keep the plot's feature and resource |
-| The Second Sky (`sage_second_sky`) | Sage | built (national wonder, `reveals_sites`; B7): at completion; recon units trained there +1 sight |
-| The Plagiarist's Lens (`sage_plagiarists_lens`) | Sage | built (world spell at a choice; B7): a once-a-game spell, not a national building; -2 attitude from each holder, for good (no 50-turn timer) |
-| Weather Engine (`engineer_weather_engine`) | Engineer | built (ritual, 300, with a charge; B7): Blizzard, Storm, Fog |
-| Tidecall of Danalin (`prophet_tidecall_of_danalin`) | Prophet | built (ritual in a coastal city, 150, with a charge; B7) |
-| P12 Pillar of Dawn (`prophet_pillar_of_dawn`) | Prophet (the Empyrean) | built (ritual, 500, each completion twice the last; B7) |
-| G12 The Patrian Awakening | Sage | built (batch B4) |
-| P18 Founding of the Dawn Knights | Prophet | built (batch B4) |
-| P19 The Fey Court Awakens | Prophet | built (batch B4) |
-| M07 The Condottieri Free State | Merchant | built (batch B4) |
-| Free City Charter (reworked) | Engineer | built (batch B4; since 2026-11-30 its building has `guard_unit: UNIT_WALL_GUARD`, `guard_muster_change` 50 (a guard every turn) and `defender_defense` 50, and the spell makes the new Free City's guard squad again, whole, of Wall Guards at once, besieged or not **(default)**; since 2026-12-06 a new civilization's city (a flip) gets a whole squad in any case, docs/SIEGES.md; its garrison transfer never moves guards) |
-| Mirror Colony | Sage | built (batch B4) |
-| Rite of the Necropolis | Prophet [evil or neutral: `card_block_alignment` good] | built (batch B8; its cities start with two Pyre Zombies each) |
-| Wake the Hill Clans | Engineer | built (batch B8; the hills: 6 or more within 3 plots of its first city) |
-| The Usurper's Crown | Bard | built (batch B8; world spell at a player) |
-| Oath of Fealty | Merchant | built (batch B8; world spell at a player; not under No Vassal States) |
-| Call the Aifon | Merchant | built (batch B8; four Axemen and two Archers) |
-| A04 The Scaled Kingdom (30) | Armageddon | built (batch B8) |
-| A06 The Brood (30, 50) | Armageddon | built (batch B8; not played without barbarians) |
-| A22 The Falling of the Wings (60) | Armageddon | built (batch B8; replaced Court of Mammon 2026-12-05: the Scorched Host, beside the civilization with the most holy cities; no tie to the Infernal Pact) |
-| The Sundering (90) | Armageddon | built (the owner's design, 2026-11-08; `doom_sundering.jsonc`: the 210 preferred minor leaders first (section 4), then six invented minor leaders and 18 of FFH2's scenario leaders repurposed; the card-born civilizations do not split) |
-| P17 Sanctified Steel (`prophet_sanctified_steel`) | Prophet | built (no religion needed in the city) |
-| Shieldbearer (`engineer_shieldbearer`) | Engineer | built |
-| Fire Arrows (`engineer_fire_arrows`) | Engineer | built |
-| War Drums (`bard_war_drums`: the War Drummer) | Bard | built |
-| Leviathan Harpoons (`merchant_leviathan_harpoons`) | Merchant | built (the large ships are the tier 4 ones, the Man-o-War and the Queen of the Line) |
-| Runeguard (`engineer_runeguard`) | Engineer | built (`battle_immune`; FFH2's `immune_to_magic` is still map only) |
-| Witch-Hunter (`prophet_witch_hunter`) | Prophet | built |
-| Gryphon Riders (`bard_gryphon_riders`) | Bard | built (withdrawal 25%, as the other riders: not in the spec's sheet) |
-| The Gilded Legion (`merchant_gilded_legion`) | Merchant | built (the choice is a spell of a unit in the city) |
-| Cairn Golem (`engineer_cairn_golem`: Raise the Cairn) | Engineer | built (the Cairn's `engagement_defense` 75 and no Sentinel since 2026-11-30 **(default)**) |
-| Automatons (`engineer_automatons`) | Engineer | built (without the spec's supply part: the game has no supply rule) |
-| Bastion (`engineer_bastion`) | Engineer | built (+50% defence for the defenders when its plot is attacked, `battle_defender_defense`, not in its stack's attacks; two Sentinels until 2026-11-30) |
-| Lantern of Lugus (`prophet_lantern_of_lugus`: the Dawnbringer) | Prophet | built (no Glare; an archer's rows and levers, its shots holy) |
+| A01 The Wild Awakens | 20 | |
+| A02 The Sea Recedes | 30 | the sea named at the reveal |
+| A04 The Scaled Kingdom | 30 | a new civilization |
+| A06 The Brood | 30, 50 | nests, then a civilization; not played without barbarians |
+| A09 Volcanic Spring | 40 | the hills named at the reveal |
+| A11 Werewolf Moon | 40 | |
+| A33 The Blade Returns | 50 | |
+| A22 The Falling of the Wings | 60 | the Scorched Host, beside the civilization with the most holy cities; the Court of Mammon until 2026-12-05 |
+| A40 The Sky Falls | 80 | Crater: half the land of each struck city's radius, unimprovable and unworkable |
+| The Sundering | 90 | the owner's design of 2026-11-08 (section 4) |
+| A49 The Long Night | 100 | lasting |
 
 ## 6. New civilizations
 
 `world::birth(g, &Birth)` gives a new civilization a player slot mid-game and returns it; the
 cards of batches B4 (`cards/new_civs.rs`) and B8 (`cards/new_civs_2.rs`, the Armageddon cards'
-too) use it, and later cards can.
+too) use it, and later cards can. In play today only the Armageddon deck births them: the Scaled
+Kingdom, the Brood, the Scorched Host and the Sundering's factions. The eight cards whose founder
+gets a new civilization, and the Usurper's Crown, are exiled; what this section says of founders and
+vassals is their rule.
 
 - **The slot:** a new one, after every existing id, the barbarian's included
   (`Game::add_player_slot`, docs/ARCHITECTURE.md, "Players added mid-game"; `world::next_player`

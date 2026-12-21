@@ -1,43 +1,133 @@
 # Decks: secret techs and the Armageddon deck
 
-**Status: design; the approved cards are built** (2026-12-10: 104 great-person cards and 11 new
-Armageddon cards beside FFH2's five; the religion batch of section 14 and Vendetta are not). The decks as built, and
-each card's status: `docs/CARDS.md`. Ideas to choose from, not a spec. The
-numbers are placeholders. Each card and crisis carries an *Expert* line: how a strong player uses
-it. That line is the test for strategy relevance, and later the AI's brief (CLAUDE.md, "AI
-changes"). If an entry has no expert line that differs from a novice's, it does not belong in
-the deck.
+This is the design record of the two decks: every idea, the owner's verdicts and the principles drawn
+from them, round by round, from 2026-11-07. **It is not a list of what is in the game.** The next
+two sections are; anything named below them and absent from their lists was never built, or was cut.
+The rules and each card's exact form are in docs/CARDS.md, and a card's present text is the `help` in
+its file in `data/json/cards/`. Numbers and bands below are the drafts' (a unit sheet's hit points are
+about twice the built ones, and some cards were built a tier higher).
 
-Settled in discussion so far:
+## The deck as built
 
-- A great person is born with one secret tech, which the player sees at birth. Discovering it is
-  a new great-person ability next to the current ones.
-- There are five suits, one per great person that specialists produce: Sage, Prophet, Engineer,
-  Merchant, Bard. Great Commanders are left out for now.
-- The Armageddon counter becomes a deck of crises triggered at thresholds.
-- The random events and crime are to be scrapped. The event machinery stays for the triggers
-  that rules code fires (Armageddon, the Adaptive and Insane traits, lair outcomes, ...).
-- New rules may be drafted; spawning civs and revolutions are in scope.
-- Unrest is worth having, and what raises and lowers it is mostly specific to each
-  civilization (section 5).
-- The Balseraphs' first split-off civ is Balseraphs, led by Somehow Also Perpentach.
-- Vendetta (section 6.2) is liked: keep it.
+**There is no great-person deck any more.** Its cards were built by 2026-11, drawn by great people
+and discovered as secret techs. On 2026-12-17/18 that vehicle was dropped: the persistent cards
+became the **Wonders** that barbarian strongholds hold, one a stronghold, and whoever holds the city
+has the card (docs/CARDS.md, section 1). Great people carry no cards, and suits, draws, discovery,
+alignment limits and "one civ in the world holds it for good" are history. The bands I to III live on
+as the tier of the stronghold.
+
+Of the 104 cards built, **53 are in play**, **50 are exiled** (in the data, unreachable: the 30
+one-shot world spells and new civilizations, and 20 trimmed as weak or ill-suited to a city that can be
+taken; docs/EXILED_CARDS.md), and **Magocracy** is an ordinary government civic at Sorcery. Below, by
+the suit they were drafted in, with the tier and, in italics, the name on the map where it differs:
+
+**Sage**
+- I: Familiars (*Garden of Familiars*), Homunculus Vats, The Second Sky (*Dome of the Second
+  Sky*).
+- II: Abjurer (*Sanctum of Abjuration*), Contingency (*Codex of Contingencies*), Elemental Forge
+  (*Anvil of Fire and Storm*), Elemental Foundry, Evoker (*Tower of Evocation*), Gravity Well
+  (*The Great Lodestone*), Orrery of Ceridwen, Spellbreaker (*Blade of Dispelling*), Spellsword
+  (*Spellsword Academy*), Spire of the Archmagi.
+- III: Arcane Fortress, Battlemage (*College of Battle Magic*).
+- Exiled: Astral Leap, Mirror Colony, The Patrian Awakening, The Plagiarist's Lens, Seal of
+  Binding, Starmetal Meteor, Stoicism, Thunderhead Tower.
+
+**Prophet**
+- I: Forest Paths (*Labyrinth of the Wilds*), Lantern of Lugus, Maponos's Cradle.
+- II: False Colours (*Hall of False Banners*), Font of Rebirth (*Chalice of Rebirth*), Hall of
+  Judgment (*Junil's Hall of Mercy*), Halo (*Halo of Resurrection*), Living Walls, The Whisperer
+  (*Shrine of Whispers*), Witch-Hunter (*Witch Hunters' Lodge*).
+- III: Herald of Agares (*Gate of Agares*).
+- Exiled: Agares's Well, Call of the Faithful, Call the Leviathan, The Fey Court Awakens, Founding
+  of the Dawn Knights, Golems of the Earthmother, Judgment of Junil, Pillar of Dawn, Rite of the
+  Necropolis, Sanctified Steel, Templar, Tidecall of Danalin, Wayside Shrines.
+
+**Engineer**
+- I: Cairn Golem (*Quarry of Walking Stones*), Causeway (*Giant's Causeway*), Ferries (*The
+  Ferryman's Bell*), Fire Arrows (*Brazier of the Archers*).
+- II: Canal Locks (*The Great Locks*), Mountaineering (*Stairway to the Peaks*), Runeguard
+  (*Citadel of Runes*), Shieldbearer (*Hall of Shields*), Siege Ballista (*Great Ballista Works*),
+  Siege Lines (*Siege Engineers' Guild*), Wall of the Kings.
+- III: Automatons (*Clockwork Foundry*), Bastion (*Bastion Workshop*), Powder Charge (*Sappers'
+  Powder Mill*), Siege Colossus (*Forge of the Colossus*), Weather Engine (*Tower of Storms*).
+- Exiled: Earthshaper's Decree, Free City Charter, Harbor Chain, Moat, Pioneers, Trench, Wake the
+  Hill Clans, Wheeled City.
+
+**Merchant**
+- I: Beast Market (*The Wild Menagerie*).
+- II: Leviathan Harpoons (*Harpoon of the Deep*), Prize Courts (*Admiralty Prize Court*), Trading
+  Post (*The Frontier Charter*).
+- III: The Gilded Legion (*Gilded Legion Hall*), Paymaster (*Mercenaries' Treasury*).
+- Exiled: Admiralty, Bazaar of Wonders, Call the Aifon, The Condottieri Free State, Gold Standard,
+  Grand Order, Mammon's Bargain, Oath of Fealty, Purchase Charter, Transmutation Charter.
+
+**Bard**
+- I: War Drums (*Drums of the Fearless*).
+- II: Gryphon Riders (*Gryphon Eyrie*), Lullaby of Ceridwen (*Ceridwen's Lute*), Wardance (*Court
+  of Dancing Blades*).
+- III: Illusory Host (*Mirror of a Thousand Faces*).
+- Exiled: Academy of War, Anointed Champion, Cultural Annexation, Dragon's Oath, Last Stand Hymn,
+  Legacy of Kings, Masque of the Red Death, Muster, Sing the Stones, The Unconquered City, The
+  Usurper's Crown.
+
+What each Wonder gives: docs/STRONGHOLD_WONDERS.md.
+
+## The Armageddon deck as built
+
+In play, unchanged by the end of the great-person deck. One card a slot is dealt on the first turn,
+shown when the counter is within 5 of the slot, and played when the counter reaches it (docs/CARDS.md,
+section 4):
+
+| Slot | Cards (one is dealt) |
+|---|---|
+| 10 | none |
+| 20 | The Wild Awakens |
+| 30 | Blight; The Sea Recedes; The Scaled Kingdom; The Brood (again at 50) |
+| 40 | The Four Horsemen (again at 50, 60 and 70); Volcanic Spring; Werewolf Moon |
+| 50 | The Blade Returns |
+| 60 | The Falling of the Wings (the Scorched Host; the Court of Mammon until 2026-12-05) |
+| 70 | none but the Horsemen's last stage |
+| 80 | Hellfire; The Sky Falls |
+| 90 | Wrath; The Sundering |
+| 100 | Apocalypse; The Long Night |
+
+Five are FFH2's (Blight, the Horsemen, Hellfire, Wrath, Apocalypse). Built and then cut by the owner
+(2026-11-08): The Godless Age, The Gathering, The Twilight of the Gods, The Lairs Deepen, The Second
+Sun. No other Armageddon card in this file or in docs/DECKS_ROUND8.md was built.
+
+## How to read the rest
+
+| Section | What it is now |
+|---|---|
+| 1, 2 | Levers and themes: a catalogue of ideas. Unrest, revolutions and leader succession were never built |
+| 3 | The first 94 cards. 30 were built, three of them reworked under another name |
+| 4 | The first 36 Armageddon cards. Only the Sundering was built, to another design |
+| 5 | Unrest by civilization: not built |
+| 6 | Timed statuses, history counters, schedules and hooks as general systems: not built. Of the cards, only Contingency |
+| 7, 9.4, 10, 11.3 | The owner's verdicts and the 34 principles: still the guide for a new card |
+| 8 | Succession: not built |
+| 9.1-9.3 | The pool of 2026-11-07, before the last three rounds: superseded by the lists above |
+| 11 | 30 cards and 5 crises: only the Illusory Host was built |
+| 12, 13 | 20 cards: built, but the Charter of the Free Peoples and the Ritual Circle (out) |
+| 14 | The religion batch: not built, but the reworked Free City Charter |
+| 15 | Ideas from unused mechanics: only Leviathan Harpoons was built |
+| 16 | Round 8, in docs/DECKS_ROUND8.md: the owner's 54 cards were built, and 15 Armageddon cards, five of them cut since |
+
+Decisions from the first discussions that still hold:
+
+- The Armageddon counter is a deck of crises triggered at thresholds.
+- The random events and crime are gone. The event machinery stays for the triggers that rules code
+  fires (Armageddon, the Adaptive and Insane traits, lair outcomes, ...).
+- A card is a tech that cannot be researched or traded, and its content gates on it through
+  `prereq_tech`. Each card also *needs* an ordinary tech (the "needs" line in the drafts); as a
+  Wonder it asks for none, but what it unlocks may have requirements of its own.
 - **Self-contained payoffs** (section 7): a card's or crisis's effect on the player's decisions
   must not rest chiefly on how other civs respond, since the AI may or may not respond
   reasonably.
-
-Proposed then, and since built as docs/CARDS.md section 1 says:
-
-- One world deck. A card leaves the deck only when it is discovered. A card whose great person
-  is used another way or dies goes back into the deck.
-- A card is a tech that cannot be researched or traded (`disable`, `trade: false`), granted with
-  `team_set_has_tech`. Its content gates on it through `prereq_tech`.
-- Every card *needs* an ordinary tech for its content (the "needs" line). Knowing the card at
-  birth then pulls research toward that tech.
-- A card is drawn from its suit, filtered by alignment and state religion where the card says
-  so, from the lowest band (I, II, III) that still holds such cards. (As designed it was the
-  player's era band; eras went on 2026-11-10: docs/CARDS.md. As built, a religion card is drawn
-  whatever the drawer's religion: section 14, the seventh round.)
+- Each card and crisis carries an *Expert* line: how a strong player uses it. An entry with no
+  expert line that differs from a novice's does not belong.
+- Liked and not built: Vendetta (section 6.2; not in deck cards, section 11.3), and Balseraph rebels
+  led by Somehow Also Perpentach (section 5.3).
 
 ---
 
@@ -162,7 +252,7 @@ exists. **(new)** marks a lever the engine does not have yet.
 
 - Traits, including Adaptive (choose a trait periodically) and Insane (traits reshuffled): the
   machinery to swap traits exists.
-- Alignment (good, neutral, evil, and shifts); state religion; civics (31: their anger,
+- Alignment (good, neutral, evil, and shifts); state religion; civics (32: their anger,
   upkeep, prerequisites, `block_alignment`, `prereq_war`, hidden civics).
 - Golden ages; anarchy; gold; research modifiers; the great-people threshold; upkeep; maximum
   cities.
@@ -190,7 +280,8 @@ exists. **(new)** marks a lever the engine does not have yet.
 - Mid-game players added (`addPlayer`: Hyborem, Basium, the crusade Hosts).
 - Barbarians: animals, lairs, barbarian heroes (Orthus, the Sailor's Dirge), world units
   (Acheron, the Horsemen).
-- World wonders; world spells; the Tower of Mastery and the Altar (not pursued by the AI).
+- World wonders; world spells; the Tower of Mastery and the Altar (lifeboats
+  since 2026-12-06: docs/ARMAGEDDON_ENDING.md).
 - **New**:
   - **culpability**: each player's net share of the counter's rise;
   - per-city history (units killed defending it, its razings);
@@ -213,6 +304,9 @@ lanes; XP shared per kill. **New**: weather on the battlefield, decoys, a side's
 that build as units fall).
 
 ### 1.9 New rules: civs born mid-game, and revolutions (draft)
+
+*Status:* a civilization can be born mid-game (`world::birth`, docs/CARDS.md section 6: arrival,
+release and secession by a card). Unrest, revolts and governors' loyalty were not built.
 
 The engine already adds players mid-game (Hyborem, Basium, the crusade Hosts), and the AI plays
 any civilization. These two rules turn that into a lever cards and crises can call.
@@ -487,6 +581,15 @@ Go wide; any of these can carry a card or a crisis.
 ---
 
 ## 3. The great-person deck (66 cards)
+
+*Status:* the first drafts, with section 3.6's 28. Built under these names: the Second Sky, Familiars,
+Homunculus Vats, the Orrery, the Plagiarist's Lens; Maponos's Cradle, the Lantern of Lugus, Agares's
+Well, Tidecall; the Cairn Golem, Causeway, Canal Locks, the Weather Engine, the Bastion, the Wheeled
+City, Automatons, the Free City Charter; the Paymaster; War Drums, the Lullaby, the Illusory Host;
+Stoicism, Muster, Mountaineering, Ferries, Forest Paths, Wayside Shrines. Built reworked: the Scales of
+Junil as Judgment of Junil, the Masks of Esus as False Colours, the Mirror Kingdom as Mirror Colony.
+Mana Grafting was built and removed. Nothing else here was built. Which of these are in play:
+"The deck as built", above.
 
 Section 7 reworks or cuts the cards whose payoff rested on how rivals respond.
 
@@ -890,14 +993,13 @@ the far city with the foreign culture.
 ### 3.6 Capabilities and civics (28)
 
 These cards work the way existing techs do: Construction gives bridges and irrigation,
-Cartography map trading and open borders, Honor defensive pacts, Code of Laws vassals (Feudalism until 2026-11-28), Drama the
-commerce slider, and techs unlock civics. Each card here unlocks a capability or a civic. A
-civic behind a card is held by one civ in the world, since the card leaves the deck: this game,
-only one empire has a Satrapy.
+Cartography map trading and open borders, Honor defensive pacts, Code of Laws vassals, Drama the
+commerce slider, and techs unlock civics. Each card here unlocks a capability or a civic.
 
-Today there are five civic options with 31 civics, three processes (Wealth, Research,
-Culture), two hurries (population, gold) and one espionage mission (See Demographics). Each of
-those is a slot these cards can fill.
+Of the 28 cards, six were built (Stoicism, Muster, Mountaineering, Ferries, Forest Paths, Wayside
+Shrines), and three of those are in play as Wonders: Mountaineering, Ferries and Forest Paths. No
+card in play unlocks a civic. The game has five civic options with 32 civics (Magocracy among them),
+three processes (Wealth, Research, Culture) and two hurries (population, gold).
 
 **Civics**
 
@@ -1076,10 +1178,10 @@ Built on a road: +1 culture to the city that works it. Units passing heal 10%.
 
 ### 4.1 How it runs (proposal)
 
-*Status 2026-12-10:* built as docs/CARDS.md section 4 says: the slots, the deal on the first
-turn, the reveal within 5, the Orrery's sight and the firing. Not built: lingering cards,
-culpability, and Pestilence (FFH2's events are five cards: Blight, the Four Horsemen as one
-chain, Hellfire, Wrath, Apocalypse).
+*Status:* the slots, the deal on the first turn, the reveal within 5, the Orrery's sight and the
+firing are built (docs/CARDS.md section 4). Not built: lingering cards, culpability, Pestilence, and
+every new card of sections 4.2 to 4.5 but the Sundering, which the owner redesigned on 2026-11-08 (at
+90, by size and distance, without Unrest). The cards in play: "The Armageddon deck as built", above.
 
 - **Slots.** One every 10 points: 10, 20, ... 90, and 100 for the ending.
 - **The draw.** At game start, one card per slot is drawn face down from the cards allowed at
@@ -1352,6 +1454,8 @@ units over buildings.
 
 ## 5. Unrest by civilization
 
+*Status:* not built. The owner parked Unrest on 2026-11-07 (section 9.4).
+
 ### 5.1 How it works (proposal)
 
 - The core of section 1.9 applies to every civ. On top of it, each civilization has its own
@@ -1564,6 +1668,10 @@ parent.
 ---
 
 ## 6. What the four general mechanisms make possible
+
+*Status:* not built as general systems, nor are the systems of 6.2 and the cards of 6.4 and 6.5, but
+Contingency. The third round of verdicts (section 10.2a) turned against new trackers and recurring
+effects.
 
 The four mechanisms of section 1.10: timed statuses, history counters, scheduled effects, hooks.
 
@@ -2083,7 +2191,7 @@ calculate, not modelling what other AIs will do.
 
 ## 8. Succession, the integrated version (draft)
 
-*Status 2026-12-10:* not built. Its heirs rest on governors as characters, which are gone:
+*Status:* not built. Its heirs rest on governors as characters, which are gone:
 the bench, profiles and traits were replaced on 2026-11-10 and named governors removed on
 2026-11-18 (docs/GOVERNORS.md); a governor now has no name and no trait. Unrest (section 1.9)
 was not built either.
@@ -2190,8 +2298,9 @@ respond (section 7), and visible before it bites. Where section 7 reworked a car
 reworked card. Cut cards are left out. The five flagged as depending on an AI are listed at the
 end. Band: I Ancient, II Classical, III Medieval.
 
-*Status 2026-12-10:* the pool as of the 2026-11-07 rounds, before round 8 (section 16); which
-cards were built, and how they changed, is docs/CARDS.md section 5.
+*Status:* history. This is the pool as of 2026-11-07, before the later verdicts (9.4, 10.2, 10.2a,
+10.4) and round 8 (section 16) cut most of it. What was built is in "The deck as built", above, and
+docs/CARDS.md section 5.
 
 ### 9.1 Great-person cards (109)
 
@@ -2493,6 +2602,10 @@ Engineer, Merchant, Bard and Armageddon cards beyond section 10.1: not yet revie
 
 ## 10. What makes a card good (from the owner's verdicts)
 
+*Status:* the principles still hold. They were written for a card that costs a great person
+(principles 2 and 23); a card is now won with a stronghold, lasts while the city is held, and can
+be taken with it, so a one-off world spell no longer fits the vehicle (docs/EXILED_CARDS.md).
+
 1. **A card is a spec, not a pitch.** It names its vehicle (unit, promotion, building,
    improvement, civic, process, spell), its numbers, its targets and its scope (Forest Paths:
    inside your borders). Every noun is defined: a Windcaller or a Saint that is only a name is
@@ -2581,7 +2694,8 @@ Engineer, Merchant, Bard and Armageddon cards beyond section 10.1: not yet revie
     need balancing later (Wardance).
 34. **Cards never alter the victory conditions** (the owner's rule, 2026-11-08). Whatever a card
     produces (vassals, cities, land, population) counts normally toward every victory; a card is
-    not balanced by exempting its results from one.
+    not balanced by exempting its results from one. The one exception, since 2026-12-05, is the
+    Scorched Host, which wins the Armageddon ending the demonic way only.
 
 ### 10.1 What the principles predict for the unreviewed cards
 
@@ -2805,6 +2919,8 @@ Confidence: H high, M medium, L low. Numbers are the principles of section 10.
 
 ## 11. A batch in the favoured shapes (fourth round, draft)
 
+*Status:* of these only the Illusory Host was built (it is in play).
+
 Every card here is a promotion, a unit, a building, an improvement, a spell, a ritual or a
 one-off world spell. A few change the diplomatic landscape. All of them:
 - use no push-button cooldowns and no new trackers;
@@ -2967,6 +3083,10 @@ one-off world spell. A few change the diplomatic landscape. All of them:
 
 ## 12. Review batch 1 (10 cards, 2026-11-07)
 
+*Status:* all built but the Charter of the Free Peoples (out). In play: Gryphon Riders, Shieldbearer,
+the Spire of the Archmagi, Battlemage, the Gilded Legion, the Trading Post (tier II now), the Font of
+Rebirth. Exiled: the Rite of the Necropolis, Wake the Hill Clans.
+
 Stat scale for reference: Champion 120 HP / 60 attack / 60 defence; Paladin 110 / 110; Hill
 Giant (large) 180 HP / 70 / 70; Archmage magic 55; Acheron 190 / 190.
 
@@ -3068,6 +3188,10 @@ Clan of Embers' world spell For the Horde, which turns barbarians to the Clan's 
 
 ## 13. Review batch 2 (10 cards)
 
+*Status:* all built but the Ritual Circle (out). In play: the Runeguard, the Witch-Hunter,
+Spellbreaker, Fire Arrows. Exiled: the Usurper's Crown, the Oath of Fealty, Earthshaper's Decree, the
+Academy of War, Call the Aifon.
+
 **1. The Usurper's Crown** · Bard · III · needs Rage · world spell
 - **Requires:** a civ you have met with 8 or more cities.
 - **Effect:** the third of that civ's cities farthest from its capital (at least 2), with the
@@ -3137,6 +3261,10 @@ per civ)
 - **Expert:** take early walled cities without siege engines.
 
 ## 14. Review batch 3: the religions (10 cards)
+
+*Status:* none of the ten was built. The reworked Free City Charter at the end was, and is exiled. The
+rule that a religion's card spreads its faith to three of your cities lives on in the Wonders with a
+faith (docs/CARDS.md, section 1).
 
 Each card needs the named state religion to be drawn and used, unless it says "any". It draws on
 that religion's own flavor and content.
@@ -3250,6 +3378,8 @@ enforcement: permanent war or peace, and a city made unattackable for decades.
 
 ## 15. Concepts from mechanics no card uses yet
 
+*Status:* only Leviathan Harpoons was built (it is in play).
+
 What the game already has and the decks have not touched:
 - 23 equipment items (Godslayer, Orthus's Axe, Crown of Akharien, Rod of Winds, potions, ...);
 - 6 lair types that spawn units (Barrow: skeletons; Bear and Lion Dens; Goblin Fort; Ruins:
@@ -3340,8 +3470,10 @@ double damage against summoned units still applies inside battles.
 
 The candidates, the three reviews' findings and the verdicts are in `docs/DECKS_ROUND8.md`
 (section C).
-- **Great-person cards:** 58 of 100 survive, ranked A (16), B (29) and C (13).
-- **Armageddon cards:** 19 of 50 survive.
+- **Great-person cards:** 58 of 100 survived the review, ranked A (16), B (29) and C (13); the owner
+  kept 54, all built. 20 are in play, 33 are exiled, and Magocracy is a civic.
+- **Armageddon cards:** 19 of 50 survived; the owner kept 15, all built; ten are in play and five
+  were cut.
 
 Its rules for the decks (C.3) apply to every card here as well:
 - a card's world spell is its own one-off;
@@ -3350,7 +3482,7 @@ Its rules for the decks (C.3) apply to every card here as well:
 - few fortress buildings;
 - one Fear card;
 - no invisible stacks on the map;
-- naval cards are fine (the owner: an AI sprint will give the AI naval combat, later);
+- naval cards are fine (the owner);
 - every card checked against the civ world spells and existing content;
 - regions defined as connected groups of plots;
 - "a level" means the XP for the next level.

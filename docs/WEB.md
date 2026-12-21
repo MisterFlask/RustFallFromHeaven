@@ -3,11 +3,12 @@
 **Play: https://misterflask.github.io/RustFallFromHeaven/**
 (the classic rules, before the sweeping rules changes: https://misterflask.github.io/RustFallFromHeaven/classic/)
 
-The browser client of `ffh-play` (docs/HUMAN.md) with the whole game engine compiled to
+The browser client of `ffh-play` (docs/HUMAN.md; the game's title there is *Erebus Goes To Hell*)
+with the whole game engine compiled to
 WebAssembly, served as plain files from GitHub Pages: nothing to download or install, no server.
 The page is the same client `ffh-play serve` serves; the game runs in a Web Worker in the page.
-CI rebuilds and redeploys the site on every push to `master` (except pushes that touch only `anim-sprint/`)
-(below), so the site follows master.
+CI rebuilds and redeploys the site on every push to `master` (except pushes that touch only
+`anim-sprint/`) (below), so the site follows master.
 
 ## How it works
 
@@ -45,7 +46,7 @@ and the last autosave can be loaded.
 it (`ffh-web build ...` in the console).
 
 **Engagement combat** (docs/ENGAGEMENTS.md, formation battles) plays on the site as on the native
-server: its command (`engage`, with the plan's formation) and queries (`engage_preview`, whose
+server: its command (`engage`, with the plan's squad) and queries (`engage_preview`, whose
 forecast plays the battle many times in the engine, `battle_log`, `battle_reports`, the `combat`
 query's engagement fields; docs/HUMAN.md lists them) go through the web host's `POST /api` like
 every other request, and the battle screens (the plan, the watched battle, the report) are client
@@ -69,8 +70,10 @@ OUT/coi-sw.js         the isolation service worker (at the root: its scope is th
 OUT/.nojekyll
 ```
 
-About 7 MB on disk; a first visit downloads the engine (1.5 MB) and the data (1.1 MB), compressed,
-plus the client and the art.
+The client and its art are about 144 MB on disk in nearly 8,000 files (`export-site`, 2026-12-21;
+about 7 MB before the HD-2D art), most of it unit poses, animations and the renderers' sprites. A
+first visit downloads the engine (1.5 MB when the site was first measured) and the data (1.5 MB),
+compressed, plus the client and the art.
 
 ## Build and test locally
 
@@ -109,7 +112,9 @@ anything outside `anim-sprint/`, and by hand (Actions -> "ffh2-rs web" -> Run wo
 5. **deploy**: after **pages** and **test**, `actions/deploy-pages` to the `github-pages` environment; only for `master` (a run
    by hand on another branch builds the site and runs the gate without deploying it).
 
-No job runs a browser. Runs are serialized (concurrency group `pages`, a newer push waits). A full run takes a few
+No job runs a browser: the browser smoke tests were removed at the owner's request on 2026-12-18,
+so nothing opens the page before a deploy. Runs are serialized (concurrency group `pages`, a newer
+push waits). A full run takes a few
 minutes (no cargo cache: with no external crates, a fresh checkout rebuilds every crate anyway).
 
 **The classic site.** The game as it was before the sweeping rules changes stays playable at
@@ -132,7 +137,8 @@ repository needs a paid plan; on a public one it is free.
 
 ## Measured
 
-In headless Chromium (software rendering, this repository's 4-core container), the engine is ready
+Measured when the site was built, before the browser scripts were removed: in headless Chromium
+(software rendering, this repository's 4-core container), the engine is ready
 about a second after the page; a new game starts in under a second; 200 turns of AI autoplay on a
 large map with 8 AI civilizations take 9 s and 400 turns on a huge map with 12 take 62 s (about
 1.5-2x native), with no stack overflow; a keep/raze decision raised by a capture is answered on

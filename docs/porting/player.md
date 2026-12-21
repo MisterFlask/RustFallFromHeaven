@@ -1,5 +1,12 @@
 # CvPlayer port map (`crates/ffh-core/src/player/`)
 
+**What this map is for today.** It records where each C++ function went when the rules were
+ported. The code is no longer kept parallel to the C++: a rule may have changed under the same
+name, so read the Rust for what the game does now and `docs/PORTING.md` ("Changes from FFH2") for
+what changed. Use this map to find a rule's FFH2 origin, or a C++ name's Rust counterpart; a row
+marked "removed" says why the function is gone. This game's own modules are not in it
+(`docs/ARCHITECTURE.md`, "Systems beyond FFH2").
+
 Source: FFH2 0.41 `CvGameCoreDLL/CvPlayer.cpp` (23,639 lines) and the player-level `CvPlayerAI` functions
 rules code calls. Line numbers refer to those files.
 
@@ -78,7 +85,7 @@ world rituals, the fallen, ...).
 
 AI decisions called by CvPlayer (`AI_conquerCity`, `AI_chooseResearch`, `AI_chooseFreeTech`, `AI_chooseEvent`,
 `AI_diploVote`, `AI_*Trade` denials, `AI_unitValue`, `AI_foundValue`, ...) go through
-`self.controller(p)` or are omitted with a `// AI:` comment, per CLAUDE.md.
+`self.controller(p)` or are omitted with a `// AI:` comment (docs/PORTING.md, "Porting conventions").
 
 ## `player/mod.rs` -- 763 C++ lines
 
@@ -532,7 +539,9 @@ Contact, diplomacy events, trade items/denials, deals, bonuses, foreign trade, C
 
 ## `player/events.rs` -- 2808 C++ lines
 
-Random events: triggered data, weights, options, costs, quests/expiry, event bookkeeping.
+Random events: triggered data, weights, options, costs, quests/expiry, event bookkeeping. No event is
+rolled for any more (docs/PORTING.md, "No random events"): `player_do_events` fires only the triggers
+of weight -1, and rules code its own.
 
 | Rust | C++ | C++ lines | count | status |
 |---|---|---|---:|---|

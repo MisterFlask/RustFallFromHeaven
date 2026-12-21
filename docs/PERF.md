@@ -12,10 +12,12 @@ docs/AI.md), `ffh-stress`, `ffh-play soak`, and the AI turns of the browser clie
    again, is fine. `tools/agents/perf-ab.sh same` shows whether and where games differ, when that
    is useful to know (docs/AGENTS.md, "Performance A/B").
 2. **`&self` is pure.** Code reached through `&Game` writes no game state (the path finders are
-   scratch storage, not saved, and ffh-core keeps no caches written by reads; path.rs, "No
-   reuse"), so skipping, adding or reordering a read changes nothing else. Keep it that way: a
+   scratch storage, not saved; path.rs, "No reuse"), so skipping, adding or reordering a read
+   changes nothing else. Keep it that way: a
    cache must be filled from `&mut` code, or be a memo within one call whose inputs cannot change
-   during it (`PathCallbacks::from_memo` and `DefenseMemo` in `path.rs`).
+   during it (`PathCallbacks::from_memo` and `DefenseMemo` in `path.rs`). The one exception is
+   `Game::sea_range`, filled by reads and checked against a fresh computation by the runners'
+   invariants (docs/ARCHITECTURE.md, "Purity").
 3. **A change meant to make the AI decide differently is an AI change** (CLAUDE.md): an AI that
    remembers failed targets is measured by docs/AI.md. Differences that only come from doing the
    same work faster (ties, a path found once and followed) are not.
@@ -338,4 +340,5 @@ trained on 3 games of seeds no benchmark uses) is the exception: 16% less CPU on
 on top of the changes above another 11% on D1 and 15% on H1 (2-3 interleaved rounds, noisy).
 It needs the `llvm-tools` rustup component (an `llvm-profdata` of rustc's LLVM), a training run
 and two release builds of ~4 minutes each, and the profile goes stale as the code changes, so it
-is a pipeline decision (the shared builds of tools/agents, the web build), not done here.
+is a pipeline decision (the shared builds of tools/agents, the web build), not done here. The web
+build alone uses LTO, without debug info (`tools/web-site.sh`).

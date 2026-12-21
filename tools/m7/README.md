@@ -1,8 +1,8 @@
 # Art mode M7: HD pixel isometric
 
-M7 is a bright, saturated "HD pixel art" look for the isometric map, close to the reference screenshot in `ref/reference_full.png`. An image model (OpenAI `gpt-image-2.5-sunburst`) draws the art. Code handles everything around it: anchors, background removal, scaling, seamless tiles, footprint geometry and placement.
+M7 is a bright, saturated "HD pixel art" look, drawn first for the isometric map and used by the HD-2D map (the game's main one), the battle screens and the interface. It is close to the reference screenshot in `ref/reference_full.png`. An image model (OpenAI `gpt-image-2.5-sunburst`) draws the art. Code handles everything around it: anchors, background removal, scaling, seamless tiles, footprint geometry and placement.
 
-This folder is self-contained. It holds the tooling, the exact prompts, the style anchors, and the 20 sprites accepted so far (the starting roster). A future session can use it to make **new** units, buildings, terrain tiles and features that match. The package was tested that way: a fresh session given only this README made a Hill Giant, a Sheaim mage, a Mage Guild, a jungle and a pasture. All five are now in the roster.
+This folder is self-contained. It holds the tooling, the exact prompts, the style anchors, and the accepted sprites (`roster/`: 20 at the start, over a thousand units alone now). A future session can use it to make **new** units, buildings, terrain tiles and features that match. The package was tested that way: a fresh session given only this README made a Hill Giant, a Sheaim mage, a Mage Guild, a jungle and a pasture. All five are now in the roster.
 
 | | Measured |
 |---|---|
@@ -35,8 +35,8 @@ work/<name>/         scratch, created per asset: raw/, cut/, review_<round>.png,
 
 ## In the ffh2-rs repository
 
-This folder lives at `tools/m7`; the game's isometric renderer uses its roster
-(`docs/ISO.md` has the renderer's side: what game object maps to which key, what the engine
+This folder lives at `tools/m7`; the HD-2D map (`docs/HD2D.md` §5) and its isometric fallback use
+its roster (`docs/ISO.md` has the renderer's side: what game object maps to which key, what the engine
 draws). Changes made here since the package arrived:
 
 - **`python3 m7.py export`** copies the roster into the client (`crates/ffh-play/assets/app/iso`)
@@ -311,7 +311,7 @@ python m7.py roster-sheet --out anchors/anchor_roster_dark.png roster/units/unit
 - **Facing isn't controlled.** Fix it with `accept --mirror`.
 - **Tiny detached sparks.** Bits under about 40 raw px (roughly 7×7 of 1024) are dropped as specks. Ask for bigger sparks, or keep them touching the body.
 - **Don't re-grid units** (`--pixel 2/3`). It breaks faces. Units stay soft-edged on purpose.
-- **Untested:** mounted, multi-figure and naval units. Expect a second round. Use `ref/crop_horseman.png` for riders, and check the canvas width.
+- **Mounted, multi-figure and naval units** are in the roster now (the horsemen, the packs, the ship ladder): start from their prompts. Use `ref/crop_horseman.png` for riders, and check the canvas width.
 
 ## Buildings
 
@@ -437,13 +437,13 @@ python m7.py feature --name feat_jungle --width 186 \
 | A civ's units (warriors, archers, adepts, priests, heroes) | unit | Build that civ's roster sheet after the first 2–3 units. Heroes get a bigger `--height`. |
 | Demons, undead, animals, giants | unit | Height 108–135. Effects as solid pixels. Hyborem's prompt shows the revision pattern; the Hill Giant shows towering size. |
 | Sheaim, infernal and fey magic | unit | See "Magenta, pink or purple effects". |
-| Mounted units, ships, siege | unit (untested) | `--ref ref/crop_horseman.png` for riders, `ref/crop_coast_boat.png` for ships. Expect a second round. |
-| Cities by culture (elven, dwarven, infernal) | building, `--footprint 2` | Reuse the bld_city prompt shape and swap the materials. |
+| Mounted units, ships, siege | unit | `--ref ref/crop_horseman.png` for riders, `ref/crop_coast_boat.png` for ships. The accepted ones' prompts are the better start. |
+| Cities by culture (elven, dwarven, infernal) | building, `--footprint 1` | Made, a village, town and castle per civilization (`docs/ISO.md` §7). The HD-2D map uses paintings of its own instead (`docs/HD2D.md` §5c). |
 | Buildings and wonders | building, `--footprint 1` (or 2) | Three anchors. Check that base coverage is at least 85%. The Mage Guild is the model example. |
 | Base terrains (desert, tundra, snow, marsh, hell, ocean) | tile swatch | `r,g,b` skirt, 2–3 variants each, palette named in the description. |
 | Improvements (mine, quarry, pasture, cottage, farm) | tile inset | Inset on the right base tile. |
 | Forests, jungles, mountains, volcanoes, ruins, mana nodes, resources | feature | Width 60–228 by density. |
-| Roads, rivers between tiles, coasts, props | not yet built | This is the main gap to the reference look. River and coast transitions need neighbour-aware overlays; roads run along tile edges. |
+| Roads, rivers between tiles, coasts, props | not built | The isometric map draws them in code, and nothing new is made for it (`docs/ISO.md`); the HD-2D map has its own. River and coast transitions need neighbour-aware overlays; roads run along tile edges. |
 
 ## Quality checklist before `accept`
 

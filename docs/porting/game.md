@@ -1,5 +1,12 @@
 # Porting map: CvGame, CvGameCoreUtils, CvMapGenerator, CvFractal
 
+**What this map is for today.** It records where each C++ function went when the rules were
+ported. The code is no longer kept parallel to the C++: a rule may have changed under the same
+name, so read the Rust for what the game does now and `docs/PORTING.md` ("Changes from FFH2") for
+what changed. Use this map to find a rule's FFH2 origin, or a C++ name's Rust counterpart; a row
+marked "removed" says why the function is gone. This game's own modules are not in it
+(`docs/ARCHITECTURE.md`, "Systems beyond FFH2").
+
 Rust layout of `CvGame` (CvGame.h/.cpp, 10,114 lines), `CvGameCoreUtils` (2,236 lines),
 `CvMapGenerator` (1,358 lines) and `CvFractal` (417 lines) in `crates/ffh-core/src`. Each Rust
 file below lists every C++ function it holds with its line range in
@@ -407,11 +414,12 @@ distance wrappers go through it, the plot lookups through `Map::plot_xy` / `Map:
 
 `PathFinder` replaces the exe's `FAStar` (no source; `FAStarNode.h` and
 `CvDLLFAStarIFaceBase.h` give the interface): `generate_path(g, start, dest, cardinal_only,
-info, reuse)` re-implements it as the "A* Explorer" algorithm FAStarNode.h points to, with the
+info)` re-implements it as the "A* Explorer" algorithm FAStarNode.h points to, with the
 callbacks of its `FinderKind` (dest (-1, -1) = flood fill). The exe's tie-breaking among
 equal-cost nodes is unknown; the port's deterministic rule (lowest total first, ties to the most
-recently opened node, children in `DirectionType` order) and the `bReuse` semantics are documented
-in the `path.rs` module comment. Paths of equal cost may differ from C++. `path_first_xy`, `path_end_turn_xy`, `path_turns` are the node
+recently opened node, children in `DirectionType` order) is documented in
+the `path.rs` module comment. There is no `bReuse`: every search starts from scratch. Paths of equal
+cost may differ from C++. `path_first_xy`, `path_end_turn_xy`, `path_turns` are the node
 walks of `CvSelectionGroup::getPathFirstPlot`/`getPathEndTurnPlot`/`generatePath`
 (CvSelectionGroup.cpp:3936-4020), ported. The notify callbacks that mutate state (`joinArea`,
 `changeIrrigated`, `countPlotGroup`) only act on `ASNL_ADDCLOSED` and do not affect the search.
@@ -445,7 +453,7 @@ map-script calls go through `self.map_script` ([`MapScript`], `mapgen/script.rs`
 `getMapScriptModule()` call site in CvMap/CvMapGenerator/CvGame/CvPlayer; `None`/`false` = use
 the DLL default). Note the C++ default `generatePlotTypes` is all land: a real map needs a
 `MapScript`: `mapscript.rs` provides `FractalMapScript` (a re-implementation of BtS Fractal.py /
-FractalWorld on top of `Fractal`).
+FractalWorld on top of `Fractal`), Erebus, Erebus Terra and Marches (docs/MAPGEN.md).
 
 | C++ | lines | n | Rust | status |
 |---|---|---:|---|---|

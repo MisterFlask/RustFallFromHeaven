@@ -3,8 +3,8 @@
 ## Goals
 
 1. A known, working starting point: FFH2 0.41 (base mod), ported from the C++ DLL and the
-   rules Python. Equivalence to FFH2 is temporary, not an invariant: once the base is stable
-   and attractive, the rules will change sweepingly (goal 3).
+   rules Python. Equivalence to FFH2 is not an invariant: the rules have since changed
+   sweepingly (docs/PORTING.md, "Changes from FFH2").
 2. Much faster than the original: native code, no Python callbacks, 64-bit
    (no memory-allocation crashes), cache-friendly state, parallel AI analysis.
 3. A stable base for further changes: plain-data state, explicit module
@@ -51,9 +51,10 @@ problems, and the C++ call graph maps one-to-one onto Rust.
 ## Players added mid-game
 
 A game starts with its civ slots and the barbarian slot, nothing reserved. A civilization that
-appears later (the Infernal Pact's Infernals, the Mercurian Gate's Mercurians, FfH's `formEmpire`
-events, colonies, the cards' civilizations through `ffh::cards::world::birth`, the Armageddon
-cards') or a crusade's Host gets a slot of its own, appended to the game:
+appears later (the Infernals of the Infernal Pact or of the Armageddon ending, the Mercurian Gate's
+Mercurians, FfH's `formEmpire` events, a vassal formed of a player's cities, the Armageddon cards'
+civilizations through `ffh::cards::world::birth`) or a crusade's Host gets a slot of its own,
+appended to the game:
 
 - `Game::add_player_slot() -> PlayerId` appends a player slot and a team slot of the same id,
   grows every per-player (`IdxVec<PlayerId, _>`) and per-team (`IdxVec<TeamId, _>`) array by one
@@ -111,10 +112,17 @@ asks its decisions through `Controller` methods, and is described in its own doc
 |---|---|---|---|
 | Armies, waypoints, squads, fleets, muster | `army/` | `Game::armies`, `Game::squads`, `Unit::army`, `City::waypoint`, `Unit::waypoint` | ARMIES.md, MUSTER.md |
 | Engagement combat (land battles) | `engagement/`, the `ffh-battle` crate | `Game::battle_reports`, `Game::squads` | ENGAGEMENTS.md, SIEGES.md |
+| City guards, sieges | `city/guards.rs`, `city/siege.rs`, `engagement/siege.rs` | fields on `City` | SIEGES.md |
+| Soldiers' careers (archetypes, spheres) | `unit/training.rs` | `Unit::has_promotion` | PROMOTIONS.md |
+| Auras | `unit/auras.rs` | `Unit::aura_promotions` | PORTING.md, "Spells without micromanagement" |
+| Inspiration | `player/inspiration.rs` | `Player::inspired` | PORTING.md, "Inspiration" |
+| Land mana | `mana.rs` | `Player::land_mana` | PORTING.md, "Mana needs no node" |
+| Barbarian bands and starting dens | `game/barbarian_bands.rs`, `game/start_dens.rs` | none of their own | BARBARIANS.md, START.md |
+| The strongholds and their Wonders | `deck/mod.rs` | `City::wonder` | STRONGHOLD_WONDERS.md |
 | Crusades and loans | `crusade/` | `Game::crusades`, `crusade_reports` | CRUSADE.md |
-| The Armageddon deck | `deck/` | `Game::doom` | DECKS.md |
+| The Armageddon deck | `deck/doom.rs`, `deck/doom_cards.rs` | `Game::doom` | DECKS.md |
 | The Armageddon ending and the lifeboats | `armageddon.rs` | `Game::armageddon` | ARMAGEDDON_ENDING.md |
-| The cards' content | `ffh/cards/`, `ffh/world_rituals*`, `ffh/world_ritual_spells/` | `Game::area_effects`, `delves`, fields on the objects | CARDS.md |
+| The Wonders', cards' and world rituals' content | `ffh/cards/`, `ffh/world_rituals*`, `ffh/world_ritual_spells/` | `Game::area_effects`, `delves`, fields on the objects | CARDS.md |
 | Governors | `governors.rs` | fields on `City`, `Player` | GOVERNORS.md |
 | Workers under the governed civics | `workers.rs` | `SelectionGroup::automate_type` | WORKS.md |
 | The sea: range, boats, wear, seas, lanes, outposts | `naval.rs`, `seas.rs`, `outposts.rs` | `Map::seas`, fields on `Unit`, `City` | NAVAL.md |
@@ -129,9 +137,11 @@ How they attach to the ported rules:
 - **Turn processing calls each system by name**, one line each with its place in the order
   explained: the game turn in `game/turn.rs` (`crusade_do_turn`, `doom_clock_tick`,
   `doom_do_turn`, `armageddon_do_turn`, `area_effects_do_turn`, `seas_refresh_all`), the player
-  turn in `player/turn.rs` (army sync, waypoints, governance, vassals, raids, city sieges, trade
-  pay, sea), a city's death in `city/turn.rs`.
-- **Passive effects are data.** A card that only uses existing effect keys is a data file;
+  turn in `player/turn.rs` (Inspiration, vassals, army sync, commissions, waypoints, fleets,
+  caravans, raids, governance, the muster pool around the cities' turns; then, before the units'
+  turns, sieges, sea, seas, lanes and trade routes, and after them auras), a city's death in
+  `city/turn.rs`.
+- **Passive effects are data.** A Wonder or card that only uses existing effect keys is a data file;
   spells and Armageddon cards are found by name through registries (`ffh/cards/mod.rs`,
   `deck/doom_cards.rs`), like the ported Python callbacks (`ffh/dispatch.rs`).
 - **The battle resolver is pure** (the `ffh-battle` crate, re-exported by
@@ -142,8 +152,8 @@ How they attach to the ported rules:
   truce): one `Game` method that the ported predicate, the path finder, the AI and the views all
   call, so a system that changes the answer changes that method. `engage_applies` is the model:
   one predicate decides between the duel (`unit/combat.rs`: sea, air, captures) and a battle.
-  Not there yet (2026-11): the cards' terrain and movement rules are tested inline in the ported
-  functions, each site marked `// Card:` (a Causeway is asked about in some ten files), and the
+  Not there yet: the cards' terrain and movement rules are tested inline in the ported
+  functions, each site marked `// Card:` (a Causeway is asked about in nine files), and the
   sea's range search and `unit_can_move_into` disagree on whether ships pass a Causeway. New
   work adds the method instead of another inline test.
 
@@ -152,8 +162,9 @@ How they attach to the ported rules:
 click may do) is a field of a view, computed by the rules' own function. Known exceptions
 (2026-11): the requirement lines of the static help (`view/help/`, written by hand beside
 `city_can_construct`), and the client's help topics, whose prose states rules (their numbers come from the data). In `ffh-ai`, the estimate of a strike runs
-the rules' forecast (`forecast.rs`), while `combat_sim.rs` still sizes a land force with the
-duel's odds, which land combat no longer uses: an open AI item.
+the rules' forecast (`forecast.rs`), while `combat_sim.rs` still sizes a land force on the march
+with the duel's odds, which land combat no longer uses: an open AI item (docs/AI.md, "Field
+armies").
 
 ## The game log
 
@@ -176,9 +187,11 @@ without changing the rules engine:
   calls (ports of `CvNet*::Execute` and the exe helpers that send them), then lets the game
   settle. Front-ends talk to that thread; the game is never shared.
 - **Decision policy.** The human slot's controller (`HumanController`) defers what C++ asks with
-  a popup whose "no answer" the rules already handle (production, events, votes, research) and
-  asks an `Answerer` synchronously where no answer would lose information (free tech, keep/raze,
-  election, offer, religion). AI work C++ also runs for humans goes to a private advisor `Ai`.
+  a popup whose "no answer" the rules already handle (production, research, events, elections,
+  votes, crusade pledges) and asks an `Answerer` synchronously where no answer would lose
+  information (a free tech, promotion or resource, a captured or acquired city, an offer, a loan, a
+  crusade's draft, a lair's outcome, taking control). `POLICIES` in `ffh-play/src/human.rs` is the
+  list. AI work C++ also runs for humans goes to a private advisor `Ai`.
 - **Purity.** Reads of `&Game` never change later results or save bytes: ffh-core's `&self`
   functions write no game state. Two things are written by reads and neither is state: the path
   finders are scratch (path.rs "No reuse"), and `Game::sea_range` caches the sea's range fields
@@ -239,7 +252,9 @@ format version, a fingerprint of the static data (type count + hash of the type 
 info table, plus the fixed array lengths; a save made with other data is refused except for
 leaders appended after its exact original leader-name prefix), then every
 `Game` field in declaration order (varint integers, length-prefixed strings/vectors, tagged
-options; slabs keep their ids and next id). Encoding details: `save/io.rs`.
+options; slabs keep their ids and next id). Encoding details: `save/io.rs`. The format is version
+97 (`save::FORMAT_VERSION`, whose comment lists what each version changed); 95 and 96 load too, older
+saves are refused.
 
 Appending leader definitions needs no state migration: saved leader references are scalar
 indices, and mutable state has no arrays sized by the leader table. Loading still rejects
@@ -262,7 +277,8 @@ removed, renamed or reordered leaders, changes to every other table, and layout 
   a fresh controller decides the same way. Mid-turn saves restore the rules state exactly but
   not the controllers' memory of what they already did this turn.
 - Every saved struct is written by exhaustive destructuring, so adding a field fails to compile
-  until the save code lists it (bump `save::FORMAT_VERSION` when the layout changes). The same
+  until the save code lists it (bump `save::FORMAT_VERSION` when the layout changes, and raise the
+  oldest version `Game::load` accepts unless it can still read the old layout). The same
   lists grow the state when a player is added mid-game (above).
 - A save holds as many slots as the game had when it was saved: the arrays are length-prefixed,
   so a game with players added mid-game loads like any other.

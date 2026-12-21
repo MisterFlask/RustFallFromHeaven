@@ -67,7 +67,7 @@ Each city has a sally posture (`City::sally`, saved), set by its owner from the 
 | `Favoured` (the default) | when the forecast gives its squad at least `RAID_SALLY_ODDS` (600) per mille to win the battle |
 | `Always` | whenever it has a squad that can fight |
 
-The forecast is the rules' own (`engage_forecast`'s sampled battles of the squad that would sally
+The forecast is the rules' own (`engage_sally_forecast`'s sampled battles of the squad that would sally
 against the plot, `won_permille`; on a private RNG, no draw of the game's). The AI's cities stay
 `Favoured`: the estimate is the rules' code, not an AI heuristic.
 
@@ -130,8 +130,8 @@ not farmed.
 
 `unit_can_pillage` refuses fields (section 2): a farm, a mine, a cottage or a town on a plot a
 city works is raided through its city, by civilizations and barbarians alike. Unchanged: roads,
-forts, the cards' works (Siege Lines, Canal Locks, Wayside
-Shrines, Trench, the Trading Post), mana nodes, sea improvements
+forts, the cards' works (Siege Lines, Canal Locks, the Trading Post; the Wayside Shrines and Trench
+belong to exiled cards, docs/EXILED_CARDS.md), mana nodes, sea improvements
 (docs/NAVAL.md), and any improvement on a plot no city works (a plantation on a far resource).
 The pillage gold of what can still be pillaged is unchanged.
 
@@ -149,7 +149,8 @@ docs/HUMAN.md, "Raids"; shots in `docs/shots/raids/`, made by `tools/raids-shots
   the remainder 1 to the 1st Army.` with several raiders, `2nd Army: 9 + 100% (Raiders) = 18
   gold.`; the percents are the city's yield modifier over 100, with and without the raid). Refused
   (`army_raid_refusal`), it is shown disabled with the reason in red first in its tooltip (`why`).
-  Not shown on no enemy countryside. While the army holds the order: `Stop raiding` (`army:
+  (The texts name the army's group: since 2026-12-19 that is a "1st Squad" unless it was formed into
+  an Army under Military State, docs/ARMIES.md.) Not shown on no enemy countryside. While the army holds the order: `Stop raiding` (`army:
   "stop_raid"`, `army_station` with no station; tooltip `The 2nd Army ends its Raid order on
   Prespur.`).
 - **The army's line.** A land army's `station` (`{kind: none}` or `{kind: raid, city, text,
@@ -681,7 +682,8 @@ Tests: `crates/ffh-core/tests/raid_war.rs`; the AI's in `crates/ffh-ai/src/raid_
 ### 13.12 Not settled by the table, left as in a war
 
 These reads of the war state are not attacks on a city, siege or pillage, so they behave as in a
-war. Each is open to the owner's decision.
+war. Each is open to the owner's decision. (The Seal of Binding, Masque of the Red Death, Cultural
+Annexation and Oath of Fealty are exiled cards, which no game places: docs/EXILED_CARDS.md.)
 
 - **Spells and cards against units in a city of the other side**: damage spells (Call of the
   Grave, Crush, Pillar of Fire), Domination, Roar, the Paymaster's buy-out, Seal of Binding, and
