@@ -2034,7 +2034,7 @@ function cardOf(u, hint = null) {
 
 const CLICK_HINT = "Click: select its group. Ctrl-click: add or remove this unit.";
 
-/** The selection's army in one line: its size, its standing order, whether it is held; the Armies
+/** The selection's army in one line: its size, its standing order, whether it is held; the Military
  *  screen [F5] has the rest. Null unless every selected unit is in one army. */
 function armyLine() {
   // A selection of a city's guards (docs/SIEGES.md): their body, `Vallus guards · 4 units`.

@@ -2,9 +2,9 @@
 //! (seed 11, turn 4), no seed's story (`ffh-play stage muster DIR`).
 //!
 //! The human holds Military State and three cities (its capital and two founded beside it: a cap
-//! of 3 commissions). In the capital the 1st commissioned army (6 Axemen, 3 Archers) musters two
-//! Warriors from the pool. Two armies of Warriors, uncommissioned, stand outside the cities, so
-//! that more soldiers are counted than the allowance and the upkeep curve costs gold.
+//! of 3 armies). In the capital the 1st Army (6 Axemen, 3 Archers) musters two Warriors from the pool
+//! and a hero stands beside it. Two groups of Warriors stand outside the cities, so that more
+//! soldiers are counted than the allowance and the upkeep curve costs gold.
 //!
 //! `muster-civic`: the same armies (none commissioned, no muster) with Military State's
 //! technology known but the civic not adopted: the civics screen's preview of adopting it.
@@ -85,7 +85,6 @@ pub fn muster(dir: &Path, kind: &str) -> Result<Json, String> {
     // The commissioned army in the capital, mustering two Warriors from the pool.
     let cplot = g.city_plot(capital);
     let first = army(g, h, cplot, &["UNIT_AXEMAN", "UNIT_AXEMAN", "UNIT_AXEMAN", "UNIT_AXEMAN", "UNIT_AXEMAN", "UNIT_AXEMAN", "UNIT_ARCHER", "UNIT_ARCHER", "UNIT_ARCHER"])?;
-    g.armies[first].name = "1st Legion".to_string();
     if adopt {
         g.army_commission(h, first)?;
         let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");
@@ -93,7 +92,7 @@ pub fn muster(dir: &Path, kind: &str) -> Result<Json, String> {
     }
     // Two armies of Warriors outside the cities: the soldiers the curve counts.
     let mut field = Vec::new();
-    for (i, &city) in cities.iter().take(2).enumerate() {
+    for &city in cities.iter().take(2) {
         let (x0, y0) = (g.cities[city].x, g.cities[city].y);
         let q = g
             .map
@@ -104,9 +103,10 @@ pub fn muster(dir: &Path, kind: &str) -> Result<Json, String> {
             })
             .ok_or("no plot for a field army")?;
         let a = army(g, h, q, &["UNIT_WARRIOR"; 19])?;
-        g.armies[a].name = if i == 0 { "2nd Group".to_string() } else { "3rd Group".to_string() };
         field.push(a);
     }
+    // A hero beside the army: soldiers of the army can be put into his squad.
+    let hero = g.player_init_unit(h, g.d.t::<UnitType>("UNIT_BAMBUR"), cx, cy, None, None);
     g.player_army_sync(h);
     // Keep unrelated research and build prompts out of the shots.
     if let Some(t) = g.d.techs.keys().find(|&t| g.player_can_research(h, t)) {
@@ -128,7 +128,7 @@ pub fn muster(dir: &Path, kind: &str) -> Result<Json, String> {
     let paths = s.save(kind).map_err(|e| format!("save: {e:?}"))?;
     Ok(crate::jobj! {
         "stage" => kind, "save" => paths.save.display().to_string(), "turn" => turn,
-        "capital" => capital, "cities" => cities, "army" => first, "field" => field,
+        "capital" => capital, "cities" => cities, "army" => first, "field" => field, "hero" => hero,
         "counted" => tally.counted, "over" => tally.over, "civic" => Json::idx(ms),
     })
 }
