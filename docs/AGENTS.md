@@ -11,7 +11,7 @@ and limits its own disk use.
 | every worktree builds the workspace from scratch into its own `target/` (cargo keys builds by absolute path, so nothing is shared) | `build-rev.sh` / `build-tree.sh` build in a few shared workspaces, incrementally, and keep the outputs by source content |
 | an A/B test replays the base side's games that other agents already played | `ai_metrics.py` goes through a run cache: same binary + data + arguments = stored result |
 | each agent runs as many games as it likes; with 3-6 agents the load reaches 10-16 on 4 cores | every game holds one of `nproc` machine-wide CPU slots |
-| a worktree is a full ~160 MB checkout (~100 MB of it `anim-sprint/`) | new agent worktrees are sparse: ~60 MB |
+| a worktree is a full ~900 MB checkout (~250 MB of it `anim-sprint/`) | new agent worktrees are sparse: ~650 MB |
 
 Run the commands from your worktree (paths below are relative to the repository root).
 
@@ -130,7 +130,7 @@ load the machine: `--exclusive` makes a benchmark quieter, not quiet.
 
 - `tools/agents/install-hooks.sh` (done once per repository; `--check`, `--uninstall`) installs a
   post-checkout hook: a worktree created under `.claude/worktrees/` becomes a sparse checkout of
-  everything except `anim-sprint/` (~60 MB instead of ~160 MB). The main
+  everything except `anim-sprint/` (~650 MB instead of ~900 MB). The main
   checkout and worktrees elsewhere are never touched; status, commits, merges and cherry-picks
   work as usual (changes outside the sparse set are applied without being checked out). To get
   anim-sprint too: `git sparse-checkout disable` (or `git sparse-checkout add anim-sprint`). To create a full worktree:

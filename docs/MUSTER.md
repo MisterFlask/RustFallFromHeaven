@@ -53,7 +53,7 @@ the code, an army is any land group and a **commissioned army** is what the play
   army stands in a city of its owner and units are trained into it.
 - **Pick**: one unit of a muster, not yet trained.
 - **Commission**: what the military civic gives. A commissioned army is one that holds one
-  (`Army::commissioned`).
+  (`Army::commissioned`). These are the rules' words, not the player's (above).
 - **The pool**: the production every city gives while a commissioned army musters. It is spent
   the turn it is given.
 - **The curve**: the extra upkeep of soldiers past the allowance.
@@ -178,11 +178,12 @@ Military State (Labor, `TECH_WARFARE`) is the military civic: the civics' flag `
   player (`Game::player_commission_cap`; on screen `Armies: 1 / 3`). The cap is on commissions, not on armies: the army sync
   makes an army of any lone soldier.
 - The player gives a commission to a land army and takes it back at will, at no cost
-  (`Game::army_commission`, `army_decommission`: `2nd Army formed.`, `2nd Army dissolved.`; a default name
-  changes between `Nth Group` and `Nth Army`, a typed one stays). Not to a fleet (`A fleet cannot
-  form an army.`), a crusade's Host (`A crusade's Host cannot form an army.`), a disbanding group
-  (`The group is disbanding.`), without the civic (`Requires Military State.`) or at the cap
-  (`Armies: 3 of 3 in use.`: `Game::army_commission_refusal`).
+  (`Game::army_commission`, `army_decommission`: `2nd Army formed.`, `2nd Army dissolved.`). Not to
+  a fleet (`A fleet cannot form an army.`), a crusade's Host (`A crusade's Host cannot
+  form an army.`), a disbanding group (`The group is disbanding.`), one that holds one (`Already an
+  army.`), without the civic (`Requires Military State.`) or at the cap (`Armies: 3 of 3 in use.`:
+  `Game::army_commission_refusal`). A default name follows: "2nd Group" becomes the lowest free "Nth
+  Army", and an "Nth Group" again when dissolved; a name its owner gave stays.
 - Giving a commission ends a muster the army holds (section 3: its picks are withdrawn from the
   city's queue) **(default)**: the army musters again from the pool.
 - **A commission covers 4 squads (`player_commission_places`: 12 / 16 / 20 places).** The army may
@@ -206,8 +207,9 @@ a pool muster under way ends (below), and its squads are ordinary squads again f
 The player is told once: `Military State left: 3 armies dissolved.` A player found without the
 civic in its turn's processing holds no commission either (dropped without a message).
 
-A commissioned army merged into another is gone with its commission; the army that survives
-keeps its own; an army split off holds none.
+A commissioned army merged into another by *Merge into* is gone with its commission, and the army
+that survives keeps its own. Where units are only grouped (Civ4's Group), the commissioned army is the
+one that survives, though the other be older (2026-12-18). An army split off holds none.
 
 **Losing cities** removes no commission. None is given while the player holds as many as the cap
 or more.
@@ -250,7 +252,7 @@ the production put into the first).
   cannot train Axeman. The order is dropped.`); the production stays for the next pick, and when
   it was the last pick the muster ends (`no orders left`).
 - **Within the commission's places.** A pick that would take the army's units and picks past the
-  commission's places (`player_commission_places`: 12 / 16 / 20) is refused (`A commission covers
+  commission's places (`player_commission_places`: 12 / 16 / 20) is refused (`An army covers
   20 places. This army and its orders hold 19.`), and with it the whole command (section 3).
 - **Turns shown** (`Game::army_muster_turns`, `army_muster_picks`): the picks' cost up to that
   one, less the progress, over what the cities give at 30%, rounded up; `-1` when they give
@@ -348,14 +350,15 @@ after a battle), `raid.rs`, `raid_war.rs` (`team_raid_squads_abroad`). Tests:
 
 A soldier of a commissioned army is promoted by the rules as soon as it has a promotion to take:
 the promotion its owner's controller chooses (`Controller::choose_promotion`, for the AI and for
-a human's advisor the AI's `best_promotion`), else the first it can take.
+a human's advisor the AI's `best_promotion`), else the first offer of its own draft. Since 2026-12-20
+that is a career (docs/PROMOTIONS.md): the soldier takes its primary and its specialty this way.
 
 - Not an arcane caster (`UNITCOMBAT_ADEPT`, the Mystic, `UNIT_APPRENTICE`, included **(default)**) and not a
   hero: they keep hand-picked promotions, in a commissioned army too.
 - It happens with every army sync (after every command and in the turn's processing) and when the
   commission is given.
-- Its owner cannot promote such a unit by hand (`Promotions are automatic in a commissioned
-  army.`: the promote command's refusal, `Game::unit_promotion_is_automatic`), and a promotion
+- Its owner cannot promote such a unit by hand (`Promotions are automatic in an army.`: the promote
+  command's refusal, `Game::unit_promotion_is_automatic`), and a promotion
   that becomes ready does not wake its army (`unit_set_promotion_ready`).
 - It is also done when the pool delivers a unit. A unit takes at most 20 promotions in one pass.
 
@@ -459,8 +462,6 @@ Mustering in a vassal's city. Army experience and army promotions. Recruitment t
 
 ## 12. Open points for the owner
 
-- **The name.** A Bard card's process is also called Muster (docs/CARDS.md: the city's production
-  drills its units). Two things on screen share the word; one of them wants another name.
 - **The curve is added to the old upkeep**, it does not replace it (section 4). Replacing it
   would make every army under 36 soldiers free.
 - **Cities on a process give nothing to the pool** (section 6). Levying them needs the commerce

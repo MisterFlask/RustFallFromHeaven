@@ -5,8 +5,8 @@ gave walled cities **Sentinels**, wall sections that fought in the defender's fr
 siege stop the city's healing. On 2026-11-30 the owner replaced the Sentinels with a **guard
 squad** in every city: "turning garrisons into straightforward 5-man squads that get upgraded with
 wall type. Starting garrison in every city is five of an immovable Town Guard (strength 2 lol)";
-"this replaces the adding of sentinels to existing armies". Claude (the lead) chose the defaults
-for the points the owner left open; the owner accepted them in advance and may overrule them.
+"this replaces the adding of sentinels to existing armies". Defaults were
+chosen for the points the owner left open; the owner accepted them in advance and may overrule them.
 Marked **(default)**: a value or rule chosen for a gap, open to change when it plays badly.
 
 Why: under formation battles a well-held city hardly fell. The plot falls only when no defender is
@@ -70,7 +70,7 @@ as any unit, and defends. It never leaves the city. A unit type is a guard type 
 | Palisade Guard (`UNIT_PALISADE_GUARD`) | 2 | a Palisade | 60 | 30 | 30 | 22 | STRIKE 2 / 1 / 1 | front, middle, rear |
 | Palace Guard (`UNIT_PALACE_GUARD`) | 3 | a Palace | 60 | 35 | 35 | 28 | STRIKE 2 / 1 / 1 | front, middle, rear |
 | Wall Guard (`UNIT_WALL_GUARD`) | 4 | Walls or a Wall of Stone | 60 | 30 | 30 | 30 | SHOOT 1 / 2 / 2 | middle, rear, front |
-| Treant Guard (`UNIT_TREANT_GUARD`) | 5 | the Living Walls (a card) | 90 | 100 | 30 | 30 | STRIKE 1 / 1 / 1 | front, middle, rear |
+| Treant Guard (`UNIT_TREANT_GUARD`) | 5 | the Living Walls (a True Wonder) | 90 | 100 | 30 | 30 | STRIKE 1 / 1 / 1 | front, middle, rear |
 
 The Palisade Guard has the Warrior's sheet; the Palace Guard (added 2026-12-01, the owner's
 decision) sits above Palisade Guard and below Wall Guard; the Wall Guard has the Archer's
@@ -81,6 +81,10 @@ culture garrison, power, asset, XP values, upgrade or weapon tier.
 
 - **Which cities.** Every city: barbarian cities, outposts and the cities of players that entered
   late included.
+- **The cards named in this doc** are True Wonders (docs/CARDS.md, section 1). The Living Walls,
+  Arcane Fortress, Siege Colossus and Powder Charge are in play. The Free City Charter, Cultural
+  Annexation and Purchase Charter are exiled (docs/EXILED_CARDS.md): no game has placed them since
+  2026-12-18, though the rules given here for them are still in the code.
 - **Their type** is the guard type of the highest rank among the Town Guard (the type of rank 1,
   found at load) and the `guard_unit` of each building the city has (`guard_unit` on
   `buildings.jsonc`; a building class whose
@@ -129,10 +133,15 @@ culture garrison, power, asset, XP values, upgrade or weapon tier.
   | Handed on at the capture: Give to a vassal of the old owner's civilization, Form a vassal of it (docs/VASSALS.md, section 5), a human conqueror's Gift to the liberation player | `player_give_conquered_city`, `player_form_capture_vassal`, `apply_conquered_city_answer` (`TASK_GIFT`) | hand-over (the conquest's weak squad passes on) |
   | Handed on at the capture: a crusade Host's capture to its victim, a loan general's to its borrower (docs/CRUSADE.md) | `crusade_after_city_acquired` | hand-over (the same) |
   | A crusade's dissolution: the draft, the unclaimed cities, a loan general's spoils (docs/CRUSADE.md) | `crusade/dissolve.rs`, `loan_hand_over_spoils` | hand-over |
-  | A culture revolt | `plot_do_culture` (`plot_set_owner`) | flip |
+  | A culture revolt (never of a stronghold, below) | `plot_do_culture` (`plot_set_owner`) | flip |
   | A vote's Assign City | `process_vote` | flip |
   | A spell: Convert City (Basium, Rantine), Disrupt (the owner's culture at 0), the world spells Cultural Annexation and Purchase Charter (cards) | `spells_a.rs`, `cards/world_spells.rs` | flip |
   | A new civilization of a city: a card's birth (the Sundering, the new-civilization cards, the Free City Charter), FFH2's `formEmpire` events, Hyborem's Whisper | `cards/world.rs` (`release_city`), `cf_form_empire`, `hyborems_whisper` | flip |
+
+  **A stronghold** (`Game::city_is_stronghold`: a barbarian city that holds a True Wonder) changes
+  hands only by capture, or by Rantine's Convert City, which consumes him (the owner's rule,
+  2026-12-19; docs/CARDS.md, section 1). It never revolts to culture, and Disrupt, Hyborem's
+  Whisper and Cultural Annexation do not take it **(default)**.
 
   The Free City Charter keeps its rule (docs/CARDS.md): once its Wall of Stone and Charter stand,
   the new Free City's squad is made again, whole, of Wall Guards at once, besieged or not
@@ -193,7 +202,8 @@ culture garrison, power, asset, XP values, upgrade or weapon tier.
 - **No XP** either way (below, "XP").
 - **Not counted** for power, assets, score, military happiness, culture-revolt resistance,
   investment's count of defenders (below), the barbarians' density counts (docs/BARBARIANS.md: a
-  barbarian city's guards are subtracted, so they spawn no fewer bands), or any rule's "number of
+  barbarian city's guards, and a stronghold's placed garrison, are subtracted, so they spawn no
+  fewer bands), or any rule's "number of
   units" threshold.
   In the rules these are the unit cost (free units), the barbarians' density and the animals'
   quota; in the AI, the world spells' unit-count thresholds (25 / 40 / 60 units,
@@ -249,10 +259,11 @@ animals and hidden-nationality units count), with strength above 0, that the cit
 **(default)**. A pure test of the map (`Game::city_is_besieged`, `city_besiegers`): no state, nothing
 saved. A lone enemy counts; the defender can sally out and kill it. The units of an army holding
 a Raid order on the city are not besiegers of it (docs/RAIDS.md: raiders are dispersed): they
-neither stop its healing and muster nor count toward investment. A great-person card adds one
+neither stop its healing and muster nor count toward investment. Nor is a unit whose owner is in a
+raid war with the city's owner (`unit_is_besieger`; docs/RAIDS.md, 13.6). A True Wonder adds one
 case (docs/CARDS.md, the Siege Colossus): a unit with `bombard_besieges` that bombards the city
 (from up to its `bombard_range`, 2 plots) makes it count as besieged until the city's next turn
-(`City::besieged_by_bombard`, cleared at the city's turn after the guards' step). Other cards
+(`City::besieged_by_bombard`, cleared at the city's turn after the guards' step). Two others
 change a city's guards: the Living Walls make them Treant Guards (`guard_unit`), the Arcane
 Fortress halves the damage they take from bombards, BOMBARD and SHOOT (`guard_ranged_resist`).
 
@@ -306,8 +317,8 @@ the living and the full count, each living guard's HP left, the growth, the must
 - **The wall buildings' help**: `Guards: Wall Guard (HP 60, attack 30, defence 30)` (the type's
   sheet), `+25% city defence`, `-25% bombard damage to this city (not from gunpowder units)`; a
   building with a muster bonus `Guard muster: +50% per turn`. A guard type's help: `Guard of a
-  city with a Palisade` (`with no wall building`; `with a Wall of Stone, Walls, or a Free City
-  Charter`; `with Living Walls`).
+  city with a Palisade` (`with no Palace or wall building`; `with a Palace`; `with a Wall of
+  Stone, Walls, or a Free City Charter`; `with Living Walls`).
 
 Screenshots (`node tools/guards-shots.mjs --bin <built>/ffh-play --out docs/shots/guards`, staged
 by `ffh-play stage guards` and `stage siege-hunger`; HD-2D, deviceScaleFactor 2), in
@@ -378,8 +389,11 @@ hunger cleared after two relieved turns.` Stages: `siege-hunger`, `siege-starvat
 `siege-relief` and `siege-attacker`.
 
 **AI.** An investing force holds enough soldiers in place (`stranded::may_leave_investment`), but
-may assault the city or relieve an invested home city. Invested home cities request nearby relief
-even during a campaign. Garrisons may attempt locally winning sorties at their normal attack-odds
+may assault the city or relieve an invested home city. Every city of its own with an enemy soldier
+next to it, invested or not, draws relief even during a campaign (2026-12-14, `Job::RelieveSiege`,
+`military_alloc::relieve`): the stacks within 5 turns, until its soldiers have twice the besiegers'
+force; nothing is sent when all the force in reach is less than theirs (docs/AI_LOG.md, "Siege
+relief"). Garrisons may attempt locally winning sorties at their normal attack-odds
 threshold even while below their ordinary quota. Staged tests cover these choices; this rules
 change has no AI win-rate gate (CLAUDE.md).
 
@@ -410,7 +424,7 @@ bombard rate are unchanged (Catapult 15, Battering Ram 25, Trebuchet 25, Cannon 
 attacks this turn and costs a move.
 
 - **Guards** **(default)**: each living guard takes the bombard rate, less the walls' bombard
-  defence (25 for Walls and Wall of Stone; none against `bIgnoreBuildingDefense` units), less its
+  defence (25 for Walls and Wall of Stone; none against `ignore_building_defense` units), less its
   city's `guard_ranged_resist`, in percent of its max HP. A Catapult against Walls: 11% each; a
   Cannon: 20%. There is no floor: a bombard can kill a guard, an ordinary unit death by the
   bomber's owner, with no XP and no capture.
@@ -594,7 +608,10 @@ guards alone; not more than that.
 
 ## Open
 
-- Telemetry of sieges (turns besieged, guards killed, bombard damage) is not counted yet.
+- Guards killed and bombard damage are not counted in the telemetry. Sieges themselves are:
+  `vital_signs.py` section 6 counts them with their length and how many took the city, from the
+  battle records, and the `alloc` / `relieve` decisions record each besieged city's turns
+  (docs/TELEMETRY.md).
 - **A siege train against guards alone.** Bombards kill guards (no floor), so two Catapults and
   any unit take a city that holds no soldier in 4 to 5 turns without a battle ("Measured"). The
   answers within the rules: soldiers in the city (they take half the rate and never die of it),

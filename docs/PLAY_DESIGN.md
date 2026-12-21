@@ -1,22 +1,24 @@
 # ffh-play: human play for ffh2-rs (final design)
 
-This is the design of `crates/ffh-play`, implemented phase by phase (§7); the status table below says what exists. Every claim marked *verified* was checked read-only against `projects/ffh2-rs` at commit 5ee3be6 (branch ccr-17ac9b54-lbgjpn) and against the C++/Python under `/home/user/ref/ffh2`.
-
+This is the design of `crates/ffh-play` and the reasons for it. It was written before the crate and carried out phase by phase (§7). Sections 0 to 6 say how the crate works now; §1
+keeps the facts the design rested on and says which have changed since; §7 is the dated record of
+each phase, whose file names, line counts and commands are those of its day. What a player sees and
+the whole protocol are in docs/HUMAN.md, the static site in docs/WEB.md.
 **Implementation status.**
 
 | Phase | Status | Notes |
 |---|---|---|
 | P0 skeleton | done | `json.rs`, `names.rs`, `ffh-play kinds / names / lookup`; see "As built" under P0 in §7. |
-| P1 session core | done | `session.rs`, `human.rs`, `decision.rs`, `command.rs` (+ `selection.rs`), `guard.rs`, `setup.rs`, `journal.rs`, `save.rs`, `bot.rs`, `view/fog.rs` (the fog rules); `ffh-play bot / replay / journal print`; T1–T6, T9. See "As built" under P1 in §7. |
-| P2 soak | done | `soak.rs` + `soak/batch.rs`, `ffh-play soak run / soak`; the session follows the human across slots (F23); the matrix ran clean on the release and checked builds; the P2 review's fixes, and an ffh-core assertion that longer games reach on the checked build (reported; relaxed as a C++ quirk by the rules fixes). See "As built" under P2 in §7. |
+| P1 session core | done | `session.rs`, `human.rs`, `decision.rs`, `command.rs` (+ `selection.rs`), `setup.rs`, `journal.rs`, `save.rs`, `bot.rs`, `view/fog.rs` (the fog rules); `ffh-play bot / replay / journal print`; T1–T6, T9. See "As built" under P1 in §7. |
+| P2 soak | done | `soak.rs` + `soak/batch.rs`, `ffh-play soak run / soak`; the session follows the human across slots (F23); the matrix ran clean on the release and checked builds; the P2 review's fixes, and an ffh-core assertion that longer games reach on the checked build (since relaxed as a C++ quirk). See "As built" under P2 in §7. |
 | P3 views and queries | done | `query.rs`, `view/{mod,fog,map,units,city,player,diplo,data,text}.rs`, `report.rs`; `Session::query`, debug reveal, queries inside decisions (`Answerer::ask_with`); `propose_deal` and the trade tables; the bot plays through the protocol; T7, T8, T10. See "As built" under P3 in §7. |
-| P4 transports | done | `transport/{mod,stdio,http,server,shared}.rs`, `assets/index.html` (a placeholder page); `ffh-play agent` (JSONL) and `ffh-play serve` (HTTP, long-poll); T11, T12. After P4 a script or an LLM can play a whole game headless. See "As built" and "P4 review fixes" under P4 in §7. |
+| P4 transports | done | `transport/{mod,stdio,http,server,shared}.rs`, `assets/index.html` (a placeholder page); `ffh-play agent` (JSONL) and `ffh-play serve` (HTTP, long-poll); T11, T12. A script or an LLM can play a whole game headless. See "As built" and "P4 review fixes" under P4 in §7. |
 | P5 browser MVP | done | `assets/index.html`, `assets/app/*.js` and `style.css` (vanilla ES modules, canvas map), embedded in the binary; `src/stage.rs` (`ffh-play stage`); `tools/web-check.sh`, `tools/web-api-smoke.mjs`, `assets/test/*.test.mjs`, `tests/web.rs`; the manual checklist in docs/HUMAN.md. A human can play a whole game in a browser. See "As built" and "P5 review fixes" under P5 in §7. |
 | P6 browser complete | done | `assets/app/{city,empire,diplo,hotkeys,tools}.js` and the rest of the client (city screen, tech tree, civics, religion, sliders, diplomacy and trade, Civ4's hotkeys and group cycle, the political and yield layers, inspector, debug reveal, autoplay, take-over, the spectator mode); map tile deltas (`view/map.rs` `MapTracker`); `view/hotkeys.rs`; `src/bench.rs` (`ffh-play bench`, T13). See "As built" and "P6 review fixes" under P6 in §7. |
 | Art client | done | The browser client draws with the original pixel art of `web/art` (docs/ART.md): `build.rs` and `src/transport/art_files.rs` embed its modules and sprite bundle, served at `/art/`; `assets/app/look.js` (loading, the ui set's chrome, bitmap type, icons); cities in the view carry `walls`. The art's map (`artmap.js`, a chunk cache drawn by a worker) was retired on 2026-10-31 for the HD-2D map (docs/HD2D.md) and its isometric fallback; the art's interface stays, on the flat debug map (`?renderer=flat`). See "The look" and "The map" in docs/HUMAN.md. |
 | Observer mode | done | An observed game: an AI-only game watched by a spectator, for finding the AI's bad play and handing it to the AI's developers (docs/HUMAN.md, "Watching the AI"). `NewGame::observe` / `setup::build_observed_game` (the game `ffh autoplay` builds, checked at every turn boundary by `ffh-cli`'s `observed_games_are_the_autoplay_games_flags_quote`), `Session` observing (stops at turn boundaries; `end_turn` / `autoplay` play turns, nothing else is accepted; `set_viewer`, session op `follow`; every player's messages; the sidecar's `observe` and `setup`; an AI-only save loads observed); `flag.rs` (session ops `flag` / `flags`, `flags.jsonl`, the replay's start save pinned in `flags/`); `ffh-play observe`, `replay --to-turn`; `BUILD_COMMIT` (`build.rs`, status `build`); ffh-core log entries carry the plot of combats and captures (`LogEntry::at`, not saved) and the attacker's odds; the client's spectator bar (pace, follow, flag), read-only clicks, the stack line and the AI's role and orders in the plot panel, the turn's fight markers, armies on the minimap and on the art chart steps, the Flags tab; `tests/observe.rs`. Supersedes deviation (1) of P6 for new games: Tools → Spectate in a human game is unchanged. |
-| Polish pass | done | Beside the isometric interface (docs/ISO.md): `assets/app/title.js`, the title screen (a painted valley in `assets/app/title/`, Continue, New game, Load game, Options, How to play; shown while the client connects and with no game, Main menu over a game); the new-game screen's banners, home landscapes and leader portraits with civilization-specific help; the load screen (a row per save with its turn and time: the `saves` listing carries `modified`); the tech tree's illustrated cards, lane bands and prerequisite path on hover; the minimap's uncharted hatch; toasts capped at four, click to dismiss; the 2D look's hover state (ui/button_hover kept its fill), drop-downs and checkboxes; the page's title and favicon. Then: the research chooser shows what each tech unlocks as icons (the `techs` query's `unlocks`), Delete is the unit's last order in a danger frame, the isometric city panel fits a laptop's height (its yields three to a row by their icons, no picture under 860 px), the builds' names in `data` lose their `[LINK]` tags, and on phones the menu sheet's labels and End turn's "(n open)" fit. No rule, save or command changed. |
-| P7 | mostly done | Built (status 2026-12-10, §7 P7): ffh-ai's `update_automated_group` (`automation.rs`; the automate buttons shown, terraforming not), AI offers to humans (`offers.rs`: peace, resources), and the ffh-core hooks `ai_choose_research`, `disband_acquired_city`, `conquered_city_choice` (the gift, now Return), election deferral, log recipients (`LogEntry::audience`) and `take_control`. Open: the log marker at a slot move (item 6) and the optional popup queue (item 7). |
+| Polish pass | done | `assets/app/title.js`, the title screen (a painted valley in `assets/app/title/`, *Erebus Goes To Hell* since 2026-12-08, Continue, New game, Load game, Options, How to play; shown while the client connects and with no game, Main menu over a game); the new-game screen's banners, home landscapes and leader portraits with civilization-specific help; the load screen (a row per save with its turn and time: the `saves` listing carries `modified`); the tech tree's illustrated cards, lane bands and prerequisite path on hover; the minimap's uncharted hatch; toasts capped at four, click to dismiss; the 2D look's hover state (ui/button_hover kept its fill), drop-downs and checkboxes; the page's title and favicon. Then: the research chooser shows what each tech unlocks as icons (the `techs` query's `unlocks`), Delete is the unit's last order in a danger frame, the isometric city panel fits a laptop's height (its yields three to a row by their icons, no picture under 860 px), the builds' names in `data` lose their `[LINK]` tags, and on phones the menu sheet's labels and End turn's "(n open)" fit. No rule, save or command changed. |
+| P7 | mostly done | Built (§7 P7): ffh-ai's `update_automated_group` (`automation.rs`; the automate buttons shown, terraforming not), AI offers to humans (`offers.rs`: peace, resources), and the ffh-core hooks `ai_choose_research`, `disband_acquired_city`, `conquered_city_choice` (the gift, now Return), election deferral, log recipients (`LogEntry::audience`) and `take_control`. Open: the log marker at a slot move (item 6) and the optional popup queue (item 7). |
 
 **Starting point.** The design starts from the **web** design, which had the highest total score: 8.5 + 7.5 + 7 = 23, against 21.5 for tui and 21.5 for engine-first. It grafts on the ideas the judges recommended (§11 lists every disagreement and how it was resolved).
 
@@ -28,14 +30,14 @@ This is the design of `crates/ffh-play`, implemented phase by phase (§7); the s
 
 | Question | Decision |
 |---|---|
-| Where code lives | New crate `crates/ffh-play`: library `ffh_play` plus binary `ffh-play`. Dependencies: `ffh-data`, `ffh-core`, `ffh-ai`, std only. The MVP needs **no edits** to ffh-core, ffh-ai, ffh-cli or `controller.rs`. Shared-file edits: the workspace `members` line, docs, and `.gitignore`. |
-| Who owns `Game` | One **game thread**, created by the transport, owns the `Session`, and with it `Game`. Transports talk to it. In-process tests, the bot, the soak and stdio mode are single-threaded. |
+| Where code lives | New crate `crates/ffh-play`: library `ffh_play` plus binary `ffh-play`. Dependencies: `ffh-battle`, `ffh-data`, `ffh-core`, `ffh-ai` and `ffh-harness`, std only. The phases up to P6 needed no edit to ffh-core or ffh-ai; the hooks of P7 are theirs. |
+| Who owns `Game` | One **game thread**, created by the transport, owns the `Session`, and with it `Game`. Transports talk to it. In-process tests, the bot, the soak and stdio mode are single-threaded; on the static site a web worker plays the game thread (docs/WEB.md). |
 | How the human acts | Only through public rules APIs, via 1:1 ports of what C++ does for human input: `CvNet*::Execute` (CvMessageData.cpp) plus the exe-side helpers that send those messages: `CvGame::selectionListMove`, `selectionListGameNetMessage`, `cityPushOrder`, the `handleAction` confirmations, and the AutoMoves part of `updateTestEndTurn`. Commands run **between** `update()` calls, as the exe does it. |
-| Synchronous Controller decisions | **Hybrid.** (a) **Deferred, C++ popup semantics**, where the port's "no answer" return is already what an unanswered C++ popup does: production, events, diplomatic votes, the research popup. The human answers later with the C++ net-message port. (b) **Blocking Answerer**, a modal that still serves read-only queries, where "no answer" loses information: free tech, keep/raze/disband city, election, offer, religion. (c) A core popup queue (`Player::popups`) is an optional, coordinated **phase 7** item. |
-| `doResearch` double call | The `AI_chooseResearch` call (economy.rs:1262) is answered by the advisor, as C++ silently does for humans. The popup call (:849) is deferred to the UI. |
+| Synchronous Controller decisions | **Hybrid.** (a) **Deferred, C++ popup semantics**, where the port's "no answer" return is already what an unanswered C++ popup does: production, events, diplomatic votes, the secretary general's election, the research popup, and this game's crusade calls. The human answers later with the C++ net-message port. (b) **Blocking Answerer**, a modal that still serves read-only queries, where "no answer" loses information: free tech, keep/raze/disband city, taking control of a founded civilization, an offer or a loan, a crusade's draft, a free promotion or resource, a lair's outcome. (c) A core popup queue (`Player::popups`) was left as an option and is not built (§7 P7, item 7). |
+| `doResearch` double call | Two hooks: `ai_choose_research` (C++'s silent `AI_chooseResearch`) is answered by the advisor, `choose_research` (the popup) is deferred to the UI. |
 | Advisor | A private `ffh_ai::Ai::new()` per session. It is never the instance the AI players use. |
-| Purity of reads | Five layers: (1) a session-owned interface `PathFinder`, the counterpart of `GC.getInterfacePathFinder()`; (2) an allow-list; (3) a **`QueryGuard`** that snapshots and restores every interior-mutable cache around every read of `&Game`; (4) save-bytes equality tests; (5) a noisy-client test. |
-| Human front-end | A browser client: hand-written vanilla ES modules plus `<canvas>`, embedded with `include_str!`, served by a std-only HTTP/1.1 server on 127.0.0.1. |
+| Purity of reads | ffh-core's `&self` functions write no game state (§2.5), a session-owned interface `PathFinder` serves the previews (the counterpart of `GC.getInterfacePathFinder()`), and save-bytes tests with a noisy client check it. |
+| Human front-end | A browser client: hand-written vanilla ES modules, embedded in the binary and served by a std-only HTTP/1.1 server on 127.0.0.1, or as a static site with the engine in WebAssembly. The map is the HD-2D renderer (WebGL2, docs/HD2D.md); the isometric one is its deprecated fallback (docs/ISO.md) and the first canvas map a debug view (`?renderer=flat`). |
 | Agent front-end | JSONL over stdio, using the same request envelope and the same fog filter. It adds `text` and `ascii` queries so an LLM or script can play-test headless. There is no TUI. |
 | Order of work | Session and decision semantics, then bot and **AI-as-human soak** (flush the human-only rules branches), then views, then transports, then browser. |
 
@@ -43,29 +45,32 @@ This is the design of `crates/ffh-play`, implemented phase by phase (§7); the s
 
 ## 1. Verified facts that shape the design
 
+Checked when the design was written, against ffh-core and ffh-ai at commit 5ee3be6 and the C++/Python
+under `/home/user/ref/ffh2`; the line numbers are of that day. A fact that has changed since says so.
+
 | # | Fact | Where (verified) | Consequence |
 |---|---|---|---|
 | F1 | `update()` runs one turn slice: `do_turn` if no player is active, then `update_score`, `update_war`, `update_moves`, `update_timers`, governor work for human teams, `test_alive`, and a game-over check when no human is alive (unless autoplay or `autorun`). | game/turn.rs `update` | Session loop = exe loop. Set `autorun = false` so the game ends when the human dies. |
 | F2 | `update_moves` calls `controller.play_turn(g, p)` **every slice** while the turn is active and `!auto_moves`. It auto-ends only non-human turns. A human's turn ends only through `player_set_end_turn(p, true)`: that sets auto moves, then `set_auto_moves(false)`, then `set_turn_active(false)`, then `player_do_turn` (which includes `player_do_research`), then the next player is activated in the same pass. | game/turn.rs `update_moves`; player/turn.rs:490-585 | `EndTurn` is one command. `HumanController::play_turn` must never block and must be cheap. |
 | F3 | Mission timers: a human group gets `missions[m].time`. MOVE_TO is capped at 2 per step, or at 1 if the **active player** has `PLAYEROPTION_QUICK_MOVES`. AI groups get 0 unless *any* human has `SHOW_ENEMY_MOVES` or `SHOW_FRIENDLY_MOVES`. | group/missions.rs:23-45, :147-186 | Set `active_player = Some(h)` and QUICK_MOVES on. Force SHOW_* off (otherwise AI turns re-enter `play_turn` per step). After every human command, run `update()` until no human group is busy. |
 | F4 | `group_is_busy` and `group_is_cargo_busy` take `&self`. `player_has_busy_unit` takes `&mut`. | group/misc.rs:234,258; player/turn.rs:373 | The phase predicate is pure. |
-| F5 | `player_do_research`: if research is None and `active_player == Some(p)`, it calls `player_choose_tech(p,0)`, which calls `choose_research` (:849). Then, if `elapsed > 4`, it calls `choose_research` **again** and does `push_research(p,t,false)`, which appends (:1262). If that path was taken, it clears the queue at the end (:1290). Other `player_choose_tech(p,0)` callers: research-next on tech completion (team/tech.rs:624) and advanced-start exit (player/start.rs:613). | player/economy.rs:818-860, 1242-1293 | Deferring the popup and having the advisor answer the AI pick reproduces C++ exactly. Asking the human at both call sites would ask twice, and the answer would then be wiped by the clear. |
+| F5 | `player_do_research`: if research is None and `active_player == Some(p)`, it calls `player_choose_tech(p,0)`, which calls `choose_research` (:849). Then, if `elapsed > 4`, it calls `choose_research` **again** and does `push_research(p,t,false)`, which appends (:1262). If that path was taken, it clears the queue at the end (:1290). Other `player_choose_tech(p,0)` callers: research-next on tech completion (team/tech.rs:624) and advanced-start exit (player/start.rs:613). | player/economy.rs:818-860, 1242-1293 | Deferring the popup and having the advisor answer the AI pick reproduces C++ exactly. Asking the human at both call sites would ask twice, and the answer would then be wiped by the clear. (Since P7 the second call is its own hook, `ai_choose_research`.) |
 | F6 | `choose_free_tech` is only reached for humans (`discover > 0`). `None` means the tech is lost. | economy.rs:826-842 | Must block. |
 | F7 | `player_trigger_data`: options are the trigger's events filtered by `can_do_event`. With no options there is no call. If the controller returns `None`, the triggered data **stays pending**. C++ `CvPlayer::trigger` for a human queues `BUTTONPOPUP_EVENT` (CvPlayer.cpp:19961). `launchEventPopup` re-checks `canDoEvent` and drops the popup if no event is available. The answer is `CvNetEventTriggered` → `applyEvent(e, id)` with `bUpdateTrigger = true` (CvMessageData.cpp:670). | player/events.rs:957-978, 1472 | Defer events. Answer with `player_apply_event(h, e, id, true)`. Re-check options when the popup is shown. |
 | F8 | `add_vote_triggered` asks `diplo_vote` for every voting member and then calls `cast_vote`. `do_vote_results` gives a missing vote one more turn, then counts it as abstain. `CvNetDiploVote` is `castVote(player, id, choice)`. | game/votes.rs:927-951, 962-1000; CvMessageData.cpp:1024 | Defer votes: return `NO_PLAYER_VOTE`. Pending votes can be derived from saved state. The human answers with `cast_vote`. |
-| F9 | `choose_election` feeds `set_vote_chosen(choice, id)` directly, and `None` **deletes the selection**. | votes.rs:1136-1137, 641 | Must block (or wait for a phase-7 hook). |
-| F10 | `raze_city_popup` (conquest) and `disband_city_popup` (culture flip or spells) both ask `raze_conquered_city(g,p,c)` with the same arguments. The gift button has no hook. | player/cities.rs:67-95, 540-560 | Use a neutral "keep / abandon" modal. A phase-7 hook can tell the two apart. |
-| F11 | Interior mutability in saved state: six `RefCell<PathFinder>` (game.rs:276-286); `Player::ai_bonus_value: Vec<Cell<i32>>` (player/mod.rs:367); **city rank caches** `population_rank`, `base_yield_rank`, `yield_rank`, `commerce_rank` and their `_valid` flags, all `Cell` (city/mod.rs:251-259). `city_largest_city_happiness` (citizens.rs:366) fills the population-rank cache, so **any happiness display mutates saved state**. A test documents base-yield ranks staying "stale until invalidated". `&self` finder users: `group_generate_path` and `group_get_path_*` (path finder), `unit_get_upgrade_city(search=true)` (promotions.rs:467-623, path finder), `player_count_unimproved_bonuses` (border finder). | as listed | A read-only UI can still change later rules results and save bytes. This motivates the `QueryGuard` (§2.5). |
+| F9 | `choose_election` feeds `set_vote_chosen(choice, id)` directly, and `None` **deletes the selection**. | votes.rs:1136-1137, 641 | Had to block; since P7 ffh-core keeps a human secretary's selection and the election is deferred. |
+| F10 | `raze_city_popup` (conquest) and `disband_city_popup` (culture flip or spells) both ask `raze_conquered_city(g,p,c)` with the same arguments. The gift button has no hook. | player/cities.rs:67-95, 540-560 | Two hooks since P7: `conquered_city_choice` (with the gift) and `disband_acquired_city`. |
+| F11 | *No longer true.* When the design was written, `&self` reads wrote saved state: the path finders, `Player::ai_bonus_value`, and the city rank caches, which any happiness display filled. | game.rs, player/mod.rs, city/mod.rs | Reads needed a guard (`QueryGuard`). Since 2026-10-28 ffh-core's reads write nothing (docs/PORTING.md, "No rules caches written by reads") and the guard is gone (§2.5). |
 | F12 | `PathFinder` is `Clone` and `pub`; `PathFinder::new(FinderKind::Path)` and `set_group`; `generate_path(&mut self, g: &Game, ..)`. | path.rs:237-353 | The interface finder can be owned by the session. |
-| F13 | Saves: `Game::save` / `Game::load`; `at_turn_boundary()`; `FORMAT_VERSION = 1`. `active_player`, `autorun`, `ai_auto_play`, `Player::options` and `GameLog` are all saved. Controllers are not saved. | save/mod.rs:52-160, 194, 217-219 | Mid-turn saves at a human control point must be tested. The session drains the log at deterministic points. |
+| F13 | Saves: `Game::save` / `Game::load`; `at_turn_boundary()`; `FORMAT_VERSION`, bumped whenever the saved state changes. `active_player`, `autorun`, `ai_auto_play`, `Player::options` and `GameLog` are all saved. Controllers are not saved. | save/mod.rs:52-160, 194, 217-219 | Mid-turn saves at a human control point must be tested. The session drains the log at deterministic points. |
 | F14 | `GameLog { enabled, entries, cap }`; `cap` evicts from the front. There are 86 `log.msg` sites (C++ has about 190 `addMessage`). Entries are tagged with the *subject* player. | log.rs; grep | Session-side message store plus a diff-based turn report. |
-| F15 | ffh-ai `Ai { sites, played }` caches are keyed by game turn. It implements `choose_production`, `choose_research`, `raze_conquered_city`, `consider_offer` and `attitude` only. It does **not** implement `update_automated_group`, `choose_event`, `diplo_vote`, `choose_election` or `choose_free_tech`, so trait defaults apply. Its diplomacy skips humans (diplomacy.rs:138, 277). Core never calls `update_automated_group` except through the controller. | ffh-ai/src/lib.rs:55-120 | Automation and FfH AI-controlled human units idle until ffh-ai implements the hook (phase 7). The advisor's "pick" for events, elections and votes is the trait default. |
-| F16 | No FfH2 0.41 spell has `bAllowAuto` (grep finds 0 matches; unit/ffh.rs:124 notes it). | data/json | The human auto-cast port proposed by engine-first is dead data. Hide `COMMAND_AUTOMATE_SPELL`. |
+| F15 | *No longer true.* ffh-ai answered only `choose_production`, `choose_research`, `raze_conquered_city`, `consider_offer` and `attitude`, and its diplomacy skipped humans. | ffh-ai/src/lib.rs | Automated and AI-controlled human units idled, and no AI made an offer. Since P7 ffh-ai moves them (`automation.rs`) and makes offers (`offers.rs`, `vassals.rs`). |
+| F16 | No FfH2 0.41 spell has `bAllowAuto` (grep finds 0 matches; unit/ffh.rs:124 notes it). | data/json | The human auto-cast port proposed by engine-first is dead data. `COMMAND_AUTOMATE_SPELL` is hidden. |
 | F17 | Setup: `PlayerSetup { civ, leader, team, handicap, slot_status, human, .. }`, `SlotStatus::Taken`, `GameSetup::from_options(d, &SetupOptions)`, `Game::new(d, setup)`, and `Game::setup_handicap`, which takes the first human slot's handicap. | setup.rs:15-237; game.rs:416 | New-game code is short. |
 | F18 | C++ exe helpers: `cityPushOrder` rewrites flags when the city has stored production (CvGame.cpp:2472). `CvNetPushOrder` → `pushOrder(o, d, -1, alt, !(shift‖ctrl), shift)`. `CvNetResearch` is as at CvMessageData.cpp:364. `selectionListMove` puts up the DECLAREWARMOVE popup (CvGameInterface.cpp:828). `selectionListGameNetMessage` joins the selection into a group unless it `mirrorsSelectionGroup` (:900). `updateTestEndTurn` sends AutoMoves when nothing is ready (:386). FFH2's `cannotSelectionList*` and `cannotHandleAction` all return False. | ref C++ / CvGameUtils.py | `command.rs` ports these exactly. |
 | F19 | AI cost: `ffh bench --seed 1 --civs 6 --size WORLDSIZE_STANDARD --turns 150` measured **10.51 ms/turn** (slowest 28.6 ms). | measured today | The UI adds the latency; the AI is fast enough. A synchronous end turn is fine. |
 | F20 | ffh-stress `check.rs` has `pub fn check(&Game)` and depends only on ffh-core. | ffh-stress/src/check.rs (since 2026-10-28 `crates/ffh-harness/src/check.rs`) | Reused by the bot and soak tests through `#[path = "../../ffh-stress/src/check.rs"] mod check;`, with no edit to ffh-stress (since 2026-10-28: the shared `ffh-harness` crate, with the child runner, worker pool and panic capture of ffh-stress and the soak). |
-| F21 | Node 22 is installed (`/opt/node22/bin/node`). Headless Chromium is available: the Playwright browsers are in `/opt/pw-browsers` (`PLAYWRIGHT_BROWSERS_PATH`; `chromium-1194`, `chromium_headless_shell-1194`), and the `playwright` npm package (1.56) is installed globally under `/opt/node22/lib/node_modules`. Without that package, `chrome-linux/chrome --headless` can be driven directly (`--dump-dom`, `--screenshot`, DevTools protocol). Only the `x86_64-unknown-linux-gnu` target exists. | env (checked: a Playwright script launched Chromium and ran page JS) | JS gets `node --check` and `node --test`, and P5 adds a node smoke client that plays turns against `ffh-play serve`. All of these are optional and skipped when node is missing. Correctness still rests mainly on server-side logic and protocol tests: the client only renders what the engine computes. |
+| F21 | Node 22 is installed (`/opt/node22/bin/node`). Headless Chromium is available: the Playwright browsers are in `/opt/pw-browsers` (`PLAYWRIGHT_BROWSERS_PATH`; `chromium-1194`, `chromium_headless_shell-1194`), and the `playwright` npm package (1.56) is installed globally under `/opt/node22/lib/node_modules`. Without that package, `chrome-linux/chrome --headless` can be driven directly (`--dump-dom`, `--screenshot`, DevTools protocol). Only the `x86_64-unknown-linux-gnu` target exists. | env (checked: a Playwright script launched Chromium and ran page JS) | JS gets `node --check` and `node --test` (`tools/web-check.sh`), and a node client that plays turns against `ffh-play serve` (`tools/web-api-smoke.mjs`). All of these are skipped when node is missing. The browser smoke tests that came later were removed at the owner's request on 2026-12-18. Correctness still rests mainly on server-side logic and protocol tests: the client only renders what the engine computes. |
 | F23 | FfH moves the human player to another slot: `CvInitCore::reassignPlayerAdvanced` (the Impersonate Leader spell for 5–14 turns and the end of its timer, the "switch civilizations" event, the High to Low challenge at turn 50). It swaps the slots' human flag, handicap, options and (here) controllers, and moves the active player (CvInitCore.cpp:474-482; ffh-core's `reassign_player_advanced` did not until the rules fixes, and the session moved it). | ffh-core player/turn.rs, game/turn.rs, ffh/spells_a.rs, ffh/random_events_a.rs | The session follows the human after every rules call (P2); before, the old slot's turn ended as an AI's and the new human slot's never did (`Stuck`). The log since the last drain goes to the old slot after a command that moved the human (the move is its last act); after an `update()` that did, the earlier slices' entries go to the old slot and the update's to the new one (High to Low and the Impersonate timer move it before AI turns of the same update); a P7 marker would split it exactly. |
 | F22 | The FfH main HUD shows the Armageddon counter (`getGlobalCounter`) and mana counts (`getNumAvailableBonuses` over `BONUS_MANA_*`). | CvMainInterface.py:102, 855, 3386 | Both go in the top bar (`get_global_counter`, game/world.rs:1351). |
 
@@ -85,7 +90,7 @@ This is the design of `crates/ffh-play`, implemented phase by phase (§7); the s
                                                      Session { g: Game, human, journal, messages, ui: Arc<Mutex<UiState>> }
                                                        advance(): g.update() until the human has control / game over
                                                        execute(cmd): validate -> journal -> CvNet port -> settle
-                                                       query(q): under QueryGuard, allow-listed &Game functions
+                                                       query(q): &Game reads only (§2.5)
                                                      HumanController (Controller on the human slot)
                                                        deferred decisions -> SessionShared (pending events)
                                                        blocking decisions -> Answerer::ask(&Game, &Decision)
@@ -93,7 +98,9 @@ This is the design of `crates/ffh-play`, implemented phase by phase (§7); the s
                                                      AI slots = ffh_ai::ai_controller() exactly as ffh-cli
 ```
 
-The game thread creates `Game` (new or load), so `Game` never needs to be `Send`.
+The game thread creates `Game` (new or load), so `Game` never needs to be `Send`. On the static site
+the same engine runs in a web worker behind `transport/web.rs`, which answers the same HTTP requests
+as functions (docs/WEB.md).
 
 ### 2.2 The loop
 
@@ -149,7 +156,7 @@ pub fn advance(&mut self, on_slice: &mut dyn FnMut(&Game)) -> Stop {
 ```rust
 pub fn execute(&mut self, cmd: &Command) -> Result<CmdOk, CmdErr> {
     let Phase::Human(h) = phase(&self.g, self.human) else { return Err(CmdErr::NotYourTurn) };
-    let plan = command::validate(&self.read_guarded(), h, cmd)?;  // pure; may return NeedsConfirm
+    let plan = command::validate(&self.g, h, cmd)?;  // pure; may return NeedsConfirm
     if let Plan::NeedsConfirm(c) = plan { return Ok(CmdOk::confirm(c)) }   // not journaled, no state change
     self.journal.cmd(self.g.game_turn(), self.g.turn_slice, cmd);
     let log_mark = self.g.log.entries.len();
@@ -171,23 +178,32 @@ Notes on `settle` and `EndTurn`:
 
 **Explicit implementation.** `HumanController` implements every trait method explicitly; the drift test in §8 enforces this.
 
+`POLICIES` in `human.rs` lists every method with its policy: **Deferred** (no answer now; the human
+answers at the next control point), **Blocking** (a `Decision` for the Answerer, §2.4), **Advisor** or
+**Fixed**.
+
 | Method | C++ for a human | Human policy |
 |---|---|---|
-| `play_turn(&mut g, p)` | `CvPlayerAI::AI_unitUpdate` human branch (CvPlayerAI.cpp:1288-1305) | If `!g.player_has_busy_unit(p)`: for each `grp` in `group_cycle.clone()` that still exists and `group_is_automated(grp)`: if `advisor.update_automated_group(g, grp)` then stop. Never blocks. No-op until ffh-ai implements the hook (F15). |
-| `choose_production(&mut g, c)` | CHOOSEPRODUCTION popup; `AI_chooseProduction` when `isProductionAutomated()` | `production_automated` → `advisor.choose_production`. Otherwise **no-op (deferred)**: the empty queue appears as `pending.idle_cities` and the UI opens the chooser, as the C++ popup does (its `OnFocus` cancels once production is set). |
-| `choose_research(&g, p)` | :849 = CHOOSETECH popup (queued); :1262 = silent `AI_chooseResearch` | **Research-site rule.** Returns the advisor's pick only for the :1262 call, otherwise `None` (deferred; the UI prompts when `pending.research_needed`). How the :1262 call is recognised: `SessionShared` keeps `research_mark: Option<(turn, slice, p)>`. On a call with `!turn_active && research None`: if the mark equals `(game_turn, turn_slice, p)`, clear the mark and return `advisor.choose_research(g,p)` (this is :1262, which follows :849 in the same slice of `player_do_research`). Otherwise set the mark and return `None`. Calls while the turn is active (tech completed by a great person or a trade, advanced-start exit) always return `None`. The mark lives only within one slice; saves happen at control points, so nothing needs persisting. The phase-7 hook `ai_choose_research` would replace this. |
-| `choose_free_tech(&g, p)` | CHOOSETECH with `iDiscover > 0` | **Blocking** `Decision::FreeTech`. Options are the techs with `player_can_research(p, t, false)`. The advisor suggestion is `advisor.choose_free_tech`. |
-| `raze_conquered_city(&g, p, c)` | RAZECITY / DISBANDCITY | **Blocking** `Decision::KeepCity { city, can_raze }`. Buttons: Keep / Abandon. The title is "Disband?" when `!player_can_raze(p,c)` (only the disband popup can ask then), otherwise "Raze or keep?" with a note (F10). No gift button. |
-| `choose_event(&g, p, t, options)` | EVENT popup queued (C++ `trigger`) | **Deferred.** Return `None` (F7); ffh-core then queues `EventPopup { triggered: t.id }` in `Player::event_popups` (a human's `None` only). |
-| `diplo_vote(&g, p, sub, src)` | DIPLOVOTE popup queued | **Deferred.** Return `PlayerVote::NO_PLAYER_VOTE`. The pending vote is derived from state (F8). |
-| `choose_election(&g, p, vs)` | CHOOSEELECTION popup | **Blocking** `Decision::Election`. Options are `vs.vote_options[i]`. The advisor suggestion is the trait default (`None`, which means "no election", as the AI does). |
-| `consider_offer(&g, p, from, ..)` | diplomacy screen | **Blocking** `Decision::Offer`. Unreachable today (F15). |
-| `choose_free_promotion(&g, p, u, options)`, `choose_free_bonus(&g, p, c, b, options)` | none (this game's cards, docs/CARDS.md: the Spire of the Archmagi, Agares's Well) | **Blocking** `Decision::FreePromotion` / `Decision::FreeBonus` when there are two options or more; the advisor's pick (`cards_economy`) otherwise. |
-| `keep_captured_unit`, `accept_unit` | the human keeps or accepts without asking | `true` |
-| `attitude(&g, p, towards)` | `CvPlayerAI::AI_getAttitude` is computed for humans too | `advisor.attitude` (a pure function of state) |
-| `update_automated_group` | `CvSelectionGroupAI::AI_update` | `advisor.update_automated_group` |
+| `play_turn` | `CvPlayerAI::AI_unitUpdate` human branch (CvPlayerAI.cpp:1288-1305) | **Advisor.** Moves the automated and FfH AI-controlled groups (`update_automated_group`). Never blocks. |
+| `update_automated_group`, `assign_working_plots`, `attitude`, `hook` | computed for humans too | **Advisor.** |
+| `choose_production` | CHOOSEPRODUCTION popup; `AI_chooseProduction` when `isProductionAutomated()` | **Deferred**: the empty queue appears as `pending.idle_cities` and the UI opens the chooser. A city with automated production gets the advisor's choice. |
+| `govern_cities`; `choose_city_governance`, `govern_gained_city` | none (docs/GOVERNORS.md) | **Advisor** for the cities under a governor. **Fixed** for the rest: a city is run by hand until the human hands it over (`govern_city`). |
+| `choose_research` | CHOOSETECH popup | **Deferred**; the UI prompts when `pending.research_needed`. |
+| `ai_choose_research` | the silent `AI_chooseResearch` | **Advisor.** |
+| `choose_free_tech` | CHOOSETECH with `iDiscover > 0` | **Blocking** (`FreeTech`). |
+| `conquered_city_choice` (`raze_conquered_city` for a caller without the question) | RAZECITY | **Blocking** (`KeepCity`): Keep, Raze, Return, Form a vassal, Give to a vassal. |
+| `disband_acquired_city` | DISBANDCITY | **Blocking** (`DisbandCity`): Keep, Disband. |
+| `take_control` | the founder's popup after the Infernal Pact and the Mercurian Gate | **Blocking** (`TakeControl`). |
+| `choose_event` | EVENT popup queued (C++ `trigger`) | **Deferred.** Returns `None` (F7); ffh-core then queues an `EventPopup` in `Player::event_popups`. |
+| `diplo_vote`, `choose_election` | DIPLOVOTE, CHOOSEELECTION | **Deferred.** The vote is `NO_PLAYER_VOTE`; ffh-core keeps a human secretary's selection. |
+| `consider_offer` | diplomacy screen | **Blocking** (`Offer`). |
+| `judge_offer`, `trade_value`, `trade_refusal`, `trade_note` | none (an AI's judgement, shown on the trade screen) | **Fixed**: a human answers for itself. |
+| `crusade_pledge`; `crusade_draft_pick`, `consider_loan`; `choose_loan_units` | none (docs/CRUSADE.md) | **Deferred**; **Blocking** (`Draft`, `Loan`); **Advisor**. |
+| `choose_free_promotion`, `choose_free_bonus`, `choose_lair_outcome` | none | **Blocking** (`FreePromotion`, `FreeBonus`, `LairOutcome`). |
+| `choose_promotion` | none (docs/MUSTER.md) | **Advisor**: an Army's soldiers are promoted by the rules. |
+| `keep_captured_unit`, `accept_unit` | the human keeps or accepts without asking | **Fixed**: `true`. |
 
-*Status 2026-12-10:* the table is the original design; `human::POLICIES` is the policy as built. Since then `choose_election` is **Deferred** (ffh-core keeps a human secretary's selection; command `election`), `ai_choose_research` (the :1262 site, Advisor) replaced the research-site rule, the conquest popup is `conquered_city_choice` (Blocking: Keep, Raze, Return, Form a vassal, Give to a vassal) beside `disband_acquired_city` (Blocking, Keep / Disband), `consider_offer` is reached by ffh-ai's offers (`offers.rs`), and later hooks are Blocking (`take_control`, `crusade_draft_pick`, `consider_loan`, `choose_lair_outcome`), Deferred (`crusade_pledge`) or Advisor (`govern_cities`, `choose_promotion`, `choose_loan_units`, `hook`, `assign_working_plots`). No decision asks about a religion.
+No decision asks about a religion.
 
 **What the human answers at a control point.** These are derived pending items, each answered with a journaled command:
 
@@ -197,11 +213,15 @@ Notes on `settle` and `EndTurn`:
 | votes | `votes_triggered` with `player_is_voting_member(h, src)` and `player_vote(h,id)` ∈ {NO_PLAYER_VOTE, NO_PLAYER_VOTE_CHECKED} | `vote {vote, choice}`; the choices are the DIPLOVOTE popup's buttons (`launchDiploVotePopup`; §4.5): a team vote offers **team ids**, other votes YES, NO, NEVER (only if `player_can_defy_resolution`) and ABSTAIN | `cast_vote(h, id, choice)` |
 | research | `player_get_current_research(h).is_none()` and some tech passes `player_can_research(h,t,false)` | `research {tech, shift}` | CvNetResearch port |
 | idle cities | `!city_is_production(c)` for own cities | `push_order` | cityPushOrder plus the CvNetPushOrder port |
+| elections | the selections ffh-core keeps for a human secretary general | `election {selection, option}` | `set_vote_chosen`, or the selection is dropped |
+| city perks | a city's saved offers (docs/SPECIALTIES.md) | `choose_specialty {city, option}` | the rules' own |
+| crusade calls | docs/CRUSADE.md | `crusade_answer {crusade, strength}` | the rules' own |
 
-**End-turn gate.** C++ popups are modal, so `end_turn` returns `NeedsConfirm(EndTurn{events, votes, research, ready_units})` while any of these exist. With `force: true`:
+**End-turn gate.** C++ popups are modal, so `end_turn` returns `NeedsConfirm(EndTurn{events, votes, elections, research, ready_units, crusade_calls})` while any of these exist. An open city perk, and a world spell due that has a valid target, refuse the end of turn outright; the raid cap's question (docs/RAIDS.md, 13.14) is asked even when forced. With `force: true`:
 * unanswered events are dropped from the pending list (C++ closing a popup with -1 does nothing);
 * votes stay unanswered (the C++ extra turn, then abstain);
-* empty research gets C++'s AI pick after turn 4 through the research-site rule.
+* elections are closed without a resolution;
+* empty research gets C++'s AI pick after turn 4 (`ai_choose_research`).
 
 ### 2.4 Answerer and re-entrancy
 
@@ -217,9 +237,10 @@ The implementations:
 
 | Implementation | Used by | Behaviour |
 |---|---|---|
-| `ChannelAnswerer` | HTTP | Publishes `status.phase = "decision"` and the decision. Loops on the shared input receiver: `q` requests are served from `g` under a QueryGuard; `answer` with this id returns; `cmd` and `session` requests get `decision_pending`. |
+| `ChannelAnswerer` | HTTP | Publishes `status.phase = "decision"` and the decision. Loops on the shared input receiver: `q` requests are served from `g`; `answer` with this id returns; `cmd` and `session` requests get `decision_pending`. |
 | `StdioAnswerer` | agent mode | Prints `{"ev":"decision",..}` and reads lines with the same rules as `ChannelAnswerer`. |
-| `BotAnswerer` | tests | A closure. |
+| `WebAnswerer` | the static site | Waits for the page's requests over shared memory (docs/WEB.md); without isolation it takes the advisor's pick. |
+| `FnAnswerer` | tests | A closure. |
 | `AdvisorAnswerer` | soak | Returns `Answer::Advisor`. |
 | `JournalAnswerer` | replay | Reads the next answer and asserts that the decision kind matches; a mismatch means desync. |
 
@@ -230,38 +251,21 @@ Rules for re-entrancy:
 * **Saving is refused while a decision is open.**
 * **Views built during a decision run under `catch_unwind(AssertUnwindSafe)`.** If one fails, the previous view is kept.
 
-### 2.5 Purity of reads: interface finder, allow-list, QueryGuard
+### 2.5 Purity of reads
 
-> **Since 2026-10-28 there is no `QueryGuard`.** ffh-core no longer has caches written by `&self`
-> functions (F11 is gone: path searches are fresh and their finders are scratch, bonus values and
-> city ranks are computed when asked; docs/PORTING.md, "No rules caches written by reads"), so a
-> read of `&Game` cannot change the game and the guard had nothing left to restore. The
-> interface finder, the allow-list and the save-bytes tests stay. The text below is the original design.
+A read of `&Game` cannot change the game: ffh-core has no saved cache that a `&self` function writes
+(docs/PORTING.md, "No rules caches written by reads"; docs/ARCHITECTURE.md, "Human play", for the two
+scratch caches that are not state). So views, queries, the bot's reads, the Answerer's modals and the
+turn report read the game directly. `tests/purity.rs` holds it: a noisy client that issues every query
+between commands ends with the save bytes of a quiet one (T10), and a city screen leaves the save
+unchanged.
 
-Every read of `&Game` outside rules calls goes through `QueryGuard`. That includes views, queries, the bot's own reads, Answerer modals and the turn-report snapshot.
+**Path previews** use the session's own `PathFinder::new(FinderKind::Path)` (`UiState::finder`), the
+counterpart of the exe's interface path finder, for `path` and `reach`.
 
-```rust
-pub struct QueryGuard<'a> { g: &'a Game, ranks: Vec<CityRankSnapshot>, bonus: Vec<Vec<i32>>,
-                            path: Option<PathFinder>, border: Option<PathFinder> }
-impl<'a> QueryGuard<'a> {
-    pub fn new(g: &'a Game) -> Self;   // copy every city's rank Cells + _valid flags, every player's ai_bonus_value,
-                                       // and clone path_finder / border_finder if not currently borrowed
-                                       // (try_borrow; if borrowed, finder-using queries return `busy`)
-}
-impl Drop for QueryGuard<'_> { fn drop(&mut self) { /* write all of it back */ } }
-```
-
-Cost of the guard:
-* Rank caches: 22 cells per city.
-* Bonus values: players × bonuses.
-* Finders: two `PathFinder` clones of about 0.3–0.6 MB on huge maps.
-* Altogether it is well under 1 ms per query. Queries are batched per request.
-
-*As built (P3 review):* the guard does not clone the finders. P3 cloned all six, about 1.1 MB each on a huge map (10,240 plots), so a guard cost about 0.9 ms. It now moves each of the six out of the game and puts a fresh `PathFinder::new(kind)` in its place (it initializes itself if a read searches with it), and moves the game's own back when dropped: O(1), and the finders come back exactly as they were whatever a read did. A finder a rules call holds exclusively (`try_borrow_mut` and `try_borrow` fail) is left in place and makes `finders_busy`; one it holds shared is left in place (a read cannot change it). Measured on a huge map with 8 AIs at turn 40: 1.7 µs per guard, 2.2 µs per `status` query (P3: 883 µs and 759 µs).
-
-**Allow-list.** Queries must still not call `group_generate_path`, `group_get_path_*`, `unit_generate_path`, `unit_get_upgrade_city(_, true)`, `player_count_unimproved_bonuses`, `player_ai_found_value` or `player_ai_bonus_val`. The guard is the safety net, not a licence.
-
-**Path previews** use `UiState.interface_finder = PathFinder::new(FinderKind::Path)`: call `set_group(Some(grp))`, then `generate_path(&g, ..)`. The game's saved finders are never touched.
+Until 2026-10-28 reads did fill saved caches (F11), and every one ran under a `QueryGuard` that
+snapshotted them and put them back, with an allow-list of the rules functions a query could call. The
+guard went when ffh-core's reads stopped writing.
 
 ### 2.6 Saves, sidecar, autosave, journal, replay, take-over
 
@@ -280,7 +284,6 @@ It is refused while a decision is open.
 **Why a save at a control point resumes exactly.**
 * With the human in slot 0, which is the default and matches Civ4 single player, no AI has played yet in that game turn.
 * ffh-ai caches are keyed by game turn.
-* The research mark lives only within one slice.
 
 Tests check this (T3).
 
@@ -303,7 +306,7 @@ Every input line is stamped with `(game_turn, turn_slice)` for early divergence 
 
 **Replay.** `ffh-play replay <journal> [--from <save>]`:
 * starts from the header of a new game; or, `--from`, from the save a `load` / `take_over` header names (matched by its FNV hash; loaded with its sidecar, or taken over again), or from a save at one of the journal's checkpoints;
-* re-applies the inputs through `JournalDriver` and `JournalAnswerer`;
+* re-applies the inputs (`session::replay`) and answers from the journal (`JournalAnswerer`);
 * asserts the stamps and checkpoints;
 * stops with a diff at the first mismatch.
 
@@ -322,11 +325,15 @@ The take-over itself is journaled. An AI save has no event popups (`Player::even
 1. `SetupOptions` → `GameSetup::from_options`.
 2. Slot 0: `human = true`, `slot_status = Taken`, the chosen civ and leader (or `None`, which means random as in FfH), and the chosen `handicap`.
 3. `Game::new`; then `g.handicap = Game::setup_handicap(..)`.
-4. `map_script = FractalMapScript`.
+4. The map script: Fractal, Erebus, Erebus Terra or Marches (docs/MAPGEN.md); setup member `map_script`, kept in the journal and the save.
 5. Controllers: AI slots get one shared `ffh_ai::ai_controller()` (no wrapper, so later trait methods are not dropped silently); slot 0 gets a `HumanController`.
 6. `autorun = false`, `active_player = Some(0)`.
 7. Player options: QUICK_MOVES on, SHOW_FRIENDLY_MOVES and SHOW_ENEMY_MOVES off.
 8. Log enabled; then `game_init()`.
+
+`NewGame::new` (3 opponents, a small Fractal map, quick speed) is what bots, tests and a partial `setup`
+start from. The new-game screen opens on `screen_defaults` instead (the owner's choice, 2026-12-05): six
+opponents, a Standard map of The Marches, temperate, low sea level, a seed rolled when it opens.
 
 There is no advanced start (the option and its subsystem are gone: docs/PORTING.md, "No advanced start, no espionage").
 
@@ -336,7 +343,7 @@ There is no advanced start (the option and its subsystem are gone: docs/PORTING.
 * **Per-slice overhead during `Running`** is small:
   * a status update (an atomic version bump plus `notify_all`, throttled to at most one per 20 ms);
   * a `try_recv` loop that answers queued queries and refuses commands;
-  * log formatting (86 sites).
+  * log formatting.
 * **Views** are rebuilt only at control points and decisions.
 * **A bench guard** compares AI time per turn in a bot-human game with `ffh bench` on the same seed; the budget is +10%.
 
@@ -362,89 +369,29 @@ Several mutators `expect` on valid input.
 
 ## 3. Engine-side API (library `ffh_play`)
 
-*Status 2026-12-10:* the sketch below is the design's; the code has grown past it (more `Command`, `Query`, `DecisionKind` and `Pending` members: docs/HUMAN.md lists them), `choose_election` is deferred rather than a `DecisionKind::Election`, and `guard.rs` / `QueryGuard` are gone (§2.5). The source is the reference.
+The source is the reference; this is the shape of it.
 
 ```rust
-// setup.rs
-pub struct NewGame { pub seed: u32, pub opponents: usize, pub world: WorldSizeType, pub speed: GameSpeedType,
-    pub handicap: HandicapType, pub climate: ClimateType, pub sea_level: SeaLevelType,
-    pub options: Vec<GameOptionType>, pub disabled_victories: Vec<VictoryType>, pub max_turns: i32,
-    pub civ: Option<CivilizationType>, pub leader: Option<LeaderHeadType> }
-pub fn setup_lists(d: &GameData) -> Json;   // AI-playable civs/leaders, sizes, speeds, handicaps, climates, sea levels, options
-
-// session.rs
-pub enum Phase { Human(PlayerId), Running, Over }
-pub enum Stop { Human, Over, Stuck(String) }
-pub struct SessionOptions { pub saves_dir: PathBuf, pub autosave_keep: usize, pub auto_moves_when_idle: bool,
-    pub settle_limit: u32, pub journal: bool }
-pub struct Session { pub g: Game, pub human: PlayerId, pub shared: Arc<SessionShared>, pub ui: Arc<Mutex<UiState>>,
-    advisor: Arc<ffh_ai::Ai>, journal: Journal, messages: MessageStore, report: ReportState, opts: SessionOptions,
-    auto_moves_tried: bool }
-impl Session {
-    pub fn new_game(ng: &NewGame, answerer: Arc<dyn Answerer>, opts: SessionOptions) -> Session;
-    pub fn load(save: &[u8], sidecar: Option<&Sidecar>, answerer: Arc<dyn Answerer>, opts: SessionOptions) -> Result<Session, PlayError>;
-    pub fn take_over(save: &[u8], p: PlayerId, answerer: Arc<dyn Answerer>, opts: SessionOptions) -> Result<Session, PlayError>;
-    pub fn phase(&self) -> Phase;
-    pub fn advance(&mut self, on_slice: &mut dyn FnMut(&Session)) -> Stop;   // P4: the session, not &Game (§7 P4)
-    pub fn execute(&mut self, cmd: &Command) -> Result<CmdOk, CmdErr>;
-    pub fn query(&self, q: &Query) -> Result<Json, QueryErr>;   // QueryGuard inside
-    pub fn read<R>(&self, f: impl FnOnce(&Game) -> R) -> R;      // QueryGuard for in-process readers (bot)
-    pub fn pending(&self) -> Pending;
-    pub fn save(&self, name: &str) -> Result<SavePaths, PlayError>;
-}
-pub struct SessionShared {
-    pub research_mark: Mutex<Option<(i32, i32, PlayerId)>>, pub next_decision: AtomicU32 }
-
-// human.rs
-pub struct HumanController { advisor: Arc<ffh_ai::Ai>, answerer: Arc<dyn Answerer>, shared: Arc<SessionShared> }
-pub const POLICIES: &[(&str, Policy)];   // one entry per Controller method (drift test)
-pub enum Policy { Deferred, Blocking, Advisor, Fixed }
-
-// decision.rs
-pub struct Decision { pub id: u32, pub player: PlayerId, pub kind: DecisionKind, pub title: String, pub text: String,
-    pub options: Vec<DecisionOption>, pub advisor: Option<usize>, pub context: DecisionContext }
-pub enum DecisionKind { FreeTech, KeepCity { city: CityId, can_raze: bool }, Election { selection: VoteId },
-    Offer { from: PlayerId } }
-pub struct DecisionOption { pub key: String, pub label: String, pub help: String, pub tip: String, pub enabled: bool }
-pub struct Pending { pub events: Vec<PendingEvent>, pub votes: Vec<PendingVote>, pub research_needed: bool,
-    pub idle_cities: Vec<CityId>, pub promotions_ready: Vec<UnitId>, pub ready_groups: Vec<GroupId> }
-
-// command.rs
-pub enum Command {
-    Move { units: Vec<UnitId>, x: i32, y: i32, append: bool, declare_war: bool },
-    Mission { units: Vec<UnitId>, mission: MissionType, data1: i32, data2: i32, flags: i32, append: bool },  // flags: 0 only (§4.5)
-    DoCommand { units: Vec<UnitId>, command: CommandType, data1: i32, data2: i32, alt: bool, confirmed: bool },
-    JoinGroup { unit: UnitId, head: Option<UnitId> },
-    AutoMission { unit: UnitId },
-    PushOrder { city: CityId, order: OrderType, data: i32, alt: bool, shift: bool, ctrl: bool },
-    PopOrder { city: CityId, index: i32 },
-    DoTask { city: CityId, task: TaskType, data1: i32, data2: i32, option: bool, alt: bool, shift: bool, ctrl: bool },
-    Research { tech: Option<TechType>, shift: bool },
-    UpdateCivics { civics: Vec<CivicType> },            // merged over current choices
-    PercentChange { commerce: CommerceType, change: i32 },
-    Convert { religion: Option<ReligionType> },
-    DeclareWar { team: TeamId },
-    ProposeDeal { to: PlayerId, give: Vec<TradeData>, get: Vec<TradeData> },
-    Event { triggered: TriggeredId, event: EventType },
-    Vote { vote: VoteId, choice: PlayerVote },
-    SetOption { option: PlayerOptionType, value: bool },
-    AutoMoves,
-    EndTurn { force: bool },
-    AutoPlay { turns: i32 },                              // FfH setAIAutoPlay (testing; journaled)
-}
-pub enum CmdOk { Applied { log: Vec<LogEntry>, accepted: Option<bool> }, NeedsConfirm(Confirm) }
-pub enum Confirm { DeclareWar { team: TeamId }, Command { command: CommandType }, CastGlobal { spell: SpellType },
-    CastWar { spell: SpellType, team: TeamId }, LoadUnit { transports: Vec<UnitId> },
-    EndTurn { events: usize, votes: usize, research: bool, ready_units: usize } }
-pub enum CmdErr { NotYourTurn, DecisionPending, Invalid(String), NotOwner, Gone, Cannot(String) }
-
-// guard.rs, query.rs
-pub struct QueryGuard<'a> { .. }
-pub enum Query { Status, Pending, View, Map { since: Option<u32> }, Plot { x: i32, y: i32 }, Group { units: Vec<UnitId> },
-    Path { units: Vec<UnitId>, x: i32, y: i32, flags: i32 }, Combat { units: Vec<UnitId>, x: i32, y: i32 },
-    City { city: CityId }, Techs, Civics, Religions, Players, Trade { with: PlayerId }, Log { since: usize },
-    Report, Inspect { kind: String, id: i64 }, Text, Ascii { x: i32, y: i32, w: i32, h: i32, layer: String }, Data, Saves }
+Session::new_game / load / take_over        // a game, a save with its sidecar, a slot of an AI-only save
+Session::phase() -> Human(p) | Running | Over
+Session::advance(on_slice) -> Stop          // runs update() to the human's next control point: Human, Over, Stuck
+Session::execute(&Command) -> Result<CmdOk, CmdErr>   // CmdOk: Applied or NeedsConfirm(Confirm)
+Session::query(&Query) -> Result<Json, QueryErr>
+Session::read(|g| ..)                       // the game itself, for in-process readers
+Session::pending() -> Pending               // what waits for the human (§2.3)
+Session::save(name)
 ```
+
+* `setup.rs`: `NewGame` (the settings of a new game) and the new-game lists.
+* `human.rs`: `HumanController`, `POLICIES`, `Answerer`, `SessionShared`.
+* `decision.rs`: `Decision {id, player, kind, title, text, options, advisor, context, ..}` with
+  `DecisionKind` `FreeTech`, `KeepCity`, `DisbandCity`, `TakeControl`, `Offer`, `Draft`, `Loan`,
+  `FreePromotion`, `FreeBonus` and `LairOutcome`; `Pending`.
+* `command.rs`: `Command` and its `COMMAND_FIELDS`, `Confirm`, `CmdErr {NotYourTurn, DecisionPending,
+  Invalid, NotOwner, Gone, Cannot}`.
+* `query.rs`: `Query` and its `QUERY_FIELDS`.
+
+docs/HUMAN.md documents every command, query and confirmation.
 
 ---
 
@@ -464,7 +411,7 @@ The envelope is identical for HTTP `POST /api` and for stdio lines. Type referen
                                                            // debug{reveal}, quit, saves
 ```
 
-A member that a command, a setup, a session operation or an answer does not define is refused (`invalid`), so a misspelt flag is an error rather than its default (P4 review); queries ignore unknown members. No query or command member is called `id` or `k` (the envelope's).
+A member that a command, a setup, a session operation or an answer does not define is refused (`invalid`), so a misspelt flag is an error rather than its default (P4 review); so is one of a query. No command member is called `id` or `k` (the envelope's); the `sea` query takes its sea as `id`.
 
 **Responses:**
 
@@ -553,17 +500,19 @@ At EOF of stdin: answer open decisions with the advisor and either quit (default
 
 `map_rev` is an FNV hash of the arrays. Sizes: about 130 KB for a standard map, about 300 KB for huge.
 
-In phase 6 the session keeps `tile_rev: Vec<u32>`, so `/api/map?since=R` returns only the tiles that changed (engine-first's delta idea). As built (P6): a `MapTracker` (`view/map.rs`; the session's in `UiState` for the `map` query, the HTTP server's own in `Shared` for the cached map) keeps the last map, a revision counter and each tile's revision of last change, under an `epoch` (a tracker's identity, unique per process and across restarts). The full map carries `epoch` and `rev`; `map {since, epoch}` / `GET /api/map?since=R&epoch=E` answers `{"full": false, "since": R, "epoch", "rev", "map_rev", "w", "h", "wrap_x", "wrap_y", "reveal", "tiles": [i, ..], "vis": [..], ..}` (each layer's values for the listed tiles, in their order), or the full map (`"full": true`) when the epoch is another (a new game, the other transport's tracker, a restarted server), `R` is not a revision of it, or more than a third of the tiles changed. A client applies a delta only to the map of revision `R` (`tiles.js` `applyMapDelta`) and asks again in full otherwise.
+`/api/map?since=R` returns only the tiles that changed (engine-first's delta idea): a `MapTracker` (`view/map.rs`; the session's in `UiState` for the `map` query, the HTTP server's own in `Shared` for the cached map) keeps the last map, a revision counter and each tile's revision of last change, under an `epoch` (a tracker's identity, unique per process and across restarts). The full map carries `epoch` and `rev`; `map {since, epoch}` / `GET /api/map?since=R&epoch=E` answers `{"full": false, "since": R, "epoch", "rev", "map_rev", "w", "h", "wrap_x", "wrap_y", "reveal", "tiles": [i, ..], "vis": [..], ..}` (each layer's values for the listed tiles, in their order), or the full map (`"full": true`) when the epoch is another (a new game, the other transport's tracker, a restarted server), `R` is not a revision of it, or more than a third of the tiles changed. A client applies a delta only to the map of revision `R` (`tiles.js` `applyMapDelta`) and asks again in full otherwise.
 
 ### 4.5 Commands
 
-Every command is validated before any rules call (§2.8).
+Every command is validated before any rules call (§2.8). The table gives the C++ origin of the commands
+the Civ4 interface has; docs/HUMAN.md lists all of them, this game's own included (armies, squads,
+battles, governors, trade routes, raids, crusades, vassals, city perks).
 
 | `c` | C++ origin | Rules calls |
 |---|---|---|
 | `move {units,x,y,append,declare_war}` | `selectionListMove` + DECLAREWARMOVE `OnOk` + `selectionListGameNetMessage(PUSH_MISSION)` | 1. If any `unit_get_declare_war_move(u, plot)` returns a team, reply `confirm declare_war` unless `declare_war`; if set, `team_can_declare_war` then `team_declare_war(my, t, false, None)`. 2. If `units` doesn't equal one existing group: `unit_join_group(head, None, true)`, then `unit_join_group(u, Some(head_grp), true)` for the others. 3. `group_push_mission(grp, MISSION_MOVE_TO, x, y, 0, append, true, None, None, None)`. |
 | `mission {units,mission,data1,data2,flags,append}` | `selectionListGameNetMessage(PUSH_MISSION)` → `CvNetJoinGroup` + `CvNetPushMission` | Same join step; check `group_can_start_mission(grp, m, d1, d2, None, false)`; then `group_push_mission(.., manual=true, ..)`. MOVE_TO asks the DECLAREWARMOVE question as `move` does (`confirm declare_war`, answered with `move`): every exe path that sends it goes through `selectionListMove` (P3 review). Covers skip, sleep, fortify, sentry, heal, pillage, plunder, found, build, join, construct, discover, hurry, trade, great work, golden age, spread, lead, bombard, route-to. Only what the exe sends is accepted: `flags` 0 (every exe sender passes `iFlags = 0`; the movement flags are AI-only); data as the action carries it (a plot for the interface-mode missions, the type for build / spread / join / construct with `data2` -1, the LEADUNIT unit id or -1, -1/-1 otherwise); MISSION_MOVE_TO_UNIT is refused (no visible action, hotkey or interface mode: AI-only). |
-| `do_command {units,command,data1,data2,alt,confirmed}` | `handleAction` → `selectionListGameNetMessage(DO_COMMAND)` → `CvNetDoCommand` | Confirm when `commands[c].confirm_command` (delete); for COMMAND_CAST when `spells[s].global` (CONFIRMCASTGLOBAL) or `causes_war` with a target in range (the FfH/Sephi range scan in `handleAction`); COMMAND_LOAD with more than one transport (LOADUNIT picker). Then `unit_do_command(u, c, d1, d2)` for **each** selected unit. `alt` with `commands[c].all` means every unit of that type. COMMAND_AUTOMATE is hidden until automation exists (F15); COMMAND_AUTOMATE_SPELL is hidden (F16). |
+| `do_command {units,command,data1,data2,alt,confirmed}` | `handleAction` → `selectionListGameNetMessage(DO_COMMAND)` → `CvNetDoCommand` | Confirm when `commands[c].confirm_command` (delete); for COMMAND_CAST when `spells[s].global` (CONFIRMCASTGLOBAL) or `causes_war` with a target in range (the FfH/Sephi range scan in `handleAction`); COMMAND_LOAD with more than one transport (LOADUNIT picker). Then `unit_do_command(u, c, d1, d2)` for **each** selected unit. `alt` with `commands[c].all` means every unit of that type. COMMAND_AUTOMATE offers every automation but `AUTOMATE_TERRAFORMING`, whose AI is not ported; COMMAND_AUTOMATE_SPELL is hidden (F16). |
 | `join_group {unit,head?}` | `CvNetJoinGroup` | `unit_join_group(u, head.map(group), true)` |
 | `auto_mission {unit}` | `CvNetAutoMission` | `group_auto_mission(g)` |
 | `push_order {city,order,data,alt,shift,ctrl}` | `CvGame::cityPushOrder` flag rewrite, then `CvNetPushOrder` | `city_push_order(c, o, d, -1, alt, !(shift‖ctrl), shift, false)` using the rewritten flags. Checked with `city_can_train`, `construct`, `create` or `maintain` (`test_visible = false`). |
@@ -578,15 +527,16 @@ Every command is validated before any rules call (§2.8).
 | `cancel_deal {deal}` | diplomacy screen's cancel → `CvDeal::kill` | A deal of the human's that `deal_is_cancelable` (after `PEACE_TREATY_LENGTH` turns); then `deal_kill(deal, true)`. |
 | `event {triggered,event}` | `CvNetEventTriggered` | Must be in the pending list and `player_can_do_event`; then `player_apply_event(h, e, id, true)`; remove it from the pending list. |
 | `vote {vote,choice}` | DIPLOVOTE popup (`CvDLLButtonPopup::launchDiploVotePopup`) → `CvNetDiploVote` | `choice` is decoded by `names::decode_player_vote`: YES, NO, NEVER, ABSTAIN or a team id; the internal `NO_PLAYER_VOTE` (-1) and `NO_PLAYER_VOTE_CHECKED` (-6) are refused. The vote must be pending for h. Then the choice must be a button the popup offers. **Team vote** (`is_team_vote`): a team id that is alive and `is_team_vote_eligible(t, src)`; if h's team is the vassal of an eligible team V (the first in team order), only V or h's own team; ABSTAIN only when h is not such a vassal; YES/NO/NEVER refused. **Other votes:** YES, NO, NEVER only if `player_can_defy_resolution(h, src, &option)`, ABSTAIN; team ids refused. Then `cast_vote(h, id, choice)`. (A non-negative `PlayerVoteTypes` is a team id: ffh-core's `PlayerVote::for_team` / `PlayerVote::team()`.) |
-| `set_option {option,value}` | `sendPlayerOption` | Allow-list: STACK_ATTACK, QUICK_MOVES, NO_UNIT_CYCLING, WAIT_END_TURN. SHOW_* is refused (F3). |
+| `set_option {option,value}` | `sendPlayerOption` | Allow-list: STACK_ATTACK (without effect: a land attack is a formation battle), QUICK_MOVES, NO_UNIT_CYCLING, WAIT_END_TURN. SHOW_* is refused (F3). |
 | `auto_moves` | `CvNetAutoMoves` | `player_set_auto_moves(h, true)` |
-| `end_turn {force}` | `CvNetTurnComplete` | The gate in §2.3, then `player_set_end_turn(h, true)` |
+| `election {selection,option}` | CHOOSEELECTION popup | The pick among the selection's resolutions; null for none. |
+| `end_turn {force,declare_war}` | `CvNetTurnComplete` | The gate in §2.3, then `player_set_end_turn(h, true)` |
 | `autoplay {turns}` | `setAIAutoPlay` (FfH `setDisableHuman`) | `set_ai_auto_play(n)`. Testing aid, journaled. (P6 review) While an autoplay runs, `turns: 0` over HTTP stops it before the next turn slice (`setAIAutoPlay(0)`, journaled at that slice and replayed there). |
 | `set_armageddon {value}` | (none: a testing aid) | Sets the Armageddon counter to `value` percent of its limit (0..=100): `global_counter` set directly (game options that double or block the counter do not apply), the maximum raised, `update_global_counter_commerce`. Journaled. Tools → Armageddon counter. |
 
 ### 4.6 Queries
 
-All queries are pure and follow the allow-list (the `QueryGuard` they ran under is gone since 2026-10-28: §2.5).
+All queries are pure (§2.5). The table gives the ones the design had; docs/HUMAN.md lists all of them.
 
 | `q` | Returns |
 |---|---|
@@ -679,8 +629,7 @@ A view sends them as a `calc` field beside the number or line it explains (a lis
 arithmetic of its own. A calculation's lines are rules text: they name a keyword's quantities but
 do not restate its rule (4.8).
 
-Built for the Armageddon counter's change a turn (the top bar), a hero's Wounds (the unit panel)
-and a battle's verdict (the battle report and the watched battle). The rest of the game's calculated numbers are on the work list
+Built for the Armageddon counter's change a turn (the top bar), a hero's Wounds (the unit panel), a battle's verdict (the battle report and the watched battle), a raid's take and loss, a city's guards, the muster pool, the number of Armies and soldiers' upkeep, vassal tribute, a unit's innate magic (the unit card), and the gold breakdown's lines that carry one. The rest of the game's calculated numbers are on the work list
 (TODO.md, "Calculated numbers: the other screens").
 
 ### 4.10 Mechanical text voice
@@ -714,32 +663,35 @@ in clear, idiomatic strategy-game UI English (Civ IV/V, Slay the Spire, Into the
 
 ### 5.1 MVP: a whole game is playable
 
+All of it is built. docs/HUMAN.md describes each part as it is; this is the scope it was designed to.
+
 **Setup and files**
 * **New game screen:**
   * civilization and leader, or random;
-  * number of AI opponents, world size, speed, difficulty, climate, sea level, seed;
+  * number of AI opponents, map type, world size, speed, difficulty, climate, sea level, seed;
   * a few game options; victory conditions.
 * Load, save and the autosave list.
 * Game-over screen: winner, victory type, scores.
 
-**Map** (canvas, square tiles, north up, wrap honoured)
-* Terrain colours keyed by `TERRAIN_*`, with hash-colour fallback; FfH hell terrains included.
-* Hatching for hills, a ▲ glyph for peaks, feature glyphs.
-* Rivers drawn on edges; roads as lines.
+**Map** (the HD-2D renderer, docs/HD2D.md: north up, wrap honoured, a perspective view of a 3D ground
+with sprites standing on it)
+* Terrain, hills, peaks, features, rivers on edges, roads; FfH hell terrains included.
 * Bonuses only when revealed by tech; improvements, including lairs and unique improvements.
 * Culture borders from `revealed_owner`.
-* Fog: dimmed when fogged, black when unrevealed.
-* City boxes showing name, size, production and turns, and a capital mark.
-* Unit stacks: owner colour, unit abbreviation, HP bar, moves pip, count badge. (The HD-2D map's
-  tag says the owner, the relation, the stack's force and an enemy's threat instead: docs/HD2D.md §9b.)
+* Fog over what is not seen now; unrevealed plots unknown.
+* A plate for each city: name, size, production and turns, and a capital mark.
+* Unit stacks: figures, with a tag for the owner, the relation, the stack's force and an enemy's
+  threat (docs/HD2D.md §9b).
 * Selection highlight and hover tooltip (plot query).
-* **Layers:** terrain, political, and yield digits (tui graft).
+* **Layers:** terrain, political, yields, sea and trade.
 * Minimap, zoom, pan, centre on a unit or city.
-* An offscreen terrain cache per zoom level.
+
+The first map was a 2D canvas of flat tiles; it is the debug renderer now (`?renderer=flat`). The
+isometric map that followed is deprecated, and draws only where HD-2D cannot run (docs/ISO.md).
 
 **Units**
 * Click to select; stack list with multi-select; group and split (`join_group`).
-* Right-click, or `M` then click, to move.
+* Right-click, or `G` then click, to move.
 * **Path preview** with per-turn markers; Shift adds a waypoint (append).
 * **Hovering an enemy** shows odds plus the CombatDetails breakdown.
 * **Actions panel** from the `group` query, covering:
@@ -754,10 +706,8 @@ in clear, idiomatic strategy-game UI English (Civ IV/V, Slay the Spire, Into the
   * delete, gift, wake, cancel.
 * Confirmations: declare war on move, war spell, global spell, delete.
 * Cycling over ready groups in `group_cycle` order.
-* Civ4-style hotkeys:
-  * `F` fortify, `S` sleep, `Space` skip, `W` wait/next;
-  * `B` build menu, `C` centre;
-  * `Enter` end turn, `Shift+Enter` force end turn.
+* Civ4's hotkeys, except where `W` `A` `S` `D` scroll the map and `Q` `E` zoom it (docs/HUMAN.md lists
+  the keys).
 
 **Cities**
 * The city screen (§4.6) with click-to-work tiles and specialists +/-.
@@ -776,16 +726,19 @@ in clear, idiomatic strategy-game UI English (Civ IV/V, Slay the Spire, Into the
 **Diplomacy minimum**
 * Met players: leader, civ, war or peace, open borders, pacts, attitude toward us, score.
 * Declare war.
-* **Propose a deal** to an AI: peace treaty, open borders, defensive pact, permanent alliance, gold, gold per turn, techs, maps, resources and cities.
+* **Propose a deal** to an AI: peace treaty, open borders, defensive pact, permanent alliance, gold, gold per turn, maps, resources and cities. (No technologies: technology is in no deal since 2026-11-28.)
 * **Leaders speak** (`view/speech.rs`, the `speech` and `moments` queries): FfH2's lines from `diplomacies.jsonc` for the greeting (`AI_getGreeting`, or the refusal to talk), the answer to a deal, and the moments an AI leader opens the screen itself: first contact and a war declared on the human (ffh-core logs them as `GameLog::diplo` entries where C++ calls `beginDiplomacy`; the session drains them into the `MessageStore` with the line chosen then, and keeps the last 20 in the sidecar).
 
 **Popups and decisions**
-* A generic blocking modal: free tech, keep/abandon city, election, offer, religion, each with an "AI default" button.
+* A generic blocking modal for the decisions of §2.4, each with an "AI default" button.
 * A queue of **deferred popups** at each control point, in C++ order:
   1. events (trigger text, options with `enabled` and an effect summary computed from `EventInfo`: gold, techs, units, buildings, promotions, happiness/health, culture, attitude);
-  2. votes;
-  3. research;
-  4. idle-city choosers.
+  2. votes, then the secretary general's elections;
+  3. crusade calls, then the technologies just discovered (each one's effects and verse, before the
+     next is chosen: since 2026-12-19);
+  4. research;
+  5. idle-city choosers.
+  City perks (docs/SPECIALTIES.md) come before all of them.
 
 **Turn flow**
 * End turn, with the gate dialog.
@@ -809,101 +762,106 @@ in clear, idiomatic strategy-game UI English (Civ IV/V, Slay the Spire, Into the
 
 ### 5.2 Deferred
 
-*Status 2026-12-10:* automation, the four human-only hooks, AI offers, vassal and capitulation flows, colony split and cancelling deals are built (below); the rest of this list is still open.
+The design put these off. Built since:
 
-* **Automation** (worker, network, city, explore, missionary) and **FfH AI-controlled human units.** These need ffh-ai `update_automated_group` (phase 7). Until then:
-  * the buttons are hidden;
-  * AI-controlled units sit idle, and the top bar shows an "N AI-controlled units idle" warning;
-  * this is listed in docs/HUMAN.md.
-  *(Built: ffh-ai `automation.rs`; the automate actions are offered, all but terraforming; the top bar counts automated groups to move.)*
-* **Human-only hooks that have no hook in core yet** (phase 7):
-  * the Kuriotates city/settlement choice (a human Kuriotates city stays at radius 2 and is not a settlement, as documented in PORTING.md); *(the question is gone: a new Kuriotates city's settlement status follows the rules, docs/PORTING.md "Kuriotates settlements are cities of radius 1")*
-  * the raze popup's gift button; *(built: `conquered_city_choice`, Return)*
-  * telling disband apart from raze; *(built: `disband_acquired_city`)*
-  * the Mercurian/Infernal "take control" choice (`reassignPlayer`). *(built: `take_control`)*
-* **More diplomacy:**
-  * AI-initiated offers, demands and tribute to humans (needs ffh-ai); *(offers built: peace, resources, vassalage, allied loans; no demands or tribute requests)*
-  * counter-proposals ("what would you want?"); *(open; `trade_answer` tells what a deal would get)*
-  * vassal and capitulation flows; *(built: docs/VASSALS.md)*
-  * colony split; *(built as `form_vassal`, docs/VASSALS.md section 4)*
-  * cancelling deals (`deal_kill`; nice to have). *(built: `cancel_deal`)*
-* **Help texts in a city's or a unit's context.** The static help of every table is ported (`src/view/help/`, docs/HUMAN.md "Help."), and the tech help reads the player; a building's or project's numbers in a given city (`setBuildingHelp` with `pCity`) and a given unit's help (`setUnitHelp` with a unit) are not ported (the unit panel shows a unit's own numbers).
-* **Less common interface modes:** range attack, air strike, recon, paradrop, airlift, nuke. Also scenarios, worldbuilder, hot seat, network play (advanced start and espionage are not in the game). *(The interface modes are offered as `target` actions with their valid plots, `view/units.rs` `TARGET_MISSIONS`; the rest stays out.)*
-* **Presentation:** watching AI moves (never through SHOW_*), sounds, art, graphs, replays, the victory progress screen beyond scores, and localization. *(Built: the art, docs/ART.md and docs/HD2D.md; music, docs/MUSIC.md; watching the AI in an observed game, turn by turn, docs/HUMAN.md "Watching the AI". Open: sound effects, graphs, replays, the victory progress screen, localization.)*
-* **Spectator mode** (an AI-only game with a god view and pause/step) is phase 6 optional. *(Built: Tools → Spectate and observed games.)*
+* **Automation** (worker, network, city, explore, missionary) and **FfH AI-controlled human units**:
+  ffh-ai `automation.rs`; every automate action is offered but terraforming, whose FfH AI is not ported.
+* **The human-only questions that had no hook in core**: returning a conquered city
+  (`conquered_city_choice`), disband told apart from raze (`disband_acquired_city`), taking control of
+  the founded Mercurians or Infernals (`take_control`). The Kuriotates city/settlement question is gone
+  from the rules (docs/PORTING.md, "Kuriotates settlements are cities of radius 1").
+* **More diplomacy**: AI offers of peace, resources, vassalage and allied loans; vassals and
+  capitulation (docs/VASSALS.md); a vassal formed from one's own cities (`form_vassal`); cancelling
+  deals (`cancel_deal`).
+* **Interface modes** (range attack, air strike, recon, paradrop, airlift, nuke): `target` actions with
+  their valid plots (`view/units.rs` `TARGET_MISSIONS`).
+* **Presentation**: the art and the HD-2D map; music (docs/MUSIC.md); watching the AI in an observed
+  game or with Tools → Spectate.
+
+Still open:
+
+* AI demands and requests for tribute; counter-proposals ("what would you want?"; `trade_answer` tells
+  what a deal would get).
+* **Help texts in a city's or a unit's context.** The static help of every table is ported
+  (`src/view/help/`, docs/HUMAN.md "Help."), and the tech help reads the player; a building's or
+  project's numbers in a given city (`setBuildingHelp` with `pCity`) and a given unit's help
+  (`setUnitHelp` with a unit) are not (the unit panel and the unit card show a unit's own numbers).
+* Sound effects, graphs, replays, a victory progress screen beyond the scores and Armageddon's
+  lifeboats, localization.
+
+Out: scenarios, worldbuilder, hot seat, network play; advanced start and espionage are not in the game.
+
+### 5.3 Interface decisions since
+
+The interface has changed most since the phases. What was decided, with where it is described:
+
+* **HD-2D is the primary renderer** and the isometric map is on its way out: the owner's decision,
+  2026-11-29 (docs/ISO.md, docs/HD2D.md).
+* **The tech tree is a full-screen workspace** (2026-11-30): a click inspects a technology in the
+  sidebar, a double click researches it.
+* **A spell is listed only where it is relevant** (the owner's request, 2026-12-17): one the place
+  refuses is left out, one refused only for the moment is greyed.
+* **The strip on the unit card always shows the whole tile**, the selected units lit (the owner's
+  decision, 2026-12-19). Before, it left the selected ones out when several were selected.
+* **Squad, group and army** (the owner's words, 2026-12-21): a squad is 1 to 5 soldiers who battle
+  together, a group is units that move together, and an army is a group under Military State whose
+  squads the game forms. Before, a group was an "army" (until 2026-12-19) and then a "Squad"; the
+  protocol still says `army` (docs/MUSTER.md, section 2).
+* **Promotions are given to one squad member at a time** (2026-12-19), from the panel, a portrait or a
+  formation. Before, the order went to every member that could take it.
+* **Every battle opens at 1×**, with the speeds beside Replay (2026-12-17), and the leaders' portraits
+  react to its blows and verdict (2026-12-19).
+* **Music is off until the player turns it on** (2026-12-19).
+* **A True Wonder reads as a Wonder** (the owner, 2026-12-19: they "are not intended to be different in
+  any way from Wonders"), held by a barbarian Stronghold (docs/EXILED_CARDS.md).
+* **No browser smoke tests** (the owner's request, 2026-12-18): §8.
 
 ---
 
-## 6. Files, modules and owners
+## 6. Files and modules
 
-### 6.1 What this workstream creates and edits
+### 6.1 The crate
 
-**New files, owned by this workstream** (`crates/ffh-play`):
+`crates/ffh-play` depends on `ffh-battle`, `ffh-data`, `ffh-core`, `ffh-ai` and `ffh-harness`, and on
+nothing outside the repository.
 
 ```
-Cargo.toml                 lib + [[bin]] ffh-play; deps ffh-data, ffh-core, ffh-ai (path)        ~20
-src/lib.rs                 modules, re-exports                                                    ~60
-src/main.rs                serve | agent | bot | soak | replay | journal print | bench; kinds | names | lookup (P0); bot, replay, journal print (P1); soak run, soak (P2); bot --verbose prints the text query (P3); agent, serve (P4); stage (P5) ~220
-src/json.rs                Json enum, escaping writer, recursive-descent parser, typed getters    ~400
-src/names.rs               type name <-> index for every table and hard-coded enum (NAMES arrays), text lookup ~220
-src/setup.rs               NewGame -> Game, controllers, active_player, options, take_over, setup lists ~250
-src/human.rs               HumanController (§2.3), POLICIES, research-site rule, Answerer trait + impls ~420
-src/decision.rs            Decision builders, Pending derivation, event effect summaries         ~350
-src/session.rs             Session, phase, advance, settle, execute, auto moves, drain, autosave, watchdog ~600
-src/command.rs             Command decode/validate/apply: CvNet ports, selectionList*, cityPushOrder,
-                           handleAction confirms, deals                                           ~800
-src/selection.rs           (P1) the exe's selection-list checks (canHandleAction): canStartMission,
-                           canDoCommand over the selected units                                   ~170
-src/guard.rs               QueryGuard                                                              ~130
-src/journal.rs             JSONL writer/reader, stamps, checkpoints, JournalDriver, pretty printer ~250
-src/save.rs                save bundle + sidecar, autosave ring, name sanitizing                  ~150
-src/report.rs              fog-filtered snapshot + diff, MessageStore                              ~280 (P3: 610 with tests)
-src/query.rs               (P3) Query decode/encode, QueryErr, Ctx, UiState, query::run             ~380
-src/view/fog.rs            the only visibility predicates (Viewer methods)                         ~120 (P3: 240)
-src/view/{mod,map,player,units,city,diplo,data,text}.rs   views and queries (§4.4-4.7)            ~2,200 (P3: 1,850)
-src/transport/mod.rs       (P4) the envelope (Request, replies), Host (the session, its game directory, the
-                           session operations, advance events, status), decision_reply / running_reply,
-                           the panic hook and crash report                                         ~780 (with tests)
-src/transport/shared.rs    Shared {status+Condvar, cached view/map/data, rx}, wait()              ~150
-src/transport/http.rs      std TcpListener, thread per connection, router, assets, X-FFH, 403/409/503 ~380
-src/transport/server.rs    game-thread loop for HTTP, ChannelAnswerer, catch_unwind, crash status ~300
-src/transport/stdio.rs     JSONL loop on the game thread, StdioAnswerer, EOF policy                ~250
-src/bot.rs                 scripted human (protocol-level), seeded private RNG                     ~380
-src/soak.rs                AI-as-human driver (P2: settings, run, checks, spawned civs, panic capture) ~800
-src/soak/batch.rs          (P2) the matrix, child processes with a timeout, summary, TSV          ~400
-src/stage.rs               (P5) saves at staged situations for testing clients (`ffh-play stage`)  ~240
-assets/index.html ~120 (P4: a placeholder page; P5: the client's shell, 55), assets/style.css ~450 (P5: app/style.css, 200)
-assets/js/api.js ~200, state.js ~250, markup.js ~120, map.js ~1,000, units.js ~500, city.js ~600,
-          screens.js ~700, modals.js ~400, main.js ~250                                           ~4,600 web total
-          (P5 as built: assets/app/{api,state,tiles,markup,dom,modals,commands,map,units,city,screens,hud,main}.js,
-          3,800; the URL layout, /app/*)
-assets/test/*.mjs          node --test: markup, wrap-aware tile maths, overlay layout, api smoke   ~200 (P5: 490)
-tests/*.rs                 §8                                                                      ~1,600
-tools/web-check.sh         node --check + node --test, skipped if node is absent                   ~20
-tools/web-api-smoke.mjs    (P5) the node smoke client: 20 turns through the client's api.js       ~370
-tools/web-lib.mjs          (P5) shared by the node tools: the binary, `serve --port 0`, stages     ~130
+src/main.rs                the binary: serve, agent, bot, soak, replay, observe, journal print, stage, bench,
+                           export-site, kinds, names, lookup
+src/json.rs, names.rs      JSON; type name <-> index for every table and hard-coded enum
+src/setup.rs               NewGame -> Game, controllers, take-over, the new-game lists and defaults
+src/human.rs, decision.rs  HumanController and POLICIES (§2.3), the Answerer; Decision and Pending
+src/session.rs             Session: phase, advance, settle, execute, drain, autosave, replay
+src/command.rs, selection.rs   commands: decode, validate, apply; the exe's selection-list checks
+src/query.rs, report.rs    queries; the turn report and the message store
+src/journal.rs, save.rs    the journal; the save bundle and its sidecar
+src/flag.rs, war_start.rs  a spectator's flags; the debug start at war
+src/view/                  what the human sees, a file per system; fog.rs holds the only visibility
+                           predicates, help/ the static help, keywords.rs the reminders
+src/transport/             mod.rs (the envelope, Host), stdio.rs (agent), http.rs, server.rs and shared.rs
+                           (serve), web.rs (the static site's host), art_files.rs
+src/bot.rs, soak.rs, soak/batch.rs, bench.rs, stage.rs, stage/   testing tools
+src/site.rs, platform.rs   export-site; the host platform (native or WebAssembly)
+assets/index.html, assets/app/   the client: ES modules, a file per screen or system; r3d/ is the HD-2D
+                           renderer, iso.js and isoui.js the isometric one and the interface HD-2D wears
+assets/test/*.test.mjs     node tests of the client's pure modules
+tests/*.rs                 §8 and a file per system
 ```
 
-Totals: about **7.5k lines** of Rust library and binary code, **1.6k** of Rust tests, and **4.6k** of JS/CSS/HTML.
-
-**Shared files edited by this workstream** (small):
-* **Root `Cargo.toml`:** add `"crates/ffh-play"` to `members`. This is the only manifest edit.
-* **Docs:**
-  * new `docs/HUMAN.md`: how to play, protocol, decision policy, journal and replay, known gaps;
-  * a "Human play" section in `docs/ARCHITECTURE.md`;
-  * a crate row in `README.md` and in the `CLAUDE.md` layout;
-  * `docs/PORTING.md` "Changes from FFH2": UI-level human timing, Kuriotates still unanswered, no gift button.
-* **`.gitignore` (repo root):** add `saves/`. The default `--saves` directory is `./saves`.
-
-**Not edited in the MVP:**
-* `crates/ffh-core`, `crates/ffh-ai`, `crates/ffh-cli`, `crates/ffh-stress`, `controller.rs`.
-* Exception (as designed): **rules bugs** that the soak finds in core's human branches, fixed as separate small commits with an ffh-core regression test. In P2 the workstream did not own ffh-core, so its findings are reported in §7 P2 instead.
+Beside it: `crates/ffh-web` (the WebAssembly glue and the site's page side), `tools/web-check.sh`,
+`tools/web-api-smoke.mjs`, `tools/web-site.sh`, and the screenshot scripts (`tools/*-shots.mjs`).
 
 ---
 
 ## 7. Implementation phases
 
-Each phase is independently testable and committable. `cargo build --release && cargo test --release` must pass at each one.
+Each phase was independently testable and committable, with `cargo build --release && cargo test
+--release` passing at each one.
+
+**This is a record.** "As built" and "review fixes" say what each phase did and measured on its day.
+Superseded since: `guard.rs` and its `QueryGuard` (§2.5), the research-site rule and its mark
+(`ai_choose_research`), `LogFog` (§4.4), the religion decision, the blocking election (§2.3), the bitmap
+canvas map and its art chunks (§5.1), and queries that ignored unknown members (§4.1).
 
 **P0 — skeleton (about 0.7k).**
 * Scope:
@@ -1153,9 +1111,9 @@ Each phase is independently testable and committable. `cargo build --release && 
      the question: docs/PORTING.md, "Kuriotates settlements are cities of radius 1").
   4. The raze gift option. **Built** as `conquered_city_choice` with `ConqueredCityQuestion` (Keep, Raze, Return to the liberation player, Form a vassal, Give to a vassal; `DecisionKind::KeepCity`).
   5. Election deferral (keep the selection when `None`). **Built** (votes.rs keeps a human secretary's selection; policy Deferred; command `election`).
-  6. (Recipients done: each untagged entry carries its `Audience`, and `LogFog` is gone; the marker at the slot move is still open.) Log recipients: tag each `log.msg` with who C++ sends it to (a player, or a recipient rule such as "met both teams" / "revealed the city" / "voting members" / "everyone" with its ids), so `LogFog` (`view/fog.rs`) stops matching message texts and the event world news (held back today) reach the players who met the event's player. With it (P2 review), a marker entry at `reassign_player_advanced` (old and new slot), so the session splits the log of an `update()` in which FfH moved the human exactly at the move (today it drains such an update for the new slot, F23).
-  7. Only if testers find timing differences: engine-first's opt-in C++ popup queue (`takes_popups`, `Player::popups`, save format bump).
-  8. (P2) The founder's "take control" popup after the Infernal Pact and the Mercurian Gate (`reassignPlayer`), e.g. `take_control(g, p, new) -> Option<bool>` (default: no). Until then the soak reaches these civilizations through take-over. **Built** as `take_control(g, p, new) -> bool` (`DecisionKind::TakeControl`).
+  6. Log recipients. **Built**: each untagged entry carries its `Audience` (§4.4). **Open** (P2 review): a marker entry at `reassign_player_advanced` (old and new slot), so the session splits the log of an `update()` in which FfH moved the human exactly at the move (today it drains such an update for the new slot, F23).
+  7. **Not built**, and only if testers find timing differences: engine-first's opt-in C++ popup queue (`takes_popups`, `Player::popups`, save format bump).
+  8. (P2) The founder's "take control" popup after the Infernal Pact and the Mercurian Gate (`reassignPlayer`). **Built** as `take_control(g, p, new) -> bool` (`DecisionKind::TakeControl`).
 * **Notes for other owners** (found in the P0 review and the P2 soak; not edited here):
   * (P2) ffh-core `reassign_player_advanced` does not move the active player (F23; details and repro under P2's "As built"); the session does it after the rules call. **Fixed** (rules fixes): ffh-core moves it; the session asserts it.
   * (P2 review) ffh-core `is_building_class_maxed_out`'s `debug_assert!` panics the checked build when a human takes the Syliven's Perfect Lyre out of a city and drops it again (details, repro and a suggested fix under P2's "As built"); ffh-ai moves the Lyre back and forth on a human slot. **Fixed** (rules fixes): C++ re-counts the wonder the same way, so the assertion is a `// C++ quirk:` comment now; the ffh-ai behaviour stands.
@@ -1166,7 +1124,9 @@ Each phase is independently testable and committable. `cargo build --release && 
 
 ## 8. Automated tests
 
-All run with `cargo test --release -p ffh-play`. None needs node or the network. Long variants are `#[ignore]` or CLI subcommands.
+All run with `cargo test --release -p ffh-play`. None needs node or the network. Long variants are `#[ignore]` or CLI subcommands. This list is the design's; the systems added since have
+tests of their own beside them (`tests/raids.rs`, `tests/squads.rs`, `tests/keywords.rs`, ...). No test opens a
+browser: the headless-browser smoke tests were removed at the owner's request on 2026-12-18.
 
 1. **T1 — scripted bot game** (`tests/bot_game.rs`; also `ffh-play bot`). The bot drives slot 0 only through `Session` commands and queries, with a private seeded RNG. Its policy:
    * research the cheapest tech; production rotation worker → warrior → settler → buildings;
@@ -1215,13 +1175,13 @@ All run with `cargo test --release -p ffh-play`. None needs node or the network.
 
    Targeted cases: an enemy stack hidden in fog, and an FfH hidden unit next to ours. Also checked over JSONL output.
 9. **T9 — controller drift.** Parse `include_str!("../../ffh-core/src/controller.rs")`, collect the `fn` names inside `pub trait Controller`, and compare them with `human::POLICIES`. The test fails when another agent adds a hook without a human policy. It is brittle by design: it fails loudly.
-10. **T10 — purity, noisy client.** Variant of T1: after every command, at every control point and inside every blocking decision, issue every allow-listed query:
+10. **T10 — purity, noisy client.** Variant of T1: after every command, at every control point and inside every blocking decision, issue every query:
     * view, map, all group details and actions;
     * 5 paths and 5 combat previews;
     * every city screen;
     * techs, civics, trade, inspect, text, ascii.
 
-    Checksums and saves must equal the quiet run. A unit test also builds a city screen (which fills rank caches, F11) and asserts `save()` is byte-identical before and after.
+    Checksums and saves must equal the quiet run. A test also builds a city screen and asserts `save()` is byte-identical before and after.
 11. **T11 — agent transport.** Spawn `env!("CARGO_BIN_EXE_ffh-play") agent` with a scripted stdin:
     * every output line is valid JSON;
     * the event order is `control`, then `ok`, …, `decision`, `answer` accepted, then `control`;
@@ -1238,8 +1198,7 @@ All run with `cargo test --release -p ffh-play`. None needs node or the network.
 13. **T13 — performance** (`#[ignore]`, and `ffh-play bench`):
     * AI time per turn in a bot-human game is within 10% of `ffh bench` on the same seed;
     * command latency (execute + settle + view) is under 50 ms on a standard map at turn 200;
-    * a view build on a huge map is under 10 ms;
-    * QueryGuard overhead is under 1 ms (dropped with the guard on 2026-10-28, §2.5; the bench reports the status query instead).
+    * a view build on a huge map is under 10 ms; the status query is reported.
 
     As built (P6, `tests/bench.rs`, `src/bench.rs`): all four, plus the session's overhead on one trajectory: its own work against the `update()` time inside its runs (budget +10%; P6 review), and the bare `Game::update()` loop, the session and the session with autosaves timed whole, interleaved (reported: separate runs vary by a quarter or more on a loaded host); see P6 "As built" for the method and the figures.
 14. **Optional JS** (`tools/web-check.sh`): `node --check assets/js/*.js` and `node --test assets/test/*.mjs`. As built (P5): the modules are `assets/app/*.js`, the tests `assets/test/*.test.mjs`; `--smoke` also runs the node smoke client `tools/web-api-smoke.mjs` (20 turns against `ffh-play serve` through the client's `api.js`, a staged decision, save and load). `cargo test` checks the client's files without node (`tests/web.rs`: every file embedded as on disk, every reference and import resolves).
@@ -1250,17 +1209,15 @@ All run with `cargo test --release -p ffh-play`. None needs node or the network.
 
 | Risk | Mitigation |
 |---|---|
-| **About 280 human-only rules branches have never run**: keep/raze/disband popups, human research paths, the human-team governor, human mission timers, `active_player` branches (quick moves, `getDeclareWarMove` visibility, `setDisableHuman`), and AI-only `isHuman()` spell checks evaluated for a human. | P2 soak over the matrix (also on the checked build) before anyone plays, including the game options that act only on humans (one-city challenge, the FfH challenges). T1/T5 in CI. `catch_unwind` plus autosave plus journal gives deterministic repro. Core fixes ship as separate commits with regression tests. |
-| **Reads perturbing determinism**: saved RefCell finders, the `ai_bonus_value` memo, and **rank caches filled by happiness displays** (F11). | Session-owned interface finder; allow-list; `QueryGuard` snapshot/restore on every read (including the bot, Answerer modals and report snapshots); T10 and the save-bytes unit test. |
-| **Research double call** (F5): asking twice, or the answer wiped by the forced clear. | Research-site rule with a slice-scoped mark; T6 covers both paths; the phase-7 `ai_choose_research` hook removes the heuristic. |
+| **About 280 human-only rules branches had never run** before this crate: keep/raze/disband popups, human research paths, the human-team governor, human mission timers, `active_player` branches (quick moves, `getDeclareWarMove` visibility, `setDisableHuman`), and AI-only `isHuman()` spell checks evaluated for a human. | P2 soak over the matrix (also on the checked build) before anyone plays, including the game options that act only on humans (one-city challenge, the FfH challenges). T1/T5 in CI. `catch_unwind` plus autosave plus journal gives deterministic repro. Core fixes ship as separate commits with regression tests. |
+| **Reads perturbing determinism.** | ffh-core's `&self` functions write no game state; the session's own path finder; T10 and the save-bytes test (§2.5). |
+| **Research double call** (F5): asking twice, or the answer wiped by the forced clear. | Two hooks, `choose_research` and `ai_choose_research`; T6 covers both paths. |
 | **Deferred events lost on load.** | `Player::event_popups` in `Game`, saved with it, as C++ saves `m_listPopups` (they were in the sidecar until 2026-11); T3 saves with an event pending. |
 | **Deadlock or re-entrancy** between a command and a decision raised inside it. | One receiver, no lock held across ffh-core calls; T6 (in-process) and T12 (over two HTTP connections). |
 | **The `Controller` trait changes** under concurrent edits. | Every method implemented explicitly; T9 drift test; docs/HUMAN.md checklist ("a new hook needs a human policy: deferred or blocking"). |
 | **Mid-turn resume depends on ffh-ai cache discipline**, which is being edited concurrently. | Human in slot 0; turn-boundary autosaves (already guaranteed); T3 in CI catches regressions; the contract is stated in ARCHITECTURE.md. |
-| **Timing deviations** for blocking decisions. | Keep/raze is immediate in C++ too. A free tech or an election is answered during processing rather than at the human's next turn start. Documented in PORTING.md; phase-7 hooks or the popup queue fix it if testers care. |
-| **Automation and FfH AI-controlled units idle** (F15). | Automation is hidden; an "AI-controlled units idle" warning is shown; phase-7 request to ffh-ai (also the fallback "improve the AI" task). *Resolved: ffh-ai `automation.rs` (P7).* |
-| **No AI-initiated diplomacy**: a human at war must propose peace. | `propose_deal` with a peace treaty; the `consider_offer` modal is already wired. *Resolved: ffh-ai `offers.rs` offers peace and resources (P7).* |
-| **About 4.6k lines of hand-written JS**, checked by agents only headless (F21). | The engine computes everything (legal actions, odds, turns, fog), so the client is a renderer. ES modules with one concern each; node syntax and pure-module tests; a node smoke client; the JSONL agent exposes the same capabilities for headless verification; `--assets` live-edit mode for the human tester. |
+| **Timing deviations** for blocking decisions. | Keep/raze is immediate in C++ too. A free tech is answered during processing rather than at the human's next turn start. Documented in PORTING.md; the popup queue (P7, item 7) would fix it if testers care. |
+| **A large hand-written JS client**, checked by agents only headless (F21). | The engine computes everything (legal actions, odds, turns, fog), so the client is a renderer. ES modules with one concern each; node syntax and pure-module tests; a node client over HTTP; the JSONL agent exposes the same capabilities for headless verification; `--assets` live-edit mode for the human tester. |
 | **Thin messages** (F14). | Diff-based turn report; event effect summaries; the help texts (`src/view/help/`, ports of `CvGameTextMgr`'s static help); inspector. Add `log.msg` sites upstream incrementally (no rules effect). |
 | **Settle or auto-moves spinning on a stuck group.** | `settle` capped at 10k slices; AutoMoves at most once per control episode; the 200k-slice watchdog with ffh-cli-style diagnostics. |
 | **Fog leaks** (global log lines; views built mid-rules). | A single `fog.rs`; each untagged log entry carries the audience ffh-core computed as it logged it (§4.4); T8; debug-reveal is explicit and visibly marked. |
@@ -1269,32 +1226,14 @@ All run with `cargo test --release -p ffh-play`. None needs node or the network.
 
 ---
 
-## 10. What docs say after this work
+## 10. Where the rest is written
 
-*Status 2026-12-10:* the plan as written; since then the gift (Return), the disband question and the election deferral were built and the Kuriotates question removed (§7 P7), and the `QueryGuard` contract is gone (§2.5).
-
-**docs/PORTING.md**, "Changes from FFH2", new "Human play" items:
-* Human popups whose rules answer can be deferred are answered at the next control point, as in C++: production, events, diplomatic votes, the research popup.
-* Free tech, keep/raze/disband and elections are answered during the rules call that raises them.
-* The keep/raze and disband popups share one modal.
-* There is no gift button.
-* Kuriotates settlements are still not offered to humans.
-* Commands are applied only when no human group is busy.
-
-**docs/ARCHITECTURE.md**, a "Human play (ffh-play)" section:
-* the game-thread model;
-* the decision policy;
-* the QueryGuard purity contract ("every read of `&Game` outside rules goes through a guard");
-* the save bundle and sidecar;
-* the journal.
-
-**docs/HUMAN.md:**
-* how to run: `ffh-play serve`, then open `http://127.0.0.1:8642`; and `ffh-play agent`;
-* keys;
-* the protocol reference;
-* known gaps;
-* the tester checklist;
-* how to file a bug (autosave plus journal plus `ffh-play replay`).
+* **docs/PORTING.md**, "Changes from FFH2", "Human play": where a human's timing differs from Civ4's.
+* **docs/ARCHITECTURE.md**, "Human play (ffh-play)": the game thread, the decision policy, purity, saves
+  and the journal.
+* **docs/HUMAN.md**: how to run, the interface and its keys, the protocol, known gaps, the tester's
+  checklist, how to report a bug.
+* **docs/WEB.md**: the static site.
 
 ---
 
@@ -1304,16 +1243,18 @@ All run with `cargo test --release -p ffh-play`. None needs node or the network.
    * The options were: blocking everything (web), blocking plus queueing (tui), or a core popup queue (engine-first).
    * **Resolution:** a hybrid with no core change.
      * *Defer* exactly where the port's "no answer" already equals an unanswered C++ popup (verified F7, F8, plus the production no-op and the research popup): this removes the main timing deviation that judges 1 and 2 flagged.
-     * *Block* only where "no answer" loses information (F6, F9, F10).
-   * Engine-first's queue becomes optional phase 7, because it edits `controller.rs`, six audited rules files and the save format, and conflicts with the stated constraint that the rules call Controller methods synchronously.
+     * *Block* only where "no answer" loses information (F6, F10; F9 until ffh-core kept the selection).
+   * Engine-first's queue became an optional item of phase 7 (not built), because it edits `controller.rs`, six audited rules files and the save format, and conflicts with the stated constraint that the rules call Controller methods synchronously.
 2. **Threading.**
    * The options were: single thread (tui), game thread plus HTTP threads (web), or never blocking (engine-first).
    * **Resolution:** one game thread owns `Game`. In-process, bot, soak and stdio modes have no extra threads. HTTP adds threads only at the transport edge. Blocking decisions are served re-entrantly by an `Answerer`, which also answers queries.
 3. **Path previews.**
    * tui and engine-first proposed swapping the game's path finder and restoring it; web proposed a session-owned finder.
-   * **Resolution:** session-owned interface finder (F12), plus a QueryGuard restoring the game's finders as a safety net.
+   * **Resolution:** a session-owned interface finder (F12).
 4. **Purity enforcement.**
-   * **Resolution:** all of: allow-list (web), save-bytes test (tui and engine-first), and the new QueryGuard. The guard is needed because the city rank caches are filled by `&self` happiness functions (F11), which none of the three designs caught.
+   * **Resolution:** save-bytes tests (tui and engine-first), with an allow-list (web) and a new `QueryGuard`
+     while ffh-core's reads still filled saved caches (F11, which none of the three designs caught). Both
+     went on 2026-10-28, when the reads stopped writing (§2.5).
 5. **Advisor instance.**
    * tui shared one `Arc` between the AI players and the human's advisor; web used a separate instance.
    * **Resolution:** separate, so the advisor cannot perturb the AI players' caches.
@@ -1336,14 +1277,6 @@ All run with `cargo test --release -p ffh-play`. None needs node or the network.
 11. **Journal format.**
     * **Resolution:** JSONL using the protocol's own JSON with `(turn, slice)` stamps (engine-first), plus `journal print` for human-readable lines (tui).
 12. **Map transfer.**
-    * **Resolution:** full arrays with `map_rev` in the MVP (web); per-tile revision deltas in phase 6 (engine-first).
+    * **Resolution:** full arrays with `map_rev` first (web), per-tile revision deltas since phase 6 (engine-first).
 13. **Crate name.**
     * **Resolution:** `ffh-play`, because it hosts both the browser and the agent transports.
-
-
-Map selection: the new-game World settings include **Map type: Fractal / Erebus / Erebus Terra / Marches**.
-Fractal stays selected by default. Erebus is the original FFH2 valley-based map family, adapted natively;
-its regions, rivers, climate and differences from the Python script are documented in
-[MAPGEN.md](MAPGEN.md). Marches is this game's own map type (MAPGEN.md, "Marches"): a homeland per
-civilization, marches between neighbours, wilds and far shores, planned in the rules' units. The
-selector's tooltip shows each type's help. The session setup member is `map_script`, recorded in the journal and save.

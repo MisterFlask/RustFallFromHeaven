@@ -9,11 +9,11 @@ chosen for a gap, open to change when it plays badly.
 ## 1. When
 
 - **Code of Laws** opens vassal agreements and capitulation (`vassal_trading` on `TECH_CODE_OF_LAWS`,
-  cost 320; FFH2: Feudalism, cost 1400). The master must know it (`team_is_vassal_state_trading`,
-  `player_can_trade_item`).
+  cost 320; FFH2: Feudalism, cost 1400, retired on 2026-12-20: docs/PORTING.md). The master must
+  know it (`team_is_vassal_state_trading`, `player_can_trade_item`).
 - The game option **No Vassal States**, on the new-game screen, switches vassals off: no agreement,
-  no capitulation, and a card's new civilization is not born a vassal (it signs open borders and
-  a defensive pact with its founder instead, docs/CARDS.md).
+  no capitulation, no vassal of one's own cities. It also ends colony maintenance
+  (`city_calculate_colony_maintenance_times100`).
 - A human cannot be an AI's vassal (as built). A vassal takes no vassals of its own, and a vassal
   cannot become a vassal of another (as built).
 
@@ -47,18 +47,19 @@ chosen for a gap, open to change when it plays badly.
 
 - **Cities between master and vassal** (`TRADE_CITIES`, `player/diplomacy_trade.rs`): a vassal
   trades no city away, and a master trades none to its own vassal, but for the city's liberation
-  player (`city_liberation_player`).
-  *Consequence* (the rule unchanged): the liberation player of a city is first a living civilization
-  whose `parent` is its owner and whose capital is on the city's landmass, the first such in player
-  order. A vassal formed of one's own cities has its parent set, so on the capital's own landmass it
-  becomes the liberation player of the master's other cities there: the master may then trade
-  those cities to it. With two such vassals on one landmass, the first in player order is named.
+  player (`city_liberation_player`). A master passes a city to a vassal by `Give city…` instead
+  (6.4): any city but its capital, on any landmass. Nothing brings one back.
+  *Consequence* for a trade (the rule unchanged): the liberation player of a city is first a living
+  civilization whose `parent` is its owner and whose capital is on the city's landmass, the first
+  such in player order. A vassal formed of one's own cities has its parent set, so on the capital's
+  own landmass it becomes the liberation player of the master's other cities there: the master may
+  then trade those cities to it. With two such vassals on one landmass, the first in player order is
+  named.
 - **Score and victory**: a master is credited half its vassals' people and land (docs/SCORE.md); a
   conquest victory counts vassals as conquered.
 - **The AI** (docs/AI.md, "Vassal states"): how it decides to offer vassalage or to capitulate is
   unchanged; only the technology it needs moved. What it does with a vassal of its own cities:
-  section 4. It no longer weighs the revolt: a card's born
-  vassal kept its vassalage until the revolt rule freed it; now no vassal deal can be cancelled.
+  section 4. It no longer weighs the revolt: no vassal deal can be cancelled.
 
 ## 4. A vassal of your own cities
 
@@ -358,12 +359,15 @@ All controls live on `Team` (`vassal_mandate`, `vassal_war_offense`, `vassal_rai
 - **Give city** (`player_transfer_city_to_vassal`): transfers any non-capital city of the master
   intact to a living vassal (`city_pass_intact`; master's units stay the master's).
 - **Military readiness & economic weight** (`player_vassal_military_status`): reports `Unready`
-  (below 75% of mandate target), `Ready` (on target within sustainable budget), or `Overweight`
-  (unit upkeep ≥35% of commerce, or research <35% with ≥6 gold per turn unit upkeep, or excess
-  field units to trim under `Economy`/`Steady`), together with field soldiers vs. target, unit
-  upkeep, sustainable research share, a 1-line status summary, and a full tooltip breakdown.
-- **AI masters** (`ffh-ai/src/vassals.rs`, `direct_vassals`): set mandates and waypoints for their
-  own vassals based on war state and front-line targets.
+  (below 75% of mandate target and at least 2 soldiers short), `Ready` (on target within sustainable
+  budget), or `Overweight` (unit upkeep ≥35% of commerce, or research <35% with ≥6 gold per turn
+  unit upkeep, or excess field units to trim under `Economy`/`Steady`), together with field soldiers
+  vs. target, unit upkeep, sustainable research share, a 1-line status summary, and a full tooltip
+  breakdown.
+- **AI masters** (`ffh-ai/src/vassals.rs`, `direct_vassals`) give all their vassals the same orders:
+  `Mobilize` while at full war or preparing one, else `Economy` while in financial trouble, else
+  `Steady`; conquest wars on only at full war or preparing one; raid wars always off; at full war
+  the waypoint `Assault` on their own war target, else none.
 
 ### 6.5 Screens and screenshots
 

@@ -1,12 +1,10 @@
 # Empire growth: delegation, vassals and the kinds of war
 
-This game's own rules, not FFH2's. **A design, built in parts** (the summary's Status column
-says which). It records the owner's discussion of 2026-11-28: what was decided and how firmly,
-what each decision changes in the rules as they stand, and what is open. TODO.md has one entry per part that can be built on its own. When a part
-is built, its area doc describes it and its section here shrinks to a pointer.
-
-Every statement about the rules "as built" was read on master at `143dd541` (2026-11-28), in the
-code or in the area doc named.
+This game's own rules, not FFH2's. This file records the owner's discussion of 2026-11-28 and what
+followed from it: what was decided and how firmly, what was built, what the games showed, and what
+is open (section 12). Everything decided here is built. The area docs have the rules as they play:
+docs/WORKS.md, docs/GOVERNORS.md, docs/VASSALS.md, docs/RAIDS.md; docs/PORTING.md lists the
+changes from FFH2.
 
 ## 1. The goal
 
@@ -38,7 +36,7 @@ A sentence marked *Note* is Claude's reading of a rule or of its consequence, no
 | Part | Rule | Status | Section |
 |---|---|---|---|
 | Two ways to grow | City States and Aristocracy are the big-empire civics | decided | 4 |
-| Two ways to grow | the other governments grow through vassals | leaning | 4 |
+| Two ways to grow | the other governments grow through vassals | leaning; nothing ties them to vassals yet | 4 |
 | Workers | worker units return for every civilization | built 2026-11-28 | 5 |
 | Workers | no work crews as a mechanic for some civics only | built 2026-11-28 | 5 |
 | Workers | fields stay raided through the city, not pillaged | built 2026-11-28 | 5 |
@@ -49,7 +47,7 @@ A sentence marked *Note* is Claude's reading of a rule or of its consequence, no
 | Vassals | permanent, no break-away, no route to winning | built 2026-11-28 | 7 |
 | Vassals | a player may make a vassal of its own cities, against maintenance | built 2026-11-28 | 7 |
 | Vassals | at least three cities for a vassal made of own cities | built 2026-11-28 | 7 |
-| Vassals | vassal agreements and capitulation open at Code of Laws, not Feudalism | built 2026-11-28 | 7.2 |
+| Vassals | vassal agreements and capitulation open at Code of Laws (Feudalism, retired since) | built 2026-11-28 | 7.2 |
 | Vassals | a separate team, or a member of the master's team | open | 7.5 |
 | Vassals | mandates (Economy/Steady 10% tribute, Mobilize 0%), war/raid toggles, waypoints, readiness, auto spare resources/mana, non-tradeable palace mana, diplomatic bloc | built 2026-12-01 | 7.6 |
 | Wars | a "war" is a war of conquest; a raid is a limited war of at most 2 squads, without war weariness | built 2026-11-29 | 8 |
@@ -57,8 +55,9 @@ A sentence marked *Note* is Claude's reading of a rule or of its consequence, no
 | Wars | defensive pacts answer only an attacker without a casus belli, and a war no longer ends them | built 2026-11-29 | 8.5 |
 | Captures | a captured city is taken, or forms a vassal of its old owner's civilization at once (none is held) | built 2026-11-29 | 9 |
 | Captures | a civilization that capitulates passes whole to the master's vassal of its civilization (a puppet state) | built 2026-11-29 | 9 |
-| Captures | the choice is made at once at capture, before the city's losses | built 2026-11-28 | 9.2 |
+| Captures | the choice is made at once at capture, before the city's losses | built 2026-11-28 | 9.1 |
 | Captures | any number of cities may go to such a vassal; for later captures the player chooses | built 2026-11-29 | 9 |
+| Aristocracy | soldier support and shared training | built 2026-12-19 | 4.1 |
 | Tech trading | off in every game | built 2026-11-28 | 10 |
 | Houses | Houses are removed | built 2026-11-28 | 11 |
 
@@ -72,8 +71,8 @@ worker automated.
 (section 7). The owner's words: City States and Aristocracy "are how you do 'your own big
 empire', and the other civs -- theocracy, magocracy -- are how you do 'powerful empire via
 vassals.' yeah?" The owner named Theocracy and Magocracy. Republic is listed with them below as
-Claude's reading; Despotism and God King, which already pay more with size, were not discussed;
-the cards' other governments were not checked.
+Claude's reading; Despotism and God King, which already pay more with size, were not discussed.
+(Magocracy was then a card's civic; since 2026-12-19 it is a regular government at Sorcery.)
 
 As built, maintenance already leans this way (`data/json/civics.jsonc`):
 
@@ -130,9 +129,7 @@ recorded slot count at load and was excluded only from the consistency check.
 
 ## 5. Workers return
 
-**Built** on 2026-11-28 (docs/WORKS.md has the rules as built and the measures; docs/PORTING.md
-the changes; save format 72). 5.1 to 5.3 were built as written below: the defaults of 5.3 were
-taken, the eras' free workers excepted.
+**Built** on 2026-11-28 (docs/WORKS.md has the rules as built and the measures; save format 72).
 
 Its games (64 seeds, 300 turns, against master at `0fa12935`): at turn 200 a civilization works
 25.6 improvements against 34.2, with 5.7 workers; it has 20.7 military units against 28.5 and
@@ -147,7 +144,6 @@ What the build found:
 - An outpost had crews and has none now: its land is improved only by workers from elsewhere.
 - Siege Lines, Canal Locks, Wayside Shrines and the Trench had counted as fields by accident;
   they can be pillaged again, as docs/RAIDS.md always said.
-- The Pioneer has no sprite of its own and is drawn as a Worker.
 - A sea bug the changed games brought out, fixed on its own: ice freezing under a patrolling
   ship left the seas' records stale.
 
@@ -165,67 +161,24 @@ workers the human then moved by hand. Section 6 answers the second half.
 ### 5.1 Kept from what was built since
 
 - **Fields are raided through their city, not pillaged** (docs/RAIDS.md, section 7). **Decided**:
-  "pillaging has always been annoying". The raid rules do not depend on who improves the land.
-  One definition was worded by the crews: a field was an improvement of a build with `city` in
-  `builds.jsonc`. As built, it is the improvements' `field` mark in `improvements.jsonc` (and
-  what such an improvement grows into), whoever built it (docs/WORKS.md, "Fields").
+  "pillaging has always been annoying". The raid rules do not depend on who improves the land: a
+  field is an improvement marked `field` in `improvements.jsonc`, or what such an improvement grows
+  into (docs/WORKS.md, "Fields").
 
 ### 5.2 Soldiers stop building
 
-**Leaning** ("I think remove instances of soldiers building stuff; let's leave that to workers").
-Then an army unit built roads and forts where it stood (docs/WORKS.md, "History"). Removing
-that has these consequences:
+**Leaning** ("I think remove instances of soldiers building stuff; let's leave that to workers"),
+and built. Until then an army unit built roads and forts where it stood. A siege that wants Siege
+Lines brings a worker, an army lays no road behind its advance, and the AI's jobs that used
+soldiers for these use workers.
 
-- The cards' builds go back to workers: Siege Lines, Canal Locks, Wayside Shrines and Trench (the
-  Road's builders), the Trading Post (the Fort's builders). A siege that wants Siege Lines brings a
-  worker.
-- An army no longer lays a road behind its advance; workers follow it. (Since 2026-11-29 there is
-  no supply line for a road to carry either: docs/SUPPLY.md.)
-- The AI's jobs that use soldiers for these (the Trading Post, Siege Lines) need workers.
+### 5.3 What returned with the workers
 
-### 5.3 What returns with the workers
-
-**Proposed** (the owner was shown this list and answered only 5.1 and 5.2): each goes back to what
-it was before 2026-11-09 (docs/WORKS.md, "History").
-
-- Units: the Worker, the Luchuirp's Mud Golem (for their +50% crew rate), the Work Boat (for the
-  crews' Fishing Boats and Whaling Boats), the Pioneers card's national worker (for its +100% crew
-  rate).
-- The Lanun's Pirate Cove: a Work Boat's cast again (a crews' build now).
-- Slaves build again, at half a Worker's rate (they add 25 to a city's crews now).
-- Grants of workers: the goody hut's, the handicaps' free starting workers (the eras' cannot
-  return: eras were removed on 2026-11-10), the Mercurian Gate's two, the Infernals' one, a barbarian-freed city's, the Scorched Host's and the
-  Patrians' (cards). Maponos's Cradle makes a Worker when no city site is free.
-- The Doviello's Worker to Beastman cast; the barbarian world spell that turns workers into
-  wolves; the Crusade civic forbidding Workers and Work Boats; a captured Settler becoming a
-  Worker.
-- Cards that name the crews: the Causeway (the Work Boat's build), Earthshaper's Decree (the
-  workers' builds).
-
-### 5.4 What to expect
-
-Not measured for the return. The removal's own measurement (docs/WORKS.md, "Measures (2026-11-09)": 8 games,
-crews at rate 50 against workers) showed that free crews put the workers' hammers into settlers
-and soldiers: military units at turn 200 went from 22.2 to 30.1 a civilization, wars declared
-from 25 to 48, cities captured from 29 to 70. Some of that goes back.
-
-### 5.5 The AI
-
-It trains, moves and guards workers again. Where to start from: the crews' build choice
-(`crates/ffh-ai/src/workers.rs`, `choose_crew_build`) is the old worker valuation; the worker
-automations (`AUTOMATE_BUILD`, `NETWORK`, `CITY`) and the human's use of them were built before
-the removal (`crates/ffh-ai/src/automation.rs` and `crates/ffh-play/tests/automation.rs` at
-`3d3922af^`). Status 2026-12-10: built; the crews' `choose_crew_build` is gone, and
-`crates/ffh-ai/src/workers.rs` moves the AI's workers and every automated one (docs/AI.md).
-
-The return is written onto three weeks of later work (squads, raids, supply, trade, the sea), not
-reverted: `3d3922af` is a guide to what to restore. Measured on 2026-11-28: 600 commits on master
-since the removal; reverting it there conflicts in 44 of its 93 files; 19 files outside
-`works.rs` now call the crews; two things it touched are gone (eras, advanced start). The unit
-data restores as it was: a unit has gained no key since.
-
-In Civ4 a human captures workers an AI guards poorly. The same is to be expected here and has not
-been measured.
+The owner was shown the list of what the crews had replaced and answered only 5.1 and 5.2. Each
+thing was built back as it was before 2026-11-09: the Worker, the Mud Golem, the Work Boat, the
+Pioneer, Slaves that build at half a Worker's rate, the grants of workers, and the casts that use
+one (docs/WORKS.md). The eras' free workers could not return: eras were removed on 2026-11-10. The
+Pioneer's card has left the game since (docs/EXILED_CARDS.md).
 
 ## 6. Automated workers under the governed civics
 
@@ -246,14 +199,13 @@ this should be remedied later."
 
 **Decided:** in a governed city Workers and Settlers are the player's orders, as soldiers are
 ("Let's put workers and settlers as simply player calls, similar to soldiers"). A governor trains
-neither by itself. As built that is so for a Settler and for every unit for the field
-(docs/GOVERNORS.md, "Empire orders"); the Worker joins them. So the player decides how many
-workers there are, and the AI moves them.
+neither by itself (docs/GOVERNORS.md, "Empire orders"). So the player decides how many workers
+there are, and the AI moves them.
 
-**Proposed**, none answered by the owner:
+**Proposed**, none answered by the owner, and built so:
 
-- **One switch.** The civics' `governed` flag, which already hands every city to a governor,
-  also automates every worker. The civic's text gains `Workers are automated.`
+- **One switch.** The civics' `governed` flag, which hands every city to a governor, also automates
+  every worker. The civic's text says `Workers are automated.`
 - **Automate exists under every civic** as the player's choice, as in the original game; the two
   civics lock it on.
 - **Leaving the civic** changes no worker: each stays automated until the player gives it an
@@ -286,9 +238,8 @@ priorities, and a specialist type and a military type per city.
 ## 7. Vassals
 
 **Built** on 2026-11-28: vassal agreements and capitulation open at Code of Laws, a vassal is
-permanent, and a player forms a vassal of its own cities. docs/VASSALS.md has the rules as built
-and docs/PORTING.md the changes. 7.1 to 7.3 below describe the rules before that and the plan;
-7.4 and 7.5 stay open; 7.6 was built on 2026-12-01.
+permanent, and a player forms a vassal of its own cities. The master's levers and the vassal's
+tribute followed on 2026-12-01 (7.6). docs/VASSALS.md has the rules as built.
 
 Its games (64 seeds, 300 turns, against the commit before): the AI formed 53 vassals of 159 of
 its own cities. All 53 were alive at turn 300 and held 217 cities; they had lost 25 cities, 17 to
@@ -302,54 +253,22 @@ What the build found:
 
 - A master that itself becomes a vassal frees its own vassals. Unchanged; it cuts against
   "permanent" (section 12).
-- A formed vassal is the liberation player of its master's other cities on its landmass, so the
-  master can give it more cities there (7.4's proposal, on one landmass).
 - On a master team of several members, one member's death frees the vassal while the team lives.
   Not fixed.
 - The land units in the chosen cities pass to the vassal with them; heroes and ships stay.
-- Oath of Fealty also requires Code of Laws since the retirement of Feudalism. (Client Kingdom is a
-  design in docs/DECKS.md, not a card in the data.)
 
-### 7.1 As built before 2026-11-28
+### 7.1 What this replaced
 
-- **Plain FFH2 vassals** since 2026-11-21 (docs/PORTING.md): a vassal joins its master's wars and
-  the master its vassal's; it pays no tribute and owes no levy; techs are not shared.
-- **Score and victory**: a master is credited half its vassals' people and land (docs/SCORE.md),
-  and a conquest victory counts vassals as conquered.
-- **Revolt** (`team_can_vassal_revolt`): a vassal may break free when it has lost enough of the
-  land it had when it became one, when its master has, or when its land and its population both
-  pass set shares of its master's.
-- **Colonies** (`player_split_empire`): a player makes a new vassal civilization of its cities on
-  a landmass other than its capital's where it holds at least two, one colony a landmass; no
-  technology is needed. The colony is the owner's own civilization under a minor leader where one
-  is free (`preferred_faction_leaders`: a minor leader flagged for it that leads no player, past
-  or present), else a civilization not in the game. With no leader free there is no
-  colony. It takes a new player slot.
-- **When.** A capitulation or a vassal agreement needs Feudalism for the master (`vassal_trading`;
-  cost 1400, after Code of Laws and Trade; Cartography costs 200, Code of Laws 320). The game
-  option No Vassal States, shown on the new-game screen, switches off vassals and colonies alike.
-- **Ending an agreement** (`deal_is_uncancelable_vassal_deal`): the master cannot cancel. A vassal
-  that asked to be one cancels its agreement as it would any deal; one that capitulated only when
-  it may revolt.
-- **Cities between master and vassal** (`TRADE_CITIES` in
-  `crates/ffh-core/src/player/diplomacy_trade.rs`): a vassal trades no city away, and a master
-  trades none to its own vassal. The exception is a city's liberation player
-  (`city_liberation_player`): first a colony of the owner whose capital is on the city's landmass,
-  else the player with the most culture in the city by a weighted count.
-- **The AI** (docs/AI.md, "Vassal states"): a civilization hopelessly behind a neighbour (3 times
-  its power, 6 more technologies and 40% more, under half an average share of the world) offers to
-  become its vassal when the two are aligned; one crushed in a war capitulates; a master refuses
-  the capitulation of a civilization of two cities or fewer when it can take the cities. A human
-  cannot be an AI's vassal.
-- **History**: Houses were vassal civilizations from 2026-11-18 to 2026-11-20 and were removed on
-  2026-11-21 (docs/HOUSES.md: vassalage and governors had become functionally mandatory, with a
-  Crown's limit of three cities; Houses as players cost more than they gave). The owner on
-  2026-11-28: "My main problem with houses-as-vassals is just that i want the player to have more
-  control over their cities for the early game."
+FFH2's vassals, which played from 2026-11-21 to 2026-11-28: open at Feudalism (cost 1400), able to
+revolt or cancel once their land and people had grown, and formed of a player's own cities only as
+a colony of two or more on another landmass. (From 2026-11-18 to 2026-11-20 Houses were vassal
+civilizations. The owner on 2026-11-28: "My main problem with houses-as-vassals is just that i want
+the player to have more control over their cities for the early game.") Feudalism itself was
+retired as a technology on 2026-12-20 (docs/PORTING.md).
 
 ### 7.2 The owner's plan
 
-**Leaning**, each in the owner's words:
+**Leaning**, each in the owner's words, and each built:
 
 - **Vassals are permanent.** "I think basically the game plan here is to allow vassals, to have
   them be functionally part of the team in a permanent subservient role, to not let them break
@@ -367,18 +286,10 @@ What the build found:
 *Note:* early control is kept: releasing cities is the player's choice, and nothing caps the
 cities a player runs by hand.
 
-### 7.3 What changes
+### 7.3 Left open by the build
 
-- The vassal revolt is removed, and a vassal that asked to be one can no longer cancel its
-  agreement (7.1).
-- The colony rule loses its landmass limits, and the player picks the cities. As built its
-  minimum is two cities; 7.2 leans to three.
-- A vassal's AI needs no aims of its own.
-- `vassal_trading` moves from Feudalism to Code of Laws.
-
-Not defined here (section 12): whether a master may release a vassal; what becomes of a master's
-vassals when the master itself becomes a vassal (as built a vassal takes no vassals; the rest was
-not read); the No Vassal States option.
+Whether a master may release a vassal, and what should become of a master's vassals when the
+master itself becomes a vassal (as built they are freed): section 12.
 
 ### 7.4 Consequences
 
@@ -387,19 +298,18 @@ not read); the No Vassal States option.
 - **Blocs.** AI masters keep their vassals forever too. docs/AI.md already measures that a leader
   with vassals reaches supremacy sooner. With no revolt a bloc never fractures, and a rival's
   vassal is taken only by conquering it.
-- **More players.** Each vassal a player creates is a player for the rest of the game: the cost
-  that the Houses' doc named. Their number is bounded by the free leaders (7.1). A House's leader
-  counted as taken; the Houses' removal (11) freed those leaders.
-  **Proposed:** a later release may go to a vassal the player already has, which grows one vassal
-  where another would be added. As built the trade rule allows that only for a colony on the
-  city's own landmass (7.1).
+- **More players.** Each vassal a player creates is a player for the rest of the game. Their number
+  is bounded by the free leaders. A player with a vassal can grow it instead of adding another:
+  since 2026-12-01 a master gives any city but its capital to a vassal it has (`Give city…`,
+  docs/VASSALS.md, 6.4), on any landmass.
 
 ### 7.5 A separate team, or the master's team
 
-**Open** (asked, not answered). The rules have a team merge (`team_add_team`). **Proposed:** keep
-a vassal a separate team under a permanent agreement. A merged team shares research, so released
-cities would still research for their old owner, releasing would be nearly free, and it would be
-the mandatory answer again. The owner's nearest word on it is section 10 (no tech trading).
+**Open** (asked, not answered); as built a vassal is a separate team. The rules have a team merge
+(`team_add_team`). **Proposed:** keep a vassal a separate team under a permanent agreement. A merged
+team shares research, so released cities would still research for their old owner, releasing would
+be nearly free, and it would be the mandatory answer again. The owner's nearest word on it is
+section 10 (no tech trading).
 
 ### 7.6 What a vassal gives, and the player's hand on it
 
@@ -419,10 +329,8 @@ the mandatory answer again. The owner's nearest word on it is section 10 (no tec
 
 ## 8. Kinds of war
 
-**Built** on 2026-11-29 in the shape of 8.3 (the owner's "Please do" of 2026-11-28 to building
-it). docs/RAIDS.md, section 13, has the rules as built and docs/PORTING.md the changes. 8.1
-below describes the rules before it, 8.2 and 8.3 the shape as it was agreed and considered, and
-8.4 the edges as they were first proposed.
+**Built** on 2026-11-29 (the owner's "Please do" of 2026-11-28 to building it). docs/RAIDS.md,
+section 13, has the rules as built.
 
 **As the owner shaped it:**
 
@@ -449,11 +357,12 @@ full):
   with `has no moves left.`, where a war takes the order and carries it out next turn: here a
   yes would declare the war a turn before the pillage. An order queued behind others asks at
   once and is carried out when its turn comes.
-- **A squad at the cap** is up to 5 units of one player on one plot, whatever armies they are
-  in: 6 units on a plot are 2 squads, a hero or a scout alone on a plot is one. Civilians,
+- **A squad at the cap** is as many units of one player on one plot as its squads hold (3, 4 with
+  Warfare, 5 with Military Strategy), whatever armies they are in: at 5, 6 units on a plot are 2
+  squads, and a hero or a scout alone on a plot is one. Civilians,
   Caravans, ships and their cargo, and units of hidden nationality are not counted.
-- **The cap binds both sides** and is counted for each pair of teams: a master and its vassal
-  may each have 2 squads on a third team's land.
+- **The cap binds both sides** and is counted for each side's whole bloc: a master and its vassals
+  share the 2 squads (since 2026-12-01, docs/VASSALS.md, 6.1; before, each had its own 2).
 - **Where nobody gives an order, nothing is asked and nothing happens:** no city is besieged, a
   unit that razes what it enters razes nothing on the other side's land, and an attack forced on
   a unit does not reach a city. Strikes from range and from the air are still refused (no unit
@@ -497,55 +406,15 @@ raid wars (99 between them) play through 300 turns without a failure.
 The AI's raiding parties arrive in 2 raid wars of 5: for its work list (TODO.md, "Raids: the
 second build"; docs/AI_LOG.md has an attempt that did not help).
 
-### 8.1 As built before 2026-11-29
+### 8.1 Where the shape came from
 
-One kind of war; peace is an ordinary trade. A raid is an army's standing order inside a war
-(docs/RAIDS.md). War weariness comes from fighting (units killed, `team_change_war_weariness_at_plot`).
-Caravans travel the map, and killing one is an act of war (docs/TRADE.md). A squad has up to 5
-places for units (`ENGAGEMENT_SQUAD_PLACES`) and belongs to an army, a garrison or neither
-(docs/ENGAGEMENTS.md, "Squads").
-
-### 8.2 Agreed in outline on 2026-11-21
-
-TODO.md, "Raids: the second build": a war declared for a stated goal; in a raid's war no city
-changes hands; it ends with a truce when the raiders leave or are paid; the defender can end a
-limited war by conceding its goal. Open there: what a war of conquest costs beyond it, and what
-the victim's escalation costs.
-
-### 8.3 The owner's shape for it, 2026-11-28
-
-**Considered** ("I was considering doing this thing"):
-
-1. A "war" is a war of conquest.
-2. Raiding is a limited war:
-   - at most 2 squads in enemy territory;
-   - the actions allowed are raiding, attacking caravans, attacking soldiers in the open field
-     and capturing civilians (the last **decided** on 2026-11-28: "raiding should allow capturing
-     civilians. That's fine, for sure");
-   - it causes no war weariness;
-   - going over 2 squads turns it into an ordinary war.
+Until 2026-11-29 there was one kind of war, and a raid was an army's standing order inside it. A
+limited war for a stated goal was agreed in outline on 2026-11-21. The owner gave it the shape above
+on 2026-11-28 ("I was considering doing this thing"); of it, capturing civilians was **decided**
+that day ("raiding should allow capturing civilians. That's fine, for sure").
 
 *Note:* the cap binds only abroad: the defender masses at home without limit, so a raid cannot
-grow into a conquest. Two squads are up to ten places.
-
-### 8.4 Its edges
-
-**Proposed**, none answered by the owner:
-
-- **Crossing the line asks first.** The move that puts a third squad over is a declaration of
-  war, shown as one; the side that crosses is the side that declared.
-- **What counts.** Every squad that fights, the loose ones included (heroes, mages, recon units).
-- **A master** may fight raiders on its vassal's land without that becoming a war.
-- **The AI** answers a raid as a raid. Otherwise a human is expected to wear down its field armies
-  with two strong squads at no weariness (not measured).
-
-Still **open** from 2026-11-21: what the victim's escalation costs. (Answered on 2026-11-29:
-the reduced war weariness of a side with a casus belli, 8.5.)
-
-Not specified: which of a war's other consequences a raid war carries. `ffh-core` reads the war
-state in 128 places across 39 files (entering land, trade, pacts, what an AI remembers); 8.3
-settles the cities, the cap and war weariness. Also whether the limit holds for both sides,
-whether it reaches the sea, and whether a squad split in enemy land counts as two.
+grow into a conquest.
 
 ### 8.5 Casus belli, war weariness and defensive pacts
 
@@ -625,9 +494,7 @@ without a failure.
 **Built** on 2026-11-29 in the shape the owner decided on 2026-11-28, after a first build of that
 day that held the city until the war's end: "Let's drop hold and say that if the old civ
 capitulates the whole civ ends up with the new vassal instead of the old owner. Puppet states are
-thematic." docs/VASSALS.md, section 5, has the rules as built and docs/PORTING.md the changes.
-9.1 below describes the rules before all of it, 9.2 is the owner's first rule and 9.3 the edges
-as they were first proposed.
+thematic." docs/VASSALS.md, section 5, has the rules as built.
 
 **Decided:**
 
@@ -669,66 +536,22 @@ holding, 97 before). Turn time is unchanged within about 2% over eight identical
 back to back. With the invariants checked every turn, ten games in which the rules fire play
 through without a failure.
 
-### 9.1 As built before 2026-11-28
+### 9.1 The owner's reasons
 
-At a conquest the conqueror's controller answers `conquered_city_choice`: keep the city, raze it,
-or give it to its liberation player (`city_liberation_player`). A conquered city that is no
-recapture loses 1 population and keeps each building by that building's `conquest_probability`;
-it is occupied for turns that grow with its size and with how little of its culture is the
-conqueror's; the old owner's culture stays in it (`crates/ffh-core/src/player/cities.rs`,
-`player_acquire_city`). Two rules already spare a city this: a recapture, and the Hall of Judgment
-card (every capturable building kept, no population lost). The choice is asked after the losses:
-the population is lost and the buildings are rolled before `conquered_city_choice` is called.
-
-### 9.2 The owner's rule
-
-**Considered** ("was wanting to have the ability"): in a war of conquest the player either takes
-a city for itself, or designates a vassal of the old owner's civilization to give the cities to
-when the war concludes. The benefit of the second: the city keeps its buildings and does not
-suffer the large unhappiness.
-
-**Decided:** the choice is made at once at capture ("that should have to be made immediately
-after capture"). As built it is asked after the city's losses (9.1), so the question moves before
-them.
-
-**Leaning:**
-
-- Any number of captured cities may form such a vassal ("it's I think better for a player to have
+- The idea ("was wanting to have the ability"): a conqueror either takes a city for itself, damaged
+  and unhappy, or passes it intact to a vassal of the old owner's civilization.
+- **Decided:** the choice is made at once at capture ("that should have to be made immediately
+  after capture"). FFH2 asks it after the population is lost and the buildings are rolled; the
+  question moved before them.
+- Any number of captured cities may go to such a vassal ("it's I think better for a player to have
   fewer, larger vassals, so we don't really need to restrict this").
-- For later captures the player chooses each time where the city goes ("I think later captures
-  should let you choose"); they are not forced into the vassal already made from that
-  civilization.
+- For later captures the player chooses each time ("I think later captures should let you choose").
+- A city may not go to a vassal of another civilization than its old owner's: the benefit rests on
+  the city going to its own people (**proposed**, and built so). Once the city is the conqueror's,
+  `Give city…` passes it to any vassal, with a conquest's losses already taken.
 
-*Note:* the trade is that annexing gives the full yield of a damaged, unhappy city that costs
-maintenance, and the handover gives an intact city and a vassal's benefits only. It matches the
-two ways to grow.
-
-### 9.3 Its edges
-
-**Proposed**, none answered by the owner. The first build followed them; the owner then dropped
-holding (the top of this section), so the first two no longer describe what is built:
-
-- **One decision at capture.** `conquered_city_choice` gains "hold for a vassal": a new one of
-  the old owner's civilization, or one the player already has of that civilization. Held cities
-  pass to the vassal at the peace. No war score is needed: the state is the city's. A held
-  city takes none of the losses of 9.1, since the choice comes before them (9.2).
-  The handover is not a trade, which a master cannot make with its vassal (7.1).
-- **During the war** a held city is occupied: the player garrisons it and it makes nothing.
-- **Culture goes with the city.** The unhappiness and the flips come from the old owner's culture
-  in the city and on its plots, so the vassal has to take that culture over.
-- **A ruler.** A free minor leader of the old owner's civilization (the leaders a colony's ruler
-  is drawn from: 7.1).
-- **Two routes to a vassal from a war**: capitulation (the whole civilization, under its own
-  leader, by the AI's rule) and the handover (the cities taken, under a new ruler).
-
-**Open:** whether a held city may go to a vassal of another civilization than its old owner's.
-The benefit rests on the city going to its own; **proposed**: such a gift is an ordinary capture
-with its penalties, or is not offered. As built it is not offered.
-
-*Note:* choosing freely has the cost of 7.4: only the free leaders bound the vassals a player
-creates.
-
-What becomes of held cities when the war does not end no longer arises: no city is held.
+*Note:* annexing gives the full yield of a damaged, unhappy city that costs maintenance; the
+handover gives an intact city and a vassal's benefits only. It matches the two ways to grow.
 
 ## 10. Tech trading
 
@@ -774,10 +597,10 @@ What goes with them:
   The owner, 2026-11-28: "I still quite like the timed offers system. It's a different thing from
   perks, though." Whether the two are reconciled, and what becomes of the 42 traits, is TODO.md's
   entry "Timed offers: reconcile with the Houses' perks".
-- **The minor leaders** stay as data: a colony or a vassal made of cities needs a ruler (9.3).
+- **The minor leaders** stay as data: a vassal made of cities needs a ruler.
 - **Happiness.** The Houses' happiness goes, and with it the -3 of foreign cities under a leader
   of the owner's civilization. *Note:* a conquered city is then cheaper to hold, which narrows the
-  handover's advantage over annexing (9.2); not measured.
+  handover's advantage over annexing (9.1); not measured.
 
 *Note:* the removal fits the test of section 1. After the one pick, a House asks for attention
 (its opinion) and offers no decision. By the same test a vassal gets no opinion to tend (7.6).
@@ -786,8 +609,8 @@ Kept: the minor leaders; the perk traits in the data.
 
 ## 12. Open points for the owner
 
-1. The defaults of 5.3 were built as proposed: each thing that went with the workers came back as
-   it was, the eras' free workers excepted. Open only if one of them should not have.
+1. What came back with the workers (5.3) came back as it was. Open only if one of them should not
+   have.
 2. The edges of forced automation (6.1) were built as proposed: Automate under every civic;
    workers stay automated on leaving the civic. Open only if one should change.
 3. A vassal as a separate team or a member of the master's (7.5).
@@ -800,33 +623,16 @@ Kept: the minor leaders; the perk traits in the data.
    declare war are pillage and bombardment beside those onto a city.
 7. Forming a vassal at a capture and the puppet's capitulation (9) were built on defaults: open
    only where one should change. A vassal of another civilization is not offered.
-8. The research discount for technologies known civilizations hold (10).
+8. The research discount for technologies known civilizations hold (10): still in the rules, up to
+   10%.
 9. What becomes of the Houses' perk traits (11): TODO.md's entry on the timed offers.
-10. Permanent vassals (7.3): may a master release one? What becomes of a master's vassals when the
-    master itself becomes a vassal?
-11. The No Vassal States option (7.1): kept, or removed?
-12. Cities between a master and its vassal after the vassal is made (7.1): as built only by
-    liberation. May a released city come back?
-13. Held cities when the war does not end: no longer arises, no city is held (9).
-14. The raid war's reads of the war state left as a war's (docs/RAIDS.md, 13.12): spells and
+10. Permanent vassals (7.3): may a master release one? Should a master's vassals still go free when
+    the master itself becomes a vassal?
+11. The No Vassal States option: kept (as built), or removed? It also ends colony maintenance.
+12. May a city given to a vassal come back? As built it cannot: a vassal trades no city away.
+13. The raid war's reads of the war state left as a war's (docs/RAIDS.md, 13.12): spells and
     cards against units in a city, cities handed over without a move into them. The cap binds
     both sides, does not reach the sea, and counts units by plot, so a split stack counts by
     plot: built as defaults (8).
-15. Casus belli (8.5): whether the reduced war weariness is 50% or none; what else grants a
+14. Casus belli (8.5): whether the reduced war weariness is 50% or none; what else grants a
     casus belli; and the defaults listed there.
-
-## 13. Order of work
-
-**Proposed.** Each part is a rules change of its own: recorded in docs/PORTING.md ("Changes from
-FFH2"), with a save format bump where state changes, and with an AI that does something
-reasonable with it (docs/AI.md, "How AI changes are checked").
-
-1. Tech trading off (10): built 2026-11-28.
-2. Houses removed (11): built 2026-11-28.
-3. Workers return, automated under the governed civics (5, 6): built 2026-11-28.
-4. Permanent vassals and vassals of own cities (7): built 2026-11-28.
-5. The raid war (8): built 2026-11-29.
-6. A captured city forms a vassal, and a capitulation passes to the puppet (9): built
-   2026-11-29 (first built with holding, 2026-11-28).
-7. Casus belli, war weariness by who declared, and defensive pacts that survive wars (8.5):
-   built 2026-11-29.

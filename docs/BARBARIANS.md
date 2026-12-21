@@ -6,7 +6,7 @@ in groups tuned to the turn number"; the details decided by the lead in two roun
 at 3 units since 2026-12-01, when squads start at 3 places (docs/ENGAGEMENTS.md, "Squads"); they
 started at 4 on 2026-11-30 (the owner's decision: "increase the squad size of barbarians, to
 perhaps 4 at the start"; 2 before), when every city got a guard squad (docs/SIEGES.md).
-Everything else here is FFH2's.
+The strongholds that hold the Wonders are this game's too (below). Everything else here is FFH2's.
 
 **The rule: barbarians set out in bands, whatever raised them.** The mass is FFH2's (no more
 barbarian units are made than FFH2's rules make, in expectation); they arrive together. Animals
@@ -21,19 +21,26 @@ and ships stay single.
 - **The wilderness** (`Game::create_barbarian_units`): each turn, for every area, FFH2's density
   rule: `quota = unowned plots / unowned_tiles_per_barbarian_unit` (the handicap's; halved under
   Raging Barbarians), `needed = quota - the barbarians' non-animal units in the area` (the
-  barbarian cities' guards are not counted, so guards spawn no fewer bands). Water areas
+  barbarian cities' guards and the strongholds' garrisons are not counted, so neither lowers the
+  number of bands: `area_city_guards`, `city/guards.rs`). Water areas
   get ships one at a time (`needed / 6 + 1`, each on its own plot), as in FFH2. **Land areas get
   whole bands** (below).
 - **Lairs** (`plot_do_turn`): an improvement with a `spawn_unit_type` rolls "Spawn Unit" each
   turn at the handicap's `lair_spawn_rate` (scaled by the speed's `train_percent`), when the area's
-  unowned plots per barbarian unit (animals counted, the barbarian cities' guards not) exceed
-  `TILES_PER_SPAWN` (6; 12 for an animal) and no other unit stands on it. **A lair of non-animals spawns a band**; an animal den
-  one animal, as in FFH2. Other callers of `plot_spawn_lair_unit` (the doom card, Explore Lair's
-  results, the start dens' packs) are unchanged.
+  unowned plots per barbarian unit (animals counted, the barbarian cities' guards and the
+  strongholds' garrisons not) exceed `TILES_PER_SPAWN` (6; 12 for an animal) and no other unit
+  stands on it. **A lair of non-animals spawns a band**; an animal den one animal, as in FFH2. Other
+  callers of `plot_spawn_lair_unit` (the doom card, Explore Lair's results, the start dens' packs)
+  are unchanged.
 - **Barbarian cities** train their own units (FFH2's `BarbCityProduction`). **Their raiders
-  muster** in the city and set out as a band (the barbarian AI, below). A True Wonder stronghold
-  is the exception: it trains only what refills the garrison it was founded with, and never the
-  list's unique units (docs/CARDS.md, section 1).
+  muster** in the city and set out as a band (the barbarian AI, below). A stronghold is the
+  exception (below).
+- **Strongholds**: barbarian cities that hold a Wonder, founded before turn 0, two more than there
+  are civilizations (3 to 12; docs/MAPGEN.md, "Strongholds"). It
+  trains no raiders, only what refills the garrison it was founded with, and never the list's unique
+  units (a default of 2026-12-18; before it, strongholds trained raiders without end from turn 0).
+  It never revolts to culture as another barbarian city does. Garrisons by tier and how one changes
+  hands: docs/CARDS.md, section 1.
 
 The lairs and the barbarian cities are where most barbarians come from: the lairs' gate lets
 them fill an area to one barbarian per 6 unowned plots, the wilderness quota is one per 50 (at
@@ -57,8 +64,9 @@ A band is several barbarian land units on one plot, as one selection group and o
 `size = BAND_SIZE + (elapsed turns - first barbarian turn) / (BAND_TURNS x barb_percent / 100)`,
 clamped to `BAND_SIZE` .. min(`BAND_MAX`, squad places). At Noble and Normal speed: 3 until turn
 74, 4 from 75 to 114, 5 from 115. A later handicap starts later (Settler: turn 50, so 4 from 90
-and 5 from 130); a slower speed stretches both (Marathon: 3 until turn 299, 4 from 300, 5 from
-460).
+and 5 from 130). The speed scales both: at Quick, the default, the first barbarian turn is 23, with
+4 from 49 and 5 from 75; at Marathon it is 3 until turn 299, 4 from 300, 5 from 460. The
+measurements in this file are at Normal speed.
 
 ### The wilderness: whole bands
 

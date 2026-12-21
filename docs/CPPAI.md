@@ -60,6 +60,10 @@ each game's winner (the victor, or the top civilization at the end) and how it w
 
 ## Results (2026-10-21, 6 civs, WORLDSIZE_STANDARD, seeds 1-12 x 2 seatings, Noble)
 
+Played on the rules of that day and not repeated. The cultural victory that decided 6 of ffh-ai's 19
+wins was removed on 2026-12-14, and games now end by the Armageddon ending
+(docs/ARMAGEDDON_ENDING.md) long before turn 690.
+
 Full games (to turn 690, a victory, or clear supremacy):
 
 | | C++ AI | ffh-ai |

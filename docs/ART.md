@@ -1,10 +1,12 @@
 # ART.md: style guide for the ffh-play client ("Cheerful Readability")
 
-This is the binding style guide for all art in the browser client (`crates/ffh-play`): map, units,
-cities, icons and UI chrome. Sprites are authored **as text** (section 13) and turned into images
+This is the style guide of the client's text-sprite art (`crates/ffh-play/web/art`): today the
+interface's bitmap type, icons and frames, and the record of the 2D pixel-art map it was written
+for. Sprites are authored **as text** (section 13) and turned into images
 by the client at load time. Every asset is either drawn for this game or cut from the project
-owner's own reference sheets (section 10.2); nothing is taken from Civ4 or FfH2. The isometric
-renderer is outside this guide: its art and its rules are the M7 package's (docs/ISO.md).
+owner's own reference sheets (section 10.2); nothing is taken from Civ4 or FfH2. The art of the
+map the game is played on is outside this guide: the HD-2D map's (docs/HD2D.md) and the M7 package's
+sprites (docs/ISO.md, `tools/m7/README.md`).
 
 **Status (2026-10-31): the map this guide describes is retired.** The client's maps are the HD-2D
 map (docs/HD2D.md) and its fallback, the deprecated isometric one (docs/ISO.md); the 2D pixel-art map
@@ -744,7 +746,9 @@ colour of a city's lit windows (amber by default); by day there is no ground poo
   Skin, leather, wood and gold (hues 12-62) and the dark shading ramp are left alone, so a figure
   with no cloth (the archer, the paladin) looks the same for every civilization. Monsters,
   animals, named heroes, elementals, ships, siege engines, equipment, a faith's clergy and the
-  races drawn as such (lizardmen, goblins, frostlings) are not dyed. Review scene:
+  races drawn as such (lizardmen, goblins, frostlings) are not dyed. The recruits' and specialists'
+  figures (`unit_role_*`) carry blue cloth, which `unit_art.js` turns to the civilization's main
+  colour. The civilizations of the cards have no dyes. Review scene:
   `r3d-lab lab.html?scene=dyes&renderer=hd2d&ts=110`.
 
 ---
@@ -824,7 +828,7 @@ meant to be dark or faded.
 | Sun-domes | Malakim | cream walls, gold domes and a minaret |
 | Elven | Ljosalfar | great trees (brightened one step, `t T o`) with lit hollows and platforms |
 | Svartalfar | Svartalfar | the elven trees in `v p P` with lilac hollows; `ARC` pool |
-| Dwarven | Khazad | a hold built out of the mountain: a stepped gatehouse, battlemented towers and ramparts in warm grey stone with a bronze band, ember chimneys, rock shoulders with ledged tops at its flanks. Its outline is flat ledges and upright walls, never a peak's slopes, so it cannot be read as a mountain beside the cool-grey peaks. (On the HD-2D map the Khazad's cities are painted cards by size tier instead, docs/HD2D.md §5c.) |
+| Dwarven | Khazad | a hold built out of the mountain: a stepped gatehouse, battlemented towers and ramparts in warm grey stone with a bronze band, ember chimneys, rock shoulders with ledged tops at its flanks. Its outline is flat ledges and upright walls, never a peak's slopes, so it cannot be read as a mountain beside the cool-grey peaks. (The HD-2D map paints every civilization's cities instead, docs/HD2D.md §5c.) |
 | Luchuirp | Luchuirp | the dwarven hold with a gear wheel on a tower and a golem forge |
 | Tribal | Clan of Embers, Doviello, Hippus | cream hide tents, a longhouse, a palisade and a bonfire (`FIRE` radius 8, halved) |
 | Barbarian | barbarian | grey pelt tents, a skull-topped palisade, a lookout, a bonfire |
@@ -1483,19 +1487,19 @@ The revamp (October 2026) replaced the night look with this one: the palette (40
 recoloured, 16 added), the terrain textures and hills, the ground and light passes (daylight), the
 borders, the unit figures (cut from the atlases and composed) on their team rings, the stack marks,
 the city kit, every map object (features, peaks, landmarks, improvements, lairs, resources), the
-icons and the UI chrome. `tools/check.sh` passes (every module parses, the unit tests pass, every
-sprite and rule validates, every game type resolves); the client's `tools/web-check.sh` passes with it, and so does the Rust suite (the art is embedded at
-build time).
+icons and the UI chrome. `tools/check.sh` passed when it landed (every module parses, the unit tests pass, every
+sprite and rule validates, every game type resolves), as did the client's `tools/web-check.sh` and the Rust
+suite (the art is embedded at build time).
 
 ### 16.1 Coverage
 
-1014 sprites (979 groups) in 19 source files (`node tools/validate.mjs -v`, 2026-12-10). Units:
+1014 sprites (979 groups) in 19 source files (`node tools/validate.mjs -v`, 2026-12-21). Units:
 372 types, 303 exact (81 atlas figures and 161 composed ones, some with variant remaps), 24 by
 their base unit, 45 by a category rule (the units added since the revamp), all of them figures in
 the new look. Terrains 15/15; hills 11 and peaks 10 exact of 15 (4 each deliberately none, one
 peak by category); features 20/20, bonuses 58/58, improvements 79 exact of 89 (8 by category,
 2 none), civilizations 23 exact of 34 (11 by category), city styles 22 exact of 34 (12 by
-category), religions 7/7, buildings 90 exact of 209 (119 by class icon), promotions 31 exact of
+category), religions 7/7, buildings 86 exact of 209 (123 by class icon), promotions 31 exact of
 313 (282 by category), unit combats 10/10, specialists 11/11.
 
 ### 16.2 What is new, what is kept

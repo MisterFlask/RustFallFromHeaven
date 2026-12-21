@@ -1,5 +1,12 @@
 # Porting status: CvUnit
 
+**What this map is for today.** It records where each C++ function went when the rules were
+ported. The code is no longer kept parallel to the C++: a rule may have changed under the same
+name, so read the Rust for what the game does now and `docs/PORTING.md` ("Changes from FFH2") for
+what changed. Use this map to find a rule's FFH2 origin, or a C++ name's Rust counterpart; a row
+marked "removed" says why the function is gone. This game's own modules are not in it
+(`docs/ARCHITECTURE.md`, "Systems beyond FFH2").
+
 C++ source: `CvGameCoreDLL/CvUnit.h` and `CvUnit.cpp` (18545 lines, 671 functions totalling
 17356 lines), plus the `CvUnitAI` bookkeeping that rules code calls. Rust:
 `crates/ffh-core/src/unit/`.
@@ -191,7 +198,7 @@ CvUnit movement: territory/area entry, `canMoveInto`, `move`, paths, loading and
 
 ## unit/combat.rs -- 51 C++ functions, 3180 C++ lines
 
-CvUnit combat: strength (`maxCombatStr` & co., `isBetterDefenderThan`, attack/defend tests, air strength and damage) and resolution (land and air combat, collateral and flanking damage, interception, air and range strikes, combat state), plus the FfH combat additions (`combatWon`, defensive strikes).
+CvUnit combat: strength (`maxCombatStr` & co., `isBetterDefenderThan`, attack/defend tests, air strength and damage) and resolution (land and air combat, collateral and flanking damage, interception, air and range strikes, combat state), plus the FfH combat additions (`combatWon`, defensive strikes). A land attack on a land plot is now a formation battle (`engagement/`, docs/ENGAGEMENTS.md); the duel here resolves the rest: sea and air fights, and attacks on units at sea.
 
 | C++ function | C++ lines | count | Rust method | status |
 |---|---|---:|---|---|
@@ -249,7 +256,7 @@ CvUnit combat: strength (`maxCombatStr` & co., `isBetterDefenderThan`, attack/de
 
 ## unit/promotions.rs -- 141 C++ functions, 1974 C++ lines
 
-CvUnit promotions, experience and levels, leaders (great generals), upgrades, and the unit characteristics they modify: promotion-driven counters (`changeBlitzCount`, `changeExtraMoves`, ...), hit points and base strength, combat modifiers, first strikes, XP values, interception, fortification and the queries derived from the unit info (`getDomainType`, `isAnimal`, ...).
+CvUnit promotions, experience and levels, leaders (great generals), upgrades, and the unit characteristics they modify: promotion-driven counters (`changeBlitzCount`, `changeExtraMoves`, ...), hit points and base strength, combat modifiers, first strikes, XP values, interception, fortification and the queries derived from the unit info (`getDomainType`, `isAnimal`, ...). A land soldier's level-up choices are now its career's (`unit/training.rs`, docs/PROMOTIONS.md).
 
 | C++ function | C++ lines | count | Rust method | status |
 |---|---|---:|---|---|

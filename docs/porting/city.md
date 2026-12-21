@@ -1,6 +1,14 @@
 # CvCity port map
 
-Rust: `crates/ffh-core/src/city/` (`mod.rs` + five topic files, each an `impl Game` block).
+**What this map is for today.** It records where each C++ function went when the rules were
+ported. The code is no longer kept parallel to the C++: a rule may have changed under the same
+name, so read the Rust for what the game does now and `docs/PORTING.md` ("Changes from FFH2") for
+what changed. Use this map to find a rule's FFH2 origin, or a C++ name's Rust counterpart; a row
+marked "removed" says why the function is gone. This game's own modules are not in it
+(`docs/ARCHITECTURE.md`, "Systems beyond FFH2").
+
+Rust: `crates/ffh-core/src/city/` (`mod.rs` + five topic files, each an `impl Game` block; this
+game's own `guards.rs`, `siege.rs`, `specialties.rs` and `refusal.rs` are not mapped here).
 C++: `CvGameCoreDLL/CvCity.cpp` (14770 lines) and `CvCity.h`, plus the city AI bookkeeping of
 `CvCityAI.h` / `CvCityAI.cpp` that rules code reaches through `AI_*` calls.
 
@@ -73,10 +81,10 @@ higher than the Rust method count.
 
 ## The `City` struct (`mod.rs`)
 
-194 fields: 160 of `CvCity`'s 179 data members (C++ order and names, `m_iFooBar` -> `foo_bar`),
-9 `CvCityAI` bookkeeping fields, and 25 fields of this game's own rules (`legion_civ`, the
-siege and guard fields, and the block after the AI fields: waypoint, governors, specialties,
-outposts, raids, ...). Omitted members that are pure graphics/UI:
+195 fields: 160 of `CvCity`'s 179 data members (C++ order and names, `m_iFooBar` -> `foo_bar`),
+9 `CvCityAI` bookkeeping fields, and 26 fields of this game's own rules (`legion_civ`, the
+siege and guard fields, `wonder`, and the block after the AI fields: waypoint, governors,
+specialties, outposts, raids, ...). Omitted members that are pure graphics/UI:
 `m_bWallOverride`, `m_bInfoDirty`, `m_bLayoutDirty`, `m_kWallOverridePoints`,
 `m_iCitySizeBoost` (only used by `getVisibleBuildings`). Members gone with removed rules:
 crime, Civ4's trade routes (`trade_route`, `trade_cities`), espionage

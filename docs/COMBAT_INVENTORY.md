@@ -1,58 +1,77 @@
 # Engagement combat: inventory of FfH combat effects
 
-> **Superseded in part by revision 4** (formation battles, the owner's, 2026-10-31;
-> docs/ENGAGEMENTS.md). The answers below about rounds, opening volleys, stances and their picks,
-> the shield and the role target orders, the assassin's and the flanker's targeting, withdrawal
-> below a share of HP, draws and the Fear rout no longer hold: units stand on a grid by lanes and
-> rows, act by row and speed in one round of passes (three rounds until 2026-11-21, two until
-> 2026-11-29), take the units within a lane of them first, withdraw in place of a killing hit, and
-> the plot falls only when no defender is left. Later changes superseded more: a side's slots no
-> longer change with the ground (2026-11-21: one squad against one squad), so the river's slot loss
-> (Q9) is gone, and a river slows the units that do not cross rivers freely (wading, 2026-11-29);
-> the Guardsman's bodyguard (Q6) is not built (docs/ENGAGEMENTS.md, phase 7). The answers about
-> which abilities are kept (first strikes now as speed, collateral now as a splash, defensive
-> strikes, Fear's morale check, combat limits, withdrawal, medics, kill effects, immortality,
-> captures, poison, missiles) still hold as ENGAGEMENTS.md applies them.
->
-> **Roles are gone** (the owner's decision, 2026-11-06): each unit type has its own rows and rank
-> preference (docs/ENGAGEMENTS.md, "Each unit's own rows"), and Formation's `anti_flank` replaces
-> the Screen role. "Role" below means the role a unit had then.
->
-> **Strength is gone from land units** (docs/UNIT_STATS.md): each land unit type has a stat sheet
-> (2026-11-05), promotions change it through `stat_changes` (the `iCombatPercent`,
-> `iCombatPercentDefense`, `iExtraCombatStr`, `iExtraCombatDefense` and `iSpellDamageModify` keys
-> named below are gone from the data), and land units have no `iCombat` since 2026-11-21. The
-> inventory below is the record of 2026-10-31, before any of it was built.
+What became of each FfH combat ability in this game's formation battles (docs/ENGAGEMENTS.md), and
+the inventory it was decided from. "What was built" and "The owner's answers" give what holds now.
+The numbered sections, U1-U7, the spell lists and the appendix are the inventory of 2026-10-31, made
+before any of it was built: "In FFH2" in them is the duel (still the rule for ships and air units),
+their "Proposal" is what the owner was asked, and their counts, keys and names are of that day.
+Since then the roles went (2026-11-06), land units' strength became stat sheets (2026-11-05 and
+2026-11-21, docs/UNIT_STATS.md, so `iCombat`, `iCombatPercent`, `iCombatPercentDefense`,
+`iExtraCombatStr`, `iExtraCombatDefense` and `iSpellDamageModify` in the tables are no longer how
+the data says it), a battle is one round (2026-11-29), and land units stopped picking the promotions
+listed here when they level (2026-12-20, docs/PROMOTIONS.md): those promotions now reach a land unit
+only free, from a unit type, trait, building, spell or event.
 
-The owner's design spec "FfH Culture Actions & Army Combat" (2026-10-29) replaces Civ4's one-on-one
-combat with engagements: each side commits up to S units, units have roles (frontline, screen,
-backline, flanker, assassin, support) with attack A, defense Dv and max HP, and a battle runs
-pre-battle spells, opening volleys, rounds, withdrawal and post-battle effects. The spec says:
-"Before implementing, inventory every FfH promotion and ability with a combat effect and propose
-keep, remap or remove for each, for review." This is that inventory. Nothing here is implemented yet;
-the owner answered the questions on 2026-10-31 ("The owner's answers", at the end).
+It began with the owner's design spec "FfH Culture Actions & Army Combat" (2026-10-29), which
+replaced Civ4's one-on-one combat with engagements and asked: "Before implementing, inventory every
+FfH promotion and ability with a combat effect and propose keep, remap or remove for each, for
+review." The formation battles of revision 4 (2026-10-31) then replaced the spec's model: opening
+volleys, up to 40 rounds, stances, and targeting by role were never kept.
+
+## What was built
+
+| # | Mechanic | In a formation battle now |
+|---|---|---|
+| 1, 2, U1 | Strength percentages, flat strength, defence strength | `stat_changes` on the stat sheet: attack and defence apart, magic and magic defence too (Q1) |
+| 3 | Damage types and resistances | Typed points in A and Dv, scaled by the opponent's resistance (Q2); resistances also cut battle spells |
+| 4 | First strikes | +2 speed each (`ENGAGEMENT_FIRST_STRIKE_SPEED`); no volleys, and immunity to first strikes does nothing |
+| 5 | Defensive strike | Kept in the opening, reserve archers included; never past 95% damage (Q5) |
+| 6 | Withdrawal | In place of a killing hit, rolled at each such hit; never for a city's defenders (Q3); a hit of a unit with `pursuit` allows none (no data uses it) |
+| 7 | Collateral damage | A splash of 50% on the target's neighbours at each hit, within the unit's limit; the pre-battle step is gone (Q4) |
+| 8 | Flanking strikes | Not in engagements; no FfH unit has one |
+| 9 | Blitz | One more engagement a turn; a striker with it is not used up |
+| 10 | City attack and defence, bombard | The unit's own city attack and defence count on both its A and its Dv (2026-11-05); the city's own defence is no term: it makes the city's guards, which bombards wear down (docs/SIEGES.md) |
+| 11, 12 | Terrain, hills, features, fortification | The unit's own bonuses count on both A and Dv; the plot's cover is replaced by the ground's rules |
+| 13 | Rivers and landings | A river: -6 speed for units without `bRiver` (Q9); a landing: -50% on the attacker's A without `bAmphib` |
+| 14, 15 | Bonuses against combats, classes, promotions | On A when hitting, Dv when hit; besides them `damage_vs` and `resist_vs` (docs/UNIT_ROLES.md) |
+| 16 | Homeland, Stigmata | Kept, on A and Dv |
+| 17 | Marksman, Guardsman, Channeling, Avatar | No targeting effect: an assassin's reach is its STAB action, some units have a `target_preference`; Marksman is +10 accuracy and +20 crit; the bodyguard is not built (Q6) |
+| 18 | Fear | The morale check before the battle, both ways; no rout (Q8) |
+| 19 | Combat limit | An attacker's hits stop at the limit, and targets at it are out of its reach |
+| 20, 22, 23, U5 | Kill effects: heals, capture, enslavement, gold, callbacks | Per kill, to the unit that made it, after the battle; battle XP is shared equally per kill |
+| 21 | Medics | Turn healing kept; one heal after a battle, once a turn per unit (Q12) |
+| 24, 25 | Afflictions, promotions removed by combat | Once per engagement |
+| 26, 28, 29 | Cannot attack, stealth, not alive | Kept |
+| 27 | Immortality | Kept, and spent first; every hero also returns 15 turns after a death by harm, with one more Wound (2026-11-21, `unit/fallen.rs`) |
+| 30, 31 | Spell resistance, summon perks | Kept for map spells and summons. A battle spell rolls no resistance; the resistance to its damage type cuts it. Extension I and II are gone, and nothing grants Twincast |
+| U2 | No defensive bonus | No fortification; there is no plot defence to lose |
+| U3 | Missiles, exploders | A missile strikes once, outside any battle, and dies (Q11); the death explosions kept |
+| U4 | Units created or converted by a kill | A unit created on a kill joins the battle (2026-11-09); conversions after it |
+| S | Spells | `iCombatPhase` was not built: see "Spells" below |
 
 **Sources.** Promotions: `data/json/promotions.jsonc` (261 promotions). Unit abilities:
-`data/json/units.jsonc` (325 unit types). Spells: `data/json/spells.jsonc` (267).
-What the rules read: `crates/ffh-core/src/unit/combat.rs` (`unit_resolve_combat`,
-`unit_update_combat`, `unit_max_combat_str`, `unit_do_defensive_strike`, `unit_collateral_combat`,
+`data/json/units.jsonc` (325 unit types). Spells: `data/json/spells.jsonc` (267). What the rules
+read: `crates/ffh-core/src/unit/combat.rs` (`unit_resolve_combat`, `unit_update_combat`,
+`unit_max_combat_str`, `unit_do_defensive_strike`, `unit_collateral_combat`,
 `unit_flanking_strike_combat`, `unit_combat_won`), `unit/promotions.rs` (`unit_set_has_promotion`
 and the strength getters), `unit/ffh.rs`, `plot/units.rs` (`plot_get_best_defender`), the ported
-Python in `crates/ffh-core/src/ffh/` (post-combat callbacks, `ev_unit_killed`, damage spells), checked
-against `CvUnit.cpp` (`resolveCombat`, `updateCombat`, `maxCombatStr`, `combatWon`). Values below
-are the XML's. Defines quoted are the loaded ones (global_defines_alt.jsonc overrides global_defines.jsonc).
+Python in `crates/ffh-core/src/ffh/` (post-combat callbacks, `ev_unit_killed`, damage spells),
+checked against `CvUnit.cpp` (`resolveCombat`, `updateCombat`, `maxCombatStr`, `combatWon`). Values
+below are the XML's. Defines quoted are the loaded ones (global_defines_alt.jsonc overrides
+global_defines.jsonc).
 
 **Result.** 179 of the 261 promotions have a combat effect and appear below by type name,
 grouped by mechanic (a promotion with several effects appears in each of its sections); the
 other 82 are listed in the appendix. Every unit-type field the combat code reads is covered,
 by mechanic, with the notable units named.
 
-**How to read the proposals.** KEEP: works unchanged in the engagement model (the same field,
-the same number, read at the obvious point). REMAP: the field keeps its value but means something
-new, said exactly. REMOVE: the field stops mattering in combat, with the reason. Where the spec's
-remap table or unit-stats rules decide the case, the proposal follows them and says so; where the
-spec is silent the proposal is the mapping I would pick, and the open decisions are numbered
-**Q1..Q13** and collected in "Questions for the owner" at the end.
+**How to read the proposals.** They are the proposals of 2026-10-31, not today's rules. KEEP: works
+unchanged in the engagement model (the same field, the same number, read at the obvious point).
+REMAP: the field keeps its value but means something new, said exactly. REMOVE: the field stops
+mattering in combat, with the reason. Where the spec's remap table or unit-stats rules decide the
+case, the proposal follows them and says so; where the spec is silent the proposal is the mapping I
+would pick, and the open decisions are numbered **Q1..Q13** and collected in "Questions for the
+owner" at the end.
 
 ## Summary
 
@@ -60,7 +79,7 @@ The promotion counts overlap: a promotion with several effects counts in each of
 (179 distinct). Unit counts are unit types (of 325) that set the field, or that get the
 promotion free where the row says so.
 
-| # | Mechanic | Promotions | Unit types with the ability | Proposal |
+| # | Mechanic | Promotions | Unit types with the ability | Proposal (2026-10-31) |
 |---|---|---|---|---|
 | 1 | Strength percentage (`iCombatPercent`, `iCombatPercentDefense`) | 26 | none | REMAP to A and Dv (spec); honour the unused defense field (Q1) |
 | 2 | Flat strength and affinities | 24 | 20 (affinities) | KEEP: base A / base Dv |
@@ -102,7 +121,7 @@ promotion free where the row says so.
 | U7 | Rule-level modifiers (handicap, barbarians) | - | - | KEEP as A/Dv %; REMOVE free wins (all 0) |
 | S | Spells with an in-battle phase (`iCombatPhase`) | - | 60 of 267 spells | 14 opening, 40 pre-battle, 6 post-battle |
 
-## How combat works today, in one paragraph
+## How FFH2's duel works, in one paragraph
 
 An attack is a duel between the attacker and the defended plot's "best defender"
 (`plot_get_best_defender`). Each side's strength is its base strength (plus FfH typed strength)
@@ -134,7 +153,8 @@ These follow from the spec and are used throughout instead of being repeated per
   the unit or caster that dealt it.
 - **G3. Damage stays in percent of max HP.** The spec keeps the damage field a percentage, so every
   FfH damage number (spell damage and limits, defensive strike, collateral and its limit, combat
-  limit, heals) keeps its value as a percentage of the target's max HP. Only B x A/(A+Dv) x r is new.
+  limit, heals) keeps its value as a percentage of the target's max HP. Only B x A/(A+Dv) x r is
+  new.
 - **G4. Map casting stays.** `iCombatPhase` adds an in-battle cast; every spell can still be cast on
   the map before attacking, as today.
 - **G5. Visibility, war and capture rules stay.** Who may be attacked, which units the attacker can
@@ -144,16 +164,17 @@ These follow from the spec and are used throughout instead of being repeated per
 
 ## 1. Strength percentage
 
-**Today.** `iCombatPercent` is added to the unit's combat modifier (`unit_change_extra_combat_percent`)
-and so raises its strength both attacking and defending. `iCombatPercentDefense` is read from the XML
-but never applied: no rules code reads it, in C++ or in the port (only `ffh-ai`'s `magic::promo_pct`
-looks at it, a misvaluation already noted in docs/ENTITIES.md). For 22 of these promotions the two
-fields are equal; they differ for Enraged (+20 / -20) and Shield of Faith (+10 / +30), and Withered
-and Puppet have no defense field.
+**In FFH2.** `iCombatPercent` is added to the unit's combat modifier
+(`unit_change_extra_combat_percent`) and so raises its strength both attacking and defending.
+`iCombatPercentDefense` is read from the XML but never applied: no rules code reads it, in C++ or in
+the port (only `ffh-ai`'s `magic::promo_pct` looks at it, a misvaluation already noted in
+docs/ENTITIES.md). For 22 of these promotions the two fields are equal; they differ for Enraged (+20
+/ -20) and Shield of Faith (+10 / +30), and Withered and Puppet have no defense field.
 
-**Under engagements.** The spec's remap table maps Combat I-V and strength % to A and Dv. With A
-and Dv separate, the defense field finally has a place to go, and the values read as the authors'
-intent: Enraged a reckless berserk (hits harder, guards worse), Shield of Faith a defensive blessing.
+**Under engagements.** The spec's remap table maps Combat I-V and strength % to A and Dv. With A and
+Dv separate, the defense field finally has a place to go, and the values read as the authors'
+intent: Enraged a reckless berserk (hits harder, guards worse), Shield of Faith a defensive
+blessing.
 
 **Proposal.** REMAP: `iCombatPercent` adds to A; `iCombatPercentDefense` adds to Dv (**Q1**). For
 Withered and Puppet, add `iCombatPercentDefense` -10 and -20 to the XML so they keep weakening Dv as
@@ -192,11 +213,11 @@ holder's summons Empower I-V (section 31).
 
 ## 2. Flat strength and affinities
 
-**Today.** `iExtraCombatStr` changes the unit's base (attack) strength and `iExtraCombatDefense`
+**In FFH2.** `iExtraCombatStr` changes the unit's base (attack) strength and `iExtraCombatDefense`
 its base defense strength while the promotion is held. `BonusAffinities` add strength per resource
 of that kind the owner has (`unit_update_bonus_affinity`): for a mana resource with a damage type
-(Air: lightning, Fire and Sun: fire, Death: death, Entropy: unholy, Ice and Water: cold) the bonus is
-typed strength (section 3), otherwise plain strength.
+(Air: lightning, Fire and Sun: fire, Death: death, Entropy: unholy, Ice and Water: cold) the bonus
+is typed strength (section 3), otherwise plain strength.
 
 **Under engagements.** The spec derives A and Dv from "the unit's existing strength" (and the
 separate defense strength as the base of Dv) times the role multiplier.
@@ -211,8 +232,8 @@ gives the unit it joins; whether that makes it an army commander is Q13.
 
 Unit abilities: 20 unit types have `BonusAffinities`: the elementals and summons tied to a mana
 (Air, Earth, Fire, Ice, Water Elementals, Aurealis +2 Sun, Spectre and Wraith Death, Mistform and
-Shadowrider Shadow), the Djinn (+1 per mana of every kind), Druids (Nature or Earth), Yvain (+2 Nature),
-Chalid (+2 Sun), Brigit (Fire) and Gurid (+1 per Banana). KEEP.
+Shadowrider Shadow), the Djinn (+1 per mana of every kind), Druids (Nature or Earth), Yvain (+2
+Nature), Chalid (+2 Sun), Brigit (Fire) and Gurid (+1 per Banana). KEEP.
 
 | Promotion | XML values | Under engagements |
 |---|---|---|
@@ -243,19 +264,20 @@ Chalid (+2 Sun), Brigit (Fire) and Gurid (+1 per Banana). KEEP.
 
 ## 3. Damage types and resistances
 
-**Today.** Typed strength (`DamageTypeCombats` on units and promotions, plus typed mana affinities)
-is added to base strength, attacking and defending alike (`unit_attack_rating`,
-`unit_defense_rating`; attack points since 2026-11-21). Against a given opponent each type's points are scaled by
-(100 - the opponent's resistance to it)% (`unit_max_combat_str`; resistance clamped to -100..100),
-so a 6 + 3 fire Fire Elemental fights a fire-immune unit at 6. Resistances also cut spell damage
-(`unit_do_damage`) and the chance to be poisoned after combat (section 24). Negative resistances
-are vulnerabilities (Vulnerable to Fire -50, Frostling fire -50, Undead holy -50, Demon holy -25,
-Elf and Dark Elf cold -25, Bronze and Iron Weapons lightning -25).
+**In FFH2.** Typed strength (`DamageTypeCombats` on units and promotions, plus typed mana
+affinities) is added to base strength, attacking and defending alike (`unit_attack_rating`,
+`unit_defense_rating`; attack points since 2026-11-21). Against a given opponent each type's points
+are scaled by (100 - the opponent's resistance to it)% (`unit_max_combat_str`; resistance clamped to
+-100..100), so a 6 + 3 fire Fire Elemental fights a fire-immune unit at 6. Resistances also cut
+spell damage (`unit_do_damage`) and the chance to be poisoned after combat (section 24). Negative
+resistances are vulnerabilities (Vulnerable to Fire -50, Frostling fire -50, Undead holy -50, Demon
+holy -25, Elf and Dark Elf cold -25, Bronze and Iron Weapons lightning -25).
 
 Unit abilities: 88 unit types carry typed strength: unholy 26, poison 23, holy 19, fire 10, death 7,
 cold 6, lightning 2. Three are all typed: Fireball (0 + 4 fire), Meteor (0 + 6 fire), Lightning
-Elemental (0 + 3 lightning). Large typed shares: Auric Ascended (30 + 30 cold), Ars (13 + 11 death
-+ 5 unholy), Yersinia (15 + 7 poison + 5 unholy), Meshabber (19 + 6 fire + 6 unholy), Drifa (14 + 7 cold).
+Elemental (0 + 3 lightning). Large typed shares: Auric Ascended (30 + 30 cold), Ars (13 + 11 death +
+5 unholy), Yersinia (15 + 7 poison + 5 unholy), Meshabber (19 + 6 fire + 6 unholy), Drifa (14 + 7
+cold).
 
 **Under engagements.** The spec: "FfH's typed extra damage (fire, cold, poison and so on) adds to
 each hit, reduced by the target's matching resistance."
@@ -323,10 +345,11 @@ I recommend the second. Resistances: KEEP in both (they also keep cutting spell 
 
 ## 4. First strikes and first-strike immunity
 
-**Today.** When a duel starts each side gets `iFirstStrikes` (unit + promotions) plus a roll of 0
+**In FFH2.** When a duel starts each side gets `iFirstStrikes` (unit + promotions) plus a roll of 0
 to `iChanceFirstStrikes` ("First Strike" sync rand in `unit_set_combat_unit`), or none if the
 opponent is immune (`bFirstStrikeImmune` on the unit, `bImmuneToFirstStrikes` on a promotion).
-During its first-strike rounds a unit deals damage when it wins a round and takes none when it loses.
+During its first-strike rounds a unit deals damage when it wins a round and takes none when it
+loses.
 
 Unit abilities: 36 unit types have 1 first strike: the archer line (Archer, Longbowman,
 Crossbowman, Marksman, Firebow, Dwarven Slinger, Javelin Thrower, Frostling Archer, Scorpion Clan
@@ -365,7 +388,7 @@ buys free hits before melee starts.
 
 ## 5. Defensive strike
 
-**Today** (FfH, `unit_do_defensive_strike`, before every attack). Every unit on the defended plot
+**In FFH2** (FfH, `unit_do_defensive_strike`, before every attack). Every unit on the defended plot
 at war with the attacker that has a strike chance and has not attacked this turn (or has Blitz)
 rolls its chance; the successful striker with the highest strike damage hits the attacker for
 rand(D) + rand(D) - 2 x the attacker's defense strength - the attacker's level, never taking it
@@ -403,7 +426,7 @@ collateral protection and Keen Sight and Precision with nothing.
 
 ## 6. Withdrawal
 
-**Today.** An attacker whose next hit taken would kill it rolls its withdrawal chance
+**In FFH2.** An attacker whose next hit taken would kill it rolls its withdrawal chance
 (`iWithdrawalProb` + promotions' `iWithdrawalChange`) and escapes alive with its damage, +1 XP
 (`EXPERIENCE_FROM_WITHDRAWL`). FfH adds defensive withdrawal: a defender outside a city about to die
 rolls `iWithdrawlProbDefensive` + the same promotion bonus, and flees to the nearest valid plot (the
@@ -429,7 +452,8 @@ below [WITHDRAW_HP_PCT]% rolls to leave the engagement alive." (WITHDRAW_HP_PCT 
   promotions' `iWithdrawalChange`, as today) under the same trigger, leaves the engagement and flees
   to an adjacent plot after it. Without this Loki's whole defensive identity disappears.
 
-A withdrawn unit keeps its damage and gets the withdrawal XP; withdrawn attackers stay in their army.
+A withdrawn unit keeps its damage and gets the withdrawal XP; withdrawn attackers stay in their
+army.
 
 | Promotion | XML values | Under engagements |
 |---|---|---|
@@ -444,7 +468,7 @@ A withdrawn unit keeps its damage and gets the withdrawal XP; withdrawn attacker
 
 ## 7. Collateral damage
 
-**Today** (`unit_collateral_combat`, once per attack, before the duel). The attacker damages up to
+**In FFH2** (`unit_collateral_combat`, once per attack, before the duel). The attacker damages up to
 `iCollateralDamageMaxUnits` other visible enemy defenders on the plot (picked at random weighted by
 current HP): COLLATERAL_COMBAT_DAMAGE 10 x (C + F) / (T + F), where C is its base strength x
 `iCollateralDamage`%, T the target's base strength and F = (C + T + 1) / 2; then x (100 + Barrage %)
@@ -463,11 +487,11 @@ units on the defended plot, on purpose."
 **Proposal.** KEEP the formula, the three unit fields and the two promotion fields. Two points the
 spec leaves open (**Q4**): (a) *timing*: once per engagement per committed collateral unit, in the
 opening phase, like today's once per attack (every round, a Cannon would splash 7 units up to 40
-times); (b) *by field, not by role*: every unit with `iCollateralDamage` splashes, which includes the
-ten non-siege ones above (Berserker, Brujah, Circle of Urd, Clockwork Golem, Seraph, Dwarven
-Shadow, Lunatic, Fire Elemental, Fireball, Meteor; the last two per Q11). Targets: any enemy unit
-on the defended plot that the attacker can see, committed or not. Defending collateral units still
-do not splash, as today.
+times); (b) *by field, not by role*: every unit with `iCollateralDamage` splashes, which includes
+the ten non-siege ones above (Berserker, Brujah, Circle of Urd, Clockwork Golem, Seraph, Dwarven
+Shadow, Lunatic, Fire Elemental, Fireball, Meteor; the last two per Q11). Targets: any enemy unit on
+the defended plot that the attacker can see, committed or not. Defending collateral units still do
+not splash, as today.
 
 | Promotion | XML values | Under engagements |
 |---|---|---|
@@ -479,15 +503,16 @@ do not splash, as today.
 
 ## 8. Flanking strikes
 
-**Today.** `FlankingStrikes` (unit field: damage to listed unit classes on the plot after the duel
-or a withdrawal) is handled by `unit_flanking_strike_combat`, but no FfH unit type sets it (0 of 325):
-the code path never fires. The Flanking I-III promotions are withdrawal promotions (section 6).
+**In FFH2.** `FlankingStrikes` (unit field: damage to listed unit classes on the plot after the duel
+or a withdrawal) is handled by `unit_flanking_strike_combat`, but no FfH unit type sets it (0 of
+325): the code path never fires. The Flanking I-III promotions are withdrawal promotions (section
+6).
 
 **Proposal.** REMOVE (spec: "Removed; the flanker role covers it"). Nothing in the data is lost.
 
 ## 9. Blitz
 
-**Today.** A unit with Blitz may attack again while it has moves, and may defensive-strike even
+**In FFH2.** A unit with Blitz may attack again while it has moves, and may defensive-strike even
 after attacking. Free Blitz: Buboes, Flurry, Herne, Lightning Elemental.
 
 **Proposal.** REMAP per the spec: one extra attack per turn. Keep the defensive-strike exemption
@@ -502,7 +527,7 @@ after attacking. Free Blitz: Buboes, Flurry, Herne, Lightning Elemental.
 
 ## 10. City attack, city defense, bombard and building defense
 
-**Today.** City attack % raises the attacker against a city's defender; city defense % raises a
+**In FFH2.** City attack % raises the attacker against a city's defender; city defense % raises a
 unit defending a city; bombard lowers the city's defense; `bIgnoreBuildingDefense` drops the
 building part of the city's defense (walls) when that unit attacks. CITY_BARBARIAN_DEFENSE_MODIFIER
 (+25) helps cities against barbarian attackers.
@@ -517,7 +542,9 @@ Trireme, Frigate, Man-o-War). `bIgnoreBuildingDefense`: Arquebus, Cannon, Dwarve
 Mistform, Shadowrider, Teutorix.
 
 **Under engagements.** Spec: city-attack bonuses apply to A, city defense to Dv only, and attacking
-a city costs the attacker one slot per 25% (SLOTS_DEFENSE_DIVISOR) of the city's current defense. (Superseded on 2026-11-04 by the walls' Sentinels, and those on 2026-11-30 by city guards, docs/SIEGES.md.)
+a city costs the attacker one slot per 25% (SLOTS_DEFENSE_DIVISOR) of the city's current defense.
+(Superseded on 2026-11-04 by the walls' Sentinels, and those on 2026-11-30 by city guards,
+docs/SIEGES.md.)
 
 **Proposal.** KEEP per the spec. Bombard matters more than today: every 25% of defense knocked
 down returns one attacker slot. `bIgnoreBuildingDefense` stays per hit (the target's Dv drops the
@@ -539,14 +566,15 @@ strength (section 1).
 
 ## 11. Terrain, hills and feature modifiers
 
-**Today.** A unit's terrain, hills and feature *defense* modifiers raise it when it defends on such
-a plot; its *attack* modifiers raise it when it attacks a plot of that kind (no FfH unit or promotion
-has `iHillsAttack`). The plot's own defense (hills +25, forest, etc.) and the unit's modifiers add.
+**In FFH2.** A unit's terrain, hills and feature *defense* modifiers raise it when it defends on
+such a plot; its *attack* modifiers raise it when it attacks a plot of that kind (no FfH unit or
+promotion has `iHillsAttack`). The plot's own defense (hills +25, forest, etc.) and the unit's
+modifiers add.
 
 Unit abilities: `iHillsDefense` +25 on 9 archer types; terrain attack and defense: Battlemaster
 (tundra 50), Drifa (snow 50, tundra 10), Ice Elemental (snow 20, tundra 10), Sand Lion (desert 40),
-Teutorix (desert 25), Wilboman (tundra and snow 25); feature: Chariot (forest and jungle attack -25),
-Yvain (forest 50, ancient forest 100, attack and defense): 17 unit types in all.
+Teutorix (desert 25), Wilboman (tundra and snow 25); feature: Chariot (forest and jungle attack
+-25), Yvain (forest 50, ancient forest 100, attack and defense): 17 unit types in all.
 
 **Proposal.** KEEP per the spec ("Terrain ... apply to Dv only") and G1: defense modifiers go into
 the Dv of a unit defending on that terrain; attack modifiers go into the A of an attacker hitting a
@@ -572,9 +600,9 @@ the damage it deals (one strength number); under engagements it only cuts the da
 
 ## 12. Fortification
 
-**Today.** +5% (FORTIFY_MODIFIER_PER_TURN) per turn fortified, up to 5 turns; `bDoubleFortifyBonus`
-doubles it. Units without defensive bonus cannot fortify. Gargoyle has Defensive free. The Treetop
-Defence spell sets full fortification.
+**In FFH2.** +5% (FORTIFY_MODIFIER_PER_TURN) per turn fortified, up to 5 turns;
+`bDoubleFortifyBonus` doubles it. Units without defensive bonus cannot fortify. Gargoyle has
+Defensive free. The Treetop Defence spell sets full fortification.
 
 **Proposal.** KEEP: fortification goes into Dv only (spec).
 
@@ -585,10 +613,10 @@ Defence spell sets full fortification.
 
 ## 13. River crossing and amphibious attack
 
-**Today.** Attacking across a river gives the defender +40% (RIVER_ATTACK_MODIFIER -40, from
-global_defines_alt.jsonc) unless the attacker has `bRiver`; attacking from water onto land gives it +50%
-(AMPHIB_ATTACK_MODIFIER -50) unless the attacker has `bAmphib`. No unit type has either; the four
-promotions below grant both.
+**In FFH2.** Attacking across a river gives the defender +40% (RIVER_ATTACK_MODIFIER -40, from
+global_defines_alt.jsonc) unless the attacker has `bRiver`; attacking from water onto land gives it
++50% (AMPHIB_ATTACK_MODIFIER -50) unless the attacker has `bAmphib`. No unit type has either; the
+four promotions below grant both.
 
 **Under engagements.** Spec: "Attacking across a river costs the attacker [SLOTS_RIVER] slots."
 (SLOTS_RIVER is 2.)
@@ -607,10 +635,10 @@ an A penalty on units attacking from water, cancelled by `bAmphib`.
 
 ## 14. Bonuses against unit combats, unit classes and animals
 
-**Today.** `UnitCombatMods` work both ways (`unit_max_combat_str` adds the defender's bonus against
-the attacker's combat and subtracts the attacker's bonus against the defender's): +40% against
-melee helps attacking melee and defending against it. `UnitClassAttackMods` work only when attacking
-that class; `iAnimalCombat` both ways against animals.
+**In FFH2.** `UnitCombatMods` work both ways (`unit_max_combat_str` adds the defender's bonus
+against the attacker's combat and subtracts the attacker's bonus against the defender's): +40%
+against melee helps attacking melee and defending against it. `UnitClassAttackMods` work only when
+attacking that class; `iAnimalCombat` both ways against animals.
 
 Unit abilities: `UnitCombatMods` on 25 types: against melee Champion, Dragon Slayer, Demagog,
 Rantine, Saverous +25, Rathus +50; against archers the Horseman line (Horseman, Boar Rider, Centaur,
@@ -648,8 +676,8 @@ a frontline unit a Screen.
 
 ## 15. Bonuses against promotions (slaying, weapons, heroes)
 
-**Today.** `iPromotionCombatMod` with `PromotionCombatType` gives +X% against any unit holding that
-promotion, both ways (the same symmetric handling as unit-combat bonuses).
+**In FFH2.** `iPromotionCombatMod` with `PromotionCombatType` gives +X% against any unit holding
+that promotion, both ways (the same symmetric handling as unit-combat bonuses).
 
 **Proposal.** KEEP, read like section 14: into A when hitting a unit with that promotion, into Dv
 when hit by one. Nether Blade +80% against heroes pairs well with the assassin role's hero priority.
@@ -668,7 +696,7 @@ when hit by one. Nether Blade +80% against heroes pairs well with the assassin r
 
 ## 16. Situational auras
 
-**Today.** Homeland: +10% strength while the unit stands inside its owner's borders
+**In FFH2.** Homeland: +10% strength while the unit stands inside its owner's borders
 (`unit_get_extra_combat_percent`; an attacker counts its own plot). Stigmata: + (Armageddon
 counter x 50 / 100)% (free on Balor and Mardero; Sundered gives it to its demon caster's summons).
 
@@ -681,7 +709,7 @@ counter x 50 / 100)% (free on Balor and Mardero; Sundered gives it to its demon 
 
 ## 17. Defender choice and targeting
 
-**Today.** Every attack meets the plot's best defender (`unit_is_better_defender_than`), whose
+**In FFH2.** Every attack meets the plot's best defender (`unit_is_better_defender_than`), whose
 rating is scaled by `iBetterDefenderThanPercent` (100 plus the promotions'): Guardsman x2, each
 Channeling level -25 points (a Channeling III mage rates at a quarter), Avatar x11. Marksman
 (`bTargetWeakestUnit`) makes its holder attack the *weakest* defender instead, unless a unit with
@@ -701,10 +729,10 @@ best-defender choice, which the stance auto-pick replaces.
 
 **Proposal (Q6).**
 
-- Marksman: REMAP to "targets with the Assassin profile". That is what the promotion means in
-  FfH, and since every FfH assassin carries it free, the Assassin role can default to "has
-  Marksman" instead of a hand-made list; an archer or recon unit that earns it at Combat IV keeps its
-  own role and position but picks targets like an assassin. "Hero" = has `PROMOTION_HERO`.
+- Marksman: REMAP to "targets with the Assassin profile". That is what the promotion means in FfH,
+  and since every FfH assassin carries it free, the Assassin role can default to "has Marksman"
+  instead of a hand-made list; an archer or recon unit that earns it at Combat IV keeps its own role
+  and position but picks targets like an assassin. "Hero" = has `PROMOTION_HERO`.
 - Guardsman: REMAP to a bodyguard: while a living Guardsman is committed on its side, enemy units
   targeting with the Assassin profile must target a Guardsman first (FfH's counter); its x2 rating
   becomes "auto-pick commits Guardsmen first when defending".
@@ -723,7 +751,7 @@ best-defender choice, which the stance auto-pick replaces.
 
 ## 18. Fear
 
-**Today** (FfH, two effects). (a) Before an attack on a defender with Fear, a non-immune attacker
+**In FFH2** (FfH, two effects). (a) Before an attack on a defender with Fear, a non-immune attacker
 rolls: chance = its base strength + 20 + its level - the defender's base strength - the defender's
 level (at least 4), out of 40; on failure it loses the attack and its moves ("is afraid to attack";
 equal units balk 47% of the time). (b) After a Fear attacker kills its defender outside a city,
@@ -757,10 +785,10 @@ the same roll pre-battle (Spells).
 
 ## 19. Combat limit
 
-**Today.** An attacker with `iCombatLimit` below 100 cannot take its defender past that damage: the
-hit that would is cut to the limit and the duel ends with the attacker withdrawing (+1 XP). Siege
-weakens and never kills. Units: Catapult and Trebuchet 75 (every other type 100). Promotion: Illusion
-90 (`unit_calc_combat_limit` takes the lowest).
+**In FFH2.** An attacker with `iCombatLimit` below 100 cannot take its defender past that damage:
+the hit that would is cut to the limit and the duel ends with the attacker withdrawing (+1 XP).
+Siege weakens and never kills. Units: Catapult and Trebuchet 75 (every other type 100). Promotion:
+Illusion 90 (`unit_calc_combat_limit` takes the lowest).
 
 **Proposal.** REMAP to a per-target cap: the holder's hits never push a target past its limit
 (percent of max HP, G3); a target already at the cap is skipped in its target choice; when every
@@ -773,10 +801,10 @@ all-siege attack cannot run to MAX_ROUNDS.
 
 ## 20. Heal on a kill
 
-**Today.** After a win over a living unit the winner heals `iCombatHealPercent`. Python adds two
-units: the Lightning Elemental halves its damage after every win (`postCombatHeal50`) and the Beast of
-Agares heals fully after killing a Paladin (`postCombatConsumePaladin`). Cannibalize is free on the
-Bone Golem, Ira, Manticore and Yersinia.
+**In FFH2.** After a win over a living unit the winner heals `iCombatHealPercent`. Python adds two
+units: the Lightning Elemental halves its damage after every win (`postCombatHeal50`) and the Beast
+of Agares heals fully after killing a Paladin (`postCombatConsumePaladin`). Cannibalize is free on
+the Bone Golem, Ira, Manticore and Yersinia.
 
 **Proposal.** REMAP: in the post-battle step, once per living enemy the unit got kill credit for
 (G2); the Python heals likewise. Illusions (heal 100 per kill) stay what they are: disposable copies
@@ -790,7 +818,7 @@ that come out of each won fight whole.
 
 ## 21. Medics and heal rates
 
-**Today.** At turn start a unit heals the base rate for where it stands, plus its own heal-rate
+**In FFH2.** At turn start a unit heals the base rate for where it stands, plus its own heal-rate
 changes (enemy / neutral / friendly territory), plus the best of: the highest same-tile heal on its
 plot (Medic I 10, II 15, III 20, Courage 10) and the highest adjacent heal from units next to it
 (Medic III 20). Medic I is free on 32 unit types (every disciple and priest, druids, Paladin, Monk,
@@ -824,13 +852,13 @@ engagements in a turn is not healed three times.
 
 ## 22. Capture and enslavement
 
-**Today** (`unit_combat_won`). Each held promotion with `iCombatCapturePercent` rolls separately on a
-win over a living unit (Command I-IV: 10, 20, 20, 20; Crown of Command 30; Stephanos has Command
-I-III and the Crown); success converts the loser to the winner's side at 75 damage. `CaptureUnitCombat`
-captures every loser of that combat (Subdue Animal, Subdue Beasts, Boarding). Enslavement
-(`iEnslavementChance`: Taskmaster and Courtesan 25, plus the player's) turns a living non-animal
-loser into a Slave. Blocked by the loser's capture immunity or immortality and by the winner's
-`bNoCapture` (Fireball, Meteor). Equipment units (23 types) are always captured.
+**In FFH2** (`unit_combat_won`). Each held promotion with `iCombatCapturePercent` rolls separately
+on a win over a living unit (Command I-IV: 10, 20, 20, 20; Crown of Command 30; Stephanos has
+Command I-III and the Crown); success converts the loser to the winner's side at 75 damage.
+`CaptureUnitCombat` captures every loser of that combat (Subdue Animal, Subdue Beasts, Boarding).
+Enslavement (`iEnslavementChance`: Taskmaster and Courtesan 25, plus the player's) turns a living
+non-animal loser into a Slave. Blocked by the loser's capture immunity or immortality and by the
+winner's `bNoCapture` (Fireball, Meteor). Equipment units (23 types) are always captured.
 
 **Proposal.** REMAP: rolled at kill credit (G2), resolved after the engagement; the captured or
 enslaved unit appears on the capturer's plot, outside the engagement and its army. Numbers KEEP.
@@ -850,7 +878,7 @@ enslaved unit appears on the capturer's plot, outside the engagement and its arm
 
 ## 23. Rewards per victory
 
-**Today.** On a win: `iFreeXPFromCombat` XP (and the player's trait value), `iGoldFromCombat` gold
+**In FFH2.** On a win: `iFreeXPFromCombat` XP (and the player's trait value), `iGoldFromCombat` gold
 against non-animals (units: Black Wind and Pirate 3), `iModifyGlobalCounterOnCombat` against living
 units, and a summon's `iDurationFromCombat` (Host of the Einherjar and Pit Beast +1 turn).
 `iExperiencePercent` scales all XP the unit gains.
@@ -871,7 +899,7 @@ that formula: KEEP.
 
 ## 24. Afflictions spread by combat
 
-**Today.** `PromotionCombatApply`: when the holder wins, every enemy unit on the loser's plot that
+**In FFH2.** `PromotionCombatApply`: when the holder wins, every enemy unit on the loser's plot that
 can take it (living, where the affliction requires it) rolls COMBAT_APPLY_CHANCE (50%); when the
 holder loses, its killer rolls. Poison: when a unit with poison typed strength loses, a damaged
 winner rolls against its poison resistance to become Poisoned (-10%, slower healing). Plague Carrier
@@ -880,9 +908,9 @@ Corpse, Athame on Yersinia; 23 unit types have poison strength (the assassins an
 Scorpion Clan, Manticore, Nightwatch, Revelers, Mary, Yersinia).
 
 **Proposal.** REMAP: once per engagement, not per kill (else a long fight rolls the same plague on
-the same units many times): if the holder got kill credit at least once, every enemy unit on the plot
-of its victims rolls once; if the holder died, its killer rolls once. Poison: each surviving enemy that
-took damage from a poison-typed unit rolls once after the engagement. KEEP the chances.
+the same units many times): if the holder got kill credit at least once, every enemy unit on the
+plot of its victims rolls once; if the holder died, its killer rolls once. Poison: each surviving
+enemy that took damage from a poison-typed unit rolls once after the engagement. KEEP the chances.
 
 | Promotion | XML values | Under engagements |
 |---|---|---|
@@ -894,7 +922,7 @@ took damage from a poison-typed unit rolls once after the engagement. KEEP the c
 
 ## 25. Removed by combat
 
-**Today.** `bRemovedByCombat` promotions are removed from the winner of a duel (Hidden ends,
+**In FFH2.** `bRemovedByCombat` promotions are removed from the winner of a duel (Hidden ends,
 Stoneskin breaks, Blessed fades, Enraged calms). A unit that withdraws keeps them.
 
 **Proposal.** REMAP: removed after any engagement the unit was committed to, won, withdrawn or
@@ -909,7 +937,7 @@ drawn. One engagement is "one fight" for these one-fight effects.
 
 ## 26. Cannot attack
 
-**Today.** A unit with `bOnlyDefensive` (unit or Charmed promotion) cannot attack. Unit types:
+**In FFH2.** A unit with `bOnlyDefensive` (unit or Charmed promotion) cannot attack. Unit types:
 the Commander, Decius, Loki, the Elephant, the Severed Soul and the non-combatants (Adventurer,
 Artist, Engineer, Merchant, Prophet, Scientist, Settler, Supplies, Worker).
 
@@ -921,7 +949,7 @@ Artist, Engineer, Merchant, Prophet, Scientist, Settler, Supplies, Worker).
 
 ## 27. Immortality
 
-**Today.** An immortal unit that dies is reborn once at 75 damage and escapes to its owner's
+**In FFH2.** An immortal unit that dies is reborn once at 75 damage and escapes to its owner's
 capital, spending its immortality (the Immortal promotion, or one count of the unit flag). Unit
 types: Brigit, Bone Golem, Immortal, Ogre Warchief, Skuld, Vampire Lord, Valkyrie; Losha Valas
 gains Immortal from its first win over a living unit (`PromotionFromCombat`).
@@ -929,17 +957,13 @@ gains Immortal from its first win over a living unit (`PromotionFromCombat`).
 **Proposal.** KEEP: killed in an engagement it is reborn as today, after the engagement, and counts
 as a casualty in the battle report.
 
-**Since 2026-11-21** (docs/PORTING.md, "Changes from FFH2"): every hero, immortal or not,
-returns to its capital 15 turns after a death by harm, with one more Wound
-(`unit/fallen.rs`); immortality is spent first, at once, as above.
-
 | Promotion | XML values | Under engagements |
 |---|---|---|
 | `PROMOTION_IMMORTAL` | bImmortal | KEEP: killed in an engagement, it returns as today |
 
 ## 28. Stealth and sight
 
-**Today.** An invisible unit is skipped as a defender and as a collateral target by a team that
+**In FFH2.** An invisible unit is skipped as a defender and as a collateral target by a team that
 cannot see it; Hidden Nationality lets a unit attack without war (and causes no war weariness); See
 Invisible reveals invisible units. Unit types with their own invisibility type: Giant Spider
 (seen by animals), Severed Soul and the Godslayer item; the Invisible promotion is free on Shadow,
@@ -959,9 +983,10 @@ splashed or hit by area spells unless the attacker sees it; Hidden is removed af
 
 ## 29. Not alive
 
-**Today.** Not-alive units (race promotions below) give no heal-on-kill, cannot be captured or
+**In FFH2.** Not-alive units (race promotions below) give no heal-on-kill, cannot be captured or
 enslaved, do not catch living-only afflictions or poison, and are immune to spells flagged
-`bImmuneNotAlive` (Bless, Courage, Haste, Charm Person, Domination, Wither, Contagion, Spores and others).
+`bImmuneNotAlive` (Bless, Courage, Haste, Charm Person, Domination, Wither, Contagion, Spores and
+others).
 
 **Proposal.** KEEP.
 
@@ -978,7 +1003,7 @@ enslaved, do not catch living-only afflictions or poison, and are immune to spel
 
 ## 30. Spell resistance, spell damage and twincast
 
-**Today.** These change spells cast on the map: resistance chance (`iResistMagic`, the caster's
+**In FFH2.** These change spells cast on the map: resistance chance (`iResistMagic`, the caster's
 `iCasterResistModify` on its targets), immunity (`bImmuneToMagic`), extra damage on damage spells
 (`iSpellDamageModify`, added to the spell's damage before the two damage draws), Twincast (twice the
 summons). Crown of Brilliance recasts its own damage spell every turn (`PyPerTurn`).
@@ -1014,7 +1039,7 @@ summon fits in SUMMON_EXTRA_SLOTS.
 
 ## 31. Summon perks and random grants
 
-**Today.** `PromotionSummonPerk` gives the caster's summons a promotion (Combat I-V: Empower I-V,
+**In FFH2.** `PromotionSummonPerk` gives the caster's summons a promotion (Combat I-V: Empower I-V,
 +10% each; Summoner: Combat I; Illusionist and Illusion: Illusion; Sundered: Stigmata; Puppet:
 Puppet; Hidden Nationality: Hidden Nationality). `PromotionRandomApply`: Crazed (Lunatic) has 3% a
 turn to become Enraged.
@@ -1041,46 +1066,46 @@ turn to become Enraged.
 
 ## U1. Separate defense strength
 
-**Today.** FfH's `iCombatDefense` is the strength used to defend (`unit_defense_rating` since 2026-11-21: docs/UNIT_STATS.md, section 10).
-281 unit types set it; 52 differ from their attack: archers defend higher (Archer 3/5, Crossbowman
-9/13, Longbowman 5/6), as do Maros 6/12, Royal Guard 4/8, War Tortoise 11/19, Minotaur 8/11, Tar Demon
-2/7; shock units lower (Berserker line 11/5, Knight 11/7, Seraph 8/2, Balor 7/3, Death Knight 8/4,
-Catapult 4/3, assassins 5/3).
+**In FFH2.** FfH's `iCombatDefense` is the strength used to defend (`unit_defense_rating` since
+2026-11-21: docs/UNIT_STATS.md, section 10). 281 unit types set it; 52 differ from their attack:
+archers defend higher (Archer 3/5, Crossbowman 9/13, Longbowman 5/6), as do Maros 6/12, Royal Guard
+4/8, War Tortoise 11/19, Minotaur 8/11, Tar Demon 2/7; shock units lower (Berserker line 11/5,
+Knight 11/7, Seraph 8/2, Balor 7/3, Death Knight 8/4, Catapult 4/3, assassins 5/3).
 
 **Proposal.** KEEP: the spec makes it the base of Dv, before the role multiplier.
 
 ## U2. No defensive bonus
 
-**Today.** 56 unit types (mounted, siege, animals, Lunatic, giants) get no plot defense and cannot
+**In FFH2.** 56 unit types (mounted, siege, animals, Lunatic, giants) get no plot defense and cannot
 fortify; their own terrain, feature and city defense modifiers still count.
 
 **Proposal.** KEEP: their Dv takes no plot defense or fortification.
 
 ## U3. Missiles and exploders
 
-**Today.** Fireball (Fire II spell; 0 + 4 fire, collateral 50/30/4, first-strike immune, flying) and
-Meteor (dragons' Breathe Fire; 0 + 6 fire, collateral 100/60/4, bombard 15) are one-turn summons that
-attack and die (`bSuicide`, `bNoCapture`, `bNoWarWeariness`); FfH's AI casts them in its
+**In FFH2.** Fireball (Fire II spell; 0 + 4 fire, collateral 50/30/4, first-strike immune, flying)
+and Meteor (dragons' Breathe Fire; 0 + 6 fire, collateral 100/60/4, bombard 15) are one-turn summons
+that attack and die (`bSuicide`, `bNoCapture`, `bNoWarWeariness`); FfH's AI casts them in its
 "summon-suicide" mode. `bExplodeInCombat` (Pyre Zombie, Azer, Fireball, Meteor) is graphics only;
-the Pyre Zombie's and Azer's real explosion is their Python on losing (`postCombatExplode`): 10 fire,
-up to 100%, to every unit on the eight plots around, and smoke on forests.
+the Pyre Zombie's and Azer's real explosion is their Python on losing (`postCombatExplode`): 10
+fire, up to 100%, to every unit on the eight plots around, and smoke on forests.
 
 **Proposal (Q11).** REMAP the two missiles: their spells are opening-phase effects that resolve the
 missile's strike (one hit on a target picked by its role, plus its collateral) and remove it,
-without taking a slot. Committing a strength-0 suicide unit to a force, or making it fight 40 rounds,
-fits neither. The death explosion: KEEP (post-battle, it hits both sides around the dead unit).
-Superseded for Fireball (the owner's decision, 2026-11-05): Fire II's Fireball is its caster's
-spell in battle, not a missile (docs/ENGAGEMENTS.md, SPELL); the Meteor stays a missile.
+without taking a slot. Committing a strength-0 suicide unit to a force, or making it fight 40
+rounds, fits neither. The death explosion: KEEP (post-battle, it hits both sides around the dead
+unit). Superseded for Fireball (the owner's decision, 2026-11-05): Fire II's Fireball is its
+caster's spell in battle, not a missile (docs/ENGAGEMENTS.md, SPELL); the Meteor stays a missile.
 
 ## U4. Units created or converted by combat
 
-**Today** (`unit_combat_won`, on a win). `UnitCreateFromCombat`: Air Elemental -> Lightning Elemental
-100%, Ars -> Wraith 100%, Duin -> Ravenous Werewolf 75%, Greater Werewolf -> Ravenous Werewolf 45%,
-Werewolf -> Ravenous Werewolf 30%, Ravenous Werewolf -> another 15%, Wolf Pack -> Wolf 10%, Giant
-Spider -> Baby Spider 5%. `UnitConvertFromCombat` (the winner becomes): Ravenous Werewolf ->
-Werewolf 100%, Lion -> Lion Pride 10%, Wolf -> Wolf Pack 10%, Werewolf -> Greater Werewolf 5%, Baby
-Spider -> Giant Spider 2%. `PromotionFromCombat`: Losha Valas -> Immortal. Enslavement and duration
-from combat: sections 22 and 23.
+**In FFH2** (`unit_combat_won`, on a win). `UnitCreateFromCombat`: Air Elemental -> Lightning
+Elemental 100%, Ars -> Wraith 100%, Duin -> Ravenous Werewolf 75%, Greater Werewolf -> Ravenous
+Werewolf 45%, Werewolf -> Ravenous Werewolf 30%, Ravenous Werewolf -> another 15%, Wolf Pack -> Wolf
+10%, Giant Spider -> Baby Spider 5%. `UnitConvertFromCombat` (the winner becomes): Ravenous Werewolf
+-> Werewolf 100%, Lion -> Lion Pride 10%, Wolf -> Wolf Pack 10%, Werewolf -> Greater Werewolf 5%,
+Baby Spider -> Giant Spider 2%. `PromotionFromCombat`: Losha Valas -> Immortal. Enslavement and
+duration from combat: sections 22 and 23.
 
 **Proposal.** REMAP: rolled per kill credit, applied after the engagement; created units appear on
 the winner's plot, outside the engagement.
@@ -1088,8 +1113,9 @@ the winner's plot, outside the engagement.
 ## U5. Python combat callbacks and death hooks
 
 `PythonPostCombatWon` / `PythonPostCombatLost` run on the winner and the loser of a duel
-(`crates/ffh-core/src/ffh/spells_a.rs`). **Proposal: KEEP all**, run per kill pair (the dead unit and
-the unit with kill credit) in the post-battle step; units they create appear after the engagement.
+(`crates/ffh-core/src/ffh/spells_a.rs`). **Proposal: KEEP all**, run per kill pair (the dead unit
+and the unit with kill credit) in the post-battle step; units they create appear after the
+engagement.
 
 | Unit | Callback | Effect |
 |---|---|---|
@@ -1139,6 +1165,13 @@ loader until a cleanup. Targeting priority, if XML is wanted for it, belongs in 
 ---
 
 ## Spells: proposed `iCombatPhase`
+
+**Not built.** Battles got spells of their own instead (docs/ENGAGEMENTS.md, "Battle spells"): a
+caster casts its damage spell or heal with its SPELL actions, one charm or hex as the battle opens,
+and a summon is bound to its caster and called into its battles (2026-12-08). No battle spell uses
+up the turn's cast. The map buffs a battle charm replaced are Wonder's only, and Haste, Courage,
+Loyalty and Fair Winds are auras (2026-12-08); the rest of the lists below are cast on the map or
+are no longer in the game. The lists are the proposal of 2026-10-31.
 
 The spec: pre-battle (each support unit may cast one buff, debuff or summon; summons join up to
 SUMMON_EXTRA_SLOTS beyond S), opening (damage spells resolve with the volleys), post-battle (heals).
@@ -1216,18 +1249,17 @@ Charm Person, Blinding Light, Entangle and Spores only bite in battle when cast 
 
 ### Pre-battle: summons (17)
 
-Built 2026-11-09 as the owner decided (2026-11-05): docs/ENGAGEMENTS.md, "Summons" (a caster's
-summon is an extra unit of each of its battles, within the extra summon slots; Mirror stays a map
-spell).
+Built 2026-11-09 and, since 2026-12-08, as one summon bound to its caster that takes places of its
+squad: docs/ENGAGEMENTS.md, "Summons". Mirror stays a map spell.
 
-Rule: a summon spell is pre-battle when its unit is temporary and can fight. `SPELL_SUMMON_AIR_ELEMENTAL`,
-`SPELL_SUMMON_AUREALIS`, `SPELL_SUMMON_BALOR`, `SPELL_SUMMON_DJINN`, `SPELL_SUMMON_EARTH_ELEMENTAL`,
-`SPELL_SUMMON_FIRE_ELEMENTAL`, `SPELL_SUMMON_EINHERJAR`, `SPELL_SUMMON_ICE_ELEMENTAL`,
-`SPELL_SUMMON_MISTFORM`, `SPELL_SUMMON_PIT_BEAST`, `SPELL_SUMMON_SAND_LION`, `SPELL_SUMMON_SPECTRE`,
-`SPELL_SUMMON_WATER_ELEMENTAL`, `SPELL_SUMMON_WRAITH`, `SPELL_CREATE_PUPPET`, `SPELL_CREATE_PUPPET_LOKI`,
-`SPELL_MIRROR` (an Illusion copy of the caster).
-They join their side's force within SUMMON_EXTRA_SLOTS and take roles like any unit (summons are
-frontline by the spec).
+Rule: a summon spell is pre-battle when its unit is temporary and can fight.
+`SPELL_SUMMON_AIR_ELEMENTAL`, `SPELL_SUMMON_AUREALIS`, `SPELL_SUMMON_BALOR`, `SPELL_SUMMON_DJINN`,
+`SPELL_SUMMON_EARTH_ELEMENTAL`, `SPELL_SUMMON_FIRE_ELEMENTAL`, `SPELL_SUMMON_EINHERJAR`,
+`SPELL_SUMMON_ICE_ELEMENTAL`, `SPELL_SUMMON_MISTFORM`, `SPELL_SUMMON_PIT_BEAST`,
+`SPELL_SUMMON_SAND_LION`, `SPELL_SUMMON_SPECTRE`, `SPELL_SUMMON_WATER_ELEMENTAL`,
+`SPELL_SUMMON_WRAITH`, `SPELL_CREATE_PUPPET`, `SPELL_CREATE_PUPPET_LOKI`, `SPELL_MIRROR` (an
+Illusion copy of the caster). They join their side's force within SUMMON_EXTRA_SLOTS and take roles
+like any unit (summons are frontline by the spec).
 
 ### Post-battle (6)
 
@@ -1243,47 +1275,52 @@ frontline by the spec).
 ### Phase none (207)
 
 - World spells (21): `SPELL_ARCANE_LACUNA`, `SPELL_ARDOR`, `SPELL_DIVINE_RETRIBUTION`,
-  `SPELL_FOR_THE_HORDE`, `SPELL_GIFTS_OF_NANTOSUELTA`, `SPELL_HYBOREMS_WHISPER`, `SPELL_INTO_THE_MIST`,
-  `SPELL_LEGENDS`, `SPELL_MARCH_OF_THE_TREES`, `SPELL_MOTHER_LODE`, `SPELL_RAGING_SEAS`, `SPELL_RALLY`,
-  `SPELL_RELIGIOUS_FERVOR`, `SPELL_REVELRY`, `SPELL_RIVER_OF_BLOOD`, `SPELL_SANCTUARY`, `SPELL_STASIS`,
-  `SPELL_VEIL_OF_NIGHT`, `SPELL_WARCRY`, `SPELL_WILD_HUNT`, `SPELL_WORLDBREAK`: once a game, global.
+  `SPELL_FOR_THE_HORDE`, `SPELL_GIFTS_OF_NANTOSUELTA`, `SPELL_HYBOREMS_WHISPER`,
+  `SPELL_INTO_THE_MIST`, `SPELL_LEGENDS`, `SPELL_MARCH_OF_THE_TREES`, `SPELL_MOTHER_LODE`,
+  `SPELL_RAGING_SEAS`, `SPELL_RALLY`, `SPELL_RELIGIOUS_FERVOR`, `SPELL_REVELRY`,
+  `SPELL_RIVER_OF_BLOOD`, `SPELL_SANCTUARY`, `SPELL_STASIS`, `SPELL_VEIL_OF_NIGHT`, `SPELL_WARCRY`,
+  `SPELL_WILD_HUNT`, `SPELL_WORLDBREAK`: once a game, global.
 - Held back for v2 (7): `SPELL_DOMINATION` (steals a unit: side changes mid-battle),
   `SPELL_MEZMERIZE_ANIMAL` (likewise), `SPELL_EARTHQUAKE` (unfortifies and wrecks walls: a strong
   pre-battle debuff candidate), `SPELL_HASTURS_RAZOR` (shuffles damage among both sides),
   `SPELL_TAUNT` (forces attacks), `SPELL_RAGE` (Burning Blood on everyone), `SPELL_WONDER` (random).
-- Permanent or non-combat summons (8): `SPELL_RAISE_SKELETON`, `SPELL_GRAFT_FLESH`, `SPELL_SUMMON_TIGER`,
-  `SPELL_SUMMON_TREANT`, `SPELL_SUMMON_KRAKEN` (naval) and `SPELL_IRA_UNLEASHED` (the barbarian
-  Avatar of Wrath's permanent Ira) are army building, cast on the map; `SPELL_FLOATING_EYE` and
-  `SPELL_SEVER` summon units that cannot fight.
-- Terrain (9): `SPELL_BLAZE`, `SPELL_BLOOM`, `SPELL_CALL_BLIZZARD`, `SPELL_CALL_BLIZZARD_HIGH_PRIEST`,
-  `SPELL_HELLFIRE`, `SPELL_SANCTIFY`, `SPELL_SCORCH`, `SPELL_SPRING`, `SPELL_VITALIZE`.
+- Permanent or non-combat summons (8): `SPELL_RAISE_SKELETON`, `SPELL_GRAFT_FLESH`,
+  `SPELL_SUMMON_TIGER`, `SPELL_SUMMON_TREANT`, `SPELL_SUMMON_KRAKEN` (naval) and
+  `SPELL_IRA_UNLEASHED` (the barbarian Avatar of Wrath's permanent Ira) are army building, cast on
+  the map; `SPELL_FLOATING_EYE` and `SPELL_SEVER` summon units that cannot fight.
+- Terrain (9): `SPELL_BLAZE`, `SPELL_BLOOM`, `SPELL_CALL_BLIZZARD`,
+  `SPELL_CALL_BLIZZARD_HIGH_PRIEST`, `SPELL_HELLFIRE`, `SPELL_SANCTIFY`, `SPELL_SCORCH`,
+  `SPELL_SPRING`, `SPELL_VITALIZE`.
 - Movement, stealth, casting and other unit utilities (21): `SPELL_CALL_FORM`,
-  `SPELL_DECLARE_NATIONALITY`, `SPELL_ENTER_PORTAL`, `SPELL_ESCAPE`, `SPELL_FAIR_WINDS`, `SPELL_HASTE`,
-  `SPELL_HIDE`, `SPELL_MASK`, `SPELL_POTION_OF_INVISIBILITY`, `SPELL_POTION_OF_RESTORATION`,
-  `SPELL_RELEASE_FROM_CAGE`, `SPELL_REVEAL`, `SPELL_SLOW`, `SPELL_SPRINT`, `SPELL_WATER_WALKING`,
-  `SPELL_WHITEOUT`, `SPELL_ENCHANT_SPELLSTAFF`, `SPELL_SPELLSTAFF`, `SPELL_FORM_WOLF_PACK`,
-  `SPELL_REGENERATION` (heal rate), `SPELL_MUTATION` (permanent, random).
-- Equipment take and drop (53, `SPELL_TAKE_*`, `SPELL_DROP_*`), lairs (9, `SPELL_EXPLORE_LAIR_*`), ship
-  crews (4, `SPELL_CREW_*`), conversions and upgrades (12: `SPELL_UPGRADE_*`, `SPELL_DROWN`,
-  `SPELL_LICHDOM`, `SPELL_WANE`), and city, economy and unit-building spells (63: temples, freak show,
-  hires, commanders, conversions of cities, resurrection, Hope, Inspiration, Wall of Stone, Unyielding
-  Order and the rest).
+  `SPELL_DECLARE_NATIONALITY`, `SPELL_ENTER_PORTAL`, `SPELL_ESCAPE`, `SPELL_FAIR_WINDS`,
+  `SPELL_HASTE`, `SPELL_HIDE`, `SPELL_MASK`, `SPELL_POTION_OF_INVISIBILITY`,
+  `SPELL_POTION_OF_RESTORATION`, `SPELL_RELEASE_FROM_CAGE`, `SPELL_REVEAL`, `SPELL_SLOW`,
+  `SPELL_SPRINT`, `SPELL_WATER_WALKING`, `SPELL_WHITEOUT`, `SPELL_ENCHANT_SPELLSTAFF`,
+  `SPELL_SPELLSTAFF`, `SPELL_FORM_WOLF_PACK`, `SPELL_REGENERATION` (heal rate), `SPELL_MUTATION`
+  (permanent, random).
+- Equipment take and drop (53, `SPELL_TAKE_*`, `SPELL_DROP_*`), lairs (9, `SPELL_EXPLORE_LAIR_*`),
+  ship crews (4, `SPELL_CREW_*`), conversions and upgrades (12: `SPELL_UPGRADE_*`, `SPELL_DROWN`,
+  `SPELL_LICHDOM`, `SPELL_WANE`), and city, economy and unit-building spells (63: temples, freak
+  show, hires, commanders, conversions of cities, resurrection, Hope, Inspiration, Wall of Stone,
+  Unyielding Order and the rest).
 
 ---
 
 ## Questions for the owner
 
-1. **Q1 Defense percentages.** Apply `iCombatPercentDefense` to Dv (Enraged +20 A / -20 Dv, Shield of
-   Faith +10 A / +30 Dv; add -10 and -20 for Withered and Puppet), or `iCombatPercent` to both as
+Answered on 2026-10-31 (next section).
+
+1. **Q1 Defense percentages.** Apply `iCombatPercentDefense` to Dv (Enraged +20 A / -20 Dv, Shield
+   of Faith +10 A / +30 Dv; add -10 and -20 for Withered and Puppet), or `iCombatPercent` to both as
    today? Recommended: the defense field.
-2. **Q2 Typed damage.** Flat per-hit damage per typed point (the spec's wording; needs a new constant
-   and mis-scales: Ars nearly doubles, Fireball and Meteor halve), or typed points inside A and Dv,
-   scaled per target by resistance (FfH's rule)? Recommended: the latter.
+2. **Q2 Typed damage.** Flat per-hit damage per typed point (the spec's wording; needs a new
+   constant and mis-scales: Ars nearly doubles, Fireball and Meteor halve), or typed points inside A
+   and Dv, scaled per target by resistance (FfH's rule)? Recommended: the latter.
 3. **Q3 Withdrawal.** One roll per engagement (recommended) or every round below 40%? And do
    defenders outside cities keep FfH's defensive withdrawal (Loki 100%, Flanking promotions)?
    Recommended: yes.
-4. **Q4 Collateral.** Once per engagement in the opening phase (recommended), and for every unit with
-   collateral, not only siege (Berserker, Brujah, Circle of Urd, Clockwork Golem, Seraph, Fire
+4. **Q4 Collateral.** Once per engagement in the opening phase (recommended), and for every unit
+   with collateral, not only siege (Berserker, Brujah, Circle of Urd, Clockwork Golem, Seraph, Fire
    Elemental, Dwarven Shadow, Lunatic)?
 5. **Q5 Defensive strike.** Keep it as opening strikes from the defending plot, reserve archers
    included (recommended), or remove it?
@@ -1302,44 +1339,56 @@ frontline by the spec).
     has-casted flag resets at their owner's turn) or only the current turn's?
 11. **Q11 Fireball and Meteor.** Resolve their spells as opening-phase strikes (one hit plus
     collateral, no slot), instead of committing strength-0 suicide units to the force?
-12. **Q12 Medic after battle.** How much: the medic's turn value (10 / 15 / 20) once, as proposed, and
-    at most once per unit per turn?
-13. **Q13 Great Commander.** The Commander unit joins a unit as `PROMOTION_GREAT_COMMANDER` (+1 / +1,
-    +1 XP per kill). Should that unit also qualify for the army commander slot and aura (phase 7),
-    which the spec reserves for heroes?
+12. **Q12 Medic after battle.** How much: the medic's turn value (10 / 15 / 20) once, as proposed,
+    and at most once per unit per turn?
+13. **Q13 Great Commander.** The Commander unit joins a unit as `PROMOTION_GREAT_COMMANDER` (+1 /
+    +1, +1 XP per kill). Should that unit also qualify for the army commander slot and aura (phase
+    7), which the spec reserves for heroes?
 
 ## The owner's answers (2026-10-31)
 
 "Go with your recommendations on each." Where a question had no recommendation, the proposal in
-this inventory stands; Q10 and Q13 were decided as recommended in the conversation that day. The
-other KEEP / REMAP / REMOVE proposals above stand as written.
+this inventory stood; Q10 and Q13 were decided as recommended in the conversation that day. Each
+answer is followed by what holds now, after the owner's revision 4 and later decisions.
 
-1. **Q1:** promotions' defense percentage (`iCombatPercentDefense`) applies to Dv, the attack
-   percentage (`iCombatPercent`) to A; Withered -10 and Puppet -20 on Dv.
+1. **Q1:** promotions' defense percentage applies to Dv, the attack percentage to A; Withered -10
+   and Puppet -20 on Dv. *Holds*, as `stat_changes`.
 2. **Q2:** typed damage stays FfH's rule: typed points inside A and Dv, scaled per target by its
-   resistance (no flat per-hit constant).
-3. **Q3:** one withdrawal roll per engagement (the first round the unit is below
-   `WITHDRAW_HP_PCT`); defenders outside cities keep FfH's defensive withdrawal.
+   resistance (no flat per-hit constant). *Holds.*
+3. **Q3:** one withdrawal roll per engagement (the first round the unit is below `WITHDRAW_HP_PCT`);
+   defenders outside cities keep FfH's defensive withdrawal. *Changed by revision 4:* the roll takes
+   the place of a killing hit; `WITHDRAW_HP_PCT` was never made. The defenders' half holds.
 4. **Q4:** collateral resolves once per engagement in the opening phase, for every unit with
-   collateral damage, not only siege.
+   collateral damage, not only siege. *Changed by revision 4:* a splash with each hit, still for
+   every unit with collateral damage. A missile's collateral keeps FfH's formula.
 5. **Q5:** defensive strike stays, as opening strikes from the defending plot, reserve archers
-   included.
+   included. *Holds.*
 6. **Q6:** Marksman gives the Assassin targeting profile and is the Assassin role's default;
-   Guardsman is a bodyguard that assassin-profile units must hit first.
-7. **Q7:** Formation makes a frontline unit a Screen.
+   Guardsman is a bodyguard that assassin-profile units must hit first. *Neither holds:* there are
+   no targeting profiles or roles, and the bodyguard is not built (docs/ENGAGEMENTS.md, "Open").
+7. **Q7:** Formation makes a frontline unit a Screen. *Holds as* `anti_flank` *on a striker* (no
+   roles since 2026-11-06). Since 2026-12-20 the promotion comes free on a few units only, and the
+   Pikeman career gives anti-flank to those a player trains (docs/PROMOTIONS.md).
 8. **Q8:** Fear is a pre-battle morale check (failed attackers sit out, failed defenders do not
-   fight) and a rout after a won attack outside cities, with today's rolls.
+   fight) and a rout after a won attack outside cities, with today's rolls. *The check holds; the
+   rout is gone:* losing defenders outside a city are pushed back.
 9. **Q9:** the river's 2-slot loss replaces the defender's +40% river bonus; river-capable units
-   (`isRiver`) may fill the 2 lost slots.
+   (`isRiver`) may fill the 2 lost slots. *The +40% is gone; the slot loss went* on 2026-11-21 (one
+   squad against one squad). Since 2026-11-29 a river costs units without `bRiver` 6 speed.
 10. **Q10:** every committed unit with a whitelisted spell may cast in battle (dragons, the
     Flagbearer, Myconid, Moroi, heroes), not only support units. Defending casters cast too, once
-    between their own turns, and doing so uses up their next own-turn cast.
+    between their own turns, and doing so uses up their next own-turn cast. *Not built:* there is no
+    whitelist. Any unit that knows a battle spell casts it, on either side, at no cost to its map
+    cast; one with no SPELL action casts one as its innate spell (2026-12-10).
 11. **Q11:** Fireball and Meteor resolve as opening-phase strikes (one hit plus collateral, no
-    slot), not as committed strength-0 suicide units.
+    slot), not as committed strength-0 suicide units. *Holds as a strike of its own* (the missile's
+    attack, no battle). Fire II's Fireball is a battle spell since 2026-11-05; the missile is left
+    to Wonder and the Arcane Barge, and the Meteor to the dragons.
 12. **Q12:** a medic heals its turn value (10 / 15 / 20) once after a battle, at most once per unit
-    per turn.
+    per turn. *Holds.*
 13. **Q13:** a unit with `PROMOTION_GREAT_COMMANDER` qualifies for the army commander slot and
-    aura (phase 7), like a hero.
+    aura (phase 7), like a hero. *Not built:* an army has no commander (docs/ARMIES.md). The
+    promotion gives +10 attack and defence and +1 XP a kill.
 
 ---
 
@@ -1348,29 +1397,30 @@ other KEEP / REMAP / REMOVE proposals above stand as written.
 Grouped by why. None of them sets a field the combat code reads; where they matter to a fight it is
 through a spell (Spells section) or a death hook (U5).
 
-- **Sphere promotions (51), which unlock spells:** `PROMOTION_AIR1`, `PROMOTION_AIR2`, `PROMOTION_AIR3`,
-  `PROMOTION_BODY1`, `PROMOTION_BODY2`, `PROMOTION_BODY3`, `PROMOTION_CHAOS1`, `PROMOTION_CHAOS2`,
-  `PROMOTION_CHAOS3`, `PROMOTION_DEATH1`, `PROMOTION_DEATH2`, `PROMOTION_DEATH3`, `PROMOTION_EARTH1`,
-  `PROMOTION_EARTH2`, `PROMOTION_EARTH3`, `PROMOTION_ENCHANTMENT1`, `PROMOTION_ENCHANTMENT2`,
-  `PROMOTION_ENCHANTMENT3`, `PROMOTION_ENTROPY1`, `PROMOTION_ENTROPY2`, `PROMOTION_ENTROPY3`,
-  `PROMOTION_FIRE1`, `PROMOTION_FIRE2`, `PROMOTION_FIRE3`, `PROMOTION_ICE1`, `PROMOTION_ICE2`,
-  `PROMOTION_ICE3`, `PROMOTION_LAW1`, `PROMOTION_LAW2`, `PROMOTION_LAW3`, `PROMOTION_LIFE1`,
-  `PROMOTION_LIFE2`, `PROMOTION_LIFE3`, `PROMOTION_MIND1`, `PROMOTION_MIND2`, `PROMOTION_MIND3`,
-  `PROMOTION_NATURE1`, `PROMOTION_NATURE2`, `PROMOTION_NATURE3`, `PROMOTION_SHADOW1`,
-  `PROMOTION_SHADOW2`, `PROMOTION_SHADOW3`, `PROMOTION_SPIRIT1`, `PROMOTION_SPIRIT2`,
-  `PROMOTION_SPIRIT3`, `PROMOTION_SUN1`, `PROMOTION_SUN2`, `PROMOTION_SUN3`, `PROMOTION_WATER1`,
-  `PROMOTION_WATER2`, `PROMOTION_WATER3`.
+- **Sphere promotions (51), which unlock spells:** `PROMOTION_AIR1`, `PROMOTION_AIR2`,
+  `PROMOTION_AIR3`, `PROMOTION_BODY1`, `PROMOTION_BODY2`, `PROMOTION_BODY3`, `PROMOTION_CHAOS1`,
+  `PROMOTION_CHAOS2`, `PROMOTION_CHAOS3`, `PROMOTION_DEATH1`, `PROMOTION_DEATH2`,
+  `PROMOTION_DEATH3`, `PROMOTION_EARTH1`, `PROMOTION_EARTH2`, `PROMOTION_EARTH3`,
+  `PROMOTION_ENCHANTMENT1`, `PROMOTION_ENCHANTMENT2`, `PROMOTION_ENCHANTMENT3`,
+  `PROMOTION_ENTROPY1`, `PROMOTION_ENTROPY2`, `PROMOTION_ENTROPY3`, `PROMOTION_FIRE1`,
+  `PROMOTION_FIRE2`, `PROMOTION_FIRE3`, `PROMOTION_ICE1`, `PROMOTION_ICE2`, `PROMOTION_ICE3`,
+  `PROMOTION_LAW1`, `PROMOTION_LAW2`, `PROMOTION_LAW3`, `PROMOTION_LIFE1`, `PROMOTION_LIFE2`,
+  `PROMOTION_LIFE3`, `PROMOTION_MIND1`, `PROMOTION_MIND2`, `PROMOTION_MIND3`, `PROMOTION_NATURE1`,
+  `PROMOTION_NATURE2`, `PROMOTION_NATURE3`, `PROMOTION_SHADOW1`, `PROMOTION_SHADOW2`,
+  `PROMOTION_SHADOW3`, `PROMOTION_SPIRIT1`, `PROMOTION_SPIRIT2`, `PROMOTION_SPIRIT3`,
+  `PROMOTION_SUN1`, `PROMOTION_SUN2`, `PROMOTION_SUN3`, `PROMOTION_WATER1`, `PROMOTION_WATER2`,
+  `PROMOTION_WATER3`.
 - **Movement and sight (9):** `PROMOTION_HASTED`, `PROMOTION_SLOW`, `PROMOTION_MOBILITY1`,
   `PROMOTION_MOBILITY2`, `PROMOTION_NAVIGATION1`, `PROMOTION_NAVIGATION2`, `PROMOTION_SENTRY`,
   `PROMOTION_SENTRY2`, `PROMOTION_STARTING_SETTLER`.
 - **Ship cargo (2):** `PROMOTION_EXPANDED_HULL`, `PROMOTION_LONGSHOREMEN`.
 - **Summon perks of movement only (2):** `PROMOTION_EXTENSION1`, `PROMOTION_EXTENSION2`.
 - **Equipment and items without combat fields (9):** `PROMOTION_BLACK_MIRROR` (Mirror spell),
-  `PROMOTION_DRAGONS_HORDE`, `PROMOTION_HEALING_SALVE` (Healing Salve spell), `PROMOTION_INFERNAL_GRIMOIRE`,
-  `PROMOTION_PIECES_OF_BARNAXUS`, `PROMOTION_POTION_OF_INVISIBILITY`, `PROMOTION_POTION_OF_RESTORATION`,
-  `PROMOTION_SYLIVENS_PERFECT_LYRE`, `PROMOTION_SPELLSTAFF`.
-- **Markers, spell gates and map effects (9):** `PROMOTION_CENTAUR` (race; Sprint), `PROMOTION_DIVINE`
-  (divine spells), `PROMOTION_INQUISITOR` (Inquisition), `PROMOTION_MUTATED` (one Mutation per unit),
-  `PROMOTION_PROPHECY_MARK` (+1 Armageddon counter while held), `PROMOTION_RECRUITER` (Recruit),
-  `PROMOTION_SPIRIT_GUIDE` (hands half its XP on when it dies, U5), `PROMOTION_STEALTH` (the Hide
-  ability), `PROMOTION_WEREWOLF` (marker).
+  `PROMOTION_DRAGONS_HORDE`, `PROMOTION_HEALING_SALVE` (Healing Salve spell),
+  `PROMOTION_INFERNAL_GRIMOIRE`, `PROMOTION_PIECES_OF_BARNAXUS`, `PROMOTION_POTION_OF_INVISIBILITY`,
+  `PROMOTION_POTION_OF_RESTORATION`, `PROMOTION_SYLIVENS_PERFECT_LYRE`, `PROMOTION_SPELLSTAFF`.
+- **Markers, spell gates and map effects (9):** `PROMOTION_CENTAUR` (race; Sprint),
+  `PROMOTION_DIVINE` (divine spells), `PROMOTION_INQUISITOR` (Inquisition), `PROMOTION_MUTATED` (one
+  Mutation per unit), `PROMOTION_PROPHECY_MARK` (+1 Armageddon counter while held),
+  `PROMOTION_RECRUITER` (Recruit), `PROMOTION_SPIRIT_GUIDE` (hands half its XP on when it dies, U5),
+  `PROMOTION_STEALTH` (the Hide ability), `PROMOTION_WEREWOLF` (marker).
