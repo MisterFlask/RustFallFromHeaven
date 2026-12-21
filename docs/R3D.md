@@ -86,6 +86,7 @@ assets/app/
     world.js      plot kinds and the continuous heightfield (coasts, hills, mountains, rivers)
     terrain.js    terrain chunk meshes; per-plot data textures
     decals.js     CPU-painted world layers: roads, fields, wet banks, settlement ground, light pools
+    rivers.js     the rivers' water as a mesh: ribbons, falls at the mouths, their pools (§5.2)
     scene.js      GPU scene: terrain chunks, sea, rivers, instanced props by asset and chunk,
                   rings and path, particles; the draw callbacks of the pipeline
     pipeline.js   the passes (shadow, scene, SSAO, glow, compose, finish, overlays)
@@ -320,11 +321,17 @@ ribbons along their beds (`vExtra` = across the channel, -1..1, and the distance
 water is drawn last, over a grab of the scene (`Pipeline.grab`), so `WATER_FS` can read what lies
 under and around it:
 
-* **Rivers** are broad: `world.js` `RIVER_HALF` (0.19) from the river line to the water's edge, which
-  wanders by up to `RIVER_WANDER` (0.03; at most 0.44 plot of water), and `RIVER_BANK` (0.3) to the
-  bank tops. The lines are Chaikin-smoothed from the plot corners (turns of radius ~0.35, so the wide
-  ribbon never folds), with a long low meander that fades at the ends; at a junction the main line
-  runs straight through and the tributary ends inside its water. The bed is flat under the water,
+* **Rivers** are broad: `world.js` `RIVER_HALF` (0.28) from the river line to the water's edge, which
+  wanders by up to `RIVER_WANDER` (0.035; at most 0.63 plot of water), and `RIVER_BANK` (0.385) to the
+  bank tops (until 2026-12-21 0.19, 0.03 and 0.3). What keeps off a river reads these: bridges span
+  0.86 of a plot, fields and fences stop at the bank tops, towns, garrisons and carts stand clear of
+  the water. The lines turn on arcs of half a plot's radius round the plot corners, the widest two
+  edges leave room for (`rounded`; the ribbon would fold over itself in a tighter turn), with a long
+  low meander that fades at the ends; at a junction the main line runs straight through and the
+  tributary ends inside its water. A river whose last corner lies within 0.45 of the water runs on to
+  it in a bend (`toShore`): a plot's corner is on land up to a third of a plot from the drawn shore,
+  so a river that ended there stopped short of the sea. `World.mouths` keeps where each crosses the
+  shore. The mesh is made in `rivers.js` (`riverMesh`). The bed is flat under the water,
   then a steep cut bank; the terrain mesh is too coarse to draw that shoreline, so `WATER_FS` draws
   it (a world-anchored wandering edge, antialiased, rounded where a river is capped). Ribbons carry
   the bend and the distance past the river's end (`aFlow`). River water is painted rather than seen
@@ -333,11 +340,11 @@ under and around it:
   Foam (`riverFoam`): thin tapered streaks down the channel swinging into swirls, white water piled
   against the outer bank of bends, a foam line along the banks, rings round rocks and wakes behind
   them (from the grabbed depth); each layer moves at one speed, and remembered water stays still.
-  Where a river runs steeply (the ribbon's `aExtra.w`, `scene.js` `riverFall`: the water's drop a
+  Where a river runs steeply (the ribbon's `aExtra.w`, `rivers.js` `riverFall`: the water's drop a
   plot along its line, carried about half a plot past the foot; on level land it stays under about
   0.2) the water turns
   white, streaked down the slope and running fast, its edge broken by a noise -- the falls off the
-  hills and over the HD-2D map's face into the sea. The rings and wakes are off there (from
+  hills; over the HD-2D map's face into the sea stands a sheet of its own (docs/HD2D.md §5f). The rings and wakes are off there (from
   a drop of 0.15 to 0.3): their depth tests take the water for level over a bed well beneath it,
   and on a slope the terrain mesh (RES vertices a plot) comes up to the surface, so they found the
   bed all over the slope and drew their lace on it as a net of white cracks.
@@ -595,7 +602,7 @@ marker and a town's reach, trees also out of the line of sight to what stands on
 it, or a city; a structure moves to the back of its plot when a
 unit stands there; resources at the front-left; bridges where a road crosses a river edge (the
 catalog's `bridge(ctx)`: an arched stone humpback, one arch or two on a pier, mostly on east-west
-roads where the arch shows, or a flat slab bridge with low walls, mostly north-south; 0.68 long with
+roads where the arch shows, or a flat slab bridge with low walls, mostly north-south; 0.86 long with
 footings on the bank tops, centred where the road meets the river's line); a unit
 stack shows its top unit with up to two of its company behind it (at a city, at its gate).
 
@@ -1361,8 +1368,8 @@ What is not there, or not good enough yet, as of this prototype:
 * **Particles** draw after the paint passes and cannot be occluded behind tall props per pixel
   (a point sprite is depth-tested at its centre).
 * **Water** mirrors only what is on screen (a screen-space march; past the frame's edge it falls back
-  to the painted sky), draws a river's drops only as white water on its sloping ribbon (no
-  falling sheet stands off a cliff; the terrain mesh cannot draw one), and lakes share the sea's surface and colours (only their floor differs). The rollers follow the
+  to the painted sky), draws a river's drops inland only as white water on its sloping ribbon (a falling sheet stands
+  only at a mouth on the HD-2D map, docs/HD2D.md §5f), and lakes share the sea's surface and colours (only their floor differs). The rollers follow the
   depth's contours, gated to where the floor rises toward land; a baked distance-to-shore field would
   run them parallel to every coast by construction. Where a river crosses the beach into the sea a
   short sliver of river colour can remain (the ribbon is cut where the uncut ground is below sea
@@ -1416,6 +1423,6 @@ value). The brush marks on objects stay until buildings and rocks carry their st
 
 Still short of the target (measured on the reference frame): dark foliage masses ~6-7% of the frame
 against ~11.7% in the target (more and darker trees, especially round the town); the river is about
-half the target's width (`RIVER_HALF`; widening it means re-checking bridges and the river rules of
-towns and fields); green/golden in-between hues 24% of the ground against 31%; the panning
+three quarters of the target's width (0.56 of a plot since 2026-12-21; a wider one would leave a plot
+between two rivers no ground to stand on); green/golden in-between hues 24% of the ground against 31%; the panning
 stability's mean difference is above the first batch's (crisper detail).

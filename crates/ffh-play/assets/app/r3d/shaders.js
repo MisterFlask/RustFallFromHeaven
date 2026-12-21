@@ -10,6 +10,8 @@
 // sampled from material textures painted at start-up (materials.js), laid the same way.
 
 import { MAT } from "./materials.js";
+import { RIVER_HALF } from "./world.js";
+import { SHEET, SHEET_SPAN, POOL } from "./rivers.js";
 
 // --------------------------------------------------------------------------------------------
 // Shared pieces
@@ -2781,7 +2783,7 @@ float riverFoam(float u, float s, float bend, float t, float aa) {
   float wave = pnoiseA(vec2(u * 1.8, s * 4.1 - t * 0.67), P);
   vec2 eddy = vec2(9.6 * u + 2.4 * wave, 12.5 * s - t * 1.36);
   float crest = pnoiseA(eddy + 1.7, P);
-  float outside = smoothstep(-0.1, 0.85, u * bend * 0.6);
+  float outside = smoothstep(-0.1, 0.85, u * bend * 0.85);
   float froth = smoothstep(0.76 - outside * 0.09, 0.98, crest);
   return froth * (1.0 - smoothstep(0.09, 0.25, aa));
 #else
@@ -2808,7 +2810,7 @@ float riverFoam(float u, float s, float bend, float t, float aa) {
 // map, never more than RIVER_WANDER either way, so the banks are drawn here, finer than the
 // terrain's mesh could carve them.
 float riverEdge(vec2 m) {
-  return 1.0 + (mnoise(m, 2.6) - 0.5) * 0.2 + (mnoise(m + 7.7, 7.0) - 0.5) * 0.1;
+  return 1.0 + (mnoise(m, 2.6) - 0.5) * 0.17 + (mnoise(m + 7.7, 7.0) - 0.5) * 0.08;
 }
 
 // The painted sky the water mirrors: a pale glow low down deepening to the sky's blue overhead,
@@ -2939,6 +2941,32 @@ void main() {
   float edgeAA = max(fwidth(across), 1e-4);
   float inEdge = river ? riverEdge(m) - across : 1.0;
   float inWater = smoothstep(-edgeAA, edgeAA, inEdge);
+  // A river's mouth over the land's face (rivers.js: vExtra.z from SHEET on): the falling sheet
+  // (sheetT 0 at its lip to 1 at its foot, else -1), and the pool of churned water it falls in
+  // (poolT 0 at the foot to 1 at its rim, else -1), which breaks up into flecks toward its rim.
+  bool falls = river && vExtra.z > 1.5;
+  bool pool = river && vExtra.z > 2.7;
+  float sheetT = falls && !pool ? clamp((vExtra.z - ${SHEET.toFixed(1)}) / ${SHEET_SPAN.toFixed(1)}, 0.0, 1.0) : 0.0;
+  float tFall = v > 0.62 ? uTime : 0.0;
+  float churn = 0.0, strand = 0.0;
+  if (falls && !pool) {
+    // Strands drawn out down the fall, running fast; its sides and its foot fray along them.
+    strand = pnoise(vec2(vExtra.x * 8.0, vExtra.y * 2.2 - tFall * 2.2), vec2(4096.0)) * 0.6
+           + pnoise(vec2(vExtra.x * 21.0 + 4.0, vExtra.y * 3.5 - tFall * 2.9), vec2(4096.0)) * 0.4;
+    inEdge -= sheetT * 0.3 * (1.0 - strand);
+    if (inEdge < 0.0 || strand < 0.45 * smoothstep(0.72, 1.0, sheetT)) discard;
+  }
+  if (pool) {
+    // Patches carried outward and flecks turning on the spot: dense at the foot, a few at the rim.
+    float r = clamp(vExtra.z - ${POOL.toFixed(1)}, 0.0, 1.0);
+    churn = mnoise(m + vec2(0.0, tFall * 0.06) + 3.3, 9.0) * 0.45 + mnoise(m - vec2(tFall * 0.09, 0.0), 23.0) * 0.35
+          + pnoise(vec2(vExtra.x * 3.0, vExtra.y * 9.0 - tFall * 1.3), vec2(4096.0)) * 0.2;
+    float cover = (1.0 - r) * (1.0 - smoothstep(0.45, 1.2, abs(vExtra.x)));
+    churn += 0.62 * cover - 0.5;
+    if (churn < 0.13) discard;
+    inEdge = 1.0;
+    inWater = 1.0;
+  }
   // A river along the edge of the unexplored: the blank's parchment covers its far half (no water
   // is drawn on an unrevealed plot).
   if (river) inWater *= smoothstep(0.18, 0.32, v);
@@ -3168,7 +3196,7 @@ void main() {
   if (river) {
     // Streaks and swirls carried down the current, white water on the outside of the bends
     // (riverFoam); a broken lace along the banks; a collar round what stands in the stream.
-    float rfa = ppx / 0.19; // u across a pixel (u counts RIVER_HALFs, world.js)
+    float rfa = ppx / ${RIVER_HALF.toFixed(3)}; // u across a pixel (u counts RIVER_HALFs, world.js)
     float rfv[2];
     for (int k = 0; k < passes; k++) rfv[k] = riverFoam(vExtra.x, vExtra.y, vFlow.x, k == 0 ? tl : 0.0, rfa);
     float rf = band ? mix(rfv[1], rfv[0], live) : rfv[0];
@@ -3289,6 +3317,16 @@ void main() {
     foam = min(1.0, foam * 1.21);
   }
 #endif
+  if (falls) {
+    // The sheet: the river's own colour at the lip, torn into white strands as it falls, dark water
+    // between them; the pool's patches paler at their hearts. Lit by the light's value, as the
+    // river's foam is.
+    float white = pool ? smoothstep(0.17, 0.42, churn) : smoothstep(0.4, 0.66, strand + 0.2 * smoothstep(0.0, 0.7, sheetT) - 0.05);
+    vec3 clear = (pool ? srgb(vec3(0.42, 0.72, 0.8)) : mix(srgb(vec3(0.16, 0.46, 0.6)), srgb(vec3(0.34, 0.66, 0.76)), smoothstep(0.35, 0.6, strand))) * (lum(Lb) * 0.55 + 0.1);
+    own = mix(own, clear, pool ? 1.0 : smoothstep(0.0, 0.3, sheetT));
+    foam = mix(foam, white * 0.92, pool ? 1.0 : smoothstep(0.0, 0.25, sheetT));
+    seen *= pool ? 0.0 : 0.1;
+  }
   own = mix(own, foamCol, foam) + uSunColor * glit * 0.7;
   seen *= 1.0 - foam;
   // (A river runs through the land and takes the land's veil; the sea and the lakes their own.)
@@ -3315,7 +3353,7 @@ void main() {
     col = cloudLayOf(col, cc, bwC, crC);
   }
   if (river) col = mix(texture(uSceneColor, uv).rgb, col, inWater);
-  if (river && overSea > 0.5) discard;
+  if (river && !falls && overSea > 0.5) discard;
   // The paint filter spares the glitter (it would erase so small a mark); it blooms a little.
   oColor = vec4(col, clamp(glit * 3.0, 0.0, 0.9));
   oND = vec4(normalize((uView * vec4(0.0, 1.0, 0.0, 0.0)).xyz), zW);

@@ -165,11 +165,11 @@ recipe("basic.rock", {
 });
 
 /** A humpbacked stone bridge along z (deck at y = 0, the banks' height; the arch and the piers
- *  reach down to the water), for a road crossing a river edge. Length ~0.42 plot. */
+ *  reach down to the water), for a road crossing a river edge. Length ~0.8 plot. */
 recipe("basic.bridge", {
   variants: 2,
   build(mb, r) {
-    const L = 0.42, W = 0.085, N = 10;
+    const L = 0.8, W = 0.085, N = 10;
     const stone = jitter(pal("stone"), r, 0.05);
     const top = (z) => 0.012 + 0.018 * Math.cos((Math.PI * z) / L);
     const arch = (z) => Math.min(top(z) - 0.02, -0.075 + 0.07 * Math.cos((Math.PI * z) / (L * 0.62)));

@@ -133,14 +133,21 @@ export const DRAFT = 0.012;
 /** Half a river's width of water, in plots (from its centre line to the water's edge): a broad
  *  river, the painted map's centrepiece. The edge wanders by up to RIVER_WANDER either way (the
  *  water shader draws it, WATER_FS), so the water is at most 2 * (RIVER_HALF + RIVER_WANDER) =
- *  0.44 plot wide -- also where a road crosses it, so a bridge of 0.6 plot spans it with its feet on
- *  the banks -- and with the line's meander the plot centres (where units stand) stay dry. */
-export const RIVER_HALF = 0.19;
-export const RIVER_WANDER = 0.03;
+ *  0.63 plot wide -- also where a road crosses it, so a bridge of 0.86 plot spans it with its feet
+ *  on the banks -- and with the line's meander the plot centres (where units stand) stay dry. */
+export const RIVER_HALF = 0.28;
+export const RIVER_WANDER = 0.035;
 /** From a river's centre line to the top of its banks (the carved channel's full half-width). */
-export const RIVER_BANK = 0.3;
-/** How far round a river `riverDist` measures exactly (its cell index reaches this far). */
-const RIVER_NEAR = 0.45;
+export const RIVER_BANK = 0.385;
+/** How far round a river `riverDist` measures exactly (its cell index reaches this far): past
+ *  everything that asks how near one runs (a scarp gives way to it over 0.14 beyond its banks). */
+const RIVER_NEAR = 0.55;
+/** A river whose last corner lies this near the water runs on to it (`toShore`), and this far out
+ *  over it, so its channel is cut clean through the land's face. */
+const MOUTH_REACH = 0.45, MOUTH_OUT = 0.3;
+/** With `World.cliff`: the shore holds its height within the first of these distances of a river's
+ *  mouth, and has its coves again past the second. */
+const MOUTH_HIGH = 0.45, MOUTH_COVES = 0.85;
 
 /** Where the hell terrains begin (corrupted ground glows, ash falls). */
 export function isHell(g) {
@@ -439,8 +446,10 @@ export class World {
       let lift = this.cliff * f;
       if (water > 0 && h < 0.12 && h > -0.12) {
         const rock = N(0.54, 12.7, -3.5) + 0.36 * N(1.9, -8.8, 23.6);
-        const cove = 1 - smoothstep(-0.16, 0.12, rock + 0.9 * (hill + peak) - 0.32 * sand);
         const edge = smoothstep(0, 0.22, water) * (1 - smoothstep(0.005, 0.12, Math.abs(h)));
+        let cove = 1 - smoothstep(-0.16, 0.12, rock + 0.9 * (hill + peak) - 0.32 * sand);
+        // A river falls from the land at its mouth: no cove there.
+        if (cove * edge > 0 && this.mouths.length) cove *= smoothstep(MOUTH_HIGH, MOUTH_COVES, this.mouthDist(mx, my));
         lift *= 1 - 0.96 * cove * edge;
       }
       const land = h + lift - cut;
@@ -644,9 +653,12 @@ export class World {
   // --- rivers -----------------------------------------------------------------------------------
 
   /** River polylines in map coordinates, from the plot-edge river bits: chained through shared
-   *  corners, smoothed (Chaikin) and given a slight meander. `riverCells` indexes their segments by
+   *  corners, their turns rounded, given a slight meander and carried on to the shore. `riverCells` indexes their segments by
    *  integer cell for distance queries. */
   buildRivers() {
+    this.riverCells = new Map();
+    this.mouths = [];
+    this.mouthCells = new Map();
     const m = this.map;
     const w = this.w;
     const segs = [];
@@ -723,12 +735,22 @@ export class World {
     segs.forEach((s, k) => {
       if (!used[k]) lines.push(walk(k, s[0]));
     });
-    // Smoothed from the corners themselves (a turn rounds to about a third of a plot's radius: a
-    // broad river's ribbon would fold over itself in a tighter one), then subdivided so even a
-    // one-edge reach (2 points, a straight bar otherwise) has interior points to meander (F18).
-    this.rivers = lines.map((l) => meander(subdivide(chaikin(chaikin(chaikin(l))), 0.1)));
+    // Rounded from the corners themselves (a turn on an arc of half a plot's radius, the widest two
+    // edges leave room for: a broad river's ribbon would fold over itself in a tighter one), then
+    // subdivided so even a one-edge reach (2 points, a straight bar otherwise) has interior points
+    // to meander (F18). An end no other river shares runs on to the water beside it.
+    this.rivers = lines.map((l) => {
+      const line = meander(subdivide(rounded(l), 0.1));
+      const open = (p) => at.get(key(p)).length === 1;
+      if (open(l[l.length - 1])) this.toShore(line);
+      if (open(l[0])) {
+        line.reverse();
+        this.toShore(line);
+        line.reverse();
+      }
+      return line;
+    });
     // Segment index by cell.
-    this.riverCells = new Map();
     this.riverSegs = [];
     for (const line of this.rivers) {
       for (let i = 0; i + 1 < line.length; i++) {
@@ -746,6 +768,85 @@ export class World {
         }
       }
     }
+  }
+
+  /** Carries the river `line` (its last point, a plot's corner) on to the water ahead of it, and a
+   *  little out over it, in a smooth bend, and notes its mouth: `mouths`, {x, y, dx, dy} -- where
+   *  the line crosses the shore and the way it runs there. The plots' corners lie on land up to a
+   *  third of a plot from the drawn shore, so a river that ended at its corner stopped short of the
+   *  sea. A river with no water near ahead (its source) is left as it is. */
+  toShore(line) {
+    const n = line.length;
+    const [ex, ey] = line[n - 1];
+    const back = line[Math.max(0, n - 4)];
+    const head = Math.atan2(ey - back[1], ex - back[0]);
+    if (this.shoreAt(ex, ey) > 0) {
+      // The nearest water ahead, straight on for choice.
+      let best = Infinity, reach = 0, dir = 0;
+      for (let k = -8; k <= 8; k++) {
+        const a = head + k * 0.15;
+        for (let r = 0.02; r <= MOUTH_REACH; r += 0.02) {
+          if (this.shoreAt(ex + Math.cos(a) * r, ey + Math.sin(a) * r) > 0) continue;
+          const cost = r * (1 + 0.5 * (k / 8) ** 2) + 0.05 * Math.abs(k / 8);
+          if (cost < best) [best, reach, dir] = [cost, r, a];
+          break;
+        }
+      }
+      if (best === Infinity) return;
+      // From a little way back up the line, round its corner, to that water: the bend's three
+      // control points, the corner in the middle.
+      let k = n - 1, d = 0;
+      while (k > 0 && d < 0.35) d += Math.hypot(line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]), k--;
+      const [sx, sy] = line[k];
+      const tx = ex + Math.cos(dir) * (reach + MOUTH_OUT), ty = ey + Math.sin(dir) * (reach + MOUTH_OUT);
+      line.length = k + 1;
+      const S = 10;
+      for (let q = 1; q <= S; q++) {
+        const t = q / S, u = 1 - t;
+        line.push([u * u * sx + 2 * u * t * ex + t * t * tx, u * u * sy + 2 * u * t * ey + t * t * ty]);
+      }
+    } else {
+      const c = Math.cos(head), s = Math.sin(head);
+      for (let q = 1; q <= 3; q++) line.push([ex + (c * MOUTH_OUT * q) / 3, ey + (s * MOUTH_OUT * q) / 3]);
+    }
+    // The mouth: the first point of the shore on the way down.
+    let k = line.length - 1;
+    while (k > 0 && this.shoreAt(line[k - 1][0], line[k - 1][1]) <= 0) k--;
+    if (k === 0) return;
+    const a = line[k - 1], b = line[k];
+    let lo = 0, hi = 1;
+    for (let it = 0; it < 12; it++) {
+      const t = (lo + hi) / 2;
+      if (this.shoreAt(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) > 0) lo = t;
+      else hi = t;
+    }
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const mouth = { x: a[0] + (b[0] - a[0]) * hi, y: a[1] + (b[1] - a[1]) * hi, dx: (b[0] - a[0]) / l, dy: (b[1] - a[1]) / l };
+    this.mouths.push(mouth);
+    // By the plots it reaches (mouthDist).
+    const w = this.w;
+    for (let y = Math.floor(mouth.y - MOUTH_COVES); y <= Math.floor(mouth.y + MOUTH_COVES); y++) {
+      for (let x = Math.floor(mouth.x - MOUTH_COVES); x <= Math.floor(mouth.x + MOUTH_COVES); x++) {
+        const c = y * w + (this.wrapX ? ((x % w) + w) % w : x);
+        if (!this.mouthCells.has(c)) this.mouthCells.set(c, []);
+        this.mouthCells.get(c).push(mouth);
+      }
+    }
+  }
+
+  /** Distance from map point (mx, my) to the nearest river's mouth (exact within MOUTH_COVES; beyond
+   *  it larger, or Infinity when none is near). */
+  mouthDist(mx, my) {
+    const w = this.w, cx = Math.floor(mx);
+    const list = this.mouthCells.get(Math.floor(my) * w + (this.wrapX ? ((cx % w) + w) % w : cx));
+    if (!list) return Infinity;
+    let best = Infinity;
+    for (const o of list) {
+      let dx = mx - o.x;
+      if (this.wrapX) dx -= Math.round(dx / w) * w;
+      best = Math.min(best, Math.hypot(dx, my - o.y));
+    }
+    return best;
   }
 
   /** Distance from map point (mx, my) to the nearest river (exact within RIVER_NEAR; beyond it
@@ -817,15 +918,30 @@ function subdivide(pts, step) {
   return out;
 }
 
-/** One round of Chaikin corner cutting (keeps the end points). */
-function chaikin(pts) {
-  if (pts.length < 3) return pts;
+/** A line of plot corners with its turns rounded: each on an arc from the middle of one edge to the
+ *  middle of the next (half a plot's radius round a square turn); the end points stay. */
+function rounded(pts) {
   const out = [pts[0]];
-  for (let i = 0; i + 1 < pts.length; i++) {
-    const a = pts[i], b = pts[i + 1];
-    out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+  for (let i = 1; i + 1 < pts.length; i++) {
+    const [px, py] = pts[i];
+    // Half the edge in, and half the edge out.
+    const ax = (px - pts[i - 1][0]) / 2, ay = (py - pts[i - 1][1]) / 2;
+    const bx = (pts[i + 1][0] - px) / 2, by = (pts[i + 1][1] - py) / 2;
+    if (ax === bx && ay === by) {
+      out.push([px, py]);
+      continue;
+    }
+    // The arc's centre lies across the turn from the corner.
+    const cx = px - ax + bx, cy = py - ay + by;
+    const S = 10;
+    // (Two turns in a row share the middle of the edge between them.)
+    const [lx, ly] = out[out.length - 1];
+    for (let k = Math.hypot(lx - px + ax, ly - py + ay) < 1e-9 ? 1 : 0; k <= S; k++) {
+      const a = (k / S) * (Math.PI / 2), c = Math.cos(a), s = Math.sin(a);
+      out.push([cx - bx * c + ax * s, cy - by * c + ay * s]);
+    }
   }
-  out.push(pts[pts.length - 1]);
+  if (pts.length > 1) out.push(pts[pts.length - 1]);
   return out;
 }
 
@@ -844,7 +960,7 @@ function meander(pts) {
     tx /= l;
     ty /= l;
     const ends = smoothstep(0, 0.6, Math.min(along[i], total - along[i]));
-    const o = ends * (0.075 * noise2(p[0] * 0.9 + 0.5, p[1] * 0.9 - 0.5) + 0.025 * noise2(p[0] * 2.1 - 2.5, p[1] * 2.1 + 1.5));
+    const o = ends * (0.055 * noise2(p[0] * 0.9 + 0.5, p[1] * 0.9 - 0.5) + 0.015 * noise2(p[0] * 2.1 - 2.5, p[1] * 2.1 + 1.5));
     return [p[0] - ty * o, p[1] + tx * o];
   });
 }

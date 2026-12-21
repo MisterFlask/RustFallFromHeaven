@@ -106,7 +106,7 @@ function cityCard(atlas, city) {
 /** Fit the painting between the banks. At a river on both sides keep enough space for a
  *  readable skyline. Leave room on the left for the garrison where the plot allows it. */
 function cityFoot(world, x, y, width) {
-  const inset = (u) => world.riverCells.size ? Math.min(0.12, Math.max(0, RIVER_HALF - world.riverDist(x + u, y + 0.5))) : 0;
+  const inset = (u) => world.riverCells.size ? Math.min(0.18, Math.max(0, RIVER_HALF - world.riverDist(x + u, y + 0.5))) : 0;
   const left = -0.5 + inset(0), right = 0.5 - inset(1);
   width *= right - left;
   const dx = clamp(0.06, left + width / 2, right - width / 2);
@@ -951,7 +951,7 @@ function dressShores(world, map, atlas, env, list) {
         const along = roll.range(-0.29, 0.29);
         const mx = x + 0.5 + 0.28 * dx + along * dy;
         const my = y + 0.5 + 0.28 * dy + along * dx;
-        if (world.shoreAt(mx, my) >= -0.012 || (world.riverCells.size && world.riverDist(mx, my) < 0.32)) continue;
+        if (world.shoreAt(mx, my) >= -0.012 || (world.riverCells.size && world.riverDist(mx, my) < RIVER_BANK)) continue;
         place("shore_reef", mx, my, SEA + 0.004, roll.range(0.55, 1.0), roll);
         break;
       }
@@ -983,7 +983,8 @@ function dressShores(world, map, atlas, env, list) {
             const off = -s / (Math.hypot(world.shoreAt(mx + e, my) - s, world.shoreAt(mx, my + e) - s) / e || 1);
             // Keep gaps between groups of rocks so that the sand shows.
             const cluster = noise2(mx * 3.4 + 5.0, my * 3.4 + 1.5);
-            if (off > 0.03 && off < 0.155 && r() < (cluster > 0 ? 0.41 : 0.12)) {
+            // (None under a river's mouth, where its water falls.)
+            if (off > 0.03 && off < 0.155 && !(river && world.riverDist(mx, my) < RIVER_HALF) && r() < (cluster > 0 ? 0.41 : 0.12)) {
               // (Their feet just over the water's level: a card cut by the water's plane would
               // wear its foam in a straight bar.)
               place("shore", mx, my, SEA + 0.003, FINE * r.range(0.65, 1.08), r);

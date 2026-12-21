@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import * as St from "../app/state.js";
 import { buildMap } from "../../r3d-lab/scenes.js";
-import { World, KIND, SCARP, CLIFF_FOOT } from "../app/r3d/world.js";
+import { World, KIND, SCARP, CLIFF_FOOT, RIVER_BANK } from "../app/r3d/world.js";
 import { buildChunk, TerrainMeshes, CHUNK, RES, LOW_RES } from "../app/r3d/terrain.js";
 import { CLIFF } from "../app/r3d/hd2d/config.js";
 
@@ -108,7 +108,7 @@ test("a scarp gives way to a river", () => {
   const w = new World(buildMap(data, rows, { rivers: bits }), { cliff: CLIFF });
   for (let x = 2.05; x < 3; x += 0.1) {
     for (let y = 1.75; y < 2.3; y += 0.05) {
-      if (w.riverDist(x, y) > 0.3) continue;
+      if (w.riverDist(x, y) > RIVER_BANK) continue;
       w.heightAt(x, y);
       assert.ok(w.hCrown - w.hLand < 1e-6, `no step over the river's channel at ${x}, ${y}`);
     }
