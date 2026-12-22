@@ -1882,8 +1882,8 @@ log's conclusion is that if anything an expert waits longer. No civilization ove
 
 **Playing it well.** This is the Mercurians' answer to the Infernals, Armageddon's horsemen and the undead armies of the Sheaim, Calabim and Ashen Veil. Cast it when those units are massed, ideally the turn your angels counterattack the wounded survivors. It does not distinguish friend from foe: an ally's skeleton army or your own vassal's demons suffer too. Cast at an ordinary war against living enemies, it does nothing.
 
-**AI: Directed.** The ritual is started once FfH's condition holds: at war with two civilization
-teams (`world_spells::ready`). The AI does not count the demons and undead it would hit, or whose
+**AI: Directed.** The ritual is started at war with a civilization (`world_spells::expert_moment`; FfH
+waited for two such wars at once). The AI does not count the demons and undead it would hit, or whose
 they are. docs/AI.md's group-D diagnosis suggests casting it only when the enemy's demons and undead
 outweigh ours and the neutrals'; that is not implemented. Basium is a hero army unit
 (`production::role_ok`, Hero role). No civilization override (`civs/mercurians.rs` only disbands an
@@ -1915,7 +1915,7 @@ about turn 320, and in the development leave-one-out it was worth +141 share at 
 **AI: Directed.** The generic ritual building (`world_rituals.rs`) builds it, only while the Luchuirp own 4 or more golems (`world_rituals::civ_gate`).
 
 ### Hyborem's Whisper (`SPELL_HYBOREMS_WHISPER`)
-*World spell, Infernals · with each completion of Ritual: Hyborem's Whisper (cost 150) · only Hyborem · Malevolent Designs · needs three non-capital Ashen Veil cities owned by others · AI weight 300*
+*World spell, Infernals · with each completion of Ritual: Hyborem's Whisper (cost 150) · only Hyborem · Way of the Wicked · needs three non-capital Ashen Veil cities owned by others · AI weight 300*
 
 **What it does.** It fires an event that lets the Infernals take one of the three best cities of
 other players that hold the Ashen Veil and are not capitals. The cities are ranked by population
@@ -1964,8 +1964,8 @@ handles settlements).
 
 **Playing it well.** A last stand. Dozens of defenders of defense 100 in forest at once will break an invasion of your heartland. The price is permanent: Ancient Forests do not regrow, and the elves' forest economy suffers. Cast it only when cities would otherwise fall, never as part of an offensive: Treants move one plot a turn and vanish after five.
 
-**AI: Directed.** The ritual is started once FfH's condition holds: at war with two civilization
-teams (`world_spells::ready`). That came late, around turn 420, and in 19 of 64 games. A moment of
+**AI: Directed.** The ritual is started at war with a civilization (`world_spells::expert_moment`; FfH
+waited for two such wars at once, which held in 2 of 30 games). A moment of
 its own, while units still cast it, (a city in peril with 6 or more of our forests near) fired
 during the elves' own offensives and lost: wins 37.5% -> 28.1% fresh (docs/AI_LOG.md, "World spells
 at moments of their own"). The Treants are army units (default AI `UNITAI_ATTACK`,
@@ -2065,8 +2065,8 @@ timing. No civilization override (`civs/balseraphs.rs` is Loki's).
 
 **Playing it well.** A lockout against an invasion: cast it when an enemy stack is about to take your cities. It throws them out, and you get 30 turns to rebuild or to fight on their soil. It also clears out missionaries, explorers and pillagers. The enemy can still bombard and attack from outside your borders, and a war you are winning anyway gains nothing from it.
 
-**AI: Directed.** The ritual is started once FfH's condition holds: at war with two civilization
-teams (`world_spells::ready`), cast in 27 of 64 games around turn 420. Both a hold for an invasion
+**AI: Directed.** The ritual is started at war with a civilization (`world_spells::expert_moment`; FfH
+waited for two such wars at once, which held in 2 of 22 games). Both a hold for an invasion
 (`civs/elohim.rs`) and a moment of its own (a city in peril in a civilization war) were tried, and
 the measured effect was within noise (docs/AI_LOG.md). The condition does not look at whether anyone
 is actually invading.
@@ -2422,7 +2422,7 @@ feast in a small city or in your best producer.
 
 **Playing it well.** Use strong recon units (Shadows, assassins with a high attack) on rivals' great-person cities, the holy and wonder cities full of settled prophets and engineers. A success takes a rival's great person and gives it to you. A failure means war, so try it only on a rival you are ready to fight.
 
-**AI: Directed.** Having no `allow_ai` keeps it from the generic casting (`casting::castable_spells`); `civs/svartalfar.rs::kidnap` casts it as the opening of a prepared war. A lone recon unit with attack 40 or more walks (within 10 turns) into a city of the team we prepare war against that has settled great people, once the war is near (two thirds of the army the declaration waits for, or 25 turns of preparation). `kidnapper` trains the strongest such recon unit in our most productive city when we have none.
+**AI: Directed.** Having no `allow_ai` keeps it from the generic casting (`casting::castable_spells`); `civs/svartalfar.rs::kidnap` sends a lone recon unit with attack 40 or more (within 10 turns) into a city with settled great people and casts it there. The city belongs to the team we prepare war against, once the war is near (two thirds of the army the declaration waits for, or 25 turns of preparation), or, with no war on or prepared, to the weakest team no stronger than us (`kidnap_target`). `kidnapper` trains the strongest such recon unit in our most productive city when we have none.
 
 ### Mask (`SPELL_MASK`)
 *Recon spell · a recon unit of the Council of Esus · Deception · alone in its group, not cargo and carrying none · not for the AI (no `allow_ai`)*
@@ -2600,13 +2600,13 @@ Enchantment (Keen Edge), Death (a Skeleton for each unit). Then stack him with a
 **AI: Directed.** FfH values it at 0 (all Python). `casters::govannon` casts it where it teaches most: here if `magic::teach_value` is 40 or more (about a Combat I), else at the stack or city of ours (within 10 turns, on our land, no enemy in sight) worth most for the walk. With nothing worth teaching he fights as a hero.
 
 ### Wane (`SPELL_WANE`)
-*Unit spell, Sidar · a living Sidar unit of level 6 or more, not an animal, beast or immortal · up to 4 Shades · no `allow_ai`*
+*Unit spell, Sidar · a living Sidar unit of level 5 or more, not an animal, beast or immortal · up to 4 Shades · no `allow_ai`*
 
 **What it does.** The unit becomes a Shade (attack 20, defense 20; at most four per player). A Shade can join a city as a Great Bard, Sage, Merchant or Engineer specialist.
 
 **Playing it well.** Retire veterans that have outlived their usefulness into super specialists: four extra great-person specialists in your best cities. Defend those cities well, since the specialists are lost with them.
 
-**AI: Directed.** Having no `allow_ai` keeps it from the generic casting (`casting::castable_spells`); `civs/sidar.rs::wane` retires one level 6+ unit a turn, only with no war on or prepared, from one of our cities whose garrison can spare it (heroes, limited classes and casters stay). The Shade is then played as a great person (`UNITAI_SCIENTIST`).
+**AI: Directed.** Having no `allow_ai` keeps it from the generic casting (`casting::castable_spells`); `civs/sidar.rs::wane` retires one level 5+ unit a turn, only with no war on or prepared, from one of our cities whose garrison can spare it (heroes, limited classes and casters stay). The Shade is then played as a great person (`UNITAI_SCIENTIST`).
 
 ### Whiteout (`SPELL_WHITEOUT`)
 *Recon spell, Illians · an Illian Assassin on snow · caster only · AI weight 50*

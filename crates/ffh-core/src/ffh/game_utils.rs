@@ -270,9 +270,6 @@ impl Game {
         if is("PROJECT_PURGE_THE_UNFAITHFUL") && self.player_get_state_religion(owner).is_none() {
             return Some(PyCreateRefusal::NoStateReligion);
         }
-        if is("PROJECT_STIR_FROM_SLUMBER") && self.players[owner].players_killed == 0 {
-            return Some(PyCreateRefusal::NoPlayersKilled);
-        }
         if is("PROJECT_GENESIS") {
             if let Some(illians) = d.ty::<CivilizationType>("CIVILIZATION_ILLIANS").filter(|&i| self.player_get_civilization_type(owner) == Some(i)) {
                 return Some(PyCreateRefusal::Civilization(illians));

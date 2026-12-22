@@ -32,17 +32,19 @@ pub const GIVE_UP_PERMILLE: i32 = 250;
 /// threat to take the city ([`GIVE_UP_PERMILLE`]): a unit in sight that the garrison holds does
 /// not interrupt the ritual.
 pub fn locked(g: &Game, c: CityId) -> bool {
-    if g.city_ritual_in_progress(c).is_none() {
-        return false;
-    }
+    g.city_ritual_in_progress(c).is_some() && !in_danger(g, c)
+}
+
+/// Is an enemy force in reach a credible threat to take city `c` ([`GIVE_UP_PERMILLE`])?
+pub fn in_danger(g: &Game, c: CityId) -> bool {
     let city = &g.cities[c];
-    let Some(plot) = g.map.plot_xy(city.x, city.y) else { return true };
+    let Some(plot) = g.map.plot_xy(city.x, city.y) else { return false };
     // (The forecast only where a threat is in sight: it floods the enemy stacks' paths.)
     if crate::production::local_threat(g, city.owner, plot, 3) == 0 {
-        return true;
+        return false;
     }
     let hold = crate::oracle::city_holds(g, None, &mut crate::reach::Flood::default(), c);
-    !(hold.threat && hold.p_fall_reinforced >= GIVE_UP_PERMILLE)
+    hold.threat && hold.p_fall_reinforced >= GIVE_UP_PERMILLE
 }
 
 /// Once a turn: start the world ritual where and when it is worth it (module doc).

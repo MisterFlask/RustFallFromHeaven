@@ -480,5 +480,6 @@ Arena Battle; `civs/sidar.rs`: Wane; `civs/svartalfar.rs`: Kidnap; docs/PORTING.
 `production::best_project` takes a project with `ai_weight` > 0, within 40 turns, at
 `weight x 100 / (turns + 5)`, only when no building is worth building; it skips six rituals left to
 dedicated logic (Samhain, The Draw, Stir from Slumber, Bane Divine, Glory Everlasting, Purge the
-Unfaithful). The Illians build The White Hand and Stir from Slumber in their most productive city
-as soon as they can (`civs/illians.rs`).
+Unfaithful). The Illians build their rituals, from Samhain to Ascension, in their two most
+productive cities (`civs/illians.rs`), and the Sheaim and Elohim their Elegy and Hallowing once a
+game (`civs::own::first_ritual`).

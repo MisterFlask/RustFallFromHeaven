@@ -1334,9 +1334,8 @@ fn best_project(g: &Game, c: CityId) -> Option<ProjectType> {
         // Skipped because a flat weight cannot judge them: The Draw (war with every team, every
         // city halved), Samhain (barbarian Frostlings loosed on the world), Purge the Unfaithful
         // (religions stripped from our cities); Bane Divine and Glory Everlasting cost 10000. The
-        // Illians' module builds The White Hand and Stir From Slumber (`civs::illians`); nothing
-        // builds Samhain, The Draw or Purge the Unfaithful, so Ascension (which needs The Draw) is
-        // out of the AI's reach.
+        // Illians' module builds their rituals (`civs::illians`); nothing builds Purge the
+        // Unfaithful.
         if matches!(name, "PROJECT_SAMHAIN" | "PROJECT_THE_DRAW" | "PROJECT_STIR_FROM_SLUMBER" | "PROJECT_BANE_DIVINE" | "PROJECT_GLORY_EVERLASTING" | "PROJECT_PURGE_THE_UNFAITHFUL") {
             continue;
         }
@@ -1417,7 +1416,9 @@ fn role_ok(d: &GameData, info: &UnitInfo, role: Role) -> bool {
         }
         // (An animal is trained only where a building trains it: the Beast Market's, docs/CARDS.md.)
         Role::Attack | Role::CityAttack => fighter && !info.only_defensive && (has(UnitAIType::UNITAI_ATTACK) || has(UnitAIType::UNITAI_ATTACK_CITY) || info.animal) && !siege_engine(info),
-        Role::Worker => has(UnitAIType::UNITAI_WORKER) && !info.fights(),
+        // (By attack, not `fights`: the Mud Golem has Defense 20, and as a fighter it was never
+        // trained: the Luchuirp played without workers, docs/AI_LOG.md.)
+        Role::Worker => has(UnitAIType::UNITAI_WORKER) && info.attack_rating() <= 0,
         Role::Settler => has(UnitAIType::UNITAI_SETTLE) && info.found,
         Role::Hero => is_hero(d, info) && (info.attack_rating() > 0 || born_caster(d, info)),
         Role::SeaHero => is_hero(d, info) && info.attack_rating() > 0,
@@ -1923,6 +1924,19 @@ mod tests {
 
     fn trains_garrison(g: &Game, c: CityId) -> bool {
         matches!(decide(&crate::Ai::new(), g, c), Some((Choice::Train(_, UnitAIType::UNITAI_CITY_DEFENSE), _)))
+    }
+
+    /// Every civilization's worker is trained as one: the Mud Golem too, though it has a defense.
+    #[test]
+    fn every_civilization_has_a_worker_to_train() {
+        let d = ffh_data::global();
+        let class = d.t::<UnitClassType>("UNITCLASS_WORKER");
+        for civ in d.civilizations.keys().filter(|&c| d.civilizations[c].ai_playable) {
+            if let Some(u) = d.civ_unit(civ, class) {
+                assert!(role_ok(d, &d.units[u], Role::Worker), "{}: {}", d.type_name(civ), d.type_name(u));
+            }
+        }
+        assert!(!role_ok(d, &d.units[d.t::<UnitType>("UNIT_WARRIOR")], Role::Worker));
     }
 
     /// The garrison quota counts the guards (the owner's rule, docs/SIEGES.md): a city whose five

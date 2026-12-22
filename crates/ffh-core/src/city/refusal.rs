@@ -297,8 +297,6 @@ pub enum PlayerCreateRefusal {
 pub enum PyCreateRefusal {
     /// Purge the Unfaithful without a state religion.
     NoStateReligion,
-    /// Stir From Slumber before the player has destroyed a civilization.
-    NoPlayersKilled,
     /// The project is not for the civilization.
     Civilization(CivilizationType),
     /// A card ritual whose charge the city holds.

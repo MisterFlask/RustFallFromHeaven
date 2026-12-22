@@ -8,7 +8,7 @@
 //! enemy cannot attack or count it) and opens with an extra first strike; with no war by then,
 //! once it has half again the gate's 40 units, for the protection of workers and settlers.
 //!
-//! **Wane** (FfH kept it from its AI, `bAllowAI` 0, `unflagged.rs`): a living unit of level 6 or
+//! **Wane** (FfH kept it from its AI, `bAllowAI` 0, `unflagged.rs`): a living unit of level 5 or
 //! more becomes a Shade (at most 4), a great person (artist, engineer, merchant, scientist) that
 //! joins a city as a super specialist. A strong player retires veterans the army does not need
 //! while at peace: [`wane`] retires one a turn, while no war is on or prepared, from a unit in one
@@ -41,7 +41,7 @@ impl CivPlay for Sidar {
     }
 }
 
-/// Wane: one veteran (level 6+) a turn in one of our cities, at peace with no war prepared, that
+/// Wane: one veteran (of the spell's level) a turn in one of our cities, at peace with no war prepared, that
 /// the city's garrison can spare and that is no hero or unit of a limited class, retires as a
 /// Shade, which is then handled as a great person (see the module doc).
 fn wane(g: &mut Game, v: &View) {
@@ -52,7 +52,7 @@ fn wane(g: &mut Game, v: &View) {
         return;
     }
     for u in g.players[p].units.clone() {
-        if !g.units.contains(u) || g.units[u].level < 6 || !g.unit_can_cast(u, spell, false) {
+        if !g.units.contains(u) || !g.unit_can_cast(u, spell, false) {
             continue;
         }
         let info = &d.units[g.units[u].unit_type];
@@ -89,8 +89,8 @@ mod tests {
     use super::*;
     use crate::testkit::one_landmass_game_with;
 
-    /// At peace, a level-6 Archer the garrison can spare wanes into a Shade, which then acts as
-    /// a great person; a level-6 Archer the garrison needs stays.
+    /// At peace, a level-5 Archer the garrison can spare wanes into a Shade, which then acts as
+    /// a great person; one the garrison needs stays, and so does a level-4 one.
     #[test]
     fn a_spare_veteran_wanes_into_a_shade() {
         let d = ffh_data::global();
@@ -100,7 +100,7 @@ mod tests {
         crate::testkit::remove_guards(&mut g);
         let archer = d.t::<UnitType>("UNIT_ARCHER");
         let vet = g.player_init_unit(us, archer, 4, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
-        g.unit_set_level(vet, 6);
+        g.unit_set_level(vet, 4);
         let shade = d.t::<UnitClassType>("UNITCLASS_SHADE");
         let shades = |g: &Game| g.players[us].units.iter().filter(|&&u| d.units[g.units[u].unit_type].unit_class_type == Some(shade)).count();
         // Alone in the city: the garrison needs it.
@@ -111,6 +111,9 @@ mod tests {
             g.player_init_unit(us, archer, 4, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
         }
         let v = View::new(&g, us);
+        wane(&mut g, &v);
+        assert_eq!(shades(&g), 0, "level 4 is too low");
+        g.unit_set_level(vet, 5);
         wane(&mut g, &v);
         assert_eq!(shades(&g), 1, "the spare veteran became a Shade");
         let s = g.players[us].units.iter().copied().find(|&u| d.units[g.units[u].unit_type].unit_class_type == Some(shade)).unwrap();

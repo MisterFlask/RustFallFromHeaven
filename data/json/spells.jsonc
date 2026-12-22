@@ -4410,7 +4410,7 @@
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
     "civilization_prereq": "CIVILIZATION_SIDAR",
     "caster_must_be_alive": true,
-    "caster_min_level": 6,
+    "caster_min_level": 5,
     "has_casted": true,
     "convert_unit_type": "UNIT_SHADE",
     "py_requirement": "reqWane(pCaster)",

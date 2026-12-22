@@ -1,6 +1,7 @@
 //! Sheaim: both leaders are Summoner (Tebryn also Arcane), the palace gives Death, Chaos and Fire
-//! mana, and the Training Yard is blocked (no tier-3 melee). No civilization-specific play
-//! but FfH's research beelines (`tech_goals`).
+//! mana, and the Training Yard is blocked (no tier-3 melee). FfH's research beelines
+//! (`tech_goals`), and the Elegy of the Sheaim (the Armageddon counter rises by 5: Worldbreak's
+//! damage) once a game (`own::first_ritual`).
 //!
 //! Tried, not kept (round 5, commit 4f00cf1; docs/AI_LOG.md): adepts need a Mage Guild in the
 //! training city, which no AI builds (value about 0), so no Sheaim ever had a caster. Once
@@ -21,6 +22,8 @@ use ffh_core::game::Game;
 use ffh_core::ids::*;
 
 use super::CivPlay;
+use crate::production::Choice;
+use crate::Ai;
 
 pub struct Sheaim;
 
@@ -28,5 +31,9 @@ impl CivPlay for Sheaim {
     /// FfH's `AI_chooseTech` research plan (`tech_plan::goals`).
     fn tech_goals(&self, _g: &Game, _p: PlayerId) -> super::TechGoals {
         super::TechGoals { beelines: vec!["TECH_CORRUPTION_OF_SPIRIT", "TECH_NECROMANCY", "TECH_SORCERY"], ..Default::default() }
+    }
+
+    fn production(&self, _ai: &Ai, g: &Game, c: CityId, _threat: i32) -> Option<Choice> {
+        super::own::first_ritual(g, c, "PROJECT_ELEGY_OF_THE_SHEAIM")
     }
 }

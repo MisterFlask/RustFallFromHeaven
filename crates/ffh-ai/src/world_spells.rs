@@ -7,7 +7,7 @@
 //! requirements (`if pPlayer.isHuman() == False:` in `CvSpellInterface.py` `req*`); the port
 //! dropped them from the rules (docs/PORTING.md, "Changes from FFH2"), so a world spell has the
 //! same requirements for every player and the AI decides when. [`ready`] is FfH's condition, the
-//! AI's default timing, except for three spells that condition almost never let the AI cast
+//! AI's default timing, except for the spells that condition almost never let the AI cast
 //! ([`expert_moment`]): `casting::choose_spell` (the
 //! end-of-turn spell choice) and the civilizations' held casts (`civs/world_spell.rs`) cast a
 //! world spell only once it holds. A civilization can wait longer through its `spell_value`
@@ -87,13 +87,12 @@ pub fn ready_for_ritual(g: &Game, p: PlayerId, spell: SpellType) -> bool {
     }
     match w {
         World::Ardor => pl.great_people_created >= 5,
-        World::DivineRetribution | World::MarchOfTheTrees | World::Sanctuary => wars() >= 2,
         World::ForTheHorde => units(g, g.barbarian_player()) >= 60,
         World::Legends | World::Rally => pl.num_cities() >= 5,
         World::IntoTheMist => units(g, p) >= 40,
         World::ReligiousFervor => g.player_get_state_religion(p).is_some_and(|r| pl.cities.iter().filter(|&&c| g.cities[c].has_religion[r]).count() >= 5),
-        // (Decided by `expert_moment`: the reworked spell has no FfH condition.)
-        World::RagingSeas => false,
+        // (Decided by `expert_moment`.)
+        World::RagingSeas | World::MarchOfTheTrees | World::Sanctuary | World::DivineRetribution => false,
         World::Revelry => pl.total_population >= 25,
         World::VeilOfNight => units(g, p) >= 25 && wars() == 0,
         World::Warcry => units(g, p) >= 25 && wars() > 0,
@@ -108,6 +107,9 @@ pub fn ready_for_ritual(g: &Game, p: PlayerId, spell: SpellType) -> bool {
 ///   (where it goes: `lanun_khazad.rs`).
 /// - Worldbreak (every unit in a foreign city takes the Armageddon counter as damage, and cities
 ///   burn): at war with a civilization once the counter is 20. FfH waited for 50, never reached.
+/// - March of the Trees (the Ljosalfar's forests rise as Treants), Sanctuary (no enemy enters the
+///   Elohim's land) and Divine Retribution (the Mercurians'): at war with a civilization. FfH
+///   waited for two wars at once: 2 casts in 30 Ljosalfar games and 2 in 22 Elohim games.
 /// - Religious Fervor (a priest in every city of our state religion, with experience by their
 ///   number): FfH's five cities of the religion, or three that are two thirds of ours (a small
 ///   Malakim empire never had five).
@@ -117,7 +119,7 @@ fn expert_moment(g: &Game, p: PlayerId, w: World) -> Option<bool> {
     let barb = g.barbarian_team();
     let civ_war = || g.teams.keys().any(|t| t != team && t != barb && g.teams[t].alive_count > 0 && g.at_war(team, t));
     Some(match w {
-        World::RagingSeas => civ_war(),
+        World::RagingSeas | World::MarchOfTheTrees | World::Sanctuary | World::DivineRetribution => civ_war(),
         // Into the Mist (the Sidar's; `civs/sidar.rs`): for a war, or with 60 units.
         World::IntoTheMist => crate::civs::world_spell::war_or_preparing(g, p) || units(g, p) >= 60,
         World::Worldbreak => g.get_global_counter() >= 20 && civ_war(),

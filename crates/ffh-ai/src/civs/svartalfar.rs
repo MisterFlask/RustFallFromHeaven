@@ -7,12 +7,13 @@
 //!
 //! **Kidnap** (FfH kept it from its AI, `bAllowAI` 0, `unflagged.rs`): a recon unit inside a rival
 //! city takes one of the great people settled there (success: its strength x 8 %, at most 95);
-//! failing, it dies or is sent home and war breaks out with the city's owner. An expert risks it
-//! only when that war is coming anyway: [`kidnap`] sends a lone recon unit of
-//! strength 4 or more (a Hunter's 32% and up) into a city of the team we prepare a war against
-//! that has great people settled, once the war is near (our army two thirds of what the
-//! declaration waits for, `diplomacy::army_needed_for_war`, or 25 turns of preparation), and casts
-//! there; [`kidnapper`] trains the strongest recon unit for it when we have none.
+//! failing, it dies or is sent home and war breaks out with the city's owner. [`kidnap`] sends
+//! a lone recon unit of strength 4 or more (a Hunter's 32% and up) into a city with great people
+//! settled, and casts there: a city of the team we prepare a war against, once that war is near
+//! (our army two thirds of what the declaration waits for, `diplomacy::army_needed_for_war`, or 25
+//! turns of preparation: it is coming anyway); else, with no war on or prepared, of a team no
+//! stronger than us, whose war we can bear ([`kidnap_target`]). For the prepared war alone it was
+//! never cast in 47 games. [`kidnapper`] trains the strongest recon unit for it when we have none.
 
 use ffh_core::ffh::spells_a::KIDNAP_TARGETS;
 use ffh_core::game::Game;
@@ -50,18 +51,33 @@ fn settled_great_people(g: &Game, c: CityId) -> i32 {
 /// Kidnappers need this much base strength (x 8 = the success chance in percent).
 const MIN_ATTACK: i32 = 40;
 
-/// The team whose war is near enough for a Kidnap (see the module doc), if it has great people
-/// settled in a city.
+/// The team to Kidnap from (see the module doc), one with great people settled in a city we have
+/// revealed: the team whose war we prepare, once that war is near; else, with no war on or
+/// prepared, the weakest of the teams no stronger than us (not a vassal, nor our master).
 fn kidnap_target(g: &Game, p: PlayerId) -> Option<TeamId> {
     let team = g.players[p].team;
-    let target = crate::diplomacy::preparing_target(g, team)?;
-    let near = crate::diplomacy::army_size(g, p) * 3 >= crate::diplomacy::army_needed_for_war(g, p, target) * 2 || g.teams[team].ai_war_plan_state_counter[target] >= 25;
-    let any = g.player_ids().any(|o| g.players[o].alive && g.players[o].team == target && g.players[o].cities.iter().any(|&c| settled_great_people(g, c) > 0));
-    (near && any).then_some(target)
+    let holds = |t: TeamId| {
+        g.player_ids().any(|o| g.players[o].alive && g.players[o].team == t && g.players[o].cities.iter().any(|&c| g.map.plots[g.city_plot(c)].revealed[team] && settled_great_people(g, c) > 0))
+    };
+    if let Some(target) = crate::diplomacy::preparing_target(g, team) {
+        let near = crate::diplomacy::army_size(g, p) * 3 >= crate::diplomacy::army_needed_for_war(g, p, target) * 2 || g.teams[team].ai_war_plan_state_counter[target] >= 25;
+        return (near && holds(target)).then_some(target);
+    }
+    if super::world_spell::war_or_preparing(g, p) || g.team_is_a_vassal(team) {
+        return None;
+    }
+    let ours = g.team_get_power(team, true);
+    g.teams
+        .keys()
+        .filter(|&t| t != team && t != g.barbarian_team() && g.teams[t].alive_count > 0 && !g.team_is_a_vassal(t) && holds(t))
+        .map(|t| (g.team_get_power(t, true), t))
+        .filter(|&(theirs, _)| theirs <= ours)
+        .min()
+        .map(|(_, t)| t)
 }
 
-/// The strongest recon unit we can train, for a Kidnap, when the war is near, a target city has
-/// great people and no recon unit of ours is strong enough; from our most productive city.
+/// The strongest recon unit we can train, for a Kidnap, when there is a [`kidnap_target`] and no
+/// recon unit of ours is strong enough; from our most productive city.
 fn kidnapper(g: &Game, c: CityId, threat: i32) -> Option<Choice> {
     let d = g.d;
     let p = g.cities[c].owner;
@@ -81,7 +97,7 @@ fn kidnapper(g: &Game, c: CityId, threat: i32) -> Option<Choice> {
     Some(Choice::Train(u, UnitAIType::UNITAI_EXPLORE))
 }
 
-/// Kidnap as the opening of a prepared war (see the module doc). True if the unit got orders.
+/// Kidnap from a city of [`kidnap_target`]'s (see the module doc). True if the unit got orders.
 fn kidnap(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     let d = g.d;
     let p = v.p;
@@ -94,7 +110,7 @@ fn kidnap(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     let target_city = |g: &Game, q: PlotIdx| g.map.plots[q].plot_city.is_some_and(|c| g.players[g.cities[c].owner].team == target && settled_great_people(g, c) > 0);
     let here = g.unit_plot(u);
     if target_city(g, here) && g.unit_can_cast(u, spell, false) {
-        crate::trace!(g, p, "kidnap in {} (team {:?}, the war's opening)", g.cities[g.map.plots[here].plot_city.unwrap()].name, target);
+        crate::trace!(g, p, "kidnap in {} (team {:?}, settled great people)", g.cities[g.map.plots[here].plot_city.unwrap()].name, target);
         g.unit_cast(u, spell);
         return true;
     }
@@ -116,6 +132,34 @@ fn kidnap(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
 mod tests {
     use super::*;
     use crate::testkit::one_landmass_game_with;
+
+    /// At peace with no war prepared, the target is a team no stronger than us with great people
+    /// settled in a city we have revealed.
+    #[test]
+    fn a_weaker_neighbour_is_a_target_at_peace() {
+        let d = ffh_data::global();
+        let mut g = one_landmass_game_with(5, &["CIVILIZATION_SVARTALFAR", "CIVILIZATION_MALAKIM"]);
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        g.player_found(us, 4, 5);
+        g.player_found(them, 12, 5);
+        let (t0, t1) = (g.players[us].team, g.players[them].team);
+        let theirs = g.players[them].cities[0];
+        let plot = g.city_plot(theirs);
+        let shadow = d.t::<UnitType>("UNIT_SHADOW");
+        for _ in 0..6 {
+            g.player_init_unit(us, shadow, 4, 5, Some(UnitAIType::UNITAI_EXPLORE), None);
+        }
+        assert!(g.team_get_power(t1, true) <= g.team_get_power(t0, true));
+        g.plot_set_revealed(plot, t0, true, false, None, false);
+        assert_eq!(kidnap_target(&g, us), None, "nobody settled there");
+        g.city_change_free_specialist_count(theirs, d.t::<SpecialistType>("SPECIALIST_GREAT_SCIENTIST"), 1);
+        assert_eq!(kidnap_target(&g, us), Some(t1));
+        for _ in 0..12 {
+            g.player_init_unit(them, shadow, 12, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        }
+        assert!(g.team_get_power(t1, true) > g.team_get_power(t0, true));
+        assert_eq!(kidnap_target(&g, us), None, "a stronger team's war is not worth it");
+    }
 
     /// A Shadow standing in a city of the team we prepare a war against, with a great scientist
     /// settled there, kidnaps: the scientist is ours, or the attempt failed and the war is on.

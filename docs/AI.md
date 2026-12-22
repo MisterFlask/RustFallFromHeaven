@@ -466,7 +466,8 @@ a True Wonder trains only its garrison back to its founding staff (`production::
     ...; a world wonder outside the top third of our cities by production only if it is done
     within the wonder slot's 2 x cities + 1 turns, once switch `TOP_CITIES`); casters; missionaries;
     projects that do not need dedicated logic (Samhain, The Draw, Stir From Slumber, Bane Divine,
-    Glory Everlasting and Purge the Unfaithful are left to it);
+    Glory Everlasting and Purge the Unfaithful are left to it; the Illians' rituals, the Elegy and
+    the Hallowing come after the settler step, "Own content");
 11. with nothing left to build and one more unit's upkeep affordable, an elite national unit
     (the best attacker of a national class whose limit is a price: past it, the unit costs
     `NATIONAL_UNIT_OVER_LIMIT_COST_PERCENT`, docs/PORTING.md "Changes from FFH2") that the city
@@ -590,14 +591,16 @@ refused them to every AI player: the old AI could not value them. The rules no l
 - Arena Battle (Balseraphs): an Arena city with an unhappy citizen and no games running sends a
   slave, else a spare tier-1 melee or recon unit: +1 happiness for 3 turns, and the unit dies or
   gains 1-6 experience (a slave becomes a Warrior);
-- Wane (Sidar): at peace with no war prepared, one level-6+ unit a turn that its city's garrison
+- Wane (Sidar): at peace with no war prepared, one level-5+ unit a turn that its city's garrison
   can spare (not heroes, limited classes or casters, whose levels are their spheres) becomes a
   Shade, which then joins a city as a great person;
-- Kidnap (Svartalfar): a recon unit of strength 4+ goes into a city with settled great people of
-  the team we prepare a war against, once that war is near, and takes one (8% a strength point);
-  failing, it dies or goes home and the war starts, which it would anyway. The AIs settle great
-  people rarely (they discover techs), so it fires against humans more than against AIs; a test
-  covers it (`a_shadow_kidnaps_as_the_war_opens`).
+- Kidnap (Svartalfar): a recon unit of strength 4+ goes into a city with settled great people and
+  takes one (8% a strength point); failing, it dies or goes home and the war starts. The city is of
+  the team we prepare a war against, once that war is near (it would start anyway), or, since
+  2026-12-22, with no war on or prepared, of the weakest team no stronger than us. The AIs settle
+  great people rarely (they discover techs: about 5% of players hold one at turn 150), so it fires
+  against humans more than against AIs; tests cover it (`a_shadow_kidnaps_as_the_war_opens`,
+  `a_weaker_neighbour_is_a_target_at_peace`).
 
 Measured (2026-10-27, with the Khazad's vault policy, "Civilization-specific"; full games, fresh
 seeds). The four civilizations' own logic (Khazad vaults, Balseraphs' Arena, Sidar's Wane,
@@ -965,14 +968,16 @@ Working); Exploration, Mining, Calendar, Ancient Chants, Education; an early rel
 has founded yet, unless we know one of the three early religion techs or have a holy city
 (Sanitation for agnostics); Code of Laws once there are 4+ cities or maintenance takes a fifth
 of the commerce; Writing (not for `TRAIT_BARBARIAN`); Mysticism, Festivals, Cartography,
-Sailing for coastal empires; Trade, Sanitation, Currency, Construction, Taxation; the per-civ
-beelines (Amurites Bowyers/Sorcery, Ljosalfar Bowyers, Bannor Fanaticism, Calabim Bronze Working and
+Sailing for coastal empires; Trade, Sanitation, Currency, Construction, Taxation (once enough of
+them are known, the rest after the next two steps); the per-civ beelines (Amurites Bowyers/Sorcery, Ljosalfar Bowyers, Bannor Fanaticism, Calabim Bronze Working and
 Code of Laws, Hippus and Kuriotates Stirrups, Sheaim Corruption of Spirit/Necromancy/Sorcery, Sidar
 and Svartalfar Poisons and Animal Handling, Luchuirp Construction then Elementalism/Sorcery, Elohim
-and Malakim Priesthood, Iron Working for the Khazad, Clan of Embers, Doviello, Lanun, Grigori,
-Illians and Balseraphs, then Medicine for the Grigori; each civilization's in its module,
+and Malakim Priesthood, Iron Working for the Khazad, Clan of Embers, Doviello, Lanun, Grigori
+and Balseraphs, then Medicine for the Grigori, Philosophy, Priesthood, Fanaticism, Religious Law and
+Iron Working for the Illians' rituals; each civilization's in its module,
 `CivPlay::tech_goals`, with its default military tech and lore religion, so `FFH_AI_CIV_OFF` covers
-them); the magic spheres once tier 3 and economy tier 2 are reached (for the magic leaders,
+them); the nearest tech of the civilization's own units, buildings and rituals, up to 40 turns of research
+away (`civs::own::own_tech`, "Own content"; after the rest of the economy's while a beeline is open); the magic spheres once tier 3 and economy tier 2 are reached (for the magic leaders,
 `traits::arcane_path`, a sphere tech and Sorcery straight after economy tier 2). The religion is the
 first unfounded one of the player's preferences, most preferred first: the civ's own (Runes of
 Kilmorph for the Khazad, Fellowship of Leaves for the elves), the leader's favorite early and
@@ -3272,6 +3277,19 @@ AI-only `reqScorch`) or is a flavor drive (`campaign::conqueror`).
 spells and abilities are part of how it plays, so its AI uses them whether or not the games show a
 direct benefit; the win-rate gate below decides how they are used, not whether.
 
+**Own content** (`civs/own.rs`, 2026-12-22): what the data gives one civilization alone, used
+without a line of code per item. Research heads for the nearest of its own units, buildings and
+rituals, one at a time, when it is within 40 turns at its rate (`own_tech`; religious units under
+their religion only, upgrades only with a veteran to upgrade, attackers only if they hit harder than
+what its cities can train, by a third if they need a building it has not). The plan counts two
+goals, so while a hand-written beeline is open the economy's techs come before it. An own building is
+worth at least its cost back in 30 turns in a city that builds it within 20 (`building_floor`),
+unless the estimate finds it harmful (a loss of more than a hammer a turn) or the player is human. Beside it, the content that needs an order of its
+own: the Illians' ritual chain in their two best cities (`civs/illians.rs`), the Balseraphs' Freak
+Shows (`civs/balseraphs.rs`), and the Sheaim's Elegy and the Elohim's Hallowing, once a game
+(`own::first_ritual`). A test keeps every own unit, building and ritual off the techs few games
+reach (`own_content_needs_no_late_tech`). What the games showed: @@MEASURED@@
+
 **How it was measured.** `ffh stats --civ CIVILIZATION_X` forces a civilization into slot 0 (the
 leader picked by the seed; the other slots stay random and avoid it), and
 `crates/ffh-cli/scripts/civ_ab.py` plays the same seeds twice and follows that civilization only:
@@ -3546,7 +3564,8 @@ buildings among them whose effects are in the rules' code are valued (`code_effe
   Not fixed (worth a look, not yet cheap): the Luchuirp lose 6.0 Mud Golems a game to
   barbarians, the other civilizations 0.3-2.2 workers; Moroi garrisons upgraded to Brujahs
   (strength 11, defense 5) and Vampires stay garrisons (57% and 49% of their turns); research
-  never plans a path to a late unique unit (Warhorses: Hornguard, Herne, Magnadine); Govannon
+  never plans a path to a late unique unit (Warhorses: Hornguard, Herne, Magnadine; it does since
+  2026-12-22, "Own content"); Govannon
   never cast Teach Spellcasting (he does since round 7a); the Bannor train a Flagbearer in 18% of
   the games they could
   (56%), though one in a stack casts Morale every turn.
@@ -3675,7 +3694,8 @@ FfH's conditions, the AI's default timing: Legends, Rally, River of Blood and Gi
 Nantosuelta at 5 cities (Stasis, at 5 cities too, was replaced on 2026-11-11 by Frozen Passage, a
 targeted spell whose AI is above); Warcry at war with 25 units; Veil of Night at peace with 25
 units; Wild Hunt at war with 20 units; Into the Mist at 40 units; Sanctuary, March of the Trees
-and Divine Retribution at war with two teams; Raging Seas at war with a player whose fleet is worth
+and Divine Retribution at war with two teams (with one since 2026-12-22, `expert_moment`: two at
+once held in 2 of 22 Elohim games and 2 of 30 Ljosalfar games); Raging Seas at war with a player whose fleet is worth
 more than 10; Ardor at 5 great people; Revelry at 25 population; Religious Fervor with 5 cities of
 the state religion; For the Horde with 60 barbarian units; Mother Lode at 10 mines; Arcane Lacuna
 with 7 typed mana bonuses on the whole map; Worldbreak at an Armageddon counter of 50 (Hyborem's
@@ -3720,8 +3740,9 @@ threatened, with four units there, with two cities or the capital) cost the Eloh
 end on development seeds (-127 to -162, t -1.1 to -1.7; the Ljosalfar -34, t -0.3): the one-shot
 spell went on the first raid of a stronger neighbour, which the city held anyway (seed 21, turn
 141; the invasion that took nine cities came seventy turns later, where FfH's condition had cast
-it), or after cities had already fallen (seed 7). FfH's condition stays
-(docs/AI_LOG.md, "Sanctuary and March of the Trees at a losing war").
+it), or after cities had already fallen (seed 7). FfH's condition stayed until 2026-12-22
+(docs/AI_LOG.md, "Sanctuary and March of the Trees at a losing war"); the spell is no longer
+one-shot, so any war with a civilization now starts its ritual.
 
 **Moments of their own** (an experiment, not merged: `world_spells::turn`, once a turn before units
 move, commit `0e4945b`, reachable from the `fanout/ws-*` job branches; measured with the
@@ -5324,17 +5345,16 @@ decision); measurements older than that had none.
   the work list once its situation is counted: "How AI changes are checked", steps 1 and 2). What the
   audit found wrong and fixed is in docs/AI_LOG.md ("FFH2 rules the AI used wrongly").
   - *Rituals.* `production::best_project` builds a ritual with an `ai_weight` only when a city has
-    no building left, and skips Samhain, The Draw and Purge the Unfaithful, which nothing else
-    builds: Ascension needs The Draw, so the Illians never reach it. Rites of Oghma, Nature's
-    Revolt, Elegy of the Sheaim, Hallowing of the Elohim and Birthright Regained have no weight
-    and are never built, so nobody raises or lowers the Armageddon counter on purpose.
+    no building left, and skips Purge the Unfaithful, which nothing else builds. Rites of Oghma,
+    Nature's Revolt and Birthright Regained have no weight and are never built. The Illians' own,
+    the Elegy of the Sheaim and the Hallowing of the Elohim: "Own content".
   - *Great people* (`units.rs`): a technology is discovered whenever one can be; a golden age and
     joining a city come only when none can; no trade mission, no Academy or other building but a
     shrine and, for a civilization that can prepare a lifeboat, the first two stages of the Altar
     ("Victory pursuit"). A Great Commander goes to the capital and stays.
   - *Never asked for*: the draft; the great person for the first to discover a technology; lair
     exploration (an AI unit destroys a lair it enters: docs/AI_ONLY_RULES.md, A4, waits on the
-    owner); the buildings units construct other than shrines (the Freak Show, animal cages); the
+    owner); the buildings units construct other than shrines and the Freak Show (animal cages); the
     spells without `allow_ai` except the four in `unflagged.rs` (Taunt, Burning Blood, Hire Units,
     Tsunami, Promote Settlement...: docs/AI_ONLY_RULES.md, D, waits on the owner).
   - *Promotions* (`units::promotion_value`): a promotion's bonus against a unit combat, on a
@@ -5590,8 +5610,8 @@ decision); measurements older than that had none.
   of Blades Wonder-only, "Spellcasting"), and the barrage fires about 8 times a game: the casts
   that matter come at the end of the turn and in strikes. A
   lasting summon is an army unit with no plan of its own; world spells keep their own timing
-  (`world_spells.rs`), and the defensive ones (Sanctuary, March of the Trees) wait for FfH's two
-  wars: a losing war was the wrong moment without an estimate of the invasion coming
+  (`world_spells.rs`), and the defensive ones (Sanctuary, March of the Trees) start at any war with
+  a civilization: a losing war was the wrong moment without an estimate of the invasion coming
   (docs/AI_LOG.md). Civilization mechanics handled and tried: "Civilization-specific"
   and docs/AI_LOG.md (Infernal and Mercurian projects and Armageddon rituals have
   no logic; the Khazad vaults have since, `civs/khazad.rs`; the Sheaim's Planar Gates are valued by their creatures, "Cities", effects in the

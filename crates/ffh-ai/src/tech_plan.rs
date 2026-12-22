@@ -17,9 +17,12 @@
 //!    and Writing (not for TRAIT_BARBARIAN leaders);
 //! 5. Mysticism, Festivals, Cartography (City States), Sailing for coastal empires;
 //! 6. economy tier 2: Trade, Sanitation, Currency, Construction, Taxation, while fewer are known
-//!    than `AI_chooseTech`'s "economy tier 2" needs (the rest come after step 7);
+//!    than `AI_chooseTech`'s "economy tier 2" needs (the rest come after step 8);
 //! 7. the per-civ beelines of `AI_chooseTech` (`civs::tech_goals`, in each civilization's module);
-//! 8. the magic spheres (Necromancy, Elementalism, Divination, Alteration) once tier 3 military
+//! 8. the nearest tech of the civilization's own units, buildings and rituals, a piece at a time, up
+//!    to 40 turns of research away (`civs::own`); after the rest of economy tier 2 while a beeline
+//!    of step 7 is open;
+//! 9. the magic spheres (Necromancy, Elementalism, Divination, Alteration) once tier 3 military
 //!    and economy tier 2 are reached.
 //!
 //! The civilization-specific parts (the early military tech, the lore religion, the beelines) are
@@ -97,8 +100,14 @@ enum Step {
     Economy2,
     /// The civ's own beelines.
     Civ,
+    /// The nearest tech of the civ's own units, buildings and rituals, once its beelines are known
+    /// (before, it would take the second of the two goals that count from the economy: 4 of 16
+    /// Khazad knew Taxation at turn 190 instead of 11).
+    Own,
     /// Economy tier 2 techs still missing.
     Economy2Rest,
+    /// That nearest tech while a beeline is open.
+    OwnRest,
     /// The magic techs, once tier 3 military and economy tier 2 are reached.
     Magic,
     /// A magic leader's Mages: Sorcery with a sphere tech on the way, after the economy's tier 2
@@ -124,7 +133,9 @@ const ORDER: &[Step] = &[
     Step::Economy2,
     Step::ArcaneSorcery,
     Step::Civ,
+    Step::Own,
     Step::Economy2Rest,
+    Step::OwnRest,
     Step::Magic,
 ];
 
@@ -213,6 +224,14 @@ pub fn goals(g: &Game, p: PlayerId) -> Vec<Goal> {
             Step::Civ => {
                 for &t in &civ.beelines {
                     push(t, "civ");
+                }
+            }
+            Step::Own | Step::OwnRest => {
+                let open = |name: &&str| n.tech(name).is_some_and(|t| !g.team_is_has_tech(team, Some(t)) && g.player_can_ever_research(p, t));
+                if matches!(step, Step::OwnRest) || !civ.beelines.iter().any(open) {
+                    for t in crate::ext::own_techs(g, p) {
+                        push(&d.techs[t].base.type_, "own");
+                    }
                 }
             }
             Step::ArcaneSorcery => {

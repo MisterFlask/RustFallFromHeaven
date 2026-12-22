@@ -265,7 +265,6 @@ pub fn create_refusal_text(g: &Game, c: CityId, project: ProjectType, r: CreateR
             PyCreateRefusal::NoStateReligion => "Requires a state religion.".to_string(),
             PyCreateRefusal::StateReligion(r) => format!("Requires {} as state religion.", n(g, r)),
             PyCreateRefusal::NoInfernals => "Requires the Infernals in the game.".to_string(),
-            PyCreateRefusal::NoPlayersKilled => format!("Civilizations' last cities taken: {} of 1.", g.players[owner].players_killed),
             PyCreateRefusal::Civilization(civ) => format!("Not for the {}.", n(g, civ)),
             PyCreateRefusal::ChargeHeld => "This city holds its charge.".to_string(),
             PyCreateRefusal::NotCoastal { min_area } => coast_text(min_area),

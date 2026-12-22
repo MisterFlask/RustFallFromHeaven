@@ -111,6 +111,36 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **A civilization's own content needs no late tech** (2026-12-22). AI games end around turn
+  220. Of the 254 civilizations that survived 47 of them, 11% knew Warhorses 20 turns before the
+  end, 3% Blasting Powder, 2% Machinery and Mithril Weapons, under 1% Rage, Strength of Will and
+  Malevolent Designs, and none Divine Essence, Theology, Commune with Nature or Omniscience, so 33
+  unique units and heroes and three of the Illians' rituals were seldom or never used. A
+  civilization's own unit, hero or ritual behind one of these techs now needs that tech's
+  prerequisites instead (one step further down where the prerequisite is itself out of reach). The
+  units every civilization shares (Knight, Berserker, Immortal...) keep their techs, so the
+  civilization's own version comes first.
+  - *Warhorses -> Iron Working and Horseback Riding:* Magnadine, Herne, Dwarven Hornguard, Bison
+    Rider, Death Knight, Centaur Lancer, War Tortoise, Ophanim, Repentant Angel.
+  - *Machinery -> Engineering and Bowyers:* the War Machine, Clockwork Golem, Flurry.
+  - *Blasting Powder -> Engineering and Iron Working:* Teutorix, and the Dwarven Cannon, which no
+    longer needs Gunpowder (Blasting Powder reveals it).
+  - *Rage -> Fanaticism and Iron Working:* Brujah, Circle of Urd, Balor, Seraph.
+  - *Divine Essence -> Religious Law and Fanaticism:* Eurabatres and Abashi (360 -> 480 hammers),
+    Vampire Lord, Skuld, Ogre Warchief, Bone Golem, Valkyrie.
+  - *Mithril Weapons -> Iron Working and Engineering:* Verdandi, Stoneskin Ogre, Nullstone Golem.
+  - *Commune with Nature -> Feral Bond and Priesthood:* the Lizardman and Dwarven Druids.
+  - *Strength of Will -> Arcane Lore:* Luonnotar, Eater of Dreams. *Theology -> Religious Law:* High
+    Priest of Winter.
+  - *Upgrades from level 4* (level 6; the Vampire Lord 12): High Priest of Winter, Vampire Lord,
+    Skuld, Ogre Warchief, Luonnotar, Eater of Dreams, Valkyrie. Three units in 17 civilizations
+    were level 6 at turns 150 to 180.
+  - *Illian rituals:* Stir from Slumber at Fanaticism for 600 hammers (Divine Essence, 900), and it
+    no longer needs a player eliminated by the builder; The Draw at Fanaticism for 450 (Strength of
+    Will, 900); Ascension at Religious Law (Omniscience), still 1200.
+  - *Hyborem's Whisper* (the ritual): Way of the Wicked (Malevolent Designs).
+  - *Wane:* from level 5 (6). Not 4: with Apprenticeship, Conquest, a Command Post, the Form of the
+    Titan and Theocracy a new Warrior is level 4, and would be a great person for its hammers.
 - **Early-game pacing** (2026-12-17). What a civilization can build and research on its first
   turns is a choice between several openings instead of one, and the first turns are shorter:
   - *Cheaper first technologies:* Agriculture, Ancient Chants and Exploration 80 -> 50 beakers,

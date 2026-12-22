@@ -13,10 +13,11 @@
 //! - [`sea_worker`]: `workers::worker` for sea workers;
 //! - [`spell_value`]: `casting::choose_spell`, the value of each castable spell (0 or less: not
 //!   cast by the end-of-turn spell choice);
-//! - [`building_value`]: `production::building_value` (what production, research and spells use);
+//! - [`building_value`]: `production::building_value` (what production, research and spells use),
+//!   with a floor for the civilization's own buildings (`own.rs`);
 //! - [`tech_value`]: `research::tech_value`;
 //! - [`tech_goals`]: `tech_plan::goals`, the civilization's research plan (FfH's
-//!   `AI_chooseTech` beelines);
+//!   `AI_chooseTech` beelines), and after it [`own_tech`], its own content's nearest tech (`own.rs`);
 //! - [`promotion_value`]: `units::best_promotion`, the value of each promotion a unit can take;
 //! - [`civic_value`]: `empire::civic_value` (civics, the finance guard and research use it);
 //! - [`site_value`]: `sites::compute`, the value of a city site;
@@ -51,6 +52,7 @@ mod ljosalfar;
 mod luchuirp;
 mod malakim;
 mod mercurians;
+mod own;
 mod sheaim;
 mod sidar;
 mod svartalfar;
@@ -279,7 +281,9 @@ pub fn spell_value(g: &Game, u: UnitId, spell: SpellType, value: i32) -> i32 {
 }
 
 pub fn building_value(g: &Game, c: CityId, b: BuildingType, value: i32) -> i32 {
-    of(g, g.cities[c].owner).building_value(g, c, b, value)
+    let p = g.cities[c].owner;
+    let value = of(g, p).building_value(g, c, b, value);
+    if enabled(g, p) { own::building_floor(g, c, b, value) } else { value }
 }
 
 pub fn tech_value(g: &Game, p: PlayerId, t: TechType, value: i32) -> i32 {
@@ -374,6 +378,16 @@ pub fn unique_units(d: &GameData, civ: CivilizationType) -> &'static [UnitType] 
     })[civ.idx()]
 }
 
+/// The techs a unit needs: its own and its building's.
+fn unit_techs(d: &GameData, info: &UnitInfo) -> Vec<TechType> {
+    let mut techs: Vec<TechType> = info.prereq_and_tech.into_iter().chain(info.prereq_and_techs.iter().copied()).collect();
+    if let Some(b) = info.prereq_building {
+        techs.extend(d.buildings[b].prereq_and_tech);
+        techs.extend(d.buildings[b].prereq_and_techs.iter().flatten().copied());
+    }
+    techs
+}
+
 /// Research toward our unique units (the owner's rule: civilizations use their unique units,
 /// CLAUDE.md "AI changes"): a tech that completes the techs one of them needs (its own and its
 /// building's) is worth 1500, one of those techs before the others are in, 500. Religious units
@@ -392,11 +406,7 @@ fn unique_unit_tech_value(g: &Game, p: PlayerId, t: TechType) -> i32 {
         if info.prereq_religion.is_some_and(|r| g.player_get_state_religion(p) != Some(r)) {
             continue;
         }
-        let mut techs: Vec<TechType> = info.prereq_and_tech.into_iter().chain(info.prereq_and_techs.iter().copied()).collect();
-        if let Some(b) = info.prereq_building {
-            techs.extend(d.buildings[b].prereq_and_tech);
-            techs.extend(d.buildings[b].prereq_and_techs.iter().flatten().copied());
-        }
+        let techs = unit_techs(d, info);
         if techs.contains(&t) && crate::research::can_field(g, p, u, &techs) {
             value += if techs.iter().all(|&x| has(x)) { 1500 } else { 500 };
         }
@@ -406,6 +416,12 @@ fn unique_unit_tech_value(g: &Game, p: PlayerId, t: TechType) -> i32 {
 
 pub fn tech_goals(g: &Game, p: PlayerId) -> TechGoals {
     of(g, p).tech_goals(g, p)
+}
+
+/// The next tech toward the civilization's own content ([`own::own_tech`]; none for a civilization
+/// turned off).
+pub fn own_tech(g: &Game, p: PlayerId) -> Option<TechType> {
+    if enabled(g, p) { own::own_tech(g, p) } else { None }
 }
 
 pub fn promotion_value(g: &Game, u: UnitId, promo: PromotionType, value: i32) -> i32 {

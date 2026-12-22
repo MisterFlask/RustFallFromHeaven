@@ -14,12 +14,16 @@
 //!   experience (a slave becomes a Warrior). [`arena`] stages one in a city with an unhappy
 //!   citizen and no games running, with a slave if one is there, else the cheapest melee or recon
 //!   unit the garrison can spare (tier 1: arena fodder an expert would gamble).
+//! - **Freak Show** (+1 happiness, +2 culture, an artist's great-person point): cities cannot build
+//!   it, a Freak gives its life for it ([`freak_show`]). At peace [`show_freak`] trains a Freak in
+//!   a city without one, a city at a time.
 
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
 
 use super::CivPlay;
+use crate::production::Choice;
 use crate::units::{alive, hold, move_to};
 use crate::view::View;
 use crate::Ai;
@@ -32,7 +36,12 @@ impl CivPlay for Balseraphs {
         super::TechGoals { beelines: vec!["TECH_IRON_WORKING"], ..Default::default() }
     }
 
+    fn production(&self, _ai: &Ai, g: &Game, c: CityId, threat: i32) -> Option<Choice> {
+        show_freak(g, c, threat)
+    }
+
     fn turn(&self, _ai: &Ai, g: &mut Game, v: &mut View) {
+        freak_show(g, v);
         arena(g, v);
     }
 
@@ -125,10 +134,88 @@ fn arena(g: &mut Game, v: &View) {
     }
 }
 
+/// The units of ours in city `c`'s plot that can build a Freak Show there now.
+fn show_builders(g: &Game, p: PlayerId, c: CityId, show: BuildingType) -> Vec<UnitId> {
+    let plot = g.city_plot(c);
+    g.map.plots[plot].units.iter().copied().filter(|&u| g.units[u].owner == p && g.unit_can_construct(u, plot, Some(show), false)).collect()
+}
+
+/// Each of our cities without a Freak Show gets one from a Freak standing in it that its garrison
+/// can spare.
+fn freak_show(g: &mut Game, v: &View) {
+    let p = v.p;
+    let Some(show) = g.d.ty::<BuildingType>("BUILDING_FREAK_SHOW") else { return };
+    for c in g.players[p].cities.clone() {
+        let plot = g.city_plot(c);
+        let defenders = g.map.plots[plot].units.iter().filter(|&&u| g.units[u].owner == p && g.unit_can_defend(u, Some(plot))).count() as i32;
+        if defenders <= crate::units::garrison_quota(g, v, c) {
+            continue;
+        }
+        // (The least experienced, as the arena's fodder.)
+        let Some(u) = show_builders(g, p, c, show).into_iter().min_by_key(|&u| (g.units[u].level, g.units[u].experience, u)) else { continue };
+        crate::trace!(g, p, "{}: a Freak opens the Freak Show", g.cities[c].name);
+        g.unit_construct(u, Some(show));
+    }
+}
+
+/// Most turns a city spends on a Freak for its show.
+const SHOW_TURNS: i32 = 10;
+
+/// A Freak for city `c`'s Freak Show: at peace, unthreatened and not broke, while no other city of
+/// ours trains one and none stands ready in `c`.
+fn show_freak(g: &Game, c: CityId, threat: i32) -> Option<Choice> {
+    let d = g.d;
+    let p = g.cities[c].owner;
+    let (freak, show) = (d.ty::<UnitType>("UNIT_FREAK")?, d.ty::<BuildingType>("BUILDING_FREAK_SHOW")?);
+    if threat > 0 || g.city_num_building(c, show) > 0 || super::world_spell::war_or_preparing(g, p) || crate::production::financial_trouble(g, p) {
+        return None;
+    }
+    let class = d.units[freak].unit_class_type?;
+    if g.team_get_unit_class_making(g.players[p].team, class) > 0 || !show_builders(g, p, c, show).is_empty() {
+        return None;
+    }
+    if !g.city_can_train(c, freak, false, false, false, false) || g.city_production_turns_left_unit(c, freak, 0) > SHOW_TURNS {
+        return None;
+    }
+    crate::trace!(g, p, "{}: a Freak for its Freak Show", g.cities[c].name);
+    Some(Choice::Train(freak, UnitAIType::UNITAI_CITY_COUNTER))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::testkit::one_landmass_game_with;
+
+    /// A city whose garrison can spare a Freak turns it into a Freak Show, once; a city without a
+    /// show and without a Freak asks for one.
+    #[test]
+    fn a_spare_freak_opens_a_freak_show() {
+        let d = ffh_data::global();
+        let mut g = one_landmass_game_with(9, &["CIVILIZATION_BALSERAPHS", "CIVILIZATION_MALAKIM"]);
+        let us = PlayerId(0);
+        g.player_found(us, 4, 5);
+        let c = g.players[us].cities[0];
+        let show = d.t::<BuildingType>("BUILDING_FREAK_SHOW");
+        let freak = d.t::<UnitType>("UNIT_FREAK");
+        g.team_set_has_tech(g.players[us].team, d.t::<TechType>("TECH_FESTIVALS"), true, Some(us), false, false);
+        g.city_set_population(c, 8);
+        if g.city_production_turns_left_unit(c, freak, 0) <= SHOW_TURNS {
+            assert_eq!(show_freak(&g, c, 0), Some(Choice::Train(freak, UnitAIType::UNITAI_CITY_COUNTER)));
+        }
+        assert_eq!(show_freak(&g, c, 1), None, "not under threat");
+        for _ in 0..4 {
+            g.player_init_unit(us, freak, 4, 5, Some(UnitAIType::UNITAI_CITY_COUNTER), None);
+        }
+        assert_eq!(show_freak(&g, c, 0), None, "one stands ready");
+        let freaks = |g: &Game| g.players[us].units.iter().filter(|&&u| g.units[u].unit_type == freak && !g.units[u].death_delay).count();
+        let v = View::new(&g, us);
+        freak_show(&mut g, &v);
+        assert_eq!((g.city_num_building(c, show), freaks(&g)), (1, 3));
+        let v = View::new(&g, us);
+        freak_show(&mut g, &v);
+        assert_eq!((g.city_num_building(c, show), freaks(&g)), (1, 3), "one show a city");
+        assert_eq!(show_freak(&g, c, 0), None);
+    }
 
     /// An Arena city with an unhappy citizen sends its spare Warrior into the arena (the city
     /// gets its games: the happiness timer); a content city does not.

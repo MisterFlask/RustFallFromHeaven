@@ -204,6 +204,14 @@ pub use crate::civs::TechGoals;
 /// civilization's beelines, early military tech and lore religion.
 const TECH_GOALS: &[fn(&Game, PlayerId) -> TechGoals] = &[crate::civs::tech_goals];
 
+/// Techs a research plan heads for after its beelines (`tech_plan::Step::Own`), most urgent first.
+const OWN_TECHS: &[fn(&Game, PlayerId) -> Option<TechType>] = &[crate::civs::own_tech];
+
+/// [`OWN_TECHS`] for player `p`, in list order.
+pub fn own_techs(g: &Game, p: PlayerId) -> Vec<TechType> {
+    OWN_TECHS.iter().filter_map(|f| f(g, p)).collect()
+}
+
 /// [`TECH_GOALS`] for player `p`, merged: the first early military tech and religion given, every
 /// beeline in list order.
 pub fn tech_goals(g: &Game, p: PlayerId) -> TechGoals {

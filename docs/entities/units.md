@@ -41,13 +41,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ## Settlers, workers and constructs
 
 ### Bone Golem (`UNIT_BONE_GOLEM`)
-*Construct, tier 4 · 360 hammers · HP 90, attack 130, defense 130, 1 move · Divine Essence, a Sculptor's Studio (the Luchuirp Training Yard) and Ivory · Luchuirp only, replaces the Immortal · national unit, 4 at most*
+*Construct, tier 4 · 360 hammers · HP 90, attack 130, defense 130, 1 move · Religious Law, Fanaticism, a Sculptor's Studio (the Luchuirp Training Yard) and Ivory · Luchuirp only, replaces the Immortal · national unit, 4 at most*
 
 **What it does.** The Luchuirp Immortal, but trainable: where everyone else must promote a unit to level 6 and upgrade it, the Luchuirp build golems of attack and defense 130 outright: HP 90, two cells of a formation (large), armor 4 and 50% less damage from arcane units. It is immortal (reborn in the capital at 75% damage whenever it dies, as long as a capital stands) and starts with Cannibalize (+10 hit points healed after each win over a living unit) and Golem: immune to death and poison, immune to fear, slow healing (-10 in friendly land, -5 in neutral), and with no unit combat it can never take promotions. Nothing can upgrade into it.
 
 **Playing it well.** Four unkillable golems are the spearhead of a late Luchuirp army: put them in the front row against the strongest squad, accept the loss, and walk them back from the capital. Since they never level, their deaths cost nothing but time; keep Ivory secured, because without it no more can be built. A reborn golem comes back at 75% damage and heals slowly, so it sits out several turns: rotate the four rather than throwing them all in at once.
 
-**AI: Valued.** A Defense and Attack fighter (`production::role_ok`), scored by its attack and defense ratings (`best_unit`), the Ivory and Studio checked by the rules' `city_can_train`; research counts Divine Essence as a Luchuirp unique-unit tech (`civs::unique_unit_tech_value`, 1500 when it completes the unit). It fights in the stacks and operations (`military::army`, `campaign.rs`) or garrisons. Immortality is not in its power, nor in the battle forecasts its attacks are decided on (`forecast.rs`), but the rules apply it on their own.
+**AI: Valued.** A Defense and Attack fighter (`production::role_ok`), scored by its attack and defense ratings (`best_unit`), the Ivory and Studio checked by the rules' `city_can_train`; research heads for its techs as the Luchuirp's own content (`civs::own::own_tech`). It fights in the stacks and operations (`military::army`, `campaign.rs`) or garrisons. Immortality is not in its power, nor in the battle forecasts its attacks are decided on (`forecast.rs`), but the rules apply it on their own.
 
 ### Caravan (`UNIT_CARAVAN`)
 *Civilian, tier 1 · 60 hammers · HP 60, attack 0, defense 30, 1 move · Cartography, no building · this game's, not FFH2's · every civilization*
@@ -59,9 +59,9 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Directed.** `caravans.rs` (docs/AI.md, "Caravans"): on plan turns, with a route slot free and a plan that repays the Caravan within `REPAY_TURNS` (one hammer for one commerce), it puts a Caravan first in the origin's queue (or a safe stand-in city), then establishes the best offer by what the route pays us (`caravans::worth`, cargo by premium: `choose_cargo`), replacing its least-paying route when a new one pays `REPLACE_FACTOR` times as much. Caravans in a route are left alone by every AI loop; enemy caravans are hunt and warship targets, and units of hidden nationality raid them (`caravans::raid`).
 
 ### Clockwork Golem (`UNIT_CLOCKWORK_GOLEM`)
-*Construct, tier 4 · 360 hammers · HP 90, attack 150, defense 90, 1 move, collateral 40 (up to 4 units, to 20%) · Machinery and a Sculptor's Studio · Luchuirp only, replaces the Berserker · national unit, 4 at most*
+*Construct, tier 4 · 360 hammers · HP 90, attack 150, defense 90, 1 move, collateral 40 (up to 4 units, to 20%) · Engineering, Bowyers and a Sculptor's Studio · Luchuirp only, replaces the Berserker · national unit, 4 at most*
 
-**What it does.** The Luchuirp Berserker: harder-hitting (attack 150 against 110, defense 90, HP 90, two cells as a large unit) and on Machinery instead of Rage. In a battle its front-row strikes cleave (they also hit the front unit of each lane beside the target), its hits from the other rows splash the target's neighbours for half a hit (never below 80% of their HP), it deals 25% more damage to melee units, and its hits grow over the battle (110%, 130%, then 150% from the third pass). It is a Golem (no promotions, slow healing, immune to death, poison and fear) and cannot be upgraded into.
+**What it does.** The Luchuirp Berserker: harder-hitting (attack 150 against 110, defense 90, HP 90, two cells as a large unit) and on Engineering and Bowyers instead of Rage. In a battle its front-row strikes cleave (they also hit the front unit of each lane beside the target), its hits from the other rows splash the target's neighbours for half a hit (never below 80% of their HP), it deals 25% more damage to melee units, and its hits grow over the battle (110%, 130%, then 150% from the third pass). It is a Golem (no promotions, slow healing, immune to death, poison and fear) and cannot be upgraded into.
 
 **Playing it well.** Put it in the front row of the squad that attacks the strongest stack or the best-defended city: its cleave and splash soften the enemy line for the Iron Golems beside it. Its defense of 90 makes it a poor defender, so it travels with Nullstone or Iron Golems. Four is the cap; spend them on full enemy squads, not on lone units.
 
@@ -104,7 +104,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** The Worker role (`production::role_ok`; `best_unit` scores workers by 100 + work rate per turn, so the golem's 150 counts) at the first-worker and worker-quota steps of `production::decide`; it works through `workers::worker` and flees danger (`workers::refuge`). That cities grow while it builds is not weighed. Measured: the Luchuirp lose 6.0 Mud Golems a game to barbarians, against 0.3-2.2 workers for the other civilizations (docs/AI.md, "Unique units in play"), a gap noted there as not fixed.
 
 ### Nullstone Golem (`UNIT_NULLSTONE_GOLEM`)
-*Construct, tier 4 · 240 hammers · HP 90, attack 130, defense 130, 1 move · Mithril Weapons and a Sculptor's Studio, 25% faster with Marble · Luchuirp only, replaces the Phalanx · national unit, 4 at most*
+*Construct, tier 4 · 240 hammers · HP 90, attack 130, defense 130, 1 move · Iron Working, Engineering and a Sculptor's Studio, 25% faster with Marble · Luchuirp only, replaces the Phalanx · national unit, 4 at most*
 
 **What it does.** The Luchuirp Phalanx, built for defense: attack and defense 130, HP 90 and two cells (large), armor 3, Formation, a magic defense of 520 (battle spells barely scratch it), Magic Immune (no spell on the map affects it, and it resists cold, death, fire and lightning damage by half) and the Golem traits (no promotions, slow healing, immune to death, poison and fear). It loses the Phalanx's city attack bonus.
 
@@ -160,7 +160,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** Trained for the Defense and Attack roles (`production::role_ok`), scored by attack per hammer (`best_unit`); the Training Yard comes through `production::enabler_building` (attack 40 against the Warrior's 30 is exactly the third more it asks for). It fights in stacks and siege operations (`military::army`, `campaign.rs`), or garrisons when trained as a defender; Warriors are upgraded into it when the rules allow and gold suffices (`units::upkeep`). The weapon promotions are not counted in its power.
 
 ### Balor (`UNIT_BALOR`)
-*Melee, tier 4 · 240 hammers · HP 60, attack 70 +40 unholy, defense 30, 1 move · Rage and a Training Yard · Infernal only, replaces the Berserker · national unit, 4 at most*
+*Melee, tier 4 · 240 hammers · HP 60, attack 70 +40 unholy, defense 30, 1 move · Fanaticism, Iron Working and a Training Yard · Infernal only, replaces the Berserker · national unit, 4 at most*
 
 **What it does.** The Infernal's Berserker has no collateral damage; instead it is a demon (immune to death, poison, unholy damage and fear; holy damage hurts it 25% more) with Resist Fire and Stigmata, which adds half the Armageddon counter to its attack and defense as a percentage. Its 40 unholy attack on top of 70 makes it a 110-attack striker that holy and unholy resistances blunt; like the Berserker its front-row strikes cleave, it deals 25% more damage to melee units, and its hits grow over the battle (110%, 130%, 150%). An Ashen Veil Profane calls one into each of its battles (Summon Balor, a bound summon), an Infernal Grimoire may release a barbarian one, and exploring a lair may raise one as a barbarian monster once the counter passes 40.
 
@@ -214,7 +214,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Partial.** Its `UnitAIs` (`CITY_COUNTER`, `COUNTER`, `RESERVE`) give it only the Defense role (`production::role_ok`), so it is trained as a garrison, never as an attacker; Lanun Swordsmen become Boarding Parties by `units::upkeep`. Nothing looks for ships to board: a ship is attacked only when it happens to be next to the unit and the odds clear the bar of a garrison (`units::attack_adjacent`, 80%) or of a stack (`military::best_adjacent`). The warships' logic (`warships.rs`) plays ships only.
 
 ### Brujah (`UNIT_BRUJAH`)
-*Melee, tier 4 · 240 hammers · HP 60, attack 110, defense 50, 1 move, collateral 40 (4 units, to 20%) · Rage and a Training Yard · Calabim only, replaces the Berserker · national unit, 4 at most*
+*Melee, tier 4 · 240 hammers · HP 60, attack 110, defense 50, 1 move, collateral 40 (4 units, to 20%) · Fanaticism, Iron Working and a Training Yard · Calabim only, replaces the Berserker · national unit, 4 at most*
 
 **What it does.** A Berserker that is also a vampire: the same sheet, cleave and splash, plus Body I, Channeling I-II, Death I and the Vampire promotion (+10% attack, defense and magic defense, faster healing). It can Feast (in a Calabim city of size 3+, a citizen dies and it gains population - 2 experience), Feed on Bloodpets, Gift Vampirism to level 6+ units on its plot and cast Raise Skeleton; Body I gives the units on its tile the Haste aura. With magic 0 it has no spell rows, so it casts Body I's Quicken once as its innate charm as the battle opens (docs/ENGAGEMENTS.md, "Battle spells": since 2026-12-10 a unit with no spell rows casts its innate spell once as the battle opens, its damage at 15% of its attack as magic).
 
@@ -232,11 +232,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** Defense and Attack roles by attack per hammer (`production::best_unit`), the Training Yard from `production::enabler_building`; the army's and the siege operation's main attacker (`campaign::army_choice`, CityAttack at war). Axemen and Swordsmen are upgraded into it (`units::upkeep`), and its own upgrade is the best by power when the rules allow it (an attacker's by attack: a Berserker or, at level 6, an Immortal, 110, before a Phalanx, 90; a garrison's by city defense: the Phalanx's 130 first). The +25% against melee is not counted.
 
 ### Circle of Urd (`UNIT_CIRCLE_OF_URD`)
-*Melee, tier 4 · 240 hammers · HP 60, attack 110, defense 50, 1 move, collateral 40 (4 units, to 20%) · Rage, no building · Doviello only, replaces the Berserker · national unit, 4 at most*
+*Melee, tier 4 · 240 hammers · HP 60, attack 110, defense 50, 1 move, collateral 40 (4 units, to 20%) · Fanaticism, Iron Working, no building · Doviello only, replaces the Berserker · national unit, 4 at most*
 
 **What it does.** The Doviello Berserker: identical in battle (sheet, cleave, splash), but it needs no Training Yard.
 
-**Playing it well.** As the Berserker: the front-row opener of a late Doviello army, trainable in any city once Rage is in.
+**Playing it well.** As the Berserker: the front-row opener of a late Doviello army, trainable in any city once its techs are in.
 
 **AI: Valued.** As the Berserker (`production::role_ok`: Defense, Attack, Siege; its collateral counted in the force estimate, `combat_sim::simulate`).
 
@@ -358,11 +358,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** Defense and Attack roles (`production::role_ok`), by attack squared per turn (`best_unit`, where its 80 outweighs its price); the Training Yard through `production::enabler_building`; the Warrens that double it are valued by `code_effects.rs` (the copy effect). It fights in the army and siege operations (`campaign.rs`) and upgrades by power (`units::upkeep`: the Stoneskin Ogre, 140, first).
 
 ### Ogre Warchief (`UNIT_OGRE_WARCHIEF`)
-*Melee, tier 4 · 240 hammers · HP 60, attack 110, defense 110, 1 move · Divine Essence and a Training Yard · by upgrade only, from a level-6 unit · Clan of Embers (and the barbarians), replaces the Immortal · national unit, 4 at most*
+*Melee, tier 4 · 240 hammers · HP 60, attack 110, defense 110, 1 move · Religious Law, Fanaticism and a Training Yard · by upgrade only, from a level-4 unit · Clan of Embers (and the barbarians), replaces the Immortal · national unit, 4 at most*
 
 **What it does.** The Clan's Immortal: attack and defense 110, armor 4 and 50% less damage from arcane units, reborn in the capital at 75% damage whenever it dies.
 
-**Playing it well.** As the Immortal, with 20 more defense: make the Clan's best level-6 Ogres Warchiefs and use them where losing a unit is otherwise unacceptable.
+**Playing it well.** As the Immortal, with 20 more defense: make the Clan's best level-4 Ogres Warchiefs and use them where losing a unit is otherwise unacceptable.
 
 **AI: Incidental.** Only by upgrade (`units::upkeep`), where the Stoneskin Ogre (140) outranks it by power when the rules allow; immortality is not counted.
 
@@ -394,7 +394,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** Defense and Attack roles (`production::best_unit`). Blinding Light, Wonder-only, is worth 0 to the AI. Seeing invisible units is not weighed anywhere.
 
 ### Repentant Angel (`UNIT_REPENTANT_ANGEL`)
-*Melee, tier 4 · 300 hammers · HP 90, attack 150 +40 holy, defense 150, 3 moves · Warhorses · by upgrade only, from a level-3 Angel · Mercurians only · national unit, 4 at most*
+*Melee, tier 4 · 300 hammers · HP 90, attack 150 +40 holy, defense 150, 3 moves · Iron Working, Horseback Riding · by upgrade only, from a level-3 Angel · Mercurians only · national unit, 4 at most*
 
 **What it does.** A three-move angel (not alive: immune to fear; resists holy and poison fully, death by half): attack 150 plus 40 holy, defense 150, HP 90, two cells (large), armor 3. It pays for its repentance: each time it defeats a living unit while its attack rating is above 50, it loses 50 attack and 50 defense for good. It can sacrifice itself for research at a Pyre of the Seraphic.
 
@@ -403,11 +403,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Incidental.** Only by upgrade from Angels (`units::upkeep`, which picks it over the Valkyrie by power: attack 190 with holy against 90). The loss against living units is not weighed, so it fights whatever the army fights; Sacrifice is `allow_ai` off.
 
 ### Skuld (`UNIT_SKULD`)
-*Melee, tier 4 · 240 hammers · HP 60, attack 90, defense 90, 1 move · Divine Essence, no building · by upgrade only, from a level-6 unit · Doviello only, replaces the Immortal · national unit, 4 at most*
+*Melee, tier 4 · 240 hammers · HP 60, attack 90, defense 90, 1 move · Religious Law, Fanaticism, no building · by upgrade only, from a level-4 unit · Doviello only, replaces the Immortal · national unit, 4 at most*
 
 **What it does.** The Doviello Immortal, needing no Training Yard: attack and defense 90, armor 4 and 50% less damage from arcane units, reborn in the capital at 75% damage when it dies.
 
-**Playing it well.** As the Immortal: turn the Doviello's best level-6 Battlemasters into Skulds when promotions matter more than raw attack.
+**Playing it well.** As the Immortal: turn the Doviello's best level-4 Battlemasters into Skulds when promotions matter more than raw attack.
 
 **AI: Incidental.** Only by upgrade (`units::upkeep`), where the Circle of Urd (attack 110) and, for a garrison, the Verdandi (defense 120) outrank it by power when the rules allow.
 
@@ -430,7 +430,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** Defense and Attack roles (`production::best_unit`); the Upgrade to Battlemaster is cast by FfH's terms at the end of a turn (positive: worth gained 300, 320 for the gold, `ai_weight` 100; `casting::ffh_value`). A gold reserve for these upgrade spells was tried and lost: fewer Sons of Asena (docs/AI_LOG.md, "Doviello").
 
 ### Stoneskin Ogre (`UNIT_STONESKIN_OGRE`)
-*Melee, tier 4 · 240 hammers · HP 60, attack 140, defense 140, 1 move, +25% city attack · Mithril Weapons and a Training Yard · Clan of Embers (and the barbarians), replaces the Phalanx · national unit, 4 at most*
+*Melee, tier 4 · 240 hammers · HP 60, attack 140, defense 140, 1 move, +25% city attack · Iron Working, Engineering and a Training Yard · Clan of Embers (and the barbarians), replaces the Phalanx · national unit, 4 at most*
 
 **What it does.** The Clan's Phalanx, stronger (attack and defense 140, armor 3, Formation), and starting with Stoneskin (+20 defense, +3 first strikes, which are +6 speed in a battle, half damage from every damage type) until its first victory removes it.
 
@@ -457,13 +457,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** As the Axeman (`production::role_ok`, `best_unit`, `enabler_building`, `units::upkeep`).
 
 ### Valkyrie (`UNIT_VALKYRIE`)
-*Melee, tier 4 · 10 hammers · HP 60, attack 60 +30 holy, defense 60, 1 move · Divine Essence · by upgrade only, from a level-6 Angel · Mercurians only · national unit, 4 at most*
+*Melee, tier 4 · 10 hammers · HP 60, attack 60 +30 holy, defense 60, 1 move · Religious Law, Fanaticism · by upgrade only, from a level-4 Angel · Mercurians only · national unit, 4 at most*
 
 **What it does.** An immortal angel (reborn in the capital at 75% damage): attack 60 plus 30 holy, defense 60, the Angel race, and Sacrifice at a Pyre of the Seraphic. Its 10-hammer cost makes the upgrade nearly free.
 
 **Playing it well.** An undying stack defender: put a Valkyrie in the field stacks to absorb the first attacks, every turn, at no lasting cost.
 
-**AI: Incidental.** Only by upgrade (`units::upkeep`), where the Repentant Angel (attack 150 plus 40 holy) outranks it whenever the rules allow both, so an Angel becomes a Valkyrie only when Warhorses is missing or four Repentant Angels exist. Immortality is not counted; Sacrifice is `allow_ai` off.
+**AI: Incidental.** Only by upgrade (`units::upkeep`), where the Repentant Angel (attack 150 plus 40 holy) outranks it whenever the rules allow both, so an Angel becomes a Valkyrie only when the Angel's techs are missing or four Repentant Angels exist. Immortality is not counted; Sacrifice is `allow_ai` off.
 
 ### Vampire (`UNIT_VAMPIRE`)
 *Melee, tier 3 · 180 hammers · HP 60, attack 50, defense 50, 1 move · Bronze Working and a Governor's Manor · Calabim only, replaces the Champion*
@@ -475,16 +475,16 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** The Calabim research Bronze Working and Code of Laws and prioritize a first Governor's Manor. A safe city trains a Vampire if the empire can afford one and has none in service or in training. A Moroi upgrade also fills this need. The rules put every new Vampire on `UNITAI_FEASTING`, which no part of the AI plays; `civs::calabim::turn` puts it back on `UNITAI_ATTACK`. Feast and Gift Vampirism are valued by `civs::calabim` (Feast only above the happy cap and below 30 experience), Raise Skeleton by `magic.rs` (Haste is an aura). Vampires spent 49% of their turns in garrisons (docs/AI.md, "Unique units in play").
 
 ### Vampire Lord (`UNIT_VAMPIRE_LORD`)
-*Melee, tier 4 · 240 hammers · HP 60, attack 90, defense 90, 1 move · Divine Essence and a Training Yard · by upgrade only, from a level-12 unit · Calabim only, replaces the Immortal · national unit, 4 at most*
+*Melee, tier 4 · 240 hammers · HP 60, attack 90, defense 90, 1 move · Religious Law, Fanaticism and a Training Yard · by upgrade only, from a level-4 unit · Calabim only, replaces the Immortal · national unit, 4 at most*
 
 **What it does.** An immortal vampire (reborn in the capital at 75% damage; attack and defense 90, armor 4, 50% less damage from arcane units) with Channeling III and Mind I added to the Vampire's spells, so it can also cast Inspiration (a city gets +2 research and +1 Sage point).
 
-**Playing it well.** The end of a Feasting career: a level-12 vampire becomes an undying caster-warrior that leads every assault.
+**Playing it well.** The end of a Feasting career: a level-4 vampire becomes an undying caster-warrior that leads every assault.
 
-**AI: Incidental.** Only by upgrade at level 12 (`units::upkeep`), where the Brujah (attack 110 against its 90, no level needed) outranks it, so a Vampire may become a Brujah long before level 12. Its spells are cast as the Vampire's are (`civs::calabim`, `magic.rs`; Inspiration as a city spell, a quarter of the building's value, `magic::turn_value`).
+**AI: Incidental.** Only by upgrade from level 4 (`units::upkeep`), where the Brujah (attack 110 against its 90, no level needed) outranks it. Its spells are cast as the Vampire's are (`civs::calabim`, `magic.rs`; Inspiration as a city spell, a quarter of the building's value, `magic::turn_value`).
 
 ### Verdandi (`UNIT_VERDANDI`)
-*Melee, tier 4 · 240 hammers · HP 60, attack 120, defense 120, 1 move, +25% city attack · Mithril Weapons, no building · Doviello only, replaces the Phalanx · national unit, 4 at most*
+*Melee, tier 4 · 240 hammers · HP 60, attack 120, defense 120, 1 move, +25% city attack · Iron Working, Engineering, no building · Doviello only, replaces the Phalanx · national unit, 4 at most*
 
 **What it does.** The Doviello Phalanx, needing no Training Yard.
 
@@ -549,13 +549,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Incidental.** The AI almost never trains it: it passes only the Defense role, where the Amurite Archer (412 for 60 hammers) beats it (330 for 120). It comes by the upgrade of Archers when neither a Crossbowman slot nor a Horse Archer is open (`units::upkeep` ranks the upgrades by city defense: 1072, 528, then 330).
 
 ### Flurry (`UNIT_FLURRY`)
-*Archery, tier 4 · 240 hammers · HP 40, attack 120, defense 72, 2 moves, 1 first strike, Blitz · Machinery and an Archery Range · national unit (4) · Ljosalfar (replaces the Crossbowman)*
+*Archery, tier 4 · 240 hammers · HP 40, attack 120, defense 72, 2 moves, 1 first strike, Blitz · Engineering, Bowyers and an Archery Range · national unit (4) · Ljosalfar (replaces the Crossbowman)*
 
 **What it does.** The elven crossbowman is a strike unit, not a defender: attack 120 (defense 72), armor-piercing shots with 75% more damage to mounted units, 2 moves, a first strike, defensive strikes (40% for 20%), and Blitz from birth, so it can fight a second battle in a turn. It has no city defense bonus.
 
 **Playing it well.** The clean-up unit: after an Archmage or catapults have wounded a stack, Flurries in the back row of a squad fight it twice in a turn, and their 2 moves let them strike from a forest two plots away and stay safe. Keep it with the stack, take Marksman or Fusillade (the Ljosalfar's favored careers), and do not waste it as a city garrison.
 
-**AI: Partial.** Production sees its attack: it passes Defense and Attack/CityAttack (`role_ok`), with an Attack power of 1650 (attack, the second move, the first strike), among the highest of its time, and it fights as an army unit (`military::army`, `campaign.rs`). Blitz is not used: the strike takes each attacker once (`campaign::strike_forecast`: `made_attack` filters it out; only a city assault's further battles reuse it), and letting Blitz units attack again in a strike measured flat (civs/hippus.rs, docs/AI_LOG.md "Hippus Blitz units"). Research values Machinery for it twice: as a unique unit (`civs::unique_unit_tech_value`) and, since 2026-12-19, as a specialist (`research::unlocks`).
+**AI: Partial.** Production sees its attack: it passes Defense and Attack/CityAttack (`role_ok`), with an Attack power of 1650 (attack, the second move, the first strike), among the highest of its time, and it fights as an army unit (`military::army`, `campaign.rs`). Blitz is not used: the strike takes each attacker once (`campaign::strike_forecast`: `made_attack` filters it out; only a city assault's further battles reuse it), and letting Blitz units attack again in a strike measured flat (civs/hippus.rs, docs/AI_LOG.md "Hippus Blitz units"). Research heads for its techs as the Ljosalfar's own content (`civs::own::own_tech`) and values them as a specialist's (`research::unlocks`).
 
 ### Javelin Thrower (`UNIT_JAVELIN_THROWER`)
 *Archery, tier 2 · 90 hammers · HP 40, attack 40, defense 24, 1 move, 1 first strike, +25% city and hills defense · Archery, no building · Doviello and Illians (replaces the Archer)*
@@ -605,13 +605,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ## Mounted
 
 ### Bison Rider (`UNIT_BISON_RIDER`)
-*Mounted, tier 4 · 240 hammers · HP 50, attack 132, defense 80, 2 moves, 35% withdrawal · Warhorses and a Stable, no resource · national unit (4, the Knight class) · Doviello (replaces the Knight)*
+*Mounted, tier 4 · 240 hammers · HP 50, attack 132, defense 80, 2 moves, 35% withdrawal · Iron Working, Horseback Riding and a Stable, no resource · national unit (4, the Knight class) · Doviello (replaces the Knight)*
 
 **What it does.** The Doviello knight trades a move for raw strength: attack 132 and defense 80 against the Knight's 121/56 and 3 moves, with the Knight's trampling charge from the front row (+50% where flanking works; the hit also strikes the unit behind its target), 50% more damage to arcane, disciple and siege units and 25% more to archers, with the same 35% withdrawal and bronze, iron and mithril weapons. It needs no horses, gets no defensive bonuses, and nothing upgrades out of it.
 
 **Playing it well.** The Doviello's late shock troops: the strongest of the knight class at 2 moves, it breaks Longbowmen in the open and survives counterattacks better than any knight thanks to its defense of 80. Put the four in your main siege stack with a catapult or two; their withdrawal keeps them alive against cities they cannot quite crack.
 
-**AI: Valued.** It passes Defense and Attack/CityAttack (`production::role_ok`: `UNITAI_ATTACK`), with an Attack power of 1938 (attack, the second move, the withdrawal: `production::best_unit`) and 1320 against cities, the Doviello's best field unit. Its Stable (`PrereqBuilding`) comes only through `production::enabler_building` (the Stable has nothing else the generic value reads), so it appears once a city's best attacker is under three quarters of its attack; earlier attempts to build Stables for it never fired because research had not reached Warhorses (civs/doviello.rs, docs/AI_LOG.md). Research values Warhorses for it as a unique unit (`civs::unique_unit_tech_value`) and as a specialist (`research::unlocks`), not among the mass recruits (`research::unit_available` leaves national units out). It fights as an army unit (`military::army`, `campaign.rs`); its withdrawal is played by the battle forecasts its attacks are decided on.
+**AI: Valued.** It passes Defense and Attack/CityAttack (`production::role_ok`: `UNITAI_ATTACK`), with an Attack power of 1938 (attack, the second move, the withdrawal: `production::best_unit`) and 1320 against cities, the Doviello's best field unit. Its Stable (`PrereqBuilding`) comes only through `production::enabler_building` (the Stable has nothing else the generic value reads), so it appears once a city's best attacker is under three quarters of its attack; earlier attempts to build Stables for it never fired because research had not reached its tech, then Warhorses (civs/doviello.rs, docs/AI_LOG.md). Research heads for its techs as the Doviello's own content (`civs::own::own_tech`) and values them as a specialist's (`research::unlocks`), not among the mass recruits (`research::unit_available` leaves national units out). It fights as an army unit (`military::army`, `campaign.rs`); its withdrawal is played by the battle forecasts its attacks are decided on.
 
 ### Boar Rider (`UNIT_BOAR_RIDER`)
 *Mounted, tier 2 · 60 hammers · HP 50, attack 44, defense 32, 2 moves, 25% withdrawal, +40% against archery units · Horseback Riding, a Stable and Pig in the city · Luchuirp and Khazad (replaces the Horseman)*
@@ -659,13 +659,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Partial.** Defense and Attack/CityAttack (`role_ok`); Attack power 928 for 100 hammers, which competes with the Centaur's 742 for 60 until Stirrups and then loses to the Centaur Archer (1225 for 150), so it is trained in a short window. Sprint is `allow_ai` off. It fights as an army unit; the field logic does not keep its defense of 24 out of reach of counterattacks.
 
 ### Centaur Lancer (`UNIT_CENTAUR_LANCER`)
-*Mounted, tier 4 · 240 hammers · HP 50, attack 121, defense 56, 3 moves, 35% withdrawal · Warhorses, no building or resource · national unit (4, the Knight class) · Kuriotates (replaces the Knight)*
+*Mounted, tier 4 · 240 hammers · HP 50, attack 121, defense 56, 3 moves, 35% withdrawal · Iron Working, Horseback Riding, no building or resource · national unit (4, the Knight class) · Kuriotates (replaces the Knight)*
 
 **What it does.** The Kuriotate knight: the Knight's attack 121 and defense 56, trampling charge, 3 moves and 35% withdrawal, without Stable or horses, with Sprint and the Centaur race (which keeps defensive bonuses).
 
 **Playing it well.** As the Knight: the best general-purpose unit of the late game. Four of them with Sprint reach and hit any target within four plots, and they defend themselves better than knights since they keep terrain bonuses.
 
-**AI: Partial.** Its attack is valued: Attack power 2132 for 240 hammers (`best_unit`), among the best of the Kuriotates, trained in any city since nothing gates it, and research gets to Warhorses for it as a unique unit (`civs::unique_unit_tech_value`) and as a specialist (`research::unlocks`). It fights as an army unit. Sprint is `allow_ai` off.
+**AI: Partial.** Its attack is valued: Attack power 2132 for 240 hammers (`best_unit`), among the best of the Kuriotates, trained in any city since nothing gates it, and research heads for its techs as the Kuriotates' own content (`civs::own::own_tech`). It fights as an army unit. Sprint is `allow_ai` off.
 
 ### Chariot (`UNIT_CHARIOT`)
 *Mounted, tier 2 · 100 hammers · HP 50, attack 55, defense 24, 3 moves, 25% withdrawal, -25% attacking into jungle or forest · Trade, Construction, a Siege Workshop and Horse or Nightmare · every civilization but the Kuriotates, Ljosalfar and Svartalfar*
@@ -677,22 +677,22 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Incidental.** It passes Defense and Attack/CityAttack (`role_ok`), but its Attack power (928 for 100 hammers) loses per hammer to the Horseman (816 for 60) and then to the Horse Archer (1225 for 150), which need only a Stable. So it is trained only in a city that has a Siege Workshop (from `campaign::siege_building` or `production::enabler_building`) and horses but no Stable; where both buildings stand, the Horseman is the better buy until the Chariot and Horse Archer make it obsolete (`city_all_upgrades_available`), and then the Horse Archer wins. As an upgrade it is taken only when the stronger Champion or Horse Archer is not available (`units::upkeep`). It fights as an army unit.
 
 ### Death Knight (`UNIT_DEATH_KNIGHT`)
-*Mounted, tier 4 · 240 hammers · HP 50, attack 88 +20 death +20 unholy, defense 32 +2 unholy, 3 moves, 35% withdrawal · Warhorses, a Stable and Horse or Nightmare · national unit (4, the Knight class) · Infernal (replaces the Knight)*
+*Mounted, tier 4 · 240 hammers · HP 50, attack 88 +20 death +20 unholy, defense 32 +2 unholy, 3 moves, 35% withdrawal · Iron Working, Horseback Riding, a Stable and Horse or Nightmare · national unit (4, the Knight class) · Infernal (replaces the Knight)*
 
 **What it does.** The Infernal knight: attack 88 plus 20 death and 20 unholy (which demons and the undead resist), defense 32, a trampling charge, 3 moves, 35% withdrawal, and free Channeling I and II, Death I and the Demon race. It casts Raise Skeleton (a permanent Skeleton, every turn). Its career is a mounted unit's, so it never reaches Death II or another sphere.
 
 **Playing it well.** A caster that rides with the army: raise a skeleton each turn on the march and put the skeletons in the front row of the first squad at a city to soak its guards' hits and defensive strikes. Its defense of 32 makes it fragile in the open, so keep it in the stack, and remember that undead and demons resist its death and unholy damage.
 
-**AI: Valued.** The strongest Attack-role power of its class (2256: attack 128 with the damage types, the moves, the withdrawal), so the Infernals train their four wherever a Stable stands (`production::enabler_building`), and research gets to Warhorses for it as a unique unit (`civs::unique_unit_tech_value`). In the field it is an army unit that also casts: Raise Skeleton is a modelled lasting summon (`magic::summon_value`: worth its attack rating while at war or in danger), cast at the end of every such turn, and the skeletons fight in the stacks it raises them in.
+**AI: Valued.** The strongest Attack-role power of its class (2256: attack 128 with the damage types, the moves, the withdrawal), so the Infernals train their four wherever a Stable stands (`production::enabler_building`), and research heads for its techs as the Infernals' own content (`civs::own::own_tech`). In the field it is an army unit that also casts: Raise Skeleton is a modelled lasting summon (`magic::summon_value`: worth its attack rating while at war or in danger), cast at the end of every such turn, and the skeletons fight in the stacks it raises them in.
 
 ### Dwarven Hornguard (`UNIT_HORNGUARD`)
-*Mounted, tier 4 · 240 hammers · HP 50, attack 132, defense 64, 2 moves, 35% withdrawal · Warhorses and a Stable, no resource · national unit (4, the Knight class) · Luchuirp and Khazad (replaces the Knight)*
+*Mounted, tier 4 · 240 hammers · HP 50, attack 132, defense 64, 2 moves, 35% withdrawal · Iron Working, Horseback Riding and a Stable, no resource · national unit (4, the Knight class) · Luchuirp and Khazad (replaces the Knight)*
 
 **What it does.** The dwarven knight on a rhinoceros: slower than the Knight (2 moves) but stronger (attack 132, defense 64), with its trampling charge, 35% withdrawal, mithril weapons and the Dwarven race (double moves on hills). It needs no horses.
 
 **Playing it well.** The dwarves' best attacker until their late units: hills make up for the lost move, and attack 132 with withdrawal cracks Longbowmen. Four of them lead the siege stack behind Dwarven Cannons or Trebuchets.
 
-**AI: Valued.** Attack power 1938 for 240 hammers (`best_unit`), the Khazad's and Luchuirp's best field attacker. Its Stable (`PrereqBuilding`) is built by `production::enabler_building` (`production::unit_building` reads `PrereqBuilding`, and the comment there names the Hornguard), and research reaches Warhorses for it as a unique unit (`civs::unique_unit_tech_value`, which counts the Stable's techs too). Before both, no Hornguard was ever trained: a Khazad-only Stable rule got none because research never valued Warhorses (civs/khazad.rs, docs/AI_LOG.md "Siege Workshop and Stable for the Khazad"). It fights as an army unit (`military::army`, `campaign.rs`).
+**AI: Valued.** Attack power 1938 for 240 hammers (`best_unit`), the Khazad's and Luchuirp's best field attacker. Its Stable (`PrereqBuilding`) is built by `production::enabler_building` (`production::unit_building` reads `PrereqBuilding`, and the comment there names the Hornguard), and research heads for its techs, the Stable's included, as the civilization's own content (`civs::own::own_tech`). Before both, no Hornguard was ever trained: a Khazad-only Stable rule got none because research never valued its tech, then Warhorses (civs/khazad.rs, docs/AI_LOG.md "Siege Workshop and Stable for the Khazad"). It fights as an army unit (`military::army`, `campaign.rs`).
 
 ### Fyrdwell (`UNIT_FYRDWELL`)
 *Mounted, tier 3 · 150 hammers · HP 50, attack 66, defense 48, 3 moves, 1 first strike, immune to first strikes, 25% withdrawal · Stirrups, Archery, a Stable and Deer in the city · Ljosalfar (replaces the Horse Archer)*
@@ -776,7 +776,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Incidental.** The AI cannot train it (minimum level 1; `city_can_train`). It appears only when a Satyr or an event's Hunter captures an Elephant and `units::upkeep` upgrades it when gold allows. The captured animal keeps its `UNITAI_ANIMAL` type (captures are created with the default AI, upgrades keep the AI type), so the War Elephant moves as an animal (`units::barbarian`: attacks what it beats at 50%, else hunts or wanders), never in the army.
 
 ### War Tortoise (`UNIT_WAR_TORTOISE`)
-*Mounted, tier 4 · 240 hammers · HP 75, attack 121, defense 152, 1 move, +50% against mounted units · Warhorses and a Siege Workshop · national unit (4, the Knight class) · Lanun (replaces the Knight)*
+*Mounted, tier 4 · 240 hammers · HP 75, attack 121, defense 152, 1 move, +50% against mounted units · Iron Working, Horseback Riding and a Siege Workshop · national unit (4, the Knight class) · Lanun (replaces the Knight)*
 
 **What it does.** The Lanun knight is a walking fortress: attack 121, defense 152 on 75 HP, a trampling charge, 1 move, +50% against mounted units, Water Walking (it crosses water), and no defensive bonuses. It needs a Siege Workshop and no horses.
 
@@ -1023,7 +1023,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Directed.** As the Cannon: the siege role only (`production::siege_engine`), asked for by `campaign::army_choice` and the siege step of `production::decide`, the Siege Workshop from `campaign::siege_building`, bombardment and strike order in `campaign.rs`. Measured: before `PrereqBuilding` buildings counted, no Siege Workshop was ever built and no civilization had a catapult; after, every civilization fielded them (docs/AI.md, "Unique units").
 
 ### Dwarven Cannon (`UNIT_DWARVEN_CANNON`)
-*Siege, tier 4 · 180 hammers · HP 40, attack 100, defense 42, 1 move, withdraws 25%, collateral 100 (up to 7 units, to 60%), bombards 30% a turn · Blasting Powder, a Siege Workshop and Gunpowder · Khazad only, replaces the Cannon*
+*Siege, tier 4 · 180 hammers · HP 40, attack 100, defense 42, 1 move, withdraws 25%, collateral 100 (up to 7 units, to 60%), bombards 30% a turn · Engineering, Iron Working and a Siege Workshop · Khazad only, replaces the Cannon*
 
 **What it does.** The Khazad Cannon: stronger (attack 100, defense 42) and the fastest bombard in the game, 30% of each guard's HP a turn, ignoring the walls' bombard defence.
 
@@ -1070,13 +1070,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Incidental.** No production role takes it (its `min_level` keeps `city_can_train` from it, and its default `UNITAI_RESERVE` would make it an army unit). The AI gets one only when a Mage of level 6 is upgraded by `units::upkeep` (the best upgrade by power, when gold leaves the reserve). An upgraded unit keeps its AI type, so an Archmage that was a trained caster keeps its caster's role: it moves as a caster and casts by `magic.rs`; its spheres reach the third rank by themselves. Research can pick Strength of Will for it since 2026-12-19: `research::unlocks` values a unit made only by upgrade for each veteran that could become it, where a city could field it, Reagents included. Nothing seeks Reagents for it, and few Mages reach level 6, so it still comes rarely and late.
 
 ### Eater of Dreams (`UNIT_EATER_OF_DREAMS`)
-*Arcane, tier 4 · 240 hammers · HP 35, attack 50, defense 25, 1 move, work rate 400 · Strength of Will, Reagents, level 6 (upgrade only) · Sheaim, replaces the Archmage · national unit, 4 at most · Channeling I-III free*
+*Arcane, tier 4 · 240 hammers · HP 35, attack 50, defense 25, 1 move, work rate 400 · Arcane Lore, Reagents, level 4 (upgrade only) · Sheaim, replaces the Archmage · national unit, 4 at most · Channeling I-III free*
 
 **What it does.** The Sheaim Archmage: everything the Archmage has (speed 3 against 4), plus Consume Soul, cast in one of its own cities: the city loses a citizen and the Eater regains its spell for the turn (it removes the "has cast" mark), so a big city lets it cast two map spells a turn.
 
 **Playing it well.** Park it in a large Sheaim city near the front and turn surplus population into extra map spells (a second Raise Skeleton, say) when a war needs them, or use it as an ordinary archmage in the field. Population is the price, so feed it from a city at its happiness or health cap.
 
-**AI: Incidental.** As the Archmage: reached only by upgrading a level-6 caster (`units::upkeep`), then a caster like any other. Consume Soul has `allow_ai` off, so ffh-ai never casts it (`casting::castable_spells`): the AI's Eater never sacrifices population for a second cast. The Sheaim have no logic of their own (`civs/sheaim.rs` is a stub); their Adepts come from the caster corps (see the Adept), the larger one their Arcane and Summoner leaders keep.
+**AI: Incidental.** As the Archmage: reached only by upgrading a level-4 caster (`units::upkeep`), then a caster like any other. Consume Soul has `allow_ai` off, so ffh-ai never casts it (`casting::castable_spells`): the AI's Eater never sacrifices population for a second cast. The Sheaim have no logic of their own (`civs/sheaim.rs` is a stub); their Adepts come from the caster corps (see the Adept), the larger one their Arcane and Summoner leaders keep.
 
 ### Illusionist (`UNIT_ILLUSIONIST`)
 *Arcane, tier 3 · 120 hammers · HP 35, attack 40, defense 20, 1 move, work rate 300 · Sorcery, level 4 (upgrade only) · Svartalfar, replaces the Mage · Channeling I-II and Illusionist free; upgrades to the Archmage*
@@ -1190,7 +1190,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** It passes the Attack role (`UNITAI_ATTACK` in `UnitAIs`; its default `EXPLORE` keeps it out of Defense) and is scored by power per hammer with its moves (`production::best_unit`), which suits an attack-80, 2-move unit; the Grove comes through `production::enabler_building` when the Druid is a third stronger than the city's best attacker. Trained as an attacker it fights as an army unit (`military::army`, `campaign.rs`). Entangle is valued by `magic.rs` (immobility on enemies that can attack, `magic::reached_value`) at the end of the turn and before strikes; Treetop Defense only by its `ai_weight` of 10 when nothing else is worth casting (`casting::ffh_value`). Its peak movement and village bonus are not used on purpose.
 
 ### Druid (`UNIT_LIZARDMAN_DRUID`)
-*Disciple, tier 4 · 240 hammers · HP 35, attack 80, defense 40, 2 moves, -20% city attack · Commune with Nature, a Grove, Neutral alignment · Clan of Embers (and the barbarians), replaces the Druid · national unit, 4 at most · Channeling I-III, Lizardman, Medic I, Nature I free*
+*Disciple, tier 4 · 240 hammers · HP 35, attack 80, defense 40, 2 moves, -20% city attack · Feral Bond, Priesthood, a Grove, Neutral alignment · Clan of Embers (and the barbarians), replaces the Druid · national unit, 4 at most · Channeling I-III, Lizardman, Medic I, Nature I free*
 
 **What it does.** The Clan's Druid: the Druid's body and Nature magic with the Lizardman race (amphibious, crosses rivers freely, +10% attack and defense and double moves in marsh, 10% poison resistance), but without Entangle (which only `UNIT_DRUID` casts); Treetop Defense remains.
 
@@ -1199,7 +1199,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** As the Druid: the Attack role and `enabler_building`'s Grove, an army unit, Treetop Defense by its weight of 10, sphere spells by `magic.rs`.
 
 ### Dwarven Druid (`UNIT_DWARVEN_DRUID`)
-*Disciple, tier 4 · 240 hammers · HP 35, attack 80, defense 40, 2 moves, -20% city attack · Commune with Nature, a Grove, Neutral alignment · Luchuirp and Khazad, replaces the Druid · national unit, 4 at most · Channeling I-III, Dwarven, Earth I, Medic I free*
+*Disciple, tier 4 · 240 hammers · HP 35, attack 80, defense 40, 2 moves, -20% city attack · Feral Bond, Priesthood, a Grove, Neutral alignment · Luchuirp and Khazad, replaces the Druid · national unit, 4 at most · Channeling I-III, Dwarven, Earth I, Medic I free*
 
 **What it does.** The dwarves' Druid commands earth instead of nature: Earth I instead of Nature I (+1 Earth affinity), the Dwarven race (double moves in hills, 25% poison resistance), and two spells of its own: Crush (the plot within 2 that holds the most enemy units and no one else takes 50 physical damage on each unit, to at most 75%) and Wall of Stone (a city building, +25% defense and 25 bombard defense, kept only while a caster who can cast it stays in the city).
 
@@ -1235,13 +1235,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Incidental.** Reached only from a level-6 Priest of Leaves (`units::upkeep`), and that upgrade takes the strongest target by power, so a Druid, Paladin or Eidolon of the same priest wins when one is available. Once it exists it casts by `magic.rs`: Heal on its hurt stack (`Py::Heal`), Cure Disease, Summon Tiger and Summon Treant as lasting summons while at war or with enemies about (`magic::summon_value`: attack rating / 10, x 10), Bloom by FfH's flat +10 for a feature (`casting::ffh_value`). As a garrison (the AI it inherits) it is not walked to forests to summon treants.
 
 ### High Priest of Winter (`UNIT_HIGH_PRIEST_OF_WINTER`)
-*Disciple, tier 4 · 240 hammers · HP 35, attack 60 +30 cold, defense 30, 1 move · Theology, level 6 (upgrade only) · Illians · national unit, 4 at most · Channeling I-III, Divine, Ice I, Immune to Cold, Medic I-III, Winterborn free*
+*Disciple, tier 4 · 240 hammers · HP 35, attack 60 +30 cold, defense 30, 1 move · Religious Law, level 4 (upgrade only) · Illians · national unit, 4 at most · Channeling I-III, Divine, Ice I, Immune to Cold, Medic I-III, Winterborn free*
 
 **What it does.** The Illian high priest, upgraded from the three Priests of Winter of The White Hand ritual: attack 60 with 30 cold, immune to cold, Winterborn (+10% attack and defense on snow and tundra), Medic III, and spells: Call Blizzard (moves a blizzard from a neighbouring plot onto its own, turning grassland, plains or desert there into tundra), Cure Disease and Heal. Its Ice I would open its battles with Chill, but it casts no charm (a unit casts battle spells, charms and hexes only with magic above 0, `engage_rows_of`, and its sheet's magic is 0); Slow is cast by no unit since 2026-12-08 (Wonder only).
 
 **Playing it well.** Heal your army and spread the blizzards that make Illian land deadly to others. Call Blizzard harms farmland; use it on enemy approaches, not in your own core.
 
-**AI: Incidental.** The Illians build The White Hand in their most productive city (`civs/illians.rs`); its priests are army units (their default `UNITAI_RESERVE`) and become High Priests of Winter only when one reaches level 6 and the upgrade is affordable (`units::upkeep`). Heal and Cure Disease are valued by `magic.rs` (Slow, Wonder only, is worth 0); Call Blizzard is cast by its `ai_weight` of 50 whenever a blizzard is adjacent and nothing is worth more (`casting::ffh_value`), whatever farmland it turns to tundra.
+**AI: Incidental.** The Illians build The White Hand in one of their two most productive cities (`civs/illians.rs`); its priests are army units (their default `UNITAI_RESERVE`) and become High Priests of Winter only when one reaches level 4 and the upgrade is affordable (`units::upkeep`). Heal and Cure Disease are valued by `magic.rs` (Slow, Wonder only, is worth 0); Call Blizzard is cast by its `ai_weight` of 50 whenever a blizzard is adjacent and nothing is worth more (`casting::ffh_value`), whatever farmland it turns to tundra.
 
 ### Lightbringer (`UNIT_LIGHTBRINGER`)
 *Disciple, tier 1 · 30 hammers · HP 35, attack 20, defense 10, 1 move · an Herbalist in the city, no tech · Malakim (their Mender) · Sentry free; upgrades to any of the six disciples*
@@ -1253,13 +1253,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Incidental.** As the Mender: no production step trains it (`production::back_row_unit` leaves out healers since 2026-12-05), so the Malakim have the one of their starting squad, played as an army unit and upgraded by `units::upkeep`. No fog-busting posts (tried and reverted, docs/AI_LOG.md).
 
 ### Luonnotar (`UNIT_LUONNOTAR`)
-*Disciple, tier 4 · 240 hammers · HP 35, attack 100, defense 50, 1 move · Strength of Will, level 6 (upgrade only) · Grigori, replaces the Druid · national unit, 4 at most · Channeling II-III, Inquisitor, Magic Immune, Medic I free*
+*Disciple, tier 4 · 240 hammers · HP 35, attack 100, defense 50, 1 move · Arcane Lore, level 4 (upgrade only) · Grigori, replaces the Druid · national unit, 4 at most · Channeling II-III, Inquisitor, Magic Immune, Medic I free*
 
-**What it does.** The Grigori's top disciple, upgraded from a Grigori Medic or a priest at level 6: attack 100, defense 50, +50% against disciple units, immune to magic (and half resistant to cold, death, fire and lightning damage), a healer, and Inquisition (in a city of ours or of a civilization with our state religion: removes every non-state religion that is not a holy city there, with its buildings; takes 3 turns).
+**What it does.** The Grigori's top disciple, upgraded from a Grigori Medic or a priest at level 4: attack 100, defense 50, +50% against disciple units, immune to magic (and half resistant to cold, death, fire and lightning damage), a healer, and Inquisition (in a city of ours or of a civilization with our state religion: removes every non-state religion that is not a holy city there, with its buildings; takes 3 turns).
 
 **Playing it well.** A strong, spell-proof field unit and the Grigori's religion cleaner: inquisition conquered cities to rid them of foreign temples and unrest, and use it against priest-heavy armies.
 
-**AI: Incidental.** The Grigori train Medics at war (`civs/grigori.rs`: one per 4 attackers, at most 3, as army units), and a level-6 Medic is upgraded into the Luonnotar when gold allows (`units::upkeep`). It then fights as an army unit. Inquisition is never cast: it is an ability `magic.rs` does not model and FfH's terms give it 0 (`casting::ffh_value`).
+**AI: Incidental.** The Grigori train Medics at war (`civs/grigori.rs`: one per 4 attackers, at most 3, as army units), and a level-4 Medic is upgraded into the Luonnotar when gold allows (`units::upkeep`). It then fights as an army unit. Inquisition is never cast: it is an ability `magic.rs` does not model and FfH's terms give it 0 (`casting::ffh_value`).
 
 ### Luridus (`UNIT_HIGH_PRIEST_OF_THE_EMPYREAN`)
 *Disciple, tier 4 · 240 hammers · HP 35, attack 60 +10 fire +10 holy, defense 30, 1 holy, 1 move · Theology, Incense, the Empyrean as state religion, level 6 (upgrade only) · every civilization · national unit, 4 at most · Channeling II-III, Divine, Medic I-III free*
@@ -1529,13 +1529,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ## Heroes
 
 ### Abashi the Black Dragon (`UNIT_ABASHI`)
-*Hero (beast), tier 4 · 360 hammers · HP 90, attack 210, defense 210, 3 moves, 1 first strike · Divine Essence · Sheaim · world unit · Dragon, Magic Immune, Sentry free*
+*Hero (beast), tier 4 · 480 hammers · HP 90, attack 210, defense 210, 3 moves, 1 first strike · Religious Law, Fanaticism · Sheaim · world unit · Dragon, Magic Immune, Sentry free*
 
 **What it does.** The Sheaim dragon: attack and defense 210, 90 HP, 3 moves that ignore terrain and impassable plots, a first strike, immune to magic (and half resistant to cold, death, fire and lightning damage), +1 sight, but no defensive bonuses. Dragon gives fear (weaker units may refuse to attack it). Two abilities: Breathe Fire summons a Meteor (60 fire attack, flying, a suicide attacker with collateral damage 100 on up to 4 units, to at most 60%, and 15% bombard), and Roar is a fear attack on every enemy unit next to it (resistable; units that fail flee).
 
 **Playing it well.** A one-unit army from the late game: breathe fire on a stack or a city before it attacks, then kill the weakened defender; roar to scatter what stands next to it. Being immune to magic it ignores the enemy's spells, so only strong melee and Dragon Slayers threaten it. Do not leave it alone on open ground where several attackers can reach it.
 
-**AI: Valued.** The hero step of `production::decide` (step 7, ahead of the army and the buildings) trains it as soon as a city can, by power per hammer (`production::best_unit`, role Hero), and research gets 1500 for Divine Essence once it completes the Sheaim's unique unit (`civs::unique_unit_tech_value`). It fights as an army unit (`military::army`, the operations' forces in `campaign.rs` count heroes). Breathe Fire is an ability `magic.rs` leaves to FfH's terms: at the end of the turn it is worth the Meteor's 600 when an enemy is within the Meteor's reach (`casting::ffh_value`), and the Meteor attacks at once (`casting::summons_attack`); before a strike `magic::cast_phases` would also value the Meteor's fight, but keeps the cast for the end of the turn whenever FfH's 600 is higher. Roar (`ai_weight` 30) loses to Breathe Fire whenever both can be cast.
+**AI: Valued.** The hero step of `production::decide` (step 7, ahead of the army and the buildings) trains it as soon as a city can, by power per hammer (`production::best_unit`, role Hero), and research heads for its techs as the Sheaim's own content (`civs::own::own_tech`). It fights as an army unit (`military::army`, the operations' forces in `campaign.rs` count heroes). Breathe Fire is an ability `magic.rs` leaves to FfH's terms: at the end of the turn it is worth the Meteor's 600 when an enemy is within the Meteor's reach (`casting::ffh_value`), and the Meteor attacks at once (`casting::summons_attack`); before a strike `magic::cast_phases` would also value the Meteor's fight, but keeps the cast for the end of the turn whenever FfH's 600 is higher. Roar (`ai_weight` 30) loses to Breathe Fire whenever both can be cast.
 
 ### Adventurer (`UNIT_ADVENTURER`)
 *Hero, tier 2 · not trainable · HP 60, attack 20, defense 20, 1 move, defends only · Grigori (great people of their Adventurers' Guild, palace and tavern; a lair goody) · Hero free; upgrades to Adept, Warrior or Scout*
@@ -1664,13 +1664,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** The Illians build Stir from Slumber in their most productive city as soon as the rules allow (`civs/illians.rs`); the dragon is then an army unit (`UNITAI_HERO`). Breathe Fire and Roar as for Abashi: FfH's terms, the Meteor attacking at once.
 
 ### Eurabatres the Gold Dragon (`UNIT_EURABATRES`)
-*Hero (beast), tier 4 · 360 hammers · HP 90, attack 230, defense 230, 3 moves, 1 first strike · Divine Essence · Kuriotates · world unit · Dragon, Magic Immune, Sentry free*
+*Hero (beast), tier 4 · 480 hammers · HP 90, attack 230, defense 230, 3 moves, 1 first strike · Religious Law, Fanaticism · Kuriotates · world unit · Dragon, Magic Immune, Sentry free*
 
 **What it does.** The strongest dragon, attack and defense 230, with the dragons' movement, first strike, fear and magic immunity, Breathe Fire and Roar.
 
 **Playing it well.** As Abashi: the Kuriotates' late-game hammer; let him take the hardest defender and breathe fire on stacks.
 
-**AI: Valued.** As Abashi: the hero step trains him and research gets 1500 for Divine Essence (`civs::unique_unit_tech_value`); an army unit, Breathe Fire by FfH's terms. Docs/AI.md lists him among the unique units the base AI never used in 40 games; Divine Essence is rarely reached before games end.
+**AI: Valued.** As Abashi: the hero step trains him and research heads for his techs as the Kuriotates' own content (`civs::own::own_tech`); an army unit, Breathe Fire by FfH's terms.
 
 ### Gaelan (`UNIT_GAELAN`)
 *Hero (arcane), tier 3 · not trainable · HP 35, attack 60, defense 20, 1 move, work rate 300 · the Circle of Gaelan event · world unit · Channeling I-II, Chaos I, Hero free; upgrades to the Archmage*
@@ -1727,13 +1727,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Partial.** The hero step trains him once the Overlords are the state religion; with attack 70 he is an army unit, not a caster (`units::role_of`). His spheres are chosen by the spells they open (`magic::promotion_value`) and cast by `magic.rs`. Hastur's Razor is cast by its flat `ai_weight` of 30 whenever one of our units next to him is hurt and nothing is worth more (`casting::ffh_value`), without looking at whose damage it shares out.
 
 ### Herne (`UNIT_HERNE`)
-*Hero (mounted), tier 4 · 240 hammers · HP 50, attack 121, defense 56, 3 moves, 25% withdrawal · Warhorses · Kuriotates · world unit · Blitz, Centaur, Hero free*
+*Hero (mounted), tier 4 · 240 hammers · HP 50, attack 121, defense 56, 3 moves, 25% withdrawal · Iron Working, Horseback Riding · Kuriotates · world unit · Blitz, Centaur, Hero free*
 
 **What it does.** The Kuriotates' centaur hero: attack 121, 3 moves, Blitz (several attacks a turn), withdrawal, no defensive bonuses, bronze to mithril weapons. Sprint (Hasted and then Fatigued) is `allow_ai` off.
 
 **Playing it well.** A raider and finisher: attack two or three wounded units a turn with Blitz, withdraw from bad fights, and never leave him exposed where his defense of 56 without terrain bonuses will be attacked.
 
-**AI: Valued.** The hero step trains him, scored with his moves and withdrawal (`production::best_unit`), and research gets 1500 for Warhorses; he fights as an army unit. Blitz is not exploited: a campaign strike attacking again with Blitz units was tried and measured flat (`civs/hippus.rs`). Docs/AI.md notes research never plans a path to Warhorses for him.
+**AI: Valued.** The hero step trains him, scored with his moves and withdrawal (`production::best_unit`), and research heads for his techs as the Kuriotates' own content (`civs::own::own_tech`); he fights as an army unit. Blitz is not exploited: a campaign strike attacking again with Blitz units was tried and measured flat (`civs/hippus.rs`).
 
 ### Hyborem (`UNIT_HYBOREM`)
 *Hero (demon), tier 4 · 100 hammers · HP 90, attack 100 +20 unholy, defense 100, 2 moves · the Infernals' founding · Infernal · world unit · Demon, Gela, Hero, Loyalty, Sentry free (and Immortal at the start); +5 to the Armageddon counter*
@@ -1781,13 +1781,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** His `UNITAI_HERO` makes him a hero for production (`production::is_hero`), so the hero step trains him for 60 hammers as soon as a city can, and he fights as an army unit.
 
 ### Magnadine (`UNIT_MAGNADINE`)
-*Hero (mounted), tier 3 · 360 hammers · HP 50, attack 121, defense 88, 4 moves, 50% withdrawal · Warhorses, Horse or Nightmare · Hippus · world unit · Commando, Courage, Hero free*
+*Hero (mounted), tier 3 · 360 hammers · HP 50, attack 121, defense 88, 4 moves, 50% withdrawal · Iron Working, Horseback Riding, Horse or Nightmare · Hippus · world unit · Commando, Courage, Hero free*
 
 **What it does.** The Hippus warlord: attack 121, defense 88, 4 moves, a 50% withdrawal chance, Commando (uses enemy roads, a chance of a first strike), Courage, no defensive bonuses, bronze to mithril weapons. Hire Units (in our cities: an event to hire units, `allow_ai` off).
 
 **Playing it well.** The best raider of his time: strike deep, withdraw from bad odds, and finish wounded stacks. Hire mercenaries at the front when the war needs numbers fast.
 
-**AI: Valued.** The hero step trains him, scored with his moves and withdrawal, and research gets 1500 for Warhorses (`civs::unique_unit_tech_value`); he fights as an army unit. Hire Units is `allow_ai` off, so ffh-ai never casts it; Commando's road use is incidental.
+**AI: Valued.** The hero step trains him, scored with his moves and withdrawal, and research heads for his techs as the Hippus' own content (`civs::own::own_tech`); he fights as an army unit. Hire Units is `allow_ai` off, so ffh-ai never casts it; Commando's road use is incidental.
 
 ### Mardero (`UNIT_MARDERO`)
 *Hero (disciple), tier 4 · 240 hammers · HP 35, attack 100 +40 unholy, defense 50, 2 moves · Malevolent Designs, the Ashen Veil as state religion · every civilization · world unit; leaves a civilization without the religion · Channeling I-III, Demon, Entropy I, Hero, March, Stigmata free; +3 to the Armageddon counter*
@@ -1880,13 +1880,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** The hero step trains him once the Order is the state religion; he fights as an army unit, blesses and heals his stack by `magic.rs` (Bless before strikes and at the end of the turn, Heal on the hurt), and casts Unyielding Order as a city spell when he stands in a city. Sanctify is never cast: Python `magic.rs` does not model, and FfH's terms give it 0 (`casting::ffh_value`).
 
 ### Teutorix (`UNIT_TEUTORIX`)
-*Hero (archery), tier 4 · 180 hammers · HP 40, attack 120, defense 72, 2 moves · Blasting Powder · Malakim · world unit · Hero, Nomad free; +1 Overcouncil vote*
+*Hero (archery), tier 4 · 180 hammers · HP 40, attack 120, defense 72, 2 moves · Engineering, Iron Working · Malakim · world unit · Hero, Nomad free; +1 Overcouncil vote*
 
 **What it does.** The Malakim's siege hero: attack 120, defense 72, ignoring the defense of city buildings (`ignore_building_defense`, which now matters only to a missile's cover: in a formation battle a city's walls grow its guards and give its defenders nothing, docs/SIEGES.md), +25% attack and defense in desert, Nomad (+20% more there and double moves on desert), and a 30% chance of a defensive strike (+25% damage) on units attacking his stack.
 
 **Playing it well.** A strong back-row shooter for sieges and the field; in the desert he is nearly unbeatable. Against a walled city he fights as any shooter does, so bring siege engines for the guards.
 
-**AI: Valued.** The hero step trains him and research gets 1500 for Blasting Powder (`civs::unique_unit_tech_value`); he fights as an army unit and in the operations' strikes. His power score is his attack rating with his moves (`production::best_unit`); the battle forecast his strikes are decided on plays his rows.
+**AI: Valued.** The hero step trains him and research heads for his techs as the Malakim's own content (`civs::own::own_tech`); he fights as an army unit and in the operations' strikes. His power score is his attack rating with his moves (`production::best_unit`); the battle forecast his strikes are decided on plays his rows.
 
 ### The Black Wind (`UNIT_BLACK_WIND`)
 *Hero (ship), tier 3 · 300 hammers · 10/10, 4 moves, 20% withdrawal, carries 2 land units · Optics · Lanun · world unit · Hero, Hidden Nationality free*
@@ -1907,13 +1907,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** The hero step trains it in Kilmorph's holy city when the rules allow (1200 hammers, started once we have three cities whatever the turns); nothing drives the counter toward 70. It fights as an army unit; Earthquake is valued before strikes at 15 per enemy in the target city (`magic::py_value`), a value that does not check that the golem stands next to the city.
 
 ### The War Machine (`UNIT_WAR_MACHINE`)
-*Hero (mounted), tier 4 · 240 hammers · HP 75, attack 209, defense 152, 3 moves, 25% withdrawal · Machinery and a Siege Workshop in the city · Doviello · world unit · Hero free*
+*Hero (mounted), tier 4 · 240 hammers · HP 75, attack 209, defense 152, 3 moves, 25% withdrawal · Engineering, Bowyers and a Siege Workshop in the city · Doviello · world unit · Hero free*
 
 **What it does.** The Doviello's siege beast: attack 209, defense 152, 3 moves, withdrawal, +50% against mounted units, no defensive bonuses. It has the Hero promotion but an attacker's default AI.
 
-**Playing it well.** A mid-game battering ram that outclasses everything of its time: build a Siege Workshop for it as soon as Machinery comes and lead every Doviello offensive with it.
+**Playing it well.** A mid-game battering ram that outclasses everything of its time: build a Siege Workshop for it as soon as its techs come and lead every Doviello offensive with it.
 
-**AI: Valued.** The Hero promotion makes it a hero for production (`production::is_hero`; as an ordinary attacker it never won on cost), so the hero step trains it, but only in a city that already has a Siege Workshop: `production::enabler_building` does not build buildings for heroes, so the workshop comes from `campaign::siege_building` (for siege engines, in the most productive city, when an operation wants them). Research gets 1500 for the tech that completes it (Machinery with the workshop's techs, `civs::unique_unit_tech_value`). It fights as an army unit (`UNITAI_HERO`).
+**AI: Valued.** The Hero promotion makes it a hero for production (`production::is_hero`; as an ordinary attacker it never won on cost), so the hero step trains it, but only in a city that already has a Siege Workshop: `production::enabler_building` does not build buildings for heroes, so the workshop comes from `campaign::siege_building` (for siege engines, in the most productive city, when an operation wants them). Research heads for its techs and the workshop's as the Doviello's own content (`civs::own::own_tech`). It fights as an army unit (`UNITAI_HERO`).
 
 ### TumTum (`UNIT_TUMTUM`)
 *Hero (mounted), tier 3 · 150 hammers · HP 50, attack 132, defense 80, 3 moves · Trade · the barbarians only · world unit · Hero, Orcish, Valor free*
@@ -2902,7 +2902,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Not an AI choice.** It never appears; an AI's would be an army unit (`UNITAI_ATTACK`).
 
 ### Ophanim (`UNIT_OPHANIM`)
-*Mounted, tier 4 · upgrade only (min level 4, Warhorses, Horse or Nightmare), national limit 4 · HP 75, attack 143 +30 holy, defense 88, 2 moves, 25% withdrawal, +50% against archers · Angel, Flying · Mercurians*
+*Mounted, tier 4 · upgrade only (min level 4, Iron Working, Horseback Riding, Horse or Nightmare), national limit 4 · HP 75, attack 143 +30 holy, defense 88, 2 moves, 25% withdrawal, +50% against archers · Angel, Flying · Mercurians*
 
 **What it does.** A flying angelic chariot: it crosses water and impassable terrain, withdraws from a quarter of its losing fights, and is strong against archers.
 
@@ -2965,7 +2965,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Not an AI choice.** A barbarian ship with cargo room is a Transport for `units::role_of`, and barbarian ships play `warships::barbarian` (since 2026-11-11): it attacks a ship it beats, hunts one within reach and otherwise wanders, but never lands its skeletons. A civilization's warships attack it when they beat it (`warships::play`); the AI never opens the chest it leaves (Open Chest is `allow_ai` off).
 
 ### Seraph (`UNIT_SERAPH`)
-*Melee, tier 4 · upgrade only (min level 4, Rage), national limit 4 · HP 90, attack 140 +30 holy, defense 80, 1 move, collateral damage (40, up to 20%) · Angel, Channeling II-III, Divine, Fire I · Mercurians*
+*Melee, tier 4 · upgrade only (min level 4, Fanaticism, Iron Working), national limit 4 · HP 90, attack 140 +30 holy, defense 80, 1 move, collateral damage (40, up to 20%) · Angel, Channeling II-III, Divine, Fire I · Mercurians*
 
 **What it does.** A fire angel that attacks with collateral damage. Its Divine promotion opens a religion's priest spells only for a unit of that religion, and Angels (hence Seraphs) are created without one (`cf_gift_unit` makes them with `player_init_unit`; only trained units adopt a religion, `city/turn.rs`); Fire I without Channeling I opens no map spell; in a battle, with no spell rows, it casts Fire I's Firebolt once as its innate spell as the battle opens (docs/ENGAGEMENTS.md, "Battle spells": since 2026-12-10 a unit with no spell rows casts its innate spell once as the battle opens, its damage at 15% of its attack as magic). Its career is a melee unit's, so Fire never goes past the first rank.
 

@@ -1,0 +1,287 @@
+//! A civilization's own content, read from the data: the units, buildings and rituals no other
+//! civilization has (the owner's rule: civilizations use their unique mechanics whether or not it
+//! pays, CLAUDE.md "AI changes").
+//!
+//! - **Research** ([`own_tech`], the plan's step after the hand-written beelines,
+//!   `tech_plan::ORDER`): the own content nearest in research, one piece at a time, up to
+//!   [`RESEARCH_TURNS`] away. The score of a unique unit's tech (`civs::unique_unit_tech_value`)
+//!   counts only once the tech can be researched, so it never led down a path of several techs.
+//! - **Buildings** ([`building_floor`]): an own building is worth at least what pays its cost back
+//!   in [`PAYBACK_TURNS`]. By the generic estimate, 7 of them were never built in 47 games with the
+//!   tech in hand: Tailor, Jeweler, Cave of Ancestors, Chancel of Guardians... (docs/AI_LOG.md,
+//!   2026-12-22).
+//! - **Rituals** ([`first_ritual`]): the Sheaim's Elegy and the Elohim's Hallowing, once a game.
+
+use std::sync::OnceLock;
+
+use ffh_core::game::Game;
+use ffh_core::ids::*;
+use ffh_data::*;
+
+/// Own content further away than this many turns of research is no goal yet: the economy's techs
+/// come first (`tech_plan::Step::Economy2Rest`). Ad hoc.
+const RESEARCH_TURNS: i64 = 40;
+
+/// Turns in which an own building is taken to pay its cost back, at least. Ad hoc.
+const PAYBACK_TURNS: i32 = 30;
+/// The most turns a city spends on one (as on a building that trains better soldiers,
+/// `production::enabler_building`).
+const BUILD_TURNS: i32 = 20;
+/// One hammer a turn on `production::building_value`'s scale.
+const HAMMER: i32 = 150;
+
+/// The buildings only `civ` can build: its `PrereqCiv` buildings and its own building of a class
+/// other civilizations build another of (the Dwarven Smithy, the Governor's Manor), without its
+/// palace. Built once from the game data.
+pub fn unique_buildings(d: &GameData, civ: CivilizationType) -> &'static [BuildingType] {
+    static TABLE: OnceLock<Vec<Vec<BuildingType>>> = OnceLock::new();
+    &TABLE.get_or_init(|| {
+        let playable: Vec<CivilizationType> = d.civilizations.keys().filter(|&c| d.civilizations[c].ai_playable).collect();
+        let builds = |c: CivilizationType, b: BuildingType| {
+            let info = &d.buildings[b];
+            info.prereq_civ.map_or(true, |pc| pc == c) && info.building_class_type.is_some_and(|bc| d.civ_building(c, bc) == Some(b))
+        };
+        d.civilizations
+            .keys()
+            .map(|civ| {
+                d.buildings
+                    .keys()
+                    .filter(|&b| d.buildings[b].production_cost > 0 && !d.buildings[b].capital && builds(civ, b) && !playable.iter().any(|&o| o != civ && builds(o, b)))
+                    .collect()
+            })
+            .collect()
+    })[civ.idx()]
+}
+
+/// The least an own building of player `p`'s civilization is worth ([`PAYBACK_TURNS`]) when the
+/// estimate `value` is lower, in a city `c` that finishes it within [`BUILD_TURNS`]; one the
+/// estimate finds harmful (a loss above a hammer a turn: a Governor's Manor in an unhappy city)
+/// keeps its value, and so does everything in a human player's cities, whose governors build for
+/// the city's good. (Without the limit, small Sheaim cities built a Planar Gate, 300 hammers, for
+/// 30 turns instead of a Library.)
+pub fn building_floor(g: &Game, c: CityId, b: BuildingType, value: i32) -> i32 {
+    let p = g.cities[c].owner;
+    let floor = g.d.buildings[b].production_cost * HAMMER / PAYBACK_TURNS;
+    if value >= floor || value <= -HAMMER || g.players[p].human {
+        return value;
+    }
+    let own = g.player_get_civilization_type(p).is_some_and(|civ| unique_buildings(g.d, civ).contains(&b));
+    if own && g.city_production_turns_left_building(c, b, 0) <= BUILD_TURNS { floor } else { value }
+}
+
+/// Is `info` a common attacker (no hero, no siege engine)?
+fn attacker(d: &GameData, info: &UnitInfo) -> bool {
+    let attacks = info.unit_ai_type[UnitAIType::UNITAI_ATTACK] || info.unit_ai_type[UnitAIType::UNITAI_ATTACK_CITY];
+    attacks && info.domain_type == Some(DomainType::DOMAIN_LAND) && !crate::production::is_hero(d, info) && !crate::production::siege_engine(info)
+}
+
+/// The attack rating of the best [`attacker`] a city of `p` can train now.
+fn best_attack(g: &Game, p: PlayerId) -> i32 {
+    let mut best = 0;
+    for u in g.d.units.keys() {
+        let info = &g.d.units[u];
+        if info.attack_rating() > best && attacker(g.d, info) && g.players[p].cities.iter().any(|&c| g.city_can_train(c, u, false, false, false, false)) {
+            best = info.attack_rating();
+        }
+    }
+    best
+}
+
+/// What each piece of `p`'s own content that it could use needs: its techs, a unit's with its
+/// building's. Religious units count under their religion only, upgrades only with a veteran to
+/// upgrade (`research::can_field`), and attackers only if they hit harder than what we can train
+/// ([`best_attack`]), by a third if they need a building we have not: production builds it for no
+/// less (`production::enabler_building`). (By any gain, 6 of 16 Khazad learned Priesthood for
+/// their Druid and 3 Animal Mastery for their Myconid, and none trained one.)
+fn needs(g: &Game, p: PlayerId) -> Vec<Vec<TechType>> {
+    let d = g.d;
+    let Some(civ) = g.player_get_civilization_type(p) else { return Vec::new() };
+    let mut out: Vec<Vec<TechType>> = Vec::new();
+    let best = best_attack(g, p);
+    for &u in super::unique_units(d, civ) {
+        let info = &d.units[u];
+        let housed = crate::production::unit_building(d, civ, info).and_then(|b| d.buildings[b].building_class_type).is_none_or(|bc| g.players[p].cities.iter().any(|&c| g.city_is_has_building_class(c, bc)));
+        if attacker(d, info) && info.attack_rating() * 100 <= best * if housed { 100 } else { 133 } {
+            continue;
+        }
+        if info.prereq_religion.is_some_and(|r| g.player_get_state_religion(p) != Some(r)) {
+            continue;
+        }
+        let techs = super::unit_techs(d, info);
+        if crate::research::can_field(g, p, u, &techs) {
+            out.push(techs);
+        }
+    }
+    for &b in unique_buildings(d, civ) {
+        out.push(d.buildings[b].prereq_and_tech.into_iter().chain(d.buildings[b].prereq_and_techs.iter().flatten().copied()).collect());
+    }
+    for pr in d.projects.keys() {
+        if d.projects[pr].prereq_civilization == Some(civ) {
+            out.push(d.projects[pr].tech_prereq.into_iter().collect());
+        }
+    }
+    out
+}
+
+/// The next tech toward player `p`'s own content: of the piece the least research away (its techs
+/// together, `tech_plan::path`), up to [`RESEARCH_TURNS`] at its research rate now, the nearest
+/// tech. One piece at a time, so the economy's techs keep the plan's second place
+/// (`tech_plan::Step::Economy2Rest`): with all the pieces ahead of them, the civilizations with
+/// the most late units (Doviello, Khazad, Clan of Embers) knew 2 to 5 techs fewer at turn 200.
+pub fn own_tech(g: &Game, p: PlayerId) -> Option<TechType> {
+    let team = g.players[p].team;
+    let left = |t: TechType| crate::tech_plan::path(g, p, t).map(|path| path.techs);
+    let mut best: Option<(i64, TechType)> = None;
+    for mut techs in needs(g, p) {
+        techs.retain(|&t| !g.team_is_has_tech(team, Some(t)));
+        let Some(paths) = techs.iter().map(|&t| left(t)).collect::<Option<Vec<_>>>() else { continue };
+        let cost = |path: &[TechType]| path.iter().map(|&t| crate::tech_plan::effective_left(g, p, t)).sum::<i64>();
+        let mut all: Vec<TechType> = paths.iter().flatten().copied().collect();
+        all.sort();
+        all.dedup();
+        let Some((_, first)) = techs.iter().zip(&paths).map(|(&t, path)| (cost(path), t)).min() else { continue };
+        let piece = (cost(&all), first);
+        if best.map_or(true, |b| piece < b) {
+            best = Some(piece);
+        }
+    }
+    let reach = g.player_calculate_research_rate(p, None).max(1) as i64 * RESEARCH_TURNS;
+    best.filter(|&(cost, _)| cost <= reach).map(|(_, t)| t)
+}
+
+/// Most turns our best city spends on [`first_ritual`].
+const RITUAL_TURNS: i32 = 30;
+
+/// The civilization's repeatable ritual project `name` once a game, though it has no weight for
+/// the generic AI (`production::best_project`): in our most productive city `c`, at peace,
+/// not in danger of falling, not broke, within [`RITUAL_TURNS`].
+pub fn first_ritual(g: &Game, c: CityId, name: &str) -> Option<crate::production::Choice> {
+    let p = g.cities[c].owner;
+    let team = g.players[p].team;
+    let pr = g.d.ty::<ProjectType>(name)?;
+    let best = g.players[p].cities.iter().copied().max_by_key(|&o| (g.city_yield_rate(o, YieldType::YIELD_PRODUCTION), std::cmp::Reverse(o)));
+    if best != Some(c) || g.teams[team].project_count[pr] + g.teams[team].project_making[pr] > 0 {
+        return None;
+    }
+    if super::world_spell::war_or_preparing(g, p) || crate::production::financial_trouble(g, p) {
+        return None;
+    }
+    let can = g.city_can_create(c, pr, false, false) && g.city_production_turns_left_project(c, pr, 0) <= RITUAL_TURNS;
+    (can && !crate::world_rituals::in_danger(g, c)).then_some(crate::production::Choice::Create(pr))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testkit::one_landmass_game_with;
+
+    fn names(civ: &str) -> Vec<&'static str> {
+        let d = ffh_data::global();
+        unique_buildings(d, d.t::<CivilizationType>(civ)).iter().map(|&b| d.buildings[b].base.type_.as_str()).collect()
+    }
+
+    /// A civilization's own buildings are its `PrereqCiv` ones and its version of a common class.
+    #[test]
+    fn unique_buildings_are_the_civilizations_own() {
+        let kuriotates = names("CIVILIZATION_KURIOTATES");
+        assert!(kuriotates.contains(&"BUILDING_TAILOR") && kuriotates.contains(&"BUILDING_JEWELER"), "{kuriotates:?}");
+        assert!(names("CIVILIZATION_KHAZAD").contains(&"BUILDING_DWARVEN_SMITHY"));
+        assert!(names("CIVILIZATION_CALABIM").contains(&"BUILDING_GOVERNORS_MANOR"));
+        for b in ["BUILDING_GRANARY", "BUILDING_PALACE_KURIOTATES", "BUILDING_FREAK_SHOW"] {
+            assert!(!kuriotates.contains(&b), "{b}");
+        }
+    }
+
+    /// An own building the estimate finds worthless is still worth building, a harmful one is not,
+    /// a common building keeps its value, and so does everything of a human player.
+    #[test]
+    fn own_buildings_have_a_floor() {
+        let d = ffh_data::global();
+        let mut g = one_landmass_game_with(5, &["CIVILIZATION_SHEAIM", "CIVILIZATION_MALAKIM"]);
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        g.player_found(us, 4, 5);
+        g.player_found(them, 12, 5);
+        let (c, theirs) = (g.players[us].cities[0], g.players[them].cities[0]);
+        let gate = d.t::<BuildingType>("BUILDING_PLANAR_GATE");
+        let floor = d.buildings[gate].production_cost * HAMMER / PAYBACK_TURNS;
+        g.players[us].human = false;
+        assert!(g.city_production_turns_left_building(c, gate, 0) > BUILD_TURNS);
+        assert_eq!(building_floor(&g, c, gate, 0), 0, "too long a build for a new city");
+        g.city_change_free_specialist_count(c, d.t::<SpecialistType>("SPECIALIST_GREAT_ENGINEER"), 10);
+        assert!(g.city_production_turns_left_building(c, gate, 0) <= BUILD_TURNS);
+        assert_eq!(building_floor(&g, c, gate, 0), floor);
+        assert_eq!(building_floor(&g, c, gate, floor + 1), floor + 1);
+        assert_eq!(building_floor(&g, c, gate, -HAMMER), -HAMMER);
+        assert_eq!(building_floor(&g, c, d.t::<BuildingType>("BUILDING_GRANARY"), 0), 0);
+        assert_eq!(building_floor(&g, theirs, gate, 0), 0, "another civilization's");
+        g.players[us].human = true;
+        assert_eq!(building_floor(&g, c, gate, 0), 0);
+    }
+
+    /// No civilization's own content waits for a tech few games reach (docs/PORTING.md, "A
+    /// civilization's own content needs no late tech").
+    #[test]
+    fn own_content_needs_no_late_tech() {
+        let d = ffh_data::global();
+        let late: Vec<TechType> = [
+            "WARHORSES", "MACHINERY", "BLASTING_POWDER", "RAGE", "DIVINE_ESSENCE", "MITHRIL_WORKING", "MITHRIL_WEAPONS", "COMMUNE_WITH_NATURE", "STRENGTH_OF_WILL", "THEOLOGY", "OMNISCIENCE",
+            "MALEVOLENT_DESIGNS",
+        ]
+        .iter()
+        .map(|t| d.t::<TechType>(&format!("TECH_{t}")))
+        .collect();
+        let mut waiting: Vec<String> = Vec::new();
+        for civ in d.civilizations.keys().filter(|&c| d.civilizations[c].ai_playable) {
+            let units = super::super::unique_units(d, civ).iter().filter(|&&u| d.units[u].prereq_religion.is_none()).map(|&u| (d.type_name(u), super::super::unit_techs(d, &d.units[u])));
+            let projects = d.projects.keys().filter(|&pr| d.projects[pr].prereq_civilization == Some(civ)).map(|pr| (d.type_name(pr), d.projects[pr].tech_prereq.into_iter().collect()));
+            let buildings = unique_buildings(d, civ).iter().map(|&b| (d.type_name(b), d.buildings[b].prereq_and_tech.into_iter().collect()));
+            for (name, techs) in units.chain(projects).chain(buildings) {
+                waiting.extend(techs.iter().filter(|t| late.contains(t)).map(|&t| format!("{}: {name} needs {}", d.type_name(civ), d.type_name(t))));
+            }
+        }
+        assert!(waiting.is_empty(), "{waiting:#?}");
+    }
+
+    /// The goal is the nearest tech of the nearest own content, and none beyond reach; an attacker
+    /// no better than one we can train is no goal.
+    #[test]
+    fn the_nearest_own_content_is_the_goal() {
+        let d = ffh_data::global();
+        let mut g = one_landmass_game_with(5, &["CIVILIZATION_KURIOTATES", "CIVILIZATION_KHAZAD"]);
+        let us = PlayerId(0);
+        g.player_found(us, 4, 5);
+        let tech = |name: &str| d.t::<TechType>(name);
+        let far = tech("TECH_RELIGIOUS_LAW");
+        assert_ne!(own_tech(&g, us), Some(far), "the dragon is out of reach on the first turns");
+        // Everything known but Religious Law, at a research rate that reaches it: Eurabatres.
+        for t in d.techs.keys().filter(|&t| t != far) {
+            g.team_set_has_tech(g.players[us].team, t, true, Some(us), false, false);
+        }
+        let c = g.players[us].cities[0];
+        assert_eq!(own_tech(&g, us), None, "out of reach at the first city's research");
+        g.city_set_population(c, 20);
+        g.city_change_free_specialist_count(c, d.t::<SpecialistType>("SPECIALIST_GREAT_SCIENTIST"), 40);
+        assert_eq!(own_tech(&g, us), Some(far));
+
+        // The Khazad's Hornguard hits harder than their Druid.
+        let them = PlayerId(1);
+        g.player_found(them, 12, 5);
+        let c = g.players[them].cities[0];
+        for name in ["TECH_IRON_WORKING", "TECH_HORSEBACK_RIDING"] {
+            for t in crate::tech_plan::path(&g, them, tech(name)).unwrap().techs {
+                g.team_set_has_tech(g.players[them].team, t, true, Some(them), false, false);
+            }
+        }
+        let hornguard = d.t::<UnitType>("UNIT_HORNGUARD");
+        let weaker = best_attack(&g, them);
+        assert!(weaker < d.units[hornguard].attack_rating());
+        g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_STABLE"), 1);
+        assert_eq!(best_attack(&g, them), d.units[hornguard].attack_rating());
+        let wants = |g: &Game, name: &str| needs(g, them).iter().any(|techs| techs.contains(&tech(name)));
+        assert!(!wants(&g, "TECH_PRIESTHOOD"));
+        // The Myconid (140) is a little better than the Hornguard (132), but not worth a Grove.
+        assert!(!wants(&g, "TECH_ANIMAL_MASTERY"));
+        g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_GROVE"), 1);
+        assert!(wants(&g, "TECH_ANIMAL_MASTERY"));
+    }
+}

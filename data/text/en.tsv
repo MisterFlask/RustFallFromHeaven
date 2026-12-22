@@ -5410,7 +5410,7 @@ TXT_KEY_CIV_SHEAIM_PEDIA	Civilization Trait: Sundered (SUN)[NEWLINE][NEWLINE][TA
 TXT_KEY_CIV_SHEAIM_SHORT_DESC	Sheaim
 TXT_KEY_CIV_SIDAR_ADJECTIVE	Sidar
 TXT_KEY_CIV_SIDAR_DESC	Sidar
-TXT_KEY_CIV_SIDAR_HELP	Level 6 or higher units can [LINK=SPELL_WANE]Wane[\LINK] and become [LINK=UNIT_SHADE]Shades[\LINK] which can be turned into Great People.
+TXT_KEY_CIV_SIDAR_HELP	Level 5 or higher units can [LINK=SPELL_WANE]Wane[\LINK] and become [LINK=UNIT_SHADE]Shades[\LINK] which can be turned into Great People.
 TXT_KEY_CIV_SIDAR_PEDIA	[TAB]Shades, men who have traded portions of their soul for immortality, the Grey are detached from the events of the world. Only intervening to protect themselves or striking out to destroy undead (they see undead as aberrations despite their own use of magic to extend their life), they are happy to keep to their hidden cities out of the eyes, and the wars, of the younger races.
 TXT_KEY_CIV_SIDAR_SHORT_DESC	Sidar
 TXT_KEY_CIV_SPAIN_ADJECTIVE	\n   <Text>Spanish:Spanish</Text>\n   <Gender>Male</Gender>\n   <Plural>0:1</Plural>\n  
@@ -10818,7 +10818,7 @@ TXT_KEY_PROJECT_SS_LIFE_SUPPORT	SS Life Support
 TXT_KEY_PROJECT_SS_STASIS_CHAMBER	SS Stasis Chamber
 TXT_KEY_PROJECT_SS_THRUSTERS	SS Thrusters
 TXT_KEY_PROJECT_STIR_FROM_SLUMBER	Stir from Slumber
-TXT_KEY_PROJECT_STIR_FROM_SLUMBER_STRATEGY	Awakens the White Dragon Drifa to your cause. To perform this ritual you must first remove another player from the game.
+TXT_KEY_PROJECT_STIR_FROM_SLUMBER_STRATEGY	Awakens the White Dragon Drifa to your cause.
 TXT_KEY_PROJECT_TEAM_NUM_ALLOWED	[ICON_BULLET]Team Project (%d1_Num Allowed)
 TXT_KEY_PROJECT_TEAM_NUM_LEFT	[SPACE](Team Project: %d1_Num Left)
 TXT_KEY_PROJECT_TECH_SHARE	[ICON_BULLET]Grants all Technologies acquired by any %d1_Num Known [NUM1:Civilization:Civilizations]
@@ -13102,7 +13102,7 @@ TXT_KEY_UNIT_CITY_DEFENSE_MOD	[ICON_BULLET]%D1_Change%% City Defense
 TXT_KEY_UNIT_CITY_STRENGTH_MOD	[ICON_BULLET]%D1_Change%% City Attack and Defense
 TXT_KEY_UNIT_CLOCKWORK_GOLEM	Clockwork Golem
 TXT_KEY_UNIT_CLOCKWORK_GOLEM_PEDIA	It takes the fine tools of a Machinist shop and a sturdy metal such as iron or mithril to produce the intricate detail required in this masterpiece of Luchuirp construction, but the performance is remarkable. Tiny springs and gears plus careful enchantment spells give it reflexes that can rival even a wild beast, enabling the Clockwork golem to damage any units near its target once it gets going. Repairs are not covered by warranty, however, so it is advisable to bring along a dwarven adept for repairs.
-TXT_KEY_UNIT_CLOCKWORK_GOLEM_STRATEGY	Clockwork Golems are functionally identical to Berserkers, causing collateral damage to four other units when attacking stacks. They require the Machinery technology instead of Rage, however, and start with higher strength. Being golems prevents leveling up to take promotions.
+TXT_KEY_UNIT_CLOCKWORK_GOLEM_STRATEGY	Clockwork Golems are functionally identical to Berserkers, causing collateral damage to four other units when attacking stacks. They require Engineering and Bowyers, however, and start with higher strength. Being golems prevents leveling up to take promotions.
 TXT_KEY_UNIT_COLLATERAL_DAMAGE	[ICON_BULLET]Causes Collateral Damage (max. %d1%%)
 TXT_KEY_UNIT_COLLATERAL_DAMAGE_EXTRA	[ICON_BULLET]Causes Collateral Damage (%D1_Amount%%)
 TXT_KEY_UNIT_COLLATERAL_IMMUNE	[ICON_BULLET]Immune to collateral damage from [LINK=literal]%s1_units[\LINK]
@@ -13891,7 +13891,7 @@ TXT_KEY_PROMOTION_CARAVAN_GUARD_4	Caravan Guard IV
 TXT_KEY_UNIT_SEVERED_SOUL	Severed Soul
 TXT_KEY_UNIT_SEVERED_SOUL_STRATEGY	These are the wandering souls of the Divided Soul unit. They can only be created by that units Sever Soul ability. Since they are invisible they can explore the area near their Divided Soul in safety, and summon their body to them if they find something interesting.
 TXT_KEY_UNIT_SHADE	Shade
-TXT_KEY_UNIT_SHADE_STRATEGY	Units that have attained level 6 or greater can opt to retire as a shade. These faint souls no longer engage in war or directly with the world, instead choosing to join a city to study as their profession allows. Use them to create specialists in your cities, but be careful to defend your city well. If you lose it your specialists will be gone forever.
+TXT_KEY_UNIT_SHADE_STRATEGY	Units that have attained level 5 or greater can opt to retire as a shade. These faint souls no longer engage in war or directly with the world, instead choosing to join a city to study as their profession allows. Use them to create specialists in your cities, but be careful to defend your city well. If you lose it your specialists will be gone forever.
 TXT_KEY_UNIT_SHADOW	Shadow
 TXT_KEY_UNIT_SHADOWRIDER	Shadowrider
 TXT_KEY_UNIT_SHADOWRIDER_STRATEGY	Shadowriders are national units that must be built or upgraded in a city with the Council of Esus religion. They begin with hidden nationality, one of the few land units to do so and easily the strongest. They also have affinity for Shadow mana, gaining additional strength with every additional source gained. 

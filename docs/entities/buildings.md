@@ -217,8 +217,9 @@ trains Adepts, before the caster wave. Three or four free experience brings ever
 2 at once (2 XP), and a fifth mana type (5 XP) to level 3.
 
 **AI: Valued.** Since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: the
-experience per mana for the adepts trained there, weighted twice. Until then its value was 0 and it
-was never built (docs/AI.md: unused); how often it is built now is not measured.
+experience per mana for the adepts trained there, weighted twice. In
+47 games it was still never built with the tech in hand, so an own building is now worth at least
+its cost back in 30 turns to an AI player (`civs::own::building_floor`).
 
 ### Chancel of Guardians (`BUILDING_CHANCEL_OF_GUARDIANS`)
 *Unique building, Elohim · 120 hammers · Priesthood · +25% defense*
@@ -230,7 +231,7 @@ promotion (double fortification bonus) (`ev_unit_built`).
 cities and let others break on them. Build it in border cities and train garrisons there, where
 one defender in five gets the Defensive promotion for free.
 
-**AI: Valued.** The 25% is read like Walls (12 points, 75 under threat in `production::generic_building_value`); since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: the promotion chance on the units trained there.
+**AI: Valued.** The 25% is read like Walls (12 points, 75 under threat in `production::generic_building_value`); since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: the promotion chance on the units trained there. An own building is worth at least its cost back in 30 turns to an AI player (`civs::own::building_floor`).
 
 ### Citadel of Light (`BUILDING_CITADEL_OF_LIGHT`)
 *Unique building, Malakim · 240 hammers · Sorcery · +5% defense and a self-firing fire attack*
@@ -244,7 +245,7 @@ catches fire about one time in five.
 siege stack every turn and keeps raiders off the improvements. Build it in frontier cities facing
 a likely enemy; it does nothing in the interior.
 
-**AI: Valued.** The 5% defense is read (2 points, 15 under threat); since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: the burning is worth 600 while the city is threatened, half (at war) or a quarter (at peace) in a city near a rival civilization, less elsewhere. docs/AI_LOG.md ("Malakim Citadel of Light") records an earlier try in frontier cities that changed nothing because the Malakim AI never researched Sorcery then.
+**AI: Valued.** The 5% defense is read (2 points, 15 under threat); since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: the burning is worth 600 while the city is threatened, half (at war) or a quarter (at peace) in a city near a rival civilization, less elsewhere. docs/AI_LOG.md ("Malakim Citadel of Light") records an earlier try in frontier cities that changed nothing because the Malakim AI never researched Sorcery then. An own building is worth at least its cost back in 30 turns to an AI player (`civs::own::building_floor`).
 
 ### Command Post (`BUILDING_COMMAND_POST`)
 *City building · 180 hammers · Military Strategy and an Organized leader · +20% military production, +2 XP for land units*
@@ -330,7 +331,8 @@ iron beyond the weapons.
 
 **AI: Valued.** The 20%, the slot and the health cost are read; the metal bonuses
 (`bonus_yield_modifiers`) and the rust removal are not, so it is valued as a slightly weaker Forge.
-It does not open the Iron Golem (the Luchuirp's), whatever its class says.
+It does not open the Iron Golem (the Luchuirp's), whatever its class says. An own building is worth
+at least its cost back in 30 turns to an AI player (`civs::own::building_floor`).
 
 ### Elder Council (`BUILDING_ELDER_COUNCIL`)
 *City building · 60 hammers · Ancient Chants · every civilization but the Calabim · +2 research, a Sage slot*
@@ -529,10 +531,10 @@ foreign partners), and a healing stop on the way to the front; a wine city gets 
 of the empire, which matters for a civilization of few, very large cities; the commerce bonus
 makes the gem or gold city the place for it.
 
-**AI: Partial.** Only the happiness from Gems, Gold and Pearls is read, where the city has them:
-elsewhere its value is 0 and it is never built, and the free Jewelry, its main effect, is not
-seen (valuing it was tried and not kept: docs/AI.md, "Value the building effects `building_value`
-ignores"). The commerce bonus is not read either.
+**AI: Valued.** Only the happiness from Gems, Gold and Pearls is read, where the city has them, not
+the free Jewelry, its main effect (valuing it was tried and not kept: docs/AI.md, "Value the
+building effects `building_value` ignores"), nor the commerce bonus; but an own building is worth at
+least its cost back in 30 turns to an AI player (`civs::own::building_floor`).
 
 ### Library (`BUILDING_LIBRARY`)
 *City building · 120 hammers · Writing · every civilization but the Doviello and the Clan of Embers*
@@ -720,7 +722,9 @@ experience behind, which keeps a defensive army strong through a long war. The c
 prophet point make it cheap to justify.
 
 **AI: Partial.** Culture, the prophet point and the health cost are read; Spirit Guide, its
-distinctive effect, is not (`free_promotion` is invisible to `production::generic_building_value`).
+distinctive effect, is not (`free_promotion` is invisible to `production::generic_building_value`);
+an own building is worth at least its cost back in 30 turns to an AI player
+(`civs::own::building_floor`).
 
 ### Sculptor's Studio (`BUILDING_SCULPTORS_STUDIO`)
 *Unique building, Luchuirp (replaces the Training Yard) · 90 hammers · Construction · opens the golems*
@@ -844,9 +848,9 @@ and +10% commerce in the city with each of Dye, Cotton and Silk.
 **Playing it well.** As the Jeweler: one early, anywhere, for a face in every city, ideally in the
 city with dye, cotton or silk.
 
-**AI: Partial.** Only the resource happiness is read, where the city has those resources; the free
-Fine Clothes, its main effect, is not, so elsewhere its value is 0 (Crafting is a starting-area
-tech, so before Writing `production::fallback` may still build it as the quickest building).
+**AI: Valued.** Only the resource happiness is read, where the city has those resources, not the
+free Fine Clothes, its main effect; but an own building is worth at least its cost back in 30 turns
+to an AI player (`civs::own::building_floor`), so every Kuriotate city builds it.
 
 ### Tavern (`BUILDING_TAVERN`)
 *City building · 250 hammers · Mercantilism · every civilization but the Grigori · +1 route from the city, +1 Bard point*
@@ -2187,8 +2191,9 @@ hammers, Festivals, 30 ATK, 30 DEF) in one of their cities can spend itself to f
 **Playing it well.** A cheap happiness and culture source for every Balseraph city: a Freak costs
 60 hammers, less than most buildings with the same effect.
 
-**AI: Unused.** The AI trains Freaks only as fighters (`production::best_unit`) and never orders
-them to construct (as the Dancing Bear).
+**AI: Directed.** `civs/balseraphs.rs`: at peace, an unthreatened city without a show trains a
+Freak for it, one city at a time (`show_freak`), and a Freak its city's garrison can spare builds
+the show (`freak_show`).
 
 ### Gorilla Cage (`BUILDING_GORILLA_CAGE`)
 *Animal building · made by a captured Gorilla in a city with a Carnival*
@@ -2398,7 +2403,7 @@ The 21 world rituals (`PROJECT_RITUAL_<NAME>`, since 2026-11-11) are entries of
 which casts none, included).
 
 ### Ascension (`PROJECT_ASCENSION`)
-*Illian ritual, one per game · 1200 hammers · Omniscience, and someone must have completed The Draw*
+*Illian ritual, one per game · 1200 hammers · Religious Law, and someone must have completed The Draw*
 
 **What it does.** Creates Auric Ascended (300 ATK, 300 DEF, 330 MAG and 300 cold damage, 3 moves,
 flying, the Avatar promotion) in the city (`ev_ascension`). In answer, the strongest rival (a random
@@ -2407,12 +2412,12 @@ capital (a human through the Godslayer event).
 
 **Playing it well.** The Illians' end game: Auric Ascended wins wars alone, but the road there is
 The Draw, which halves the empire and declares war on everyone. Plan it as a final conquest:
-the army ready, The Draw done, Omniscience in, and the city able to build 1200 hammers in a few
+the army ready, Religious Law in, The Draw done, and the city able to build 1200 hammers in a few
 turns; then keep Auric away from whoever holds the Godslayer.
 
-**AI: Unused.** `production::best_project` would take it (`ai_weight` 1000), but it needs The Draw,
-which the AI never builds (excluded from `best_project`, and `civs/illians.rs` builds only The White
-Hand and Stir from Slumber), so it is never available.
+**AI: Directed.** `civs/illians.rs` (`ritual`) builds it right after The Draw, before anything else;
+The Draw itself waits until both can be finished 15 turns before the end the AI counts on
+(`draw_pays`).
 
 ### Bane Divine (`PROJECT_BANE_DIVINE`)
 *Ritual, one per game · 10000 hammers (double speed with Death or Entropy mana) · Malevolent Designs, Armageddon counter 70+*
@@ -2472,7 +2477,9 @@ civilization that has completed it as the demonic side.
 the counter's events hurt others), so they build it repeatedly in a spare city, watching the
 thresholds' disasters.
 
-**AI: Unused.** `ai_weight` 0: `production::best_project` never takes it.
+**AI: Directed.** `civs/sheaim.rs` builds it once a game in the most productive city, at peace,
+in no danger of falling and within 30 turns (`own::first_ritual`); `ai_weight` 0 keeps it from
+`production::best_project`.
 
 ### Genesis (`PROJECT_GENESIS`)
 *Ritual, one per game · 1250 hammers (double speed with Nature mana) · Commune with Nature · not for the Illians*
@@ -2509,7 +2516,8 @@ logic builds it.
 **Playing it well.** The Elohim's way to hold back the Armageddon: keep a spare city on it when the
 counter approaches a threshold you want to avoid.
 
-**AI: Unused.** `ai_weight` 0: `production::best_project` never takes it.
+**AI: Directed.** `civs/elohim.rs` builds it once a game, as the Sheaim their Elegy
+(`own::first_ritual`).
 
 ### Nature's Revolt (`PROJECT_NATURES_REVOLT`)
 *Ritual, one per game · 1000 hammers (double speed with Nature mana) · Animal Handling*
@@ -2577,23 +2585,22 @@ frostling hero Mokka (`ev_project_built`, `cf_add_unit`).
 Illians included, so build it when your cities are defended and your rivals' are not, early enough
 that the barbarians slow their expansion.
 
-**AI: Unused.** Excluded from `production::best_project`, and `civs/illians.rs` does not build it,
-so the AI never casts the first spell of winter.
+**AI: Directed.** `civs/illians.rs` (`ritual`) builds it at peace in one of the two most productive
+cities, once there are three, after The White Hand and Stir from Slumber when those can be built; it is excluded from
+`production::best_project`.
 
 ### Stir from Slumber (`PROJECT_STIR_FROM_SLUMBER`)
-*Illian ritual, one per game · 900 hammers · Divine Essence, and the builder must have eliminated a player*
+*Illian ritual, one per game · 600 hammers · Fanaticism*
 
 **What it does.** Drifa the White Dragon (140 ATK, 140 DEF, 70 cold damage, 90 HP, 3 moves, first
-strike, magic immune) joins the builder in the city. The rules refuse it until the builder has
-eliminated another player (`py_cannot_create`).
+strike, magic immune) joins the builder in the city.
 
-**Playing it well.** A dragon for the Illians' late wars: plan it after the first conquest, from
-the best production city.
+**Playing it well.** The Illians' dragon, and the reason to research Fanaticism early: build it in
+the best production city and open the first war with her.
 
-**AI: Directed.** `civs/illians.rs` (`ritual`) builds it in the most productive city as soon as the
-rules allow, when not threatened or broke; it is excluded from `best_project`. In the measured
-games it was never built: it needs Divine Essence and an eliminated player (docs/AI_LOG.md, "Ritual
-projects"). Drifa plays as an army unit.
+**AI: Directed.** `civs/illians.rs` (`ritual`) builds it in one of the two most productive cities as
+soon as the rules allow, when not broke or in danger of falling, and research heads for Fanaticism; it is
+excluded from `best_project`. Drifa plays as an army unit.
 
 ### The Deepening (`PROJECT_THE_DEEPENING`)
 *Illian ritual, one per game · 600 hammers · Priesthood*
@@ -2606,11 +2613,11 @@ tundra, desert to plains), and a few of them get a Blizzard.
 food: build it when rivals are growing, ideally with Samhain's frostlings out, to slow everyone but
 yourself.
 
-**AI: Incidental.** Only through `production::best_project` (`ai_weight` 300) when a city has
-nothing better to build; `civs/illians.rs` does not build it, so it comes late if at all.
+**AI: Directed.** `civs/illians.rs` (`ritual`) builds it at peace in one of the two most productive
+cities, the last of the Illian rituals.
 
 ### The Draw (`PROJECT_THE_DRAW`)
-*Illian ritual, one per game · 900 hammers · Strength of Will · +10 to the Armageddon counter*
+*Illian ritual, one per game · 450 hammers · Fanaticism · +10 to the Armageddon counter*
 
 **What it does.** The builder declares war on every other living, non-vassal team and can no longer
 talk with its enemies; the damage of every unit of its own doubles, to at least 50% (at most 99%), and
@@ -2619,8 +2626,8 @@ every city loses half its population (`ev_the_draw`). It opens Ascension.
 **Playing it well.** Only as the first step of Ascension, with the army healed, the cities grown and
 the 1200 hammers for Ascension ready right after; on its own it is a disaster.
 
-**AI: Unused.** Excluded from `production::best_project`, and `civs/illians.rs` does not build it;
-without it, Ascension is out of reach too.
+**AI: Directed.** `civs/illians.rs` (`ritual`) builds it at peace, once it knows Religious Law and one
+city could finish it and Ascension 15 turns before the end the AI counts on (`draw_pays`).
 
 ### The White Hand (`PROJECT_THE_WHITE_HAND`)
 *Illian ritual, one per game · 400 hammers · Philosophy*
@@ -2631,7 +2638,7 @@ I, Medic I and II, Divine), named Dumannios, Riuros and Anagantios, join the bui
 **Playing it well.** Three ice casters with healing for 400 hammers: they summon Ice Elementals and
 heal the stacks. Build it as soon as Philosophy comes, and march them with the army.
 
-**AI: Directed.** `civs/illians.rs` (`ritual`) builds it in the most productive city as soon as it
-can (not when threatened or broke). Measured: built 0.6 a game, but late, at turns 325-372, because
-Philosophy comes late, and the priests then mostly summoned Ice Elementals (docs/AI_LOG.md, "Ritual
+**AI: Directed.** `civs/illians.rs` (`ritual`) builds it in one of the two most productive cities as
+soon as it can (not when broke or in danger of falling), and research heads for Philosophy first. Measured
+before that beeline: built 0.6 a game, but late, at turns 325-372, and the priests then mostly summoned Ice Elementals (docs/AI_LOG.md, "Ritual
 projects"); it is back under the owner's rule that civilizations use their own mechanics.
