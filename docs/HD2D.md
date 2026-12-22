@@ -476,7 +476,7 @@ column of each sphere).
 * **Scale.** `dress.js` `PX` sets world units per source pixel. A 96 × 120 unit canvas is
   about 0.51 × 0.64 of a plot before formation scaling. On 192 px canvases an ordinary
   building spans 0.73 of a plot and a resource spans 0.70, including transparent margins.
-  Painted towns use the widths in `CITY_WIDTH` and `KHAZAD_WIDTH` by tier (§5c). Standards are about 0.8 of a
+  Painted towns use the widths in `CITY_WIDTH` by tier (§5c). Standards are about 0.8 of a
   plot tall. Small plants use `FINE` or `TUFT` to scale their source art.
 
 ## 5b. The mode's own art: pixel ground and prop cards
@@ -550,8 +550,9 @@ been redrawn since: in code (2026-11-14 to 16), then as paintings (2026-12-19).
   read as a sticker, and the owner reported it.
 * **How the cards were made.** The shipped files in `art/` are the originals; the scripts recreate
   earlier designs, except where a card is still theirs. Still drawn by code: the fences
-  (`tools/hd2d/draw.py`), the haystacks and pebbles (`tools/hd2d/rocks.py`). The retired props came from a local image model (FLUX 3 Image Klein in ComfyUI on the owner's PC), from
-  `tools/hd2d/gen.py` or from code. `tools/hd2d/props.json` and `tools/hd2d/local_props.py` can redraw
+  (`tools/hd2d/draw.py`), the haystacks and pebbles (`tools/hd2d/rocks.py`). The
+  retired props came from `tools/hd2d/gen.py` or from code; the crystals and lava rocks, the last of the first set's
+  FLUX pictures, were redrawn in code on 2026-12-22 (`tools/hd2d/crystals.py`). `tools/hd2d/props.json` and `tools/hd2d/local_props.py` can redraw
   every designed prop at the size of the card it replaces:
   `python tools/hd2d/local_props.py --workflow W.json` (W.json: a text-to-image workflow saved in
   ComfyUI's API format), three candidates a prop by default, a contact sheet
@@ -601,7 +602,7 @@ minimum light level in shade and a keep mask of 0.95. The town takes 30% of the 
 grade and keeps its painted outline. If the exact key is absent, just that city uses the
 model below. The lab's 3D mode always uses the models.
 
-The 30 new sets were made with built-in image generation, one transparent sheet per
+The 30 sets of 2026-12-19 were made with built-in image generation, one transparent sheet per
 civilization with three open cities above their walled counterparts. The individual PNGs
 in `hd2d/art/` are the shipped artwork, each at most 256 × 256 pixels. After changing them
 run `python tools/hd2d/art.py index`. The tests in `assets/test/hd2d.test.mjs` check both
@@ -609,15 +610,26 @@ wall states against the base and card civilization tables. For a comparison in t
 `scene=cities&renderer=hd2d&civs=CIVILIZATION_GRIGORI,CIVILIZATION_LANUN&sizes=1,6,12`.
 Set `walls=0` to fortify all three sizes or `walls=100` to see the open versions.
 
-**The Khazad, redrawn (2026-12-21).** The owner found the Khazad's cities off style. Measured, they
-were the only set apart: smooth renders with less than half the others' fine detail (0.043 against
-0.067-0.127), pennants painted in beside the game's own standard, and no open and walled versions.
-The six new ones keep their gatehouse, stepped keep and golden dome. They were drawn by the local
-image model (FLUX 3 Image Klein, ComfyUI's reference-image workflow) one settlement at a time, from
-the old picture and the new village as references; `tools/hd2d/cityprep.py` cuts them from
-`tools/hd2d/city-src/khazad_paint_*.webp`.
+**The Khazad, drawn in code (2026-12-22).** The owner found the first Khazad set off style, then its
+replacement of 2026-12-21, from a local image model, not particularly good, and asked for everything
+made with that model to be redrawn without one. `tools/hd2d/khazad.py` models the six settlements
+and `tools/hd2d/citykit.py` draws them:
 
-**The original Khazad paintings (2026-12-17, replaced 2026-12-21).**
+* the subject is a dwarven hold: a great gate cut into a crag, gold on granite, with the forge light
+  inside. The village has the gate, the town a keep on the crag above it, the city two terraces and
+  the vault's golden dome. A walled card is the same settlement inside a ring;
+* a settlement is some thousands of flat polygons under a parallel camera 30 degrees up. Their
+  textures (stone courses, slates, planks, rock, turf) are functions of the place on the face, at the
+  size of the card's pixels;
+* the light comes from the upper left with cast shadows, darker corners, and warm pools round the
+  lamps, windows and fires. Ink is drawn where one thing stands before another;
+* it is drawn at five times the card's size and scaled down, as the painted cards were, so the edges
+  match theirs. All six take a few seconds: `python tools/hd2d/khazad.py`, then `art.py index`.
+
+Measured beside the other 32 sets (saturation, brightness, fine detail, contrast), the three open
+cards and the walled town are within their range. Another civilization can be drawn with the same kit.
+
+**The original Khazad paintings (2026-12-17, since replaced).**
 The cards were cut from three pictures of the map with the city painted in, which the owner
 supplied (`tools/hd2d/city-src/khazad_N.webp`), by `tools/hd2d/citycut.py`: an outline traced by
 hand over each picture, moved up to three pixels by the picture's colours (the land's greens, water
@@ -1235,8 +1247,9 @@ another).
   `--ref` images to match an accepted sheet's style; cut apart by `art.py split SHEET PREFIX`, or
   for the town kit by `tools/hd2d/towns.py`, §5c), `tools/hd2d/art.py
   prop SRC NAME HEIGHT [DEEPEN]` (an object on white to a card), `index` (writes
-  `art/index.js`); run it with Python with Pillow and numpy (ComfyUI's bundled one has both). The
-  images came from the local FLUX 3 Image Klein (the owner's `local-image-gen` skill); `build.rs`
+  `art/index.js`); run it with Python with Pillow and numpy (ComfyUI's bundled one has both);
+  `tools/hd2d/citykit.py` with `khazad.py` and `crystals.py` (modelled and drawn in code, §5c; scipy
+  too); `build.rs`
   embeds `assets/app/r3d/hd2d/art/*.png` beside the isometric sprites, and the server's client
   paths may now have five parts (`app/r3d/hd2d/art/x.png`).
 * `ffh-play stage corrupt DIR` now tries seeds 11 to 30 until one has an evil civilization holding a
@@ -1684,18 +1697,15 @@ The units, buildings and resources are the isometric renderer's sprites (docs/IS
 image model and brought to one contract by code in `tools/m7/`). The cities are paintings (§5c),
 and since 2026-12-19 so are the woods, the shores' stones and reeds, the faces, and several ground
 tiles (§5b, §5f, §5g). The rest of the ground's tiles (`gnd_*.png`) are drawn by code
-(`tools/hd2d/ground.py`, `cliffs.py`; since 2026-11-16). The older prop
-cards in `assets/app/r3d/hd2d/art/` were drawn by FLUX 3 Image Klein (Black Forest Labs) running
-locally in ComfyUI, and post-processed by `tools/hd2d/art.py` (prompts in §5b's spirit: 16-bit
-pixel art, top-down for ground, a single object lit from the upper left on white for props). Some small props are drawn by code (`tools/hd2d/draw.py`, `rocks.py`);
+(`tools/hd2d/ground.py`, `cliffs.py`; since 2026-11-16). The Khazad's cities, the
+crystals and the lava rocks are drawn by code too (`khazad.py`, `crystals.py`, since 2026-12-22). Some small props are drawn by code (`tools/hd2d/draw.py`, `rocks.py`);
 `trees.py` drew the woods' trees until the paintings replaced them. `tools/hd2d/gen.py`
 asks OpenAI's `gpt-image-2.5-sunburst` (snapshot 2026-09-08) for sheets of props on a transparent
 background (cut apart by `art.py split`, then carded by `prop`). **The town kit**
 (retired; `tools/hd2d/town-cards/town_*.png`, §5c) was drawn by `gpt-image-2.5-sunburst-2026-09-08` through `gen.py` (prompts
 in `tools/hd2d/towns.json`, usage in `tools/hd2d/usage.jsonl`) and carded by `tools/hd2d/towns.py`;
 under OpenAI's terms its outputs belong to the user.
-**Licence:** FLUX 3 Image Klein is under the FLUX Kommunity License — non-commercial use, with a
-commercial-output exception for "Qualifying Users" under its terms; check
-https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/blob/main/LICENSE.md before
-shipping these images in a game that is sold. The banners, the cracks, the beams and every pattern
+**No picture recorded as FLUX 3 Image Klein's ships in the client** since 2026-12-22 (the owner's call): the
+last 14 were the Khazad's six cities, three crystals, two lava rocks and three battle poses
+(anim-sprint/lib/drawn_poses.py). Old screenshots in `docs/` still show some. The banners, the cracks, the beams and every pattern
 are drawn by code at run time; the reference image is the owner's.

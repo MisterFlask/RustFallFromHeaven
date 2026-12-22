@@ -532,7 +532,7 @@ another combat result.
   anim-all roster's descriptions (weapon, facing), under `pose_prompts/RULES.md`: the strike toward
   the facing, the unit's own items only, unconventional attacks where the unit and what it carries allow (about 45%).
   This is the default for bulk key poses; use the local per-pose calls (below) for one unit or a reroll.
-- **A whole new pose by prompt alone** (the scout's attack, 5 November 2026; `lib/prompt_pose.py`): the sprite at 4x on
+- **A whole new pose by prompt alone** (the scout's first attack, 5 November 2026, since replaced; `lib/prompt_pose.py`): the sprite at 4x on
   magenta as the only reference to the local Klein model with the pose LoRA, no mannequin and no init, and a prompt
   naming the pose. On the scout, every one of six tries (two thrusts, two slashes, a spyglass bash) took its pose, kept
   the face, hood and outfit, and read well once shrunk; the guided version (a painted arm, below) kept the body exact
@@ -540,12 +540,11 @@ another combat result.
   (`finish` rescales and grounds it), it may lengthen a weapon (the slashes swung longswords), and a tip can run off
   the 160×128 canvas. For a full-body action pose, try this first; for a change to one limb, the redrawn limb keeps
   more of the sprite's own pixels.
-- **A redrawn limb on the real sprite** (the ranger's launch pose: the owner wanted the arm raised and pointed
-  outward, which an erase alone could not give): cut the old limb away, paint a rough new one in the sprite's colours,
-  let the local model redraw it image-to-image (Klein with the pose LoRA, the original sprite as the reference,
-  denoise 0.65; 0.5 kept the rough limb's shape too closely), then shrink, key, snap to the sprite's own colours and
-  take only the limb's region from the render, so everything else stays the sprite's own pixels. Fix the magenta's
-  purple fringe and close the outline. `lib/ranger_launch.py` is the worked example (its docstring has the prompt).
+- **Poses drawn in code** (22 December 2026; `lib/drawn_poses.py`): the ranger's launch and the scout's lunge and hit
+  replace three frames from the local model, which the owner asked to have redrawn without it. Start from the unit's
+  own frames: cut away what the pose changes, bend the body by whole-pixel shears (nothing is blended), and paint new
+  limbs as rounded tubes in the sprite's own tones, lit from the upper left, with its outline. For a recoil, take the
+  leading foot off the ground: a body only leaning back reads as a wave.
 - **Impact cards:** draw them as pixel art, not as particles ("matter on the pixel grid", above). The rubble is
   code-drawn: angular stones with flat faces lit from the upper left, a 1 px dark outline, a crack each; ochre dust in
   four tones, posterized, roughened by value noise and edged with an ordered dither; a few dark flecks thrown up.
@@ -600,7 +599,7 @@ the sprite lean and a streak as a fallback.
    name. The other looks (body, chaos, earth and so on: charms and hexes for now) have none.
 2. ~~*The ranger's hawk*~~: done (5 November 2026, now in `RANGED_CARDS` above). The ranger, hunter and beastmaster all
    have hit and dodge poses.
-   The scout has an attack pose too (a sword lunge; prompt only, above).
+   The scout has an attack pose too (a sword lunge).
 3. ~~*Shots*~~: done (9 December 2026; `RANGED_CARDS`): arrows, javelins, sling stones (the slingers, the fawn) and
    a musket ball's flash and smoke (the arquebus, Teutorix).
 4. ~~*The other siege cards*~~: done (9 December 2026): the cannons' shot and the battering ram's blow (its iron-capped

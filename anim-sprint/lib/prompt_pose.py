@@ -14,7 +14,7 @@ the sprite's own colours, turns the magenta's purple fringe into the outline, cl
 row on y 126 with the boots' centre on x 80. The model draws a dynamic pose larger than the sprite and floats its feet
 up: the scout's lunges needed scale 0.85-0.9 (judge it by the head and hood next to the standing sprite).
 
-The scout's attack (pose/scout_attack.png) is `gen ... scout "lunging forward toward the lower right, front knee bent,
+The scout's first attack (replaced on 2026-12-22 by drawn_poses.py) was `gen ... scout "lunging forward toward the lower right, front knee bent,
 thrusting his short sword straight out ahead of him at arm's length, the spyglass tucked into his belt"`, first
 variant, `finish ... 0.88`.
 """

@@ -155,8 +155,8 @@ def sheet(start=0, count=12):
     print(path)
 
 
-# Poses made by hand for the owner, never overwritten by a batch: the ranger's launch (lib/ranger_launch.py), the
-# scout's lunge and hit (picked from prompt_pose.py's tries), the catapult's (cut from its anim-sprint set).
+# Poses never overwritten by a batch: the ranger's launch and the scout's lunge and hit (lib/drawn_poses.py), the
+# catapult's (cut from its anim-sprint set).
 KEEP = {"ranger_attack", "scout_attack", "scout_hit", "catapult_attack", "catapult_hit"}
 
 
