@@ -85,40 +85,46 @@ const BONUS_SPOT = [-0.26, 0.2];
 const BUILT_BONUS_SPOT = [-0.28, 0.1];
 /** Where a city's banner stands (plot-local): at its front-left. */
 const BANNER_SPOT = [-0.44, 0.38];
-/** Widths in plots. The supplied Khazad paintings have their own scale and built-in walls. */
-const CITY_WIDTH = [0.67, 0.83, 0.96];
-const KHAZAD_WIDTH = [0.59, 0.75, 0.84];
+/** Widths in plots by painting (village, town, city), and the population each starts at. Few
+ *  cities pass 8 in a game, so the great city's painting starts well below that. */
+const CITY_WIDTH = [0.8, 0.95, 1];
+export const CITY_TIERS = [1, 3, 6];
 /** Missing art leaves the modelled town in place. The local player carries their
  *  civilization on view.me, like the other cards in this dressing. */
 function cityCard(atlas, city) {
   const civ = civShortName(city.owner);
   if (!civ) return null;
   const size = city.size ?? 1;
-  const tier = size <= 3 ? 0 : size <= 8 ? 1 : 2;
-  const khazad = civ === "khazad";
-  const walls = city.walls && !khazad ? "_walls" : "";
+  const tier = size < CITY_TIERS[1] ? 0 : size < CITY_TIERS[2] ? 1 : 2;
+  const walls = city.walls ? "_walls" : "";
   const key = `city_${civ}${walls}_${tier + 1}`;
   if (!atlas.has(key)) return null;
-  const growth = Math.min(0.07, Math.max(0, size - [1, 4, 9][tier]) * 0.014);
-  const width = khazad ? KHAZAD_WIDTH[tier] : Math.min(1, CITY_WIDTH[tier] + growth + (city.capital ? 0.04 : 0));
+  const growth = Math.max(0, size - CITY_TIERS[tier]) * 0.015;
+  const width = Math.min(1, CITY_WIDTH[tier] + growth + (city.capital ? 0.04 : 0));
   return { key, art: atlas.info(key), width };
 }
-/** Fit the painting between the banks. At a river on both sides keep enough space for a
- *  readable skyline. Leave room on the left for the garrison where the plot allows it. */
+/** Where a town's painting stands, [lx, lz, width, base]: between the banks of its rivers, its
+ *  gate toward the plot's front. A hill town stands on the crown: a card leans back with the
+ *  camera, so one with its foot on the slope would lean into the hill and be buried. */
 function cityFoot(world, x, y, width) {
   const inset = (u) => world.riverCells.size ? Math.min(0.18, Math.max(0, RIVER_HALF - world.riverDist(x + u, y + 0.5))) : 0;
   const left = -0.5 + inset(0), right = 0.5 - inset(1);
   width *= right - left;
-  const dx = clamp(0.06, left + width / 2, right - width / 2);
-  let dz = width * 0.26;
+  const dx = clamp(0, left + width / 2, right - width / 2);
+  let dz = 0.3;
   // A river across the front of the plot can otherwise swallow the gate.
   while (dz > 0.05 && world.riverCells.size && world.riverDist(x + 0.5 + dx, y + 0.5 - dz) < RIVER_BANK) dz -= 0.04;
-  return [...onLand(world, x, y, dx, dz), width];
+  const at = onLand(world, x, y, dx, dz);
+  const foot = world.heightAt(x + 0.5 + at[0], y + 0.5 - at[1]);
+  if (world.kind[world.index(x, y)] !== KIND.HILLS) return [...at, width, foot];
+  return [...at, width, Math.max(foot, hilltopFoot(world, x, y)[2] - HILL_SINK)];
 }
+/** How far a hill town's foot may stand below its crown: its lower houses step down the front. */
+const HILL_SINK = 0.1;
 
 /** Where a city's garrison stands (plot-local): in front of the city's card, the first of a
  *  few spots out of a river, else the one furthest from it. */
-const GARRISON = [[-0.27, 0.36], [0.27, 0.36], [-0.1, 0.42], [0.12, 0.42]];
+const GARRISON = [[-0.36, 0.45], [0.36, 0.45], [-0.1, 0.45], [0.12, 0.45]];
 function garrisonSpot(world, x, y) {
   if (!world.riverCells.size) return GARRISON[0];
   let best = GARRISON[0], bestD = -1;
@@ -332,7 +338,7 @@ export const SQUAD = {
   rear: 0.94,
   front: 0.02,
   lift: 0.6,
-  city: 0.8,
+  city: 0.62,
 };
 
 /** How much a caster's bound summon glows (stacks.js summonFigures): marked as a summon. */
@@ -1086,9 +1092,9 @@ export function dressSpriteStatic(world, map, atlas, env = null) {
       // banner and garrison stand before the painting. Use the plot centre for visibility.
       const cc = cityCard(atlas, city);
       if (cc) {
-        const [dx, dz, width] = cityFoot(world, x, y, cc.width);
+        const [dx, dz, width, base] = cityFoot(world, x, y, cc.width);
         const [cx, cy] = at(dx, dz);
-        list.push(card(cc.key, cc.art, width / cc.art.w, cx, H(cx, cy), -cy, {
+        list.push(card(cc.key, cc.art, width / cc.art.w, cx, base, -cy, {
           city: true, bias: BIAS.building, id: idOf(`city${city.id}`), vis: [x + 0.5, y + 0.5],
         }));
         claims.city.add(i);

@@ -160,9 +160,11 @@ export function drawMarksR3d(r3d, cam, g, inView, font = "sans-serif", labels = 
     drawn.effects++;
   }
   for (const d of delveEnds()) {
-    const p = ground(d.x, d.y, 0.5, 0.5);
+    // At the front of a painted town, clear of its roofs (its name plate is over them).
+    const town = !!r3d.projectTown?.(cam, d);
+    const p = ground(d.x, d.y, 0.5, town ? 0.04 : 0.5);
     if (p && inView(p)) {
-      drawTag(g, "Delve", p.x, p.y - Math.max(10, ts * 0.15), fs, font, DELVE_COLOR, labels);
+      drawTag(g, "Delve", p.x, p.y - (town ? 0 : Math.max(10, ts * 0.15)), fs, font, DELVE_COLOR, labels);
       drawn.delves++;
     }
   }

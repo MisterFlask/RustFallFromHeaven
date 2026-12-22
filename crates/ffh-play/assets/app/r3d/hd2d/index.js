@@ -497,6 +497,22 @@ export class MapHd2d extends Map3D {
     return top;
   }
 
+  /** The top of a town's painting on screen (its name plate stands over its roofs), or null for a
+   *  town that stands as a model. */
+  projectTown(cam, city) {
+    this.towns ??= new WeakMap();
+    let byPlot = this.towns.get(this.spriteStatic);
+    if (!byPlot) {
+      byPlot = new Map();
+      for (const r of this.spriteStatic?.list ?? []) if (r.city) byPlot.set(`${Math.floor(r.vis[0])},${Math.floor(r.vis[1])}`, r);
+      if (this.spriteStatic) this.towns.set(this.spriteStatic, byPlot);
+    }
+    const r = byPlot.get(`${city.x},${city.y}`);
+    if (!r) return null;
+    const art = this.sprites.atlas.info(r.key);
+    return this.projectCard(cam, this.nearX(r.x), r.y, r.z, r.h * (1 - (art.box?.[1] ?? 0) / art.h));
+  }
+
   /** Put a garrison's force beside the gate on its own bank. In the field, leave room
    *  for the standard at full stretch so its crest stays visible as the cloth moves. */
   stackBadgeX(cam, s, x, ts, width) {

@@ -205,8 +205,8 @@ normal map.
 #### Towns and battle poses
 
 * Every civilization has painted villages, towns and cities (§5c). The skyline grows with
-  population, and building walls adds a gate and a perimeter. The Khazad paintings already
-  include walls. Garrison badges sit outboard of the gate. Production, population and warnings occupy
+  population, and building walls adds a gate and a perimeter. Garrison badges sit
+  outboard of the gate. Production, population and warnings occupy
   the short city panel. **Details** unfolds the yields and queue in the space above the unit strip.
 * The full-screen battle pauses the terrain render loop until it closes. The two halves of the
   field use their plots' terrain. Five paintings, the map's tree cutouts and a gate for the city's
@@ -565,22 +565,34 @@ All 33 civilizations that can own cities have their own skyline, including those
 by cards. A landmark carries through the three sizes. For example, the Grigori clock
 above a village door grows into the town's clock tower and then the centre of a civic palace.
 
-| Population | Painting | Base width in plots | Khazad width |
-| --- | --- | --- | --- |
-| 1–3 | Village | 0.67 | 0.59 |
-| 4–8 | Town | 0.83 | 0.75 |
-| 9+ | City | 0.96 | 0.84 |
+| Population | Painting | Base width in plots |
+| --- | --- | --- |
+| 1–2 | Village | 0.80 |
+| 3–5 | Town | 0.95 |
+| 6+ | City | 1.00 |
+
+**A town fills its plot (2026-12-21).** Set beside the look target, the towns were small, hidden
+behind their guards and labels, and almost never big: of the 74 cities of two AI games (turns 70 and
+160) none had the 9 citizens the city painting then asked for, and 13 had 6. The owner chose towns
+that fill their plot over towns that spread past it (which covered the neighbours' resources). The
+thresholds (`CITY_TIERS`), widths and guard's size are the implementer's defaults:
+
+* the guard stands at 0.62 of a field figure (`SQUAD.city`, 0.8 before) at the plot's front corner;
+* the name plate, its guard pips under it, stands over the roofs (`MapHd2d.projectTown`,
+  `cityPlateLayout`). It returns to the plot's front while a stack stands on the plot behind,
+  which it would hide, and for a town drawn as a model;
+* a hill town stands on the crown (`cityFoot`, `HILL_SINK`). A card leans back with the camera, so
+  one with its foot on the slope before the crown was buried in the hill;
+* a Delve's tag on a town's plot stands at the plot's front, not over the roofs.
 
 `cityCard` in `hd2d/dress.js` looks up `city_<civ>_<tier>` or `city_<civ>_walls_<tier>`
 in the sprite atlas, using the owner's civilization and a tier from 1 to 3. The atlas
 loads each painting on first use. `SpriteLayer` batches all painted cities in one draw per
-map copy. Their 195 possible layers fit in a separate array even at WebGL2's minimum of
+map copy. Their 198 possible layers fit in a separate array even at WebGL2's minimum of
 256 layers per texture, leaving the main array for figures, flags and scenery.
-The Khazad keep the fixed scale and walls of their three
-original paintings. Other cities grow by 0.014 of a plot per extra population in a tier
-(up to 0.07) and capitals gain 0.04. The total width stays within one plot. `cityFoot`
-leaves room for the guard on the left, narrows the town beside a river and moves the
-gate back from the water across its front.
+Cities grow by 0.015 of a plot per extra population in a tier and capitals gain 0.04. The
+total width stays within one plot. `cityFoot` narrows the town beside a river and moves
+the gate back from the water across its front.
 
 `dressSpriteStatic` adds a painted town to `claims.city`, suppressing the model's buildings
 and smoke. The banner, garrison, nameplate, light pool and clearing remain. Fog of war
@@ -597,8 +609,16 @@ wall states against the base and card civilization tables. For a comparison in t
 `scene=cities&renderer=hd2d&civs=CIVILIZATION_GRIGORI,CIVILIZATION_LANUN&sizes=1,6,12`.
 Set `walls=0` to fortify all three sizes or `walls=100` to see the open versions.
 
-**The original Khazad paintings (2026-12-17).**
-The cards are cut from three pictures of the map with the city painted in, which the owner
+**The Khazad, redrawn (2026-12-21).** The owner found the Khazad's cities off style. Measured, they
+were the only set apart: smooth renders with less than half the others' fine detail (0.043 against
+0.067-0.127), pennants painted in beside the game's own standard, and no open and walled versions.
+The six new ones keep their gatehouse, stepped keep and golden dome. They were drawn by the local
+image model (FLUX 3 Image Klein, ComfyUI's reference-image workflow) one settlement at a time, from
+the old picture and the new village as references; `tools/hd2d/cityprep.py` cuts them from
+`tools/hd2d/city-src/khazad_paint_*.webp`.
+
+**The original Khazad paintings (2026-12-17, replaced 2026-12-21).**
+The cards were cut from three pictures of the map with the city painted in, which the owner
 supplied (`tools/hd2d/city-src/khazad_N.webp`), by `tools/hd2d/citycut.py`: an outline traced by
 hand over each picture, moved up to three pixels by the picture's colours (the land's greens, water
 and pale ground are not the city), a faint dark shade in place of the picture's ground at the

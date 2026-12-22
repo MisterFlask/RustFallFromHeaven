@@ -461,7 +461,11 @@ function drawHudParts(r3d, cam) {
     const enemy = relOf(city.owner) === "enemy";
     const sw = enemy ? Math.round(fs * 0.8) : 0;
     const w = (name ? tw + pad * 2 : 0) + sizeR * 2 + 4 + (enemy ? sw + (name ? fs * 0.2 : pad) : 0);
-    const { h, wfs, above, centre } = cityPlateLayout(city, fs, p.y, feet.get(city.id));
+    // Over the roofs of a painted town, so nothing covers it. At the plot's front for a modelled
+    // one, and while a stack stands on the plot behind, which the plate would hide.
+    const roof = unitsAt(city.x, city.y + 1).length ? null : r3d.projectTown?.(cam, city) ?? null;
+    const { h, wfs, above, centre } = cityPlateLayout(city, fs, p.y, feet.get(city.id), roof?.y);
+    if (roof) p.x = roof.x;
     p.y = centre;
     const x = p.x - w / 2;
     const y = p.y - h / 2;
@@ -785,13 +789,18 @@ function stackFoot(r3d, cam, s) {
   return bottom;
 }
 
+/** The height of a city's guard pips under its plate, with their gap. */
+const PIP_ROOM = (fs) => 3 + Math.max(7, fs * 0.72) + 1;
+
 /** Height of the nameplate, its marks and the lowest safe line for the whole group.
- *  The capital star rises 0.35 em above the plate with a 0.42 em radius. */
-export function cityPlateLayout(city, fs, desired, feet) {
+ *  The capital star rises 0.35 em above the plate with a 0.42 em radius. With `roof` (the top of a
+ *  painted town on screen) the plate stands over it. */
+export function cityPlateLayout(city, fs, desired, feet, roof) {
   const h = fs + 8;
   const wfs = city.wonder == null ? 0 : Math.max(9, Math.min(13, Math.round(fs * 0.86)));
   const above = wfs ? wfs + 7 + (city.capital ? Math.max(6, Math.round(fs * 0.48)) : 4) : city.capital ? fs * 0.77 : 0;
-  const centre = feet == null ? desired : Math.max(desired, feet + 2 + above + h / 2);
+  // (Over the roofs the guard pips hang under the plate: `PIP_ROOM` is theirs.)
+  const centre = roof != null ? roof - 2 - PIP_ROOM(fs) - h / 2 : feet == null ? desired : Math.max(desired, feet + 2 + above + h / 2);
   return { h, wfs, above, centre };
 }
 

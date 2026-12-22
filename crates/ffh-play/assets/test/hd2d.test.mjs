@@ -18,7 +18,7 @@ const { CARDS, GROUNDS, IMPROVEMENTS, RESOURCES } = await import("../app/r3d/hd2
 const { unitSpriteKeys, civShortName } = await import("../app/iso.js");
 const { stackFigures } = await import("../app/stacks.js");
 const { dyeFor } = await import("../app/r3d/hd2d/civdye.js");
-const { bannerKey, boatCard, dressSpriteStatic, dressSpriteUnits, PX, SQUAD, squadSpots, WONDER, SITE_VIEW, standingSite } = await import("../app/r3d/hd2d/dress.js");
+const { bannerKey, boatCard, CITY_TIERS, dressSpriteStatic, dressSpriteUnits, PX, SQUAD, squadSpots, WONDER, SITE_VIEW, standingSite } = await import("../app/r3d/hd2d/dress.js");
 const { IDLE, IDLE_FRAME, idleCard, idleLayout, SpriteLayer } = await import("../app/r3d/hd2d/sprites.js");
 const { plotMoods, moodEmitters, M, CIV_MOOD, RELIGION_MOOD, combine } = await import("../app/r3d/hd2d/mood.js");
 const { CLIFF } = await import("../app/r3d/hd2d/config.js");
@@ -394,6 +394,9 @@ test("a garrison clears the city plate, its capital star and its Wonder ribbon",
       if (city.capital) assert.ok(plate.above >= fs * 0.77);
       assert.equal(cityPlateLayout(city, fs, 110, 32).centre, 110);
       assert.equal(cityPlateLayout(city, fs, 110).centre, 110);
+      // Over a painted town the plate and the guard pips under it clear the roofs, whoever is at the gate.
+      const over = cityPlateLayout(city, fs, 110, 120, 60);
+      assert.ok(over.centre + over.h / 2 + 3 + Math.max(7, fs * 0.72) < 60);
     }
   }
 });
@@ -866,7 +869,7 @@ test("every civilization has its own three city sizes and fortifications, includ
   St.setData(all);
   t.after(() => St.setData(data));
   const civs = types.map((c) => c.type).filter((type) => type !== "CIVILIZATION_RANDOM");
-  const sizes = [1, 3, 4, 8, 9, 18];
+  const sizes = [1, 2, 3, 5, 6, 18];
   const checked = new Set();
   for (const walls of [false, true]) {
     const s = settlements(all, civs, sizes, [], { walls: walls ? 0 : 100 });
@@ -880,13 +883,13 @@ test("every civilization has its own three city sizes and fortifications, includ
     const byPlot = new Map(cards.map((r) => [Math.floor(r.vis[1]) * w.w + Math.floor(r.vis[0]), r]));
     for (const c of St.S.cities.values()) {
       const civ = civs[c.owner].slice("CIVILIZATION_".length).toLowerCase();
-      const tier = c.size < 4 ? 1 : c.size <= 8 ? 2 : 3;
-      const key = `city_${civ}${walls && civ !== "khazad" ? "_walls" : ""}_${tier}`;
+      const tier = c.size < CITY_TIERS[1] ? 1 : c.size < CITY_TIERS[2] ? 2 : 3;
+      const key = `city_${civ}${walls ? "_walls" : ""}_${tier}`;
       const i = c.y * w.w + c.x;
       const card = byPlot.get(i);
       assert.equal(card?.key, key, c.name);
       assert.ok(claims.city.has(i));
-      if (c.size === 4 || c.size === 9) assert.ok(card.w > byPlot.get(i - 2).w, `${c.name} grows at the tier boundary`);
+      if (c.size === CITY_TIERS[1] || c.size === CITY_TIERS[2]) assert.ok(card.w >= byPlot.get(i - 2).w, `${c.name} grows at the tier boundary`);
       assert.ok(Math.abs(card.x - c.x - 0.5) + card.w / 2 <= 0.500001, `${key} fits the plot`);
       assert.ok(-card.z >= c.y && -card.z < c.y + 1, `${key} stands on its plot`);
       if (checked.has(key)) continue;
@@ -923,6 +926,20 @@ test("a full set of unit layers still leaves every city available at the WebGL2 
   sprites.set("static", []);
   assert.equal(sprites.bufs.cities.n, 0, "the previous towns leave the map");
   sprites.dispose();
+});
+
+test("a hill town stands on its crown, not sunk in the slope before it", () => {
+  const rows = Array(7).fill(".......");
+  rows[3] = "...h...";
+  const cities = [{ id: 1, name: "Khazak", owner: 0, x: 3, y: 3, capital: true, walls: true, size: 6 }];
+  const map = buildMap(data, rows, { cities });
+  const world = scene({ map, view: buildView(data, { players: [{ civ: "CIVILIZATION_KHAZAD" }], cities, units: [] }) });
+  const card = dressSpriteStatic(world, map, atlas).list.find((c) => c.city);
+  assert.equal(card.key, "city_khazad_walls_3");
+  let crown = -Infinity;
+  for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) crown = Math.max(crown, world.heightAt(3.5 + i * 0.08, 3.5 + j * 0.08));
+  assert.ok(card.y > crown - 0.2, `${card.y} against a crown at ${crown}`);
+  assert.ok(card.y >= world.heightAt(card.x, -card.z) - 1e-9, "its foot is not under the ground");
 });
 
 test("a painted city draws back from the river and leaves the garrison in front", () => {
@@ -964,7 +981,7 @@ test("only the missing painting falls back to a model, preserving banners, plate
     const parts = models.list.filter((it) => it.plot === i && it.asset.startsWith("bld."));
     assert.ok(models.cities.some((e) => e.city.id === c.id), `${c.name}: listed in cities (its plate and light pool)`);
     assert.ok(list.some((r) => r.banner && r.key.startsWith("banner:") && Math.floor(r.x) === c.x && Math.floor(-r.z) === c.y), `${c.name}: its banner`);
-    if (civOf(c) === "CIVILIZATION_KHAZAD" || !c.walls) {
+    if (civOf(c) === "CIVILIZATION_KHAZAD" || !c.walls || c.size < CITY_TIERS[2]) {
       assert.equal(here.length, 1, `${c.name}: its card`);
       assert.ok(claims.city.has(i), `${c.name}: claimed`);
       assert.equal(parts.length, 0, `${c.name}: no modelled building`);
