@@ -12,8 +12,9 @@
 //! settled, and casts there: a city of the team we prepare a war against, once that war is near
 //! (our army two thirds of what the declaration waits for, `diplomacy::army_needed_for_war`, or 25
 //! turns of preparation: it is coming anyway); else, with no war on or prepared, of a team no
-//! stronger than us, whose war we can bear ([`kidnap_target`]). For the prepared war alone it was
-//! never cast in 47 games. [`kidnapper`] trains the strongest recon unit for it when we have none.
+//! stronger than us, whose war we can bear ([`kidnap_target`]). [`kidnapper`] trains the strongest
+//! recon unit for it when we have none. It is rare all the same: in 47 games the AIs settled 40 of
+//! the 1,343 great people they made.
 
 use ffh_core::ffh::spells_a::KIDNAP_TARGETS;
 use ffh_core::game::Game;

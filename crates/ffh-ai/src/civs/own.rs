@@ -25,7 +25,7 @@ const RESEARCH_TURNS: i64 = 40;
 /// Turns in which an own building is taken to pay its cost back, at least. Ad hoc.
 const PAYBACK_TURNS: i32 = 30;
 /// The most turns a city spends on one (as on a building that trains better soldiers,
-/// `production::enabler_building`).
+/// `production::enabler_building`); twice as long on the empire's first of a kind.
 const BUILD_TURNS: i32 = 20;
 /// One hammer a turn on `production::building_value`'s scale.
 const HAMMER: i32 = 150;
@@ -58,7 +58,7 @@ pub fn unique_buildings(d: &GameData, civ: CivilizationType) -> &'static [Buildi
 /// estimate finds harmful (a loss above a hammer a turn: a Governor's Manor in an unhappy city)
 /// keeps its value, and so does everything in a human player's cities, whose governors build for
 /// the city's good. (Without the limit, small Sheaim cities built a Planar Gate, 300 hammers, for
-/// 30 turns instead of a Library.)
+/// 30 turns instead of a Library; with 20 turns for the first too, 6 of 15 Sheaim had a gate.)
 pub fn building_floor(g: &Game, c: CityId, b: BuildingType, value: i32) -> i32 {
     let p = g.cities[c].owner;
     let floor = g.d.buildings[b].production_cost * HAMMER / PAYBACK_TURNS;
@@ -66,7 +66,9 @@ pub fn building_floor(g: &Game, c: CityId, b: BuildingType, value: i32) -> i32 {
         return value;
     }
     let own = g.player_get_civilization_type(p).is_some_and(|civ| unique_buildings(g.d, civ).contains(&b));
-    if own && g.city_production_turns_left_building(c, b, 0) <= BUILD_TURNS { floor } else { value }
+    let first = || !g.players[p].cities.iter().any(|&o| o != c && (g.city_num_building(o, b) > 0 || g.city_production_building(o) == Some(b)));
+    let turns = if own { g.city_production_turns_left_building(c, b, 0) } else { return value };
+    if turns <= BUILD_TURNS || turns <= 2 * BUILD_TURNS && first() { floor } else { value }
 }
 
 /// Is `info` a common attacker (no hero, no siege engine)?
@@ -205,8 +207,13 @@ mod tests {
         let gate = d.t::<BuildingType>("BUILDING_PLANAR_GATE");
         let floor = d.buildings[gate].production_cost * HAMMER / PAYBACK_TURNS;
         g.players[us].human = false;
-        assert!(g.city_production_turns_left_building(c, gate, 0) > BUILD_TURNS);
-        assert_eq!(building_floor(&g, c, gate, 0), 0, "too long a build for a new city");
+        let turns = g.city_production_turns_left_building(c, gate, 0);
+        assert!(turns > BUILD_TURNS && turns <= 2 * BUILD_TURNS, "{turns}");
+        assert_eq!(building_floor(&g, c, gate, 0), floor, "the empire's first");
+        g.player_found(us, 7, 8);
+        let second = g.players[us].cities[1];
+        g.city_set_num_real_building(second, gate, 1);
+        assert_eq!(building_floor(&g, c, gate, 0), 0, "too long a build for the second");
         g.city_change_free_specialist_count(c, d.t::<SpecialistType>("SPECIALIST_GREAT_ENGINEER"), 10);
         assert!(g.city_production_turns_left_building(c, gate, 0) <= BUILD_TURNS);
         assert_eq!(building_floor(&g, c, gate, 0), floor);

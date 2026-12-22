@@ -3283,12 +3283,41 @@ rituals, one at a time, when it is within 40 turns at its rate (`own_tech`; reli
 their religion only, upgrades only with a veteran to upgrade, attackers only if they hit harder than
 what its cities can train, by a third if they need a building it has not). The plan counts two
 goals, so while a hand-written beeline is open the economy's techs come before it. An own building is
-worth at least its cost back in 30 turns in a city that builds it within 20 (`building_floor`),
-unless the estimate finds it harmful (a loss of more than a hammer a turn) or the player is human. Beside it, the content that needs an order of its
-own: the Illians' ritual chain in their two best cities (`civs/illians.rs`), the Balseraphs' Freak
+worth at least its cost back in 30 turns in a city that builds it within 20, or 40 for the empire's
+first of a kind (`building_floor`), unless the estimate finds it harmful (a loss of more than a
+hammer a turn) or the player is human. Beside it, the content that needs an order of its own: the Illians' ritual chain in their two best cities (`civs/illians.rs`), the Balseraphs' Freak
 Shows (`civs/balseraphs.rs`), and the Sheaim's Elegy and the Elohim's Hallowing, once a game
 (`own::first_ritual`). A test keeps every own unit, building and ritual off the techs few games
-reach (`own_content_needs_no_late_tech`). What the games showed: @@MEASURED@@
+reach (`own_content_needs_no_late_tech`). What the games showed, on the 47 seeds of
+the audit that asked for this (six civilizations, to a decision, ending around turn 219): the mean
+share of a civilization's games in which one of its own units, buildings, or rituals appears rose
+35% -> 46%, at no cost in research, cities, or survival (docs/AI_LOG.md, 2026-12-22, with what is
+still not used and why). Per civilization, before and after (the Planar Gate since, with the first
+allowed 40 turns: 4 -> 8 of 12 games on fresh seeds):
+
+| civ | games | own content, % of games before → after | never |
+|---|---|---|---|
+| Amurites | 16 | Wizard 81→62, Firebow 12→6, Chanter 25→12, Govannon 25→50, Cave of Ancestors 0→25, Wellspring 88→94 | – |
+| Balseraphs | 12 | Mimic 92→75, Harlequin 0→8, Taskmaster 8→8, Courtesan 0→8, Loki 100→100, Freak 100→100, Arena 92→83, Freak Show 0→100, Hall of Mirrors 25→25, Revelry 92→83 | – |
+| Bannor | 14 | Donal Lugh 71→71, Demagog 50→50, Flagbearer 50→43, Rally 57→64 | – |
+| Calabim | 14 | Bloodpet 100→100, Moroi 79→93, Vampire 79→86, Brujah 0→50, Vampire Lord 0→36, Losha Valas 14→64, Governor's Manor 86→86, Breeding Pit 71→100, The Tithe 71→86 | – |
+| Clan of Embers | 13 | Goblin 85→85, Shaman 100→92, Wolf Rider 23→46, Lizardman 15→0, Ogre 23→31, Lizardman Ranger 0→8, Rantine 92→92, Goblin Scorpion Clan 8→8, Warrens 54→38, For the Horde 100→100 | Lizardman Assassin, Lizardman Beastmaster, Lizardman Druid, Ogre Warchief, Stoneskin Ogre |
+| Doviello | 16 | Beastman 100→100, Shaman 88→75, Sons of Asena 100→100, Javelin Thrower 50→50, Battlemaster 50→38, Circle of Urd 0→25, Verdandi 0→12, The War Machine 0→12, The Cull 100→100 | Skuld, Bison Rider |
+| Elohim | 14 | Monk 79→86, Corlindale 14→79, Chancel of Guardians 0→50, Reliquary 7→36, Hallowing of the Elohim 0→36, Sanctuary 14→57 | Devout |
+| Grigori | 12 | Dragon Slayer 58→75, Adventurer 0→8, Adventurers' Guild 17→50, Ardor 67→75 | Luonnotar, Grigori Medic, Grigori Tavern |
+| Hippus | 21 | Magnadine 10→62, Warcry 57→67 | Mounted Mercenary |
+| Illians | 12 | Javelin Thrower 100→100, Wilboman 42→42, High Priest of Winter 0→25, Priest of Winter 25→67, Temple of the Hand 92→100, Samhain 0→92, The White Hand 50→100, The Deepening 8→42, Stir from Slumber 0→50, Frozen Passage 50→33 | The Draw, Ascension |
+| Infernal | 47, 58 | Imp 100→98, Hellhound 4→3, Balor 0→5, Death Knight 0→3, Hyborem 100→90, Hyborem's Whisper 0→43 | – |
+| Khazad | 16 | Dwarven Slinger 38→25, Boar Rider 19→12, Trebuchet 38→25, Hornguard 12→38, Dwarven Cannon 0→19, Maros 75→62, Dwarven Smithy 0→25, The Delve 88→94 | Myconid, Dwarven Druid, Dwarven Shadow |
+| Kuriotates | 15 | Centaur 80→87, Centaur Archer 100→100, Centaur Charger 100→100, Centaur Lancer 53→93, Airship 7→20, Eurabatres the Gold Dragon 0→47, Tailor 0→93, Jeweler 0→13, Legends 53→67 | – |
+| Lanun | 18 | Boarding Party 33→56, War Tortoise 39→67, Pirate 39→56, Guybrush Threepwood 89→67, Sea Haven 56→89, Raging Seas 61→50 | – |
+| Ljosalfar | 17 | Flurry 6→71, Fyrdwell 6→12, Gilden Silveric 100→100, March of the Trees 12→47 | – |
+| Luchuirp | 13 | Mud Golem 0→100, Wood Golem 62→85, Dwarven Slinger 15→8, Boar Rider 0→8, Gargoyle 0→15, Clockwork Golem 0→38, Hornguard 0→8, Nullstone Golem 0→8, Barnaxus 92→100, Sculptor's Studio 69→100, Blasting Workshop 0→15, Pallens Engine 0→8, Adularia Chamber 0→8, Upgrade 31→85 | Iron Golem, Dwarven Druid, Bone Golem, Dwarven Shadow |
+| Malakim | 19 | Camel Archer 21→26, Lightbringer 11→21, Teutorix 0→37, Desert Shrine 74→89, Citadel of Light 0→11, Religious Fervor 58→42 | – |
+| Mercurians | 8, 14 | Basium 88→100, Angel 100→100, Repentant Angel 0→21, Seraph 12→21 | Angel of Death, Herald, Ophanim, Valkyrie, Divine Retribution |
+| Sheaim | 15 | Pyre Zombie 93→93, Eater of Dreams 13→13, Abashi the Black Dragon 0→33, Planar Gate 47→40, Elegy of the Sheaim 0→53, Worldbreak 53→73 | – |
+| Sidar | 12 | Divided Soul 58→67, Ghost 50→42, Rathus Denmora 75→75, Into the Mist 50→67 | – |
+| Svartalfar | 13 | Illusionist 85→77, Nyxkin 15→0, Alazkan the Assassin 69→69, Veil of Night 85→85 | – |
 
 **How it was measured.** `ffh stats --civ CIVILIZATION_X` forces a civilization into slot 0 (the
 leader picked by the seed; the other slots stay random and avoid it), and
@@ -3366,7 +3395,8 @@ world develops.
 | Sidar | 5% | 70% | 1531 | 1333 | 22/40 |
 | Svartalfar | 20% | 78% | 1512 | 1513 | 32/40 |
 
-Unique content the base AI never used in those games: the Amurites' Arcane Lacuna and Cave of
+Unique content the base AI never used in those games (October 2026; the use now is in the table
+under "Own content" above): the Amurites' Arcane Lacuna and Cave of
 Ancestors, the Clan's Warrens, the Sheaim's Worldbreak (Planar Gate 1/40), the Luchuirp's
 Blasting Workshop, Pallens Engine and Adularia Chamber, the heroes Corlindale (Elohim), Wilboman
 (Illians), War Machine (Doviello) and Eurabatres (Kuriotates), and every civ's adepts (no AI

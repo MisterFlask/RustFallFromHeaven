@@ -36,6 +36,74 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Civilizations use their own content (2026-12-22; rules and AI, kept)
+
+The owner asked how far the civilizations put their unique mechanics to use, then to fix what that
+found. Baseline 080bd352: 47 full games (six civilizations, standard map, to a decision, ending
+around turn 220; 38 with one civilization forced, 9 with six), each civilization's units,
+buildings, rituals, and casts read from the telemetry. What was wrong, and the change:
+
+- **The Luchuirp had no workers.** `production::role_ok` refused a worker that `fights()`, and the
+  Mud Golem has Defense 20. A worker is now a worker unless it attacks. In 6 paired games: Mud
+  Golems 0 -> 5 to 7 a game, improvements at turn 150 1.5 -> 23, technologies 20 -> 27.
+- **Late techs.** 33 own units and heroes, three Illian rituals, and Hyborem's Whisper stood behind
+  techs that 0 to 11% of the survivors knew 20 turns before the end. Moved to those techs'
+  prerequisites (docs/PORTING.md, "A civilization's own content needs no late tech").
+- **Research toward own content** (`civs::own::own_tech`, a plan step after the hand-written
+  beelines). `unique_unit_tech_value` scores only a tech that can be researched now, so nothing led
+  down a path of several.
+- **Own buildings** (`civs::own::building_floor`). Tailor, Jeweler, Cave of Ancestors, Chancel of
+  Guardians, Citadel of Light, and Dwarven Smithy were never built with the tech in hand: what they do
+  is written in the rules' code, or in effects the estimate does not read.
+- **Content with an order of its own:** the Illians' rituals in their two best cities, a Freak for
+  each Balseraph city's Freak Show, the Elegy and the Hallowing once a game.
+- **Triggers:** Sanctuary, March of the Trees, and Divine Retribution at one war with a civilization
+  instead of two at once; Wane from level 5; Kidnap at peace too, from a team no stronger than us.
+
+**What the games showed** (the same 47 seeds, 282 players paired): the mean share of a civilization's
+games in which one of its own units, buildings, or rituals appears rose 35% -> 46% (167 of them; the
+table is in docs/AI.md, "Own content"). Examples: Eurabatres 0 -> 47%, Magnadine 10 -> 62%, Flurry
+6 -> 71%, Losha Valas 14 -> 64%, Corlindale 14 -> 79%, Tailor 0 -> 93%, Freak Show 0 -> 100%, White
+Hand 50 -> 100%, Stir from Slumber 0 -> 50%, March of the Trees 12 -> 47%, Sanctuary 14 -> 57%. It
+cost nothing: technologies at turn 200 34.7 -> 35.3 (t 1.5), beakers in them +6% (t 2.0; most of
+it the Luchuirp's and the Calabim's), cities 5.0 -> 4.9 (t -0.7), 28 -> 27 civilizations destroyed. No
+civilization lost research beyond t -1.4. The Sheaim's score fell on these seeds (1984 -> 1254, t
+-2.3) but not on 12 fresh ones (10305-10316: 1600 -> 1935 at turn 200, t 0.9).
+
+**What went wrong on the way**, found by reading the games that got worse:
+
+1. Samhain needs no tech, so it was the first thing the Illian capital built (turn 21): one city at
+   turn 50 instead of two or three. It waits for the third city.
+2. Rituals were refused in a city with any threat in sight. The guards of a lair next door, whom
+   the garrison holds, counted for 100 turns (White Hand in 1 of 3 games). They are refused only
+   where the forecast says that the city may fall (`world_rituals::in_danger`, the test that
+   already kept a world ritual under way).
+3. The first version of the research step pushed every own piece within reach ahead of Currency and
+   Taxation, and counted units that production never picks. The Doviello knew 26 techs at turn 200
+   instead of 31 (Khazad 32 for 35, Clan of Embers 26 for 29), and their Battlemasters were gone
+   (71% -> 0% of games). Now one piece at a time.
+4. That was not enough (all 47 games: techs at turn 200 +0.0, t 0.0; Sheaim 37 -> 33, t -3.1). The
+   plan gives its bonus to two goals, so while a beeline was open the own piece took the economy's
+   place: 4 of 16 Khazad knew Taxation by turn 190 instead of 11. Own content now waits behind the
+   economy until the beelines are done, and an attacker that needs a building we have not must be a
+   third better, as production asks (Khazad learned Priesthood and Animal Mastery for a Druid and a
+   Myconid, and trained neither).
+5. The floor made a building of 300 hammers the first choice of a city with 10 a turn: Sheaim cities
+   built 1.7 more Planar Gates and 1.5 fewer Libraries a game. It now holds only where the city
+   builds it within 20 turns.
+   The empire's first of a kind may take 40: with 20 for it too, 40% of the Sheaim had a gate (47%
+   before any of this), and with 40 in the most productive city only, which always has something
+   better to do, still 40%. In any city: 8 of 12 on the fresh seeds, 4 of 12 before. (The 47 games
+   above were played with 20 for all.)
+
+**Still not used** (47 games): The Draw and Ascension (Religious Law around turn 190 and 1,650
+hammers more, in cities that make about 25: within a player's reach, not yet the AI's), Kidnap (the
+Svartalfar have the Rangers for it, but nobody to take: the AIs settled 40 of the 1,343 great people
+they made), the Bison Rider, Skuld, the Ogre Warchief, the Luonnotar,
+the Mercurians' late angels, and the units the Khazad and the Luchuirp share with others (Druid,
+Shadow, Bone Golem, Myconid). Rare: Hellhound, Firebow, Dwarven Smithy, Citadel of Light. Wane was
+cast 11 times in 12 Sidar games (2 before).
+
 ## Research for the empire that will use it (2026-12-19, kept)
 
 The baseline is 9270dd41. The standard choice gave every civic a flat bonus, then priced even
