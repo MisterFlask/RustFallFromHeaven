@@ -4597,9 +4597,10 @@ game and its cultural victory, kept as history.
 demonic side alone, not a vassal), in a game whose counter can rise, whose team has no lifeboat
 site yet (one is enough: every further one is another city the others come for).
 
-**By when.** The counter reaches 100 in about half the doom clock's turns
-(`turns_to_100_likely`: 48 Quick games, every fifth turn from 60 to 140, the turns it really took
-were 0.50 to 0.64 of the clock's at the median, 0.39 to 0.57 at the tenth percentile). A
+**By when.** The counter reaches 100 in about a third of the doom clock's turns
+(`turns_to_100_likely`: 24 Quick games, every twentieth turn from 140 to 220, the turns it really
+took were 0.26 to 0.36 of the clock's at the median, 0.08 to 0.25 at the tenth percentile; from
+turn 60 to 100, 0.44 to 0.49; the same on 23 seeds not used to choose it). It was half until 2026-12-22, while the clock ran twice as fast. A
 lifeboat wonder may be finished during the timer too, so it has those turns and the timer's,
 less 5 (`prep_turns`, `PREP_MARGIN`); the most cultured city is locked at 100.
 
@@ -4633,7 +4634,7 @@ less 5 (`prep_turns`, `PREP_MARGIN`); the most cultured city is locked at 100.
   30 turns each; off once the counter is at 100. *Conquest*: when our power is twice all the
   rivals' together, their cities at 30 turns each.
 
-**Plan** (`plan`, `plan_ours`): from turn 200 of 690 (scaled to the game's length: 77 at Quick;
+**Plan** (`plan`, `plan_ours`): from turn 200 of 690 (scaled to the game's length: 136 at Quick;
 from half of it when the team holds 1.5x the next team's share of the world) the nearest of:
 domination or conquest within the turns left; the Tower or the final Altar when its estimate
 fits the turns it has; the culture lifeboat when there is a bid. A Tower begun (a technology of

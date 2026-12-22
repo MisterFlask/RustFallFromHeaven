@@ -14753,7 +14753,7 @@ TXT_KEY_KEYWORD_RITUAL_REMINDER	Switching production loses all progress.\nCannot
 TXT_KEY_KEYWORD_WORLD_RITUAL	World Ritual
 TXT_KEY_KEYWORD_WORLD_RITUAL_REMINDER	Limit 1 in progress per player.\nCost doubles after each completion.\nAll players are notified when started, canceled, or completed.\nTriggers its world spell on completion; targeted spells must be cast before ending the turn.
 TXT_KEY_KEYWORD_ARMAGEDDON_COUNTER	Armageddon counter
-TXT_KEY_KEYWORD_ARMAGEDDON_COUNTER_REMINDER	Ranges from 0 to 100.\nRises from 0 to 100 over 300 turns at Normal speed (201 Quick, 450 Epic, 900 Marathon).\nRaised or lowered by razed cities, the Ashen Veil, the Octopus Overlords, demon units, and certain rituals and spells.
+TXT_KEY_KEYWORD_ARMAGEDDON_COUNTER_REMINDER	Ranges from 0 to 100.\nRises from 0 to 100 over 600 turns at Normal speed (402 Quick, 900 Epic, 1800 Marathon).\nRaised or lowered by razed cities, the Ashen Veil, the Octopus Overlords, demon units, and certain rituals and spells.
 TXT_KEY_KEYWORD_ARMAGEDDON_CARD	Armageddon card
 TXT_KEY_KEYWORD_ARMAGEDDON_CARD_REMINDER	Dealt face down at the end of turn 1 (up to one card at each 10-point threshold: 10, 20, ..., 100).\nRevealed to all players when the counter is within 5 of its threshold.\nTriggers when the counter reaches its threshold.
 TXT_KEY_KEYWORD_ROUTE	Route
@@ -14812,7 +14812,7 @@ TXT_KEY_KEYWORD_MANA	Mana
 TXT_KEY_KEYWORD_MANA_REMINDER	A mana resource counts for the owner of its plot once the owner knows its technology. It needs no improvement and no route. Its plot takes no improvement.
 TXT_KEY_KEYWORD_INSPIRED	Inspired
 TXT_KEY_KEYWORD_INSPIRED_REMINDER	An Inspired tech and the unknown techs still needed to reach it are researched 100% faster. Each civilization draws 3 Inspired techs on turn 25 and every 50 turns after (Normal speed). Research done is kept when they change.
-TXT_KEY_VICTORY_TIME_PEDIA	The turn limit (400 turns at Normal speed) comes before the Armageddon counter reaches 100.\nThe Elohim win if they are in the game. Otherwise the highest score wins.\nA vassal never wins.
+TXT_KEY_VICTORY_TIME_PEDIA	The turn limit (700 turns at Normal speed) comes before the Armageddon counter reaches 100.\nThe Elohim win if they are in the game. Otherwise the highest score wins.\nA vassal never wins.
 TXT_KEY_VICTORY_MORTAL	Mortal
 TXT_KEY_VICTORY_MORTAL_PEDIA	Hold a [KW=KEYWORD_LIFEBOAT]lifeboat[\KW] when Armageddon's timer runs out.\nEvery civilization that holds one wins. Allies do not.\nNot for the Infernals, the Scorched Host, or a civilization of Hyborem's Contract.
 TXT_KEY_VICTORY_DEMONIC	Demonic

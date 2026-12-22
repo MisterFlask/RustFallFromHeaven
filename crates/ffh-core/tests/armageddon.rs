@@ -120,15 +120,15 @@ fn at_100_the_timer_starts_carcosa_rises_and_the_counter_stops() {
         cities(&mut g, PlayerId(p), 2);
     }
     assert!(g.lifeboats_standing().is_empty());
-    // The timer is a third of the doom clock, and the turn limit the two together (100 and 400
-    // at Normal speed, where the clock is 300).
+    // The timer is a sixth of the doom clock, and the turn limit the two together (100 and 700
+    // at Normal speed, where the clock is 600).
     let clock = g.doom_clock_turns();
-    assert_eq!((g.armageddon_timer_turns(), g.armageddon_turn_limit()), (clock / 3, clock + clock / 3));
+    assert_eq!((g.armageddon_timer_turns(), g.armageddon_turn_limit()), (clock / 6, clock + clock / 6));
     assert_eq!(ffh_core::deck::doom::CLOCK_TURNS / ffh_core::armageddon::TIMER_DIVISOR, 100);
     let water_before = g.map.plot_ids().filter(|&q| g.plot_is_water(q)).count();
     begin(&mut g);
     assert_eq!(g.armageddon.began, Some(20));
-    assert_eq!(g.armageddon_turns_left(), Some(clock / 3));
+    assert_eq!(g.armageddon_turns_left(), Some(clock / 6));
 
     let c = carcosa(&g);
     assert_eq!(g.cities[c].name, "Carcosa");

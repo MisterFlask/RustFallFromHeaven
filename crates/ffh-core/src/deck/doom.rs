@@ -50,8 +50,9 @@ pub const REVEAL_AHEAD: i32 = 5;
 
 /// The doom clock (not in FFH2; the owner's decision, 2026-11-21): the turns, at Normal speed,
 /// in which the clock alone takes the counter from 0 to 100 (scaled by the game speed's
-/// `victory_delay_percent`). Events add to it and subtract from it as in FFH2.
-pub const CLOCK_TURNS: i32 = 300;
+/// `victory_delay_percent`). Events add to it and subtract from it as in FFH2. It was 300 until
+/// 2026-12-22, when the owner halved the clock's rate.
+pub const CLOCK_TURNS: i32 = 600;
 
 /// A slot of the dealt deck.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -334,7 +335,7 @@ mod tests {
             g.elapsed_game_turns = n;
             g.doom_clock_tick();
             if n + 1 == turns / 2 {
-                // Half the clock's turns (rounded down: 100 of Quick's 201) is this share of 100,
+                // Half the clock's turns (rounded down) is this share of 100,
                 // within a point of the counter's rounding.
                 let half = 100 * (turns / 2) / turns;
                 assert!((g.get_global_counter() - half).abs() <= 1, "half way: {} (expected {half})", g.get_global_counter());

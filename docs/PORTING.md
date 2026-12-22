@@ -111,8 +111,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
-- **A civilization's own content needs no late tech** (2026-12-22). AI games end around turn
-  220. Of the 254 civilizations that survived 47 of them, 11% knew Warhorses 20 turns before the
+- **A civilization's own content needs no late tech** (2026-12-22). AI games ended around turn
+  220 (before the doom clock was slowed, below). Of the 254 civilizations that survived 47 of them, 11% knew Warhorses 20 turns before the
   end, 3% Blasting Powder, 2% Machinery and Mithril Weapons, under 1% Rage, Strength of Will and
   Malevolent Designs, and none Divine Essence, Theology, Commune with Nature or Omniscience, so 33
   unique units and heroes and three of the Illians' rituals were seldom or never used. A
@@ -317,13 +317,13 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   Infernals were never in the game (once in it, even dead, they are not called again). The Tower
   and the final Altar each add 20 to the counter when built.
   The Infernals, the Sheaim and the Contract's civilization can raze their own cities. The turn
-  limit is the doom clock plus the timer (400 turns at Normal, 268 Quick; FFH2: 690 and 480),
+  limit is the doom clock plus the timer (700 turns at Normal, 469 Quick; FFH2: 690 and 480),
   and at it the Elohim win if in the game, else the highest score. The AI plays the ending
   since 2026-12-07 (`ffh-ai` `ending.rs`; docs/AI.md, "The Armageddon ending").
 - **The lifeboat wonders are within reach, and there is no cultural victory** (the owner's
   ruling, 2026-12-13; docs/ARMAGEDDON_ENDING.md, "The lifeboats within reach", with the
   measurements). FFH2 priced the Tower, the Altar and Legendary culture as game-winning feats of
-  a 690-turn game; here the counter reaches 100 by turn 300, and no AI game came near any of them.
+  a 690-turn game; here the counter reached 100 by turn 300, and no AI game came near any of them.
   - *A building's listed resources are "some of"* (`BuildingInfo::prereq_or_bonuses` with
     `prereq_or_bonuses_needed`, `ConstructRefusal::OrBonus`): FFH2 required every one. Only the
     four lesser towers list any: each needs two of its four mana spheres, the Tower of
@@ -1368,13 +1368,21 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     A card is shown to everyone when the counter is within 5 of its slot and plays when the
     counter reaches it. FFH2's message at 10 (`EVENTTRIGGER_ARMAGEDDON`) is gone.
   - **The doom clock** (the owner's decision, 2026-11-21): the Armageddon counter also rises
-    with time, by its limit spread evenly over 300 turns at Normal speed (scaled by the speed's
-    `victory_delay_percent`: 201 Quick, 450 Epic, 900 Marathon), each game turn before the deck is
+    with time, by its limit spread evenly over 600 turns at Normal speed (scaled by the speed's
+    `victory_delay_percent`: 402 Quick, 900 Epic, 1800 Marathon), each game turn before the deck is
     checked (`doom_clock_tick`, `deck/doom.rs`). FFH2 had no timed rise: the counter moved only
     on events, and AI games reached 1-13 by turn 300 (12 games, 4 civilizations, Small map), so
     most of the deck never played. Now the clock alone brings it to 100 (the deck's ending) by
-    turn 300; events bring that sooner, and only what lowers the counter puts it off. The
+    turn 600; events bring that sooner, and only what lowers the counter puts it off. The
     counter's tooltip gives the clock's rate (`doom_clock_calc`).
+    The clock took 300 turns until 2026-12-22, when the owner halved its rate. At 300 the clock
+    gave 76 of the 100 points and AI games at Quick (201 turns) reached 100 at turn 150 at the
+    median and ended at 218. At 600 they reach it at turn 228 and end at 293 (the same 47 seeds): the
+    clock gives 57 points, and the rest comes sooner than the clock alone would bring it. The ending's timer keeps its
+    length (`TIMER_DIVISOR` 3 to 6: 100 turns at Normal), and the turn limit is the longer clock
+    plus the timer (700 turns at Normal, 469 Quick; it was 400 and 268). A save from before
+    (format 99 and older) that has the old turn limit takes the new one when loaded; its counter
+    stays where it is and rises at the new rate.
     With it, only the players of the game's start raise the counter's limit
     (`GLOBAL_COUNTER_LIMIT_PER_PLAYER`, `player_init`): in FFH2 every player born later raised it
     too, which lowered the counter's percentage, and the deck's own civilizations, the Sundering's

@@ -36,6 +36,27 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The doom clock at half its rate (2026-12-22; the owner's request, a rules change; the AI's estimate follows)
+
+The owner asked to halve the speed at which the Armageddon counter rises: `CLOCK_TURNS` 300 to 600,
+the timer's length kept (docs/PORTING.md, "The doom clock"). 47 full games at Quick, the seeds of
+the entry below, with the clock at each rate:
+
+| | clock 201 turns | clock 402 turns |
+|---|---|---|
+| the counter reaches 100, median turn | 150 | 228 |
+| the game ends, median turn (range) | 218 (206-239) | 293 (184-357) |
+| the clock's share of the 100 points | 76 | 57 |
+| mortal / demonic / domination or conquest | 23 / 24 / 0 | 43 / 0 / 4 |
+
+- **`victory::turns_to_100_likely` is a third of the clock's turns** (it was half). With the clock
+  slower, what the civilizations add is a larger part of the rise. Chosen on 24 of the games, the same
+  on the other 23.
+- **No demonic victory in 47 games** (24 before). A Tower of Mastery stood before 100 in 14 of the
+  first 24 games, against 5 of 47 with the faster clock. A balance question for the owner; nothing
+  was changed for it.
+- The victory plan starts at turn 136 at Quick (it was 77), as it scales with the turn limit.
+
 ## Civilizations use their own content (2026-12-22; rules and AI, kept)
 
 The owner asked how far the civilizations put their unique mechanics to use, then to fix what that
@@ -57,6 +78,9 @@ buildings, rituals, and casts read from the telemetry. What was wrong, and the c
   is written in the rules' code, or in effects the estimate does not read.
 - **Content with an order of its own:** the Illians' rituals in their two best cities, a Freak for
   each Balseraph city's Freak Show, the Elegy and the Hallowing once a game.
+  **Since:** in this entry's games every Elegy and Hallowing (20 of them) came after the counter had
+  reached 100, when nothing moves it, so their use below is not real. With the slower clock (the
+  entry above) 17 of 19 came before 100.
 - **Triggers:** Sanctuary, March of the Trees, and Divine Retribution at one war with a civilization
   instead of two at once; Wane from level 5; Kidnap at peace too, from a team no stronger than us.
 

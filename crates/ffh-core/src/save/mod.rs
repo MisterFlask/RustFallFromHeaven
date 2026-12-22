@@ -272,7 +272,9 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 98: same layout as 97. Default names of land groups say "Group", or "Army" under a
 ///   commission (they said "Squad", and "Army" for any).
 /// - 99: unit sex in live, fallen and battle records. Give unnamed live troops identities on load.
-pub const FORMAT_VERSION: u32 = 99;
+/// - 100: same layout as 99. The doom clock runs at half its rate: a game under the old turn
+///   limit takes the new one, or it would end before Armageddon.
+pub const FORMAT_VERSION: u32 = 100;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -419,7 +421,19 @@ impl Game {
                 g.assign_unit_identity(u);
             }
         }
+        if version < 100 {
+            g.extend_old_turn_limit();
+        }
         Ok(g)
+    }
+
+    /// Before format 100 the doom clock took 300 turns at Normal, and the turn limit was that and
+    /// a third of it. A limit the player chose stays.
+    fn extend_old_turn_limit(&mut self) {
+        let clock = 300 * self.d.game_speeds[self.game_speed_type()].victory_delay_percent / 100;
+        if self.setup.max_turns == clock + clock / 3 {
+            self.setup.max_turns = self.armageddon_turn_limit();
+        }
     }
 
     /// Before format 98 a land group's default name was "Nth Squad", and before that "Nth Army"
@@ -1594,6 +1608,24 @@ mod tests {
         for n in (0..bytes.len()).step_by(997) {
             assert!(Game::load(d, &bytes[..n]).is_err());
         }
+    }
+
+    #[test]
+    fn a_save_from_before_the_slower_clock_takes_the_new_turn_limit() {
+        let mut g = small_game(6);
+        let load_as = |g: &Game, version: u32| {
+            let mut v = g.save();
+            v[8..12].copy_from_slice(&version.to_le_bytes());
+            Game::load(g.d, &v).expect("loads").max_turns()
+        };
+        // Quick's old limit: a clock of 201 turns and a timer of 67.
+        assert_eq!(g.d.game_speeds[g.game_speed_type()].victory_delay_percent, 67);
+        g.setup.max_turns = 268;
+        assert_eq!(load_as(&g, 99), g.armageddon_turn_limit());
+        assert_eq!(load_as(&g, FORMAT_VERSION), 268);
+        // A limit the player chose.
+        g.setup.max_turns = 150;
+        assert_eq!(load_as(&g, 99), 150);
     }
 
     #[test]

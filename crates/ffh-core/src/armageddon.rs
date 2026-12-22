@@ -31,8 +31,8 @@ pub const LIFEBOAT_COUNTER: i32 = 20;
 /// as much, and no city reaches it before the counter reaches 100).
 pub const CULTURE_LIFEBOAT_LEVEL: &str = "CULTURELEVEL_INFLUENTIAL";
 /// The timer is the doom clock's length divided by this (100 turns at Normal), and the turn
-/// limit the clock's length plus the timer (400 at Normal).
-pub const TIMER_DIVISOR: i32 = 3;
+/// limit the clock's length plus the timer (700 at Normal).
+pub const TIMER_DIVISOR: i32 = 6;
 /// Carcosa's population when it rises (above 1: a city that never grew is razed when taken).
 pub const CARCOSA_POPULATION: i32 = 6;
 /// Carcosa's garrison, the Infernals': this many of the best land unit in the world.

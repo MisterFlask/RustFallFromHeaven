@@ -155,12 +155,12 @@ pub fn turns_to_100(g: &Game) -> i32 {
     ((limit - g.global_counter as i64).max(0) * g.doom_clock_turns() as i64 / limit) as i32
 }
 
-/// Turns we count on before the counter reaches 100: half the clock's (48 Quick games, seeds
-/// 1-24 twice, every fifth turn from 60 to 140: the turns it really took were 0.50 to 0.64 of
-/// the clock's at the median, 0.39 to 0.57 at the tenth percentile; counted at three quarters,
-/// a culture bid found itself 25 turns short).
+/// Turns we count on before the counter reaches 100: a third of the clock's (24 Quick games,
+/// every twentieth turn from 140 to 220: the turns it really took were 0.26 to 0.36 of the
+/// clock's at the median, 0.44 to 0.49 from turn 60 to 100). It was half while the clock ran twice
+/// as fast (0.50 to 0.64); counted too long, a culture bid finds itself short at 100.
 fn turns_to_100_likely(g: &Game) -> i32 {
-    turns_to_100(g) / 2
+    turns_to_100(g) / 3
 }
 
 /// Turns left to finish a lifeboat wonder: the timer's once it runs, else the turns we count on

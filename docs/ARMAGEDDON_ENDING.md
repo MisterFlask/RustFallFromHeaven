@@ -7,7 +7,7 @@ the client's part in `crates/ffh-play/src/view/armageddon.rs` (docs/HUMAN.md, "T
 ending"). This file records the purpose, the rules as ruled, what was considered and dropped, and
 what is still open.
 
-The rules in short: the counter reaches 100 by turn 300 at the latest unless somebody holds it
+The rules in short: the counter reaches 100 by turn 600 at the latest unless somebody holds it
 down; Carcosa then rises, held by the Infernals, and 100 turns later the game ends. Whoever holds a
 lifeboat (Carcosa, the city of a Tower of Mastery or of a final Altar, the most cultured city) wins
 alone; if no mortal holds one, the demonic side wins together. Conquest wins at any time,
@@ -34,7 +34,7 @@ each player needs, in place of everyone attacking whoever is ahead.
 
 - **Victories.** Conquest and domination win the game. There is no cultural
   victory (the owner's ruling, 2026-12-13: see "The lifeboats within reach"), no religious
-  victory and no score victory; the turn limit ends a game without Armageddon ("Turn 400 without
+  victory and no score victory; the turn limit ends a game without Armageddon ("Turn 700 without
   Armageddon", below).
 - **The Tower of Mastery and the Altar of the Luonnotar** do not win the game. Each gives its
   owner a bonus (the Tower one of every mana sphere, the owner's ruling, 2026-12-13; the final
@@ -42,10 +42,11 @@ each player needs, in place of everyone attacking whoever is ahead.
   Armageddon counter by 20. Each is limited to one per player, not one in the world, so several
   can stand. Their cities are lifeboats once the counter reaches 100 (below).
 - **The counter.** The doom clock stands (the owner's ruling, 2026-12-06; docs/PORTING.md,
-  "The doom clock"): the clock alone brings the counter to 100 by turn 300 at Normal speed. It
-  replaces this brief's first rule, a rise of 1 every fourth turn with nothing forcing 100. The
-  mechanics already in the game that raise or lower the counter stay. The Elohim may lower it
-  as far as they are able, until it reaches 100.
+  "The doom clock"): the clock alone brings the counter to 100 by turn 600 at Normal speed (300
+  until 2026-12-22, when the owner halved its rate; the timer kept its length). It replaces
+  this brief's first rule, a rise of 1 every fourth turn with nothing forcing 100. The mechanics
+  already in the game that raise or lower the counter stay. The Elohim may lower it as far as
+  they are able, until it reaches 100.
 - **Hyborem** is summoned when the counter reaches 75, if the Infernals have never been in the
   game by then (`infernals_ever`), whatever else is happening (the owner's ruling, 2026-12-06; it
   was 50). There is no game option without Hyborem and Basium (the owner's ruling, 2026-12-08: it
@@ -57,9 +58,9 @@ each player needs, in place of everyone attacking whoever is ahead.
   whatever else is happening.
 - **Razing one's own cities.** Only the Infernals, the Scorched Host, the Sheaim, and the
   civilization of Hyborem's Contract can.
-- **Turn 400 without Armageddon.** If turn 400 comes and the counter has not reached 100: the
+- **Turn 700 without Armageddon.** If turn 700 comes and the counter has not reached 100: the
   Elohim win, if the Elohim are in the game; otherwise the highest score wins (never a
-  vassal: see Vassals). If the counter reaches 100 on turn 400 itself, Armageddon resolves first.
+  vassal: see Vassals). If the counter reaches 100 on turn 700 itself, Armageddon resolves first.
 
 ## When the counter reaches 100
 
@@ -105,7 +106,7 @@ Defaults, by the owner's leave (2026-12-06), open to change when they play badly
 - **Carcosa cannot be traded or given** (2026-12-08), unlike the other lifeboats: otherwise the
   Infernals could hand the mortal victory to a friend.
 - **Game speed.** The turn limit and the timer scale with the doom clock: at Normal the clock
-  is 300 turns, the limit 400 and the timer 100; the others in proportion.
+  is 600 turns, the limit 700 and the timer 100; the others in proportion.
 
 ## Winning
 
@@ -202,7 +203,7 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
 ## How the civilizations fit
 
 - **The Sheaim** drive the counter up and may win either way.
-- **The Elohim** hold the counter down, win at turn 400 if they keep it from 100, and are well
+- **The Elohim** hold the counter down, win at turn 700 if they keep it from 100, and are well
   suited to holding one city if they do not.
 - **The Illians.** Auric's ascension is a military event. It helps take a lifeboat and is not
   a lifeboat itself.
@@ -256,7 +257,7 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
 
 ## Open
 
-0. **Who wins at turn 400 without Armageddon** (the owner's proposal, 2026-12-06, not yet
+0. **Who wins at turn 700 without Armageddon** (the owner's proposal, 2026-12-06, not yet
    ruled): the Elohim and the non-Elohim player with the highest score, so that the Elohim
    have a natural ally in whoever leads. A vassal is never that player. With the doom clock, this
    result needs the counter lowered by more than the clock and every other source raise it, for
@@ -289,8 +290,8 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
 
 ## As built: the choices not in the rulings
 
-- **The numbers.** The timer is a third of the doom clock (100 turns at Normal, 67 Quick); the
-  turn limit is the doom clock plus the timer (400 at Normal, 268 Quick). Carcosa has
+- **The numbers.** The timer is a sixth of the doom clock (100 turns at Normal, 67 Quick); the
+  turn limit is the doom clock plus the timer (700 at Normal, 469 Quick). Carcosa has
   population 6 and a garrison of 8 of the best defender among the ordinary land units a
   living civilization can train when it rises (not a hero or a limited unit, nothing only
   summoned or loosed by an Armageddon card; until 2026-12-07 it was the strongest unit that

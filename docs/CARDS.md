@@ -431,10 +431,10 @@ enemies of each other (`unit_is_enemy`, `unit_get_combat_owner`, `unit_is_enemy_
 - **The clock** (`doom_clock_tick`, each game turn just before `doom_do_turn`): the counter rises
   by the clock's share of its limit, `limit x turns / clock_turns` to date (integer, the turn's
   change the difference), through `change_global_counter` (doubled by the double-counter option,
-  nothing with the counter off). `clock_turns` is `CLOCK_TURNS` (300) x the speed's
-  `victory_delay_percent` / 100: alone it fills the counter at turn 300 at Normal. The counter's
+  nothing with the counter off). `clock_turns` is `CLOCK_TURNS` (600) x the speed's
+  `victory_delay_percent` / 100: alone it fills the counter at turn 600 at Normal. The counter's
   tooltip is short: the counter, its change a turn, worked out (`doom_clock_calc`, sent as
-  `me.doom.calc`: `Per turn: 100 ÷ 300 turns = +0.33.`), the timer once Armageddon has begun,
+  `me.doom.calc`: `Per turn: 100 ÷ 600 turns = +0.16.`), the timer once Armageddon has begun,
   and the next card. A click on the counter opens the **Armageddon screen** (`armageddon.js`): the
   counter and its change, what comes at 75 and 100 (or the timer), the lifeboats, the lifeboat
   progress (who leads each race: docs/HUMAN.md, "The Armageddon ending"), how the human wins;

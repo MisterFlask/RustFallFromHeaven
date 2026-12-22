@@ -167,8 +167,7 @@ real reversals: small4 306 (the Dovie held 2x the people at turns 200-300, then 
 overtook them by turn 400) and std6 206 (a cultural victory by a trailing civ).
 
 The rule is not scaled by game speed and has not been measured again since the turn limit became the
-doom clock plus the timer: 400 turns at Normal, 268 at Quick, the default speed. At Quick it can fire
-only in the last quarter of a game.
+doom clock plus the timer: 700 turns at Normal, 469 at Quick, the default speed.
 
 ## 7. Why this design
 

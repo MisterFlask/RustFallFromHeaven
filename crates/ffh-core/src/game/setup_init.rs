@@ -115,7 +115,7 @@ impl Game {
                 }
 
                 // This game's turn limit (docs/ARMAGEDDON_ENDING.md; FFH2: the calendar's end):
-                // the doom clock's turns plus the timer, 400 at Normal.
+                // the doom clock's turns plus the timer, 700 at Normal.
                 if valid {
                     self.setup.max_turns = self.armageddon_turn_limit();
                 }

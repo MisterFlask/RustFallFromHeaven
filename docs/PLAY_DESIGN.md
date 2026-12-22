@@ -615,7 +615,7 @@ word for word and that fits in a short reminder.
 A number the rules calculate shows how it is made in a tooltip (the owner's rule, 2026-11-20:
 "tooltips are how you want to expose that information"). The screen shows the result; the
 tooltip shows its parts and how they combine, with the values in play, one line each, bare:
-`Per turn: 100 ÷ 300 turns = +0.33.`, `Attack: -20% × 2 = -40%.`, `2. More units fell: attackers
+`Per turn: 100 ÷ 600 turns = +0.16.`, `Attack: -20% × 2 = -40%.`, `2. More units fell: attackers
 3, defenders 5.` A number made of several parts that are themselves calculated shows each; a sum
 of many parts uses a parts list (`infotips.js` `partsList`: a city's mood, the gold rate). The
 parts of a sum add up to its total as written: show them at the precision the rules count in, not
