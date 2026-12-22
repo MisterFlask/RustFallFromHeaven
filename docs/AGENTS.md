@@ -242,12 +242,21 @@ conversions, the client's JavaScript), and each piece is large enough to repay i
 start-up cost: a subagent begins with none of your context and reads what it needs again. Pieces
 that touch different files can run in parallel.
 
+Visual work pays to delegate too, before its details are settled: anything judged from drawings,
+screenshots or 3D renders (the HD-2D look, sprites, animations), or done with a mouse. Opus 5.6 held
+up against Fable 5.2 there (Anthropic's guide of 2026-12-21,
+https://claude.dev/blog/getting-the-most-out-of-opus-5-6/). Decide the goal and the look, and leave
+the details to that agent: it looks at its own renders and improves them, within the review rounds
+of docs/R3D.md §10.2.
+
 Do a piece yourself when it is a few lines, when it is the design itself, when it shares files
 with another piece, or when briefing it would take longer than doing it.
 
 - Brief each agent with the decision already made, the files to touch, what to leave alone, and
-  how to check its work (`tools/agents/build-tree.sh`: builds are serialized machine-wide, so say
-  who builds).
+  how to check its work and how much (`tools/agents/build-tree.sh`: builds are serialized
+  machine-wide, so say who builds; the full gate is yours, once, at the end).
+- Name the CLAUDE.md sections and area docs that apply instead of retelling their rules. A rule every
+  agent needs belongs in CLAUDE.md, not in a brief.
 - Read every result before building on it: an agent's report is not a verification.
 
 A model other than Fable ignores this section.
