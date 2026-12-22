@@ -12,8 +12,8 @@ A tile holds a ground's marks -- blades, stalks, ripples, pebbles, flecks of lig
 pixels across -- on its base tone. The broad patches of tone, a plot or so across, are the
 shader's (they do not repeat with the tile): it steps a pixel a tone darker or lighter by a noise
 of the map, pushed by the tile's alpha. So alpha is not coverage: it is how a pixel leans in that
-cut, about 0.5, and gives a patch's edge its shape -- upright teeth on grass (each column its own
-lean), lying ones on straw, an even curve on sand.
+cut, about 0.5, and gives a patch's edge its shape -- small ragged clumps on turf, an even curve
+on sand.
 
   gnd_grass, gnd_straw, gnd_sand, gnd_dirt, gnd_lichen, gnd_snow, gnd_rock, gnd_marsh,
   gnd_burning, gnd_broken, gnd_perdition   the grounds
@@ -184,10 +184,10 @@ class Tile:
 # --- the grounds ---------------------------------------------------------------------------------
 
 # Ramps run dark to light, in the cards' colour space: the map's finish (its brightness and
-# saturation, config.js HD2D) lifts what is authored here -- the grass's base #719546 is shown as
-# #89b050 on open ground in full sun.
-GRASS = ramp("#375d2a", "#517a37", "#719546", "#90ad59", "#b0c674")
-STRAW = ramp("#94763a", "#b7974e", "#ceb263", "#dbc880", "#e5daa4")
+# saturation, config.js HD2D) lifts what is authored here. (Olive, as the target's turf: a green
+# with as much red as green in it, so that woods and banners stand out from it.)
+GRASS = ramp("#4a5c26", "#697d35", "#839643", "#99a953", "#b2bd6c")
+STRAW = ramp("#7e6a2e", "#a68f42", "#c1aa55", "#d0bc69", "#dfcf88")
 SAND = ramp("#b49165", "#ceaf80", "#e0cb9e", "#ead8b4", "#eee4cf")
 DIRT = ramp("#64472b", "#84643c", "#a08152", "#b89b6b", "#cbb387")
 TUNDRA = ramp("#585d49", "#72745c", "#8a8970", "#a09e87", "#b8b6a2")
@@ -202,48 +202,51 @@ FLOWERS = ramp("#e5e7df", "#ddc350", "#9f87c8", "#f97182")
 EMBER = ramp("#ff7a1a", "#ffc44a")
 
 
-def grass(seed=11):
-    rng = np.random.default_rng(seed)
-    t = Tile(2, lean(rng))
-    # Flecks of sunlit and of shaded turf, a few pixels across, their edges cut into blades.
-    f = rank(through(fbm(24, 36, seed, 2), teeth(rng, 2)))
-    shade, sun = clean(f < 0.1, 1), clean(f > 0.89, 1)
+def turf(rng, seed):
+    """Short turf: drifts of a lighter and a darker tone a few cushions across, their edges ragged,
+    and over them the cushions' own marks, scattered: a small lit crown over a line of shade, lying
+    along the ground. No upright blades: at the map's zoom they ran together into streaks. The
+    alpha leans in small ragged clumps, so a patch of tone ends in them."""
+    lump = 0.6 * noise(37, 53, seed + 21) + 0.4 * noise(64, 85, seed + 22)
+    t = Tile(2, 0.5 + (rank(lump) - 0.5) * 0.8)
+    f = rank(0.6 * fbm(11, 16, seed, 2) + 0.4 * lump)
+    shade, sun = clean(f < 0.15, 1), clean(f > 0.84, 1)
     t.put(shade, 1)
     t.put(sun, 3)
-    # Blades: upright dashes, light (a few with a bright tip) and dark.
-    t.dashes(rng, 2000, 3, ~shade, 3, tip=4, tips=0.3)
-    t.dashes(rng, 1500, 3, ~sun, 1, n=(2, 3))
-    # Tufts: a fan of blades over a dark root.
-    for x, y in scatter(rng, 110, 13):
-        t.stamp(x, y, ["l...l", ".l.l.", ".dld.", "..d.."] if rng.random() < 0.6 else [".l.l", "l.l.", ".dl.", ".d.."], {"l": 4, "d": 0})
-    # Flowers, in loose drifts: a bright head on a dark foot.
-    drift = rank(fbm(5, 5, seed + 9)) > 0.55
-    for x, y in scatter(rng, 110, 8):
+    # Cushions: a crown of light bowed over a foot of shade, each a tone off what it lies on.
+    marks = [[".ll..", "l..l.", ".dddd"], [".lll.", "l....", "..ddd"], ["ll.", ".dd"], [".ll", "d.."], ["l..", ".dd"], [".lll", "ddd."], ["..dd", "dd.."], ["dd."]]
+    for x, y in scatter(rng, 2300, 4):
+        k = int(t.t[y, x])
+        t.stamp(x, y, marks[int(rng.integers(len(marks)))], {"l": min(k + 1, 4), "d": max(k - 1, 0)})
+    # A few deep marks between them.
+    for x, y in scatter(rng, 170, 11):
+        t.stamp(x, y, ["dd"] if rng.random() < 0.6 else ["dd.", ".dd"], {"d": 0})
+    return t
+
+
+def grass(seed=11):
+    rng = np.random.default_rng(seed)
+    t = turf(rng, seed)
+    # Flowers, few, in loose drifts: a bright head on a dark foot.
+    drift = rank(fbm(5, 5, seed + 9)) > 0.7
+    for x, y in scatter(rng, 90, 9):
         if drift[y, x]:
-            k = int(rng.choice(3, p=[0.5, 0.35, 0.15]))
-            t.stamp(x, y, ["ff", "s."] if rng.random() < 0.5 else ["f", "s"], {"f": -1 - k, "s": 0})
+            k = int(rng.choice(3, p=[0.55, 0.35, 0.1]))
+            t.stamp(x, y, ["f", "s"], {"f": -1 - k, "s": 0})
     return t.image(GRASS, FLOWERS)
 
 
 def straw(seed=23):
     rng = np.random.default_rng(seed)
-    t = Tile(2, lean(rng, lying=True))
-    # Dry grass combed by the wind: flecks of shade and of pale straw drawn out along it.
-    yy, xx = np.mgrid[0:N, 0:N]
-    f = rank(through(fbm(10, 40, seed, 2)[(yy + xx // 4) % N, xx], teeth(rng, 4, lying=True), lying=True))
-    shade, sun = clean(f < 0.1, 1), clean(f > 0.88, 1)
-    t.put(shade, 1)
-    t.put(sun, 3)
-    # Stalks: dashes along the wind, pale and dark.
-    t.dashes(rng, 1500, 4, ~shade, 3, n=(3, 6), lying=True, tip=4, tips=0.4)
-    t.dashes(rng, 1100, 4, ~sun, 1, n=(3, 5), lying=True)
-    # A dry tuft, a green one now and then.
-    for x, y in scatter(rng, 70, 16):
-        if rng.random() < 0.3:
-            t.stamp(x, y, ["g.g", ".g.", ".d."], {"g": -1, "d": -2})
-        else:
-            t.stamp(x, y, ["l..l", ".ll.", ".d.."], {"l": 4, "d": 0})
-    return t.image(STRAW, [GRASS[2], GRASS[0]])
+    t = turf(rng, seed)
+    # The prairie: the same short turf, dried; cushions still green and bare earth here and there.
+    for x, y in scatter(rng, 120, 14):
+        r = rng.random()
+        if r < 0.45:
+            t.stamp(x, y, [".gg.", "gggg", ".dd."], {"g": -1, "d": -2})
+        elif r < 0.7:
+            t.stamp(x, y, [".ee", "eee"], {"e": -3})
+    return t.image(STRAW, [GRASS[2], GRASS[1], rgb("#9a8050")])
 
 
 def sand(seed=37):

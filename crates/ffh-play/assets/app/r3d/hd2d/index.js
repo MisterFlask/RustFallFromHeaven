@@ -112,7 +112,7 @@ export class MapHd2d extends Map3D {
       throw e;
     }
     performance.mark("hd2d:ctor");
-    this.groundReady = Promise.all([this.loadGround(), this.loadPainting("clouds"), this.loadPainting("meadow"), this.loadPainting("waves")]).then(() => performance.mark("hd2d:ground"));
+    this.groundReady = Promise.all([this.loadGround(), this.loadPainting("clouds"), this.loadPainting("waves")]).then(() => performance.mark("hd2d:ground"));
   }
 
   /** Shared by the land and water programs. Transparent black selects the procedural
@@ -277,7 +277,6 @@ export class MapHd2d extends Map3D {
     try {
       this.sprites?.dispose();
       if (this.scene?.clouds) this.gl.deleteTexture(this.scene.clouds);
-      if (this.scene?.meadow) this.gl.deleteTexture(this.scene.meadow);
       if (this.scene?.waves) this.gl.deleteTexture(this.scene.waves);
       if (this.scene?.cliffArt) this.gl.deleteTexture(this.scene.cliffArt.tex);
     } catch {
@@ -389,7 +388,7 @@ export class MapHd2d extends Map3D {
   }
 
   panelRows() {
-    // (Brush dabs: compiled out, terrainDefines. The grid row tunes the corner marks.)
+    // (Brush dabs: compiled out, terrainDefines. The grid row tunes the plots' seam.)
     return [...PANEL.filter(([k]) => k !== "dabs"), ...PANEL_HD2D];
   }
 

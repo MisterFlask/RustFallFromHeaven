@@ -92,9 +92,9 @@ export const DEFAULTS = {
   brightness: 1,
   borders: 1,
   grid: 0.12,
-  // The grid as whole lines on every plot edge (0) or as marks at the plot corners (1: the HD-2D
-  // map's; shaders.js OVERLAY_FS uGridTicks).
-  gridTicks: 0,
+  // The grid as whole lines on every plot edge (0) or as a faint dark seam round each plot (1: the HD-2D
+  // map's; shaders.js OVERLAY_FS uGridSeam).
+  gridSeam: 0,
   // A wash of the owner's colour on its own side of a glowing border (the HD-2D map's; uBorderTint).
   borderTint: 0,
   renderScale: 1,

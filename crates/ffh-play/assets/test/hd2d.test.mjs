@@ -1562,16 +1562,16 @@ test("the HD-2D camera: 50° far out, about 42° at the gameplay zoom, 32° clos
   for (let ts = 28; ts < 220; ts += 4) assert.ok(at(ts + 4) <= at(ts), `falls toward the closest zoom at ${ts}`);
   // The panel's pitch shifts the whole curve.
   assert.ok(Math.abs(at(DEFAULT_ZOOM, { ...DEFAULTS_HD2D, pitch: 38 }) - (at(DEFAULT_ZOOM) - 4)) < 1e-9);
-  // The grid as quiet corner marks, borders that tint their owner's side; the 3D renderer's own
+  // The grid as a faint seam round each plot, borders that tint their owner's side; the 3D renderer's own
   // defaults keep whole lines and no tint, as does the plain preset.
-  assert.equal(DEFAULTS_HD2D.grid, 0.2);
-  assert.equal(DEFAULTS_HD2D.gridTicks, 1);
+  assert.equal(DEFAULTS_HD2D.grid, 0.36);
+  assert.equal(DEFAULTS_HD2D.gridSeam, 1);
   assert.equal(DEFAULTS_HD2D.borderTint, 1);
-  assert.equal(DEFAULTS.gridTicks, 0);
+  assert.equal(DEFAULTS.gridSeam, 0);
   assert.equal(DEFAULTS.borderTint, 0);
   assert.equal(PRESETS_HD2D.plain.borderTint, 0);
   assert.ok(PANEL_HD2D.some(([k]) => k === "borderTint"));
-  assert.equal(STORE, "ffh.hd2d.config.5");
+  assert.equal(STORE, "ffh.hd2d.config.6");
   const rows = MapHd2d.prototype.panelRows.call({}).map(([k]) => k);
   assert.ok(rows.includes("grid") && !rows.includes("dabs"));
   // Resources keep their pins at every zoom from 36 px up, including beside an army.
@@ -1635,21 +1635,21 @@ test("the opening light stays with the camp, and order previews restore the exac
   assert.equal(frame().uQuietReach, 0);
 });
 
-test("the grid's marks by zoom and layer (map3d.js gridOpts)", async () => {
+test("the grid by zoom and layer (map3d.js gridOpts)", async () => {
   const { Map3D } = await import("../app/r3d/map3d.js");
   const { DEFAULTS_HD2D } = await import("../app/r3d/hd2d/config.js");
   const { DEFAULTS } = await import("../app/r3d/config.js");
   const opts = (ts, layer = null, cfg = DEFAULTS_HD2D) => Map3D.prototype.gridOpts.call({ cfg, ts, view: { layer } });
-  assert.deepEqual(opts(96), { grid: 0.2, gridTicks: 1 });
-  assert.deepEqual(opts(72), { grid: 0.2, gridTicks: 1 });
+  assert.deepEqual(opts(96), { grid: 0.36, gridSeam: 1 });
+  assert.deepEqual(opts(72), { grid: 0.36, gridSeam: 1 });
   assert.equal(opts(52).grid, 0);
   assert.equal(opts(44).grid, 0);
-  assert.ok(opts(62).grid > 0 && opts(62).grid < 0.2);
+  assert.ok(opts(62).grid > 0 && opts(62).grid < 0.36);
   // The Yields layer: whole lines, at strength 0.35 or more, from 40 px a plot.
-  assert.deepEqual(opts(96, "yield"), { grid: 0.35, gridTicks: 0 });
-  assert.deepEqual(opts(40, "yield"), { grid: 0.35, gridTicks: 0 });
+  assert.deepEqual(opts(96, "yield"), { grid: 0.36, gridSeam: 0 });
+  assert.deepEqual(opts(40, "yield"), { grid: 0.36, gridSeam: 0 });
   // The 3D renderer: whole lines at every zoom.
-  assert.deepEqual(opts(44, null, DEFAULTS), { grid: DEFAULTS.grid, gridTicks: 0 });
+  assert.deepEqual(opts(44, null, DEFAULTS), { grid: DEFAULTS.grid, gridSeam: 0 });
 });
 
 test("every resource's map marker has its own art", async () => {

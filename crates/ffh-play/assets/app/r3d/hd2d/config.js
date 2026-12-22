@@ -7,8 +7,8 @@ import { DEFAULTS, PRESETS } from "../config.js";
 
 // Renamed when the look changes enough that a panel tuning saved for the old one would mislead
 // (batch 3: the muted land palette, the wider default view; 4: the brighter map; 5: the higher
-// camera, the corner marks and the borders' tint).
-export const STORE = "ffh.hd2d.config.5";
+// camera, the grid at rest and the borders' tint; 6: the seam round each plot).
+export const STORE = "ffh.hd2d.config.6";
 
 /** The light: the sprites are painted lit from the upper left, so the sun stands there -- to the
  *  west and a little north of the view (the camera looks north and never turns), about 33 degrees
@@ -76,7 +76,7 @@ export function doomOf(counter) {
 }
 
 /** The HD-2D look over the 3D renderer's painterly switches: a camera tilted toward the horizon
- *  with a wider lens, the grid as quiet marks at the plot corners (whole lines on the Yields layer:
+ *  with a wider lens, the grid as a faint seam round each plot (whole lines on the Yields layer:
  *  map3d.js gridOpts), borders that wash their owner's side, the painted grade a little richer, more haze in the
  *  distance, and the mode's own passes: tilt-shift, region moods, wide bloom, the
  *  light beams over mana, contact shadows; `lean` stands the sprite cards up (0) or turns them to
@@ -100,8 +100,8 @@ export const HD2D = {
   mist: 0.105,
   // Cast shadows less floored than the painterly look's (lightAt: uStylize lifts their floor).
   stylize: 0.7,
-  grid: 0.2,
-  gridTicks: 1,
+  grid: 0.36,
+  gridSeam: 1,
   borders: 1,
   borderGlow: 1,
   borderTint: 1,

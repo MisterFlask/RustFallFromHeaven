@@ -147,7 +147,7 @@ export class Scene {
     this.ownerColors = new Float32Array(64 * 3);
     this.hover = [0, 0, 0, 0];
     this.sel = [0, 0, 0, 0];
-    this.overlayOpts = { borders: 1, political: 0, grid: 0.2, gridTicks: 0, borderTint: 0 };
+    this.overlayOpts = { borders: 1, political: 0, grid: 0.2, gridSeam: 0, borderTint: 0 };
   }
 
   // --- data -------------------------------------------------------------------------------------
@@ -467,7 +467,6 @@ export class Scene {
       uOwner: this.tex.owner,
       uHeight: this.tex.height,
       uCloudArt: this.clouds,
-      uMeadow: this.meadow,
       uWaves: this.waves,
       uMat: this.materials.tex,
       uMatMean: this.materials.mean,
@@ -596,7 +595,7 @@ export class Scene {
       uBorders: this.overlayOpts.borders,
       uPolitical: this.overlayOpts.political,
       uGrid: this.overlayOpts.grid,
-      uGridTicks: this.overlayOpts.gridTicks ?? 0,
+      uGridSeam: this.overlayOpts.gridSeam ?? 0,
       uBorderTint: this.overlayOpts.borderTint ?? 0,
       uHover: this.hover,
       uSel: this.sel,

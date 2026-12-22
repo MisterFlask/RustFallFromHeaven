@@ -455,15 +455,15 @@ export class Map3D {
   }
 
   /** The grid in the overlay at the current zoom and layer (scene.js overlayOpts): `grid` its
-   *  strength, `gridTicks` 1 for marks at the plot corners (config.js gridTicks), 0 for whole lines.
-   *  The corner marks fade out as the view zooms out (full at 72 px a plot, none at 52: far out they
-   *  are noise); the Yields layer draws whole lines, at strength 0.35 or more, from 40 px a plot (its
+   *  strength, `gridSeam` 1 for a faint seam round each plot (config.js gridSeam), 0 for whole lines.
+   *  The seam fades out as the view zooms out (full at 72 px a plot, none at 52: far out it
+   *  is noise); the Yields layer draws whole lines, at strength 0.35 or more, from 40 px a plot (its
    *  numbers need the plots' edges). */
   gridOpts() {
-    const grid = this.cfg.grid ?? 0, ticks = this.cfg.gridTicks ?? 0;
-    if (this.view.layer === "yield" && this.ts >= 40) return { grid: Math.max(grid, 0.35), gridTicks: 0 };
-    if (ticks > 0) return { grid: grid * smoothstep(52, 72, this.ts), gridTicks: ticks };
-    return { grid, gridTicks: 0 };
+    const grid = this.cfg.grid ?? 0, seam = this.cfg.gridSeam ?? 0;
+    if (this.view.layer === "yield" && this.ts >= 40) return { grid: Math.max(grid, 0.35), gridSeam: 0 };
+    if (seam > 0) return { grid: grid * smoothstep(52, 72, this.ts), gridSeam: seam };
+    return { grid, gridSeam: 0 };
   }
 
   /** Whether the HUD marks each resource with a chip (hud.js). */

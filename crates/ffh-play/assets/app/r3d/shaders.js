@@ -1178,11 +1178,6 @@ void hellMarks(vec2 m) {
 #ifdef PIXEL_GROUND
 // The utility tile at this fragment (main).
 vec4 gPu = vec4(0.5);
-uniform sampler2D uMeadow;
-vec4 meadowAt(vec2 m) {
-  vec2 scale = vec2(max(1.0, floor(uMapSize.x / 5.0 + 0.5)) / uMapSize.x, -0.135);
-  return textureGrad(uMeadow, m * scale, gDx * scale, gDy * scale);
-}
 
 // An open ground's colour, the pixel-art ground's: its tile's art as it is (linear; main turns the
 // painted ground into an albedo), a step darker or lighter in broad patches (gPatch) whose edges the
@@ -1196,20 +1191,9 @@ vec3 groundAlbedo(int g, vec2 m, float h, inout vec3 emit) {
   // (The patches' steps: a tone of shade and a tone of light, in each ground's own cast.)
   vec3 dk = vec3(0.84, 0.89, 0.85), lt = vec3(1.1, 1.08, 0.94);
   if (g == G_GRASS) {
-    // Let the prairie and meadow interleave in little clumps at a plot edge,
-    // while a plot's centre keeps its own grass.
-    float dry = smoothstep(0.14, 0.86, gDry + (gPatch - 0.5) * 0.26);
-    t = mix(pixTile(M_GRASS), pixTile(M_STRAW), dry);
-    // Large sweeps of sun and shadow, with smaller painted leaves and flowers.
-    // Keep the dry prairie ochre and the fine ground texture underneath both.
-    vec4 meadow = meadowAt(m);
-    vec3 grass = max(vec3(0.02), (meadow.rgb - 0.38) * 1.13 + 0.37);
-    grass *= mix(vec3(0.78, 0.93, 1.02), vec3(1.24, 1.04, 0.89), gPatch);
-    vec3 straw = t.rgb * (0.55 + lum(meadow.rgb) * 0.88);
-    // Lime among the straw in the hollows, pale wheat on the ridges.
-    straw = mix(straw * vec3(0.89, 1.07, 1.12), grass * vec3(1.38, 0.97, 0.92),
-                0.18 + 0.43 * smoothstep(0.26, 0.73, gPatch));
-    t.rgb = mix(t.rgb, mix(grass, straw, dry), 0.91 * meadow.a);
+    // Grassland and prairie are one turf in two palettes: each plot shows its own (gDry, main).
+    float dry = gDry;
+    t = dry < 0.004 ? pixTile(M_GRASS) : dry > 0.996 ? pixTile(M_STRAW) : mix(pixTile(M_GRASS), pixTile(M_STRAW), dry);
     dk = mix(dk, vec3(0.86, 0.84, 0.78), dry);
     lt = mix(lt, vec3(1.06, 1.05, 0.98), dry);
   } else if (g == G_DESERT) {
@@ -1248,13 +1232,10 @@ vec3 featureFloor(int f, vec3 c, vec2 m, inout vec3 emit) {
   if (f == F_BURNT) return mix(vec3(lum(c)) * vec3(0.3, 0.27, 0.25), c * 0.4, 0.3);
   // Flood plains: fresh grass over the silt, in patches.
   if (f == F_FLOOD) {
-    // On the floodplain the channel runs through patches of fine meadow
-    // and silt with the desert showing through along the drier margins.
-    vec4 swale = meadowAt(m);
-    vec3 grass = mix(pixTile(M_GRASS).rgb, swale.rgb * vec3(1.10, 0.99, 1.02), 0.80 * swale.a);
-    float green = smoothstep(0.21, 0.61, gPatch + 0.25 * (gPu.r - 0.5));
+    // The channel runs through patches of turf and silt, the desert showing through between.
+    float green = smoothstep(0.3, 0.5, gPatch + 0.25 * (gPu.r - 0.5));
     vec3 silt = mix(c, srgb(pixTile(M_DIRT).rgb), 0.39 + 0.28 * gPu.b);
-    return mix(silt, srgb(grass), mix(0.23, 1.0, green));
+    return mix(silt, srgb(pixTile(M_GRASS).rgb), green);
   }
   if (f == F_SCRUB) return gPu.r > 0.62 ? c * vec3(0.68, 0.64, 0.5) : c;
   // Frozen sea: the snow's drawing in a pale blue, cut into floes by the utility tile's cracks.
@@ -1540,16 +1521,10 @@ vec3 bumpD(vec3 n, vec3 dpdx, vec3 dpdy, float dhdx, float dhdy, float k) {
 
 // The summed weight of the plots of one kind (ground or feature) among the four.
 #ifdef PIXEL_GROUND
-// The four plots' weights cut hard between their kinds. The kinds contend, each with the summed
-// weight of its plots, not the plots one by one: the nearest plot's kind would win everywhere, and
-// a plot unlike its neighbours be drawn as the square it is. 'lean' tips a kind's share.
-vec4 contest(vec4 w, ivec4 kinds, vec4 lean) {
-  // (A little of the nearest plot's own claim first, so a plot alone keeps most of its ground.)
-  w = pow(w, vec4(1.6));
-  vec4 s = vec4(dot(w, vec4(equal(kinds, kinds.xxxx))), dot(w, vec4(equal(kinds, kinds.yyyy))),
-                dot(w, vec4(equal(kinds, kinds.zzzz))), dot(w, vec4(equal(kinds, kinds.wwww)))) * lean;
-  s /= max(max(s.x, s.y), max(s.z, s.w));
-  w *= pow(s, vec4(6.0));
+// The four plots' weights cut hard: the nearest plot's ground holds an art pixel, so each plot
+// shows its own ground right up to its edge.
+vec4 ownPlot(vec4 w) {
+  w = pow(w / max(max(w.x, w.y), max(w.z, w.w)), vec4(14.0));
   return w / dot(w, vec4(1.0));
 }
 #endif
@@ -1662,12 +1637,11 @@ void main() {
   vec2 fc = abs(fract(mp) - 0.5);
   float freeW = smoothstep(0.1, 0.42, max(fc.x, fc.y));
 #ifdef PIXEL_GROUND
-  // The pixel-art ground: the borders wander off the grid by a broad noise, the utility tile's
-  // lobes break them into marks a few art pixels across, and the weights are cut hard below (one
-  // ground holds an art pixel). The same noise at two sizes lays the patches of tone.
+  // The pixel-art ground: each plot keeps its own ground up to its edge. The utility tile's lobes
+  // and a small slow wander roughen that edge by a few art pixels, and the weights are cut hard
+  // below (one ground holds an art pixel). A noise at two sizes lays the patches of tone.
   gPu = pixTile(M_PIX);
-  vec2 wv = (vec2(rnoise(mp, 0.8), rnoise(mp + 17.3, 0.8)) - 0.5) * 3.4 + (vec2(rnoise(mp + 5.1, 2.3), rnoise(mp - 8.7, 2.3)) - 0.5) * 1.5;
-  vec2 q = mp + wv / (1.0 + abs(wv) / 0.46) * freeW + (gPu.rg - 0.5) * 0.07;
+  vec2 q = mp + ((vec2(rnoise(mp, 2.6), rnoise(mp + 17.3, 2.6)) - 0.5) * 0.12 + (gPu.rg - 0.5) * 0.08) * freeW;
   gPatch = rnoise(mp + 31.7, 1.3) * 0.6 + rnoise(mp - 9.1, 3.1) * 0.4;
 #else
   vec4 wn = vec4(mnoise(m, 0.45), mnoise(m + 17.3, 0.45), mnoise(m + 3.3, 1.1), mnoise(m - 4.4, 1.1));
@@ -1718,11 +1692,15 @@ void main() {
   }
   gDry = meadW > 0.0 ? dryW / meadW : 0.0;
 #ifdef PIXEL_GROUND
-  // The grounds' borders are cut hard, and tipped by the patches of tone, each ground its own way:
-  // one runs into the other in tongues. (wSoft: the smooth weights, for the hills.)
+  // Each plot's ground up to its edge; the prairie's share by the same cut, so that a prairie plot
+  // is golden and its grassland neighbour green. (wSoft: the smooth weights, for the hills.)
   vec4 wSoft = w;
-  ivec4 gk = ivec4(gs[0], gs[1], gs[2], gs[3]);
-  w = contest(w, gk, 1.0 + (gPatch - 0.5) * 1.5 * (fract(vec4(gk) * 0.618) * 2.0 - 1.0));
+  w = ownPlot(w);
+  {
+    vec4 meadow = vec4(equal(ivec4(gs[0], gs[1], gs[2], gs[3]), ivec4(G_GRASS)));
+    float mw = dot(w, meadow);
+    gDry = mw > 0.0 ? dot(w, meadow * vec4(equal(ivec4(p00.x, p10.x, p01.x, p11.x), ivec4(G_PLAINS)))) / mw : 0.0;
+  }
 #else
   vec4 wSoft = w;
 #endif
@@ -1818,11 +1796,9 @@ void main() {
   // is the forest's).
   float bareW = 0.0;
 #ifdef PIXEL_GROUND
-  // (The floors contend as the grounds do: a wood's edge is its own, not its plot's.)
-  ivec4 fk = fv;
-  for (int k = 0; k < 4; k++) if (!hasFloor(fs[k])) fk[k] = 0;
-  vec4 wf = contest(wSoft, fk, vec4(1.0));
-  for (int k = 0; k < 4; k++) if (fk[k] == 0) bareW += wf[k];
+  // (A wood's floor fills its plot, as the grounds do.)
+  vec4 wf = w;
+  for (int k = 0; k < 4; k++) if (!hasFloor(fs[k])) bareW += wf[k];
 #else
   vec4 wf = w;
   for (int k = 0; k < 4; k++) if (!hasFloor(fs[k])) bareW += ws[k];
@@ -3569,7 +3545,7 @@ in vec3 vWorld;
 in vec3 vNormal;
 uniform sampler2D uOwner;
 uniform sampler2D uMarks;
-uniform sampler2D uTerrain; // (the plot's ground: the corner marks are weaker on water)
+uniform sampler2D uTerrain; // (the plot's ground: the seam is weaker on water)
 uniform vec3 uOwnerColors[64];
 uniform float uBorders;
 uniform float uBorderGlow; // the HD-2D mode's glowing borders (0: the painted ink line)
@@ -3577,7 +3553,7 @@ uniform float uBorderTint; // with them, a wash of the owner's colour on the own
 uniform float uPolitical;
 uniform float uGrid;
 uniform float uQuietReach; // softer movement perimeter while the opening party rests
-uniform float uGridTicks; // 0: the grid's whole lines; 1: marks at the plot corners
+uniform float uGridSeam; // 0: the grid's whole lines; 1: a quiet seam round each plot
 uniform float uGhost;
 uniform vec4 uHover;
 uniform vec4 uSel;
@@ -3680,21 +3656,22 @@ void main() {
   if (uPolitical > 0.0 && me > 0) acc = mix(acc, vec4(uOwnerColors[me], 1.0), 0.42 * uPolitical);
   // The grid: faint lines on the plot edges (the logical board under the painted world), a dark
   // core in a light halo so it reads over the busy painted ground, light or dark.
-  if (uGrid > 0.0 && uGridTicks > 0.5) {
-    // Or only its corners: each plot edge drawn within 0.07 of a plot of a corner, so each corner
-    // shows a small cross -- a pale core in a thin dark halo, laid over (straight alpha). At half
-    // strength on water (the plot's ground: world.js GROUND, shallows to ocean), and none where the
-    // mist lies on remembered sea (WATER_FS): they would stand on top of the cloud.
+  if (uGrid > 0.0 && uGridSeam > 0.5) {
+    // Or a seam: a thin dark line in the turf round each plot, as in the target, its strength
+    // wandering along the edge so that it reads as drawn. Weaker on water (the plot's ground:
+    // world.js GROUND, shallows to ocean), and none where the mist lies on remembered sea
+    // (WATER_FS): it would stand on top of the cloud.
     vec2 d = min(f, 1.0 - f);
     float dm = min(d.x, d.y);
-    float tick = 1.0 - smoothstep(0.037, 0.07, max(d.x, d.y));
-    if (tick > 0.0 && dm < 0.04) {
+    vec2 px = fwidth(vWorld.xz);
+    float aa = max(px.x, px.y);
+    if (dm < 0.05) {
       int g = int(texelFetch(uTerrain, ci, 0).r * 255.0 + 0.5);
-      float k = ((g >= 10 && g <= 12) ? 0.5 * smoothstep(0.62, 0.97, v) : 1.0) * (1.0 - uQuietReach);
-      float core = (1.0 - smoothstep(0.003, 0.012, dm)) * tick;
-      float halo = (1.0 - smoothstep(0.016, 0.036, dm)) * (1.0 - core) * tick;
-      acc = overA(acc, vec3(0.05, 0.04, 0.03), halo * min(1.0, uGrid * 1.5) * k);
-      acc = overA(acc, vec3(1.0, 0.97, 0.88), core * min(1.0, uGrid * 1.6) * k);
+      float k = ((g >= 10 && g <= 12) ? 0.35 * smoothstep(0.62, 0.97, v) : 1.0) * (1.0 - uQuietReach);
+      float line = 1.0 - smoothstep(0.008, 0.008 + max(aa, 0.006), dm);
+      float side = (1.0 - smoothstep(0.012, 0.045, dm)) * 0.3;
+      k *= 0.75 + 0.25 * sin((vWorld.x + vWorld.z) * 9.0 + sin(vWorld.x * 3.1 - vWorld.z * 4.3) * 2.0);
+      acc = overA(acc, vec3(0.10, 0.11, 0.05), max(line, side) * min(1.0, uGrid) * k);
     }
   } else if (uGrid > 0.0) {
     vec2 d = min(f, 1.0 - f);

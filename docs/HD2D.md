@@ -175,7 +175,7 @@ normal map.
   has a separate tween key and adds no game object. The cart checks the bank or hilltop under both wheels.
   The escort closes ranks at the edge of a narrow ridge. Large stacks keep their normal formation.
 * **Orders.** The gold ring marks the selected party. `uQuietReach` reduces the contrast of the
-  movement perimeter and corner marks only at rest at the opening camp on the terrain layer.
+  movement perimeter and the plots' seam only at rest at the opening camp on the terrain layer.
   A path, waypoints, targets, a city view, changing layers or selecting another plot restores
   full contrast. Red attacks and cyan targets keep their separate frames throughout.
 * **Sunlight.** `uClearing` holds the starting plot centre and the strength of a break in
@@ -188,10 +188,10 @@ normal map.
   surface coordinates still determine visibility. Wavelets give way to foam and glints over
   shoals. `cascadeFeet` uses the same height samples as the river ribbon to put spray at
   the bottom of a drop. The motion and particle controls apply to these effects.
-* **Ground art.** `hd2d/index.js` uploads `clouds.webp`, `meadow.webp` and `waves.webp` once
+* **Ground art.** `hd2d/index.js` uploads `clouds.webp` and `waves.webp` once
   per scene. Each uses a 1024² tile with a feathered 128 px overlap at upload, mipmaps and a
   whole number of repeats across the map. Failed decodes leave a transparent pixel so the
-  underlying materials still work. `gnd_face`, `gnd_lichen`, `gnd_rock`, `gnd_dirt`, `gnd_straw`,
+  underlying materials still work. `gnd_face`, `gnd_lichen`, `gnd_rock`, `gnd_dirt`,
   `gnd_sand` and `gnd_marsh` have painted RGB with their original alpha masks (the other tiles are
   still the code-drawn ones). Keep the tile
   dimensions and masks when repacking them.
@@ -250,7 +250,7 @@ assets/app/
     config.js    loadConfig/saveConfig/withPreset take the store and presets
     hd2d/
       index.js    MapHd2d: the 3D renderer's Map3D with the hooks set (the module map.js imports)
-      config.js   the HD-2D preset, its light, its panel rows (stored apart: ffh.hd2d.config.5)
+      config.js   the HD-2D preset, its light, its panel rows (stored apart: ffh.hd2d.config.6)
       dress.js    which card stands where: unit groups and banners, cities, buildings, resources,
                   light beams, the Sea layer's buoys (docs/R3D.md §5.3); the claims
       formation.js  fits a garrison or a field army to its plot in ranks (§5, "Land formations")
@@ -260,7 +260,7 @@ assets/app/
       passes.js   the pipeline extension
       shaders.js  the cards, their shadows and ghosts, the beams, the post passes
       art/        the mode's own art: gnd_*.png (the ground's tiles and the faces' strip, §5g),
-                  clouds, meadow and waves.webp, the painted cities, the sites, resources and
+                  clouds and waves.webp (meadow.webp: unused, §5g), the painted cities, the sites, resources and
                   prop cards, index.js (written by tools/hd2d/art.py)
 r3d-lab/          scene=hd2d, renderer=hd2d, compile.html (§7)
 tools/            r3d-lab.mjs --capture, r3d-perf.mjs, r3d-compare.mjs hd2d shots,
@@ -854,10 +854,9 @@ soft, smooth surface under crisp cards -- two media. Now the ground is art in th
 
 * **The tiles** (`hd2d/art/gnd_*.png`: 256 x 256 art pixels, a texel each). `tools/hd2d/ground.py`
   drew them all, hard tones of one ramp, lit from the upper left, marks a few pixels across. Since
-  2026-12-19 the dirt, moss, marsh, rock, sand and straw have painted colours over the same alpha;
-  grass, snow, the hell grounds and the field crops are still the script's. Running it again would
-  put the old ones back. Grass (blades, tufts, flecks of light
-  and shade, flowers in drifts), prairie straw combed along the wind, sand under short crests,
+  2026-12-19 the dirt, moss, marsh, rock and sand have painted colours over the same alpha;
+  grass, straw, snow, the hell grounds and the field crops are still the script's. Running it again would
+  put the old ones back. Grass and prairie straw (short turf, below), sand under short crests,
   packed dirt with pebbles, pale stony tundra with tufts of moss and frost, wind-carved snow, marsh
   with pools and reeds, rock, the three hell grounds (charred sand with embers, plates of basalt
   with burning seams, clotted red ground with dark pools) and a field's crops (tilled furrows,
@@ -882,15 +881,20 @@ soft, smooth surface under crisp cards -- two media. Now the ground is art in th
   prairie at #e8c86a, sand at #f8dea8): over six views of the turn-200 game the picture's median
   luminance is 1 to 3% under the map before (the shores' pale beaches are rock now) and its
   saturation 2 to 6% over.
-* **Ground transitions** (`contest`, 2026-12-21). Each plot keeps its own material at the centre.
-  Around it the grounds of the four nearest plots contend, each with the summed weight of its
-  plots. (Until then the plots contended one by one and the nearest always won, so a desert plot
-  in a meadow was drawn as a square and a larger desert had right-angled corners.) Map noise bends
-  the lookup by up to 0.46 of a plot, the patches of tone tip the contest so that one ground runs
-  into the other in tongues, and the shares are cut hard (to the power 7 in all). Woods' and other
-  features' floors contend the same way, apart from the grounds. Grassland and prairie are one
-  ground here and mix by the smooth weights. Land carries its own material to the rim. The cloud
-  over unexplored plots thins out over the nearest known ground.
+* **Each plot keeps its own ground** (`ownPlot`, 2026-12-21; the owner's preference: plots should
+  not bleed into each other). The nearest plot's ground holds an art pixel, right up to the plot's
+  edge, which a small wander and the utility tile's lobes roughen by a few art pixels. Grassland
+  and prairie keep apart in the same way, and so do the features' floors: a wood's floor fills its
+  plot. (For a few hours that day the kinds of ground contended by their summed weights and ran up
+  to 0.46 of a plot into each other; that hid the board, and was undone.) Land carries its own
+  material to the rim. The cloud over unexplored plots thins out over the nearest known ground.
+* **The turf** (`ground.py` `turf`, 2026-12-21). Grassland and prairie are one drawing in two
+  palettes, olive and dry gold: drifts of a lighter and a darker tone, and small cushions, each a
+  lit crown over a line of shade, with a few deep marks between. No upright blades. It replaced
+  `meadow.webp`, a painting of long grass laid 5 plots wide over the tile at 91%, which was too
+  coarse at the gameplay zoom and read as streaks; the file is still in `art/` but nothing loads it.
+  Open grass is shown at a saturation of about 0.56 (0.75 before; the reference image's samples run
+  from 0.33 to 0.64).
 * **Hills** (2026-12-21). A hill is its land's own turf and reads by its light: its crown and the
   side toward the sun a warm step lighter, the side away from it a step darker in its own colour.
   Stone breaks through on the flank turned to the camera and on what is too steep for turf, in its
@@ -898,7 +902,7 @@ soft, smooth surface under crisp cards -- two media. Now the ground is art in th
   before. The fields the Sky Falls leaves stay grey: that is their ground.
 * **Patches of tone.** A noise of the map at two sizes steps a pixel one tone darker or lighter, in
   each ground's cast (the snow's shade is blue). A tile's alpha pushes that cut, so a patch on
-  grass ends in upright teeth, like blades, on straw in lying ones, on sand in an even curve. The
+  turf ends in small clumps, on sand in an even curve. The
   patches do not repeat with the tile and hide its repeat (2.1 by 3.8 plots).
 * **What is laid on the ground**: a wood's floor is the ground's own drawing a deep tone darker (a
   jungle and ancient woods each have their own cast). Patches of meadow and silt over sand mark
@@ -1483,11 +1487,12 @@ as owned. What was built for it:
   `lift` (0.7 to 0.6) and the resources' clearing follow the new range (hd2d/dress.js), and the
   ground's art pixels are squared for 42° (`PIX_TILES`: 0.67 of the east-west count north-south,
   0.55 before).
-* **Corner marks** (shaders.js `OVERLAY_FS`, `uGridTicks`; map3d.js `gridOpts`): the grid drawn only
-  within 0.07 of a plot of each plot corner, a small pale cross in a thin dark halo, at half
-  strength on water. At `grid` 0.2 the cross's core has alpha 0.32. They fade out between 72 and
-  52 px a plot (far out they are noise) and are tuned by the panel's Grid row. The Yields layer
-  draws whole lines instead, at strength 0.35 or more.
+* **The seam** (shaders.js `OVERLAY_FS`, `uGridSeam`; map3d.js `gridOpts`; 2026-12-21, in place of
+  the small crosses at the plot corners): a thin dark line in the turf round each plot with a soft
+  shade beside it, as in the reference image, its strength wandering along the edge; about a third
+  as strong on water. It fades out between 72 and 52 px a plot (far out it is noise) and is tuned
+  by the panel's Grid row. The Yields layer draws whole black lines instead, at strength 0.35 or
+  more.
 * **Borders with a side** (`uBorderTint`, the panel's "Borders: tint inside"): a wash of the
   owner's colour over its own side of a border edge, alpha 0.21 at the edge falling to nothing 0.35
   of a plot inside, under the glowing line.
@@ -1558,7 +1563,7 @@ SwiftShader).
   and the other layers keep every resource pin.
 * City, Wonder and owner names are in the interface's Vollkorn (`NAME_FONT`); numbers keep the plain
   face.
-* The corner marks are not drawn over the mist on remembered sea.
+* The seam is not drawn over the mist on remembered sea.
 
 ## 10. The gaps to the reference
 
@@ -1585,15 +1590,15 @@ distance each closes:
 ## 11. Configuration
 
 `r3d/hd2d/config.js`: the `hd2d` preset (the 3D renderer's painterly switches with: a lower camera,
-`pitch` 42 and `fov` 30; `grid` 0.2 drawn as corner marks, `gridTicks` 1, §9b; the towns' switches, §5d: `townLight` 0.5,
+`pitch` 42 and `fov` 30; `grid` 0.36 drawn as a seam round each plot, `gridSeam` 1, §9b; the towns' switches, §5d: `townLight` 0.5,
 `townClearing` 0.5; deeper shade, `stylize` 0.7, `ssao` 0.85; `brightness` 1.3,
 `saturation` 1.24 and `contrast` 1.15 (the brighter map, §6), `vignette` 0.25, `haze`
 0.23, `mist` 0.105, `clouds` 0.54, `glow` 1.0, `tiltShift` 0.3) and the mode's own switches: `mood` (1), `landGrade` (1, the land's palette, §6), `bloom` (0.8, from a lower threshold),
 `beams` (1), `borderGlow` (1), `borderTint` (1, §9b), `contact` (1), `lean` (1). `LIGHT` gives little sky and ground fill
 (0.56 and 0.15). The `plain` preset turns the stylisation and the mode's passes off (the cards stay).
-Its `LIGHT` is the one light. Stored apart from the 3D renderer's look (`ffh.hd2d.config.5`, renamed
+Its `LIGHT` is the one light. Stored apart from the 3D renderer's look (`ffh.hd2d.config.6`, renamed
 when the look changes enough that a saved panel tuning would mislead); the panel offers the 3D
-switches that apply (not the brush dabs, which the mode's terrain is compiled without, §8; the grid row tunes the corner marks)
+switches that apply (not the brush dabs, which the mode's terrain is compiled without, §8; the grid row tunes the plots' seam)
 and the mode's rows. The mode always compiles its terrain, water and props with the value noise
 from a hash texture (docs/R3D.md §11.1, `NOISE_TEX`; about half their compile on Direct3D), the
 lean terrain (§8), the stand-in's ground (§5b) and the smaller props' and water programs (§8), and
