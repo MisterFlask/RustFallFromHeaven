@@ -207,9 +207,10 @@ a pool muster under way ends (below), and its squads are ordinary squads again f
 The player is told once: `Military State left: 3 armies dissolved.` A player found without the
 civic in its turn's processing holds no commission either (dropped without a message).
 
-A commissioned army merged into another by *Merge into* is gone with its commission, and the army
-that survives keeps its own. Where units are only grouped (Civ4's Group), the commissioned army is the
-one that survives, though the other be older (2026-12-18). An army split off holds none.
+**Merging never ends an army** (2026-12-22): *Merge with*, *Join* and Civ4's Group all keep the
+commissioned army when it meets a plain group, whichever of the two is selected or older. Of two
+commissioned armies, the selected one stays and the other's commission is freed. Only *Dissolve
+army* and leaving the civic turn an army back into a group. An army split off holds no commission.
 
 **Losing cities** removes no commission. None is given while the player holds as many as the cap
 or more.

@@ -56,7 +56,7 @@ addHelp({
     h("h4", "Groups"),
     h(
       "ul",
-      h("li", "Units outside your cities form groups: select some and choose Form a new group. A group can merge into another. Its squads (1 to 5 soldiers who battle together) are yours to arrange."),
+      h("li", "Units outside your cities form groups: select some and order them together, or choose Form a new group. Its squads (1 to 5 soldiers who battle together) are yours to arrange."),
       h("li", "In a city, a group's units can join its garrison; a garrison unit that leaves the city forms a group again. A disbanded group marches to the nearest of your cities and joins its garrison there."),
     ),
     h("h4", "Armies"),

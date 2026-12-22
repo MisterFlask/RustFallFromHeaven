@@ -2823,6 +2823,60 @@ fn join_selection(g: &mut Game, units: &[UnitId]) -> Option<GroupId> {
     g.units.get(head)?.group
 }
 
+/// Orders `units` of `h` to plot (`x`, `y`): each party of the selection ([`selection::parties`])
+/// goes there itself. An attack on the next plot is one battle, as the preview shows it: the party
+/// with the strongest squad attacks, and the others follow only if no visible enemy is left there.
+fn move_selection(g: &mut Game, h: PlayerId, units: &[UnitId], x: i32, y: i32, append: bool) {
+    let mut parties = selection::parties(g, h, units);
+    let to = g.map.plot_xy(x, y).filter(|_| parties.len() > 1);
+    let mut attack = None;
+    if let Some(to) = to {
+        let from = g.unit_plot(units[0]);
+        let ((fx, fy), busy) = (g.map.xy(from), append && units.iter().any(|&u| g.units[u].group.is_some_and(|gr| !g.groups[gr].mission_queue.is_empty())));
+        if !busy && g.plot_distance(fx, fy, x, y) == 1 && g.plot_is_visible_enemy_unit(to, h) {
+            let i = selection::attacking_party(g, h, &parties, to);
+            parties.swap(0, i);
+            attack = Some(to);
+        }
+    }
+    for (i, party) in parties.iter().enumerate() {
+        if i > 0 && attack.is_some_and(|to| g.plot_is_visible_enemy_unit(to, h)) {
+            break;
+        }
+        order_party(g, h, party, MissionType::MISSION_MOVE_TO, x, y, 0, append);
+    }
+}
+
+/// One party's order: its units that are left join into one group, which gets the mission.
+fn order_party(g: &mut Game, h: PlayerId, party: &[UnitId], mission: MissionType, data1: i32, data2: i32, flags: i32, append: bool) {
+    let left: Vec<UnitId> = party.iter().copied().filter(|&u| g.units.get(u).is_some_and(|x| x.owner == h)).collect();
+    if left.is_empty() {
+        return;
+    }
+    if let Some(grp) = join_selection(g, &left) {
+        // selectionListGameNetMessage(PUSH_MISSION, ..) -> CvNetPushMission.
+        g.group_push_mission(grp, mission, data1, data2, flags, append, true, None, None, None);
+    }
+}
+
+/// Gives the parties of the selection `units` of `h` a mission: each that can start it (all of
+/// them were checked together before).
+fn mission_selection(g: &mut Game, h: PlayerId, units: &[UnitId], mission: MissionType, data1: i32, data2: i32, flags: i32, append: bool) {
+    if mission == MissionType::MISSION_MOVE_TO {
+        return move_selection(g, h, units, data1, data2, append);
+    }
+    let parties = selection::parties(g, h, units);
+    let several = parties.len() > 1;
+    let team = g.players[h].team;
+    for party in parties {
+        let party: Vec<UnitId> = party.into_iter().filter(|&u| g.units.get(u).is_some_and(|x| x.owner == h)).collect();
+        if party.is_empty() || several && !selection::can_start_mission(g, &party, mission, data1, data2, mission_plot(g, team, &party, append), false) {
+            continue;
+        }
+        order_party(g, h, &party, mission, data1, data2, flags, append);
+    }
+}
+
 /// The largest army of `h` on `plot` (most units there, then the lowest id), if any.
 fn largest_army_on(g: &Game, h: PlayerId, plot: PlotIdx) -> Option<ArmyId> {
     let mut counts: Vec<(ArmyId, i32)> = Vec::new();
@@ -2837,19 +2891,29 @@ fn largest_army_on(g: &Game, h: PlayerId, plot: PlotIdx) -> Option<ArmyId> {
 }
 
 /// The `engage` command after `validate` (docs/ENGAGEMENTS.md): the war declaration, the
-/// launching group (the army's, the selection's, else the group of the largest army on the plot,
-/// else of the squad's first unit or the pool's), then one engagement through
+/// launching group (the army's; the group of the selection's party with the squad given, else with
+/// the strongest; else the group of the largest army on the plot, else of the squad's first unit or
+/// the pool's), then one engagement through
 /// `group_attack_force` (`MOVE_DIRECT_ATTACK`: the plot is next to it; a refusal changes nothing)
-/// with the squad given (else the strongest).
+/// with the squad given (else the strongest). When the launching group took the plot, the
+/// selection's other parties follow it.
 fn engage(g: &mut Game, h: PlayerId, by: &EngageBy, from: PlotIdx, to: PlotIdx, squad: Option<SquadId>, war: Option<TeamId>) {
     let team = g.players[h].team;
     if let Some(t) = war {
         g.team_declare_war(team, t, false, None);
     }
     let pool = g.engage_attackers(h, from, to, WarTest::AtWar);
+    let mut follow = Vec::new();
     let launcher = match by {
         EngageBy::Army(a) => g.armies.get(*a).and_then(|a| a.group),
-        EngageBy::Units(units) => join_selection(g, units),
+        EngageBy::Units(units) => {
+            let mut parties = selection::parties(g, h, units);
+            let of_squad = squad.and_then(|s| parties.iter().position(|p| p.iter().any(|&u| pool.contains(&u) && g.units[u].squad == Some(s))));
+            let i = of_squad.unwrap_or_else(|| if parties.len() > 1 { selection::attacking_party(g, h, &parties, to) } else { 0 });
+            let party = parties.remove(i);
+            follow = parties;
+            join_selection(g, &party)
+        }
         EngageBy::From(..) => {
             let army = largest_army_on(g, h, from);
             let first = squad.and_then(|s| pool.iter().copied().find(|&u| g.units[u].squad == Some(s))).or(pool.first().copied());
@@ -2863,6 +2927,11 @@ fn engage(g: &mut Game, h: PlayerId, by: &EngageBy, from: PlotIdx, to: PlotIdx, 
     }
     let (x, y) = g.map.xy(to);
     let _ = g.group_attack_force(grp, x, y, ffh_core::defs::MOVE_DIRECT_ATTACK, squad);
+    if g.groups.contains(grp) && g.group_plot(grp) == Some(to) {
+        for party in follow {
+            order_party(g, h, &party, MissionType::MISSION_MOVE_TO, x, y, 0, false);
+        }
+    }
 }
 
 /// What an order the raid war refuses becomes ([`raid_city_order`], [`raid_mission_order`]).
@@ -2934,10 +3003,7 @@ pub fn apply(g: &mut Game, h: PlayerId, action: &Action) {
                 let team = g.players[h].team;
                 g.team_declare_war(team, *t, false, None);
             }
-            // selectionListGameNetMessage(PUSH_MISSION, MISSION_MOVE_TO, x, y, 0, false, bShift).
-            if let Some(grp) = join_selection(g, units) {
-                g.group_push_mission(grp, MissionType::MISSION_MOVE_TO, *x, *y, 0, *append, true, None, None, None);
-            }
+            move_selection(g, h, units, *x, *y, *append);
         }
         Action::Mission { units, mission, data1, data2, flags, append, war } => {
             if let Some(t) = war {
@@ -2947,13 +3013,10 @@ pub fn apply(g: &mut Game, h: PlayerId, action: &Action) {
                 g.team_declare_war(team, *t, false, None);
                 let units: Vec<UnitId> = units.iter().copied().filter(|&u| g.units.get(u).is_some_and(|x| x.owner == h)).collect();
                 if !units.is_empty() && selection::can_start_mission(g, &units, *mission, *data1, *data2, mission_plot(g, team, &units, *append), false) {
-                    if let Some(grp) = join_selection(g, &units) {
-                        g.group_push_mission(grp, *mission, *data1, *data2, *flags, *append, true, None, None, None);
-                    }
+                    mission_selection(g, h, &units, *mission, *data1, *data2, *flags, *append);
                 }
-            } else if let Some(grp) = join_selection(g, units) {
-                // CvNetPushMission: pushMission(eMission, iData1, iData2, iFlags, bShift, true).
-                g.group_push_mission(grp, *mission, *data1, *data2, *flags, *append, true, None, None, None);
+            } else {
+                mission_selection(g, h, units, *mission, *data1, *data2, *flags, *append);
             }
         }
         Action::DoCommand { units, command, data1, data2, alt } => {

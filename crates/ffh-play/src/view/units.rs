@@ -809,57 +809,37 @@ fn army_actions(v: &Viewer, units: &[UnitId], plot: PlotIdx) -> Vec<(bool, Json,
             continue;
         }
         let name = &g.armies[b].name;
-        // When a whole army is selected on a tile with a group, offer absorbing the group into the
-        // army directly so the player doesn't have to flip selection to merge stragglers.
-        if !fleet && commands_army && is_army && !g.armies[b].commissioned {
-            let Some(a) = one else { continue };
-            let b_units = g.army_units(b);
-            if !b_units.is_empty() {
-                add(
-                    &mut out,
-                    true,
-                    Command::ArmyJoin { units: b_units, army: a },
-                    "absorb",
-                    format!("Absorb the {name}"),
-                    "The group joins this army; units on their way to it follow.",
-                );
+        // The whole of a group or army: one Merge button. An army takes in a group whichever of the
+        // two is selected, so merging never ends the only army of the two (`Game::army_join`); else
+        // the selected one stays.
+        if let Some(a) = one.filter(|_| commands_army) {
+            let (stays, goes) = if g.armies[b].commissioned && !is_army { (b, a) } else { (a, b) };
+            let moved = g.army_units(goes);
+            if moved.is_empty() {
+                continue;
             }
+            let (kept, gone) = (&g.armies[stays].name, &g.armies[goes].name);
+            let mut help = format!("The {gone} joins the {kept}. Units on their way to it follow.");
+            let mut extra = crate::jobj! { "army" => "merge", "label" => format!("Merge with the {name}") };
+            if g.army_muster_city(goes).is_some() {
+                help.push_str(&format!(" The muster of the {gone} ends."));
+                if g.army_muster_from_pool(goes) {
+                    extra.set("pool_progress", g.armies[goes].muster_progress);
+                    extra.set("loses", gone.as_str());
+                }
+            }
+            extra.set("help", help);
+            out.push((true, Command::ArmyJoin { units: moved, army: stays }.to_json(), extra));
+            continue;
         }
-        let (label, help) = if whole {
-            let losing_army = is_army && !g.armies[b].commissioned;
-            let losing_muster = one.is_some_and(|a| g.army_muster_from_pool(a) && g.army_muster_city(a).is_some());
-            let base = if fleet {
-                "The whole fleet joins the other; the ships on their way to it follow.".to_string()
-            } else if losing_army && losing_muster {
-                "The army ends and its units join the group. Its muster from the pool is dropped.".to_string()
-            } else if losing_army {
-                "The army ends and its units join the group.".to_string()
-            } else if g.armies[b].commissioned {
-                "All units join the army; units on their way follow.".to_string()
-            } else {
-                "All units join the other group; units on their way follow.".to_string()
-            };
-            (format!("Merge into the {name}"), base)
+        let help = if fleet {
+            "The selected ships join that fleet."
+        } else if g.armies[b].commissioned {
+            "The selected units join that army."
         } else {
-            (
-                format!("Join the {name}"),
-                if fleet {
-                    "The selected ships join that fleet.".to_string()
-                } else if g.armies[b].commissioned {
-                    "The selected units join that army.".to_string()
-                } else {
-                    "The selected units join that group.".to_string()
-                },
-            )
+            "The selected units join that group."
         };
-        let mut extra = crate::jobj! { "army" => "join", "label" => label, "help" => help };
-        if whole && is_army && !g.armies[b].commissioned {
-            extra.set("ends_commission", true);
-            if let Some(a) = one.filter(|&a| g.army_muster_from_pool(a) && g.army_muster_city(a).is_some()) {
-                extra.set("pool_progress", g.armies[a].muster_progress);
-            }
-        }
-        out.push((true, Command::ArmyJoin { units: units.to_vec(), army: b }.to_json(), extra));
+        add(&mut out, true, Command::ArmyJoin { units: units.to_vec(), army: b }, "join", format!("Join the {name}"), help);
     }
     if let (Some(c), false) = (city, fleet) {
         if units.iter().any(|&u| g.units[u].army.is_some()) {

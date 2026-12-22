@@ -122,7 +122,8 @@ Full AI design principles, the 7-step measurement loop, and probe rules live in 
   move together, made of squads the player can arrange. An **army** is only a group under Military
   State, whose squads the game forms at each battle. Never show the player "commission": it is the
   code's word for being an army (`Army::commissioned`; the code's `Army` is any land group or
-  fleet). See `docs/MUSTER.md` sections 2 and 7.
+  fleet). Groups are **only a UI convenience** (owner, 2026-12-22): the player should never have to
+  reason about them, so an order never merges or ends one, and an army ends only by *Dissolve army*. See `docs/MUSTER.md` sections 2 and 7.
 - **Bare, idiomatic mechanical text:** labels, numbers, and the rule itself — no lore fluff or
   mood, written in clear strategy-game UI English (`tile`, not `plot`; `Click:` / `On completion:`;
   `per turn`; scannable `\n`-separated bullets for 3+ rules; active voice; Oxford comma). Full

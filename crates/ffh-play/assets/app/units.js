@@ -573,9 +573,11 @@ export async function moveTo(x, y, { plan = false } = {}) {
   if (S.sel.x === x && S.sel.y === y) return;
   if (plan && (await planAttack(x, y))) return;
   if (!S.sel) return;
-  const armyId = selectionArmy(S.sel);
-  const army = armyId !== null ? armyById(armyId) : null;
-  if (army?.commissioned && army.station?.kind === "muster" && (army.muster?.progress ?? 0) > 0) {
+  // Every army of the selection that goes, one of several too: its muster ends with the move.
+  const whole = selectionArmy(S.sel);
+  for (const army of S.view?.armies ?? []) {
+    if (army.id !== whole && !army.units.every((u) => S.sel?.units.includes(u))) continue;
+    if (!army.commissioned || army.station?.kind !== "muster" || !((army.muster?.progress ?? 0) > 0)) continue;
     if (!(await confirmDropPoolMuster(army.name, army.muster.progress, "Move army and end muster?", "Move & drop muster"))) return;
   }
   if (!S.sel) return;
@@ -650,8 +652,9 @@ async function atControl(st) {
  *  ones (a reply that came late) is not sent. */
 export async function doAction(a) {
   if (!a.enabled) return;
-  if (a.kind === "army" && a.army === "absorb") {
-    if (a.cmd?.army !== selectionArmy(S.sel)) return;
+  if (a.kind === "army" && a.army === "merge") {
+    // (Either the selected one stays, or its units are the ones that move.)
+    if (a.cmd?.army !== selectionArmy(S.sel) && !a.cmd?.units?.some((u) => S.sel?.units.includes(u))) return;
   } else if (a.cmd?.units && unitsKey(a.cmd.units) !== unitsKey(S.sel?.units)) return;
   // A multi-selection's combined offers are never player orders.
   if (a.kind === "promotion") return openPromotions(S.sel?.units ?? []);
@@ -663,12 +666,12 @@ export async function doAction(a) {
   if (a.kind === "army" && a.army === "muster") return openMuster(a.army_id, () => refreshGroup());
   if (a.kind === "army" && (a.pool_progress ?? 0) > 0) {
     const id = selectionArmy(S.sel);
-    const name = (id !== null ? armyById(id)?.name : null) ?? "This group";
+    const name = a.loses ?? (id !== null ? armyById(id)?.name : null) ?? "This group";
     const [title, label] =
       a.army === "decommission"
         ? ["Dissolve army?", "Dissolve & drop muster"]
-        : a.army === "join"
-          ? ["Dissolve army and merge?", "Merge & drop muster"]
+        : a.army === "merge"
+          ? ["Merge and end muster?", "Merge & drop muster"]
           : ["End muster?", "End muster"];
     if (!(await confirmDropPoolMuster(name, a.pool_progress, title, label))) return;
   }
@@ -2401,7 +2404,7 @@ export function renderPanel() {
   const tools = h(
     "div.row",
     h("button", { onclick: () => select(own.map((u) => u.id)), disabled: own.length < 2, title: "Select all units here" }, "All"),
-    h("button", { onclick: groupAll, disabled: own.length < 2, title: "Combine units here into one group" }, "Group"),
+    h("button", { onclick: groupAll, disabled: own.length < 2, title: "Combine all units here into one group. An army stays an army." }, "Group"),
     h("button", { onclick: splitAll, disabled: S.sel.units.length < 2, title: "Split selected units into separate groups" }, "Split"),
     h("button", { onclick: () => selectNext(), title: "Next unit awaiting orders [Tab]" }, "Next"),
   );

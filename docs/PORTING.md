@@ -901,6 +901,11 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   to 5 soldiers who battle together, a group is units that move together, and an army is a group
   whose squads the game forms; `commission` is only the code's word. Default names in older saves
   become `Nth Group` (`Nth Army` for an army).
+- **Orders to several armies and groups** (2026-12-22, docs/ARMIES.md, "Orders to several"). A
+  player's order to a selection goes to each selected army and group separately. Civ4 joins the
+  whole selection into one group first, which here silently merged armies, or put a squad into an
+  army. An attack order is still one battle; the others follow when the tile is clear. Merging
+  never ends an army: one that meets a plain group takes it in, whichever was selected.
 - **Hero squads** (2026-12-20, docs/MUSTER.md section 7). Heroes have hand-set squads under every
   civic. The player can assign ordinary soldiers to a hero on the same tile, an army's too, move
   them between cells or release them. Companions retain their parent affiliation while together

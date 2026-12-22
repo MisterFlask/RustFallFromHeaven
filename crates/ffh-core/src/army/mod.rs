@@ -522,9 +522,21 @@ impl Game {
     }
 
     /// `units` (army units of `p`, from armies or a garrison) join army `into` on their plot. An
-    /// army left without units is gone (the fleets escorting it escort `into`).
+    /// army left without units is gone (the fleets escorting it escort `into`). A whole commissioned
+    /// army joining one that is not takes it in instead: merging never ends a commission that no
+    /// other army holds (docs/MUSTER.md, section 5).
     pub fn army_join(&mut self, p: PlayerId, units: &[UnitId], into: ArmyId) -> ArmyResult {
         self.army_check_join(p, units, into)?;
+        if !self.armies[into].commissioned {
+            let whole = units.iter().filter_map(|&u| self.units[u].army).find(|&a| {
+                a != into && self.armies.get(a).is_some_and(|x| x.commissioned) && self.army_units(a).iter().all(|u| units.contains(u))
+            });
+            if let Some(a) = whole {
+                let mut others: Vec<UnitId> = units.iter().copied().filter(|&u| self.units[u].army != Some(a)).collect();
+                others.extend(self.army_units(into).into_iter().filter(|u| !units.contains(u)));
+                return self.army_join(p, &others, a);
+            }
+        }
         // An order: the units' waypoints end (waypoint.rs).
         for &u in units {
             self.unit_clear_waypoint(u);

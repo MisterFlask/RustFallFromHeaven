@@ -133,8 +133,10 @@ their target's plot arrive (below), and the armies are settled again.
 - *Form a new army* of the selected units (from armies or a garrison).
 - *Split into a new army*: some units of one army.
 - *Join* another army: the selected units join an army on their plot (garrison units included);
-  *Merge into* when the whole army is selected. The cities and units whose waypoint is the merged
-  army name the army it joined; the fleets escorting it escort that army.
+  *Merge with* when the whole army is selected (one button; the selected army stays, but one formed
+  under Military State always outlives a plain group: docs/MUSTER.md, section 5). The cities and
+  units whose waypoint is the merged army name the one that stays; the fleets escorting it escort
+  that one.
 - *Join the garrison* of the city they stand in.
 - *Disband*: the units walk to the nearest city (a go-to order) and join its garrison when they
   arrive; the army is no waypoint from then on. In a city it is *Join the garrison*.
@@ -242,6 +244,17 @@ and hungers with the city (docs/SIEGES.md).
   the one formed under Military State, keeps its name and takes the other's waypoints), splitting a
   group splits its army. So no unit is
   ever in two places, and nothing a Civ4 player is used to stops working.
+- **Orders to several** (2026-12-22, the owner: groups are only a UI convenience, not something the
+  player reasons about). An order to a selection goes to each selected army and group separately,
+  and they stay what they were; only *Merge with*, *Join* and Group combine them. Before, the
+  selection was first joined into one group, as Civ4 does, so a move silently merged two armies or
+  put a squad into an army. `selection::parties` divides the selection: each army's selected part,
+  each group selected whole, and the units picked out of groups (together, one new group). Soldiers
+  in no group go with the one group selected, else with the units picked out; heroes, workers and
+  summons go with the party they move with, else with the first army. Each party moves at its own
+  speed, so they may arrive on different turns. **An attack stays one battle:** the party with the
+  strongest squad (the one the battle plan opens on) attacks, and the others follow only if no
+  visible enemy is left on the tile. Ships, and units aboard, are ordered as one, as before.
 - **A unit on its way is in no army and no garrison.** It walks alone under its go-to, so it is not
   a one-unit army, and it does not swell the garrison of a city it
   passes through.

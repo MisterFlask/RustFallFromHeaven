@@ -19,6 +19,89 @@ pub fn mirrors_group(g: &Game, units: &[UnitId]) -> Option<GroupId> {
     (members.len() == units.len() && units.iter().all(|&u| g.units[u].group == Some(grp))).then_some(grp)
 }
 
+/// The parties an order to the human `h`'s selection `units` (on one plot) goes to, each with its
+/// own copy of the order: an order never merges armies or groups, nor ends one (docs/ARMIES.md,
+/// "Orders to several"). Every unit is in one party.
+///
+/// * The selected part of each army (Military State), and each group of two or more units selected
+///   whole, is a party. A group is whole too when only its heroes' companions are left out.
+/// * Units picked out of groups are one party: they leave together as a new group.
+/// * Soldiers in no group (alone on the plot, or in a garrison) go with the one group selected,
+///   else with the units picked out, else together. So reinforcements never need a merge order.
+/// * The others (heroes, workers, summons) go with the party they move with or whose squad they
+///   are in, else with the first army, else the first party.
+///
+/// Units of the sea and of the land together, or units aboard, are one party, as Civ4 has them.
+pub fn parties(g: &Game, h: PlayerId, units: &[UnitId]) -> Vec<Vec<UnitId>> {
+    let Some(&first) = units.first() else { return Vec::new() };
+    let domain = g.unit_get_domain_type(first);
+    if units.len() == 1 || units.iter().any(|&u| g.unit_is_cargo(u) || g.unit_get_domain_type(u) != domain) {
+        return vec![units.to_vec()];
+    }
+    let crews: Vec<UnitId> = g.squad_layouts_at(h, plot(g, units)).iter().filter(|l| g.squad_hero(l).is_some()).flat_map(|l| l.units()).map(|(u, _)| u).collect();
+    // (An army or group and its party, then whether it is an army.)
+    let mut bodies: Vec<(ArmyId, Vec<UnitId>, bool)> = Vec::new();
+    let (mut picked, mut alone, mut others) = (Vec::new(), Vec::new(), Vec::new());
+    for &u in units {
+        if g.unit_army_domain(u).is_none() {
+            others.push(u);
+            continue;
+        }
+        let Some(a) = g.units[u].army.filter(|&a| g.armies.contains(a)) else {
+            alone.push(u);
+            continue;
+        };
+        let members = g.army_units(a);
+        let army = g.armies[a].commissioned;
+        if !army && members.len() == 1 {
+            alone.push(u);
+        } else if army || members.iter().all(|m| units.contains(m) || crews.contains(m)) {
+            match bodies.iter_mut().find(|(b, ..)| *b == a) {
+                Some((_, party, _)) => party.push(u),
+                None => bodies.push((a, vec![u], army)),
+            }
+        } else {
+            picked.push(u);
+        }
+    }
+    let groups = bodies.iter().filter(|(.., army)| !army).count();
+    if groups == 1 {
+        let (_, party, _) = bodies.iter_mut().find(|(.., army)| !army).expect("counted");
+        party.append(&mut alone);
+    }
+    picked.append(&mut alone);
+    // Armies first: what has no party of its own goes with the first.
+    bodies.sort_by_key(|(.., army)| !army);
+    let mut out: Vec<Vec<UnitId>> = bodies.into_iter().map(|(_, party, _)| party).collect();
+    if !picked.is_empty() {
+        out.push(picked);
+    }
+    let soldiers = out.clone();
+    for u in others {
+        let with = |f: &dyn Fn(UnitId) -> bool| soldiers.iter().position(|party| party.iter().any(|&s| f(s)));
+        let i = with(&|s| g.units[s].group == g.units[u].group).or_else(|| with(&|s| g.units[u].squad.is_some() && g.units[s].squad == g.units[u].squad)).unwrap_or(0);
+        match out.get_mut(i) {
+            Some(party) => party.push(u),
+            None => out.push(vec![u]),
+        }
+    }
+    out
+}
+
+/// The party of `parties` that attacks plot `to` when all of them are ordered there: the one with
+/// the strongest squad, as the battle plan of the whole selection opens on (the first if none can
+/// fight a battle).
+pub fn attacking_party(g: &Game, h: PlayerId, parties: &[Vec<UnitId>], to: PlotIdx) -> usize {
+    use ffh_core::engagement::{HitCtx, Side, WarTest};
+    let from = plot(g, &parties[0]);
+    let ctx = HitCtx::new(from, to);
+    let pool = g.engage_attackers(h, from, to, WarTest::AtWar);
+    let mut lines = g.engage_attacking_squads(from, &pool, &ctx);
+    let party = |u: UnitId| parties.iter().position(|p| p.contains(&u));
+    lines.retain(|l| l.places.iter().any(|p| party(p.unit).is_some()));
+    g.engage_strongest_squad(&lines, Side::Attacker, &ctx).and_then(|i| lines[i].places.iter().find_map(|p| party(p.unit))).unwrap_or(0)
+}
+
 /// The selection's plot (its head unit's).
 pub fn plot(g: &Game, units: &[UnitId]) -> PlotIdx {
     g.unit_plot(units[0])

@@ -1857,7 +1857,7 @@ Squad, and as an Army once `army_commission` has formed it (docs/MUSTER.md, sect
 
 | Command | |
 |---|---|
-| `army_form {units}`, `army_split {units}`, `army_join {units, army}`, `army_garrison {units}` | a new group of the units, one split off, the units into another on the plot (a whole one: a merge), the units into the garrison of the city they stand in |
+| `army_form {units}`, `army_split {units}`, `army_join {units, army}`, `army_garrison {units}` | a new group of the units, one split off, the units into another on the plot (a whole one: a merge, which never ends an army under Military State in favour of a plain group), the units into the garrison of the city they stand in |
 | `army_rename {army, name}`, `army_disband {army}`, `army_upgrade {army}` | rename; its units join the nearest city's garrison; upgrade them while the gold lasts |
 | `army_commission {army}`, `army_decommission {army}` | Military State's **Form army** and **Dissolve army**. "Requires Military State.", "A fleet cannot form an army.", "The group is disbanding.", "A crusade's Host cannot form an army.", "Already an army.", "Armies: 3 of 3 in use."; "Not an army." |
 | `army_station {army, station}` | a standing order; null ends it, a Raid or a Muster too. A fleet's (docs/NAVAL.md 7.2): `{"patrol": sea}` (a sea index; refused out of your range or for a fleet with no warship), `{"escort": army}`, `{"escort_group": group}`; a fleet's or a land army's `{"escort_caravan": route, "slot": 0 \| 1}` (docs/TRADE.md 4.4); a land army's `{"raid": city}` (docs/RAIDS.md: "The countryside is stripped."). `{"muster": city}` is read and refused, "use the muster command" |
