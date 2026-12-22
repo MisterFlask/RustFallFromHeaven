@@ -167,10 +167,16 @@ fn merged_and_split_armies() {
     let part = w.g.army_units(a)[..2].to_vec();
     let split = w.g.army_split(P0, &part).unwrap();
     assert!(!w.g.armies[split].commissioned && w.g.armies[a].commissioned);
-    // Merged away: the surviving army keeps its own flag.
+    // Merging never ends a commission no other army holds: `b` takes the plain group in.
     w.g.army_merge(P0, b, split).unwrap();
-    assert!(!w.g.armies.contains(b));
-    assert!(!w.g.armies[split].commissioned);
+    assert!(!w.g.armies.contains(split));
+    assert!(w.g.armies[b].commissioned);
+    assert_eq!(w.g.army_units(b).len(), 4);
+    assert_eq!(w.g.player_commissions(P0), 2);
+    // Of two commissioned armies, the one joined stays and the other's commission is free again.
+    w.g.army_merge(P0, b, a).unwrap();
+    assert!(!w.g.armies.contains(b) && w.g.armies[a].commissioned);
+    assert_eq!(w.g.army_units(a).len(), 6);
     assert_eq!(w.g.player_commissions(P0), 1);
     ffh_harness::check::check(&w.g);
 }
