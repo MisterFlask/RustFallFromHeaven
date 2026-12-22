@@ -387,7 +387,8 @@ column of each sphere).
   their silhouette (from the alpha a pixel away, at the card's own mip level, so it survives
   minification), a soft contact shadow, their outline cast into the sun's shadow map (an upright
   card turned to the sun), a thin team ring round the group (gold and filled when selected), and an
-  x-ray silhouette in the owner's colour where scenery hides them (as the 3D figures' ghosts).
+  x-ray silhouette in the owner's colour where scenery hides them (as the 3D figures' ghosts), and
+  in their own colours behind a painted town (§5c).
 * **Squads and banners** (`dress.js`, 2026-11-21): a stack is drawn as one squad (the rules'
   3 x 3 formation, docs/ENGAGEMENTS.md "Squads"), one figure per unit, each its own sprite (chosen
   exactly as the isometric map chooses it: `iso.js` `unitSpriteKeys`, so every unit type and every
@@ -587,7 +588,7 @@ thresholds (`CITY_TIERS`), widths and guard's size are the implementer's default
 * a Delve's tag on a town's plot stands at the plot's front, not over the roofs.
 
 `cityCard` in `hd2d/dress.js` looks up `city_<civ>_<tier>` or `city_<civ>_walls_<tier>`
-in the sprite atlas, using the owner's civilization and a tier from 1 to 3. The atlas
+(for a capital first `city_<civ>_capital_...`, below) in the sprite atlas, using the owner's civilization and a tier from 1 to 3. The atlas
 loads each painting on first use. `SpriteLayer` batches all painted cities in one draw per
 map copy. Their 198 possible layers fit in a separate array even at WebGL2's minimum of
 256 layers per texture, leaving the main array for figures, flags and scenery.
@@ -602,7 +603,7 @@ minimum light level in shade and a keep mask of 0.95. The town takes 30% of the 
 grade and keeps its painted outline. If the exact key is absent, just that city uses the
 model below. The lab's 3D mode always uses the models.
 
-The 30 sets of 2026-12-19 were made with built-in image generation, one transparent sheet per
+The sets of 2026-12-19 were made with built-in image generation, one transparent sheet per
 civilization with three open cities above their walled counterparts. The individual PNGs
 in `hd2d/art/` are the shipped artwork, each at most 256 × 256 pixels. After changing them
 run `python tools/hd2d/art.py index`. The tests in `assets/test/hd2d.test.mjs` check both
@@ -610,24 +611,34 @@ wall states against the base and card civilization tables. For a comparison in t
 `scene=cities&renderer=hd2d&civs=CIVILIZATION_GRIGORI,CIVILIZATION_LANUN&sizes=1,6,12`.
 Set `walls=0` to fortify all three sizes or `walls=100` to see the open versions.
 
-**The Khazad, drawn in code (2026-12-22).** The owner found the first Khazad set off style, then its
-replacement of 2026-12-21, from a local image model, not particularly good, and asked for everything
-made with that model to be redrawn without one. `tools/hd2d/khazad.py` models the six settlements
-and `tools/hd2d/citykit.py` draws them:
+**A forest of spires, and a colossus for the capital (2026-12-22).** The owner chose this from seven
+mock-ups of directions for the settlements, and asked for no art from image models. The Khazad and
+the Sheaim have it, drawn by `tools/hd2d/settlements.py`; the other civilizations keep their sets of
+2026-12-19 until they are redrawn. The stages, colours and sizes are the implementer's defaults.
 
-* the subject is a dwarven hold: a great gate cut into a crag, gold on granite, with the forge light
-  inside. The village has the gate, the town a keep on the crag above it, the city two terraces and
-  the vault's golden dome. A walled card is the same settlement inside a ring;
-* a settlement is some thousands of flat polygons under a parallel camera 30 degrees up. Their
-  textures (stone courses, slates, planks, rock, turf) are functions of the place on the face, at the
-  size of the card's pixels;
-* the light comes from the upper left with cast shadows, darker corners, and warm pools round the
-  lamps, windows and fires. Ink is drawn where one thing stands before another;
-* it is drawn at five times the card's size and scaled down, as the painted cards were, so the edges
-  match theirs. All six take a few seconds: `python tools/hd2d/khazad.py`, then `art.py index`.
+* An ordinary city is a crowd of towers round one great one: a few among cottages in the village,
+  a thicket in the city. The Khazad's are square and set back as they rise, under gilt pyramids. The
+  Sheaim's are thin, thorned and violet.
+* A capital is one monument, seen at every zoom, with the houses small at its foot. It is built as
+  the city grows. The Khazad carve a mountain into a king whose mouth is the gate: gate and
+  scaffolds, then the face, then the crown. The Sheaim raise a ring: two feet with a spark between
+  them, then most of the ring, then the open Planar Gate.
+* Its cards are `city_<civ>_capital_<tier>` and `city_<civ>_capital_walls_<tier>`.
+  `hd2d/cities.js` (`cityKeys`) names the cards for a city, the best first, for the map and for the
+  interface's city lists. A civilization without a capital's card shows its ordinary city.
+* These cards are up to a quarter taller than the plot is deep, so they can cover a force on the plot
+  behind. The ghost pass shows a figure or flag hidden by a painted town in its own colours instead
+  of as a hatched silhouette (`TOWN_ID` in `dress.js`, `SPRITE_GHOST_FS`), for every civilization.
 
-Measured beside the other 32 sets (saturation, brightness, fine detail, contrast), the three open
-cards and the walled town are within their range. Another civilization can be drawn with the same kit.
+`tools/hd2d/citykit.py` does the drawing. A settlement is some thousands of flat polygons under a
+parallel camera 30 degrees up, with textures (stone courses, slates, planks, rock, turf) at the size
+of the card's pixels. The light comes from the upper left with cast shadows, darker corners and warm
+pools round the lamps, and ink is drawn where one thing stands before another. It is drawn at five
+times the card's size and scaled down, as the painted cards were, so the edges match theirs.
+`python tools/hd2d/settlements.py` draws all 24 cards in about half a minute (`--only
+khazad_capital_3` for one), then run `art.py index`. For another civilization add its style (stone,
+roof, glow, tower, trees) and its capital to `CIVS`. The capitals of all 33 would take the city
+array past the 256 layers it is tested for, though a game only loads the cards on its map.
 
 **The original Khazad paintings (2026-12-17, since replaced).**
 The cards were cut from three pictures of the map with the city painted in, which the owner
@@ -1248,7 +1259,7 @@ another).
   for the town kit by `tools/hd2d/towns.py`, §5c), `tools/hd2d/art.py
   prop SRC NAME HEIGHT [DEEPEN]` (an object on white to a card), `index` (writes
   `art/index.js`); run it with Python with Pillow and numpy (ComfyUI's bundled one has both);
-  `tools/hd2d/citykit.py` with `khazad.py` and `crystals.py` (modelled and drawn in code, §5c; scipy
+  `tools/hd2d/citykit.py` with `settlements.py` and `crystals.py` (modelled and drawn in code, §5c; scipy
   too); `build.rs`
   embeds `assets/app/r3d/hd2d/art/*.png` beside the isometric sprites, and the server's client
   paths may now have five parts (`app/r3d/hd2d/art/x.png`).
@@ -1697,8 +1708,8 @@ The units, buildings and resources are the isometric renderer's sprites (docs/IS
 image model and brought to one contract by code in `tools/m7/`). The cities are paintings (§5c),
 and since 2026-12-19 so are the woods, the shores' stones and reeds, the faces, and several ground
 tiles (§5b, §5f, §5g). The rest of the ground's tiles (`gnd_*.png`) are drawn by code
-(`tools/hd2d/ground.py`, `cliffs.py`; since 2026-11-16). The Khazad's cities, the
-crystals and the lava rocks are drawn by code too (`khazad.py`, `crystals.py`, since 2026-12-22). Some small props are drawn by code (`tools/hd2d/draw.py`, `rocks.py`);
+(`tools/hd2d/ground.py`, `cliffs.py`; since 2026-11-16). The Khazad's and the Sheaim's cities, the
+crystals and the lava rocks are drawn by code too (`settlements.py`, `crystals.py`, since 2026-12-22). Some small props are drawn by code (`tools/hd2d/draw.py`, `rocks.py`);
 `trees.py` drew the woods' trees until the paintings replaced them. `tools/hd2d/gen.py`
 asks OpenAI's `gpt-image-2.5-sunburst` (snapshot 2026-09-08) for sheets of props on a transparent
 background (cut apart by `art.py split`, then carded by `prop`). **The town kit**

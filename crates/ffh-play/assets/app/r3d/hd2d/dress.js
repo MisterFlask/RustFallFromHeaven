@@ -26,6 +26,7 @@ import { landFormation } from "./formation.js";
 import { hashf, hash32, rng, noise2 } from "../noise.js";
 import { SEA, DRAFT, FEAT, KIND, GROUND, RIVER_BANK, RIVER_HALF, RIVER_WANDER } from "../world.js";
 import { CARDS, IMPROVEMENTS, RESOURCES } from "./art/index.js";
+import { CITY_TIERS, cityKeys, cityTier } from "./cities.js";
 import { standHeight, hexRgb } from "../dress.js";
 import { MANA } from "../assets/palette.js";
 import { drawnImprovement, improvementContainsMana } from "../../mana-art.js";
@@ -85,20 +86,17 @@ const BONUS_SPOT = [-0.26, 0.2];
 const BUILT_BONUS_SPOT = [-0.28, 0.1];
 /** Where a city's banner stands (plot-local): at its front-left. */
 const BANNER_SPOT = [-0.44, 0.38];
-/** Widths in plots by painting (village, town, city), and the population each starts at. Few
- *  cities pass 8 in a game, so the great city's painting starts well below that. */
+/** Widths in plots by painting (village, town, city; cities.js CITY_TIERS). */
 const CITY_WIDTH = [0.8, 0.95, 1];
-export const CITY_TIERS = [1, 3, 6];
 /** Missing art leaves the modelled town in place. The local player carries their
  *  civilization on view.me, like the other cards in this dressing. */
 function cityCard(atlas, city) {
   const civ = civShortName(city.owner);
   if (!civ) return null;
   const size = city.size ?? 1;
-  const tier = size < CITY_TIERS[1] ? 0 : size < CITY_TIERS[2] ? 1 : 2;
-  const walls = city.walls ? "_walls" : "";
-  const key = `city_${civ}${walls}_${tier + 1}`;
-  if (!atlas.has(key)) return null;
+  const tier = cityTier(size);
+  const key = cityKeys(civ, city).find((k) => atlas.has(k));
+  if (!key) return null;
   const growth = Math.max(0, size - CITY_TIERS[tier]) * 0.015;
   const width = Math.min(1, CITY_WIDTH[tier] + growth + (city.capital ? 0.04 : 0));
   return { key, art: atlas.info(key), width };
@@ -427,6 +425,8 @@ function caravanSpots(figs, settler) {
 
 const ids = new Map();
 let nextId = 1;
+/** A painted town's id is over 1: the ghost pass shows a force behind one in its own colours. */
+export const TOWN_ID = 1;
 /** A stable object id in 0..1 (the ghost pass tells a figure's own pixels by it). */
 function idOf(key) {
   let v = ids.get(key);
@@ -1095,7 +1095,7 @@ export function dressSpriteStatic(world, map, atlas, env = null) {
         const [dx, dz, width, base] = cityFoot(world, x, y, cc.width);
         const [cx, cy] = at(dx, dz);
         list.push(card(cc.key, cc.art, width / cc.art.w, cx, base, -cy, {
-          city: true, bias: BIAS.building, id: idOf(`city${city.id}`), vis: [x + 0.5, y + 0.5],
+          city: true, bias: BIAS.building, id: TOWN_ID + idOf(`city${city.id}`), vis: [x + 0.5, y + 0.5],
         }));
         claims.city.add(i);
       }

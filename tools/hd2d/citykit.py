@@ -1,6 +1,6 @@
 """A small renderer for city cards of the HD-2D map (docs/HD2D.md 5c): a settlement modelled from
 flat polygons in code, textured stone by stone, lit from the upper left and drawn at five times the
-card's size, then scaled down as the painted cards were. No image model. khazad.py builds with it.
+card's size, then scaled down as the painted cards were. No image model. settlements.py builds with it.
 
 World units are card pixels: x to the right, y away from the viewer, z up. The camera is parallel,
 30 degrees above the ground, so a circle on the ground is an ellipse half as high as it is wide.
@@ -432,6 +432,40 @@ class Scene:
                 a, b = 2 * math.pi * i / 9 + k, 2 * math.pi * (i + 1) / 9 + k
                 self.poly([(x + r * q * math.cos(a), y + r * q * math.sin(a), z0 - (i % 2) * h * 0.03), (x + r * q * math.cos(b), y + r * q * math.sin(b), z0 - ((i + 1) % 2) * h * 0.03), (x, y, z1)], m, (x, y, z0), line=0.35)
 
+    def tube(self, pts, rad, mat, n=7, line=0.7):
+        """A round limb through points in space, a radius at each (0 ends it in a point)."""
+        self.new()
+        p = np.asarray(pts, float)
+        m = len(p)
+        rings, u = [], None
+        for i in range(m):
+            t = p[min(i + 1, m - 1)] - p[max(i - 1, 0)]
+            t = t / np.linalg.norm(t)
+            if u is None:
+                u = np.cross(t, [0, 1, 0]) if abs(t[1]) < 0.9 else np.cross(t, [1, 0, 0])
+            u = u - t * (u @ t)
+            u /= np.linalg.norm(u)
+            v = np.cross(t, u)
+            rings.append([p[i] + max(rad[i], 0.05) * (math.cos(a) * u + math.sin(a) * v) for a in 2 * math.pi * np.arange(n) / n])
+        for i in range(m - 1):
+            c = (p[i] + p[i + 1]) / 2
+            for j in range(n):
+                k = (j + 1) % n
+                self.poly([rings[i][j], rings[i][k], rings[i + 1][k], rings[i + 1][j]], mat, c, line=line)
+        self.poly(rings[0], mat, p[1], line=line)
+        self.poly(rings[-1], mat, p[-2], line=line)
+
+    def horn(self, pts, r, mat, n=6, k=6, power=0.8):
+        """A limb curving smoothly through the points and tapering to nothing."""
+        p = np.asarray(pts, float)
+        q = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]])
+        c = []
+        for i in range(1, len(q) - 2):
+            a, b, d, e = q[i - 1:i + 3]
+            c += [0.5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t ** 3) for t in np.arange(k) / k]
+        c.append(p[-1])
+        self.tube(c, r * (1 - np.linspace(0, 1, len(c))) ** power, mat, n)
+
     # ---- things on a wall: drawn on the plane y = 0 of the present frame, facing -y
 
     def plate(self, outline, mat, y=0.0, line=1.0, depth=0.0, side=None):
@@ -536,8 +570,9 @@ def _raster(polys, w, h, keep):
     return ids, near
 
 
-def render(sc, width=248, height=252, pad=3, ink="#17131c"):
-    """The scene as a card: cut to its drawn part and at most width by height."""
+def render(sc, width=248, height=252, pad=3, ink="#17131c", amb=1.0, bloom=0.0):
+    """The scene as a card: cut to its drawn part and at most width by height. `amb` scales the sky's
+    light, `bloom` spreads the lit openings' own light over what stands round them."""
     P = np.concatenate(sc.pts)
     sx, sy = P[:, 0], -(P[:, 2] * COS + P[:, 1] * SIN)
     fit = min((width - 1.6) / (sx.max() - sx.min()), (height - 1.6) / (sy.max() - sy.min()))
@@ -605,7 +640,7 @@ def render(sc, width=248, height=252, pad=3, ink="#17131c"):
     sky = 0.5 + 0.5 * n[:, 2]
     shade = np.array([0.62, 0.575, 0.66]) * 0.60
     warm = np.array([1.17, 1.02, 0.78]) * 1.10
-    light = (shade * (0.55 + 0.75 * sky)[:, None]) * occ[:, None] + warm * (ndl * lit)[:, None] * (0.6 + 0.4 * occ[:, None])
+    light = amb * (shade * (0.55 + 0.75 * sky)[:, None]) * occ[:, None] + warm * (ndl * lit)[:, None] * (0.6 + 0.4 * occ[:, None])
     # light thrown back up from the lit ground
     light += np.array([0.10, 0.08, 0.05]) * (np.clip(-n[:, 1], 0, 1) * np.clip(1 - place[:, 2] / 40, 0, 1))[:, None]
     for lp, power, reach, lc in sc.lamps:
@@ -624,6 +659,8 @@ def render(sc, width=248, height=252, pad=3, ink="#17131c"):
     pic[ys, xs] = out
     alpha = np.zeros((H, W))
     alpha[ys, xs] = 1
+    lights = np.zeros((H, W, 3))
+    lights[ys, xs] = own
 
     # ink where one thing stands before another, and round the whole
     obj = np.where(ids >= 0, np.array(sc.obj)[ids], -1)
@@ -644,6 +681,9 @@ def render(sc, width=248, height=252, pad=3, ink="#17131c"):
     pic[inner & ~soft] *= 0.6
     alpha[rim] = 1
 
+    if bloom:
+        for sg, kk in ((1.6, 0.55), (5.5, 0.75)):
+            pic += bloom * kk * np.dstack([ndi.gaussian_filter(lights[..., q], sg * k) for q in range(3)]) * (alpha > 0)[..., None]
     # the picture's tones: a soft shoulder, richer colour
     pic = np.clip(pic, 0, None)
     pic = pic / (1 + 0.18 * pic) * 1.12

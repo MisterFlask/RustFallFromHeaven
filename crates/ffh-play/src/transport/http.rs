@@ -178,6 +178,7 @@ pub const ASSETS: &[(&str, &str, &str)] = &[
     // The HD-2D mode built on it (docs/HD2D.md), loaded only when chosen.
     ("app/r3d/hd2d/art/index.js", JS, include_str!("../../assets/app/r3d/hd2d/art/index.js")),
     ("app/r3d/hd2d/config.js", JS, include_str!("../../assets/app/r3d/hd2d/config.js")),
+    ("app/r3d/hd2d/cities.js", JS, include_str!("../../assets/app/r3d/hd2d/cities.js")),
     ("app/r3d/hd2d/civdye.js", JS, include_str!("../../assets/app/r3d/hd2d/civdye.js")),
     ("app/r3d/hd2d/dress.js", JS, include_str!("../../assets/app/r3d/hd2d/dress.js")),
     ("app/r3d/hd2d/formation.js", JS, include_str!("../../assets/app/r3d/hd2d/formation.js")),

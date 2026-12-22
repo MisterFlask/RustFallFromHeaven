@@ -322,11 +322,18 @@ out vec4 o;
 ${SPRITE_SAMPLE}
 void main() {
   if (vTeam.a < 0.05) discard;
-  if (spriteTexel(vUv, vLayer, true).a < 0.5) discard;
+  vec4 c = spriteTexel(vUv, vLayer, true);
+  if (c.a < 0.5) discard;
   ivec2 px = ivec2(gl_FragCoord.xy);
   float frontId = texelFetch(uEmitId, px, 0).a;
   float frontDepth = texelFetch(uND, px, 0).w;
   if (abs(frontId - vId) < 1.5e-3 || frontDepth > vDepth - 0.04) discard;
+  // A painted town (dress.js TOWN_ID) is as tall as the plot behind it and could hide a whole army:
+  // through it the figures and their flag show as they are, a little faint.
+  if (frontId > 1.0) {
+    o = vec4(c.rgb / max(c.a, 1e-3), 0.82);
+    return;
+  }
   float hatch = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) * 0.25));
   o = vec4(mix(vTeam.rgb * 0.8, vec3(1.0, 0.97, 0.9), 0.25), 0.5 * (0.7 + 0.3 * hatch));
 }`;

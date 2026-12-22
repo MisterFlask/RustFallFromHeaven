@@ -22,6 +22,7 @@ import { installIsoFont } from "./isofont.js";
 import { paintUnit, unitStyle } from "./unit_art.js";
 import { SPRITES } from "./iso/sprites.js";
 import { CARDS, IMPROVEMENTS } from "./r3d/hd2d/art/index.js";
+import { cityKeys } from "./r3d/hd2d/cities.js";
 import { ISO_TABLES, unitSpriteKeys, civShortName, recruitLook } from "./iso.js";
 import * as api from "./api.js";
 import { infoTip, moodTip } from "./infotips.js";
@@ -857,8 +858,7 @@ function panelCity() {
  *  then the settlement sprites kept for every other civilization. */
 export function settlementIcon(city, px = 54) {
   const civ = civShortName(city.owner);
-  const tier = city.size <= 3 ? 1 : city.size <= 8 ? 2 : 3;
-  const keys = [`city_${civ}${city.walls ? "_walls" : ""}_${tier}`, `city_${civ}_${tier}`, ...ISO_TABLES.citySprites(city.size, civ)];
+  const keys = [...cityKeys(civ, city), ...ISO_TABLES.citySprites(city.size, civ)];
   const key = keys.find((k) => Object.hasOwn(CARDS, k) || Object.hasOwn(SPRITES, k));
   return key ? spriteIcon(key, px, { cls: "settlement" }) : null;
 }

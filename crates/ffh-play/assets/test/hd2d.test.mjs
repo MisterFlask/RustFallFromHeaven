@@ -18,7 +18,8 @@ const { CARDS, GROUNDS, IMPROVEMENTS, RESOURCES } = await import("../app/r3d/hd2
 const { unitSpriteKeys, civShortName } = await import("../app/iso.js");
 const { stackFigures } = await import("../app/stacks.js");
 const { dyeFor } = await import("../app/r3d/hd2d/civdye.js");
-const { bannerKey, boatCard, CITY_TIERS, dressSpriteStatic, dressSpriteUnits, PX, SQUAD, squadSpots, WONDER, SITE_VIEW, standingSite } = await import("../app/r3d/hd2d/dress.js");
+const { bannerKey, boatCard, dressSpriteStatic, dressSpriteUnits, PX, SQUAD, squadSpots, WONDER, SITE_VIEW, standingSite } = await import("../app/r3d/hd2d/dress.js");
+const { CITY_TIERS, cityKeys } = await import("../app/r3d/hd2d/cities.js");
 const { IDLE, IDLE_FRAME, idleCard, idleLayout, SpriteLayer } = await import("../app/r3d/hd2d/sprites.js");
 const { plotMoods, moodEmitters, M, CIV_MOOD, RELIGION_MOOD, combine } = await import("../app/r3d/hd2d/mood.js");
 const { CLIFF } = await import("../app/r3d/hd2d/config.js");
@@ -876,6 +877,7 @@ test("every civilization has its own three city sizes and fortifications, includ
     // A human view has our civilization on me, not necessarily in view.players.
     delete s.view.players[0].civ;
     const w = scene(s);
+    for (const c of St.S.cities.values()) c.capital = false; // a capital has its own art (below)
     const { list, claims } = dressSpriteStatic(w, s.map, atlas);
     const cards = list.filter((r) => r.city);
     assert.equal(cards.length, civs.length * sizes.length);
@@ -901,6 +903,28 @@ test("every civilization has its own three city sizes and fortifications, includ
     }
   }
   assert.ok(checked.size <= 256, "the complete collection fits one WebGL2 city texture array");
+});
+
+test("a capital stands as its civilization's monument, and as its city where there is none", () => {
+  const civs = ["CIVILIZATION_KHAZAD", "CIVILIZATION_SHEAIM", "CIVILIZATION_BANNOR"];
+  for (const walls of [false, true]) {
+    const s = settlements(data, civs, [2, 5, 12], [], { walls: walls ? 0 : 100 });
+    const w = scene(s);
+    for (const c of St.S.cities.values()) c.capital = true;
+    const cards = dressSpriteStatic(w, s.map, atlas).list.filter((r) => r.city);
+    const at = new Map(cards.map((r) => [`${Math.floor(r.vis[0])},${Math.floor(r.vis[1])}`, r]));
+    for (const c of St.S.cities.values()) {
+      const civ = civs[c.owner].slice("CIVILIZATION_".length).toLowerCase();
+      const tail = `${walls ? "walls_" : ""}${[2, 5, 12].indexOf(c.size) + 1}`;
+      const card = at.get(`${c.x},${c.y}`);
+      assert.equal(card.key, civ === "bannor" ? `city_bannor_${tail}` : `city_${civ}_capital_${tail}`);
+      assert.ok(Math.abs(card.x - c.x - 0.5) + card.w / 2 <= 0.500001, `${card.key} fits the plot`);
+      const { w: width, h: height } = CARDS[card.key];
+      assert.ok(width <= 256 && height <= 256, `${card.key} fits one atlas layer`);
+      assert.ok(card.id > 1, "a force behind it shows through (the ghost pass)");
+    }
+  }
+  assert.deepEqual(cityKeys("khazad", { size: 1, walls: true }), ["city_khazad_walls_1"], "an ordinary city is never the monument");
 });
 
 test("a full set of unit layers still leaves every city available at the WebGL2 minimum", () => {
@@ -935,7 +959,7 @@ test("a hill town stands on its crown, not sunk in the slope before it", () => {
   const map = buildMap(data, rows, { cities });
   const world = scene({ map, view: buildView(data, { players: [{ civ: "CIVILIZATION_KHAZAD" }], cities, units: [] }) });
   const card = dressSpriteStatic(world, map, atlas).list.find((c) => c.city);
-  assert.equal(card.key, "city_khazad_walls_3");
+  assert.equal(card.key, "city_khazad_capital_walls_3");
   let crown = -Infinity;
   for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) crown = Math.max(crown, world.heightAt(3.5 + i * 0.08, 3.5 + j * 0.08));
   assert.ok(card.y > crown - 0.2, `${card.y} against a crown at ${crown}`);
