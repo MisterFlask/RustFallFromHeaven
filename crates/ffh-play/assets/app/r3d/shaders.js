@@ -1539,6 +1539,20 @@ vec3 bumpD(vec3 n, vec3 dpdx, vec3 dpdy, float dhdx, float dhdy, float k) {
 }
 
 // The summed weight of the plots of one kind (ground or feature) among the four.
+#ifdef PIXEL_GROUND
+// The four plots' weights cut hard between their kinds. The kinds contend, each with the summed
+// weight of its plots, not the plots one by one: the nearest plot's kind would win everywhere, and
+// a plot unlike its neighbours be drawn as the square it is. 'lean' tips a kind's share.
+vec4 contest(vec4 w, ivec4 kinds, vec4 lean) {
+  // (A little of the nearest plot's own claim first, so a plot alone keeps most of its ground.)
+  w = pow(w, vec4(1.6));
+  vec4 s = vec4(dot(w, vec4(equal(kinds, kinds.xxxx))), dot(w, vec4(equal(kinds, kinds.yyyy))),
+                dot(w, vec4(equal(kinds, kinds.zzzz))), dot(w, vec4(equal(kinds, kinds.wwww)))) * lean;
+  s /= max(max(s.x, s.y), max(s.z, s.w));
+  w *= pow(s, vec4(6.0));
+  return w / dot(w, vec4(1.0));
+}
+#endif
 float kindW(int kind, ivec4 kinds, vec4 w) { return dot(vec4(equal(kinds, ivec4(kind))), w); }
 
 // Ground 'g' (a constant: see main) painted with its weight wk: its colour, the paint filter's keep
@@ -1652,8 +1666,8 @@ void main() {
   // lobes break them into marks a few art pixels across, and the weights are cut hard below (one
   // ground holds an art pixel). The same noise at two sizes lays the patches of tone.
   gPu = pixTile(M_PIX);
-  vec2 wv = (vec2(rnoise(mp, 1.1), rnoise(mp + 17.3, 1.1)) - 0.5) * 2.3 + (vec2(rnoise(mp + 5.1, 2.9), rnoise(mp - 8.7, 2.9)) - 0.5) * 0.9;
-  vec2 q = mp + wv / (1.0 + abs(wv) / 0.42) * freeW + (gPu.rg - 0.5) * 0.07;
+  vec2 wv = (vec2(rnoise(mp, 0.8), rnoise(mp + 17.3, 0.8)) - 0.5) * 3.4 + (vec2(rnoise(mp + 5.1, 2.3), rnoise(mp - 8.7, 2.3)) - 0.5) * 1.5;
+  vec2 q = mp + wv / (1.0 + abs(wv) / 0.46) * freeW + (gPu.rg - 0.5) * 0.07;
   gPatch = rnoise(mp + 31.7, 1.3) * 0.6 + rnoise(mp - 9.1, 3.1) * 0.4;
 #else
   vec4 wn = vec4(mnoise(m, 0.45), mnoise(m + 17.3, 0.45), mnoise(m + 3.3, 1.1), mnoise(m - 4.4, 1.1));
@@ -1693,11 +1707,6 @@ void main() {
 #endif
   }
 #endif
-#ifdef PIXEL_GROUND
-  w /= max(max(w.x, w.y), max(w.z, w.w));
-  w = pow(w, vec4(4.5));
-  w /= dot(w, vec4(1.0));
-#endif
   // Grassland and prairie are one ground, the meadow, painted once: gDry, the prairie's share of it
   // by the smooth weights (before they are sharpened), only tips the balance between its green and
   // golden grass, so the golden patches follow their own organic shapes, not the plot grid.
@@ -1708,6 +1717,15 @@ void main() {
     if (gs[k] == G_PLAINS) { dryW += w[k]; gs[k] = G_GRASS; }
   }
   gDry = meadW > 0.0 ? dryW / meadW : 0.0;
+#ifdef PIXEL_GROUND
+  // The grounds' borders are cut hard, and tipped by the patches of tone, each ground its own way:
+  // one runs into the other in tongues. (wSoft: the smooth weights, for the hills.)
+  vec4 wSoft = w;
+  ivec4 gk = ivec4(gs[0], gs[1], gs[2], gs[3]);
+  w = contest(w, gk, 1.0 + (gPatch - 0.5) * 1.5 * (fract(vec4(gk) * 0.618) * 2.0 - 1.0));
+#else
+  vec4 wSoft = w;
+#endif
   // Painted edges: the weights are pushed by stroke noise, so a border between two grounds is a
   // band of interleaved brush strokes rather than a gradient.
   // (The utility layer's dab tones: 4.5 dabs a plot, as the GLSL mdabs, for one tap.)
@@ -1799,19 +1817,28 @@ void main() {
   // Features' floors, by the same weights, each kind once in the same way (the young forest's floor
   // is the forest's).
   float bareW = 0.0;
+#ifdef PIXEL_GROUND
+  // (The floors contend as the grounds do: a wood's edge is its own, not its plot's.)
+  ivec4 fk = fv;
+  for (int k = 0; k < 4; k++) if (!hasFloor(fs[k])) fk[k] = 0;
+  vec4 wf = contest(wSoft, fk, vec4(1.0));
+  for (int k = 0; k < 4; k++) if (fk[k] == 0) bareW += wf[k];
+#else
+  vec4 wf = w;
   for (int k = 0; k < 4; k++) if (!hasFloor(fs[k])) bareW += ws[k];
+#endif
   vec3 fa = alb * bareW;
-  paintFeature(F_FOREST, kindW(F_FOREST, fv, w) + kindW(F_YOUNG, fv, w), alb, m, fa, emit);
-  paintFeature(F_JUNGLE, kindW(F_JUNGLE, fv, w), alb, m, fa, emit);
-  paintFeature(F_ANCIENT, kindW(F_ANCIENT, fv, w), alb, m, fa, emit);
-  paintFeature(F_BURNT, kindW(F_BURNT, fv, w), alb, m, fa, emit);
-  paintFeature(F_ICE, kindW(F_ICE, fv, w), alb, m, fa, emit);
-  paintFeature(F_FLOOD, kindW(F_FLOOD, fv, w), alb, m, fa, emit);
-  paintFeature(F_SCRUB, kindW(F_SCRUB, fv, w), alb, m, fa, emit);
-  paintFeature(F_FLAMES, kindW(F_FLAMES, fv, w), alb, m, fa, emit);
-  paintFeature(F_OBSIDIAN, kindW(F_OBSIDIAN, fv, w), alb, m, fa, emit);
-  paintFeature(F_SOULS, kindW(F_SOULS, fv, w), alb, m, fa, emit);
-  paintFeature(F_FALLOUT, kindW(F_FALLOUT, fv, w), alb, m, fa, emit);
+  paintFeature(F_FOREST, kindW(F_FOREST, fv, wf) + kindW(F_YOUNG, fv, wf), alb, m, fa, emit);
+  paintFeature(F_JUNGLE, kindW(F_JUNGLE, fv, wf), alb, m, fa, emit);
+  paintFeature(F_ANCIENT, kindW(F_ANCIENT, fv, wf), alb, m, fa, emit);
+  paintFeature(F_BURNT, kindW(F_BURNT, fv, wf), alb, m, fa, emit);
+  paintFeature(F_ICE, kindW(F_ICE, fv, wf), alb, m, fa, emit);
+  paintFeature(F_FLOOD, kindW(F_FLOOD, fv, wf), alb, m, fa, emit);
+  paintFeature(F_SCRUB, kindW(F_SCRUB, fv, wf), alb, m, fa, emit);
+  paintFeature(F_FLAMES, kindW(F_FLAMES, fv, wf), alb, m, fa, emit);
+  paintFeature(F_OBSIDIAN, kindW(F_OBSIDIAN, fv, wf), alb, m, fa, emit);
+  paintFeature(F_SOULS, kindW(F_SOULS, fv, wf), alb, m, fa, emit);
+  paintFeature(F_FALLOUT, kindW(F_FALLOUT, fv, wf), alb, m, fa, emit);
   alb = fa;
 #ifdef PIXEL_GROUND
   // (The art's colours, so far: from here an albedo, as what is laid over the ground below. Under
@@ -1823,7 +1850,7 @@ void main() {
   // catch the light (a bump on the shading normal, world-anchored, close up mostly), finer than the
   // terrain mesh can carry -- their height here, its derivatives outside the branches.
   // Follow the blended hill region across plot boundaries, including its lower shoulder.
-  float hillRock = smoothstep(0.05, 0.7, kindW(4, ivec4(p00.z, p10.z, p01.z, p11.z), w));
+  float hillRock = smoothstep(0.05, 0.7, kindW(4, ivec4(p00.z, p10.z, p01.z, p11.z), wSoft));
   float rockMask = 0.0, crag = 0.0;
   if (known) {
     // Mostly smooth normals: a hard per-triangle mask made a continuous angular stone collar.
@@ -1902,18 +1929,22 @@ void main() {
     // Rock on steep ground: cliffs and the flanks of the mountains, with strata, its crags catching
     // the light.
 #ifdef PIXEL_GROUND
-    // Expose broken stone on hillsides. Project the rock up the slope so a
-    // cliff has ledges instead of stretched streaks of grass. The crowns stay
-    // clear for their improvements. Sheer faces have a separate strip below.
-    float ledge = rockMask + (gPu.g - 0.5) * 0.29;
-    // Let broken ledges join around a shoulder without covering its turf.
-    ledge = max(ledge, hillRock * smoothstep(0.06, 0.24, 1.0 - n.y) + 0.27 * (gPatch - 0.5));
-    if (ledge > 0.36 && (here == 5 || hillRock > 0.08)) {
+    // A hill is its land's own turf, with stone where it breaks: on the flank turned to the camera
+    // (where its scarp stands) and on what is too steep for turf, in ledges projected up the slope.
+    // The crown and the back stay clear, so the hill reads by its light and shade, not as rubble.
+    // Sheer faces have a separate strip below.
+    float front = smoothstep(0.1, 0.45, n.z);
+    float ledge = here == 5 ? rockMask + (gPu.g - 0.5) * 0.29
+      : hillRock * (smoothstep(0.05, 0.2, 1.0 - n.y) * (0.3 + 0.7 * front) * 0.72 + 0.55 * (gPatch - 0.5) + (gPu.g - 0.5) * 0.2);
+    if (ledge > 0.4 && (here == 5 || hillRock > 0.08)) {
       vec2 uv = gPixUv + vec2(0.0, h * uPix.x);
       vec3 rock = textureGrad(uMat, vec3(uv, float(M_ROCK)), gDx * uPix + vec2(0.0, pDx.y * uPix.x), gDy * uPix + vec2(0.0, pDy.y * uPix.x)).rgb;
-      vec3 faceTone = mix(vec3(0.79, 0.89, 1.06), vec3(1.20, 1.11, 0.95), gPatch);
-      vec3 bed = artAlb(rock * mix(faceTone, vec3(0.45, 0.32, 0.32), hellW));
-      alb = mix(alb, bed, smoothstep(0.36, 0.67, ledge) * (here == 5 ? 1.0 : hillRock));
+      // The stone in its land's cast, as the faces have it: warm, sandy by a desert, grey in the cold.
+      vec3 bedTone = mix(vec3(1.12, 1.04, 0.88), vec3(1.34, 1.12, 0.78), wDesert);
+      bedTone = mix(bedTone, vec3(0.92, 0.97, 1.05), min(1.0, wSnow + wTundra));
+      rock = mix(vec3(lum(rock)), rock, 0.45) * bedTone * mix(0.92, 1.12, gPatch);
+      vec3 bed = artAlb(rock * mix(vec3(1.0), vec3(0.45, 0.32, 0.32), hellW));
+      alb = mix(alb, bed, smoothstep(0.4, 0.6, ledge) * (here == 5 ? 1.0 : hillRock));
     }
 #else
     if (rockMask > 0.0) {
@@ -2132,6 +2163,13 @@ void main() {
   vec3 col = alb * L;
   col = shadowColour(col, sun);
 #ifdef PIXEL_GROUND
+  // A hill stands out by its light: its crown and sunward side a warm step lighter, the side away
+  // from the sun a step darker in its own colour (the slopes are too gentle for the sun alone).
+  if (hillRock > 0.0 && h > 0.0) {
+    float lean = dot(n.xz, normalize(uSunDir.xz));
+    float up = smoothstep(0.30, 0.52, h);
+    col *= mix(vec3(1.0), mix(vec3(0.77, 0.82, 0.86), vec3(1.22, 1.17, 1.0), smoothstep(-0.22, 0.16, lean + 0.1 * up)), hillRock * 0.9);
+  }
   // Keep the ground under a party warm, even on a north-facing crown.
   // Break the patches of sun with foliage-sized marks in the grass.
   float gold = clearingAt(m) * wGrass * (1.0 - hellW) * (1.0 - smoothstep(0.10, 0.70, 1.0 - n.y));

@@ -882,11 +882,20 @@ soft, smooth surface under crisp cards -- two media. Now the ground is art in th
   prairie at #e8c86a, sand at #f8dea8): over six views of the turn-200 game the picture's median
   luminance is 1 to 3% under the map before (the shores' pale beaches are rock now) and its
   saturation 2 to 6% over.
-* **Ground transitions.** Each plot keeps its own material at the centre. At its edges, map
-  noise and the utility tile (`gnd_pix`) bend the transition up to 0.42 of a plot. The four
-  weights are sharpened to a power of 4.5, with patches of green in the straw where grassland
-  and prairie meet. Land carries its own material to the rim. The cloud over unexplored plots
-  thins out over the nearest known ground.
+* **Ground transitions** (`contest`, 2026-12-21). Each plot keeps its own material at the centre.
+  Around it the grounds of the four nearest plots contend, each with the summed weight of its
+  plots. (Until then the plots contended one by one and the nearest always won, so a desert plot
+  in a meadow was drawn as a square and a larger desert had right-angled corners.) Map noise bends
+  the lookup by up to 0.46 of a plot, the patches of tone tip the contest so that one ground runs
+  into the other in tongues, and the shares are cut hard (to the power 7 in all). Woods' and other
+  features' floors contend the same way, apart from the grounds. Grassland and prairie are one
+  ground here and mix by the smooth weights. Land carries its own material to the rim. The cloud
+  over unexplored plots thins out over the nearest known ground.
+* **Hills** (2026-12-21). A hill is its land's own turf and reads by its light: its crown and the
+  side toward the sun a warm step lighter, the side away from it a step darker in its own colour.
+  Stone breaks through on the flank turned to the camera and on what is too steep for turf, in its
+  land's cast (sandy by a desert, grey in the cold), not over the whole slope in blue-grey as
+  before. The fields the Sky Falls leaves stay grey: that is their ground.
 * **Patches of tone.** A noise of the map at two sizes steps a pixel one tone darker or lighter, in
   each ground's cast (the snow's shade is blue). A tile's alpha pushes that cut, so a patch on
   grass ends in upright teeth, like blades, on straw in lying ones, on sand in an even curve. The
