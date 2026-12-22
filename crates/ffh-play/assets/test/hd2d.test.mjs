@@ -902,29 +902,43 @@ test("every civilization has its own three city sizes and fortifications, includ
       assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [width, height], key);
     }
   }
-  assert.ok(checked.size <= 256, "the complete collection fits one WebGL2 city texture array");
+  assert.equal(checked.size, civs.length * 6, "each has its own art");
 });
 
 test("a capital stands as its civilization's monument, and as its city where there is none", () => {
-  const civs = ["CIVILIZATION_KHAZAD", "CIVILIZATION_SHEAIM", "CIVILIZATION_BANNOR"];
+  const civs = data.tables.CivilizationType.map((c) => c.type).filter((type) => type !== "CIVILIZATION_RANDOM");
+  const missing = (k) => k.startsWith("city_bannor_capital_");
   for (const walls of [false, true]) {
     const s = settlements(data, civs, [2, 5, 12], [], { walls: walls ? 0 : 100 });
     const w = scene(s);
     for (const c of St.S.cities.values()) c.capital = true;
-    const cards = dressSpriteStatic(w, s.map, atlas).list.filter((r) => r.city);
-    const at = new Map(cards.map((r) => [`${Math.floor(r.vis[0])},${Math.floor(r.vis[1])}`, r]));
-    for (const c of St.S.cities.values()) {
-      const civ = civs[c.owner].slice("CIVILIZATION_".length).toLowerCase();
-      const tail = `${walls ? "walls_" : ""}${[2, 5, 12].indexOf(c.size) + 1}`;
-      const card = at.get(`${c.x},${c.y}`);
-      assert.equal(card.key, civ === "bannor" ? `city_bannor_${tail}` : `city_${civ}_capital_${tail}`);
-      assert.ok(Math.abs(card.x - c.x - 0.5) + card.w / 2 <= 0.500001, `${card.key} fits the plot`);
-      const { w: width, h: height } = CARDS[card.key];
-      assert.ok(width <= 256 && height <= 256, `${card.key} fits one atlas layer`);
-      assert.ok(card.id > 1, "a force behind it shows through (the ghost pass)");
+    for (const lacking of [false, true]) {
+      const art = lacking ? { ...atlas, has: (k) => !missing(k) && atlas.has(k) } : atlas;
+      const cards = dressSpriteStatic(w, s.map, art).list.filter((r) => r.city);
+      const at = new Map(cards.map((r) => [`${Math.floor(r.vis[0])},${Math.floor(r.vis[1])}`, r]));
+      for (const c of St.S.cities.values()) {
+        const civ = civs[c.owner].slice("CIVILIZATION_".length).toLowerCase();
+        const tail = `${walls ? "walls_" : ""}${[2, 5, 12].indexOf(c.size) + 1}`;
+        const card = at.get(`${c.x},${c.y}`);
+        assert.equal(card?.key, lacking && civ === "bannor" ? `city_bannor_${tail}` : `city_${civ}_capital_${tail}`);
+        assert.ok(Math.abs(card.x - c.x - 0.5) + card.w / 2 <= 0.500001, `${card.key} fits the plot`);
+        assert.ok(card.id > 1, "a force behind it shows through (the ghost pass)");
+      }
     }
   }
   assert.deepEqual(cityKeys("khazad", { size: 1, walls: true }), ["city_khazad_walls_1"], "an ordinary city is never the monument");
+});
+
+test("every civilization's capital has its three stages, open and walled", () => {
+  const keys = Object.keys(CARDS).filter((k) => k.startsWith("city_"));
+  const civs = new Set(keys.map((k) => /^city_(.+?)_(capital_)?(walls_)?[123]$/.exec(k)[1]));
+  assert.ok(civs.size >= 33, `${civs.size} civilizations have art`);
+  assert.equal(keys.length, civs.size * 12);
+  for (const civ of civs) for (const w of ["", "walls_"]) for (const n of [1, 2, 3]) {
+    const key = `city_${civ}_capital_${w}${n}`;
+    assert.ok(CARDS[key], key);
+    assert.ok(CARDS[key].w <= 256 && CARDS[key].h <= 256, `${key} fits one atlas layer`);
+  }
 });
 
 test("a full set of unit layers still leaves every city available at the WebGL2 minimum", () => {
@@ -942,10 +956,23 @@ test("a full set of unit layers still leaves every city available at the WebGL2 
     (city ? sprites.cityAtlas : sprites.atlas).put(key, { width: 1, height: 1 });
     return { key, city, x: 0, y: 0, z: 0, w: 1, h: 1 };
   };
-  const cities = Object.keys(CARDS).filter((key) => key.startsWith("city_")).map((k) => record(k, true));
-  sprites.set("static", cities);
+  const all = Object.keys(CARDS).filter((key) => key.startsWith("city_"));
+  const civs = [...new Set(all.map((k) => /^city_(.+?)_(capital_)?(walls_)?[123]$/.exec(k)[1]))];
+  // The most a map shows at once: each civilization's six ordinary cards and its one capital. Then
+  // the capitals grow and take walls, so in time every card has been asked for.
+  const stages = ["1", "2", "3", "walls_1", "walls_2", "walls_3"];
   sprites.set("units", Array.from({ length: 256 }, (_, i) => record(`figure-${i}`, false)));
-  assert.equal(sprites.bufs.cities.n, cities.length);
+  const seen = new Set();
+  for (const stage of stages) {
+    const cities = civs.flatMap((civ) => [...stages.map((s) => `city_${civ}_${s}`), `city_${civ}_capital_${stage}`]);
+    for (const k of cities) seen.add(k);
+    sprites.set("static", cities.map((k) => record(k, true)));
+    assert.equal(sprites.bufs.cities.n, cities.length, `every town is drawn at capitals' stage ${stage}`);
+    const layers = cities.map((k) => sprites.cityAtlas.entries.get(k).layer);
+    assert.equal(new Set(layers).size, cities.length, "no two share a layer");
+    assert.ok(Math.max(...layers) < 256);
+  }
+  assert.equal(seen.size, all.length);
   assert.equal(sprites.bufs.units.n, 256);
   sprites.set("static", []);
   assert.equal(sprites.bufs.cities.n, 0, "the previous towns leave the map");
@@ -977,7 +1004,7 @@ test("a painted city draws back from the river and leaves the garrison in front"
     const world = scene({ map, view });
     const card = dressSpriteStatic(world, map, atlas).list.find((c) => c.city);
     const guard = dressSpriteUnits(world, map, atlas).list.find((c) => c.uid === String(view.units[0].id));
-    assert.equal(card.key, "city_grigori_walls_3");
+    assert.equal(card.key, "city_grigori_capital_walls_3");
     assert.deepEqual(card.vis, [3.5, 3.5]);
     assert.ok(guard.bias > card.bias);
     if (bank === "none") assert.equal(card.w, 1);

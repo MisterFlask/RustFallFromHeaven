@@ -94,8 +94,9 @@ export class SpriteAtlas {
     /** key -> { layer, layers, ready, failed, w, h, u, v, idle } (`idle`: the layers hold its
      *  idle strip, packed according to idleLayout). */
     this.entries = new Map();
-    /** The next free layer. */
+    /** The next layer never used, and the layers given up since (`makeRoom`). */
     this.next = 0;
+    this.free = [];
     /** layer -> the 256-square canvas uploaded there (kept for a re-upload when the array grows). */
     this.sources = [];
     this.drawn = new Map();
@@ -187,6 +188,20 @@ export class SpriteAtlas {
     this.alloc(Math.min(cap, max));
   }
 
+  /** Room for `n` more layers in an array at the GPU's limit: the sprites outside `keep` (those on
+   *  the map now) give theirs up, to load again if they return. One still loading keeps its own. */
+  makeRoom(n, keep) {
+    const max = this.gl.getParameter(this.gl.MAX_ARRAY_TEXTURE_LAYERS);
+    if (this.next + n - this.free.length <= max) return;
+    for (const [key, e] of this.entries) {
+      if (keep.has(key) || e.layers !== 1 || !(e.ready || e.failed)) continue;
+      this.entries.delete(key);
+      this.sources[e.layer] = undefined;
+      this.free.push(e.layer);
+    }
+    this.full = false;
+  }
+
   /** Sprite `key` in the array: `{ layer, u, v, idle }` (its extent in the layer; `idle`: its idle
    *  strip's frames, IDLE_FRAME), or null while it loads (it starts loading) or when there is no
    *  such sprite. */
@@ -196,7 +211,8 @@ export class SpriteAtlas {
       const info = this.info(key);
       if (!info) return null;
       const layers = this.layersOf(key);
-      const layer = this.next;
+      const again = layers === 1 && this.free.length > 0;
+      const layer = again ? this.free.pop() : this.next;
       if (layer + layers > this.cap) {
         // The array doubles, up to what the GPU allows (WebGL2 guarantees 256 layers).
         const max = this.gl.getParameter(this.gl.MAX_ARRAY_TEXTURE_LAYERS);
@@ -207,7 +223,8 @@ export class SpriteAtlas {
         }
         this.alloc(Math.min(this.cap * 2, max));
       }
-      this.next += layers;
+      if (again) this.clear(layer);
+      else this.next += layers;
       e = { layer, layers, ready: false, failed: false, idle: false };
       this.entries.set(key, e);
       const drawn = this.drawn.get(key);
@@ -295,6 +312,14 @@ export class SpriteAtlas {
     this.mipsDirty = true;
   }
 
+  /** Wipes a layer given up by a larger picture (a sprite covers only its own corner). */
+  clear(layer) {
+    const gl = this.gl;
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, LAYER, LAYER, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(LAYER * LAYER * 4));
+    this.mipsDirty = true;
+  }
+
   upload(layer, c) {
     const gl = this.gl;
     this.stats && this.stats.uploads++;
@@ -345,8 +370,11 @@ export class SpriteLayer {
       onload();
     };
     this.atlas = new SpriteAtlas(gl, changed);
-    // City paintings alone can take 195 layers. Keep the main array's space for units and
-    // scenery on GPUs with the WebGL2 minimum of 256 layers per texture.
+    // The cities have an array of their own, which leaves the main one's space to units and scenery
+    // on GPUs with the WebGL2 minimum of 256 layers per texture. Their art is more than that, but a
+    // map shows at most six cards a civilization at once (three sizes, open or walled) and one a
+    // player for the capitals: 231 for the 33 civilizations with a player each. `makeRoom` gives up
+    // the ones no longer on the map.
     this.cityAtlas = new SpriteAtlas(gl, changed, 1);
     this.records = { static: [], cities: [], units: [], beams: [] };
     this.bufs = {};
@@ -404,7 +432,8 @@ export class SpriteLayer {
       for (const r of this.records[name]) if (r.key && !atlas.entries.has(r.key)) fresh.add(r.key);
       let layers = 0;
       for (const k of fresh) layers += atlas.layersOf(k);
-      if (layers) atlas.reserve(atlas.next + layers);
+      if (layers && name === "cities") atlas.makeRoom(layers, new Set(list.map((r) => r.key)));
+      if (layers) atlas.reserve(atlas.next + layers - atlas.free.length);
     }
     if (name === "static") {
       // The draped cards (hill works) go in their own set, drawn as triangles.
