@@ -147,8 +147,8 @@ pub(crate) fn queues_building_class(g: &Game, c: CityId, bc: BuildingClassType) 
 }
 
 /// Whether a city of `c`'s owner is to build a building of class `bc`: another with it in its queue
-/// ([`queues_building_class`]), or `c` itself at work on it now (asked again while its own waits
-/// behind an empire order, `c` keeps it).
+/// ([`queues_building_class`]), or `c` itself at work on it now. (`c`'s own waiting behind an empire
+/// order is taken off before `c` chooses again: [`clear_own_orders`].)
 pub(crate) fn building_class_under_way(g: &Game, c: CityId, bc: BuildingClassType) -> bool {
     g.players[g.cities[c].owner].cities.iter().any(|&o| {
         if o == c {

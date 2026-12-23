@@ -1322,7 +1322,7 @@ mod tests {
     }
 
     /// A Mage Guild waiting behind an empire order in one city keeps the others from choosing one, and
-    /// the city it waits in still wants it.
+    /// its own governor, who takes his orders off before he chooses again, chooses it again.
     #[test]
     fn a_guild_behind_an_empire_order_is_the_empires_guild() {
         let (mut g, cities) = governed_with(&["CIVILIZATION_ILLIANS"], &[(4, 5), (12, 5)]);
@@ -1338,6 +1338,7 @@ mod tests {
         assert!(place(&mut g, a, Choice::Train(w, UnitAIType::UNITAI_ATTACK), "test", Writer::Governor));
         assert!(g.cities[a].order_queue[0].empire && prod::own_order(&g, a).is_some_and(|o| o.data1 == guild.i()));
         assert_eq!(crate::casters::caster_building(&g, b), None);
+        prod::clear_own_orders(&mut g, a, Writer::Governor);
         assert_eq!(crate::casters::caster_building(&g, a), Some(guild));
     }
 
