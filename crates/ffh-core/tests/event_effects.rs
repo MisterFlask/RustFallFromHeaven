@@ -142,3 +142,25 @@ fn a_hired_unit_has_one_kind_of_weapons() {
         assert_eq!(held, [best], "{bonus:?}");
     }
 }
+
+/// An event that sends a mustering unit to another capital ends its muster at once (F1297's
+/// sibling).
+#[test]
+fn a_pilgrimage_ends_the_units_muster() {
+    use ffh_core::army::Station;
+    let (mut g, c) = world("CIVILIZATION_BANNOR");
+    let d = g.d;
+    let them = PlayerId(1);
+    g.setup.players[1].civ = Some(d.t::<CivilizationType>("CIVILIZATION_MALAKIM"));
+    let capital = g.player_init_city(them, 9, 5, true, true);
+    g.player_set_capital_city(them, Some(capital));
+    let warrior = d.t::<UnitType>("UNIT_WARRIOR");
+    let u = g.player_init_unit(US, warrior, 5, 5, None, None);
+    let a = g.army_form(US, &[u]).unwrap();
+    g.army_muster(US, a, &[warrior], None).unwrap();
+    assert_eq!(g.armies[a].station, Station::Muster(c));
+    apply(&mut g, "EVENTTRIGGER_MALAKIM_PILGRIMAGE", "EVENT_MALAKIM_PILGRIMAGE_1", None, Some(u));
+    assert_eq!(g.unit_plot(u), g.city_plot(capital));
+    assert_eq!(g.armies[a].station, Station::None);
+    assert!(g.cities[c].order_queue.iter().all(|o| o.muster.is_none()));
+}

@@ -164,6 +164,10 @@ struct Snapshot {
     hyborem_done: bool,
     counter: i32,
     max_counter: i32,
+    /// The game has been won (or ended without a winner).
+    decided: bool,
+    /// The living teams that are vassals.
+    vassals: BTreeSet<TeamId>,
 }
 
 impl Snapshot {
@@ -224,6 +228,8 @@ impl Snapshot {
             hyborem_done: g.armageddon.hyborem_done,
             counter: g.global_counter,
             max_counter: g.max_global_counter,
+            decided: g.victory.is_some(),
+            vassals: g.team_ids().filter(|&t| g.team_is_alive(t) && g.team_is_a_vassal(t)).collect(),
         }
     }
 }
@@ -534,6 +540,7 @@ impl History {
         abandoned_units(g, &self.prev, &now, &mut f);
         religions(g, &self.prev, &mut f);
         armageddon(g, &self.prev, &mut f);
+        vassal_winner(g, &self.prev, &mut f);
         triggers(g, &self.rules, &self.prev, &now, &mut f);
         spell_records(g, &mut f);
         for line in actions {
@@ -1078,6 +1085,22 @@ fn armageddon(g: &Game, prev: &Snapshot, f: &mut Found) {
     }
 }
 
+/// `vassal-winner`: a team that is a vassal does not win (docs/VASSALS.md, section 6.1). Judged at
+/// the first look after the victory only, since a winner may become a vassal in the turns played
+/// after it; and of a team that was a vassal at the look before too, since the victory is tested
+/// in the middle of a turn and the vassalage may have followed it.
+fn vassal_winner(g: &Game, prev: &Snapshot, f: &mut Found) {
+    if prev.decided || g.victory.is_none() {
+        return;
+    }
+    f.count("victories", 1);
+    for &w in &g.winners {
+        if prev.vassals.contains(&w) && g.team_is_a_vassal(w) {
+            f.add("vassal-winner", None, format!("vassal team {} won the game", w.0));
+        }
+    }
+}
+
 /// `trigger-twice`: an event trigger that does not recur fires once for a player, and once a game
 /// when it is global. `trigger-unmet`: a trigger fires for a player who meets its preconditions
 /// ([`trigger_unmet`]); a global or team trigger marks other players too, one of whom must.
@@ -1478,6 +1501,39 @@ mod tests {
         g.armageddon.hyborem_done = false;
         let found = kinds(&h.observe(&g, &[]));
         assert!(found.contains(&"religion") && found.contains(&"armageddon"), "{found:?}");
+    }
+
+    /// A game played on after its victory may make the winner a vassal, at once or later.
+    #[test]
+    fn a_winner_may_become_a_vassal_later() {
+        for looked_between in [true, false] {
+            let mut g = game();
+            let (t0, t1) = (g.players[PlayerId(0)].team, g.players[PlayerId(1)].team);
+            let mut h = History::new(&g);
+            g.set_winners(vec![t1], VictoryType(0));
+            g.game_state = GameStateType::GAMESTATE_EXTENDED;
+            if looked_between {
+                assert!(!kinds(&h.observe(&g, &[])).contains(&"vassal-winner"));
+            }
+            g.team_assign_vassal(t0, t1, false);
+            assert!(g.team_is_a_vassal(t1));
+            let state = violations(&g);
+            assert!(!state.iter().any(|v| v.detail.contains("won the game")), "{state:?}");
+            assert!(!kinds(&h.observe(&g, &[])).contains(&"vassal-winner"));
+        }
+    }
+
+    /// Every winner is judged, not only the first, and once.
+    #[test]
+    fn a_vassal_does_not_win() {
+        let mut g = game();
+        let (t0, t1) = (g.players[PlayerId(0)].team, g.players[PlayerId(1)].team);
+        g.team_assign_vassal(t0, t1, false);
+        let mut h = History::new(&g);
+        g.set_winners(vec![t0, t1], VictoryType(0));
+        let found: Vec<String> = h.observe(&g, &[]).into_iter().filter(|v| v.kind == "vassal-winner").map(|v| v.detail).collect();
+        assert_eq!(found, [format!("vassal team {} won the game", t1.0)]);
+        assert!(!kinds(&h.observe(&g, &[])).contains(&"vassal-winner"));
     }
 
     #[test]

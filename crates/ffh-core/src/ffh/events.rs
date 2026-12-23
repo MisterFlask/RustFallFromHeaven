@@ -1624,6 +1624,9 @@ impl Game {
         let team = self.players[player].team;
         let Some(plot2) = self.cf_find_clear_plot(None, plot) else { return };
         let (x2, y2) = self.map.xy(plot2);
+        let mut owners: Vec<PlayerId> = self.map.plots[plot].units.iter().map(|&u| self.units[u].owner).collect();
+        owners.sort();
+        owners.dedup();
         // `for i in range(pPlot.getNumUnits(), -1, -1): pPlot.getUnit(i).setXY(..)`.
         let num_units = self.map.plots[plot].units.len();
         for i in (0..=num_units).rev() {
@@ -1631,6 +1634,11 @@ impl Game {
             if let Some(&unit) = self.map.plots[plot].units.get(i).filter(|&&u| !self.unit_is_city_guard(u)) {
                 self.unit_set_xy(unit, x2, y2, true);
             }
+        }
+        // The armies follow (docs/ARMIES.md, "The army sync"): the city produces after its owner's
+        // sync of the turn, so a muster here would outlast its army's stay.
+        for p in owners {
+            self.player_army_sync(p);
         }
         let basium = d.t::<LeaderHeadType>("LEADER_BASIUM");
         let mercurians = d.t::<CivilizationType>("CIVILIZATION_MERCURIANS");

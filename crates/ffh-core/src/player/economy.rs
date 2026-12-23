@@ -651,8 +651,6 @@ impl Game {
     pub fn player_change_state_religion_building_commerce(&mut self, p: PlayerId, commerce: CommerceType, change: i32) {
         if change != 0 {
             self.players[p].state_religion_building_commerce[commerce.idx()] += change;
-            // C++ quirk: the C++ FAssert can fail for a player added to a team mid-game (bTeamShare
-            // buildings, see `player_change_trade_routes`).
             self.player_update_commerce_type(p, commerce);
         }
     }
@@ -661,9 +659,6 @@ impl Game {
     pub fn player_change_specialist_extra_commerce(&mut self, p: PlayerId, commerce: CommerceType, change: i32) {
         if change != 0 {
             self.players[p].specialist_extra_commerce[commerce.idx()] += change;
-            // C++ quirk: can go negative (the C++ FAssert fails) for a player added to a team
-            // mid-game, who loses the team's `bTeamShare` buildings without having had them
-            // (see `player_change_trade_routes`).
             self.player_update_commerce_type(p, commerce);
             self.player_ai_make_assign_work_dirty(p);
         }
@@ -700,8 +695,6 @@ impl Game {
     pub fn player_change_commerce_flexible_count(&mut self, p: PlayerId, commerce: CommerceType, change: i32) {
         if change != 0 {
             self.players[p].commerce_flexible_count[commerce.idx()] += change;
-            // C++ quirk: the C++ FAssert can fail for a player added to a team mid-game (bTeamShare
-            // buildings, see `player_change_trade_routes`).
 
             if !self.player_is_commerce_flexible(p, commerce) {
                 self.player_set_commerce_percent(p, commerce, 0);
@@ -1379,10 +1372,6 @@ impl Game {
     pub fn player_change_trade_routes(&mut self, p: PlayerId, change: i32) {
         if change != 0 {
             self.players[p].trade_routes += change;
-            // C++ quirk: the C++ `FAssert(>= 0)` can fail: `CvPlayer::setTeam` (FfH
-            // `addPlayerAdvanced` puts the Mercurians on their summoner's team) does not process the
-            // team's `bTeamShare` buildings for the new member, who still loses them with the
-            // team's cities (e.g. Basium converting a teammate's Great Lighthouse city).
             // (Trade, docs/TRADE.md 3.1: the limit is read when a route is established.)
         }
     }
@@ -1391,7 +1380,6 @@ impl Game {
     pub fn player_change_coastal_trade_routes(&mut self, p: PlayerId, change: i32) {
         if change != 0 {
             self.players[p].coastal_trade_routes += change;
-            // See `player_change_trade_routes` (C++ quirk: can go negative).
         }
     }
 
@@ -1453,8 +1441,6 @@ impl Game {
     pub fn player_change_building_good_health(&mut self, p: PlayerId, change: i32) {
         if change != 0 {
             self.players[p].building_good_health += change;
-            // C++ quirk: the C++ FAssert can fail for a player added to a team mid-game (bTeamShare
-            // buildings, see `player_change_trade_routes`).
             self.player_ai_make_assign_work_dirty(p);
         }
     }
@@ -1463,8 +1449,6 @@ impl Game {
     pub fn player_change_building_bad_health(&mut self, p: PlayerId, change: i32) {
         if change != 0 {
             self.players[p].building_bad_health += change;
-            // C++ quirk: the C++ FAssert can fail for a player added to a team mid-game (bTeamShare
-            // buildings, see `player_change_trade_routes`).
             self.player_ai_make_assign_work_dirty(p);
         }
     }
@@ -1621,8 +1605,6 @@ impl Game {
     pub fn player_change_free_specialist(&mut self, p: PlayerId, change: i32) {
         if change != 0 {
             self.players[p].free_specialist += change;
-            // C++ quirk: the C++ FAssert can fail for a player added to a team mid-game (bTeamShare
-            // buildings, see `player_change_trade_routes`).
             self.player_ai_make_assign_work_dirty(p);
         }
     }
@@ -1645,8 +1627,6 @@ impl Game {
     pub fn player_change_specialist_extra_yield(&mut self, p: PlayerId, specialist: SpecialistType, yield_type: YieldType, change: i32) {
         if change != 0 {
             self.players[p].specialist_extra_yield[specialist][yield_type.idx()] += change;
-            // C++ quirk: the C++ FAssert can fail for a player added to a team mid-game (bTeamShare
-            // buildings, see `player_change_trade_routes`).
             self.player_update_extra_specialist_yield(p);
             self.player_ai_make_assign_work_dirty(p);
         }

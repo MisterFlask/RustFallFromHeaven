@@ -75,8 +75,9 @@ settings matrix
 victories), also on a build with debug assertions and overflow checks, with bookkeeping
 cross-checks (cities, units, groups, areas, teams) every 5 turns. Debug assertions that the C++
 itself violates became `// C++ quirk:` notes, the values kept as in C++: war symmetry for
-players added mid-game, shared (`bTeamShare`) building counts for team members added mid-game,
-specialist-commerce counts that can go negative, and world wonder created counts above
+players added mid-game, shared (`bTeamShare`) building counts for team members added mid-game and
+specialist-commerce counts that could go negative (both fixed on 2026-12-23: "A player added to an
+existing team gets what its members have", below), and world wonder created counts above
 `iMaxGlobalInstances` (FfH's equipment wonder Syliven's Perfect Lyre is counted as created again
 each time a unit drops it in a city; found by the `ffh-play soak` human games). (The city-radius
 and blockade counts that went negative were fixed by the November 2026 review: "Bookkeeping that
@@ -2170,6 +2171,11 @@ that no player chooses):
 - **A player added to an existing team counts once** in its member count (Mercurians,
   `formEmpire` with a team): C++ counted it twice. The count feeds the trade rules'
   one-member test (it also divided the vassal cities in maintenance, removed below).
+- **A player added to an existing team gets what its members have** (2026-12-23) of the team's techs
+  (trade routes, health, happiness, and chopping: Trade, Currency, Medicine, Archery, and Future Tech
+  each time it was learned) and of its shared wonders (free Monuments, Forges, and Mage Guilds,
+  experience, coastal trade routes, ...). C++ gave it only the techs' assets, power, and score, and
+  still took a lost wonder's effects from it: a count of -1, which put a free building in every city.
 - **Vassals cost their master nothing** (the owner's decision, 2026-11-24): a vassal's cities no
   longer count in the master's number-of-cities maintenance (BTS added them, divided among the
   master team's members, capped by the handicap's maximum). The vassal-states pedia says so.
