@@ -45,13 +45,16 @@ export function plotState(p, mine = me()?.player) {
   return "closed";
 }
 
+/** `a Sage`, `an Engineer`: a specialist's name with its article. */
+export const withArticle = (name) => `${/^[AEIOU]/i.test(name) ? "an" : "a"} ${name}`;
+
 /** What a click on a filled specialist slot does with its citizen, as the rules do it
  *  (`city_alter_specialist_count`): `s` the city view's row of the type, `automated` whether the
  *  governor picks the citizens, `dflt` the default specialist (or null), `dfltName` its name. */
 export function removeWords(s, automated, dflt, dfltName) {
   if (automated && s.forced > 0) return "let the governor decide";
   if (dflt === null || s.specialist === dflt) return "send back to a plot";
-  return `make them a ${dfltName}`;
+  return `make them ${withArticle(dfltName)}`;
 }
 
 const RIM = {

@@ -574,6 +574,31 @@ mod tests {
         assert!(civic("CIVIC_SACRIFICE_THE_WEAK").contains("+1 food consumed per population (instead of +2)"));
     }
 
+    /// A civic's strategy text stands below its help in the tooltip, so only these civics have one:
+    /// each says something the help does not (the audit's F1354). A new text belongs in the list
+    /// only if it does too.
+    #[test]
+    fn a_strategy_text_does_not_repeat_the_help() {
+        let d = ffh_data::global();
+        let said = |c: CivicType| {
+            let key = &d.civics[c].base.strategy;
+            let t = names::text(d, key);
+            (!key.is_empty() && t != key && !t.trim().is_empty()).then_some(t)
+        };
+        let with: Vec<&str> = d.civics.keys().filter(|&c| said(c).is_some()).map(|c| names::name(d, c)).collect();
+        for c in &with {
+            assert!(
+                ["CIVIC_DESPOTISM", "CIVIC_CITY_STATES", "CIVIC_ARISTOCRACY", "CIVIC_SACRIFICE_THE_WEAK", "CIVIC_CRUSADE", "CIVIC_TRIBALISM", "CIVIC_DECENTRALIZATION", "CIVIC_MAGOCRACY"].contains(c),
+                "{c} has a strategy text: does it say more than the help?"
+            );
+        }
+        assert!(with.contains(&"CIVIC_ARISTOCRACY") && !with.contains(&"CIVIC_GUILDS"), "{with:?}");
+        // The numbers are the help's to give.
+        for c in d.civics.keys() {
+            assert!(!said(c).is_some_and(|t| t.contains(|x: char| x.is_ascii_digit())), "{}", names::name(d, c));
+        }
+    }
+
     #[test]
     fn every_civic_reads_well() {
         let d = ffh_data::global();

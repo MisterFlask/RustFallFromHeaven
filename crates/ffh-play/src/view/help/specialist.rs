@@ -35,7 +35,7 @@ pub fn effects(d: &GameData, s: SpecialistType) -> String {
         // great person by those points); without a civilization, the class's default unit.
         if let Some(u) = great_people_unit_class.and_then(|c| d.unit_classes[c].default_unit_index) {
             b.push_str(NEWLINE);
-            b.push_str(&format!("[ICON_BULLET]Its [ICON_GREATPEOPLE] points count toward a {}", color("COLOR_UNIT_TEXT", &display(d, u))));
+            b.push_str(&format!("[ICON_BULLET]Its [ICON_GREATPEOPLE] points count toward {}", super::with_article(&color("COLOR_UNIT_TEXT", &display(d, u)))));
         }
     }
     let help = names::text(d, &base.help);

@@ -556,7 +556,7 @@ impl Game {
         // UI: TXT_KEY_MISC_GIFTED_UNIT_TO_YOU message to the new owner.
         let turn = self.game_turn();
         let d = self.d;
-        self.log.msg(turn, Some(gift_owner), || format!("Player {} gifted you a {}", owner, d.text.name(&d.units[unit_type].base.description)));
+        self.log.msg(turn, Some(gift_owner), || format!("Player {} gifted you {}", owner, crate::army::with_article(d.text.name(&d.units[unit_type].base.description))));
 
         // Python Event (`this` still exists: `convert` only starts its delayed death)
         let gifting_player = self.units[u].owner;

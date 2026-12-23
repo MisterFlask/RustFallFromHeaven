@@ -5052,7 +5052,7 @@ TXT_KEY_CIVIC_BUREAUCRACY_STRATEGY	Increases production and commerce in your cap
 TXT_KEY_CIVIC_CASTE_SYSTEM	Caste System
 TXT_KEY_CIVIC_CASTE_SYSTEM_STRATEGY	+1 Research and +2 Culture per specialist, can spend gold to finish production, workers build improvements 50% faster, -1 Happy in your largest cities
 TXT_KEY_CIVIC_CITY_STATES	City States
-TXT_KEY_CIVIC_CITY_STATES_STRATEGY	Lowers the maintenance costs of cities significantly but it also lowers the amount of culture your empire generates and makes cities more likely to culture flip away from you.
+TXT_KEY_CIVIC_CITY_STATES_STRATEGY	With less culture, your cities are more likely to revolt to a neighbor.
 TXT_KEY_CIVIC_COASTAL_TRADE_ROUTES	[ICON_BULLET]%D1 Trade routes in coastal cities
 TXT_KEY_CIVIC_CONQUEST	Conquest
 TXT_KEY_CIVIC_CONQUEST_STRATEGY	+2 XP for new units, military units are produced with food as well as production
@@ -5061,7 +5061,7 @@ TXT_KEY_CIVIC_CONSUMPTION	Consumption
 TXT_KEY_CIVIC_CONSUMPTION_STRATEGY	+20% Gold, +1 Happy from Market, Tavern, and Theatre
 TXT_KEY_CIVIC_CRUSADE	Crusade
 TXT_KEY_CIVIC_CRUSADE_PEDIA	[NEWLINE][COLOR_WARNING_TEXT]Reqs[COLOR_REVERT] The Bannor civilization only[NEWLINE][COLOR_WARNING_TEXT]Reqs[COLOR_REVERT] Must be at War[NEWLINE][ICON_BULLET]Blocks the building of non-military units and buildings[NEWLINE][ICON_BULLET]Can't start diplomacy with civilizations you are at war with
-TXT_KEY_CIVIC_CRUSADE_STRATEGY	Crusade can only be adopted while at war. It boosts the military production and reduces the war weariness of the civilization. It also blocks the building of many non-military units and buildings while allowing access to some special units. Once in a crusade, the player cannot start diplomacy with leaders he is at war with. (Bannor only)
+TXT_KEY_CIVIC_CRUSADE_STRATEGY	Your cities cannot build Workers, Settlers, Work Boats, or many of the non-military buildings.
 TXT_KEY_CIVIC_DECENTRALIZATION	Decentralization
 TXT_KEY_CIVIC_DECENTRALIZATION_STRATEGY	The most primitive Economy civic
 TXT_KEY_CIVIC_DESPOTISM	Despotism
@@ -5164,7 +5164,7 @@ TXT_KEY_CIVIC_REPUBLIC_STRATEGY	Increases the happiness in the civilization's la
 TXT_KEY_CIVIC_REQUIRES	[COLOR_RED]Reqs [LINK=literal]%s1_TechName[\LINK][COLOR_REVERT]
 TXT_KEY_CIVIC_SACRIFICE_THE_WEAK	Sacrifice the Weak
 TXT_KEY_CIVIC_SACRIFICE_THE_WEAK_PEDIA	[NEWLINE][COLOR_WARNING_TEXT]Reqs[COLOR_REVERT] [LINK=RELIGION_THE_ASHEN_VEIL]The Ashen Veil[\LINK] state religion[NEWLINE][ICON_BULLET]Halves the food consumption per point of population
-TXT_KEY_CIVIC_SACRIFICE_THE_WEAK_STRATEGY	The Ashen Veil state religion required, reduces heath and great person production, but allows citizens to survive on only one food. Gives Ashen Veil civs a defense against the lack of health in hell terrain.
+TXT_KEY_CIVIC_SACRIFICE_THE_WEAK_STRATEGY	The food it saves helps make up for the lack of health on hell terrain.
 TXT_KEY_CIVIC_SCHOLARSHIP	Scholarship
 TXT_KEY_CIVIC_SCHOLARSHIP_STRATEGY	+1 Happy per library, +10% research, +20% War weariness, Unlimited Sages
 TXT_KEY_CIVIC_SCREEN_UPKEEP	Upkeep: %d1[ICON_GOLD] per turn

@@ -507,8 +507,12 @@ pub fn civ_help(d: &GameData, c: CivilizationType) -> String {
         let default = d.building_classes[class].default_building_index;
         // (`prereq_civ_xml`: the rules' `prereq_civ` is never set.)
         let only_ours = d.buildings[ours].prereq_civ_xml == Some(c);
-        if (default.is_some() || only_ours) && Some(ours) != default {
-            match default.filter(|_| !only_ours) {
+        // A default that is itself one civilization's own (the Bannor Palace) is no building the
+        // others replace: each has its own of the class, that civilization too.
+        let owned = super::building::default_is_one_civs(d, class);
+        let own_default = owned && Some(ours) == default && info.civilization_building_overrides[class].is_some();
+        if own_default || ((default.is_some() || only_ours) && Some(ours) != default) {
+            match default.filter(|_| !only_ours && !owned) {
                 Some(def) => item(&mut b, &format!("{} - ({})", display(d, ours), display(d, def))),
                 None => item(&mut b, &display(d, ours)),
             }
@@ -689,6 +693,26 @@ mod tests {
         let unit = display(d, d.t::<UnitType>("UNIT_DAWN_KNIGHT"));
         assert!(knights.contains(&format!("[SPACE][SPACE][ICON_BULLET]{unit}{NEWLINE}")), "{knights}");
         assert!(!knights.contains(&txt(d, "TXT_KEY_FREE_UNITS_NO", &[])), "{knights}");
+    }
+
+    /// A palace is each civilization's own: none is said to replace the Bannor's, the default of
+    /// the class (the audit's F1355). A building that does replace one all may build still says so.
+    #[test]
+    fn a_palace_replaces_no_other_civilizations() {
+        let d = ffh_data::global();
+        let class = d.t::<BuildingClassType>("BUILDINGCLASS_PALACE");
+        let mut n = 0;
+        for c in d.civilizations.keys() {
+            let Some(palace) = civ_building(d, Some(c), class).filter(|_| d.civilizations[c].civilization_building_overrides[class].is_some()) else { continue };
+            let page = civ_help(d, c);
+            let line = format!("[SPACE][SPACE][ICON_BULLET]{}", display(d, palace));
+            assert_eq!(page.split(NEWLINE).filter(|l| *l == line).count(), 1, "{page}");
+            assert!(!page.contains("(Bannor Palace)"), "{page}");
+            n += 1;
+        }
+        assert!(n > 20, "{n}");
+        let calabim = civ_help(d, d.t::<CivilizationType>("CIVILIZATION_CALABIM"));
+        assert!(calabim.contains("Governor's Manor - (Courthouse)"), "{calabim}");
     }
 
     /// One bullet a line, whether or not the civilization's text brings its own (the audit's F515).

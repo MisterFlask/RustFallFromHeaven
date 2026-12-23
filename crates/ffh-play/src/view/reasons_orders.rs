@@ -6,7 +6,7 @@
 use std::borrow::Cow;
 
 use crate::names::display;
-use crate::view::help::the;
+use crate::view::help::{the, with_article};
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::unit::{
@@ -275,7 +275,7 @@ pub fn acquire_refusal_text(g: &Game, u: UnitId, p: PromotionType, r: AcquireRef
         AcquireRefusal::Alive => format!("{name} must be alive."),
         AcquireRefusal::Tech(t) => format!("Requires {}.", display(d, t)),
         AcquireRefusal::StateReligion(r) => format!("Requires {} as state religion.", display(d, r)),
-        AcquireRefusal::NotForUnit => format!("{pn} is not for a {name}."),
+        AcquireRefusal::NotForUnit => format!("{pn} is not for {}.", with_article(&name)),
         AcquireRefusal::Withdrawal(n) => format!("The withdrawal chance would pass {n}%."),
         AcquireRefusal::Interception(n) => format!("The interception chance would pass {n}%."),
         AcquireRefusal::Evasion(n) => format!("The evasion chance would pass {n}%."),

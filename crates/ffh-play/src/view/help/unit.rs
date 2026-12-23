@@ -225,10 +225,8 @@ fn guard_of(d: &GameData, u: UnitType) -> String {
         // (A plural name takes no article: Walls, Living Walls.)
         let label = if n.ends_with('s') {
             n.into_owned()
-        } else if n.starts_with(['A', 'E', 'I', 'O', 'U']) {
-            format!("an {n}")
         } else {
-            format!("a {n}")
+            super::with_article(&n)
         };
         if !with.contains(&label) {
             with.push(label);
@@ -589,7 +587,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
     }
     if let Some(k) = heal_building_class {
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]Heals only in a city of its team with a {}", display(d, *k)));
+        b.push_str(&format!("[ICON_BULLET]Heals only in a city of its team with {}", super::with_article(&display(d, *k))));
     }
     mark!(battle);
     if *damage_vs_large != 0 {

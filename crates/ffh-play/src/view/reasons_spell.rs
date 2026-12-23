@@ -6,6 +6,7 @@
 use std::borrow::Cow;
 
 use crate::names::display;
+use crate::view::help::with_article as a;
 use crate::view::help::the;
 use ffh_core::ffh::spell_unmet::{Sought, SpellUnmet};
 use ffh_core::game::Game;
@@ -29,16 +30,6 @@ fn or_names(items: &[Cow<'_, str>]) -> String {
         [one] => one.to_string(),
         [rest @ .., last] => format!("{} or {}", rest.join(", "), last),
     }
-}
-
-/// `a`/`an` for a name.
-fn article(s: &str) -> &'static str {
-    if s.starts_with(['A', 'E', 'I', 'O', 'U', 'a', 'e', 'i', 'o', 'u']) { "an" } else { "a" }
-}
-
-/// `a Wolf`, `an Adept`.
-fn a(s: &str) -> String {
-    format!("{} {s}", article(s))
 }
 
 /// The first letter in upper case.

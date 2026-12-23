@@ -254,7 +254,7 @@ pub fn keep_city(g: &Game, p: PlayerId, c: CityId, q: &ConqueredCityQuestion, ad
     match q.form_vassal {
         CaptureVassalOffer::Hidden => {}
         CaptureVassalOffer::Offered | CaptureVassalOffer::Refused(_) => {
-            let mut o = DecisionOption::new("form", format!("Form a {adjective} vassal"));
+            let mut o = DecisionOption::new("form", format!("Form {} vassal", crate::view::help::with_article(&adjective)));
             o.help = format!("{} Passes now to a new {adjective} vassal of yours.", intact_text(g, &q.keep_losses));
             if let CaptureVassalOffer::Refused(r) = q.form_vassal {
                 o.enabled = false;

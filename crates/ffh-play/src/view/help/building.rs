@@ -50,6 +50,13 @@ fn without_icon(t: String) -> String {
     t.replace("[SPACE]()", "").replace(" ()", "")
 }
 
+/// Whether the class's default building is itself one civilization's own (the Bannor Palace): the
+/// other civilizations' buildings of the class then replace nothing, each has its own.
+pub(super) fn default_is_one_civs(d: &GameData, class: BuildingClassType) -> bool {
+    let default = d.building_classes[class].default_building_index;
+    default.is_some() && d.civilizations.iter().any(|c| c.civilization_building_overrides[class] == Some(default))
+}
+
 /// C++ `CvGame::getNumFreeBonuses`: the building's number, or with -1 the world size's
 /// (`getNumFreeBuildingBonuses`), unknown before the game: then the range over the world sizes.
 fn free_bonus_count(d: &GameData, n: i32) -> String {
@@ -367,7 +374,8 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
         add(&mut h, "TXT_KEY_BUILDING_COMMERCE_LOST_IF_CAPTURED", &[Arg::S(COMMERCE_ICONS[k])]);
     }
 
-    // A unique building: the civilizations that have it in place of the class's default.
+    // A unique building: the civilizations that have it in place of the class's default (a palace,
+    // whose default is the Bannor's own, replaces none: the audit's F1355).
     if let Some(c) = class {
         let unique = |h: &mut String| {
             for &civ in &civs {
@@ -375,6 +383,11 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
             }
         };
         match default {
+            Some(_) if default_is_one_civs(d, c) => {
+                for &civ in civs.iter().filter(|&&civ| d.civilizations[civ].civilization_building_overrides[c].is_some()) {
+                    add(&mut h, "TXT_KEY_UNIQUE_BUILDING", &[Arg::S(&display(d, civ))]);
+                }
+            }
             Some(def) if def != b => {
                 unique(&mut h);
                 add(&mut h, "TXT_KEY_REPLACES_UNIT", &[Arg::S(&display(d, def))]);
@@ -1251,6 +1264,11 @@ mod tests {
         says("BUILDING_FONT_OF_REBIRTH", &["a land unit of yours would die in a battle on land within 3 plots"]);
         says("BUILDING_ADVENTURERS_GUILD", &["Unique Building for Grigori"]);
         says("BUILDING_HARBOR_LANUN", &["Unique Building for Lanun", "Replaces Harbor"]);
+        // The default palace is the Bannor's own: no other palace replaces it (the audit's F1355).
+        for (b, civ) in [("BUILDING_PALACE_CALABIM", "Unique Building for Calabim"), ("BUILDING_PALACE_BANNOR", "Unique Building for Bannor")] {
+            let palace = says(b, &[civ]);
+            assert!(!palace.contains("Replaces") && palace.matches("Unique Building").count() == 1, "{palace}");
+        }
         // A unique building's units are its civilization's: the Luchuirp's Training Yard trains
         // their golems (UnitInfos: Wood Golem, PrereqBuilding Sculptor's Studio), not Axemen; the
         // default building lists the default units.

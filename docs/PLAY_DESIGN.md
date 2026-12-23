@@ -557,7 +557,7 @@ All queries are pure (§2.5). The table gives the ones the design had; docs/HUMA
 
 ### 4.7 Static data (`data`)
 
-Arrays per info table. Each entry is `{type, name, help?, strategy?, pedia?, ...gameplay fields the renderer and screens need}`, with texts from `d.text` kept in Civ4 markup; `markup.js` renders `[ICON_*]`, `[LINK=..]`, `[COLOR_*]` and `[NEWLINE]`. The tables:
+Arrays per info table. Each entry is `{type, name, help?, strategy?, pedia?, ...gameplay fields the renderer and screens need}`, with texts from `d.text` kept in Civ4 markup; `markup.js` renders `[ICON_*]`, `[LINK=..]`, `[COLOR_*]` and `[NEWLINE]`; a line that begins with `[ICON_BULLET]` is an item whose text hangs beside its bullet, one level deeper after three or more `[SPACE]`s or a `[TAB]`. A civic's `strategy` is shown below its help and says only what the help does not. The tables:
 * map: terrains, features, plot types, bonuses, improvements, routes, yields, commerces;
 * units: units, unit combats, promotions, spells, builds, missions, commands;
 * empire: techs, buildings, projects, processes, specialists, civic options, civics, religions;

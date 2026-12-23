@@ -71,7 +71,7 @@ fn the_question_offers_to_form_a_vassal_and_forms_it() {
     let keys: Vec<&str> = d.options.iter().map(|o| o.key.as_str()).collect();
     assert_eq!(keys, ["keep", "raze", "form"]);
     let labels: Vec<&str> = d.options.iter().map(|o| o.label.as_str()).collect();
-    assert_eq!(labels, ["Keep".to_string(), "Raze".to_string(), format!("Form a {adj} vassal")]);
+    assert_eq!(labels, ["Keep".to_string(), "Raze".to_string(), format!("Form {} {adj} vassal", if adj.starts_with(['A', 'E', 'I', 'O', 'U']) { "an" } else { "a" })]);
     assert!(d.options[0].help.starts_with("Lost: 1 population. May be lost: "), "{}", d.options[0].help);
     assert_eq!(d.options[1].help, "The city is destroyed.");
     assert_eq!(d.options[2].help, format!("Nothing is lost. Passes now to a new {adj} vassal of yours."));

@@ -264,7 +264,7 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
     // (A unit type that is taught the spell, `battle_spell`, casts it whatever its prerequisites.)
     let taught: Vec<UnitType> = if unit_prereq.is_some() { d.units.keys().filter(|&u| d.units[u].magic.spell == Some(s)).collect() } else { Vec::new() };
     if let Some(x) = unit_prereq {
-        let users: Vec<String> = std::iter::once(*x).chain(taught.iter().copied().filter(|u| u != x)).map(|u| format!("a [LINK=literal]{}[\\LINK]", display(d, u))).collect();
+        let users: Vec<String> = std::iter::once(*x).chain(taught.iter().copied().filter(|u| u != x)).map(|u| super::with_article(&format!("[LINK=literal]{}[\\LINK]", display(d, u)))).collect();
         b.push_str(NEWLINE);
         b.push_str(&format!("[ICON_BULLET]Can only be used by {}.", users.join(" or ")));
     }
@@ -295,7 +295,7 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
                 let (last, rest) = many.split_last().expect("the class's own unit");
                 let comma = if rest.len() > 1 { "," } else { "" };
                 b.push_str(NEWLINE);
-                b.push_str(&format!("[ICON_BULLET]Can only be used by a {}{comma} or {last}.", rest.join(", ")));
+                b.push_str(&format!("[ICON_BULLET]Can only be used by {}{comma} or {last}.", super::with_article(&rest.join(", "))));
             }
         }
     }
@@ -318,7 +318,7 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
         let cast = if commanded(d, s) {
             let mut cast = "as a bound summon, cast each time its caster commands it, at full strength".to_string();
             for &u in &taught {
-                cast.push_str(&format!("; cast by the spell actions of a {}", display(d, u)));
+                cast.push_str(&format!("; cast by the spell actions of {}", super::with_article(&display(d, u))));
             }
             cast
         } else {
@@ -592,7 +592,7 @@ mod tests {
         assert!(whisper.contains("[ICON_BULLET]Requires the [LINK=literal]Way of the Wicked[\\LINK] technology"), "{whisper}");
         for (spell, civ) in [("SPELL_HYBOREMS_WHISPER", "Infernal"), ("SPELL_DIVINE_RETRIBUTION", "Mercurians")] {
             let text = of(spell);
-            assert!(!text.contains("Can only be used by a "), "{text}");
+            assert!(!text.contains("Can only be used by a ") && !text.contains("Can only be used by an "), "{text}");
             assert!(text.contains("Can only be used by the ") && text.contains(civ), "{text}");
         }
 

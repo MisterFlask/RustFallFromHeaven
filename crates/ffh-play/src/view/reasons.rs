@@ -8,7 +8,7 @@ use std::borrow::Cow;
 
 use crate::names::display;
 use crate::selection;
-use crate::view::help::the;
+use crate::view::help::{the, with_article};
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::player::cities::{FoundRefusal, GoodyRefusal};
@@ -252,10 +252,10 @@ pub fn spell_refusal_text(g: &Game, u: UnitId, spell: SpellType, r: SpellRefusal
         SpellRefusal::UnitClass(c) => {
             // The owner's own unit of the class (the Doviello's Beastman for the Warrior).
             let own = g.player_get_civilization_type(unit.owner).and_then(|civ| d.civ_unit(civ, c));
-            format!("Only a {} casts it.", own.map_or_else(|| display(d, c), |t| display(d, t)))
+            format!("Only {} casts it.", with_article(&own.map_or_else(|| display(d, c), |t| display(d, t))))
         }
-        SpellRefusal::Unit(t) => format!("Only a {} casts it.", display(d, t)),
-        SpellRefusal::UnitCombat(c) => format!("Only a {} unit casts it.", display(d, c)),
+        SpellRefusal::Unit(t) => format!("Only {} casts it.", with_article(&display(d, t))),
+        SpellRefusal::UnitCombat(c) => format!("Only {} unit casts it.", with_article(&display(d, c))),
         SpellRefusal::Building(b) => format!("Cast in a city with {}.", display(d, b)),
         SpellRefusal::BuildingOwned(c) => format!("Requires {}.", display(d, c)),
         SpellRefusal::Civilization(c) => format!("Only {} cast it.", the(&display(d, c))),
@@ -264,7 +264,7 @@ pub fn spell_refusal_text(g: &Game, u: UnitId, spell: SpellType, r: SpellRefusal
         SpellRefusal::UnitReligion(r) => format!("The caster must follow {}.", display(d, r)),
         SpellRefusal::StateReligion(r) => format!("Requires {} as state religion.", display(d, r)),
         SpellRefusal::Tech(t) => format!("Requires {}.", display(d, t)),
-        SpellRefusal::AlreadyConverted(t) => format!("{name} is a {} already.", display(d, t)),
+        SpellRefusal::AlreadyConverted(t) => format!("{name} is {} already.", with_article(&display(d, t))),
         SpellRefusal::NoWorldSpells => "World spells are off in this game.".to_string(),
         SpellRefusal::CastOnce => "Cast already: once a game.".to_string(),
         SpellRefusal::Placed => "Placed from the world actions, not cast by a unit.".to_string(),
@@ -290,9 +290,9 @@ pub fn spell_refusal_text(g: &Game, u: UnitId, spell: SpellType, r: SpellRefusal
         }
         SpellRefusal::UnitInStack(t) => {
             if unit.unit_type == t {
-                format!("Not cast by a {}.", display(d, t))
+                format!("Not cast by {}.", with_article(&display(d, t)))
             } else {
-                format!("Requires a {} of yours on the plot.", display(d, t))
+                format!("Requires {} of yours on the plot.", with_article(&display(d, t)))
             }
         }
         SpellRefusal::Feature(f, None) => format!("Cast on {}.", display(d, f)),
