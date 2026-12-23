@@ -27,6 +27,7 @@ use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
 
+use crate::decision_log as dlog;
 use crate::units::{alive, hold, move_to, nearest_city, push, skip};
 use crate::view::View;
 
@@ -354,7 +355,9 @@ fn build_value(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build: BuildType,
     if info.improvement.is_none() && info.route.is_none() {
         // A plain chop (Remove Forest): worth its hammers to a city rushing a settler, a worker
         // or a world wonder, unless the feature is kept.
-        return cleared_feature(g, p, plot, build).and_then(|f| clearing_value(g, p, plot, build, f, cx)).map_or(0, |v| v.max(0));
+        let chop = cleared_feature(g, p, plot, build).and_then(|f| clearing_value(g, p, plot, build, f, cx)).map_or(0, |v| v.max(0));
+        dlog::term("improvement", "chop", chop);
+        return chop;
     }
     if let Some(imp) = info.improvement {
         if pl.improvement_type == Some(imp) {
@@ -363,6 +366,7 @@ fn build_value(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build: BuildType,
         // The great-person cards' improvements (docs/CARDS.md); a card's battle improvement (the
         // Trench), where our units hold.
         if let Some(value) = crate::ext::build_value(g, p, plot, build, imp) {
+            dlog::term("improvement", "card", value);
             return value;
         }
         improvement_value(g, v, p, plot, build, imp, start, cx)
@@ -370,7 +374,9 @@ fn build_value(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build: BuildType,
         if pl.route_type.is_some() {
             return 0;
         }
-        v.roads.iter().find(|(q, _)| *q == plot).map_or(0, |&(_, val)| val)
+        let road = v.roads.iter().find(|(q, _)| *q == plot).map_or(0, |&(_, val)| val);
+        dlog::term("improvement", "road_plan", road);
+        road
     } else {
         0
     }
@@ -415,17 +421,22 @@ fn improvement_value(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build: Buil
         let bp = crate::valuation::plot_change_points(cw, old, &stages, start);
         value = crate::valuation::building_to_worker_points(bp);
     }
+    let mut log = dlog::Steps::new("improvement", 0);
+    log.at("worked_yields", value);
     if let Some(b) = pl.bonus_type {
         let revealed = d.bonuses[b].tech_reveal.map_or(true, |t| g.team_is_has_tech(v.team, Some(t)));
         let traded_now = pl.improvement_type.is_some_and(|o| d.improvements[o].improvement_bonus[b].bonus_trade);
         if revealed && d.improvements[imp].improvement_bonus[b].bonus_trade && !traded_now {
             value += 100 + g.player_ai_bonus_val(p, b, 1).min(400) / 2;
+            log.at("resource", value);
         } else if revealed && traded_now {
             // Never replace the improvement that connects a resource with one that does not.
+            log.at("keeps_the_resource", 0);
             return 0;
         }
     }
     if value <= 0 || pl.improvement_type.is_some() && value < 60 {
+        log.at("too_little_to_replace", 0);
         return 0; // do not churn improvements
     }
     value
@@ -531,6 +542,7 @@ fn best_build(
     let p = v.p;
     let work_rate = g.d.units[g.units[u].unit_type].work_rate.max(1);
     let mut best: Option<(PlotIdx, BuildType, i64)> = None;
+    dlog::begin(g, p, "improvement", "");
     for r in reach {
         let q = r.plot;
         let pl = &g.map.plots[q];
@@ -579,7 +591,11 @@ fn best_build(
             }
             // The build's time on this plot (a feature to clear first takes longer).
             let time = g.plot_get_build_time(q, b).max(1) / work_rate;
+            dlog::nothing("improvement", "", 0);
+            dlog::open("improvement");
             let value = build_value(g, v, p, q, b, r.turns + time, cx);
+            // (A build is one option, on the tile where it scores best.)
+            dlog::option("improvement", "", &info.base.type_, value, dlog::Rate::per(100, r.turns * 2 + time + 3), "");
             if value <= 0 {
                 continue;
             }
@@ -643,6 +659,7 @@ pub fn worker_with(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, sea: boo
         }
     }
     let Some((plot, build, _)) = best else {
+        dlog::close("improvement", "", "nothing worth building");
         crate::trace!(g, p, "worker {:?} at {:?}: nothing to build ({} plots in reach)", u, g.map.xy(here), reach_len);
         // Nothing to do: wait in a city.
         if g.map.plots[here].plot_city.is_none() {
@@ -659,6 +676,7 @@ pub fn worker_with(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, sea: boo
     // `pathValid`) is asked for again next turn rather than traded for the next best job: taking
     // the next job cost more than the rare wait (docs/AI_LOG.md, "Stuck workers take their next
     // best job").
+    dlog::pick(g, p, "improvement", "", &g.d.builds[build].base.type_, "value");
     v.claimed.push(plot);
     crate::trace!(g, p, "worker {:?} at {:?}: {} at {:?}", u, g.map.xy(here), g.d.builds[build].base.type_, g.map.xy(plot));
     if plot != here {
@@ -673,6 +691,12 @@ pub fn worker_with(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, sea: boo
     if alive(g, grp) && g.group_ready_to_move(grp, true) {
         skip(g, grp);
     }
+}
+
+/// What `build` on `plot` is worth to `p` now (`sanity.rs`).
+#[cfg(test)]
+pub(crate) fn build_worth(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build: BuildType) -> i32 {
+    build_value(g, v, p, plot, build, 0, &mut ValueCx::new(g, p))
 }
 
 #[cfg(test)]

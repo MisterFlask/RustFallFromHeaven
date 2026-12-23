@@ -15,6 +15,7 @@ use ffh_core::ids::*;
 use ffh_core::structs::SpellTarget;
 use ffh_data::*;
 
+use crate::decision_log as dlog;
 use crate::production::building_value;
 use crate::units::promotion_value;
 use crate::view::{attack_power, type_attack_power, type_defense_power, View};
@@ -39,16 +40,21 @@ pub fn end_turn(g: &mut Game, v: &View) {
             // C++ quirk: a unit another unit's spell has just killed (delayed death: Form Wolf
             // Pack's second wolf) still casts, as in FfH's loop below.
             if let Some((spell, value)) = crate::magic::choose_turn_spell_from(g, v, u, &castable) {
+                dlog::pick(g, p, "spell", "turn", &g.d.spells[spell].base.type_, "value");
                 cast_and_act(g, v, u, spell, "turn", value);
                 continue;
             }
+            dlog::close("spell", "turn", "nothing worth casting");
             // Nothing is worth casting by what it does: FfH's own choice below, a free cast (Haste
             // or a Dance of Blades that blesses no one) that keeps the game FfH's where the values
             // see no difference (a cast rolls for a miscast and ends promotions casting removes).
         }
         if let Some(spell) = choose_spell_from(g, u, &castable) {
+            dlog::pick(g, p, "spell", "turn_ffh", &g.d.spells[spell].base.type_, "value");
             cast_and_act(g, v, u, spell, "turn_ffh", 0);
             fresh = false;
+        } else {
+            dlog::close("spell", "turn_ffh", "nothing worth casting");
         }
         if !g.units.contains(u) || g.units[u].death_delay {
             continue;
@@ -228,6 +234,7 @@ pub fn barrage(g: &mut Game, v: &View) {
             continue;
         }
         let newest = g.players[p].units.iter().copied().max();
+        dlog::pick(g, p, "spell", "turn", &d.spells[spell].base.type_, "barrage");
         crate::magic::cast(g, u, spell, "barrage", value);
         let summons: Vec<UnitId> = g.players[p].units.iter().copied().filter(|&n| newest.map_or(true, |m| n > m) && g.units[n].ai_suicide_summon).collect();
         for n in summons {
@@ -370,13 +377,19 @@ pub fn choose_spell(g: &Game, u: UnitId) -> Option<SpellType> {
 fn choose_spell_from(g: &Game, u: UnitId, castable: &[SpellType]) -> Option<SpellType> {
     let mut best: Option<SpellType> = None;
     let mut best_value = 0;
+    dlog::begin(g, g.units[u].owner, "spell", "turn_ffh");
     for &spell in castable {
+        dlog::nothing("spell", "turn_ffh", 0);
+        let name = g.d.spells[spell].base.type_.as_str();
         if !crate::ext::may_cast(g, g.units[u].owner, spell) {
+            dlog::refused("spell", "turn_ffh", name, "a world spell waits");
             continue;
         }
         // Civilization-specific values (civs/: e.g. Luchuirp units in our cities leave a Golden
         // Hammer to become an Engineer).
+        dlog::open("spell");
         let value = crate::ext::spell_value(g, u, spell, ffh_value(g, u, spell));
+        dlog::option("spell", "turn_ffh", name, value, dlog::Rate::ONE, "");
         if value > best_value {
             best_value = value;
             best = Some(spell);
@@ -396,6 +409,8 @@ pub fn ffh_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
     if info.create_unit_type.is_some() {
         value += summon_value(g, u, spell);
     }
+    let mut log = dlog::Steps::new("spell", 0);
+    log.at("summon", value);
     if info.damage != 0 {
         let (x, y) = (g.units[u].x, g.units[u].y);
         for i in -range..=range {
@@ -423,51 +438,65 @@ pub fn ffh_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
             }
         }
     }
+    log.at("damage", value);
     for promo in [info.add_promotion_type1, info.add_promotion_type2, info.add_promotion_type3].into_iter().flatten() {
         value += promotion_value(g, u, promo);
     }
     for promo in [info.remove_promotion_type1, info.remove_promotion_type2, info.remove_promotion_type3].into_iter().flatten() {
         value -= promotion_value(g, u, promo);
     }
+    log.at("promotions", value);
     if let Some(cu) = info.convert_unit_type {
         value += unit_value(d, cu) - unit_value(d, g.units[u].unit_type);
     }
+    log.at("conversion", value);
     if let Some(b) = info.create_building_type {
         if let Some(c) = g.map.plots[here].plot_city {
             value += building_value(g, c, b, 0);
         }
     }
+    log.at("building", value);
     if info.create_feature_type.is_some() {
         value += 10;
     }
     if info.create_improvement_type.is_some() {
         value += 10;
     }
+    log.at("feature_or_improvement", value);
     if info.dispel {
         value += 25 * (range + 1) * (range + 1);
     }
+    log.at("dispel", value);
     if info.push {
         value += 20 * (range + 1) * (range + 1);
         if g.map.plots[here].plot_city.is_some() {
             value *= 3;
         }
     }
+    log.at("push", value);
     if info.change_population != 0 {
         value += 50 * info.change_population;
     }
+    log.at("population", value);
     if info.cost != 0 {
         value -= 4 * info.cost;
     }
+    log.at("gold_cost", value);
     if info.immobile_turns != 0 {
         value += 20 * info.immobile_turns * (range + 1) * (range + 1);
     }
+    log.at("immobilize", value);
     if info.sacrifice_caster {
         value -= g.units[u].level * unit_value(d, g.units[u].unit_type);
     }
+    log.at("sacrifice", value);
     if info.resistable {
         value /= 2;
     }
+    log.at("resistable", value);
     value += repair_value(g, u, spell);
+    log.at("repair", value);
+    dlog::term("spell", "ai_weight", info.ai_weight);
     value + info.ai_weight
 }
 
@@ -554,6 +583,7 @@ fn buff_cast(g: &mut Game, v: &View, u: UnitId, known: Option<&[SpellType]>) -> 
     let d = g.d;
     let mut best: Option<SpellType> = None;
     let mut best_value = 0;
+    dlog::begin(g, g.units[u].owner, "spell", "buff");
     for s in d.spells.keys() {
         let info = &d.spells[s];
         let Some(p1) = info.add_promotion_type1 else { continue };
@@ -567,13 +597,20 @@ fn buff_cast(g: &mut Game, v: &View, u: UnitId, known: Option<&[SpellType]>) -> 
         if let Some(p3) = info.add_promotion_type3 {
             value += d.promotions[p3].ai_weight;
         }
+        dlog::nothing("spell", "buff", 0);
+        dlog::open("spell");
+        dlog::term("spell", "promotions_ai_weight", value);
+        dlog::option("spell", "buff", &g.d.spells[s].base.type_, value, dlog::Rate::ONE, "");
         if value > best_value {
             best_value = value;
             best = Some(s);
         }
     }
     if let Some(s) = best {
+        dlog::pick(g, v.p, "spell", "buff", &g.d.spells[s].base.type_, "value");
         cast_and_act(g, v, u, s, "buff", 0);
+    } else {
+        dlog::close("spell", "buff", "nothing worth casting");
     }
     best.is_some()
 }
@@ -586,18 +623,26 @@ fn summon_cast(g: &mut Game, v: &View, u: UnitId, known: Option<&[SpellType]>) {
     }
     let mut best: Option<SpellType> = None;
     let mut best_value = 0;
+    dlog::begin(g, g.units[u].owner, "spell", "summon");
     for s in g.d.spells.keys() {
         if g.d.spells[s].create_unit_type.is_none() || !can_cast(g, u, s, known) {
             continue;
         }
         let value = summon_value(g, u, s);
+        dlog::nothing("spell", "summon", 0);
+        dlog::open("spell");
+        dlog::term("spell", "summon", value);
+        dlog::option("spell", "summon", &g.d.spells[s].base.type_, value, dlog::Rate::ONE, "");
         if value > best_value {
             best_value = value;
             best = Some(s);
         }
     }
     if let Some(s) = best {
+        dlog::pick(g, v.p, "spell", "summon", &g.d.spells[s].base.type_, "value");
         cast_and_act(g, v, u, s, "summon", 0);
+    } else {
+        dlog::close("spell", "summon", "nothing worth casting");
     }
 }
 
@@ -624,6 +669,7 @@ fn resurrect(g: &mut Game, u: UnitId) -> bool {
     let p = g.units[u].owner;
     crate::trace!(g, p, "resurrection: value {worth}");
     g.tel_cast_reason(u, "resurrection", worth as i64);
+    dlog::forced(g, p, "spell", "module", &d.spells[spell].base.type_, "resurrection");
     g.unit_cast_at(u, spell, target);
     true
 }

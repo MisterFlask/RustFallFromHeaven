@@ -151,6 +151,19 @@ static TABLES: OnceLock<(usize, Tables)> = OnceLock::new();
 /// Dispatch tables for this game's data (built on first use).
 pub fn tables(d: &'static GameData) -> &'static Tables {
     let (ptr, t) = TABLES.get_or_init(|| (d as *const GameData as usize, Tables::build(d)));
-    assert_eq!(*ptr, d as *const GameData as usize, "dispatch tables were built for different GameData");
-    t
+    if *ptr == d as *const GameData as usize {
+        t
+    } else {
+        other_tables(d)
+    }
+}
+
+/// The tables of a second copy of the data in one process: only the audit's checks load one
+/// (`GameData::load_patched`). Built once per copy and thread.
+#[cold]
+fn other_tables(d: &'static GameData) -> &'static Tables {
+    thread_local! {
+        static OTHER: std::cell::RefCell<std::collections::BTreeMap<usize, &'static Tables>> = const { std::cell::RefCell::new(std::collections::BTreeMap::new()) };
+    }
+    OTHER.with(|o| *o.borrow_mut().entry(d as *const GameData as usize).or_insert_with(|| &*Box::leak(Box::new(Tables::build(d)))))
 }

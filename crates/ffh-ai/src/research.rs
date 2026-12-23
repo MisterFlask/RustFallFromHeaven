@@ -23,6 +23,7 @@ use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
 
+use crate::decision_log as dlog;
 use crate::values::values;
 mod unlocks;
 pub(crate) use unlocks::can_field;
@@ -252,17 +253,20 @@ pub fn choose(g: &Game, p: PlayerId) -> Option<TechType> {
         // FfH: AI_chooseTech returns Agriculture before the first city.
         if let Some(t) = g.d.ty::<TechType>("TECH_AGRICULTURE") {
             if !g.team_is_has_tech(team, Some(t)) && g.player_can_research(p, t) {
+                dlog::forced(g, p, "tech", "", &g.d.techs[t].base.type_, "before the first city");
                 return Some(t);
             }
         }
     }
     // A Rush probe researches toward a stronger attacker (probes.rs).
     if let Some(t) = crate::ext::research(g, p) {
+        dlog::forced(g, p, "tech", "", &g.d.techs[t].base.type_, "override");
         return Some(t);
     }
     let ctx = make_ctx(g, p);
     let trace_tech = crate::trace_on(p) && std::env::var("FFH_AI_TRACE_TECH").is_ok();
     let defense = defense_goal(g, p, &ctx);
+    dlog::begin(g, p, "tech", ""); // (the goals below name their bonuses)
     let bonus = goal_bonus(g, p, &ctx, defense, trace_tech);
     // victory-pursuit: the techs our victory goal needs (victory.rs), beelined on top of the plan.
     let victory_plan = crate::victory::plan_ours(g, p);
@@ -275,6 +279,7 @@ pub fn choose(g: &Game, p: PlayerId) -> Option<TechType> {
         if let Some(t) = next {
             crate::trace!(g, p, "research {} (our lifeboat's path)", g.d.techs[t].base.type_);
             g.tel_decision(p, "research", &g.d.techs[t].base.type_, "victory_goal", 0, String::new);
+            dlog::forced(g, p, "tech", "", &g.d.techs[t].base.type_, "lifeboat path");
             return Some(t);
         }
     }
@@ -286,8 +291,10 @@ pub fn choose(g: &Game, p: PlayerId) -> Option<TechType> {
         if g.team_is_has_tech(team, Some(t)) || !g.player_can_research(p, t) {
             continue;
         }
+        dlog::open("tech");
         let mut value = tech_value(g, p, t, &ctx, &[t]) as i64;
         value += bonus.iter().filter(|b| b.0 == t).map(|b| b.1).sum::<i64>();
+        let mut log = dlog::Steps::new("tech", value);
         // Lookahead: a share of what the techs this one leads to are worth.
         for &child in &values(g.d).tech_children[t] {
             if !g.team_is_has_tech(team, Some(child)) && g.player_can_ever_research(p, child) {
@@ -303,16 +310,18 @@ pub fn choose(g: &Game, p: PlayerId) -> Option<TechType> {
                     let others_known = g.d.techs[child].prereq_and_techs.iter().all(|&a| a == t || g.team_is_has_tech(team, Some(a)));
                     if others_known {
                         let pair = [t, child];
-                        let unlocked = unlocks::civics(&ctx, child, &[t]) + unlocks::buildings(g, p, child, &pair, false)
+                        // (A child's own terms are not this tech's: they are its lookahead.)
+                        let unlocked = dlog::aside(|| unlocks::civics(&ctx, child, &[t]) + unlocks::buildings(g, p, child, &pair, false)
                             + unlocks::weapons(g, p, &ctx, child)
-                            + unlocks::specialists(g, p, &ctx, child, &pair, false);
-                        let child_value = tech_value_static(g, p, child) + builds_value(g, p, child, &ctx) + unlocked;
+                            + unlocks::specialists(g, p, &ctx, child, &pair, false));
+                        let child_value = dlog::aside(|| tech_value_static(g, p, child) + builds_value(g, p, child, &ctx)) + unlocked;
                         value += i64::from(with_flavor(g, p, child, child_value)) / 4;
                         value += military_value(g, p, &ctx, &[t, child]) as i64 / 2 - military_value(g, p, &ctx, &[t]) as i64 / 2;
                     }
                 }
             }
         }
+        log.at("lookahead", value);
         let left = crate::tech_plan::effective_left(g, p, t);
         let mut turns = left / ctx.rate as i64;
         // Once the ending has a known date, prefer techs that can still pay off.
@@ -322,11 +331,14 @@ pub fn choose(g: &Game, p: PlayerId) -> Option<TechType> {
                 value /= 8;
             }
         }
+        log.at("too_late_for_the_ending", value);
         if goal_techs.contains(&t) {
             // A beeline: worth more, and a long research no longer counts against it.
             value = value * 2 + GOAL_TECH_BONUS;
             turns = turns.min(GOAL_TECH_TURNS);
         }
+        log.at("victory_goal", value);
+        dlog::option("tech", "", &g.d.techs[t].base.type_, value, dlog::Rate::per(1000, turns + 4), "");
         let score = value * 1000 / (turns + 4);
         if g.telemetry.on() {
             scored.push((t, score, goal_techs.contains(&t)));
@@ -340,6 +352,7 @@ pub fn choose(g: &Game, p: PlayerId) -> Option<TechType> {
         }
     }
     if let Some(t) = best {
+        dlog::pick(g, p, "tech", "", &g.d.techs[t].base.type_, if goal_techs.contains(&t) { "victory_goal" } else { "value" });
         crate::trace!(g, p, "research {} (score {})", g.d.techs[t].base.type_, best_score);
         if g.telemetry.on() {
             let goal = scored.iter().any(|&(s, _, goal)| s == t && goal);
@@ -484,6 +497,7 @@ fn goal_bonus(g: &Game, p: PlayerId, ctx: &Ctx, defense: Option<TechType>, trace
     if let Some(t) = defense {
         let turns = crate::tech_plan::effective_left(g, p, t) / rate;
         out.push((t, DEFENSE_SCORE * (turns + 4) / 1000));
+        dlog::ahead("tech", "", &g.d.techs[t].base.type_, "defense_goal", DEFENSE_SCORE * (turns + 4) / 1000);
         if trace {
             crate::trace!(g, p, "  defense goal {} (pressure {}, best defender {})", g.d.techs[t].base.type_, ctx.pressure, ctx.best_defense);
         }
@@ -496,6 +510,7 @@ fn goal_bonus(g: &Game, p: PlayerId, ctx: &Ctx, defense: Option<TechType>, trace
         if let Some(t) = siege_step_tech(g, p) {
             let turns = crate::tech_plan::effective_left(g, p, t) / rate;
             out.push((t, SIEGE_SCORE * (turns + 4) / 1000));
+            dlog::ahead("tech", "", &g.d.techs[t].base.type_, "siege_goal", SIEGE_SCORE * (turns + 4) / 1000);
             if trace {
                 crate::trace!(g, p, "  siege goal {} (want offense)", g.d.techs[t].base.type_);
             }
@@ -506,6 +521,7 @@ fn goal_bonus(g: &Game, p: PlayerId, ctx: &Ctx, defense: Option<TechType>, trace
         if let Some(t) = transport_step_tech(g, p, ctx) {
             let turns = crate::tech_plan::effective_left(g, p, t) / rate;
             out.push((t, TRANSPORT_SCORE * (turns + 4) / 1000));
+            dlog::ahead("tech", "", &g.d.techs[t].base.type_, "transport_goal", TRANSPORT_SCORE * (turns + 4) / 1000);
             if trace {
                 crate::trace!(g, p, "  transport goal {} (a settler waits in port)", g.d.techs[t].base.type_);
             }
@@ -517,6 +533,7 @@ fn goal_bonus(g: &Game, p: PlayerId, ctx: &Ctx, defense: Option<TechType>, trace
         if g.player_can_research(p, t) {
             let turns = crate::tech_plan::effective_left(g, p, t) / rate;
             out.push((t, CARD_SCORE * (turns + 4) / 1000));
+            dlog::ahead("tech", "", &g.d.techs[t].base.type_, "card_goal", CARD_SCORE * (turns + 4) / 1000);
             if trace {
                 crate::trace!(g, p, "  card goal {} (a great person holds its card)", g.d.techs[t].base.type_);
             }
@@ -552,6 +569,8 @@ fn goal_bonus(g: &Game, p: PlayerId, ctx: &Ctx, defense: Option<TechType>, trace
                 (PLAN_VALUE * (turns[i] + 4) / (path_turns + 4)).max(PLAN_FLOOR_PER_TURN * (turns[i] + 4))
             };
             out.push((t, (own_share + plan_share) * weight / 100));
+            dlog::ahead("tech", "", &g.d.techs[t].base.type_, "plan", plan_share * weight / 100);
+            dlog::ahead("tech", "", &g.d.techs[t].base.type_, "plan_goal_worth", (own_share + plan_share) * weight / 100 - plan_share * weight / 100);
         }
         if trace {
             crate::trace!(
@@ -586,6 +605,8 @@ const LAND_WEIGHT: i32 = 36;
 fn builds_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
     let d = g.d;
     let mut total = crate::mana::tech_value(g, p, t);
+    let mut log = dlog::Steps::new("tech", 0);
+    log.at("mana", total);
     let research = crate::economy::spend_pct(g, p);
     let yw = [20, 15, if research < 50 { 9 * (200 - 2 * research) / 100 } else { 9 }];
     // Existing farms, mines, workshops etc. gain the tech's yield immediately.
@@ -594,6 +615,7 @@ fn builds_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
         let delta = &d.improvements[imp].tech_yield_changes[t];
         total += delta.iter().zip(yw).map(|(y, w)| y * w).sum::<i32>() * LAND_WEIGHT;
     }
+    log.at("worked_yields", total);
     for binfo in d.builds.iter() {
         if binfo.tech_prereq != Some(t) {
             continue;
@@ -601,6 +623,7 @@ fn builds_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
         if binfo.route.is_some() {
             // Roads connect cities (trade, resources) and speed up movement.
             total += 40 * ctx.num_cities.clamp(1, 8);
+            log.at("roads", total);
             continue;
         }
         let Some(imp) = binfo.improvement else { continue };
@@ -652,6 +675,7 @@ fn builds_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
         gains.sort_unstable_by(|a, b| b.cmp(a));
         // A worker improves a handful of plots before the next tech: count the best few.
         total += gains.iter().take(LAND_PLOTS).sum::<i32>() * LAND_WEIGHT;
+        log.at("improvements", total);
     }
     total
 }
@@ -666,6 +690,8 @@ fn tech_value_static(g: &Game, p: PlayerId, t: TechType) -> i32 {
     let num_cities = pl.cities.len() as i32;
     let leader = pl.personality_type.map(|l| &d.leader_heads[l]);
     let mut value = 50 + info.ai_weight.min(500) / 5;
+    let mut log = dlog::Steps::new("tech", 0);
+    log.at("base_and_ai_weight", value);
     if let Some(r) = unlocks.religion {
         if g.religion_game_turn_founded[r] == -1 && !pl.agnostic {
             // Founding it: the holy city, a free disciple, temples and the religion's civics.
@@ -677,13 +703,17 @@ fn tech_value_static(g: &Game, p: PlayerId, t: TechType) -> i32 {
             }
         }
     }
+    log.at("found_religion", value);
     if let Some(l) = leader {
         if l.favorite_tech == Some(t) {
             value += 200;
         }
     }
+    log.at("favourite_tech", value);
     value += info.trade_routes * crate::caravans::route_worth_x100(g, p) / 2 + info.happiness * 80 * num_cities.max(1) + info.health * 50 * num_cities.max(1);
+    log.at("routes_happiness_health", value);
     value += info.worker_speed_modifier * 2;
+    log.at("worker_speed", value);
     value
 }
 
@@ -724,17 +754,23 @@ fn tech_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx, path: &[TechType]) 
 
     // Land improvements and resources.
     value += builds_value(g, p, t, ctx);
+    let mut log = dlog::Steps::new("tech", value); // (the two above name their own terms)
 
     // Open borders with the civs we know.
     let met = g.team_ids().into_iter().filter(|&o| o != ctx.team && o != g.barbarian_team() && g.team_is_alive(o) && g.teams[ctx.team].has_met[o]).count() as i32;
     if d.techs[t].open_borders_trading {
         value += 60 * met.min(5);
     }
+    log.at("open_borders", value);
 
     value += unlocks::civics(ctx, t, path);
+    log.at("civics", value);
     value += unlocks::weapons(g, p, ctx, t);
+    log.at("weapons", value);
     value += unlocks::buildings(g, p, t, path, true);
+    log.at("buildings", value);
     value += unlocks::specialists(g, p, ctx, t, path, false);
+    log.at("unit_upgrades", value);
 
     // Ships: when our landmass is full, the first transport (and the tech before it).
     if ctx.home_full && !ctx.has_transport {
@@ -750,21 +786,25 @@ fn tech_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx, path: &[TechType]) 
             value += 600;
         }
     }
+    log.at("transport", value);
 
     // Processes (research, wealth) for cities that have nothing left to build.
     if ctx.idle_cities > 0 && !ctx.has_process && d.processes.iter().any(|pr| pr.tech_prereq == Some(t)) {
         value += 400 * ctx.idle_cities.min(6) + 300;
     }
+    log.at("process", value);
 
     // Military: a better defender / attacker, as pressure demands. (Siege is handled as a
     // goal-directed beeline in `goal_bonus`, since `military_value` misses it -- catapults have low
     // raw combat; their worth is cracking walls.)
     value += military_value(g, p, ctx, &[t]);
+    log.at("better_soldiers", value);
     // Bigger squads (Warfare, Military Strategy): every field squad, garrison, commission and city
     // guard cap grows with it, worth more under military pressure.
     if d.techs[t].squad_places_change > 0 {
         value += d.techs[t].squad_places_change * (1200 + 300 * ctx.pressure as i32);
     }
+    log.at("squad_places", value);
     // Casters: the first arcane unit.
     if let Some(l) = leader {
         let civ = ctx.civ;
@@ -774,6 +814,7 @@ fn tech_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx, path: &[TechType]) 
             value += 150 + l.ai_value_mage.max(0) * 2;
         }
     }
+    log.at("first_mage", value);
 
     // FfH leader hints for the early game.
     if let Some(l) = leader {
@@ -783,14 +824,26 @@ fn tech_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx, path: &[TechType]) 
                     value += 300;
                 }
             }
+            log.at("leader_early_tech", value);
             if l.favorite_early_mil_tech == Some(t) {
                 value += 150 + 50 * ctx.pressure as i32;
             }
+            log.at("leader_early_military_tech", value);
         }
     }
     // (Every term adds to the value: the caster school's comes before content's, `ext::tech_value`.)
-    let value = crate::magic::school_tech_value(g, p, t, with_flavor(g, p, t, value));
+    let flavored = with_flavor(g, p, t, value);
+    log.at("flavor", flavored);
+    let value = crate::magic::school_tech_value(g, p, t, flavored);
+    log.at("caster_school", value);
     crate::ext::tech_value(g, p, t, value).max(1) // civ-mechanics, trait-play
+}
+
+/// What each of `techs` is worth to `p` now, before cost (`sanity.rs`).
+#[cfg(test)]
+pub(crate) fn tech_worths(g: &Game, p: PlayerId, techs: &[TechType]) -> Vec<i32> {
+    let ctx = make_ctx(g, p);
+    techs.iter().map(|&t| tech_value(g, p, t, &ctx, &[])).collect()
 }
 
 #[cfg(test)]

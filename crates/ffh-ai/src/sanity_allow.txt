@@ -1,0 +1,24 @@
+# Findings of the value functions' sanity tests (sanity.rs; docs/AUDIT.md, check 10) that are known,
+# one a line: `property table entity field | reason`. A word may end in `*` for anything. A line
+# that matches nothing fails the test, so remove it with the fix. Mark what nobody has judged yet
+# with `UNTRIAGED:`; `FFH_SANITY_PRINT=1` with `--nocapture` shows where each finding shows.
+
+# `empire::specialist_value` stops when the city's food would go negative. The Infernals eat no
+# food, their food difference is always negative, and unlimited specialists are worth 0 to them.
+USE civics CIVIC_GUILDS specialist_valids | UNTRIAGED: unlimited specialists are worth nothing to a civilization that ignores food
+USE civics CIVIC_SCHOLARSHIP specialist_valids | UNTRIAGED: unlimited scientists are worth nothing to a civilization that ignores food
+USE civics CIVIC_THEOCRACY specialist_valids | UNTRIAGED: unlimited priests are worth nothing to a civilization that ignores food
+
+# `empire::derived_value` and `old_value` add 300 + 50 a city for the leader's favourite.
+P1 civics * favourite | UNTRIAGED: a leader's favourite civic is worth 300 + 50 a city whatever it does
+
+# `production::generic_building_value` adds 300 or 400 for the leader's favourite wonders.
+P1 buildings * favourite | UNTRIAGED: a leader's favourite wonder is worth 300 to 700 whatever it does
+
+# `magic::spell_worth` gives every battle spell the same 80 (`BATTLE_SPELL_WORTH`): its power,
+# pattern, heal and shield are not read, so a stronger one is worth no more to a caster to come.
+P1 spells * battle_only | UNTRIAGED: a battle spell is worth a flat 80 whatever it does
+
+# The effect is in code, not in the data: `magic::py_kind` and the civilizations' `spell_value`
+# value it by the spell's name, so nothing is left to strip.
+P1 spells * scripted | the effect is written in code and valued by the spell's name

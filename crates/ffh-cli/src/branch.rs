@@ -16,10 +16,10 @@
 //!       and their health, defense damage), `player:P` (cities, units, army, power, research,
 //!       gold, wars; citizens, the cities' food, food surplus, production and commerce,
 //!       improvements worked, gold rate, techs, beakers spent and banked, research share, costs,
-//!       culture rate), `area:X,Y,R` (every player's units within R plots: count, health,
-//!       types), `unit:ID` (alive?, where, health, experience) or `plot:X,Y` (its improvement,
-//!       yields and whether it is worked; the size and yields of the city whose work area holds
-//!       it, and that city's owner).
+//!       culture rate, score as its share of the world in basis points), `area:X,Y,R` (every
+//!       player's units within R plots: count, health, types), `unit:ID` (alive?, where, health,
+//!       experience) or `plot:X,Y` (its improvement, yields and whether it is worked; the size
+//!       and yields of the city whose work area holds it, and that city's owner).
 //!       `--reseed K` (an integer) replaces the game RNG's state after loading by a hash of that
 //!       state and K, so that K = 0, 1, 2.. play different, reproducible continuations of the
 //!       same position: combat and every other die roll part ways at once. Only `soren_rand` is
@@ -41,6 +41,9 @@
 //!       saved from). `FFH_TELEMETRY_FILE=PATH` writes the telemetry events from the fork on
 //!       (a save holds none).
 //!
+//! `ffh force` (force.rs) resumes a save the same way with one option forced for one player; it
+//! shares this module's loading, reseeding and facts, so that its unforced branch is `ffh resume`.
+//!
 //! `tools/ai-branch.sh` runs the pair and shows them side by side; with `--rolls N` it resumes
 //! each branch N times (`--reseed 1..N --summary`) and tabulates the distributions
 //! (`tools/ai-branch-rolls.py`).
@@ -50,11 +53,12 @@ use std::sync::Arc;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::mapscript::FractalMapScript;
+use ffh_core::save::LoadError;
 use ffh_data::*;
 
 use crate::run;
 
-fn fail(msg: impl std::fmt::Display) -> ! {
+pub(crate) fn fail(msg: impl std::fmt::Display) -> ! {
     eprintln!("{msg}");
     std::process::exit(2)
 }
@@ -92,7 +96,7 @@ pub fn cmd_save(args: &[String], parse: impl Fn(&[String]) -> run::RunConfig) {
 }
 
 /// What `--watch` prints.
-enum Watch {
+pub(crate) enum Watch {
     City(i32, i32),
     Player(PlayerId),
     Area(i32, i32, i32),
@@ -126,7 +130,7 @@ fn unit_name(g: &Game, u: UnitId) -> &str {
     g.d.units[g.units[u].unit_type].base.type_.trim_start_matches("UNIT_")
 }
 
-fn show(g: &Game, w: &Watch) -> String {
+pub(crate) fn show(g: &Game, w: &Watch) -> String {
     match *w {
         Watch::City(x, y) => {
             let Some(c) = g.map.plot_xy(x, y).and_then(|q| g.map.plots[q].plot_city) else { return format!("city {x},{y}: none") };
@@ -198,14 +202,14 @@ fn show(g: &Game, w: &Watch) -> String {
 }
 
 /// A watched value in `--summary`.
-enum Val {
+pub(crate) enum Val {
     Num(i64),
     Str(String),
     Bool(bool),
 }
 
 impl Val {
-    fn json(&self) -> String {
+    pub(crate) fn json(&self) -> String {
         match self {
             Val::Num(n) => n.to_string(),
             Val::Bool(b) => b.to_string(),
@@ -214,7 +218,7 @@ impl Val {
     }
 }
 
-fn json_str(s: &str) -> String {
+pub(crate) fn json_str(s: &str) -> String {
     let mut o = String::from("\"");
     for ch in s.chars() {
         match ch {
@@ -228,7 +232,7 @@ fn json_str(s: &str) -> String {
     o
 }
 
-fn civ_name(g: &Game, p: PlayerId) -> String {
+pub(crate) fn civ_name(g: &Game, p: PlayerId) -> String {
     g.player_get_civilization_type(p).map_or_else(String::new, |c| g.d.civilizations[c].base.type_.trim_start_matches("CIVILIZATION_").to_string())
 }
 
@@ -253,7 +257,7 @@ fn area_owners(g: &Game, w: &Watch) -> Vec<PlayerId> {
 
 /// The values of a watch for `--summary` (the facts `show` prints, as values). `area_players`:
 /// the players an `area:` watch reports even with no unit there (those present at the fork).
-fn facts(g: &Game, w: &Watch, area_players: &[PlayerId]) -> Vec<(String, Val)> {
+pub(crate) fn facts(g: &Game, w: &Watch, area_players: &[PlayerId]) -> Vec<(String, Val)> {
     use Val::*;
     let mut v: Vec<(String, Val)> = Vec::new();
     match *w {
@@ -325,6 +329,7 @@ fn facts(g: &Game, w: &Watch, area_players: &[PlayerId]) -> Vec<(String, Val)> {
             v.push(("research_pct".into(), Num(pl.commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()] as i64)));
             v.push(("costs".into(), Num(if alive { g.player_calculate_inflated_costs(p) as i64 } else { 0 })));
             v.push(("culture".into(), Num(if alive { g.player_get_commerce_rate(p, CommerceType::COMMERCE_CULTURE) as i64 } else { 0 })));
+            v.push(("score".into(), Num(if alive { g.world_scores()[p.idx()] as i64 } else { 0 })));
         }
         Watch::Area(x, y, r) => {
             let mut by: std::collections::BTreeMap<PlayerId, (i64, i64)> = area_players.iter().map(|&p| (p, (0, 0))).collect();
@@ -429,6 +434,48 @@ fn reseeded(seed: u32, k: u64) -> u32 {
     (z >> 32) as u32
 }
 
+/// The save `file`, for the command `cmd`.
+pub(crate) fn read_save(cmd: &str, file: &str) -> Vec<u8> {
+    std::fs::read(file).unwrap_or_else(|e| fail(format!("{cmd} {file}: {e}")))
+}
+
+/// The game of the save `bytes`, ready to play on: its map script, and the AI (fresh, as after
+/// any load) for every player.
+pub(crate) fn resumed(d: &'static GameData, bytes: &[u8]) -> Result<Game, LoadError> {
+    let mut g = Game::load(d, bytes)?;
+    // The load restored the script of the save's map type (`--map`); a Fractal game (the
+    // default script on load) plays on with Fractal's hooks, as `ffh save` made it.
+    if g.map_script.name() == "default" {
+        g.map_script = Arc::new(FractalMapScript::default());
+    }
+    let ai = ffh_ai::ai_controller();
+    for p in g.player_ids() {
+        g.controllers[p] = ai.clone();
+    }
+    g.autorun = true;
+    Ok(g)
+}
+
+/// [`resumed`] for a command: a save it cannot load ends it, `FFH_LOG` and
+/// `FFH_TELEMETRY_FILE` are honoured, and the game RNG is reseeded (`--reseed`).
+pub(crate) fn resume_save(cmd: &str, file: &str, bytes: &[u8], reseed: Option<u64>) -> Game {
+    let mut g = resumed(ffh_data::global(), bytes).unwrap_or_else(|e| fail(format!("{cmd} {file}: cannot load: {e} (a save loads only with builds of its save::FORMAT_VERSION)")));
+    if std::env::var("FFH_LOG").is_ok() {
+        g.log.enabled = true;
+    }
+    // FFH_TELEMETRY_FILE=<path>: every event from the fork on, one JSON object per line (a save
+    // holds no telemetry; docs/TELEMETRY.md).
+    if let Ok(f) = std::env::var("FFH_TELEMETRY_FILE") {
+        let file = std::fs::File::create(&f).unwrap_or_else(|e| fail(format!("FFH_TELEMETRY_FILE {f}: {e}")));
+        g.telemetry = ffh_core::telemetry::Telemetry::new(Some(Box::new(std::io::BufWriter::new(file))));
+    }
+    if let Some(k) = reseed {
+        let s = reseeded(g.soren_rand.seed(), k);
+        g.soren_rand.reseed(s);
+    }
+    g
+}
+
 /// `ffh resume FILE --turns N [--watch SPEC]... [--reseed K] [--summary]`.
 pub fn cmd_resume(args: &[String]) {
     let file = args.first().unwrap_or_else(|| fail("usage: ffh resume FILE --turns N [--watch SPEC]... [--reseed K] [--summary]"));
@@ -466,32 +513,8 @@ pub fn cmd_resume(args: &[String]) {
         }
         i += 2;
     }
-    let d = ffh_data::global();
-    let bytes = std::fs::read(file).unwrap_or_else(|e| fail(format!("ffh resume {file}: {e}")));
-    let mut g = Game::load(d, &bytes).unwrap_or_else(|e| fail(format!("ffh resume {file}: cannot load: {e} (a save loads only with builds of its save::FORMAT_VERSION)")));
-    // The load restored the script of the save's map type (`--map`); a Fractal game (the
-    // default script on load) plays on with Fractal's hooks, as `ffh save` made it.
-    if g.map_script.name() == "default" {
-        g.map_script = Arc::new(FractalMapScript::default());
-    }
-    let ai = ffh_ai::ai_controller();
-    for p in g.player_ids() {
-        g.controllers[p] = ai.clone();
-    }
-    g.autorun = true;
-    if std::env::var("FFH_LOG").is_ok() {
-        g.log.enabled = true;
-    }
-    // FFH_TELEMETRY_FILE=<path>: every event from the fork on, one JSON object per line (a save
-    // holds no telemetry; docs/TELEMETRY.md).
-    if let Ok(f) = std::env::var("FFH_TELEMETRY_FILE") {
-        let file = std::fs::File::create(&f).unwrap_or_else(|e| fail(format!("FFH_TELEMETRY_FILE {f}: {e}")));
-        g.telemetry = ffh_core::telemetry::Telemetry::new(Some(Box::new(std::io::BufWriter::new(file))));
-    }
-    if let Some(k) = reseed {
-        let s = reseeded(g.soren_rand.seed(), k);
-        g.soren_rand.reseed(s);
-    }
+    let bytes = read_save("ffh resume", file);
+    let mut g = resume_save("ffh resume", file, &bytes, reseed);
     let fork_turn = g.game_turn();
     let area_players: Vec<Vec<PlayerId>> = watches.iter().map(|w| area_owners(&g, w)).collect();
     let at_fork: Vec<Vec<(String, Val)>> = watches.iter().zip(&area_players).map(|(w, ap)| facts(&g, w, ap)).collect();
@@ -545,6 +568,7 @@ pub fn cmd_resume(args: &[String]) {
         }
     }
     g.telemetry.flush();
+    ffh_ai::decision_log::flush();
     if !summary {
         println!("t{} checksum {:08x}", g.game_turn(), g.calculate_sync_checksum() as u32);
         return;

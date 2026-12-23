@@ -1,0 +1,269 @@
+# Info fields no rule reads, and why that is right. Read by the test audit_fields.rs, which fails on
+# an unread field missing here and on an entry that no longer applies, and by tools/audit/fields.py,
+# which lists who does read each field and which entities set it.
+#
+# `because: <reason>` gives the reason of the entries after it, up to the next `because:`. An entry is
+# `Struct.field`; `*` stands for any struct, or for any run of characters in a field name.
+# A reason starting with
+#   UNTRIAGED:  is a finding nobody has decided yet: the data sets the field and the rules ignore it.
+#   read:       a rule does read it, but the test's scan cannot tell which struct the read is of (the
+#               name belongs to several structs). The place is given.
+#   script:     the test counts a read in ffh-core as a rule's; tools/audit/fields.py sees that only
+#               the AI, the client or nobody asks the function it is in.
+
+# ---- findings ----
+
+because: script: UNTRIAGED: set on 5 units (Angel of Death, Loki, Courtesan, Shadow, Dwarven Shadow), whose help promises "Can Investigate Rival City"; the only reader in the rules is unit_is_investigate, which nothing calls (no espionage)
+UnitInfo.investigate
+
+because: UNTRIAGED: +6 / +2 attitude between members of the Overcouncil / Undercouncil; the pedia promises "a significant diplomacy bonus with other members", only the frozen benchmark reads it
+CivicInfo.attitude_share_mod
+
+because: UNTRIAGED: difficulty numbers set per handicap that only the frozen benchmark reads; no rule and not ffh-ai
+HandicapInfo.ai_declare_war_prob
+HandicapInfo.animal_attack_prob
+HandicapInfo.attitude_change
+HandicapInfo.no_tech_trade_modifier
+HandicapInfo.tech_trade_known_modifier
+
+because: UNTRIAGED: 14 spells say casting them can start a war; only the client reads it (its warning), and ffh-ai does not ask before it casts one. The war is each spell's own effect (its damage, or its spell function); no effect of Hastur's Razor, Rage and Spores was found that starts one, so there the warning may be wrong
+SpellInfo.causes_war
+
+because: script: UNTRIAGED: the Council of Esus and the Undercouncil are hidden, and the help says who can see them; the rules' tests for it, player_can_see_religion and player_can_see_civic, are asked by neither the client nor ffh-ai, and the client's diplomacy screen shows a rival's state religion whatever it is
+CivicInfo.hidden
+ReligionInfo.hidden
+
+because: script: UNTRIAGED: most buildings and techs add it to Player::assets, which only the checksum of a game's state and the frozen benchmark read back
+BuildingInfo.asset_value
+TechInfo.asset_value
+
+# ---- class rules ----
+
+# (InfoBase and each struct's `base`, the names, icons and pedia texts, are skipped by the test.)
+
+because: advice for an AI: read by ffh-ai or the frozen benchmark, or by neither
+*.ai_objective
+*.ai_trade_modifier
+*.ai_value*
+*.ai_weight*
+LeaderHeadInfo.ai_patrol_group_*
+UnitInfo.ai_block_*
+*.flavor_value
+BuildingInfo.ai_weight
+CityRoleInfo.defenders
+SpellInfo.allow_ai
+ReligionInfo.alignment
+ReligionInfo.religion_tech1
+ReligionInfo.religion_tech2
+TechInfo.preferred_alignment
+TechInfo.water
+SpecialUnitInfo.carrier_unit_ai_type
+CivilizationInfo.best_defender*
+CivilizationInfo.best_patrol*
+
+because: there is no advanced start (docs/PORTING.md, "No advanced start, no espionage"); the numbers stay in the data
+*.advanced_start_*
+HandicapInfo.ai_advanced_start_percent
+
+because: there is no espionage (docs/PORTING.md, "No advanced start, no espionage"); only the missions' names are left
+EspionageMissionInfo.*
+BuildingInfo.espionage_defense_modifier
+
+because: the client's order buttons and hotkeys; the rules get the order itself
+*.hotkeys
+Hotkey.*
+*.order_priority
+*.confirm_command
+AutomateInfo.automate
+AutomateInfo.command
+AutomateInfo.visible
+CommandInfo.all
+CommandInfo.automate
+CommandInfo.visible
+MissionInfo.build
+MissionInfo.target
+MissionInfo.visible
+SpellInfo.cast_from_selection
+
+because: what the client says about things: dialogue, keywords, the tech tree's lanes and advisors, the setup screen, names
+DiplomacyInfo.responses
+DiplomacyResponse.*
+KeywordInfo.implies
+KeywordInfo.reminder
+TechLaneInfo.alignment_techs
+TechLaneInfo.capstones
+TechLaneInfo.techs
+TechInfo.advisor_type
+GameOptionInfo.default
+GameOptionInfo.visible
+WorldInfo.default_players
+WorldInfo.unit_name_modifier
+CivilizationInfo.hero
+EventInfo.python_help
+ReligionInfo.adjective_key
+TraitInfo.short_description
+
+because: hints for the Civ4 renderer (where a building stands in the city, whether a battle is shown, how a death looks, whether an event shows its tile)
+BuildingInfo.center_in_city
+EventTriggerInfo.show_plot
+FeatureInfo.visible_always
+UnitInfo.explode_in_combat
+UnitInfo.quick_combat
+
+# ---- systems replaced or removed ----
+
+because: a leader's Civ4 personality (attitudes, war rolls, trade refusals): the AI's or the client's, or dropped by ffh-ai's own diplomacy (docs/AI.md)
+LeaderHeadInfo.adopt_civic_refuse_attitude_threshold
+LeaderHeadInfo.altar_victory
+LeaderHeadInfo.at_*
+LeaderHeadInfo.attack_odds_change_rand
+LeaderHeadInfo.attitude_from_*
+LeaderHeadInfo.attitude_to_*
+LeaderHeadInfo.base_attack_odds_change
+LeaderHeadInfo.base_attitude
+LeaderHeadInfo.better_rank_difference_attitude_change
+LeaderHeadInfo.bonus_trade_attitude_*
+LeaderHeadInfo.build_unit_prob
+LeaderHeadInfo.close_borders_attitude_change
+LeaderHeadInfo.contact_*
+LeaderHeadInfo.convert_religion_refuse_attitude_threshold
+LeaderHeadInfo.culture_victory
+LeaderHeadInfo.declare_war_*
+LeaderHeadInfo.defensive_pact_*
+LeaderHeadInfo.demand_rebuked_war_prob
+LeaderHeadInfo.demand_tribute_attitude_threshold
+LeaderHeadInfo.different_religion_attitude_*
+LeaderHeadInfo.dogpile_war_rand
+LeaderHeadInfo.economy_tech_value
+LeaderHeadInfo.espionage_weight
+LeaderHeadInfo.favorite_civic_attitude_*
+LeaderHeadInfo.favorite_early_*
+LeaderHeadInfo.favorite_late_wonder
+LeaderHeadInfo.favorite_religion
+LeaderHeadInfo.favorite_tech
+LeaderHeadInfo.favorite_unit_combat
+LeaderHeadInfo.female
+LeaderHeadInfo.freedom_appreciation
+LeaderHeadInfo.happiness_bonus_refuse_attitude_threshold
+LeaderHeadInfo.health_bonus_refuse_attitude_threshold
+LeaderHeadInfo.improvement_weight_modifier
+LeaderHeadInfo.limited_war_*
+LeaderHeadInfo.lost_war_attitude_change
+LeaderHeadInfo.make_peace_rand
+LeaderHeadInfo.map_refuse_attitude_threshold
+LeaderHeadInfo.max_gold_*
+LeaderHeadInfo.max_war_*
+LeaderHeadInfo.memory_attitude_percent
+LeaderHeadInfo.no_give_help_attitude_threshold
+LeaderHeadInfo.no_tech_trade_threshold
+LeaderHeadInfo.no_war_attitude_prob
+LeaderHeadInfo.open_borders_*
+LeaderHeadInfo.permanent_alliance_refuse_attitude_threshold
+LeaderHeadInfo.raze_city_prob
+LeaderHeadInfo.refuse_to_talk_war_threshold
+LeaderHeadInfo.religion_victory
+LeaderHeadInfo.same_religion_attitude_*
+LeaderHeadInfo.share_war_attitude_*
+LeaderHeadInfo.somnium_aggressiveness
+LeaderHeadInfo.stop_trading_*
+LeaderHeadInfo.strategic_bonus_refuse_attitude_threshold
+LeaderHeadInfo.tech_*
+LeaderHeadInfo.unit_ai_weight_modifier
+LeaderHeadInfo.vassal_*
+LeaderHeadInfo.warmonger_respect
+LeaderHeadInfo.wonder_construct_rand
+LeaderHeadInfo.worse_rank_difference_attitude_change
+
+because: the rules read has_trait, the same traits as a table by trait
+LeaderHeadInfo.traits
+
+because: rolled perks are not handed out (docs/ROLLED_PERKS.md); the traits holding these are held by nobody
+TraitInfo.house_*
+
+because: the world is made by ffh-core's own map scripts (docs/MAPGEN.md), which do not use these Civ4 numbers
+ClimateInfo.hill_range
+ClimateInfo.ice_latitude
+ClimateInfo.peak_percent
+ClimateInfo.rand_ice_latitude
+
+because: trade routes have their own income rules (docs/TRADE.md)
+WorldInfo.trade_profit_percent
+
+because: the Armageddon deck deals cards without looking at suit or alignment since the draw went (docs/CARDS.md); the client shows them
+CardInfo.alignment
+CardInfo.block_alignment
+CardInfo.suit
+
+because: FFH2's PrereqCiv for buildings never bound there either; kept as written, as prereq_civ_xml
+BuildingInfo.prereq_civ_xml
+
+because: no entity sets it (tools/audit/fields.py says so when one does)
+BuildingClassInfo.monument
+BuildingInfo.victory_building
+VictoryInfo.permanent
+
+# ---- read, but only by someone else's question ----
+
+because: script: a view of the Armageddon deck: seeing it is the whole effect, so only the client and ffh-ai ask doom_sight
+BuildingInfo.doom_sight
+
+because: script: a leader's Civ4 personality, as above; only an AI's or nobody's question reads it in ffh-core
+LeaderHeadInfo.arcane_tower_victory
+LeaderHeadInfo.demand_rebuked_sneak_prob
+LeaderHeadInfo.favorite_civic
+LeaderHeadInfo.religion_opportunist
+
+# ---- read by a rule, which the scan cannot tell ----
+
+because: read: city_set_num_real_building_timed in ffh-core/src/city/buildings.rs
+BuildingInfo.allows_nukes
+
+because: read: city_trigger_value in ffh-core/src/city/turn.rs
+EventTriggerInfo.max_population
+
+because: read: city_unit_refusal in ffh-core/src/city/production.rs
+TrainUnit.bonus
+
+because: read: construct_refusal_with_techs in ffh-core/src/player/units.rs
+BuildingInfo.victory_prereq
+
+because: read: engage_arms_setup in ffh-core/src/engagement/arms.rs
+BuildingBattle.hold_melee_passes
+
+because: read: player_ai_base_bonus_val in ffh-core/src/found_value.rs
+BuildingInfo.state_religion
+
+because: read: player_ai_found_value in ffh-core/src/found_value.rs
+ImprovementBonusInfo.yield_change
+
+because: read: player_apply_event in ffh-core/src/player/events.rs
+EventInfo.global_counter
+EventInfo.world_news
+
+because: read: player_calculate_inflation_rate in ffh-core/src/player/economy.rs
+HandicapInfo.inflation_percent
+
+because: read: player_get_event_trigger_weight in ffh-core/src/player/events.rs
+EventTriggerInfo.prereq_alignment
+EventTriggerInfo.prereq_and_techs
+EventTriggerInfo.prereq_or_techs
+EventTriggerInfo.prereq_trait
+
+because: read: player_init_triggered_data in ffh-core/src/player/events.rs
+EventTriggerInfo.world_news
+
+because: read: player_unit_cost_with_soldier_support in ffh-core/src/player/economy.rs
+HandicapInfo.free_units
+
+because: read: plot_calculate_nature_yield in ffh-core/src/plot/geography.rs
+FeatureInfo.hills_yield_change
+FeatureInfo.river_yield_change
+
+because: read: plot_is_unimprovable in ffh-core/src/plot/terrain.rs
+TerrainInfo.no_improvement
+
+because: read: train_refusal_with_techs in ffh-core/src/player/units.rs
+UnitInfo.prereq_alignment
+
+because: read: unit_buy_out_price in ffh-core/src/ffh/cards/economy.rs
+TrainUnit.cost

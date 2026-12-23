@@ -1,0 +1,64 @@
+# Claims of the texts that do not agree with the data and are known (audit_text.rs, docs/AUDIT.md
+# check 1). One a line, tabs between the fields:
+#   kind	text key	claim	reason
+# as the failing test prints them. "UNTRIAGED:" marks a finding nobody has decided on yet: correct the
+# text (or the data) and delete the line, or replace the mark by the reason why it is right. A line
+# whose claim no longer fails is an error.
+value	TXT_KEY_BUILDING_BREWERY_PEDIA	BUILDING_BREWERY: +2 experience	right: the code gives it (city/unit-built hook in crates/ffh-core/src/ffh/events.rs, PROMOTION_DWARF); the generated help does not say so
+link	TXT_KEY_BUILDING_FORGE_STRATEGY	PROMOTION_RUST	UNTRIAGED: the promotion is PROMOTION_RUSTED
+unlimited specialists	TXT_KEY_CIVIC_CASTE_SYSTEM_STRATEGY	CIVIC_CASTE_SYSTEM: unlimited artist	UNTRIAGED: Guilds lifts these limits (specialist_valids), Caste System does not
+unlimited specialists	TXT_KEY_CIVIC_CASTE_SYSTEM_STRATEGY	CIVIC_CASTE_SYSTEM: unlimited merchant	UNTRIAGED: Guilds lifts these limits (specialist_valids), Caste System does not
+unlimited specialists	TXT_KEY_CIVIC_CASTE_SYSTEM_STRATEGY	CIVIC_CASTE_SYSTEM: unlimited scientist	UNTRIAGED: Guilds lifts these limits (specialist_valids), Caste System does not
+value	TXT_KEY_CIVIC_CONSUMPTION_STRATEGY	CIVIC_CONSUMPTION: +10% gold	UNTRIAGED: the row says +20%
+value	TXT_KEY_CIVIC_GOD_KING_STRATEGY	CIVIC_GOD_KING: +1 happiness	UNTRIAGED: the civic gives no happiness
+value	TXT_KEY_CIVIC_GOD_KING_STRATEGY	CIVIC_GOD_KING: +10% distance maintenance	UNTRIAGED: the row says +25% from distance and +30% from the number of cities
+value	TXT_KEY_CIVIC_LIBERTY_STRATEGY	CIVIC_LIBERTY: -2 happiness	UNTRIAGED: the civic has no happiness for a Dungeon
+draft	TXT_KEY_CIVIC_NATIONHOOD_STRATEGY	CIVIC_NATIONHOOD: can draft	UNTRIAGED: the civic has no max_conscript; Military State has it (3)
+no such entry	TXT_KEY_CIVIC_OVERCOUNCIL_PEDIA	public healer civic	UNTRIAGED: there is no Public Healers civic
+value	TXT_KEY_CIVIC_OVERCOUNCIL_PEDIA	CIVIC_OVERCOUNCIL: +1 route	right: the route is what the resolution gives (VOTE_SINGLE_CURRENCY, trade_routes 1), not the civic
+link	TXT_KEY_CIV_KURIOTATES_HELP	CONCEPT_SETTLEMENT	UNTRIAGED: there is no concept page about settlements
+no such entry	TXT_KEY_CIV_KURIOTATES_HELP	settlement	a settlement is a state of a city (City::settlement), not an entry with a row
+link	TXT_KEY_CONCEPT_GREAT_PEOPLE_PEDIA	BUILDING_CONFUCIAN_SHRINE	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry or page
+link	TXT_KEY_CONCEPT_GREAT_PEOPLE_PEDIA	BUILDING_JEWISH_SHRINE	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry or page
+link	TXT_KEY_CONCEPT_GREAT_PEOPLE_PEDIA	BUILDING_PARTHENON	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry or page
+link	TXT_KEY_CONCEPT_GREAT_PEOPLE_PEDIA	CONCEPT_CIVICS	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry or page
+link	TXT_KEY_CONCEPT_GREAT_PEOPLE_PEDIA	CONCEPT_CULTURE	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry or page
+link	TXT_KEY_CONCEPT_GREAT_PEOPLE_PEDIA	CONCEPT_WONDERS	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry or page
+link	TXT_KEY_CONCEPT_GREAT_PEOPLE_PEDIA	TECH_MUSIC	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry or page
+no such entry	TXT_KEY_CONCEPT_GREAT_PEOPLE_PEDIA	music	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry
+no such entry	TXT_KEY_CONCEPT_GREAT_PEOPLE_PEDIA	the kong miao	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry
+no such entry	TXT_KEY_CONCEPT_GREAT_PEOPLE_PEDIA	the parthenon	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry
+no such entry	TXT_KEY_CONCEPT_GREAT_PEOPLE_PEDIA	the temple of solomon	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry
+link	TXT_KEY_CONCEPT_SPECIALISTS_PEDIA	BUILDING_ANGKOR_WAT	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry or page
+link	TXT_KEY_CONCEPT_SPECIALISTS_PEDIA	BUILDING_BANK	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry or page
+link	TXT_KEY_CONCEPT_SPECIALISTS_PEDIA	BUILDING_FACTORY	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry or page
+link	TXT_KEY_CONCEPT_SPECIALISTS_PEDIA	BUILDING_PARTHENON	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry or page
+link	TXT_KEY_CONCEPT_SPECIALISTS_PEDIA	BUILDING_SISTINE_CHAPEL	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry or page
+link	TXT_KEY_CONCEPT_SPECIALISTS_PEDIA	BUILDING_UNIVERSITY	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry or page
+link	TXT_KEY_CONCEPT_SPECIALISTS_PEDIA	CIVIC_REPRESENTATION	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry or page
+link	TXT_KEY_CONCEPT_SPECIALISTS_PEDIA	CONCEPT_BUILDINGS	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry or page
+link	TXT_KEY_CONCEPT_SPECIALISTS_PEDIA	CONCEPT_HAPPINESS	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry or page
+link	TXT_KEY_CONCEPT_SPECIALISTS_PEDIA	CONCEPT_WONDERS	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry or page
+no such entry	TXT_KEY_CONCEPT_SPECIALISTS_PEDIA	angkor wat	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry
+no such entry	TXT_KEY_CONCEPT_SPECIALISTS_PEDIA	bank	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry
+no such entry	TXT_KEY_CONCEPT_SPECIALISTS_PEDIA	factory	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry
+no such entry	TXT_KEY_CONCEPT_SPECIALISTS_PEDIA	representation	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry
+no such entry	TXT_KEY_CONCEPT_SPECIALISTS_PEDIA	the parthenon	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry
+no such entry	TXT_KEY_CONCEPT_SPECIALISTS_PEDIA	the sistine chapel	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry
+no such entry	TXT_KEY_CONCEPT_SPECIALISTS_PEDIA	university	UNTRIAGED: the page is the original Civilization IV one: this game has no such entry
+unlimited specialists	TXT_KEY_CONCEPT_SPECIALISTS_PEDIA	CIVIC_CASTE_SYSTEM: unlimited artist	UNTRIAGED: Guilds lifts these limits (specialist_valids), Caste System does not
+unlimited specialists	TXT_KEY_CONCEPT_SPECIALISTS_PEDIA	CIVIC_CASTE_SYSTEM: unlimited merchant	UNTRIAGED: Guilds lifts these limits (specialist_valids), Caste System does not
+unlimited specialists	TXT_KEY_CONCEPT_SPECIALISTS_PEDIA	CIVIC_CASTE_SYSTEM: unlimited scientist	UNTRIAGED: Guilds lifts these limits (specialist_valids), Caste System does not
+value	TXT_KEY_CONCEPT_SPECIALISTS_PEDIA	CIVIC_PACIFISM: 100% great people	UNTRIAGED: the row says +50%
+state religion gives	TXT_KEY_RELIGION_ASHEN_PEDIA	TECH_CORRUPTION_OF_SPIRIT: RELIGION_THE_ASHEN_VEIL	UNTRIAGED: the row has no prereq_religion, as the techs of the other religions have
+link	TXT_KEY_RELIGION_LEAVES_PEDIA	FEATURE_ANCIENT_FOREST	UNTRIAGED: the feature is FEATURE_FOREST_ANCIENT
+state religion gives	TXT_KEY_RELIGION_OVERLORDS_PEDIA	CIVIC_SLAVERY: RELIGION_OCTOPUS_OVERLORDS	UNTRIAGED: Slavery needs no religion in this game
+no such entry	TXT_KEY_SPELL_GIFT_VAMPIRISM_HELP	vampire promotion	UNTRIAGED: the promotion is called Vampirism
+cost	TXT_KEY_TECH_CARD_GOLEMS_OF_THE_EARTHMOTHER_HELP	UNIT_MITHRIL_GOLEM: costs 600	right: the card halves the 1200 hammers of the row for its owner, and the text says "(half)"
+starts with	TXT_KEY_UNIT_ANGEL_OF_DEATH_STRATEGY	UNIT_ANGEL_OF_DEATH: starts with reaper	UNTRIAGED: the row gives no Reaper (Reaper is a rolled perk now)
+limit	TXT_KEY_UNIT_ARCHMAGE_STRATEGY	UNIT_ARCHMAGE: 3 per player	UNTRIAGED: the row allows 4
+ability	TXT_KEY_UNIT_ERLKING_STRATEGY	UNIT_ERLKING: first strike	right: the first strikes are those of Fey Glamour in a forest (PROMOTION_FEY_GLAMOUR), not of the row
+ability	TXT_KEY_UNIT_FIREBOW_STRATEGY	UNIT_FIREBOW: collateral damage	UNTRIAGED: no collateral damage in the row (its rows shoot volleys)
+value	TXT_KEY_UNIT_GILDEN_STRATEGY	UNIT_GILDEN: +1 attack	UNTRIAGED: no archery range of the Ljosalfar is left, and none gives attack
+no such entry	TXT_KEY_UNIT_GUYBRUSH_STRATEGY	boarder promotion	UNTRIAGED: the promotion is called Boarding
+ability	TXT_KEY_UNIT_HIGH_PRIEST_OF_THE_EMPYREAN_STRATEGY	UNIT_HIGH_PRIEST_OF_THE_EMPYREAN: see invisible	UNTRIAGED: the crown is a battle spell now ("Cannot be cast on the map"); what the text says of it is the old map spell

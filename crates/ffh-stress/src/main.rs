@@ -17,6 +17,11 @@
 //! `TELEMETRY` line of JSON, docs/TELEMETRY.md).
 //! `run` cross-checks the rules' redundant bookkeeping (`ffh_harness::check`) every 5 turns
 //! (FFH_STRESS_CHECK=N: every N turns, 0 = never).
+//! FFH_AUDIT=collect makes `run` check the rules' invariants every turn (`ffh_harness::history`,
+//! docs/AUDIT.md) and list every violation at the end instead of stopping at the first (VIOLATION
+//! lines of JSON, and an AUDIT line with what was judged and what was passed over); with
+//! FFH_AUDIT_DIR=DIR also into one file a game, which `batch` needs. FFH_AUDIT=panic stops at the
+//! first.
 //!
 //! Settings (`run`): --seed N --civs N --size WORLDSIZE_X --speed GAMESPEED_X
 //!   --handicap HANDICAP_X (game handicap) --player-handicap HANDICAP_X (AI slots)

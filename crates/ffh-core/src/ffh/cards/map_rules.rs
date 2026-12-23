@@ -97,8 +97,21 @@ static RULES: OnceLock<(usize, MapRules)> = OnceLock::new();
 /// The batch's data (built on first use; see [`MapRules`]).
 pub fn rules(d: &'static GameData) -> &'static MapRules {
     let (ptr, r) = RULES.get_or_init(|| (d as *const GameData as usize, MapRules::build(d)));
-    assert_eq!(*ptr, d as *const GameData as usize, "map rules were built for different GameData");
-    r
+    if *ptr == d as *const GameData as usize {
+        r
+    } else {
+        other_rules(d)
+    }
+}
+
+/// The rules of a second copy of the data in one process: only the audit's checks load one
+/// (`GameData::load_patched`). Built once per copy and thread.
+#[cold]
+fn other_rules(d: &'static GameData) -> &'static MapRules {
+    thread_local! {
+        static OTHER: std::cell::RefCell<std::collections::BTreeMap<usize, &'static MapRules>> = const { std::cell::RefCell::new(std::collections::BTreeMap::new()) };
+    }
+    OTHER.with(|o| *o.borrow_mut().entry(d as *const GameData as usize).or_insert_with(|| &*Box::leak(Box::new(MapRules::build(d)))))
 }
 
 impl MapRules {

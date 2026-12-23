@@ -5,6 +5,8 @@ use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
 
+use crate::decision_log as dlog;
+
 pub fn manage(g: &mut Game, p: PlayerId) {
     research(g, p);
     civics(g, p);
@@ -95,7 +97,13 @@ fn disband(g: &mut Game, p: PlayerId) {
 }
 
 fn research(g: &mut Game, p: PlayerId) {
-    if crate::finance::escape_research(g, p) { return; } // bankruptcy-guard
+    let before = if dlog::on() { g.players[p].research_queue.first().copied() } else { None };
+    if crate::finance::escape_research(g, p) { // bankruptcy-guard
+        if let Some(t) = g.players[p].research_queue.first().copied().filter(|&t| dlog::on() && Some(t) != before) {
+            dlog::forced(g, p, "tech", "", &g.d.techs[t].base.type_, "escape_costs");
+        }
+        return;
+    }
     if !g.players[p].research_queue.is_empty() {
         return;
     }
@@ -120,7 +128,7 @@ fn old_civic(civic: &str) -> bool {
 }
 
 /// Value of running `civic` (AI heuristic), in civic points.
-pub(crate) fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
+pub fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
     let d = g.d;
     let info = &d.civics[civic];
     let derived = info.civic_option_type.is_some_and(|o| derived_option(&d.civic_options[o].base.type_)) && !old_civic(&info.base.type_);
@@ -133,6 +141,9 @@ pub(crate) fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
     if info.commissions {
         let saving = crate::armies::commission_saving(g, p);
         if saving > 0 {
+            dlog::term("civic", "commission_floor", v.max(0) - v);
+            dlog::term("civic", "commission_outright", crate::valuation::COMMISSION_OUTRIGHT);
+            dlog::term("civic", "commission_saving", saving * gold_w);
             return v.max(0) + crate::valuation::COMMISSION_OUTRIGHT + saving * gold_w;
         }
     }
@@ -211,40 +222,55 @@ fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     // Conquest (`bMilitaryFoodProduction`) gets no XML weight here (700 a city outbid every other
     // economy civic, and the cities of the civs that ran it stalled); derived, its food is priced.
     let mut v = if info.military_food_production { 0 } else { info.ai_weight * n.max(1) };
+    let mut log = dlog::Steps::new("civic", 0);
+    log.at("ai_weight", v);
     if pl.personality_type.is_some_and(|l| d.leader_heads[l].favorite_civic == Some(civic)) {
         v += 300 + 50 * n;
     }
+    log.at("favourite_civic", v);
     let yw = crate::valuation::CIVIC_YIELD_MODIFIER_WEIGHTS;
     for i in 0..YieldType::NUM {
         v += info.yield_modifier[i] * pop * yw[i] / 10;
         v += info.capital_yield_modifier[i] * yw[i];
     }
+    log.at("yield_modifiers", v);
     for i in 0..CommerceType::NUM {
         // `Player::commerce_rate` is stored x100: a commerce point the modifier adds or takes is
         // 4 civic points, as a trade route's commerce is (`caravans::civic_value`).
         v += info.commerce_modifier[i] * pl.commerce_rate[i].max(0) / 2500;
         v += info.capital_commerce_modifier[i];
     }
+    log.at("commerce_modifiers", v);
     v += info.largest_city_happiness * 20 + info.extra_health * 15 * n;
+    log.at("happiness_and_health", v);
     if pl.state_religion_count > 0 || g.player_get_state_religion(p).is_some() {
         v += info.state_religion_happiness * 20 * n;
     }
     v += info.non_state_religion_happiness * 10 * n;
+    log.at("religion_happiness", v);
     v += info.free_experience * 15 + info.free_specialist * 30 * n;
+    log.at("experience_and_free_specialist", v);
     v += crate::caravans::civic_value(g, p, info.trade_routes, info.coastal_trade_routes); // trade routes (docs/TRADE.md)
+    log.at("trade_routes", v);
     v += info.worker_speed_modifier / 2 + info.military_production_modifier / 2;
+    log.at("worker_speed_and_military_production", v);
     v -= info.war_weariness_modifier / 4;
+    log.at("war_weariness", v);
     v -= g.player_get_single_civic_upkeep(p, Some(civic), true) * gold_w;
+    log.at("upkeep", v);
     v -= crate::finance::civic_expenses_x100(g, p, civic) * gold_w / 100; // bankruptcy-guard
+    log.at("expenses", v);
     // Happiness from garrisons (FfH God King / BtS Hereditary Rule), worth most to capped cities.
     if info.happy_per_military_unit != 0 {
         let capped = pl.cities.iter().filter(|&&c| g.city_happy_level(c) - g.city_unhappy_level(c, 0) <= 0).count() as i32;
         v += info.happy_per_military_unit * 2 * (40 * capped + 10 * (n - capped));
     }
+    log.at("garrison_happiness", v);
     // A civic's food per citizen replaces the default each citizen eats (`city_food_consumption`).
     if info.food_consumption_per_population != 0 {
         v += (d.defines.food_consumption_per_population - info.food_consumption_per_population) * pop * crate::valuation::CIVIC_YIELD_WEIGHTS[YieldType::YIELD_FOOD.idx()];
     }
+    log.at("citizens_food", v);
     // Yields on the improvements we work.
     if info.improvement_yield_changes.iter().any(|y| y.iter().any(|&x| x != 0)) {
         for &c in &pl.cities {
@@ -261,9 +287,11 @@ fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
             }
         }
     }
+    log.at("improvement_yields", v);
     for k in 0..CommerceType::NUM {
         v += info.specialist_extra_commerce[k] * pl.cities.iter().map(|&c| g.cities[c].specialist_population).sum::<i32>() * 8;
     }
+    log.at("specialist_commerce", v);
     v
 }
 
@@ -287,9 +315,12 @@ fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     let council = d.vote_sources.iter().any(|vs| vs.civic == Some(civic));
     let government = d.civics.iter().any(|o| o.governed && o.civic_option_type == info.civic_option_type);
     let mut v = if council || government { info.ai_weight * n.max(1) } else { 0 };
+    let mut log = dlog::Steps::new("civic", 0);
+    log.at("ai_weight", v);
     if pl.personality_type.is_some_and(|l| d.leader_heads[l].favorite_civic == Some(civic)) {
         v += 300 + 50 * n;
     }
+    log.at("favourite_civic", v);
     let wc = val::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_COMMERCE.idx()];
     let wp = val::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_PRODUCTION.idx()];
     let mut cw = val::BUILDING_COMMERCE_WEIGHTS;
@@ -299,20 +330,30 @@ fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
         (info.state_religion || pl.state_religion_count > 0).then(|| d.religions.keys().filter(|&r| pl.has_religion_count[r] > 0).max_by_key(|&r| (religion_value(g, p, r), std::cmp::Reverse(r)))).flatten()
     });
     for &c in &pl.cities {
-        v += city_value(g, c, info, state, held, &cw);
+        v += city_value(g, c, info, state, held, &cw); // (names its own terms)
     }
+    log.skip(v);
     // Gold: civic upkeep, city maintenance and ordinary support for soldiers.
     v -= g.player_get_single_civic_upkeep(p, Some(civic), true) * gold_w;
+    log.at("upkeep", v);
     v -= crate::finance::civic_expenses_x100(g, p, civic) * gold_w / 100;
+    log.at("expenses", v);
     // Trade routes (docs/TRADE.md): their commerce, while the routes fill their limit.
     v += crate::caravans::civic_route_commerce_x100(g, p, info, held) * wc / 100;
+    log.at("trade_routes", v);
     // Worker speed: as many more workers as the speed adds, at a worker's hammers over the horizon.
     if info.worker_speed_modifier != 0 {
         let hammers: i32 = pl.units.iter().filter(|&&u| g.unit_is_worker(u)).map(|&u| g.player_get_production_needed_unit(p, g.units[u].unit_type)).sum();
         v += info.worker_speed_modifier * hammers * wp / 100 / val::horizon(g);
     }
+    log.at("worker_speed", v);
+    dlog::term("civic", "free_experience", info.free_experience * 15);
+    dlog::term("civic", "war_weariness", -(info.war_weariness_modifier / 4));
     v + info.free_experience * 15 - info.war_weariness_modifier / 4
 }
+
+/// The decision log's names of a civic's commerce, by commerce type.
+const COMMERCE_TERMS: [&str; CommerceType::NUM] = ["gold", "research", "culture", "espionage"];
 
 /// What `info` changes in city `c`, in civic points: the yields (the improvements worked, the
 /// yield modifiers, the food each citizen eats, Conquest's food into units), the military
@@ -357,7 +398,12 @@ fn city_value(g: &Game, c: CityId, info: &CivicInfo, state: Option<ReligionType>
     if info.military_food_production {
         y[0] -= (g.city_yield_rate(c, YieldType::YIELD_FOOD) - g.city_food_consumption(c, false, 0)).max(0);
     }
-    v += civic_food_value(g, c, y[0], held) + y[1] * wp + y[2] * wc;
+    let food = civic_food_value(g, c, y[0], held);
+    dlog::term("civic", "food", food);
+    dlog::term("civic", "production", y[1] * wp);
+    dlog::term("civic", "commerce_yield", y[2] * wc);
+    v += food + y[1] * wp + y[2] * wc;
+    let mut log = dlog::Steps::new("civic", v);
     // Military production: the hammers it adds to the unit the city trains now.
     if training.is_some_and(|u| d.units[u].attack_rating() > 0) {
         let mut m = info.military_production_modifier;
@@ -367,8 +413,10 @@ fn city_value(g: &Game, c: CityId, info: &CivicInfo, state: Option<ReligionType>
             // the state religion reaches a city actually training troops.
             let production = g.city_yield_rate(c, YieldType::YIELD_PRODUCTION).min(15);
             v += info.state_religion_free_experience * production * 4 / val::CIVIC_POINT;
+            log.at("state_religion_experience", v);
         }
         v += m * g.city_yield_rate(c, YieldType::YIELD_PRODUCTION) * wp / 100;
+        log.at("military_production", v);
     }
     // Commerce: the percentages on the city's base commerce, the specialists' extra commerce.
     let specialists: i32 = d.specialists.keys().map(|s| city.specialist_count[s] + city.free_specialist_count[s]).sum();
@@ -377,6 +425,7 @@ fn city_value(g: &Game, c: CityId, info: &CivicInfo, state: Option<ReligionType>
         let added = m * g.city_base_commerce_rate_times100(c, CommerceType::from_usize(k)) / 100;
         let extra = info.specialist_extra_commerce[k] * specialists * 100;
         v += if k == CommerceType::COMMERCE_CULTURE.idx() { val::civic_culture(g, c, added) + val::civic_culture(g, c, extra) } else { added * cw[k] / 100 + extra * cw[k] / 100 };
+        log.at(COMMERCE_TERMS[k], v);
     }
     // Happiness and health: the largest cities', the religions', the buildings', the features',
     // the garrison's.
@@ -402,7 +451,11 @@ fn city_value(g: &Game, c: CityId, info: &CivicInfo, state: Option<ReligionType>
         }
     }
     happy += info.happy_per_military_unit * city.military_happiness_units;
-    v + val::civic_happiness(g, c, happy, held) + val::civic_health(g, c, health, held) + specialist_value(g, c, info, held)
+    let happiness = val::civic_happiness(g, c, happy, held);
+    dlog::term("civic", "happiness", happiness);
+    let healthiness = val::civic_health(g, c, health, held);
+    dlog::term("civic", "health", healthiness);
+    v + happiness + healthiness + specialist_value(g, c, info, held)
 }
 
 /// What a civic's `ch` to yield `i` of the improvement on plot `q` changes there: the rules keep a
@@ -463,6 +516,8 @@ fn specialist_value(g: &Game, c: CityId, info: &CivicInfo, held: bool) -> i32 {
     let job = |y: [i32; YieldType::NUM]| -> i32 { (0..YieldType::NUM).map(|i| y[i] * val::BUILDING_YIELD_WEIGHTS[i]).sum() };
     let best_any = d.specialists.keys().filter(|&s| g.city_is_specialist_valid(c, s, 1) || info.specialist_valid[s]).map(points).max().unwrap_or(0);
     let mut v = info.free_specialist * best_any;
+    dlog::term("civic", "free_specialist", v);
+    let mut log = dlog::Steps::new("civic", v);
     let Some(best) = valid.iter().map(|&s| points(s)).max() else { return v };
     let plots = (0..g.city_num_city_plots(c).max(0) as usize).filter(|&i| i != CITY_HOME_PLOT).filter_map(|i| g.city_index_plot(c, i).map(|q| (i, q)));
     if held {
@@ -473,6 +528,7 @@ fn specialist_value(g: &Game, c: CityId, info: &CivicInfo, held: bool) -> i32 {
             let default = opt_from_i32::<SpecialistType>(d.defines.default_specialist).map_or(0, points);
             let alt = plots.filter(|&(i, q)| !city.working_plot[i] && g.city_can_work(c, q)).map(|(_, q)| job(g.map.plots[q].yields)).max().unwrap_or(0).max(default);
             v += over * (best - alt).max(0);
+            log.at("unlimited_specialists", v);
         }
         return v;
     }
@@ -491,6 +547,7 @@ fn specialist_value(g: &Game, c: CityId, info: &CivicInfo, held: bool) -> i32 {
         food -= f;
         v += best - pts;
     }
+    log.at("unlimited_specialists", v);
     v
 }
 
@@ -514,13 +571,21 @@ fn civics(g: &mut Game, p: PlayerId) {
     let mut new = current.clone();
     let mut gain = 0;
     for opt in d.civic_options.keys() {
+        let slot = d.civic_options[opt].base.type_.as_str();
+        dlog::begin(g, p, "civic", slot);
+        dlog::open("civic");
         let mut best: Option<(CivicType, i32)> = current[opt].map(|c| (c, civic_value(g, p, c)));
+        if let Some((c, v)) = best {
+            dlog::option("civic", slot, &d.civics[c].base.type_, v, dlog::Rate::ONE, "");
+        }
         let cur_value = best.map_or(i32::MIN, |(_, v)| v);
         for c in d.civics.keys() {
             if d.civics[c].civic_option_type != Some(opt) || !g.player_can_do_civics(p, Some(c)) {
                 continue;
             }
+            dlog::open("civic");
             let v = civic_value(g, p, c);
+            dlog::option("civic", slot, &d.civics[c].base.type_, v, dlog::Rate::ONE, "");
             if best.map_or(true, |(_, b)| v > b) {
                 best = Some((c, v));
             }
@@ -538,6 +603,28 @@ fn civics(g: &mut Game, p: PlayerId) {
             crate::trace!(g, p, "civics: {} (gain {}, gold {}, research {}%)", names(&new), gain, g.players[p].gold, g.players[p].commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()]);
         }
         g.player_revolution(p, &new, false);
+        log_civics(g, p, &current, &new, true, "adopted");
+    } else {
+        log_civics(g, p, &current, &new, false, if gain > min_gain { "no revolution possible" } else { "gain too small to switch" });
+    }
+}
+
+/// The decision log's picks of a civic review: in each category the civic `p` ends up with.
+/// `switched`: the best civics (`new`) were adopted; else `current` stays, for the reason `rule`
+/// where another civic was worth more.
+fn log_civics(g: &Game, p: PlayerId, current: &IdxVec<CivicOptionType, Option<CivicType>>, new: &IdxVec<CivicOptionType, Option<CivicType>>, switched: bool, rule: &'static str) {
+    if !dlog::on() {
+        return;
+    }
+    let d = g.d;
+    for opt in d.civic_options.keys() {
+        let slot = d.civic_options[opt].base.type_.as_str();
+        let end = if switched { new[opt] } else { current[opt] };
+        let rule = if new[opt] == current[opt] { "kept" } else { rule };
+        match end {
+            Some(c) => dlog::pick(g, p, "civic", slot, &d.civics[c].base.type_, rule),
+            None => dlog::close("civic", slot, rule),
+        }
     }
 }
 
@@ -547,12 +634,16 @@ fn civics(g: &mut Game, p: PlayerId) {
 pub(crate) fn religion_value(g: &Game, p: PlayerId, r: ReligionType) -> i32 {
     let fav = g.players[p].personality_type.and_then(|l| g.d.leader_heads[l].favorite_religion);
     let mut v = g.players[p].has_religion_count[r] * 10;
+    let mut log = dlog::Steps::new("religion", 0);
+    log.at("cities", v);
     if fav == Some(r) {
         v += 25;
     }
+    log.at("favourite_religion", v);
     if g.player_has_holy_city(p, r) {
         v += 20;
     }
+    log.at("holy_city", v);
     v
 }
 
@@ -570,15 +661,20 @@ fn religion(g: &mut Game, p: PlayerId) {
     let d = g.d;
     let current = g.player_get_state_religion(p);
     let mut best: Option<(ReligionType, i32)> = None;
+    dlog::begin(g, p, "religion", "");
     for r in d.religions.keys() {
         let count = g.players[p].has_religion_count[r];
         if count == 0 || !g.player_can_convert(p, Some(r)) && current != Some(r) {
             continue;
         }
+        dlog::open("religion");
         let mut v = religion_value(g, p, r);
         if current == Some(r) {
-            v += crate::ext::religion_stickiness(g, p, 15); // conversion costs anarchy (trait-play)
+            let sticky = crate::ext::religion_stickiness(g, p, 15); // conversion costs anarchy (trait-play)
+            dlog::term("religion", "stickiness", sticky);
+            v += sticky;
         }
+        dlog::option("religion", "", &d.religions[r].base.type_, v, dlog::Rate::ONE, "");
         if best.map_or(true, |(_, b)| v > b) {
             best = Some((r, v));
         }
@@ -586,6 +682,12 @@ fn religion(g: &mut Game, p: PlayerId) {
     if let Some((r, _)) = best {
         if current != Some(r) && g.player_can_convert(p, Some(r)) {
             g.player_convert(p, Some(r));
+            dlog::pick(g, p, "religion", "", &d.religions[r].base.type_, "converted");
+        } else {
+            match current {
+                Some(r) => dlog::pick(g, p, "religion", "", &d.religions[r].base.type_, "kept"),
+                None => dlog::close("religion", "", "cannot convert"),
+            }
         }
     }
 }

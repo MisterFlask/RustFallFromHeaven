@@ -1,6 +1,8 @@
 //! Plays one game (the minimal construction of `ffh-cli`'s `run::new_game`/`autoplay`, with
 //! custom settings) and catches a panic.
 
+use std::io::Write;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -10,6 +12,7 @@ use ffh_core::ids::*;
 use ffh_core::mapscript::FractalMapScript;
 use ffh_data::*;
 
+use ffh_harness::history::Audit;
 use ffh_harness::panic::{self as harness_panic, set_turn};
 
 use crate::settings::Settings;
@@ -67,8 +70,9 @@ fn end_state(g: &Game) -> String {
 }
 
 /// Builds the game for `s`, as `ffh-cli`'s `run::new_game` does (AI on every slot, Fractal
-/// map script, autorun) but from `SetupOptions`.
-pub fn new_game(s: &Settings) -> Result<Game, String> {
+/// map script, autorun) but from `SetupOptions`. `events`: where its telemetry events go (an
+/// audit reads the casts and projects from them).
+pub fn new_game(s: &Settings, events: Option<Box<dyn Write + Send>>) -> Result<Game, String> {
     let d = ffh_data::global();
     let o = s.setup_options(d)?;
     let mut g = Game::new_with_options(d, &o);
@@ -80,8 +84,8 @@ pub fn new_game(s: &Settings) -> Result<Game, String> {
     g.autorun = true;
     // FFH_TELEMETRY=1: record the telemetry aggregates (docs/TELEMETRY.md); `run` prints them
     // at the end, one `TELEMETRY` line. Telemetry only observes: the game plays the same.
-    if std::env::var_os("FFH_TELEMETRY").is_some() {
-        g.telemetry = ffh_core::telemetry::Telemetry::new(None);
+    if events.is_some() || std::env::var_os("FFH_TELEMETRY").is_some() {
+        g.telemetry = ffh_core::telemetry::Telemetry::new(events);
     }
     // FFH_STRESS_LOG=1: print the game log (messages, events) as it grows.
     g.log.enabled = std::env::var_os("FFH_STRESS_LOG").is_some();
@@ -122,8 +126,59 @@ fn grant_victory_buildings(g: &mut Game, v: VictoryType) {
     println!("GRANT\t{}\t{}", g.game_turn(), team_name(g, g.players[p].team));
 }
 
+/// The audit FFH_AUDIT asks for (docs/AUDIT.md, "Invariants over many games"): unset, none, and
+/// the game is checked as it always was; `panic`: the history's invariants every turn too, a
+/// panic at the first broken one; `collect`: every violation of the game listed, none a panic.
+fn audit_of(s: &Settings) -> Result<Option<Audit>, String> {
+    let game = s.to_args().join(" ");
+    match std::env::var("FFH_AUDIT").ok().as_deref() {
+        None | Some("") => Ok(None),
+        Some("collect") => Ok(Some(Audit::new(&game, false))),
+        Some("panic") => Ok(Some(Audit::new(&game, true))),
+        Some(other) => Err(format!("FFH_AUDIT is collect or panic, not {other}")),
+    }
+}
+
+/// The file a collecting audit writes: `<game's arguments>.jsonl` in FFH_AUDIT_DIR, if that is
+/// set. (`batch` keeps only the result lines of its games' output, so a batch needs the files.)
+fn audit_file(s: &Settings) -> Option<PathBuf> {
+    let dir = std::env::var_os("FFH_AUDIT_DIR").filter(|d| !d.is_empty())?;
+    let mut name = String::new();
+    for ch in s.to_args().join("_").chars() {
+        if ch.is_ascii_alphanumeric() {
+            name.push(ch);
+        } else if !name.ends_with('_') {
+            name.push('_');
+        }
+    }
+    // (File names have a limit of 255 bytes; the process id keeps two cut names apart.)
+    name.truncate(180);
+    Some(PathBuf::from(dir).join(format!("{}-{}.jsonl", name.trim_matches('_'), std::process::id())))
+}
+
+/// Writes the audit's file as it stands: its violations and its coverage, one JSON object a line.
+fn save_audit(a: &Audit, file: &Option<PathBuf>) {
+    let Some(file) = file else { return };
+    let mut out = a.violation_lines().join("\n");
+    if !out.is_empty() {
+        out.push('\n');
+    }
+    out += &a.coverage_line();
+    out.push('\n');
+    if let Some(dir) = file.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    if let Err(e) = std::fs::write(file, out) {
+        println!("NOTE\tthe audit's file {} was not written: {e}", file.display());
+    }
+}
+
+/// How often a game's audit file is written while it plays, in turns: a game stopped by its
+/// timeout leaves what it had found.
+const AUDIT_SAVE_TURNS: i32 = 25;
+
 /// Plays `s.turns` turns (or until the game ends), as `ffh-cli`'s `run::autoplay`.
-fn play(s: &Settings, g: &mut Game) {
+fn play(s: &Settings, g: &mut Game, mut audit: Option<&mut Audit>, audit_file: &Option<PathBuf>) {
     let end_turn = g.game_turn() + s.turns;
     let mut turn = g.game_turn();
     set_turn(turn);
@@ -156,13 +211,25 @@ fn play(s: &Settings, g: &mut Game) {
             set_turn(turn);
             println!("PROGRESS\t{turn}");
             flush_log(g);
-            if check_every > 0 && turn % check_every == 0 {
+            let due = check_every > 0 && turn % check_every == 0;
+            if let Some(a) = audit.as_deref_mut() {
+                a.look(g, due);
+                if !a.strict() && turn % AUDIT_SAVE_TURNS == 0 {
+                    save_audit(a, audit_file);
+                }
+            }
+            // (A collecting audit has listed the cross-checks' disagreements itself.)
+            if due && audit.as_deref().is_none_or(|a| a.strict()) {
                 ffh_harness::check::check(g);
             }
             updates_this_turn = 0;
         } else if updates_this_turn > 100_000 {
             panic!("turn {turn} did not finish after {updates_this_turn} updates (a player never ends its turn)");
         }
+    }
+    // The state the game ended in, whatever the turn.
+    if let Some(a) = audit {
+        a.look(g, check_every > 0);
     }
     // A game that ended straight in GAMESTATE_OVER (never extended).
     if !ended {
@@ -194,12 +261,19 @@ fn check_end(g: &Game) {
 pub fn run_caught(s: &Settings) -> Outcome {
     let t = Instant::now();
     let mut start_turn = 0;
+    // Outside the caught game, so that a game that panics still lists what was found before.
+    let mut audit: Option<Audit> = None;
+    let file = audit_file(s);
     let r = harness_panic::catch("ffh_stress::play::run_caught", || -> Result<(String, i32), String> {
-        let mut g = new_game(s)?;
+        audit = audit_of(s)?;
+        let mut g = new_game(s, audit.as_ref().map(|a| a.sink()))?;
+        if let Some(a) = audit.as_mut() {
+            a.begin(&g);
+        }
         start_turn = g.game_turn();
         set_turn(start_turn);
-        play(s, &mut g);
-        if let Some(j) = g.telemetry_json() {
+        play(s, &mut g, audit.as_mut(), &file);
+        if let Some(j) = g.telemetry_json().filter(|_| std::env::var_os("FFH_TELEMETRY").is_some()) {
             println!("TELEMETRY\t{}", j.replace('\n', " "));
             // Player slots at the end (a card's new civilization is a player of its own).
             println!("SLOTS\t{}", g.player_ids().count());
@@ -207,6 +281,18 @@ pub fn run_caught(s: &Settings) -> Outcome {
         Ok((end_state(&g), g.calculate_sync_checksum()))
     });
     let turn = harness_panic::turn();
+    // FFH_AUDIT=collect: one VIOLATION line of JSON each and an AUDIT line with what was judged
+    // and what was passed over.
+    if let Some(a) = audit.as_mut().filter(|a| !a.strict()) {
+        if let Err(c) = &r {
+            a.add_panic(turn, &c.message, &c.location);
+        }
+        for line in a.violation_lines() {
+            println!("VIOLATION\t{line}");
+        }
+        println!("AUDIT\t{}", a.coverage_line());
+        save_audit(a, &file);
+    }
     let (end, checksum, panic) = match r {
         Ok(Ok((end, cs))) => (end, cs, None),
         Ok(Err(e)) => ("SETTINGS-ERROR".to_string(), 0, Some((e, "settings".to_string(), Vec::new()))),

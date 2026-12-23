@@ -394,6 +394,20 @@ use crate::defs::{CITY_HOME_PLOT, MAX_INT, NUM_CITY_PLOTS};
 use crate::game::Game;
 use crate::ids::*;
 
+/// Told of the citizens placed in a city: what [`assign`] was asked and what it answered.
+pub type AssignmentObserver = fn(&Game, CityId, &GovernorInput, &Assignment);
+
+thread_local! {
+    /// The observer of this thread's assignments (an instrument, not game state: it reads the game
+    /// and never changes its course; the AI's decision log, docs/AUDIT.md).
+    static OBSERVER: std::cell::Cell<Option<AssignmentObserver>> = const { std::cell::Cell::new(None) };
+}
+
+/// Sets (or, with `None`, removes) this thread's observer of citizen assignments.
+pub fn observe_assignments(observer: Option<AssignmentObserver>) {
+    OBSERVER.with(|o| o.set(observer));
+}
+
 /// Turns a growing city aims to take per citizen (see `governor_food_context`).
 const GROWTH_TURNS: i32 = 12;
 
@@ -658,6 +672,9 @@ impl Game {
             allow_tiles: workers,
         };
         let a = assign(&input);
+        if let Some(observe) = OBSERVER.with(|o| o.get()) {
+            observe(self, c, &input, &a);
+        }
         for i in a.tiles {
             self.city_set_working_plot(c, i, true);
         }

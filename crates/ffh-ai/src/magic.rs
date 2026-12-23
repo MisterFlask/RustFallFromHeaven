@@ -42,6 +42,7 @@ use ffh_core::ids::*;
 use ffh_core::utils::{combat_odds, CombatOddsInput};
 use ffh_data::*;
 
+use crate::decision_log as dlog;
 use crate::view::{attack_power, View};
 
 // ----------------------------------------------------------------------------
@@ -76,6 +77,10 @@ pub fn cast(g: &mut Game, u: UnitId, spell: SpellType, ctx: &str, value: i32) {
         );
     }
     g.tel_cast_reason(u, ctx, value as i64);
+    // (The generic choices commit their own comparison.)
+    if !matches!(ctx, "turn" | "turn_ffh" | "barrage" | "attack" | "buff" | "summon") {
+        dlog::forced(g, g.units[u].owner, "spell", "module", &g.d.spells[spell].base.type_, "content or civilization");
+    }
     g.unit_cast(u, spell);
 }
 
@@ -930,12 +935,20 @@ fn summon_value(g: &Game, caster: UnitId, spell: SpellType, ctx: Ctx) -> i32 {
 // Values
 // ----------------------------------------------------------------------------
 
+/// Values at or under this are the mark of a spell that would hurt a third party (the decision log
+/// counts it apart: it is no amount).
+const HURTS_A_FRIEND: i32 = i32::MIN / 4;
+
 /// What `spell` cast by `caster` is worth just before our `attackers` attack `tp`, in hit points
 /// (`i32::MIN / 2` when it would hurt a third party).
 pub fn attack_value(g: &Game, caster: UnitId, spell: SpellType, tp: PlotIdx, attackers: &[UnitId]) -> i32 {
     let ctx = Ctx::Attack { tp, attackers };
     let (Some(a), Some(b)) = (reached_value(g, caster, spell, ctx), py_value(g, caster, spell, ctx)) else { return i32::MIN / 2 };
-    a + b + summon_value(g, caster, spell, ctx)
+    let s = summon_value(g, caster, spell, ctx);
+    dlog::term("spell", "effects_on_units", a);
+    dlog::term("spell", "scripted_effect", b);
+    dlog::term("spell", "summon", s);
+    a + b + s
 }
 
 /// The threat a city spell's building is valued against in city `c`: the enemies in sight within
@@ -959,13 +972,20 @@ pub fn turn_value(g: &Game, v: &View, u: UnitId, spell: SpellType) -> Option<i32
     let ctx = Ctx::Turn { v };
     let (Some(a), Some(b)) = (reached_value(g, u, spell, ctx), py_value(g, u, spell, ctx)) else { return Some(i32::MIN / 2) };
     let mut value = a + b + summon_value(g, u, spell, ctx);
+    dlog::term("spell", "effects_on_units", a);
+    dlog::term("spell", "scripted_effect", b);
+    let mut log = dlog::Steps::new("spell", a + b);
+    log.at("summon", value);
     let here = g.unit_plot(u);
     if let Some(b) = info.create_building_type {
         if let Some(c) = g.map.plots[here].plot_city {
             value += crate::production::building_value(g, c, b, city_spell_threat(g, c)) / 4;
         }
     }
+    log.at("building", value);
     value += crate::casting::ffh_misc_value(g, u, spell);
+    log.at("costs_and_conversion", value);
+    dlog::term("spell", "ai_weight", info.ai_weight);
     Some(value + info.ai_weight)
 }
 
@@ -979,12 +999,22 @@ pub fn choose_turn_spell(g: &Game, v: &View, u: UnitId) -> Option<(SpellType, i3
 /// (`casting::castable_spells`).
 pub fn choose_turn_spell_from(g: &Game, v: &View, u: UnitId, castable: &[SpellType]) -> Option<(SpellType, i32)> {
     let mut best: Option<(SpellType, i32)> = None;
+    dlog::begin(g, g.units[u].owner, "spell", "turn");
     for &s in castable {
+        dlog::nothing("spell", "turn", 0);
+        let name = g.d.spells[s].base.type_.as_str();
         if !crate::ext::may_cast(g, g.units[u].owner, s) {
+            dlog::refused("spell", "turn", name, "a world spell waits");
             continue;
         }
+        dlog::open("spell");
         let value = turn_value(g, v, u, s).unwrap_or_else(|| crate::casting::ffh_value(g, u, s));
         let value = crate::ext::spell_value(g, u, s, value);
+        if value > HURTS_A_FRIEND {
+            dlog::option("spell", "turn", name, value, dlog::Rate::ONE, "");
+        } else {
+            dlog::refused("spell", "turn", name, "would hurt a third party");
+        }
         if value > best.map_or(0, |(_, b)| b) {
             best = Some((s, value));
         }
@@ -1082,6 +1112,7 @@ fn cast_phases(g: &mut Game, v: &View, tp: PlotIdx, attackers: &[UnitId], phases
     for &ph in phases {
         for _ in 0..book.len() {
             let mut best: Option<(i32, UnitId, SpellType)> = None;
+            dlog::begin(g, p, "spell", "attack");
             for (u, spells, reserve) in &book {
                 let u = *u;
                 if !g.units.contains(u) || g.units[u].has_casted {
@@ -1091,13 +1122,26 @@ fn cast_phases(g: &mut Game, v: &View, tp: PlotIdx, attackers: &[UnitId], phases
                     if phase(d, s) != ph || !g.unit_can_cast(u, s, false) {
                         continue;
                     }
+                    let name = d.spells[s].base.type_.as_str();
+                    dlog::nothing("spell", "attack", MIN_ATTACK_VALUE - 1);
+                    dlog::open("spell");
                     let value = attack_value(g, u, s, tp, attackers);
+                    if value > HURTS_A_FRIEND {
+                        let kept = value >= MIN_ATTACK_VALUE && value < *reserve;
+                        dlog::option("spell", "attack", name, value, dlog::Rate::ONE, if kept { "kept for the end of the turn" } else { "" });
+                    } else {
+                        dlog::refused("spell", "attack", name, "would hurt a third party");
+                    }
                     if value >= MIN_ATTACK_VALUE.max(*reserve) && best.map_or(true, |(b, bu, _)| value > b || value == b && u < bu) {
                         best = Some((value, u, s));
                     }
                 }
             }
-            let Some((value, u, s)) = best else { break };
+            let Some((value, u, s)) = best else {
+                dlog::close("spell", "attack", "nothing worth casting");
+                break;
+            };
+            dlog::pick(g, p, "spell", "attack", &d.spells[s].base.type_, "value");
             let newest = g.players[p].units.iter().copied().max();
             cast(g, u, s, "attack", value);
             if ph == Phase::Summon {

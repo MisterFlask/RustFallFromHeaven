@@ -7,6 +7,7 @@ use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
 
+use crate::decision_log as dlog;
 use crate::production::garrison;
 use crate::reach::Reached;
 use crate::view::{attack_power, View};
@@ -468,30 +469,47 @@ pub fn promotion_value(g: &Game, u: UnitId, promo: PromotionType) -> i32 {
         let fit = stat_changes_value(g, u, &info.growth, caster, defender);
         let spell = training.sphere().map_or(0, |rank| crate::magic::promotion_value(g, u, rank).min(150) / 3);
         let variety = ffh_core::rng::Rng::new((unit.ai_birthmark as u32).wrapping_mul(997) ^ (promo.idx() as u32).wrapping_mul(911)).get_i(24, "Training preference");
+        for (name, value) in [("base", 50), ("diversity", diversity), ("unit_stats", fit), ("spells", spell), ("training_preference", variety)] {
+            dlog::term("promotion", name, value);
+        }
         return 50 + diversity + fit + spell + variety;
     }
     let mut v = info.ai_weight;
+    let mut log = dlog::Steps::new("promotion", 0);
+    log.at("ai_weight", v);
     v += stat_changes_value(g, u, &info.stat_changes, caster, defender);
+    log.at("unit_stats", v);
     // A place bonus counts on both the unit's attack and defence in a battle (docs/UNIT_STATS.md):
     // a defender's city defence on its hits back too, an attacker's city attack on the blows it takes.
     v += info.city_defense_percent * if defender { 4 } else { 0 };
+    log.at("city_defense", v);
     v += info.city_attack_percent * if defender { 0 } else { 3 };
+    log.at("city_attack", v);
     v += info.first_strikes_change * 30 + info.chance_first_strikes_change * 15;
+    log.at("first_strikes", v);
     v += info.moves_change * if defender { 5 } else { 60 };
+    log.at("moves", v);
     v += info.withdrawal_change * 2;
+    log.at("withdrawal", v);
     v += info.combat_heal_percent / 2 + info.same_tile_heal_change + info.adjacent_tile_heal_change;
+    log.at("healing", v);
     v += info.damage_type_attack.iter().sum::<i32>() * 4;
+    log.at("damage_types", v);
     // The battle levers (docs/UNIT_ROLES.md): damage against and resistance to unit combats at
     // about a quarter of their percentage (they work against some enemies), armor and pursuit.
     v += (info.damage_vs.iter().sum::<i32>() + info.resist_vs.iter().sum::<i32>()) / 4;
+    log.at("against_unit_types", v);
     v += info.armor * 5 + i32::from(info.armor_piercing) * 10 + i32::from(info.pursuit) * 10;
+    log.at("armor_and_pursuit", v);
     if caster {
         v += info.spell_caster_xp * 3;
     }
+    log.at("caster_experience", v);
     // The spells it opens (magic.rs): a caster's sphere by what it can cast with it.
     if crate::magic::enabled(g, unit.owner) {
         v += crate::magic::promotion_value(g, u, promo);
     }
+    log.at("spells", v);
     v.max(1)
 }
 
@@ -522,14 +540,21 @@ fn stat_changes_value(g: &Game, u: UnitId, changes: &[StatChange; StatType::NUM]
 pub fn best_promotion(g: &Game, u: UnitId) -> Option<PromotionType> {
     let mut best: Option<(PromotionType, i32)> = None;
     let options = if g.unit_uses_training(u) { g.unit_promotion_options(u) } else { g.d.promotions.keys().collect() };
+    let p = g.units[u].owner;
+    dlog::begin(g, p, "promotion", "");
     for promo in options {
         if !g.unit_can_promote(u, Some(promo), None) {
             continue;
         }
+        dlog::open("promotion");
         let v = crate::ext::promotion_value(g, u, promo, promotion_value(g, u, promo)); // civ-mechanics, trait-play, the battle cards (docs/CARDS.md)
+        dlog::option("promotion", "", &g.d.promotions[promo].base.type_, v, dlog::Rate::ONE, "");
         if best.map_or(true, |(_, b)| v > b) {
             best = Some((promo, v));
         }
+    }
+    if let Some((promo, _)) = best {
+        dlog::pick(g, p, "promotion", "", &g.d.promotions[promo].base.type_, "value");
     }
     best.map(|(p, _)| p)
 }
