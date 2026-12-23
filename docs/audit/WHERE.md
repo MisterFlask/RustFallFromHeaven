@@ -25,3 +25,14 @@ Baseline (before any fix): `a4e298d1`.
 - A fourth search by cause found 12 faults (F1954-F1965, round 21) and a fifth 4 (F1966-F1969, round 22). The five searches found 50, 11, 7, 12 and 4.
 - Running: seeds 48-71 once more, on the round 22 build, to compare idle ships, armies and Settlers with the round 14 build.
 - A finding's `status` is `open`, `fixed`, `owner's call`, `refuted`, `unsure`, or `duplicate of`. Only `open` ones wait for a fix.
+
+## Stopped here (2026-12-23, about 17:40 UTC, at the owner's word)
+
+Everything written is on master (`c66f8817a`); no confirmed finding waits for a fix. If the work goes on:
+
+- Read the 24 games of seeds 48-71 on the round 22 build (idle ships 266, idle Settlers 248, casts without effect 46 on the round 14 build). They lie in the container's scratch folder and are lost with it: `tools/audit/usage.py run --first 48 --games 24` plays them again.
+- Not played: the 4 largest stress maps (31 and more players).
+- Not searched: siblings of round 22's causes. No full round has come up empty yet (the last search found 4).
+- Not photographed: the refused Disband button, the Causeway, the unit cards of Evoker and Battlemage, the city defense chip.
+- Seen, not looked into: the panel of Rites of Oghma prints its rule text twice, the second time as a quotation.
+- `docs/audit/OWNER.md` has the decisions that are the owner's.
