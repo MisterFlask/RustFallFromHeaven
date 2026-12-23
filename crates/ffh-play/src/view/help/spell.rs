@@ -791,7 +791,7 @@ mod tests {
             }
         }
         assert!(made >= 12 && summoned >= 6, "{made} conversions, {summoned} permanent summons");
-        assert!(of("SPELL_DOMINATION").contains("[ICON_BULLET]The unit you take cannot move or cast until your next turn"));
+        assert!(of("SPELL_DOMINATION").contains("[ICON_BULLET]The unit you take cannot move or cast on the turn you take it"));
         assert!(of("SPELL_REBUILD_BARNAXUS").contains("[ICON_BULLET]Barnaxus cannot move on the turn he is rebuilt"));
     }
 

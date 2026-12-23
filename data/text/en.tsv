@@ -11592,7 +11592,7 @@ TXT_KEY_SPELL_DISRUPT_HELP	[ICON_BULLET]Only in a city of another team[NEWLINE][
 TXT_KEY_SPELL_DIVINE_RETRIBUTION	Divine Retribution
 TXT_KEY_SPELL_DIVINE_RETRIBUTION_HELP	[ICON_BULLET]Does about 50% holy damage to all demon and undead units in the world, yours included
 TXT_KEY_SPELL_DOMINATION	Domination
-TXT_KEY_SPELL_DOMINATION_HELP	[ICON_BULLET]Attempts to take control of an enemy unit within range[NEWLINE][ICON_BULLET]If the target resists, the caster loses Mind III: it can no longer cast Domination or Confusion[NEWLINE][ICON_BULLET]Cannot target city guards[NEWLINE][ICON_BULLET]The unit you take cannot move or cast until your next turn
+TXT_KEY_SPELL_DOMINATION_HELP	[ICON_BULLET]Attempts to take control of an enemy unit within range[NEWLINE][ICON_BULLET]If the target resists, the caster loses Mind III: it can no longer cast Domination or Confusion[NEWLINE][ICON_BULLET]Cannot target city guards[NEWLINE][ICON_BULLET]The unit you take cannot move or cast on the turn you take it
 TXT_KEY_SPELL_DOMINATION_PEDIA	[TAB]"Come to me......[PARAGRAPH:1]Bring your sword, bring your wife,[PARAGRAPH:1]bring adoration, bring me your life.[PARAGRAPH:1]You are mine, fall in line, [PARAGRAPH:1]only in death will you wake.[PARAGRAPH:1]Cattle and Swine, I will dine[PARAGRAPH:1]on your mind, honey and cake.[PARAGRAPH:1]never to cease, never to end,[PARAGRAPH:1]never to question, always to bend.[PARAGRAPH:1]Come to me...."[PARAGRAPH:2]-Whispers of Mindbender Chlototh the Wicked.
 TXT_KEY_SPELL_DROP_CROWN_OF_AKHARIEN	Drop Crown of Akharien
 TXT_KEY_SPELL_DROP_DRAGONS_HORDE	Drop The Dragon's Hoard
