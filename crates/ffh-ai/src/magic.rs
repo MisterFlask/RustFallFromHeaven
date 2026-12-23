@@ -1725,11 +1725,16 @@ pub fn sheltered(g: &Game, v: &View, u: UnitId, q: PlotIdx) -> bool {
 }
 
 /// Where caster `u` heading for `q` goes this turn when it is a caster of the school (its player's spellcasting is this AI's): the
-/// [`sheltered`] plot it can reach this turn that is nearest `q` (here when none is nearer);
+/// plot where its way there ends today when that is [`sheltered`] (a way round a mountain first leads
+/// away from `q`), else the sheltered plot it can reach this turn that is nearest `q` (here when none is nearer);
 /// `None` when it can reach none (it falls back to [`study_city`]).
 pub fn safe_step(g: &Game, v: &mut View, u: UnitId, q: PlotIdx) -> Option<PlotIdx> {
     let (qx, qy) = g.map.xy(q);
     let here = g.unit_plot(u);
+    let on_the_way = g.units[u].group.and_then(|grp| g.group_find_path(grp, here, q, MOVE_IGNORE_DANGER)).and_then(|path| path.end_turn_plot);
+    if let Some(e) = on_the_way.filter(|&e| e != here && sheltered(g, v, u, e)) {
+        return Some(e);
+    }
     // A budget of 0 turns: the plots it can enter with the moves it has left this turn.
     let reach = v.flood.run(g, u, 0, false);
     let mut best: Option<(i32, i32, PlotIdx)> = None;

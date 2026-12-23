@@ -29,7 +29,7 @@ use ffh_core::ids::*;
 use ffh_data::*;
 
 use crate::decision_log as dlog;
-use crate::units::{alive, hold, move_to, nearest_city, push, route_flags, skip};
+use crate::units::{alive, hold, move_to, nearest_city, push, route_flags, skip, walk_to_a_city};
 use crate::view::View;
 
 /// FfH `CvGameUtils.canBuild` for AI players: false = the AI must not use this build here.
@@ -396,6 +396,12 @@ fn build_value(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build: BuildType,
     }
 }
 
+/// Whether the plot has an improvement a worker would undo work by replacing: not City Ruins, which
+/// nobody built and which give nothing.
+pub(crate) fn improved(g: &Game, q: PlotIdx) -> bool {
+    g.map.plots[q].improvement_type.is_some_and(|i| i.idx() as i32 != g.d.defines.ruins_improvement)
+}
+
 /// [`build_value`] of an improvement, derived from the rules (docs/AI_ARCHITECTURE.md, section
 /// 5.3; Phase 4b, workers; docs/AI_LOG.md, "Worker jobs by what the citizens work"): what the
 /// plot's working city of ours works with the improvement over what it works without it, over the
@@ -408,7 +414,8 @@ fn build_value(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build: BuildType,
 /// (`valuation::building_to_worker_points`). Nothing for a plot no citizen of ours would work
 /// within the horizon. A resource it connects adds its value (a judgment: the resource's worth to
 /// the empire) once its trade technology makes it count; an improvement that connects a resource is
-/// never replaced by one that does not, nor any improvement for less than 60.
+/// never replaced by one that does not, nor any improvement for less than 60 (City Ruins are no
+/// improvement, [`improved`]: a ruined tile is built on as a bare one).
 #[allow(clippy::too_many_arguments)]
 fn improvement_value(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build: BuildType, imp: ImprovementType, start: i32, cx: &mut ValueCx) -> i32 {
     let d = g.d;
@@ -457,7 +464,7 @@ fn improvement_value(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build: Buil
             return 0;
         }
     }
-    if value <= 0 || pl.improvement_type.is_some() && value < 60 {
+    if value <= 0 || improved(g, plot) && value < 60 {
         log.at("too_little_to_replace", 0);
         return 0; // do not churn improvements
     }
@@ -702,8 +709,12 @@ pub fn worker_with(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, sea: boo
         crate::trace!(g, p, "worker {:?} at {:?}: nothing to build ({} plots in reach)", u, g.map.xy(here), reach_len);
         // Nothing to do: wait in a city.
         if g.map.plots[here].plot_city.is_none() {
-            if let Some(c) = nearest_city(g, p, here) {
-                move_to(g, grp, g.city_plot(c), 0);
+            if sea {
+                if let Some(c) = nearest_city(g, p, here) {
+                    move_to(g, grp, g.city_plot(c), 0);
+                }
+            } else {
+                walk_to_a_city(g, grp, here);
             }
         }
         if alive(g, grp) && g.group_ready_to_move(grp, true) {
@@ -1044,6 +1055,36 @@ mod tests {
         g.plot_set_improvement_type(q, Some(d.t::<ImprovementType>("IMPROVEMENT_TRADING_POST")));
         assert_eq!(g.map.plots[q].owner, Some(P0));
         assert_eq!(worth(&g), 0);
+    }
+
+    /// City Ruins are no improvement: an improvement worth too little to replace another is worth as
+    /// much on a ruined tile as on a bare one, and a worked ruin asks for a worker like a bare tile.
+    #[test]
+    fn a_ruined_tile_is_built_on_as_a_bare_one() {
+        let (mut g, c) = game();
+        let d = g.d;
+        let ruins = d.t::<ImprovementType>("IMPROVEMENT_CITY_RUINS");
+        let worth = |g: &Game, q: PlotIdx, b: BuildType| build_worth(g, &View::new(g, P0), P0, q, b);
+        let (cottage, farm) = (d.t::<BuildType>("BUILD_COTTAGE"), d.t::<BuildType>("BUILD_FARM"));
+        let plots: Vec<PlotIdx> = (0..NUM_CITY_PLOTS).filter(|&i| i != CITY_HOME_PLOT).filter_map(|i| g.city_index_plot(c, i)).filter(|&q| g.map.plots[q].owner == Some(P0)).collect();
+        let small = plots
+            .iter()
+            .flat_map(|&q| [(q, cottage, "IMPROVEMENT_FARM"), (q, farm, "IMPROVEMENT_COTTAGE")])
+            .map(|(q, b, other)| (q, b, other, worth(&g, q, b)))
+            .find(|t| (1..60).contains(&t.3));
+        let (q, build, other, bare) = small.expect("an improvement of little worth");
+        g.plot_set_improvement_type(q, Some(ruins));
+        assert_eq!(g.map.plots[q].owner, Some(P0));
+        assert_eq!(worth(&g, q, build), bare, "on the ruins");
+        g.plot_set_improvement_type(q, Some(d.t::<ImprovementType>(other)));
+        assert_eq!(worth(&g, q, build), 0, "a real improvement stays");
+        g.plot_set_improvement_type(q, None);
+
+        let land = prod::Land::at(&g, P0, g.city_plot(c));
+        let demand = prod::unimproved_worked_plots(&g, P0, &land);
+        let worked = (0..NUM_CITY_PLOTS).filter(|&i| i != CITY_HOME_PLOT && g.cities[c].working_plot[i]).find_map(|i| g.city_index_plot(c, i)).expect("a worked tile");
+        g.plot_set_improvement_type(worked, Some(ruins));
+        assert_eq!(prod::unimproved_worked_plots(&g, P0, &land), demand);
     }
 
     /// A forest's health keeps it from the axe in a city at its health cap, unless the city's

@@ -206,7 +206,7 @@ pub fn build_value(g: &Game, p: PlayerId, plot: PlotIdx, imp: ImprovementType) -
     if info.canal || info.land_bridge {
         // One makes the link, and it yields nothing: not over a working improvement or a resource.
         let known = g.plot_get_bonus_type(plot, Some(g.players[p].team));
-        if g.map.plots[plot].improvement_type.is_some() || known.is_some() || near_another() {
+        if crate::workers::improved(g, plot) || known.is_some() || near_another() {
             return Some(0);
         }
     }
@@ -240,7 +240,7 @@ pub fn build_value(g: &Game, p: PlayerId, plot: PlotIdx, imp: ImprovementType) -
     if info.requires_route && info.city_heal_tech.is_some() {
         // A roadside shrine on a plot no city works, not near another one.
         let pl = &g.map.plots[plot];
-        if pl.route_type.is_none() || pl.improvement_type.is_some() || g.plot_is_being_worked(plot) || pl.bonus_type.is_some() {
+        if pl.route_type.is_none() || crate::workers::improved(g, plot) || g.plot_is_being_worked(plot) || pl.bonus_type.is_some() {
             return Some(0);
         }
         if near_another() {

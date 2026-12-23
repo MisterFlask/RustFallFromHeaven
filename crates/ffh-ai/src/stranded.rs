@@ -155,18 +155,13 @@ pub(crate) fn stranded_at(g: &Game, v: &View, q: PlotIdx) -> bool {
     !has_city_on(g, p, area) && !war_target_on(g, v, area)
 }
 
-/// Is `t` a transport of ours (`p`'s) not on a settler's errand?
-fn our_transport(g: &Game, p: PlayerId, t: UnitId) -> bool {
-    g.units[t].owner == p && crate::naval::is_transport_type(&g.d.units[g.units[t].unit_type]) && !g.unit_get_cargo_units(t).iter().any(|&c| g.d.units[g.units[c].unit_type].found)
-}
-
-/// Board a transport of ours: one on the group's own plot (a city) takes every unit it has room
+/// Board a transport of ours (`naval::takes_army`): one on the group's own plot (a city) takes every unit it has room
 /// for (as an army boards in port, `naval::board`); else the stack steps onto one on a water plot
 /// next to it (in our range: units the ship has no room for are left in boats there, and go home
 /// in boats, `naval::in_boats`). True if it did.
 fn board(g: &mut Game, grp: GroupId, u: UnitId, here: PlotIdx, why: &'static str) -> bool {
     let p = g.units[u].owner;
-    if let Some(t) = g.map.plots[here].units.iter().copied().find(|&t| our_transport(g, p, t) && g.unit_can_load_unit(u, t, here)) {
+    if let Some(t) = g.map.plots[here].units.iter().copied().find(|&t| crate::naval::takes_army(g, p, t) && g.unit_can_load_unit(u, t, here)) {
         crate::trace!(g, p, "army {:?} ({} units) boards a ship at {:?} ({})", grp, g.groups[grp].units.len(), g.map.xy(here), why);
         g.tel_decision(p, "stranded", "pickup_board", why, 1, String::new);
         for o in g.groups[grp].units.clone() {
@@ -182,7 +177,7 @@ fn board(g: &mut Game, grp: GroupId, u: UnitId, here: PlotIdx, why: &'static str
     let (x, y) = g.map.xy(here);
     let next = (0..DirectionType::NUM)
         .filter_map(|d| g.plot_direction(x, y, DirectionType::from_usize(d)))
-        .find(|&q| g.plot_is_water(q) && g.map.plots[q].units.iter().any(|&t| our_transport(g, p, t)) && g.unit_can_move_into(u, q, false, false, false));
+        .find(|&q| g.plot_is_water(q) && g.map.plots[q].units.iter().any(|&t| crate::naval::takes_army(g, p, t)) && g.unit_can_move_into(u, q, false, false, false));
     let Some(q) = next else { return false };
     crate::trace!(g, p, "army {:?} ({} units) boards a ship at {:?} from {:?} ({})", grp, g.groups[grp].units.len(), g.map.xy(q), g.map.xy(here), why);
     g.tel_decision(p, "stranded", "pickup_board", why, 1, String::new);
@@ -198,7 +193,8 @@ fn board(g: &mut Game, grp: GroupId, u: UnitId, here: PlotIdx, why: &'static str
 /// of the seas our ports are on (`seas`), that the army may enter and so may our ships: the rules let
 /// a ship into a friendly city only (`plot_is_friendly_city`: open borders or a vassal), while a land
 /// unit at peace with the barbarians walks into their cities.
-/// (Not a coast plot: an AI's land unit cannot step onto a ship at sea, `board`.)
+/// (Not an open coast: no transport is sent to fetch an army there, though one with a ship of ours
+/// beside it steps aboard from the shore, `board`.)
 fn pickup_point(g: &Game, u: UnitId, q: PlotIdx, seas: &[AreaId]) -> bool {
     let Some(c) = g.map.plots[q].plot_city.filter(|&c| g.cities.contains(c)) else { return false };
     let (cx, cy) = (g.cities[c].x, g.cities[c].y);

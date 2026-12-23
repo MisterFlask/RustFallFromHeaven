@@ -198,7 +198,11 @@ impl Game {
         self.players[p].world_spell_casts += 1;
         let turn = self.game_turn();
         self.log.msg(turn, Some(p), || format!("World spell: {}", d.text.name(&d.spells[spell].base.description)));
-        place(self, p, target)
+        let placed = place(self, p, target);
+        if placed {
+            self.tel_placed(p, spell);
+        }
+        placed
     }
 }
 

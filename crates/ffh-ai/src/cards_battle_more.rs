@@ -3,7 +3,7 @@
 //! Witch-Hunter, the Gryphon Riders and the Automatons as attackers; the Cairn Golem as a defender
 //! too) and takes its promotions by their `ai_weight`. Here:
 //!
-//! - **Training** ([`turn`]): at war or planning one, one order a turn for the unit that answers
+//! - **Training** ([`turn`]): at war or planning one, one order a turn (`cards_battle_magic::order_unit`) for the unit that answers
 //!   the enemy: War Drummers against an enemy with Fear units, Witch-Hunters and Runeguards against
 //!   an enemy with casters, Dawnbringers against demons, the undead or invisible units, the Bastion
 //!   for the main army, two Gryphon Riders against an enemy with a back line (casters, archers,
@@ -27,7 +27,6 @@ use ffh_core::ids::*;
 use ffh_core::structs::SpellTarget;
 use ffh_data::*;
 
-use crate::production::Choice;
 use crate::units::move_to;
 use crate::view::View;
 
@@ -187,9 +186,10 @@ fn train(g: &mut Game, p: PlayerId) {
             continue;
         }
         let ai = d.units[t].default_unit_ai_type.unwrap_or(UnitAIType::UNITAI_ATTACK);
-        if let Some(c) = best_city(g, p, |c| near(g, c, t) && g.city_can_train(c, t, false, false, false, false) && g.city_production_unit(c).is_none()) {
-            crate::production::push(g, c, Choice::Train(t, ai), crate::production_alloc::Writer::CardUnits);
-            return;
+        if let Some(c) = best_city(g, p, |c| near(g, c, t) && crate::cards_battle_magic::takes_unit(g, c, t)) {
+            if crate::cards_battle_magic::order_unit(g, c, t, ai) {
+                return;
+            }
         }
     }
 }
@@ -478,6 +478,46 @@ mod tests {
         turn(&mut g, &v);
         let ordered = |g: &Game, c: CityId| g.cities[c].order_queue.iter().any(|o| o.order_type == OrderType::ORDER_TRAIN && o.data1 == bastion.i());
         assert!(ordered(&g, best) && !ordered(&g, slow));
+    }
+
+    /// In a governed city a card's unit is an empire order, ahead of the empire orders placed later: the
+    /// Lutist (cards_battle_magic.rs), the War Drummer, and the Dawnbringer, a city defender by its unit
+    /// AI. A city whose garrison is missing trains its defender first.
+    #[test]
+    fn a_governed_city_trains_a_cards_unit_before_later_empire_orders() {
+        for (card, name) in [("TECH_CARD_LULLABY_OF_CERIDWEN", "UNIT_LUTIST"), ("TECH_CARD_WAR_DRUMS", "UNIT_WAR_DRUMMER"), ("TECH_CARD_LANTERN_OF_LUGUS", "UNIT_DAWNBRINGER")] {
+            let (mut g, c, _) = front();
+            let (p0, p1) = (PlayerId(0), PlayerId(1));
+            let d = g.d;
+            g.team_set_has_tech(g.players[p0].team, d.t::<TechType>(card), true, None, false, false);
+            crate::testkit::remove_guards(&mut g);
+            let civic = d.t::<CivicType>("CIVIC_ARISTOCRACY");
+            g.player_set_civics(p0, d.civics[civic].civic_option_type.expect("a civic option"), Some(civic));
+            assert!(g.city_is_governed(c));
+            // Undead that spread fear, far from the city.
+            let warrior = d.t::<UnitType>("UNIT_WARRIOR");
+            for _ in 0..2 {
+                let u = g.player_init_unit(p1, warrior, 17, 3, Some(UnitAIType::UNITAI_ATTACK), None);
+                g.unit_set_has_promotion(u, d.t::<PromotionType>("PROMOTION_UNDEAD"), true);
+                g.unit_change_fear(u, 1);
+            }
+            let unit = d.t::<UnitType>(name);
+            let order = |g: &mut Game| {
+                g.city_clear_order_queue(c);
+                let v = View::new(g, p0);
+                turn(g, &v);
+                crate::cards_battle_magic::turn(g, &v);
+                g.cities[c].order_queue.iter().any(|o| o.order_type == OrderType::ORDER_TRAIN && o.data1 == unit.i())
+            };
+            assert!(!order(&mut g), "{name}: the garrison first");
+            for _ in 0..2 {
+                g.player_init_unit(p0, warrior, 8, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+            }
+            assert!(order(&mut g), "{name}");
+            assert!(g.city_push_empire_order(p0, c, OrderType::ORDER_TRAIN, warrior.i(), UnitAIType::UNITAI_ATTACK.i()).is_ok());
+            let first = &g.cities[c].order_queue[0];
+            assert!(first.empire && first.data1 == unit.i(), "{name} waits behind a later empire order");
+        }
     }
 
     /// The Wood Golem needs the Luchuirp's own Training Yard: it counts for a Gilded Legion only in a

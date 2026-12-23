@@ -23,7 +23,7 @@
 //!   ([`crate::combat_sim::guard_bombard`]). The same simulation, in the rules'
 //!   group-attack order, decides every field attack (`military::field_go`).
 //! - **Phases** ([`Phase`]): while the committed force falls short, stacks gather in the rally
-//!   city (our city nearest the target; against barbarians they stay where they are) and
+//!   city (our city nearest the target that they have a way to, [`rally_city`]; against barbarians they stay where they are) and
 //!   production builds what is missing ([`army_choice`]); once it covers the city, stacks march
 //!   to an assembly plot two plots out (the best defensive ground), one turn at a time, step
 //!   next to the city together from there when the force there covers it, and strike when the
@@ -575,7 +575,6 @@ fn build_op(g: &Game, v: &mut View, cand: Cand, need: i32, groups: Vec<(i32, Gro
     let team = v.team;
     let tp = cand.plot;
     let (tx, ty) = g.map.xy(tp);
-    let area = g.map.plots[tp].area;
     let owner_team = g.players[g.cities[cand.city].owner].team;
     let at_war = g.at_war(team, owner_team);
     if groups.is_empty() {
@@ -773,8 +772,8 @@ fn build_op(g: &Game, v: &mut View, cand: Cand, need: i32, groups: Vec<(i32, Gro
         // The rules' forecast of the same ring (`forecast.rs`), recorded beside it.
         crate::predict::city2(g, Some(&v.forecasts), "assault2", p, cand.city, &adj, ASSAULT_HORIZON, strike_now);
     }
-    let rally = g.players[p].cities.iter().copied().filter(|&c| g.map.plots[g.city_plot(c)].area == area).min_by_key(|&c| (g.plot_distance(tx, ty, g.cities[c].x, g.cities[c].y), c)).map(|c| g.city_plot(c));
     let reference = committed.iter().find_map(|&grp| g.group_get_head_unit(grp));
+    let rally = rally_city(g, p, tp, reference);
     let assembly = reference.and_then(|r| assembly_plot(g, v, r, tp, rally));
     let staging = reference.and_then(|r| staging_plot(g, r, tp, assembly));
     crate::trace!(
@@ -800,6 +799,26 @@ fn build_op(g: &Game, v: &mut View, cand: Cand, need: i32, groups: Vec<(i32, Gro
     );
     let probe = phase == Phase::Strike && !ok_adj;
     Some(Op { city: cand.city, plot: tp, civ: cand.civ, phase, groups: committed, rally, assembly, staging, struck: false, at_war, need, have: all.len() as i32, probe })
+}
+
+/// Cities without a way to them [`rally_city`] passes over before it gives up.
+const REFUSED_RALLIES: usize = 8;
+
+/// The rally city of an operation against `tp`: our city nearest it on its landmass that `reference`
+/// (the head of the first stack committed) has a way to; the nearest with no stack. None without one:
+/// a stack sent to a city beyond closed borders would stand at them.
+fn rally_city(g: &Game, p: PlayerId, tp: PlotIdx, reference: Option<UnitId>) -> Option<PlotIdx> {
+    let (tx, ty) = g.map.xy(tp);
+    let area = g.map.plots[tp].area;
+    let mut cities: Vec<(i32, CityId)> =
+        g.players[p].cities.iter().filter(|&&c| g.map.plots[g.city_plot(c)].area == area).map(|&c| (g.plot_distance(tx, ty, g.cities[c].x, g.cities[c].y), c)).collect();
+    cities.sort();
+    let stack = reference.and_then(|r| Some((g.units[r].group?, g.unit_plot(r))));
+    cities
+        .into_iter()
+        .take(REFUSED_RALLIES)
+        .map(|(_, c)| g.city_plot(c))
+        .find(|&q| stack.map_or(true, |(grp, here)| q == here || g.group_find_path(grp, here, q, MOVE_IGNORE_DANGER).is_some()))
 }
 
 /// The plot two plots from the target where the stacks gather: land we can enter, no enemy
@@ -1835,6 +1854,24 @@ mod tests {
         assert_eq!(g.group_plot(grp), Some(from), "the campaign's direct mission path must not bypass investment");
         assert!(g.city_is_invested(city));
         assert_eq!(tagged(&g, grp), Some(tp), "holding keeps the operation's target");
+    }
+
+    /// The rally city is the one nearest the target that the stacks have a way to: not one beyond a
+    /// neighbour's closed borders.
+    #[test]
+    fn the_rally_city_is_one_the_stacks_can_walk_to() {
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        for open in [true, false] {
+            let mut g = crate::testkit::one_landmass_game_with(41, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+            let far = g.player_init_city(us, 3, 5, true, true);
+            let near = g.player_init_city(us, 12, 5, true, true);
+            crate::testkit::foreign_strip(&mut g, us, them, 10, open);
+            let u = g.player_init_unit(us, g.d.t::<UnitType>("UNIT_AXEMAN"), 7, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            let tp = g.map.plot_xy(16, 5).unwrap();
+            let city = if open { near } else { far };
+            assert_eq!(rally_city(&g, us, tp, Some(u)), Some(g.city_plot(city)), "open borders: {open}");
+            assert_eq!(rally_city(&g, us, tp, None), Some(g.city_plot(near)), "with no stack, the nearest");
+        }
     }
 
     /// A skeleton in a strike attacks before the Champions, though they would take the city on

@@ -1347,6 +1347,28 @@ impl Game {
         });
     }
 
+    /// Player `p` placed world spell `spell` (`Game::player_place`: Wellspring), which no unit casts:
+    /// a cast with a lasting effect.
+    pub(crate) fn tel_placed(&self, p: PlayerId, spell: SpellType) {
+        if !self.telemetry.on() {
+            return;
+        }
+        let turn = self.game_turn();
+        let at_war = self.team_get_at_war_count(self.players[p].team, true) > 0;
+        let spell_name = self.d.spells[spell].base.type_.as_str();
+        self.telemetry.with(|t| {
+            let s = t.spells.entry((p, spell)).or_default();
+            s.casts += 1;
+            s.first_cast.get_or_insert(turn);
+            s.last_cast = Some(turn);
+            s.by_century[(turn.max(0) / 100).min(7) as usize] += 1;
+            *s.reasons.entry("placed".to_string()).or_insert(0) += 1;
+            s.at_war += at_war as i64;
+            t.event(|| ev(turn, "cast", p).s("spell", spell_name).b("war", at_war).s("reason", "placed").i("value", 0).end());
+            t.event(|| ev(turn, "cast_state", p).s("spell", spell_name).end());
+        });
+    }
+
     fn tel_spell_candidates(&self) -> Vec<Vec<(SpellType, bool)>> {
         let d = self.d;
         d.units

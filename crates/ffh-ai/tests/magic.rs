@@ -380,6 +380,23 @@ fn an_apprentice_stays_home_and_casters_step_only_beside_our_units() {
     assert_eq!(magic::safe_step(&g, &mut v, mage, east), Some(next), "the Mage steps beside the Axeman");
 }
 
+/// A caster whose way leads round a mountain range follows it, though it first leads away.
+#[test]
+fn a_caster_goes_round_a_mountain_range() {
+    let d = ffh_data::global();
+    let mut g = one_landmass_game(17);
+    let us = PlayerId(0);
+    g.player_found(us, 4, 5);
+    for y in 3..=7 {
+        let q = g.map.plot_xy(10, y).unwrap();
+        g.plot_set_plot_type(q, PlotType::PLOT_PEAK, false);
+    }
+    let mage = g.player_init_unit(us, d.t::<UnitType>("UNIT_MAGE"), 9, 5, Some(UnitAIType::UNITAI_MAGE), None);
+    let goal = g.map.plot_xy(13, 4).unwrap();
+    let step = magic::safe_step(&g, &mut View::new(&g, us), mage, goal).expect("nothing threatens it");
+    assert!(g.map.xy(step).1 > 5, "towards the gap at (10, 8), not {:?}", g.map.xy(step));
+}
+
 #[test]
 fn a_fireball_does_nothing_to_a_fire_elemental() {
     let d = ffh_data::global();

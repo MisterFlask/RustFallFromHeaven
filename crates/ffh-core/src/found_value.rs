@@ -12,7 +12,8 @@
 //! C++ `AI_isPlotCitySite`/`AI_getNumCitySites`/`AI_getCitySite` read the AI's cached city-site
 //! list (`m_aiAICitySites`, filled by `AI_updateCitySites` for non-barbarian AI players). Rules
 //! callers (barbarians, starting locations) never see a non-empty list, so the list is an
-//! explicit `city_sites` argument: rules code passes `&[]`, the new AI passes its own sites.
+//! explicit `city_sites` argument: rules code passes `&[]`, and so does the new AI,
+//! which spaces its sites itself (`crates/ffh-ai/src/sites.rs`).
 //!
 //! `AI_bonusVal` default argument: `CvPlayerAI.h` declares `iChange = 1` while the `CvPlayer`
 //! virtual declares `iChange = 0`. C++ picks the default from the static type of the call, and

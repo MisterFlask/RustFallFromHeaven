@@ -115,7 +115,7 @@ pub fn build_value(g: &Game, p: PlayerId, plot: PlotIdx, build: BuildType) -> Op
         return None;
     }
     let pl = &g.map.plots[plot];
-    if pl.owner != Some(p) || pl.improvement_type.is_some() || pl.bonus_type.is_some() || pl.plot_city.is_some() {
+    if pl.owner != Some(p) || crate::workers::improved(g, plot) || pl.bonus_type.is_some() || pl.plot_city.is_some() {
         return Some(0);
     }
     let team = g.players[p].team;

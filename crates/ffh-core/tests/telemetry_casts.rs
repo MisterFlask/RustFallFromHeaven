@@ -34,6 +34,13 @@ impl Events {
         text.lines().filter(|l| l.contains("\"e\":\"cast_state\"") && l.contains(&name)).count()
     }
 
+    /// The `cast` lines of `spell` so far.
+    fn casts(&self, spell: &str) -> Vec<String> {
+        let text = String::from_utf8(self.0.lock().unwrap().clone()).unwrap();
+        let name = format!("\"{spell}\"");
+        text.lines().filter(|l| l.contains("\"e\":\"cast\"") && l.contains(&name)).map(str::to_string).collect()
+    }
+
     /// The `trained` lines so far.
     fn trained(&self) -> Vec<String> {
         let text = String::from_utf8(self.0.lock().unwrap().clone()).unwrap();
@@ -127,6 +134,41 @@ fn cleaning_the_hell_counter_is_seen() {
     g.unit_cast(caster, spell);
     assert_eq!((g.map.plots[at].plot_counter, g.map.plots[at].terrain_type), (0, Some(tundra)));
     assert_eq!(events.cast_states("SPELL_SANCTIFY"), 1);
+}
+
+/// A world spell the player places, no unit casting it, is a cast too (the entity audit, F1915): the
+/// audit's reports called the Wellspring never used.
+#[test]
+fn a_placed_world_spell_is_a_cast() {
+    let d = ffh_data::global();
+    let mut setup = GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 5);
+    let civ = d.t::<CivilizationType>("CIVILIZATION_AMURITES");
+    setup.players[0].civ = Some(civ);
+    setup.players[0].leader = d.leader_heads.keys().find(|&l| d.civilizations[civ].leaders[l]);
+    let mut g = Game::new(d, setup);
+    let events = Events::default();
+    g.telemetry = Telemetry::new(Some(Box::new(events.clone())));
+    g.game_init();
+    // A bare plot of ours to place it on.
+    let at = g
+        .map
+        .plot_ids()
+        .find(|&q| !g.map.plots[q].sea_ice && !g.plot_is_water(q) && !g.plot_is_peak(q) && g.map.plots[q].units.is_empty())
+        .expect("an empty land plot");
+    g.plot_set_improvement_type(at, None);
+    g.plot_set_bonus_type(at, None);
+    g.plot_set_owner(at, Some(US), false, false);
+    g.player_grant_world_ritual_pending(US).expect("the Amurites' ritual");
+    let spell = d.t::<SpellType>("SPELL_WELLSPRING");
+    let target = g.player_place_targets(US, spell).into_iter().next().expect("a target");
+    assert!(events.casts("SPELL_WELLSPRING").is_empty());
+    assert!(g.player_place(US, spell, target));
+    let casts = events.casts("SPELL_WELLSPRING");
+    assert_eq!(casts.len(), 1);
+    assert!(casts[0].contains("\"reason\":\"placed\""), "{}", casts[0]);
+    assert_eq!(events.cast_states("SPELL_WELLSPRING"), 1, "the node is its effect");
+    assert!(!g.player_place(US, spell, target), "no charge left");
+    assert_eq!(events.casts("SPELL_WELLSPRING").len(), 1, "a refused placement is no cast");
 }
 
 #[test]

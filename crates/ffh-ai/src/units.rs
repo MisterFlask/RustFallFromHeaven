@@ -99,6 +99,34 @@ pub(crate) fn first_with_a_way<T>(g: &Game, grp: GroupId, ranked: Vec<(PlotIdx, 
     })
 }
 
+/// Group `grp`, with nothing else to do at `here`, walks to the nearest city of ours (by plot
+/// distance, of the nearest [`REFUSED_GOALS`]) that it has a way to: by [`route_flags`]'s way, else
+/// any the rules allow (a stack deep in an enemy's land walks home through it). With none, home in
+/// boats (`naval::walk_home_in_boats`; not a human's automated unit). False when it stands in a city
+/// of ours or has no way: the caller holds.
+pub(crate) fn walk_to_a_city(g: &mut Game, grp: GroupId, here: PlotIdx) -> bool {
+    let p = g.groups[grp].owner;
+    if g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p) {
+        return false;
+    }
+    let (x, y) = g.map.xy(here);
+    let mut cities: Vec<(i32, CityId)> = g.players[p].cities.iter().map(|&c| (g.plot_distance(x, y, g.cities[c].x, g.cities[c].y), c)).collect();
+    cities.sort();
+    // (One search for a city without a way: the widest first.)
+    let at: &Game = g;
+    let way = cities.iter().take(REFUSED_GOALS).map(|&(_, c)| at.city_plot(c)).find_map(|q| {
+        at.group_find_path(grp, here, q, MOVE_IGNORE_DANGER)?;
+        Some((q, route_flags(at, grp, q).unwrap_or(0)))
+    });
+    match way {
+        Some((q, flags)) => {
+            move_to(g, grp, q, flags);
+            true
+        }
+        None => !g.players[p].human && !g.player_is_barbarian(p) && crate::naval::walk_home_in_boats(g, grp, here),
+    }
+}
+
 pub fn skip(g: &mut Game, grp: GroupId) {
     push(g, grp, MissionType::MISSION_SKIP, -1, -1, 0, false);
 }
@@ -807,14 +835,10 @@ fn garrison_unit(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
             }
         }
         None => {
-            if g.map.plots[here].plot_city.is_some() {
-                hold(g, grp);
-            } else if let Some(c) = nearest_city(g, p, here) {
-                move_to(g, grp, g.city_plot(c), 0);
-                if alive(g, grp) && g.group_ready_to_move(grp, false) {
-                    hold(g, grp);
-                }
-            } else {
+            if g.map.plots[here].plot_city.is_none() {
+                walk_to_a_city(g, grp, here);
+            }
+            if alive(g, grp) && g.group_ready_to_move(grp, false) {
                 hold(g, grp);
             }
         }
@@ -954,7 +978,7 @@ fn explore(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
             // One turn at a time, ending where no enemy we see can reach: a multi-turn move gets
             // no orders until it ends, and explorers walked on into the animals the first steps
             // revealed (nearly every scout died, most a few turns out).
-            let step = safe_step(g, v, u, plot);
+            let step = safe_step(g, v, grp, u, plot);
             move_to(g, grp, step, 0);
             if alive(g, grp) && !g.groups[grp].mission_queue.is_empty() && !g.group_ready_to_move(grp, false) {
                 g.group_clear_mission_queue(grp);
@@ -968,9 +992,7 @@ fn explore(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
             // rather than become an army unit (production would only train another explorer).
             let here = g.unit_plot(u);
             if g.map.plots[here].plot_city.is_none() {
-                if let Some(c) = nearest_city(g, v.p, here) {
-                    move_to(g, grp, g.city_plot(c), 0);
-                }
+                walk_to_a_city(g, grp, here);
             }
             if alive(g, grp) && g.group_ready_to_move(grp, false) {
                 hold(g, grp);
@@ -986,19 +1008,28 @@ fn explore(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     }
 }
 
-/// Where an explorer bound for `target` ends this turn: the target if it gets there today,
-/// else the plot it reaches today that no enemy we see can reach, nearest the target (more
-/// unrevealed plots around it first on a tie); the target itself when every such plot is unsafe.
-fn safe_step(g: &Game, v: &mut View, u: UnitId, target: PlotIdx) -> PlotIdx {
+/// Where an explorer bound for `target` ends this turn: the target if it gets there today, else
+/// where the way there ends today when no enemy we see can reach that plot (a way round a bay or a
+/// mountain first leads away from the target), else the plot it reaches today that no enemy we see
+/// can reach, nearest the target (more unrevealed plots around it first on a tie); the target itself
+/// when every such plot is unsafe.
+fn safe_step(g: &Game, v: &mut View, grp: GroupId, u: UnitId, target: PlotIdx) -> PlotIdx {
     let team = v.team;
     let (tx, ty) = g.map.xy(target);
     let reach = v.flood.run(g, u, 0, false);
     if reach.iter().any(|r| r.plot == target) {
         return target;
     }
+    let p = v.p;
+    let unsafe_end = |v: &View, q: PlotIdx| v.danger_at(q) > 0 || g.map.plots[q].plot_city.is_some_and(|c| g.cities[c].owner != p);
+    let here = g.unit_plot(u);
+    let on_the_way = g.group_find_path(grp, here, target, MOVE_IGNORE_DANGER).and_then(|path| path.end_turn_plot);
+    if let Some(e) = on_the_way.filter(|&e| e != here && !unsafe_end(v, e)) {
+        return e;
+    }
     let mut best: Option<((i32, i32, PlotIdx), PlotIdx)> = None;
     for r in &reach {
-        if v.danger_at(r.plot) > 0 || g.map.plots[r.plot].plot_city.is_some_and(|c| g.cities[c].owner != v.p) {
+        if unsafe_end(v, r.plot) {
             continue;
         }
         let (x, y) = g.map.xy(r.plot);
@@ -1027,12 +1058,17 @@ pub(crate) fn home_unexplored(g: &Game, p: PlayerId) -> bool {
     unknown * 5 > g.map.areas[a].num_tiles && unknown > 20
 }
 
+/// How near an unrevealed goal without a way another unrevealed one, no fewer turns away, is taken to
+/// have none either.
+const REFUSED_NEAR: i32 = 3;
+
 /// The land explorer's next goal: the reachable plot (8 turns) that reveals the most unrevealed
-/// plots or a goody hut, per turn of travel, away from danger and other explorers' goals.
+/// plots or a goody hut, per turn of travel, away from danger and other explorers' goals, and to
+/// which the rules find a way (the flood also crosses unrevealed land behind closed borders).
 pub(crate) fn explore_target(g: &Game, v: &mut View, u: UnitId) -> Option<PlotIdx> {
     let team = v.team;
     let reach = v.flood.run(g, u, 8, false);
-    let mut best: Option<(PlotIdx, i32)> = None;
+    let mut goals: Vec<(i32, Reached)> = Vec::new();
     for r in &reach {
         if r.turns == 0 && r.plot == g.unit_plot(u) {
             continue;
@@ -1055,12 +1091,34 @@ pub(crate) fn explore_target(g: &Game, v: &mut View, u: UnitId) -> Option<PlotId
         if unrevealed == 0 && goody == 0 {
             continue;
         }
-        let score = (unrevealed * 10 + goody * 10) * 10 / (r.turns + 1);
-        if best.map_or(true, |(_, s)| score > s) {
-            best = Some((r.plot, score));
+        goals.push(((unrevealed * 10 + goody * 10) * 10 / (r.turns + 1), *r));
+    }
+    // Best score first; ties: the reach order (stable sort).
+    goals.sort_by_key(|&(score, _)| std::cmp::Reverse(score));
+    let grp = g.units[u].group?;
+    let here = g.unit_plot(u);
+    // (The best goals lie side by side in the unrevealed land, often all behind one closed border:
+    // those around one without a way are not searched for again. Revealed ones are: the plots on our
+    // side of that border lie beside them and have a way.)
+    let mut refused: Vec<Reached> = Vec::new();
+    for (_, r) in goals {
+        let (x, y) = g.map.xy(r.plot);
+        let near_refused = |q: &Reached| {
+            let (qx, qy) = g.map.xy(q.plot);
+            q.turns <= r.turns && g.plot_distance(x, y, qx, qy) <= REFUSED_NEAR
+        };
+        let revealed = g.map.plots[r.plot].revealed[team];
+        if !revealed && refused.iter().any(near_refused) {
+            continue;
+        }
+        if r.plot == here || g.group_find_path(grp, here, r.plot, MOVE_IGNORE_DANGER).is_some() {
+            return Some(r.plot);
+        }
+        if !revealed {
+            refused.push(r);
         }
     }
-    best.map(|(plot, _)| plot)
+    None
 }
 
 /// The barbarian land fighters of group `grp` (not animals: those never group), when it is a
@@ -1658,6 +1716,72 @@ mod tests {
         ] {
             g.setup.players[them.idx()].civ = Some(d.t::<CivilizationType>(civ));
             assert_eq!((abroad_city(&g, us, c, order), abroad_city(&g, us, c, veil)), (takes_order, takes_veil), "{civ}");
+        }
+    }
+
+    /// The Bannor with a city in the west, a Scout at (`x`, 5), and the land from column `dark` on
+    /// unrevealed.
+    fn scout_game(x: i32, dark: i32) -> (Game, UnitId) {
+        let us = PlayerId(0);
+        let mut g = crate::testkit::one_landmass_game_with(41, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        g.player_init_city(us, 3, 5, true, true);
+        let scout = g.player_init_unit(us, g.d.t::<UnitType>("UNIT_SCOUT"), x, 5, Some(UnitAIType::UNITAI_EXPLORE), None);
+        let team = g.players[us].team;
+        for q in g.map.plot_ids().collect::<Vec<_>>() {
+            if g.map.xy(q).0 >= dark && !g.plot_is_water(q) {
+                g.plot_set_revealed(q, team, false, false, None, false);
+            }
+        }
+        g.players[us].turn_active = true;
+        (g, scout)
+    }
+
+    /// A Scout behind a mountain range with one gap at its southern end goes round it, though the way
+    /// first leads away from the unknown land; it does not end its turn where an enemy can strike.
+    #[test]
+    fn an_explorer_goes_round_a_mountain_range() {
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        for enemy in [false, true] {
+            let (mut g, scout) = scout_game(9, 14);
+            for y in 3..=7 {
+                let q = g.map.plot_xy(10, y).unwrap();
+                g.plot_set_plot_type(q, PlotType::PLOT_PEAK, false);
+            }
+            if enemy {
+                g.team_declare_war(g.players[us].team, g.players[them].team, true, None);
+                g.player_init_unit(them, g.d.t::<UnitType>("UNIT_AXEMAN"), 8, 8, Some(UnitAIType::UNITAI_ATTACK), None);
+                // (Seen by a Warrior of ours.)
+                g.player_init_unit(us, g.d.t::<UnitType>("UNIT_WARRIOR"), 7, 8, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+                assert!(View::new(&g, us).danger_at(g.map.plot_xy(9, 7).unwrap()) > 0, "the way's end today is in its reach");
+            }
+            for turn in 0..3 {
+                let grp = g.units[scout].group.unwrap();
+                g.group_clear_mission_queue(grp);
+                g.group_set_activity_type(grp, ActivityType::ACTIVITY_AWAKE);
+                g.units[scout].moves = 0;
+                let mut v = View::new(&g, us);
+                assert!(enemy || g.units[scout].y >= 7 || explore_target(&g, &mut v, scout).is_some_and(|q| g.map.xy(q).0 > 10), "turn {turn}: the goal is behind the range");
+                explore(&mut g, &mut v, grp, scout);
+                if enemy {
+                    assert_eq!(v.danger_at(g.unit_plot(scout)), 0, "turn {turn}");
+                }
+            }
+            assert!(enemy || g.units[scout].y >= 7 || g.units[scout].x >= 10, "still at ({}, {})", g.units[scout].x, g.units[scout].y);
+        }
+    }
+
+    /// An explorer's goal is one it has a way to: not the unknown land behind closed borders, of which
+    /// more plots would be revealed.
+    #[test]
+    fn an_explorer_chooses_no_goal_behind_closed_borders() {
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        // (From next to the border, the goals on our side are as near as those behind it.)
+        for x in [7, 9] {
+            let (mut g, scout) = scout_game(x, 10);
+            let goal = |g: &Game| g.map.xy(explore_target(g, &mut View::new(g, us), scout).expect("something to reveal")).0;
+            assert!(goal(&g) >= 10, "nothing in the way");
+            crate::testkit::foreign_strip(&mut g, us, them, 10, false);
+            assert!(goal(&g) < 10);
         }
     }
 

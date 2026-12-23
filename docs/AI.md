@@ -360,8 +360,8 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
      "City defense against rival civilizations"); one beyond it attacks out of its city only while
      our strength there is 175% of the enemy's within two plots;
    - **field armies** (`military.rs`), see below;
-   - **explorers** reveal the nearest unknown area and goody huts, one turn at a time to a plot
-     no enemy they see can reach (a multi-turn move gets no orders until it ends, and explorers
+   - **explorers** reveal the nearest unknown area and goody huts they have a way to, one turn at a
+     time along that way to a plot no enemy they see can reach, else to such a plot nearest the goal (a multi-turn move gets no orders until it ends, and explorers
      walked on into the animals their first steps revealed); with nothing safe in reach while a
      fifth of the home landmass is unknown (before turn 150) they wait in a city, then join the
      army (joining at once had production train another explorer);
@@ -557,7 +557,7 @@ the AI makes to the rules' order API (`city_push_order`, `city_push_empire_order
 - `Caravan`: `caravans::turn`; `Expansion`: `expansion::prepare_escorts`;
 - `Ritual`: `world_rituals::turn`; `CardRitual`: `cards_world_spells_2`'s card rituals;
   `WorldSpell`: the Bazaar of Wonders (`cards_world_spells`); `CardUnits`: the cards' units
-  (`cards_battle_magic`, `cards_battle_more`).
+  (`cards_battle_magic`, `cards_battle_more`; empire orders in a governed city).
 
 The decisions stay in their modules and write at the moment they did (the same calls with the same arguments); Phase 5b
 turns them into demands placed from `production_alloc`. With telemetry on, each write is an
@@ -1261,7 +1261,7 @@ two hammers a turn, and the barbarians took such cities within a few turns of fo
   twice the danger at the site (the new city has to hold it). A settler goes only where its
   escort's defense covers the risk; with none it waits in the city (up to 10 turns, then it
   goes only where nothing can reach it; an escorted one then accepts twice its escort). A
-  settler in the field whose sites all turned dangerous walks back to the nearest city.
+  settler in the field whose sites all turned dangerous walks back to the nearest city it has a way to.
 - **Target**: sites within 10 turns, or within 30 when there is none and one is left on the
   settler's landmass, are scored value / (turns + 3) and re-planned every turn; the site the
   settler was walking to (kept as the group's `MISSIONAI_FOUND` plot, saved with the game)
@@ -1363,7 +1363,7 @@ the citizens work", 2026-12-08). Until
 then: yield change weighted by the working city's needs (food while it can grow, production,
 commerce; cottages at two thirds of their grown yield), worked plots fully, others at 60%. A
 connected resource adds its value; existing improvements are replaced only for a clear gain
-and never one that connects a resource. A chop (a feature removed for its hammers) still
+and never one that connects a resource (City Ruins count as a bare tile, `workers::improved`). A chop (a feature removed for its hammers) still
 weighs the feature's lost yields by the old needs weights (`valuation::worker_food_weight`,
 `worker_commerce_weight`). Roads come from a per-turn plan:
 the next missing plot between two of our cities on the same landmass, and links from improved
@@ -1456,7 +1456,9 @@ docs/AI_ARCHITECTURE.md, "Build status", 3a):
 11. hunt the best barbarian/animal/lair target within 6 turns it can take (entering an empty
    lair destroys it; an empty enemy city at war within 2 turns is walked into, once switch `CAPTURE`);
 12. join a bigger stack within 3 turns, else at war the main army ("Armies" below), else raid the
-    enemy city whose countryside it stands on ("Raids" below), else hold in the nearest city.
+    enemy city whose countryside it stands on ("Raids" below), else hold in the nearest city it has a
+    way to, by land or in boats (`units::walk_to_a_city`, also for spare garrison units, waiting explorers, and idle
+    workers and settlers; since 2026-12-23), or where it stands when there is none.
 
 **Deciding an attack** (round 7g). Every attack in steps 1, 4, 5 and 10 and a landing's
 assault (`naval.rs`) is decided on the simulation of the group attack
@@ -1585,7 +1587,7 @@ army decision of each `play_turn` call (nothing outside `Game` is remembered).
 - *Commitment*: at war every stack on the landmass within 24 plots; against barbarians the
   nearest stacks until they hold twice the force needed (plus those already on their way).
 - *Phases*: **Gather** (the force falls short, or the war is not declared yet): at war the
-  stacks wait in the rally city (ours nearest the target); against a barbarian town they stay
+  stacks wait in the rally city (ours nearest the target that the first of them has a way to, `campaign::rally_city`); against a barbarian town they stay
   where they are, hunting raiders and holding our cities (gathering them in one city bared the
   others); a stack next to the city steps back, so single units no longer camp next to towns
   they cannot take. **March**: to an assembly plot two plots out (one that sees the city, then
@@ -1695,10 +1697,10 @@ odds turn bad, and moves in.
   once ashore still know them (`sites::sites_by_ship`); training settlers does not.
 - **Settling by sea**: a settler with no site it can walk to, while there is one on the coast of
   another landmass (also one where we have cities), goes to the nearest coastal city it has a way to and boards a transport there (`loadUnit`, its escort too when there is room)
-  that reaches one of the sites (`ship_site`); production
+  that takes settlers and reaches one of the sites by a way the rules find (`ship_site`); production
   builds the transport (`UNITAI_SETTLER_SEA`; Trireme, Caravel, Galleon...) in that port unless there is
   a ship for that settler (`ship_for_settler`): one in training, or one that takes settlers (not an assault
-  ship, no army aboard; also one out with another settler), can come to the port and reaches a site from
+  ship or a sea explorer, no army aboard; also one out with another settler), can come to the port and reaches a site from
   there. Where the ship the port would train reaches no site either (`new_ship_serves`), the settler
   does not wait for one, and none is built.
   The transport floods the sea (25 turns), sails next to the best site it can reach and
@@ -1719,10 +1721,13 @@ odds turn bad, and moves in.
   stuck civs catch up. Full games (seeds 901-948, 48 games): no significant change (supremacy
   wins 9 -> 6 on 901-916, 14 -> 14 on 917-948).
 - **Sea explorers** (`UNITAI_EXPLORE_SEA`, one at a time) reveal coasts while our land is full
-  and nothing overseas is known; when nothing is left to reveal, one that can carry becomes a
-  transport. A Maelstrom they know is never their goal.
+  and nothing overseas is known; when nothing is left to reveal that it has a way to, one that can carry becomes a
+  transport, and no other is trained near a ship of that type that found nothing (`naval::no_goal_for_explorer`).
+  A Maelstrom they know is never their goal. No settler or army boards one; with cargo aboard all the same it
+  becomes a transport at once.
 - **Work boats** improve sea resources in our borders (one per unimproved resource, at most
-  one per city at a time).
+  one per city at a time). A resource of no use to us (Fish, Crab, and Clam for a player that ignores
+  food) counts only by the hammers and commerce its improvement gives a city of ours.
 - **Amphibious invasion** (`amphibious_target`, `UNITAI_ASSAULT_SEA`; switch `INVASION`,
   `invasion.rs`, 2026-11-11, **off by default**: `FFH_AI_INVASION_ONLY=ALL`; the rule in play is
   the one under "Switch off" below, and why is in docs/AI_LOG.md): a civ ships an army across water to take an enemy city on a
@@ -1781,16 +1786,16 @@ odds turn bad, and moves in.
     the field targets around it in `military::army`): it assaults on the field rule's capture bar
     (`CAPTURE_BAR` on the forecast, switch `FORECAST`); under it, it holds on the best ground beside
     the city while a second wave is under way (an army aboard a transport, or units of a prepared
-    plan still on the staging side), else digs in (re-embarking at sea is not legal for the AI's
-    land units). After a capture the survivors are the city's garrison and the ships go back to
-    ordinary duty.
+    plan still on the staging side), else digs in (it does not
+    re-embark, though the rules let it step from the shore onto a ship). After a capture the
+    survivors are the city's garrison and the ships go back to ordinary duty.
   - *The prediction ledger*: kind `invasion` at each sailing, `CityCapturedBy` the invader within 10
     turns, pct the forecast's chance at sailing (docs/CALIBRATION.md).
 
   Switch off (the default; the game as before, checksums equal on seeds 1-3): the force
   is `need` = defenders x2 + 1, the staging port builds `ceil(need / cargo)` transports and
-  attackers until `need` are on its landmass, aboard or landed (`staging_army`; the first attacker before
-  the ships when there is none), the nearest stacks walk to the port and board as they come, and every trip lands on the
+  attackers until `need` are on its landmass with a way to it, aboard or landed (`staging_army`; the first attacker before
+  the ships when there is none), the nearest stacks that have a way to it (`committed_groups`; open borders too) walk to the port and board as they come, and every trip lands on the
   plot beside the city already holding the most of our army, so a trickle of landings piles up there
   and strikes when the field rule allows.
 
@@ -1829,8 +1834,13 @@ odds turn bad, and moves in.
   escorted): a transport with an army aboard waits in port while what the transports there carry,
   with what has already landed next to the target, falls short of the force the target needs;
   it waits for committed units that have a way to the staging port, and there: loaded in another port,
-  it goes to the staging port first, or sails with what it has if it cannot reach it;
-  then the loaded transports in port and our idle warships there sail as one stack and land
+  it goes to the staging port first, or sails with what it has if it cannot reach it. Ships count as
+  coming only with a way there, and units in training there only in an army role. For a war still being
+  prepared the fleet waits in the staging port for the declaration, which its loaded force brings
+  (`invasion_ready`, below: "stands within 3 plots"); at sea without a war it goes back there. A city with
+  no land beside it to disembark on is no target. The `fleet_wait` decisions say what holds the fleet
+  (`units_coming`, `units_need_ship`, `training`, `training_needs_ship`, `war`, `to_staging`). At war
+  the loaded transports in port and our idle warships there sail as one stack and land
   together (the escorts sail with them; back in port, empty, the ships part again). With switch
   `INVASION` the sailing is the forecast's (above). Before, each transport sailed as soon as one
   fighter was aboard -- a Trireme or a Caravel carries one -- and the army landed a unit at a time
@@ -2030,7 +2040,9 @@ reachable (inert where they are across the water), with captures and economy sli
 traded -- a secondary bias that does not cost the primary. The
 war plan starts as `WARPLAN_PREPARING_*` (production builds the army,
 stacks gather on the rally city) and is declared when the army is ready and two thirds of it
-stands within 3 plots of our city nearest to the target (or after 40 turns): an expert declares
+stands within 3 plots of our city nearest to the target (or after 40 turns; against a team we share no
+landmass with, when the force the fleet sails with is aboard in the staging port or landed,
+`naval::invasion_ready`): an expert declares
 with the army at the border, so the war's first turns (and the ten before peace is possible) are
 spent fighting, not marching. Before (2026-10-21) the declaration came while the army was still
 at home: in 24 full games 22% of our declared wars saw no combat, and a war sold for tribute at
@@ -2769,7 +2781,7 @@ not of recon units only) on a landmass without a city or settler of ours, with n
 there (`war_target_on`: no city of a team at war with us, barbarians included, a raid war left out, and not our
 amphibious assault's target), goes home:
 
-- it boards a transport of ours on its plot (a city), or steps onto one on a water plot beside it
+- it boards a transport of ours (no sea explorer, `naval::takes_army`) on its plot (a city), or steps onto one on a water plot beside it
   (units the ship has no room for are left in boats there and go home in boats);
 - else it walks home in boats when the way over water is in our range and no enemy warship it sees
   is within 3 plots (`naval::walk_home_in_boats`, docs/NAVAL.md, section 8);
@@ -2933,6 +2945,8 @@ priorities, and the AI's empire orders.
   the unimproved resources a boat can sail to from it (`production::sea_resources_unimproved_reachable`).
   A landmass with none of the four, no worker, and unimproved worked plots orders its first worker in its most
   productive safe governed city of size 2 or more (since 2026-12-23).
+  The cards' national units are empire orders too, in the most productive city that can train them
+  (`cards_battle_magic::order_unit`, since 2026-12-23).
   Four more orders go to the most productive governed and safe city that can make the item when none of
   the four can (`other_city`, `other_wonder`): a religion's hero (only a city with the religion trains the Gibbon, only
   the holy city the Meshabber of Dis or the Mithril Golem; also when of the four only a slower capital
@@ -3123,7 +3137,7 @@ turn, to move casters and to promote them:
   otherwise waits in the city of ours it stands in, or goes to the nearest quiet one
   (`magic::study_city`; first versions sent it to the least threatened city, and apprentices
   shuttled between two cities as the danger moved and died on the open ground between); **every
-  caster** moves toward its target only onto plots where it is sheltered (`magic::safe_step`: our
+  caster** moves toward its target along the way there, only onto plots where it is sheltered (`magic::safe_step`: our
   city, a plot no enemy we see can reach outside an enemy's land, or beside a unit of ours at least
   as strong, not another caster), waiting at the last one when the next step is not, and goes to
   study when it can reach none (the same steps take a caster with nothing to do to the most
@@ -3425,7 +3439,8 @@ direct benefit; the win-rate gate below decides how they are used, not whether.
 without a line of code per item. Research heads for the nearest of its own units, buildings and
 rituals, one at a time, when it is within 40 turns at its rate (`own_tech`; religious units under
 their religion only, upgrades only with a veteran to upgrade, attackers only if they hit harder than
-what its cities can train, by a third if they need a building it has not). A shared unit that casts
+what its cities can train, by a third if they need a building it has not; never the Kuriotates'
+Airship, which no AI code uses, `civs::unused_carrier`). A shared unit that casts
 one of its own spells counts too, with the techs of its building and the spell (the Illians' Assassin: Whiteout), and one such unit is kept: a safe city that can train it within 20 turns does
 when there is none (`own_caster`; not for a spell that converts its caster, as the Doviello's do). The plan counts two
 goals, so while a hand-written beeline is open the economy's techs come before it. An own building is
@@ -3455,7 +3470,7 @@ allowed 40 turns: 4 -> 8 of 12 games on fresh seeds):
 | Illians | 12 | Javelin Thrower 100→100, Wilboman 42→42, High Priest of Winter 0→25, Priest of Winter 25→67, Temple of the Hand 92→100, Samhain 0→92, The White Hand 50→100, The Deepening 8→42, Stir from Slumber 0→50, Frozen Passage 50→33 | The Draw, Ascension |
 | Infernal | 47, 58 | Imp 100→98, Hellhound 4→3, Balor 0→5, Death Knight 0→3, Hyborem 100→90, Hyborem's Whisper 0→43 | – |
 | Khazad | 16 | Dwarven Slinger 38→25, Boar Rider 19→12, Trebuchet 38→25, Hornguard 12→38, Dwarven Cannon 0→19, Maros 75→62, Dwarven Smithy 0→25, The Delve 88→94 | Myconid, Dwarven Druid, Dwarven Shadow |
-| Kuriotates | 15 | Centaur 80→87, Centaur Archer 100→100, Centaur Charger 100→100, Centaur Lancer 53→93, Airship 7→20, Eurabatres the Gold Dragon 0→47, Tailor 0→93, Jeweler 0→13, Legends 53→67 | – |
+| Kuriotates | 15 | Centaur 80→87, Centaur Archer 100→100, Centaur Charger 100→100, Centaur Lancer 53→93, Airship 7→20, Eurabatres the Gold Dragon 0→47, Tailor 0→93, Jeweler 0→13, Legends 53→67 | Airship (since 2026-12-23: a Frigate no longer upgrades to it, and no AI code loads or flies it) |
 | Lanun | 18 | Boarding Party 33→56, War Tortoise 39→67, Pirate 39→56, Guybrush Threepwood 89→67, Sea Haven 56→89, Raging Seas 61→50 | – |
 | Ljosalfar | 17 | Flurry 6→71, Fyrdwell 6→12, Gilden Silveric 100→100, March of the Trees 12→47 | – |
 | Luchuirp | 13 | Mud Golem 0→100, Wood Golem 62→85, Dwarven Slinger 15→8, Boar Rider 0→8, Gargoyle 0→15, Clockwork Golem 0→38, Hornguard 0→8, Nullstone Golem 0→8, Barnaxus 92→100, Sculptor's Studio 69→100, Blasting Workshop 0→15, Pallens Engine 0→8, Adularia Chamber 0→8, Upgrade 31→85 | Iron Golem, Dwarven Druid, Bone Golem, Dwarven Shadow |
@@ -3660,7 +3675,8 @@ buildings among them whose effects are in the rules' code are valued (`code_effe
   Dwarven Cannons (before that rule), the Luchuirp from 14 to 34 Wood Golems, the Calabim from 0
   to 4 Vampires, and every civilization fielded catapults. Research values a tech that completes
   the techs of one of our unique units (its building's included) at 1500 and one of those
-  techs at 500 (`civs::unique_units`, under `FFH_AI_CIV_OFF`). Back from the round-5 reverts
+  techs at 500 (`civs::unique_units`, under `FFH_AI_CIV_OFF`; the Airship at nothing since
+  2026-12-23). Back from the round-5 reverts
   under the same rule: the Calabim vampires in the army with Feast and Gift Vampirism, the
   Illians' ritual projects, the Grigori Medics at war, and the Infernal Manes added to cities
   beyond the garrison quota (round 5 kept one defender and lost the army). Civilizations whose

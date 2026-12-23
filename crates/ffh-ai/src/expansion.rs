@@ -535,10 +535,9 @@ pub fn settler(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
                 g.group_push_mission(grp, MissionType::MISSION_SKIP, -1, -1, 0, false, false, Some(MissionAIType::MISSIONAI_FOUND), Some(here), None);
                 return;
             }
-            if let Some(c) = crate::units::nearest_city(g, p, here) {
-                crate::trace!(g, p, "settler {:?} falls back to {}", u, g.cities[c].name);
+            if crate::units::walk_to_a_city(g, grp, here) {
+                crate::trace!(g, p, "settler {:?} falls back from {:?}", u, g.map.xy(here));
                 g.tel_decision(p, "settler", "fall_back", "no_safe_site", power as i64, String::new);
-                move_to(g, grp, g.city_plot(c), 0);
                 if alive(g, grp) && g.group_ready_to_move(grp, false) {
                     skip(g, grp);
                 }

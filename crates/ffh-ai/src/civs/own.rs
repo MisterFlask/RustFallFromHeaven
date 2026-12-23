@@ -139,7 +139,8 @@ pub fn own_caster(g: &Game, c: CityId, threat: i32) -> Option<crate::production:
 /// production builds it for no less (`production::enabler_building`). (By any gain, 6 of 16 Khazad
 /// learned Priesthood for their Druid and 3 Animal Mastery for their Myconid, and none trained one.)
 /// A shared unit that casts one of the civilization's own spells counts as one of its units (the
-/// Illians' Assassin: Whiteout), with the spell's tech and its building's.
+/// Illians' Assassin: Whiteout), with the spell's tech and its building's. The Kuriotates' Airship is
+/// left out: no AI code uses it (`civs::unused_carrier`).
 fn needs(g: &Game, p: PlayerId) -> Vec<Vec<TechType>> {
     let d = g.d;
     let Some(civ) = g.player_get_civilization_type(p) else { return Vec::new() };
@@ -161,7 +162,7 @@ fn needs(g: &Game, p: PlayerId) -> Vec<Vec<TechType>> {
         crate::research::can_field(g, p, u, &techs).then_some(techs)
     };
     let own = super::unique_units(d, civ);
-    out.extend(own.iter().filter_map(|&u| piece(u, Vec::new())));
+    out.extend(own.iter().filter(|&&u| !super::unused_carrier(&d.units[u])).filter_map(|&u| piece(u, Vec::new())));
     for spell in d.spells.iter() {
         let Some(u) = shared_caster(d, civ, spell) else { continue };
         // (Its building's techs too, also of a building asked for by class: the Hunting Lodge's.)
@@ -378,6 +379,38 @@ mod tests {
             g.players[us].unit_class_making[class] = 0;
             g.player_init_unit(us, assassin, 4, 5, Some(UnitAIType::UNITAI_ATTACK), None);
             assert_eq!(own_caster(&g, c, 0), None, "one alive");
+        }
+    }
+
+    /// No research goes toward the Kuriotates' Airship, which no AI code loads or flies (the entity
+    /// audit, F1912): Astronomy was worth 7500 for it.
+    #[test]
+    fn the_airship_is_no_research_goal() {
+        let d = ffh_data::global();
+        let mut g = one_landmass_game_with(5, &["CIVILIZATION_KURIOTATES"]);
+        let us = PlayerId(0);
+        g.player_found(us, 4, 5);
+        // Everything known but Astronomy, iron, and a research rate that reaches it.
+        let astronomy = d.t::<TechType>("TECH_ASTRONOMY");
+        for t in d.techs.keys().filter(|&t| t != astronomy) {
+            g.team_set_has_tech(g.players[us].team, t, true, Some(us), false, false);
+        }
+        let c = g.players[us].cities[0];
+        g.city_change_num_bonuses(c, d.t::<BonusType>("BONUS_IRON"), 1);
+        g.city_set_population(c, 20);
+        g.city_change_free_specialist_count(c, d.t::<SpecialistType>("SPECIALIST_GREAT_SCIENTIST"), 60);
+        let reach = g.player_calculate_research_rate(us, None) as i64 * RESEARCH_TURNS;
+        assert!(crate::tech_plan::effective_left(&g, us, astronomy) <= reach, "the fixture: within reach");
+        let airship = d.t::<UnitType>("UNIT_AIRSHIP");
+        let techs = super::super::unit_techs(d, &d.units[airship]);
+        assert!(techs.contains(&astronomy) && crate::research::can_field(&g, us, airship, &techs), "the rules allow it");
+        assert_eq!(own_tech(&g, us), None);
+        assert_eq!(super::super::unique_unit_tech_value(&g, us, astronomy), 0);
+        // The Airship alone is left out of the units research goes toward.
+        for civ in d.civilizations.keys().filter(|&k| d.civilizations[k].ai_playable) {
+            for &u in super::super::unique_units(d, civ) {
+                assert_eq!(super::super::unused_carrier(&d.units[u]), u == airship, "{}", d.type_name(u));
+            }
         }
     }
 

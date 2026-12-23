@@ -235,7 +235,10 @@ impl Heard {
                 }
                 self.close_cast(p);
                 let at = |key: &str| value(line, key).and_then(|v| v.parse::<i32>().ok()).unwrap_or(-1);
-                self.casters.insert((p, get("unit"), at("x"), at("y")));
+                // (A world spell the player places has no caster.)
+                if value(line, "unit").is_some() {
+                    self.casters.insert((p, get("unit"), at("x"), at("y")));
+                }
                 self.casts.entry((p, get("spell"), reason.clone())).or_default()[0] += 1;
                 self.open.insert(p, (get("spell"), reason));
             }

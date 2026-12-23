@@ -4,7 +4,7 @@
 //! promotions and keeps familiars with their casters.
 //!
 //! - **Training** ([`turn`]): at war or planning one, a city trains the cards' national units up
-//!   to their limits, one order a turn: the Whisperer, the Lutist and the Host Illusionist for the
+//!   to their limits, one order a turn (an empire order in a governed city, [`order_unit`]): the Whisperer, the Lutist and the Host Illusionist for the
 //!   army, a Familiar for each caster we have, Homunculi once a city has the Vats (built in our
 //!   most productive city when none has them).
 //! - **Promotions** ([`promotion_value`], `units::best_promotion`'s hook): each card promotion by
@@ -98,9 +98,10 @@ fn train(g: &mut Game, p: PlayerId) {
             continue;
         }
         let ai = d.units[t].default_unit_ai_type.unwrap_or(UnitAIType::UNITAI_ATTACK);
-        if let Some(c) = best_city(g, p, |c| g.city_can_train(c, t, false, false, false, false) && g.city_production_unit(c).is_none()) {
-            crate::production::push(g, c, Choice::Train(t, ai), crate::production_alloc::Writer::CardUnits);
-            return;
+        if let Some(c) = best_city(g, p, |c| takes_unit(g, c, t)) {
+            if order_unit(g, c, t, ai) {
+                return;
+            }
         }
         // A Homunculus needs the Vats: built in our most productive city when no city of ours
         // has them or builds them.
@@ -113,6 +114,30 @@ fn train(g: &mut Game, p: PlayerId) {
                 }
             }
         }
+    }
+}
+
+/// Whether city `c` can train the cards' unit `t` and may be ordered it now: no unit under way and no
+/// ritual that the order would go ahead of; a governed city trains the defender it lacks first
+/// (`governor::defender_first`, which would take the order off again).
+pub(crate) fn takes_unit(g: &Game, c: CityId, t: UnitType) -> bool {
+    g.city_can_train(c, t, false, false, false, false)
+        && g.city_production_unit(c).is_none()
+        && if g.city_is_governed(c) { g.city_lead_order_refusal(c).is_none() && !crate::governor::defender_first(g, c) } else { !crate::ext::city_locked(g, c) }
+}
+
+/// The cards' unit `t` is ordered in city `c`: an empire order in a governed city, whose own orders
+/// wait behind every empire order (a queued unit counts as made, so no other city would be asked). By
+/// the rules' order itself, not `governor::place`, which leaves city defenders (the Dawnbringer) to
+/// the governor. Whether it was placed.
+pub(crate) fn order_unit(g: &mut Game, c: CityId, t: UnitType, ai: UnitAIType) -> bool {
+    let w = crate::production_alloc::Writer::CardUnits;
+    if g.city_is_governed(c) {
+        let p = g.cities[c].owner;
+        crate::production_alloc::push_empire(g, w, p, c, OrderType::ORDER_TRAIN, t.i(), ai.i()).is_ok()
+    } else {
+        crate::production::push(g, c, Choice::Train(t, ai), w);
+        true
     }
 }
 

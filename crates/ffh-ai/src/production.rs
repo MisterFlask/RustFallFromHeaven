@@ -667,7 +667,9 @@ pub(crate) fn city_sea_areas(g: &Game, c: CityId) -> Vec<AreaId> {
 }
 
 /// Whether owned water plot `q` holds a revealed unimproved resource that `p` can improve with a
-/// sea build now.
+/// sea build now, for something: a resource of no use to it (Fish where food is ignored) counts only
+/// by the yields its improvement gives a city of ours (as `workers::improvement_value`, by which the
+/// boat picks its job).
 fn is_unimproved_sea_resource(g: &Game, p: PlayerId, team: TeamId, q: PlotIdx) -> bool {
     let d = g.d;
     let plot = &g.map.plots[q];
@@ -678,8 +680,18 @@ fn is_unimproved_sea_resource(g: &Game, p: PlayerId, team: TeamId, q: PlotIdx) -
     if d.bonuses[bonus].tech_reveal.is_some_and(|t| !g.team_is_has_tech(team, Some(t))) {
         return false;
     }
+    let useless = g.player_bonus_is_useless(p, bonus);
+    if useless && !plot.working_city.is_some_and(|c| g.cities[c].owner == p) {
+        return false;
+    }
+    let pays = |imp: ImprovementType| {
+        !useless
+            || [YieldType::YIELD_FOOD, YieldType::YIELD_PRODUCTION, YieldType::YIELD_COMMERCE]
+                .into_iter()
+                .any(|y| !(y == YieldType::YIELD_FOOD && g.players[p].ignore_food) && g.plot_calculate_improvement_yield_change(q, imp, y, Some(p), false, false) > 0)
+    };
     d.builds.iter_enumerated().any(|(b, info)| {
-        info.improvement.is_some_and(|imp| d.improvements[imp].improvement_bonus[bonus].bonus_trade) && g.player_can_build(p, q, b, false)
+        info.improvement.is_some_and(|imp| d.improvements[imp].improvement_bonus[bonus].bonus_trade && pays(imp)) && g.player_can_build(p, q, b, false)
     })
 }
 
@@ -768,7 +780,7 @@ pub fn sea_resources_unimproved_reachable(g: &Game, c: CityId) -> i32 {
     resources.iter().filter(|q| waters[q.idx()]).count() as i32
 }
 
-/// Plots of `land` worked by our cities that have no improvement (a measure of worker demand). Plots no
+/// Plots of `land` worked by our cities that have no improvement or lie in ruins (a measure of worker demand). Plots no
 /// known build improves yet count too: the worker that waits for the tech is the one ready the
 /// turn it comes (docs/AI_LOG.md, "Worker demand only where a build is possible now").
 pub(crate) fn unimproved_worked_plots(g: &Game, p: PlayerId, land: &Land) -> i32 {
@@ -782,7 +794,7 @@ pub(crate) fn unimproved_worked_plots(g: &Game, p: PlayerId, land: &Land) -> i32
                 let plot = &g.map.plots[q];
                 // A plot with mana takes no improvement (`ffh_core::mana`).
                 let mana = plot.bonus_type.is_some_and(|b| crate::mana::is_mana(g.d, b));
-                if plot.improvement_type.is_none() && plot.plot_type != PlotType::PLOT_OCEAN && !mana && land.holds(g, q) {
+                if !crate::workers::improved(g, q) && plot.plot_type != PlotType::PLOT_OCEAN && !mana && land.holds(g, q) {
                     n += 1;
                 }
             }
@@ -1094,7 +1106,8 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
             && ctx.afford
             && crate::naval::map_unknown(g, pl.team)
         {
-            if let Some(u) = best_unit(g, c, Role::SeaExplore) {
+            // (None beside a ship like it that found nothing it has a way to.)
+            if let Some(u) = best_unit(g, c, Role::SeaExplore).filter(|&u| !crate::naval::no_goal_for_explorer(g, p, u, g.city_plot(c))) {
                 return Some((Choice::Train(u, UnitAIType::UNITAI_EXPLORE_SEA), "sea_explorer"));
             }
         }

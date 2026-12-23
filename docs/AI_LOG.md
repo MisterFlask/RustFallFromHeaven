@@ -36,6 +36,105 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## No research toward the Airship (2026-12-23; the entity audit)
+
+- **What for:** F1912. No AI code trains, loads, or flies the Kuriotates' Airship: a land unit that
+  carries units, while every transport role asks for a ship. Its one way in, the Frigate's upgrade, was
+  closed (F1759). Research still went toward it: in two decision logs of the fifth game batch, 7500 of
+  Astronomy's 7577 points were for it (1500 for a unique unit's tech, 6000 for the plan's own content).
+- **What changed:** `civs::unused_carrier` leaves it out of `unique_unit_tech_value` and `own::needs`.
+  Astronomy counts for its other uses as before.
+- **Left:** the unit stays unused by the AI. Flying it (an inland empire's settlers and armies over water or
+  mountains) needs load, fly, and unload code of its own: the owner's choice.
+- **What checks it:** `the_airship_is_no_research_goal` (civs/own.rs). No games were played for it and no
+  win rate was measured.
+
+## Ships and stacks that stood for want of a way, and settlers aboard explorers (2026-12-23; the entity audit)
+
+- **What for:** the usage records of the audit's fifth game batch (seeds 48-71) and the code.
+  - F1922: the stacks nearest the staging port were committed to the assault also without a way there, and
+    refused a friend's land: they stood every turn, and the port counted them and trained nobody instead (066
+    Luchuirp: 553 group-turns of the job, 1 sailing; that this stack had no way is inferred).
+  - F1928: a settler boarded the sea explorer in port, which never looks at its cargo (062 Calabim: 94 turns
+    aboard, until it died); soldiers could too.
+  - F1929: the flood takes unrevealed land for open water, so an explorer chose the same goal without a way
+    every turn (062's Caravel stood 86 turns at sea). A settler's ship chose its landing the same way.
+- **What changed:** `committed_groups` and `staging_army` take only groups in the port or with a way to it
+  (`units::route_flags`, open borders included), and `amphibious` walks that way or leaves the stack to its other work.
+  `takes_army` (invasion, `stranded::board`) and `takes_settlers` leave explorers out; an explorer with cargo
+  becomes a transport at once, and gives its orders that turn (it lost a turn: a new AI type is a new group).
+  `sea_explore_target` and `ship_site` take the best goal with a way (`first_with_a_sea_way`: all goals are asked,
+  since those behind one strip lie side by side); the ships counted for a waiting settler or army need a way too.
+  A port trains no explorer near a ship of that type that finds nothing to explore (`no_goal_for_explorer`).
+- **To watch:** the number of sea explorers trained and turned into transports. The path searches of
+  `committed_groups` run for each army group of an invader; the time was not measured.
+- **Left:** `invasion.rs` (switch `INVASION`, off) still picks its units by distance.
+- **What checks it:** `a_stack_without_a_way_to_the_port_is_not_committed`,
+  `the_staging_port_trains_the_army_that_can_board_there`, `a_fleet_does_not_wait_for_units_without_a_way`,
+  `nobody_boards_a_sea_explorer`, `a_sea_explorer_chooses_a_goal_it_has_a_way_to`,
+  `a_sea_explorer_without_a_way_becomes_a_transport`, `a_ship_without_a_way_to_a_site_takes_no_settler`
+  (naval.rs). No games were played for it and no win rate was measured.
+
+## Ways round, ruined tiles, boats for nothing, and the cards' units (2026-12-23; the entity audit)
+
+- **What for:** the usage records of the audit's fifth game batch (seeds 48-71) and the code.
+  - F1923: idle stacks, spare garrison units, waiting explorers, idle workers, and settlers falling back took
+    the nearest city by plot distance, also one beyond closed borders, and stood (10,802 unit-turns of
+    non-scout armies at home outside a city; how many of them from this is not known). A campaign's rally city was chosen the same way.
+  - F1924: an explorer's and a caster's step was the plot nearest the goal in a straight line, their own
+    plot included: behind a mountain or a bay they stood for good. An explorer's goal could also lie behind
+    closed borders. (4,648 Scout unit-turns, of this and other causes.)
+  - F1931: workers replaced City Ruins, like a real improvement, only for 60 points or more, which yields
+    alone hardly ever reach (5 of 148 picks); worker demand and the value of a tech's improvements left ruins out.
+  - F1913: the Infernals trained 56 Work Boats for Fish, Crab, and Clam, worth nothing to them; none built anything.
+  - F1914: a Wonder's units were own orders in a governed city, behind every empire order; the waiting
+    order counted as a unit, so no other city was asked (6 of 34 empires never got one).
+- **What changed:** `units::walk_to_a_city` takes the nearest city with a way (the safe way, else any), else
+  goes home in boats; `campaign::rally_city` asks for a way too. Both `safe_step`s end the turn where the
+  way ends today when that plot is safe, else choose as before. `units::explore_target` goes down its goals until one
+  has a way, leaving out the unrevealed ones near a refused one. `workers::improved` leaves ruins out (workers, worker
+  demand, `research`, the Trench, Canal, Causeway, and Wayside Shrine). A sea resource of no use counts only by
+  the yields its boats give a city. `cards_battle_magic::order_unit` places an empire order, in a city
+  that does not owe itself a defender and has no ritual under way.
+- **Left:** the bar of 60 for real improvements, Graveyards among them (a caster has uses for them).
+  Workers now clear ruins the Rite of the Necropolis could have used. The player's automated explorer,
+  Caravans, and raiding parties still walk to the nearest city by distance. A settler's escort and the Homunculus Vats are
+  still own orders. An explorer whose way is unsafe may still wait or step back.
+- **What checks it:** `an_idle_stack_walks_to_a_city_it_has_a_way_to` (military.rs),
+  `the_rally_city_is_one_the_stacks_can_walk_to` (campaign.rs), `an_explorer_goes_round_a_mountain_range`,
+  `an_explorer_chooses_no_goal_behind_closed_borders` (units.rs), `a_caster_goes_round_a_mountain_range`
+  (tests/magic.rs), `a_ruined_tile_is_built_on_as_a_bare_one` (workers.rs),
+  `no_work_boat_for_a_resource_the_boat_would_leave` (governor.rs), and
+  `a_governed_city_trains_a_cards_unit_before_later_empire_orders` (cards_battle_more.rs). No games were
+  played for it and no win rate was measured.
+
+## The assault fleet waits for its war, and for nothing that cannot come (2026-12-23; the entity audit)
+
+- **What for:** the code and the records of the fifth batch of games: 5,420 `fleet_wait` decisions to 275
+  `fleet_sail`, and 9,545 of 15,449 ship-turns with an army aboard spent at peace. The records do not say
+  what held a fleet, so none of these causes is counted.
+  - F1916: against a team we share no landmass with, the army was never "staged" (`invasion_ready` answered
+    only with switch `INVASION`), so a prepared war came after the full 40 turns.
+  - F1917: a loaded fleet sailed against a team it only prepared war on, and lay off a closed coast.
+  - F1918, F1919: it waited for empty ships on another sea, and for a city defender in training.
+  - F1920: a ship was ordered to the nearest port on the map, or to the staging port, also without a way
+    there, and then stood still.
+  - F1921: a city alone on its island was a target, though no army can land beside it.
+- **What changed:** `invasion_ready` is true when the force `fleet_waits` sails with (`force_required`) is
+  aboard in the staging port or landed; the army's size and the five turns are still asked. Until the war
+  the fleet waits in the staging port, and one at sea goes back there. Ships count, for the wait and for
+  how many the port builds (`assault_ships`), only with a way to the staging port; units in training only
+  in an army role (`military::is_army_ai`). `port` takes the nearest port with a way. `amphibious_city_in`
+  asks for landing ground on the coast.
+- **Telemetry:** `fleet_wait` names what holds the fleet (`units_coming`, `units_need_ship`, `training`,
+  `training_needs_ship`, `war`, `to_staging`), with the counts in its `alts`.
+- **Left:** no limit in turns to the wait (F1930, the owner's call). A fleet that cannot gather its force
+  waits for the 40-turn declaration in port. An assault ship in training counts wherever it is trained.
+- **What checks it:** `a_loaded_fleet_waits_for_the_war`, `a_loaded_fleet_is_ready_for_its_war`,
+  `a_fleet_does_not_wait_for_a_ship_without_a_way`, `a_fleet_does_not_wait_for_a_city_defender`,
+  `a_ship_makes_for_a_port_it_can_reach`, `a_city_without_ground_to_land_on_is_no_target` (naval.rs). No
+  games were played for it and no win rate was measured.
+
 ## A crusade's Host is no civilization to the AI (2026-12-23; the entity audit)
 
 - **What for:** the code (F1899, F1902, F1907 and their siblings); nothing was counted in games. A Host

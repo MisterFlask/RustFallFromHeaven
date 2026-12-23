@@ -14,7 +14,7 @@ use ffh_core::ids::*;
 use ffh_data::*;
 
 use crate::production::garrison;
-use crate::units::{alive, hold, move_to, nearest_city, skip};
+use crate::units::{alive, hold, move_to, skip, walk_to_a_city};
 use crate::view::{attack_power, defense_power, View};
 
 /// Largest stack we build.
@@ -41,10 +41,15 @@ pub fn is_army_unit(g: &Game, u: UnitId) -> bool {
         && !info.found
         && !g.unit_is_held(u)
         && g.unit_get_domain_type(u) == DomainType::DOMAIN_LAND
-        && matches!(
-            unit.ai_type,
-            Some(UnitAIType::UNITAI_ATTACK) | Some(UnitAIType::UNITAI_ATTACK_CITY) | Some(UnitAIType::UNITAI_COLLATERAL) | Some(UnitAIType::UNITAI_COUNTER) | Some(UnitAIType::UNITAI_RESERVE) | Some(UnitAIType::UNITAI_PILLAGE)
-        )
+        && unit.ai_type.is_some_and(is_army_ai)
+}
+
+/// The roles of [`is_army_unit`] (a city's defender is none).
+pub(crate) fn is_army_ai(role: UnitAIType) -> bool {
+    matches!(
+        role,
+        UnitAIType::UNITAI_ATTACK | UnitAIType::UNITAI_ATTACK_CITY | UnitAIType::UNITAI_COLLATERAL | UnitAIType::UNITAI_COUNTER | UnitAIType::UNITAI_RESERVE | UnitAIType::UNITAI_PILLAGE
+    )
 }
 
 /// Units of the group able to attack now (not the casters that march with it without fighting
@@ -870,7 +875,7 @@ pub fn army(g: &mut Game, v: &mut View, mut grp: GroupId, mut u: UnitId) {
         if raid_at_hold(g, v, grp, u, here) {
             break 'chain JobKind::RaidAtHold;
         }
-        idle(g, v, grp, here);
+        idle(g, grp, here);
         JobKind::Idle
     };
     crate::trace!(g, v.p, "stack {:?} (from {:?}): turn spent on {:?}", grp, g.map.xy(here), job);
@@ -1103,13 +1108,10 @@ fn raid_at_hold(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotI
     crate::raids::at_hold(g, v, grp, u)
 }
 
-/// [`JobKind::Idle`]: hold in the city of ours the stack stands in, else walk to the nearest.
-fn idle(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) {
-    let p = v.p;
-    if g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p) {
-        hold(g, grp);
-    } else if let Some(c) = nearest_city(g, p, here) {
-        move_to(g, grp, g.city_plot(c), 0);
+/// [`JobKind::Idle`]: hold in the city of ours the stack stands in, else walk to the nearest
+/// it has a way to, and hold where there is none.
+fn idle(g: &mut Game, grp: GroupId, here: PlotIdx) {
+    if walk_to_a_city(g, grp, here) {
         finish(g, grp);
     } else {
         hold(g, grp);
@@ -1683,6 +1685,37 @@ mod tests {
         assert_ne!(g.units[entangled].group, Some(grp), "nor the entangled Axeman");
         assert!(g.group_can_all_move(grp));
         assert!(!is_army_unit(&g, elemental) && is_army_unit(&g, entangled), "a Held unit serves in no army, an entangled one does");
+    }
+
+    /// An idle stack passes over a nearer city of ours behind closed borders and walks to the one it
+    /// has a way to; with that one alone it holds; deep in an enemy's land it walks home through it.
+    #[test]
+    fn an_idle_stack_walks_to_a_city_it_has_a_way_to() {
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let ends = |cities: &[(i32, i32)], from: i32, setup: &dyn Fn(&mut Game)| {
+            let mut g = crate::testkit::one_landmass_game_with(41, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+            for &(x, y) in cities {
+                g.player_init_city(us, x, y, true, true);
+            }
+            setup(&mut g);
+            g.players[us].turn_active = true;
+            let u = g.player_init_unit(us, g.d.t::<UnitType>("UNIT_AXEMAN"), from, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            let (grp, here) = (g.units[u].group.unwrap(), g.unit_plot(u));
+            idle(&mut g, grp, here);
+            g.units[u].x
+        };
+        let closed = |g: &mut Game| crate::testkit::foreign_strip(g, us, them, 10, false);
+        assert!(ends(&[(12, 5), (2, 5)], 9, &closed) < 9, "towards the farther city");
+        assert_eq!(ends(&[(12, 5)], 9, &closed), 9, "no way to the only city");
+        let enemy_land = |g: &mut Game| {
+            g.team_declare_war(g.players[us].team, g.players[them].team, true, None);
+            for q in g.map.plot_ids().collect::<Vec<_>>() {
+                if (7..=14).contains(&g.map.xy(q).0) && !g.plot_is_water(q) {
+                    g.map.plots[q].owner = Some(them);
+                }
+            }
+        };
+        assert!(ends(&[(2, 5)], 11, &enemy_land) < 11, "home through the enemy's land");
     }
 
     #[test]

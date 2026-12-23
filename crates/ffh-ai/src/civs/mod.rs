@@ -413,6 +413,12 @@ pub fn unique_units(d: &GameData, civ: CivilizationType) -> &'static [UnitType] 
     })[civ.idx()]
 }
 
+/// Is a unit type a flying transport: a land unit that carries land units (the Kuriotates'
+/// Airship, and no other)? No AI code loads or flies the Airship, so no research goes toward it.
+fn unused_carrier(info: &UnitInfo) -> bool {
+    info.domain_type == Some(DomainType::DOMAIN_LAND) && info.domain_cargo == Some(DomainType::DOMAIN_LAND) && info.cargo_space > 0
+}
+
 /// The techs a unit needs: its own and its building's.
 fn unit_techs(d: &GameData, info: &UnitInfo) -> Vec<TechType> {
     let mut techs: Vec<TechType> = info.prereq_and_tech.into_iter().chain(info.prereq_and_techs.iter().copied()).collect();
@@ -426,7 +432,7 @@ fn unit_techs(d: &GameData, info: &UnitInfo) -> Vec<TechType> {
 /// Research toward our unique units (the owner's rule: civilizations use their unique units,
 /// CLAUDE.md "AI changes"): a tech that completes the techs one of them needs (its own and its
 /// building's) is worth 1500, one of those techs before the others are in, 500. Religious units
-/// count under their religion only.
+/// count under their religion only, and an [`unused_carrier`] not at all.
 fn unique_unit_tech_value(g: &Game, p: PlayerId, t: TechType) -> i32 {
     let d = g.d;
     let Some(civ) = g.player_get_civilization_type(p) else { return 0 };
@@ -438,7 +444,7 @@ fn unique_unit_tech_value(g: &Game, p: PlayerId, t: TechType) -> i32 {
     let mut value = 0;
     for &u in unique_units(d, civ) {
         let info = &d.units[u];
-        if info.prereq_religion.is_some_and(|r| g.player_get_state_religion(p) != Some(r)) {
+        if unused_carrier(info) || info.prereq_religion.is_some_and(|r| g.player_get_state_religion(p) != Some(r)) {
             continue;
         }
         let techs = unit_techs(d, info);

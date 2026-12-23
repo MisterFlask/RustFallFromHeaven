@@ -643,7 +643,7 @@ fn yield_to_defense(ai: &Ai, g: &mut Game, c: CityId) {
 /// Whether governed city `c`'s garrison is missing or overwhelmed (`oracle::garrison_endangered`,
 /// the threat within 3 plots) and its governor's choice ([`decide`]) is a city defender: the city
 /// trains that defender before any empire order ([`yield_to_defense`], [`place_empire_orders`]).
-fn defender_first(g: &Game, c: CityId) -> bool {
+pub(crate) fn defender_first(g: &Game, c: CityId) -> bool {
     let p = g.cities[c].owner;
     let plot = g.city_plot(c);
     let (defenders, defense, soldiers) = prod::garrison(g, p, plot);
@@ -1216,6 +1216,33 @@ mod tests {
             "coastal city should order a Work Boat: {:?}",
             q.iter().map(|o| (o.order_type, o.data1, o.empire)).collect::<Vec<_>>()
         );
+    }
+
+    /// Fish are no work for a boat to a player that ignores food, whose workers would leave them; Pearls
+    /// in a city's radius are.
+    #[test]
+    fn no_work_boat_for_a_resource_the_boat_would_leave() {
+        for (resource, fallow, counted) in [("BONUS_FISH", false, 1), ("BONUS_FISH", true, 0), ("BONUS_PEARL", true, 1)] {
+            let (mut g, cities) = governed(&[(3, 8)]);
+            let coastal = cities[0];
+            defenders(&mut g, coastal, 2);
+            let team = g.players[P0].team;
+            for t in ["TECH_FISHING", "TECH_SEAFARING"] {
+                g.team_set_has_tech(team, g.d.t::<TechType>(t), true, Some(P0), false, false);
+            }
+            let q = g.map.plot_xy(3, 9).unwrap();
+            g.map.plots[q].owner = Some(P0);
+            g.plot_update_working_city(q);
+            assert_eq!(g.map.plots[q].working_city, Some(coastal));
+            g.plot_set_bonus_type(q, Some(g.d.t::<BonusType>(resource)));
+            g.players[P0].ignore_food = fallow;
+            assert_eq!(prod::sea_resources_unimproved_reachable(&g, coastal), counted, "{resource}, ignores food: {fallow}");
+            if counted == 0 {
+                turn(&crate::Ai::new(), &mut g, P0);
+                let boat = g.d.t::<UnitType>("UNIT_WORKBOAT");
+                assert!(!g.cities[coastal].order_queue.iter().any(|o| o.order_type == OrderType::ORDER_TRAIN && o.data1 == boat.i()));
+            }
+        }
     }
 
     /// A governed city overseas, outside the four that place empire orders, orders the first worker of

@@ -780,8 +780,8 @@ fn builds_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
             if plot.plot_city.is_some() {
                 continue;
             }
-            if let Some(cur) = plot.improvement_type {
-                // Keep existing improvements unless a resource waits for a better one.
+            if let Some(cur) = plot.improvement_type.filter(|_| crate::workers::improved(g, q)) {
+                // Keep existing improvements (not City Ruins) unless a resource waits for a better one.
                 let bonus_waits = plot.bonus_type.is_some_and(|bn| !d.improvements[cur].improvement_bonus[bn].bonus_trade);
                 if cur == imp || !bonus_waits {
                     continue;
