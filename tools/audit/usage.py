@@ -2,6 +2,7 @@
 """Reachability, usage by civilization, and waste (docs/AUDIT.md, checks 6, 9 and 12).
 
   usage.py run --bin B/ffh --out DIR [--games 24] [--jobs 4] [--turns N] [--sample 5] [--first 0]
+               [--decisions DIR2]    also writes the decision log of check 8 (decisions.py DIR2)
         Plays the batch with `ffh usage`: one DIR/<n>_<name>.json.gz a game. A game whose file is
         there is not played again, so a stopped batch goes on where it was. The forced
         civilizations rotate over every playable one, and the Infernals and Mercurians from the
@@ -544,6 +545,8 @@ def run(a):
     if not os.path.exists(a.bin):
         sys.exit(f"usage.py: no such program: {a.bin}")
     os.makedirs(a.out, exist_ok=True)
+    if a.decisions:
+        os.makedirs(a.decisions, exist_ok=True)
     slot = os.path.join(lib.REPO, "tools", "agents", "slot.sh")
 
     def play(job):
@@ -553,7 +556,10 @@ def run(a):
             return name, "kept", ""
         tmp = os.path.join(a.out, f"{name}.{os.getpid()}.tmp")
         cmd = [slot, "-q", os.path.abspath(a.bin), "usage", *args, "--sample", str(a.sample), "--out", tmp]
-        r = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        env = dict(os.environ)
+        if a.decisions:
+            env["FFH_DECISIONS_FILE"] = os.path.join(os.path.abspath(a.decisions), name + ".json")
+        r = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, env=env)
         try:
             with open(tmp, encoding="utf-8") as f:
                 g = json.load(f)
@@ -1158,6 +1164,7 @@ def main():
     r.add_argument("--out", required=True)
     r.add_argument("--games", type=int, default=24)
     r.add_argument("--first", type=int, default=0)
+    r.add_argument("--decisions", help="also write each game's decision log here (check 8)")
     r.add_argument("--jobs", type=int, default=4)
     r.add_argument("--turns", type=int, default=0)
     r.add_argument("--sample", type=int, default=5)
