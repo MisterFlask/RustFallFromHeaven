@@ -1098,7 +1098,7 @@ fn req_commander_join(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellU
 fn spell_commander_join(g: &mut Game, caster: UnitId, _call: &PyCall) {
     if let Some(commander) = find_commander(g, caster) {
         g.unit_set_has_promotion(commander, g.d.t::<PromotionType>("PROMOTION_GOLEM"), true);
-        g.unit_kill(commander, false, None);
+        g.unit_use_up(commander, false);
     }
 }
 
@@ -1116,7 +1116,7 @@ fn spell_commander_join_decius(g: &mut Game, caster: UnitId, _call: &PyCall) {
         // The scenario counter remembers Decius' unit type index.
         g.units[caster].scenario_counter = decius.idx() as i32;
         g.unit_set_has_promotion(commander, g.d.t::<PromotionType>("PROMOTION_GOLEM"), true);
-        g.unit_kill(commander, false, None);
+        g.unit_use_up(commander, false);
     }
 }
 
@@ -1934,9 +1934,11 @@ fn spell_form_wolf_pack(g: &mut Game, caster: UnitId, _call: &PyCall) {
         let new_unit = init_unit(g, p, d.t::<UnitType>("UNIT_WOLF_PACK"), x, y);
         let xp = g.units[caster].experience + g.units[wolf2].experience;
         g.unit_set_experience(new_unit, xp, -1);
-        // Python passes player 0 as the killer.
-        g.unit_kill(caster, true, Some(PlayerId(0)));
-        g.unit_kill(wolf2, true, Some(PlayerId(0)));
+        // (Both are used up: final, also for an immortal wolf. Python passes player 0 as the killer.)
+        for wolf in [caster, wolf2] {
+            g.units[wolf].immortal = 0;
+            g.unit_kill(wolf, true, Some(PlayerId(0)));
+        }
     }
 }
 
@@ -2571,9 +2573,15 @@ fn spell_mirror(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let unit_type = g.units[caster].unit_type;
     let (x, y) = xy(g, caster);
     let new_unit = init_unit(g, p, unit_type, x, y);
+    g.unit_uncount_created(unit_type);
     g.inherit_mutation(new_unit, caster);
     for prom in d.promotions.keys() {
         let has = g.units[caster].has_promotion[prom];
+        if prom.i() == d.defines.mutated_promotion {
+            // The mark alone, as `unit_convert` copies it: the setter would roll new mutations.
+            g.units[new_unit].has_promotion[prom] = has;
+            continue;
+        }
         g.unit_set_has_promotion(new_unit, prom, has);
         if d.promotions[prom].equipment {
             g.unit_set_has_promotion(new_unit, prom, false);
@@ -3080,7 +3088,7 @@ mod tests {
 
     /// The copy of a mutated unit's promotions rolls no mutations of its own: a puppet is not
     /// Mutated, and a Flesh Golem fed a mutated unit takes only what that unit has (the entity
-    /// audit, F1764).
+    /// audit, F1764); nor does the Black Mirror's illusion (F1844).
     #[test]
     fn a_copy_is_not_mutated_anew() {
         let (mut g, at) = started_game();
@@ -3100,6 +3108,18 @@ mod tests {
             assert!(mutations(&g, puppet).iter().all(|p| own.contains(p)), "the puppet");
             g.unit_kill(puppet, false, None);
         }
+        // The Black Mirror's illusion has the mark and the caster's mutations (F1844), and is no
+        // unit ever made (F1876).
+        let made = g.unit_created_count[g.units[adept].unit_type];
+        for _ in 0..10 {
+            let before = g.players[us].units.clone();
+            spell_mirror(&mut g, adept, &call("spellMirror"));
+            let illusion = g.players[us].units.iter().copied().find(|u| !before.contains(u)).expect("an illusion");
+            assert!(g.units[illusion].has_promotion[mutated], "the illusion");
+            assert_eq!(mutations(&g, illusion), own, "the illusion");
+            g.unit_kill(illusion, false, None);
+        }
+        assert_eq!(g.unit_created_count[g.units[adept].unit_type], made);
         for _ in 0..10 {
             let fed = init_unit(&mut g, us, d.t::<UnitType>("UNIT_WARRIOR"), x, y);
             g.units[fed].has_promotion[mutated] = true;

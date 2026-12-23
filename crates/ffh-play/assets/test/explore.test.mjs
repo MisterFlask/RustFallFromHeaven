@@ -21,7 +21,7 @@ const lair = {
   choices: 2, first_offer_lair_survives_ppm: 400000, grace_ppm: 1000000,
   outcomes: [
     { tier: "big_bad", key: "MONSTER", label: "Barbarian monster", ppm: 120000, destroy_pct: 0, replaces_lair: false },
-    { tier: "bad", key: "COLLAPSE", label: "Collapse: 50% damage", ppm: 30000, destroy_pct: 100, replaces_lair: false },
+    { tier: "bad", key: "COLLAPSE", label: "Collapse: about 50% damage, to a limit of 90% damage", ppm: 30000, destroy_pct: 100, replaces_lair: false },
     { tier: "neutral", key: "CAGE", label: "Cage", ppm: 25000, destroy_pct: 0, replaces_lair: true },
     { tier: "good", key: "HIGH_GOLD", label: "Gold: 20-120", ppm: 20000, destroy_pct: 90, replaces_lair: false },
   ],
@@ -41,7 +41,7 @@ test("the lair tooltip names the unit, the tiers and the lair's fate", () => {
 
 test("the lair table lists each outcome with what becomes of the lair", () => {
   const t = plain(exploreFull(lair, dname));
-  assert.match(t, /3.0% Collapse: 50% damage \(lair destroyed\)/);
+  assert.match(t, /3.0% Collapse: about 50% damage, to a limit of 90% damage \(lair destroyed\)/);
   assert.match(t, /2.5% Cage \(lair replaced\)/);
   assert.match(t, /2.0% Gold: 20-120 \(lair destroyed 90%\)/);
   assert.match(t, /Monster: one of Azer, Ogre\./);

@@ -34,9 +34,9 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_STARMETAL_METEOR": "Starmetal Meteor",
-    "TXT_KEY_TECH_CARD_STARMETAL_METEOR_HELP": "[ICON_BULLET]World spell, once a game: a meteor falls on a land plot you see, not a peak, within 6 plots of your borders, with no city, improvement, unit or resource.[NEWLINE][ICON_BULLET]The plot loses its feature and gains Mithril (revealed and connected with Mithril Working).",
+    "TXT_KEY_TECH_CARD_STARMETAL_METEOR_HELP": "[ICON_BULLET]World spell, once a game: a meteor falls on a land plot you see, not a peak, Sea Ice, or Crater, within 6 plots of your borders, with no city, improvement, unit or resource.[NEWLINE][ICON_BULLET]The plot loses its feature and gains Mithril (revealed and connected with Mithril Working).",
     "TXT_KEY_TECH_CARD_STARMETAL_METEOR_PEDIA": "The sages who chart the heavens learn to call down a falling star, and the dwarves mine the starmetal out of the crater it leaves.",
     "TXT_KEY_SPELL_STARMETAL_METEOR": "Starmetal Meteor",
-    "TXT_KEY_SPELL_STARMETAL_METEOR_HELP": "[ICON_BULLET]The target: a land plot you see, not a peak, within 6 plots of your borders, with no city, improvement, unit or resource.[NEWLINE][ICON_BULLET]The plot loses its feature and gains Mithril (revealed and connected with Mithril Working)."
+    "TXT_KEY_SPELL_STARMETAL_METEOR_HELP": "[ICON_BULLET]The target: a land plot you see, not a peak, Sea Ice, or Crater, within 6 plots of your borders, with no city, improvement, unit or resource.[NEWLINE][ICON_BULLET]The plot loses its feature and gains Mithril (revealed and connected with Mithril Working)."
   }
 }

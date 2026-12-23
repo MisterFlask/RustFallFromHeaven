@@ -96,13 +96,17 @@ export function inspectorLayout(stackLen, viewportWidth) {
   return { maxExpanded, firstExpandedIdx: Math.max(0, stackLen - maxExpanded) };
 }
 
-/** Structured unlocks of tech `techId` derived from `tables` for `civId`, optionally preferring
- *  the live server `liveUnlocks` (`techs` query) for unresearched techs' units/buildings/builds/civics/religions.
+/** Whether row `x` is for `civId`: anyone's, or that civilization's own (its `civ`). */
+const isFor = (x, civId) => !has(x?.civ) || x.civ === civId;
+
+/** Structured unlocks of tech `techId` for `civId`: the server's `liveUnlocks` (the `techs` query's
+ *  `unlocks`, known techs too), which leave out what the player can never have and hold the units,
+ *  buildings and rituals of a Tolerant leader's captured cities; from `tables` alone without them.
  *  A row of one civilization (`civ`) is listed only for it. */
 export function techUnlocksFromData(techId, tables, civId, liveUnlocks = null) {
   const unitsSet = civUnitsSet(tables, civId);
   const bldgsSet = civBuildingsSet(tables, civId);
-  const ours = (x) => !has(x.civ) || x.civ === civId;
+  const ours = (x) => isFor(x, civId);
   const units = liveUnlocks
     ? [...(liveUnlocks.units ?? [])]
     : (tables?.UnitType ?? [])
@@ -129,7 +133,9 @@ export function techUnlocksFromData(techId, tables, civId, liveUnlocks = null) {
   const connects = (tables?.BonusType ?? [])
     .map((b, i) => (b && b.tech_trade === techId && b.tech_reveal !== techId && !has(b.tech_free) && !improvedWithIt(i) ? i : -1))
     .filter((i) => i >= 0);
-  const projects = (tables?.ProjectType ?? []).map((p, i) => (p && p.tech === techId && ours(p) ? i : -1)).filter((i) => i >= 0);
+  const projects = liveUnlocks
+    ? [...(liveUnlocks.projects ?? [])]
+    : (tables?.ProjectType ?? []).map((p, i) => (p && p.tech === techId && ours(p) ? i : -1)).filter((i) => i >= 0);
   const promotions = (tables?.PromotionType ?? []).map((p, i) => (p && p.tech === techId ? i : -1)).filter((i) => i >= 0);
   const spells = (tables?.SpellType ?? []).map((s, i) => (s && s.tech === techId && ours(s) ? i : -1)).filter((i) => i >= 0);
   return { religions, units, buildings, builds, civics, bonuses, connects, projects, promotions, spells };
@@ -260,8 +266,9 @@ export function entityRefs(kind, id, tables, civId, techById = null) {
       push("Grants free building", [{ kind: "BuildingType", id: civBuildingOf(tables, civId, e.free_building_class) }]);
     }
     if (has(e.free_promotion)) push("Grants promotion", [{ kind: "PromotionType", id: e.free_promotion }]);
-    if (has(e.free_bonus)) push("Provides resource", [{ kind: "BonusType", id: e.free_bonus }]);
+    push("Provides resource", (e.free_bonuses ?? []).map((i) => ({ kind: "BonusType", id: i })));
     if (has(e.prereq_bonus)) push("Requires resource", [{ kind: "BonusType", id: e.prereq_bonus }]);
+    push(`Requires resources (any ${e.prereq_bonuses_needed ?? 1} of)`, (e.prereq_bonuses ?? []).map((i) => ({ kind: "BonusType", id: i })));
     if (has(e.religion)) push("Religion", [{ kind: "ReligionType", id: e.religion }]);
     // Reverse: units and buildings that require this building/class
     const enUnits = [];
@@ -352,10 +359,10 @@ export function entityRefs(kind, id, tables, civId, techById = null) {
       .map((u, i) => (unitsSet.has(i) && (u?.prereq_bonuses ?? []).includes(id) ? { kind: "UnitType", id: i } : null))
       .filter(Boolean);
     push("Used by units", bUnits.slice(0, 8));
-    const bBldgs = (tables.BuildingType ?? [])
-      .map((b, i) => (bldgsSet.has(i) && (b?.prereq_bonus === id || b?.free_bonus === id) ? { kind: "BuildingType", id: i } : null))
-      .filter(Boolean);
-    push("Used by buildings", bBldgs.slice(0, 8));
+    const bBldgs = (test) =>
+      (tables.BuildingType ?? []).map((b, i) => (b && bldgsSet.has(i) && test(b) ? { kind: "BuildingType", id: i } : null)).filter(Boolean).slice(0, 8);
+    push("Provided by", bBldgs((b) => (b.free_bonuses ?? []).includes(id)));
+    push("Used by buildings", bBldgs((b) => b.prereq_bonus === id || (b.prereq_bonuses ?? []).includes(id)));
   } else if (kind === "PromotionType") {
     if (has(e.tech)) push("Unlocked by", [{ kind: "TechType", id: e.tech }]);
     push("Requires promotion", (e.prereqs ?? []).map((p) => ({ kind: "PromotionType", id: p })));
@@ -366,10 +373,11 @@ export function entityRefs(kind, id, tables, civId, techById = null) {
       if (i !== id && (allPromos[i]?.prereqs ?? []).includes(id)) nexts.push({ kind: "PromotionType", id: i });
     }
     push("Leads to promotion", nexts.slice(0, 8));
-    // An aura is never cast; a `hidden` spell is one the help leaves out too.
+    // An aura is never cast; a `hidden` spell is one the help leaves out too, and one of another
+    // civilization the player's units never cast.
     const sp = (aura) =>
       (tables.SpellType ?? [])
-        .map((s, i) => ((s?.prereq_promotions ?? []).includes(id) && !s.hidden && !!s.aura === aura ? { kind: "SpellType", id: i } : null))
+        .map((s, i) => ((s?.prereq_promotions ?? []).includes(id) && !s.hidden && isFor(s, civId) && !!s.aura === aura ? { kind: "SpellType", id: i } : null))
         .filter(Boolean);
     push("Enables spells", sp(false).slice(0, 8));
     push("Auras", sp(true).slice(0, 8));
@@ -421,8 +429,8 @@ export function entityIcon(kind, id, px = 28) {
   return h("span.ti-ico-fallback", abbr);
 }
 
-/** A short category subtitle for `(kind, id)`. */
-function entitySubtitle(kind, id, techById) {
+/** A short category subtitle for `(kind, id)`. Exported for its test. */
+export function entitySubtitle(kind, id, techById) {
   const e = info(kind, id);
   if (kind === "UnitType") {
     const combat = has(e?.unit_combat) && e.unit_combat >= 0 ? dname("UnitCombatType", e.unit_combat) : null;
@@ -442,8 +450,8 @@ function entitySubtitle(kind, id, techById) {
     return cls ? `${cls} Resource` : "Resource";
   }
   if (kind === "PromotionType") return "Promotion";
-  if (kind === "SpellType") return e?.once ? "World Spell" : "Spell";
-  if (kind === "ProjectType") return e?.max_global === 1 ? "World Ritual" : e?.max_team === 1 ? "Team Ritual" : "Ritual";
+  if (kind === "SpellType") return e?.world ? "World Spell" : e?.once ? "Card Spell" : "Spell";
+  if (kind === "ProjectType") return e?.world_ritual ? "World Ritual" : e?.max_global === 1 ? "Ritual (1 per game)" : e?.max_team === 1 ? "Team Ritual" : "Ritual";
   if (kind === "TechType") {
     const tx = techById?.get(id);
     return tx ? `Tier ${tx.depth + 1} Technology` : "Technology";

@@ -107,6 +107,10 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             j.set("upgrade", Json::opt_idx(m.improvement_upgrade));
             j.set("upgrade_time", m.upgrade_time);
             j.set("water", m.water);
+            // Land units walk on it as on land (the Causeway).
+            if m.land_bridge {
+                j.set("land_bridge", true);
+            }
             // The only civilization whose land grows into it (the Enclave).
             if let Some(c) = m.prereq_civilization {
                 j.set("civ", Json::idx(c));
@@ -275,11 +279,24 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             if let Some(fp) = b.free_promotion {
                 j.set("free_promotion", Json::idx(fp));
             }
-            if let Some(fb) = b.free_bonus {
-                j.set("free_bonus", Json::idx(fb));
+            // The resources it provides: up to three (a palace's).
+            let mut provides: Vec<BonusType> = Vec::new();
+            for x in [b.free_bonus, b.free_bonus2, b.free_bonus3].into_iter().flatten() {
+                if !provides.contains(&x) {
+                    provides.push(x);
+                }
+            }
+            if !provides.is_empty() {
+                j.set("free_bonuses", Json::Arr(provides.into_iter().map(Json::idx).collect()));
             }
             if let Some(pb) = b.prereq_and_bonus {
                 j.set("prereq_bonus", Json::idx(pb));
+            }
+            // Or some of several: how many (the lesser towers' mana).
+            let some_of: Vec<Json> = b.prereq_or_bonuses.iter().flatten().map(|&x| Json::idx(x)).collect();
+            if !some_of.is_empty() {
+                j.set("prereq_bonuses", Json::Arr(some_of));
+                j.set("prereq_bonuses_needed", b.prereq_or_bonuses_needed);
             }
             if let Some(r) = b.prereq_religion.or(b.state_religion).or(b.religion_type) {
                 j.set("religion", Json::idx(r));
@@ -378,6 +395,9 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             if let Some(civ) = p.prereq_civilization {
                 j.set("civ", Json::idx(civ));
             }
+            if p.world_ritual {
+                j.set("world_ritual", true);
+            }
             if p.max_global_instances == 1 {
                 j.set("max_global", 1);
             } else if p.max_team_instances == 1 {
@@ -398,6 +418,10 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             j.set("range", s.range);
             // A card's world spell, and a spell cast at a distance (docs/CARDS.md).
             j.set("once", s.once);
+            // A civilization's world spell: its world ritual brings it.
+            if s.ritual_charge.is_some_and(|r| d.projects[r].world_ritual) {
+                j.set("world", true);
+            }
             // Never cast: given to units on the caster's plot (docs/PORTING.md, "Spells without
             // micromanagement").
             if s.aura {
@@ -577,6 +601,44 @@ pub fn data(d: &'static GameData) -> &'static Json {
 mod tests {
     use super::unlinked;
     use ffh_data::*;
+
+    /// The Causeway is marked for the tile panel's Defense row (`plot_tip.js tileDefense`; the
+    /// audit's F1852).
+    #[test]
+    fn a_causeway_is_a_land_bridge() {
+        let d = ffh_data::global();
+        let rows = super::data(d);
+        let rows = rows.get("tables").unwrap().get("ImprovementType").unwrap().as_arr().unwrap();
+        for (name, bridge) in [("IMPROVEMENT_CAUSEWAY", true), ("IMPROVEMENT_PIRATE_COVE", false)] {
+            assert_eq!(rows[d.t::<ImprovementType>(name).idx()].get("land_bridge").is_some(), bridge, "{name}");
+        }
+    }
+
+    /// The tech inspector's labels (the entity audit, F1850 and F1849): a world ritual and the world
+    /// spell it brings say so, a once-per-game ritual and a card's spell do not; and a building's
+    /// row holds every resource it provides, apart from those it needs.
+    #[test]
+    fn rows_say_what_is_a_world_ritual_and_what_a_building_provides() {
+        let d = ffh_data::global();
+        let data = super::data(d);
+        let row = |kind: &str, i: usize| &data.get("tables").unwrap().get(kind).unwrap().as_arr().unwrap()[i];
+        let project = |name: &str| row("ProjectType", d.t::<ProjectType>(name).idx());
+        assert!(project("PROJECT_RITUAL_SANCTUARY").get("world_ritual").is_some() && project("PROJECT_RITUAL_SANCTUARY").get("max_global").is_none());
+        assert!(project("PROJECT_GENESIS").get("world_ritual").is_none() && project("PROJECT_GENESIS").get("max_global").is_some());
+        for s in d.spells.keys() {
+            assert_eq!(row("SpellType", s.idx()).get("world").is_some(), d.projects.keys().any(|p| d.projects[p].world_ritual && d.spells[s].ritual_charge == Some(p)), "{}", d.type_name(s));
+            assert!(!(d.spells[s].once && row("SpellType", s.idx()).get("world").is_some()), "{}", d.type_name(s));
+        }
+        assert!(row("SpellType", d.t::<SpellType>("SPELL_SANCTUARY").idx()).get("world").is_some());
+        let bonuses = |building: &str, key: &str| -> Vec<i64> {
+            row("BuildingType", d.t::<BuildingType>(building).idx()).get(key).and_then(|v| v.as_arr()).map(|a| a.iter().filter_map(|x| x.as_i64()).collect()).unwrap_or_default()
+        };
+        let ids = |names: &[&str]| -> Vec<i64> { names.iter().map(|n| d.t::<BonusType>(n).idx() as i64).collect() };
+        assert_eq!(bonuses("BUILDING_PALACE_HIPPUS", "free_bonuses"), ids(&["BONUS_HORSE", "BONUS_MANA_NATURE", "BONUS_MANA_AIR"]));
+        assert_eq!(bonuses("BUILDING_BREWERY", "free_bonuses"), ids(&["BONUS_ALE"]));
+        assert!(bonuses("BUILDING_BREWERY", "prereq_bonuses").is_empty());
+        assert_eq!(bonuses("BUILDING_TOWER_OF_NECROMANCY", "prereq_bonuses"), ids(&["BONUS_MANA_CHAOS", "BONUS_MANA_DEATH", "BONUS_MANA_ENTROPY", "BONUS_MANA_SHADOW"]));
+    }
 
     /// The tech inspector's chips: a row says whose it is, and only a promotion some unit can
     /// choose names its tech.

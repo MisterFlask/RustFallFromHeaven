@@ -280,6 +280,12 @@ impl Game {
         // This game's (docs/MUSTER.md, section 7): the battles it fought this turn.
         self.units[u].fought_turn = self.units[from].fought_turn;
         self.units[u].fought = self.units[from].fought;
+        // This game's (docs/ENGAGEMENTS.md, "Summons"): the summon its owner bound or released, and
+        // one that fell this turn; at a change of owner too, so a caster lent and given back has it
+        // still. (A bound one `u` does not know falls back to its strongest.)
+        self.units[u].bound_summon = self.units[from].bound_summon;
+        self.units[u].summon_released = self.units[from].summon_released;
+        self.units[u].summon_lost = self.units[from].summon_lost;
         let info = &d.units[self.units[u].unit_type];
         // C++ `CvPlot* pPlot = plot();` (only dereferenced for the hidden nationality check).
         let plot = self.unit_plot_opt(u);
@@ -521,6 +527,22 @@ impl Game {
     /// C++ `CvUnit::kill` (CvUnit.cpp:722-1002).
     pub fn unit_kill(&mut self, u: UnitId, delay: bool, player: Option<PlayerId>) {
         self.unit_kill_as(u, delay, player, false);
+    }
+
+    /// [`Game::unit_kill`] of a unit used up by its own order, disbanded, or taken away by rule:
+    /// final, also for an immortal one.
+    pub(crate) fn unit_use_up(&mut self, u: UnitId, delay: bool) {
+        self.units[u].immortal = 0;
+        self.unit_kill(u, delay, None);
+    }
+
+    /// Takes a unit of type `unit_type` just made off the units ever made: an illusion is no unit
+    /// of its own, and must not use up a world unit or a hero.
+    pub(crate) fn unit_uncount_created(&mut self, unit_type: UnitType) {
+        self.unit_created_count[unit_type] -= 1;
+        if let Some(class) = self.d.units[unit_type].unit_class_type {
+            self.unit_class_created_count[class] -= 1;
+        }
     }
 
     /// [`Game::unit_kill`]; `quiet` (a city guard removed, [`Game::unit_remove_quietly`]): no
@@ -786,7 +808,9 @@ impl Game {
                 self.unit_change_fortify_turns(u, 1);
             }
         }
-        if info.abandon && !self.unit_is_barbarian(u) {
+        // (Not in FFH2: an illusion serves no faith or civic, so the Hall of Mirrors' copy of a
+        // High Priest stays its 3 turns.)
+        if info.abandon && !self.unit_is_barbarian(u) && !self.units[u].has_promotion[d.t::<PromotionType>("PROMOTION_ILLUSION")] {
             // This game's (docs/CRUSADE.md, "Lending"): a lent unit answers to its lender's civics
             // and religion, not the Host's.
             let owner = self.units[u].lent.as_ref().map_or(self.units[u].owner, |l| l.lender);
@@ -794,7 +818,7 @@ impl Game {
                 // UI: TXT_KEY_MESSAGE_UNIT_ABANDON.
                 let turn = self.game_turn();
                 self.log.msg(turn, Some(owner), || format!("{} abandoned", d.text.name(&info.base.description)));
-                self.unit_kill(u, true, None);
+                self.unit_use_up(u, true);
                 self.unit_created_count[unit_type] -= 1;
                 let unit_class = info_unit_class(info);
                 self.unit_class_created_count[unit_class] -= 1;
@@ -1787,7 +1811,7 @@ impl Game {
         }
 
         if k_event.disband_unit {
-            self.unit_kill(u, false, None);
+            self.unit_use_up(u, false);
         }
     }
 

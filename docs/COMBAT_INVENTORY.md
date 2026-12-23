@@ -1013,7 +1013,7 @@ summon fits in SUMMON_EXTRA_SLOTS.
 
 | Promotion | XML values | Under engagements |
 |---|---|---|
-| `PROMOTION_AVATAR` | bImmuneToMagic; iCasterResistModify -50 | KEEP: immune to magic, its targets resist -50% |
+| `PROMOTION_AVATAR` | bImmuneToMagic; iCasterResistModify -50 | KEEP: immune to magic. The -50% is removed: its one holder, Auric Ascended, casts nothing that can be resisted |
 | `PROMOTION_CHANNELING2` | iCasterResistModify -10 | KEEP: its targets resist -10% |
 | `PROMOTION_CHANNELING3` | iCasterResistModify -10 | KEEP: its targets resist -10% |
 | `PROMOTION_COMBAT1` | iSpellDamageModify +5 | KEEP: spell damage +5 |

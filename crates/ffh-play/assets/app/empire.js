@@ -73,8 +73,9 @@ const UNLOCKS = [["units", "UnitType"], ["builds", "BuildType"], ["buildings", "
  *  the mana that counts from it),
  *  for a tech's card: in the isometric interface a row of their icons, each with its own tooltip,
  *  the first `max` and a count of the rest; else their names on a line. Null when it unlocks none of
- *  them. */
+ *  them, or is known already. */
 export function unlockRow(x, max = 6) {
+  if (x.has) return null;
   const items = UNLOCKS.flatMap(([kind, table]) => (x.unlocks?.[kind] ?? []).map((i) => ({ kind, table, i })));
   if (!items.length) return null;
   const names = items.map((it) => dname(it.table, it.i));

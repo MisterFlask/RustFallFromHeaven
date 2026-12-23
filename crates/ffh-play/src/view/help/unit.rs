@@ -1282,7 +1282,11 @@ fn build(d: &GameData, u: UnitType) -> Built {
         b.push_str(&txt(d, "TXT_KEY_TECH_PREREQ_RELIGION", &[Arg::S(&display(d, *r))]));
     }
     if let Some(t) = prereq_and_tech {
-        requires(d, &mut b, &display(d, *t));
+        // (The Homunculus Vats are a Wonder and its building of one name: said once.)
+        let tech = display(d, *t);
+        if !prereq_building.is_some_and(|bl| display(d, bl) == tech) {
+            requires(d, &mut b, &tech);
+        }
     }
     let techs: Vec<String> = prereq_and_techs.iter().map(|&t| display(d, t).into_owned()).collect();
     requires_list(d, &mut b, &and_list(&techs));
@@ -1346,6 +1350,25 @@ mod tests {
         for part in parts {
             assert!(h.contains(part), "{part:?} missing from: {h}");
         }
+    }
+
+    /// The written help and the requirements repeat no generated line (the entity audit, F1851).
+    #[test]
+    fn no_unit_says_a_line_twice() {
+        let d = ffh_data::global();
+        for u in d.units.keys() {
+            let h = effects(d, u);
+            let mut seen: Vec<&str> = Vec::new();
+            for line in h.split(NEWLINE) {
+                let line = line.trim().trim_start_matches("[ICON_BULLET]").trim_end_matches('.');
+                assert!(line.is_empty() || !seen.contains(&line), "{}: {line:?} twice in {h}", d.type_name(u));
+                seen.push(line);
+            }
+        }
+        for name in ["UNIT_MASKER", "UNIT_POWDER_CHARGE"] {
+            has(&help(name), &["[ICON_BULLET]Cannot attack"]);
+        }
+        has(&help("UNIT_HOMUNCULUS"), &["Requires Homunculus Vats"]);
     }
 
     #[test]

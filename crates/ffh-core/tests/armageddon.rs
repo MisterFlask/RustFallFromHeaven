@@ -926,3 +926,23 @@ fn the_counter_rituals_are_refused_once_the_counter_is_fixed() {
         assert_eq!(g.city_create_refusal(c, project, false, false), Some(CreateRefusal::Py(PyCreateRefusal::CounterFixed)), "{name}");
     }
 }
+
+/// Without the Armageddon counter, Hyborem's Contract gives no victory and Worldbreak can never be
+/// cast: neither ritual is made (the entity audit, F1834, F1862).
+#[test]
+fn rituals_that_need_the_counter_are_refused_without_it() {
+    use ffh_core::city::refusal::{CreateRefusal, PyCreateRefusal};
+    let mut g = game(&[SHEAIM, ("CIVILIZATION_INFERNAL", "LEADER_HYBOREM")], 2);
+    let d = g.d;
+    let p = PlayerId(0);
+    g.player_set_last_state_religion(p, Some(d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL")));
+    let c = g.players[p].cities[0];
+    let option = GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER;
+    for name in ["PROJECT_HYBOREMS_CONTRACT", "PROJECT_RITUAL_WORLDBREAK"] {
+        let project = d.t::<ProjectType>(name);
+        g.setup.options[option] = false;
+        assert_eq!(g.city_create_refusal(c, project, false, false), None, "{name}");
+        g.setup.options[option] = true;
+        assert_eq!(g.city_create_refusal(c, project, false, false), Some(CreateRefusal::Py(PyCreateRefusal::GameOption(option))), "{name}");
+    }
+}

@@ -18,7 +18,7 @@ import { run } from "./commands.js";
 import { YIELD_COLORS } from "./tiles.js";
 import { look, uiIcon, typeIcon, barEl, pix } from "./look.js";
 import { focusOn, isoSkin, hd2dSkin, isoIcon, queueIcon, refreshCityPanel } from "./isoui.js";
-import { plotState, removeWords, specialistOutput, withArticle } from "./citywork.js";
+import { plotState, raiseOutpostLine, removeWords, specialistOutput, withArticle } from "./citywork.js";
 import { infoTip, moodTip, roomText } from "./infotips.js";
 import { garrisonView, waypointView } from "./armies.js";
 import { governanceView } from "./governors.js";
@@ -30,6 +30,7 @@ import { withCalc, calcTip } from "./calc.js";
 import { guardChipText, guardTipLines, besiegedLines, guardsEntry } from "./guard_view.js";
 import { raidTone } from "./raids.js";
 import { cityRouteLines } from "./trade_view.js";
+import { cityDefenseLines } from "./plot_tip.js";
 
 // ---- Outposts in the help display (docs/NAVAL.md, section 9) -----------------------------------
 
@@ -48,7 +49,7 @@ addHelp({
         "ul",
         h("li", "A Settler founds a city or, by its second action (Found outpost), an outpost. The site: where a city can be founded, next to the ocean, on another landmass than your capital's."),
         h("li", `An outpost: ${q("outpost_max_pop", (v) => `population ${v} at most`, "a capped population")}; works and owns the 8 plots around it; builds nothing; no governor; no maintenance; not counted as a city for maintenance, civics or the city limit; never a capital. Its land is improved by workers from other cities. A player with outposts only is eliminated. Taken, it stays an outpost.`),
-        h("li", `Raise to city: ${q("outpost_raise_cost", (v) => `${v} gold`, "gold")} (more on slower speeds). From then on it is a city.`),
+        h("li", raiseOutpostLine(d.outpost_raise_cost)),
         h("li", "Its lane: over water in your range to the nearest of your cities that is not an outpost. While the lane is open the outpost's resources reach you and it trades; the Sea layer draws it."),
         h("li", `Cut (it crosses a sea an enemy holds) or no lane: the outpost is off your trade network, and the players holding that sea with ships on Patrol there share ${q("lane_raid_gold", (v) => `${v} gold`, "gold")} a turn. After ${q("lane_starve_turns", (v) => `${v} turns`, "some turns")} it starves: -1 population a turn (to 1), and it is no port.`),
         h("li", `A sea on an open lane where an enemy patrols without holding it: that enemy gains ${q("lane_raid_gold_contested", (v) => `${v} gold`, "gold")} a turn; the lane stays open.`),
@@ -705,7 +706,7 @@ function growthView(c) {
     ),
     h(
       "div.chips.stats",
-      h("span.chip", { tip: c.defense_damage ? `Damaged by ${c.defense_damage}` : "Defence against attackers" }, ic("defense"), `${c.defense}%`),
+      h("span.chip", { tip: () => cityDefenseLines(c.defense_damage).map((l) => h("div", l)) }, ic("defense"), `${c.defense}%`),
       // Raids (docs/RAIDS.md, section 8): contested, overrun or stripped.
       c.raid ? h(`span.chip.raid.${raidTone(c.raid)}`, { tip: c.raid.text }, c.raid.state === "stripped" ? "Stripped" : c.raid.label) : null,
       // City guards (docs/SIEGES.md; guard_view.js): the squad's count and type, its tooltip the

@@ -2025,10 +2025,22 @@ impl Game {
         self.units[u].see_invisible != 0
     }
 
-    /// C++ `CvUnit::changeSeeInvisible` (CvUnit.cpp:15535-15541).
+    /// C++ `CvUnit::changeSeeInvisible` (CvUnit.cpp:15535-15541). Not in C++: a unit on the map has
+    /// its sight taken off its plot before and put back after (as
+    /// `unit_change_extra_visibility_range` does), since `plot_change_adjacent_sight` counts it by
+    /// what the unit sees at the time.
     pub fn unit_change_see_invisible(&mut self, u: UnitId, change: i32) {
         if change != 0 {
+            let plot = self.unit_plot_opt(u).filter(|&p| self.map.plots[p].units.contains(&u));
+            let Some(plot) = plot else {
+                self.units[u].see_invisible += change;
+                return;
+            };
+            let team = self.unit_get_team(u);
+            let range = self.unit_visibility_range(u);
+            self.plot_change_adjacent_sight(plot, team, range, false, Some(u), true);
             self.units[u].see_invisible += change;
+            self.plot_change_adjacent_sight(plot, team, range, true, Some(u), true);
         }
     }
 
@@ -2379,10 +2391,10 @@ impl Game {
     }
 
     /// The team that `attacker`'s spell damage to `u` declares war on (also asked before a cast,
-    /// `ffh/cast_war.rs`): `u`'s, if it stands on its own land. GAMECHANGE (Sephi): was on any
-    /// team difference.
+    /// `ffh/cast_war.rs`): `u`'s, if it stands on its own land and the game's options allow
+    /// a new war. GAMECHANGE (Sephi): was on any team difference.
     pub(crate) fn spell_damage_war(&self, attacker: UnitId, u: UnitId) -> Option<TeamId> {
-        if self.unit_is_hidden_nationality(attacker) || self.unit_is_hidden_nationality(u) {
+        if self.options_bar_new_war() || self.unit_is_hidden_nationality(attacker) || self.unit_is_hidden_nationality(u) {
             return None;
         }
         let team = self.unit_get_team(u);

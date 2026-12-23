@@ -5078,7 +5078,7 @@ TXT_KEY_CIVIC_EXPERIENCE_IN_BORDERS	[ICON_BULLET]%D1%% Experience gained from Co
 TXT_KEY_CIVIC_EXTRA_HEALTH	[ICON_BULLET]%D1_Change%F2_HealthOrUn in All Cities
 TXT_KEY_CIVIC_EXTRA_WAR_WEARINESS	[ICON_BULLET]%D1_WarWearMod%% War [ICON_UNHAPPY]
 TXT_KEY_CIVIC_FEATURE_HAPPINESS	[ICON_BULLET]%D1_Change%F2_HappOrUnhapp from[SPACE]
-TXT_KEY_CIVIC_FOOD_CONSUMPTION_PER_POPULATION	[ICON_BULLET]%D1 food consumed per population (instead of %D2)
+TXT_KEY_CIVIC_FOOD_CONSUMPTION_PER_POPULATION	[ICON_BULLET]%d1 food consumed per population (instead of %d2)
 TXT_KEY_CIVIC_FOREIGN_TRADE	Foreign Trade
 TXT_KEY_CIVIC_FOREIGN_TRADE_STRATEGY	 +1 Trade routes per city, -10% Gold, +20% Culture
 TXT_KEY_CIVIC_FREEDOM_ANGER	[ICON_BULLET][ICON_UNHAPPY] Penalty for Civs without [LINK=literal]%s1_CivicName[\LINK]
@@ -7838,11 +7838,11 @@ TXT_KEY_GAME_OPTION_BARBARIAN_WORLD_HELP	The world starts already inhabited with
 TXT_KEY_GAME_OPTION_BLUE_MARBLE_TERRAIN	Blue Marble Terrain
 TXT_KEY_GAME_OPTION_BLUE_MARBLE_TERRAIN_HELP	Use Kai Fiebach's Blue Marble terrain instead of FfH fantasy terrain
 TXT_KEY_GAME_OPTION_CHALLENGE_CUT_LOSERS	Challenge- Final Five
-TXT_KEY_GAME_OPTION_CHALLENGE_CUT_LOSERS_HELP	Every 50 turns the lowest ranked player is cut from the game until there are only 5 players left
+TXT_KEY_GAME_OPTION_CHALLENGE_CUT_LOSERS_HELP	The lowest ranked player is cut from the game after 100 turns (at any speed), then every 50 turns (Normal speed; 33 on Quick, 75 on Epic, and 150 on Marathon), until there are only 5 players left
 TXT_KEY_GAME_OPTION_CHALLENGE_HIGH_TO_LOW	Challenge- High to Low
 TXT_KEY_GAME_OPTION_CHALLENGE_HIGH_TO_LOW_HELP	When you become the highest ranked player you are forced to take over the lowest-ranked team. You must make them into the highest-ranked team and you will be switched to the lowest-ranked team again. That third team is your final team that you have to win with. (single player only)
 TXT_KEY_GAME_OPTION_CHALLENGE_INCREASING_DIFFICULTY	Challenge- Increasing Difficulty
-TXT_KEY_GAME_OPTION_CHALLENGE_INCREASING_DIFFICULTY_HELP	Every 50 turns the game difficulty increases by 1 until it gets to Deity
+TXT_KEY_GAME_OPTION_CHALLENGE_INCREASING_DIFFICULTY_HELP	Every 50 turns (Normal speed; 33 on Quick, 75 on Epic, and 150 on Marathon), the game difficulty increases by 1 until it gets to Deity
 TXT_KEY_GAME_OPTION_COMPLETE_KILLS	Require Complete Kills
 TXT_KEY_GAME_OPTION_COMPLETE_KILLS_HELP	Must kill all cities AND units to wipe out an enemy civilization.
 TXT_KEY_GAME_OPTION_DOUBLE_ANIMALS	Wildlands
@@ -8541,7 +8541,7 @@ TXT_KEY_IMPROVEMENT_GOBLIN_FORT	Goblin Fort
 TXT_KEY_IMPROVEMENT_GOBLIN_FORT_PEDIA	Although normally goblins aren't strong enough to pose a real threat to armies the Scorpion Clan goblins have two advantages that allow them to claim their land. First they are organized better than other goblin tribes, and the only ones to build fortifications in the wilderness. And secondly is the greasy poison they coat their weapons with. The creation of the poison is a secret of the Scorpion Clan shamans, and so far the secret has been well kept.
 TXT_KEY_IMPROVEMENT_GOODY_HUT	Tribal Village
 TXT_KEY_IMPROVEMENT_GRAVEYARD	Graveyard
-TXT_KEY_IMPROVEMENT_GRAVEYARD_PEDIA	Casting Raise Skeleton on a graveyard will grant you 3 skeletons. Casting Sanctify on a graveyard raises a Host of the Einherjar. Robbing a graveyard produces random results. Casting Resurrection in a graveyard produces a free Champion.
+TXT_KEY_IMPROVEMENT_GRAVEYARD_PEDIA	Casting Raise Skeleton on a graveyard will grant you 3 skeletons. Casting Sanctify on a graveyard raises a Host of the Einherjar. Robbing a graveyard produces random results. Casting Resurrection on a graveyard raises a free Champion, or your civilization's unique unit that replaces it.
 TXT_KEY_IMPROVEMENT_GUARDIAN	Guardian of Pristin Pass
 TXT_KEY_IMPROVEMENT_GUARDIAN_PEDIA	Beware the Guardian of Pristin Pass, foul creatures roost in its alcoves and they are likely to swoop down on those who come too close to the stone giant.
 TXT_KEY_IMPROVEMENT_HAMLET	Hamlet
@@ -10078,7 +10078,7 @@ TXT_KEY_MISSION_SLEEP_HELP	Order the unit to sleep until activated by the player
 TXT_KEY_MISSION_SPREAD	Spread Religion
 TXT_KEY_MISSION_SPREAD_CORPORATION	Expand Corporation
 TXT_KEY_MISSION_SPREAD_CORPORATION_HELP	This order will consume the [COLOR_UNIT_TEXT]Executive[COLOR_REVERT] unit but expand their corporation into the city.
-TXT_KEY_MISSION_SPREAD_HELP	This order will consume the [COLOR_UNIT_TEXT]Missionary[COLOR_REVERT] unit but spread their religion to the city.
+TXT_KEY_MISSION_SPREAD_HELP	[ICON_BULLET]Uses up the unit, even if it fails[NEWLINE][ICON_BULLET]Tries to spread its religion to the city: always succeeds in a city with no religion[NEWLINE][ICON_BULLET]Each religion already in the city lowers the chance, and more so in another team's city
 TXT_KEY_MISSION_START_GOLDENAGE	Start a Golden Age
 TXT_KEY_MISSION_START_GOLDENAGE_HELP	Starts a Golden Age: +1 [ICON_PRODUCTION] and +1 [ICON_COMMERCE] on tiles that already give some, +100% [ICON_GREATPEOPLE] birth rate, and no Anarchy. Consumes two Great People of different types, plus one more type for each Golden Age you started this way before.
 TXT_KEY_MISSION_STEAL_PLANS	Steal Plans
@@ -11513,7 +11513,7 @@ TXT_KEY_SPELL_ADD_TO_WOLF_PACK	Add to Wolf Pack
 TXT_KEY_SPELL_ADD_TO_WOLF_PACK_HELP	[ICON_BULLET]Sacrifice a wolf to add an empower promotion to a wolf pack
 TXT_KEY_SPELL_ADJACENT_TO_WATER_ONLY	[ICON_BULLET]Can only be cast next to water tiles
 TXT_KEY_SPELL_WELLSPRING	Wellspring
-TXT_KEY_SPELL_WELLSPRING_HELP	Place on a land plot in your borders, not a peak, with no resource, city or improvement. Choose a mana type. The plot gains that mana and its node, permanently. The node's mana counts without the sphere's technology.
+TXT_KEY_SPELL_WELLSPRING_HELP	Place on a land plot in your borders, not a peak or Sea Ice, with no resource, city, or improvement. Choose a mana type. The plot gains that mana and its node, permanently. The node's mana counts without the sphere's technology.
 TXT_KEY_SPELL_ARDOR	Ardor
 TXT_KEY_SPELL_ARDOR_HELP	[ICON_BULLET]Resets the player's Great Person count[NEWLINE][ICON_BULLET]Requires a Great Person count of at least 1
 TXT_KEY_SPELL_ARENA_BATTLE	Arena Battle
@@ -11592,7 +11592,7 @@ TXT_KEY_SPELL_DISRUPT_HELP	[ICON_BULLET]Only in a city of another team[NEWLINE][
 TXT_KEY_SPELL_DIVINE_RETRIBUTION	Divine Retribution
 TXT_KEY_SPELL_DIVINE_RETRIBUTION_HELP	[ICON_BULLET]Does about 50% holy damage to all demon and undead units in the world, yours included
 TXT_KEY_SPELL_DOMINATION	Domination
-TXT_KEY_SPELL_DOMINATION_HELP	[ICON_BULLET]Attempts to take control of an enemy unit within range[NEWLINE][ICON_BULLET]If the target resists, the caster loses Mind III: it can no longer cast Domination or Confusion
+TXT_KEY_SPELL_DOMINATION_HELP	[ICON_BULLET]Attempts to take control of an enemy unit within range[NEWLINE][ICON_BULLET]If the target resists, the caster loses Mind III: it can no longer cast Domination or Confusion[NEWLINE][ICON_BULLET]Cannot target city guards
 TXT_KEY_SPELL_DOMINATION_PEDIA	[TAB]"Come to me......[PARAGRAPH:1]Bring your sword, bring your wife,[PARAGRAPH:1]bring adoration, bring me your life.[PARAGRAPH:1]You are mine, fall in line, [PARAGRAPH:1]only in death will you wake.[PARAGRAPH:1]Cattle and Swine, I will dine[PARAGRAPH:1]on your mind, honey and cake.[PARAGRAPH:1]never to cease, never to end,[PARAGRAPH:1]never to question, always to bend.[PARAGRAPH:1]Come to me...."[PARAGRAPH:2]-Whispers of Mindbender Chlototh the Wicked.
 TXT_KEY_SPELL_DROP_CROWN_OF_AKHARIEN	Drop Crown of Akharien
 TXT_KEY_SPELL_DROP_DRAGONS_HORDE	Drop The Dragon's Hoard
@@ -11615,7 +11615,7 @@ TXT_KEY_SPELL_ESCAPE	Escape
 TXT_KEY_SPELL_ESCAPE_HELP	[ICON_BULLET]Teleports the unit to his capital
 TXT_KEY_SPELL_ESCAPE_PEDIA	[LINK=IMPROVEMENT_POOL_OF_TEARS]Chapter 1: Fall of Mammon Cycle[\LINK][NEWLINE][NEWLINE]Chapter 2: Fall of Mammon Cycle[NEWLINE][NEWLINE]Nemed was reborn a man. He gave the precept of life to Arawn and now he marveled at the slightest sensations of creation. The way the grass tickled his feet, the goose bumps on his back from the cool air, and the weight of his own body.[NEWLINE][NEWLINE]Gabella stood watching a distant storm. The grasslands swayed around her and the scattered copses of trees turned their leaves skyward in expectation of the coming rain. Though she was just a few hours old Oghma had given her not only the capacity to learn but an understanding of creation that made her the equal of any scholar in later ages.[NEWLINE][NEWLINE]As Nemed approached she raised one hand to stop him then she turned to consider him. He had expected to see an expression of a swan to its mate, or a baby bear to its mother. But instead he saw the calm, dangerous look of a predator, of a lioness surveying her land.[NEWLINE][NEWLINE]"I am Nemed, I am to be your husband. We will populate this world with our children."[NEWLINE][NEWLINE]This was the first pickup line in creation, and it was a colossal failure. Gabella turned to reveal a sharpened stick she held in her left hand, in a smooth motion she leapt at him, knocking Nemed to the ground and placing the spears tip against his penis.[NEWLINE][NEWLINE]Gabella smiled at his look of surprise, "I suspect this may happen exactly opposite of how you intended."[NEWLINE][NEWLINE]Nemed tried to throw her off but she was stronger, and faster, than the once god. In one motion she stabbed him, tearing through his scrotum and ripping his penis off in one meaty chunk. Gabella admired it briefly before flipping it off into the grass. Nemed screamed in pain.[NEWLINE][NEWLINE]The gods appeared around the two. Sirona was at Nemed's side, and even though he quickly healed from the wound the memory of pain and fear left him shaken. Gabella was held fast in Dagda's power, frozen under the consideration of the gods.[NEWLINE][NEWLINE]"Have we failed, should we remove Gabella from creation?" Dagda asked.[NEWLINE][NEWLINE]No one answered.[NEWLINE][NEWLINE]Nantosuelta approached Gabella, she brushed Gabella's long black hair back away from her face. "Child, couldn't you see the results of your actions? Why did you fear the advances of Nemed so? Don't you long for the generations before you?"[NEWLINE][NEWLINE]It was Lugus who answered, "She is without foresight. Her fear consumes her, making her little more than a beast despite our gifts. Why was the future hidden from her?"[NEWLINE][NEWLINE]This last question was directed at Mammon.[NEWLINE][NEWLINE]"Rebellion is inherent in creation" Mammon answered, "her actions were the same regardless. The only difference was I saved her from the knowledge of what will be done to her in response. Do you want her to act in fear of our punishment or according to her desires? The desires that we gave her."[NEWLINE][NEWLINE]"Her obedience can be compelled" Junil offered.[NEWLINE][NEWLINE]At this the gods broke into arguing. Esus was the most adamant that Gabella should be free to choose her own course, and Junil argued that this disobedience must be removed from creation. Aeron, who had fashioned her form and considered her the greatest of his creations, fought to allow her freedom. As did Ceridwen, Camulos (who only wanted peace) and Agares. Mulcarn only offered that creation was better off without men at all.[NEWLINE][NEWLINE]"Should we free her or unmake her?" Dagda asked Mammon. Once again they turned to him.[NEWLINE][NEWLINE]"It doesn't matter, whatever you decide she will be freed."[NEWLINE][NEWLINE]At that Arawn stepped forward. His right hand shone with the pure white light of birth, his left with the gray power of ending. He raised his left hand over Gabella but before he lowered it Ceridwen appeared behind the trapped Gabella. The flowing tendrils of Ceridwen's gown surrounded Gabella, completely blocking her from the sight of the other gods. Arawn brushed the gown easily aside, but Gabella was gone.[NEWLINE][NEWLINE][LINK=IMPROVEMENT_SEVEN_PINES]Chapter 3: Fall of Mammon Cycle[\LINK][NEWLINE][LINK=BUILDING_ALTAR_OF_THE_LUONNOTAR]Chapter 4: Fall of Mammon Cycle[\LINK]
 TXT_KEY_SPELL_EXPLORE_LAIR	Explore Lair
-TXT_KEY_SPELL_EXPLORE_LAIR_HELP	[ICON_BULLET]Explores the lair: a random outcome, which can destroy the lair[NEWLINE][ICON_BULLET]Ends the unit's moves, and gives it 1 experience[NEWLINE][ICON_BULLET]Cannot be used by temporary summons, siege units, and units that can only defend[NEWLINE][ICON_BULLET]On land: only at war with the barbarians
+TXT_KEY_SPELL_EXPLORE_LAIR_HELP	[ICON_BULLET]Explores the lair: choose one of two random results. Some results destroy the lair[NEWLINE][ICON_BULLET]Ends the unit's moves, and gives it 1 experience[NEWLINE][ICON_BULLET]Cannot be used by temporary summons, siege units, and units that can only defend[NEWLINE][ICON_BULLET]On land: only at war with the barbarians
 TXT_KEY_SPELL_FAIR_WINDS	Fair Winds
 TXT_KEY_SPELL_FEAST	Feast
 TXT_KEY_SPELL_FEAST_HELP	[ICON_BULLET]The city loses 1 population and gains 3 turns of hurry anger[NEWLINE][ICON_BULLET]The caster gains XP equal to the city's remaining population minus 2
@@ -11762,7 +11762,7 @@ TXT_KEY_SPELL_RAISE_SKELETON_HELP	[ICON_BULLET]On a Graveyard: raises 2 more Ske
 TXT_KEY_SPELL_RAISE_SKELETON_PEDIA	[TAB]I loved my chosen: how then to face the day when she left me?[PARAGRAPH:1]So I cast upon her body a single spell-perhaps, to love her again.[PARAGRAPH:2]-Unknown Author "On the Various Applications of Necromancy"
 TXT_KEY_SPELL_RALLY	Rally
 TXT_KEY_SPELL_RALLY_HELP	[ICON_BULLET]Creates a Demagog in each of your cities and on each of your Towns that has no visible enemy unit[NEWLINE][ICON_BULLET]Those Towns become Villages[NEWLINE][ICON_BULLET]Requires the Crusade civic
-TXT_KEY_SPELL_RANGE	[ICON_BULLET]Range: %D1
+TXT_KEY_SPELL_RANGE	[ICON_BULLET]Range: %d1
 TXT_KEY_SPELL_READ_THE_GRIMOIRE	Read the Grimoire
 TXT_KEY_SPELL_READ_THE_GRIMOIRE_HELP	[ICON_BULLET]One at random:[NEWLINE][ICON_BULLET]20%: summons a [LINK=UNIT_SPECTRE]Spectre[\LINK] on the caster's tile for 1 turn[NEWLINE][ICON_BULLET]20%: each living enemy unit within 1 tile can resist or gain [LINK=PROMOTION_WITHERED]Withered[\LINK], and can resist or take about 10% death damage, to a limit of 40% damage[NEWLINE][ICON_BULLET]10%: summons a [LINK=UNIT_PIT_BEAST]Pit Beast[\LINK] on the caster's tile for 1 turn[NEWLINE][ICON_BULLET]10%: casts Burning Blood[NEWLINE][ICON_BULLET]20%: the caster gains [LINK=PROMOTION_UNHOLY_TAINT]Unholy Taint[\LINK][NEWLINE][ICON_BULLET]10%: the caster gains [LINK=PROMOTION_DEMON]Demon[\LINK][NEWLINE][ICON_BULLET]10%: the caster dies
 TXT_KEY_SPELL_REBUILD_BARNAXUS	Rebuild Barnaxus
@@ -11789,7 +11789,7 @@ TXT_KEY_SPELL_RESIST	[ICON_BULLET]Can be resisted
 TXT_KEY_SPELL_RESIST_WITH_MODIFY	[ICON_BULLET]Can be resisted (%D1%)
 TXT_KEY_SPELL_RESSURECTION	Resurrection
 TXT_KEY_SPELL_RESSURECTION_HELP	[ICON_BULLET]Returns a unit of yours that died in the last 20 turns (Normal speed), with its promotions and experience[NEWLINE][ICON_BULLET]Cannot return a hero, a temporary summon, a city guard, equipment, a Caravan, or a unit with a limit on how many you can have[NEWLINE][ICON_BULLET]Can return a ship only on water or in a coastal city of yours
-TXT_KEY_SPELL_RESSURECTION_GRAVEYARD_HELP	[ICON_BULLET]Raises a Champion with 0 to 29 experience on the caster's tile[NEWLINE][ICON_BULLET]Removes the Graveyard
+TXT_KEY_SPELL_RESSURECTION_GRAVEYARD_HELP	[ICON_BULLET]Raises a [LINK=UNIT_CHAMPION]Champion[\LINK], or your civilization's unique unit that replaces it, with 0 to 29 experience on the caster's tile[NEWLINE][ICON_BULLET]Removes the Graveyard
 TXT_KEY_SPELL_REVEAL	Reveal
 TXT_KEY_SPELL_REVEAL_HELP	[ICON_BULLET]Allows the caster to disable the invisibility from Nox Noctis[NEWLINE][ICON_BULLET]Can only be cast in your borders
 TXT_KEY_SPELL_REVELATION	Revelation
@@ -12702,7 +12702,7 @@ TXT_KEY_TRAIT_ISOLATIONIST_SHORT	Iso
 TXT_KEY_TRAIT_MAGIC_RESISTANT	Magic Resistant
 TXT_KEY_TRAIT_MAGIC_RESISTANT_SHORT	Mag
 TXT_KEY_TRAIT_MAX_ANARCHY	[NEWLINE][SPACE][SPACE][ICON_BULLET]Max %d1 [NUM1:Turn:Turns] of Anarchy
-TXT_KEY_TRAIT_MAX_CITIES_HELP	[NEWLINE][SPACE][SPACE][ICON_BULLET]%D1 Maximum Full Cities
+TXT_KEY_TRAIT_MAX_CITIES_HELP	[NEWLINE][SPACE][SPACE][ICON_BULLET]%d1 Maximum Full Cities
 TXT_KEY_TRAIT_NATIONAL_WONDER_PRODUCTION_MODIFIER	[NEWLINE][SPACE][SPACE][ICON_BULLET]%D1%% National Wonder Production
 TXT_KEY_TRAIT_NAVAL	Naval
 TXT_KEY_TRAIT_NAVAL_SHORT	Nav
@@ -13141,7 +13141,7 @@ TXT_KEY_UNIT_CITY_ATTACK_MOD	[ICON_BULLET]%D1_Change%% City Attack
 TXT_KEY_UNIT_CITY_DEFENSE_MOD	[ICON_BULLET]%D1_Change%% City Defense
 TXT_KEY_UNIT_CITY_STRENGTH_MOD	[ICON_BULLET]%D1_Change%% City Attack and Defense
 TXT_KEY_UNIT_CLOCKWORK_GOLEM	Clockwork Golem
-TXT_KEY_UNIT_CLOCKWORK_GOLEM_PEDIA	It takes the fine tools of a Machinist shop and a sturdy metal such as iron or mithril to produce the intricate detail required in this masterpiece of Luchuirp construction, but the performance is remarkable. Tiny springs and gears plus careful enchantment spells give it reflexes that can rival even a wild beast, enabling the Clockwork golem to damage any units near its target once it gets going. Repairs are not covered by warranty, however, so it is advisable to bring along a dwarven adept for repairs.
+TXT_KEY_UNIT_CLOCKWORK_GOLEM_PEDIA	It takes the fine tools of a Sculptor's Studio to produce the intricate detail required in this masterpiece of Luchuirp construction, but the performance is remarkable. Tiny springs and gears plus careful enchantment spells give it reflexes that can rival even a wild beast, enabling the Clockwork golem to damage any units near its target once it gets going. Repairs are not covered by warranty, however, so it is advisable to bring along a dwarven adept for repairs.
 TXT_KEY_UNIT_CLOCKWORK_GOLEM_STRATEGY	Clockwork Golems fight like Berserkers, with front-row strikes that cleave, but have higher attack, defense, and HP. They require Engineering and Bowyers. Being golems prevents leveling up to take promotions.
 TXT_KEY_UNIT_COLLATERAL_DAMAGE	[ICON_BULLET]Causes Collateral Damage (max. %d1%%)
 TXT_KEY_UNIT_MISSILE_STRIKE	[ICON_BULLET]Attacking, it strikes one defender once, then deals collateral damage to up to %d1 defenders on the tile, and is destroyed. Bombarding a city also destroys it

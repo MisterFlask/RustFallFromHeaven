@@ -15,13 +15,15 @@ use crate::names;
 
 /// What tech `t` gives player `p`, as the help lists it: the player's own
 /// units and buildings, and those of the civilizations whose cities it holds as a Tolerant leader
-/// ("Can Train", "Can Construct"; the help adds the rituals of both, [`civ_projects`]), the
+/// ("Can Train", "Can Construct"), the rituals of both ("Can Create"), none of them one it can
+/// never have ([`Never`]), the
 /// worker's builds ("Can ..."), the civics ("Enables"), the religions the first to discover it founds (which the help leaves unnamed
 /// with "pick religion") and the mana spheres that count from it (`BonusInfo::tech_free`: "Mana
 /// that counts"). The research screens draw them as icons.
 pub struct Unlocks {
     pub units: Vec<UnitType>,
     pub buildings: Vec<BuildingType>,
+    pub projects: Vec<ProjectType>,
     pub builds: Vec<BuildType>,
     pub civics: Vec<CivicType>,
     pub religions: Vec<ReligionType>,
@@ -86,32 +88,76 @@ fn foreign_civs(g: &Game, p: PlayerId) -> Vec<CivilizationType> {
     out
 }
 
-/// Whether some city of `p` may create `project` as far as civilizations go: anyone's, `p`'s own,
-/// and, but for a world ritual, one of the `founders` ([`foreign_civs`]) of a Tolerant leader's
-/// captured cities (`city_project_civilization`); never one barred to `p`'s own civilization.
-fn creates_project(g: &Game, p: PlayerId, founders: &[CivilizationType], project: ProjectType) -> bool {
-    let info = &g.d.projects[project];
-    let own = g.player_get_civilization_type(p);
-    if own.is_some() && g.project_barred_civilization(project) == own {
-        return false;
-    }
-    info.prereq_civilization.map_or(true, |c| own == Some(c) || !info.world_ritual && founders.contains(&c))
+/// What a player's cities can never make, whatever it researches, for as long as its leader and the
+/// cities it holds stay what they are: the one test of the technology help and of the lists the server
+/// sends the tech inspector ([`Unlocks`]). What it only lacks now (a technology, a resource, a
+/// state religion it could adopt) is not barred.
+pub struct Never<'a> {
+    g: &'a Game,
+    p: PlayerId,
+    own: Option<CivilizationType>,
+    /// The founders of a Tolerant leader's captured cities ([`foreign_civs`]).
+    founders: Vec<CivilizationType>,
 }
 
-/// The projects some city of `p` may create as far as civilizations go ([`creates_project`]).
+impl<'a> Never<'a> {
+    pub fn new(g: &'a Game, p: PlayerId) -> Self {
+        Never { g, p, own: g.player_get_civilization_type(p), founders: foreign_civs(g, p) }
+    }
+
+    /// `religion` as its state religion: removed by a game option, or barred to its leader.
+    fn state_religion(&self, religion: Option<ReligionType>) -> bool {
+        let (g, p) = (self.g, self.p);
+        religion.is_some_and(|r| g.player_get_state_religion(p) != Some(r) && (g.is_religion_disabled(r) || g.player_religion_barred(p, r).is_some()))
+    }
+
+    /// Unit `u`, of a class its cities make: nothing gives it, a game option bars it (Duin), or its
+    /// state religion is barred.
+    pub fn unit(&self, u: UnitType) -> bool {
+        let info = &self.g.d.units[u];
+        info.unobtainable || self.g.unit_barring_option(u).is_some() || self.state_religion(info.state_religion)
+    }
+
+    /// Building `b`, of a class its cities make: its state religion is barred, its leader lacks the
+    /// trait it needs (the Command Post's Organized) or has the one that bars it (a temple).
+    pub fn building(&self, b: BuildingType) -> bool {
+        let info = &self.g.d.buildings[b];
+        self.state_religion(info.state_religion)
+            || info.prereq_trait.is_some_and(|t| !self.g.players[self.p].traits[t])
+            || self.g.building_barring_trait(self.p, b).is_some()
+    }
+
+    /// A content row of civilization `civ` alone (a civic, a spell): it is another's.
+    fn civ_row(&self, civ: Option<CivilizationType>) -> bool {
+        civ.is_some() && civ != self.own
+    }
+
+    /// `project`: another civilization's, but for one (not a world ritual) of the founder of a
+    /// captured city (`city_project_civilization`), or barred to its own (Genesis to the Illians),
+    /// or by a game option (the Elegy without the Armageddon counter).
+    pub fn project(&self, project: ProjectType) -> bool {
+        let info = &self.g.d.projects[project];
+        if self.own.is_some() && self.g.project_barred_civilization(project) == self.own || self.g.project_barring_option(project).is_some() {
+            return true;
+        }
+        self.civ_row(info.prereq_civilization) && (info.world_ritual || !info.prereq_civilization.is_some_and(|c| self.founders.contains(&c)))
+    }
+}
+
+/// The projects some city of `p` may create as far as civilizations and game options go ([`Never::project`]).
 pub fn civ_projects(g: &Game, p: PlayerId) -> Vec<ProjectType> {
-    let founders = foreign_civs(g, p);
-    g.d.projects.keys().filter(|&pr| creates_project(g, p, &founders, pr)).collect()
+    let never = Never::new(g, p);
+    g.d.projects.keys().filter(|&pr| !never.project(pr)).collect()
 }
 
 /// [`Unlocks`] of tech `t` for player `p`.
 pub fn unlocks(g: &Game, p: PlayerId, t: TechType) -> Unlocks {
     let d = g.d;
-    let ours = |c: Option<CivilizationType>| c.is_none() || c == g.player_get_civilization_type(p);
     let known = g.teams[g.players[p].team].has_tech[t];
+    let never = Never::new(g, p);
     // Of each class the player's own, then the founders' (never their heroes and world wonders,
     // which stay their civilization's).
-    let founders = foreign_civs(g, p);
+    let founders = &never.founders;
     let class_units = |class: UnitClassType| -> Vec<UnitType> {
         let mut out: Vec<UnitType> = civ_unit(g, p, class).into_iter().collect();
         for &civ in founders.iter().filter(|_| !is_world_unit_class(d, class)) {
@@ -137,7 +183,7 @@ pub fn unlocks(g: &Game, p: PlayerId, t: TechType) -> Unlocks {
         .flat_map(class_units)
         .filter(|&u| {
             let ui = &d.units[u];
-            (ui.prereq_and_tech == Some(t) || ui.prereq_and_techs.contains(&t)) && (known || !g.player_can_train(p, u, false, false, false))
+            (ui.prereq_and_tech == Some(t) || ui.prereq_and_techs.contains(&t)) && !never.unit(u) && (known || !g.player_can_train(p, u, false, false, false))
         })
         .collect();
     let buildings = d
@@ -147,7 +193,14 @@ pub fn unlocks(g: &Game, p: PlayerId, t: TechType) -> Unlocks {
         .flat_map(class_buildings)
         .filter(|&bl| {
             let bi = &d.buildings[bl];
-            (bi.prereq_and_tech == Some(t) || bi.prereq_and_techs.contains(&Some(t))) && (known || !g.player_can_construct(p, bl, false, true, false))
+            (bi.prereq_and_tech == Some(t) || bi.prereq_and_techs.contains(&Some(t))) && !never.building(bl) && (known || !g.player_can_construct(p, bl, false, true, false))
+        })
+        .collect();
+    let projects = d
+        .projects
+        .keys()
+        .filter(|&pr| {
+            d.projects[pr].tech_prereq == Some(t) && !never.project(pr) && !g.player_is_production_maxed_project(p, pr) && (known || !g.player_can_create(p, pr, false, true))
         })
         .collect();
     // C++ `buildImprovementString`: a build without its own tech is allowed by its feature techs
@@ -163,13 +216,13 @@ pub fn unlocks(g: &Game, p: PlayerId, t: TechType) -> Unlocks {
             }
         })
         .collect();
-    let civics = d.civics.keys().filter(|&x| d.civics[x].tech_prereq == Some(t) && ours(d.civics[x].prereq_civilization)).collect();
+    let civics = d.civics.keys().filter(|&x| d.civics[x].tech_prereq == Some(t) && !never.civ_row(d.civics[x].prereq_civilization)).collect();
     let religions = if known || g.count_known_tech_num_teams(t) == 0 {
         d.religions.keys().filter(|&r| (known || !g.religion_slot_taken[r]) && !g.is_religion_disabled(r) && d.religions[r].tech_prereq == Some(t)).collect()
     } else {
         Vec::new()
     };
-    Unlocks { units, buildings, builds, civics, religions, mana: mana_of(d, t) }
+    Unlocks { units, buildings, projects, builds, civics, religions, mana: mana_of(d, t) }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -506,7 +559,6 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
         b.push_str(NEWLINE);
         b.push_str(&format!("[ICON_BULLET]Required for {} to count", names::and_list(&waiting)));
     }
-    let ours = |c: Option<CivilizationType>| c.is_none() || c == g.player_get_civilization_type(p);
     let civics: Vec<String> = un.civics.iter().map(|&x| color("COLOR_HIGHLIGHT_TEXT", &names::display(d, x))).collect();
     list_help(&mut b, &start("TXT_KEY_MISC_ENABLES"), &civics);
 
@@ -517,12 +569,7 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
     list_help(&mut b, &format!("{NEWLINE}{CAN_UPGRADE_TO}"), &unit_names(upgrades));
     let buildings: Vec<String> = un.buildings.iter().map(|&x| color("COLOR_BUILDING_TEXT", &names::display(d, x))).collect();
     list_help(&mut b, &start("TXT_KEY_TECH_CAN_CONSTRUCT"), &buildings);
-    let mut projects: Vec<String> = Vec::new();
-    for pr in civ_projects(g, p) {
-        if d.projects[pr].tech_prereq == Some(t) && !g.player_is_production_maxed_project(p, pr) && (known || !g.player_can_create(p, pr, false, true)) {
-            projects.push(color("COLOR_PROJECT_TEXT", &names::display(d, pr)));
-        }
-    }
+    let projects: Vec<String> = un.projects.iter().map(|&x| color("COLOR_PROJECT_TEXT", &names::display(d, x))).collect();
     list_help(&mut b, &start("TXT_KEY_TECH_CAN_CREATE"), &projects);
     let processes: Vec<String> = d.processes.keys().filter(|&x| d.processes[x].tech_prereq == Some(t)).map(|x| color("COLOR_HIGHLIGHT_TEXT", &names::display(d, x))).collect();
     list_help(&mut b, &start("TXT_KEY_MISC_CAN_BUILD"), &processes);
@@ -555,7 +602,8 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
     list_help(&mut b, &start("TXT_KEY_MISC_ENABLES"), &enables);
     // ffh-play's: the spells it allows (FfH2's help leaves them out).
     let mut spells: Vec<String> = Vec::new();
-    for s in d.spells.keys().filter(|&x| d.spells[x].tech_prereq == Some(t) && ours(d.spells[x].civilization_prereq)) {
+    let never = Never::new(g, p);
+    for s in d.spells.keys().filter(|&x| d.spells[x].tech_prereq == Some(t) && !never.civ_row(d.spells[x].civilization_prereq)) {
         spells.push(color("COLOR_HIGHLIGHT_TEXT", &names::display(d, s)));
     }
     list_help(&mut b, &format!("{NEWLINE}[ICON_BULLET]Enables spell "), &spells);
@@ -695,6 +743,80 @@ mod tests {
         assert_eq!(g.project_barred_civilization(genesis), Some(illians));
         assert!(g.py_cannot_create(c, genesis, false, true));
         assert!(!listed(&g), "{}", tech_help(&g, p, commune));
+        // The inspector's chips are the same list, before the tech and after it (F1855).
+        for known in [false, true] {
+            let team = g.players[p].team;
+            g.teams[team].has_tech[commune] = known;
+            g.setup.players[0].civ = Some(illians);
+            assert!(!unlocks(&g, p, commune).projects.contains(&genesis), "known: {known}");
+            g.setup.players[0].civ = Some(d.t::<CivilizationType>("CIVILIZATION_ELOHIM"));
+            assert!(unlocks(&g, p, commune).projects.contains(&genesis), "known: {known}");
+        }
+    }
+
+    /// The Hallowing is not promised in a game without the Armageddon counter, nor Duin in one
+    /// without Duin: the options bar them.
+    #[test]
+    fn what_a_game_option_bars_is_not_promised() {
+        let (mut g, _) = elohim();
+        let (d, p) = (g.d, PlayerId(0));
+        let (hallowing, wise) = (d.t::<ProjectType>("PROJECT_HALLOWING_OF_THE_ELOHIM"), d.t::<TechType>("TECH_WAY_OF_THE_WISE"));
+        let duin = d.t::<UnitType>("UNIT_DUIN");
+        for off in [false, true] {
+            g.setup.options[GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER] = off;
+            assert_eq!(unlocks(&g, p, wise).projects.contains(&hallowing), !off, "counter off: {off}");
+            g.setup.options[d.t::<GameOptionType>("GAMEOPTION_NO_DUIN")] = off;
+            assert_eq!(unlocks(&g, p, d.units[duin].prereq_and_tech.unwrap()).units.contains(&duin), !off, "no Duin: {off}");
+        }
+    }
+
+    /// The Command Post is Organized leaders' alone, whatever Military Strategy allows (the entity
+    /// audit, F1854).
+    #[test]
+    fn a_building_of_a_trait_is_promised_to_its_leaders_alone() {
+        let (mut g, _) = elohim();
+        let (d, p) = (g.d, PlayerId(0));
+        let (post, organized, t) = (d.t::<BuildingType>("BUILDING_COMMAND_POST"), d.t::<TraitType>("TRAIT_ORGANIZED"), d.t::<TechType>("TECH_MILITARY_STRATEGY"));
+        assert_eq!(d.buildings[post].prereq_trait, Some(organized));
+        let team = g.players[p].team;
+        for (known, has) in [(false, false), (false, true), (true, false), (true, true)] {
+            g.teams[team].has_tech[t] = known;
+            g.players[p].traits[organized] = has;
+            assert_eq!(unlocks(&g, p, t).buildings.contains(&post), has, "known: {known}");
+            assert_eq!(tech_help(&g, p, t).contains(&*names::display(d, post)), has, "known: {known}");
+        }
+    }
+
+    /// No tech promises what needs a state religion its player can never adopt: an agnostic
+    /// leader's, one the leader's weight bars, one a game option removed (the entity audit, F1859).
+    #[test]
+    fn a_religion_the_leader_can_never_adopt_promises_nothing() {
+        let (mut g, _) = elohim();
+        let (d, p) = (g.d, PlayerId(0));
+        let (priesthood, law) = (d.t::<TechType>("TECH_PRIESTHOOD"), d.t::<TechType>("TECH_RELIGIOUS_LAW"));
+        let faiths = |g: &Game| -> Vec<ReligionType> { unlocks(g, p, priesthood).units.iter().filter_map(|&u| d.units[u].state_religion).collect() };
+        let (veil, order) = (d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL"), d.t::<ReligionType>("RELIGION_THE_ORDER"));
+        let basilica = d.t::<BuildingType>("BUILDING_BASILICA");
+        assert!(faiths(&g).contains(&veil) && faiths(&g).contains(&order), "{:?}", faiths(&g));
+        assert!(unlocks(&g, p, law).buildings.contains(&basilica));
+
+        g.setup.options[GameOptionType::GAMEOPTION_NO_RELIGION_5] = true;
+        let empyrean = d.t::<ReligionType>("RELIGION_THE_EMPYREAN");
+        assert!(g.is_religion_disabled(empyrean) && !faiths(&g).contains(&empyrean));
+
+        let own = g.players[p].personality_type;
+        g.players[p].personality_type = Some(d.t::<LeaderHeadType>("LEADER_HYBOREM"));
+        assert_eq!(faiths(&g), [veil], "every other religion is barred to Hyborem");
+        g.players[p].personality_type = own;
+
+        g.players[p].agnostic = true;
+        assert!(faiths(&g).is_empty(), "{:?}", faiths(&g));
+        assert!(!unlocks(&g, p, law).buildings.contains(&basilica));
+        // The trait by name bars the temples as well, which need no state religion.
+        let (forests, temple, agnostic) = (d.t::<TechType>("TECH_WAY_OF_THE_FORESTS"), d.t::<BuildingType>("BUILDING_TEMPLE_OF_LEAVES"), d.t::<TraitType>("TRAIT_AGNOSTIC"));
+        assert!(unlocks(&g, p, forests).buildings.contains(&temple));
+        g.players[p].traits[agnostic] = true;
+        assert!(!unlocks(&g, p, forests).buildings.contains(&temple));
     }
 
     /// Infernal Pact says that its first learner brings the Infernals, until they have come (the

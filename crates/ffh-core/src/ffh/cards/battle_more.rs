@@ -92,12 +92,12 @@ impl Game {
     }
 
     /// The players whose civilization a Gilded Legion of `p`'s may choose: alive, met by `p`'s
-    /// team, not barbarian, of a civilization other than `p`'s; in player order.
+    /// team, not barbarian nor a crusade's Host, of a civilization other than `p`'s; in player order.
     pub fn legion_civ_choices(&self, p: PlayerId) -> Vec<PlayerId> {
         let team = self.players[p].team;
         let own = self.player_get_civilization_type(p);
         self.player_ids()
-            .filter(|&o| o != p && self.players[o].alive && !self.player_is_barbarian(o) && self.teams[team].has_met[self.players[o].team])
+            .filter(|&o| o != p && self.players[o].alive && !self.player_is_barbarian(o) && !self.player_is_crusade_host(o) && self.teams[team].has_met[self.players[o].team])
             .filter(|&o| self.player_get_civilization_type(o).is_some() && self.player_get_civilization_type(o) != own)
             .collect()
     }

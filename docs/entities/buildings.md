@@ -442,7 +442,7 @@ turns or less, and research counts those units once the Grove's tech is in
 
 **What it does.** +1 happy. Every turn (`ev_hall_of_mirrors`) a copy of an enemy unit standing
 next to the city (the last visible one found, hidden nationality included; never an item) appears in the
-city as an Illusion for 3 turns, without its items.
+city as an Illusion for 3 turns, without its items, whatever faith or civic its type needs.
 
 **Playing it well.** A defensive building for the frontier: each turn a besieger walks up, the
 city gets a free copy of it to strike back with, which costs nothing when it dies. The stronger the
@@ -1610,7 +1610,9 @@ capital: distance maintenance counts from it (as from any government centre), +3
 commerce, +2 culture, +1 happiness, Palace Guards for the city (rank 3; docs/SIEGES.md), and three free resources, for the Amurites
 Metamagic, Fire and Body mana. When the capital falls the rules move the palace to the best
 remaining city at once (`player_find_new_capital`); with four or more cities a player may also
-build it in another city to move the capital.
+build it in another city to move the capital. An Earthquake or a city fire can destroy the Palace
+alone: the city stays the capital, and with four or more cities it can be rebuilt there (the AI does
+so only there: `production::building_allowed`).
 
 **Playing it well.** The palace mana set a civilization's first spheres: an arcane unit chooses two
 different spheres from the mana its owner has (docs/PROMOTIONS.md), so three palace manas are three
@@ -2456,7 +2458,8 @@ does.
 *Ritual, one per game · 1000 hammers (double speed with Life mana) · Divine Essence*
 
 **What it does.** Gives the Immortal promotion to every living unit the builder has at that moment, city guards aside:
-each comes back once at the capital after being killed.
+each comes back once at the capital after being killed (not when it is used up by its own order,
+disbanded, lost to an event's choice, or deserts).
 
 **Playing it well.** Build it with the largest army you will have, right before the decisive war:
 every unit gets a second life. Units trained after it get nothing.
@@ -2468,7 +2471,7 @@ whenever a productive city runs out of buildings, not when the army is large.
 ### Hyborem's Contract (`PROJECT_HYBOREMS_CONTRACT`)
 *Ritual, one in the world · 800 hammers · the Ashen Veil as state religion, the Infernals alive · not for the Infernals*
 
-**What it does.** Its builder takes the demonic side of the Armageddon ending for good (2026-12-06, docs/ARMAGEDDON_ENDING.md): when the timer runs out it can win only the demonic victory, never the mortal one (Conquest stays open to it), and it can raze its own cities. It cannot be captured or undone.
+**What it does.** Its builder takes the demonic side of the Armageddon ending for good (2026-12-06, docs/ARMAGEDDON_ENDING.md): when the timer runs out it can win only the demonic victory, never the mortal one (Conquest stays open to it), and it can raze its own cities. It cannot be captured or undone. It is refused in a game without the Armageddon counter, where that ending never comes.
 
 **Playing it well.** For a Veil civilization that cannot hope to hold a lifeboat: it changes the ending from taking a lifeboat to razing the mortals' lifeboats alongside the Infernals.
 
@@ -2566,7 +2569,7 @@ nearby, else wander), not with the army.
 buildings from the builder's cities; each city falls into disorder for a turn per religion
 removed plus one more half the time, one less for an Order state, so even a city that loses
 nothing can riot for a turn (`ev_purge_the_unfaithful`). The disorder is an occupation timer, added
-to one a conquered city has already: the
+to one a conquered city has already, and a turn longer in the city that completes the ritual, whose turn uses that one: the
 city keeps only its innermost borders until it ends.
 
 **Playing it well.** For a theocracy whose cities hold rival religions that cost happiness. Expect a turn or two of disorder everywhere; with only the state
@@ -2637,7 +2640,7 @@ Illian AI at war nor a Tolerant leader's captured Illian city builds it.
 
 **What it does.** The builder declares war on every other living, non-vassal team and can no longer
 talk with its enemies; the damage of every unit of its own doubles, to at least 50% (at most 99%), and
-every city loses half its population (`ev_the_draw`). It opens Ascension.
+every city loses half its population (`ev_the_draw`). It opens Ascension. Under Permanent War or Peace and Always Peace it declares no war.
 
 **Playing it well.** Only as the first step of Ascension, with the army healed, the cities grown and
 the 1200 hammers for Ascension ready right after; on its own it is a disaster.

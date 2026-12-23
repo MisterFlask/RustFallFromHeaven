@@ -391,6 +391,24 @@ fn a_capitulation_passes_to_the_puppet() {
     assert_eq!(last_message(&w.g, P0), format!("The {short} capitulate: their cities pass to {name} of the {short}, your vassal."));
 }
 
+/// The Wonders of an absorbed civilization come with the cities that house them, and are announced
+/// (the entity audit, F1847).
+#[test]
+fn a_capitulations_wonders_come_with_their_cities() {
+    let mut w = world(ConqueredCityChoice::FormVassal);
+    conquer(&mut w.g, P0, w.target);
+    let v = PlayerId((w.g.num_players() - 1) as u8);
+    let (t1, vt) = (w.g.players[P1].team, w.g.players[v].team);
+    let wonder = w.g.d.t::<TechType>("TECH_CARD_MOUNTAINEERING");
+    w.g.cities[w.p1_capital].wonder = Some(wonder);
+    w.g.team_sync_wonder(t1, wonder, Some(P1), "a stronghold", None);
+    assert!(w.g.teams[t1].has_tech[wonder] && !w.g.teams[vt].has_tech[wonder]);
+    let item = set_trade_item(TradeableItem::TRADE_SURRENDER, 0);
+    w.g.implement_deal(P1, P0, &[item], &[], true);
+    assert!(w.g.teams[vt].has_tech[wonder]);
+    assert!(w.g.log.entries.iter().any(|e| e.player == Some(v.0) && e.text.starts_with("Wonder gained with ")), "the puppet is told");
+}
+
 /// Without a puppet, a capitulation makes a vassal as before.
 #[test]
 fn a_capitulation_without_a_puppet_is_as_before() {

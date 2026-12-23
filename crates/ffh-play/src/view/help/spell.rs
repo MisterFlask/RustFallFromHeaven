@@ -653,7 +653,10 @@ mod tests {
         assert!(!maelstrom.contains("Damages units") && !maelstrom.contains("Range"), "{maelstrom}");
         let snowfall = of("SPELL_SNOWFALL");
         assert!(snowfall.contains("[ICON_BULLET]Damages units about 40%, to a limit of 80% damage."), "{snowfall}");
-        assert!(snowfall.contains("[ICON_BULLET]Range: +1"), "{snowfall}");
+        assert!(snowfall.contains("[ICON_BULLET]Range: 1"), "{snowfall}");
+        // Its text was written but no row named it (the audit's F1887).
+        let explore = of("SPELL_EXPLORE_LAIR_RUINS");
+        assert!(explore.contains("Ends the unit's moves, and gives it 1 experience"), "{explore}");
     }
 
     /// A Wonder's outcome comes when the Wonder rolls it, without its own requirements.

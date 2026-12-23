@@ -257,7 +257,7 @@ impl Game {
             return false;
         }
         if self.units.contains(u) {
-            self.unit_kill(u, true, None);
+            self.unit_use_up(u, true);
         }
         true
     }

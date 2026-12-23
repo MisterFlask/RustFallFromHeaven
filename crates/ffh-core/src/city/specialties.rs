@@ -96,7 +96,7 @@ impl Game {
         // taken by a player that ignores food draws anew where the offer holds a food entry.
         let dead = |s: u8| matches!(s, FOOD | DOUBLE_GROWTH) && !self.city_specialty_eligible(c, s);
         if self.cities[c].specialty_options.len() == 3 && self.cities[c].specialty_options.iter().all(|(s, _, _)| SPECIALTIES.contains(s) && !dead(*s) && (!used.contains(s) || unused < 3)) {
-            if !self.players[owner].human { self.city_choose_specialty(c, 0); }
+            if !self.players[owner].human { self.ai_choose_specialty(c); }
             return;
         }
         let mut options = Vec::new();
@@ -116,10 +116,15 @@ impl Game {
         }
         self.cities[c].specialty_options = options;
         if !self.players[owner].human {
-            // A modest local choice: favor food, specialists and existing military production.
-            let pick = self.cities[c].specialty_options.iter().enumerate().max_by_key(|(_, (s, _, _))| match *s { FOOD => 100, GREAT_PEOPLE => 70 + self.cities[c].population, CLASS_XP => 60, _ => 40 }).map(|(i, _)| i).unwrap_or(0);
-            self.city_choose_specialty(c, pick);
+            self.ai_choose_specialty(c);
         }
+    }
+
+    /// The AI's choice among city `c`'s offers, a modest local one: food, specialists and existing
+    /// military production first; the draft last, as the AI never drafts.
+    fn ai_choose_specialty(&mut self, c: CityId) {
+        let pick = self.cities[c].specialty_options.iter().enumerate().max_by_key(|(_, (s, _, _))| match *s { FOOD => 100, GREAT_PEOPLE => 70 + self.cities[c].population, CLASS_XP => 60, DRAFT => 0, _ => 40 }).map(|(i, _)| i).unwrap_or(0);
+        self.city_choose_specialty(c, pick);
     }
 
     pub fn city_choose_specialty(&mut self, c: CityId, option: usize) -> bool {

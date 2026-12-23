@@ -697,13 +697,16 @@ pub fn unimproved_worked_plots(g: &Game, p: PlayerId) -> i32 {
     n
 }
 
-/// Buildings the AI never builds by itself: a new palace (moves the capital), buildings with
+/// Buildings the AI never builds by itself: a new palace (moves the capital; the capital that lost
+/// its own to an Earthquake or a fire may build it again), buildings with
 /// no effect but a cost the generic valuation cannot see the downside of.
 pub(crate) fn building_allowed(g: &Game, c: CityId, b: BuildingType) -> bool {
     let info = &g.d.buildings[b];
     if info.capital {
-        // Only if we have lost our palace.
-        return g.players[g.cities[c].owner].capital_city.map_or(true, |cap| !g.cities.contains(cap));
+        // Only if we have lost our palace: the capital, or the building in it (the city stays the
+        // capital then).
+        let stands = |cap: CityId| g.d.buildings.keys().any(|k| g.d.buildings[k].capital && g.city_num_building(cap, k) > 0);
+        return g.player_get_capital_city(g.cities[c].owner).map_or(true, |cap| cap == c && !stands(cap));
     }
     true
 }
@@ -982,9 +985,9 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
                 return Some((Choice::Train(u, UnitAIType::UNITAI_SETTLER_SEA), "settler_ship"));
             }
         }
-        // And for an army of ours waiting on a coast overseas (stranded.rs).
-        if crate::naval::num_transports(g, p) == 0 && !crate::naval::armies_waiting(g, p).is_empty() {
-            if let Some(u) = best_unit(g, c, Role::Transport) {
+        // And for an army of ours waiting in a port overseas (stranded.rs) that none of ours can come to.
+        if !crate::naval::armies_waiting(g, p).is_empty() {
+            if let Some(u) = best_unit(g, c, Role::Transport).filter(|&u| crate::naval::new_ship_for_army(g, p, u, g.city_plot(c))) {
                 return Some((Choice::Train(u, UnitAIType::UNITAI_SETTLER_SEA), "army_ship"));
             }
         }
@@ -2511,6 +2514,26 @@ mod tests {
             }
         }
         assert!(!role_ok(d, &d.units[d.t::<UnitType>("UNIT_WARRIOR")], Role::Worker));
+    }
+
+    /// A capital whose Palace alone was destroyed builds it again; no other city does, which would
+    /// move the capital, and nobody while it stands.
+    #[test]
+    fn a_destroyed_palace_is_built_again_in_the_capital() {
+        let mut g = crate::testkit::one_landmass_game_with(47, &["CIVILIZATION_BANNOR"]);
+        let d = g.d;
+        let p = PlayerId(0);
+        let cities = [(3, 4), (7, 4), (11, 4), (15, 4)].map(|(x, y)| g.player_init_city(p, x, y, true, true));
+        let (capital, other) = (cities[0], cities[1]);
+        assert_eq!(g.player_get_capital_city(p), Some(capital));
+        let palace = d.buildings.keys().find(|&b| d.buildings[b].capital && g.city_num_building(capital, b) > 0).expect("the first city's Palace");
+        assert!(!building_allowed(&g, capital, palace) && !building_allowed(&g, other, palace));
+        g.city_set_num_real_building(capital, palace, 0);
+        assert_eq!(g.city_num_building(capital, palace), 0);
+        assert!(g.city_can_construct(capital, palace, false, false, false), "the rules let it be rebuilt");
+        assert!(building_allowed(&g, capital, palace) && !building_allowed(&g, other, palace));
+        g.city_set_num_real_building(capital, palace, 1);
+        assert!(!building_allowed(&g, capital, palace));
     }
 
     /// A Beast of Agares eats 4 citizens and stops its city for 4 turns: never in the capital nor for

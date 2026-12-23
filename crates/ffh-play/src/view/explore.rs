@@ -202,9 +202,9 @@ pub(crate) fn lair_label(g: &Game, p: PlayerId, tier: LairTier, key: &str) -> St
     match (tier, key) {
         (LairTier::BigBad, BIG_BAD_MONSTER) => "Barbarian monster with a promotion, and 0-4 henchmen, next to the unit".to_string(),
         (LairTier::Bad, "DEATH") => "The unit dies".to_string(),
-        (LairTier::Bad, "COLLAPSE") => "Collapse: 50% damage (up to 90%)".to_string(),
+        (LairTier::Bad, "COLLAPSE") => "Collapse: about 50% damage, to a limit of 90% damage".to_string(),
         (LairTier::Bad, "DEMONIC_POSSESSION") => format!("Promotions: {}, {}, {}", promo("PROMOTION_ENRAGED"), promo("PROMOTION_CRAZED"), promo("PROMOTION_DEMON")),
-        (LairTier::Bad, "POISONED") => format!("Promotion: {}; 25% damage (up to 90%)", promo("PROMOTION_POISONED")),
+        (LairTier::Bad, "POISONED") => format!("Promotion: {}; about 25% damage, to a limit of 90% damage", promo("PROMOTION_POISONED")),
         (LairTier::Bad, "RUSTED") => format!("Promotion: {}; weapon promotions removed", promo("PROMOTION_RUSTED")),
         (LairTier::Bad, k @ ("CRAZED" | "DISEASED" | "ENRAGED" | "PLAGUED" | "WITHERED")) => format!("Promotion: {}", promo(&format!("PROMOTION_{k}"))),
         (LairTier::Neutral, "NOTHING") => "Nothing".to_string(),
@@ -255,6 +255,11 @@ mod tests {
         }
         let spider = goody_label(&g, p, d.t::<GoodyType>("GOODY_EXPLORE_LAIR_SPAWN_SPIDER"));
         assert!(spider.starts_with("Barbarians: ") && spider.contains("+ "), "{spider}");
+        // `unit_do_damage` rolls twice up to the number: it is about the average (F1880).
+        for (key, damage) in [("COLLAPSE", 50), ("POISONED", 25)] {
+            let label = lair_label(&g, p, LairTier::Bad, key);
+            assert!(label.contains(&format!("about {damage}% damage, to a limit of 90% damage")), "{key}: {label}");
+        }
         // Where the chest goes (`cf_place_treasure`; F1378).
         let chest = lair_label(&g, p, LairTier::Good, "TREASURE");
         assert!(chest.contains("(unowned, and on an island under 8 tiles, if possible)"), "{chest}");

@@ -2102,28 +2102,27 @@ pub fn terraform_work(g: &Game, p: PlayerId, u: UnitId) -> Vec<(PlotIdx, i32)> {
 }
 
 /// Where terraformer `u` goes: the plot of [`terraform_work`] worth most for the turns it takes
-/// (within 8), no one else heading there.
-pub fn terraform_target(g: &Game, v: &mut View, u: UnitId) -> Option<PlotIdx> {
+/// (within 8), no one else heading there, that it has a way to; with the flags of that way.
+pub fn terraform_target(g: &Game, v: &mut View, u: UnitId) -> Option<(PlotIdx, i32)> {
     let work = terraform_work(g, v.p, u);
     if work.is_empty() {
         return None;
     }
     let here = g.unit_plot(u);
+    let grp = g.units[u].group?;
     let reach = v.flood.run(g, u, 8, false);
-    let mut best: Option<(i32, PlotIdx)> = None;
+    let mut found: Vec<(i32, PlotIdx)> = Vec::new();
     for (q, value) in work {
         if v.is_claimed(q) || v.danger_at(q) > 0 {
             continue;
         }
         let Some(turns) = (if q == here { Some(0) } else { reach.iter().find(|r| r.plot == q).map(|r| r.turns) }) else { continue };
-        let score = value * 10 / (turns + 2);
-        if best.map_or(true, |(b, bq)| score > b || score == b && q < bq) {
-            best = Some((score, q));
-        }
+        found.push((value * 10 / (turns + 2), q));
     }
-    let q = best?.1;
+    found.sort_by_key(|&(score, q)| (std::cmp::Reverse(score), q));
+    let (q, _, flags) = crate::units::first_with_a_way(g, grp, found.into_iter().map(|(_, q)| (q, ())).collect())?;
     v.claimed.push(q);
-    Some(q)
+    Some((q, flags))
 }
 
 #[cfg(test)]

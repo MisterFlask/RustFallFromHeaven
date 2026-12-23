@@ -317,6 +317,25 @@ mod tests {
         }
     }
 
+    /// Under Permanent War or Peace and Always Peace no cast starts a war: the spell still does the
+    /// rest (the entity audit, F1861).
+    #[test]
+    fn no_cast_starts_a_war_the_options_forbid() {
+        for option in [GameOptionType::GAMEOPTION_NO_CHANGING_WAR_PEACE, GameOptionType::GAMEOPTION_ALWAYS_PEACE] {
+            let mut g = border();
+            g.setup.options[option] = true;
+            let mage = unit(&mut g, US, "UNIT_ARCHMAGE", 9);
+            let victim = unit(&mut g, THEM, "UNIT_WARRIOR", 10);
+            let adept = unit(&mut g, US, "UNIT_ADEPT", 10);
+            for (u, spell) in [(adept, "SPELL_SCORCH"), (mage, "SPELL_SNOWFALL")] {
+                assert_eq!(war(&g, u, spell), None, "{spell}");
+                g.unit_cast(u, g.d.t::<SpellType>(spell));
+                assert!(!at_war(&g), "{spell}");
+            }
+            assert!(g.units[victim].damage > 0, "Snowfall still hurts");
+        }
+    }
+
     /// What Steal leaves alone risks no war: a living Barnaxus's Pieces, and an item the thief has.
     #[test]
     fn what_steal_leaves_alone_risks_no_war() {

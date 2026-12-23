@@ -561,7 +561,7 @@ impl Game {
             self.units[u].route = None;
             // (A removal by rule, not a death: telemetry counts it under its own cause.)
             self.tel_ctx_push("trade");
-            self.unit_kill(u, false, None);
+            self.unit_use_up(u, false);
             self.tel_ctx_pop();
         }
     }

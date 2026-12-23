@@ -897,7 +897,7 @@ trade with you; their own copies give nothing. Once every 50 turns.
 
 **Paymaster** · III · needs Guilds · national unit, 1 · [new]
 *Buy Out*: an adjacent enemy land unit, barbarians included (not a hero or world unit), joins you
-for 3 times its hammer cost in gold.
+for 3 times its hammer cost in gold. Not a unit whose state religion or civic you lack.
 *Expert:* buy the enemy's strongest unit on the eve of battle; you pay full price and he loses
 a piece.
 

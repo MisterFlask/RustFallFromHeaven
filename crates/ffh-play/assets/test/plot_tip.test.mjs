@@ -2,7 +2,7 @@
 // grouped by owner, the owner named only on a plot that is not all yours, the cap).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { unitRows, stackGroups, entryText, tileDefense } from "../app/plot_tip.js";
+import { unitRows, stackGroups, entryText, tileDefense, cityDefenseLines } from "../app/plot_tip.js";
 
 const NAMES = { 1: "Warrior", 2: "Slinger", 3: "Settler", 4: "Archer" };
 const opts = { me: 0, nameOf: (u) => u.name ?? NAMES[u.type], ownerName: (p) => ["Cardith Lorda", "Hannah"][p] };
@@ -74,7 +74,20 @@ test("a tile's defense says that land units get it only against missiles", () =>
   assert.deepEqual(tileDefense(25), { short: "25% vs. missiles", long: "25% (land units: only against missiles)" });
   // A Pirate Cove: its ships get it.
   assert.deepEqual(tileDefense(10, { water: true }), { short: "10%", long: "10% (land units: only against missiles)" });
+  // A Causeway: land units on it fight duels, which count it (F1852).
+  assert.deepEqual(tileDefense(50, { water: true, bridge: true }), { short: "50%", long: "50%" });
+  assert.deepEqual(tileDefense(50, { bridge: true }), { short: "50%", long: "50%" });
   // A city: its guards grow with its defense in every battle.
   assert.equal(tileDefense(20, { city: true }).long, "20% (land units except city guards: only against missiles)");
   assert.deepEqual(tileDefense(0), { short: "0%", long: "0%" });
+});
+
+test("the city screen's defense chip says whom the defense helps", () => {
+  // The guards in every battle, the rest of the garrison only against missiles (F1890).
+  const lines = cityDefenseLines(0);
+  assert.equal(lines.length, 2);
+  assert.match(lines[0], /city's guards/);
+  assert.match(lines[1], /^Other land units .* only against missiles\.$/);
+  // Bombarded: the damage is a line more.
+  assert.deepEqual(cityDefenseLines(20), [...lines, "Damaged by 20"]);
 });

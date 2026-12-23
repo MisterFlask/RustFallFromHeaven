@@ -237,6 +237,8 @@ fn a_cast_that_starts_a_war_asks_first() {
     let (h, them) = (s.human, s.g.player_ids().find(|&p| p != s.human && s.g.players[p].alive && !s.g.player_is_barbarian(p)).unwrap());
     let team = s.g.players[them].team;
     s.g.team_meet(s.g.players[h].team, team, false);
+    // (Under Always Peace no cast starts a war.)
+    common::allow_war(&mut s.g);
     let p = free_land_by_capital(&s);
     let (x, y) = s.g.map.xy(p);
     let cast = |u: UnitId, spell: SpellType| Command::DoCommand { units: vec![u], command: CommandType::COMMAND_CAST, data1: spell.idx() as i32, data2: -1, alt: false, confirmed: false };

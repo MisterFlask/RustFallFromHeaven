@@ -51,12 +51,14 @@ pub const METEOR_RANGE: i32 = 6;
 /// Whether plot `t` is one player `p`'s meteor may strike, given whether it is within
 /// [`METEOR_RANGE`] of `p`'s borders (`near`). A unit or a resource the team does not see is no
 /// bar: a hidden unit is not harmed, and a hidden resource gives way to the Mithril (the target
-/// list must not tell the player what it cannot see).
+/// list must not tell the player what it cannot see). Not on Sea Ice or a Crater, where no mine can
+/// ever connect the Mithril.
 fn meteor_plot_ok(g: &Game, p: PlayerId, t: PlotIdx) -> bool {
     let team = g.players[p].team;
     let plot = &g.map.plots[t];
     !g.plot_is_water(t)
         && !g.plot_is_peak(t)
+        && !g.plot_is_unimprovable(t)
         && plot.plot_city.is_none()
         && plot.improvement_type.is_none()
         && g.plot_is_visible(t, team)
@@ -250,6 +252,20 @@ mod tests {
         assert!(!g.player_cast_once(mate, spell));
         g.players[mate].team = g.players[p].team;
         assert!(g.player_cast_once(mate, spell));
+    }
+
+    /// No mine can stand on Sea Ice or a Crater to connect the Mithril: the meteor strikes neither
+    /// (the entity audit, F1838).
+    #[test]
+    fn the_meteor_spares_sea_ice_and_craters() {
+        let mut g = game();
+        let caster = caster_with(&mut g, "TECH_CARD_STARMETAL_METEOR");
+        let p = g.units[caster].owner;
+        let plots = meteor_plots(&g, p);
+        let (ice, crater) = (plots[0], plots[1]);
+        g.map.plots[ice].sea_ice = true;
+        g.map.plots[crater].terrain_type = Some(g.d.t::<TerrainType>("TERRAIN_CRATER"));
+        assert_eq!(meteor_plots(&g, p), plots[2..].to_vec());
     }
 
     #[test]

@@ -482,3 +482,26 @@ fn pioneers_build_three_times_as_fast() {
         assert_eq!(d.units[pioneer].builds[b], d.units[worker].builds[b], "{}", d.builds[b].base.type_);
     }
 }
+
+/// A unit that would desert its buyer at once, for want of its state religion, is not for sale to
+/// it (the entity audit, F1874).
+#[test]
+fn the_paymaster_buys_no_deserter() {
+    let (mut g, p, c) = game();
+    let d = g.d;
+    card(&mut g, p, "TECH_CARD_PAYMASTER");
+    let enemy = PlayerId(1);
+    let (t0, t1) = (g.players[p].team, g.players[enemy].team);
+    g.team_declare_war(t0, t1, false, None);
+    let (cx, cy) = (g.cities[c].x, g.cities[c].y);
+    let pm = unit(&mut g, p, "UNIT_PAYMASTER", cx + 2, cy);
+    let axe = unit(&mut g, enemy, "UNIT_AXEMAN", cx + 3, cy);
+    let priest = unit(&mut g, enemy, "UNIT_HIGH_PRIEST_OF_THE_VEIL", cx + 3, cy);
+    g.players[p].gold = 100_000;
+    assert_eq!(g.player_get_state_religion(p), None);
+    assert!(g.unit_buy_out_price(priest).is_some());
+    assert_eq!(g.unit_buy_out_targets(pm), vec![axe]);
+    g.player_set_last_state_religion(p, Some(d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL")));
+    let targets = g.unit_buy_out_targets(pm);
+    assert!(targets.len() == 2 && targets.contains(&priest), "it would stay: {targets:?}");
+}

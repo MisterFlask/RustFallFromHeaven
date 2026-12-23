@@ -246,3 +246,15 @@ fn troops_are_an_item_of_the_trade_screen() {
         assert!(lent.iter().all(|&u| s.g.units[u].lent.as_ref().is_some_and(|r| r.lender == h)));
     }
 }
+
+/// A Host is no civilization: the score's fair share counts without it (the entity audit, F1867).
+#[test]
+fn a_host_is_not_counted_among_the_civilizations_alive() {
+    let mut s = game(3);
+    let civs = |s: &Session| s.query(&Query::View).unwrap().req_value("me").unwrap().req::<i32>("civs_alive");
+    assert_eq!(civs(&s), Ok(3));
+    let id = call(&mut s, CrusadeKind::Direct, 5);
+    let host = s.g.crusade(id).unwrap().host;
+    assert!(s.g.players[host].alive);
+    assert_eq!(civs(&s), Ok(3));
+}

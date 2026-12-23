@@ -858,6 +858,14 @@ fn land_mana_shows_whether_it_counts() {
     assert_eq!(layer(&s, air), Some(0));
     assert_eq!(state(&s, air).as_deref(), Some("requires Elementalism"));
     s.g.team_set_has_tech(team, elementalism, true, Some(h), false, false);
+    // Known, it still lists what it unlocks, its rituals too: the tech inspector shows the server's
+    // lists (the entity audit, F1855).
+    let techs = s.query(&Query::Techs).unwrap();
+    for t in techs.get("techs").and_then(Json::as_arr).unwrap() {
+        for key in ["units", "buildings", "projects"] {
+            assert!(t.get("unlocks").and_then(|u| u.get(key)).and_then(Json::as_arr).is_some(), "{key}");
+        }
+    }
     assert_eq!(layer(&s, air), Some(1));
     assert_eq!(state(&s, air).as_deref(), Some("counts"));
     let ether = d.t::<TechType>("TECH_KNOWLEDGE_OF_THE_ETHER");

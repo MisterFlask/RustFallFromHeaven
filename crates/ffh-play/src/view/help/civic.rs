@@ -553,7 +553,7 @@ mod tests {
         assert!(civic("CIVIC_THEOCRACY").contains("[ICON_BULLET]Unlimited[SPACE]Priest"));
         let magocracy = civic("CIVIC_MAGOCRACY");
         assert!(magocracy.contains("+10%[ICON_RESEARCH][SPACE]in All Cities"), "{magocracy}");
-        assert!(civic("CIVIC_SACRIFICE_THE_WEAK").contains("+1 food consumed per population (instead of +2)"));
+        assert!(civic("CIVIC_SACRIFICE_THE_WEAK").contains("[ICON_BULLET]1 food consumed per population (instead of 2)"));
     }
 
     /// A civic's strategy text stands below its help in the tooltip, so only these civics have one:

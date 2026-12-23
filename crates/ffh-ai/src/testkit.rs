@@ -117,6 +117,21 @@ pub(crate) fn tolerant_game(seed: u32, founder: &str) -> (Game, CityId, CityId) 
     (g, home, captured)
 }
 
+/// Makes the land of column `x` `them`'s, from coast to coast, between `us` and the land behind it:
+/// under open borders (`open`), or behind closed ones and unrevealed, where a flood still offers what
+/// lies beyond though the rules find no way there.
+pub(crate) fn foreign_strip(g: &mut Game, us: PlayerId, them: PlayerId, x: i32, open: bool) {
+    let (a, b) = (g.players[us].team, g.players[them].team);
+    g.teams[a].open_borders[b] = open;
+    g.teams[b].open_borders[a] = open;
+    for q in g.map.plot_ids().collect::<Vec<_>>() {
+        if g.map.xy(q).0 == x && !g.plot_is_water(q) {
+            g.map.plots[q].owner = Some(them);
+            g.plot_set_revealed(q, a, open, false, None, false);
+        }
+    }
+}
+
 /// Ice on all the water of the columns x = 0 and x = 10 of a [`two_landmass_game`] (`ice`), or off it
 /// again: the water round the western landmass and that round the eastern one are cut off from each
 /// other.

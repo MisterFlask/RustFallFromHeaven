@@ -17,7 +17,8 @@ pub fn manage(g: &mut Game, p: PlayerId) {
 }
 
 /// Hurry production where it matters (FfH allows it under some civics: gold under Arete,
-/// Caste System, Guilds, Military State; population under Slavery): a defender for a city
+/// Caste System, Guilds, Military State; population under Slavery; either in a city whose perk
+/// grants it, docs/SPECIALTIES.md): a defender for a city
 /// under threat, a settler or worker, a lifeboat wonder; with gold well above the reserve, anything nearly done
 /// buys its last turns. Population only from a city at its happy cap, one citizen at a time,
 /// once the anger from the last one has passed.
@@ -28,7 +29,9 @@ fn hurry(g: &mut Game, p: PlayerId) {
     let rush = g.player_unit_rush_gold(p) > 0;
     // The Free Companies live by the purse: they buy their army at peace too.
     let mercenary = d.traits.keys().any(|t| g.players[p].traits[t] && d.traits[t].unit_rush_gold > 0);
-    let mut hurries: Vec<HurryType> = d.hurries.keys().filter(|&h| g.player_can_hurry(p, h) || rush && d.hurries[h].gold_per_production > 0).collect();
+    // (A perk's hurry is its city's alone: `city_can_hurry` below refuses it to the others.)
+    let perk = |h: HurryType| g.players[p].cities.iter().any(|&c| g.city_specialty_can_hurry(c, h));
+    let mut hurries: Vec<HurryType> = d.hurries.keys().filter(|&h| g.player_can_hurry(p, h) || rush && d.hurries[h].gold_per_production > 0 || perk(h)).collect();
     if hurries.is_empty() {
         return;
     }
@@ -1143,6 +1146,40 @@ mod tests {
         assert_eq!(plot_change(&g, hill, prod, -1, false, team), -1);
         assert_eq!(plot_change(&g, hill, prod, -1, true, team), -1);
         assert_eq!(plot_change(&g, hill, prod, 1, true, team), 1);
+    }
+
+    /// A city with the gold rush perk buys its last turns without a civic, at half price; its
+    /// neighbour without the perk does not.
+    #[test]
+    fn a_perk_city_hurries_without_a_civic() {
+        use ffh_core::city::specialties::GOLD_RUSH;
+        let mut g = crate::testkit::one_landmass_game_with(36, &["CIVILIZATION_BANNOR"]);
+        let (d, p) = (g.d, PlayerId(0));
+        let cities = [(4, 5), (9, 5)].map(|(x, y)| g.player_init_city(p, x, y, true, true));
+        let gold_hurry = d.t::<HurryType>("HURRY_GOLD");
+        assert!(d.hurries.keys().all(|h| !g.player_can_hurry(p, h)) && g.player_unit_rush_gold(p) == 0, "the fixture: no civic or trait");
+        let warrior = d.t::<UnitType>("UNIT_WARRIOR");
+        for c in cities {
+            g.city_clear_order_queue(c);
+            g.city_push_order(c, OrderType::ORDER_TRAIN, warrior.i(), UnitAIType::UNITAI_ATTACK.i(), false, false, true, true);
+            for _ in 0..200 {
+                if g.city_production_turns_left(c) > 3 {
+                    g.city_change_production(c, 1);
+                }
+            }
+            assert!((2..=4).contains(&g.city_production_turns_left(c)), "nearly done");
+        }
+        let [with, without] = cities;
+        g.players[p].gold = 10_000;
+        let before = g.city_production(without);
+        hurry(&mut g, p);
+        assert_eq!(g.players[p].gold, 10_000, "no perk, no hurry");
+        g.cities[with].specialty = Some(GOLD_RUSH);
+        let cost = g.city_hurry_gold(with, gold_hurry);
+        hurry(&mut g, p);
+        assert_eq!(g.players[p].gold, 10_000 - cost);
+        assert!(g.city_production(with) >= g.city_production_needed(with), "bought");
+        assert_eq!(g.city_production(without), before);
     }
 
     /// The gold of the Khazad's vault level is kept once: three reserves above it buy the last

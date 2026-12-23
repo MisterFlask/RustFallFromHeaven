@@ -7,7 +7,8 @@
 //!   the enemy: War Drummers against an enemy with Fear units, Witch-Hunters and Runeguards against
 //!   an enemy with casters, Dawnbringers against demons, the undead or invisible units, the Bastion
 //!   for the main army, two Gryphon Riders against an enemy with a back line (casters, archers,
-//!   engines); and a Cairn Golem while a frontier hill waits for a Cairn.
+//!   engines); and a Cairn Golem while a frontier hill waits for a Cairn on the landmass of the city
+//!   that trains it.
 //! - **Buildings** ([`building_value`], production's building value): Sanctified Steel in a city
 //!   that trains, more when a civ we meet fields demons or undead; the Gilded Legion in a productive
 //!   city once a civ we met has units of its own.
@@ -15,8 +16,8 @@
 //!   unit of the front row; Fire Arrows for an archer at war with a walled enemy; the Harpoons for a
 //!   ship near sea monsters or great warships.
 //! - **Units** ([`turn`]): a Gilded Legion city chooses the civilization it met with the most units
-//!   of its own we could train, and waits while there is none; a Cairn Golem walks to a free hill
-//!   near a foreign city and raises its Cairn there; the Bastion joins our largest stack.
+//!   of its own we could train, and waits while there is none; a Cairn Golem walks to the nearest
+//!   free hill near a foreign city that it can reach and raises its Cairn there; the Bastion joins our largest stack.
 
 use std::sync::OnceLock;
 
@@ -168,17 +169,25 @@ fn train(g: &mut Game, p: PlayerId) {
         }
     }
     // (The sites are a scan of the map: only for a player that could train a golem now.)
+    let mut cairn_areas: Vec<Option<AreaId>> = Vec::new();
     if let Some(t) = tt.cairn_golem {
-        if g.player_can_train(p, t, false, false, false) && wanted(g, p, t, 1) > 0 && !cairn_sites(g, p).is_empty() {
-            wish.push((t, 1));
+        if g.player_can_train(p, t, false, false, false) && wanted(g, p, t, 1) > 0 {
+            cairn_areas = cairn_sites(g, p).into_iter().map(|q| g.map.plots[q].area).collect();
+            cairn_areas.sort_unstable();
+            cairn_areas.dedup();
+            if !cairn_areas.is_empty() {
+                wish.push((t, 1));
+            }
         }
     }
+    // (A golem walks: it is trained on the landmass of a site.)
+    let near = |g: &Game, c: CityId, t: UnitType| Some(t) != tt.cairn_golem || cairn_areas.contains(&g.map.plots[g.city_plot(c)].area);
     for (t, want) in wish {
         if !g.player_can_train(p, t, false, false, false) || wanted(g, p, t, want) == 0 {
             continue;
         }
         let ai = d.units[t].default_unit_ai_type.unwrap_or(UnitAIType::UNITAI_ATTACK);
-        if let Some(c) = best_city(g, p, |c| g.city_can_train(c, t, false, false, false, false) && g.city_production_unit(c).is_none()) {
+        if let Some(c) = best_city(g, p, |c| near(g, c, t) && g.city_can_train(c, t, false, false, false, false) && g.city_production_unit(c).is_none()) {
             crate::production::push(g, c, Choice::Train(t, ai), crate::production_alloc::Writer::CardUnits);
             return;
         }
@@ -296,7 +305,7 @@ fn cairn_sites(g: &Game, p: PlayerId) -> Vec<PlotIdx> {
 }
 
 /// Each Cairn Golem of `p` (module comment): it raises its Cairn where it stands on a site, else
-/// walks to the nearest site.
+/// walks to the nearest site it can walk to (not one over the sea or behind closed borders).
 fn cairn_golems(g: &mut Game, p: PlayerId) {
     let tt = types(g.d);
     let (Some(golem), Some(spell)) = (tt.cairn_golem, tt.raise_cairn) else { return };
@@ -318,13 +327,21 @@ fn cairn_golems(g: &mut Game, p: PlayerId) {
             continue;
         }
         let (x, y) = g.map.xy(here);
-        let Some(&site) = sites.iter().min_by_key(|&&q| {
-            let (qx, qy) = g.map.xy(q);
-            (g.plot_distance(x, y, qx, qy), q)
-        }) else {
+        let mut near: Vec<(i32, PlotIdx)> = sites
+            .iter()
+            .filter(|&&q| g.map.plots[q].area == g.map.plots[here].area)
+            .map(|&q| {
+                let (qx, qy) = g.map.xy(q);
+                (g.plot_distance(x, y, qx, qy), q)
+            })
+            .collect();
+        if near.is_empty() {
             continue;
-        };
-        if let Some(grp) = own_group(g, u) {
+        }
+        near.sort_unstable();
+        let Some(grp) = own_group(g, u) else { continue };
+        let site = near.into_iter().map(|(_, q)| q).find(|&q| g.group_find_path(grp, here, q, MOVE_IGNORE_DANGER).is_some());
+        if let Some(site) = site {
             move_to(g, grp, site, MOVE_IGNORE_DANGER);
         }
     }
@@ -530,6 +547,44 @@ mod tests {
         cairn_golems(&mut g, p0);
         assert!(!g.units.contains(u) || g.units[u].death_delay || g.unit_is_dead(u), "the golem is used up");
         assert_eq!(g.map.plots[hill].improvement_type, g.d.ty::<ImprovementType>("IMPROVEMENT_CAIRN"));
+    }
+
+    /// A Cairn Golem walks to a hill of its own landmass, though one over the strait is nearer, and is
+    /// trained only on the landmass of a site.
+    #[test]
+    fn a_cairn_golem_leaves_the_hill_over_the_sea() {
+        let mut g = crate::testkit::two_landmass_game(4);
+        let d = g.d;
+        let (p0, p1) = (PlayerId(0), PlayerId(1));
+        g.players[p0].turn_active = true;
+        let ours = g.player_init_city(p0, 8, 8, true, true);
+        g.player_init_city(p1, 3, 5, true, true);
+        g.player_init_city(p1, 14, 5, true, true);
+        let hills = [(6, 5), (11, 5)].map(|(x, y)| g.map.plot_xy(x, y).expect("a plot"));
+        for q in hills {
+            assert_eq!(g.map.plots[q].owner, None, "the fixture: nobody's land");
+            g.map.plots[q].plot_type = PlotType::PLOT_HILLS;
+        }
+        assert_eq!(cairn_sites(&g, p0), {
+            let mut both = hills.to_vec();
+            both.sort_unstable();
+            both
+        });
+        let golem = d.t::<UnitType>("UNIT_CAIRN_GOLEM");
+        // Training: with the hill over the sea alone there is nothing for a golem to do.
+        g.team_set_has_tech(g.players[p0].team, d.units[golem].prereq_and_tech.expect("its card"), true, None, false, false);
+        assert!(g.city_can_train(ours, golem, false, false, false, false));
+        g.city_clear_order_queue(ours);
+        g.map.plots[hills[0]].plot_type = PlotType::PLOT_LAND;
+        train(&mut g, p0);
+        assert_ne!(g.city_production_unit(ours), Some(golem));
+        g.map.plots[hills[0]].plot_type = PlotType::PLOT_HILLS;
+        train(&mut g, p0);
+        assert_eq!(g.city_production_unit(ours), Some(golem));
+        // Walking: from (9, 5) the hill over the sea is 2 plots away, ours 3.
+        let u = g.player_init_unit(p0, golem, 9, 5, None, None);
+        cairn_golems(&mut g, p0);
+        assert!(g.units.contains(u) && g.map.xy(g.unit_plot(u)).0 < 9, "it walks west");
     }
 
     /// Sanctified Steel is worth more to a city that trains when the enemy fields the undead; the

@@ -403,6 +403,24 @@ fn a_wellspring_does_not_give_away_a_hidden_resource() {
     assert!(!wellspring_plot_ok(&g, US, known), "seen");
 }
 
+/// Sea Ice takes no node, so no Wellspring: the ritual would be spent on it (the entity audit,
+/// F1838).
+#[test]
+fn a_wellspring_is_not_placed_on_sea_ice() {
+    let mut g = wellspring_game();
+    let d = g.d;
+    let s = spell(&g, "SPELL_WELLSPRING");
+    let ice = g.map.plot_xy(6, 2).unwrap();
+    g.plot_set_owner(ice, Some(US), false, false);
+    g.plot_freeze_sea_ice(&[ice]);
+    assert!(g.map.plots[ice].sea_ice && !g.plot_is_water(ice) && g.map.plots[ice].owner == Some(US));
+    assert!(!wellspring_plot_ok(&g, US, ice));
+    let target = SpellTarget::Choice(wellspring_choice(d, ice, d.t::<BonusType>("BONUS_MANA_FIRE")));
+    assert!(!g.player_place(US, s, target));
+    assert_eq!(g.map.plots[ice].bonus_type, None);
+    assert!(g.player_world_ritual_pending(US, g.player_world_ritual(US).unwrap()), "the charge is kept");
+}
+
 /// Ritual: Wellspring needs Knowledge of the Ether (the tech that makes Fire and Death nodes
 /// count): no city starts it without; with it, the capital can.
 #[test]

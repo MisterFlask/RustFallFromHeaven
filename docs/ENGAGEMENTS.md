@@ -651,6 +651,7 @@ The squad rules are in `engagement/summons.rs` and the command resolver is in
   `Command::BindSummon`, `Game::player_bind_summon`), else the caster uses its strongest; Release
   leaves it with none until one is bound again. Binding takes no move or cast (`Unit::bound_summon`,
   `Unit::summon_released`; a bound summon the caster no longer knows falls back to its strongest).
+  An upgraded caster, or one that changes hands, keeps what was bound, released, or lost.
   It is never a unit of the map: it takes no orders, costs no upkeep and cannot be attacked apart
   from its caster, and it is drawn standing with its caster in the cells its battles call it into
   (`Game::squad_summon_cells`; the view's `summon_figures`, glowing on the HD-2D map; the squad

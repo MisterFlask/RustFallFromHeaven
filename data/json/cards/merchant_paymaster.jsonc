@@ -80,6 +80,6 @@
     "TXT_KEY_UNIT_PAYMASTER_PEDIA": "A paymaster with a chest of coin and a list of names in the enemy camp.",
     "TXT_KEY_UNIT_PAYMASTER_STRATEGY": "Buy Out: an adjacent enemy land unit, barbarians included (not a hero or world unit), joins you for 3 times its production cost in gold.",
     "TXT_KEY_SPELL_BUY_OUT": "Buy Out",
-    "TXT_KEY_SPELL_BUY_OUT_HELP": "[ICON_BULLET]Target: an adjacent enemy land unit you can see, barbarians included (not a hero or world unit).[NEWLINE][ICON_BULLET]It joins you, for 3 times its production cost in gold."
+    "TXT_KEY_SPELL_BUY_OUT_HELP": "[ICON_BULLET]Target: an adjacent enemy land unit you can see, barbarians included (not a hero or world unit).[NEWLINE][ICON_BULLET]It joins you, for 3 times its production cost in gold.[NEWLINE][ICON_BULLET]Not a unit that needs a state religion or civic you do not have."
   }
 }

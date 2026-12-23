@@ -242,7 +242,7 @@ impl Game {
 
         // Graphics: `NotifyEntity(MISSION_LEAD)` when the plot is visible to the active team.
 
-        self.unit_kill(u, true, None);
+        self.unit_use_up(u, true);
 
         true
     }

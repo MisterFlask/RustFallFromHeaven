@@ -87,7 +87,7 @@ costs", "three cities be the minimum".
   first, else a civilization not in the game; +1000 for the player's own civilization, a
   graphical-only leader and its derivative civilization, plus a draw of 1-100 each); `parent` the
   player (the liberation rule, `city_liberation_player`, reads it, unchanged); every tech of the
-  player's team; the player's vassal (`team_assign_vassal`, `TRADE_VASSAL`: permanent, section 2);
+  player's team (not its Wonders, which go with the cities that house them); the player's vassal (`team_assign_vassal`, `TRADE_VASSAL`: permanent, section 2);
   each city passes as a trade does with its culture, and `COLONY_NUM_FREE_DEFENDERS` conscripts;
   each city's guard squad passes on as it stood (a hand-over, docs/SIEGES.md "A change of owner");
   the map the player has revealed. No gold (as built).
@@ -95,8 +95,9 @@ costs", "three cities be the minimum".
   - the plots' culture that goes is the chosen cities' own plots and the plots each works or would
     work (`working_city`); FFH2 moved the whole landmass's and its coast's, which on the capital's
     own landmass would strip the capital;
-  - the land units of the player in a chosen city pass with it (`unit_convert`), heroes excepted;
-    ships in port stay the player's. A colony's units stayed the player's (and were pushed out of
+  - the land units of the player in a chosen city pass with it (`unit_convert`), except heroes and
+    units that need a state religion or civic the new civilization lacks, which would desert it at
+    once (2026-12-23); ships in port stay the player's. A colony's units stayed the player's (and were pushed out of
     the cities), which would make the effect text false;
   - a human's vassal is played by the game's AI; an AI's by its own controller (as built).
 - **The screen** (`crates/ffh-play`): the Cities list (`F1`) has `Form a vassal…`, which opens the
@@ -104,8 +105,9 @@ costs", "three cities be the minimum".
   with a checkbox each, the capital disabled with `The capital cannot be given.`;
   `Cities chosen: 2. Needs at least 3.` while short, `Cities chosen: 3.` when enough;
   `Ruler: <leader>, <civilization>.` (previewed on a copy of the game's generator: forming then
-  draws the same ruler); `Effect: these cities and the units in them pass to a new civilization.
-  It is your vassal for the rest of the game.`; the button `Form vassal`, disabled with the first
+  draws the same ruler); `Effect: these cities and the land units in them pass to a new
+  civilization, except heroes and units that need a state religion or civic it does not have. It is
+  your vassal for the rest of the game.`; the button `Form vassal`, disabled with the first
   failing reason in red above it. It asks first: `Form a vassal of 3 cities? This cannot be
   undone.` with `Form vassal` and `Cancel`, then sends the `form_vassal` command.
   Not shown: the maintenance of the cities chosen. The rules have no maintenance calculation to
@@ -198,7 +200,8 @@ acquisition it passes to a new vassal (`player_found_vassal`, shared with sectio
   (`sundering::choose_faction_leader`: a random free preferred minor leader, then the first free
   major, then the first legacy minor). If none is free any more at that moment, the city stays the
   conqueror's, intact **(default)**;
-- **techs: the old owner's team's**, not the conqueror's **(default)**;
+- **techs: the old owner's team's**, not the conqueror's **(default)**, and not its Wonders, which go
+  with their cities;
 - **culture**: the old owner's culture in the city, on its plot and on the plots of its radius it
   works or that no other city works becomes the vassal's, and the old owner's there becomes 0 (no
   foreign-culture unhappiness, no flip back); the conqueror's own culture on those plots and the 8
@@ -228,7 +231,8 @@ most cities, ties to the lower id; any vassal of that civilization, formed at a 
 **(default)**), it does not stay a vassal (`team_absorb_capitulation`):
 
 - every city of it passes, intact, to the puppet, with its culture (`city_pass_intact`);
-- the puppet gets the techs the capitulator's team has and it lacks **(default)**;
+- the puppet gets the techs the capitulator's team has and it lacks **(default)**, and its Wonders with
+  the cities that house them;
 - the capitulator's land units standing in those cities pass with them; the rest are lost with it
   **(default)**;
 - it is then eliminated (no city and no unit left: `player_verify_alive`), which ends its vassal

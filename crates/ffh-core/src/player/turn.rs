@@ -1093,12 +1093,13 @@ impl Game {
     /// what [`Self::player_form_vassal`] and a vassal formed at a capture (docs/VASSALS.md,
     /// sections 4 and 5) share. A new player slot (`Game::add_player`) played by `holder`'s
     /// controller (an AI's) or the game's AI (a human's); `parent` `holder`; the techs of team
-    /// `techs_from`; `holder`'s vassal for the rest of the game; `holder`'s revealed map. Each city
+    /// `techs_from` but its Wonders; `holder`'s vassal for the rest of the game; `holder`'s revealed map. Each city
     /// passes as a trade does, with `COLONY_NUM_FREE_DEFENDERS` conscripts; the culture of
     /// `culture_from` in it, on its plot and on the plots it works (`working_city`) becomes the
     /// new player's, and `culture_from`'s there becomes 0 (in the city too when `culture_from` is
     /// not `holder`; `holder`'s own culture on those plots then stays). With `units_pass`, the
-    /// land units of `holder` in a city but heroes pass with it. `tel_kind`: the telemetry key.
+    /// land units of `holder` in a city pass with it, but heroes and those that would desert the new
+    /// player at once (`unit_type_stays_with`). `tel_kind`: the telemetry key.
     /// Each city is a hand-over (docs/SIEGES.md): its guard squad passes on as it stood.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn player_found_vassal(&mut self, holder: PlayerId, civ: CivilizationType, leader: LeaderHeadType, cities: &[CityId], techs_from: TeamId, culture_from: PlayerId, units_pass: bool, tel_kind: &'static str) -> PlayerId {
@@ -1119,7 +1120,9 @@ impl Game {
         let team = self.players[p].team;
         let new_team = self.players[new_player].team;
         for tech in d.techs.keys() {
-            if self.team_is_has_tech(techs_from, Some(tech)) {
+            // A stronghold's Wonder stays with its holder (docs/STRONGHOLD_WONDERS.md); a city of
+            // `cities` that houses one brings it (`team_sync_wonder`).
+            if self.team_is_has_tech(techs_from, Some(tech)) && d.techs[tech].card.is_none() {
                 self.team_set_has_tech(new_team, tech, true, Some(new_player), false, false);
             }
         }
@@ -1165,13 +1168,18 @@ impl Game {
             let culture = self.cities[c].culture[culture_from];
             let plot = self.city_plot(c);
             // Not as built: the land units of `p` in the city pass with it (a colony's stayed
-            // `p`'s and were pushed out), heroes excepted, which stay `p`'s; a ship in port stays
-            // `p`'s. (default)
+            // `p`'s and were pushed out), except heroes and units whose state religion or civic
+            // the new player lacks, which stay `p`'s; a ship in port stays `p`'s. (default)
             for u in self.map.plots[plot].units.clone() {
                 if !units_pass {
                     break;
                 }
-                if !self.units.contains(u) || self.units[u].owner != p || self.unit_get_domain_type(u) != DomainType::DOMAIN_LAND || self.unit_is_hero(u) {
+                if !self.units.contains(u)
+                    || self.units[u].owner != p
+                    || self.unit_get_domain_type(u) != DomainType::DOMAIN_LAND
+                    || self.unit_is_hero(u)
+                    || !self.unit_type_stays_with(self.units[u].unit_type, new_player)
+                {
                     continue;
                 }
                 let (t, x, y, ai) = (self.units[u].unit_type, self.units[u].x, self.units[u].y, self.units[u].ai_type);

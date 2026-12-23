@@ -286,7 +286,8 @@ ritual left (Tidecall and the Pillar of Dawn are exiled), and the civilizations'
 - **Attitude:** a card that changes what a leader thinks of another (Purchase Charter, Cultural
   Annexation: -4; a born civilization toward its founder: +4) adds to `Player::ai_attitude_extra`,
   on FFH's scale (4 is about a step). The AI counts it at half, its "attitude modifier" term
-  (`ffh-ai/src/diplomacy.rs`, `relation_parts`; its step is 2, as for the Trust spell).
+  (`ffh-ai/src/diplomacy.rs`, `relation_parts`; its step is 2, as for the Trust spell). The
+  diplomacy screen shows the halved number, so the card's text gives that one (-2, not -4).
 - **Naming a target for people:** `Game::spell_target_label(caster, spell, target)`: a plot's
   terrain and feature with its coordinates, a city's name, a unit's name and level, a player's
   name. A `choice` target's option is named by the spell's `py_target_label`, a `TargetLabelFn`
@@ -654,7 +655,7 @@ and removed: mana spheres are fixed). The faith is the one a Wonder spreads when
 | G07 Astral Leap (`sage_astral_leap`) | III | once a game | `cards/world_spells.rs` |
 | Mirror Colony (`sage_mirror_colony`) | III | once a game |  |
 | G12 The Patrian Awakening (`sage_patrian_awakening`) | III | once a game |  |
-| The Plagiarist's Lens (`sage_plagiarists_lens`) | III | once a game | -2 attitude from each holder, for good; pointless without the deck |
+| The Plagiarist's Lens (`sage_plagiarists_lens`) | III | once a game | -1 attitude from each holder (-2 on FFH's scale), for good; pointless without the deck |
 | G10 Seal of Binding (`sage_seal_of_binding`) | III | once a game | `cards/world_spells.rs` |
 | G17 Starmetal Meteor (`sage_starmetal_meteor`) | II | once a game |  |
 | P16 Call of the Faithful (`prophet_call_of_the_faithful`) | III | once a game | `cards/world_spells.rs` |

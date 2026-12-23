@@ -838,7 +838,13 @@ impl Game {
                         self.players[owner].gold += production_gold;
                     }
 
+                    let occupied = self.cities[c].occupation_timer;
                     let Some(new_unit) = self.city_train_unit(c, unit, opt_from_i32(train_unit_ai)) else { return };
+                    // The end of the city's turn, still to come, uses one turn of the revolt a unit
+                    // starts (the Beast of Agares; from the muster pool, it comes after that turn).
+                    if self.cities[c].occupation_timer > occupied {
+                        self.city_change_occupation_timer(c, 1);
+                    }
 
                     // This game's armies (docs/ARMIES.md): a trained unit stays in its city, unless
                     // the city's waypoint sends it on (`army/waypoint.rs`); a muster pick joins its

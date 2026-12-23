@@ -96,6 +96,21 @@ fn choosing_refreshes_a_conflicting_offer_and_capture_keeps_the_effect() {
     assert!(g.cities[c].specialty_options.is_empty());
 }
 
+/// The AI never drafts, so it leaves the draft perk for any other.
+#[test]
+fn an_ai_city_leaves_the_draft_perk() {
+    let (mut g, cs) = game(1);
+    let c = cs[0];
+    g.city_set_culture_level(c, Some(CultureLevelType::from_usize(3)), true);
+    for options in [[DRAFT, CULTURE, WONDERS], [CULTURE, WONDERS, DRAFT]] {
+        g.players[PlayerId(0)].human = false;
+        g.cities[c].specialty = None;
+        g.cities[c].specialty_options = options.iter().map(|&s| (s, None, None)).collect();
+        g.city_offer_specialty(c);
+        assert!(g.cities[c].specialty.is_some_and(|s| s != DRAFT), "{:?}", g.cities[c].specialty);
+    }
+}
+
 #[test]
 fn economic_and_training_effects_apply_at_their_sources() {
     let (mut g, cs) = game(1);

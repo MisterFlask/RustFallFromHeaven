@@ -206,8 +206,8 @@ pub fn me(v: &Viewer) -> Json {
         "player" => h,
         "team" => v.team,
         "alignment" => Json::opt_idx(pl.alignment),
-        // The alive civilizations (barbarians aside): the score's fair share is 100% / this.
-        "civs_alive" => g.player_ids().filter(|&q| g.players[q].alive && !g.player_is_barbarian(q)).count(),
+        // The alive civilizations (barbarians and crusade Hosts aside): the score's fair share is 100% / this.
+        "civs_alive" => g.count_civ_players_alive(),
         "gold_parts" => gold_parts(g, h),
         "name" => crate::view::player_name(g, h),
         "civ" => Json::opt_idx(g.player_get_civilization_type(h)),

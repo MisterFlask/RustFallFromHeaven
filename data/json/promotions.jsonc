@@ -123,8 +123,7 @@
     "immune_to_magic": true,
     "not_alive": true,
     "race": true,
-    "better_defender_than_percent": 1000,
-    "caster_resist_modify": -50
+    "better_defender_than_percent": 1000
   },
   {
     "type": "PROMOTION_BARRAGE1",

@@ -303,7 +303,8 @@ impl Game {
     /// Each player of team `capitulator`, which has just capitulated to team `master`
     /// (`implement_deal`, after the deal), whose civilization has a puppet among `master`'s
     /// vassals ([`Self::team_puppet_of`]) passes whole to it (docs/VASSALS.md, 5.4): every city,
-    /// intact, with its culture; the techs its team has and the puppet lacks (default); its land
+    /// intact, with its culture; the techs its team has and the puppet lacks (default), but its
+    /// Wonders, which come with the cities that house them (`team_sync_wonder`); its land
     /// units in those cities (default: the rest are lost with it); then it is eliminated (no city,
     /// no unit left: `player_verify_alive`), which ends its vassal deal and its wars. A player
     /// without a puppet stays a vassal, as before. Each player by its own civilization (default).
@@ -326,7 +327,7 @@ impl Game {
             let pt = self.players[puppet].team;
             let qt = self.players[q].team;
             for tech in d.techs.keys() {
-                if self.teams[qt].has_tech[tech] && !self.teams[pt].has_tech[tech] {
+                if d.techs[tech].card.is_none() && self.teams[qt].has_tech[tech] && !self.teams[pt].has_tech[tech] {
                     self.team_set_has_tech(pt, tech, true, Some(puppet), false, false);
                 }
             }

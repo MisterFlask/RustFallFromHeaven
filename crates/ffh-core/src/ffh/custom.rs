@@ -655,9 +655,10 @@ impl Game {
         }
     }
 
-    /// `getCivilization(iCiv)`: the last player slot (dead or alive) of this civilization.
+    /// `getCivilization(iCiv)`: the last player slot (dead or alive) of this civilization, but a
+    /// crusade Host's, which keeps its last target's type.
     pub fn cf_get_civilization(&self, civ: CivilizationType) -> Option<PlayerId> {
-        self.player_ids().filter(|&p| self.player_get_civilization_type(p) == Some(civ)).last()
+        self.player_ids().filter(|&p| self.player_get_civilization_type(p) == Some(civ) && !self.player_is_host_slot(p)).last()
     }
 
     /// `getHero(pPlayer)`: the civilization's hero unit class (the one the Shrine of the Champion
@@ -763,7 +764,7 @@ impl Game {
     }
 
     /// `giftUnit(iUnit, iCivilization, iXP, pFromPlot, iFromPlayer)`: every living player of
-    /// `civ` gets the unit (with `xp` experience) in a random city. Angels and Manes only come
+    /// `civ` (no crusade's Host) gets the unit (with `xp` experience) in a random city. Angels and Manes only come
     /// with a chance (95% minus 3% per living civ, plus the xp, clamped to 5..=95); AI players
     /// may turn the Manes into population right away (not in a full outpost, which gains nobody).
     /// `from_plot`/`from_player` (the unit that died) only matter for the messages.
@@ -781,7 +782,7 @@ impl Game {
         }
         let mut valid = false;
         for p in self.player_ids() {
-            if self.players[p].alive && self.player_get_civilization_type(p) == Some(civ) && self.players[p].num_cities() > 0 {
+            if self.players[p].alive && !self.player_is_crusade_host(p) && self.player_get_civilization_type(p) == Some(civ) && self.players[p].num_cities() > 0 {
                 let (city, new_unit) = self.gift_unit_in_a_city(p, unit, xp);
                 if from_plot.is_some() && from_player.is_some_and(|fp| self.players[fp].human) {
                     valid = true;
@@ -852,7 +853,8 @@ impl Game {
     }
 
     /// `startWar(iPlayer, i2Player, iWarPlan)`: `p`'s team declares war on `p2`'s team if both
-    /// are alive, distinct, have met, are not at war and not locked in permanent war/peace.
+    /// are alive, distinct, have met, are not at war and not locked in permanent war/peace, and the
+    /// game's options allow a new war.
     pub fn cf_start_war(&mut self, p: PlayerId, p2: PlayerId, war_plan: WarPlanType) {
         if self.cf_would_start_war(p, p2) {
             let (team, team2) = (self.players[p].team, self.players[p2].team);
@@ -865,7 +867,8 @@ impl Game {
     pub(crate) fn cf_would_start_war(&self, p: PlayerId, p2: PlayerId) -> bool {
         let team = self.players[p].team;
         let team2 = self.players[p2].team;
-        self.team_is_alive(team)
+        !self.options_bar_new_war()
+            && self.team_is_alive(team)
             && self.team_is_alive(team2)
             && !self.teams[team].at_war[team2]
             && team != team2

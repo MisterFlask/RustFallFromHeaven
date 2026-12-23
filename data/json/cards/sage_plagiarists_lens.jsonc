@@ -39,9 +39,9 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_PLAGIARISTS_LENS": "The Plagiarist's Lens",
-    "TXT_KEY_TECH_CARD_PLAGIARISTS_LENS_HELP": "[ICON_BULLET]World spell, once a game: the Plagiarist's Lens.[NEWLINE][ICON_BULLET]Your team learns a great-person card another civilization you have met knows, of your choice.[NEWLINE][ICON_BULLET]Every civilization that knows it: -2 attitude toward you.",
+    "TXT_KEY_TECH_CARD_PLAGIARISTS_LENS_HELP": "[ICON_BULLET]World spell, once a game: the Plagiarist's Lens.[NEWLINE][ICON_BULLET]Your team learns a great-person card another civilization you have met knows, of your choice.[NEWLINE][ICON_BULLET]Every civilization that knows it: -1 attitude toward you.",
     "TXT_KEY_TECH_CARD_PLAGIARISTS_LENS_PEDIA": "A lens ground to read what is written in another scholar's mind. Its maker never wrote anything of his own.",
     "TXT_KEY_SPELL_PLAGIARISTS_LENS": "The Plagiarist's Lens",
-    "TXT_KEY_SPELL_PLAGIARISTS_LENS_HELP": "[ICON_BULLET]The target: a great-person card known by a civilization you have met, that your team lacks.[NEWLINE][ICON_BULLET]Your team learns it.[NEWLINE][ICON_BULLET]Every civilization that knows it: -2 attitude toward you."
+    "TXT_KEY_SPELL_PLAGIARISTS_LENS_HELP": "[ICON_BULLET]The target: a great-person card known by a civilization you have met, that your team lacks.[NEWLINE][ICON_BULLET]Your team learns it.[NEWLINE][ICON_BULLET]Every civilization that knows it: -1 attitude toward you."
   }
 }

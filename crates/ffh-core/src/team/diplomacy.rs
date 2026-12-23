@@ -113,6 +113,13 @@ impl Game {
         t != other && self.teams[t].truce_until[other] > self.game_turn()
     }
 
+    /// Not in C++: do the game's options forbid every new war between civilizations (Permanent War
+    /// or Peace, Always Peace)? [`Self::team_declare_war_refusal`] asks each itself; a rule that
+    /// declares a war without that gate asks this (the casts, `ffh/cast_war.rs`, and The Draw).
+    pub fn options_bar_new_war(&self) -> bool {
+        self.is_option(GameOptionType::GAMEOPTION_NO_CHANGING_WAR_PEACE) || self.is_option(GameOptionType::GAMEOPTION_ALWAYS_PEACE)
+    }
+
     /// C++ `CvTeam::canChangeWarPeace` (default `bAllowVassal = false`).
     pub fn team_can_change_war_peace(&self, t: TeamId, other: TeamId, allow_vassal: bool) -> bool {
         self.team_war_peace_refusal(t, other, allow_vassal).is_none()

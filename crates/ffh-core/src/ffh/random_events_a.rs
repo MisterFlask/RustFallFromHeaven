@@ -842,7 +842,7 @@ fn do_armageddon_buboes(g: &mut Game, _data: &EventTriggeredData, _p: PlayerId) 
 /// `doArmageddonHellfire(argsList)`: once (for player 0), each empty unimproved-or-impermanent
 /// flat land plot without bonus or city that can hold a Hellfire (not Sea Ice, an Oasis, or a
 /// Volcano) has HELLFIRE_CHANCE/10000 to become Hellfire with a demon Champion of the Infernals
-/// (the last living Infernal player, else the barbarians).
+/// (the last living Infernal player, no crusade's Host against them; else the barbarians).
 fn do_armageddon_hellfire(g: &mut Game, _data: &EventTriggeredData, p: PlayerId) {
     if p != PlayerId(0) {
         return;
@@ -855,7 +855,7 @@ fn do_armageddon_hellfire(g: &mut Game, _data: &EventTriggeredData, p: PlayerId)
     let infernal = d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
     let mut player = g.barbarian_player();
     for p2 in g.player_ids() {
-        if g.players[p2].alive && g.player_get_civilization_type(p2) == Some(infernal) {
+        if g.players[p2].alive && !g.player_is_crusade_host(p2) && g.player_get_civilization_type(p2) == Some(infernal) {
             player = p2;
         }
     }
@@ -2185,7 +2185,7 @@ fn do_veil_vs_order_temple3(g: &mut Game, _event: EventType, data: &EventTrigger
 fn do_slave_escape(g: &mut Game, data: &EventTriggeredData, _p: PlayerId) {
     // NULL unit: kill() is a no-op.
     if let Some(u) = data_unit(g, data) {
-        g.unit_kill(u, false, None);
+        g.unit_use_up(u, false);
     }
 }
 
@@ -2200,7 +2200,7 @@ fn do_slave_revolt(g: &mut Game, data: &EventTriggeredData, _p: PlayerId) {
     let Some(u) = data_unit(g, data) else { return };
     let race = g.units[u].race;
     let plot = g.unit_plot(u);
-    g.unit_kill(u, false, None);
+    g.unit_use_up(u, false);
     let barbarian = g.barbarian_player();
     let (x, y) = g.map.xy(plot);
     let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");

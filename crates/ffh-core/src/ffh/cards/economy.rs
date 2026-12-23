@@ -100,7 +100,8 @@ impl Game {
     }
 
     /// The Paymaster: the units `caster` can buy out now: land units its team is at war
-    /// with, barbarians included, next to it, that its team sees, at a price its owner can pay.
+    /// with, barbarians included, next to it, that its team sees, at a price its owner can pay. Not
+    /// a unit whose state religion or civic its owner lacks: it would desert at once.
     pub fn unit_buy_out_targets(&self, caster: UnitId) -> Vec<UnitId> {
         let owner = self.units[caster].owner;
         let team = self.players[owner].team;
@@ -119,6 +120,9 @@ impl Game {
                         continue;
                     }
                     if self.unit_get_domain_type(t) != DomainType::DOMAIN_LAND || self.unit_is_invisible(t, team, false) {
+                        continue;
+                    }
+                    if !self.unit_type_stays_with(self.units[t].unit_type, owner) {
                         continue;
                     }
                     if self.unit_buy_out_price(t).is_some_and(|price| price <= gold) {

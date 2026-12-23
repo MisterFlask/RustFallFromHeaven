@@ -231,7 +231,8 @@ impl Game {
             // FAssert(!(pBestUnit->isGoldenAge()))
 
             self.tel_ctx_push("disbanded");
-            self.unit_kill(best_unit, false, None);
+            // (Gone for good, also an immortal one, as with the player's own disband order.)
+            self.unit_use_up(best_unit, false);
             self.tel_ctx_pop();
         }
     }
@@ -818,7 +819,7 @@ impl Game {
                 unit_used[self.units[best_unit].unit_type] = true;
 
                 // Delayed death: the unit stays in the list but is no longer golden-age capable.
-                self.unit_kill(best_unit, true, None);
+                self.unit_use_up(best_unit, true);
 
                 // UI: the MISSION_GOLDEN_AGE animation when the plot is visible to the active
                 // player (never headless).

@@ -263,8 +263,9 @@ pub fn amphibious_target_in(g: &Game, cache: Option<&crate::forecast::Cache>, p:
         if ot == team {
             continue;
         }
-        // Barbarians only when we are at war with them; civs when at war or preparing one.
-        let enemy = if g.player_is_barbarian(other) { g.at_war(team, barb) } else { g.at_war(team, ot) || preparing == Some(ot) };
+        // Barbarians only when we are at war with them; civs when at war or preparing one (a raid war
+        // takes no city, docs/RAIDS.md, 13.6).
+        let enemy = if g.player_is_barbarian(other) { g.at_war(team, barb) } else { g.team_at_full_war(team, ot) || preparing == Some(ot) };
         if !enemy {
             continue;
         }
@@ -639,6 +640,55 @@ fn push_pickup(g: &mut Game, grp: GroupId, mission: MissionType, to: PlotIdx, ar
     g.group_push_mission(grp, mission, x, y, 0, false, false, Some(MissionAIType::MISSIONAI_PICKUP), Some(army), None);
 }
 
+/// Turns at sea to the port where an army of ours waits, for the ship sent for it.
+const PICKUP_VOYAGE: i32 = 25;
+
+/// Is a ship of type `ut` trained in the port on `from` wanted for an army of ours that waits overseas
+/// ([`armies_waiting`]): one it would come to ([`type_reach`]) and no ship of ours can? None while one is
+/// in training (`UNITAI_SETTLER_SEA`), nor while a ship of the same type is on the water it would sail:
+/// that one fetches the army, or cannot, and then the next could not either. A ship on another sea is
+/// no reason not to build one.
+pub(crate) fn new_ship_for_army(g: &Game, p: PlayerId, ut: UnitType, from: PlotIdx) -> bool {
+    if g.players[p].ai_num_train_ai_units[UnitAIType::UNITAI_SETTLER_SEA] > 0 {
+        return false;
+    }
+    let mut open = armies_waiting(g, p);
+    if open.is_empty() {
+        return false;
+    }
+    // (The army's port is another team's: `type_reach` ends on the water beside it.)
+    let sails = type_reach(g, p, ut, from);
+    open.retain(|&q| {
+        let (qx, qy) = g.map.xy(q);
+        sails.iter().any(|&w| {
+            let (x, y) = g.map.xy(w);
+            g.plot_is_water(w) && g.plot_distance(x, y, qx, qy) == 1
+        })
+    });
+    if open.is_empty() {
+        return false;
+    }
+    let ships: Vec<UnitId> = g.players[p].units.iter().copied().filter(|&t| is_transport_type(&g.d.units[g.units[t].unit_type]) && g.units[t].ai_type != Some(UnitAIType::UNITAI_EXPLORE_SEA)).collect();
+    if ships.iter().any(|&t| g.units[t].unit_type == ut && sails.contains(&g.unit_plot(t))) {
+        return false;
+    }
+    let mut flood = crate::reach::Flood::default();
+    for t in ships {
+        let mut left = open.len();
+        let reach = flood.run_until(g, t, PICKUP_VOYAGE, false, |r| {
+            if open.contains(&r.plot) {
+                left -= 1;
+            }
+            left == 0
+        });
+        open.retain(|&q| !reach.iter().any(|r| r.plot == q));
+        if open.is_empty() {
+            return false;
+        }
+    }
+    true
+}
+
 /// An empty transport and our stranded armies (`stranded.rs`): it waits where an army of ours waits
 /// for a ship (in a port of another team that both may enter), or beside an army of ours that has
 /// nothing left to fight on its landmass and may step aboard (`stranded::stranded_at`; the rules let
@@ -667,7 +717,7 @@ pub(crate) fn pickup(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: 
     if open.is_empty() {
         return false;
     }
-    let reach = v.flood.run(g, u, 25, false);
+    let reach = v.flood.run(g, u, PICKUP_VOYAGE, false);
     let Some(r) = reach.iter().filter(|r| open.contains(&r.plot)).min_by_key(|r| (r.turns, r.plot)).copied() else { return false };
     crate::trace!(g, p, "transport {:?} sails from {:?} for the army waiting at {:?}", u, g.map.xy(here), g.map.xy(r.plot));
     g.tel_decision(p, "stranded", "pickup_sail", "overseas", 1, String::new);
@@ -2035,6 +2085,82 @@ mod tests {
             }
         }
         assert_eq!(trains(&g), None, "the force is here");
+    }
+
+    /// A raid war takes no city: its enemy's city overseas is no target of an invasion and nothing to
+    /// fight there for a stranded army; in a war of conquest it is both.
+    #[test]
+    fn a_raid_enemys_city_overseas_is_no_target() {
+        let (p, enemy) = (PlayerId(0), PlayerId(1));
+        for raid in [true, false] {
+            let mut g = two_landmass_game_with(5, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+            g.player_init_city(p, 9, 3, true, true);
+            let target = g.player_init_city(enemy, 12, 3, true, true);
+            crate::testkit::remove_guards(&mut g);
+            g.player_init_unit(enemy, g.d.t("UNIT_SCOUT"), 12, 3, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+            let (ours, theirs) = (g.players[p].team, g.players[enemy].team);
+            let d = g.d;
+            for tech in d.techs.keys().filter(|&t| d.techs[t].card.is_none()) {
+                g.team_set_has_tech(ours, tech, true, Some(p), false, false);
+            }
+            g.team_meet(ours, theirs, false);
+            if raid {
+                g.team_declare_raid(ours, theirs, false);
+            } else {
+                g.team_declare_war(ours, theirs, false, None);
+            }
+            assert!(g.at_war(ours, theirs));
+            assert_eq!(g.team_in_raid_war(ours, theirs), raid);
+            assert_eq!(amphibious_target(&g, p).map(|a| a.city), (!raid).then_some(target), "raid war: {raid}");
+            let mut v = View::new(&g, p);
+            v.amphibious = None;
+            let area = g.map.plots[g.city_plot(target)].area;
+            assert_eq!(crate::stranded::war_target_on(&g, &v, area), !raid, "raid war: {raid}");
+        }
+    }
+
+    /// An army waiting in a port overseas gets a new ship though we have one on another sea; not while
+    /// one of ours can come, nor from a port whose ships cannot.
+    #[test]
+    fn a_ship_on_another_sea_is_none_for_a_waiting_army() {
+        // Ice: none, round our ship alone, or between the two ports. (The Galleon is of another type than
+        // the ship the port trains: its own reach decides.)
+        let (caravel, galleon) = (("UNIT_CARAVEL", 5, 1), ("UNIT_GALLEON", 10, 4));
+        for (ice, ship, wanted) in [("none", Some(caravel), false), ("none", Some(galleon), false), ("none", None, true), ("ship", Some(caravel), true), ("ports", None, false)] {
+            let (p, them) = (PlayerId(0), PlayerId(1));
+            let mut g = two_landmass_game_with(5, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+            let (ours, theirs) = (g.players[p].team, g.players[them].team);
+            for tech in ["TECH_SAILING", "TECH_OPTICS"] {
+                g.team_set_has_tech(ours, g.d.t::<TechType>(tech), true, Some(p), false, false);
+            }
+            let c = g.player_init_city(p, 9, 3, true, true);
+            g.player_init_city(them, 11, 7, true, true);
+            g.teams[ours].open_borders[theirs] = true;
+            g.teams[theirs].open_borders[ours] = true;
+            cut_sea(&mut g, ice == "ports");
+            if ice == "ship" {
+                let feature = g.d.t::<FeatureType>("FEATURE_ICE");
+                for (x, y) in (4..=6).flat_map(|x| (0..=2).map(move |y| (x, y))).filter(|&at| at != (5, 1)) {
+                    let w = g.map.plot_xy(x, y).unwrap();
+                    g.plot_set_feature_type(w, Some(feature));
+                }
+            }
+            if let Some((unit, x, y)) = ship {
+                g.player_init_unit(p, g.d.t(unit), x, y, Some(UnitAIType::UNITAI_SETTLER_SEA), None);
+            }
+            let ut = best_unit(&g, c, Role::Transport).expect("a transport to train");
+            assert_ne!(ut, g.d.t::<UnitType>("UNIT_GALLEON"));
+            let from = g.city_plot(c);
+            assert!(!new_ship_for_army(&g, p, ut, from), "no army waits");
+
+            let u = g.player_init_unit(p, g.d.t("UNIT_ARCHER"), 11, 7, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+            g.player_army_sync(p);
+            g.players[p].turn_active = true;
+            let (grp, q) = (g.units[u].group.unwrap(), g.unit_plot(u));
+            g.group_push_mission(grp, MissionType::MISSION_SKIP, -1, -1, 0, false, false, Some(MissionAIType::MISSIONAI_PICKUP), Some(q), None);
+            assert_eq!(armies_waiting(&g, p), [q]);
+            assert_eq!(new_ship_for_army(&g, p, ut, from), wanted, "ice: {ice}, a ship of ours: {ship:?}");
+        }
     }
 
     /// An exploring ship does not choose the Maelstrom itself as its goal: with one on the plot it

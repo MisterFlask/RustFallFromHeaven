@@ -1182,7 +1182,7 @@ impl Game {
         }
 
         if is("PROJECT_PURGE_THE_UNFAITHFUL") {
-            self.ev_purge_the_unfaithful(p);
+            self.ev_purge_the_unfaithful(p, c);
         }
 
         // This game's (docs/CARDS.md, "World rituals"): FFH2 let the world spell be cast again;
@@ -1193,7 +1193,8 @@ impl Game {
 
         if is("PROJECT_SAMHAIN") {
             for city in self.ev_city_list(p) {
-                self.city_change_happiness_timer(city, 20);
+                // (The completing city's turn, whose growth and production are done, uses one.)
+                self.city_change_happiness_timer(city, if city == c { 21 } else { 20 });
             }
             let count = self.count_civ_players_alive() + self.handicap.i() - 5;
             for _ in 0..count {
@@ -1739,8 +1740,9 @@ impl Game {
     }
 
     /// onProjectBuilt, Purge the Unfaithful: every non-holy foreign religion (and its
-    /// buildings) leaves the player's cities; the cities fall into disorder for a few turns.
-    fn ev_purge_the_unfaithful(&mut self, p: PlayerId) {
+    /// buildings) leaves the player's cities; the cities fall into disorder for a few turns (one more
+    /// on the timer of `builder`, the city that completes it: the end of its turn uses one).
+    fn ev_purge_the_unfaithful(&mut self, p: PlayerId, builder: CityId) {
         let d = self.d;
         let order = d.t::<ReligionType>("RELIGION_THE_ORDER");
         for city in self.ev_city_list(p) {
@@ -1765,7 +1767,7 @@ impl Game {
             }
             // Added to an occupation that runs, as conquest and the events do, never in its place.
             if rnd > 0 {
-                self.city_change_occupation_timer(city, rnd);
+                self.city_change_occupation_timer(city, if city == builder { rnd + 1 } else { rnd });
             }
         }
     }
@@ -1816,12 +1818,16 @@ impl Game {
     }
 
     /// onProjectBuilt, The Draw: no diplomacy with enemies, war on every other living
-    /// non-vassal team, the player's units at least half hurt and its cities halved.
+    /// non-vassal team (none where the game's options forbid new wars), the player's units at
+    /// least half hurt and its cities halved.
     fn ev_the_draw(&mut self, p: PlayerId) {
         self.players[p].no_diplomacy_with_enemies += 1;
         let team = self.players[p].team;
         let barbarian_team = self.players[self.barbarian_player()].team;
         for loop_team in self.team_ids() {
+            if self.options_bar_new_war() {
+                break;
+            }
             if loop_team != team && loop_team != barbarian_team && self.team_is_alive(loop_team) && !self.team_is_a_vassal(loop_team) {
                 self.team_declare_war(team, loop_team, false, Some(WarPlanType::WARPLAN_LIMITED));
             }
@@ -1990,6 +1996,7 @@ impl Game {
             if let Some(copied) = copied {
                 let unit_type = self.units[copied].unit_type;
                 let new_unit = self.player_init_unit(p, unit_type, x, y, None, Some(DirectionType::DIRECTION_NORTH));
+                self.unit_uncount_created(unit_type);
                 // An illusion carries no real item, as with the Black Mirror (`spell_mirror`).
                 for promotion in d.promotions.keys() {
                     if d.promotions[promotion].equipment && self.units[new_unit].has_promotion[promotion] {
@@ -1997,6 +2004,8 @@ impl Game {
                     }
                 }
                 self.unit_set_has_promotion(new_unit, d.t::<PromotionType>("PROMOTION_ILLUSION"), true);
+                // Nor is an immortal unit's copy reborn as a real unit in the capital.
+                self.units[new_unit].immortal = 0;
                 // `setDuration`: field (docs/porting/unit.md).
                 // FFH2: 5 turns for a Summoner; this game's Summoner trait doubles a caster's
                 // summons instead (docs/PORTING.md, "Balance"), which these copies are not.
@@ -2534,9 +2543,91 @@ mod tests {
         g.set_holy_city(foreign, None, false);
         assert_eq!(g.player_get_state_religion(p), None);
         g.city_set_occupation_timer(c, 8);
-        g.ev_purge_the_unfaithful(p);
+        g.ev_purge_the_unfaithful(p, c);
         assert!(!g.cities[c].has_religion[foreign]);
-        assert!((9..=10).contains(&g.cities[c].occupation_timer), "{}", g.cities[c].occupation_timer);
+        // (1 or 2 turns, and the one its completion's own turn uses.)
+        assert!((10..=11).contains(&g.cities[c].occupation_timer), "{}", g.cities[c].occupation_timer);
+    }
+
+    /// The city that completes the Purge has a turn more on its timer: the end of that turn uses one
+    /// (the entity audit, F1889).
+    #[test]
+    fn the_purge_counts_its_builders_turn() {
+        // The same draws, the first city's disorder with either city the builder.
+        let first_city_timer = |builder: usize| {
+            let (mut g, cities) = game_with_cities(2);
+            let foreign = g.d.t::<ReligionType>("RELIGION_FELLOWSHIP_OF_LEAVES");
+            for &c in &cities {
+                g.city_set_has_religion(c, foreign, true, false, false);
+            }
+            g.set_holy_city(foreign, None, false);
+            g.ev_purge_the_unfaithful(PlayerId(0), cities[builder]);
+            g.cities[cities[0]].occupation_timer
+        };
+        let other = first_city_timer(1);
+        assert!(other >= 1);
+        assert_eq!(first_city_timer(0), other + 1);
+    }
+
+    /// Has a city complete what heads its queue in its own turn, its production in store.
+    fn complete_in_its_turn(g: &mut Game, c: CityId, order: OrderType, data1: i32) {
+        // (A human's city leaves its queue alone.)
+        g.players[PlayerId(0)].human = true;
+        g.city_clear_order_queue(c);
+        g.city_push_order(c, order, data1, -1, false, false, false, false);
+        let needed = g.city_production_needed(c);
+        g.city_change_production(c, needed);
+        g.city_do_turn(c);
+    }
+
+    /// The happiness of Samhain lasts 20 turns after the turn that completes it, in the completing
+    /// city too (the entity audit, F1889).
+    #[test]
+    fn samhain_lasts_its_twenty_turns() {
+        let (mut g, cities) = game_with_cities(2);
+        let samhain = g.d.t::<ProjectType>("PROJECT_SAMHAIN");
+        g.setup.players[0].civ = Some(g.d.t::<CivilizationType>("CIVILIZATION_ILLIANS"));
+        assert!(g.city_can_create(cities[0], samhain, false, false));
+        complete_in_its_turn(&mut g, cities[0], OrderType::ORDER_CREATE, samhain.i());
+        assert_eq!([g.cities[cities[0]].happiness_timer, g.cities[cities[1]].happiness_timer], [20, 20]);
+    }
+
+    /// A city that trains a Beast of Agares is in revolt for the 4 turns that follow (the entity
+    /// audit, F1889).
+    #[test]
+    fn a_beast_of_agares_costs_four_turns_of_revolt() {
+        let (mut g, cities) = game_with_cities(1);
+        let (d, p, c) = (g.d, PlayerId(0), cities[0]);
+        g.setup.players[0].civ = Some(d.t::<CivilizationType>("CIVILIZATION_SHEAIM"));
+        let beast = d.t::<UnitType>("UNIT_BEAST_OF_AGARES");
+        let veil = d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL");
+        let team = g.players[p].team;
+        g.team_set_has_tech(team, d.units[beast].prereq_and_tech.expect("a tech"), true, Some(p), false, false);
+        g.player_set_last_state_religion(p, Some(veil));
+        g.city_set_has_religion(c, veil, true, false, false);
+        g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_TEMPLE_OF_THE_VEIL"), 1);
+        g.city_set_population(c, 8);
+        assert!(g.city_can_train(c, beast, false, false, false, false));
+        complete_in_its_turn(&mut g, c, OrderType::ORDER_TRAIN, beast.i());
+        assert!(g.units.iter().any(|(_, u)| u.unit_type == beast), "trained");
+        assert_eq!(g.cities[c].occupation_timer, 4);
+    }
+
+    /// The Draw declares no war in a game whose options forbid new ones (the entity audit, F1861).
+    #[test]
+    fn the_draw_starts_no_war_the_options_forbid() {
+        let fixed = [GameOptionType::GAMEOPTION_NO_CHANGING_WAR_PEACE, GameOptionType::GAMEOPTION_ALWAYS_PEACE];
+        for option in [None, Some(fixed[0]), Some(fixed[1])] {
+            let (mut g, _) = game_with_cities(1);
+            if let Some(o) = option {
+                g.setup.options[o] = true;
+            }
+            let (us, them) = (g.players[PlayerId(0)].team, g.players[PlayerId(1)].team);
+            assert!(!g.teams[us].at_war[them]);
+            g.ev_the_draw(PlayerId(0));
+            assert_eq!(g.teams[us].at_war[them], option.is_none(), "{option:?}");
+            assert_eq!(g.players[PlayerId(0)].no_diplomacy_with_enemies, 1);
+        }
     }
 
     #[test]

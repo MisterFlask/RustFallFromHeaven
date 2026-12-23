@@ -978,3 +978,69 @@ fn a_lent_unit_keeps_faith_with_its_lender() {
     assert!(!g.units.contains(lent) || g.units[lent].death_delay, "he leaves");
     assert_eq!(g.unit_class_created_count[class], 0);
 }
+
+/// A Host has its target's civilization type but is no civilization of its own: it has no world
+/// ritual, no Gilded Legion chooses it, and Name the Tithe does not name it (the entity audit,
+/// F1866, F1868, F1869).
+#[test]
+fn a_host_is_no_civilization_to_list_or_choose() {
+    use ffh_core::ffh::world_ritual_spells::small::tithe_target_ok;
+    let mut g = game(Arc::new(Script::default()));
+    let calabim = g.d.t::<CivilizationType>("CIVILIZATION_CALABIM");
+    g.setup.players[T.idx()].civ = Some(calabim);
+    g.setup.players[A.idx()].civ = Some(g.d.t::<CivilizationType>("CIVILIZATION_BANNOR"));
+    let id = call(&mut g, &[A, B]);
+    let host = host_of(&g, id);
+    assert!(g.players[host].alive && g.player_get_civilization_type(host) == Some(calabim));
+    let (ta, tt, th) = (g.players[A].team, g.players[T].team, g.players[host].team);
+    g.team_meet(ta, th, false);
+
+    let rituals: Vec<PlayerId> = g.world_rituals().iter().map(|r| r.player).collect();
+    assert!(rituals.contains(&T) && !rituals.contains(&host), "{rituals:?}");
+    let choices = g.legion_civ_choices(A);
+    assert!(choices.contains(&T) && !choices.contains(&host), "{choices:?}");
+    assert!(g.teams[tt].at_war[th] && g.teams[tt].has_met[th]);
+    assert!(!tithe_target_ok(&g, T, host));
+    assert!(tithe_target_ok(&g, T, A), "a rival it may declare war on");
+}
+
+/// What the rules give the Infernals never goes to the Host of a crusade against them: Hellfire's
+/// Champions, units gifted to the civilization, Carcosa (the entity audit, F1870).
+#[test]
+fn what_is_the_infernals_is_not_their_crusaders() {
+    let mut g = game(Arc::new(Script::default()));
+    let d = g.d;
+    let infernal = d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
+    for p in [A, B, C] {
+        g.setup.players[p.idx()].civ = Some(d.t::<CivilizationType>("CIVILIZATION_BANNOR"));
+    }
+    g.setup.players[T.idx()].civ = Some(infernal);
+    let id = call(&mut g, &[A, B]);
+    let host = host_of(&g, id);
+    assert!(host > T && g.player_get_civilization_type(host) == Some(infernal), "the later slot");
+    assert_eq!(g.infernal_player(), Some(T));
+    assert_eq!(g.cf_get_civilization(infernal), Some(T));
+    let (tt, th) = (g.players[T].team, g.players[host].team);
+    let demons = g.demonic_winners();
+    assert!(demons.contains(&tt) && !demons.contains(&th), "a Host wins no ending: {demons:?}");
+
+    let hellfire = ffh_core::deck::doom::all_cards().find(|c| c.key == "DOOM_HELLFIRE").expect("the card");
+    let champion = d.t::<UnitType>("UNIT_CHAMPION");
+    // (2% of the tiles each time.)
+    for _ in 0..20 {
+        (hellfire.fire)(&mut g, 0);
+    }
+    let owners: Vec<PlayerId> = g.units.iter().filter(|(_, u)| u.unit_type == champion).map(|(_, u)| u.owner).collect();
+    assert!(!owners.is_empty() && owners.iter().all(|&p| p == T), "{owners:?}");
+
+    // The Host holds their cities: a unit meant for the Infernals is not its.
+    host_takes_target_cities(&mut g, host);
+    let before = g.players[host].units.len();
+    g.cf_gift_unit(champion, infernal, 0, None, None);
+    assert_eq!(g.players[host].units.len(), before);
+    // No Infernals left but their crusaders: none.
+    g.setup.players[T.idx()].civ = Some(d.t::<CivilizationType>("CIVILIZATION_BANNOR"));
+    assert!(g.players[host].alive);
+    assert_eq!(g.infernal_player(), None);
+    assert_eq!(g.cf_get_civilization(infernal), None);
+}

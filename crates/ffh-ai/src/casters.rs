@@ -23,12 +23,11 @@
 //! "Spellcasting", "Casters through a Mage Guild"): they came late, cast buffs and paid only in
 //! fights this AI rarely fought. This corps pays its way in the economy first.
 
-use ffh_core::defs::*;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
 
-use crate::units::{alive, move_to, skip};
+use crate::units::{alive, first_with_a_way, move_to, skip};
 use crate::view::View;
 
 /// The building city `c` needs to train its civilization's casters (the Mage Guild for adepts),
@@ -111,8 +110,8 @@ pub fn play(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     }
     match role {
         UnitAIType::UNITAI_TERRAFORMER => {
-            let Some(q) = crate::magic::terraform_target(g, v, u) else { return false };
-            go(g, grp, u, q, "terraform");
+            let Some((q, flags)) = crate::magic::terraform_target(g, v, u) else { return false };
+            go(g, grp, u, q, flags, "terraform");
             true
         }
         UnitAIType::UNITAI_MAGE => city_mage(g, v, grp, u),
@@ -120,11 +119,12 @@ pub fn play(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     }
 }
 
-fn go(g: &mut Game, grp: GroupId, u: UnitId, q: PlotIdx, why: &str) {
+/// Caster `u` goes to `q` by the way `flags` name (`units::first_with_a_way`).
+fn go(g: &mut Game, grp: GroupId, u: UnitId, q: PlotIdx, flags: i32, why: &str) {
     let p = g.units[u].owner;
     crate::trace!(g, p, "caster {} at {:?} -> {:?} ({})", g.d.units[g.units[u].unit_type].base.type_, g.map.xy(g.unit_plot(u)), g.map.xy(q), why);
     if q != g.unit_plot(u) {
-        move_to(g, grp, q, MOVE_SAFE_TERRITORY);
+        move_to(g, grp, q, flags);
     }
     if alive(g, grp) && g.group_ready_to_move(grp, false) {
         skip(g, grp);
@@ -133,7 +133,7 @@ fn go(g: &mut Game, grp: GroupId, u: UnitId, q: PlotIdx, why: &str) {
 
 /// A city mage guards a city of its own: where it stands if no other city mage of ours is there,
 /// else the city without one that is most threatened, then the capital, then the largest, for the
-/// turns it takes (within 10).
+/// turns it takes (within 10), that it has a way to.
 ///
 /// Tried, not kept (`MAGE_FRONT`, docs/AI_LOG.md, "Magic civilizations"): a mage with a spell that
 /// hurts left a quiet city for a threatened one without a mage within six turns. The cities it
@@ -144,11 +144,11 @@ fn city_mage(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     let other_mage = |q: PlotIdx| g.map.plots[q].units.iter().any(|&o| o != u && g.units[o].owner == p && g.units[o].ai_type == Some(UnitAIType::UNITAI_MAGE) && crate::mana::is_caster(g, o));
     if g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p) && !other_mage(here) && !v.is_claimed(here) {
         v.claimed.push(here);
-        go(g, grp, u, here, "city mage");
+        go(g, grp, u, here, 0, "city mage");
         return true;
     }
     let reach = v.flood.run(g, u, 10, false);
-    let mut best: Option<(i64, PlotIdx)> = None;
+    let mut found: Vec<(i64, PlotIdx)> = Vec::new();
     for &c in &g.players[p].cities {
         let cp = g.city_plot(c);
         if other_mage(cp) || v.is_claimed(cp) {
@@ -157,13 +157,12 @@ fn city_mage(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
         let Some(turns) = reach.iter().find(|r| r.plot == cp).map(|r| r.turns) else { continue };
         let threat = v.danger_at(cp).min(5000) as i64 / 100 + v.peril.iter().filter(|&&(q, _)| q == cp).count() as i64 * 20;
         let score = (10 + threat) * (g.cities[c].population as i64 + 5) * if g.city_is_capital(c) { 2 } else { 1 } * 10 / (turns as i64 + 2);
-        if best.map_or(true, |(b, bq)| score > b || score == b && cp < bq) {
-            best = Some((score, cp));
-        }
+        found.push((score, cp));
     }
-    let Some((_, q)) = best else { return false };
+    found.sort_by_key(|&(score, q)| (std::cmp::Reverse(score), q));
+    let Some((q, _, flags)) = first_with_a_way(g, grp, found.into_iter().map(|(_, q)| (q, ())).collect()) else { return false };
     v.claimed.push(q);
-    go(g, grp, u, q, "city mage");
+    go(g, grp, u, q, flags, "city mage");
     true
 }
 
@@ -251,7 +250,7 @@ const MIN_TEACH: i32 = 40;
 /// Govannon (More Naval AI's `AI_Govannonmove`): Teach Spellcasting gives every
 /// unit of ours on his plot his first-level spheres and Channeling I, so he casts it where it
 /// teaches most -- here if that is worth it, else at the stack or city of ours worth most for the
-/// turns it takes him (within 10, on our land, no enemy in sight there). FfH's own value for the
+/// turns it takes him (within 10, on our land, no enemy in sight there), that he has a way to. FfH's own value for the
 /// spell is 0 (all its effect is Python), so no AI ever cast it. False when there is nothing worth
 /// teaching: he fights as the hero he is.
 pub fn govannon(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
@@ -274,11 +273,11 @@ pub fn govannon(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
         return true;
     }
     let reach = v.flood.run(g, u, 10, false);
-    let mut best: Option<(i32, PlotIdx, i32)> = None;
+    let mut found: Vec<(i32, PlotIdx, i32)> = Vec::new();
     for &o in &g.players[p].groups {
         let Some(h) = g.group_get_head_unit(o) else { continue };
         let q = g.unit_plot(h);
-        if q == here || g.map.plots[q].owner != Some(p) || g.plot_is_visible_enemy_unit(q, p) {
+        if q == here || found.iter().any(|&(_, o, _)| o == q) || g.map.plots[q].owner != Some(p) || g.plot_is_visible_enemy_unit(q, p) {
             continue;
         }
         let Some(turns) = reach.iter().find(|r| r.plot == q).map(|r| r.turns) else { continue };
@@ -287,11 +286,11 @@ pub fn govannon(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
             continue;
         }
         let score = value * 10 / (turns + 2);
-        if best.map_or(true, |(b, bq, _)| score > b || score == b && q < bq) {
-            best = Some((score, q, value));
-        }
+        found.push((score, q, value));
     }
-    let Some((_, q, value)) = best else { return false };
+    found.sort_by_key(|&(score, q, _)| (std::cmp::Reverse(score), q));
+    // (Asked for the stack he stands with, before he leaves it: with no way he stays in it.)
+    let Some((q, value, flags)) = first_with_a_way(g, grp, found.into_iter().map(|(_, q, value)| (q, value)).collect()) else { return false };
     // Alone: the stack he stands with does not walk with him.
     let grp = if g.groups[grp].units.len() > 1 {
         g.unit_join_group(u, None, true);
@@ -303,7 +302,7 @@ pub fn govannon(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
         grp
     };
     crate::trace!(g, p, "Govannon {:?} -> {:?} to teach (value {})", g.map.xy(here), g.map.xy(q), value);
-    move_to(g, grp, q, MOVE_SAFE_TERRITORY);
+    move_to(g, grp, q, flags);
     if g.units.contains(u) && g.unit_plot(u) == q && g.unit_can_cast(u, teach, false) {
         let value = crate::magic::teach_value(g, u, q);
         if value >= MIN_TEACH {
@@ -314,4 +313,31 @@ pub fn govannon(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
         skip(g, grp);
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A city mage crosses a neighbour's land under open borders to the city that wants one; with no
+    /// way there it claims no city and has the generic caster's orders.
+    #[test]
+    fn a_city_mage_goes_where_it_has_a_way() {
+        let us = PlayerId(0);
+        for open in [true, false] {
+            let mut g = crate::testkit::one_landmass_game_with(41, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+            g.player_init_city(us, 4, 5, true, true);
+            let far = g.player_init_city(us, 12, 5, true, true);
+            crate::testkit::foreign_strip(&mut g, us, PlayerId(1), 8, open);
+            g.players[us].turn_active = true;
+            let adept = g.d.t::<UnitType>("UNIT_ADEPT");
+            // The first city has its mage.
+            let [_, u] = [4, 6].map(|x| g.player_init_unit(us, adept, x, 5, Some(UnitAIType::UNITAI_MAGE), None));
+            let grp = g.units[u].group.unwrap();
+            let mut v = View::new(&g, us);
+            assert_eq!(city_mage(&mut g, &mut v, grp, u), open, "open borders: {open}");
+            assert_eq!(v.is_claimed(g.city_plot(far)), open, "open borders: {open}");
+            assert_eq!(g.units[u].x > 6, open, "open borders: {open}: on its way");
+        }
+    }
 }

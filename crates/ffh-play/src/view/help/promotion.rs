@@ -1021,6 +1021,16 @@ mod tests {
         assert_eq!(spell.matches("Can only be used by the").count(), 1, "{spell}");
     }
 
+    /// Auric Ascended, the Avatar's one holder, casts no spell that can be resisted: the promotion
+    /// promises nothing about resistance (the entity audit, F1833).
+    #[test]
+    fn the_avatar_promises_no_resisted_spells() {
+        let line = "magic resistance by";
+        assert!(!of("PROMOTION_AVATAR").contains(line), "{}", of("PROMOTION_AVATAR"));
+        // A caster's promotion has the line.
+        assert!(of("PROMOTION_CHANNELING3").contains(line), "{}", of("PROMOTION_CHANNELING3"));
+    }
+
     #[test]
     fn known_promotions_say_what_they_do() {
         let combat1 = of("PROMOTION_COMBAT1");

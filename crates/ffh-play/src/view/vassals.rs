@@ -13,7 +13,7 @@ use crate::view::{city_name, Viewer};
 pub const TITLE: &str = "Form a vassal";
 pub const BUTTON: &str = "Form vassal";
 /// What forming does.
-pub const EFFECT: &str = "Effect: these cities and the units in them pass to a new civilization. It is your vassal for the rest of the game.";
+pub const EFFECT: &str = "Effect: these cities and the land units in them pass to a new civilization, except heroes and units that need a state religion or civic it does not have. It is your vassal for the rest of the game.";
 
 /// The player-facing reason for refusal `r`.
 pub fn refusal_text(g: &Game, r: FormVassalRefusal) -> String {

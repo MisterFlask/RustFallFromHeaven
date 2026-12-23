@@ -354,11 +354,12 @@ impl Game {
         Some(project)
     }
 
-    /// Every living player's world ritual (docs/CARDS.md, "World rituals"), in player order.
+    /// Every living civilization's world ritual (docs/CARDS.md, "World rituals"), in player order (a
+    /// crusade's Host, which has its target's civilization type, is none).
     pub fn world_rituals(&self) -> Vec<WorldRitual> {
         let mut out = Vec::new();
         for p in self.player_ids() {
-            if !self.players[p].alive || self.player_is_barbarian(p) {
+            if !self.players[p].alive || self.player_is_barbarian(p) || self.player_is_crusade_host(p) {
                 continue;
             }
             let Some(project) = self.player_world_ritual(p) else { continue };

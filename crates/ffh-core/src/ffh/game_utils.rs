@@ -30,6 +30,24 @@ impl Game {
         self.py_construct_refusal(c, building, continue_, test_visible, ignore_cost).is_some()
     }
 
+    /// The trait of player `p` that bars it from `building` in every city: Agnostic, from the six
+    /// religions' temples.
+    pub fn building_barring_trait(&self, p: PlayerId, building: BuildingType) -> Option<TraitType> {
+        let d = self.d;
+        let agnostic = d.ty::<TraitType>("TRAIT_AGNOSTIC").filter(|&tr| self.players[p].traits[tr])?;
+        [
+            "BUILDING_TEMPLE_OF_LEAVES",
+            "BUILDING_TEMPLE_OF_KILMORPH",
+            "BUILDING_TEMPLE_OF_THE_EMPYREAN",
+            "BUILDING_TEMPLE_OF_THE_OVERLORDS",
+            "BUILDING_TEMPLE_OF_THE_VEIL",
+            "BUILDING_TEMPLE_OF_THE_ORDER",
+        ]
+        .into_iter()
+        .any(|name| d.ty::<BuildingType>(name) == Some(building))
+        .then_some(agnostic)
+    }
+
     /// Why `cannotConstruct` refuses `building` in city `c` (its first refusing check), `None`
     /// when it does not. The AI-only branch (`BUILDING_PROPHECY_OF_RAGNAROK` for non-evil AIs) is
     /// omitted (AI policy).
@@ -38,19 +56,8 @@ impl Game {
         let owner = self.cities[c].owner;
         let player = &self.players[owner];
         let t = |name: &str| d.ty::<BuildingType>(name) == Some(building);
-        if let Some(agnostic) = d.ty::<TraitType>("TRAIT_AGNOSTIC").filter(|&tr| player.traits[tr]) {
-            for name in [
-                "BUILDING_TEMPLE_OF_LEAVES",
-                "BUILDING_TEMPLE_OF_KILMORPH",
-                "BUILDING_TEMPLE_OF_THE_EMPYREAN",
-                "BUILDING_TEMPLE_OF_THE_OVERLORDS",
-                "BUILDING_TEMPLE_OF_THE_VEIL",
-                "BUILDING_TEMPLE_OF_THE_ORDER",
-            ] {
-                if t(name) {
-                    return Some(PyConstructRefusal::Trait(agnostic));
-                }
-            }
+        if let Some(agnostic) = self.building_barring_trait(owner, building) {
+            return Some(PyConstructRefusal::Trait(agnostic));
         }
         let crusade = d.ty::<CivicType>("CIVIC_CRUSADE");
         let cultural_values = d.ty::<CivicOptionType>("CIVICOPTION_CULTURAL_VALUES");
@@ -203,17 +210,17 @@ impl Game {
                 return Some(PyTrainRefusal::UnderCivic(cr));
             }
         }
-        if is("UNIT_ACHERON") {
-            if let Some(o) = d.ty::<GameOptionType>("GAMEOPTION_NO_ACHERON").filter(|&o| self.is_option(o)) {
-                return Some(PyTrainRefusal::GameOption(o));
-            }
-        }
-        if is("UNIT_DUIN") {
-            if let Some(o) = d.ty::<GameOptionType>("GAMEOPTION_NO_DUIN").filter(|&o| self.is_option(o)) {
-                return Some(PyTrainRefusal::GameOption(o));
-            }
-        }
-        None
+        self.unit_barring_option(unit).map(PyTrainRefusal::GameOption)
+    }
+
+    /// The game option that bars `unit` for the whole game: no Acheron, no Duin Halfmorn.
+    pub fn unit_barring_option(&self, unit: UnitType) -> Option<GameOptionType> {
+        let d = self.d;
+        [("UNIT_ACHERON", "GAMEOPTION_NO_ACHERON"), ("UNIT_DUIN", "GAMEOPTION_NO_DUIN")]
+            .into_iter()
+            .find(|&(name, _)| d.ty::<UnitType>(name) == Some(unit))
+            .and_then(|(_, option)| d.ty::<GameOptionType>(option))
+            .filter(|&o| self.is_option(o))
     }
 
     /// `doPillageGold(pPlot, pUnit)` (always called by `CvUnit::pillage`).
@@ -272,6 +279,19 @@ impl Game {
             .and_then(|(_, civ)| d.ty::<CivilizationType>(civ))
     }
 
+    /// The game option that bars `project` for the whole game: without the Armageddon counter, the
+    /// rituals that do nothing then. Hyborem's Contract gives only its side of the ending, which
+    /// never comes; Worldbreak needs a counter above 0, so its cast would stay pending for good;
+    /// the Elegy and the Hallowing only move the counter.
+    pub fn project_barring_option(&self, project: ProjectType) -> Option<GameOptionType> {
+        let option = GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER;
+        let barred = self.is_option(option)
+            && ["PROJECT_HYBOREMS_CONTRACT", "PROJECT_RITUAL_WORLDBREAK", "PROJECT_ELEGY_OF_THE_SHEAIM", "PROJECT_HALLOWING_OF_THE_ELOHIM"]
+                .into_iter()
+                .any(|name| self.d.ty::<ProjectType>(name) == Some(project));
+        barred.then_some(option)
+    }
+
     /// Why `cannotCreate` refuses `project` in city `c` (its first refusing check), `None` when
     /// it does not. AI-only branches (Purge the Unfaithful, Samhain, early-game production limits)
     /// are omitted.
@@ -284,6 +304,9 @@ impl Game {
         }
         if let Some(barred) = self.project_barred_civilization(project).filter(|&c| self.player_get_civilization_type(owner) == Some(c)) {
             return Some(PyCreateRefusal::Civilization(barred));
+        }
+        if let Some(option) = self.project_barring_option(project) {
+            return Some(PyCreateRefusal::GameOption(option));
         }
         // Hyborem's Contract (docs/ARMAGEDDON_ENDING.md): the Ashen Veil as state religion, the
         // Infernals alive (not for the Infernals themselves: `project_barred_civilization`).
@@ -298,14 +321,9 @@ impl Game {
                 return Some(PyCreateRefusal::NoInfernals);
             }
         }
-        // This game's: the two rituals that only move the Armageddon counter, while nothing can.
-        if is("PROJECT_ELEGY_OF_THE_SHEAIM") || is("PROJECT_HALLOWING_OF_THE_ELOHIM") {
-            if self.is_option(GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER) {
-                return Some(PyCreateRefusal::GameOption(GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER));
-            }
-            if self.armageddon_began() {
-                return Some(PyCreateRefusal::CounterFixed);
-            }
+        // This game's: the two rituals that only move the Armageddon counter, once nothing can.
+        if (is("PROJECT_ELEGY_OF_THE_SHEAIM") || is("PROJECT_HALLOWING_OF_THE_ELOHIM")) && self.armageddon_began() {
+            return Some(PyCreateRefusal::CounterFixed);
         }
         // Cards: the Weather Engine, the Tidecall of Danalin (docs/CARDS.md): not while the city
         // holds the ritual's charge; the Tidecall in coastal cities only.

@@ -85,6 +85,20 @@ pub(crate) fn route_flags(g: &Game, grp: GroupId, plot: PlotIdx) -> Option<i32> 
     [MOVE_SAFE_TERRITORY, MOVE_NO_ENEMY_TERRITORY].into_iter().find(|&flags| g.group_find_path(grp, here, plot, flags | MOVE_IGNORE_DANGER).is_some())
 }
 
+/// How many goals without a way to them [`first_with_a_way`] passes over before it gives up.
+const REFUSED_GOALS: usize = 8;
+
+/// The first of `ranked` (best first) that group `grp` stands on or has a way to, with the flags of
+/// the way ([`route_flags`]). The flood that offers the goals crosses land the rules may refuse, and
+/// a goal chosen without a way to it would be chosen again every turn.
+pub(crate) fn first_with_a_way<T>(g: &Game, grp: GroupId, ranked: Vec<(PlotIdx, T)>) -> Option<(PlotIdx, T, i32)> {
+    let here = g.group_plot(grp)?;
+    ranked.into_iter().take(REFUSED_GOALS).find_map(|(q, what)| {
+        let flags = if q == here { 0 } else { route_flags(g, grp, q)? };
+        Some((q, what, flags))
+    })
+}
+
 pub fn skip(g: &mut Game, grp: GroupId) {
     push(g, grp, MissionType::MISSION_SKIP, -1, -1, 0, false);
 }
@@ -1450,21 +1464,24 @@ pub(crate) fn missionary(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     let reach = v.flood.run(g, u, if abroad.is_some() { 15 } else { 10 }, false);
     // Our own cities first (score 1000+), then foreign cities without a religion (an almost sure
     // spread: the chance rises with every religion a city lacks), then the rest.
-    let mut best: Option<(PlotIdx, ReligionType, i32, bool)> = None;
+    // Of each the best that he has a way to.
+    let best_of = |g: &Game, mut found: Vec<(i32, PlotIdx, ReligionType)>| {
+        found.sort_by_key(|&(score, _, _)| std::cmp::Reverse(score));
+        first_with_a_way(g, grp, found.into_iter().map(|(_, q, rel)| (q, rel)).collect())
+    };
+    let mut found: Vec<(i32, PlotIdx, ReligionType)> = Vec::new();
     for &c in &g.players[p].cities {
         let cp = g.city_plot(c);
-        let Some(r) = reach.iter().find(|r| r.plot == cp && r.turns <= 10) else { continue };
-        for &rel in &religions {
-            if g.cities[c].has_religion[rel] || v.is_claimed(cp) {
-                continue;
-            }
-            let score = 1000 + g.cities[c].population * 10 - r.turns * 5;
-            if best.map_or(true, |(_, _, s, _)| score > s) {
-                best = Some((cp, rel, score, false));
-            }
+        if v.is_claimed(cp) {
+            continue;
         }
+        let Some(&rel) = religions.iter().find(|&&rel| !g.cities[c].has_religion[rel]) else { continue };
+        let Some(r) = reach.iter().find(|r| r.plot == cp && r.turns <= 10) else { continue };
+        found.push((1000 + g.cities[c].population * 10 - r.turns * 5, cp, rel));
     }
+    let mut best = best_of(g, found).map(|(q, rel, flags)| (q, rel, flags, false));
     if let Some(rel) = abroad.filter(|_| best.is_none()) {
+        let mut found: Vec<(i32, PlotIdx, ReligionType)> = Vec::new();
         for q in g.civ_player_ids() {
             if q == p || !g.players[q].alive {
                 continue;
@@ -1477,13 +1494,12 @@ pub(crate) fn missionary(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
                 let Some(r) = reach.iter().find(|r| r.plot == cp) else { continue };
                 let none = g.city_religion_count(c) == 0;
                 let score = if none { 500 } else { 0 } + g.cities[c].population * 10 - r.turns * 5;
-                if best.map_or(true, |(_, _, s, _)| score > s) {
-                    best = Some((cp, rel, score, true));
-                }
+                found.push((score, cp, rel));
             }
         }
+        best = best_of(g, found).map(|(q, rel, _)| (q, rel, MOVE_NO_ENEMY_TERRITORY, true));
     }
-    let Some((plot, rel, _, foreign)) = best else {
+    let Some((plot, rel, flags, foreign)) = best else {
         hold(g, grp);
         return;
     };
@@ -1493,7 +1509,7 @@ pub(crate) fn missionary(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     }
     v.claimed.push(plot);
     if plot != g.unit_plot(u) {
-        move_to(g, grp, plot, if foreign { MOVE_NO_ENEMY_TERRITORY } else { MOVE_SAFE_TERRITORY });
+        move_to(g, grp, plot, flags);
         if !alive(g, grp) {
             return;
         }
@@ -1642,6 +1658,33 @@ mod tests {
         ] {
             g.setup.players[them.idx()].civ = Some(d.t::<CivilizationType>(civ));
             assert_eq!((abroad_city(&g, us, c, order), abroad_city(&g, us, c, veil)), (takes_order, takes_veil), "{civ}");
+        }
+    }
+
+    /// A missionary crosses a neighbour's land under open borders to our city beyond it; with no way
+    /// there he leaves that city to others and goes to the next best.
+    #[test]
+    fn a_missionary_goes_where_he_has_a_way() {
+        let d = ffh_data::global();
+        let us = PlayerId(0);
+        let order = d.t::<ReligionType>("RELIGION_THE_ORDER");
+        for open in [true, false] {
+            let mut g = crate::testkit::one_landmass_game_with(41, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+            let home = g.player_init_city(us, 4, 5, true, true);
+            let near = g.player_init_city(us, 6, 8, true, true);
+            let far = g.player_init_city(us, 12, 5, true, true);
+            g.city_change_population(far, 8);
+            g.city_set_has_religion(home, order, true, false, false);
+            assert!(g.cities[home].has_religion[order] && !g.cities[near].has_religion[order] && !g.cities[far].has_religion[order]);
+            crate::testkit::foreign_strip(&mut g, us, PlayerId(1), 8, open);
+            g.players[us].turn_active = true;
+            let u = g.player_init_unit(us, d.t::<UnitType>("UNIT_DISCIPLE_THE_ORDER"), 4, 5, Some(UnitAIType::UNITAI_MISSIONARY), None);
+            let grp = g.units[u].group.unwrap();
+            let mut v = View::new(&g, us);
+            missionary(&mut g, &mut v, grp, u);
+            let claimed = [near, far].map(|c| v.is_claimed(g.city_plot(c)));
+            assert_eq!(claimed, [!open, open], "open borders: {open}");
+            assert_ne!((g.units[u].x, g.units[u].y), (4, 5), "open borders: {open}: on his way");
         }
     }
 

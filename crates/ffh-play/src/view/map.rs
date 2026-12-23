@@ -400,7 +400,9 @@ pub fn plot(v: &Viewer, x: i32, y: i32, units: &[UnitId], squads: bool) -> Resul
         j.set("explore", explore);
     }
     if visible {
-        let owner_team = pl.owner.map(|o| g.players[o].team);
+        // On land nobody owns every unit there gets the improvement's defense: the viewer's team is
+        // asked (with no team the rules leave it out).
+        let owner_team = Some(pl.owner.map_or(v.team, |o| g.players[o].team));
         j.set("yields", pl.yields.to_vec());
         j.set("defense", g.plot_defense_modifier(p, owner_team, true));
         // Culture of the players the human knows (C++ plot help lists the culture shares).

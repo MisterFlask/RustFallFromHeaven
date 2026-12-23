@@ -14,6 +14,13 @@ const YIELD_KEYS = ["ui_food_s", "ui_production_s", "ui_commerce_s"];
 /** A plot's yield drawn as single icons up to this many points; past it, one icon and the number. */
 const PIPS_MAX = 5;
 
+/** The help's line on raising an outpost: `cost` is the served define, the Normal speed's price
+ *  (the rules scale it by the game speed: `outpost_raise_cost`), or undefined. */
+export function raiseOutpostLine(cost) {
+  const price = typeof cost === "number" ? `${cost} gold at Normal speed (less on Quick, more on slower speeds)` : "gold";
+  return `Raise to city: ${price}. From then on it is a city.`;
+}
+
 const images = new Map();
 /** The interface sprite `key` (iso/sprites.js) as an image, or null while it loads; `onload` is
  *  called once it has (the renderer draws again). */

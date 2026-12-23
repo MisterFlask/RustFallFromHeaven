@@ -28,11 +28,22 @@ export function unitRows(units, known = new Map()) {
 
 /** A tile's defense (hills, forest, a fort) in short and in words. Land units get it only against
  *  missiles (docs/ENGAGEMENTS.md); ships get it in their battles, so on water the number stands alone.
+ *  A land bridge (the Causeway) carries land units on water, where every attack is a duel that counts it.
  *  A city's guards grow with the city's own part of it in every battle. */
-export function tileDefense(defense, { water = false, city = false } = {}) {
+export function tileDefense(defense, { water = false, city = false, bridge = false } = {}) {
   const n = `${defense}%`;
-  if (!defense) return { short: n, long: n };
+  if (!defense || bridge) return { short: n, long: n };
   return { short: water ? n : `${n} vs. missiles`, long: `${n} (land units${city ? " except city guards" : ""}: only against missiles)` };
+}
+
+/** The lines of the city screen's defense chip: whom the city's defense helps (as `tileDefense`),
+ *  and the damage bombardment did to it. */
+export function cityDefenseLines(damage = 0) {
+  return [
+    "Raises the HP, defence, and magic defence of the city's guards.",
+    "Other land units in the city get it only against missiles.",
+    damage ? `Damaged by ${damage}` : null,
+  ].filter(Boolean);
 }
 
 /** The parenthesis of a row, without the parentheses: `level L` when L > 1, `H% health` below

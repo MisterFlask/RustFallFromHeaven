@@ -16,6 +16,10 @@
 //!   the counter reaches 100, when [`counter_at_limit`] says that it can happen. They win together,
 //!   so they spare each other ([`partners`]), and neither builds a lifeboat (+20 each).
 //!
+//! With the counter switched off (`GAMEOPTION_NO_GLOBAL_COUNTER`) Armageddon never comes and the
+//! turn limit decides: SeizeLifeboat and Doom are not offered, and the others are open to the
+//! demonic side too.
+//!
 //! A route also leans on the state religion ([`faith_bias`]): Doom needs the Ashen Veil, and those
 //! who hold the counter down shun a religion that raises it.
 //!
@@ -83,12 +87,20 @@ pub fn step(g: &Game, p: PlayerId) -> Step {
 // Routes
 // ----------------------------------------------------------------------------
 
+/// Is the counter switched off: it never moves, and Armageddon never comes?
+fn counter_off(g: &Game) -> bool {
+    g.is_option(GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER)
+}
+
 /// The counter (percent) to expect at the turn limit: today's, and for the turns left the clock's
 /// rise and three quarters again for what the civilizations add (the clock made 57 of the 100
-/// points in 47 games: docs/AI_LOG.md, "The doom clock at half its rate").
+/// points in 47 games: docs/AI_LOG.md, "The doom clock at half its rate"). Switched off, it stays.
 pub fn counter_at_limit(g: &Game) -> i32 {
     if g.armageddon_began() || g.max_turns() <= 0 {
         return 100;
+    }
+    if counter_off(g) {
+        return g.get_global_counter();
     }
     let left = (g.max_turns() - g.elapsed_game_turns).max(0);
     g.get_global_counter() + left * 175 / g.doom_clock_turns()
@@ -110,17 +122,19 @@ pub fn partners(g: &Game, p: PlayerId, other: PlayerId) -> bool {
         let s = g.player_sides(q);
         s.demonic && !s.mortal && !crate::victory::has_lifeboat(g, q)
     };
-    if route(g, p) == Route::Doom && g.players[p].team != g.players[other].team && doomed(p) && doomed(other) {
+    if !counter_off(g) && route(g, p) == Route::Doom && g.players[p].team != g.players[other].team && doomed(p) && doomed(other) {
         return true;
     }
     let waits = |q: PlayerId| matches!(route(g, q), Route::HoldBack | Route::Outlast);
     (waits(p) || waits(other)) && g.players[p].team != g.players[other].team && wins_at_limit(g, p) && wins_at_limit(g, other)
 }
 
-/// The routes open to `p`, each with its score (0 to 100).
+/// The routes open to `p`, each with its score (0 to 100). None to a lifeboat or to the demonic
+/// victory while the counter is switched off.
 fn routes(g: &Game, p: PlayerId) -> Vec<(Route, i64)> {
     let sides = g.player_sides(p);
-    if !sides.mortal {
+    let off = counter_off(g);
+    if !sides.mortal && !off {
         return if sides.demonic { vec![(Route::Doom, 100)] } else { Vec::new() };
     }
     let team = g.players[p].team;
@@ -128,9 +142,12 @@ fn routes(g: &Game, p: PlayerId) -> Vec<(Route, i64)> {
     let mean = (others.iter().sum::<i64>() / others.len().max(1) as i64).max(1);
     // Our power over the others' mean, in percent over par.
     let strength = (g.team_get_power(team, true) as i64 * 100 / mean - 100).max(0);
-    let mut out = vec![(Route::SeizeLifeboat, 30 + (strength / 10).min(15))];
+    let mut out = Vec::new();
+    if !off {
+        out.push((Route::SeizeLifeboat, 30 + (strength / 10).min(15)));
+    }
     // The weaker an evil civilization, the better it does on the demons' side.
-    if veil_open(g, p) {
+    if !off && veil_open(g, p) {
         let held = g.player_get_state_religion(p).is_some() && g.player_get_state_religion(p) == veil(g);
         out.push((Route::Doom, 38 - (strength / 10).min(15) + if held { 8 } else { 0 } + if sides.demonic { 8 } else { 0 }));
     }
@@ -186,13 +203,13 @@ fn veil_open(g: &Game, p: PlayerId) -> bool {
 const FAITH_BIAS: i32 = 100;
 
 /// The route's part in `empire::religion_value` of `r`: the way to Doom is the Ashen Veil, and
-/// those who hold the counter down shun a religion that raises it. What a religion gives its
+/// those who hold the counter down shun a religion that raises it (not one switched off). What a religion gives its
 /// followers, and the leader's own liking (the elves' for the Fellowship), are counted there.
 pub fn faith_bias(g: &Game, p: PlayerId, r: ReligionType) -> i32 {
     let info = &g.d.religions[r];
     match route(g, p) {
         Route::Doom if veil(g) == Some(r) => FAITH_BIAS,
-        Route::HoldBack | Route::Outlast if info.global_counter_found > 0 || info.global_counter_spread > 0 => -FAITH_BIAS,
+        Route::HoldBack | Route::Outlast if !counter_off(g) && (info.global_counter_found > 0 || info.global_counter_spread > 0) => -FAITH_BIAS,
         _ => 0,
     }
 }
@@ -231,7 +248,8 @@ fn choose_route(g: &Game, p: PlayerId, plan: &mut GrandPlan) {
     // A route is kept for a while though it looks closed (an estimate of a lifeboat's turns goes
     // back and forth over the deadline), unless the civilization cannot win that way at all.
     let sides = g.player_sides(p);
-    let able = plan.route != Route::None && (sides.mortal || plan.route == Route::Doom);
+    let off = counter_off(g);
+    let able = plan.route != Route::None && if off { !matches!(plan.route, Route::Doom | Route::SeizeLifeboat) } else { sides.mortal || plan.route == Route::Doom };
     if able && g.game_turn() - plan.route_since < scaled(g, ROUTE_TURNS) {
         return;
     }
@@ -438,7 +456,7 @@ fn choose_spike(g: &Game, p: PlayerId) -> Option<Spike> {
             let goal = if total { cities } else { ((cities + 1) / 2).max(1) };
             // What the route wants of a victim.
             let aim = match route {
-                Route::Outlast | Route::HoldBack if g.player_sides(other).demonic => 40,
+                Route::Outlast | Route::HoldBack if !counter_off(g) && g.player_sides(other).demonic => 40,
                 Route::SeizeLifeboat | Route::Doom | Route::Outlast | Route::HoldBack if crate::victory::has_lifeboat(g, other) => 60,
                 _ => 0,
             };
@@ -807,6 +825,48 @@ mod tests {
         g.elapsed_game_turns = g.max_turns() - 10;
         g.global_counter = g.global_counter_limit / 2;
         assert!(counter_at_limit(&g) < 100);
+    }
+
+    /// With the counter switched off nobody plans for Armageddon, the demonic side no more than the
+    /// others: the turn limit decides, and two of the demonic side are no partners.
+    #[test]
+    fn without_a_counter_nobody_plans_for_armageddon() {
+        let mut g = one_landmass_game(3);
+        let (p, q) = (PlayerId(0), PlayerId(1));
+        settle(&mut g, p);
+        g.player_init_city(q, 14, 5, true, true);
+        let contract = g.contract_project().expect("Hyborem's Contract");
+        for o in [p, q] {
+            let team = g.players[o].team;
+            g.teams[team].project_count[contract] = 1;
+            g.players[o].grand_plan.route = Route::Doom;
+            assert!(!g.player_sides(o).mortal && g.player_sides(o).demonic);
+        }
+        assert_eq!(routes(&g, p), vec![(Route::Doom, 100)]);
+        assert!(partners(&g, p, q));
+        let veil = g.d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL");
+
+        g.setup.options[GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER] = true;
+        assert_eq!(counter_at_limit(&g), g.get_global_counter());
+        assert!(!partners(&g, p, q));
+        for mortal in [false, true] {
+            if mortal {
+                for o in [p, q] {
+                    let team = g.players[o].team;
+                    g.teams[team].project_count[contract] = 0;
+                }
+            }
+            let open = routes(&g, p);
+            assert!(open.iter().any(|r| r.0 == Route::Domination), "{open:?}");
+            assert!(open.iter().all(|r| !matches!(r.0, Route::Doom | Route::SeizeLifeboat | Route::BuildLifeboat)), "{open:?}");
+        }
+        // A plan for Doom from before is given up at once.
+        let mut plan = g.players[p].grand_plan.clone();
+        plan.route_since = g.game_turn();
+        choose_route(&g, p, &mut plan);
+        assert_ne!(plan.route, Route::Doom);
+        g.players[p].grand_plan.route = Route::Outlast;
+        assert_eq!(faith_bias(&g, p, veil), 0, "no counter to hold down");
     }
 
     /// A spike's war is not given up for peace, and is once the spike is over; a human has no plan.

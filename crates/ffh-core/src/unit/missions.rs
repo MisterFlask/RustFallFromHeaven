@@ -472,7 +472,7 @@ impl Game {
 
         // C++ keeps using `this` (founding a city never destroys the founder).
         if self.units.contains(u) {
-            self.unit_kill(u, true, None);
+            self.unit_use_up(u, true);
         }
 
         true
@@ -588,7 +588,7 @@ impl Game {
         // Graphics: NotifyEntity(MISSION_SPREAD).
 
         if self.units.contains(u) {
-            self.unit_kill(u, true, None);
+            self.unit_use_up(u, true);
         }
 
         true
@@ -754,7 +754,7 @@ impl Game {
         // Graphics: NotifyEntity(MISSION_SPREAD_CORPORATION).
 
         if self.units.contains(u) {
-            self.unit_kill(u, true, None);
+            self.unit_use_up(u, true);
         }
 
         true
@@ -818,7 +818,7 @@ impl Game {
         // Graphics: NotifyEntity(MISSION_JOIN).
 
         if self.units.contains(u) {
-            self.unit_kill(u, true, None);
+            self.unit_use_up(u, true);
         }
 
         true
@@ -901,7 +901,7 @@ impl Game {
         // Graphics: NotifyEntity(MISSION_CONSTRUCT).
 
         if self.units.contains(u) {
-            self.unit_kill(u, true, None);
+            self.unit_use_up(u, true);
         }
 
         true
@@ -977,7 +977,7 @@ impl Game {
         // Graphics: NotifyEntity(MISSION_DISCOVER).
 
         if self.units.contains(u) {
-            self.unit_kill(u, true, None);
+            self.unit_use_up(u, true);
         }
 
         true
@@ -1069,7 +1069,7 @@ impl Game {
         // Graphics: NotifyEntity(MISSION_HURRY).
 
         if self.units.contains(u) {
-            self.unit_kill(u, true, None);
+            self.unit_use_up(u, true);
         }
 
         true
@@ -1148,7 +1148,7 @@ impl Game {
 
         // Graphics: NotifyEntity(MISSION_TRADE).
 
-        self.unit_kill(u, true, None);
+        self.unit_use_up(u, true);
 
         true
     }
@@ -1225,7 +1225,7 @@ impl Game {
         // Graphics: NotifyEntity(MISSION_GREAT_WORK).
 
         if self.units.contains(u) {
-            self.unit_kill(u, true, None);
+            self.unit_use_up(u, true);
         }
 
         true
@@ -1275,7 +1275,7 @@ impl Game {
 
         // `killGoldenAgeUnits` spares `pUnitAlive` (this unit).
         if self.units.contains(u) {
-            self.unit_kill(u, true, None);
+            self.unit_use_up(u, true);
         }
 
         true
@@ -1343,7 +1343,7 @@ impl Game {
                 self.plot_claim(plot, owner);
             }
             if self.d.builds[build].kill {
-                self.unit_kill(u, true, None);
+                self.unit_use_up(u, true);
             }
         }
 

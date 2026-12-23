@@ -42,9 +42,10 @@ fn ids<I: Idx + Copy>(v: &[I]) -> Json {
 }
 
 /// `techs`: every tech with the human's state (has, can research, progress, cost, turns),
-/// its prerequisites, its depth, its help (what it brings the human) and, unless the human has it,
-/// what it unlocks as type indices (`unlocks`: the help's units, buildings, builds, civics,
-/// religions and the mana that counts from it; the screens draw them as icons), and `reminders`
+/// its prerequisites, its depth, its help (what it brings the human) and
+/// what it unlocks as type indices, known or not (`unlocks`: the help's units, buildings, projects,
+/// builds, civics, religions and the mana that counts from it; the screens draw them as icons, the
+/// tech inspector lists them), and `reminders`
 /// when its help marks a keyword. With `now`, the inspector's costs and turns in this game
 /// ([`inspector_numbers`]).
 pub fn techs(v: &Viewer) -> Json {
@@ -90,17 +91,14 @@ pub fn techs(v: &Viewer) -> Json {
             "disabled" => info.disable || (!has && never_for_civ(g, h, t, seafaring)),
             // What it brings the human (C++ `setTechHelp`), for the research screens' tooltips.
             "help" => help,
-            "unlocks" => if has {
-                Json::Null
-            } else {
-                crate::jobj! {
-                    "units" => ids(&un.units),
-                    "buildings" => ids(&un.buildings),
-                    "builds" => ids(&un.builds),
-                    "civics" => ids(&un.civics),
-                    "religions" => ids(&un.religions),
-                    "mana" => ids(&un.mana),
-                }
+            "unlocks" => crate::jobj! {
+                "units" => ids(&un.units),
+                "buildings" => ids(&un.buildings),
+                "projects" => ids(&un.projects),
+                "builds" => ids(&un.builds),
+                "civics" => ids(&un.civics),
+                "religions" => ids(&un.religions),
+                "mana" => ids(&un.mana),
             },
         };
         if !keys.is_empty() {

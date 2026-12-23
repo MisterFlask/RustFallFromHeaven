@@ -209,22 +209,24 @@ pub fn own_tech(g: &Game, p: PlayerId) -> Option<TechType> {
 const RITUAL_TURNS: i32 = 30;
 
 /// The civilization's repeatable ritual project `name` once a game, though it has no weight for
-/// the generic AI (`production::best_project`): in our most productive city `c`, at peace,
-/// not in danger of falling, not broke, within [`RITUAL_TURNS`].
+/// the generic AI (`production::best_project`): in the most productive of our cities that can make
+/// it (a Tolerant leader's captured city makes its founder's), at peace, not in danger of falling,
+/// not broke, within [`RITUAL_TURNS`].
 pub fn first_ritual(g: &Game, c: CityId, name: &str) -> Option<crate::production::Choice> {
     let p = g.cities[c].owner;
     let team = g.players[p].team;
     let pr = g.d.ty::<ProjectType>(name)?;
-    let best = g.players[p].cities.iter().copied().max_by_key(|&o| (g.city_yield_rate(o, YieldType::YIELD_PRODUCTION), std::cmp::Reverse(o)));
     // (The Elohim hold the counter down with every Hallowing they can make, one at a time.)
     let again = crate::grand_plan::route(g, p) == ffh_core::player::grand_plan::Route::HoldBack;
-    if best != Some(c) || g.teams[team].project_making[pr] > 0 || !again && g.teams[team].project_count[pr] > 0 {
+    if g.teams[team].project_making[pr] > 0 || !again && g.teams[team].project_count[pr] > 0 {
         return None;
     }
     if super::world_spell::war_or_preparing(g, p) || crate::production::financial_trouble(g, p) {
         return None;
     }
-    let can = g.city_can_create(c, pr, false, false) && g.city_production_turns_left_project(c, pr, 0) <= RITUAL_TURNS;
+    let able = g.players[p].cities.iter().copied().filter(|&o| g.city_can_create(o, pr, false, false));
+    let best = able.max_by_key(|&o| (g.city_yield_rate(o, YieldType::YIELD_PRODUCTION), std::cmp::Reverse(o)));
+    let can = best == Some(c) && g.city_production_turns_left_project(c, pr, 0) <= RITUAL_TURNS;
     (can && !crate::world_rituals::in_danger(g, c)).then_some(crate::production::Choice::Create(pr))
 }
 
@@ -279,6 +281,25 @@ mod tests {
         assert_eq!(building_floor(&g, theirs, gate, 0), 0, "another civilization's");
         g.players[us].human = true;
         assert_eq!(building_floor(&g, c, gate, 0), 0);
+    }
+
+    /// A Tolerant leader's captured city, which makes its founder's projects, does not keep the
+    /// Hallowing from our own city, though it is the more productive.
+    #[test]
+    fn a_captured_city_does_not_keep_the_ritual_from_ours() {
+        let (mut g, home, captured) = crate::testkit::tolerant_game(38, "CIVILIZATION_LJOSALFAR");
+        let (d, p) = (g.d, PlayerId(0));
+        let name = "PROJECT_HALLOWING_OF_THE_ELOHIM";
+        let pr = d.t::<ProjectType>(name);
+        g.team_set_has_tech(g.players[p].team, d.t::<TechType>("TECH_WAY_OF_THE_WISE"), true, Some(p), false, false);
+        g.global_counter = g.global_counter_limit / 2;
+        g.players[p].commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()] = 100;
+        g.city_change_base_yield_rate(home, YieldType::YIELD_PRODUCTION, 100);
+        g.city_change_base_yield_rate(captured, YieldType::YIELD_PRODUCTION, 300);
+        assert!(g.city_yield_rate(captured, YieldType::YIELD_PRODUCTION) > g.city_yield_rate(home, YieldType::YIELD_PRODUCTION));
+        assert!(g.city_can_create(home, pr, false, false) && !g.city_can_create(captured, pr, false, false));
+        assert_eq!(first_ritual(&g, captured, name), None);
+        assert_eq!(first_ritual(&g, home, name), Some(crate::production::Choice::Create(pr)));
     }
 
     /// No civilization's own content waits for a tech few games reach (docs/PORTING.md, "A

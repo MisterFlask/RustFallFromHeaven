@@ -250,3 +250,22 @@ fn the_combat_preview_covers_water_walked_on_as_land() {
         assert_eq!(c.get("defender_in_boats").and_then(Json::as_bool), Some(false), "{c}");
     }
 }
+
+/// A plot nobody owns shows its improvement's defense, which every unit there gets (the entity
+/// audit, F1879).
+#[test]
+fn an_unowned_plot_shows_its_improvements_defense() {
+    let mut w = world();
+    let d = w.g.d;
+    for (x, y, name) in [(10, 5, "IMPROVEMENT_FORT"), (10, 1, "IMPROVEMENT_CAUSEWAY")] {
+        let p = w.at(x, y);
+        let imp = d.t::<ImprovementType>(name);
+        assert!(w.g.map.plots[p].owner.is_none());
+        let defense = |g: &Game, p0: PlayerId| int(&view::map::plot(&Viewer::new(g, p0, true), x, y, &[], false).expect("a plot"), "defense").expect("a defense");
+        let before = defense(&w.g, w.p0);
+        w.g.plot_set_improvement_type(p, Some(imp));
+        let team = w.g.players[w.p0].team;
+        assert_eq!(defense(&w.g, w.p0), before + i64::from(d.improvements[imp].defense_modifier), "{name}");
+        assert_eq!(defense(&w.g, w.p0), i64::from(w.g.plot_defense_modifier(p, Some(team), true)), "{name}: as in a fight");
+    }
+}

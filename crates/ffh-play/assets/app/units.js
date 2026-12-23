@@ -1042,6 +1042,9 @@ function forceLines(rows, x, y) {
   return out.filter(Boolean);
 }
 
+/** Whether plot `p` (the plot query) has an improvement land units stand on in water (the Causeway). */
+const landBridge = (p) => Boolean(info("ImprovementType", p.improvement)?.land_bridge);
+
 /** The tooltip of the hovered plot: with units selected, first what happens if they go there (the
  *  path and the attack odds, once they arrive); then what the map arrays and the view say, and the
  *  plot query. */
@@ -1117,7 +1120,7 @@ function showTip() {
   // plot panel and on the Explore Lair action).
   if (p && p.x === x && p.y === y && p.explore) lines.push(h("div.tip-explore", markup(exploreShort(p.explore, dname))));
   if (p && p.x === x && p.y === y && p.yields) {
-    const defense = tileDefense(p.defense, { water: pt === "PLOT_OCEAN", city: !!p.city });
+    const defense = tileDefense(p.defense, { water: pt === "PLOT_OCEAN", city: !!p.city, bridge: landBridge(p) });
     const words = `Yields ${p.yields[0]} food, ${p.yields[1]} production, ${p.yields[2]} commerce · defense ${defense.long} · move cost ${p.move_cost}`;
     lines.push(
       look.art || isoSkin()
@@ -2707,7 +2710,7 @@ async function renderPlotInfo(x, y, selUnits = S.sel?.units ?? null) {
     ["Owner", p.owner !== null ? playerName(p.owner) : null],
     ["City", p.city ? `${p.city.name} (${playerName(p.city.owner)})` : null],
     ["Yields", p.yields ? `${p.yields[0]} / ${p.yields[1]} / ${p.yields[2]}` : null],
-    ["Defense", p.defense !== undefined ? tileDefense(p.defense, { city: !!p.city }).long : null],
+    ["Defense", p.defense !== undefined ? tileDefense(p.defense, { city: !!p.city, bridge: landBridge(p) }).long : null],
     ["Move cost", p.move_cost],
   ].filter(([, v]) => v !== null && v !== undefined);
   const list = p.units ?? [];

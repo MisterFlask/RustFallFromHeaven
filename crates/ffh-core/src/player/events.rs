@@ -531,7 +531,7 @@ impl Game {
             }
             let mut valid = false;
             for i in self.player_ids() {
-                if self.players[i].alive && self.player_get_civilization_type(i) == Some(civilization) && self.teams[team].has_met[self.players[i].team] {
+                if self.players[i].alive && !self.player_is_crusade_host(i) && self.player_get_civilization_type(i) == Some(civilization) && self.teams[team].has_met[self.players[i].team] {
                     // C++ `AI_getAttitude(getID())` (bForced = true)
                     if self.player_ai_get_attitude(i, p, true) >= AttitudeType::ATTITUDE_PLEASED {
                         valid = true;

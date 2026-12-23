@@ -389,6 +389,35 @@ fn a_caster_binds_one_summon_its_owner_chooses_and_releases_it() {
     assert_eq!(w.g.unit_battle_summons(archmage), vec![fire]);
 }
 
+/// An upgrade or a change of owner is the same caster: its bound, released, or fallen summon stays so
+/// (the entity audit, F1843).
+#[test]
+fn a_converted_caster_keeps_its_summon_as_it_was() {
+    let mut w = world();
+    let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
+    let d = w.g.d;
+    let (fire, air) = (d.t::<SpellType>("SPELL_SUMMON_FIRE_ELEMENTAL"), d.t::<SpellType>("SPELL_SUMMON_AIR_ELEMENTAL"));
+    for (owner, new_type, at) in [(p0, "UNIT_ARCHMAGE", from), (p1, "UNIT_MAGE", to)] {
+        for (bind, lost) in [(Some(air), false), (None, false), (Some(air), true)] {
+            let mage = w.unit(p0, "UNIT_MAGE", from);
+            w.promote(mage, &["PROMOTION_FIRE1", "PROMOTION_FIRE2", "PROMOTION_FIRE3", "PROMOTION_AIR1", "PROMOTION_AIR2", "PROMOTION_AIR3"]);
+            assert_eq!(w.g.unit_bound_summon(mage), Some(fire), "the strongest by default");
+            w.g.player_bind_summon(p0, &[mage], bind).expect("bound or released");
+            w.g.units[mage].summon_lost = lost;
+            let new = w.unit(owner, new_type, at);
+            w.g.unit_convert(new, mage);
+            assert!(w.g.unit_known_summons(new).contains(&fire), "it knows both still");
+            assert_eq!(w.g.unit_bound_summon(new), bind, "{new_type}");
+            assert_eq!(w.g.units[new].summon_lost, lost, "{new_type}");
+            assert_eq!(w.g.unit_battle_summons(new).is_empty(), lost || bind.is_none(), "{new_type}");
+            if w.g.units.contains(mage) {
+                w.g.unit_do_delayed_death(mage);
+            }
+            w.g.unit_kill(new, false, None);
+        }
+    }
+}
+
 #[test]
 fn a_lost_summon_keeps_its_place_and_returns_at_the_owner_s_turn() {
     let mut w = world();

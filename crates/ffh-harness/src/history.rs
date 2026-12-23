@@ -419,12 +419,12 @@ fn unit_resources_unmet(g: &Game, c: CityId, unit: UnitType) -> Vec<String> {
 }
 
 /// Whether unit `u`'s owner (a lent unit's lender) has the civic and state religion without which
-/// an `abandon` unit leaves (`unit_do_turn`; the barbarians are exempt, and anarchy excuses the
+/// an `abandon` unit leaves (`unit_do_turn`; the barbarians and illusions are exempt, and anarchy excuses the
 /// civic).
 fn keeps_faith(g: &Game, u: UnitId) -> bool {
     let unit = &g.units[u];
     let info = &g.d.units[unit.unit_type];
-    if !info.abandon || unit.death_delay || g.unit_is_barbarian(u) {
+    if !info.abandon || unit.death_delay || g.unit_is_barbarian(u) || unit.has_promotion[g.d.t::<PromotionType>("PROMOTION_ILLUSION")] {
         return true;
     }
     // (A lent unit answers to its lender, docs/CRUSADE.md, "Lending".)

@@ -473,7 +473,7 @@ const CITY_HERO_TURNS: i32 = 60;
 
 /// When the AI's ladder names an ordinary building `best` for governed city `c` at its governor's
 /// choice point ([`at_choice_point`]; for [`other_wonder`] the governor's best, if it has one): the
-/// wonder (world, team or national; not a palace) of those `keep` accepts that it would rank
+/// wonder (world, team or national; a palace only in the capital that lost its own) of those `keep` accepts that it would rank
 /// nearest, if it scores at least three quarters as much by the ladder's measure (value per
 /// turn of production, its filters: 50 turns at most, a slow world wonder only in a city among the
 /// quickest to finish it), and the city is safe (threat at most half its defense). A directly
@@ -498,7 +498,7 @@ fn wonder_beside(g: &Game, c: CityId, best: Option<BuildingType>, keep: impl Fn(
     let quick = 2 * g.players[p].cities.len() as i32 + 1;
     let mut found: Option<(BuildingType, i32)> = None;
     for b in d.buildings.keys() {
-        if d.buildings[b].capital || !g.order_may_be_empire(OrderType::ORDER_CONSTRUCT, b.i()) || !g.city_can_construct(c, b, false, false, false) || !keep(b) {
+        if !prod::building_allowed(g, c, b) || !g.order_may_be_empire(OrderType::ORDER_CONSTRUCT, b.i()) || !g.city_can_construct(c, b, false, false, false) || !keep(b) {
             continue;
         }
         let (turns, s) = score(b);

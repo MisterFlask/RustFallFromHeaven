@@ -181,3 +181,42 @@ fn a_worker_passed_to_a_vassal_follows_its_civics() {
     assert_eq!(g.unit_worker_order_refusal(w), Some("City States: workers are automated.".to_string()));
     assert!(automated(&g, w));
 }
+
+/// A stronghold's Wonder goes with the city that houses it: the vassal does not get those of the
+/// cities its founder keeps, with the techs (the entity audit, F1847).
+#[test]
+fn a_vassal_gets_only_the_wonders_its_cities_house() {
+    let (mut g, cities) = world();
+    let d = g.d;
+    let p0 = PlayerId(0);
+    let t0 = g.players[p0].team;
+    let [kept, given] = ["TECH_CARD_MOUNTAINEERING", "TECH_CARD_FERRIES"].map(|w| d.t::<TechType>(w));
+    for (c, wonder) in [(cities[4], kept), (cities[1], given)] {
+        g.cities[c].wonder = Some(wonder);
+        g.team_sync_wonder(t0, wonder, Some(p0), "a stronghold", None);
+        assert!(g.teams[t0].has_tech[wonder]);
+    }
+    let v = g.player_form_vassal(p0, &cities[1..4]).expect("formed");
+    let vt = g.players[v].team;
+    assert_eq!((g.teams[t0].has_tech[kept], g.teams[vt].has_tech[kept]), (true, false), "the founder's city houses it");
+    assert_eq!((g.teams[t0].has_tech[given], g.teams[vt].has_tech[given]), (false, true), "the vassal's city houses it");
+}
+
+/// A unit that would desert the new civilization at once, for want of its state religion, stays with
+/// the founder, as a hero does (the entity audit, F1877).
+#[test]
+fn a_unit_the_vassal_cannot_keep_stays_with_its_founder() {
+    let (mut g, cities) = world();
+    let d = g.d;
+    let p0 = PlayerId(0);
+    let order = d.t::<ReligionType>("RELIGION_THE_ORDER");
+    g.player_set_last_state_religion(p0, Some(order));
+    assert_eq!(g.player_get_state_religion(p0), Some(order));
+    let (x, y) = (g.cities[cities[1]].x, g.cities[cities[1]].y);
+    let type_ = d.t::<UnitType>("UNIT_HIGH_PRIEST_OF_THE_ORDER");
+    let priest = g.player_init_unit(p0, type_, x, y, None, None);
+    let v = g.player_form_vassal(p0, &cities[1..4]).expect("formed");
+    assert!(!g.unit_type_stays_with(type_, v));
+    assert!(g.units.contains(priest) && !g.units[priest].death_delay && g.units[priest].owner == p0);
+    assert!(g.players[v].units.iter().all(|&u| g.units[u].unit_type != type_));
+}

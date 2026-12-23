@@ -373,6 +373,63 @@ fn an_immortal_unit_sacrificed_or_disbanded_is_not_reborn() {
     assert!(!g.units.contains(u), "a Great Commander after Recruit");
 }
 
+/// A unit used up by its own order (a mission, a Great Commander that joins a unit, two Wolves that
+/// form a pack) or gone for want of money or faith is gone for good, also after Blood of the Phoenix:
+/// it came back in the capital, to be used again (the entity audit, F1872 and F1873).
+#[test]
+fn an_immortal_unit_used_up_disbanded_or_deserting_is_not_reborn() {
+    let (mut g, p, c) = game();
+    let d = g.d;
+    let immortal = d.t::<PromotionType>("PROMOTION_IMMORTAL");
+    assert_eq!(g.player_get_capital_city(p), Some(c));
+    let blessed = |g: &mut Game, unit: &str| {
+        let u = add(g, p, c, unit);
+        g.unit_set_has_promotion(u, immortal, true);
+        assert!(g.unit_is_immortal(u), "{unit}");
+        u
+    };
+    // (`unit_kill` with a delay leaves the unit on the map until its delayed death.)
+    let gone = |g: &mut Game, u: UnitId, what: &str| {
+        if g.units.contains(u) {
+            assert!(g.units[u].death_delay, "{what}");
+            g.unit_do_delayed_death(u);
+        }
+        assert!(!g.units.contains(u), "{what}");
+    };
+
+    let prophet = blessed(&mut g, "UNIT_PROPHET");
+    assert!(g.unit_join(prophet, Some(d.t::<SpecialistType>("SPECIALIST_GREAT_PRIEST"))));
+    gone(&mut g, prophet, "a Great Prophet settled in a city");
+
+    let soldier = add(&mut g, p, c, "UNIT_CHAMPION");
+    let commander = blessed(&mut g, "UNIT_COMMANDER");
+    g.unit_cast(soldier, d.t::<SpellType>("SPELL_COMMANDER_JOIN"));
+    gone(&mut g, commander, "a Great Commander that joined a unit");
+
+    let wolves = [blessed(&mut g, "UNIT_WOLF"), blessed(&mut g, "UNIT_WOLF")];
+    g.unit_cast(wolves[0], d.t::<SpellType>("SPELL_FORM_WOLF_PACK"));
+    for wolf in wolves {
+        gone(&mut g, wolf, "a Wolf of a new pack");
+    }
+
+    // (No Aristocracy: a Royal Guard deserts at its turn.)
+    let guard = blessed(&mut g, "UNIT_ROYAL_GUARD");
+    assert!(!g.unit_type_stays_with(g.units[guard].unit_type, p));
+    g.unit_do_turn(guard);
+    gone(&mut g, guard, "a deserter");
+
+    // Out of gold, with two Immortals (immortal by their type) to choose from.
+    for u in g.players[p].units.clone() {
+        if g.units.contains(u) {
+            g.units[u].immortal = 0;
+            g.unit_kill(u, false, None);
+        }
+    }
+    let two = [add(&mut g, p, c, "UNIT_IMMORTAL"), add(&mut g, p, c, "UNIT_IMMORTAL")];
+    g.player_disband_unit(p, true);
+    assert_eq!(two.iter().filter(|&&u| g.units.contains(u)).count(), 1, "one is disbanded");
+}
+
 /// The next turn on which player `p`'s first recovering hero is due.
 fn heroes_return(g: &mut Game, p: PlayerId) {
     let back = g.players[p].recovering[0].returns;

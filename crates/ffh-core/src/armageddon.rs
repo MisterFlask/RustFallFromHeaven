@@ -381,10 +381,10 @@ impl Game {
         }
     }
 
-    /// The living Infernals (the first, with several).
+    /// The living Infernals (the first, with several; never a crusade's Host against them).
     pub fn infernal_player(&self) -> Option<PlayerId> {
         let infernal = civ(self.d, "CIVILIZATION_INFERNAL")?;
-        self.civ_player_ids().find(|&p| self.players[p].alive && self.player_get_civilization_type(p) == Some(infernal))
+        self.civ_player_ids().find(|&p| self.players[p].alive && !self.player_is_crusade_host(p) && self.player_get_civilization_type(p) == Some(infernal))
     }
 
     /// Has a civilization of the Infernals ever been in this game?
@@ -665,16 +665,16 @@ impl Game {
     }
 
     /// The teams that win the demonic victory when the timer runs out and nobody wins the mortal
-    /// one, in team order.
+    /// one, in team order (never a crusade's Host, which has its target's civilization type).
     pub fn demonic_winners(&self) -> Vec<TeamId> {
-        self.civ_team_ids().filter(|&t| self.team_can_win(t) && self.team_sides(t).demonic).collect()
+        self.civ_team_ids().filter(|&t| self.team_can_win(t) && !self.team_is_crusade_host(t) && self.team_sides(t).demonic).collect()
     }
 
     /// The teams that win at the turn limit without Armageddon, in team order: the Elohim's, and
-    /// the highest score's among the others (every team tied for it).
+    /// the highest score's among the others (every team tied for it). Never a crusade's Host.
     pub fn turn_limit_winners(&self) -> Vec<TeamId> {
         let elohim = civ(self.d, "CIVILIZATION_ELOHIM");
-        let can: Vec<TeamId> = self.civ_team_ids().filter(|&t| self.team_can_win(t)).collect();
+        let can: Vec<TeamId> = self.civ_team_ids().filter(|&t| self.team_can_win(t) && !self.team_is_crusade_host(t)).collect();
         let is_elohim = |t: TeamId| elohim.is_some() && self.civ_player_ids().any(|p| self.players[p].alive && self.players[p].team == t && self.player_get_civilization_type(p) == elohim);
         let best = can.iter().filter(|&&t| !is_elohim(t)).map(|&t| self.team_score[t]).max();
         can.into_iter().filter(|&t| is_elohim(t) || Some(self.team_score[t]) == best).collect()

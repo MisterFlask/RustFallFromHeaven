@@ -908,17 +908,11 @@ impl Game {
             return Some(ConvertRefusal::NotPresent(religion));
         }
 
-        //FfH Traits: Added by Kael 08/02/2007
-        if self.players[p].agnostic {
-            return Some(ConvertRefusal::Agnostic);
+        if let Some(bar) = self.player_religion_barred(p, religion) {
+            return Some(bar);
         }
         let personality = self.players[p].personality_type.expect("CvPlayer::canDoReligion: getPersonalityType() is NO_LEADER");
         let weight = d.leader_heads[personality].religion_weight_modifier[religion];
-        if weight <= -100 {
-            return Some(ConvertRefusal::Disliked(religion));
-        }
-        //FfH: End Add
-
         // BETTER AI (favorite Religions) Sephi
         if !self.players[p].human && weight < 0 {
             return Some(ConvertRefusal::Disliked(religion));
@@ -926,6 +920,18 @@ impl Game {
         // BETTER AI: END
 
         None
+    }
+
+    /// What bars player `p` from `religion` wherever it has spread, a human too: an agnostic
+    /// leader, or one whose weight for it is -100 or less. `None`: nothing does.
+    pub fn player_religion_barred(&self, p: PlayerId, religion: ReligionType) -> Option<ConvertRefusal> {
+        //FfH Traits: Added by Kael 08/02/2007
+        if self.players[p].agnostic {
+            return Some(ConvertRefusal::Agnostic);
+        }
+        let weight = self.players[p].personality_type.map_or(0, |l| self.d.leader_heads[l].religion_weight_modifier[religion]);
+        (weight <= -100).then_some(ConvertRefusal::Disliked(religion))
+        //FfH: End Add
     }
 
     /// C++ `CvPlayer::canChangeReligion`.

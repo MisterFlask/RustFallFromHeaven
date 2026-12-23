@@ -1,7 +1,7 @@
 // node --test: the city screen's words for a click on a filled specialist slot (app/citywork.js).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { removeWords, specialistOutput, withArticle } from "../app/citywork.js";
+import { raiseOutpostLine, removeWords, specialistOutput, withArticle } from "../app/citywork.js";
 
 const CITIZEN = 0;
 const SAGE = 3;
@@ -26,4 +26,10 @@ test("a specialist's output is the city's own row, the data's where it has none"
   assert.deepEqual(specialistOutput(c, 2, data), { yields: [0, 1, 0], commerces: [0, 1, 2, 0], great_people: 3 });
   assert.deepEqual(specialistOutput(c, 5, data), data);
   assert.equal(specialistOutput(c, 5, null), null);
+});
+
+test("the price of raising an outpost is the Normal speed's", () => {
+  // Quick, the default speed, asks for less (F1885).
+  assert.equal(raiseOutpostLine(150), "Raise to city: 150 gold at Normal speed (less on Quick, more on slower speeds). From then on it is a city.");
+  assert.equal(raiseOutpostLine(undefined), "Raise to city: gold. From then on it is a city.");
 });

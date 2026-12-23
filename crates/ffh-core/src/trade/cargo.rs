@@ -467,7 +467,7 @@ impl Game {
             self.routes[r].slots[slot].cargo = cargo[slot];
         }
         self.tel_ctx_push("trade");
-        self.unit_kill(u, false, None);
+        self.unit_use_up(u, false);
         self.tel_ctx_pop();
         let owner = self.routes[r].owner;
         let (on, dn) = (self.city_name_or(self.routes[r].origin), self.city_name_or(self.routes[r].destination));

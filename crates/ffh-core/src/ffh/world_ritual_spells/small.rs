@@ -106,9 +106,10 @@ pub fn tithe_project(d: &GameData) -> Option<ProjectType> {
 }
 
 /// May player `p` name `rival` with Name the Tithe: a living civilization of another team that
-/// `p`'s team has met, at war with it or open to its declaration?
+/// `p`'s team has met, at war with it or open to its declaration? Not a crusade's Host, an army
+/// that dissolves.
 pub fn tithe_target_ok(g: &Game, p: PlayerId, rival: PlayerId) -> bool {
-    if rival == p || !g.players[rival].alive || g.player_is_barbarian(rival) {
+    if rival == p || !g.players[rival].alive || g.player_is_barbarian(rival) || g.player_is_crusade_host(rival) {
         return false;
     }
     let (t, o) = (g.players[p].team, g.players[rival].team);
@@ -329,10 +330,10 @@ pub fn wellspring_manas(d: &GameData) -> Vec<(BonusType, ImprovementType)> {
 
 /// May player `p` raise a Wellspring on `plot`? A resource `p` cannot see yet does not count: it
 /// gives way to the mana (the target list must not tell the player what it cannot see), as for the
-/// Starmetal Meteor.
+/// Starmetal Meteor. Not on Sea Ice, which takes no node.
 pub fn wellspring_plot_ok(g: &Game, p: PlayerId, plot: PlotIdx) -> bool {
     let pl = &g.map.plots[plot];
-    pl.owner == Some(p) && !g.plot_is_water(plot) && !g.plot_is_peak(plot) && g.plot_get_bonus_type(plot, Some(g.players[p].team)).is_none() && pl.plot_city.is_none() && pl.improvement_type.is_none()
+    pl.owner == Some(p) && !g.plot_is_water(plot) && !pl.sea_ice && !g.plot_is_peak(plot) && g.plot_get_bonus_type(plot, Some(g.players[p].team)).is_none() && pl.plot_city.is_none() && pl.improvement_type.is_none()
 }
 
 /// The choice of a Wellspring on `plot` of mana `bonus`.

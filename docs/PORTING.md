@@ -2217,17 +2217,25 @@ that no player chooses):
     becomes a priest, soldier or Mage is no missionary any more.
   - *Blood of the Phoenix* gives Immortal to no city guard: a guard is never reborn.
   - *Any death meant as final* (a summon whose time is up, a destroyed civilization's units, a spell
-    that sacrifices its caster, a Great Commander's Recruit, Rantine at a stronghold, a disbanding) is
+    that sacrifices its caster, a Great Commander's Recruit, Rantine at a stronghold, a disbanding,
+    also for want of gold or by an event, a desertion, a slave that escapes or revolts, or a unit used up by its own order: a city or outpost founded, a
+    religion spread, a Great Person's or Caravan's use, a Great Commander's Join, two Wolves forming a pack) is
     so too, however many times the unit is immortal. An
-    Immortal sacrificed on the Demons' Altar came back in the capital, for 46 research or more a turn.
+    Immortal sacrificed on the Demons' Altar came back in the capital, for 46 research or more a turn, and
+    after Blood of the Phoenix a Settler or Great Person could be used twice.
   - *The same unit made again* (a return from death, a change of owner) also counts once among the
     units ever made, so a world unit that then deserts can be trained again; gets back no Recruiter
     or immortality it has used up, no Hidden Nationality it has given up (Alazkan or the Black Wind
     after Declare Nationality or Revelation), and no second free pick; and keeps its Wounds, as it does through
     an upgrade.
   - *A mutated unit* that returns from death or changes owner keeps its mutations and rolls no new ones.
-    A puppet does not copy Mutated, as its help says (it was mutated anew in every battle), and a Flesh
-    Golem fed a mutated unit takes the unit's mutations and rolls none.
+    A puppet does not copy Mutated, as its help says (it was mutated anew in every battle), a Flesh
+    Golem fed a mutated unit takes the unit's mutations and rolls none, and the Black Mirror's illusion has
+    the caster's mutations only.
+  - *A caster made again* (an upgrade, a loan and its return) keeps the summon its owner bound or released,
+    and one that fell this turn stays lost until the next.
+  - *Perfect Sight* gained or lost on the map (the Pallens Engine) changes what is seen from there at once,
+    and the unit takes that sight with it when it leaves.
   - *A caster's sphere tiers* count the sphere's ranks alone. The first ranks of Air, Body, Ice,
     Metamagic, Mind, Nature, Shadow, Sun, and Water counted Channeling I too, so each rank was one too
     high: Sun I (Flare) kept its caster from opening with Law I's Hold the Line, and a Fire II caster
@@ -2310,7 +2318,9 @@ that no player chooses):
 - **Corrections of the entity audit to event hooks** (2026-12-23):
   - *The Hall of Mirrors* copies the last enemy unit it sees next to the city, hidden nationality included,
     never an unseen unit or an item lying there, and the copy has none of its type's items. FFH2's copy of
-    a hero left a real second item behind.
+    a hero left a real second item behind. An illusion serves no faith or civic: the copy of a High Priest or
+    Royal Guard deserted at its owner's next turn. Its copies and the Black Mirror's do not count among the
+    units ever made, and are not reborn when their type is immortal.
   - *The fall of an illusion or a temporary unit* (Hyborem, Basium, Auric Ascended, and the monsters with a
     trophy) costs its owner no trait and is no feat, nor does a Godslayer end Auric's illusion that beat
     its bearer.
@@ -2368,12 +2378,24 @@ that no player chooses):
   - *The Shrine of the Champion* knows the heroes of the ten card civilizations that have one.
   - *The Free City and the Dawn Knights' fortress* have Walls. Their Wall of Stone had no caster to keep
     it and was gone at their first turn.
+- **A timer set as a city's production completes lasts its full length** (2026-12-23): the end of that
+  city's turn used up one, so the Beast of Agares cost 3 turns of revolt (now 4), Samhain gave its city
+  19 turns of happiness (now 20), and Purge the Unfaithful's disorder was a turn short there.
+- **A crusade's Host is no civilization of its own** (2026-12-23): it is not in the list of world
+  rituals, The Gilded Legion does not choose it, Name the Tithe does not name it, and Hellfire's
+  Champions, Manes, Angels, and Carcosa never go to it though it has its target's civilization type.
+  Nor does it win the demonic victory beside the Infernals, or the turn limit's beside the Elohim.
+- **What a new vassal gets** (2026-12-23): not the stronghold Wonders its founder (or, at a capture, the
+  old owner) keeps, which went with the techs for good; and High Priests, Royal Guards, Shadowriders,
+  Demagogs, and Mithril Golems it cannot keep stay with the founder, as heroes do (they deserted at its first turn).
 - **We Love the King Day** (2026-12-23) is announced when it starts, not when it ends too.
 - **A unit an event arms has one kind of weapons** (2026-12-23): a Champion or an Axeman hired by
   Magnadine kept its city's weapons beside the event's (Bronze and Iron, +30 for +20); the best stays.
 - **The Elegy of the Sheaim and the Hallowing of the Elohim need a counter that can move**
   (2026-12-23): neither can be made once Armageddon has begun or without the Armageddon counter (game
-  option). Each cost 600 hammers for nothing. One in progress then leaves the queue.
+  option). Each cost 600 hammers for nothing. One in progress then leaves the queue. Nor can
+  Hyborem's Contract or Ritual: Worldbreak be made without the counter: the one gives only a side in
+  an ending that never comes, the other a cast that is never allowed.
 - **Corrections of the entity audit to spells** (2026-12-23):
   - *Peace* (Corlindale's and the Seven Pines') needs a war it can end: not one with a crusade's Host
     alone, nor any under Permanent War or Peace, which stops Judgment of Junil's truce of a war too.
@@ -2413,7 +2435,13 @@ that no player chooses):
   - *Taking an item from a unit* tries every bearer in the stack: with two Jade Torcs, FFH2 asked the last
     one alone and refused if it had cast.
   - *Wellspring* may be placed on a resource its player cannot see yet, which gives way to the mana, as for
-    the Starmetal Meteor: the refusal gave the resource away.
+    the Starmetal Meteor: the refusal gave the resource away. It is refused on Sea Ice, which takes no
+    node, and the meteor on Sea Ice and Craters, where no mine can connect its Mithril.
+  - *No cast starts a war the game's options forbid* (Permanent War or Peace, Always Peace): Scorch,
+    Earthquake, Steal, a failed Kidnap, and damage on another's land do the rest of what they do. Nor
+    does The Draw declare its wars there (`Game::options_bar_new_war`).
+  - *Buy Out* does not offer a unit whose state religion or civic the buyer lacks: it deserted at the
+    start of the buyer's next turn, with the gold.
   - *Sanctuary* keeps others out for 30 turns and *Revelry's* golden age lasts twice the normal length: the
     end of the turn that cast them used up one.
   - *Hellfire* needs a tile that can hold one: not an Oasis, mana, or a Crater (the cast was spent).

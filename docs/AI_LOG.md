@@ -36,6 +36,74 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Raid enemies overseas, ships for waiting armies, and walks without a way (2026-12-23; the entity audit)
+
+- **What for:** the code; nothing was counted in games.
+  - F1830: `naval::amphibious_target` took any enemy, also one in a raid war, whose cities nobody may attack:
+    the AI built ships and attackers for it, and an army landed there could turn the raid war into a war.
+    `stranded::war_target_on` kept an army overseas for such a city.
+  - F1831: any transport of ours, on whatever sea, kept an army waiting in a port overseas from getting a
+    ship, and a port on another sea could build it. F1798 had mended the same for settlers.
+  - F1841: missionaries, terraformers, city mages, and Govannon chose a goal by the flood, claimed it, and
+    asked for safe territory only: with another team's land or unrevealed land between, they chose it again
+    every turn and stood still.
+- **What changed:** both target tests read `team_at_full_war`. `naval::new_ship_for_army` asks whether a ship
+  from this port reaches the army's port and none of ours can come within `pickup`'s 25 turns; none is built
+  while one is in training, or while one of that type is on the same water (it comes, or the next could not
+  either). It runs only while an army waits. `units::first_with_a_way` takes the best of up to 8 goals with a
+  way by `route_flags`, before the goal is claimed, and the walk uses that way's flags.
+- **Left:** `amphibious_city_in` and `expansion.rs` still count a transport on any sea. A caster's last resort
+  (to its study city or the most threatened one) and a great person's walk to a city still ask for safe
+  territory only. A group stepping off a ship is not kept off a raid enemy's land (`raid_wars::counts`).
+- **What checks it:** `a_raid_enemys_city_overseas_is_no_target`,
+  `a_ship_on_another_sea_is_none_for_a_waiting_army` (naval.rs), `a_missionary_goes_where_he_has_a_way`
+  (units.rs), and `a_city_mage_goes_where_it_has_a_way` (casters.rs). No games were played for it and no win
+  rate was measured.
+
+## Choices made among what is possible (2026-12-23; the entity audit)
+
+- **What for:** the code. The AI picked first and asked the rules afterwards, or never:
+  - F1825, F1826: `own::first_ritual` and the Svartalfar's `kidnapper` took the most productive city,
+    then found that it cannot make the ritual (a Tolerant leader's captured city) or train the unit
+    (no Hunting Lodge), and no other city was asked.
+  - F1829: a Cairn Golem set out each turn for the nearest hill, also one over the sea.
+  - F1832: `mana::buildings_value` priced mana by wonders already used up, and by a tower whose number
+    of mana types we have.
+  - F1835: with the Armageddon Counter switched off, the grand plan still went for a lifeboat or the
+    demonic victory, and kept the turn limit's routes closed for half the game.
+  - F1839: `empire::hurry` asked for the civic only, so a city with a rushing perk never rushed; the
+    draft perk was picked like any other, though the AI never drafts.
+  - F1846: a Palace destroyed in a standing capital (Earthquake, a city fire) was never rebuilt.
+- **What changed:** the city is the best of those that can; the golem takes the nearest site it finds a
+  path to, and is trained on the landmass of one; the class limits and the count of mana types are
+  asked; `grand_plan::counter_off` closes `SeizeLifeboat` and `Doom`, opens the other routes to the
+  demonic side, and ends its partnership and the shunning of religions; a perk's rush is taken by the
+  tests of any other (reserve, gold floor, urgency, a city at its happy cap), and the draft perk last;
+  `building_allowed` lets the capital, and no other city, rebuild a missing Palace, which a governed
+  capital's empire orders (`governor::wonder_beside`) may now ask for.
+- **Left:** the Bastion, the Powder Charge's stack, and the Paymaster still choose our largest or nearest
+  stack without a path test; the stacks move, so the block does not last.
+- **What checks it:** `a_captured_city_does_not_keep_the_ritual_from_ours` (civs/own.rs),
+  `the_kidnapper_is_trained_where_the_lodge_is` (civs/svartalfar.rs),
+  `a_cairn_golem_leaves_the_hill_over_the_sea` (cards_battle_more.rs),
+  `mana_opens_no_wonder_that_is_used_up` (mana.rs), `without_a_counter_nobody_plans_for_armageddon`
+  (grand_plan.rs), `a_perk_city_hurries_without_a_civic` (empire.rs), `an_ai_city_leaves_the_draft_perk`
+  (ffh-core tests/specialties.rs), and `a_destroyed_palace_is_built_again_in_the_capital`
+  (production.rs). No games were played for it and no win rate was measured.
+
+## Rituals, casts, and purchases the rules now refuse (2026-12-23; the entity audit)
+
+- **What for:** the code. The AI could build Hyborem's Contract in a game without the Armageddon counter
+  (F1834), place a Wellspring or a Starmetal Meteor on Sea Ice (F1838), pay a Paymaster for a High Priest
+  that deserted next turn (F1874), lose such units to the vassal it formed (F1877), and choose a crusade's
+  Host for the Tithe or the Gilded Legion (F1868, F1869).
+- **What changed:** the rules (docs/PORTING.md), which the AI asks: `city_can_create`,
+  `wellspring_plot_ok`, `meteor_plots`, `unit_buy_out_targets`, `tithe_target_ok`, and `legion_civ_choices`.
+  No AI code changed. Under Permanent War or Peace and Always Peace a hostile cast starts no war
+  (F1861), so `casting.rs` no longer holds one back for a war it has not planned.
+- **What checks it:** the rules' tests (armageddon.rs, cards_economy.rs, form_vassal.rs, crusade.rs,
+  cast_war.rs, small/tests.rs, deck_ui.rs). No games were played for it and no win rate was measured.
+
 ## Two choices left open instead of taken badly (2026-12-23; the entity audit)
 
 - **What for:** the code. (F1813.) The Illians' module starts The Deepening only at peace, and a Tolerant
@@ -950,7 +1018,7 @@ capital they had no path to, though they can discover a technology anywhere.
 
 **Left:** a move refused for danger, an enemy's border next to the target included, is asked for again
 every turn. The walks of missionaries, casters and settlers to a port still ask for safe territory
-only.
+only (**Since:** mended on 2026-12-23, F1335 and F1841).
 
 **Checked by** `a_work_boat_passes_over_a_resource_without_a_way_to_it`,
 `a_work_boat_sails_through_open_borders` (workers.rs),

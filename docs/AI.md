@@ -292,7 +292,7 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
    Finance, "Unit support"): at peace, while costs take more than 60% of the commerce, the military
    unit of least value (field units outside our borders first, city defenders last, never one with
    experience); idle workers beyond the need while support holds research below its target. Last,
-   `empire::hurry` buys production where a civic allows it: a threatened city's fighter, a settler
+   `empire::hurry` buys production where a civic, or the city's rushing perk, allows it: a threatened city's fighter, a settler
    or worker, a lifeboat wonder, a tier-2+ unit of a rush at war; with gold left above three times
    the reserve, anything within 4 turns of done. With population (Slavery) only in a city of size 4+
    at its happy cap, one citizen at a time, once the last anger has passed.
@@ -381,7 +381,8 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
      (`units::cage_beasts`);
    - **missionaries** go to our cities without the state religion, and, once the shrine of our
      state religion stands, to foreign cities whose borders are open to us (cities without a
-     religion first; see Diplomacy, "Missionaries abroad"); **casters** go with the
+     religion first; see Diplomacy, "Missionaries abroad"), the best they have a way to
+     (`units::first_with_a_way`); **casters** go with the
      stack nearest an operation's target, to the units their blessings are for, the cities
      their city spells are for or the land they terraform (`magic::caster_target`), else to
      the most threatened city; barbarians and animals attack what they can beat,
@@ -597,7 +598,8 @@ Not covered: the Asylum (11% Crazed, which makes a unit Enraged: +20% attack, -2
 fights on its own: a wash), buildings that only open a spell (Arena, Demon's Altar: the spells'
 own logic, "Spells FfH kept from its AI" below), the Dwarven Vaults (set by the rules; the Khazad's
 finance keeps their gold, "Civilization-specific"). Buildings that need a mana resource are also worth that much to the mana node
-that opens them (`mana::node_value`, once switch `MANA_BUILDINGS`): the Luchuirp's Blasting Workshop
+that opens them (`mana::node_value`, once switch `MANA_BUILDINGS`; not a wonder already used up, nor
+a tower whose number of mana types we have): the Luchuirp's Blasting Workshop
 (Fire), Pallens Engine (Sun) and Adularia Chamber (Shadow), never built before, come once the mana
 counts (since 2026-11-29 a deposit of ours with its sphere's technology known: "Mana nodes" below).
 
@@ -618,7 +620,8 @@ refused them to every AI player: the old AI could not value them. The rules no l
   the team we prepare a war against, once that war is near (it would start anyway), or, since
   2026-12-22, with no war on or prepared, of the weakest team no stronger than us. The AIs settle
   great people rarely (they discover techs: about 5% of players hold one at turn 150), so it fires
-  against humans more than against AIs; tests cover it (`a_shadow_kidnaps_as_the_war_opens`,
+  against humans more than against AIs. With no such recon unit, the most productive city that
+  can train one trains it. Tests cover it (`a_shadow_kidnaps_as_the_war_opens`,
   `a_weaker_neighbour_is_a_target_at_peace`).
 
 Measured (2026-10-27, with the Khazad's vault policy, "Civilization-specific"; full games, fresh
@@ -2459,6 +2462,8 @@ city to attack counts wars of conquest only (`team_at_full_war`):
 - the march target (`military::war_target`);
 - the opportune captures;
 - the hunt's targets (`military::find_targets`: nothing on a raid enemy's land);
+- the invasion's target overseas (`naval::amphibious_target`) and what keeps a stranded army there
+  (`stranded::war_target_on`), since 2026-12-23;
 - the Raiders' raidable cities (`raids::raidable`).
 
 **No stack crosses the cap by accident.** A raid enemy's land is closed to every group of ours
@@ -2725,7 +2730,8 @@ marching recruits").
   (`stranded::may_wait_overseas`, `stranded::stranded_at`), and a lone caster's work
   (`units::caster`: blessings, city spells, terraforming) goes where the work is (until
   2026-11-29 only to plots with a supply line or in our land). City mages and terraformers keep to our territory
-  (`MOVE_SAFE_TERRITORY`). City mages stay in their cities' garrisons, which the garrison quotas
+  (`MOVE_SAFE_TERRITORY`) where there is such a way, else they cross open borders or unrevealed land, and
+  pass over a goal with no way to it (`units::first_with_a_way`, since 2026-12-23). City mages stay in their cities' garrisons, which the garrison quotas
   count by AI role as before (`production::garrison`).
 
 A sanity run (2026-11-23; `ffh-stress`, 4 seeds, 150 turns; not compared against the base, not a
@@ -2753,7 +2759,7 @@ the army stands rather than by a cut line.
 captures and attacks, and since 2026-12-23 from `units::garrison_unit` and `units::caster`, for a city
 defender or a caster overseas, as For the Horde leaves them): an army (`stranded::army_of`: an army of a player that is no barbarian;
 not of recon units only) on a landmass without a city or settler of ours, with nothing to fight
-there (`war_target_on`: no city of a team at war with us, barbarians included, and not our
+there (`war_target_on`: no city of a team at war with us, barbarians included, a raid war left out, and not our
 amphibious assault's target), goes home:
 
 - it boards a transport of ours on its plot (a city), or steps onto one on a water plot beside it
@@ -2771,8 +2777,8 @@ The transport's side is `naval::pickup`: the empty transport that reaches the wa
 (one per army; before a waiting settler and the assault's staging port) sails for it, waits in
 that port while the army boards (`stranded::may_wait_overseas` keeps the request alive), then
 carries it home; a ship beside an army of ours stranded on a land plot (`stranded::stranded_at`)
-takes it aboard; a port of ours builds a transport when we have none (`production::decide`,
-`army_ship`). An explorer overseas is no army waiting to go home.
+takes it aboard; a port of ours builds a transport when none of ours can come to that port (one on another sea is
+none) and the new one could (`production::decide`, `army_ship`; `naval::new_ship_for_army`, since 2026-12-23). An explorer overseas is no army waiting to go home.
 
 **Investment** (`stranded::may_leave_investment`, docs/SIEGES.md): a force investing an enemy city
 keeps enough units next to it that the move does not end the investment; capturing the target city
@@ -4738,6 +4744,10 @@ Quick and scale with the speed.
 | `Doom` | 100 for those who win only the demonic way; an evil civilization with the Ashen Veil in reach 38, less for power, +8 with the Veil as its state religion, +8 for the Sheaim | the Ashen Veil, then Hyborem's Contract; the demonic side spares each other |
 | `HoldBack`, `Outlast` | 75: the Elohim, and the highest score beside them, when `counter_at_limit` is under 100 | no lifeboat of their own (+20 each), no religion that raises the counter, peace with each other; the Elohim repeat their Hallowing |
 
+With the counter switched off (`GAMEOPTION_NO_GLOBAL_COUNTER`) Armageddon never comes: nobody takes
+`SeizeLifeboat`, `Doom`, or `BuildLifeboat`, the demonic side has the other routes too and no
+partners in doom, `counter_at_limit` is the counter as it stands, and no religion is shunned for it.
+
 **Religion.** What a religion gives its followers, and the leader's liking for it, are counted by
 "The state religion"; the route adds its part (`faith_bias`, 100 points, a leader's strongest
 liking). `Doom` is only had through the Ashen Veil, so it wants the Veil, researches the tech that
@@ -5792,7 +5802,7 @@ decision); measurements older than that had none.
   hit. Reverted; the `FFH_AI_EXPOSURE` counter is kept as observation tooling. A fix that helped
   would have to avoid *creating* the exposure -- danger-aware movement that ends each turn on a
   safe plot -- without making stacks passive, which is a pathfinding change, not a retreat rule.
-- No hurrying beyond the civic-gated gold and population hurries (`empire::hurry`: a threatened
+- No hurrying beyond the gold and population hurries of a civic or a city's perk (`empire::hurry`: a threatened
   city's defender, settlers, workers, a lifeboat wonder, and with gold to spare anything nearly done)
   and chops for settlers, workers and world wonders; no wonder racing.
 - Speed: path finding is about 30% of late-game time.

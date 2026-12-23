@@ -78,7 +78,8 @@ fn kidnap_target(g: &Game, p: PlayerId) -> Option<TeamId> {
 }
 
 /// The strongest recon unit we can train, for a Kidnap, when there is a [`kidnap_target`] and no
-/// recon unit of ours is strong enough; from our most productive city.
+/// recon unit of ours is strong enough; from the most productive of our cities that can train one
+/// (the Hunter and its like need a Hunting Lodge).
 fn kidnapper(g: &Game, c: CityId, threat: i32) -> Option<Choice> {
     let d = g.d;
     let p = g.cities[c].owner;
@@ -89,11 +90,17 @@ fn kidnapper(g: &Game, c: CityId, threat: i32) -> Option<Choice> {
     if g.players[p].units.iter().any(|&u| g.unit_get_unit_combat_type(u) == Some(recon) && g.unit_attack_rating(u) >= MIN_ATTACK) {
         return None;
     }
-    let best = g.players[p].cities.iter().copied().max_by_key(|&o| (g.city_yield_rate(o, YieldType::YIELD_PRODUCTION), std::cmp::Reverse(o)));
+    let recruit = |o: CityId| {
+        d.units
+            .keys()
+            .filter(|&u| d.units[u].unit_combat_type == Some(recon) && d.units[u].attack_rating() >= MIN_ATTACK && g.city_can_train(o, u, false, false, false, false))
+            .max_by_key(|&u| (d.units[u].attack_rating(), std::cmp::Reverse(u)))
+    };
+    let u = recruit(c)?;
+    let best = g.players[p].cities.iter().copied().filter(|&o| recruit(o).is_some()).max_by_key(|&o| (g.city_yield_rate(o, YieldType::YIELD_PRODUCTION), std::cmp::Reverse(o)));
     if best != Some(c) {
         return None;
     }
-    let u = d.units.keys().filter(|&u| d.units[u].unit_combat_type == Some(recon) && d.units[u].attack_rating() >= MIN_ATTACK && g.city_can_train(c, u, false, false, false, false)).max_by_key(|&u| (d.units[u].attack_rating(), std::cmp::Reverse(u)))?;
     crate::trace!(g, p, "{}: {} to kidnap", g.cities[c].name, d.units[u].base.type_);
     Some(Choice::Train(u, UnitAIType::UNITAI_EXPLORE))
 }
@@ -160,6 +167,30 @@ mod tests {
         }
         assert!(g.team_get_power(t1, true) > g.team_get_power(t0, true));
         assert_eq!(kidnap_target(&g, us), None, "a stronger team's war is not worth it");
+    }
+
+    /// The kidnapper comes from the city with the Hunting Lodge, though another city makes more.
+    #[test]
+    fn the_kidnapper_is_trained_where_the_lodge_is() {
+        let d = ffh_data::global();
+        let mut g = one_landmass_game_with(5, &["CIVILIZATION_SVARTALFAR", "CIVILIZATION_MALAKIM"]);
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let top = g.player_init_city(us, 4, 5, true, true);
+        let lodge = g.player_init_city(us, 7, 7, true, true);
+        let theirs = g.player_init_city(them, 14, 5, true, true);
+        let (t0, t1) = (g.players[us].team, g.players[them].team);
+        for _ in 0..12 {
+            g.player_init_unit(us, d.t::<UnitType>("UNIT_AXEMAN"), 4, 5, None, None);
+        }
+        g.plot_set_revealed(g.city_plot(theirs), t0, true, false, None, false);
+        g.city_change_free_specialist_count(theirs, d.t::<SpecialistType>("SPECIALIST_GREAT_SCIENTIST"), 1);
+        assert_eq!(kidnap_target(&g, us), Some(t1));
+        g.team_set_has_tech(t0, d.t::<TechType>("TECH_HUNTING"), true, Some(us), false, false);
+        g.city_set_num_real_building(lodge, d.t::<BuildingType>("BUILDING_HUNTING_LODGE"), 1);
+        g.city_change_base_yield_rate(top, YieldType::YIELD_PRODUCTION, 50);
+        assert!(g.city_yield_rate(top, YieldType::YIELD_PRODUCTION) > g.city_yield_rate(lodge, YieldType::YIELD_PRODUCTION));
+        assert_eq!(kidnapper(&g, top, 0), None, "no recon unit to train there");
+        assert!(matches!(kidnapper(&g, lodge, 0), Some(Choice::Train(..))));
     }
 
     /// A Shadow standing in a city of the team we prepare a war against, with a great scientist

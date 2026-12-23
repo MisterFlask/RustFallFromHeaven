@@ -9,8 +9,8 @@
 //!   our nearest city that it and our ships may enter (a coastal city of another team on a sea one
 //!   of our ports is on: open borders or a vassal, no barbarian city) and waits there for a ship (the group's mission
 //!   AI `MISSIONAI_PICKUP` on its plot: the request, as a settler waiting in port asks for one).
-//!   The transport's side is `naval::pickup`; a port of ours with no transport builds one
-//!   (`production::decide`, `army_ship`).
+//!   The transport's side is `naval::pickup`; a port of ours builds one when none of
+//!   ours can come (`production::decide`, `army_ship`; `naval::new_ship_for_army`).
 //! - **Investment** ([`may_leave_investment`]): a force investing an enemy city stays while the
 //!   city's siege counts (docs/SIEGES.md).
 
@@ -128,14 +128,14 @@ pub(crate) fn has_city_on(g: &Game, p: PlayerId, area: Option<AreaId>) -> bool {
 }
 
 /// Is there something for us to fight on `area`: a city of a team at war with us (barbarians
-/// included), or our amphibious assault's target?
+/// included; not in a raid war, which takes no city), or our amphibious assault's target?
 pub(crate) fn war_target_on(g: &Game, v: &View, area: Option<AreaId>) -> bool {
     if v.amphibious.as_ref().is_some_and(|amph| g.map.plots[amph.plot].area == area) {
         return true;
     }
     g.cities.iter().any(|(c, city)| {
         let t = g.players[city.owner].team;
-        t != v.team && g.at_war(v.team, t) && g.map.plots[g.city_plot(c)].area == area
+        t != v.team && g.team_at_full_war(v.team, t) && g.map.plots[g.city_plot(c)].area == area
     })
 }
 

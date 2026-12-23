@@ -148,7 +148,7 @@ fn sought_text(g: &Game, s: Sought) -> String {
         }
         Sought::EnemyOnlyPlot(n) => format!("Requires a plot {} whose units are all at war with you.", within(n)),
         Sought::Race(p, n) => format!("Requires {} unit {}.", a(&display(d, p)), within(n)),
-        Sought::Resistible(n, max) => format!("Requires a living unit at war with you {} with a resist chance of at most {max}%.", within(n)),
+        Sought::Resistible(n, max) => format!("Requires a living unit at war with you {} that is not a city guard, with a resist chance of at most {max}%.", within(n)),
         Sought::Damaged(n) => format!("Requires a damaged unit {}.", within(n)),
         Sought::Dispellable(n) => format!("Nothing {} to dispel.", within(n)),
         Sought::DamagedOrPromotion(p) => format!("Requires a damaged living unit or a unit with {} on the plot.", display(d, p)),
@@ -181,7 +181,7 @@ fn sought_text(g: &Game, s: Sought) -> String {
         Sought::FamiliarCaster => "Requires a caster of yours with magic on the plot that no Familiar is bound to, and this Familiar's own caster not on the plot.".to_string(),
         Sought::LegionCity => "Use in your city with Gilded Legion Hall before choosing a civilization.".to_string(),
         Sought::LegionCivilization => "Requires a living civilization you have met, not barbarian, other than yours.".to_string(),
-        Sought::BuyOutTarget => "Requires an enemy land unit next to the caster that you see, at a price you can pay.".to_string(),
+        Sought::BuyOutTarget => "Requires an enemy land unit next to the caster that you see, at a price you can pay, and whose state religion or civic you have if it needs one.".to_string(),
         Sought::WalledCity => "Requires a city with guards next to the caster, of a civilization or the barbarians, if you are in a full war with them (not a raid war).".to_string(),
         Sought::FalseColoursUnit => "Requires another land unit of yours on the plot that can attack, without false colours.".to_string(),
         Sought::UnpackSite(n) => format!("Requires a city site within {n} plots of where the city packed up."),
@@ -634,6 +634,11 @@ mod tests {
         let d = g.d;
         let taunt = sought_text(&g, Sought::TauntTarget(1));
         assert!(taunt.contains("living unit at war with you within 1 plot") && taunt.contains("a raid attacks no city"), "{taunt}");
+        // `req_domination` skips city guards; the spell's help says so too (F1888).
+        let domination = sought_text(&g, Sought::Resistible(1, 95));
+        assert_eq!(domination, "Requires a living unit at war with you within 1 plot that is not a city guard, with a resist chance of at most 95%.");
+        let help = crate::names::text(d, "TXT_KEY_SPELL_DOMINATION_HELP");
+        assert!(help.contains("Cannot target city guards"), "{help}");
         // The golem must be damaged too.
         let (siege, naval) = (d.t::<UnitCombatType>("UNITCOMBAT_SIEGE"), d.t::<UnitCombatType>("UNITCOMBAT_NAVAL"));
         let repair = sought_text(&g, Sought::RepairTarget(siege, naval, d.t::<PromotionType>("PROMOTION_GOLEM")));

@@ -276,6 +276,86 @@ fn the_hall_of_mirrors_copies_a_visible_enemy_without_its_items() {
     assert!(g.units[hero].has_promotion[held], "the hero keeps his own");
 }
 
+/// The Hall's copy of a unit that deserts an owner of another faith serves none: it stays its 3 turns,
+/// and does not count among the units ever made (F1876).
+#[test]
+fn the_hall_of_mirrors_copy_of_a_high_priest_stays_three_turns() {
+    let (mut g, c) = world("CIVILIZATION_BALSERAPHS");
+    let d = g.d;
+    at_war(&mut g);
+    g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_HALL_OF_MIRRORS"), 1);
+    let priest = d.t::<UnitType>("UNIT_HIGH_PRIEST_OF_THE_ORDER");
+    let class = d.units[priest].unit_class_type.expect("a class");
+    g.player_init_unit(PlayerId(1), priest, 6, 5, None, None);
+    let made = (g.unit_created_count[priest], g.unit_class_created_count[class]);
+    g.ev_city_do_turn(c, US);
+    let copies = illusions(&g);
+    assert_eq!(copies.iter().map(|&u| g.units[u].unit_type).collect::<Vec<_>>(), [priest]);
+    assert_eq!((g.unit_created_count[priest], g.unit_class_created_count[class]), made);
+    assert!(!g.unit_type_stays_with(priest, US), "a real one would leave");
+    for left in [2, 1, 0] {
+        assert!(!g.units[copies[0]].death_delay);
+        g.unit_do_turn(copies[0]);
+        assert_eq!(g.units[copies[0]].duration, left);
+    }
+    assert!(g.units[copies[0]].death_delay, "its time is up");
+}
+
+/// The Hall's copy of an immortal unit is gone when it falls: it is not reborn in the capital (F1894).
+#[test]
+fn the_hall_of_mirrors_copy_of_an_immortal_unit_is_not_reborn() {
+    let (mut g, c) = world("CIVILIZATION_BALSERAPHS");
+    let d = g.d;
+    at_war(&mut g);
+    g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_HALL_OF_MIRRORS"), 1);
+    let foe = g.player_init_unit(PlayerId(1), d.t::<UnitType>("UNIT_SKULD"), 6, 5, None, None);
+    assert!(g.unit_is_immortal(foe));
+    g.ev_city_do_turn(c, US);
+    let copy = illusions(&g)[0];
+    g.unit_kill(copy, false, None);
+    assert!(!g.units.contains(copy));
+}
+
+/// An event that disbands a unit does so for good, also an immortal one (F1872).
+#[test]
+fn an_immortal_unit_an_event_disbands_is_not_reborn() {
+    let (mut g, c) = world("CIVILIZATION_BANNOR");
+    let d = g.d;
+    let u = g.player_init_unit(US, d.t::<UnitType>("UNIT_WARRIOR"), 5, 5, None, None);
+    g.unit_set_has_promotion(u, d.t::<PromotionType>("PROMOTION_IMMORTAL"), true);
+    assert!(g.unit_is_immortal(u) && g.player_get_capital_city(US) == Some(c));
+    apply(&mut g, "EVENTTRIGGER_WAR_GAMES", "EVENT_WAR_GAMES_1", None, Some(u));
+    assert!(!g.units.contains(u));
+}
+
+/// A golem given Perfect Sight in its city sees hidden units from there at once, and takes that sight
+/// away with it (F1842).
+#[test]
+fn perfect_sight_gained_on_the_map_sees_from_there() {
+    let (mut g, c) = world("CIVILIZATION_LUCHUIRP");
+    let d = g.d;
+    let sight = d.t::<PromotionType>("PROMOTION_PERFECT_SIGHT");
+    at_war(&mut g);
+    g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_PALLENS_ENGINE"), 1);
+    let foe = g.player_init_unit(PlayerId(1), d.t::<UnitType>("UNIT_WARRIOR"), 6, 5, None, None);
+    g.unit_set_has_promotion(foe, d.t::<PromotionType>("PROMOTION_HIDDEN"), true);
+    let team = g.players[US].team;
+    let (at, kind) = (g.unit_plot(foe), g.unit_get_invisible_type(foe).expect("hidden"));
+    // How often the foe's tile is seen for hidden units, and whether we see the foe.
+    let seen = |g: &Game| (g.map.plots[at].invisible_visibility_count[team][kind], !g.unit_is_invisible(foe, team, true));
+    assert_eq!(seen(&g), (0, false));
+    let golem = g.player_init_unit(US, d.t::<UnitType>("UNIT_WOOD_GOLEM"), 5, 5, None, None);
+    g.ev_unit_built(c, golem);
+    assert!(g.units[golem].has_promotion[sight]);
+    assert_eq!(seen(&g), (1, true), "from its city");
+    g.unit_set_xy(golem, 0, 0, false);
+    assert_eq!(seen(&g), (0, false), "gone");
+    g.unit_set_xy(golem, 5, 5, false);
+    assert_eq!(seen(&g), (1, true), "back");
+    g.unit_set_has_promotion(golem, sight, false);
+    assert_eq!(seen(&g), (0, false), "without the promotion");
+}
+
 /// A visible hidden-nationality raider is an enemy unit whoever sent it (F1484).
 #[test]
 fn the_hall_of_mirrors_copies_a_raider_of_a_civilization_at_peace() {

@@ -3,7 +3,7 @@
 // line (`inspiredFor`, `inspiredMarkText`, `inspirationText`).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { treeLayout, treeRelated, ruleChangeLine, workersChangeLine, inspiredLeft, inspiredFor, inspiredMarkText, inspirationText } from "../app/empire.js";
+import { treeLayout, treeRelated, unlockRow, ruleChangeLine, workersChangeLine, inspiredLeft, inspiredFor, inspiredMarkText, inspirationText } from "../app/empire.js";
 import {
   civUnitOf,
   civBuildingOf,
@@ -12,6 +12,7 @@ import {
   techUnlocksFromData,
   techMatchesSearch,
   entityRefs,
+  entitySubtitle,
   entityStats,
   unlockMeta,
   upgradeFor,
@@ -267,6 +268,54 @@ test("the inspector lists a civic, ritual or spell of one civilization only for 
   assert.equal(techMatchesSearch({ tech: 2 }, "upgrade archer", tables, 1), true);
 });
 
+test("the server's unlocks are the inspector's lists, rituals too", () => {
+  // Genesis has no civilization of its own: only the server knows whom the rules bar from it.
+  assert.deepEqual(techUnlocksFromData(2, INSPECTOR_TABLES, 0, { units: [0], buildings: [], projects: [] }).projects, []);
+  const x = { tech: 2, has: true, unlocks: { units: [2], buildings: [], projects: [0] } };
+  const refs = entityRefs("TechType", 2, INSPECTOR_TABLES, 0, new Map([[2, x]]));
+  const of = (title) => (refs.find((g) => g.title === title)?.items ?? []).map((i) => i.id);
+  assert.deepEqual([of("Unlocks units"), of("Unlocks buildings"), of("Rituals & projects")], [[2], [], [0]]);
+  assert.equal(techMatchesSearch({ tech: 2, unlocks: { projects: [] } }, "oghma", INSPECTOR_TABLES, 0), false);
+  // A known tech's card on the tree shows no unlocks.
+  assert.equal(unlockRow(x), null);
+});
+
+test("a resource's pane tells the buildings that provide it from those that need it", () => {
+  const T = INSPECTOR_TABLES;
+  const tables = {
+    ...T,
+    BuildingClassType: [0, 1, 2, 3].map((i) => ({ default_building: i })),
+    BuildingType: [
+      { name: "Brewery", class: 0, free_bonuses: [0] },
+      { name: "Forge", class: 1, prereq_bonus: 0 },
+      { name: "Tower", class: 2, prereq_bonuses: [0, 1], prereq_bonuses_needed: 2 },
+      { name: "Palace", class: 3, free_bonuses: [1, 0] },
+    ],
+    BonusType: [{ name: "Ale" }, { name: "Iron" }],
+  };
+  const refs = (kind, id, title) => (entityRefs(kind, id, tables, 0).find((g) => g.title === title)?.items ?? []).map((i) => i.id);
+  assert.deepEqual(refs("BonusType", 0, "Provided by"), [0, 3]);
+  assert.deepEqual(refs("BonusType", 0, "Used by buildings"), [1, 2]);
+  assert.deepEqual(refs("BuildingType", 3, "Provides resource"), [1, 0]);
+  assert.deepEqual(refs("BuildingType", 2, "Requires resources (any 2 of)"), [0, 1]);
+});
+
+test("only a world ritual is called one, and only its spell a world spell", () => {
+  const before = S.data;
+  try {
+    S.data = {
+      tables: {
+        ProjectType: [{ name: "Genesis", max_global: 1 }, { name: "Ritual: Sanctuary", world_ritual: true }, { name: "Elegy", max_team: 1 }, { name: "The Draw" }],
+        SpellType: [{ name: "Sanctuary", world: true }, { name: "Condottieri", once: true }, { name: "Haste", once: false }],
+      },
+    };
+    assert.deepEqual([0, 1, 2, 3].map((i) => entitySubtitle("ProjectType", i)), ["Ritual (1 per game)", "World Ritual", "Team Ritual", "Ritual"]);
+    assert.deepEqual([0, 1, 2].map((i) => entitySubtitle("SpellType", i)), ["World Spell", "Card Spell", "Spell"]);
+  } finally {
+    S.data = before;
+  }
+});
+
 test("the inspector lists the resources only this tech lets a team connect", () => {
   const tables = {
     ...INSPECTOR_TABLES,
@@ -324,7 +373,7 @@ test("entityRefs leaves out what nobody can have, and lists an aura as one", () 
       { name: "Gaelan", class: 2, hidden: true, upgrades_to: [2], free_promotions: [0] },
       { name: "Illusionist", class: 3, upgrades_to: [2], free_promotions: [0] },
     ],
-    SpellType: [...T.SpellType, { name: "Loyalty", prereq_promotions: [0], aura: true }, { name: "Resurrection", prereq_promotions: [0], hidden: true }],
+    SpellType: [...T.SpellType, { name: "Loyalty", prereq_promotions: [0], aura: true }, { name: "Resurrection", prereq_promotions: [0], hidden: true }, { name: "Create Puppet", prereq_promotions: [0], civ: 1 }],
     BonusType: [...T.BonusType, { name: "Fire Mana", tech_free: 2 }],
     ImprovementType: [{ name: "Mana Node", bonuses: [0, 1] }],
   };

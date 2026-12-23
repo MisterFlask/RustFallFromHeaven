@@ -89,7 +89,9 @@ fn copy_value(g: &Game, p: PlayerId, bonus: BonusType, have: bool) -> i32 {
 }
 
 /// The buildings our cities build (each its civilization's) that need mana `bonus` (`<Bonus>` or
-/// one of `<PrereqBonuses>`) and whose tech we know: each worth its value in the city of ours where it is worth most and
+/// one of `<PrereqBonuses>`) and whose tech we know, but for a wonder nobody or none of our cities can
+/// build again and one whose number of mana types we have without it: each worth its value in the
+/// city of ours where it is worth most and
 /// not yet built (`production::building_value`, effects in the rules' code included).
 fn buildings_value(g: &Game, p: PlayerId, bonus: BonusType) -> i32 {
     let d = g.d;
@@ -100,6 +102,14 @@ fn buildings_value(g: &Game, p: PlayerId, bonus: BonusType) -> i32 {
         let needs = info.prereq_and_bonus == Some(bonus) || info.prereq_or_bonuses.contains(&Some(bonus));
         let Some(class) = info.building_class_type else { continue };
         if !needs || !info.prereq_and_tech.map_or(true, |t| g.team_is_has_tech(team, Some(t))) {
+            continue;
+        }
+        if g.is_building_class_maxed_out(class, 0) || g.team_is_building_class_maxed_out(team, class, 0) || g.player_is_building_class_maxed_out(p, class, 0) {
+            continue;
+        }
+        // (A tower needs two or three of its four types, whichever they are.)
+        let have = info.prereq_or_bonuses.iter().flatten().filter(|&&b| b != bonus && g.player_has_bonus(p, b)).count() as i32;
+        if info.prereq_and_bonus != Some(bonus) && have >= info.prereq_or_bonuses_needed {
             continue;
         }
         let best = g.players[p].cities.iter().filter(|&&c| d.civ_building(g.city_civilization_type(c), class) == Some(b) && g.city_num_building(c, b) == 0).map(|&c| crate::production::building_value(g, c, b, 0)).max().unwrap_or(0);
@@ -247,6 +257,37 @@ mod tests {
         assert_eq!(worth(&g), [0; 4]);
         g.player_set_loyal_member(us, vs, false);
         assert!(worth(&g).iter().all(|&v| v > 0), "no member: the ban does not bind us");
+    }
+
+    /// Mana opens no wonder that is used up: not a second tower for our other cities, not a world
+    /// wonder built elsewhere, nor a tower whose number of mana types we have already.
+    #[test]
+    fn mana_opens_no_wonder_that_is_used_up() {
+        let mut g = crate::testkit::one_landmass_game_with(39, &["CIVILIZATION_HIPPUS", "CIVILIZATION_ELOHIM"]);
+        let d = g.d;
+        let us = PlayerId(0);
+        let first = g.player_init_city(us, 4, 5, true, true);
+        g.player_init_city(us, 9, 5, true, true);
+        g.team_set_has_tech(g.players[us].team, d.t::<TechType>("TECH_DIVINATION"), true, Some(us), false, false);
+        let (tower, shrine) = (d.t::<BuildingType>("BUILDING_TOWER_OF_DIVINATION"), d.t::<BuildingType>("BUILDING_SHRINE_OF_SIRONA"));
+        let [law, sun, spirit, mind] = ["LAW", "SUN", "SPIRIT", "MIND"].map(|n| d.t::<BonusType>(&format!("BONUS_MANA_{n}")));
+        assert!([law, sun, spirit, mind].iter().all(|&b| !g.player_has_bonus(us, b)), "the fixture: none of the tower's mana");
+        // (Mind opens the tower alone, Spirit the Shrine of Sirona too.)
+        assert!(buildings_value(&g, us, mind) > 0);
+        for b in [law, sun, spirit] {
+            assert!(buildings_value(&g, us, mind) > 0, "two of the three types at most");
+            g.city_change_free_bonus(first, b, 1);
+            assert!(g.player_has_bonus(us, b));
+        }
+        assert_eq!(buildings_value(&g, us, mind), 0, "the tower has its three types");
+        g.city_change_free_bonus(first, spirit, -1);
+        let both = buildings_value(&g, us, spirit);
+        g.city_set_num_real_building(first, tower, 1);
+        assert_eq!(buildings_value(&g, us, mind), 0, "the tower stands");
+        let alone = buildings_value(&g, us, spirit);
+        assert!(0 < alone && alone < both, "{alone} of {both}");
+        g.building_class_created_count[d.buildings[shrine].building_class_type.expect("its class")] = 1;
+        assert_eq!(buildings_value(&g, us, spirit), 0, "another civilization has the shrine");
     }
 
     #[test]
