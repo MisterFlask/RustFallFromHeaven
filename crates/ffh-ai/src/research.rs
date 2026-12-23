@@ -817,6 +817,21 @@ fn builds_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
     total
 }
 
+/// What the disciple a later learner of a founded religion's tech receives is worth: a missionary
+/// for a city of ours without the religion. Ad hoc: as much as the leader's favourite tech.
+const LATE_DISCIPLE: i32 = 200;
+
+/// [`LATE_DISCIPLE`], if learning `t` gives us a disciple of the founded religion `r` that one of our
+/// cities lacks. The Council of Esus's Nightwatch spreads nothing.
+fn late_disciple(g: &Game, p: PlayerId, t: TechType, r: ReligionType) -> i32 {
+    let pl = &g.players[p];
+    if !g.is_religion_founded(r) || pl.agnostic || crate::empire::refuses_religion(g, p, r) {
+        return 0;
+    }
+    let spreads = ffh_core::ffh::events::religion_tech_gift(g.d, t).is_some_and(|(of, u)| of == r && g.d.units[u].religion_spreads[r] > 0);
+    if spreads && pl.cities.iter().any(|&c| !g.cities[c].has_religion[r]) { LATE_DISCIPLE } else { 0 }
+}
+
 /// Value of `t` without the situational terms (for lookahead).
 fn tech_value_static(g: &Game, p: PlayerId, t: TechType) -> i32 {
     let d = g.d;
@@ -837,6 +852,7 @@ fn tech_value_static(g: &Game, p: PlayerId, t: TechType) -> i32 {
             let early = leader.is_some_and(|l| l.favorite_early_religion == Some(r));
             value += if early { 1200 } else { 12 * crate::empire::religion_liking(g, p, r) };
         }
+        value += late_disciple(g, p, t, r);
     }
     log.at("found_religion", value);
     if let Some(l) = leader {
@@ -1125,6 +1141,31 @@ pub(crate) mod tests {
             let open = tech_value_static(&g, p, t);
             g.religion_game_turn_founded[r] = 1;
             assert_eq!(open > tech_value_static(&g, p, t), !refused, "{religion}");
+        }
+    }
+
+    /// Founded by another, a religion's tech still gives a disciple: it counts while a city of ours
+    /// lacks the religion, not for a religion the leader refuses, nor the Nightwatch, which spreads
+    /// nothing.
+    #[test]
+    fn a_later_learner_s_disciple_counts() {
+        let mut g = two_cities();
+        let (p, d) = (PlayerId(0), g.d);
+        g.players[p].human = false;
+        g.players[p].agnostic = false;
+        for (religion, tech, leader, worth) in [
+            ("RELIGION_THE_ORDER", "TECH_ORDERS_FROM_HEAVEN", "LEADER_SABATHIEL", LATE_DISCIPLE),
+            ("RELIGION_THE_ASHEN_VEIL", "TECH_CORRUPTION_OF_SPIRIT", "LEADER_SABATHIEL", 0),
+            ("RELIGION_COUNCIL_OF_ESUS", "TECH_DECEPTION", "LEADER_CARDITH", 0),
+        ] {
+            g.players[p].personality_type = Some(d.t::<LeaderHeadType>(leader));
+            let (r, t) = (d.t::<ReligionType>(religion), d.t::<TechType>(tech));
+            g.religion_game_turn_founded[r] = 1;
+            let without = tech_value_static(&g, p, t);
+            for c in g.players[p].cities.clone() {
+                g.city_set_has_religion(c, r, true, false, false);
+            }
+            assert_eq!(without - tech_value_static(&g, p, t), worth, "{religion}");
         }
     }
 

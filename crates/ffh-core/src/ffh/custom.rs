@@ -744,6 +744,17 @@ impl Game {
         unit
     }
 
+    /// `unit` with `xp` experience in a random city of player `p`, which has one.
+    pub(crate) fn gift_unit_in_a_city(&mut self, p: PlayerId, unit: UnitType, xp: i32) -> (CityId, UnitId) {
+        let rnd = self.soren_rand_num(self.players[p].num_cities(), "Gift Unit");
+        let city = self.players[p].cities[rnd as usize];
+        let (x, y) = self.map.xy(self.city_plot(city));
+        let new_unit = self.player_init_unit(p, unit, x, y, None, Some(DirectionType::DIRECTION_SOUTH));
+        self.unit_change_experience(new_unit, xp, -1, false, false, false);
+        self.unit_set_weapons(new_unit);
+        (city, new_unit)
+    }
+
     /// `giftUnit(iUnit, iCivilization, iXP, pFromPlot, iFromPlayer)`: every living player of
     /// `civ` gets the unit (with `xp` experience) in a random city. Angels and Manes only come
     /// with a chance (95% minus 3% per living civ, plus the xp, clamped to 5..=95); AI players
@@ -764,13 +775,7 @@ impl Game {
         let mut valid = false;
         for p in self.player_ids() {
             if self.players[p].alive && self.player_get_civilization_type(p) == Some(civ) && self.players[p].num_cities() > 0 {
-                let rnd = self.soren_rand_num(self.players[p].num_cities(), "Gift Unit");
-                let city = self.players[p].cities[rnd as usize];
-                let plot = self.city_plot(city);
-                let (x, y) = self.map.xy(plot);
-                let new_unit = self.player_init_unit(p, unit, x, y, None, Some(DirectionType::DIRECTION_SOUTH));
-                self.unit_change_experience(new_unit, xp, -1, false, false, false);
-                self.unit_set_weapons(new_unit);
+                let (city, new_unit) = self.gift_unit_in_a_city(p, unit, xp);
                 if from_plot.is_some() && from_player.is_some_and(|fp| self.players[fp].human) {
                     valid = true;
                 }

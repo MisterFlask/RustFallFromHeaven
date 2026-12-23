@@ -620,6 +620,19 @@ impl Game {
         }
     }
 
+    /// Settles `p`'s armies if one that musters no longer stands in its city: for after the delayed
+    /// deaths, which send an immortal to its capital and take a unit a rival bought or turned,
+    /// also on another player's turn.
+    pub(crate) fn player_settle_left_musters(&mut self, p: PlayerId) {
+        let left = self.players[p].armies.iter().any(|&a| match self.armies.get(a).map(|ar| ar.station) {
+            Some(Station::Muster(c)) => self.muster_end_reason(a, c).is_some(),
+            _ => false,
+        });
+        if left {
+            self.player_army_sync(p);
+        }
+    }
+
     /// City `c` leaves its owner (`city_army_lost`): the musters there end, their picks withdrawn
     /// (the city chooses nothing).
     pub(crate) fn city_musters_lost(&mut self, c: CityId) {

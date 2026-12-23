@@ -389,3 +389,30 @@ fn roar_ends_the_muster_of_an_army_that_flees() {
     assert!(w.g.cities[w.home].order_queue.iter().all(|o| o.muster.is_none()));
     assert_eq!(army_violations(&w.g), Vec::<String>::new());
 }
+
+/// An immortal that dies outside a battle returns to the capital, and its muster elsewhere ends
+/// with the delayed deaths, on another player's turn as at the start of its owner's.
+#[test]
+fn the_rebirth_of_an_immortal_ends_its_muster() {
+    for own_turn in [false, true] {
+        let mut w = world();
+        let warrior = w.ty("UNIT_WARRIOR");
+        w.g.player_set_capital_city(P0, Some(w.home));
+        let a = { let c = w.port; w.army_in(c, 1) };
+        w.g.army_muster(P0, a, &[warrior; 2], None).unwrap();
+        assert_eq!(w.g.armies[a].station, Station::Muster(w.port));
+        let u = w.g.army_units(a)[0];
+        w.g.unit_change_immortal(u, 1);
+        w.g.unit_set_damage(u, 10_000, Some(PlayerId(1)));
+        assert_eq!(w.g.unit_plot(u), w.g.city_plot(w.port), "its death is delayed");
+        if own_turn {
+            w.g.player_do_turn_units(P0);
+        } else {
+            w.g.update_timers();
+        }
+        assert_eq!(w.g.unit_plot(u), w.g.city_plot(w.home), "reborn");
+        assert_eq!(w.g.armies[a].station, Station::None);
+        assert!(w.g.cities[w.port].order_queue.iter().all(|o| o.muster.is_none()));
+        assert_eq!(army_violations(&w.g), Vec::<String>::new());
+    }
+}

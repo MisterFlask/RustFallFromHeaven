@@ -1057,7 +1057,7 @@ impl Game {
         let turn = self.game_turn();
         self.telemetry.with(|t| {
             t.count(p, "built_project", name, 0);
-            t.event(|| ev(turn, "project", p).s("project", name).end());
+            t.event(|| ev(turn, "project", p).i("city", c.0 as i64).s("project", name).end());
         });
     }
 

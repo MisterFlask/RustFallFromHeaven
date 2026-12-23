@@ -150,3 +150,44 @@ fn a_converted_unit_keeps_no_aura_promotion() {
         assert_eq!(g.units[champion].has_promotion[courage], own);
     }
 }
+
+/// A unit fed to a Flesh Golem under an aura gives it the aura's promotion until the next turn only,
+/// and its own for good.
+#[test]
+fn a_flesh_golem_keeps_no_aura_promotion_of_the_unit_it_takes() {
+    let (mut g, p, here, there) = game();
+    let d = g.d;
+    let adept = unit(&mut g, p, "UNIT_ADEPT", here);
+    for name in ["PROMOTION_CHANNELING1", "PROMOTION_SPIRIT1"] {
+        g.unit_set_has_promotion(adept, d.t::<PromotionType>(name), true);
+    }
+    let (courage, combat) = (d.t::<PromotionType>("PROMOTION_COURAGE"), d.t::<PromotionType>("PROMOTION_COMBAT1"));
+    let axe = unit(&mut g, p, "UNIT_AXEMAN", here);
+    g.unit_set_has_promotion(axe, combat, true);
+    g.player_sync_auras(p);
+    assert!(g.units[axe].aura_promotions.contains(&courage));
+    let golem = unit(&mut g, p, "UNIT_FLESH_GOLEM", here);
+    assert!(!g.units[golem].has_promotion[courage] && !g.units[golem].has_promotion[combat]);
+    let feed = d.t::<SpellType>("SPELL_ADD_TO_FLESH_GOLEM");
+    assert_eq!(g.unit_cast_refusal(axe, feed, false), None);
+    g.unit_cast(axe, feed);
+    assert!(g.units[golem].has_promotion[courage] && g.units[golem].has_promotion[combat]);
+    let (x, y) = g.map.xy(there);
+    g.unit_set_xy(golem, x, y, false);
+    g.player_sync_auras(p);
+    assert!(!g.units[golem].has_promotion[courage], "the aura's");
+    assert!(g.units[golem].has_promotion[combat], "the unit's own");
+    // Courage of a unit's own stays, also where the golem has just taken it from a unit under an aura.
+    g.unit_set_xy(adept, x, y, false);
+    let axe = unit(&mut g, p, "UNIT_AXEMAN", there);
+    g.player_sync_auras(p);
+    g.unit_cast(axe, feed);
+    assert!(g.units[golem].aura_promotions.contains(&courage));
+    let brave = unit(&mut g, p, "UNIT_AXEMAN", there);
+    g.unit_set_has_promotion(brave, courage, true);
+    g.unit_cast(brave, feed);
+    let (x, y) = g.map.xy(here);
+    g.unit_set_xy(golem, x, y, false);
+    g.player_sync_auras(p);
+    assert!(g.units[golem].has_promotion[courage], "the unit's own");
+}

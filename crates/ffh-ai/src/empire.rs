@@ -129,11 +129,17 @@ fn old_civic(civic: &str) -> bool {
     matches!(civic, "CIVIC_NATIONHOOD" | "CIVIC_CRUSADE")
 }
 
+/// Whether `civic` is valued from the rules ([`derived_value`]) and not by [`old_value`].
+fn is_derived(d: &GameData, civic: CivicType) -> bool {
+    let info = &d.civics[civic];
+    info.civic_option_type.is_some_and(|o| derived_option(&d.civic_options[o].base.type_)) && !old_civic(&info.base.type_)
+}
+
 /// Value of running `civic` (AI heuristic), in civic points.
 pub fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
     let d = g.d;
     let info = &d.civics[civic];
-    let derived = info.civic_option_type.is_some_and(|o| derived_option(&d.civic_options[o].base.type_)) && !old_civic(&info.base.type_);
+    let derived = is_derived(d, civic);
     let gold_w = civic_gold_weight(g, p, derived);
     let v = if derived { derived_value(g, p, civic, gold_w) } else { old_value(g, p, civic, gold_w) };
     let v = crate::ext::civic_value(g, p, civic, v); // the cards (docs/CARDS.md), civ-mechanics
@@ -248,7 +254,8 @@ fn civic_gold_weight(g: &Game, p: PlayerId, derived: bool) -> i32 {
     }
 }
 
-/// The value of the options not derived: the XML weight and hand constants.
+/// The value of the options not derived: the XML weight and hand constants. No trade routes: every
+/// civic with some is derived.
 fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     let d = g.d;
     let info = &d.civics[civic];
@@ -273,7 +280,7 @@ fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     log.at("yield_modifiers", v);
     for i in 0..CommerceType::NUM {
         // `Player::commerce_rate` is stored x100: a commerce point the modifier adds or takes is
-        // 4 civic points, as a trade route's commerce is (`caravans::civic_value`).
+        // 4 civic points.
         v += info.commerce_modifier[i] * pl.commerce_rate[i].max(0) / 2500;
         v += info.capital_commerce_modifier[i];
     }
@@ -296,8 +303,6 @@ fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     log.at("building_happiness", v);
     v += info.free_experience * 15 + info.free_specialist * 30 * n;
     log.at("experience_and_free_specialist", v);
-    v += crate::caravans::civic_value(g, p, info.trade_routes, info.coastal_trade_routes); // trade routes (docs/TRADE.md)
-    log.at("trade_routes", v);
     v += info.worker_speed_modifier / 2 + info.military_production_modifier / 2;
     log.at("worker_speed_and_military_production", v);
     v -= info.war_weariness_modifier / 4;
@@ -980,6 +985,17 @@ mod tests {
         g.set_game_turn(20); // a review turn for player 0 at every cadence
         civics(&mut g, p);
         assert_eq!(g.players[p].civics[option], Some(god_king));
+    }
+
+    /// The old value prices no trade routes: every civic that adds or closes some is derived.
+    #[test]
+    fn every_civic_with_trade_routes_is_derived() {
+        let d = ffh_data::global();
+        let with: Vec<CivicType> = d.civics.keys().filter(|&c| d.civics[c].trade_routes != 0 || d.civics[c].coastal_trade_routes != 0 || d.civics[c].no_foreign_trade).collect();
+        assert!(with.contains(&d.t::<CivicType>("CIVIC_FOREIGN_TRADE")));
+        for c in with {
+            assert!(is_derived(d, c), "{}: `old_value` would not see its trade routes", d.civics[c].base.type_);
+        }
     }
 
     /// Nationhood is worth the happiness it gives for a city's Training Yard.

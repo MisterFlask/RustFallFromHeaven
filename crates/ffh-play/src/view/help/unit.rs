@@ -1386,7 +1386,7 @@ mod tests {
         assert!(notes("UNIT_CATAPULT").contains("splashes its hits"));
         for n in ["UNIT_METEOR", "UNIT_FIREBALL"] {
             let t = help(n);
-            assert!(t.contains("strikes one defender once, then deals collateral damage to up to 4 defenders on the tile, and is destroyed"), "{t}");
+            assert!(t.contains("strikes one defender once, then deals collateral damage to up to 4 defenders on the tile, and is destroyed. Bombarding a city also destroys it"), "{t}");
             assert!(!notes(n).contains("splashes its hits"), "{}", notes(n));
         }
         let archer = &d.units[d.t::<UnitType>("UNIT_ARCHER")];

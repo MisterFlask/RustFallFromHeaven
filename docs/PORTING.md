@@ -1507,8 +1507,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       building: the first time a land unit of its owner would die in a battle on land within 3 plots, it is
       carried to the city at 10% HP; a second death is final. Anvil of Fire and Storm: a Fire Forge
       (Fire mana) or a Storm Forge (Air mana), one a city: units trained there (not ships, nor units
-      without a unit combat, as golems are) deal fire or lightning damage with their physical
-      attack and are immune to it. Admiralty Prize Court: the
+      without a unit combat, as Automatons and every golem but Barnaxus are) deal fire or lightning
+      damage with their physical attack and are immune to it. Admiralty Prize Court: the
       holder's ships capture half the ships they defeat. Orrery of Ceridwen: +2 research per 10
       points of the Armageddon counter, and its holder sees the next two Armageddon cards before
       they are revealed.
@@ -2224,6 +2224,8 @@ that no player chooses):
   - *Sariel* has no magic of his own (45 before): he strikes with Cleave and casts one Fireball as the
     battle opens. With it he cast in place of every strike, at half his attack.
   - *A Deity AI's* extra free units make no second Lucian (a world unit).
+  - *A Flesh Golem* loses an aura's promotion it took from a unit fed to it (Add to Flesh Golem) at the
+    next turn, as that unit would have. It kept it for good.
 - **The Causeway's +50% defence counts in battles** (2026-12-23; `engagement_defense`), as its card
   says: since formation battles it had counted against missiles alone.
 - **Adaptive does not offer a card's trait** (2026-12-23): a trait from Legacy of Kings is the leader's
@@ -2251,6 +2253,8 @@ that no player chooses):
 - **Fair Winds has no chance to wear off** (2026-12-23): it is an aura, given or taken back at each
   of the owner's turns, so its 5% roll changed nothing.
 - **Corrections of the entity audit to cities and players** (2026-12-23):
+  - *The disciple of a founded religion's tech* goes to the player that learns it. FFH2 gave one to every
+    player of the learner's civilization.
   - *A city that passes to another civilization* loses its Dwarven Vault and Demonic Citizens in peace
     too: given or sold, it kept them, and their happiness, for good.
   - *The Temple of the Hand's snow is for good*, also on a tile under a temporary terrain (Thaw, The

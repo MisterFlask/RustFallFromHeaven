@@ -41,10 +41,10 @@ among the building values; nor the caster corps. Read those entries' AI from the
 
 | File | Entries | Directed | Valued | Partial | Incidental | Unused | Not an AI choice |
 |---|---|---|---|---|---|---|---|
-| [units](entities/units.md) | 334 | 30 | 104 | 55 | 48 | 13 | 84 |
-| [buildings and projects](entities/buildings.md) | 188 | 30 | 65 | 33 | 15 | 22 | 23 |
-| [spells](entities/spells.md) | 320 | 37 | 87 | 53 | 37 | 75 | 31 |
-| all | 842 | 97 | 256 | 141 | 100 | 110 | 138 |
+| [units](entities/units.md) | 334 | 32 | 109 | 51 | 50 | 9 | 83 |
+| [buildings and projects](entities/buildings.md) | 188 | 43 | 84 | 22 | 9 | 7 | 23 |
+| [spells](entities/spells.md) | 320 | 37 | 94 | 54 | 38 | 66 | 31 |
+| all | 842 | 112 | 287 | 127 | 97 | 82 | 137 |
 
 Each file opens with the same table by section. Read the grades as how much of an entity the code
 can use, not as how often it shows up in games: a Valued unit behind a tech the AI rarely
@@ -55,8 +55,8 @@ uses them.
 ## Coverage (R7)
 
 This inventory is the coverage report of docs/AI_ARCHITECTURE.md's R7: a report of the entities the
-AI's classifiers do not reach, not a failing test. Read from the summary above: 110 entities are
-Unused and 100 Incidental (210 of 842), and 141 Partial; the 97 Directed ones have
+AI's classifiers do not reach, not a failing test. Read from the summary above: 82 entities are
+Unused and 97 Incidental (179 of 842), and 127 Partial; the 112 Directed ones have
 logic that names them or their kind.
 
 Since Phase 8 (2026-12-07; docs/AI_ARCHITECTURE.md, section 8) the content modules' logic enters the

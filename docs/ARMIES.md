@@ -119,7 +119,9 @@ already picks the defender among every unit on the plot, a unit on its way inclu
 **The army sync.** Units change groups for many reasons (the human's Group and Split buttons, a
 unit's move, the AI's grouping), so after every human command, after each army command, after a
 battle, after a loan of units to a crusade (the lender's), after an effect that forces units off
-their tile (the Mercurian Gate, Roar, an event that sends a unit to another capital) and in each
+their tile (the Mercurian Gate, Roar, an event that sends a unit to another capital), after the
+delayed deaths if an army that musters no longer stands in its city (an immortal reborn in the
+capital, a unit a rival bought or turned; `Game::player_settle_left_musters`), and in each
 player's turn processing (Civ4's doTurn) the armies are settled with the groups: each group of army
 units has one army; the oldest group holding units of an army keeps that army, so a part that split
 off becomes a new army (the regular troops claim it before a hero's companions do). Where a group

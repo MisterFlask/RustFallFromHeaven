@@ -277,7 +277,27 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
         // One civilization's spell: its own unit of the class (the Doviello's Beastman, no Warrior).
         let own = civilization_prereq.and_then(|c| d.civ_unit(c, *x));
         let name = own.map_or_else(|| display(d, *x), |u| display(d, u));
-        line(b, d, "TXT_KEY_SPELL_UNIT_PREREQ", &[Arg::S(&name)]);
+        // Any civilization's: the units that replace the class's own can cast it too (Drown: the
+        // Doviello's Beastman and the Calabim's Bloodpet).
+        let mut names = vec![name.into_owned()];
+        if civilization_prereq.is_none() {
+            for u in d.civilizations.keys().filter_map(|c| d.civ_unit(c, *x)) {
+                let n = display(d, u).into_owned();
+                if !names.contains(&n) {
+                    names.push(n);
+                }
+            }
+        }
+        let links: Vec<String> = names.iter().map(|n| format!("[LINK=literal]{n}[\\LINK]")).collect();
+        match links.as_slice() {
+            [_] => line(b, d, "TXT_KEY_SPELL_UNIT_PREREQ", &[Arg::S(&names[0])]),
+            many => {
+                let (last, rest) = many.split_last().expect("the class's own unit");
+                let comma = if rest.len() > 1 { "," } else { "" };
+                b.push_str(NEWLINE);
+                b.push_str(&format!("[ICON_BULLET]Can only be used by a {}{comma} or {last}.", rest.join(", ")));
+            }
+        }
     }
     if let Some(x) = unit_in_stack_prereq {
         line(b, d, "TXT_KEY_SPELL_UNIT_IN_STACK_PREREQ", &[Arg::S(&display(d, *x))]);
@@ -658,7 +678,8 @@ mod tests {
             let t = of(spell);
             assert!(t.contains("[\\LINK] Wonder") && !t.contains(" technology"), "{t}");
         }
-        // The Doviello's own units of the class.
+        // Every unit of the class where any civilization may cast it; the Doviello's own of theirs.
+        assert!(of("SPELL_DROWN").contains("used by a [LINK=literal]Warrior[\\LINK], [LINK=literal]Beastman[\\LINK], or [LINK=literal]Bloodpet[\\LINK]."), "{}", of("SPELL_DROWN"));
         assert!(of("SPELL_UPGRADE_DOVIELLO_AXEMAN").contains("used by a [LINK=literal]Beastman[\\LINK]."));
         assert!(of("SPELL_UPGRADE_DOVIELLO_CHAMPION").contains("used by a [LINK=literal]Sons of Asena[\\LINK]."));
         // Who cannot Wane, and how many Shades there may be; a living caster for every spell that asks it.

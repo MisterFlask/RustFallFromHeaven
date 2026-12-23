@@ -36,6 +36,41 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The disciple of a founded religion's tech (2026-12-23; the entity audit)
+
+**What for.** Every civilization that learns a religion's tech after its founding receives a disciple,
+which the AI sends to a city of its own without the religion. Research counted only the founding, so
+the tech was worth nothing for it once another had founded the religion (read in the code).
+
+**What changed.** `research::late_disciple`: 200 (ad hoc) while a city of ours lacks the religion; none
+for an agnostic leader, a religion the leader refuses, or the Nightwatch, which spreads nothing.
+Rules fixes beside it (docs/PORTING.md): only the learner receives the disciple.
+
+**Checked by** `a_later_learner_s_disciple_counts` (research.rs). No games were played for it and no win
+rate was measured.
+
+## One Masker, a raid war takes no city, one price for route commerce (2026-12-23; the entity audit)
+
+**What for.** Read in the code, not counted in games; siblings of earlier corrections.
+`cards_map_rules::production` counted the living Maskers only, so with six cities or more several top
+cities could each train one for the same war. The Hall of Judgment and the Wheeled City were worth
+their war price in a raid war, which takes no city. The Infernal Grimoire's Balor was priced at 20%; the
+rules roll 21%. `caravans::civic_value` priced a civic's route commerce at 4 civic points beside the
+derived value's 7, but only for the civics still on the old value, and none of those has a trade route:
+it always gave 0.
+
+**What changed.** A Masker in production in another city counts. Those two buildings count a war of
+conquest or one we prepare; the Wall of the Kings and the Harbor Chain, which stop raiders too, still
+count any war. `ffh_core::ffh::events::INFERNAL_GRIMOIRE_BALOR_PERCENT` is what the rule and the AI both
+read. `caravans::civic_value` is gone (no value changes): the one price is
+`caravans::civic_route_commerce_x100` at 7.
+
+**Checked by** `one_masker_is_trained_for_a_war_we_prepare`,
+`a_raid_war_adds_nothing_to_what_a_conquest_needs` (cards_map_rules.rs),
+`the_grimoires_balor_is_priced_at_its_chance` (code_effects.rs), and
+`every_civic_with_trade_routes_is_derived` (empire.rs), which keeps a later civic with routes off the old
+value. No win rate was measured.
+
 ## The gold of a conversion, passing snow, a boat for the Causeway (2026-12-23; the entity audit)
 
 **What for.** The decision and usage logs of 24 games. Drown was legal 2,018 times and never cast: +150

@@ -748,7 +748,7 @@ fn spell_add_to_flesh_golem(g: &mut Game, caster: UnitId, _call: &PyCall) {
                 && info.promotion_prereq_and != Some(channeling3)
                 && !info.equipment
             {
-                g.unit_set_has_promotion(golem, prom, true);
+                g.unit_copy_promotion(golem, caster, prom);
             }
         }
     }

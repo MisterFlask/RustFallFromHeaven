@@ -228,7 +228,7 @@ Each violation is one line of JSON: `kind`, `turn` (first seen), `last_turn`, `t
 | `armageddon` | a card is played once and at its threshold, and the ending is not undone |
 | `vassal-winner` | a team that is a vassal does not win (a winner may become a vassal in the turns played after the victory) |
 | `trigger-twice`, `trigger-unmet` | an event trigger fires as often as it may, for a player who meets its conditions |
-| `once-spell`, `world-spell`, `cast-unmet`, `project-unmet` | spells are cast, and projects completed, by those who may |
+| `once-spell`, `world-spell`, `cast-unmet`, `project-unmet` | spells are cast, and projects completed, by those who may (a Tolerant leader's city: its founder's projects, but its owner's world ritual) |
 
 The other kinds (`slots`, `vassals`, `cities`, `units`, `armies`, ...) are the sections of `check.rs`.
 

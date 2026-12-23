@@ -802,14 +802,6 @@ fn opened_routes(g: &Game, c: CityId, more: i32) -> i32 {
     (free - origins).min(more).max(0)
 }
 
-/// What `routes` more routes of player `p` (and `coastal` more from coastal cities, when it has
-/// one) are worth on `empire::civic_value`'s scale (4 a commerce).
-pub fn civic_value(g: &Game, p: PlayerId, routes: i32, coastal: i32) -> i32 {
-    let has_coast = g.players[p].cities.iter().any(|&c| g.cities.contains(c) && g.city_is_route_coastal(c));
-    let n = routes + if has_coast { coastal } else { 0 };
-    n * route_worth_x100(g, p) * 4 / 100
-}
-
 /// The turns from a route slot freed now to a route paying in it, and between two slots filled
 /// one after the other, as `p` fills them ([`ask`]): half the plan-turn period ([`FREE_EVERY`]),
 /// the Caravan's training in the quickest of `p`'s cities that may be an origin and can train one,

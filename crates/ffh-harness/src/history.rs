@@ -138,6 +138,8 @@ struct PlayerWas {
 
 struct CityWas {
     owner: PlayerId,
+    /// Its founder's civilization.
+    civ: Option<CivilizationType>,
     /// Buildings and units in its queue, each with what it lacked then.
     buildings: Vec<(BuildingType, Vec<String>)>,
     units: Vec<(UnitType, Vec<String>)>,
@@ -183,7 +185,7 @@ impl Snapshot {
         }
         let mut cities = BTreeMap::new();
         for (c, city) in g.cities.iter() {
-            let mut was = CityWas { owner: city.owner, buildings: Vec::new(), units: Vec::new(), real: city.num_real_building.clone() };
+            let mut was = CityWas { owner: city.owner, civ: city.civ, buildings: Vec::new(), units: Vec::new(), real: city.num_real_building.clone() };
             for o in &city.order_queue {
                 if o.order_type == OrderType::ORDER_CONSTRUCT {
                     if let Some(b) = opt_from_i32::<BuildingType>(o.data1) {
@@ -1171,7 +1173,8 @@ fn spell_records(g: &Game, f: &mut Found) {
 
 /// `cast-unmet`: a spell was cast by a unit and an empire that may cast it: its unit, civilization,
 /// technology, state religion and level. `project-unmet`: a project was completed by an empire with
-/// its technology and civilization. `line` is a telemetry event; other events are ignored.
+/// its technology and civilization (but for a world ritual, a Tolerant leader's city goes by its
+/// founder's). `line` is a telemetry event; other events are ignored.
 fn action(g: &Game, prev: &Snapshot, line: &str, f: &mut Found) {
     let d = g.d;
     let Some(p) = number(line, "p").and_then(|p| g.player_ids().find(|q| q.0 as i64 == p)) else { return };
@@ -1186,9 +1189,19 @@ fn action(g: &Game, prev: &Snapshot, line: &str, f: &mut Found) {
             if info.tech_prereq.is_some_and(|t| !g.teams[team].has_tech[t]) {
                 why.push(format!("without {}", name(d, info.tech_prereq)));
             }
-            // (An assimilated city keeps its own civilization's projects, but a world ritual is its owner's.)
-            if info.prereq_civilization.is_some() && info.prereq_civilization != civ && (info.world_ritual || !g.players[p].assimilation) {
-                why.push(format!("is not {}", name(d, info.prereq_civilization)));
+            if info.prereq_civilization.is_some() {
+                // A Tolerant leader's city makes its founder's projects, but a world ritual is its
+                // owner's. (The project's effects can have removed the city since.)
+                let founder = number(line, "city")
+                    .filter(|_| g.players[p].assimilation && !info.world_ritual)
+                    .and_then(|c| u32::try_from(c).ok())
+                    .map(CityId)
+                    .and_then(|c| g.cities.get(c).map(|city| city.civ).or_else(|| prev.cities.get(&c).map(|was| was.civ)))
+                    .flatten();
+                if founder.or(civ) != info.prereq_civilization {
+                    let whose = if founder.is_some() { "its city's founder is not" } else { "is not" };
+                    why.push(format!("{whose} {}", name(d, info.prereq_civilization)));
+                }
             }
             if !why.is_empty() {
                 f.add("project-unmet", Some(p), format!("{} completed {}: {}", who(g, p), d.type_name(x), why.join(", ")));
@@ -1419,6 +1432,7 @@ fn shape(detail: &str) -> String {
 mod tests {
     use super::*;
     use ffh_core::setup::GameSetup;
+    use ffh_core::telemetry::Telemetry;
 
     fn game() -> Game {
         let d = ffh_data::global();
@@ -1551,6 +1565,54 @@ mod tests {
         assert!(kinds(&h.observe(&g, &[line("command")])).contains(&"cast-unmet"));
         assert!(!kinds(&h.observe(&g, &[line("nested")])).contains(&"cast-unmet"));
         assert_eq!(h.coverage().get("spells cast"), Some(&1));
+    }
+
+    /// A Tolerant leader's city makes its founder's projects and no other civilization's, not even
+    /// its owner's; a world ritual is its owner's in every city. The telemetry names the city.
+    #[test]
+    fn a_tolerant_leaders_city_makes_only_its_founders_projects() {
+        let d = ffh_data::global();
+        let civ = |name: &str| d.t::<CivilizationType>(name);
+        let (elohim, khazad, sheaim) = (civ("CIVILIZATION_ELOHIM"), civ("CIVILIZATION_KHAZAD"), civ("CIVILIZATION_SHEAIM"));
+        let p = PlayerId(0);
+        // Whether completing `project` in a city founded by `founder` is reported.
+        let judged = |tolerant: bool, founder: CivilizationType, project: &str| {
+            let mut setup = GameSetup::standard(d, 2, "WORLDSIZE_SMALL", 5);
+            setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = true;
+            setup.players[0].civ = Some(elohim);
+            setup.players[0].leader = d.leader_heads.keys().find(|&l| d.civilizations[elohim].leaders[l]);
+            let mut g = Game::new(d, setup);
+            g.game_init();
+            let first = &g.units[g.players[p].units[0]];
+            let (x, y) = (first.x, first.y);
+            let c = g.player_init_city(p, x, y, true, true);
+            g.players[p].assimilation = tolerant;
+            g.cities[c].civ = Some(founder);
+            let pr = d.t::<ProjectType>(project);
+            if let Some(tech) = d.projects[pr].tech_prereq {
+                let team = g.players[p].team;
+                g.team_set_has_tech(team, tech, true, Some(p), false, false);
+            }
+            let tap = ActionTap::default();
+            g.telemetry = Telemetry::new(Some(tap.sink()));
+            let mut h = History::new(&g);
+            g.city_push_order(c, OrderType::ORDER_CREATE, pr.idx() as i32, -1, false, false, true, true);
+            let last = g.cities[c].order_queue.len() as i32 - 1;
+            g.city_pop_order(c, last, true, false);
+            let lines = tap.drain();
+            let found = kinds(&h.observe(&g, &lines)).contains(&"project-unmet");
+            assert_eq!(h.coverage().get("projects completed"), Some(&1), "{lines:?}");
+            found
+        };
+        let (elegy, hallowing) = ("PROJECT_ELEGY_OF_THE_SHEAIM", "PROJECT_HALLOWING_OF_THE_ELOHIM");
+        assert!(!judged(true, sheaim, elegy), "its founder's");
+        assert!(judged(true, khazad, elegy), "neither its founder's nor its owner's");
+        assert!(judged(true, khazad, hallowing), "its owner's, in a city another civilization founded");
+        assert!(!judged(true, elohim, hallowing));
+        assert!(judged(false, sheaim, elegy), "no Tolerant leader");
+        assert!(!judged(false, sheaim, hallowing), "no Tolerant leader");
+        assert!(judged(true, khazad, "PROJECT_RITUAL_THE_DELVE"), "a world ritual of its founder's");
+        assert!(!judged(true, khazad, "PROJECT_RITUAL_SANCTUARY"), "its owner's world ritual");
     }
 
     #[test]
