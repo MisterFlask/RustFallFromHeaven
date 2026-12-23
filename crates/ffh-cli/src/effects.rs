@@ -927,6 +927,10 @@ fn base(d: &'static GameData, plan: &Plan, start: Option<&mut Obs>) -> Scene {
 
     // The land, x 2..=21 and y 2..=11, in an ocean.
     let (np, nt) = (g.num_players(), g.num_teams());
+    for p in g.player_ids() {
+        // (A tile of the generated map, which goes.)
+        g.players[p].starting_plot = None;
+    }
     g.map = Map::new(d, &MapInitData { grid_w: 24, grid_h: 14, ..Default::default() }, np, nt);
     let (grass, coast) = (d.t::<TerrainType>("TERRAIN_GRASS"), d.t::<TerrainType>("TERRAIN_COAST"));
     for q in g.map.plot_ids() {
