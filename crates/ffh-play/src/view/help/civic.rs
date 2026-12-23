@@ -546,7 +546,7 @@ mod tests {
         assert!(screen.starts_with("[ICON_BULLET]Lower Unit Support Costs") && screen.contains("No diplomacy with enemies"), "{screen}");
         assert!(!effects_without_requirements(d, d.t::<CivicType>("CIVIC_OVERCOUNCIL")).contains("Unavailable"));
         // Military State drafts 3 units on a standard map: 1 to 5 over the world sizes.
-        assert!(civic("CIVIC_MILITARY_STATE").contains("Draft[\\LINK] 1-5 Units per Turn (by world size)"));
+        assert!(civic("CIVIC_MILITARY_STATE").contains("Can Draft 1-5 Units per Turn (by world size)"));
         let slavery = civic("CIVIC_SLAVERY");
         assert!(slavery.contains("Sacrifice Population") && slavery.contains("+25% chance to create a slave"), "{slavery}");
         assert!(civic("CIVIC_ARETE").contains("Reqs [LINK=literal]Runes of Kilmorph"));
