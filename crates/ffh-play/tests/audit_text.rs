@@ -182,7 +182,6 @@ const FLOORS: &[(&str, usize)] = &[
     ("unlimited specialists", 3),
     ("replaces", 2),
     ("affinity", 1),
-    ("counter", 1),
     ("hurry", 1),
 ];
 

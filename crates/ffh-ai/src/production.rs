@@ -2711,6 +2711,8 @@ mod tests {
         let (mut g, c) = crate::valuation::tests::city_with_room(-1, 5);
         let (d, p) = (g.d, PlayerId(0));
         let yard = d.t::<BuildingType>("BUILDING_TRAINING_YARD");
+        // (The leader's trait may give the yard some already.)
+        g.player_change_extra_building_happiness(p, yard, -g.players[p].extra_building_happiness[yard]);
         assert_eq!(generic_building_value(&g, c, yard, 0), 0);
         g.player_change_extra_building_happiness(p, yard, 1);
         let one = crate::valuation::happiness_points(&g, c, 1);

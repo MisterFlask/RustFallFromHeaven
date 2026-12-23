@@ -9,6 +9,9 @@ P1 civics * favourite | a leader's preference, not an effect (docs/AI.md, "Civic
 # `production::generic_building_value` adds 300 or 400 for the leader's favourite wonders.
 P1 buildings * favourite | a leader's preference, not an effect: its favourite wonder is worth 300 to 700 whatever it does
 
+# Its happiness comes from a leader's trait and from Nationhood (`building_happiness_changes`).
+P1 buildings BUILDING_TRAINING_YARD all | the happiness is the trait's or the civic's, not the building's row: the rules give it for the bare building too
+
 # `magic::spell_worth` gives every battle spell the same 80 (`BATTLE_SPELL_WORTH`): its power,
 # pattern, heal and shield are not read, so a stronger one is worth no more to a caster to come.
 P1 spells * battle_only | F212, the owner's call: a battle spell is worth a flat 80 whatever it does
