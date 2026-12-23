@@ -1699,6 +1699,7 @@ mod tests {
         assert_eq!(g.units[b].group, group);
         g.unit_kill(dead, false, None);
         g.players[p].fallen.clear();
+        let died = g.game_turn();
         g.players[p].fallen.push(crate::unit::fallen::FallenUnit {
             id: dead,
             unit_type: vampire,
@@ -1710,7 +1711,7 @@ mod tests {
             promotions: Vec::new(),
             religion: None,
             wounds: 0,
-            died: g.game_turn(),
+            died,
             returns: -1,
         });
         g.city_push_order(city, OrderType::ORDER_TRAIN, vampire.i(), old.i(), false, false, true, true);
