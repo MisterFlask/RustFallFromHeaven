@@ -1609,21 +1609,26 @@ mod tests {
         for tech in ["TECH_SAILING", "TECH_OPTICS"] {
             g.team_set_has_tech(team, g.d.t::<TechType>(tech), true, Some(p), false, false);
         }
-        g.player_init_city(p, 4, 3, true, true);
+        g.player_init_city(p, 9, 5, true, true);
         for y in 3..=8 {
-            let q = g.map.plot_xy(5, y).unwrap();
+            let q = g.map.plot_xy(8, y).unwrap();
             g.plot_set_plot_type(q, PlotType::PLOT_PEAK, false);
         }
-        // At home only inland (no ship lands there), overseas farther than 7 plots from the city.
-        let overseas = |x: i32| (13..=15).contains(&x);
-        cities_only_where(&mut g, |x, y| overseas(x) || x == 8 && (5..=6).contains(&y));
+        // At home only inland (no ship lands there), overseas on the far coast, farther than 7 plots from the city.
+        let overseas = |x: i32| x == 17;
+        cities_only_where(&mut g, |x, y| overseas(x) || x == 5 && (5..=6).contains(&y));
+        // (Luxuries make up for the distance.)
+        for (k, b) in ["BONUS_GOLD", "BONUS_GEMS", "BONUS_SILK", "BONUS_DYE", "BONUS_INCENSE", "BONUS_WINE"].iter().enumerate() {
+            let q = g.map.plot_xy(15 + k as i32 % 2, 4 + k as i32 / 2).unwrap();
+            g.plot_set_bonus_type(q, Some(g.d.t(b)));
+        }
         g.players[p].turn_active = true;
         g.telemetry = ffh_core::telemetry::Telemetry::new(None);
-        let u = g.player_init_unit(p, g.d.t("UNIT_SETTLER"), 4, 3, Some(UnitAIType::UNITAI_SETTLE), None);
+        let u = g.player_init_unit(p, g.d.t("UNIT_SETTLER"), 9, 5, Some(UnitAIType::UNITAI_SETTLE), None);
         let (here, grp) = (g.unit_plot(u), g.units[u].group.unwrap());
         let ai = Ai::new();
         let found = sites::sites(&ai, &g, p);
-        assert!(!found.is_empty() && found.iter().all(|&(q, _)| g.map.xy(q).0 == 8), "the site at home alone: {found:?}");
+        assert!(!found.is_empty() && found.iter().all(|&(q, _)| g.map.xy(q).0 == 5), "the site at home alone: {found:?}");
 
         let mut v = View::new(&g, p);
         crate::expansion::settler(&ai, &mut g, &mut v, grp, u);
@@ -1631,7 +1636,7 @@ mod tests {
         let told = g.telemetry_json().unwrap();
         assert!(told.contains("\"settler\":{\"ship\":1}"), "and says so: {told}");
 
-        let ship = g.player_init_unit(p, g.d.t("UNIT_TRIREME"), 4, 3, Some(UnitAIType::UNITAI_SETTLER_SEA), None);
+        let ship = g.player_init_unit(p, g.d.t("UNIT_TRIREME"), 9, 5, Some(UnitAIType::UNITAI_SETTLER_SEA), None);
         assert!(g.unit_can_load_unit(u, ship, here));
         g.unit_load_unit(u, ship);
         let mut v = View::new(&g, p);

@@ -361,7 +361,7 @@ reader | civ_table | warships.rs | seafaring | safe | - | whether the civilizati
 reader | civ_table | cards_battle_more.rs | legion_units | safe | - | compares two civilizations' tables on purpose
 reader | civ_table | civs/mod.rs | unique_units | safe | - | the civilization's own units on purpose
 reader | civ_table | civs/own.rs | unique_buildings | safe | - | the civilization's own buildings on purpose
-reader | civ_table | civs/own.rs | needs | safe | - | the caster of the civilization's own spell, from its own table on purpose
+reader | civ_table | civs/own.rs | shared_caster | safe | - | the caster of the civilization's own spell, from its own table on purpose
 
 # --- Civilizations, traits, civics, leaders and religions named in the rules' code ---------------
 hard | armageddon.rs | player_sides infernal_player infernals_ever armageddon_summon_hyborem carcosa_rise turn_limit_winners | handled | the ending's sides and Hyborem: ending.rs and victory.rs ask these functions (whether each reader of infernals_ever is right is check 5)
