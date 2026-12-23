@@ -606,8 +606,11 @@ fn goal_bonus(g: &Game, p: PlayerId, ctx: &Ctx, defense: Option<TechType>, trace
             crate::trace!(g, p, "  spike goal {}", g.d.techs[t].base.type_);
         }
     }
-    // A settler waiting in port for a ship nobody can build: the nearest step toward a transport.
-    if !ctx.has_transport && crate::naval::num_transports(g, p) == 0 && crate::naval::settler_waits_for_ship(g, p) {
+    // A settler waiting in port for a ship nobody can build: the nearest step toward a transport. (A
+    // ship of ours that takes no settlers, such as the invasion's, is none for it. One on another
+    // sea still counts here: the way is not searched.)
+    let ship = || g.players[p].units.iter().any(|&u| crate::naval::takes_settlers(g, u));
+    if !ctx.has_transport && crate::naval::settler_waits_for_ship(g, p) && !ship() {
         if let Some(t) = transport_step_tech(g, p) {
             let turns = crate::tech_plan::effective_left(g, p, t) / rate;
             out.push((t, TRANSPORT_SCORE * (turns + 4) / 1000));

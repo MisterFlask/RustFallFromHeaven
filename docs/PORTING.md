@@ -2237,6 +2237,9 @@ that no player chooses):
     its captor's land tile.
   - *A wonder's free building* (the Standing Stones' Monument) goes to no outpost until the outpost is
     raised to a city. An outpost founded before the wonder got one.
+  - *An Infernal outpost* has none of the six buildings of an Infernal city (Elder Council, Training Yard,
+    Obsidian Gate, Forge, Mage Guild, Demonic Citizens) until it is raised to a city. It got them when
+    founded or taken.
   - *A unit that returns from death* (a hero, Resurrection) keeps no promotion an aura gave it: Poisoned
     Blade stayed for good.
   - *Brigit*, who cannot fight, is taken without a battle: her capture breaks the Ring of Carcer and earns

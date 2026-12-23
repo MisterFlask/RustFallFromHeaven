@@ -117,12 +117,13 @@ experience modifiers, there is no bench, and nothing is assigned.
    building that lets the city train a defender or attacker a third better than its best now, in
    a city of size 2 or more whose garrison holds, built within 20 turns, until half the empire's
    cities have that building (Training Yard, Archery Range, Stable, Hunting Lodge...); else the
-   building that trains casters while no city has one (Mage Guild), in a city with at least half
-   the best city's production; else, at war with a civilization or preparing one, the building that trains siege
+   building that trains casters while no city has or is to build one (Mage Guild; an AI's only while it
+   wants a caster, `casters::wants_guild`), in a city with at least half the best city's production; else, at war with a civilization or preparing one, the building that trains siege
    engines while no city can train one (Siege Workshop), in the most productive city. In a city with
    no threat in sight, a building for a civilization's own unit comes before these
    (`civs::unit_facility`): the Calabim's first Governor's Manor, and the Grigori's Infirmary at war
-   with 4 or more attackers, each within 50 turns;
+   with 4 or more attackers (an AI's outside its four cities with empire orders first), each within
+   50 turns;
 3. the best building by the city AI's value per turn of production, weighted by the role (up to
    +50% for a building whose flavors are all ones the role weighs 5); in that value a happiness or
    health is worth the citizen it lets work, from the growth at which the city's cap binds, within

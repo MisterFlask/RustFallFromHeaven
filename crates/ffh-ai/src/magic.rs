@@ -275,7 +275,7 @@ fn side(g: &Game, t: UnitId, team: TeamId) -> Side {
 /// damage bonus in `n` (both about `n - 1` on average), less the target's resistance -- twice
 /// its defense strength, twice its level, a quarter of its city's defense, its resistance to
 /// the damage type -- and never past the limit.
-fn expected_damage(g: &Game, caster: UnitId, t: UnitId, dmg: i32, limit: i32, dt: Option<DamageType>) -> i32 {
+pub(crate) fn expected_damage(g: &Game, caster: UnitId, t: UnitId, dmg: i32, limit: i32, dt: Option<DamageType>) -> i32 {
     expected_damage_at(g, caster, t, dmg, limit, dt, g.units[t].damage)
 }
 

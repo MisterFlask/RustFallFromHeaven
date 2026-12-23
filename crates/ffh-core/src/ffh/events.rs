@@ -116,7 +116,7 @@ pub const MERCURIAN_GATE_UNITS: [&str; 10] = [
     "UNIT_WORKER",
 ];
 
-/// onCityBuilt / onCityAcquired: the buildings every Infernal city gets.
+/// onCityBuilt / onCityAcquired: the buildings every Infernal city gets (an outpost: when it is raised).
 const INFERNAL_CITY_BUILDINGS: [&str; 6] = [
     "BUILDING_ELDER_COUNCIL",
     "BUILDING_TRAINING_YARD",
@@ -409,6 +409,19 @@ impl Game {
     /// `plotFeatureRemoved` -> `onPlotFeatureRemoved`: does nothing.
     pub fn ev_plot_feature_removed(&mut self, _plot: PlotIdx, _feature: FeatureType, _city: Option<CityId>) {}
 
+    /// The buildings of an Infernal city ([`INFERNAL_CITY_BUILDINGS`]), if `c` is one: founded,
+    /// taken or raised from an outpost (`player_raise_outpost`). An outpost has no buildings.
+    pub(crate) fn ev_infernal_city_buildings(&mut self, c: CityId) {
+        let d = self.d;
+        let owner = self.cities[c].owner;
+        if self.cities[c].outpost || self.player_get_civilization_type(owner) != Some(d.t::<CivilizationType>("CIVILIZATION_INFERNAL")) {
+            return;
+        }
+        for building in INFERNAL_CITY_BUILDINGS {
+            self.city_set_num_real_building(c, d.t::<BuildingType>(building), 1);
+        }
+    }
+
     /// `cityBuilt` -> `onCityBuilt`: Infernal cities start with the Ashen Veil, 3 population and
     /// their demonic buildings; barbarian cities get an orc garrison.
     pub fn ev_city_built(&mut self, c: CityId) {
@@ -418,10 +431,8 @@ impl Game {
         if self.player_get_civilization_type(p) == Some(d.t::<CivilizationType>("CIVILIZATION_INFERNAL")) {
             self.city_set_has_religion(c, d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL"), true, true, true);
             self.city_set_population(c, 3);
-            for building in INFERNAL_CITY_BUILDINGS {
-                self.city_set_num_real_building(c, d.t::<BuildingType>(building), 1);
-            }
         }
+        self.ev_infernal_city_buildings(c);
 
         if self.player_get_civilization_type(p) == Some(d.t::<CivilizationType>("CIVILIZATION_BARBARIAN")) {
             let barbarian_team = self.players[self.barbarian_player()].team;
@@ -527,9 +538,7 @@ impl Game {
         if self.player_get_civilization_type(p) == Some(infernal) {
             self.city_set_has_religion(c, d.t::<ReligionType>("RELIGION_THE_ORDER"), false, true, true);
             self.city_set_has_religion(c, d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL"), true, true, true);
-            for building in INFERNAL_CITY_BUILDINGS {
-                self.city_set_num_real_building(c, d.t::<BuildingType>(building), 1);
-            }
+            self.ev_infernal_city_buildings(c);
         } else if trade {
             // Traded cities skip `ev_city_acquired_and_kept`; purge religions here for the Scorched Host.
             new_civs_2::scorched_purge_city_religions(self, c);

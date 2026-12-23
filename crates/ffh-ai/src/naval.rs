@@ -6,7 +6,8 @@
 //! escort when there is room); the transport sails next to the best overseas site it can
 //! reach and the cargo lands on it (a move from the ship onto the plot, as C++
 //! `groupAmphibMove` orders); the settler founds the city on its next turn. An empty
-//! transport sails to a coastal city where a settler waits, else waits in port.
+//! transport sails to a coastal city where a settler waits (the nearest one that can take it to a
+//! site), else waits in port.
 //!
 //! A sea explorer (`UNITAI_EXPLORE_SEA`) reveals coasts while our landmass is full and nothing
 //! overseas is known yet.
@@ -342,9 +343,184 @@ pub(crate) fn anything_overseas(g: &Game, p: PlayerId) -> bool {
     foreign_city || !sites::overseas_sites_uncached(g, p).is_empty()
 }
 
+// ----------------------------------------------------------------------------
+// The ship a waiting settler gets
+// ----------------------------------------------------------------------------
+
+/// Turns at sea to a settler's site, or to the port a settler waits in, a ship is sent for.
+const SETTLER_VOYAGE: i32 = 25;
+
+/// Is `q` a water plot beside `site` that `team` knows (a ship there lands its cargo on the site)?
+fn lands_beside(g: &Game, team: TeamId, q: PlotIdx, site: PlotIdx) -> bool {
+    let ((x, y), (sx, sy)) = (g.map.xy(q), g.map.xy(site));
+    g.plot_is_water(q) && g.map.plots[q].revealed[team] && g.plot_distance(x, y, sx, sy) == 1
+}
+
+/// The best site transport `ship` can take a settler to from where it is, of those nobody claimed,
+/// and the plot it lands it from: its own when the site is next to it, else the revealed water plot
+/// beside the site it reaches soonest.
+fn ship_site(ai: &Ai, g: &Game, v: &mut View, ship: UnitId) -> Option<(PlotIdx, PlotIdx)> {
+    let here = g.unit_plot(ship);
+    let (hx, hy) = g.map.xy(here);
+    let reach = v.flood.run(g, ship, SETTLER_VOYAGE, false);
+    let mut best: Option<(PlotIdx, PlotIdx, i64)> = None;
+    for (site, value) in sites::sites_by_ship(ai, g, v.p) {
+        if v.is_claimed(site) {
+            continue;
+        }
+        let (sx, sy) = g.map.xy(site);
+        if g.plot_distance(sx, sy, hx, hy) == 1 {
+            return Some((site, here));
+        }
+        let Some(r) = reach.iter().filter(|r| lands_beside(g, v.team, r.plot, site)).min_by_key(|r| (r.turns, r.plot)) else { continue };
+        let score = value as i64 * 10 / (r.turns as i64 + 2);
+        if best.map_or(true, |(_, _, s)| score > s) {
+            best = Some((site, r.plot, score));
+        }
+    }
+    best.map(|(site, water, _)| (site, water))
+}
+
+/// The turns transport `t` takes to the port on `q`, if it can come there and take a settler on to
+/// one of its sites. `None`: no ship for a settler waiting there.
+fn serves_settler(ai: &Ai, g: &Game, flood: &mut crate::reach::Flood, p: PlayerId, t: UnitId, q: PlotIdx) -> Option<i32> {
+    let team = g.players[p].team;
+    let (qx, qy) = g.map.xy(q);
+    let reach = flood.run(g, t, 2 * SETTLER_VOYAGE, false);
+    let turns = reach.iter().find(|r| r.plot == q).map(|r| r.turns).filter(|&n| n <= SETTLER_VOYAGE)?;
+    sites::sites_by_ship(ai, g, p)
+        .iter()
+        .any(|&(site, _)| {
+            let (sx, sy) = g.map.xy(site);
+            g.plot_distance(sx, sy, qx, qy) == 1 || reach.iter().any(|r| r.turns <= turns + SETTLER_VOYAGE && lands_beside(g, team, r.plot, site))
+        })
+        .then_some(turns)
+}
+
+/// Is `t` a transport that takes settlers: not one of the invasion's own (`UNITAI_ASSAULT_SEA`), no
+/// explorer, and with no army aboard (a settler's escort is none)?
+pub(crate) fn takes_settlers(g: &Game, t: UnitId) -> bool {
+    let unit = &g.units[t];
+    is_transport_type(&g.d.units[unit.unit_type])
+        && !matches!(unit.ai_type, Some(UnitAIType::UNITAI_ASSAULT_SEA) | Some(UnitAIType::UNITAI_EXPLORE_SEA))
+        && (army_aboard(g, t) == 0 || g.unit_get_cargo_units(t).iter().any(|&c| g.d.units[g.units[c].unit_type].found))
+}
+
+/// Is there a ship for the settler that waits in the port on `q`: one in training
+/// (`UNITAI_SETTLER_SEA`), or one of ours that takes settlers (also one out with another settler),
+/// can come there and reaches a site from there ([`serves_settler`])? Any other ship of ours, one on
+/// another sea or the invasion's, is no reason not to build it one.
+pub(crate) fn ship_for_settler(ai: &Ai, g: &Game, flood: &mut crate::reach::Flood, p: PlayerId, q: PlotIdx) -> bool {
+    g.players[p].ai_num_train_ai_units[UnitAIType::UNITAI_SETTLER_SEA] > 0
+        || g.players[p].units.iter().any(|&t| takes_settlers(g, t) && serves_settler(ai, g, flood, p, t, q).is_some())
+}
+
+/// Does empty transport `t` fetch the settler that waits in the port on `q`: of the empty ships that
+/// take settlers and serve that port, the one there soonest (ties: the lowest id)? The others keep
+/// their own work. (Of a group's ships only the head, which gives the orders.)
+fn fetches_settler(ai: &Ai, g: &Game, flood: &mut crate::reach::Flood, p: PlayerId, t: UnitId, q: PlotIdx) -> bool {
+    let free = |o: UnitId| {
+        takes_settlers(g, o)
+            && g.unit_get_cargo_units(o).is_empty()
+            && g.units[o].group.is_some_and(|gr| g.group_get_head_unit(gr) == Some(o) && g.groups[gr].ai_mission_ai_type != Some(MissionAIType::MISSIONAI_PICKUP))
+    };
+    if !free(t) {
+        return false;
+    }
+    let Some(turns) = serves_settler(ai, g, flood, p, t, q) else { return false };
+    !g.players[p].units.iter().any(|&o| {
+        o != t
+            && free(o)
+            && flood.run_until(g, o, turns, false, |r| r.plot == q).last().is_some_and(|r| r.plot == q && (r.turns, o) < (turns, t))
+            && serves_settler(ai, g, flood, p, o, q).is_some()
+    })
+}
+
+/// May a ship of type `ut` of player `p` sail into `q`, as far as `p` knows (what
+/// [`crate::reach::Flood`] asks for a ship there is; an unrevealed plot counts as open there too)?
+fn type_enters(g: &Game, p: PlayerId, ut: UnitType, q: PlotIdx) -> bool {
+    let team = g.players[p].team;
+    let plot = &g.map.plots[q];
+    if !plot.revealed[team] {
+        return true;
+    }
+    if g.plot_is_visible_enemy_unit(q, p) {
+        return false;
+    }
+    if !g.plot_is_water(q) {
+        return plot.plot_city.is_some_and(|c| g.cities[c].owner == p && is_coastal_city(g, c));
+    }
+    if g.plot_is_impassable(q) || g.plot_is_land_bridge(q) || !g.plot_in_sea_range(team, q) {
+        return false;
+    }
+    let holder = g.plot_get_team(q);
+    let info = &g.d.units[ut];
+    if let Some(t) = holder {
+        if !info.rival_territory && !g.team_is_friendly_territory(team, Some(t)) && !g.at_war(team, t) && !g.team_is_open_borders(team, t) && !g.team_is_barbarian(t) {
+            return false;
+        }
+    }
+    // (In its own borders a ship enters any water.)
+    holder == Some(team)
+        || plot.terrain_type.map_or(true, |t| !info.terrain_impassable[t] || info.terrain_passable_tech[t].is_some_and(|tech| g.team_is_has_tech(team, Some(tech))))
+}
+
+/// The plots a ship of type `ut` trained in the port on `from` would reach in [`SETTLER_VOYAGE`]
+/// turns, `from` first.
+fn type_reach(g: &Game, p: PlayerId, ut: UnitType, from: PlotIdx) -> Vec<PlotIdx> {
+    let mut seen = vec![false; g.map.num_plots()];
+    seen[from.idx()] = true;
+    let mut out = vec![from];
+    let mut first = 0; // (the plots of the last step start here)
+    for _ in 0..SETTLER_VOYAGE * g.d.units[ut].moves.max(1) {
+        let end = out.len();
+        for i in first..end {
+            let (x, y) = g.map.xy(out[i]);
+            for d in 0..DirectionType::NUM {
+                let Some(q) = g.plot_direction(x, y, DirectionType::from_usize(d)) else { continue };
+                if !seen[q.idx()] {
+                    seen[q.idx()] = true;
+                    if type_enters(g, p, ut, q) {
+                        out.push(q);
+                    }
+                }
+            }
+        }
+        if out.len() == end {
+            break;
+        }
+        first = end;
+    }
+    out
+}
+
+/// Would a ship of type `ut` trained in the port on `from` come to the settler in the port on `q` and
+/// reach one of its sites from there? Not while a ship of that type we have can come to `q` and finds
+/// no site: the next one would find none either.
+pub(crate) fn new_ship_serves(ai: &Ai, g: &Game, p: PlayerId, ut: UnitType, from: PlotIdx, q: PlotIdx) -> bool {
+    let mut flood = crate::reach::Flood::default();
+    let fails = g.players[p].units.iter().any(|&t| {
+        g.units[t].unit_type == ut
+            && flood.run_until(g, t, SETTLER_VOYAGE, false, |r| r.plot == q).last().is_some_and(|r| r.plot == q)
+            && serves_settler(ai, g, &mut flood, p, t, q).is_none()
+    });
+    if fails || from != q && !type_reach(g, p, ut, from).contains(&q) {
+        return false;
+    }
+    let team = g.players[p].team;
+    let (qx, qy) = g.map.xy(q);
+    let reach = type_reach(g, p, ut, q);
+    sites::sites_by_ship(ai, g, p).iter().any(|&(site, _)| {
+        let (sx, sy) = g.map.xy(site);
+        g.plot_distance(sx, sy, qx, qy) == 1 || reach.iter().any(|&w| lands_beside(g, team, w, site))
+    })
+}
+
 /// A settler with no site it can walk to, while a site lies on the coast of another landmass (one
 /// with cities of ours too: the ship lands it beside any site of `sites::sites_by_ship`): walk to a
-/// coastal city and board a ship there. False if there is no such site, or no port it has a way to.
+/// coastal city and board a ship there that reaches a site ([`ship_site`]), else wait for one. False
+/// if there is no such site, no port it has a way to, or no ship of ours, nor one its port can train,
+/// reaches a site from the port (while the port can train none, it waits: research looks for one).
 pub fn settler_overseas(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     let p = v.p;
     let here = g.unit_plot(u);
@@ -358,7 +534,9 @@ pub fn settler_overseas(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: Un
     }
     let in_port = g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p && is_coastal_city(g, c));
     if in_port {
-        let ship = g.map.plots[here].units.iter().copied().find(|&t| g.units[t].owner == p && is_transport_type(&g.d.units[g.units[t].unit_type]) && g.unit_can_load_unit(u, t, here));
+        let ships: Vec<UnitId> =
+            g.map.plots[here].units.iter().copied().filter(|&t| g.units[t].owner == p && is_transport_type(&g.d.units[g.units[t].unit_type]) && g.unit_can_load_unit(u, t, here)).collect();
+        let ship = ships.into_iter().find(|&t| ship_site(ai, g, v, t).is_some());
         if let Some(t) = ship {
             crate::trace!(g, p, "settler {:?} boards {:?} at {:?}", u, t, g.map.xy(here));
             let others: Vec<UnitId> = g.groups[grp].units.iter().copied().filter(|&o| o != u).collect();
@@ -373,6 +551,11 @@ pub fn settler_overseas(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: Un
                 skip(g, grp);
             }
             return true;
+        }
+        let trains = g.map.plots[here].plot_city.and_then(|c| best_unit(g, c, Role::Transport));
+        if trains.is_some_and(|ut| !new_ship_serves(ai, g, p, ut, here, here)) && !ship_for_settler(ai, g, &mut v.flood, p, here) {
+            crate::trace!(g, p, "settler {:?} at {:?}: no ship reaches a site from this port", u, g.map.xy(here));
+            return false;
         }
         crate::trace!(g, p, "settler {:?} waits for a ship at {:?}", u, g.map.xy(here));
         // The turn is skipped as a settler waiting for a ship (C++ `MISSIONAI_LOAD_SETTLER`,
@@ -573,12 +756,14 @@ fn army_aboard(g: &Game, t: UnitId) -> i32 {
 /// transport with an army aboard, in one of our cities, waits while what the transports in port
 /// carry, with what has already landed next to the target, falls short of the force the target
 /// needs (at most four against a garrison we have not seen) and more can still come (committed
-/// units on their way with room for them, or the port training for the assault: production builds
-/// the transports and the attackers, `assault_production`); with nothing more able to board, it
-/// ferries what it carries. Then the loaded transports in port and our idle warships there sail as one stack. Before, each
+/// units that have a way to the staging port with room for them, or that port training for the
+/// assault: production builds the transports and the attackers, `assault_production`); with nothing
+/// more able to board, it ferries what it carries. The army and the empty ships gather in the staging
+/// port: loaded in another one (the target, and with it the staging port, has changed), the transport
+/// goes there to wait, or sails with what it has if it cannot reach it. Then the loaded transports in port and our idle warships there sail as one stack. Before, each
 /// transport sailed as soon as one fighter was aboard (a Trireme carries one), alone, and the army
 /// landed one unit at a time next to a defended city. True if the fleet waits this turn.
-fn fleet_waits(g: &mut Game, v: &View, grp: GroupId, u: UnitId, amph: &Amph) -> bool {
+fn fleet_waits(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, amph: &Amph) -> bool {
     let p = v.p;
     let here = g.unit_plot(u);
     if !g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p) {
@@ -599,14 +784,31 @@ fn fleet_waits(g: &mut Game, v: &View, grp: GroupId, u: UnitId, amph: &Amph) -> 
     let required = if crate::view::sees_units(g, v.team, amph.plot) { amph.need } else { amph.need.min(4) };
     let have = aboard + amph.landed;
     if have < required {
-        // More can still come: committed units walking to the port or in it, with room for them in
-        // port or in transports on their way or in training; or the port training for the assault.
+        // More can still come: committed units in the staging port or with a way to it (as
+        // `amphibious` walks them), with room for them here or in transports on their way or in
+        // training; or the staging port training for the assault.
+        let staging = amph.staging_plot;
+        let comes = |gr: GroupId| g.group_plot(gr).is_some_and(|q| q == staging || g.group_find_path(gr, q, staging, MOVE_SAFE_TERRITORY | MOVE_IGNORE_DANGER).is_some());
         let room: i32 = ships.iter().map(|&t| (g.d.units[g.units[t].unit_type].cargo_space - g.unit_get_cargo_units(t).len() as i32).max(0)).sum();
         let ships_coming = g.players[p].ai_num_train_ai_units[UnitAIType::UNITAI_ASSAULT_SEA]
             + g.players[p].units.iter().filter(|&&t| is_transport_type(&g.d.units[g.units[t].unit_type]) && g.units[t].ai_type == Some(UnitAIType::UNITAI_ASSAULT_SEA) && g.unit_plot(t) != here && g.unit_get_cargo_units(t).is_empty()).count() as i32;
-        let walking: i32 = committed_groups(g, p, amph).iter().map(|&gr| g.groups[gr].units.iter().filter(|&&o| !g.unit_is_cargo(o)).count() as i32).sum();
-        let training = g.map.plots[here].plot_city.is_some_and(|c| g.city_production_unit(c).is_some_and(|ut| g.d.units[ut].attack_rating() > 0 && g.d.units[ut].domain_type == Some(DomainType::DOMAIN_LAND)));
-        let more = (walking > 0 || training) && (room > 0 || ships_coming > 0);
+        let walking: i32 = committed_groups(g, p, amph).iter().filter(|&&gr| comes(gr)).map(|&gr| g.groups[gr].units.iter().filter(|&&o| !g.unit_is_cargo(o)).count() as i32).sum();
+        let training = g.map.plots[staging].plot_city.is_some_and(|c| g.city_production_unit(c).is_some_and(|ut| g.d.units[ut].attack_rating() > 0 && g.d.units[ut].domain_type == Some(DomainType::DOMAIN_LAND)));
+        let mut more = (walking > 0 || training) && (room > 0 || ships_coming > 0);
+        if more && here != staging {
+            // None of them comes here: to the staging port.
+            if v.flood.run(g, u, 25, false).iter().any(|r| r.plot == staging) {
+                move_to(g, grp, staging, 0);
+                if !alive(g, grp) || !g.units.contains(u) || g.unit_plot(u) != here || !g.group_ready_to_move(grp, false) {
+                    g.tel_decision(p, "military", "fleet_wait", "to_staging", aboard as i64, String::new);
+                    if alive(g, grp) && g.group_ready_to_move(grp, false) {
+                        skip(g, grp);
+                    }
+                    return true;
+                }
+            }
+            more = false;
+        }
         // Nothing more can board (no room, no ship coming): waiting cannot grow the load, so the
         // transports ferry what they carry and the landings pile up beside the target
         // (`transport_assault`). (Waiting there for half the force deadlocked a port whose only
@@ -986,9 +1188,18 @@ pub fn amphibious(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
 // Production: an assault fleet for the invasion
 // ----------------------------------------------------------------------------
 
-/// Production hook for the staging port: a transport to carry the army overseas when we have
-/// none, then a few attackers up to what one assault needs (capped, so the port does not build
-/// endlessly). Reuses `num_transports` accounting (a transport in training counts).
+/// The army that can board in the staging port or has boarded: our army units on its landmass
+/// ([`committed_groups`] takes no others), those aboard our ships, and those landed next to the
+/// target (without these two the port would train a new force after every sailing).
+fn staging_army(g: &Game, p: PlayerId, amph: &Amph) -> i32 {
+    let area = g.map.plots[amph.staging_plot].area;
+    let ours = g.players[p].units.iter().filter(|&&u| crate::military::is_army_unit(g, u) && (g.unit_is_cargo(u) || g.map.plots[g.unit_plot(u)].area == area)).count() as i32;
+    ours + amph.landed
+}
+
+/// Production hook for the staging port: with no army there at all ([`staging_army`]) an attacker
+/// first; then the transports to carry the force the assault needs in one wave (one in training
+/// counts), then attackers up to that force (capped, so the port does not build endlessly).
 pub fn assault_production(g: &Game, c: CityId) -> Option<Choice> {
     let p = g.cities[c].owner;
     if g.player_is_barbarian(p) {
@@ -1015,6 +1226,15 @@ pub fn assault_production(g: &Game, c: CityId) -> Option<Choice> {
         }
         return None;
     }
+    let attacker = || best_unit(g, c, Role::CityAttack).or_else(|| best_unit(g, c, Role::Attack)).map(|u| Choice::Train(u, UnitAIType::UNITAI_ATTACK));
+    // No fleet for an army that is not there (it may stand on another landmass, from which it
+    // never boards here).
+    let army = staging_army(g, p, &amph);
+    if army == 0 {
+        if let Some(choice) = attacker() {
+            return Some(choice);
+        }
+    }
     // Transports dedicated to the assault (settlers' transports are often busy ferrying settlers
     // and never free to carry the army, so the assault wants its own). Build enough to carry the
     // whole assault force in one wave -- a single transport only trickles a few units per trip,
@@ -1027,11 +1247,9 @@ pub fn assault_production(g: &Game, c: CityId) -> Option<Choice> {
             return Some(Choice::Train(u, UnitAIType::UNITAI_ASSAULT_SEA));
         }
     }
-    // Enough attackers for one assault (defenders x2, from `need`).
-    if crate::diplomacy::army_size(g, p) < amph.need {
-        if let Some(u) = best_unit(g, c, Role::CityAttack).or_else(|| best_unit(g, c, Role::Attack)) {
-            return Some(Choice::Train(u, UnitAIType::UNITAI_ATTACK));
-        }
+    // Enough attackers for one assault (defenders x2, from `need`), of those that can board here.
+    if army < amph.need {
+        return attacker();
     }
     None
 }
@@ -1072,33 +1290,7 @@ pub fn transport(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     }
     if carries_settler {
         // The best site we can sail next to, of those the settler boarded for.
-        let reach = v.flood.run(g, u, 25, false);
-        let mut best: Option<(PlotIdx, PlotIdx, i64)> = None;
-        for (site, value) in sites::sites_by_ship(ai, g, p) {
-            if v.is_claimed(site) {
-                continue;
-            }
-            let (sx, sy) = g.map.xy(site);
-            if g.plot_distance(sx, sy, g.map.xy(here).0, g.map.xy(here).1) == 1 {
-                best = Some((site, here, i64::MAX));
-                break;
-            }
-            let Some(r) = reach
-                .iter()
-                .filter(|r| g.plot_is_water(r.plot) && g.map.plots[r.plot].revealed[v.team] && {
-                    let (rx, ry) = g.map.xy(r.plot);
-                    g.plot_distance(rx, ry, sx, sy) == 1
-                })
-                .min_by_key(|r| (r.turns, r.plot))
-            else {
-                continue;
-            };
-            let score = value as i64 * 10 / (r.turns as i64 + 2);
-            if best.map_or(true, |(_, _, s)| score > s) {
-                best = Some((site, r.plot, score));
-            }
-        }
-        if let Some((site, water, _)) = best {
+        if let Some((site, water)) = ship_site(ai, g, v, u) {
             v.claimed.push(site);
             if water == here {
                 // Land: settler first, then the escort.
@@ -1127,8 +1319,9 @@ pub fn transport(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
             return;
         }
     }
-    if !cargo.is_empty() && !carries_settler {
-        // Cargo we have no plan for: back to port, unload there.
+    if !cargo.is_empty() {
+        // Cargo we have no plan for (a settler no site of which this ship reaches, too): back to
+        // port, unload there.
         if g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p) {
             for t in g.groups[grp].units.clone() {
                 if g.units.contains(t) && !g.unit_get_cargo_units(t).is_empty() {
@@ -1144,6 +1337,21 @@ pub fn transport(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
         if pickup(g, v, grp, u, here) {
             return;
         }
+        // A settler waits for a ship: the one that is there soonest fetches it, before the assault
+        // (which has its own ships) takes it.
+        if let Some(q) = settler_waiting(g, p) {
+            if fetches_settler(ai, g, &mut v.flood, p, u, q) {
+                if q == here {
+                    skip(g, grp);
+                } else {
+                    move_to(g, grp, q, 0);
+                    if alive(g, grp) && g.group_ready_to_move(grp, false) {
+                        skip(g, grp);
+                    }
+                }
+                return;
+            }
+        }
         // An assault is on: wait in the staging port for the army to board (it boards the ship
         // itself, like a settler and its escort).
         if let Some(amph) = v.amphibious.clone() {
@@ -1151,18 +1359,6 @@ pub fn transport(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
                 port(g, p, grp, here);
             } else {
                 move_to(g, grp, amph.staging_plot, 0);
-                if alive(g, grp) && g.group_ready_to_move(grp, false) {
-                    skip(g, grp);
-                }
-            }
-            return;
-        }
-        // Pick up a waiting settler.
-        if let Some(q) = settler_waiting(g, p) {
-            if q == here {
-                skip(g, grp);
-            } else {
-                move_to(g, grp, q, 0);
                 if alive(g, grp) && g.group_ready_to_move(grp, false) {
                     skip(g, grp);
                 }
@@ -1569,7 +1765,7 @@ pub(crate) fn way_in_range(g: &Game, team: TeamId, cp: PlotIdx) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testkit::{cities_only_where, plains_are_sites, two_landmass_game_with};
+    use crate::testkit::{cities_only_where, cut_sea, plains_are_sites, two_landmass_game_with};
 
     /// A settler on a full landmass goes by ship to a site on another where we already have a city.
     #[test]
@@ -1650,6 +1846,195 @@ mod tests {
         let grp = g.units[ashore].group.unwrap();
         crate::expansion::settler(&ai, &mut g, &mut v, grp, ashore);
         assert!(!v.claimed.is_empty() && v.claimed.iter().all(|&q| overseas(g.map.xy(q).0)), "ashore: {:?}", v.claimed);
+    }
+
+    /// A Bannor player on the western landmass that can train Caravels, sites on the eastern one.
+    fn settler_game() -> (Game, PlayerId) {
+        let p = PlayerId(0);
+        let mut g = two_landmass_game_with(5, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        plains_are_sites(&mut g, p);
+        let team = g.players[p].team;
+        for tech in ["TECH_SAILING", "TECH_OPTICS"] {
+            g.team_set_has_tech(team, g.d.t::<TechType>(tech), true, Some(p), false, false);
+        }
+        cities_only_where(&mut g, |x, _| (12..=15).contains(&x));
+        g.players[p].turn_active = true;
+        (g, p)
+    }
+
+    /// The invasion of (14, 5) from the city `staging`, wanting `need` attackers.
+    fn invasion_from(g: &Game, staging: CityId, need: i32) -> Amph {
+        let plot = g.map.plot_xy(14, 5).unwrap();
+        Amph { city: staging, plot, owner: PlayerId(1), staging, staging_plot: g.city_plot(staging), need, value: 0, dist: 0, score: 0, landed: 0, under_way: false, plan: None }
+    }
+
+    /// Has ship `u` left `from`, or orders to?
+    fn leaves(g: &Game, u: UnitId, from: PlotIdx) -> bool {
+        g.unit_plot(u) != from || g.groups[g.units[u].group.unwrap()].mission_queue.iter().any(|m| m.mission_type == MissionType::MISSION_MOVE_TO)
+    }
+
+    /// A settler boards only a ship that reaches one of its sites; with no ship that could, the one
+    /// its port would train included, it does not wait for one; one already aboard is put ashore.
+    #[test]
+    fn a_settler_refuses_a_ship_that_reaches_no_site() {
+        let (mut g, p) = settler_game();
+        let port = g.player_init_city(p, 9, 3, true, true);
+        let here = g.city_plot(port);
+        cut_sea(&mut g, true);
+        assert!(best_unit(&g, port, Role::Transport).is_some(), "a transport to train");
+        assert!(!sites::sites_by_ship(&Ai::new(), &g, p).is_empty(), "sites across the ice");
+        let ship = g.player_init_unit(p, g.d.t("UNIT_CARAVEL"), 9, 3, Some(UnitAIType::UNITAI_SETTLER_SEA), None);
+        let u = g.player_init_unit(p, g.d.t("UNIT_SETTLER"), 9, 3, Some(UnitAIType::UNITAI_SETTLE), None);
+        let grp = g.units[u].group.unwrap();
+        let mut v = View::new(&g, p);
+        assert!(!settler_overseas(&Ai::new(), &mut g, &mut v, grp, u));
+        assert!(!g.unit_is_cargo(u), "it does not board");
+        assert_eq!(settler_waiting(&g, p), None, "nor wait for another like it");
+
+        // Aboard all the same (its site was lost since): put ashore in port.
+        g.unit_load_unit(u, ship);
+        assert!(g.unit_is_cargo(u));
+        let mut v = View::new(&g, p);
+        let fleet = g.units[ship].group.unwrap();
+        transport(&Ai::new(), &mut g, &mut v, fleet, ship);
+        assert!(!g.unit_is_cargo(u), "put ashore");
+
+        // The way opens: it boards.
+        cut_sea(&mut g, false);
+        let grp = g.units[u].group.unwrap();
+        let mut v = View::new(&g, p);
+        assert!(settler_overseas(&Ai::new(), &mut g, &mut v, grp, u));
+        assert!(g.unit_is_cargo(u) && g.unit_plot(u) == here);
+    }
+
+    /// The nearest free ship fetches a waiting settler though an invasion gathers elsewhere; the
+    /// invasion's own ships and the others stay with it.
+    #[test]
+    fn one_ship_fetches_a_waiting_settler_during_an_invasion() {
+        let (mut g, p) = settler_game();
+        let staging = g.player_init_city(p, 9, 5, true, true);
+        let port = g.player_init_city(p, 2, 5, true, true);
+        let (from, q) = (g.city_plot(staging), g.city_plot(port));
+        let u = g.player_init_unit(p, g.d.t("UNIT_SETTLER"), 2, 5, Some(UnitAIType::UNITAI_SETTLE), None);
+        let grp = g.units[u].group.unwrap();
+        g.group_push_mission(grp, MissionType::MISSION_SKIP, -1, -1, 0, false, false, Some(MissionAIType::MISSIONAI_LOAD_SETTLER), Some(q), None);
+        assert_eq!(settler_waiting(&g, p), Some(q));
+        let caravel = g.d.t::<UnitType>("UNIT_CARAVEL");
+        let assault = g.player_init_unit(p, caravel, 9, 5, Some(UnitAIType::UNITAI_ASSAULT_SEA), None);
+        let ai = Ai::new();
+        let mut flood = crate::reach::Flood::default();
+        assert!(!ship_for_settler(&ai, &g, &mut flood, p, q), "the invasion's ship is none for the settler");
+        let free = [0; 2].map(|_| g.player_init_unit(p, caravel, 9, 5, Some(UnitAIType::UNITAI_SETTLER_SEA), None));
+        assert!(ship_for_settler(&ai, &g, &mut flood, p, q));
+
+        let mut v = View::new(&g, p);
+        v.amphibious = Some(invasion_from(&g, staging, 4));
+        for t in [assault, free[1], free[0]] {
+            let fleet = g.units[t].group.unwrap();
+            transport(&ai, &mut g, &mut v, fleet, t);
+        }
+        assert_eq!([assault, free[0], free[1]].map(|t| leaves(&g, t, from)), [false, true, false]);
+    }
+
+    /// A loaded transport in another port than the staging one goes there to meet the army that
+    /// gathers there, instead of waiting where it never comes.
+    #[test]
+    fn a_loaded_ship_goes_to_the_staging_port() {
+        let (mut g, p) = settler_game();
+        let staging = g.player_init_city(p, 9, 5, true, true);
+        g.player_init_city(p, 2, 5, true, true);
+        let there = g.map.plot_xy(2, 5).unwrap();
+        let axe = g.d.t::<UnitType>("UNIT_AXEMAN");
+        let ship = g.player_init_unit(p, g.d.t("UNIT_GALLEON"), 2, 5, Some(UnitAIType::UNITAI_ASSAULT_SEA), None);
+        let aboard = g.player_init_unit(p, axe, 2, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        g.unit_load_unit(aboard, ship);
+        assert_eq!(army_aboard(&g, ship), 1);
+        g.player_init_unit(p, axe, 7, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        let mut v = View::new(&g, p);
+        v.amphibious = Some(invasion_from(&g, staging, 4));
+        let fleet = g.units[ship].group.unwrap();
+        transport(&Ai::new(), &mut g, &mut v, fleet, ship);
+        assert!(leaves(&g, ship, there), "it sails for the staging port");
+        assert!(g.unit_is_cargo(aboard));
+    }
+
+    /// The fleet waits in the staging port for units with a way to it, not for those without one.
+    #[test]
+    fn a_fleet_does_not_wait_for_units_without_a_way() {
+        for (shut_in, waits) in [(false, true), (true, false)] {
+            let (mut g, p) = settler_game();
+            let staging = g.player_init_city(p, 9, 5, true, true);
+            assert!(g.cities[staging].order_queue.is_empty(), "it trains nothing");
+            if shut_in {
+                for y in 3..=8 {
+                    let q = g.map.plot_xy(6, y).unwrap();
+                    g.plot_set_plot_type(q, PlotType::PLOT_PEAK, false);
+                }
+            }
+            let axe = g.d.t::<UnitType>("UNIT_AXEMAN");
+            let ship = g.player_init_unit(p, g.d.t("UNIT_GALLEON"), 9, 5, Some(UnitAIType::UNITAI_ASSAULT_SEA), None);
+            let aboard = g.player_init_unit(p, axe, 9, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            g.unit_load_unit(aboard, ship);
+            g.player_init_unit(p, axe, 4, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            let amph = invasion_from(&g, staging, 4);
+            assert_eq!(committed_groups(&g, p, &amph).len(), 1);
+            let mut v = View::new(&g, p);
+            let fleet = g.units[ship].group.unwrap();
+            assert_eq!(fleet_waits(&mut g, &mut v, fleet, ship, &amph), waits, "shut in: {shut_in}");
+        }
+    }
+
+    /// The staging port counts the army that can board there: with all of ours on another landmass it
+    /// trains attackers, one before the ships and the rest after them.
+    #[test]
+    fn the_staging_port_trains_the_army_that_can_board_there() {
+        let (p, enemy) = (PlayerId(0), PlayerId(1));
+        let mut g = two_landmass_game_with(5, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        // The eastern landmass in two: ours x 11..=13, theirs x 15..=17.
+        for y in 3..=8 {
+            let q = g.map.plot_xy(14, y).unwrap();
+            g.plot_set_plot_type(q, PlotType::PLOT_OCEAN, false);
+            g.plot_set_terrain_type(q, g.d.t("TERRAIN_COAST"), false);
+        }
+        g.map_recalculate_areas();
+        g.update_plot_groups();
+        g.player_init_city(p, 3, 5, true, true);
+        let colony = g.player_init_city(p, 12, 3, true, true);
+        let target = g.player_init_city(enemy, 16, 3, true, true);
+        crate::testkit::remove_guards(&mut g);
+        g.player_init_unit(enemy, g.d.t("UNIT_SCOUT"), 16, 3, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        let (ours, theirs) = (g.players[p].team, g.players[enemy].team);
+        let d = g.d;
+        for tech in d.techs.keys().filter(|&t| d.techs[t].card.is_none()) {
+            g.team_set_has_tech(ours, tech, true, Some(p), false, false);
+        }
+        g.team_meet(ours, theirs, false);
+        g.team_declare_war(ours, theirs, false, None);
+        let amph = amphibious_target(&g, p).expect("a target across the water");
+        assert_eq!((amph.city, amph.staging), (target, colony));
+
+        let axe = d.t::<UnitType>("UNIT_AXEMAN");
+        for _ in 0..amph.need + 2 {
+            g.player_init_unit(p, axe, 5, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        }
+        let trains = |g: &Game| match assault_production(g, colony) {
+            Some(Choice::Train(_, ai)) => Some(ai),
+            None => None,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(trains(&g), Some(UnitAIType::UNITAI_ATTACK), "no army here: an attacker before the ships");
+        g.player_init_unit(p, axe, 12, 3, Some(UnitAIType::UNITAI_ATTACK), None);
+        assert_eq!(trains(&g), Some(UnitAIType::UNITAI_ASSAULT_SEA));
+        let ships: Vec<UnitId> = (0..amph.need).map(|_| g.player_init_unit(p, d.t("UNIT_GALLEON"), 12, 3, Some(UnitAIType::UNITAI_ASSAULT_SEA), None)).collect();
+        assert_eq!(trains(&g), Some(UnitAIType::UNITAI_ATTACK), "one of {} is here", amph.need);
+        // The rest of the force, a part of it aboard.
+        for i in 1..amph.need {
+            let u = g.player_init_unit(p, axe, 12, 3, Some(UnitAIType::UNITAI_ATTACK), None);
+            if i == 1 {
+                g.unit_load_unit(u, ships[0]);
+            }
+        }
+        assert_eq!(trains(&g), None, "the force is here");
     }
 
     /// An exploring ship does not choose the Maelstrom itself as its goal: with one on the plot it

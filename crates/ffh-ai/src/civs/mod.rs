@@ -272,6 +272,21 @@ pub(crate) fn unit_facility(g: &Game, c: CityId) -> Option<BuildingType> {
     }
 }
 
+/// The unit of its own the civilization's play wants for its armies now, whichever city trains it
+/// (`governor::place_empire_orders` asks a city outside the ones the ladder is asked in).
+pub(crate) fn wanted_army_unit(g: &Game, p: PlayerId) -> Option<UnitType> {
+    match civ(g, p) {
+        Civ::Grigori => grigori::wanted_medic(g, p),
+        _ => None,
+    }
+}
+
+/// Whether the civilization keeps casters at any size ([`unique_casters`]) that need a building,
+/// the Mage Guild (the Clan's and the Doviello's Shamans need none).
+pub(crate) fn keeps_casters(g: &Game, p: PlayerId) -> bool {
+    matches!(civ(g, p), Civ::Amurites | Civ::Svartalfar)
+}
+
 pub fn turn(ai: &Ai, g: &mut Game, v: &mut View) {
     of(g, v.p).turn(ai, g, v)
 }

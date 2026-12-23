@@ -624,7 +624,7 @@ Where the code is:
   the range fields); `player_bonus_on_own_landmass` (the tooltip).
 - The rules that test `City::outpost` where they stand: `city_init` (radius 1, no free buildings,
   never a settlement, no civilization free buildings), `player_change_free_building_count` (a wonder's
-  free building), `city_can_train`/`construct`/`create`/
+  free building), `ev_infernal_city_buildings` (an Infernal city's six), `city_can_train`/`construct`/`create`/
   `maintain`/hurry/conscript (as settlements), `city_do_production` (nothing), `city_do_growth` and
   `city_set_population` (the cap), `city_update_culture_level` (level 1 at most),
   `city_num_city_plots`/`plot_city`/`plot_update_working_city`/`city_set_plot_radius` (radius 1),
@@ -663,7 +663,7 @@ Choices made where this spec was silent (each open to change):
   city. Anarchy length and civic upkeep do not count outposts; free unit support still does. Score
   counts its population and land as any city's.
 - **Raising** costs `OUTPOST_RAISE_COST` times the game speed's `construct_percent` / 100; the city
-  takes its radius, its free buildings and its governor at once (a Kuriotates city beyond its limit
+  takes its radius, its free buildings (an Infernal city's six too) and its governor at once (a Kuriotates city beyond its limit
   becomes a settlement).
 - **Lanes.** The lane is the shortest path over passable water in the team's range from a water
   plot next to the outpost to one next to a home port (ties: fewer plots, then the lower path); the

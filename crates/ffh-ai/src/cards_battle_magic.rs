@@ -105,7 +105,8 @@ fn train(g: &mut Game, p: PlayerId) {
         // A Homunculus needs the Vats: built in our most productive city when no city of ours
         // has them or builds them.
         if let (true, Some(b)) = (Some(t) == tt.homunculus, tt.vats) {
-            if g.players[p].cities.iter().all(|&c| g.city_num_building(c, b) == 0 && g.city_production_building(c) != Some(b)) {
+            let class = d.buildings[b].building_class_type;
+            if g.players[p].cities.iter().all(|&c| g.city_num_building(c, b) == 0 && !class.is_some_and(|k| crate::production::queues_building_class(g, c, k))) {
                 if let Some(c) = best_city(g, p, |c| g.city_can_construct(c, b, false, false, false)) {
                     crate::production::push(g, c, Choice::Construct(b), crate::production_alloc::Writer::CardUnits);
                     return;

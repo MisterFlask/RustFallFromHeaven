@@ -300,6 +300,51 @@ fn a_wonders_free_building_waits_for_the_outpost_to_be_raised() {
     assert_eq!(free(&w, c), 1, "raised to a city");
 }
 
+/// The buildings of an Infernal city wait for the outpost to be raised, whether the Infernals
+/// founded it or took it; a city they take gets them at once (the entity audit, F1800).
+#[test]
+fn an_infernal_outpost_gets_its_buildings_when_raised() {
+    let d = ffh_data::global();
+    let infernal = Some(d.t::<CivilizationType>("CIVILIZATION_INFERNAL"));
+    let demonic = [
+        "BUILDING_ELDER_COUNCIL",
+        "BUILDING_TRAINING_YARD",
+        "BUILDING_OBSIDIAN_GATE",
+        "BUILDING_FORGE",
+        "BUILDING_MAGE_GUILD",
+        "BUILDING_DEMONIC_CITIZENS",
+    ]
+    .map(|b| d.t::<BuildingType>(b));
+    let none = |w: &World, c: CityId| d.buildings.keys().all(|b| w.g.cities[c].num_real_building[b] == 0);
+    let all = |w: &World, c: CityId| demonic.iter().all(|&b| w.g.cities[c].num_real_building[b] == 1);
+
+    // Founded.
+    let mut w = world();
+    w.g.setup.players[w.p0.idx()].civ = infernal;
+    let c = w.outpost();
+    assert!(none(&w, c), "an outpost has no buildings");
+    w.g.players[w.p0].gold = w.g.outpost_raise_cost();
+    assert!(w.g.player_raise_outpost(w.p0, c));
+    assert!(all(&w, c), "raised to a city");
+
+    // Handed over: a city, then an outpost.
+    let mut w = world();
+    let c = w.outpost();
+    w.g.setup.players[w.p1.idx()].civ = infernal;
+    let (port, port_at, outpost_at) = (w.port, w.at(12, 10), w.at(22, 7));
+    w.g.player_acquire_city(w.p1, port, false, true, true);
+    let city = w.g.map.plots[port_at].plot_city.expect("still a city");
+    assert_eq!(w.g.cities[city].owner, w.p1);
+    assert!(all(&w, city), "a city has them at once");
+    w.g.player_acquire_city(w.p1, c, false, true, true);
+    let c2 = w.g.map.plots[outpost_at].plot_city.expect("still an outpost");
+    assert!(w.g.cities[c2].owner == w.p1 && w.g.cities[c2].outpost);
+    assert!(none(&w, c2), "an outpost has no buildings");
+    w.g.players[w.p1].gold = w.g.outpost_raise_cost();
+    assert!(w.g.player_raise_outpost(w.p1, c2));
+    assert!(all(&w, c2), "raised to a city");
+}
+
 #[test]
 fn a_captured_outpost_stays_an_outpost() {
     let mut w = world();

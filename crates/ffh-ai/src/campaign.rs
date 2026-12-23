@@ -1801,7 +1801,7 @@ pub(crate) fn siege_building(g: &Game, c: CityId) -> Option<BuildingType> {
         if g.city_is_has_building_class(c, bc) || !g.city_can_construct(c, b, false, false, false) {
             continue;
         }
-        if pl.cities.iter().any(|&o| g.city_production_building(o).is_some_and(|x| d.buildings[x].building_class_type == Some(bc))) {
+        if crate::production::building_class_under_way(g, c, bc) {
             return None;
         }
         return Some(b);
@@ -1979,7 +1979,16 @@ mod tests {
         g.city_change_base_yield_rate(captured, YieldType::YIELD_PRODUCTION, 100);
         assert!(g.city_yield_rate(captured, YieldType::YIELD_PRODUCTION) > g.city_yield_rate(home, YieldType::YIELD_PRODUCTION));
         assert_eq!(siege_building(&g, captured), None);
-        assert_eq!(siege_building(&g, home), g.d.ty::<BuildingType>("BUILDING_SIEGE_WORKSHOP"));
+        let workshop = g.d.t::<BuildingType>("BUILDING_SIEGE_WORKSHOP");
+        assert_eq!(siege_building(&g, home), Some(workshop));
+        // One in another city's queue behind another order counts, ours behind another does not.
+        let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");
+        for (c, wanted) in [(home, Some(workshop)), (captured, None)] {
+            g.city_push_order(c, OrderType::ORDER_CONSTRUCT, workshop.i(), -1, false, false, false, true);
+            g.city_push_order(c, OrderType::ORDER_TRAIN, warrior.i(), UnitAIType::UNITAI_ATTACK.i(), false, false, false, true);
+            assert_eq!(siege_building(&g, home), wanted);
+            g.city_clear_order_queue(c);
+        }
     }
 
     /// A Berserker has collateral damage but is no siege engine: it does not fill the siege role,

@@ -137,6 +137,28 @@ pub(crate) fn own_order(g: &Game, c: CityId) -> Option<&ffh_core::structs::Order
     g.cities[c].order_queue.iter().find(|o| !o.empire)
 }
 
+/// Whether city `c` has a building of class `bc` anywhere in its queue: in a governed city the empire
+/// orders lead it, and what the governor chose waits behind them.
+pub(crate) fn queues_building_class(g: &Game, c: CityId, bc: BuildingClassType) -> bool {
+    g.cities[c]
+        .order_queue
+        .iter()
+        .any(|o| o.order_type == OrderType::ORDER_CONSTRUCT && o.data1 >= 0 && g.d.buildings[BuildingType::from_usize(o.data1 as usize)].building_class_type == Some(bc))
+}
+
+/// Whether a city of `c`'s owner is to build a building of class `bc`: another with it in its queue
+/// ([`queues_building_class`]), or `c` itself at work on it now (asked again while its own waits
+/// behind an empire order, `c` keeps it).
+pub(crate) fn building_class_under_way(g: &Game, c: CityId, bc: BuildingClassType) -> bool {
+    g.players[g.cities[c].owner].cities.iter().any(|&o| {
+        if o == c {
+            g.city_production_building(o).is_some_and(|b| g.d.buildings[b].building_class_type == Some(bc))
+        } else {
+            queues_building_class(g, o, bc)
+        }
+    })
+}
+
 /// The unit city `c` trains for itself next ([`own_order`]), if that is a unit.
 pub(crate) fn own_production_unit(g: &Game, c: CityId) -> Option<UnitType> {
     own_order(g, c).filter(|o| o.order_type == OrderType::ORDER_TRAIN && o.data1 >= 0).map(|o| UnitType::from_usize(o.data1 as usize))
@@ -176,13 +198,14 @@ pub fn push(g: &mut Game, c: CityId, choice: Choice, w: Writer) {
 /// Then the fortification asked alone (`fortify.rs`): a city it fires for puts its guards' upgrade
 /// in front of the build under way.
 pub fn emergency(ai: &Ai, g: &mut Game, p: PlayerId) {
-    // A settler waiting in port for a ship that nobody builds: the port builds one now.
+    // A settler waiting in port for a ship that nobody builds, and none of ours that could take it to
+    // a site (`naval::ship_for_settler`): the port builds one now, if that one could.
     if let Some(q) = crate::naval::settler_waiting(g, p) {
         if let Some(c) = g.map.plots[q].plot_city.filter(|&c| g.cities[c].owner == p) {
             let building_ship = g.city_production_unit(c).is_some_and(|u| crate::naval::is_transport_type(&g.d.units[u]));
-            if !building_ship && !crate::ext::city_locked(g, c) && crate::naval::num_transports(g, p) == 0 && local_threat(g, p, q, 2) == 0 {
+            if !building_ship && !crate::ext::city_locked(g, c) && local_threat(g, p, q, 2) == 0 && !crate::naval::ship_for_settler(ai, g, &mut crate::reach::Flood::default(), p, q) {
                 dlog::production_starts();
-                if let Some(u) = best_unit(g, c, Role::Transport) {
+                if let Some(u) = best_unit(g, c, Role::Transport).filter(|&u| crate::naval::new_ship_serves(ai, g, p, u, q, q)) {
                     crate::trace!(g, p, "{}: a ship for the waiting settler", g.cities[c].name);
                     dlog::production(g, p, c, Choice::Train(u, UnitAIType::UNITAI_SETTLER_SEA), "settler_transport");
                     alloc::push(g, Writer::Emergency, c, OrderType::ORDER_TRAIN, u.i(), UnitAIType::UNITAI_SETTLER_SEA.i(), false, false, false, false);
@@ -953,8 +976,9 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     // A ship for a settler waiting in port; a sea explorer while our land is full and
     // nothing is known across the water.
     if safe && crate::naval::is_coastal_city(g, c) {
-        if crate::naval::settler_waits_for_ship(g, p) && crate::naval::num_transports(g, p) == 0 {
-            if let Some(u) = best_unit(g, c, Role::Transport) {
+        if let Some(q) = crate::naval::settler_waiting(g, p).filter(|&q| !crate::naval::ship_for_settler(ai, g, &mut crate::reach::Flood::default(), p, q)) {
+            // (One from this city has to come to that port, and reach a site from there.)
+            if let Some(u) = best_unit(g, c, Role::Transport).filter(|&u| crate::naval::new_ship_serves(ai, g, p, u, g.city_plot(c), q)) {
                 return Some((Choice::Train(u, UnitAIType::UNITAI_SETTLER_SEA), "settler_ship"));
             }
         }
@@ -3181,6 +3205,7 @@ mod tests {
     fn a_ship_is_built_only_for_a_settler_that_waits_for_one() {
         let p = PlayerId(0);
         let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_BANNOR"]);
+        crate::testkit::plains_are_sites(&mut g, p);
         let team = g.players[p].team;
         for tech in ["TECH_SAILING", "TECH_OPTICS"] {
             g.team_set_has_tech(team, g.d.t::<TechType>(tech), true, Some(p), false, false);
@@ -3199,6 +3224,42 @@ mod tests {
         g.group_push_mission(grp, MissionType::MISSION_SKIP, -1, -1, 0, false, false, Some(MissionAIType::MISSIONAI_LOAD_SETTLER), Some(plot), None);
         emergency(&crate::Ai::new(), &mut g, p);
         assert_eq!(ships(&g), 1, "it waits for a ship");
+    }
+
+    /// A ship of ours that cannot come to the port of a waiting settler does not keep it from training
+    /// one; a ship that can does. None is trained where the new one would reach no site either.
+    #[test]
+    fn a_ship_on_another_sea_is_none_for_a_waiting_settler() {
+        // Ice: none, round our ship alone, or between the port and the sites.
+        for (ice, orders) in [("none", 0), ("ship", 1), ("sites", 0)] {
+            let p = PlayerId(0);
+            let mut g = crate::testkit::two_landmass_game_with(5, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+            crate::testkit::plains_are_sites(&mut g, p);
+            let team = g.players[p].team;
+            for tech in ["TECH_SAILING", "TECH_OPTICS"] {
+                g.team_set_has_tech(team, g.d.t::<TechType>(tech), true, Some(p), false, false);
+            }
+            let c = g.player_init_city(p, 9, 3, true, true);
+            let plot = g.city_plot(c);
+            crate::testkit::cities_only_where(&mut g, |x, _| (12..=15).contains(&x));
+            crate::testkit::cut_sea(&mut g, ice == "sites");
+            if ice == "ship" {
+                let feature = g.d.t::<FeatureType>("FEATURE_ICE");
+                for (x, y) in (4..=6).flat_map(|x| (0..=2).map(move |y| (x, y))).filter(|&at| at != (5, 1)) {
+                    let w = g.map.plot_xy(x, y).unwrap();
+                    g.plot_set_feature_type(w, Some(feature));
+                }
+            }
+            assert!(best_unit(&g, c, Role::Transport).is_some(), "a transport to train");
+            assert!(!sites::sites_by_ship(&crate::Ai::new(), &g, p).is_empty(), "a site across the water");
+            g.player_init_unit(p, g.d.t("UNIT_CARAVEL"), 5, 1, Some(UnitAIType::UNITAI_SETTLER_SEA), None);
+            let u = g.player_init_unit(p, g.d.t("UNIT_SETTLER"), 9, 3, Some(UnitAIType::UNITAI_SETTLE), None);
+            let grp = g.units[u].group.unwrap();
+            g.group_push_mission(grp, MissionType::MISSION_SKIP, -1, -1, 0, false, false, Some(MissionAIType::MISSIONAI_LOAD_SETTLER), Some(plot), None);
+            emergency(&crate::Ai::new(), &mut g, p);
+            let ships = g.cities[c].order_queue.iter().filter(|o| o.order_type == OrderType::ORDER_TRAIN && crate::naval::is_transport_type(&g.d.units[UnitType::from_usize(o.data1 as usize)])).count();
+            assert_eq!(ships, orders, "ice: {ice}");
+        }
     }
 
     /// The facility for a better unit in a Tolerant leader's captured city: its founder's building

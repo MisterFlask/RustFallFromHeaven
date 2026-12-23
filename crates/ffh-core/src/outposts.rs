@@ -180,6 +180,7 @@ impl Game {
                 self.city_set_num_free_building(c, version, 1);
             }
         }
+        self.ev_infernal_city_buildings(c);
         self.city_governance_init(c, true);
         self.cities[c].ai_choose_production_dirty = true;
         self.player_update_maintenance(p);

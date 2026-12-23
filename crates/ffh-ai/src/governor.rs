@@ -154,11 +154,11 @@ pub(crate) fn garrison_need(g: &Game, c: CityId, threat: i32, held: bool) -> i32
 /// (`threat` the threat around it, `defense` its garrison's defense), by the AI's ladder's own
 /// rules, the first of: the building that opens a clearly better defender or attacker
 /// (`production::enabler_building`), while the threat is at most half the defense and the city
-/// has at least 2 population; the building that trains our casters (`casters::caster_building`);
-/// at war with a civilization or preparing one, the building that trains our siege engines
-/// (`campaign::siege_building`). A candidate counts only if the governor may build it as it may
-/// its ranked buildings (an ordinary building, within 50 turns); one that fails gives way to the
-/// next.
+/// has at least 2 population; the building that trains our casters (`casters::caster_building`),
+/// for an AI while it wants a caster (`casters::wants_guild`); at war with a civilization or
+/// preparing one, the building that trains our siege engines (`campaign::siege_building`). A
+/// candidate counts only if the governor may build it as it may its ranked buildings (an ordinary
+/// building, within 50 turns); one that fails gives way to the next.
 fn unit_building(g: &Game, c: CityId, threat: i32, defense: i32) -> Option<BuildingType> {
     let p = g.cities[c].owner;
     let ok = |b: &BuildingType| {
@@ -173,8 +173,10 @@ fn unit_building(g: &Game, c: CityId, threat: i32, defense: i32) -> Option<Build
             return Some(b);
         }
     }
-    if let Some(b) = crate::casters::caster_building(g, c).filter(ok) {
-        return Some(b);
+    if crate::casters::wants_guild(g, p) {
+        if let Some(b) = crate::casters::caster_building(g, c).filter(ok) {
+            return Some(b);
+        }
     }
     if crate::campaign::candidates_war(g, p) {
         if let Some(b) = crate::campaign::siege_building(g, c).filter(ok) {
@@ -315,9 +317,10 @@ pub(crate) fn empire_cities(g: &Game, p: PlayerId) -> Vec<CityId> {
 /// ([`empire_order`]): a settler, a worker, a work boat, a wonder, a ritual, a hero, a field unit,
 /// a ship... Whatever the
 /// governor does itself (the garrison, an ordinary building, a process) is left to it. Beside them,
-/// what only another city can train: a Work Boat in any port, a religion's hero in a city with the
-/// religion (or its holy city), a caster for the corps in the city with the Mage Guild
-/// ([`other_city`]).
+/// what only another city can make: a Work Boat in any port, a religion's hero in a city with the
+/// religion (or its holy city), the civilization's own army unit in the city with its building (the
+/// Grigori Medic, `civs::wanted_army_unit`), a caster for the corps in the city with the Mage Guild
+/// ([`other_city`]), and last, so that it does not hold up those units, a wonder ([`other_wonder`]).
 fn place_empire_orders(ai: &Ai, g: &mut Game, p: PlayerId) {
     let asked = empire_cities(g, p);
     for &c in &asked {
@@ -332,7 +335,7 @@ fn place_empire_orders(ai: &Ai, g: &mut Game, p: PlayerId) {
             }
             if let Choice::Construct(b) = choice {
                 if empire_order(g, choice).is_none() && at_choice_point(g, c) {
-                    if let Some(w) = wonder_beside(g, c, b) {
+                    if let Some(w) = wonder_beside(g, c, Some(b), |_| true) {
                         place(g, c, Choice::Construct(w), "wonder_beside", Writer::Governor);
                         continue;
                     }
@@ -382,39 +385,85 @@ fn place_empire_orders(ai: &Ai, g: &mut Game, p: PlayerId) {
             place(g, c, Choice::Train(u, UnitAIType::UNITAI_HERO), "hero", Writer::Governor);
         }
     }
-    // A caster for the corps (`casters::production`), where none of the cities the ladder was asked
-    // in can train one: the empire's only Mage Guild stands in another, which also keeps those four
-    // from building their own (`casters::caster_building`).
-    let at_war = prod::war_footing(g, p);
-    if !crate::economy::can_afford_unit(g, p, true, at_war) || prod::financial_trouble(g, p) {
-        return;
+    // The civilization's own army unit, where the building it needs stands in another city only.
+    if let Some(u) = crate::civs::wanted_army_unit(g, p) {
+        let trains = |g: &Game, c: CityId| g.city_can_train(c, u, false, false, false, false);
+        if !asked.iter().any(|&o| trains(g, o)) {
+            if let Some(c) = other_city(g, p, &asked, |c| trains(g, c)) {
+                dlog::production_starts();
+                place(g, c, Choice::Train(u, UnitAIType::UNITAI_ATTACK), "civ_mechanics", Writer::Governor);
+            }
+        }
     }
-    let caster = |g: &Game, c: CityId| prod::best_unit(g, c, Role::Mage).is_some_and(|u| crate::mana::is_arcane(d, u));
-    if asked.iter().any(|&o| caster(g, o)) {
-        return;
-    }
-    let Some(c) = other_city(g, p, &asked, |c| caster(g, c)) else { return };
-    dlog::production_starts();
-    if let Some(choice @ Choice::Train(..)) = crate::casters::production(g, c, at_war, prod::field_army(g, p)) {
+    if let Some((c, choice)) = other_caster(g, p, &asked) {
         place(g, c, choice, "caster_corps", Writer::Governor);
+    }
+    if let Some((c, w)) = other_wonder(g, p, &asked) {
+        place(g, c, Choice::Construct(w), "wonder_beside", Writer::Governor);
     }
 }
 
+/// A caster for the corps (`casters::production`) and the city that trains it, where none of `asked`
+/// (the cities the ladder was asked in) can: the empire's only Mage Guild stands in another, which
+/// also keeps those four from building their own (`casters::caster_building`).
+fn other_caster(g: &Game, p: PlayerId, asked: &[CityId]) -> Option<(CityId, Choice)> {
+    let at_war = prod::war_footing(g, p);
+    if !crate::economy::can_afford_unit(g, p, true, at_war) || prod::financial_trouble(g, p) {
+        return None;
+    }
+    let caster = |c: CityId| prod::best_unit(g, c, Role::Mage).is_some_and(|u| crate::mana::is_arcane(g.d, u));
+    if asked.iter().any(|&o| caster(o)) {
+        return None;
+    }
+    let c = other_city(g, p, asked, caster)?;
+    dlog::production_starts();
+    let choice = crate::casters::production(g, c, at_war, prod::field_army(g, p))?;
+    matches!(choice, Choice::Train(..)).then_some((c, choice))
+}
+
+/// A wonder none of `asked` (the cities the ladder was asked in) can build now, and the governed city
+/// outside them that builds it: the most productive that may take an order ([`takes_order`]) and for
+/// which such a wonder scores nearly as much as its best ordinary building ([`wonder_beside`]). The
+/// Great Lighthouse for the only port with a Lighthouse, the Catacomb Libralus where the Mage Guild is.
+fn other_wonder(g: &Game, p: PlayerId, asked: &[CityId]) -> Option<(CityId, BuildingType)> {
+    let d = g.d;
+    let builds = |c: CityId, b: BuildingType| g.city_can_construct(c, b, false, false, false);
+    let only_others = |b: BuildingType| !asked.iter().any(|&o| builds(o, b));
+    let wonder = |b: BuildingType| !d.buildings[b].capital && g.order_may_be_empire(OrderType::ORDER_CONSTRUCT, b.i());
+    let mut others: Vec<CityId> = g.players[p].cities.iter().copied().filter(|&c| !asked.contains(&c) && g.city_is_governed(c)).collect();
+    others.sort_by_key(|&c| (std::cmp::Reverse(g.city_yield_rate(c, YieldType::YIELD_PRODUCTION)), c));
+    others.into_iter().find_map(|c| {
+        // (Asked first: ranking a city's buildings is dear.)
+        if !d.buildings.keys().any(|b| wonder(b) && builds(c, b) && only_others(b)) || !takes_order(g, c) {
+            return None;
+        }
+        dlog::production_starts();
+        let best = ranked_buildings(g, c, prod::local_threat(g, p, g.city_plot(c), 3)).first().map(|&(b, _)| b);
+        wonder_beside(g, c, best, &only_others).map(|w| (c, w))
+    })
+}
+
+/// Whether governed city `c`, one the ladder is not asked in, may take an empire order now: none
+/// queued, no ritual under way, its governor at its next choice ([`at_choice_point`]), and safe (the
+/// threat around it at most half its defense, no defender due first).
+fn takes_order(g: &Game, c: CityId) -> bool {
+    let p = g.cities[c].owner;
+    let plot = g.city_plot(c);
+    !g.cities[c].order_queue.iter().any(|o| o.empire)
+        && g.city_ritual_in_progress(c).is_none()
+        && at_choice_point(g, c)
+        && prod::local_threat(g, p, plot, 3) * 2 <= prod::garrison(g, p, plot).1
+        && !defender_first(g, c)
+}
+
 /// The most productive governed city of `p` outside `asked` (the cities the ladder was asked in) that
-/// `can` train the unit wanted, and may take the order now: no empire order queued, no ritual under way,
-/// its governor at its next choice ([`at_choice_point`]), and safe (the threat around it at most half
-/// its defense, no defender due first). Ties: the older city.
+/// `can` train the unit wanted, and may take the order now ([`takes_order`]). Ties: the older city.
 fn other_city(g: &Game, p: PlayerId, asked: &[CityId], can: impl Fn(CityId) -> bool) -> Option<CityId> {
-    let free = |c: CityId| !g.cities[c].order_queue.iter().any(|o| o.empire) && g.city_ritual_in_progress(c).is_none() && at_choice_point(g, c);
-    let safe = |c: CityId| {
-        let plot = g.city_plot(c);
-        prod::local_threat(g, p, plot, 3) * 2 <= prod::garrison(g, p, plot).1 && !defender_first(g, c)
-    };
     g.players[p]
         .cities
         .iter()
         .copied()
-        .filter(|&c| !asked.contains(&c) && g.city_is_governed(c) && free(c) && can(c) && safe(c))
+        .filter(|&c| !asked.contains(&c) && g.city_is_governed(c) && can(c) && takes_order(g, c))
         .max_by_key(|&c| (g.city_yield_rate(c, YieldType::YIELD_PRODUCTION), std::cmp::Reverse(c)))
 }
 
@@ -423,8 +472,9 @@ fn other_city(g: &Game, p: PlayerId, asked: &[CityId], can: impl Fn(CityId) -> b
 const CITY_HERO_TURNS: i32 = 60;
 
 /// When the AI's ladder names an ordinary building `best` for governed city `c` at its governor's
-/// choice point ([`at_choice_point`]): the wonder (world, team or national; not a palace) it would
-/// rank nearest, if it scores at least three quarters as much by the ladder's measure (value per
+/// choice point ([`at_choice_point`]; for [`other_wonder`] the governor's best, if it has one): the
+/// wonder (world, team or national; not a palace) of those `keep` accepts that it would rank
+/// nearest, if it scores at least three quarters as much by the ladder's measure (value per
 /// turn of production, its filters: 50 turns at most, a slow world wonder only in a city among the
 /// quickest to finish it), and the city is safe (threat at most half its defense). A directly
 /// ruled city builds `best` and turns to the wonder at its next choice; in a governed city the
@@ -432,7 +482,7 @@ const CITY_HERO_TURNS: i32 = 60;
 /// for many turns and the wonder would never come (measured: 8 seeds, 300 turns, Heroic and
 /// National Epics built 10 and 8 times without this, 24 and 24 in the base; with a bar of half and
 /// at any turn, 38 and 42, the world wonders half again the base's and population 9% under it).
-fn wonder_beside(g: &Game, c: CityId, best: BuildingType) -> Option<BuildingType> {
+fn wonder_beside(g: &Game, c: CityId, best: Option<BuildingType>, keep: impl Fn(BuildingType) -> bool) -> Option<BuildingType> {
     let d = g.d;
     let p = g.cities[c].owner;
     let plot = g.city_plot(c);
@@ -444,11 +494,11 @@ fn wonder_beside(g: &Game, c: CityId, best: BuildingType) -> Option<BuildingType
         let turns = g.city_production_turns_left_building(c, b, 0).max(1);
         (turns, prod::building_value(g, c, b, threat) * 100 / (turns + 3))
     };
-    let bar = score(best).1 * 3 / 4;
+    let bar = best.map_or(0, |b| score(b).1 * 3 / 4);
     let quick = 2 * g.players[p].cities.len() as i32 + 1;
     let mut found: Option<(BuildingType, i32)> = None;
     for b in d.buildings.keys() {
-        if d.buildings[b].capital || !g.order_may_be_empire(OrderType::ORDER_CONSTRUCT, b.i()) || !g.city_can_construct(c, b, false, false, false) {
+        if d.buildings[b].capital || !g.order_may_be_empire(OrderType::ORDER_CONSTRUCT, b.i()) || !g.city_can_construct(c, b, false, false, false) || !keep(b) {
             continue;
         }
         let (turns, s) = score(b);
@@ -668,9 +718,10 @@ mod tests {
         }
     }
 
-    /// At war with 4 attackers, the governor of the best city that places empire orders builds the
-    /// Infirmary the Grigori train their Medics in; an Infirmary in a city that is never asked for a
-    /// unit does not stand in for it, and a city too small for it gives way to the next.
+    /// At war with 4 attackers, the governor of the best city outside the four that place empire orders
+    /// (whose attackers would go ahead of it) builds the Infirmary the Grigori train their Medics in,
+    /// and the Medic is ordered there. A city too small for it gives way to the next, and with none
+    /// left outside the best of the four builds it.
     #[test]
     fn a_grigori_governor_builds_the_medics_infirmary() {
         let (mut g, cities) = governed_with(&["CIVILIZATION_GRIGORI"], &[(3, 4), (6, 4), (9, 4), (3, 7), (6, 7), (9, 7)]);
@@ -681,35 +732,46 @@ mod tests {
         g.team_set_has_tech(t0, d.t::<TechType>("TECH_MEDICINE"), true, Some(P0), false, false);
         g.team_meet(t0, t1, false);
         g.team_declare_war(t0, t1, false, None);
-        for (&c, hammers) in cities.iter().zip([60, 50, 40, 30, 20, 0]) {
+        for (&c, hammers) in cities.iter().zip([60, 50, 40, 30, 20, 10]) {
             g.city_set_population(c, 3);
             g.city_change_base_yield_rate(c, YieldType::YIELD_PRODUCTION, hammers);
         }
         g.players[P0].gold_per_turn = 1000;
-        let (best, next, far) = (cities[0], cities[1], cities[5]);
+        let (best, outside, last) = (cities[0], cities[4], cities[5]);
         let asked = empire_cities(&g, P0);
-        assert!(asked.contains(&best) && asked.contains(&next) && !asked.contains(&far), "the fixture: {asked:?}");
-        defenders(&mut g, best, 6);
+        assert!(asked.contains(&best) && !asked.contains(&outside) && !asked.contains(&last), "the fixture: {asked:?}");
+        defenders(&mut g, outside, 6);
         let inf = d.t::<BuildingType>("BUILDING_INFIRMARY");
         let medic = d.t::<UnitType>("UNIT_GRIGORI_MEDIC");
         let build = Some((Choice::Construct(inf), "governor_unit_building"));
-        assert_eq!(crate::civs::unit_facility(&g, best), None, "no army to heal");
+        assert_eq!(crate::civs::unit_facility(&g, outside), None, "no army to heal");
         for _ in 0..4 {
             g.player_init_unit(P0, warrior(&g), g.cities[best].x, g.cities[best].y, Some(UnitAIType::UNITAI_ATTACK), None);
         }
-        assert_eq!(decide(&g, best), build);
-        assert_eq!(crate::civs::unit_facility(&g, next), None, "one city builds it");
-        g.city_set_num_real_building(far, inf, 1);
-        assert_eq!(decide(&g, best), build, "no Medic is ever ordered in the far city");
+        assert_eq!(decide(&g, outside), build);
+        let site = |g: &Game| cities.iter().copied().filter(|&c| crate::civs::unit_facility(g, c) == Some(inf)).collect::<Vec<_>>();
+        assert_eq!(site(&g), [outside], "one city builds it");
+        g.city_set_population(outside, 1);
+        assert_eq!(site(&g), [last]);
+        g.city_set_population(last, 1);
+        assert_eq!(site(&g), [best]);
+        g.city_set_population(outside, 3);
+        g.city_set_population(last, 3);
 
-        g.city_set_population(best, 1);
-        assert_eq!(crate::civs::unit_facility(&g, best), None);
-        assert_eq!(crate::civs::unit_facility(&g, next), Some(inf));
-        g.city_set_population(best, 3);
-
+        // The ladder asks for the Medic where one of the four has the Infirmary.
         g.city_set_num_real_building(best, inf, 1);
-        assert_eq!(crate::civs::unit_facility(&g, next), None);
+        assert!(site(&g).is_empty());
         assert_eq!(crate::civs::production(&Ai::new(), &g, best, 0), Some(Choice::Train(medic, UnitAIType::UNITAI_ATTACK)));
+        g.city_set_num_real_building(best, inf, 0);
+
+        g.city_set_num_real_building(outside, inf, 1);
+        assert!(site(&g).is_empty());
+        assert!(asked.iter().all(|&c| !g.city_can_train(c, medic, false, false, false, false)));
+        for &c in &cities {
+            g.city_clear_order_queue(c);
+        }
+        turn(&Ai::new(), &mut g, P0);
+        assert!(ordered(&g, outside, medic), "{:?}", g.cities[outside].order_queue);
     }
 
     /// What the governor builds itself is never an empire order: a city defender, an ordinary
@@ -1225,5 +1287,100 @@ mod tests {
         assert!(matches!(crate::casters::production(&g, cities[4], false, 0), Some(Choice::Train(u, _)) if u == adept), "sphere value {}", crate::casters::best_sphere(&g, P0));
         turn(&crate::Ai::new(), &mut g, P0);
         assert!(ordered(&g, cities[4], adept), "{:?}", g.cities[cities[4]].order_queue.iter().map(|o| (o.order_type, o.data1, o.empire)).collect::<Vec<_>>());
+    }
+
+    /// Knowledge of the Ether for player 0's team, and Law mana from `source` (a first sphere worth a
+    /// caster).
+    fn ether_and_mana(g: &mut Game, source: CityId) {
+        let d = g.d;
+        let team = g.players[P0].team;
+        g.teams[team].has_tech[d.t::<TechType>("TECH_KNOWLEDGE_OF_THE_ETHER")] = true;
+        g.city_change_free_bonus(source, d.t::<BonusType>("BONUS_MANA_LAW"), 1);
+    }
+
+    /// The Mage Guild is worth only the casters it opens: the governor of an AI's only city builds none,
+    /// for the caster corps trains nobody below three cities, unless its leader keeps casters at any
+    /// size; one of five cities, whose corps is short a city mage, does.
+    #[test]
+    fn the_guild_waits_for_a_corps() {
+        let (mut g, cities) = governed_with(&["CIVILIZATION_ILLIANS"], &[(7, 5)]);
+        let d = g.d;
+        let c = cities[0];
+        let guild = d.t::<BuildingType>("BUILDING_MAGE_GUILD");
+        ether_and_mana(&mut g, c);
+        g.city_change_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 100);
+        assert!(!crate::traits::mage_army(&g, P0));
+        assert_eq!(crate::casters::caster_building(&g, c), Some(guild), "it could be built");
+        // (A threat above half the defense: no building for better soldiers comes first.)
+        assert_ne!(unit_building(&g, c, 1, 0), Some(guild));
+        g.players[P0].traits[d.t::<TraitType>("TRAIT_ARCANE")] = true;
+        assert_eq!(unit_building(&g, c, 1, 0), Some(guild), "an Arcane leader keeps a caster");
+
+        let (mut g, cities) = five_cities("CIVILIZATION_ILLIANS");
+        ether_and_mana(&mut g, cities[0]);
+        assert_eq!(unit_building(&g, cities[0], 1, 0), Some(guild), "a city mage for five cities");
+    }
+
+    /// A Mage Guild waiting behind an empire order in one city keeps the others from choosing one, and
+    /// the city it waits in still wants it.
+    #[test]
+    fn a_guild_behind_an_empire_order_is_the_empires_guild() {
+        let (mut g, cities) = governed_with(&["CIVILIZATION_ILLIANS"], &[(4, 5), (12, 5)]);
+        let (a, b) = (cities[0], cities[1]);
+        let guild = g.d.t::<BuildingType>("BUILDING_MAGE_GUILD");
+        ether_and_mana(&mut g, a);
+        for &c in &cities {
+            g.city_change_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 100);
+        }
+        assert_eq!(crate::casters::caster_building(&g, b), Some(guild));
+        prod::push(&mut g, a, Choice::Construct(guild), Writer::Governor);
+        let w = warrior(&g);
+        assert!(place(&mut g, a, Choice::Train(w, UnitAIType::UNITAI_ATTACK), "test", Writer::Governor));
+        assert!(g.cities[a].order_queue[0].empire && prod::own_order(&g, a).is_some_and(|o| o.data1 == guild.i()));
+        assert_eq!(crate::casters::caster_building(&g, b), None);
+        assert_eq!(crate::casters::caster_building(&g, a), Some(guild));
+    }
+
+    /// The Catacomb Libralus needs a Mage Guild in its city: a governed city outside the top-4
+    /// `empire_cities` gets the order when it alone has one, but not ahead of a caster the corps wants
+    /// from it, nor when one of the four has a guild too (the ladder decides there).
+    #[test]
+    fn a_wonder_only_a_fifth_city_can_build_is_ordered_there() {
+        for (guild_in_the_four, caster_due) in [(false, false), (false, true), (true, false)] {
+            let (mut g, cities) = five_cities("CIVILIZATION_ILLIANS");
+            let d = g.d;
+            let fifth = cities[4];
+            ether_and_mana(&mut g, cities[0]);
+            g.players[P0].gold_per_turn = 1000;
+            g.players[P0].commerce_percent = [0; CommerceType::NUM];
+            g.players[P0].commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()] = 100;
+            let guild = d.t::<BuildingType>("BUILDING_MAGE_GUILD");
+            g.city_set_num_real_building(fifth, guild, 1);
+            if guild_in_the_four {
+                g.city_set_num_real_building(cities[1], guild, 1);
+            }
+            let adept = d.t::<UnitType>("UNIT_ADEPT");
+            if !caster_due {
+                g.player_init_unit(P0, adept, g.cities[cities[0]].x, g.cities[cities[0]].y, Some(UnitAIType::UNITAI_MAGE), None);
+            }
+            // Every ordinary building of worth stands: the wonder has none to outbid.
+            for _ in 0..300 {
+                let Some(&(b, _)) = ranked_buildings(&g, fifth, 0).first() else { break };
+                for &c in &cities {
+                    if g.city_num_building(c, b) == 0 {
+                        g.city_set_num_real_building(c, b, 1);
+                    }
+                }
+            }
+            assert!(ranked_buildings(&g, fifth, 0).is_empty() && !empire_cities(&g, P0).contains(&fifth), "the fixture");
+            let catacomb = d.t::<BuildingType>("BUILDING_CATACOMB_LIBRALUS");
+            assert!(g.city_can_construct(fifth, catacomb, false, false, false));
+            assert_eq!(cities[..4].iter().any(|&c| g.city_can_construct(c, catacomb, false, false, false)), guild_in_the_four);
+            turn(&crate::Ai::new(), &mut g, P0);
+            let queue = &g.cities[fifth].order_queue;
+            let wonder = queue.iter().any(|o| o.empire && o.order_type == OrderType::ORDER_CONSTRUCT && o.data1 == catacomb.i());
+            assert_eq!(wonder, !guild_in_the_four && !caster_due, "guild in the four {guild_in_the_four}, caster due {caster_due}: {queue:?}");
+            assert_eq!(ordered(&g, fifth, adept), caster_due);
+        }
     }
 }

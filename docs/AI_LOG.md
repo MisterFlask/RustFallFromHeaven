@@ -36,6 +36,65 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Guilds, wonders and Medics in governed cities (2026-12-23; the entity audit)
+
+- **What for:** the logs of 24 games and the code. (F1787, F1790) The governor built a Mage Guild whether
+  or not the caster corps wanted a caster: 31 of 139 seats that built one never trained an Adept or Imp,
+  most with one or two cities (all 8 of the Mercurians, 10 of 11 of the Scorched Host). (F1789) A guild
+  waiting behind an empire order was not seen, so a second city began another. (F1788) A wonder only a
+  fifth city can build was never considered: the Hippus' Great Lighthouse, legal for 110 turns, valued 0
+  times. (F1799, F1786) No Grigori Medic in 48 games: their Infirmary was asked of the four cities whose
+  attackers go ahead of the governor's building all through a war, and one elsewhere trained nobody.
+- **What changed:** the governor of an AI builds the guild only while `casters::wants_guild`: the corps is
+  short (`casters::short`, the gate `production` had), or the leader or civilization keeps casters at any
+  size. `production::queues_building_class` reads the whole queue of the other cities for the guild, the
+  Siege Workshop, the Homunculus Vats, and a civilization's first own building. `governor::other_wonder`
+  orders, one a turn and after the units, a wonder none of the four can build, by the measure of
+  `wonder_beside`. `grigori::infirmary` takes a governed city outside the four first, and
+  `place_empire_orders` orders the Medic there (`civs::wanted_army_unit`).
+- **Side effect:** a small empire no longer gets the Catacomb Libralus by way of an unwanted guild.
+- **Left:** with four governed cities or fewer the Infirmary can still wait behind the attackers, as any
+  governor's building there can (the Governor's Manor, the Siege Workshop). An empire of three cities at
+  peace builds its guild when it prepares a war or gets a fourth city, as the hand-run ladder does.
+- **What checks it:** `the_guild_waits_for_a_corps`, `a_guild_behind_an_empire_order_is_the_empires_guild`,
+  `a_wonder_only_a_fifth_city_can_build_is_ordered_there`,
+  `a_grigori_governor_builds_the_medics_infirmary` (governor.rs), and
+  `an_elven_city_does_not_block_the_siege_workshop` (campaign.rs). No games were played for it and no win
+  rate was measured.
+
+## Ships for the army and the settler that wait for them (2026-12-23; the entity audit)
+
+- **What for:** the decision logs of the fourth batch of games and the code. (F1794) The staging port
+  counted the attackers of the whole empire, though only those on its landmass board: it built the fleet,
+  trained nobody, and the ships lay empty (066 Luchuirp). (F1796) A loaded transport in another port than the
+  staging one waited there for units and ships that go to the staging port (5,938 waits to 354 sailings
+  in all; the logs do not say in which port). (F1797) A settler boarded any ship in port, also one that
+  reached none of its sites, and was never let off: up to 110 turns aboard. (F1798) Any transport of ours,
+  on whatever sea and whatever its work, kept a waiting settler from getting a ship.
+- **What changed:** `assault_production` counts `staging_army` (the staging landmass, aboard, landed) and
+  trains one attacker before the ships where there is none. `fleet_waits` sends a loaded ship to the staging
+  port, or lets it sail if it cannot reach it, and counts only units with a way there. A settler boards
+  a ship only if that ship reaches a site (`ship_site`), a ship that carries one without a site unloads it in
+  port, and it does not wait where the ship its port would train reaches none either. The port builds
+  a ship that could serve it unless `ship_for_settler` finds one that can come and serve; the nearest such empty ship
+  fetches the settler before the assault takes it. Assault ships stay with the invasion.
+- **Not changed:** the choice of the staging port (tried and reverted, docs/AI.md), and armed transports
+  that lie in the staging port instead of escorting (F1795, the owner's call).
+- **To watch:** a small forward colony now trains up to `need` attackers of its own.
+- **What checks it:** `the_staging_port_trains_the_army_that_can_board_there`,
+  `a_loaded_ship_goes_to_the_staging_port`, `a_fleet_does_not_wait_for_units_without_a_way`,
+  `a_settler_refuses_a_ship_that_reaches_no_site`, `one_ship_fetches_a_waiting_settler_during_an_invasion`
+  (naval.rs), `a_ship_on_another_sea_is_none_for_a_waiting_settler` (production.rs). No win rate was measured.
+
+## No damage spell at enemies who resist all of it (2026-12-23; the entity audit)
+
+- **What for:** (F1793) `magic.rs` valued Ring of Flames beside a strong garrison at nothing, since the
+  targets' resistance takes all the damage; the end-of-turn fallback `casting::ffh_value` then gave the same
+  cast 150 points an enemy and made it. In one audited game a Calabim caster cast it 18 times for 0 damage.
+- **What changed:** `ffh_value` counts an enemy in reach only where `magic::expected_damage` is above 0, for
+  Ring of Flames, Snowfall and Auric's Snowfall. Its terms for our own units and for neutrals are unchanged.
+- **What checks it:** `damage_an_enemy_resists_whole_is_worth_nothing` (casting.rs). No win rate was measured.
+
 ## No Masker for a war that cannot start (2026-12-23; the entity audit)
 
 - **What for:** (F1772, F1778) False Colours start no war the rules bar any more (a peace treaty, a truce,
@@ -236,6 +295,9 @@ defender still takes Woodsman, which works only when it sorties into a forest.
   20 turns. Attackers only, and not for a spell that converts its caster: the Doviello would train a
   Warrior after every cast. The powers of the roles are unchanged.
 
+**Since:** the Infirmary was then asked of exactly the four cities where the war's attackers go ahead of it,
+and no Medic came: "Guilds, wonders and Medics in governed cities" above.
+
 **Left.** Whiteout is still cast only when the Assassin happens to end its turn on snow.
 
 **Checked by** `a_grigori_governor_builds_the_medics_infirmary` (governor.rs) and
@@ -353,7 +415,8 @@ plot of a landmass without a city of ours 0, so none is a site. A test now holds
 `a_site_across_the_water_is_on_the_coast`. No win rate was measured.
 
 **Left.** Orders placed in the 10 turns before a settler is seen to be stuck are finished if nearly done.
-A settler boards for a site overseas without asking whether the ship can reach its coast. Its site
+A settler boards for a site overseas without asking whether the ship can reach its coast (**Since:** it
+asks, "Ships for the army and the settler that wait for them"). Its site
 value rises with costs and war plans after it was trained (F1333, the owner's call).
 
 ## Sphere technologies for the mana we have, a first transport for something overseas (2026-12-23; the entity audit)

@@ -506,8 +506,8 @@ one Infirmary in a production city is enough.
 
 **AI: Valued.** Health (by the citizens it supports) and healing are read
 (`production::generic_building_value`). The Grigori also build one on purpose: at war with 4+
-attackers, if no city that places empire orders has one, the most productive of them builds it to
-train Medics, under a governor or by hand (`civs/grigori.rs`, `infirmary`).
+attackers, if no city has one, the most productive builds it to train Medics, under a governor
+(first outside the four cities that place empire orders) or by hand (`civs/grigori.rs`, `infirmary`).
 
 ### Inn (`BUILDING_INN`)
 *City building · 250 hammers · Trade · +1 route from the city, faster healing*
@@ -584,7 +584,8 @@ row is worth the slot (docs/PROMOTIONS.md).
 
 **AI: Directed.** Its own value is 0; the caster steps build it on purpose. An empire of three or
 more cities with mana worth casting builds one in a productive city when no city can train its
-casters (`casters::production`, `casters::caster_building`). The Amurites and the Svartalfar
+casters (`casters::production`, `casters::caster_building`); a governor too builds it only while the
+AI wants a caster (`casters::wants_guild`). The Amurites and the Svartalfar
 (`civs::unique_casters`) and the Arcane and Summoner leaders (`traits::production`) do so earlier,
 in their most productive city, on the way to a corps of (cities + 2) / 2 or more. The Doviello and
 the Clan train Shamans, which need no guild, and the Infernal get one in every city. Until the
@@ -1111,7 +1112,8 @@ civilization with few casters it is only a modest research building.
 **AI: Partial.** The generic value reads the research, culture, Sage slot and GPP, and the free guild
 in each city at what the generic value finds a Mage Guild worth there, which leaves the casters it
 allows out. It also needs a Mage Guild in the city,
-which the AI builds in only a city or two, for its caster corps (the Mage Guild's entry). Once it
+which the AI builds in only a city or two, for its caster corps (the Mage Guild's entry); that city
+is given the wonder even outside the four that place empire orders (`governor::other_wonder`). Once it
 stands the free guilds let every city train the AI's casters (docs/AI.md, "Spellcasting").
 
 ### Celestial Compass (`BUILDING_CELESTIAL_COMPASS`)
@@ -2074,7 +2076,7 @@ to a city for it.
 *Marker building · given to every Infernal city · never captured*
 
 **What it does.** Every city the Infernals found or take gets it (with an Elder Council, Training
-Yard, Obsidian Gate, Forge and Mage Guild): no unhappiness, and population causes no
+Yard, Obsidian Gate, Forge and Mage Guild), an outpost only when it is raised to a city: no unhappiness, and population causes no
 unhealthiness. Fires and Earthquakes never destroy it. A city that passes to another civilization loses it, in peace too.
 
 **Playing it well.** It is why Infernal cities ignore happiness and health: grow them as far as

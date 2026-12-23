@@ -494,7 +494,8 @@ pub fn ffh_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
                         continue;
                     }
                     let enemy = g.unit_is_enemy(t, Some(team), None);
-                    if enemy && g.units[t].damage < info.damage_limit {
+                    // (0 at the damage limit, and for one whose resistance takes all of it.)
+                    if enemy && crate::magic::expected_damage(g, u, t, info.damage, info.damage_limit, info.damage_type) > 0 {
                         value += info.damage * 10;
                     }
                     let tteam = g.unit_get_team(t);
@@ -938,6 +939,30 @@ mod tests {
         g.units[bystander].damage = 100;
         for s in spells {
             assert!(ffh_value(&g, mage, s) > 0);
+        }
+    }
+
+    /// An enemy whose resistance takes all of a spell's damage is no reason to cast it (the entity
+    /// audit, F1793).
+    #[test]
+    fn damage_an_enemy_resists_whole_is_worth_nothing() {
+        let mut g = one_landmass_game_of(23, 2);
+        let d = g.d;
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let mage = g.player_init_unit(us, d.t::<UnitType>("UNIT_ARCHMAGE"), 8, 5, Some(UnitAIType::UNITAI_MAGE), None);
+        let (a, b) = (g.players[us].team, g.players[them].team);
+        g.team_declare_war(a, b, false, None);
+        let target = g.player_init_unit(them, d.t::<UnitType>("UNIT_WARRIOR"), 9, 5, None, None);
+        let spells = ["SPELL_SNOWFALL", "SPELL_SNOWFALL_GREATOR", "SPELL_RING_OF_FLAMES"].map(|s| d.t::<SpellType>(s));
+        for s in spells {
+            assert!(ffh_value(&g, mage, s) > 0, "{}", d.spells[s].base.type_);
+        }
+        // (Twice its level counts against the damage: 100 points.)
+        g.units[target].level = 50;
+        for s in spells {
+            let info = &d.spells[s];
+            assert_eq!(crate::magic::expected_damage(&g, mage, target, info.damage, info.damage_limit, info.damage_type), 0);
+            assert!(ffh_value(&g, mage, s) <= 0, "{}", info.base.type_);
         }
     }
 

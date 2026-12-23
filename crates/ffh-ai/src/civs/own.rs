@@ -68,7 +68,8 @@ pub fn building_floor(g: &Game, c: CityId, b: BuildingType, value: i32) -> i32 {
         return value;
     }
     let own = g.player_get_civilization_type(p).is_some_and(|civ| unique_buildings(g.d, civ).contains(&b));
-    let first = || !g.players[p].cities.iter().any(|&o| o != c && (g.city_num_building(o, b) > 0 || g.city_production_building(o) == Some(b)));
+    let class = g.d.buildings[b].building_class_type;
+    let first = || !g.players[p].cities.iter().any(|&o| o != c && (g.city_num_building(o, b) > 0 || class.is_some_and(|k| crate::production::queues_building_class(g, o, k))));
     let turns = if own { g.city_production_turns_left_building(c, b, 0) } else { return value };
     if turns <= BUILD_TURNS || turns <= 2 * BUILD_TURNS && first() { floor } else { value }
 }

@@ -5,9 +5,11 @@
 //! the plots around it; upgrades to the Luonnotar): the generic unit choice rates it by strength
 //! per hammer and never trains it, so the siege stacks heal at the normal rate. At war with a
 //! civ, with an army of 4 attackers or more, one medic per 4 attackers (at most 3) is trained as
-//! an army unit (it joins the stacks). If no city that places empire orders has an Infirmary, the
-//! most productive of them that can finish one within [`INFIRMARY_TURNS`] builds it ([`infirmary`];
-//! in a governed city the governor does, `civs::unit_facility`).
+//! an army unit (it joins the stacks). If no city has an Infirmary, the most productive that can
+//! finish one within [`INFIRMARY_TURNS`] builds it ([`infirmary`]). Under governors the governor does
+//! (`civs::unit_facility`), first in a city outside the four that place empire orders: at war those
+//! four train attackers ahead of what their governors choose. `governor::place_empire_orders`
+//! orders the Medic there.
 //!
 //! First tried in round 5 (development seeds 1-40: 0.9 medics a game, share at the end +31, t 0.3;
 //! docs/AI_LOG.md); back since 2026-10-20 under the owner's rule. Ardor (the great-person
@@ -43,7 +45,7 @@ const INFIRMARY_TURNS: i32 = 50;
 
 /// The Medic, if player `p` wants one more: its tech known, at war with a civilization, one for
 /// every 4 attackers (at most 3), and affordable.
-fn wanted_medic(g: &Game, p: PlayerId) -> Option<UnitType> {
+pub(super) fn wanted_medic(g: &Game, p: PlayerId) -> Option<UnitType> {
     let d = g.d;
     let team = g.players[p].team;
     let unit = d.ty::<UnitType>("UNIT_GRIGORI_MEDIC")?;
@@ -63,25 +65,34 @@ fn medic(g: &Game, c: CityId) -> Option<Choice> {
     infirmary(g, c).map(Choice::Construct)
 }
 
-/// The Infirmary city `c` builds for a wanted Medic. Only the cities whose production is asked for
-/// units count (an AI's under governors: `governor::empire_cities`): an Infirmary elsewhere trains
-/// none. A human trains in any city, so all of a human's count. None if one of them has it or any
-/// city is building it; else the most productive that can finish it within [`INFIRMARY_TURNS`]
-/// (ties: the older city).
+/// The Infirmary city `c` builds for a wanted Medic: none if a city of ours has it or is to build it;
+/// else (only cities that train the Medic count, not a Tolerant leader's captured ones, which train
+/// their founder's units) the most productive that can finish it within [`INFIRMARY_TURNS`] (ties:
+/// the older city). In an AI's governed empire a city outside `governor::empire_cities` comes first:
+/// in those the war's attackers go ahead of the governor's building, turn after turn, and it would
+/// never be finished.
 pub(super) fn infirmary(g: &Game, c: CityId) -> Option<BuildingType> {
     let d = g.d;
     let p = g.cities[c].owner;
-    let inf = d.units[wanted_medic(g, p)?].prereq_building?;
+    let unit = wanted_medic(g, p)?;
+    let inf = d.units[unit].prereq_building?;
     let class = d.buildings[inf].building_class_type?;
     let pl = &g.players[p];
-    let governed = !pl.human && pl.cities.iter().any(|&o| g.city_is_governed(o));
-    let sites = if governed { crate::governor::empire_cities(g, p) } else { pl.cities.clone() };
-    if pl.building_class_making[class] > 0 || sites.iter().any(|&o| g.city_is_has_building_class(o, class)) {
+    if pl.building_class_making[class] > 0 || pl.cities.iter().any(|&o| g.city_offers_unit(o, unit) && g.city_is_has_building_class(o, class)) {
         return None;
     }
-    let best = sites
-        .into_iter()
-        .filter(|&o| g.cities[o].population >= 2 && g.city_can_construct(o, inf, false, false, false) && g.city_production_turns_left_building(o, inf, 0) <= INFIRMARY_TURNS)
-        .max_by_key(|&o| (g.city_yield_rate(o, YieldType::YIELD_PRODUCTION), std::cmp::Reverse(o)));
+    let site = |cities: Vec<CityId>| {
+        cities
+            .into_iter()
+            .filter(|&o| g.city_offers_unit(o, unit) && g.cities[o].population >= 2 && g.city_can_construct(o, inf, false, false, false) && g.city_production_turns_left_building(o, inf, 0) <= INFIRMARY_TURNS)
+            .max_by_key(|&o| (g.city_yield_rate(o, YieldType::YIELD_PRODUCTION), std::cmp::Reverse(o)))
+    };
+    let best = if !pl.human && pl.cities.iter().any(|&o| g.city_is_governed(o)) {
+        let asked = crate::governor::empire_cities(g, p);
+        let others: Vec<CityId> = pl.cities.iter().copied().filter(|&o| g.city_is_governed(o) && !asked.contains(&o)).collect();
+        site(others).or_else(|| site(asked))
+    } else {
+        site(pl.cities.clone())
+    };
     (best == Some(c)).then_some(inf)
 }

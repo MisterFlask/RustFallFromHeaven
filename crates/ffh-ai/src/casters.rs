@@ -32,8 +32,9 @@ use crate::units::{alive, move_to, skip};
 use crate::view::View;
 
 /// The building city `c` needs to train its civilization's casters (the Mage Guild for adepts),
-/// when no city of ours has it or builds it: in a productive city of ours (half the production or
-/// more of our best city whose civilization has the building) that can build it.
+/// when no city of ours has it or is to build it (`production::building_class_under_way`): in a
+/// productive city of ours (half the production or more of our best city whose civilization has the
+/// building) that can build it.
 pub fn caster_building(g: &Game, c: CityId) -> Option<BuildingType> {
     let d = g.d;
     let p = g.cities[c].owner;
@@ -58,7 +59,7 @@ pub fn caster_building(g: &Game, c: CityId) -> Option<BuildingType> {
     }
     let b = needed?;
     let bc = d.buildings[b].building_class_type?;
-    if pl.cities.iter().any(|&o| g.city_is_has_building_class(o, bc) || g.city_production_building(o).is_some_and(|x| d.buildings[x].building_class_type == Some(bc))) {
+    if pl.cities.iter().any(|&o| g.city_is_has_building_class(o, bc)) || crate::production::building_class_under_way(g, c, bc) {
         return None;
     }
     // A productive city: at least half our best city's production (the best one may be busy).
@@ -181,26 +182,54 @@ pub fn best_sphere(g: &Game, p: PlayerId) -> i32 {
         .unwrap_or(0)
 }
 
+/// The least cities of an empire that keeps a corps.
+const MIN_CITIES: usize = 3;
+
+/// The casters wanted for the wars: `at_war` at war or preparing one, `attackers` our field army.
+fn war_wizards(at_war: bool, attackers: i32) -> i32 {
+    if at_war { 1 + attackers / 10 } else { 0 }
+}
+
+/// Our casters, alive and in training.
+fn corps(g: &Game, p: PlayerId) -> i32 {
+    let pl = &g.players[p];
+    let training: i32 = [UnitAIType::UNITAI_MAGE, UnitAIType::UNITAI_WARWIZARD, UnitAIType::UNITAI_TERRAFORMER]
+        .iter()
+        .map(|&a| pl.ai_num_train_ai_units[a])
+        .sum();
+    pl.units.iter().filter(|&&u| crate::mana::is_caster(g, u)).count() as i32 + training
+}
+
+/// Whether the corps wants one more caster: an empire of [`MIN_CITIES`] or more, fewer casters than
+/// its city mages and war wizards (at most [`MAX_CORPS`]), and mana worth casting with.
+fn short(g: &Game, p: PlayerId, at_war: bool, attackers: i32) -> bool {
+    g.players[p].cities.len() >= MIN_CITIES
+        && corps(g, p) < (mage_quota(g, p) + war_wizards(at_war, attackers)).min(MAX_CORPS)
+        && best_sphere(g, p) >= MIN_SPHERE_VALUE
+}
+
+/// Whether a governor of `p` builds the Mage Guild its casters need ([`caster_building`]): the guild
+/// is worth nothing but the casters it opens, so an AI's only while it wants one. That is while its
+/// corps is short ([`short`]), or at any size for a magic leader (`traits::mage_army`) and the
+/// civilizations with casters of their own (`civs::keeps_casters`). A human's always.
+pub fn wants_guild(g: &Game, p: PlayerId) -> bool {
+    g.players[p].human
+        || crate::traits::mage_army(g, p)
+        || crate::civs::keeps_casters(g, p)
+        || short(g, p, crate::production::war_footing(g, p), crate::production::field_army(g, p))
+}
+
 /// Production: a caster for the corps while it is short (see the module doc), in a
 /// city that can train one, or the Mage Guild where none can. `at_war`: at war or preparing one;
 /// `attackers`: our field army.
 pub fn production(g: &Game, c: CityId, at_war: bool, attackers: i32) -> Option<crate::production::Choice> {
     use crate::production::Choice;
     let p = g.cities[c].owner;
-    if g.players[p].cities.len() < 3 {
+    if !short(g, p, at_war, attackers) {
         return None;
     }
-    let quota = mage_quota(g, p);
-    let war = if at_war { 1 + attackers / 10 } else { 0 };
+    let (quota, war, have) = (mage_quota(g, p), war_wizards(at_war, attackers), corps(g, p));
     let pl = &g.players[p];
-    let training: i32 = [UnitAIType::UNITAI_MAGE, UnitAIType::UNITAI_WARWIZARD, UnitAIType::UNITAI_TERRAFORMER]
-        .iter()
-        .map(|&a| pl.ai_num_train_ai_units[a])
-        .sum();
-    let have = pl.units.iter().filter(|&&u| crate::mana::is_caster(g, u)).count() as i32 + training;
-    if have >= (quota + war).min(MAX_CORPS) || best_sphere(g, p) < MIN_SPHERE_VALUE {
-        return None;
-    }
     if let Some(u) = crate::production::best_unit(g, c, crate::production::Role::Mage).filter(|&u| crate::mana::is_arcane(g.d, u)) {
         let mages = pl.units.iter().filter(|&&o| g.units[o].ai_type == Some(UnitAIType::UNITAI_MAGE) && crate::mana::is_caster(g, o)).count() as i32
             + pl.ai_num_train_ai_units[UnitAIType::UNITAI_MAGE];

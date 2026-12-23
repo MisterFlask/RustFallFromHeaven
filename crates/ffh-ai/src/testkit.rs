@@ -117,6 +117,18 @@ pub(crate) fn tolerant_game(seed: u32, founder: &str) -> (Game, CityId, CityId) 
     (g, home, captured)
 }
 
+/// Ice on all the water of the columns x = 0 and x = 10 of a [`two_landmass_game`] (`ice`), or off it
+/// again: the water round the western landmass and that round the eastern one are cut off from each
+/// other.
+pub(crate) fn cut_sea(g: &mut Game, ice: bool) {
+    let feature = ice.then(|| g.d.t::<FeatureType>("FEATURE_ICE"));
+    for q in g.map.plot_ids().collect::<Vec<_>>() {
+        if g.plot_is_water(q) && matches!(g.map.xy(q).0, 0 | 10) {
+            g.plot_set_feature_type(q, feature);
+        }
+    }
+}
+
 /// [`one_landmass_game`] with the column x = 10 turned to coast: two landmasses, x 2..=9 and
 /// x 11..=17 (y 3..=8), in one sea.
 pub(crate) fn two_landmass_game(seed: u32) -> Game {

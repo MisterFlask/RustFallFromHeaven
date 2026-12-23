@@ -1687,12 +1687,18 @@ odds turn bad, and moves in.
   left at home that a settler has no way to, the settler, the ship that carries it, and the settler
   once ashore still know them (`sites::sites_by_ship`); training settlers does not.
 - **Settling by sea**: a settler with no site it can walk to, while there is one on the coast of
-  another landmass (also one where we have cities), goes to the nearest coastal city it has a way to and boards a transport there (`loadUnit`, its escort too when there is room); production
-  builds the transport (`UNITAI_SETTLER_SEA`; Trireme, Caravel, Galleon...) in that port.
+  another landmass (also one where we have cities), goes to the nearest coastal city it has a way to and boards a transport there (`loadUnit`, its escort too when there is room)
+  that reaches one of the sites (`ship_site`); production
+  builds the transport (`UNITAI_SETTLER_SEA`; Trireme, Caravel, Galleon...) in that port unless there is
+  a ship for that settler (`ship_for_settler`): one in training, or one that takes settlers (not an assault
+  ship, no army aboard; also one out with another settler), can come to the port and reaches a site from
+  there. Where the ship the port would train reaches no site either (`new_ship_serves`), the settler
+  does not wait for one, and none is built.
   The transport floods the sea (25 turns), sails next to the best site it can reach and
   moves the cargo onto it (what C++ `groupAmphibMove` orders); the settler founds on its next
-  turn. An empty transport sails to a port where a settler waits, else waits in port; cargo
-  it has no plan for is unloaded in port.
+  turn. The empty transport that is soonest at the port where a settler waits, of those that take
+  settlers, fetches it, also while an invasion gathers (`fetches_settler`); the others wait in port or go to
+  the assault. Cargo a ship has no plan for, a settler with no site in its reach too, is unloaded in port.
 - **A ship nobody can build**: the settler's wait is its group's `MISSIONAI_LOAD_SETTLER` (as
   in C++; `naval::settler_waiting`, which production, research and empty transports read: a settler
   that only stands in a coastal city calls no ship). While one waits and no port of ours can train a
@@ -1775,8 +1781,9 @@ odds turn bad, and moves in.
     turns, pct the forecast's chance at sailing (docs/CALIBRATION.md).
 
   Switch off (the default; the game as before, checksums equal on seeds 1-3): the force
-  is `need` = defenders x2 + 1, the staging port builds `ceil(need / cargo)` transports and the
-  attackers, the nearest stacks walk to the port and board as they come, and every trip lands on the
+  is `need` = defenders x2 + 1, the staging port builds `ceil(need / cargo)` transports and
+  attackers until `need` are on its landmass, aboard or landed (`staging_army`; the first attacker before
+  the ships when there is none), the nearest stacks walk to the port and board as they come, and every trip lands on the
   plot beside the city already holding the most of our army, so a trickle of landings piles up there
   and strikes when the field rule allows.
 
@@ -1814,6 +1821,8 @@ odds turn bad, and moves in.
   `AI_assaultSeaMove`, which waits in port until the cargo reaches the invasion size and sails
   escorted): a transport with an army aboard waits in port while what the transports there carry,
   with what has already landed next to the target, falls short of the force the target needs;
+  it waits for committed units that have a way to the staging port, and there: loaded in another port,
+  it goes to the staging port first, or sails with what it has if it cannot reach it;
   then the loaded transports in port and our idle warships there sail as one stack and land
   together (the escorts sail with them; back in port, empty, the ships part again). With switch
   `INVASION` the sailing is the forecast's (above). Before, each transport sailed as soon as one
@@ -2759,7 +2768,7 @@ amphibious assault's target), goes home:
   nothing.
 
 The transport's side is `naval::pickup`: the empty transport that reaches the waiting army soonest
-(one per army; before the assault's staging port and a waiting settler) sails for it, waits in
+(one per army; before a waiting settler and the assault's staging port) sails for it, waits in
 that port while the army boards (`stranded::may_wait_overseas` keeps the request alive), then
 carries it home; a ship beside an army of ours stranded on a land plot (`stranded::stranded_at`)
 takes it aboard; a port of ours builds a transport when we have none (`production::decide`,
@@ -2888,7 +2897,7 @@ priorities, and the AI's empire orders.
   holds better, and after it the upgrade asked alone (the fortification demand, "Cities"; why
   `governor_fortify`, which in a city whose garrison is endangered also drops its empire orders, `defender_first`); a building that opens units, by the ladder's own rules
   (`unit_building`: `production::enabler_building` in a safe city of size 2, else
-  `casters::caster_building`, else at war `campaign::siege_building`; such a building is worth
+  `casters::caster_building` while the AI wants a caster, `casters::wants_guild`, else at war `campaign::siege_building`; such a building is worth
   nothing to `building_value`, so until 2026-11-24 no governor chose one); the best building by `building_value` per turn
   of production, up to half again for the role's flavors (`ranked_buildings`); a missionary for a role that weighs religion; the role's process. Never
   a wonder or a palace (those are empire orders). `plan(g, c, n)` is the next `n` buildings in the
@@ -2909,10 +2918,14 @@ priorities, and the AI's empire orders.
   field unit stands in its city when trained and the campaign's movement takes it to the main
   army ("Armies"). A Work Boat is ordered in any governed coastal city that is not in danger, for
   the unimproved resources a boat can sail to from it (`production::sea_resources_unimproved_reachable`).
-  Two more orders go to the most productive governed and safe city that can train the unit when none of
-  the four can (`other_city`): a religion's hero (only a city with the religion trains the Gibbon, only
+  Four more orders go to the most productive governed and safe city that can make the item when none of
+  the four can (`other_city`, `other_wonder`): a religion's hero (only a city with the religion trains the Gibbon, only
   the holy city the Meshabber of Dis or the Mithril Golem; also when of the four only a slower capital
-  can), if it takes at most 60 turns (`CITY_HERO_TURNS`, ad hoc), and a caster for the corps, where the only Mage Guild stands elsewhere.
+  can), if it takes at most 60 turns (`CITY_HERO_TURNS`, ad hoc); the Grigori's Medic, whose Infirmary
+  the governors build outside the four first (`civs::wanted_army_unit`, `grigori::infirmary`: in the four
+  the war's attackers go ahead of it); a caster for the corps, where the only Mage Guild stands elsewhere;
+  and last a wonder (the Great Lighthouse of the only port with a Lighthouse) that scores as
+  `wonder_beside` asks beside the city's best ordinary building.
   Workers come only as empire orders: no governor trains one. A governed city without a defender, or
   whose garrison the threat around it overwhelms, drops its empire orders (their progress kept with
   each item) and its governor chooses again (`yield_to_defense`), which puts the defender first;
@@ -3046,7 +3059,7 @@ turn, to move casters and to promote them:
   against the defender the rules put up, with its collateral damage; Python spells by what their
   Python does (Crush, Pillar of Fire, Destroy Undead, Domination, Heal, Earthquake, Spring, Scorch,
   Vitalize). Our own units hit count double against; hitting a third party rules a spell out (here and
-  in the fallback `casting::ffh_value`; spell damage on a neutral's land declares war, C++
+  in the fallback `casting::ffh_value`, which counts no enemy that resists all the damage; spell damage on a neutral's land declares war, C++
   `doDamage`). At the end of the turn no spell is cast that could start a war we have not planned
   (`casting::unplanned_war`, by the rules' `Game::unit_cast_wars`: Wonder, Steal).
 - **Before an attack** (`campaign::strike`, `military::assault`): every caster within two plots of

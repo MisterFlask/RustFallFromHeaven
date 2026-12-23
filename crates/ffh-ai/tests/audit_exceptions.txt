@@ -365,7 +365,7 @@ reader | civ_table | civs/own.rs | shared_caster | safe | - | the caster of the 
 
 # --- Civilizations, traits, civics, leaders and religions named in the rules' code ---------------
 hard | armageddon.rs | player_sides infernal_player infernals_ever armageddon_summon_hyborem carcosa_rise turn_limit_winners | handled | the ending's sides and Hyborem: ending.rs and victory.rs ask these functions (whether each reader of infernals_ever is right is check 5)
-hard | ffh/events.rs | ev_city_built ev_city_acquired | handled | Infernal cities get the Veil, three citizens and the demonic buildings: civs/infernal.rs
+hard | ffh/events.rs | ev_city_built ev_city_acquired ev_infernal_city_buildings | handled | Infernal cities get the Veil, three citizens and the demonic buildings (an outpost: when raised): civs/infernal.rs
 hard | ffh/events.rs | player_cities_drop_religion | handled | which religions a civilization's cities lose each turn: no missionary goes there (units.rs abroad_city)
 hard | ffh/events.rs | ev_city_do_turn | safe | Infernal, Mercurian and Scorched Host cities lose or gain religions each turn; the AI reads the religions a city has
 hard | ffh/events.rs | ev_city_razed ev_unit_killed | handled | the dead rise as Manes and Angels: civs/infernal.rs and civs/mercurians.rs use the units
