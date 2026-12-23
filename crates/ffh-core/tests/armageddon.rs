@@ -511,6 +511,35 @@ fn hyborem_is_summoned_at_75_if_nobody_summoned_him() {
     assert!(!g.armageddon_began());
 }
 
+/// The Infernal Pact brings the Infernals to the first team that learns it, unless they have ever
+/// been in the game: the Armageddon counter's at 75, or an earlier Pact's.
+#[test]
+fn the_infernal_pact_brings_no_second_infernals() {
+    let d = ffh_data::global();
+    let infernal = d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
+    let ever = |g: &Game| g.player_ids().filter(|&p| g.players[p].ever_alive && g.player_get_civilization_type(p) == Some(infernal)).count();
+    let pact = |g: &mut Game, p: PlayerId| {
+        let team = g.players[p].team;
+        g.team_set_has_tech(team, d.t::<TechType>("TECH_INFERNAL_PACT"), true, Some(p), true, false);
+    };
+    let g = game(&[BANNOR, ELVES], 2);
+
+    let mut first = fork(&g);
+    pact(&mut first, PlayerId(0));
+    assert_eq!(ever(&first), 1, "the first to learn it calls them");
+    pact(&mut first, PlayerId(1));
+    let hyborem = infernals(&first);
+    pact(&mut first, hyborem);
+    assert_eq!(ever(&first), 1);
+
+    let mut late = fork(&g);
+    late.global_counter = (late.global_counter_limit * 75 + 99) / 100;
+    late.armageddon_do_turn();
+    assert_eq!(ever(&late), 1, "summoned by nobody");
+    pact(&mut late, PlayerId(0));
+    assert_eq!(ever(&late), 1, "the first to learn it finds them here already");
+}
+
 #[test]
 fn at_the_turn_limit_without_armageddon_the_elohim_win_or_else_the_highest_score() {
     let mut g = game(&[BANNOR, ELVES, ELOHIM], 2);

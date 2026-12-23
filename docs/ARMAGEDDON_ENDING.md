@@ -49,7 +49,7 @@ each player needs, in place of everyone attacking whoever is ahead.
   they are able, until it reaches 100.
 - **Hyborem** is summoned when the counter reaches 75, if the Infernals have never been in the
   game by then (`infernals_ever`), whatever else is happening (the owner's ruling, 2026-12-06; it
-  was 50). There is no game option without Hyborem and Basium (the owner's ruling, 2026-12-08: it
+  was 50). The Infernal Pact learned after that brings no second Infernals (2026-12-23). There is no game option without Hyborem and Basium (the owner's ruling, 2026-12-08: it
   added nothing).
   **(default)** With no summoner he arrives as he does when summoned, on unowned land as far as
   possible from every capital; on owned land if there is none.

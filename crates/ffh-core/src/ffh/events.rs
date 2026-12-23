@@ -1246,7 +1246,9 @@ impl Game {
                         count += 1;
                     }
                 }
-                if count == 1 {
+                // This game's rule: Hyborem comes once. If the Infernals have ever been in the
+                // game (the Armageddon counter's at 75, a card's), the Pact brings no second.
+                if count == 1 && !self.infernals_ever() {
                     self.ev_infernal_pact(player);
                 }
             }
