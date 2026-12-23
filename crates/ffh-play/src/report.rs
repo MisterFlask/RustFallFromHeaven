@@ -469,15 +469,16 @@ impl Snapshot {
 // Report
 // ---------------------------------------------------------------------------------------------
 
-/// The Armageddon counter values the rules react to: the `iPrereqGlobalCounter` of units,
-/// projects and event triggers, and the FfH Python thresholds (Planar Gate 50, 75, 100).
+/// The Armageddon counter values the rules react to: the `iPrereqGlobalCounter` of units and
+/// projects, the slots of the Armageddon deck, and the FfH Python thresholds (Planar Gate and hell
+/// terrain 50 and 75, Planar Gate 100). The reveal of a card has a message of its own.
 pub fn armageddon_thresholds(d: &GameData) -> Vec<i32> {
     let mut t: Vec<i32> = d
         .units
         .iter()
         .map(|u| u.prereq_global_counter)
         .chain(d.projects.iter().map(|p| p.prereq_global_counter))
-        .chain(d.event_triggers.iter().map(|e| e.prereq_global_counter))
+        .chain(ffh_core::deck::doom::SLOTS)
         .chain([50, 75, 100])
         .filter(|&n| n > 0)
         .collect();
@@ -802,8 +803,12 @@ mod tests {
     #[test]
     fn thresholds_come_from_the_data() {
         let t = armageddon_thresholds(ffh_data::global());
-        for n in [10, 20, 30, 40, 50, 70, 75, 100] {
+        for n in [10, 20, 30, 40, 50, 60, 70, 75, 80, 90, 100] {
             assert!(t.contains(&n), "{t:?}");
+        }
+        // Values of the random events, which are gone (F1739).
+        for n in [2, 5, 15, 25, 35] {
+            assert!(!t.contains(&n), "{t:?}");
         }
         assert!(t.windows(2).all(|w| w[0] < w[1]));
     }

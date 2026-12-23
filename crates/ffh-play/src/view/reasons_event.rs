@@ -3,7 +3,7 @@
 //! (`PythonCanDo`) and the war it would declare. Called from `reasons::event_refusal_text`; bare
 //! sentences (CLAUDE.md, "Rules text and tooltips").
 
-use crate::names::display;
+use crate::names::{display, or_list};
 use crate::view::reasons::{team_name, war_refusal_text};
 use ffh_core::city::turn::CityEventRefusal;
 use ffh_core::ffh::event_unmet::EventUnmet;
@@ -115,15 +115,6 @@ pub fn event_war_text(g: &Game, p: PlayerId, declarer: TeamId, target: TeamId, r
         WarRefusal::TheyAreVassal => "You are a vassal: war is declared on your master.".to_string(),
         WarRefusal::AlwaysPeace => "Always Peace is on in this game.".to_string(),
         WarRefusal::Script => "Refused by the rules' war script.".to_string(),
-    }
-}
-
-/// `A, B or C`.
-fn or_list(items: &[String]) -> String {
-    match items {
-        [] => String::new(),
-        [one] => one.clone(),
-        [rest @ .., last] => format!("{} or {}", rest.join(", "), last),
     }
 }
 

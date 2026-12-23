@@ -102,13 +102,13 @@ pub fn output_per_turn(g: &Game, p: PlayerId) -> i32 {
 }
 
 /// The production `p` needs for each of its units that the rules disband (`abandon`) once `gone`
-/// says its requirement is gone: the units a civic or religion change costs.
+/// says its requirement is gone: the units a civic or religion change costs. Its units on loan
+/// count: they answer to its civics and religion, not the Host's (docs/CRUSADE.md, "Lending").
 pub(crate) fn deserters(g: &Game, p: PlayerId, gone: impl Fn(&UnitInfo) -> bool) -> i64 {
     let mut sum = 0i64;
-    for &u in &g.players[p].units {
-        if !g.units.contains(u) {
-            continue;
-        }
+    let own = g.players[p].units.iter().copied().filter(|&u| g.units.contains(u) && g.units[u].lent.is_none());
+    let on_loan = (0..g.crusades.len()).flat_map(|i| g.crusade_lent_units(i, Some(p)));
+    for u in own.chain(on_loan) {
         let ut = g.units[u].unit_type;
         let info = &g.d.units[ut];
         if info.abandon && gone(info) {
@@ -606,6 +606,27 @@ mod tests {
         g.player_init_city(them, 15, 5, true, true);
         open_relations(&mut g);
         (g, us, them)
+    }
+
+    /// A unit on loan leaves with its lender's religion too: its price does not change with the loan.
+    #[test]
+    fn deserters_on_loan_count() {
+        use ffh_core::crusade::{CrusadeKind, Objective};
+        let (mut g, us, them) = game(26, &[(3, 4)]);
+        let d = g.d;
+        let order = d.t::<ReligionType>("RELIGION_THE_ORDER");
+        let sphener = g.player_init_unit(us, d.t::<UnitType>("UNIT_SPHENER"), 6, 5, None, None);
+        let price = |g: &Game| deserters(g, us, |u| u.state_religion == Some(order));
+        assert!(price(&g) > 0);
+        let (a, b) = (g.players[us].team, g.players[them].team);
+        g.teams[a].at_war[b] = true;
+        g.teams[b].at_war[a] = true;
+        let id = g.crusade_call(CrusadeKind::Direct, b, None, Objective::Term, 30, 5, &[]).expect("the crusade is called");
+        g.crusade_lend(id, us, &[sphener]).expect("lent");
+        assert!(!g.units.contains(sphener), "the Host's now");
+        assert!(price(&g) > 0, "still ours to lose");
+        let host = g.crusade(id).unwrap().host;
+        assert_eq!(deserters(&g, host, |u| u.state_religion == Some(order)), 0, "not the Host's to lose");
     }
 
     const FOUR: [(i32, i32); 4] = [(3, 4), (3, 7), (6, 5), (9, 7)];

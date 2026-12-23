@@ -2986,7 +2986,8 @@ decline / pay / lose-a-unit answer first in many triggers: War Games disbanded t
 Advisor added inflation for good, Clairone's first answer turned down a free Great Artist, the Spider
 Mine's third released a Giant Spider, and every Adaptive leader (Varn, Cardith, Cassiel) became
 Aggressive every 100 turns. About 78 events fire per 300-turn game, about 25 of them with a real
-choice (seeds 1-8).
+choice (seeds 1-8). That count is from before the weighted random events were removed
+(docs/PORTING.md, "No random events"); only the triggers that rules code fires still come up.
 
 `events::value` follows C++ `AI_eventValue` term by term in one unit (gold) instead of the C++ mix
 of gold, hammers x100 and per-turn yields x20: gold, tech progress, free units (great people 600)
@@ -3803,11 +3804,13 @@ Lacuna are history. Their AI now:
   already at war with.
 - **The Cull** (Doviello, `civs/doviello.rs::cull`): with a charge, the plot with the most units
   (4 or more) whose weaker half are all units of the lowest tier the Doviello can build or older,
-  leaving 2 or more in a city; otherwise it waits.
+  leaving 2 or more in a city; otherwise it waits. The ritual is started only when there is such a
+  plot (`world_rituals::civ_gate`).
 - **Upgrade** (Luchuirp, no spell): `world_rituals.rs` starts it only with 4 or more golems
   that fight (the Mud Golem, a worker, does not count; `world_rituals::civ_gate`). The same gate holds Hyborem's Whisper until three Ashen Veil cities
-  qualify, Rally until the Bannor run Crusade, For the Horde while at war with the barbarians, and The
-  Delve until the Khazad own two hills within 10 plots of each other that no tunnel uses.
+  qualify, Rally until the Bannor run Crusade, For the Horde while at war with the barbarians, The
+  Delve until the Khazad own two hills within 10 plots of each other that no tunnel uses, and
+  Wellspring until the Amurites own a plot that can take one.
 - **Wellspring** (Amurites, `civs/amurites.rs::wellspring`; placed by the player with
   `Game::player_place`, no unit needed): with a charge, the valid plot nearest
   the capital, the mana type one more node of which is worth most to them (`mana::node_value`).

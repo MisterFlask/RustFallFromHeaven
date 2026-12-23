@@ -6,10 +6,10 @@
     "TXT_KEY_DOOM_FOUR_HORSEMEN": "The Four Horsemen",
     "TXT_KEY_DOOM_FOUR_HORSEMEN_HELP": "One barbarian unit appears at each threshold. 40: Stephanos. 50: Buboes. 60: Yersinia. 70: Ars Moriendi.",
     "TXT_KEY_DOOM_HELLFIRE": "Hellfire",
-    "TXT_KEY_DOOM_HELLFIRE_HELP": "Each flat land tile without a city, unit, resource, or permanent improvement has a 2% chance to become Hellfire, which destroys any improvement there. A demon Champion of the Infernals (of the barbarians if the Infernals are not in play) appears on each.",
+    "TXT_KEY_DOOM_HELLFIRE_HELP": "Each flat land tile that can have an improvement and has no city, unit, resource, or permanent improvement has a 2% chance to become Hellfire, which destroys any improvement there. A demon Champion of the Infernals (of the barbarians if the Infernals are not in play) appears on each.",
     "TXT_KEY_DOOM_WRATH": "Wrath",
     "TXT_KEY_DOOM_WRATH_HELP": "The Avatar of Wrath appears as a barbarian unit. Each civilization's living land units, except world units, each have a 50% chance to become Enraged. Barbarians and crusade Hosts are not affected.",
     "TXT_KEY_DOOM_APOCALYPSE": "Apocalypse",
-    "TXT_KEY_DOOM_APOCALYPSE_HELP": "Every civilization's cities, except those of Fallow leaders, lose half their population. Each civilization's living units each have a 60% chance to die. Barbarians and crusade Hosts are not affected."
+    "TXT_KEY_DOOM_APOCALYPSE_HELP": "Every civilization's cities, except those of Fallow leaders, lose half their population. Each civilization's living units each have a 61% chance to die. Barbarians and crusade Hosts are not affected."
   }
 }

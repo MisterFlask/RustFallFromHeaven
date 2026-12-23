@@ -721,7 +721,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     owner (before: at once, as a city has any resource under it).
   - The five mana flare events (`EVENTTRIGGER_FLARE_*_NODE`) happen at a plot of the player
     whose mana counts (`plot_can_trigger`), not at a node. Nature's flare can now put New Forest
-    on the mana's own plot, and Fire's can burn it: no node build has cleared it.
+    on the mana's own plot, and Fire's can burn it: no node build has cleared it. (None of them
+    comes up since the random events went: "No random events" below.)
   - Ice (Letum Frigus) is not a sphere with a technology and works as before, through its site.
 
   Save format 80.
@@ -2200,7 +2201,7 @@ that no player chooses):
   Bloodpet. Heal and Healing Salve are still cast there for the ailments they cure.
 - **The winner of a battle spreads its affliction** (2026-12-23). A holder of Plague Carrier, the
   Athame, Diseased or Vile Touch that kills passes Plagued, Diseased or Withered to each living enemy
-  left on its victims' plot with a 50% chance (docs/COMBAT_INVENTORY.md, section 24), as the hints
+  left on its victims' plot with a 51% chance (docs/COMBAT_INVENTORY.md, section 24), as the hints
   and unit texts say. FFH2's test (`canAcquirePromotion`) refused these promotions, which no unit
   can pick, so only a carrier that died infected anyone (its killer). Mary, Yersinia, Ars, the Angel
   of Death, Wraiths, and Diseased Corpses are stronger for it.
@@ -2220,7 +2221,8 @@ that no player chooses):
     Immortal sacrificed on the Demons' Altar came back in the capital, for 46 research or more a turn.
   - *The same unit made again* (a return from death, a change of owner) also counts once among the
     units ever made, so a world unit that then deserts can be trained again; gets back no Recruiter
-    or immortality it has used up, and no second free pick; and keeps its Wounds, as it does through
+    or immortality it has used up, no Hidden Nationality it has given up (Alazkan or the Black Wind
+    after Declare Nationality or Revelation), and no second free pick; and keeps its Wounds, as it does through
     an upgrade.
   - *A mutated unit* that returns from death or changes owner keeps its mutations and rolls no new ones.
   - *A unit that needs a civic or a state religion* (Valin, the high priests, the Royal Guard) leaves
@@ -2299,7 +2301,13 @@ that no player chooses):
     hid it from every enemy, and nobody could win it from The Blade Returns or a fallen bearer.
   - *Ascension* never gives the Godslayer to a crusade's Host.
   - *No improvement comes under a city*: hell leaves the grain there instead of a Snake Pillar (and later a
-    farm), and the Mushrooms and Penguins events choose no city's tile.
+    farm), and the Mushrooms and Penguins events choose no city's tile. Penguins choose no Sea Ice either.
+  - *The Hellfire card* strikes only tiles that can hold a Hellfire: not Sea Ice, where its demon Champion
+    appeared without one, nor an Oasis or a Volcano.
+  - *The lair portal* leads to no impassable tile (a Volcano) and into no city; an enemy's without a
+    unit was captured at once. Nor do the units that rules put on a free tile beside a unit or city appear
+    on an impassable one (`cf_find_clear_plot`: a lair's Dwarves and Lizardmen, the Infernal Grimoire's
+    Balor; `find_clear_plot`: the maker of a den).
   - *A lair's bad results* leave out an affliction the unit has already or is immune to.
   - *An improvement with sight* (Citadel, Tower, Cairn, Mirror of Heaven) moves the sight of the units on it
     at once when it is built or lost. They took off sight they had not put on, and tiles went dark.

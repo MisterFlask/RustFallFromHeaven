@@ -150,7 +150,7 @@ pub fn effects(d: &GameData, r: ReligionType) -> String {
         }
     }
     if !moves.is_empty() {
-        let parts: Vec<String> = moves.iter().map(|(to, from)| format!("{} leaders become {}", from.join(" and "), display(d, *to))).collect();
+        let parts: Vec<String> = moves.iter().map(|(to, from)| format!("{} leaders become {}", names::and_list(from), display(d, *to))).collect();
         line(&mut b, format!("[ICON_BULLET]Adopting it as state religion: {}", parts.join("; ")));
     }
     // C++ `CvPlayer::canSeeReligion`, `CvUnit::canEnterTerritory` (while declaring war),

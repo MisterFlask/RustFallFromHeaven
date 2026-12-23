@@ -131,8 +131,8 @@ fn an_adaptive_option_names_the_traits_it_takes() {
     let insane_trait = trait_of("TRAIT_INSANE");
     let stay: Vec<TraitType> = d.traits.keys().filter(|&t| t != insane_trait && g.players[US].traits[t] && (t == kept || !d.traits[t].selectable)).collect();
     assert!(stay.contains(&trait_of("TRAIT_HORSELORD")) && stay.contains(&kept));
-    let names: Vec<&str> = stay.iter().map(|&t| d.text.name(&d.traits[t].base.description)).collect();
-    assert_eq!(insane, [format!("Lose your traits except Insane, {}; gain 3 random traits", names.join(", "))]);
+    let names: Vec<&str> = std::iter::once(insane_trait).chain(stay).map(|t| d.text.name(&d.traits[t].base.description)).collect();
+    assert_eq!(insane, [format!("Lose your traits except {}; gain 3 random traits", ffh_play::names::and_list(&names))]);
     let before: Vec<TraitType> = d.traits.keys().filter(|&t| g.players[US].traits[t]).collect();
 
     let event = d.t::<EventType>("EVENT_TRAIT_SPIRITUAL");

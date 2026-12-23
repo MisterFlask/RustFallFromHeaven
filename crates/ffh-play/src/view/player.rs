@@ -590,18 +590,9 @@ pub fn war_memory(g: &Game, h: PlayerId, t: TeamId, against: &[TeamId]) -> Optio
     let signed = if n > 0 { format!("+{n}") } else { n.to_string() };
     let mut line = format!("They remember it: attitude toward you {signed} (fades).");
     if !also.is_empty() {
-        line.push_str(&format!(" So do {}.", and_list(&also)));
+        line.push_str(&format!(" So do {}.", crate::names::and_list(&also)));
     }
     Some(line)
-}
-
-/// "A", "A and B", "A, B and C".
-fn and_list(items: &[String]) -> String {
-    match items.len() {
-        0 => String::new(),
-        1 => items[0].clone(),
-        n => format!("{} and {}", items[..n - 1].join(", "), items[n - 1]),
-    }
 }
 
 #[cfg(test)]

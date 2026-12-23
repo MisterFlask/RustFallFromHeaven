@@ -86,11 +86,13 @@ pub fn turn(g: &mut Game, v: &View) {
 /// Reinforced on each golem) only with 4 or more golems that fight (the Mud Golem, a worker, does
 /// not count); Frozen Passage (the Illians') only when
 /// it has a target worth casting at now (`civs::illians::frozen_passage_has_use`), looked for
-/// every [`FROZEN_PASSAGE_EVERY`] turns (staggered by player; on the other turns, no). And the
+/// every [`FROZEN_PASSAGE_EVERY`] turns (staggered by player; on the other turns, no); The Cull
+/// (the Doviello's) only with a plot it would be cast on now (`civs::doviello::cull_plot`). And the
 /// spells whose own requirement can fail for good, when the completed ritual would bring nothing:
 /// Hyborem's Whisper only with the third Ashen Veil city it needs, Rally only under Crusade, For
 /// the Horde only at peace with the barbarians, The Delve only with two hills to join
-/// ([`delve_has_hills`]).
+/// ([`delve_has_hills`]), Wellspring only with a plot that can take one
+/// (`civs::amurites::wellspring_has_plot`).
 pub(crate) fn civ_gate(g: &Game, p: PlayerId, pr: ProjectType) -> bool {
     let d = g.d;
     match d.projects[pr].base.type_.as_str() {
@@ -103,6 +105,8 @@ pub(crate) fn civ_gate(g: &Game, p: PlayerId, pr: ProjectType) -> bool {
         "PROJECT_RITUAL_RALLY" => g.player_is_civic(p, d.t::<CivicType>("CIVIC_CRUSADE")),
         "PROJECT_RITUAL_FOR_THE_HORDE" => !g.at_war(g.players[p].team, g.barbarian_team()),
         "PROJECT_RITUAL_THE_DELVE" => delve_has_hills(g, p),
+        "PROJECT_RITUAL_THE_CULL" => crate::civs::doviello::cull_plot(g, p).is_some(),
+        "PROJECT_RITUAL_WELLSPRING" => crate::civs::amurites::wellspring_has_plot(g, p),
         _ => true,
     }
 }

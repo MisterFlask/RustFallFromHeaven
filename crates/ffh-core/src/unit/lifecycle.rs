@@ -292,6 +292,15 @@ impl Game {
                 self.unit_set_has_promotion(from, race, true);
             }
         }
+        // This game's: what `from` had used up or given up of its type's own promotions, for a unit
+        // made again as the same type (below). Read before `from` loses its Hidden Nationality on a
+        // tile it shares, as at every change of owner: `u` keeps its own then.
+        let same_type = self.units[u].unit_type == self.units[from].unit_type;
+        let used_up: Vec<PromotionType> = d
+            .promotions
+            .keys()
+            .filter(|&p| same_type && info.free_promotions[p] && !self.units[from].has_promotion[p] && crate::unit::fallen::spent_when_used(d, p))
+            .collect();
         if let Some(hidden_nationality) = opt_from_i32::<PromotionType>(d.defines.hidden_nationality_promotion) {
             if self.units[from].has_promotion[hidden_nationality] {
                 let plot = plot.expect("CvUnit::convert: unit is not on the map");
@@ -307,10 +316,9 @@ impl Game {
         }
         // This game's: a unit made again as the same type (a change of owner) is the same unit. It
         // brings no second copy of an item its type starts with and `from` has lost, no such
-        // promotion `from` has used up (`spent_when_used`), no new mutations (a type born mutated,
+        // promotion `from` has used up (`used_up`), no new mutations (a type born mutated,
         // the Freak, has just rolled some), and only the free pick `from` has left; and it counts
         // once among the units ever made. Before the loop below, which takes the items off `from`.
-        let same_type = self.units[u].unit_type == self.units[from].unit_type;
         if same_type {
             let born_mutated = opt_from_i32::<PromotionType>(d.defines.mutated_promotion).is_some_and(|m| info.free_promotions[m]);
             for promotion in d.promotions.keys() {
@@ -319,7 +327,7 @@ impl Game {
                 }
                 let p = &d.promotions[promotion];
                 if p.equipment
-                    || (info.free_promotions[promotion] && crate::unit::fallen::spent_when_used(d, promotion))
+                    || used_up.contains(&promotion)
                     || (born_mutated && p.mutation && !self.unit_given_at_birth(u, promotion))
                 {
                     self.unit_set_has_promotion(u, promotion, false);

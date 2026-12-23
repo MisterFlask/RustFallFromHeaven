@@ -1002,8 +1002,7 @@ impl<'w> Page<'w> {
             let ty = link.split(']').next().unwrap_or("");
             if ty != "literal" {
                 found.sentence = format!("[LINK={ty}]");
-                let page = ty.starts_with("CONCEPT_") && self.w.texts.contains_key(&format!("TXT_KEY_{ty}_PEDIA"));
-                found.add("link", ty.to_string(), page || self.w.types.contains(ty), "no entry of that type".to_string());
+                found.add("link", ty.to_string(), self.w.types.contains(ty), "no entry of that type".to_string());
             }
         }
     }
@@ -1785,6 +1784,14 @@ fn read_as(entry: Entry, field: &'static str, text: &str) -> Vec<(String, bool)>
 
 fn civic(ty: &str) -> Entry {
     ("civics", ty.to_string())
+}
+
+/// The game has no concept pages, so a link to one leads nowhere: neither the texts the entries show
+/// nor the lines the help is generated from may have one.
+#[test]
+fn no_text_links_to_a_concept_page() {
+    let dead: Vec<&String> = world().texts.iter().filter(|(_, text)| text.contains("[LINK=CONCEPT_")).map(|(key, _)| key).collect();
+    assert!(dead.is_empty(), "{dead:?}");
 }
 
 #[test]

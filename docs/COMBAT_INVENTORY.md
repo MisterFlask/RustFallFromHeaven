@@ -900,7 +900,7 @@ that formula: KEEP.
 ## 24. Afflictions spread by combat
 
 **In FFH2.** `PromotionCombatApply`: when the holder wins, every enemy unit on the loser's plot that
-can take it (living, where the affliction requires it) rolls COMBAT_APPLY_CHANCE (50%); when the
+can take it (living, where the affliction requires it) rolls COMBAT_APPLY_CHANCE (50: a 51% chance, `rand(100) <= 50`); when the
 holder loses, its killer rolls. Poison: when a unit with poison typed strength loses, a damaged
 winner rolls against its poison resistance to become Poisoned (-10%, slower healing). Plague Carrier
 is free on Mary and Yersinia, Vile Touch on Angel of Death, Ars and Wraith, Diseased on the Diseased
@@ -914,11 +914,11 @@ enemy that took damage from a poison-typed unit rolls once after the engagement.
 
 | Promotion | XML values | Under engagements |
 |---|---|---|
-| `PROMOTION_ATHAME` | PromotionCombatApply PROMOTION_PLAGUED | REMAP: once per engagement: if it killed, each enemy unit on its victims' plot rolls 50% for PROMOTION_PLAGUED; if it died, its killer rolls |
-| `PROMOTION_DISEASED` | PromotionCombatApply PROMOTION_DISEASED | REMAP: once per engagement: if it killed, each enemy unit on its victims' plot rolls 50% for PROMOTION_DISEASED; if it died, its killer rolls |
+| `PROMOTION_ATHAME` | PromotionCombatApply PROMOTION_PLAGUED | REMAP: once per engagement: if it killed, each enemy unit on its victims' plot rolls 51% for PROMOTION_PLAGUED; if it died, its killer rolls |
+| `PROMOTION_DISEASED` | PromotionCombatApply PROMOTION_DISEASED | REMAP: once per engagement: if it killed, each enemy unit on its victims' plot rolls 51% for PROMOTION_DISEASED; if it died, its killer rolls |
 | `PROMOTION_IMMUNE_DISEASE` | PromotionImmune1 PROMOTION_DISEASED; PromotionImmune2 PROMOTION_PLAGUED | KEEP: never gains Diseased or Plagued |
-| `PROMOTION_PLAGUE_CARRIER` | PromotionCombatApply PROMOTION_PLAGUED | REMAP: once per engagement: if it killed, each enemy unit on its victims' plot rolls 50% for PROMOTION_PLAGUED; if it died, its killer rolls |
-| `PROMOTION_VILE_TOUCH` | PromotionCombatApply PROMOTION_WITHERED | REMAP: once per engagement: if it killed, each enemy unit on its victims' plot rolls 50% for PROMOTION_WITHERED; if it died, its killer rolls |
+| `PROMOTION_PLAGUE_CARRIER` | PromotionCombatApply PROMOTION_PLAGUED | REMAP: once per engagement: if it killed, each enemy unit on its victims' plot rolls 51% for PROMOTION_PLAGUED; if it died, its killer rolls |
+| `PROMOTION_VILE_TOUCH` | PromotionCombatApply PROMOTION_WITHERED | REMAP: once per engagement: if it killed, each enemy unit on its victims' plot rolls 51% for PROMOTION_WITHERED; if it died, its killer rolls |
 
 ## 25. Removed by combat
 

@@ -341,7 +341,7 @@ fn city_contents(g: &Game, c: CityId) -> String {
     }
     let holy: Vec<String> = d.religions.keys().filter(|&r| g.city_is_holy_city(c, r)).map(|r| names::display(d, r).into_owned()).collect();
     if !holy.is_empty() {
-        out.push_str(&format!("[NEWLINE]The holy city of {}.", holy.join(" and ")));
+        out.push_str(&format!("[NEWLINE]The holy city of {}.", names::and_list(&holy)));
     }
     out
 }
@@ -799,7 +799,7 @@ fn scripted_effects(g: &Game, p: PlayerId, callback: &str) -> Vec<String> {
             let stays = |t: TraitType| player.card_traits.contains(&t) || (player.traits[t] && !d.traits[t].selectable);
             let others = d.traits.keys().filter(|&t| t != insane && stays(t));
             let kept: Vec<String> = std::iter::once(insane).chain(others).map(|t| names::display(d, t).into_owned()).collect();
-            vec![format!("Lose your traits except {}; gain 3 random traits", kept.join(", "))]
+            vec![format!("Lose your traits except {}; gain 3 random traits", names::and_list(&kept))]
         }
         _ => {
             let Some(gained) = scripted_trait(d, callback) else { return Vec::new() };

@@ -490,7 +490,8 @@ impl Game {
 
     /// `findClearPlot(pUnit, plot)`: a random plot of the 3x3 square around the unit (or `plot`).
     /// `unit = None` (Python `pUnit == -1`): an empty plot of the same land/water kind as `plot`,
-    /// not a peak or city. With a unit (Python passes -1 as `plot`; `plot` is then unused): a plot
+    /// not impassable (a peak, a Volcano) and not a city. With a unit (Python passes -1 as `plot`;
+    /// `plot` is then unused): a plot
     /// other than the unit's own that it can enter, preferring plots with friendly units (+15 per
     /// unit) and the owner's cities (+50). Each candidate draws a 0..5 roll; ties go to the later
     /// plot. `None` (Python -1) if no plot qualifies.
@@ -506,7 +507,7 @@ impl Game {
                     let Some(loop_plot) = self.map.plot_xy(xx, yy) else { continue };
                     if self.map.plots[loop_plot].units.is_empty()
                         && self.plot_is_water(loop_plot) == water
-                        && !self.plot_is_peak(loop_plot)
+                        && !self.plot_is_impassable(loop_plot)
                         && self.map.plots[loop_plot].plot_city.is_none()
                     {
                         current += 5;

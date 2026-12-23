@@ -340,7 +340,7 @@ pub fn mana_state(v: &Viewer, p: PlotIdx) -> Option<String> {
         missing.push(crate::names::display(d, t).into_owned());
     }
     // (Else obsolete: nothing to wait for that a tech gives.)
-    (!missing.is_empty()).then(|| format!("requires {}", missing.join(" and ")))
+    (!missing.is_empty()).then(|| format!("requires {}", crate::names::and_list(&missing)))
 }
 
 /// `plot {x,y}`: the plot as the human knows it; units and live values only while visible. With

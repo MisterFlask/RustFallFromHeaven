@@ -73,14 +73,13 @@ const ONE_OBJECT: [(&str, Option<&str>); 17] = [
 
 /// Triggers the rules set off themselves, whenever their own cause happens: neither their
 /// preconditions nor "once" is asked of them.
-const RULES_TRIGGERS: [&str; 11] = [
+const RULES_TRIGGERS: [&str; 10] = [
     "EVENTTRIGGER_EXPLORE_LAIR_PORTAL",
     "EVENTTRIGGER_EXPLORE_LAIR_DEPTHS",
     "EVENTTRIGGER_EXPLORE_LAIR_DWARF_VS_LIZARDMEN",
     "EVENTTRIGGER_MAGNADINE_HIRE_UNITS",
     "EVENTTRIGGER_HYBOREMS_WHISPER",
     "EVENTTRIGGER_LETUM_FRIGUS",
-    "EVENTTRIGGER_CITY_SPLIT",
     "EVENTTRIGGER_SAILORS_DIRGE_DEFEATED",
     "EVENTTRIGGER_GODSLAYER",
     "EVENTTRIGGER_TRAIT_INSANE",
@@ -1446,6 +1445,20 @@ mod tests {
 
     fn kinds(list: &[Violation]) -> Vec<&'static str> {
         list.iter().map(|v| v.kind).collect()
+    }
+
+    /// No rule fires City Split, so its firing is judged and not passed over (F1740); a lair's
+    /// portal is the rules' own.
+    #[test]
+    fn a_trigger_no_rule_fires_is_judged() {
+        for (name, judged, skipped) in [("EVENTTRIGGER_CITY_SPLIT", 1, 0), ("EVENTTRIGGER_EXPLORE_LAIR_PORTAL", 0, 1)] {
+            let mut g = game();
+            let mut h = History::new(&g);
+            g.players[PlayerId(0)].triggers_fired.push(g.d.t::<EventTriggerType>(name));
+            h.observe(&g, &[]);
+            let count = |what: &str| h.coverage().get(what).copied().unwrap_or(0);
+            assert_eq!((count("event triggers fired"), count("skipped: triggers the rules set off")), (judged, skipped), "{name}");
+        }
     }
 
     #[test]

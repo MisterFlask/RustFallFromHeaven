@@ -79,21 +79,24 @@ fn lowest_buildable_tier(g: &Game, p: PlayerId) -> Option<i32> {
         .min()
 }
 
-/// The Cull, with its cast pending: the plot with the most of our units (ties: the lower plot) where the
-/// weaker half are all of the lowest tier we can build or older, 4 or more units, and 2 or more
-/// left in a city.
-fn cull(g: &mut Game, p: PlayerId) {
-    const SPELL: &str = "SPELL_THE_CULL";
-    let Some((caster, spell)) = super::world_spell::caster(g, p, SPELL) else { return };
-    let Some(tier) = lowest_buildable_tier(g, p) else { return };
+/// Where we would cast The Cull now: the plot with the most of our units (ties: the lower plot)
+/// where the weaker half are all of the lowest tier we can build or older, 4 or more units, and 2
+/// or more left in a city. Its ritual waits for one too (`world_rituals::civ_gate`).
+pub(crate) fn cull_plot(g: &Game, p: PlayerId) -> Option<PlotIdx> {
     let d = g.d;
+    let mut plots: Vec<PlotIdx> = g.players[p].units.iter().filter(|&&u| g.units.contains(u)).filter_map(|&u| g.unit_plot_opt(u)).collect();
+    plots.sort();
+    plots.dedup();
+    let crowds: Vec<(PlotIdx, Vec<UnitId>)> = plots.into_iter().map(|q| (q, cull_units(g, p, q))).filter(|(_, units)| units.len() >= CULL_MIN_UNITS).collect();
+    if crowds.is_empty() {
+        return None;
+    }
+    let tier = lowest_buildable_tier(g, p)?;
     let mut best: Option<(usize, PlotIdx)> = None;
-    for t in g.unit_spell_targets(caster, spell) {
-        let SpellTarget::Plot(q) = t else { continue };
-        let units = cull_units(g, p, q);
+    for (q, units) in crowds {
         let n = units.len();
         let killed = &units[..n / 2];
-        if n < CULL_MIN_UNITS || killed.iter().any(|&u| d.units[g.units[u].unit_type].tier > tier) {
+        if killed.iter().any(|&u| d.units[g.units[u].unit_type].tier > tier) {
             continue;
         }
         if g.map.plots[q].plot_city.is_some() && n - n / 2 < 2 {
@@ -103,7 +106,46 @@ fn cull(g: &mut Game, p: PlayerId) {
             best = Some((n, q));
         }
     }
-    if let Some((_, q)) = best {
+    best.map(|(_, q)| q)
+}
+
+/// The Cull, with its cast pending, at [`cull_plot`].
+fn cull(g: &mut Game, p: PlayerId) {
+    const SPELL: &str = "SPELL_THE_CULL";
+    if super::world_spell::caster(g, p, SPELL).is_none() {
+        return;
+    }
+    if let Some(q) = cull_plot(g, p) {
         super::world_spell::cast_at(g, p, SPELL, SpellTarget::Plot(q));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The Cull's ritual waits for a plot its spell would be cast on: four Beastmen together, not
+    /// three, nor four units of a higher tier.
+    #[test]
+    fn the_culls_ritual_waits_for_a_crowd_to_cull() {
+        let mut g = crate::testkit::one_landmass_game_with(34, &["CIVILIZATION_DOVIELLO", "CIVILIZATION_BANNOR"]);
+        let d = g.d;
+        let us = PlayerId(0);
+        g.player_found(us, 4, 5);
+        crate::testkit::remove_guards(&mut g);
+        let ritual = d.t::<ProjectType>("PROJECT_RITUAL_THE_CULL");
+        let gate = |g: &Game| crate::world_rituals::civ_gate(g, us, ritual);
+        let put = |g: &mut Game, name: &str, x: i32| g.player_init_unit(us, d.t::<UnitType>(name), x, 5, None, None);
+        for _ in 0..4 {
+            put(&mut g, "UNIT_BATTLEMASTER", 8);
+        }
+        assert!(!gate(&g), "none to spare");
+        for _ in 0..3 {
+            put(&mut g, "UNIT_BEASTMAN", 12);
+        }
+        assert!(!gate(&g), "three");
+        put(&mut g, "UNIT_BEASTMAN", 12);
+        assert!(gate(&g));
+        assert_eq!(cull_plot(&g, us), g.map.plot_xy(12, 5));
     }
 }

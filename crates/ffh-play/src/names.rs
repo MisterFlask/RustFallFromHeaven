@@ -514,6 +514,30 @@ pub fn decode_opt<T: Named>(d: &GameData, j: &Json) -> Result<Option<T>, String>
     }
 }
 
+/// `names` as a sentence lists them, joined by `word`: `A`, `A and B`, `A, B, and C`.
+fn word_list<S: AsRef<str>>(names: &[S], word: &str) -> String {
+    match names {
+        [] => String::new(),
+        [one] => one.as_ref().to_string(),
+        [a, b] => format!("{} {word} {}", a.as_ref(), b.as_ref()),
+        [rest @ .., last] => {
+            let rest: Vec<&str> = rest.iter().map(|s| s.as_ref()).collect();
+            format!("{}, {word} {}", rest.join(", "), last.as_ref())
+        }
+    }
+}
+
+/// `A`, `A and B`, `A, B, and C`: every list a player reads as part of a sentence (a list after a
+/// colon or in brackets, `Buildings: A, B`, stays bare).
+pub fn and_list<S: AsRef<str>>(names: &[S]) -> String {
+    word_list(names, "and")
+}
+
+/// `A`, `A or B`, `A, B, or C`.
+pub fn or_list<S: AsRef<str>>(names: &[S]) -> String {
+    word_list(names, "or")
+}
+
 /// Required type-reference member `key` of an object.
 pub fn field<T: Named>(d: &GameData, obj: &Json, key: &str) -> Result<T, FieldError> {
     decode(d, obj.req_value(key)?).map_err(|e| FieldError::new(key, e))
@@ -621,6 +645,17 @@ pub fn decode_player_vote(j: &Json) -> Result<PlayerVote, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The list of a sentence (the entity audit, F1737).
+    #[test]
+    fn lists_have_the_oxford_comma() {
+        assert_eq!(and_list::<&str>(&[]), "");
+        assert_eq!(and_list(&["A"]), "A");
+        assert_eq!(and_list(&["A", "B"]), "A and B");
+        assert_eq!(and_list(&["A", "B", "C"]), "A, B, and C");
+        assert_eq!(or_list(&["A", "B"]), "A or B");
+        assert_eq!(or_list(&["A".to_string(), "B".to_string(), "C".to_string()]), "A, B, or C");
+    }
 
     #[test]
     fn player_votes() {

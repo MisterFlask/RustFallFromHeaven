@@ -1371,7 +1371,7 @@ fn wiping_out_a_wounded_line_wins() {
 }
 
 /// A carrier that kills passes its affliction to the enemies left on its victim's plot: each living
-/// one rolls COMBAT_APPLY_CHANCE (50%); golems and Immune to Disease never catch it. Every battle:
+/// one rolls COMBAT_APPLY_CHANCE (51%); golems and Immune to Disease never catch it. Every battle:
 /// who may catch it; some seed of eight: one does.
 #[test]
 fn afflictions_spread_to_the_victims_plot() {

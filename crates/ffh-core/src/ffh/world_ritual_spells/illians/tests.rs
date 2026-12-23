@@ -236,6 +236,27 @@ fn sea_ice_yields_nothing_and_takes_no_city_or_improvement() {
     assert_eq!(g.map.plots[q].yields, [0; YieldType::NUM]);
 }
 
+/// The Hellfire card strikes only where a Hellfire can stand: no demon Champion appears on Sea Ice
+/// without one (F1743).
+#[test]
+fn the_hellfire_card_spares_sea_ice() {
+    let mut g = game();
+    let d = g.d;
+    let hellfire = d.t::<ImprovementType>("IMPROVEMENT_HELLFIRE");
+    let water: Vec<PlotIdx> = g.map.plot_ids().filter(|&p| g.plot_is_water(p)).collect();
+    g.plot_freeze_sea_ice(&water);
+    // 2% of the tiles each time: over 60 rounds some land is struck, and ice would be.
+    for _ in 0..60 {
+        crate::ffh::random_events_a::armageddon_effect(&mut g, "doArmageddonHellfire", PlayerId(0));
+    }
+    let struck: Vec<PlotIdx> = g.map.plot_ids().filter(|&p| !g.map.plots[p].units.is_empty()).collect();
+    assert!(!struck.is_empty());
+    for p in struck {
+        assert!(!g.map.plots[p].sea_ice, "{:?}", g.map.xy(p));
+        assert_eq!(g.map.plots[p].improvement_type, Some(hellfire), "{:?}", g.map.xy(p));
+    }
+}
+
 #[test]
 fn a_ship_the_water_froze_under_stays_and_leaves_to_the_water() {
     let mut g = game();

@@ -654,7 +654,7 @@ pub fn offers(v: &Viewer, u: UnitId) -> Result<Json, QueryErr> {
             text.push_str(&format!("{} plots. {} a turn.", o.length, pay_text(o.owner_pay_x100)));
             let passes: Vec<String> = crossed.iter().filter_map(|s| s.get("text").and_then(Json::as_str).map(|t| t.trim_end_matches('.').to_string())).collect();
             if !passes.is_empty() {
-                text.push_str(&format!(" Passes {}.", passes.join(", ")));
+                text.push_str(&format!(" Passes {}.", crate::names::and_list(&passes)));
             }
             let cmd = Command::EstablishRoute { unit: u, city: c, cargo: [None, None] }.to_json();
             crate::jobj! {

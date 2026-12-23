@@ -9,7 +9,7 @@
 
 use ffh_data::*;
 
-use super::{changes_help, color, finish, list_help, req, txt, Arg, COMMERCE_ICONS, NEWLINE, YIELD_ICONS};
+use super::{changes_help, color, finish, grouped_help, list_help, req, txt, Arg, COMMERCE_ICONS, NEWLINE, YIELD_ICONS};
 use crate::names::{self, display};
 
 /// The lowest and the highest value of a number over the world sizes (C++ takes the game's world
@@ -152,12 +152,8 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
     for sb in d.special_buildings.keys().filter(|&sb| special_building_not_required[sb]) {
         line(&mut b, txt(d, "TXT_KEY_CIVIC_BUILD_MISSIONARIES", &[Arg::S(&display(d, sb))]));
     }
-    let mut first = true;
-    for s in d.specialists.keys().filter(|&s| specialist_valid[s]) {
-        let start = format!("{NEWLINE}{}", txt(d, "TXT_KEY_CIVIC_UNLIMTED", &[]));
-        list_help(&mut b, &start, &display(d, s), ", ", first);
-        first = false;
-    }
+    let unlimited: Vec<String> = d.specialists.keys().filter(|&s| specialist_valid[s]).map(|s| display(d, s).into_owned()).collect();
+    list_help(&mut b, &format!("{NEWLINE}{}", txt(d, "TXT_KEY_CIVIC_UNLIMTED", &[])), &unlimited);
     if *great_people_rate_modifier != 0 {
         line(&mut b, txt(d, "TXT_KEY_CIVIC_GREAT_PEOPLE_MOD", &[Arg::N(*great_people_rate_modifier)]));
     }
@@ -208,18 +204,16 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
         line(&mut b, txt(d, "TXT_KEY_CIVIC_WORKER_SPEED", &[Arg::N(*worker_speed_modifier)]));
     }
     if *improvement_upgrade_rate_modifier != 0 {
-        let mut first = true;
+        let mut growing: Vec<String> = Vec::new();
         for imp in d.improvements.keys().filter(|&i| d.improvements[i].improvement_upgrade.is_some()) {
-            let start = format!("{NEWLINE}{}", txt(d, "TXT_KEY_CIVIC_IMPROVEMENT_UPGRADE", &[Arg::N(*improvement_upgrade_rate_modifier)]));
             // (The Town grows into the Enclave, the Kuriotates' alone.)
             let only = d.improvements[imp].improvement_upgrade.and_then(|up| d.improvements[up].prereq_civilization);
-            let name = match only {
+            growing.push(match only {
                 Some(c) => format!("{} ({} only)", display(d, imp), display(d, c)),
                 None => display(d, imp).into_owned(),
-            };
-            list_help(&mut b, &start, &name, ", ", first);
-            first = false;
+            });
         }
+        list_help(&mut b, &format!("{NEWLINE}{}", txt(d, "TXT_KEY_CIVIC_IMPROVEMENT_UPGRADE", &[Arg::N(*improvement_upgrade_rate_modifier)])), &growing);
     }
     if *military_production_modifier != 0 {
         line(&mut b, txt(d, "TXT_KEY_CIVIC_MILITARY_PRODUCTION", &[Arg::N(*military_production_modifier)]));
@@ -300,7 +294,7 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
     }
     if !shared_training.is_empty() {
         let buildings: Vec<_> = shared_training.iter().map(|&class| display(d, class).into_owned()).collect();
-        line(&mut b, format!("[ICON_BULLET]Cities connected to your capital share training for regular troops from the {}.", super::promotion::and_list(&buildings)));
+        line(&mut b, format!("[ICON_BULLET]Cities connected to your capital share training for regular troops from the {}.", crate::names::and_list(&buildings)));
         line(&mut b, "[ICON_BULLET]Both cities need the required resources and must be free of siege and disorder.".to_string());
     }
     // This game's military civic (docs/MUSTER.md, section 5).
@@ -398,15 +392,8 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
     }
     // The improvements' yields, one list per yield and change.
     for y in 0..YieldType::NUM {
-        let mut last = 0;
-        for imp in d.improvements.keys() {
-            let n = improvement_yield_changes[imp][y];
-            if n != 0 {
-                let start = format!("{NEWLINE}{}", txt(d, "TXT_KEY_CIVIC_IMPROVEMENT_YIELD_CHANGE", &[Arg::N(n), Arg::S(YIELD_ICONS[y])]));
-                list_help(&mut b, &start, &display(d, imp), ", ", n != last);
-                last = n;
-            }
-        }
+        let start = |n: i32| format!("{NEWLINE}{}", txt(d, "TXT_KEY_CIVIC_IMPROVEMENT_YIELD_CHANGE", &[Arg::N(n), Arg::S(YIELD_ICONS[y])]));
+        grouped_help(&mut b, &start, d.improvements.keys().map(|imp| (improvement_yield_changes[imp][y], display(d, imp).into_owned())));
     }
     // Without a player C++ names the building class (the same key for health).
     for class in d.building_classes.keys() {
@@ -419,15 +406,8 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
             line(&mut b, txt(d, "TXT_KEY_CIVIC_BUILDING_HAPPINESS", &[Arg::N(n.abs()), Arg::S(healthy(n)), Arg::S(&display(d, class))]));
         }
     }
-    let mut last = 0;
-    for f in d.features.keys() {
-        let n = feature_happiness_changes[f];
-        if n != 0 {
-            let start = format!("{NEWLINE}{}", txt(d, "TXT_KEY_CIVIC_FEATURE_HAPPINESS", &[Arg::N(n.abs()), Arg::S(happy(n))]));
-            list_help(&mut b, &start, &display(d, f), ", ", n != last);
-            last = n;
-        }
-    }
+    let start = |n: i32| format!("{NEWLINE}{}", txt(d, "TXT_KEY_CIVIC_FEATURE_HAPPINESS", &[Arg::N(n.abs()), Arg::S(happy(n))]));
+    grouped_help(&mut b, &start, d.features.keys().map(|f| (feature_happiness_changes[f], display(d, f).into_owned())));
     for h in d.hurries.keys().filter(|&h| hurry[h]) {
         line(&mut b, format!("[ICON_BULLET]{}", display(d, h)));
     }
@@ -490,12 +470,8 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
             ),
         );
     }
-    let mut first = true;
-    for u in d.units.keys().filter(|&u| d.units[u].prereq_civic == Some(c)) {
-        let start = format!("{NEWLINE}{}", txt(d, "TXT_KEY_TECH_CAN_TRAIN", &[]));
-        list_help(&mut b, &start, &color("COLOR_UNIT_TEXT", &display(d, u)), ", ", first);
-        first = false;
-    }
+    let trains: Vec<String> = d.units.keys().filter(|&u| d.units[u].prereq_civic == Some(c)).map(|u| color("COLOR_UNIT_TEXT", &display(d, u))).collect();
+    list_help(&mut b, &format!("{NEWLINE}{}", txt(d, "TXT_KEY_TECH_CAN_TRAIN", &[])), &trains);
     for v in d.vote_sources.keys().filter(|&v| d.vote_sources[v].civic == Some(c)) {
         line(&mut b, format!("[ICON_BULLET]Votes in the {}", color("COLOR_HIGHLIGHT_TEXT", &display(d, v))));
     }

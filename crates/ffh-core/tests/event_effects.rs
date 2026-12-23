@@ -113,6 +113,56 @@ fn the_lair_portal_says_where_the_unit_went() {
     assert!(told(&g).contains(&g.d.text.get("TXT_KEY_MESSAGE_EXPLORE_LAIR_PORTAL")));
 }
 
+/// The portal leads to no Volcano and into no city, even one without a unit (F1748).
+#[test]
+fn the_lair_portal_leads_to_open_land() {
+    let (mut g, _) = world("CIVILIZATION_BANNOR");
+    let d = g.d;
+    let theirs = g.player_init_city(PlayerId(1), 9, 5, true, true);
+    let theirs = g.city_plot(theirs);
+    for u in g.map.plots[theirs].units.clone() {
+        g.unit_kill(u, false, None);
+    }
+    let u = g.player_init_unit(US, d.t::<UnitType>("UNIT_WARRIOR"), 5, 5, None, None);
+    let from = g.unit_plot(u);
+    let open = g.map.plot_xy(2, 2).unwrap();
+    let volcano = d.t::<FeatureType>("FEATURE_VOLCANO");
+    for q in g.map.plot_ids() {
+        if q != open && g.map.plots[q].plot_city.is_none() {
+            g.plot_set_feature_type(q, Some(volcano));
+        }
+    }
+    apply(&mut g, "EVENTTRIGGER_EXPLORE_LAIR_PORTAL", "EVENT_EXPLORE_LAIR_PORTAL_1", None, Some(u));
+    assert_eq!(g.unit_plot(u), open);
+    // Without open land, the only empty land is their city's: the unit stays.
+    g.unit_set_xy(u, 5, 5, false);
+    for q in g.map.plot_ids() {
+        if g.map.plots[q].plot_city.is_none() {
+            g.plot_set_plot_type(q, PlotType::PLOT_PEAK, false);
+        }
+    }
+    apply(&mut g, "EVENTTRIGGER_EXPLORE_LAIR_PORTAL", "EVENT_EXPLORE_LAIR_PORTAL_1", None, Some(u));
+    assert_eq!(g.unit_plot(u), from);
+}
+
+/// What appears beside a unit or a city does not appear on a Volcano (F1748's sibling).
+#[test]
+fn a_clear_plot_is_no_volcano() {
+    let (mut g, _) = world("CIVILIZATION_BANNOR");
+    let volcano = g.d.t::<FeatureType>("FEATURE_VOLCANO");
+    let at = g.map.plot_xy(2, 2).unwrap();
+    for x in 1..=3 {
+        for y in 1..=3 {
+            let q = g.map.plot_xy(x, y).unwrap();
+            g.plot_set_feature_type(q, Some(volcano));
+        }
+    }
+    assert_eq!(g.cf_find_clear_plot(None, at), None);
+    let open = g.map.plot_xy(3, 1).unwrap();
+    g.plot_set_feature_type(open, None);
+    assert_eq!(g.cf_find_clear_plot(None, at), Some(open));
+}
+
 /// A Champion hired with iron weapons in a city that arms it already holds the better weapons
 /// alone (F1177).
 #[test]

@@ -15,7 +15,7 @@
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 
-use ffh_core::ffh::world_ritual_spells::small::{wellspring_choice, wellspring_decode, wellspring_manas};
+use ffh_core::ffh::world_ritual_spells::small::{wellspring_choice, wellspring_decode, wellspring_manas, wellspring_plot_ok};
 use ffh_core::structs::SpellTarget;
 use ffh_data::SpellType;
 
@@ -39,6 +39,12 @@ impl CivPlay for Amurites {
     fn turn(&self, _ai: &Ai, g: &mut Game, v: &mut View) {
         wellspring(g, v.p);
     }
+}
+
+/// Has `p` a plot a Wellspring could be raised on? Its ritual waits for one
+/// (`world_rituals::civ_gate`).
+pub(crate) fn wellspring_has_plot(g: &Game, p: PlayerId) -> bool {
+    g.map.plot_ids().any(|q| wellspring_plot_ok(g, p, q))
 }
 
 /// Wellspring, with its cast pending: the valid plot nearest the capital (ties: the lower plot), with
@@ -73,6 +79,23 @@ mod tests {
 
     use super::*;
     use crate::testkit::one_landmass_game_with;
+
+    /// The Wellspring's ritual waits for a plot of ours that can take one.
+    #[test]
+    fn the_wellsprings_ritual_waits_for_a_bare_plot() {
+        let mut g = one_landmass_game_with(18, &["CIVILIZATION_AMURITES", "CIVILIZATION_BANNOR"]);
+        let us = PlayerId(0);
+        let ritual = g.d.t::<ProjectType>("PROJECT_RITUAL_WELLSPRING");
+        g.player_found(us, 6, 5);
+        assert!(crate::world_rituals::civ_gate(&g, us, ritual));
+        let farm = g.d.t::<ImprovementType>("IMPROVEMENT_FARM");
+        for q in g.map.plot_ids().collect::<Vec<_>>() {
+            if g.map.plots[q].owner == Some(us) && g.map.plots[q].plot_city.is_none() {
+                g.map.plots[q].improvement_type = Some(farm);
+            }
+        }
+        assert!(!crate::world_rituals::civ_gate(&g, us, ritual), "every plot is improved");
+    }
 
     /// Wellspring raises the mana worth most to us, not the first type we lack in the data's order.
     #[test]

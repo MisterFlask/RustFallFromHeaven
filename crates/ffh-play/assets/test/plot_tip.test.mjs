@@ -2,7 +2,7 @@
 // grouped by owner, the owner named only on a plot that is not all yours, the cap).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { unitRows, stackGroups, entryText } from "../app/plot_tip.js";
+import { unitRows, stackGroups, entryText, tileDefense } from "../app/plot_tip.js";
 
 const NAMES = { 1: "Warrior", 2: "Slinger", 3: "Settler", 4: "Archer" };
 const opts = { me: 0, nameOf: (u) => u.name ?? NAMES[u.type], ownerName: (p) => ["Cardith Lorda", "Hannah"][p] };
@@ -68,4 +68,13 @@ test("the plot query's fields are merged over the view's", () => {
   const rows = unitRows([u], new Map([[u.id, { level: 2, force: 30 }]]));
   assert.equal(rows[0].force, 30);
   assert.equal(entryText({ name: "Warrior", n: 1, meta: "level 2" }), "Warrior (level 2)");
+});
+
+test("a tile's defense says that land units get it only against missiles", () => {
+  assert.deepEqual(tileDefense(25), { short: "25% vs. missiles", long: "25% (land units: only against missiles)" });
+  // A Pirate Cove: its ships get it.
+  assert.deepEqual(tileDefense(10, { water: true }), { short: "10%", long: "10% (land units: only against missiles)" });
+  // A city: its guards grow with its defense in every battle.
+  assert.equal(tileDefense(20, { city: true }).long, "20% (land units except city guards: only against missiles)");
+  assert.deepEqual(tileDefense(0), { short: "0%", long: "0%" });
 });

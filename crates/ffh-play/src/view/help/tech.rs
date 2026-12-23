@@ -215,9 +215,7 @@ fn mana_line(d: &GameData, mana: &[BonusType], b: &mut String) {
 /// built.
 fn card_unlocks(d: &GameData, t: TechType, b: &mut String) {
     let mut list = |what: &str, colour: &str, items: Vec<String>| {
-        for (i, item) in items.iter().enumerate() {
-            list_help(b, &format!("{NEWLINE}{what}"), &color(colour, item), ", ", i == 0);
-        }
+        list_help(b, &format!("{NEWLINE}{what}"), &items.iter().map(|x| color(colour, x)).collect::<Vec<_>>());
     };
     list(
         &txt(d, "TXT_KEY_TECH_CAN_TRAIN", &[]),
@@ -240,12 +238,7 @@ fn card_unlocks(d: &GameData, t: TechType, b: &mut String) {
     }
     mana_line(d, &mana_of(d, t), b);
     let mut list = |what: &str, items: Vec<String>| {
-        for (i, item) in items.iter().enumerate() {
-            if i == 0 {
-                b.push_str(NEWLINE);
-            }
-            list_help(b, what, &color("COLOR_HIGHLIGHT_TEXT", item), ", ", i == 0);
-        }
+        list_help(b, &format!("{NEWLINE}{what}"), &items.iter().map(|x| color("COLOR_HIGHLIGHT_TEXT", x)).collect::<Vec<_>>());
     };
     list(&txt(d, "TXT_KEY_MISC_ENABLES", &[]), d.civics.keys().filter(|&x| d.civics[x].tech_prereq == Some(t)).map(|x| names::display(d, x).into_owned()).collect());
     list(&txt(d, "TXT_KEY_TECH_CAN_CREATE", &[]), d.projects.keys().filter(|&x| d.projects[x].tech_prereq == Some(t)).map(|x| names::display(d, x).into_owned()).collect());
@@ -482,14 +475,9 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
     }
 
     // Lists: resources revealed, civics enabled.
-    let mut first = true;
-    for bonus in d.bonuses.keys().filter(|&x| d.bonuses[x].tech_reveal == Some(t)) {
-        if first {
-            b.push_str(NEWLINE);
-        }
-        list_help(&mut b, &txt(d, "TXT_KEY_MISC_REVEALS", &[]), &color("COLOR_HIGHLIGHT_TEXT", &names::display(d, bonus)), ", ", first);
-        first = false;
-    }
+    let start = |key: &str| format!("{NEWLINE}{}", txt(d, key, &[]));
+    let reveals: Vec<String> = d.bonuses.keys().filter(|&x| d.bonuses[x].tech_reveal == Some(t)).map(|x| color("COLOR_HIGHLIGHT_TEXT", &names::display(d, x))).collect();
+    list_help(&mut b, &start("TXT_KEY_MISC_REVEALS"), &reveals);
     let connects = connected_by(d, t);
     if !connects.is_empty() {
         let list: Vec<String> = connects.iter().map(|&x| color("COLOR_HIGHLIGHT_TEXT", &names::display(d, x))).collect();
@@ -507,50 +495,29 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
         .collect();
     if !waiting.is_empty() {
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]Required for {} to count", waiting.join(" and ")));
+        b.push_str(&format!("[ICON_BULLET]Required for {} to count", names::and_list(&waiting)));
     }
     let ours = |c: Option<CivilizationType>| c.is_none() || c == g.player_get_civilization_type(p);
-    let mut first = true;
-    for &civic in &un.civics {
-        if first {
-            b.push_str(NEWLINE);
-        }
-        list_help(&mut b, &txt(d, "TXT_KEY_MISC_ENABLES", &[]), &color("COLOR_HIGHLIGHT_TEXT", &names::display(d, civic)), ", ", first);
-        first = false;
-    }
+    let civics: Vec<String> = un.civics.iter().map(|&x| color("COLOR_HIGHLIGHT_TEXT", &names::display(d, x))).collect();
+    list_help(&mut b, &start("TXT_KEY_MISC_ENABLES"), &civics);
 
     // The units, buildings and projects it allows.
-    for (i, &u) in un.units.iter().enumerate() {
-        list_help(&mut b, &format!("{NEWLINE}{}", txt(d, "TXT_KEY_TECH_CAN_TRAIN", &[])), &color("COLOR_UNIT_TEXT", &names::display(d, u)), ", ", i == 0);
-    }
-    for (i, &bl) in un.buildings.iter().enumerate() {
-        list_help(&mut b, &format!("{NEWLINE}{}", txt(d, "TXT_KEY_TECH_CAN_CONSTRUCT", &[])), &color("COLOR_BUILDING_TEXT", &names::display(d, bl)), ", ", i == 0);
-    }
-    let mut first = true;
+    let units: Vec<String> = un.units.iter().map(|&x| color("COLOR_UNIT_TEXT", &names::display(d, x))).collect();
+    list_help(&mut b, &start("TXT_KEY_TECH_CAN_TRAIN"), &units);
+    let buildings: Vec<String> = un.buildings.iter().map(|&x| color("COLOR_BUILDING_TEXT", &names::display(d, x))).collect();
+    list_help(&mut b, &start("TXT_KEY_TECH_CAN_CONSTRUCT"), &buildings);
+    let mut projects: Vec<String> = Vec::new();
     for pr in civ_projects(g, p) {
         if d.projects[pr].tech_prereq == Some(t) && !g.player_is_production_maxed_project(p, pr) && (known || !g.player_can_create(p, pr, false, true)) {
-            list_help(&mut b, &format!("{NEWLINE}{}", txt(d, "TXT_KEY_TECH_CAN_CREATE", &[])), &color("COLOR_PROJECT_TEXT", &names::display(d, pr)), ", ", first);
-            first = false;
+            projects.push(color("COLOR_PROJECT_TEXT", &names::display(d, pr)));
         }
     }
-    let mut first = true;
-    for pr in d.processes.keys().filter(|&x| d.processes[x].tech_prereq == Some(t)) {
-        if first {
-            b.push_str(NEWLINE);
-        }
-        list_help(&mut b, &txt(d, "TXT_KEY_MISC_CAN_BUILD", &[]), &color("COLOR_HIGHLIGHT_TEXT", &names::display(d, pr)), ", ", first);
-        first = false;
-    }
+    list_help(&mut b, &start("TXT_KEY_TECH_CAN_CREATE"), &projects);
+    let processes: Vec<String> = d.processes.keys().filter(|&x| d.processes[x].tech_prereq == Some(t)).map(|x| color("COLOR_HIGHLIGHT_TEXT", &names::display(d, x))).collect();
+    list_help(&mut b, &start("TXT_KEY_MISC_CAN_BUILD"), &processes);
     // The religions the first to discover it founds.
-    let mut first = true;
-    for &r in &un.religions {
-        if first {
-            b.push_str(NEWLINE);
-        }
-        let item = color("COLOR_HIGHLIGHT_TEXT", &names::display(d, r));
-        list_help(&mut b, &txt(d, "TXT_KEY_MISC_FIRST_DISCOVER_FOUNDS", &[]), &item, ", ", first);
-        first = false;
-    }
+    let founds: Vec<String> = un.religions.iter().map(|&r| color("COLOR_HIGHLIGHT_TEXT", &names::display(d, r))).collect();
+    list_help(&mut b, &start("TXT_KEY_MISC_FIRST_DISCOVER_FOUNDS"), &founds);
     // Founded by another already: the disciple every later learner gets (`ev_tech_acquired`).
     if let Some((_, u)) = religion_tech_gift(d, t).filter(|&(r, _)| !known && g.is_religion_founded(r)) {
         b.push_str(NEWLINE);
@@ -561,47 +528,39 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
         b.push_str(NEWLINE);
         b.push_str("[ICON_BULLET]First to learn it: Hyborem and the Infernals enter the game, with your technologies and at war with your enemies. You may choose to play as them");
     }
-    let mut first = true;
+    let mut incorporates: Vec<String> = Vec::new();
     for c in d.corporations.keys() {
         if (!known && g.is_corporation_founded(c)) || d.corporations[c].tech_prereq != Some(t) || !show_first {
             continue;
         }
-        if first {
-            b.push_str(NEWLINE);
-        }
-        list_help(&mut b, &txt(d, "TXT_KEY_MISC_FIRST_DISCOVER_INCORPORATES", &[]), &color("COLOR_HIGHLIGHT_TEXT", &names::display(d, c)), ", ", first);
-        first = false;
+        incorporates.push(color("COLOR_HIGHLIGHT_TEXT", &names::display(d, c)));
     }
-    let mut first = true;
+    list_help(&mut b, &start("TXT_KEY_MISC_FIRST_DISCOVER_INCORPORATES"), &incorporates);
+    let mut enables: Vec<String> = Vec::new();
     // Only what some unit can choose: the careers replaced most of the old tree.
     for pr in d.promotions.keys().filter(|&x| d.promotions[x].tech_prereq == Some(t) && !promotion_pick_combats(d, x).is_empty()) {
-        if first {
-            b.push_str(NEWLINE);
-        }
-        list_help(&mut b, &txt(d, "TXT_KEY_MISC_ENABLES", &[]), &color("COLOR_HIGHLIGHT_TEXT", &names::display(d, pr)), ", ", first);
-        first = false;
+        enables.push(color("COLOR_HIGHLIGHT_TEXT", &names::display(d, pr)));
     }
+    list_help(&mut b, &start("TXT_KEY_MISC_ENABLES"), &enables);
     // ffh-play's: the spells it allows (FfH2's help leaves them out).
-    let mut first = true;
+    let mut spells: Vec<String> = Vec::new();
     for s in d.spells.keys().filter(|&x| d.spells[x].tech_prereq == Some(t) && ours(d.spells[x].civilization_prereq)) {
-        if first {
-            b.push_str(NEWLINE);
-        }
-        list_help(&mut b, "[ICON_BULLET]Enables spell ", &color("COLOR_HIGHLIGHT_TEXT", &names::display(d, s)), ", ", first);
-        first = false;
+        spells.push(color("COLOR_HIGHLIGHT_TEXT", &names::display(d, s)));
     }
+    list_help(&mut b, &format!("{NEWLINE}[ICON_BULLET]Enables spell "), &spells);
 
     // Include newly researchable successors on the discovery screen.
-    let mut first = true;
+    let mut leads: Vec<String> = Vec::new();
     for o in d.techs.keys() {
         if g.teams[team].has_tech[o] || (!known && g.player_can_research(p, o)) || d.techs[o].disable {
             continue;
         }
         if d.techs[o].prereq_or_techs.contains(&t) || d.techs[o].prereq_and_techs.contains(&t) {
-            list_help(&mut b, &txt(d, "TXT_KEY_MISC_LEADS_TO", &[]), &color("COLOR_TECH_TEXT", &names::display(d, o)), ", ", first);
-            first = false;
+            leads.push(color("COLOR_TECH_TEXT", &names::display(d, o)));
         }
     }
+    // (The text begins with its own line break.)
+    list_help(&mut b, &txt(d, "TXT_KEY_MISC_LEADS_TO", &[]), &leads);
 
     // The XML help.
     let help = names::text(d, &info.base.help);

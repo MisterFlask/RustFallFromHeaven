@@ -34,12 +34,12 @@ use crate::production::Choice;
 use crate::view::View;
 use crate::Ai;
 
-mod amurites;
+pub(crate) mod amurites;
 mod balseraphs;
 mod bannor;
 mod calabim;
 mod clan_of_embers;
-mod doviello;
+pub(crate) mod doviello;
 mod elohim;
 mod grigori;
 mod hippus;

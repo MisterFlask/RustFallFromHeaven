@@ -6,7 +6,7 @@
 
 use std::borrow::Cow;
 
-use crate::names::display;
+use crate::names::{display, or_list};
 use crate::selection;
 use crate::view::help::{the, with_article};
 use ffh_core::game::Game;
@@ -22,15 +22,6 @@ use ffh_data::*;
 /// `1 turn`, `3 turns`.
 fn turns(n: i32) -> String {
     if n == 1 { "1 turn".to_string() } else { format!("{n} turns") }
-}
-
-/// `A, B or C`.
-fn or_list(items: &[String]) -> String {
-    match items {
-        [] => String::new(),
-        [one] => one.clone(),
-        [rest @ .., last] => format!("{} or {}", rest.join(", "), last),
-    }
 }
 
 /// `Gold: 40 of 120.`
@@ -830,8 +821,6 @@ pub(crate) mod tests {
     fn words() {
         assert_eq!(turns(1), "1 turn");
         assert_eq!(turns(3), "3 turns");
-        assert_eq!(or_list(&["A".into()]), "A");
-        assert_eq!(or_list(&["A".into(), "B".into(), "C".into()]), "A, B or C");
         assert_eq!(gold_line(40, 120), "Gold: 40 of 120.");
         assert_eq!(gold_line(-5, 10), "Gold: 0 of 10.");
     }

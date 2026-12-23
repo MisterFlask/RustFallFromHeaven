@@ -503,7 +503,7 @@ fn wellspring_menu_lists_each_mana_type_compactly() {
     // Earth: the staged Earth Elemental's affinity; Fire: no unit of the human's has one.
     let earth = chip(menu_row(&menu, "Earth Mana"), "affinity").expect("the Earth Elemental's affinity");
     let tip: Vec<&str> = arr(&earth, "tip").iter().filter_map(Json::as_str).collect();
-    assert_eq!(tip[0], "Affinity: +10 attack and defense per Earth Mana you own, for Djinn, Dwarven Druid and Earth Elemental.");
+    assert_eq!(tip[0], "Affinity: +10 attack and defense per Earth Mana you own, for Djinn, Dwarven Druid, and Earth Elemental.");
     assert!(tip.contains(&"Yours: Earth Elemental."), "{tip:?}");
     assert!(chip(menu_row(&menu, "Fire Mana"), "affinity").is_none(), "no Fire Elemental");
     // Only the first mana node unlocks a sphere. Duplicates never grant ranks.
@@ -518,6 +518,8 @@ fn wellspring_menu_lists_each_mana_type_compactly() {
     // Elements' (Earth owned meets it already); Fire I's spells.
     let air = chip(menu_row(&menu, "Air Mana"), "buildings").expect("Air allows Tower of the Elements");
     assert_eq!(arr(&air, "tip")[0].as_str(), Some("This node meets the mana requirement of Storm Forge."), "not Tower of the Elements: Earth Mana meets it already: {air:?}");
+    // Said once (the entity audit, F1736).
+    assert!(!arr(&air, "tip").iter().any(|l| l.as_str() == Some("Required by Storm Forge.")), "{air:?}");
     for r in arr(&menu, "rows") {
         if let Some(b) = chip(r, "buildings").filter(|b| b.get("new").and_then(Json::as_bool) == Some(true)) {
             assert_eq!(i_of(r, "owned"), Some(0), "{r:?}");

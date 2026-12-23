@@ -403,6 +403,30 @@ fn a_hero_made_again_does_not_get_back_what_it_used_up() {
     }
 }
 
+/// Hidden Nationality given up (declared, or lost to Revelation) is gone for good: neither a return
+/// from death nor a change of owner gives it back. A hero that still holds it keeps it.
+#[test]
+fn a_hero_made_again_does_not_hide_the_nationality_it_declared() {
+    let (mut g, p, c) = game();
+    let hidden = g.d.t::<PromotionType>("PROMOTION_HIDDEN_NATIONALITY");
+    let (x, y) = (g.cities[c].x, g.cities[c].y);
+    for held in [false, true] {
+        let old = add(&mut g, p, c, "UNIT_ALAZKAN");
+        let t = g.units[old].unit_type;
+        assert!(g.units[old].has_promotion[hidden]);
+        g.unit_set_has_promotion(old, hidden, held);
+        kill_by_harm(&mut g, old);
+        heroes_return(&mut g, p);
+        let back = heroes_of(&g, p, t)[0];
+        assert_eq!(g.units[back].has_promotion[hidden], held, "back from death");
+        let given = g.player_init_unit(PlayerId(1), t, x, y, None, None);
+        g.unit_convert(given, back);
+        assert_eq!(g.units[given].has_promotion[hidden], held, "another owner's");
+        g.unit_do_delayed_death(back);
+        g.unit_kill(given, false, None);
+    }
+}
+
 /// A hero's Wounds stay when it is made again (an upgrade, a loan, another owner).
 #[test]
 fn a_converted_hero_keeps_its_wounds() {

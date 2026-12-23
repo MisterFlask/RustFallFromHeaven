@@ -1205,9 +1205,9 @@ FFH2's events, as cards:
 | Blight | 30 | Unhealthiness in every non-Infernal city, falling by 1 per turn; every civilization's living units take about 25% death damage. |
 | Pestilence | 35+, recurring | Blight for one player at a time. |
 | The Four Horsemen | 40 → 50 → 60 → 70 | Stephanos, Buboes, Yersinia, Ars Moriendi, one per stage, all barbarian. |
-| Hellfire | 80 | Each flat land tile without a city, unit, resource, or permanent improvement: 2% to become Hellfire with a demon Champion, destroying any improvement there. |
+| Hellfire | 80 | Each flat land tile that can have an improvement (not Sea Ice, an Oasis, or a Volcano) and has no city, unit, resource, or permanent improvement: 2% to become Hellfire with a demon Champion, destroying any improvement there. |
 | Wrath | 90 | The Avatar of Wrath appears (barbarian); each civilization's living land units, except world units: 50% each to become Enraged. |
-| Apocalypse | 100 | Half of every city's population (not of Fallow leaders); each civilization's living units: 60% each to die. |
+| Apocalypse | 100 | Half the population of each civilization's cities (not of Fallow leaders); its living units: 61% each to die. |
 
 ### 4.2 Early (10-30)
 
@@ -1421,7 +1421,8 @@ Ships at sea lose 20% HP a turn outside a port. Krakens and Leviathans spawn.
 
 One is drawn for slot 100; each is shown when the counter reaches 95.
 
-**Apocalypse** · FFH2's: half of every city's population; living units each have a 60% chance to die.
+**Apocalypse** · FFH2's: half the population of each civilization's cities (not of Fallow
+leaders); its living units each have a 61% chance to die.
 
 **Agares Unchained** · A new player, the Host of Agares, appears with an army in each of the
 three most culpable civs' lands. When it is destroyed, the counter falls to 50 and the deck
@@ -2456,8 +2457,9 @@ docs/CARDS.md section 5.
 - *Pestilence* (35, recurring): Blight for one civ at a time.
 - *The Four Horsemen* (40 → 50 → 60 → 70): Stephanos, Buboes, Yersinia and Ars Moriendi, one
   per stage, all barbarian.
-- *Hellfire* (80): 2% of the flat land tiles without a city, unit, resource, or permanent
-  improvement become Hellfire, each with a demon; any improvement there is destroyed.
+- *Hellfire* (80): 2% of the flat land tiles that can have an improvement (not Sea Ice, an Oasis,
+  or a Volcano) and have no city, unit, resource, or permanent improvement become Hellfire, each
+  with a demon; any improvement there is destroyed.
 - *Wrath* (90): the Avatar of Wrath appears (barbarian); each civilization's living land
   units, except world units, each have a 50% chance to become Enraged.
 
@@ -2529,7 +2531,8 @@ docs/CARDS.md section 5.
 - *The Black Tide* (80-90, lingering): ships at sea bleed; Krakens and Leviathans spawn.
 
 **Endings (100, one drawn, shown at 95)**
-- *Apocalypse*: half of every city's population; living units each have a 60% chance to die.
+- *Apocalypse*: half the population of each civilization's cities (not of Fallow leaders); its
+  living units each have a 61% chance to die.
 - *Agares Unchained*: the Host of Agares invades the most culpable civs; destroying it resets the
   counter to 50.
 - *The Judgment*: the guilty lose population and the penitent gain it, by culpability.

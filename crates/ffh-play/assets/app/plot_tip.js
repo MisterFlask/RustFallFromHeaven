@@ -26,6 +26,15 @@ export function unitRows(units, known = new Map()) {
   return rows;
 }
 
+/** A tile's defense (hills, forest, a fort) in short and in words. Land units get it only against
+ *  missiles (docs/ENGAGEMENTS.md); ships get it in their battles, so on water the number stands alone.
+ *  A city's guards grow with the city's own part of it in every battle. */
+export function tileDefense(defense, { water = false, city = false } = {}) {
+  const n = `${defense}%`;
+  if (!defense) return { short: n, long: n };
+  return { short: water ? n : `${n} vs. missiles`, long: `${n} (land units${city ? " except city guards" : ""}: only against missiles)` };
+}
+
 /** The parenthesis of a row, without the parentheses: `level L` when L > 1, `H% health` below
  *  100; "" for the normal case. */
 export function rowMeta(row) {

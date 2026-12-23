@@ -13,10 +13,9 @@ use ffh_data::*;
 use crate::json::{FieldError, Json};
 use crate::names;
 
-/// The map types a setup accepts, for error messages: `Fractal, Erebus, ErebusTerra or Marches`.
+/// The map types a setup accepts, for error messages: `Fractal, Erebus, ErebusTerra, or Marches`.
 pub fn map_script_choices() -> String {
-    let (last, rest) = MAP_SCRIPT_NAMES.split_last().expect("map types");
-    format!("{} or {last}", rest.join(", "))
+    names::or_list(&MAP_SCRIPT_NAMES)
 }
 
 /// The new-game screen's settings (design §3). The human plays slot 0 against `opponents` AI

@@ -9,7 +9,7 @@ use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
 
-use crate::names::{display, Named};
+use crate::names::{and_list, display, or_list, Named};
 use crate::view::city_name;
 use crate::view::help::the;
 
@@ -23,16 +23,6 @@ fn class_building(g: &Game, c: CityId, k: BuildingClassType) -> String {
     match g.d.civ_building(g.city_civilization_type(c), k) {
         Some(b) => n(g, b),
         None => n(g, k),
-    }
-}
-
-/// `A`, `A or B`, `A, B, or C` (`word`: `or` / `and`).
-fn name_list(names: &[String], word: &str) -> String {
-    match names {
-        [] => String::new(),
-        [one] => one.clone(),
-        [a, b] => format!("{a} {word} {b}"),
-        [rest @ .., last] => format!("{}, {word} {last}", rest.join(", ")),
     }
 }
 
@@ -149,7 +139,7 @@ fn plot_train_text(g: &Game, c: CityId, unit: UnitType, r: PlotTrainRefusal) -> 
         PlotTrainRefusal::Bonus(b) => format!("Requires {} in this city.", n(g, b)),
         PlotTrainRefusal::AnyBonus => {
             let names: Vec<String> = g.d.units[unit].prereq_or_bonuses.iter().map(|&b| n(g, b)).collect();
-            format!("Requires {} in this city.", names.join(" or "))
+            format!("Requires {} in this city.", or_list(&names))
         }
     }
 }
@@ -183,9 +173,9 @@ pub fn construct_refusal_text(g: &Game, c: CityId, building: BuildingType, r: Co
         ConstructRefusal::OrBonus { have, need } => {
             let names: Vec<String> = g.d.buildings[building].prereq_or_bonuses.iter().flatten().map(|&b| n(g, b)).collect();
             if need > 1 {
-                format!("Requires {need} of {} in this city: {have} of {need}.", name_list(&names, "and"))
+                format!("Requires {need} of {} in this city: {have} of {need}.", and_list(&names))
             } else {
-                format!("Requires {} in this city.", name_list(&names, "or"))
+                format!("Requires {} in this city.", or_list(&names))
             }
         }
         ConstructRefusal::MaxLatitude { have, max } => format!("Latitude: {have}; at most {max}."),
@@ -227,7 +217,7 @@ fn player_construct_text(g: &Game, c: CityId, building: BuildingType, r: PlayerC
         }
         PlayerConstructRefusal::AnyBuildingClasses { have, need } => {
             let names: Vec<String> = g.d.buildings[building].prereq_any_building_classes.iter().map(|&k| class_building(g, c, k)).collect();
-            format!("Requires {need} of {}: {have} of {need}.", name_list(&names, "and"))
+            format!("Requires {need} of {}: {have} of {need}.", and_list(&names))
         }
         PlayerConstructRefusal::Nukes => "Nuclear weapons are off in this game.".to_string(),
         PlayerConstructRefusal::SpecialBuilding(s) => format!("Not enabled yet: {}.", n(g, s)),

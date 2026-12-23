@@ -16,7 +16,7 @@ use ffh_data::*;
 
 use crate::command::{Command, TargetRef};
 use crate::json::Json;
-use crate::names::display;
+use crate::names::{and_list, display, or_list};
 use crate::query::QueryErr;
 use crate::view::Viewer;
 
@@ -191,7 +191,7 @@ pub fn now_line(v: &Viewer, b: BonusType, owned: i32, after: i32) -> Option<Json
     if owned == 0 {
         let p1 = &d.promotions[promos[0]];
         let with: Vec<String> = [p1.prereq_promotion, p1.promotion_prereq_and].into_iter().flatten().map(|q| display(d, q).into_owned()).collect();
-        let who = if with.is_empty() { combat } else { format!("{combat} with {}", and_list(&with, false)) };
+        let who = if with.is_empty() { combat } else { format!("{combat} with {}", and_list(&with)) };
         return Some(crate::jobj! { "text" => format!("First node: {who} can learn {}.", display(d, promos[0])), "warn" => false });
     }
     None
@@ -266,7 +266,9 @@ pub fn chips(v: &Viewer, b: BonusType, owned: i32, after: i32) -> Vec<Json> {
             }
         }
         if !new.is_empty() {
-            tip.insert(0, format!("This node meets the mana requirement of {}.", and_list(&new, false)));
+            // (The first line says the "Required by" of these.)
+            tip.retain(|l| !new.iter().any(|n| *l == required_by(n)));
+            tip.insert(0, format!("This node meets the mana requirement of {}.", and_list(&new)));
         }
         let mut j = chip("buildings", parts.buildings.len().to_string(), tip);
         if let Some(&(bl, ..)) = parts.allows.first() {
@@ -282,6 +284,11 @@ pub fn chips(v: &Viewer, b: BonusType, owned: i32, after: i32) -> Vec<Json> {
         out.push(chip("info", String::new(), all));
     }
     out
+}
+
+/// The line of a building that needs the mana: `Required by Storm Forge.`
+fn required_by(building: &str) -> String {
+    format!("Required by {building}.")
 }
 
 /// A mana's passive lines by kind ([`passive_lines`] is their concatenation, in this order).
@@ -369,14 +376,14 @@ pub fn passive_parts(v: &Viewer, b: BonusType) -> PassiveParts {
         Some(t) => format!(" {} attack and defense", display(d, t)),
         None => " attack and defense".to_string(),
     };
-    let affinity = by_n.iter().map(|(n, who)| format!("Affinity: {n:+}{kind} per {name} you own, for {}.", and_list(who, false))).collect();
+    let affinity = by_n.iter().map(|(n, who)| format!("Affinity: {n:+}{kind} per {name} you own, for {}.", and_list(who))).collect();
     let mut buildings = Vec::new();
     let mut allows = Vec::new();
     let mut speeds = Vec::new();
     for bl in d.buildings.keys().filter(|&bl| ours(bl)) {
         let bi = &d.buildings[bl];
         if bi.prereq_and_bonus == Some(b) {
-            buildings.push(format!("Required by {}.", display(d, bl)));
+            buildings.push(required_by(&display(d, bl)));
             allows.push((bl, Vec::new(), 1));
         }
         if bi.prereq_or_bonuses.contains(&Some(b)) {
@@ -384,10 +391,10 @@ pub fn passive_parts(v: &Viewer, b: BonusType) -> PassiveParts {
             let needed = bi.prereq_or_bonuses_needed;
             if needed > 1 {
                 let all: Vec<String> = bi.prereq_or_bonuses.iter().flatten().map(|&o| display(d, o).into_owned()).collect();
-                buildings.push(format!("Counts toward {} ({needed} of {}).", display(d, bl), and_list(&all, false)));
+                buildings.push(format!("Counts toward {} ({needed} of {}).", display(d, bl), and_list(&all)));
             } else {
                 let names: Vec<String> = others.iter().map(|&o| display(d, o).into_owned()).collect();
-                buildings.push(format!("Allows {} (or {}).", display(d, bl), and_list(&names, true)));
+                buildings.push(format!("Allows {} (or {}).", display(d, bl), or_list(&names)));
             }
             allows.push((bl, others, needed));
         }
@@ -442,7 +449,7 @@ pub fn promotion_json(d: &GameData, b: BonusType, tier: usize, p: PromotionType)
     }
     let ors: Vec<String> = [pi.prereq_or_promotion1, pi.prereq_or_promotion2, pi.promotion_prereq_or3, pi.promotion_prereq_or4].into_iter().flatten().map(|q| display(d, q).into_owned()).collect();
     if !ors.is_empty() {
-        needs.push(and_list(&ors, true));
+        needs.push(or_list(&ors));
     }
     if let Some(m) = pi.bonus_prereq {
         needs.push(display(d, m).into_owned());
@@ -479,7 +486,7 @@ pub fn promotion_json(d: &GameData, b: BonusType, tier: usize, p: PromotionType)
         spells.push(crate::jobj! {
             "spell" => Json::idx(s),
             "name" => name,
-            "needs" => format!("Needs {}.", and_list(&req, false)),
+            "needs" => format!("Needs {}.", and_list(&req)),
             "help" => help,
         });
     }
@@ -488,17 +495,9 @@ pub fn promotion_json(d: &GameData, b: BonusType, tier: usize, p: PromotionType)
         "type" => pi.base.type_.as_str(),
         "name" => display(d, p).into_owned(),
         "tier" => ["I", "II", "III"][tier.min(2)],
-        "needs" => if needs.is_empty() { String::new() } else { format!("Needs {}.", and_list(&needs, false)) },
+        "needs" => if needs.is_empty() { String::new() } else { format!("Needs {}.", and_list(&needs)) },
         "free" => free,
         "spells" => Json::Arr(spells),
-    }
-}
-/// `A`, `A and B`, `A, B and C`.
-fn and_list(items: &[String], or: bool) -> String {
-    match items.len() {
-        0 => String::new(),
-        1 => items[0].clone(),
-        n => format!("{} {} {}", items[..n - 1].join(", "), if or { "or" } else { "and" }, items[n - 1]),
     }
 }
 

@@ -38,12 +38,7 @@ fn only_combats(d: &GameData, p: PromotionType) -> Option<String> {
 /// except those of the combats the promotion leaves out (`Game::unit_cast_add_promotion`).
 fn wide_combats(d: &GameData, p: PromotionType) -> String {
     let left_out: Vec<String> = d.promotions[p].unit_combat.iter_enumerated().filter(|&(_, &x)| !x).map(|(c, _)| display(d, c).into_owned()).collect();
-    let except = match left_out.as_slice() {
-        [] => String::new(),
-        [a] => format!(", except {a}"),
-        [a, b] => format!(", except {a} and {b}"),
-        [rest @ .., last] => format!(", except {}, and {last}", rest.join(", ")),
-    };
+    let except = if left_out.is_empty() { String::new() } else { format!(", except {}", names::and_list(&left_out)) };
     format!("[ICON_BULLET]Only units with a unit combat type gain it{except}")
 }
 
@@ -282,7 +277,7 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
     if let Some(x) = unit_prereq {
         let users: Vec<String> = std::iter::once(*x).chain(taught.iter().copied().filter(|u| u != x)).map(|u| super::with_article(&format!("[LINK=literal]{}[\\LINK]", display(d, u)))).collect();
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]Can only be used by {}.", users.join(" or ")));
+        b.push_str(&format!("[ICON_BULLET]Can only be used by {}.", names::or_list(&users)));
     }
     if let Some(x) = unit_combat_prereq {
         // C++ reuses the unit's key ("by a Naval Units."): a unit combat is plural.
@@ -308,10 +303,8 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
         match links.as_slice() {
             [_] => line(b, d, "TXT_KEY_SPELL_UNIT_PREREQ", &[Arg::S(&names[0])]),
             many => {
-                let (last, rest) = many.split_last().expect("the class's own unit");
-                let comma = if rest.len() > 1 { "," } else { "" };
                 b.push_str(NEWLINE);
-                b.push_str(&format!("[ICON_BULLET]Can only be used by {}{comma} or {last}.", super::with_article(&rest.join(", "))));
+                b.push_str(&format!("[ICON_BULLET]Can only be used by {}.", super::with_article(&names::or_list(many))));
             }
         }
     }
@@ -397,7 +390,7 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
             let with: Vec<String> = promotions.iter().cloned().chain(religion_prereq.map(|r| format!("{} religion", display(d, r)))).map(|x| the(&x)).collect();
             if !with.is_empty() {
                 b.push_str(NEWLINE);
-                b.push_str(&format!("[ICON_BULLET]Can be cast only while you have fewer [LINK=literal]{unit}[\\LINK] units than units with {}", with.join(" and ")));
+                b.push_str(&format!("[ICON_BULLET]Can be cast only while you have fewer [LINK=literal]{unit}[\\LINK] units than units with {}", names::and_list(&with)));
             }
         }
         if *copy_casters_promotions {

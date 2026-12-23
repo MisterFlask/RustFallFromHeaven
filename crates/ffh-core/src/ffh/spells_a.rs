@@ -332,7 +332,7 @@ fn find_clear_plot(g: &mut Game, unit: Option<UnitId>, plot: PlotIdx) -> Option<
             let mut current = 0;
             if num_units(g, pl) == 0
                 && g.plot_is_water(pl) == water
-                && !g.plot_is_peak(pl)
+                && !g.plot_is_impassable(pl)
                 && g.map.plots[pl].plot_city.is_none()
             {
                 current += 5;

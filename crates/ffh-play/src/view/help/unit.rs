@@ -24,19 +24,12 @@
 use ffh_data::*;
 
 use super::{finish, list_help, req, txt, Arg, NEWLINE};
-use crate::names::display;
+use crate::names::{and_list, display, or_list};
 
 /// A line of help: `NEWLINE` and the text of `key`.
 fn add(d: &GameData, b: &mut String, key: &str, args: &[Arg]) {
     b.push_str(NEWLINE);
     b.push_str(&txt(d, key, args));
-}
-
-/// C++ `setListHelp` over a whole list: `start` and the first item, then `sep` and each other one.
-fn list(b: &mut String, start: &str, items: &[String], sep: &str) {
-    for (i, item) in items.iter().enumerate() {
-        list_help(b, start, item, sep, i == 0);
-    }
 }
 
 /// A requirement line: `add` without the warning colour (`super::unwarned`).
@@ -50,14 +43,15 @@ fn requires(d: &GameData, b: &mut String, what: &str) {
     add_req(d, b, "TXT_KEY_UNIT_REQUIRES_STRING", &[Arg::S(what)]);
 }
 
-/// "Requires A or B" / "Requires A and B" (C++ `TXT_KEY_REQUIRES` + `setListHelp`, uncoloured);
-/// nothing for an empty list.
-fn requires_list(d: &GameData, b: &mut String, items: &[String], sep_key: &str) {
-    if items.is_empty() {
+/// "Requires " and `what` (C++ `TXT_KEY_REQUIRES` + `setListHelp`, uncoloured), a list as a
+/// sentence has it ("A or B", "A, B, and C"); nothing for an empty one.
+fn requires_list(d: &GameData, b: &mut String, what: &str) {
+    if what.is_empty() {
         return;
     }
-    let start = format!("{NEWLINE}{}", req(d, "TXT_KEY_REQUIRES", &[]));
-    list(b, &start, items, &txt(d, sep_key, &[]));
+    b.push_str(NEWLINE);
+    b.push_str(&req(d, "TXT_KEY_REQUIRES", &[]));
+    b.push_str(what);
 }
 
 /// A group of the unit card's lines ([`sections`]), in the card's order.
@@ -235,9 +229,7 @@ fn guard_of(d: &GameData, u: UnitType) -> String {
     }
     let mut out = match with.as_slice() {
         [] => String::new(),
-        [one] => format!("a city with {one}"),
-        [a, b] => format!("a city with {a} or {b}"),
-        [rest @ .., last] => format!("a city with {}, or {last}", rest.join(", ")),
+        some => format!("a city with {}", or_list(some)),
     };
     if d.default_guard_unit == Some(u) {
         out = if out.is_empty() { "a city with no Palace or wall building".to_string() } else { format!("{out}, or with no Palace or wall building") };
@@ -624,7 +616,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
     if !target_preference.is_empty() {
         let names: Vec<String> = target_preference.iter().map(|&c| display(d, c).to_string()).collect();
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]In battle: attacks {} first", super::promotion::and_list(&names)));
+        b.push_str(&format!("[ICON_BULLET]In battle: attacks {} first", and_list(&names)));
     }
     // Its damage by pass (`pass_percent`): pass 1, pass 2, pass 3 and later.
     if pass_percent.iter().any(|&p| p != 100) {
@@ -732,15 +724,17 @@ fn build(d: &GameData, u: UnitType) -> Built {
     }
     let start = |key: &str| format!("{NEWLINE}{}", txt(d, key, &[]));
     let religions: Vec<String> = religion_spreads.iter_enumerated().filter(|(_, &n)| n > 0).map(|(r, _)| display(d, r).into_owned()).collect();
-    list(&mut b, &start("TXT_KEY_UNIT_CAN_SPREAD"), &religions, ", ");
+    list_help(&mut b, &start("TXT_KEY_UNIT_CAN_SPREAD"), &religions);
     let corporations: Vec<String> = corporation_spreads.iter_enumerated().filter(|(_, &n)| n > 0).map(|(c, _)| display(d, c).into_owned()).collect();
-    list(&mut b, &start("TXT_KEY_UNIT_CAN_EXPAND"), &corporations, ", ");
+    list_help(&mut b, &start("TXT_KEY_UNIT_CAN_EXPAND"), &corporations);
     let specialists: Vec<String> = great_peoples.iter_enumerated().filter(|(_, &x)| x).map(|(s, _)| display(d, s).into_owned()).collect();
-    list(&mut b, &start("TXT_KEY_UNIT_CAN_JOIN"), &specialists, ", ");
+    if !specialists.is_empty() {
+        b.push_str(&format!("{}{}", start("TXT_KEY_UNIT_CAN_JOIN"), or_list(&specialists)));
+    }
     // (Not an equipment: the wonder it was taken from has used up its world limit, and the item is put
     // back by its Drop spell.)
     let constructs: Vec<String> = d.buildings.keys().filter(|&bl| equipment_promotion.is_none() && (buildings[bl] || force_buildings[bl])).map(|bl| display(d, bl).into_owned()).collect();
-    list(&mut b, &start("TXT_KEY_UNIT_CAN_CONSTRUCT"), &constructs, ", ");
+    list_help(&mut b, &start("TXT_KEY_UNIT_CAN_CONSTRUCT"), &constructs);
     if *cargo_space > 0 {
         add(d, &mut b, "TXT_KEY_UNIT_CARGO_SPACE", &[Arg::N(*cargo_space)]);
         if let Some(su) = special_cargo {
@@ -755,7 +749,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
     // C++ reads `getTerrainPassableTech` with the feature's index here (a slip that would name the
     // wrong tech): the feature's own `getFeaturePassableTech`.
     cannot_enter.extend(feature_impassable.iter_enumerated().filter(|(_, &x)| x).map(|(f, _)| until(&display(d, f), feature_passable_tech[f])));
-    list(&mut b, &format!("{} ", start("TXT_KEY_UNIT_CANNOT_ENTER")), &cannot_enter, ", ");
+    list_help(&mut b, &format!("{} ", start("TXT_KEY_UNIT_CANNOT_ENTER")), &cannot_enter);
     // `unit_can_move_into`: a ship enters them in its own team's borders (the Work Boat, to the Whales).
     if !cannot_enter.is_empty() && *domain_type == Some(DomainType::DOMAIN_SEA) {
         b.push_str(" outside your borders");
@@ -803,7 +797,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
         add(d, &mut b, "TXT_KEY_UNIT_IMPROVE_PLOTS", &[]);
     } else if !my_builds.is_empty() {
         let at = b.len();
-        list(&mut b, &format!("{} ", start("TXT_KEY_UNIT_CAN")), &my_builds, ", ");
+        list_help(&mut b, &format!("{} ", start("TXT_KEY_UNIT_CAN")), &my_builds);
         // The card's form: "Can build: Fishing Boats, ..." (each without its "Build").
         let short: Vec<&str> = my_builds.iter().map(|x| ["Build an ", "Build a ", "Build "].iter().find_map(|p| x.strip_prefix(p)).unwrap_or(x)).collect();
         builds_line = card_line(b[at..].trim_start_matches(NEWLINE)).map(|l| (l, format!("Can build: {}", short.join(", "))));
@@ -981,9 +975,9 @@ fn build(d: &GameData, u: UnitType) -> Built {
         }
     }
     // The classes and unit combats it attacks or defends first, and flanks.
-    let class_list = |of: &IdxVec<UnitClassType, bool>| -> String { d.unit_classes.keys().filter(|&c| of[c]).map(|c| display(d, c).into_owned()).collect::<Vec<_>>().join(", ") };
-    let combat_list = |of: &IdxVec<UnitCombatType, bool>| -> String { d.unit_combats.keys().filter(|&c| of[c]).map(|c| display(d, c).into_owned()).collect::<Vec<_>>().join(", ") };
-    let flanks = d.unit_classes.keys().filter(|&c| flanking_strike_unit_class[c] > 0).map(|c| display(d, c).into_owned()).collect::<Vec<_>>().join(", ");
+    let class_list = |of: &IdxVec<UnitClassType, bool>| -> Vec<String> { d.unit_classes.keys().filter(|&c| of[c]).map(|c| display(d, c).into_owned()).collect() };
+    let combat_list = |of: &IdxVec<UnitCombatType, bool>| -> Vec<String> { d.unit_combats.keys().filter(|&c| of[c]).map(|c| display(d, c).into_owned()).collect() };
+    let flanks: Vec<String> = d.unit_classes.keys().filter(|&c| flanking_strike_unit_class[c] > 0).map(|c| display(d, c).into_owned()).collect();
     for (names, key) in [
         (class_list(target_unit_class), "TXT_KEY_UNIT_TARGETS_UNIT_FIRST"),
         (class_list(defender_unit_class), "TXT_KEY_UNIT_DEFENDS_UNIT_FIRST"),
@@ -992,7 +986,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
         (flanks, "TXT_KEY_UNIT_FLANKING_STRIKES"),
     ] {
         if !names.is_empty() {
-            add(d, &mut b, key, &[Arg::S(&names)]);
+            add(d, &mut b, key, &[Arg::S(&and_list(&names))]);
         }
     }
     let city_damage = d.defines.max_city_defense_damage.max(1);
@@ -1009,7 +1003,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
     }
     mark!(None);
     let promotions: Vec<String> = free_promotions.iter_enumerated().filter(|(_, &x)| x).map(|(p, _)| display(d, p).into_owned()).collect();
-    list(&mut b, &start("TXT_KEY_UNIT_STARTS_WITH"), &promotions, ", ");
+    list_help(&mut b, &start("TXT_KEY_UNIT_STARTS_WITH"), &promotions);
     mark!(production);
     if *extra_cost != 0 {
         add(d, &mut b, "TXT_KEY_UNIT_EXTRA_COST", &[Arg::N(*extra_cost)]);
@@ -1045,7 +1039,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
         }
     }
     for (n, names) in affinities {
-        add(d, &mut b, "TXT_KEY_BONUS_AFFINITY", &[Arg::N(n), Arg::S(&super::promotion::and_list(&names))]);
+        add(d, &mut b, "TXT_KEY_BONUS_AFFINITY", &[Arg::N(n), Arg::S(&and_list(&names))]);
     }
     mark!(requires_sec);
     if *min_level > 0 {
@@ -1228,7 +1222,9 @@ fn build(d: &GameData, u: UnitType) -> Built {
             }
         };
         let upgrades: Vec<String> = upgrades_to.iter().map(|&x| display(d, x).into_owned()).collect();
-        list(&mut b, &format!("{NEWLINE}[ICON_BULLET]{}: ", txt(d, "TXT_KEY_PEDIA_UPGRADES_TO", &[])), &upgrades, ", ");
+        if !upgrades.is_empty() {
+            b.push_str(&format!("{NEWLINE}[ICON_BULLET]{}: {}", txt(d, "TXT_KEY_PEDIA_UPGRADES_TO", &[]), upgrades.join(", ")));
+        }
     }
 
     // ---- setUnitHelp: what it requires (without a city, all of it) ----
@@ -1239,12 +1235,12 @@ fn build(d: &GameData, u: UnitType) -> Built {
     }
     if let Some(su) = special_unit_type {
         let projects: Vec<String> = d.projects.keys().filter(|&p| d.projects[p].everyone_special_unit == Some(*su)).map(|p| display(d, p).into_owned()).collect();
-        requires_list(d, &mut b, &projects, "TXT_KEY_OR");
+        requires_list(d, &mut b, &or_list(&projects));
     }
     if *nuke_range != -1 {
         let mut allow: Vec<String> = d.projects.keys().filter(|&p| d.projects[p].allows_nukes).map(|p| display(d, p).into_owned()).collect();
         allow.extend(d.buildings.keys().filter(|&bl| d.buildings[bl].allows_nukes).map(|bl| display(d, bl).into_owned()));
-        requires_list(d, &mut b, &allow, "TXT_KEY_OR");
+        requires_list(d, &mut b, &or_list(&allow));
     }
     if let Some(bl) = prereq_building {
         requires(d, &mut b, &display(d, *bl));
@@ -1287,12 +1283,12 @@ fn build(d: &GameData, u: UnitType) -> Built {
         requires(d, &mut b, &display(d, *t));
     }
     let techs: Vec<String> = prereq_and_techs.iter().map(|&t| display(d, t).into_owned()).collect();
-    requires_list(d, &mut b, &techs, "TXT_KEY_AND");
+    requires_list(d, &mut b, &and_list(&techs));
     if let Some(bonus) = prereq_and_bonus {
         requires(d, &mut b, &display(d, *bonus));
     }
     let bonuses: Vec<String> = prereq_or_bonuses.iter().map(|&x| display(d, x).into_owned()).collect();
-    requires_list(d, &mut b, &bonuses, "TXT_KEY_OR");
+    requires_list(d, &mut b, &or_list(&bonuses));
 
     // ffh-play's: where its city must be (CvPlot::canTrain), as the building help says it. A unit
     // nobody trains (a summoned ship) needs no city.
@@ -1399,7 +1395,7 @@ mod tests {
             ],
         );
         let settler = help("UNIT_SETTLER");
-        has(&settler, &["[ICON_BULLET]Can Found a [LINK=CONCEPT_CITIES]New City[\\LINK]", "production speed for"]);
+        has(&settler, &["[ICON_BULLET]Can Found a New City", "production speed for"]);
     }
 
     /// The battle lines say this game's rules: a bombard wounds the guards and soldiers, a type's

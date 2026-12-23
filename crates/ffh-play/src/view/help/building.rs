@@ -25,8 +25,8 @@
 
 use ffh_data::*;
 
-use super::{changes_help, color, finish, free_promotion_combats, list_help, req, txt, Arg, COMMERCE_ICONS, NEWLINE, YIELD_ICONS};
-use crate::names::{self, display};
+use super::{changes_help, color, finish, free_promotion_combats, grouped_help, list_help, req, txt, Arg, COMMERCE_ICONS, NEWLINE, YIELD_ICONS};
+use crate::names::{self, and_list, display, or_list};
 
 /// A name in the highlight colour: requirements, and religions and corporations where C++ writes
 /// their icon (the page has no markup for those icons).
@@ -36,16 +36,6 @@ fn highlight(name: &str) -> String {
 
 /// C++ writes a resource's icon (`getChar()`) in brackets after its name ("Provides 1 Mithril
 /// (icon)"); the page has no markup for it, so it is filled in empty and the brackets go.
-/// `A and B`, `A, B, and C`.
-fn and_names(names: &[String]) -> String {
-    match names {
-        [] => String::new(),
-        [one] => one.clone(),
-        [a, b] => format!("{a} and {b}"),
-        [rest @ .., last] => format!("{}, and {last}", rest.join(", ")),
-    }
-}
-
 fn without_icon(t: String) -> String {
     t.replace("[SPACE]()", "").replace(" ()", "")
 }
@@ -884,52 +874,17 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     }
 
     // Lists grouped by their number (C++ `setListHelp`: a new line when the number changes).
-    let mut last = 0;
-    for i in d.improvements.keys() {
-        let n = improvement_free_specialist[i];
-        if n > 0 {
-            let start = txt(d, "TXT_KEY_BUILDING_IMPROVEMENT_FREE_SPECIALISTS", &[Arg::N(n)]);
-            list_help(&mut h, &format!("{NEWLINE}{start}"), &display(d, i), ", ", n != last);
-            last = n;
-        }
-    }
-    let from = |n: i32, icon: &str| txt(d, "TXT_KEY_BUILDING_HEALTH_HAPPINESS_CHANGE", &[Arg::N(n.abs()), Arg::S(icon)]);
-    let with = |n: i32, icon: &str| txt(d, "TXT_KEY_BUILDING_CIVIC_HEALTH_HAPPINESS_CHANGE", &[Arg::N(n.abs()), Arg::S(icon)]);
-    let mut last = 0;
-    for x in d.bonuses.keys() {
-        let n = bonus_health_changes[x];
-        if n != 0 {
-            list_help(&mut h, &format!("{NEWLINE}{}", from(n, health_icon(n))), &display(d, x), ", ", n != last);
-            last = n;
-        }
-    }
+    let per = |n: i32| format!("{NEWLINE}{}", txt(d, "TXT_KEY_BUILDING_IMPROVEMENT_FREE_SPECIALISTS", &[Arg::N(n)]));
+    grouped_help(&mut h, &per, d.improvements.keys().map(|i| (improvement_free_specialist[i].max(0), display(d, i).into_owned())));
+    let from = |n: i32, icon: &str| format!("{NEWLINE}{}", txt(d, "TXT_KEY_BUILDING_HEALTH_HAPPINESS_CHANGE", &[Arg::N(n.abs()), Arg::S(icon)]));
+    let with = |n: i32, icon: &str| format!("{NEWLINE}{}", txt(d, "TXT_KEY_BUILDING_CIVIC_HEALTH_HAPPINESS_CHANGE", &[Arg::N(n.abs()), Arg::S(icon)]));
+    grouped_help(&mut h, &|n| from(n, health_icon(n)), d.bonuses.keys().map(|x| (bonus_health_changes[x], display(d, x).into_owned())));
     if let Some(c) = class {
-        let mut last = 0;
-        for civic in d.civics.keys() {
-            let n = d.civics[civic].building_health_changes[c];
-            if n != 0 {
-                list_help(&mut h, &format!("{NEWLINE}{}", with(n, health_icon(n))), &display(d, civic), ", ", n != last);
-                last = n;
-            }
-        }
+        grouped_help(&mut h, &|n| with(n, health_icon(n)), d.civics.keys().map(|x| (d.civics[x].building_health_changes[c], display(d, x).into_owned())));
     }
-    let mut last = 0;
-    for x in d.bonuses.keys() {
-        let n = bonus_happiness_changes[x];
-        if n != 0 {
-            list_help(&mut h, &format!("{NEWLINE}{}", from(n, happy_icon(n))), &display(d, x), ", ", n != last);
-            last = n;
-        }
-    }
+    grouped_help(&mut h, &|n| from(n, happy_icon(n)), d.bonuses.keys().map(|x| (bonus_happiness_changes[x], display(d, x).into_owned())));
     if let Some(c) = class {
-        let mut last = 0;
-        for civic in d.civics.keys() {
-            let n = d.civics[civic].building_happiness_changes[c];
-            if n != 0 {
-                list_help(&mut h, &format!("{NEWLINE}{}", with(n, happy_icon(n))), &display(d, civic), ", ", n != last);
-                last = n;
-            }
-        }
+        grouped_help(&mut h, &|n| with(n, happy_icon(n)), d.civics.keys().map(|x| (d.civics[x].building_happiness_changes[c], display(d, x).into_owned())));
     }
     for uc in d.unit_combats.keys() {
         let n = unit_combat_free_experience[uc];
@@ -952,36 +907,24 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
 
     // The units that need it (FfH: the civilization's unit of each class; the building or its
     // class), and those that can build it.
-    let to_train = format!("{NEWLINE}{}", txt(d, "TXT_KEY_BUILDING_REQUIRED_TO_TRAIN", &[]));
-    let mut first = true;
+    let mut trains: Vec<String> = Vec::new();
     for uc in d.unit_classes.keys() {
         let Some(u) = civ_unit(uc) else { continue };
         let unit = &d.units[u];
         // (Never one no city trains: `player_train_refusal`, a cost of -1.)
         if unit.production_cost != -1 && (unit.prereq_building == Some(b) || (class.is_some() && unit.prereq_building_class == class)) {
-            list_help(&mut h, &to_train, &color("COLOR_UNIT_TEXT", &display(d, u)), ", ", first);
-            first = false;
+            trains.push(color("COLOR_UNIT_TEXT", &display(d, u)));
         }
     }
-    let built_by = format!("{NEWLINE}{}", txt(d, "TXT_KEY_UNIT_REQUIRED_TO_BUILD", &[]));
-    let mut first = true;
+    list_help(&mut h, &format!("{NEWLINE}{}", txt(d, "TXT_KEY_BUILDING_REQUIRED_TO_TRAIN", &[])), &trains);
     // (Not the item a wonder is carried as: the wonder's world limit is used up when it exists.)
     let builds = |u: UnitType| d.units[u].equipment_promotion.is_none() && (d.units[u].buildings[b] || d.units[u].force_buildings[b]);
-    for u in d.units.keys().filter(|&u| builds(u)) {
-        list_help(&mut h, &built_by, &color("COLOR_UNIT_TEXT", &display(d, u)), ", ", first);
-        first = false;
-    }
-    let mut last = 0;
-    for c in d.building_classes.keys() {
-        let n = building_happiness_changes[c];
-        // C++ slip fixed: for a civilization without a building of the class it lists an empty
-        // name.
-        if n != 0 && (owner.is_none() || civ_building(c).is_some()) {
-            let start = txt(d, "TXT_KEY_BUILDING_HAPPINESS_CHANGE", &[Arg::N(n.abs()), Arg::S(happy_icon(n))]);
-            list_help(&mut h, &format!("{NEWLINE}{start}"), &display(d, c), ", ", n != last);
-            last = n;
-        }
-    }
+    let built_by: Vec<String> = d.units.keys().filter(|&u| builds(u)).map(|u| color("COLOR_UNIT_TEXT", &display(d, u))).collect();
+    list_help(&mut h, &format!("{NEWLINE}{}", txt(d, "TXT_KEY_UNIT_REQUIRED_TO_BUILD", &[])), &built_by);
+    // C++ slip fixed: for a civilization without a building of the class it lists an empty name.
+    let glad = d.building_classes.keys().filter(|&c| owner.is_none() || civ_building(c).is_some());
+    let start = |n: i32| format!("{NEWLINE}{}", txt(d, "TXT_KEY_BUILDING_HAPPINESS_CHANGE", &[Arg::N(n.abs()), Arg::S(happy_icon(n))]));
+    grouped_help(&mut h, &start, glad.map(|c| (building_happiness_changes[c], display(d, c).into_owned())));
     if let Some(x) = *power_bonus {
         add(&mut h, "TXT_KEY_BUILDING_PROVIDES_POWER_WITH", &[Arg::S(&display(d, x))]);
         if *dirty_power && dirty != 0 {
@@ -990,14 +933,13 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     }
     // The buildings that need it in their city (the civilization's building of each class).
     if let Some(c) = class {
-        let to_build = format!("{NEWLINE}{}", txt(d, "TXT_KEY_BUILDING_REQUIRED_TO_BUILD", &[]));
-        let mut first = true;
+        let mut needed_for: Vec<String> = Vec::new();
         for other in d.building_classes.keys().filter_map(civ_building) {
             if d.buildings[other].building_class_needed_in_city[c] {
-                list_help(&mut h, &to_build, &color("COLOR_BUILDING_TEXT", &display(d, other)), ", ", first);
-                first = false;
+                needed_for.push(color("COLOR_BUILDING_TEXT", &display(d, other)));
             }
         }
+        list_help(&mut h, &format!("{NEWLINE}{}", txt(d, "TXT_KEY_BUILDING_REQUIRED_TO_BUILD", &[])), &needed_for);
     }
 
     // The Civilopedia's: the traits that build it faster or make it happier, the great person it
@@ -1037,17 +979,14 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
 
     // C++ `buildBuildingRequiresString`, which with no city writes every requirement.
     let requires = format!("{NEWLINE}{}", req(d, "TXT_KEY_REQUIRES", &[]));
-    let and = txt(d, "TXT_KEY_AND", &[]);
-    let or = txt(d, "TXT_KEY_OR", &[]);
     if let Some(r) = *holy_city {
         // FFH2's religion names have no article ("Order"): "in the Order Holy City".
         add_req(&mut h, "TXT_KEY_ACTION_ONLY_HOLY_CONSTRUCT", &[Arg::S(&highlight(&display(d, r)))]);
     }
     if let Some(sb) = *special_building_type {
-        let mut first = true;
-        for p in d.projects.keys().filter(|&p| d.projects[p].everyone_special_building == Some(sb)) {
-            list_help(&mut h, &requires, &highlight(&display(d, p)), &or, first);
-            first = false;
+        let projects: Vec<String> = d.projects.keys().filter(|&p| d.projects[p].everyone_special_building == Some(sb)).map(|p| highlight(&display(d, p))).collect();
+        if !projects.is_empty() {
+            h.push_str(&format!("{requires}{}", or_list(&projects)));
         }
         if let Some(t) = d.special_buildings[sb].tech_prereq_anyone {
             add_req(
@@ -1082,14 +1021,14 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
                 .map(|&civ| display(d, civ).into_owned())
                 .collect();
             if owner.is_none() && !without.is_empty() {
-                h.push_str(&format!(" (except {})", and_names(&without)));
+                h.push_str(&format!(" (except {})", and_list(&without)));
             }
         }
     }
     // ffh-play's: some of a list of classes (the Tower of Mastery: two of the four lesser towers).
     if *prereq_any_building_classes_needed > 0 {
         let names: Vec<String> = prereq_any_building_classes.iter().map(|&c| highlight(&civ_building(c).map_or_else(|| display(d, c), |x| display(d, x)))).collect();
-        h.push_str(&format!("{requires}{} of {}", prereq_any_building_classes_needed, and_names(&names)));
+        h.push_str(&format!("{requires}{} of {}", prereq_any_building_classes_needed, and_list(&names)));
     }
     if *is_state_religion {
         add_req(&mut h, "TXT_KEY_REQUIRES_STATE_RELIGION", &[]);
@@ -1151,11 +1090,8 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     if let Some(t) = (*prereq_and_tech).filter(|&t| ffh_core::deck::wonder_building(d, t) != Some(b)) {
         add_req(&mut h, "TXT_KEY_BUILDING_REQUIRES_STRING", &[Arg::S(&highlight(&display(d, t)))]);
     }
-    let mut first = true;
-    for &t in prereq_and_techs.iter().flatten() {
-        list_help(&mut h, &requires, &highlight(&display(d, t)), &and, first);
-        first = false;
-    }
+    let techs: Vec<String> = prereq_and_techs.iter().flatten().map(|&t| highlight(&display(d, t))).collect();
+    list_help(&mut h, &requires, &techs);
     if let Some(x) = *prereq_and_bonus {
         add_req(&mut h, "TXT_KEY_UNIT_REQUIRES_STRING", &[Arg::S(&highlight(&display(d, x)))]);
     }
@@ -1164,24 +1100,18 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     let mut bonuses = String::new();
     let names: Vec<String> = prereq_or_bonuses.iter().flatten().map(|&x| highlight(&display(d, x))).collect();
     if *prereq_or_bonuses_needed > 1 && !names.is_empty() {
-        bonuses.push_str(&format!("{requires}{} of {}", prereq_or_bonuses_needed, and_names(&names)));
-    } else {
-        match names.as_slice() {
-            [] => {}
-            [one] => bonuses.push_str(&format!("{requires}{one}")),
-            [a, b] => bonuses.push_str(&format!("{requires}{a}{or}{b}")),
-            [rest @ .., last] => bonuses.push_str(&format!("{requires}{},{or}{last}", rest.join(", "))),
-        }
+        bonuses.push_str(&format!("{requires}{} of {}", prereq_or_bonuses_needed, and_list(&names)));
+    } else if !names.is_empty() {
+        bonuses.push_str(&format!("{requires}{}", or_list(&names)));
     }
     if let Some(t) = *prereq_trait {
         add_req(&mut h, "TXT_KEY_UNIT_REQUIRES_STRING", &[Arg::S(&highlight(&display(d, t)))]);
     }
     h.push_str(&bonuses);
     if let Some(c) = *founds_corporation {
-        let mut first = true;
-        for &x in &d.corporations[c].prereq_bonus {
-            list_help(&mut h, &requires, &highlight(&display(d, x)), &or, first);
-            first = false;
+        let any: Vec<String> = d.corporations[c].prereq_bonus.iter().map(|&x| highlight(&display(d, x))).collect();
+        if !any.is_empty() {
+            h.push_str(&format!("{requires}{}", or_list(&any)));
         }
     }
 
@@ -1258,7 +1188,7 @@ mod tests {
     fn known_buildings_say_what_they_do_and_require() {
         // buildings.jsonc: iFoodKept 20; +1 health with Corn, Rice and Wheat; Expansive
         // leaders build it at double speed; PrereqTech Agriculture.
-        says("BUILDING_GRANARY", &["Stores 20% of [ICON_FOOD] after Growth", "+1[ICON_HEALTHY] from Corn, Rice, Wheat", "Double production speed for Expansive leaders", "Requires Agriculture"]);
+        says("BUILDING_GRANARY", &["Stores 20% of [ICON_FOOD] after Growth", "+1[ICON_HEALTHY] from Corn, Rice, and Wheat", "Double production speed for Expansive leaders", "Requires Agriculture"]);
         // iDefense 10, Defender leaders at double speed, no tech.
         let palisade = says("BUILDING_PALISADE", &["+10% city defence", "Double production speed for Defender leaders"]);
         assert!(!palisade.contains("Requires"), "{palisade}");

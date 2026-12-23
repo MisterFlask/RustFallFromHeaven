@@ -25,7 +25,7 @@ import { choosePlacement } from "./place.js";
 import { withCalc, calcTip } from "./calc.js";
 import { remindersNode } from "./keywords.js";
 import { forceLabel, stackForce, viewForces, THREAT_RANGE } from "./stacks.js";
-import { unitRows, stackGroups } from "./plot_tip.js";
+import { unitRows, stackGroups, tileDefense } from "./plot_tip.js";
 import { raidTone } from "./raids.js";
 import { guardTipText } from "./guard_view.js";
 import { openEstablish, openRefit } from "./trade.js";
@@ -1116,16 +1116,18 @@ function showTip() {
   // plot panel and on the Explore Lair action).
   if (p && p.x === x && p.y === y && p.explore) lines.push(h("div.tip-explore", markup(exploreShort(p.explore, dname))));
   if (p && p.x === x && p.y === y && p.yields) {
+    const defense = tileDefense(p.defense, { water: pt === "PLOT_OCEAN", city: !!p.city });
+    const words = `Yields ${p.yields[0]} food, ${p.yields[1]} production, ${p.yields[2]} commerce · defense ${defense.long} · move cost ${p.move_cost}`;
     lines.push(
       look.art || isoSkin()
         ? h(
             "div.tip-yields",
             p.yields.map((v, j) => h("span.yield-n", { title: dname("YieldType", j) }, uiIcon("yield", j, 8), String(v))),
-            h("span.yield-n", uiIcon("icon", "defense", 8), `${p.defense}%`),
+            h("span.yield-n", uiIcon("icon", "defense", 8), defense.short),
             h("span.yield-n", uiIcon("icon", "moves", 8), String(p.move_cost)),
-            h("span.sr", `Yields ${p.yields[0]} food, ${p.yields[1]} production, ${p.yields[2]} commerce · defence ${p.defense}% · move cost ${p.move_cost}`),
+            h("span.sr", words),
           )
-        : h("div", `Yields ${p.yields[0]} food, ${p.yields[1]} production, ${p.yields[2]} commerce · defence ${p.defense}% · move cost ${p.move_cost}`),
+        : h("div", words),
     );
   }
   const city = cityAt(x, y);
@@ -2703,7 +2705,7 @@ async function renderPlotInfo(x, y, selUnits = S.sel?.units ?? null) {
     ["Owner", p.owner !== null ? playerName(p.owner) : null],
     ["City", p.city ? `${p.city.name} (${playerName(p.city.owner)})` : null],
     ["Yields", p.yields ? `${p.yields[0]} / ${p.yields[1]} / ${p.yields[2]}` : null],
-    ["Defense", p.defense !== undefined ? `${p.defense}%` : null],
+    ["Defense", p.defense !== undefined ? tileDefense(p.defense, { city: !!p.city }).long : null],
     ["Move cost", p.move_cost],
   ].filter(([, v]) => v !== null && v !== undefined);
   const list = p.units ?? [];

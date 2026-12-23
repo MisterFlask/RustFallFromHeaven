@@ -148,12 +148,12 @@ pub fn effects(d: &GameData, bonus: BonusType) -> String {
         convert_away.clear();
     }
     if !connect.is_empty() {
-        line(&mut b, format!("[ICON_BULLET]Connected by {}", connect.join(", ")));
+        line(&mut b, format!("[ICON_BULLET]Connected by {}", names::or_list(&connect)));
     }
     if convert_away.len() > LIST_MAX {
         line(&mut b, format!("[ICON_BULLET]Turned into another resource by {} improvements", convert_away.len()));
     } else if !convert_away.is_empty() {
-        line(&mut b, format!("[ICON_BULLET]Turned into another resource by {}", convert_away.join(", ")));
+        line(&mut b, format!("[ICON_BULLET]Turned into another resource by {}", names::or_list(&convert_away)));
     }
     // A resource no improvement connects: the buildings that provide it (C++ `getFreeBonus`, FfH
     // `getFreeBonus2/3`).
@@ -166,7 +166,7 @@ pub fn effects(d: &GameData, bonus: BonusType) -> String {
             }
         }
         if !providers.is_empty() {
-            line(&mut b, format!("[ICON_BULLET]Provided by {}", providers.join(", ")));
+            line(&mut b, format!("[ICON_BULLET]Provided by {}", names::and_list(&providers)));
         }
     }
 
@@ -274,7 +274,7 @@ pub fn effects(d: &GameData, bonus: BonusType) -> String {
         }
     }
     for (text, list) in &moods {
-        line(&mut b, format!("[ICON_BULLET]{text}{}", with(&list.join(", "))));
+        line(&mut b, format!("[ICON_BULLET]{text}{}", with(&names::and_list(list))));
     }
 
     // The buildings whose yields it raises (C++ `getBonusYieldModifier`).
@@ -308,7 +308,7 @@ pub fn effects(d: &GameData, bonus: BonusType) -> String {
     }
     for (n, list) in &faster {
         let start = if *n == 100 { "Double Production Speed of ".to_string() } else { format!("{n:+}% Production of ") };
-        let what = if list.len() > LIST_MAX { format!("{} buildings, units or rituals", list.len()) } else { list.join(", ") };
+        let what = if list.len() > LIST_MAX { format!("{} buildings, units, or rituals", list.len()) } else { names::and_list(list) };
         line(&mut b, format!("[ICON_BULLET]{start}{what}"));
     }
 
@@ -369,7 +369,7 @@ mod tests {
         }
         // Marble speeds up wonders (counted) and the gargoyles (named).
         let marble = bonus("BONUS_MARBLE");
-        assert!(marble.contains("[ICON_BULLET]Double Production Speed of 10 buildings, units or rituals") && marble.contains("[ICON_BULLET]+25% Production of [COLOR_UNIT_TEXT]"), "{marble}");
+        assert!(marble.contains("[ICON_BULLET]Double Production Speed of 10 buildings, units, or rituals") && marble.contains("[ICON_BULLET]+25% Production of [COLOR_UNIT_TEXT]"), "{marble}");
         // The only unit with an affinity for bananas, the Gurid, never appears (the audit's F1224).
         assert!(!bonus("BONUS_BANANA").contains("affinity"), "{}", bonus("BONUS_BANANA"));
         // Raw mana is only the placement template; it offers no sphere conversions.

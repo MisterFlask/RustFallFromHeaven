@@ -914,8 +914,9 @@ An improved plot that does not reach the capital is 5% at most. At AC 25 the cou
 No game had a plot with a hell counter at AC 25, 50 or 75, or on turn 300: no Nightmare, Sheut
 Stone, Razorweed, Gulagarm or Toad existed on any map at any time, though the counter reached 100
 in every game (median turn 273). Hell terrain spreads only from plots already hellish
-(`cf_do_hell_terrain`). What makes the first ones is Infernal-owned land (+100 a turn), the
-entropy-node flare event and one result of the Wonder spell. No Infernal player was in any game:
+(`cf_do_hell_terrain`). What makes the first ones is Infernal-owned land (+100 a turn) and
+one result of the Wonder spell (the entropy-node flare was a random event, and those are gone:
+docs/PORTING.md, "No random events"). No Infernal player was in any game:
 the Infernals come only to the founder of the Infernal Pact (`Game::infernals_arrive`), and the
 deck's Infernal Gate card founds the Court of Mammon, a civilization of its own whose land does
 not turn. (Status 2026-12-10, after these games: the Scorched Host card replaced the Infernal Gate

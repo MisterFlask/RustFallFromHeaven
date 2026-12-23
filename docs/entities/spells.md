@@ -1864,7 +1864,7 @@ measured before the rituals, when each spell was one cast by a unit at its momen
 
 **Playing it well.** A new mana source of the sphere you lack, close to home: a sphere opens a line of spells for every adept, and a second source of one strengthens its spells and buildings. Put it in the heart of the empire, where no raider pillages it.
 
-**AI: Directed.** `civs/amurites.rs::wellspring`: with its cast pending, the valid plot nearest the capital, the mana type one more node of which is worth most to the Amurites (`mana::node_value`, ties in data order). The ritual itself is built by the generic `world_rituals.rs`.
+**AI: Directed.** `civs/amurites.rs::wellspring`: with its cast pending, the valid plot nearest the capital, the mana type one more node of which is worth most to the Amurites (`mana::node_value`, ties in data order). The ritual itself is built by the generic `world_rituals.rs`, only while the Amurites own a plot that can take a Wellspring (`civ_gate`).
 
 ### Ardor (`SPELL_ARDOR`)
 *World spell, Grigori · with each completion of Ritual: Ardor (cost 100) · any Grigori unit · needs one great person born · AI weight 300*
@@ -2130,7 +2130,7 @@ once it has attacked, and letting Blitz units attack again was flat.
 
 **Playing it well.** Gather the obsolete warriors that cost upkeep and will never win a fight with the units that are to lead the next war: the old units' experience, and more, goes into the veterans.
 
-**AI: Directed.** `civs/doviello.rs::cull`: with its cast pending, the plot with the most units (4 or more) where the half that dies are all units of the lowest tier the Doviello can build or older, never leaving fewer than 2 units in a city; otherwise it waits.
+**AI: Directed.** `civs/doviello.rs::cull`: with its cast pending, the plot with the most units (4 or more) where the half that dies are all units of the lowest tier the Doviello can build or older, never leaving fewer than 2 units in a city; otherwise it waits. The ritual is started only while there is such a plot (`world_rituals::civ_gate`).
 
 ### Worldbreak (`SPELL_WORLDBREAK`)
 *World spell, Sheaim · with each completion of Ritual: Worldbreak (cost 150) · any Sheaim unit · needs an Armageddon counter above 0 · AI weight 300*
@@ -3077,7 +3077,7 @@ no state religion can purge every non-holy religion in its own cities. Since the
 it is never cast; no hook names it.
 
 ### Join Commander (`SPELL_COMMANDER_JOIN`)
-*Ability · caster: a unit in a stack with its owner's Great Commander (who has not cast) · the caster gains the Great Commander promotion (+10 attack and defense, +1 experience for each unit it kills); the Commander is consumed*
+*Ability · caster: a unit, not a temporary one, in a stack with its owner's Great Commander (who has not cast) · the caster gains the Great Commander promotion (+10 attack and defense, +1 experience for each unit it kills); the Commander is consumed*
 
 **What it does.** The caster takes the Great Commander promotion and the Great Commander unit is removed (`spellCommanderJoin`). A unit that already has it cannot join (`reqCommanderJoin`), and Commander Split gives the commander back. The Great Commander is a great person born from great-people points (Command Post, Heroic and National Epic, several wonders) or found in a goody; it can also start a golden age or build a Command Post.
 
@@ -3086,7 +3086,7 @@ it is never cast; no hook names it.
 **AI: Incidental.** FfH's terms value it for the joiner at the promotion's value (`units::promotion_value`: its +10 attack and defense as percentages of the joiner's own, the defense twice for a garrison; about 33 for a field unit of rating 60, 40 for a garrison), but the rules' AI-only gate admits only casters of a rating above 50 (`reqCommanderJoin`, docs/AI_ONLY_RULES.md A2). Nothing brings the two together: the Great Commander is a great person to the AI (`units::role_of`, `UNITAI_ENGINEER`), and `units::great_person` walks it to the capital to start a golden age. So it joins whichever unit of rating above 50 (in `players[p].units` order) ends a turn on its plot on the way or in the capital, not the army's best; the Split has no `allow_ai`.
 
 ### Join Commander (`SPELL_COMMANDER_JOIN_DECIUS`)
-*Ability · caster: a unit in a stack with Decius · as Join Commander, remembering Decius for the Split*
+*Ability · caster: a unit, not a temporary one, in a stack with Decius · as Join Commander, remembering Decius for the Split*
 
 **What it does.** As Join Commander, with Decius as the commander; the caster remembers him, so Commander Split returns Decius rather than a plain Great Commander (`spellCommanderJoinDecius`). Decius replaces the Great Commander for no civilization, and no rule of the base game creates him: it is a scenario unit.
 
@@ -3282,7 +3282,7 @@ small.
 **AI: Incidental.** Having no `allow_ai` keeps it from the generic casting (`casting::castable_spells`). `unflagged.rs::sacrifice` casts it only on a unit the AI is disbanding anyway (finance, bankruptcy) that stands in a Demons' Altar city and can be sacrificed: the research is a by-product of the scrap.
 
 ### Sacrifice (`SPELL_SACRIFICE_PYRE`)
-*Ability · an Angel on the Pyre of the Seraphic · the unit dies for good · no `allow_ai`*
+*Ability · an Angel, not a temporary one, on the Pyre of the Seraphic · the unit dies for good · no `allow_ai`*
 
 **What it does.** The angel casts Ring of Flames from the Pyre (fire damage to the units around it,
 which declares war on a neutral hurt on its own land; the client asks first), loses one immortality, and summons one permanent Fire Elemental (attack 60 +30 fire, defense 60, collateral damage),

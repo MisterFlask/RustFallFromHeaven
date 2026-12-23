@@ -93,14 +93,10 @@ pub fn targets_json(v: &Viewer, caster: UnitId, spell: SpellType, targets: &[Spe
     )
 }
 
-/// A list of tech names for people: "A", "A and B", "A, B and C" (`or`: "or").
+/// A list of tech names for people: "A", "A and B", "A, B, and C" (`or`: "or").
 fn tech_list(d: &GameData, techs: &[TechType], or: bool) -> String {
     let names: Vec<String> = techs.iter().map(|&t| names::display(d, t).into_owned()).collect();
-    match names.len() {
-        0 => String::new(),
-        1 => names[0].clone(),
-        n => format!("{} {} {}", names[..n - 1].join(", "), if or { "or" } else { "and" }, names[n - 1]),
-    }
+    if or { names::or_list(&names) } else { names::and_list(&names) }
 }
 
 /// The Armageddon deck as the human knows it (`me.doom`): null before the deal or with the

@@ -36,6 +36,20 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Two rituals without a target, and deserters on loan (2026-12-23; the entity audit)
+
+- **What for:** (F1730) the AI started The Cull and Wellspring without asking whether their spells had
+  a target; the cast then stayed pending, and no further ritual could be started. (F1735) The price of
+  a civic or religion change left out the units on loan, which desert with their lender's change.
+- **What changed:** `world_rituals::civ_gate` starts The Cull only while there is a plot the AI would
+  cast it on (`doviello::cull_plot`, which `cull` uses too) and Wellspring only with a plot that can
+  take one. `prices::deserters` counts the player's units serving a Host.
+- **Not changed:** (F1729) a vassal never names its master in `pacts::threat`: its defensive power
+  already counts the master's whole power (`team_get_defensive_power`), so the master stands at 100%
+  at most, under the 120% a threat needs.
+- **What checks it:** `the_culls_ritual_waits_for_a_crowd_to_cull`,
+  `the_wellsprings_ritual_waits_for_a_bare_plot`, `deserters_on_loan_count`. No win rate was measured.
+
 ## Casts that did nothing, and whose war a theft risks (2026-12-23; the entity audit)
 
 - **What for:** the rules let the AI spend casts for nothing: Hellfire on an Oasis, mana or a Crater,
@@ -99,7 +113,8 @@ city guard, so it does not spend 7 turns on one. The AI's Airships now level, th
 Homunculi, Host Illusionists and Liches are no longer offered a Wonder's promotion. An enraged Slave stays
 with its owner's module, since the AI-control block does nothing with a unit of attack 0. Units that need a
 state religion or civic no longer desert a crusade's Host at once, so the AI's loans of them last. Not
-changed: `prices.rs deserters` does not count units on loan.
+changed: `prices.rs deserters` does not count units on loan. **Since:** it does ("Two rituals without a
+target, and deserters on loan" above).
 
 **Checked by** the tests of `fallen.rs`, `training.rs`, `crusade.rs` and `doom_sundering.rs` (ffh-core) and
 `automation.rs` (ffh-play); no win rate was measured.

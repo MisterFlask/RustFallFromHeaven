@@ -303,7 +303,7 @@ pub fn attack_harbour_lines(v: &Viewer, c: CityId) -> Vec<String> {
                     lines.push(format!("To blockade it: hold {} ({} needed, you have {ours}).", sea_name(g, s), g.sea_hold_need(theirs)));
                 } else if !open.is_empty() {
                     let names: Vec<String> = open.iter().map(|&s| sea_name(g, s)).collect();
-                    lines.push(format!("To blockade it: hold {}.", names.join(" and ")));
+                    lines.push(format!("To blockade it: hold {}.", crate::names::and_list(&names)));
                 }
             }
             lines
@@ -358,7 +358,7 @@ pub fn interception_lines(v: &Viewer, head: UnitId, nodes: &[(i32, i32, i32)]) -
         let what = if who.is_empty() {
             format!("the patrol there does not attack (odds below {}%).", g.d.defines.intercept_min_odds)
         } else {
-            format!("will be intercepted by {}.", who.iter().map(|n| format!("{n}'s patrol")).collect::<Vec<_>>().join(" and "))
+            format!("will be intercepted by {}.", crate::names::and_list(&who.iter().map(|n| format!("{n}'s patrol")).collect::<Vec<_>>()))
         };
         out.push(format!("Enters {} ({state}) at plot {i}: {what}", sea_name(g, s)));
     }
@@ -596,7 +596,7 @@ pub fn sea_panel(v: &Viewer, finder: &mut PathFinder, s: SeaId, units: &[UnitId]
     } else {
         let barb = g.barbarian_team();
         let enemies: Vec<TeamId> = g.team_ids().filter(|&t| t != v.team && t != barb && v.team_met(t) && g.at_war(t, v.team)).collect();
-        let who = if enemies.is_empty() { "Enemy".to_string() } else { enemies.iter().map(|&t| team_name(v, t)).collect::<Vec<_>>().join(", ") };
+        let who = if enemies.is_empty() { "Enemy".to_string() } else { crate::names::and_list(&enemies.iter().map(|&t| team_name(v, t)).collect::<Vec<_>>()) };
         let mut lines = vec![format!("{who} ships and boats entering it are intercepted.")];
         for &t in &enemies {
             let theirs: Vec<CityId> = g.cities.iter().filter(|(c, city)| g.players[city.owner].team == t && v.city_revealed(*c) && g.city_seas(*c).contains(&s)).map(|(c, _)| c).collect();

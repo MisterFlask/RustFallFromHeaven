@@ -7,7 +7,7 @@
 use ffh_data::*;
 
 use super::{finish, req, txt, Arg, NEWLINE};
-use crate::names::{self, display};
+use crate::names::{self, and_list, display, or_list};
 
 /// One line of the help: C++ `szBuffer.append(pcNewline); szBuffer.append(gDLL->getText(..))`.
 fn line(b: &mut String, d: &GameData, key: &str, args: &[Arg]) {
@@ -125,7 +125,7 @@ pub(super) fn kit_lines(b: &mut String, k: &BattleKit) {
     }
     let immune: Vec<&str> = [(*immune_spells, "spell damage"), (*immune_charms, "charms"), (*immune_hexes, "hexes")].into_iter().filter(|x| x.0).map(|x| x.1).collect();
     if !immune.is_empty() {
-        say(format!("immune to {}", immune.join(", ")));
+        say(format!("immune to {}", and_list(&immune)));
     }
     if *defender_defense != 0 {
         say(format!("when its plot is attacked, the defender's units have {defender_defense:+}% defence"));
@@ -149,15 +149,6 @@ pub(super) fn by_percent(d: &GameData, per: &IdxVec<UnitCombatType, i32>) -> Vec
         }
     }
     out
-}
-
-/// "A", "A and B", "A, B and C".
-pub(super) fn and_list(items: &[String]) -> String {
-    match items {
-        [] => String::new(),
-        [one] => one.clone(),
-        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
-    }
 }
 
 pub(super) fn lever_lines(
@@ -602,7 +593,7 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
     let naval: Vec<String> = naval_damage_vs.iter_enumerated().filter(|x| *x.1 != 0).map(|(c, v)| format!("{v:+}% {}", display(d, c))).collect();
     if !naval.is_empty() {
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]In naval combat: damage {}", naval.join(", ")));
+        b.push_str(&format!("[ICON_BULLET]In naval combat: damage {}", and_list(&naval)));
     }
     if *anti_flank {
         // This game's own (docs/ENGAGEMENTS.md, Q7).
@@ -747,7 +738,8 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         line(b, d, "TXT_KEY_PROMOTION_BETTER_DEFENDER_THAN_PERCENT_MORE", &[]);
     }
     if let Some(q) = promotion_combat_apply {
-        line(b, d, "TXT_KEY_PROMOTION_COMBAT_APPLY", &[Arg::S(&display(d, *q)), Arg::N(d.defines.combat_apply_chance)]);
+        // (The rules roll `rand(100) <= chance`: one point more than the define.)
+        line(b, d, "TXT_KEY_PROMOTION_COMBAT_APPLY", &[Arg::S(&display(d, *q)), Arg::N(d.defines.combat_apply_chance + 1)]);
     }
     if let Some(q) = promotion_random_apply {
         line(b, d, "TXT_KEY_PROMOTION_RANDOM_APPLY", &[Arg::S(&display(d, *q))]);
@@ -944,8 +936,7 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         return finish(std::mem::take(b));
     }
     let and_ = txt(d, "TXT_KEY_AND", &[]);
-    let or_ = txt(d, "TXT_KEY_OR", &[]);
-    let join = |ps: &[PromotionType], sep: &str| ps.iter().map(|&q| display(d, q).into_owned()).collect::<Vec<_>>().join(sep);
+    let named = |ps: &[PromotionType]| ps.iter().map(|&q| display(d, q).into_owned()).collect::<Vec<String>>();
     // Both "and" promotions, and one of the "or" ones (counted only with the first of them, as the
     // rules count them).
     let all: Vec<PromotionType> = [*prereq_promotion, *promotion_prereq_and].into_iter().flatten().collect();
@@ -953,14 +944,14 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         Some(first) => [Some(*first), *prereq_or_promotion2, *promotion_prereq_or3, *promotion_prereq_or4].into_iter().flatten().collect(),
         None => Vec::new(),
     };
-    let mut needs = join(&all, &and_);
+    let mut needs = and_list(&named(&all));
     if !any.is_empty() {
         if all.is_empty() {
-            needs = join(&any, &or_);
+            needs = or_list(&named(&any));
         } else if any.len() == 1 {
-            needs = format!("{needs}{and_}{}", join(&any, &or_));
+            needs = format!("{needs}{and_}{}", or_list(&named(&any)));
         } else {
-            needs = format!("{needs}{and_}({})", join(&any, &or_));
+            needs = format!("{needs}{and_}({})", or_list(&named(&any)));
         }
     }
     if !needs.is_empty() {
@@ -1071,7 +1062,7 @@ mod tests {
 
         // "And" with a group of "or", the same healing everywhere.
         let fear = of("PROMOTION_FEAR");
-        assert!(fear.contains("Requires Combat V and (Demon or Undead or Nightmare)"), "{fear}");
+        assert!(fear.contains("Requires Combat V and (Demon, Undead, or Nightmare)"), "{fear}");
         let march = of("PROMOTION_MARCH");
         assert!(march.contains("[ICON_BULLET]Heals Extra 10% Damage/Turn"), "{march}");
         assert!(!march.contains("Enemy Lands"), "{march}");
@@ -1197,7 +1188,7 @@ mod tests {
         assert!(madness.contains("as a pre-battle hex, while"), "{madness}");
         for (name, gives) in [("PROMOTION_ATHAME", "Plagued"), ("PROMOTION_PLAGUE_CARRIER", "Plagued"), ("PROMOTION_DISEASED", "Diseased"), ("PROMOTION_VILE_TOUCH", "Withered")] {
             let t = of(name);
-            let chance = d.defines.combat_apply_chance;
+            let chance = d.defines.combat_apply_chance + 1;
             assert!(t.contains(&format!("When it kills: {chance}% chance to give {gives} to each living enemy left on the victim's tile")), "{t}");
             assert!(t.contains(&format!("When it dies: {chance}% chance to give {gives} to its killer, if living")), "{t}");
             assert!(!t.contains("chance of spreading"), "{t}");

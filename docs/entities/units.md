@@ -252,7 +252,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Diseased Corpses (`UNIT_DISEASED_CORPSE`)
 *Melee, tier 2 · 90 hammers · HP 60, attack 40 +20 death, defense 40, 1 move · Corruption of Spirit, Ashen Veil as state religion and in the city · every civilization*
 
-**What it does.** An undead melee unit (immune to death, poison and fear; holy damage hurts it 50% more) that carries the Diseased promotion and passes it on: when it kills, each living enemy left on its victims' tile has a 50% chance to catch it, and when it dies, so does its killer (-30% attack, defense and magic defense and slower healing on living units). By the data the promotion also weakens the Corpse itself by 30%. No military happiness; it upgrades to the Eidolon.
+**What it does.** An undead melee unit (immune to death, poison and fear; holy damage hurts it 50% more) that carries the Diseased promotion and passes it on: when it kills, each living enemy left on its victims' tile has a 51% chance to catch it, and when it dies, so does its killer (-30% attack, defense and magic defense and slower healing on living units). By the data the promotion also weakens the Corpse itself by 30%. No military happiness; it upgrades to the Eidolon.
 
 **Playing it well.** A plague cart, not a fighter: put Corpses in the first squad against the stack you are about to attack so the defenders catch Diseased, then strike with real units. Undead, golem and demon armies are immune to the disease, and a Medic II unit cures it.
 
@@ -2441,7 +2441,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### War (`EQUIPMENT_WAR`)
 *Item · not trainable · carried as the War promotion: +30 unholy attack and defense, +1 to the Armageddon counter per living unit its bearer kills in combat · Buboes's own item*
 
-**What it does.** An item (see Athame). Its bearer gets 30 unholy attack and defense, and every living unit it kills in combat adds 1 to the Armageddon counter (`modify_global_counter_on_combat`; the counter brings the other Horsemen, Blight, Pestilence and finally Armageddon). It enters play when Buboes, the second Horseman of the Apocalypse (barbarian, counter 50), is killed.
+**What it does.** An item (see Athame). Its bearer gets 30 unholy attack and defense, and every living unit it kills in combat adds 1 to the Armageddon counter (`modify_global_counter_on_combat`; the counter plays the Armageddon deck's cards as it rises, and starts Armageddon at 100). It enters play when Buboes, the second Horseman of the Apocalypse (barbarian, counter 50), is killed.
 
 **Playing it well.** For an evil civilization that wants Armageddon, a fighting bearer pushes the counter; a good civilization should keep it off the battlefield (or on a garrison unit that rarely fights), since every living unit it kills brings the next disaster closer.
 

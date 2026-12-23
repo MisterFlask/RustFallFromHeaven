@@ -316,10 +316,28 @@ pub(crate) fn color(name: &str, text: &str) -> String {
     format!("[{name}]{text}[COLOR_REVERT]")
 }
 
-/// C++ `setListHelp`: `start` and `item` for the first item of a list, else `sep` and `item`.
-pub(crate) fn list_help(buf: &mut String, start: &str, item: &str, sep: &str, first: bool) {
-    buf.push_str(if first { start } else { sep });
-    buf.push_str(item);
+/// A line that ends in a list (C++ `setListHelp`): `start`, then `items` as a sentence lists them
+/// ("A, B, and C"); nothing for an empty list.
+pub(crate) fn list_help(buf: &mut String, start: &str, items: &[String]) {
+    if !items.is_empty() {
+        buf.push_str(start);
+        buf.push_str(&names::and_list(items));
+    }
+}
+
+/// [`list_help`] of items with a number each, one line for each run of the same number (`start` of
+/// it); an item with 0 is left out.
+pub(crate) fn grouped_help(buf: &mut String, start: &dyn Fn(i32) -> String, items: impl IntoIterator<Item = (i32, String)>) {
+    let mut runs: Vec<(i32, Vec<String>)> = Vec::new();
+    for (n, item) in items.into_iter().filter(|x| x.0 != 0) {
+        match runs.last_mut() {
+            Some((m, run)) if *m == n => run.push(item),
+            _ => runs.push((n, vec![item])),
+        }
+    }
+    for (n, run) in &runs {
+        list_help(buf, &start(*n), run);
+    }
 }
 
 /// The unit combats that can have promotion `p` when a city gives it, as ` (Mounted Units only)`;
@@ -331,7 +349,7 @@ pub(crate) fn free_promotion_combats(d: &GameData, p: PromotionType) -> String {
         return String::new();
     }
     let names: Vec<String> = d.unit_combats.keys().filter(|&uc| of[uc]).map(|uc| crate::names::display(d, uc).into_owned()).collect();
-    format!(" ({} only)", names.join(", "))
+    format!(" ({} only)", crate::names::and_list(&names))
 }
 
 /// The markup icon of each yield (C++ `getYieldInfo(i).getChar()`).
@@ -378,6 +396,18 @@ pub(crate) fn finish(buf: String) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A line for each run of one number, its list as a sentence has it (the entity audit, F1737).
+    #[test]
+    fn grouped_lists_read_as_sentences() {
+        let mut b = String::new();
+        let items = [(1, "A"), (0, "X"), (1, "B"), (2, "C"), (2, "D"), (2, "E"), (1, "F")];
+        grouped_help(&mut b, &|n| format!("|+{n} from "), items.map(|(n, s)| (n, s.to_string())));
+        assert_eq!(b, "|+1 from A and B|+2 from C, D, and E|+1 from F");
+        let mut none = String::new();
+        list_help(&mut none, "Can Train ", &[]);
+        assert_eq!(none, "");
+    }
 
     #[test]
     fn placeholders_are_filled() {

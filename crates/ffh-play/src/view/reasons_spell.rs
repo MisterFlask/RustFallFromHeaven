@@ -5,7 +5,7 @@
 
 use std::borrow::Cow;
 
-use crate::names::display;
+use crate::names::{and_list, display, or_list};
 use crate::view::help::with_article as a;
 use crate::view::help::the;
 use ffh_core::ffh::spell_unmet::{Sought, SpellUnmet};
@@ -20,15 +20,6 @@ fn within(n: i32) -> String {
         n if n <= 0 => "on the plot".to_string(),
         1 => "within 1 plot".to_string(),
         n => format!("within {n} plots"),
-    }
-}
-
-/// `A`, `A or B`, `A, B or C`.
-fn or_names(items: &[Cow<'_, str>]) -> String {
-    match items {
-        [] => String::new(),
-        [one] => one.to_string(),
-        [rest @ .., last] => format!("{} or {}", rest.join(", "), last),
     }
 }
 
@@ -48,7 +39,7 @@ pub fn spell_unmet_text(g: &Game, u: UnitId, _spell: SpellType, r: SpellUnmet) -
     match r {
         SpellUnmet::AiOnly => "Not cast by an AI player here.".to_string(),
         SpellUnmet::CasterHas(p) => format!("Not for a unit with {}.", display(d, p)),
-        SpellUnmet::CasterLacksAny(a1, a2, a3) => format!("Requires {}.", or_names(&[display(d, a1), display(d, a2), display(d, a3)])),
+        SpellUnmet::CasterLacksAny(a1, a2, a3) => format!("Requires {}.", or_list(&[display(d, a1), display(d, a2), display(d, a3)])),
         SpellUnmet::ImmuneToMagic => format!("{name} is immune to magic."),
         SpellUnmet::Immortal => format!("{name} is immortal."),
         SpellUnmet::CasterDamaged => format!("{name} is damaged."),
@@ -100,7 +91,7 @@ pub fn spell_unmet_text(g: &Game, u: UnitId, _spell: SpellType, r: SpellUnmet) -
         SpellUnmet::BonusHere(b) => format!("Not cast on {}.", display(d, b)),
         SpellUnmet::Terrain(t1, t2, t3) => {
             let names: Vec<Cow<'_, str>> = [Some(t1), t2, t3].into_iter().flatten().map(|t| display(d, t)).collect();
-            format!("Cast on {}.", or_names(&names))
+            format!("Cast on {}.", or_list(&names))
         }
         SpellUnmet::TerrainHere(t) => format!("Not cast on {}.", display(d, t)),
         SpellUnmet::SeaIce => "Not cast on Sea Ice.".to_string(),
@@ -169,12 +160,12 @@ fn sought_text(g: &Game, s: Sought) -> String {
         Sought::EnemyOfCombat(c, n) => format!("Requires {} unit at war with you {}.", a(&display(d, c)), within(n)),
         Sought::HiddenUnit(n, ps) => {
             let names: Vec<Cow<'_, str>> = ps.iter().map(|&p| display(d, p)).collect();
-            format!("Requires a unit of another team {} with {}.", within(n), or_names(&names))
+            format!("Requires a unit of another team {} with {}.", within(n), or_list(&names))
         }
         Sought::FearableEnemy(n) => format!("Requires a unit at war with you {} that can flee: not a city guard, and not immune to fear.", within(n)),
         Sought::Sanctify(i1, i2, Some(ts)) => {
             let names: Vec<Cow<'_, str>> = ts.iter().map(|&t| display(d, t)).collect();
-            format!("Requires {} or {} on the plot, or {} within 1 plot.", display(d, i1), display(d, i2), or_names(&names))
+            format!("Requires {} or {} on the plot, or {} within 1 plot.", display(d, i1), display(d, i2), or_list(&names))
         }
         Sought::Sanctify(i1, i2, None) => format!("Requires {} or {} on the plot, or a plot within 1 touched by Hell.", display(d, i1), display(d, i2)),
         Sought::FlamesOrTerrain(f, i, t) => format!("Requires {} or {} within 1 plot, or {} on the plot.", display(d, f), display(d, i), display(d, t)),
@@ -223,9 +214,9 @@ fn no_effect_part(g: &Game, u: UnitId, spell: SpellType, e: NoEffect) -> String 
         NoEffect::AddPromotion(_) => {
             let names: Vec<Cow<'_, str>> = [info.add_promotion_type1, info.add_promotion_type2, info.add_promotion_type3].into_iter().flatten().map(|p| display(d, p)).collect();
             if info.buff_caster_only {
-                format!("{name} has {} already", names.join(" and "))
+                format!("{name} has {} already", and_list(&names))
             } else {
-                format!("no unit {} can gain {}", within(range), or_names(&names))
+                format!("no unit {} can gain {}", within(range), or_list(&names))
             }
         }
         NoEffect::RemovePromotion(_) => {
@@ -238,9 +229,9 @@ fn no_effect_part(g: &Game, u: UnitId, spell: SpellType, e: NoEffect) -> String 
             }
             let names: Vec<Cow<'_, str>> = promotions.into_iter().flatten().map(|p| display(d, p)).collect();
             if info.buff_caster_only {
-                format!("{name} has no {}", or_names(&names))
+                format!("{name} has no {}", or_list(&names))
             } else {
-                format!("no unit {} has {}", within(range), or_names(&names))
+                format!("no unit {} has {}", within(range), or_list(&names))
             }
         }
         NoEffect::Feature(f) => format!("{} cannot be placed on this plot", display(d, f)),

@@ -776,7 +776,8 @@ pub(crate) fn armageddon_effect(g: &mut Game, name: &str, p: PlayerId) {
 }
 
 /// `doArmageddonApocalypse(argsList)`: unless the player is Fallow, every city loses half its
-/// population (keeping at least 1); each unit has APOCALYPSE_KILL_CHANCE% to die if alive.
+/// population (keeping at least 1); each living unit dies on a roll of 0 to
+/// APOCALYPSE_KILL_CHANCE of 100 (60, inclusive: 61%).
 fn do_armageddon_apocalypse(g: &mut Game, _data: &EventTriggeredData, p: PlayerId) {
     let d = g.d;
     let percent = d.defines.apocalypse_kill_chance;
@@ -839,8 +840,9 @@ fn do_armageddon_buboes(g: &mut Game, _data: &EventTriggeredData, _p: PlayerId) 
 }
 
 /// `doArmageddonHellfire(argsList)`: once (for player 0), each empty unimproved-or-impermanent
-/// flat land plot without bonus or city has HELLFIRE_CHANCE/10000 to become Hellfire with a
-/// demon Champion of the Infernals (the last living Infernal player, else the barbarians).
+/// flat land plot without bonus or city that can hold a Hellfire (not Sea Ice, an Oasis, or a
+/// Volcano) has HELLFIRE_CHANCE/10000 to become Hellfire with a demon Champion of the Infernals
+/// (the last living Infernal player, else the barbarians).
 fn do_armageddon_hellfire(g: &mut Game, _data: &EventTriggeredData, p: PlayerId) {
     if p != PlayerId(0) {
         return;
@@ -863,6 +865,7 @@ fn do_armageddon_hellfire(g: &mut Game, _data: &EventTriggeredData, p: PlayerId)
             && g.map.plots[plot].plot_city.is_none()
             && g.plot_is_flatlands(plot)
             && g.map.plots[plot].bonus_type.is_none()
+            && g.plot_can_have_improvement(plot, hellfire, None, false)
             && g.soren_rand_num(10000, "Hellfire") <= hellfire_chance
         {
             let mut valid = true;
@@ -1139,14 +1142,18 @@ fn apply_explore_lair_dwarf_vs_lizardmen2(g: &mut Game, _event: EventType, data:
     explore_lair_dwarf_vs_lizardmen(g, data, false);
 }
 
-/// `applyExploreLairPortal1(argsList)`: the event unit is teleported to a random empty land plot
-/// (unowned plots preferred).
+/// `applyExploreLairPortal1(argsList)`: the event unit is teleported to a random empty, passable
+/// land plot without a city (unowned plots preferred).
 fn apply_explore_lair_portal1(g: &mut Game, _event: EventType, data: &EventTriggeredData) {
     let unit = data_unit(g, data);
     let mut best_value = 0;
     let mut best_plot = None;
     for plot in g.map.plot_ids() {
-        if !g.plot_is_water(plot) && !g.plot_is_peak(plot) && g.map.plots[plot].units.is_empty() {
+        if !g.plot_is_water(plot)
+            && !g.plot_is_impassable(plot)
+            && g.map.plots[plot].plot_city.is_none()
+            && g.map.plots[plot].units.is_empty()
+        {
             let mut value = g.soren_rand_num(1000, "Portal");
             if !g.plot_is_owned(plot) {
                 value += 1000;
@@ -1681,14 +1688,15 @@ fn apply_parith_yes(g: &mut Game, _event: EventType, data: &EventTriggeredData) 
     g.set_trophy_value("TROPHY_WB_SPLINTERED_COURT_PARITH", value);
 }
 
-/// `canTriggerPenguins(argsList)`. (This game's: not under a city, whose plot has no improvement.)
+/// `canTriggerPenguins(argsList)`. (This game's: not under a city, whose plot has no improvement,
+/// nor on Sea Ice, which takes none.)
 fn can_trigger_penguins(g: &mut Game, data: &mut EventTriggeredData) -> bool {
     // NULL plot: isAdjacentToWater() is false.
     let Some(plot) = data_plot(g, data) else { return false };
     if !g.plot_is_adjacent_to_water(plot) {
         return false;
     }
-    !g.plot_is_peak(plot) && g.map.plots[plot].plot_city.is_none()
+    !g.plot_is_peak(plot) && g.map.plots[plot].plot_city.is_none() && !g.plot_is_unimprovable(plot)
 }
 
 /// `doPenguins(argsList)`.
@@ -3364,6 +3372,10 @@ mod tests {
         assert!(!can_trigger_mushrooms(&mut g, &mut ev));
         assert!(!can_trigger_penguins(&mut g, &mut ev));
         g.map.plots[plot].plot_city = None;
+        // Nor on Sea Ice (F1743's sibling).
+        g.map.plots[plot].sea_ice = true;
+        assert!(!can_trigger_penguins(&mut g, &mut ev));
+        g.map.plots[plot].sea_ice = false;
         g.map.plots[plot].plot_type = PlotType::PLOT_PEAK;
         assert!(!can_trigger_penguins(&mut g, &mut ev));
         // Volcano: an improvement on a neighbour (not the volcano plot itself) counts.

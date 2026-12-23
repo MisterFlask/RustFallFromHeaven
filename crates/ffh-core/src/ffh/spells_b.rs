@@ -251,7 +251,8 @@ fn req_pirate_cove(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnme
     if let Some(i) = g.map.plots[plot].improvement_type {
         return Some(SpellUnmet::ImprovementHere(i));
     }
-    // `pPlot.getBonusType(-1)`: NO_TEAM reads the raw bonus.
+    // `pPlot.getBonusType(-1)`: NO_TEAM reads the raw bonus. (It names no hidden resource: Pearls are
+    // the only one of the sea a tech reveals, and the Lanun, its only casters, start with Seafaring.)
     if let Some(b) = g.map.plots[plot].bonus_type {
         return Some(SpellUnmet::BonusHere(b));
     }

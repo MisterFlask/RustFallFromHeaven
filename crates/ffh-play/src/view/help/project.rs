@@ -81,18 +81,10 @@ pub fn effects(d: &GameData, p: ProjectType) -> String {
         }
     }
     // The projects it unlocks (C++ checks each against the city; without one, all).
-    let mut first = true;
-    for o in d.projects.keys().filter(|&o| d.projects[o].anyone_project_prereq == Some(p)) {
-        let start = format!("{NEWLINE}{}", txt(d, "TXT_KEY_PROJECT_REQUIRED_TO_CREATE_ANYONE", &[]));
-        list_help(&mut b, &start, &color("COLOR_PROJECT_TEXT", &display(d, o)), ", ", first);
-        first = false;
-    }
-    let mut first = true;
-    for o in d.projects.keys().filter(|&o| d.projects[o].projects_needed[p] > 0) {
-        let start = format!("{NEWLINE}{}", txt(d, "TXT_KEY_PROJECT_REQUIRED_TO_CREATE", &[]));
-        list_help(&mut b, &start, &color("COLOR_PROJECT_TEXT", &display(d, o)), ", ", first);
-        first = false;
-    }
+    let unlocks: Vec<String> = d.projects.keys().filter(|&o| d.projects[o].anyone_project_prereq == Some(p)).map(|o| color("COLOR_PROJECT_TEXT", &display(d, o))).collect();
+    list_help(&mut b, &format!("{NEWLINE}{}", txt(d, "TXT_KEY_PROJECT_REQUIRED_TO_CREATE_ANYONE", &[])), &unlocks);
+    let unlocks: Vec<String> = d.projects.keys().filter(|&o| d.projects[o].projects_needed[p] > 0).map(|o| color("COLOR_PROJECT_TEXT", &display(d, o))).collect();
+    list_help(&mut b, &format!("{NEWLINE}{}", txt(d, "TXT_KEY_PROJECT_REQUIRED_TO_CREATE", &[])), &unlocks);
     // This game's (docs/CARDS.md): a ritual whose completions charge spells, a ritual whose cost
     // grows with each completion. Every project is a Ritual, a world ritual a World Ritual: those
     // rules are the keywords' reminder texts (`view::keywords`),
@@ -100,7 +92,7 @@ pub fn effects(d: &GameData, p: ProjectType) -> String {
     let charged: Vec<String> = d.spells.keys().filter(|&s| d.spells[s].ritual_charge == Some(p)).map(|s| display(d, s).into_owned()).collect();
     if !*world_ritual {
         if !charged.is_empty() {
-            line(&mut b, format!("[ICON_BULLET]Each completion: one cast of {} by a unit in its city", charged.join(" or ")));
+            line(&mut b, format!("[ICON_BULLET]Each completion: one cast of {} by a unit in its city", names::or_list(&charged)));
         }
         if *repeat_cost_percent > 0 {
             line(&mut b, format!("[ICON_BULLET]Each completion: the next costs {repeat_cost_percent}% of the last"));

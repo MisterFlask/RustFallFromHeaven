@@ -5,7 +5,7 @@
 
 use std::borrow::Cow;
 
-use crate::names::display;
+use crate::names::{display, or_list};
 use crate::view::help::{the, with_article};
 use ffh_core::game::Game;
 use ffh_core::ids::*;
@@ -14,15 +14,6 @@ use ffh_core::unit::{
     UnloadRefusal, UpgradeRefusal,
 };
 use ffh_data::*;
-
-/// `A, B or C`.
-fn or_list(items: &[String]) -> String {
-    match items {
-        [] => String::new(),
-        [one] => one.clone(),
-        [rest @ .., last] => format!("{} or {}", rest.join(", "), last),
-    }
-}
 
 /// `Gold: 40 of 120.`
 fn gold_line(have: i32, need: i32) -> String {

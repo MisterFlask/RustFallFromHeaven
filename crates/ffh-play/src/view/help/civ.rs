@@ -6,8 +6,8 @@ use ffh_core::game::Game;
 use ffh_core::ids::PlayerId;
 use ffh_data::*;
 
-use super::{finish, list_help, txt, Arg, COMMERCE_ICONS, NEWLINE, YIELD_ICONS};
-use crate::names::display;
+use super::{finish, grouped_help, list_help, txt, Arg, COMMERCE_ICONS, NEWLINE, YIELD_ICONS};
+use crate::names::{display, or_list};
 
 /// C++ `isWorldUnitClass`.
 fn world_unit_class(d: &GameData, c: UnitClassType) -> bool {
@@ -197,58 +197,21 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
             txt(d, "TXT_KEY_TRAIT_PRODUCTION_MODIFIER", &[Arg::N(n)])
         }
     };
-    let mut last = 0;
-    for su in d.special_units.keys() {
-        let n = d.special_units[su].production_traits[t];
-        if n != 0 {
-            list_help(&mut b, &speed(n), &display(d, su), ", ", n != last);
-            last = n;
-        }
-    }
-    let mut last = 0;
-    for class in d.unit_classes.keys().filter(|&c| !world_unit_class(d, c)) {
-        let Some(u) = civ_unit(d, civ, class) else { continue };
-        let n = d.units[u].production_traits[t];
-        if n != 0 {
-            list_help(&mut b, &speed(n), &display(d, u), ", ", n != last);
-            last = n;
-        }
-    }
-    let mut last = 0;
-    for sb in d.special_buildings.keys() {
-        let n = d.special_buildings[sb].production_traits[t];
-        if n != 0 {
-            list_help(&mut b, &speed(n), &display(d, sb), ", ", n != last);
-            last = n;
-        }
-    }
-    let mut last = 0;
-    for class in d.building_classes.keys().filter(|&c| !world_wonder_class(d, c)) {
-        let Some(bl) = civ_building(d, civ, class) else { continue };
-        let n = d.buildings[bl].production_traits[t];
-        if n != 0 {
-            list_help(&mut b, &speed(n), &display(d, bl), ", ", n != last);
-            last = n;
-        }
-    }
-    let mut last = 0;
-    for class in d.building_classes.keys().filter(|&c| !world_wonder_class(d, c)) {
-        let Some(bl) = civ_building(d, civ, class) else { continue };
-        let n = d.buildings[bl].happiness_traits[t];
-        if n != 0 {
-            let icon = if n > 0 { "[ICON_HAPPY]" } else { "[ICON_UNHAPPY]" };
-            let start = txt(d, "TXT_KEY_TRAIT_BUILDING_HAPPINESS", &[Arg::N(n.abs()), Arg::S(icon)]);
-            list_help(&mut b, &start, &display(d, bl), ", ", n != last);
-            last = n;
-        }
-    }
+    grouped_help(&mut b, &speed, d.special_units.keys().map(|su| (d.special_units[su].production_traits[t], display(d, su).into_owned())));
+    let units = d.unit_classes.keys().filter(|&c| !world_unit_class(d, c)).filter_map(|c| civ_unit(d, civ, c));
+    grouped_help(&mut b, &speed, units.map(|u| (d.units[u].production_traits[t], display(d, u).into_owned())));
+    grouped_help(&mut b, &speed, d.special_buildings.keys().map(|sb| (d.special_buildings[sb].production_traits[t], display(d, sb).into_owned())));
+    let buildings: Vec<BuildingType> = d.building_classes.keys().filter(|&c| !world_wonder_class(d, c)).filter_map(|c| civ_building(d, civ, c)).collect();
+    grouped_help(&mut b, &speed, buildings.iter().map(|&bl| (d.buildings[bl].production_traits[t], display(d, bl).into_owned())));
+    let happy = |n: i32| {
+        let icon = if n > 0 { "[ICON_HAPPY]" } else { "[ICON_UNHAPPY]" };
+        txt(d, "TXT_KEY_TRAIT_BUILDING_HAPPINESS", &[Arg::N(n.abs()), Arg::S(icon)])
+    };
+    grouped_help(&mut b, &happy, buildings.iter().map(|&bl| (d.buildings[bl].happiness_traits[t], display(d, bl).into_owned())));
     // The buildings only its cities can build (the Command Post).
-    let mut first = true;
-    for class in d.building_classes.keys() {
-        let Some(bl) = civ_building(d, civ, class).filter(|&bl| d.buildings[bl].prereq_trait == Some(t)) else { continue };
-        list_help(&mut b, &txt(d, "TXT_KEY_TRAIT_CAN_BUILD", &[]), &display(d, bl), ", ", first);
-        first = false;
-    }
+    let own: Vec<String> =
+        d.building_classes.keys().filter_map(|c| civ_building(d, civ, c)).filter(|&bl| d.buildings[bl].prereq_trait == Some(t)).map(|bl| display(d, bl).into_owned()).collect();
+    list_help(&mut b, &txt(d, "TXT_KEY_TRAIT_CAN_BUILD", &[]), &own);
     // FfH.
     for (has, key) in [
         (*adaptive, "TXT_KEY_TRAIT_ADAPTIVE_HELP"),
@@ -313,8 +276,7 @@ fn alignment_choice(d: &GameData, l: LeaderHeadType) -> Option<String> {
             && t.events.iter().all(|&e| d.events[e].python_callback.starts_with("doPickAlignment"))
     })?;
     let names: Vec<String> = trigger.events.iter().map(|&e| display(d, e).into_owned()).collect();
-    let (last, rest) = names.split_last()?;
-    Some(format!("{}, or {last} (chosen at the start of the game)", rest.join(", ")))
+    Some(format!("{} (chosen at the start of the game)", or_list(&names)))
 }
 
 /// [`leader_help`] of player `p`'s leader as it is now: its alignment and the traits it has
@@ -372,12 +334,13 @@ fn religion_bar(d: &GameData, l: LeaderHeadType, civ: Option<CivilizationType>, 
     let (barred, open): (Vec<ReligionType>, Vec<ReligionType>) =
         d.religions.keys().partition(|&r| d.leader_heads[l].religion_weight_modifier[r] <= -100);
     let names: Vec<String> = barred.iter().map(|&r| format!("the {}", display(d, r))).collect();
-    let (last, rest) = names.split_last()?;
+    if names.is_empty() {
+        return None;
+    }
     Some(match open[..] {
         [] => "[ICON_BULLET]Cannot adopt a state religion".to_string(),
         [only] => format!("[ICON_BULLET]Can adopt only the {} as state religion", display(d, only)),
-        _ if rest.is_empty() => format!("[ICON_BULLET]Cannot adopt {last} as state religion"),
-        _ => format!("[ICON_BULLET]Cannot adopt {} or {last} as state religion", rest.join(", ")),
+        _ => format!("[ICON_BULLET]Cannot adopt {} as state religion", or_list(&names)),
     })
 }
 
@@ -635,6 +598,23 @@ mod tests {
         let fin = trait_help(d, d.t::<TraitType>("TRAIT_FINANCIAL"), None);
         assert!(fin.contains("[ICON_BULLET]"), "{fin}");
         assert!(!civ.contains("%s") && !civ.contains("%d") && !fin.contains("%D"), "{civ}{fin}");
+    }
+
+    /// The buildings and units a trait builds faster are listed with "and" (the entity audit, F1737).
+    #[test]
+    fn a_traits_lists_read_as_sentences() {
+        let d = ffh_data::global();
+        let mut long = 0;
+        for t in d.traits.keys() {
+            let help = trait_help(d, t, None);
+            for l in help.split(NEWLINE).filter(|l| l.contains("Production of[SPACE]") || l.contains("Production Speed of[SPACE]")) {
+                if l.contains(", ") {
+                    assert!(l.contains(", and "), "{l}");
+                }
+                long += l.contains(" and ") as i32;
+            }
+        }
+        assert!(long > 0, "no trait speeds two things");
     }
 
     /// An Adaptive leader's help marks the trait its choices never replace, and no other leader's
