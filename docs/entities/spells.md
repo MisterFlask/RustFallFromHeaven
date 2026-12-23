@@ -2633,11 +2633,11 @@ Enchantment (Keen Edge), Death (a Skeleton for each unit). Then stack him with a
 ### Add to City (`SPELL_ADD_TO_CITY`)
 *Ability · caster: a Manes (Infernal demon, attack 20 +10 unholy, defense 20) · in a city of its own · sacrifices the caster · +1 population*
 
-**What it does.** The Manes dies and its city gains one population. It needs a city the caster's owner holds (`in_city_only` + `in_borders_only`). Manes reach the Infernals as their starting units, as two gifts (each a chance) whenever a living unit of the Council of Esus, the Ashen Veil or the Octopus Overlords, or a Death or Entropy caster, is killed anywhere, and from razed cities founded by an Evil civilization other than the Infernals or by a Neutral one (`ffh/events.rs`, `custom.rs::cf_gift_unit`); for an AI Infernal the rules turn a gifted Manes straight into population (100 - 5 x population)% of the time (docs/AI_ONLY_RULES.md A3k).
+**What it does.** The Manes dies and its city gains one population. It needs a city the caster's owner holds (`in_city_only` + `in_borders_only`), and not an outpost at its maximum population (2). Manes reach the Infernals as their starting units, as two gifts (each a chance) whenever a living unit of the Council of Esus, the Ashen Veil or the Octopus Overlords, or a Death or Entropy caster, is killed anywhere, and from razed cities founded by an Evil civilization other than the Infernals or by a Neutral one (`ffh/events.rs`, `custom.rs::cf_gift_unit`); for an AI Infernal the rules turn a gifted Manes straight into population (100 - 5 x population)% of the time, except in a full outpost (docs/AI_ONLY_RULES.md A3k).
 
 **Playing it well.** Infernal cities ignore food (`ignore_food`) and never grow on their own, so Manes are their population. Keep a Manes or two per city as cheap garrison and upgrade fodder (they upgrade to Warrior, Scout, or Imp), and add the rest where a citizen is worth most: cities with good mines and specialist slots, below their happy cap. A unit of attack 20 is worth far less than a working citizen once the borders are safe.
 
-**AI: Directed.** FfH's terms would never cast it: +50 for the population against the caster's sacrifice (level x 450 for a Manes), -400 at level 1 (`casting::ffh_value`). The Infernal hooks do it instead (`civs/infernal.rs`): `Infernal::unit` walks a lone Manes outside our cities to the nearest city, and `Infernal::turn` casts Add to City for each Manes in one of our cities while the other defenders there still meet `units::garrison_quota` (1, 2 in the capital, more under threat), so the last defenders stay units. docs/AI_LOG.md ("Manes added to cities") records why: the first version, one defender kept, gave population +5.0 but cost a third of the army; the quota version is the one in the code.
+**AI: Directed.** FfH's terms would never cast it: +50 for the population against the caster's sacrifice (level x 450 for a Manes), -400 at level 1 (`casting::ffh_value`). The Infernal hooks do it instead (`civs/infernal.rs`): `Infernal::unit` walks a lone Manes outside our cities, or one a full outpost can spare, to the nearest city that is not a full outpost, and `Infernal::turn` casts Add to City for each Manes in one of our cities while the other defenders there still meet `units::garrison_quota` (1, 2 in the capital, more under threat), so the last defenders stay units. docs/AI_LOG.md ("Manes added to cities") records why: the first version, one defender kept, gave population +5.0 but cost a third of the army; the quota version is the one in the code.
 
 ### Add to Freak Show (`SPELL_ADD_TO_FREAK_SHOW_DARK_ELF`)
 *Ability · caster: a Balseraph Slave with the Dark Elf race (shown as "Elven") · in a city of its own · sacrifices the caster · creates an Elf Cage · AI weight 30*
@@ -3272,7 +3272,7 @@ forbids it to Good AIs (docs/AI_ONLY_RULES.md A2). Nothing sends a unit there.
 no `allow_ai`*
 
 **What it does.** The unit is sacrificed and 10 + level² research goes to the current tech: 14 at
-level 2, 46 at level 6, 110 at level 10 (`spellSacrificeAltar`). An immortal unit is not reborn from it. The Demons' Altar is an Ashen Veil
+level 2, 46 at level 6, 110 at level 10 (`spellSacrificeAltar`). It is refused while no technology is being researched (`reqSacrificeAltar`). An immortal unit is not reborn from it. The Demons' Altar is an Ashen Veil
 building.
 
 **Playing it well.** A sink for veterans that no longer earn their upkeep (an obsolete high-level

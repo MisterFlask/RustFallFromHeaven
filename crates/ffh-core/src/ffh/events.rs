@@ -1849,7 +1849,8 @@ impl Game {
     }
 
     /// onProjectBuilt, Ascension: Auric ascends; the strongest rival (random, humans first,
-    /// better ranks first) receives the Godslayer (a human through the Godslayer event).
+    /// better ranks first; none of the builder's bloc, whom it can never fight) receives the
+    /// Godslayer (a human through the Godslayer event).
     fn ev_ascension(&mut self, p: PlayerId, x: i32, y: i32) {
         let d = self.d;
         let auric = d.t::<UnitType>("UNIT_AURIC_ASCENDED");
@@ -1868,7 +1869,7 @@ impl Game {
             if self.players[loop_player].alive
                 && !self.player_is_barbarian(loop_player)
                 && !self.player_is_crusade_host(loop_player)
-                && self.players[loop_player].team != self.players[p].team
+                && !self.team_same_bloc(self.players[loop_player].team, self.players[p].team)
             {
                 let mut value = self.soren_rand_num(500, "Ascension");
                 if self.players[loop_player].human {

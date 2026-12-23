@@ -1083,7 +1083,8 @@ function showTip() {
   if (m.river[i] > 0 && (m.river[i] & 3)) extra.push("River");
   if (extra.length) lines.push(h("div", extra.join(" · ")));
   // What a non-unique improvement with generated effects does (a den: its spawn, its clear gold).
-  if (imp && !unique && imp.effects) lines.push(h("div.tip-effects", markup(imp.effects)));
+  // (Not a Farm's or a Lumbermill's, which are yields alone: the plot's yields count them.)
+  if (imp && !unique && imp.effects && !imp.irrigated_yields && !imp.river_yields) lines.push(h("div.tip-effects", markup(imp.effects)));
   if (bonusHelp) lines.push(h("div.tip-effects.tip-bonus", markup(bonusHelp)));
   // Their keywords' reminders in the side boxes (a lair's Band, a sphere's Mana).
   const reminders = [...(imp?.reminders ?? []), ...(bonusHelp ? info("BonusType", m.bonus[i])?.reminders ?? [] : [])];

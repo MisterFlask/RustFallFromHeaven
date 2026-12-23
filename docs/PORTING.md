@@ -1438,7 +1438,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       peaks at 3 moves, with +50% defence and sight 3 there. The Ferryman's Bell: its land units
       cross a one-plot strait (water with land on two opposite sides) as land. Giant's Causeway:
       Work Boats build a Causeway on a Coast plot next to land (the boat is used up); land units
-      walk over it, with +50% defence, and ships cannot enter it. The Great Locks: workers dig a
+      walk over it, with +50% defence (not in another civilization's waters), and ships cannot enter it. The Great Locks: workers dig a
       Canal on a land plot in the holder's borders next to water or another canal; ships enter it
       unless it is in the land of a civilization at war with them, and cannot defend there. The
       Frontier Charter: workers build a Trading Post outside every border, 3 plots or more from
@@ -2280,8 +2280,9 @@ that no player chooses):
   - *A Deity AI's* extra free units make no second Lucian (a world unit).
   - *A Flesh Golem* loses an aura's promotion it took from a unit fed to it (Add to Flesh Golem) at the
     next turn, as that unit would have. It kept it for good.
-- **The Causeway's +50% defence counts in battles** (2026-12-23; `engagement_defense`), as its card
-  says: since formation battles it had counted against missiles alone.
+- **An attack onto a Causeway is a duel** (2026-12-23), as on any water: its +50% Tile Defense counts
+  in it, except in another civilization's waters (a vassal's excepted). Its help says so, and the
+  `engagement_defense` it had for formation battles, which are never fought there, is gone.
 - **Adaptive does not offer a card's trait** (2026-12-23): a trait from Legacy of Kings is the leader's
   for good, so choosing it gained nothing; it is refused as his permanent trait is.
 - **Capria's and Thessa's favourite wonders** (2026-12-23) name building classes (Aquae Sucellus; the
@@ -2319,7 +2320,10 @@ that no player chooses):
     conquered city's early.
   - *The Godslayer* lying on the map is visible, as every other item is, so whoever reaches it takes it. FFH2
     hid it from every enemy, and nobody could win it from The Blade Returns or a fallen bearer.
-  - *Ascension* never gives the Godslayer to a crusade's Host.
+  - *Ascension* never gives the Godslayer to a crusade's Host, nor to the builder's vassal, master, or fellow vassal.
+  - *Sacrifice* on the Demons' Altar waits until a technology is being researched: it killed the unit for nothing.
+  - *Add to City* is refused in an outpost at its maximum population, and a Manes given to an AI there stays a
+    unit: each was lost for no citizen.
   - *No improvement comes under a city*: hell leaves the grain there instead of a Snake Pillar (and later a
     farm), and the Mushrooms and Penguins events choose no city's tile. Penguins choose no Sea Ice either.
   - *The Hellfire card* strikes only tiles that can hold a Hellfire: not Sea Ice, where its demon Champion

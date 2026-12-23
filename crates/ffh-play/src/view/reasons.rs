@@ -292,6 +292,7 @@ pub fn spell_refusal_text(g: &Game, u: UnitId, spell: SpellType, r: SpellRefusal
         SpellRefusal::Water => "Cast next to water.".to_string(),
         SpellRefusal::Borders => "Cast in your borders.".to_string(),
         SpellRefusal::City => "Cast in a city.".to_string(),
+        SpellRefusal::OutpostFull => "The outpost is at its maximum population.".to_string(),
         SpellRefusal::Population(n) => format!("The city's population must be more than {n}."),
         SpellRefusal::Gold(n) => gold_line(g.players[unit.owner].gold, n),
         SpellRefusal::NotCast => format!("{name} has not cast this turn."),

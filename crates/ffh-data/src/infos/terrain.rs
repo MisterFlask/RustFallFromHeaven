@@ -535,7 +535,7 @@ pub struct ImprovementInfo {
     /// The improvement is built only this many plots or more from every city
     /// (`min_city_distance`; 0: anywhere).
     pub min_city_distance: i32,
-    /// This game's own (the Cairn Golem's Cairn and the Causeway, docs/CARDS.md section 2): `engagement_defense`,
+    /// This game's own (the Cairn Golem's Cairn, docs/CARDS.md section 2): `engagement_defense`,
     /// percent more defence (Dv) for the defender's units in battles on its plot.
     pub engagement_defense: i32,
     /// This game's own (docs/MAPGEN.md, "Start dens"): `den_guards`, the pack placed on this den

@@ -508,6 +508,11 @@ pub fn civ_help(d: &GameData, c: CivilizationType) -> String {
                 item(&mut b, &format!("{} - ({})", display(d, ours), display(d, default)));
                 found = true;
             }
+            // A second hero only it has (Herne, the Black Wind, Lucian); its hero is told above.
+            Some(default) if world_unit_class(d, class) && info.hero != Some(default) && d.civilizations.keys().all(|o| o == c || civ_unit(d, Some(o), class).is_none()) => {
+                item(&mut b, &display(d, ours));
+                found = true;
+            }
             Some(default) if world_unit_class(d, class) || d.units[default].prereq_civ != Some(c) => {}
             // A class only it has (the Dawn Knight), or a unit of its own in a class all have.
             _ => {
@@ -741,6 +746,19 @@ mod tests {
         let unit = display(d, d.t::<UnitType>("UNIT_DAWN_KNIGHT"));
         assert!(knights.contains(&format!("[SPACE][SPACE][ICON_BULLET]{unit}{NEWLINE}")), "{knights}");
         assert!(!knights.contains(&txt(d, "TXT_KEY_FREE_UNITS_NO", &[])), "{knights}");
+        // A hero beside the civilization's own, each once (F1820).
+        for (civ, units) in [
+            ("CIVILIZATION_KURIOTATES", ["UNIT_HERNE", "UNIT_EURABATRES"]),
+            ("CIVILIZATION_LANUN", ["UNIT_BLACK_WIND", "UNIT_GUYBRUSH"]),
+            ("CIVILIZATION_DOVIELLO", ["UNIT_LUCIAN", "UNIT_WAR_MACHINE"]),
+        ] {
+            let page = civ_help(d, d.t::<CivilizationType>(civ));
+            for u in units {
+                let line = format!("[SPACE][SPACE][ICON_BULLET]{}", display(d, d.t::<UnitType>(u)));
+                assert_eq!(page.split(NEWLINE).filter(|l| *l == line).count(), 1, "{u}: {page}");
+            }
+        }
+        assert!(!civ_help(d, d.t::<CivilizationType>("CIVILIZATION_BANNOR")).contains("Herne"));
     }
 
     /// A palace is each civilization's own: none is said to replace the Bannor's, the default of

@@ -512,7 +512,7 @@ export function entityStats(kind, id, techById, live = null) {
 
 /** Short one-line metadata for an unlock card in the right-hand tech sidebar (`live`: as
  *  `entityStats`). */
-function unlockMeta(kind, id, live = null) {
+export function unlockMeta(kind, id, live = null) {
   const e = info(kind, id);
   if (!e) return "";
   const cost = live?.[kind]?.[id] ?? e.cost;
@@ -530,10 +530,13 @@ function unlockMeta(kind, id, live = null) {
   if (kind === "ReligionType") return "First to discover founds religion";
   if (kind === "BuildType") {
     const imp = has(e.improvement) ? info("ImprovementType", e.improvement) : null;
-    if (imp?.yields?.some((v) => v !== 0)) {
-      const names = ["Food", "Prod", "Comm"];
-      return imp.yields.map((v, i) => (v ? `${v > 0 ? "+" : ""}${v} ${names[i]}` : null)).filter(Boolean).join(", ");
-    }
+    const names = ["Food", "Prod", "Comm"];
+    const gives = (ys, when = "") => {
+      const text = (ys ?? []).map((v, i) => (v ? `${v > 0 ? "+" : ""}${v} ${names[i]}` : null)).filter(Boolean).join(", ");
+      return text ? text + when : null;
+    };
+    const yields = [gives(imp?.yields), gives(imp?.river_yields, " by a river"), gives(imp?.irrigated_yields, " if irrigated")].filter(Boolean);
+    if (yields.length) return yields.join(" · ");
     if (has(e.route)) return "Connects cities & speeds travel";
   }
   return "";

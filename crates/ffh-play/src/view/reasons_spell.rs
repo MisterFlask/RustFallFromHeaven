@@ -115,6 +115,7 @@ pub fn spell_unmet_text(g: &Game, u: UnitId, _spell: SpellType, r: SpellUnmet) -
         SpellUnmet::NotAtWarWithBarbarians => "Requires war with the barbarians.".to_string(),
         SpellUnmet::NotAtWar => "Requires a war with a civilization.".to_string(),
         SpellUnmet::NoBarbarianUnits => "The barbarians have no units.".to_string(),
+        SpellUnmet::NoResearch => "No technology is being researched.".to_string(),
         SpellUnmet::NoGreatPersonYet => "Requires a great person born to your civilization.".to_string(),
         SpellUnmet::CastOnce => "Cast already: once a game.".to_string(),
         SpellUnmet::BuildingOncePerTurn(b) => format!("Requires {}: once a turn.", display(d, b)),
@@ -443,6 +444,7 @@ mod tests {
             SpellUnmet::NotAtWar,
             SpellUnmet::NoBarbarianUnits,
             SpellUnmet::NoGreatPersonYet,
+            SpellUnmet::NoResearch,
             SpellUnmet::CastOnce,
             SpellUnmet::BuildingOncePerTurn(shrine),
             SpellUnmet::GameOption(GameOptionType::GAMEOPTION_NO_LAIRS),
@@ -539,6 +541,7 @@ mod tests {
             | SpellUnmet::NotAtWar
             | SpellUnmet::NoBarbarianUnits
             | SpellUnmet::NoGreatPersonYet
+            | SpellUnmet::NoResearch
             | SpellUnmet::CastOnce
             | SpellUnmet::BuildingOncePerTurn(_)
             | SpellUnmet::GameOption(_)

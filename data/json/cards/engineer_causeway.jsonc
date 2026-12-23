@@ -27,7 +27,6 @@
       "land_bridge": true,
       "advanced_start_cost": -1,
       "defense_modifier": 50,
-      "engagement_defense": 50,
       "pillage_gold": 5,
       "outside_borders": true,
       "terrain_makes_valids": {"TERRAIN_COAST": true}
@@ -47,7 +46,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_CAUSEWAY": "Giant's Causeway",
-    "TXT_KEY_TECH_CARD_CAUSEWAY_HELP": "[ICON_BULLET]Work Boats can build a Causeway on a Coast plot next to land (the boat is used up).[NEWLINE][ICON_BULLET]Causeway: land units move onto and over it as over land; ships cannot enter it; units on it get +50% defence.",
+    "TXT_KEY_TECH_CARD_CAUSEWAY_HELP": "[ICON_BULLET]Work Boats can build a Causeway on a Coast plot next to land (the boat is used up).[NEWLINE][ICON_BULLET]Causeway: land units move onto and over it as over land; ships cannot enter it; units on it get +50% defence, but not in another civilization's waters (except a vassal's).",
     "TXT_KEY_TECH_CARD_CAUSEWAY_PEDIA": "The giants sank stone after stone into the shallows until they could walk to the far shore.",
     "TXT_KEY_IMPROVEMENT_CAUSEWAY": "Causeway",
     "TXT_KEY_IMPROVEMENT_CAUSEWAY_PEDIA": "A stone road over the shallows.",

@@ -4,9 +4,9 @@
 //! +1 population; Demonic Citizens leave no unhappiness or unhealthiness). FfH's spell value (50
 //! for the population against the caster's worth) is negative, so the starting Manes and the ones
 //! gifted by deaths stayed weak (2+1) army units all game. The AI walks lone Manes to the nearest
-//! city and adds there those the city's garrison does not need (`units::garrison_quota`, which
-//! rises with the danger around the city): the owner's rule, civilizations use their unique
-//! mechanics (CLAUDE.md "AI changes").
+//! city that is no full outpost (it would gain nobody) and adds there those the city's garrison
+//! does not need (`units::garrison_quota`, which rises with the danger around the city): the
+//! owner's rule, civilizations use their unique mechanics (CLAUDE.md "AI changes").
 //!
 //! First tried in round 5 (commit f20b509) keeping only one other defender per city: fresh seeds
 //! 5001-5064 (the 60 games where the Infernals appear) population +5.0 (t 2.23) but units -6.2
@@ -29,6 +29,22 @@ fn is_manes(g: &Game, u: UnitId) -> bool {
     g.d.ty::<UnitClassType>("UNITCLASS_MANES").is_some_and(|mc| g.d.units[g.units[u].unit_type].unit_class_type == Some(mc))
 }
 
+/// Whether city `c`, where `u` stands, holds its garrison quota without `u`.
+fn spare(g: &Game, v: &View, u: UnitId, c: CityId) -> bool {
+    let here = g.city_plot(c);
+    let others = g.map.plots[here].units.iter().filter(|&&o| o != u && g.units[o].owner == v.p && g.unit_can_defend(o, Some(here))).count() as i32;
+    others >= crate::units::garrison_quota(g, v, c)
+}
+
+/// The nearest city of ours that can take a citizen, on the landmass of `from` (none is walked to
+/// overseas).
+fn nearest_with_room(g: &Game, p: PlayerId, from: PlotIdx) -> Option<CityId> {
+    let (x, y) = g.map.xy(from);
+    let area = g.map.plots[from].area;
+    let room = |c: CityId| !g.city_outpost_full(c) && g.map.plots[g.city_plot(c)].area == area;
+    g.players[p].cities.iter().copied().filter(|&c| room(c)).min_by_key(|&c| (g.plot_distance(x, y, g.cities[c].x, g.cities[c].y), c))
+}
+
 impl CivPlay for Infernal {
     fn turn(&self, _ai: &Ai, g: &mut Game, v: &mut View) {
         let p = v.p;
@@ -39,8 +55,7 @@ impl CivPlay for Infernal {
             }
             let here = g.unit_plot(u);
             let Some(c) = g.map.plots[here].plot_city.filter(|&c| g.cities[c].owner == p) else { continue };
-            let others = g.map.plots[here].units.iter().filter(|&&o| o != u && g.units[o].owner == p && g.unit_can_defend(o, Some(here))).count() as i32;
-            if others < crate::units::garrison_quota(g, v, c) {
+            if !spare(g, v, u, c) {
                 continue;
             }
             crate::trace!(g, p, "Manes added to city at {:?}", g.map.xy(here));
@@ -53,14 +68,59 @@ impl CivPlay for Infernal {
             return false;
         }
         let here = g.unit_plot(head);
-        if g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == v.p) {
-            return false;
-        }
-        let Some(c) = crate::units::nearest_city(g, v.p, here) else { return false };
+        let room = nearest_with_room(g, v.p, here);
+        let c = match g.map.plots[here].plot_city.filter(|&c| g.cities[c].owner == v.p) {
+            // A full outpost gains nobody: a Manes its garrison can spare walks on.
+            Some(c) if room.is_some() && g.city_outpost_full(c) && spare(g, v, head, c) => room,
+            Some(_) => return false,
+            None => room.or_else(|| crate::units::nearest_city(g, v.p, here)),
+        };
+        let Some(c) = c else { return false };
         crate::units::move_to(g, grp, g.city_plot(c), 0);
         if crate::units::alive(g, grp) && g.group_ready_to_move(grp, false) {
             crate::units::skip(g, grp);
         }
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testkit::{one_landmass_game_with, remove_guards};
+
+    /// A lone Manes walks past a full outpost to a city that can take it, and one standing in such
+    /// an outpost walks on once the garrison can spare it.
+    #[test]
+    fn a_manes_passes_a_full_outpost_by() {
+        let mut g = one_landmass_game_with(5, &["CIVILIZATION_INFERNAL"]);
+        let d = g.d;
+        let p = PlayerId(0);
+        g.players[p].turn_active = true;
+        let city = g.player_init_city(p, 4, 5, true, true);
+        let outpost = g.player_init_city(p, 10, 5, true, true);
+        g.cities[outpost].outpost = true;
+        g.city_set_population(outpost, d.defines.outpost_max_pop);
+        remove_guards(&mut g);
+        assert!(g.city_outpost_full(outpost) && !g.city_outpost_full(city));
+        let (manes, warrior) = (d.t::<UnitType>("UNIT_MANES"), d.t::<UnitType>("UNIT_WARRIOR"));
+        let orders = |g: &mut Game, u: UnitId| {
+            let mut v = View::new(g, p);
+            let grp = g.units[u].group.unwrap();
+            Infernal.unit(&Ai::default(), g, &mut v, grp, u)
+        };
+
+        // Nearer to the outpost (2 tiles) than to the city (4).
+        let walker = g.player_init_unit(p, manes, 8, 5, None, None);
+        assert!(orders(&mut g, walker));
+        assert_eq!(g.units[walker].x, 7, "towards the city");
+
+        let held = g.player_init_unit(p, manes, 10, 5, None, None);
+        assert!(!orders(&mut g, held), "the outpost's only defender");
+        for _ in 0..6 {
+            g.player_init_unit(p, warrior, 10, 5, None, None);
+        }
+        assert!(orders(&mut g, held));
+        assert_eq!(g.units[held].x, 9, "towards the city");
     }
 }

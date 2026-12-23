@@ -8,7 +8,9 @@ use ffh_core::ids::*;
 use ffh_core::map::{Map, MapInitData};
 use ffh_core::mapscript::FractalMapScript;
 use ffh_core::outposts::{LaneState, OutpostSiteRefusal, FOUND_OUTPOST};
+use ffh_core::rng::Rng;
 use ffh_core::setup::GameSetup;
+use ffh_core::unit::SpellRefusal;
 use ffh_data::*;
 
 // ---- Far shores (9.1) ----
@@ -466,6 +468,46 @@ fn no_home_port_no_lane() {
     assert_eq!(w.g.cities[c].lane_cut_turns, 1);
     assert_eq!(w.logged("no lane to a home port"), 1);
     let _ = w.capital;
+}
+
+/// A full outpost gains nobody, so no Manes is spent there: Add to City is refused, and a Manes the
+/// rules give an AI Infernal there stays a unit.
+#[test]
+fn no_manes_is_spent_on_a_full_outpost() {
+    let mut w = world();
+    let c = w.outpost();
+    let (d, p0) = (w.g.d, w.p0);
+    let infernal = d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
+    let manes = d.t::<UnitType>("UNIT_MANES");
+    let add = d.t::<SpellType>("SPELL_ADD_TO_CITY");
+    w.g.setup.players[p0.idx()].civ = Some(infernal);
+    let u = w.unit(p0, "UNIT_MANES", 22, 7);
+    w.g.city_set_population(c, 1);
+    assert_eq!(w.g.unit_cast_refusal(u, add, false), None, "one more fits");
+    w.g.city_set_population(c, d.defines.outpost_max_pop);
+    assert!(w.g.city_outpost_full(c));
+    assert_eq!(w.g.unit_cast_refusal(u, add, false), Some(SpellRefusal::OutpostFull));
+
+    // Every city of the player a full outpost: wherever a gift goes, it stays a unit.
+    w.g.unit_kill(u, false, None);
+    w.g.players[p0].human = false;
+    for x in [w.capital, w.port] {
+        w.g.cities[x].outpost = true;
+        w.g.city_set_population(x, d.defines.outpost_max_pop);
+    }
+    let count = |g: &Game| g.players[p0].units.iter().filter(|&&u| g.units[u].unit_type == manes && !g.units[u].death_delay).count();
+    assert_eq!(count(&w.g), 0);
+    let mut gifts = 0;
+    for seed in 1..=20u32 {
+        let mut f = w.g.scratch_copy();
+        f.soren_rand = Rng::new(seed * 7919);
+        // (The gift's chance, 95% at this experience.)
+        let given = f.scratch_copy().soren_rand_num(100, "Gift Unit") <= 95;
+        f.cf_gift_unit(manes, infernal, 100, None, None);
+        assert_eq!(count(&f), usize::from(given), "seed {seed}");
+        gifts += usize::from(given);
+    }
+    assert!(gifts > 0);
 }
 
 // ---- Saves ----

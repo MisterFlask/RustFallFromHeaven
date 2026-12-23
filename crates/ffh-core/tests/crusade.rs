@@ -928,6 +928,32 @@ fn ascension_arms_a_rival_not_the_host() {
     assert!([A, B, T].contains(&owners[0]));
 }
 
+/// Ascension's Godslayer goes to a rival who can fight Auric: never to the builder's vassal, its
+/// master or its fellow vassal, whatever their rank.
+#[test]
+fn ascension_arms_nobody_of_the_builders_bloc() {
+    for builder in [C, B] {
+        let mut g = game(Arc::new(Script::default()));
+        let master = g.players[C].team;
+        for vassal in [A, B] {
+            let t = g.players[vassal].team;
+            g.team_set_vassal(t, master, true, false);
+        }
+        // The bloc's rank would win every draw.
+        for p in [A, B, T, C] {
+            g.players[p].human = false;
+            g.player_rank[p] = 0;
+        }
+        g.player_rank[T] = 19;
+        let capital = g.player_get_capital_city(builder).expect("the builder has a capital");
+        let ascension = g.d.t::<ProjectType>("PROJECT_ASCENSION");
+        g.ev_project_built(capital, ascension);
+        let godslayer = g.d.t::<UnitType>("EQUIPMENT_GODSLAYER");
+        let owners: Vec<PlayerId> = g.units.iter().filter(|(_, u)| u.unit_type == godslayer).map(|(_, u)| u.owner).collect();
+        assert_eq!(owners, vec![T], "built by {builder:?}");
+    }
+}
+
 /// A unit that abandons a civilization without its state religion answers to its lender's, not the
 /// Host's, and counts once among the units ever made, wherever it goes.
 #[test]

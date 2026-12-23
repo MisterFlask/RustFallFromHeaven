@@ -221,3 +221,32 @@ fn the_combat_preview_shows_wear_and_boats() {
     assert_eq!(c.get("defender_in_boats").and_then(Json::as_bool), Some(true));
     assert_eq!(c.get("attacker_details").and_then(|d| int(d, "sea_wear")), Some(-10));
 }
+
+/// Land units attack onto water they walk on as on land (a Causeway; a one-plot strait with
+/// Ferries): the preview gives the duel's odds (the entity audit, F1824).
+#[test]
+fn the_combat_preview_covers_water_walked_on_as_land() {
+    let mut w = world();
+    let d = w.g.d;
+    let (t0, t1) = (w.g.players[w.p0].team, w.g.players[w.p1].team);
+    w.g.team_declare_war(t0, t1, false, None);
+    // A Causeway off the coast, and a strait inland.
+    let causeway = w.at(10, 1);
+    w.g.plot_set_improvement_type(causeway, Some(d.t::<ImprovementType>("IMPROVEMENT_CAUSEWAY")));
+    let strait = w.at(20, 5);
+    w.g.plot_set_plot_type(strait, PlotType::PLOT_OCEAN, true);
+    w.g.plot_set_terrain_type(strait, d.t::<TerrainType>("TERRAIN_COAST"), true);
+    for (t, p) in [(t0, w.p0), (t1, w.p1)] {
+        w.g.team_set_has_tech(t, d.t("TECH_CARD_FERRIES"), true, Some(p), false, false);
+    }
+    for (x, y, from) in [(10, 1, (10, 2)), (20, 5, (19, 5))] {
+        let theirs = w.unit(w.p1, "UNIT_WARRIOR", x, y);
+        let ours = w.unit(w.p0, "UNIT_AXEMAN", from.0, from.1);
+        assert!(w.g.plot_is_water(w.at(x, y)) && !w.g.unit_is_in_boats(theirs), "({x}, {y})");
+        assert!(w.g.unit_can_move_into(ours, w.at(x, y), true, false, false), "({x}, {y}): the attack is legal");
+        let c = view::units::combat(&w.v(), &[ours], x, y).expect("a preview");
+        assert_eq!(c.get("valid").and_then(Json::as_bool), Some(true), "({x}, {y}): {c}");
+        assert!(int(&c, "odds").is_some() && c.get("engagement").is_none(), "a duel: {c}");
+        assert_eq!(c.get("defender_in_boats").and_then(Json::as_bool), Some(false), "{c}");
+    }
+}

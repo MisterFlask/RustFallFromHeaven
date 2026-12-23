@@ -25,7 +25,7 @@
 //! `dmg` is the expected HP of one hit against each of the reference defences
 //! ([`CARD_REF_DEFENSES`], on the stat sheet's scale), before the 80-120% roll, a crit, the
 //! ground and the pair's percentages: a physical hit from `engage_attack`, a spell from
-//! `engage_magic` times the spell's power, no resistance.
+//! `engage_magic` times the spell's power (an Evoker's +50% included), no resistance.
 
 use ffh_core::army::hero_promotion;
 use ffh_core::engagement::formation::{self, training, Params};
@@ -66,6 +66,9 @@ pub struct Sheet {
     pub patterns: [AttackPattern; ROWS],
     /// The battle spells it casts with its SPELL actions (none when no row casts).
     pub spells: BattleSpells<SpellType>,
+    /// Its battle magic, which changes the power and pattern of its SPELL actions
+    /// (`stats::magic_spell`: the Evoker, the Battlemage).
+    pub battle_magic: BattleMagic,
     /// Its innate spell (`stats::innate_spell_of`): cast once as the battle opens.
     pub innate: Option<SpellType>,
     /// Its magic in its innate cast, x100, and that number's calculation.
@@ -106,6 +109,7 @@ impl Sheet {
             large: g.unit_engage_large(u),
             patterns: g.d.engage_patterns(t),
             spells: g.unit_engage_battle_spells(u),
+            battle_magic: g.unit_battle_magic(u),
             innate: g.unit_innate_spell(u),
             innate_magic: g.engage_innate_magic_x100(u),
             innate_calc: g.unit_innate_magic_calc(u),
@@ -176,6 +180,7 @@ impl Sheet {
             large: info.large,
             patterns: info.engage_patterns,
             spells,
+            battle_magic: d.unit_battle_magic(t, has),
             innate,
             innate_magic: stats::innate_magic_terms_of(d, t, &flat, &pct).strength(),
             innate_calc: stats::innate_magic_calc(d, t, &flat, &pct),
@@ -220,7 +225,8 @@ struct Row {
 fn rows(d: &GameData, s: &Sheet) -> Vec<Row> {
     let p = formation::params_from_defines(&d.defines);
     // What its SPELL actions cast (`Game::engage_fighter`'s spell).
-    let spell = stats::engage_spell_of(d, s.spells.attack, &p);
+    let mut spell = stats::engage_spell_of(d, s.spells.attack, &p);
+    stats::magic_spell(&s.battle_magic, &mut spell);
     let wonder = s.spells.attack.is_some_and(|x| !d.spells[x].battle_wonder.is_empty());
     let refs = CARD_REF_DEFENSES.map(|r| training::effective_defense(s.primary, r * 10));
     let hits = |strength, power| {
@@ -495,6 +501,46 @@ mod tests {
         let heal = rows(d, &priest)[2].heal.unwrap();
         priest.primary = Some(Archetype::Physician);
         assert!(rows(d, &priest)[2].heal.unwrap() > heal);
+    }
+
+    /// An Evoker's and a Battlemage's spells on the card are those of the battle (the entity audit,
+    /// F1818).
+    #[test]
+    fn a_mages_card_counts_evoker_and_battlemage() {
+        let d = ffh_data::global();
+        let mut g = Game::new(d, ffh_core::setup::GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 5));
+        g.game_init();
+        let p = ffh_core::ids::PlayerId(0);
+        let first = g.players[p].units[0];
+        let at = g.unit_plot(first);
+        let (x, y) = g.map.xy(at);
+        let mage = g.player_init_unit(p, d.t("UNIT_MAGE"), x, y, None, None);
+        g.unit_set_has_promotion(mage, d.t("PROMOTION_FIRE1"), true);
+        let params = formation::params_from_defines(&d.defines);
+        let plain = Sheet::of_unit(&g, mage, at);
+        let power = stats::engage_spell_of(d, plain.spells.attack, &params).power;
+        let hit = |s: &Sheet, power: i32| {
+            let pct = training::attack_percent(s.primary) as i64;
+            let bonus = training::direct_bonus(s.primary, s.magic / 10) as i64;
+            CARD_REF_DEFENSES.map(|r| round_hp(mean(&params, s.magic, training::effective_defense(s.primary, r * 10), power) * pct / 100 + bonus))
+        };
+        let before = rows(d, &plain);
+        assert_eq!(before[2].kind, ActionKind::Spell);
+        assert_eq!(before[2].dmg, Some(hit(&plain, power)));
+        assert_ne!(before[2].pattern, Some(AttackPattern::Sweep));
+
+        g.unit_set_has_promotion(mage, d.t("PROMOTION_EVOKER"), true);
+        let evoker = Sheet::of_unit(&g, mage, at);
+        let dmg = rows(d, &evoker)[2].dmg;
+        assert_eq!(dmg, Some(hit(&evoker, power * 150 / 100)), "+50%");
+        assert!(dmg.unwrap()[0] > before[2].dmg.unwrap()[0]);
+
+        g.unit_set_has_promotion(mage, d.t("PROMOTION_BATTLEMAGE"), true);
+        let battlemage = Sheet::of_unit(&g, mage, at);
+        let row = &rows(d, &battlemage)[2];
+        assert_eq!(row.pattern, Some(AttackPattern::Sweep));
+        assert!(!row.splash);
+        assert!(keywords(d, &battlemage).contains(&d.t::<KeywordType>("KEYWORD_SWEEP")));
     }
 
     #[test]

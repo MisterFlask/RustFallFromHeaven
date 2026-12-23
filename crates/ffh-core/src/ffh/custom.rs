@@ -765,8 +765,8 @@ impl Game {
     /// `giftUnit(iUnit, iCivilization, iXP, pFromPlot, iFromPlayer)`: every living player of
     /// `civ` gets the unit (with `xp` experience) in a random city. Angels and Manes only come
     /// with a chance (95% minus 3% per living civ, plus the xp, clamped to 5..=95); AI players
-    /// may turn the Manes into population right away. `from_plot`/`from_player` (the unit that
-    /// died) only matter for the messages.
+    /// may turn the Manes into population right away (not in a full outpost, which gains nobody).
+    /// `from_plot`/`from_player` (the unit that died) only matter for the messages.
     pub fn cf_gift_unit(&mut self, unit: UnitType, civ: CivilizationType, xp: i32, from_plot: Option<PlotIdx>, from_player: Option<PlayerId>) {
         let d = self.d;
         let angel = d.t::<UnitType>("UNIT_ANGEL");
@@ -799,6 +799,7 @@ impl Game {
                 if !self.players[p].human
                     && unit == manes
                     && self.soren_rand_num(100, "Manes") < 100 - self.cities[city].population * 5
+                    && !self.city_outpost_full(city)
                 {
                     self.city_change_population(city, 1);
                     self.unit_kill(new_unit, true, None);

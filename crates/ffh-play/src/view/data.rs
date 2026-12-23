@@ -97,6 +97,12 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
         "ImprovementType" => {
             let m = &d.improvements[ImprovementType::from_usize(i)];
             j.set("yields", yields(&m.yield_change));
+            // What a river beside it (the Lumbermill) and irrigation (the Farm) add.
+            for (key, change) in [("river_yields", &m.river_side_yield_change), ("irrigated_yields", &m.irrigated_yield_change)] {
+                if change.iter().any(|&v| v != 0) {
+                    j.set(key, yields(change));
+                }
+            }
             j.set("defense", m.defense_modifier);
             j.set("upgrade", Json::opt_idx(m.improvement_upgrade));
             j.set("upgrade_time", m.upgrade_time);
@@ -136,9 +142,10 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             // without the sphere's technology.
             let node = crate::view::improvement_help::connects_mana(d, ImprovementType::from_usize(i));
             // What no other field tells of the Fort's and the Pirate Cove's lines, a Tower, Penguins,
-            // the Cairn, the Trench and the Enclave.
+            // the Cairn, the Trench, the Enclave, the Lumbermill and the Farm.
             let untold = m.range_defense_modifier != 0 || m.heal_rate_change != 0 || m.visibility_change != 0 || m.happiness != 0 || m.acts_as_city;
             let untold = untold || m.engagement_defense != 0 || m.engagement_attacker_first_round_percent != 0 || m.prereq_civilization.is_some();
+            let untold = untold || m.river_side_yield_change.iter().chain(&m.irrigated_yield_change).any(|&v| v != 0);
             if m.unique || card || node || untold || m.clear_gold > 0 || m.spawn_unit_type.is_some() {
                 j.set("effects", crate::view::improvement_help::effects(d, ImprovementType::from_usize(i)));
             }
@@ -642,7 +649,7 @@ mod tests {
     fn improvements_send_the_effects_nothing_else_tells() {
         let d = ffh_data::global();
         let rows = super::data(d).get("tables").unwrap().get("ImprovementType").unwrap().as_arr().unwrap();
-        let told: [(&str, &[&str]); 12] = [
+        let told: [(&str, &[&str]); 14] = [
             ("IMPROVEMENT_FORT", &["+5% defense to its owner's cities and ships within"]),
             ("IMPROVEMENT_CASTLE", &["+10% heal rate", "+10% defense to its owner's cities and ships within 2 tiles"]),
             ("IMPROVEMENT_CITADEL", &["+20% heal rate", "+15% defense to its owner's cities and ships within 3 tiles", "+1 to unit visibility range"]),
@@ -655,6 +662,8 @@ mod tests {
             ("IMPROVEMENT_TRENCH", &["In battles on this plot: the attacker's hits", "deal 80%"]),
             ("IMPROVEMENT_TRADING_POST", &["Built only outside all borders", "its builder's territory", "or more from every city"]),
             ("IMPROVEMENT_ENCLAVE", &["Requires Kuriotates civilization"]),
+            ("IMPROVEMENT_LUMBERMILL", &["+1[ICON_PRODUCTION]", "+1[ICON_COMMERCE] next to a river"]),
+            ("IMPROVEMENT_FARM", &["+1[ICON_FOOD] if irrigated"]),
         ];
         for (name, parts) in told {
             let effects = rows[d.t::<ImprovementType>(name).idx()].get("effects").and_then(|e| e.as_str()).unwrap_or("");
@@ -662,6 +671,11 @@ mod tests {
                 assert!(effects.contains(part), "{name}: {part}: {effects}");
             }
         }
+        // The unlock card's (tech_inspector.js), sent only where there are any.
+        let sent = |name: &str, key: &str| rows[d.t::<ImprovementType>(name).idx()].get(key).cloned();
+        assert_eq!(sent("IMPROVEMENT_LUMBERMILL", "river_yields"), Some(Json::from(vec![0i32, 0, 1])));
+        assert_eq!(sent("IMPROVEMENT_FARM", "irrigated_yields"), Some(Json::from(vec![1i32, 0, 0])));
+        assert!(sent("IMPROVEMENT_FARM", "river_yields").is_none() && sent("IMPROVEMENT_MINE", "irrigated_yields").is_none());
     }
 
     #[test]

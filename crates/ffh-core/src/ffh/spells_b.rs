@@ -106,6 +106,7 @@ pub fn find_req(name: &str) -> Option<ReqFn> {
         "reqRevelation" => req_revelation,
         "reqRoar" => req_roar,
         "reqRobGrave" => req_rob_grave,
+        "reqSacrificeAltar" => req_sacrifice_altar,
         "reqSanctify" => req_sanctify,
         "reqSanctuary" => req_sanctuary,
         "reqSandLion" => req_sand_lion,
@@ -970,6 +971,12 @@ fn spell_rob_grave(g: &mut Game, caster: UnitId, _call: &PyCall) {
     g.player_receive_goody(p, plot, goody, Some(caster));
 }
 
+/// This game's `reqSacrificeAltar(caster)`: with no technology being researched the sacrifice would
+/// give nothing.
+fn req_sacrifice_altar(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
+    g.player_get_current_research(g.units[caster].owner).is_none().then_some(SpellUnmet::NoResearch)
+}
+
 /// `spellSacrificeAltar(caster)`.
 fn spell_sacrifice_altar(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let p = g.units[caster].owner;
@@ -977,8 +984,7 @@ fn spell_sacrifice_altar(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let tech = g.player_get_current_research(p);
     let level = g.units[caster].level;
     let num = 10 + level * level;
-    // C++ quirk: with nothing being researched `CvTeam::changeResearchProgress(NO_TECH, ..)`
-    // writes `m_paiResearchProgress[-1]` (undefined behaviour, no rules effect); skipped here.
+    // (With nothing being researched the cast is refused, `req_sacrifice_altar`.)
     if let Some(tech) = tech {
         g.team_change_research_progress(team, tech, num, p);
     }
@@ -2663,6 +2669,30 @@ mod tests {
         }
     }
 
+    /// Nobody is sacrificed on the Demons' Altar for nothing: the cast waits, listed but disabled,
+    /// until a technology is being researched.
+    #[test]
+    fn the_altar_waits_for_a_technology() {
+        let (mut g, a, _) = staged();
+        let d = g.d;
+        let us = PlayerId(0);
+        // (A living race.)
+        g.setup.players[0].civ = Some(d.t::<CivilizationType>("CIVILIZATION_BANNOR"));
+        let (x, y) = g.map.xy(a);
+        let city = g.player_init_city(us, x, y, true, true);
+        g.city_set_num_real_building(city, d.t::<BuildingType>("BUILDING_DEMONS_ALTAR"), 1);
+        let axeman = unit_on(&mut g, us, "UNIT_AXEMAN", a);
+        g.unit_set_level(axeman, 3);
+        let altar = d.t::<SpellType>("SPELL_SACRIFICE_ALTAR");
+        g.players[us].research_queue.clear();
+        let idle = crate::unit::SpellRefusal::Requirement(SpellUnmet::NoResearch);
+        assert_eq!(g.unit_cast_refusal(axeman, altar, false), Some(idle));
+        assert_eq!(g.unit_cast_refusal_fresh(axeman, altar), Some(idle));
+        let tech = d.techs.keys().find(|&t| g.player_can_research(us, t)).expect("a technology to research");
+        g.player_push_research(us, tech, true);
+        assert_eq!(g.unit_cast_refusal(axeman, altar, false), None);
+    }
+
     /// Dance of Blades, which no unit casts, is among Wonder's draws, as its page says.
     #[test]
     fn wonder_casts_dance_of_blades() {
@@ -2692,7 +2722,7 @@ mod tests {
             "reqMarchOfTheTrees", "reqPirateCove", "reqPromoteSettlement",
             "reqRally", "reqRebuildBarnaxus", "reqRecruitMercenary", "reqReligiousFervor", "reqRepair",
             "reqReveal", "reqRevelry", "reqRevelation", "reqRoar",
-            "reqRobGrave", "reqSanctify", "reqSanctuary", "reqSandLion", "reqScorch", "reqSironasTouch",
+            "reqRobGrave", "reqSacrificeAltar", "reqSanctify", "reqSanctuary", "reqSandLion", "reqScorch", "reqSironasTouch",
             "reqSpreadTheCouncilOfEsus", "reqSpring", "reqSprint", "reqSteal",
             "reqTakeEquipmentBuilding", "reqTakeEquipmentPromotion", "reqTakeEquipmentUnit", "reqTaunt",
             "reqTeachSpellcasting", "reqTrust", "reqUpgradeDovielloWarrior", "reqVeilOfNight", "reqVitalize",
@@ -2729,6 +2759,6 @@ mod tests {
         assert!(find_targets("targetsRessurection").is_some());
         assert!(find_target_label("labelRessurection").is_some());
         // (reqRessurection gone: Resurrection's targets are its choice, unit/fallen.rs.)
-        assert_eq!(req.len() + spell.len() + plot.len() + 1, 95);
+        assert_eq!(req.len() + spell.len() + plot.len() + 1, 96);
     }
 }

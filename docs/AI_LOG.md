@@ -36,6 +36,34 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Two choices left open instead of taken badly (2026-12-23; the entity audit)
+
+- **What for:** the code. (F1813.) The Illians' module starts The Deepening only at peace, and a Tolerant
+  leader's captured Illian city is not meant to build it or the Ascension ("A captured Illian city's
+  rituals", below), but `production::best_project`, the step for a city with no building left, took
+  either by its flat weight. (F1816.) The Gilded Legion's one choice was made at once, for the
+  lowest-numbered civilization met when we could train no unit of any.
+- **What changed:** `best_project` skips The Deepening, and the Ascension in a city whose owner is not
+  Illian; an Illian city still takes the Ascension there. `cards_battle_more::legion_choices` waits
+  until a civilization we have met has a unit of its own we can train now.
+- **Left:** the legion still takes the first civilization with such a unit, not a better one to come.
+- **What checks it:** `a_ritual_the_illians_module_rules_out_is_no_filler` (production.rs) and
+  `a_legion_waits_for_a_civilization_whose_units_it_can_train` (cards_battle_more.rs). No games were
+  played for it and no win rate was measured.
+
+## No Manes is spent on a full outpost (2026-12-23; the entity audit)
+
+- **What for:** the code (F1821). An outpost holds 2 citizens at most, but Add to City was allowed in a
+  full one: the Infernals' Manes died there for nothing, cast by `civs/infernal.rs` or given by the rules.
+- **What changed:** the rules refuse the cast there and leave a given Manes a unit (docs/PORTING.md).
+  `Infernal::unit` walks a lone Manes to the nearest city on its landmass that is not a full outpost, and
+  on from such an outpost once the garrison quota is met without it. With no such city it plays as before.
+- **What checks it:** `a_manes_passes_a_full_outpost_by` (civs/infernal.rs) and
+  `no_manes_is_spent_on_a_full_outpost` (ffh-core tests/outposts.rs). No games were played for it and no
+  win rate was measured.
+- **Also:** the AI's sacrifice of a unit it disbands (`unflagged::sacrifice`) falls back to the plain
+  disbanding while nothing is researched: the rules now refuse the Demons' Altar then (F1808).
+
 ## A Mercenary to hire holds no caster back (2026-12-23; the entity audit)
 
 - **What for:** the code (F1804). Recruit Mercenary, valued since "Spells whose gain the AI did not

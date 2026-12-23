@@ -31,7 +31,7 @@
 //! | city attack, hills, feature and terrain attack against the defended plot | on the attacking side | on the attacking side |
 //! | `AMPHIB_ATTACK_MODIFIER` | on the attacking side only | no |
 //! | a city guard's growth with its city's defence (docs/SIEGES.md; its magic defence and max HP too) | no | yes (`CityDefense`; against a missile the plot's own defence holds it) |
-//! | the Cairn's or the Causeway's `engagement_defense` or a Bastion's `battle_defender_defense` on the defended plot, the larger | no | on the defending side |
+//! | the Cairn's `engagement_defense` or a Bastion's `battle_defender_defense` on the defended plot, the larger | no | on the defending side |
 //! | `RIVER_ATTACK_MODIFIER` | removed: the river costs slots (Q9) | |
 //! | kamikaze, free wins against barbarians | not read (FfH sets neither) | |
 //!
@@ -165,6 +165,17 @@ pub fn engage_spell_of(d: &GameData, attack: Option<SpellType>, params: &Params)
             Spell::battle(s.idx() as u32, si.battle_power_or_default(), si.battle_pattern)
         }
         None => Spell::bolt(params),
+    }
+}
+
+/// What the battle magic `m` of its caster makes of a damage spell `sp`, the magic bolt included
+/// (docs/CARDS.md): an Evoker's deals more, a Battlemage's hits with its pattern in place of the
+/// spell's own and of a splash. Not an innate cast's. The battle and the unit card both read it.
+pub fn magic_spell(m: &BattleMagic, sp: &mut Spell) {
+    sp.power = sp.power * (100 + m.spell_power).max(0) / 100;
+    if let Some(p) = m.spell_pattern {
+        sp.pattern = Some(p);
+        sp.splash = false;
     }
 }
 
@@ -669,7 +680,7 @@ impl Game {
                 }
             } else if side == Side::Defender && !ctx.fields {
                 modifier += self.engage_own_defense_terms(u, ctx.to, log);
-                // Card: the Cairn's, the Causeway's or the Bastion's defence, on the defender's Dv only
+                // Card: the Cairn's or the Bastion's defence, on the defender's Dv only
                 // (more_cards.rs).
                 if let Some((src, pct)) = self.engage_defender_defense(ctx.to, self.unit_get_team(u)) {
                     modifier += log.push(pct, || src);

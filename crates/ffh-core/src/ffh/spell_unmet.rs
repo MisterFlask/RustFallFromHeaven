@@ -161,6 +161,8 @@ pub enum SpellUnmet {
     NoBarbarianUnits,
     /// The player has had no great person.
     NoGreatPersonYet,
+    /// The player researches no technology.
+    NoResearch,
     /// Cast once a game, and cast already.
     CastOnce,
     /// Requires a city with this building, and cast once a turn.

@@ -2413,7 +2413,7 @@ which casts none, included).
 
 **What it does.** Creates Auric Ascended (300 ATK, 300 DEF, 330 MAG and 300 cold damage, 3 moves,
 flying, the Avatar promotion) in the city (`ev_ascension`). In answer, the strongest rival (a random
-roll plus rank, humans first) receives the Godslayer, the one weapon made to kill him, an AI
+roll plus rank, humans first; never the builder's vassal, master, or fellow vassal) receives the Godslayer, the one weapon made to kill him, an AI
 at its capital, a human on a random empty land tile through the Godslayer event.
 
 **Playing it well.** The Illians' end game: Auric Ascended wins wars alone, but the road there is
@@ -2425,6 +2425,7 @@ turns; then keep Auric away from whoever holds the Godslayer.
 The Draw itself waits until both can be finished 15 turns before the end the AI counts on, the
 Ascension at half the city's pace, since The Draw halves it (`draw_pays`). Once The Draw is done the
 Ascension is built while broke too, and in up to the turns left to that end where other rituals get 60.
+A Tolerant leader's captured Illian city never builds it.
 
 ### Bane Divine (`PROJECT_BANE_DIVINE`)
 *Ritual, one per game · 10000 hammers (double speed with Death or Entropy mana) · Malevolent Designs, Armageddon counter 70+*
@@ -2628,7 +2629,8 @@ food: build it when rivals are growing, ideally with Samhain's frostlings out, t
 yourself.
 
 **AI: Directed.** `civs/illians.rs` (`ritual`) builds it at peace in one of the two most productive
-cities, the last of the Illian rituals.
+cities, the last of the Illian rituals; it is excluded from `production::best_project`, so neither an
+Illian AI at war nor a Tolerant leader's captured Illian city builds it.
 
 ### The Draw (`PROJECT_THE_DRAW`)
 *Illian ritual, one per game · 450 hammers · Fanaticism · +10 to the Armageddon counter*

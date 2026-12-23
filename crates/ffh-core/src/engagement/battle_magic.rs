@@ -26,7 +26,7 @@ use ffh_data::*;
 use super::arrange::Place;
 use super::engage::{damage_from_hp, Eng, Fought, Setup};
 use super::formation::{Bare, Fighter, IllusionSpell, Pair, Params, Side, Spell, WonderOutcome};
-use super::stats::HitCtx;
+use super::stats::{magic_spell, HitCtx};
 use crate::game::Game;
 use crate::ids::*;
 use crate::unit::apply_combat_modifier;
@@ -48,30 +48,17 @@ impl Game {
             f.spell = Spell::battle(s.idx() as u32, si.battle_power_or_default(), si.battle_pattern);
             f.magic.strike_spell = true;
         }
-        // Evoker: its damage spells deal more; it casts no charm, hex or heal (its battle spells
-        // have none: `GameData::engage_battle_spells`), nor Wonder's other outcomes.
-        if m.spell_power != 0 {
-            let more = |p: i32| p * (100 + m.spell_power).max(0) / 100;
-            f.spell.power = more(f.spell.power);
-            for (_, o) in f.wonder.iter_mut() {
-                if let WonderOutcome::Damage(sp) = o {
-                    sp.power = more(sp.power);
-                }
+        // Evoker, Battlemage: their damage spells' power and pattern, Wonder's damage outcomes too.
+        magic_spell(&m, &mut f.spell);
+        for (_, o) in f.wonder.iter_mut() {
+            if let WonderOutcome::Damage(sp) = o {
+                magic_spell(&m, sp);
             }
         }
+        // An Evoker casts no charm, hex or heal (its battle spells have none:
+        // `GameData::engage_battle_spells`), nor Wonder's other outcomes.
         if m.damage_only {
             f.wonder.retain(|(_, o)| matches!(o, WonderOutcome::Damage(_)));
-        }
-        // Battlemage: its damage spells' pattern.
-        if let Some(p) = m.spell_pattern {
-            f.spell.pattern = Some(p);
-            f.spell.splash = false;
-            for (_, o) in f.wonder.iter_mut() {
-                if let WonderOutcome::Damage(sp) = o {
-                    sp.pattern = Some(p);
-                    sp.splash = false;
-                }
-            }
         }
         f.magic.hex_ward = m.hex_ward;
         f.magic.end_charms = m.end_charms;

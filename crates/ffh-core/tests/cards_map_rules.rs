@@ -5,6 +5,7 @@ use ffh_core::defs::MOVE_DIRECT_ATTACK;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::setup::GameSetup;
+use ffh_core::unit::CombatDetails;
 use ffh_data::*;
 
 /// Players 0 and 1 on a duel map; `row`: seven flat unowned grassland plots in a line, west to
@@ -334,7 +335,32 @@ fn a_causeway_carries_land_units_and_stops_ships() {
     assert!(!w.g.unit_can_move_into(ship, water, false, false, false), "a dam: ships cannot enter it");
     let def = w.g.plot_defense_modifier(water, Some(w.g.players[p0].team), false);
     assert!(def >= 50, "its own defence: {def}");
-    assert!(matches!(w.g.plot_engagement_defense(water), Some((_, 50))), "in battles on it too");
+}
+
+/// An attack onto a Causeway is a duel, as on any water: its defence counts there, for a defender on
+/// an unowned plot or its own, not on the attacker's (the entity audit, F1823).
+#[test]
+fn a_causeways_defence_counts_in_the_duel_for_it() {
+    let mut w = world();
+    let (p0, p1) = (w.p0, w.p1);
+    let water = w.strait();
+    w.improve(water, "IMPROVEMENT_CAUSEWAY");
+    w.war();
+    let att = w.unit(p0, "UNIT_AXEMAN", w.row[1]);
+    let def = w.unit(p1, "UNIT_AXEMAN", water);
+    assert!(w.g.unit_can_move_into(att, water, true, false, false), "a land unit attacks onto it");
+    assert!(!w.g.engage_applies(att, water), "no formation battle on water");
+    assert!(w.g.plot_engagement_defense(water).is_none(), "so no defence for battles alone");
+    let defence = |w: &World| {
+        let mut det = CombatDetails::default();
+        w.g.unit_max_combat_str(def, Some(water), Some(att), Some(&mut det));
+        det.plot_defense_modifier
+    };
+    let unowned = defence(&w);
+    w.own(water, p1);
+    assert_eq!(defence(&w), unowned, "the defender's own waters");
+    w.own(water, p0);
+    assert_eq!(defence(&w), unowned - 50, "the attacker's waters");
 }
 
 #[test]

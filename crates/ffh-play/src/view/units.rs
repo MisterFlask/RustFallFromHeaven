@@ -1319,7 +1319,8 @@ fn duel_combat(v: &Viewer, units: &[UnitId], x: i32, y: i32) -> Result<Json, Que
     let valid = match g.unit_get_domain_type(units[0]) {
         DomainType::DOMAIN_SEA => g.plot_is_water(plot),
         DomainType::DOMAIN_AIR => true,
-        DomainType::DOMAIN_LAND => !g.plot_is_water(plot) || first.is_some_and(|a| g.unit_can_move_all_terrain(a) || g.unit_is_boarding(a)),
+        // (Card: Causeway, Ferries (docs/CARDS.md): water walked on as land.)
+        DomainType::DOMAIN_LAND => !g.plot_is_water(plot) || first.is_some_and(|a| g.unit_can_move_all_terrain(a) || g.unit_is_boarding(a) || g.unit_walks_on_water(a, plot)),
         _ => false,
     };
     if !valid {

@@ -65,6 +65,13 @@ pub fn effects(d: &GameData, i: ImprovementType) -> String {
     if !base.is_empty() {
         lines.push(format!("[ICON_BULLET]{base}"));
     }
+    // What a river beside it (the Lumbermill) and irrigation (the Farm) add.
+    for (change, when) in [(&info.river_side_yield_change, "next to a river"), (&info.irrigated_yield_change, "if irrigated")] {
+        let more = yields(change);
+        if !more.is_empty() {
+            lines.push(format!("[ICON_BULLET]{more} {when}"));
+        }
+    }
     // What techs add to it, one line a tech.
     for (t, change) in info.tech_yield_changes.iter_enumerated() {
         let more = yields(change);
@@ -75,8 +82,13 @@ pub fn effects(d: &GameData, i: ImprovementType) -> String {
     if info.defense_modifier != 0 {
         // `combat_plot_defense_terms`: ships' duels count it, a formation battle does not, and a
         // missile does (docs/ENGAGEMENTS.md, "A and Dv per hit").
-        // No ship stands on a Causeway (`land_bridge`).
-        let key = if info.water && !info.land_bridge { "TXT_KEY_IMPROVEMENT_DEFENSE_MODIFIER_WATER" } else { "TXT_KEY_IMPROVEMENT_DEFENSE_MODIFIER" };
+        // No ship stands on a Causeway (`land_bridge`), and every attack onto it is a duel, as on
+        // any water (`Game::engage_applies`).
+        let key = match (info.land_bridge, info.water) {
+            (true, _) => "TXT_KEY_IMPROVEMENT_DEFENSE_MODIFIER_LAND_BRIDGE",
+            (_, true) => "TXT_KEY_IMPROVEMENT_DEFENSE_MODIFIER_WATER",
+            _ => "TXT_KEY_IMPROVEMENT_DEFENSE_MODIFIER",
+        };
         lines.push(txt(d, key, &[Arg::N(info.defense_modifier)]));
     }
     if info.happiness != 0 {
@@ -115,7 +127,7 @@ pub fn effects(d: &GameData, i: ImprovementType) -> String {
         let when = if d.defines.engagement_rounds > 1 { " in round 1" } else { "" };
         lines.push(format!("[ICON_BULLET]In battles on this plot: the attacker's hits{when} deal {}%", info.engagement_attacker_first_round_percent));
     }
-    // A great-person card's keys (docs/CARDS.md): the Cairn, the Causeway.
+    // A great-person card's key (docs/CARDS.md): the Cairn.
     if info.engagement_defense != 0 {
         lines.push(format!("[ICON_BULLET]In battles on this plot: {:+}% defense for the defender's units", info.engagement_defense));
     }
@@ -266,9 +278,13 @@ mod tests {
             assert!(fort.contains(part), "{part}: {fort}");
         }
         assert!(effects_of("IMPROVEMENT_PIRATE_COVE").contains("+10% Tile Defense for ships, and for land units only against missiles"));
-        // No ship enters a Causeway (the entity audit, F1784).
+        // No ship enters a Causeway, and every attack onto it is a duel, which counts its defense
+        // (the entity audit, F1784, F1823).
         let causeway = effects_of("IMPROVEMENT_CAUSEWAY");
-        assert!(causeway.contains("+50% Tile Defense, only against missiles") && !causeway.contains("for ships"), "{causeway}");
+        assert!(causeway.contains("+50% Tile Defense. None in another civilization's waters (except a vassal's)"), "{causeway}");
+        for part in ["missiles", "for ships", "In battles on this plot"] {
+            assert!(!causeway.contains(part), "{part}: {causeway}");
+        }
         let maelstrom = effects_of("IMPROVEMENT_MAELSTROM");
         assert!(maelstrom.contains("sinks (26%)"), "{maelstrom}");
         let pool = effects_of("IMPROVEMENT_POOL_OF_TEARS");
@@ -314,8 +330,6 @@ mod tests {
         }
         let lines = effects_of("IMPROVEMENT_SIEGE_LINES");
         assert!(lines.contains("full war") && lines.contains("not a [KW=KEYWORD_RAID_WAR]raid war") && lines.contains("barbarians"), "{lines}");
-        // In battles too, not against missiles alone.
-        assert!(effects_of("IMPROVEMENT_CAUSEWAY").contains("In battles on this plot: +50% defense"));
     }
 
     /// A mana node (the Wellspring places one; no unit builds it) says that its mana counts

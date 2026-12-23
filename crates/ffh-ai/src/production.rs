@@ -1498,13 +1498,19 @@ fn best_project(g: &Game, c: CityId) -> Option<ProjectType> {
         }
         let name = info.base.type_.as_str();
         // Skipped because a flat weight cannot judge them: The Draw (war with every team, every
-        // city halved), Samhain (barbarian Frostlings loosed on the world), Purge the Unfaithful
-        // (religions stripped from our cities); Bane Divine and Glory Everlasting cost 10000. The
-        // Illians' module builds their rituals (`civs::illians`), Stir from Slumber also in a
-        // Tolerant leader's captured Illian city (`captured_ritual`); nothing builds Purge the
-        // Unfaithful.
-        if matches!(name, "PROJECT_SAMHAIN" | "PROJECT_THE_DRAW" | "PROJECT_STIR_FROM_SLUMBER" | "PROJECT_BANE_DIVINE" | "PROJECT_GLORY_EVERLASTING" | "PROJECT_PURGE_THE_UNFAITHFUL") {
+        // city halved), Samhain (barbarian Frostlings loosed on the world), The Deepening (a quarter
+        // of all land cooled, our own too), Purge the Unfaithful (religions stripped from our
+        // cities); Bane Divine and Glory Everlasting cost 10000. The Illians' module builds their
+        // rituals (`civs::illians`), Stir from Slumber also in a Tolerant leader's captured Illian
+        // city (`captured_ritual`); nothing builds Purge the Unfaithful.
+        if matches!(name, "PROJECT_SAMHAIN" | "PROJECT_THE_DEEPENING" | "PROJECT_THE_DRAW" | "PROJECT_STIR_FROM_SLUMBER" | "PROJECT_BANE_DIVINE" | "PROJECT_GLORY_EVERLASTING" | "PROJECT_PURGE_THE_UNFAITHFUL") {
             dlog::refused("project", "", name, "on the skip list");
+            continue;
+        }
+        // The Ascension is the Illians' own: not for a Tolerant leader's captured city
+        // (`civs::illians::captured_ritual`).
+        if name == "PROJECT_ASCENSION" && g.player_get_civilization_type(g.cities[c].owner) != Some(g.city_civilization_type(c)) {
+            dlog::refused("project", "", name, "a captured city");
             continue;
         }
         let turns = g.city_production_turns_left_project(c, pr, 0);
@@ -3358,6 +3364,38 @@ mod tests {
         assert!(g.city_can_train(c, earth, false, false, false, false), "at the higher price");
         let next = strongest_unit(&g, c, Role::Attack);
         assert!(next.is_some() && next != Some(earth), "{:?}", next.map(|u| g.d.type_name(u)));
+    }
+
+    /// The Deepening is left to the Illians' module, which builds it only at peace, and the Ascension
+    /// is not for a Tolerant leader's captured Illian city.
+    #[test]
+    fn a_ritual_the_illians_module_rules_out_is_no_filler() {
+        let d = ffh_data::global();
+        let p = PlayerId(0);
+        let (deepening, draw, ascension) = (d.t::<ProjectType>("PROJECT_THE_DEEPENING"), d.t::<ProjectType>("PROJECT_THE_DRAW"), d.t::<ProjectType>("PROJECT_ASCENSION"));
+        let learn = |g: &mut Game, name: &str| {
+            let team = g.players[p].team;
+            g.team_set_has_tech(team, d.t::<TechType>(name), true, Some(p), false, false);
+        };
+        // One hammer from done, a ritual outscores every other project.
+        let nearly = |g: &mut Game, c: CityId, pr: ProjectType| {
+            let needed = g.city_production_needed_project(c, pr);
+            g.cities[c].project_production[pr] = needed - 1;
+        };
+        let (captured_game, _, captured) = crate::testkit::tolerant_game(37, "CIVILIZATION_ILLIANS");
+        let mut own_game = crate::testkit::one_landmass_game_with(37, &["CIVILIZATION_ILLIANS"]);
+        let own = own_game.player_init_city(p, 4, 5, true, true);
+        for (mut g, c, ours) in [(captured_game, captured, false), (own_game, own, true)] {
+            learn(&mut g, "TECH_PRIESTHOOD");
+            nearly(&mut g, c, deepening);
+            assert!(g.city_can_create(c, deepening, false, false));
+            assert_ne!(best_project(&g, c), Some(deepening), "our own city: {ours}");
+            learn(&mut g, "TECH_RELIGIOUS_LAW");
+            g.project_created_count[draw] = 1;
+            nearly(&mut g, c, ascension);
+            assert!(g.city_can_create(c, ascension, false, false));
+            assert_eq!(best_project(&g, c) == Some(ascension), ours);
+        }
     }
 
     /// A more productive inland city, which can never build the Great Lighthouse, does not keep it

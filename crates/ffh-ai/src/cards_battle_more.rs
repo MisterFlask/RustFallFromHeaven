@@ -15,8 +15,8 @@
 //!   unit of the front row; Fire Arrows for an archer at war with a walled enemy; the Harpoons for a
 //!   ship near sea monsters or great warships.
 //! - **Units** ([`turn`]): a Gilded Legion city chooses the civilization it met with the most units
-//!   of its own we could train; a Cairn Golem walks to a free hill near a foreign city and raises its
-//!   Cairn there; the Bastion joins our largest stack.
+//!   of its own we could train, and waits while there is none; a Cairn Golem walks to a free hill
+//!   near a foreign city and raises its Cairn there; the Bastion joins our largest stack.
 
 use std::sync::OnceLock;
 
@@ -242,14 +242,16 @@ fn legion_units(g: &Game, c: CityId, o: PlayerId) -> i32 {
 }
 
 /// Each city of `p` whose Gilded Legion has not chosen: the civilization with the most units of its
-/// own `p` could train (ties: the lower player), cast by the first unit there that can.
+/// own `p` could train (ties: the lower player), cast by the first unit there that can. None while it
+/// could train no unit of any: the choice is permanent.
 fn legion_choices(g: &mut Game, p: PlayerId) {
     let Some(spell) = types(g.d).legion_spell else { return };
     for c in g.players[p].cities.clone() {
         if g.cities[c].legion_civ.is_some() || g.city_legion_cost_percent(c) == 0 {
             continue;
         }
-        let Some(best) = g.legion_civ_choices(p).into_iter().max_by_key(|&o| (legion_units(g, c, o), std::cmp::Reverse(o))) else { continue };
+        let choices = g.legion_civ_choices(p).into_iter().map(|o| (legion_units(g, c, o), std::cmp::Reverse(o)));
+        let Some((_, std::cmp::Reverse(best))) = choices.filter(|&(n, _)| n > 0).max() else { continue };
         let plot = g.city_plot(c);
         let target = SpellTarget::Player(best);
         let caster = g.map.plots[plot].units.iter().copied().find(|&u| g.units[u].owner == p && g.unit_can_cast_at(u, spell, target));
@@ -479,6 +481,30 @@ mod tests {
         g.players[p0].assimilation = true;
         g.cities[c].civ = Some(d.t::<CivilizationType>("CIVILIZATION_LUCHUIRP"));
         assert_eq!(legion_units(&g, c, p1), before + 1);
+    }
+
+    /// The Gilded Legion's one choice waits for a civilization with a unit of its own we can train.
+    #[test]
+    fn a_legion_waits_for_a_civilization_whose_units_it_can_train() {
+        let mut g = crate::testkit::one_landmass_game_with(4, &["CIVILIZATION_BANNOR", "CIVILIZATION_ILLIANS"]);
+        let d = g.d;
+        let (p0, p1) = (PlayerId(0), PlayerId(1));
+        let (t0, t1) = (g.players[p0].team, g.players[p1].team);
+        let c = g.player_init_city(p0, 8, 5, true, true);
+        g.player_init_city(p1, 14, 5, true, true);
+        g.team_meet(t0, t1, false);
+        g.team_set_has_tech(t0, d.t::<TechType>("TECH_CARD_GILDED_LEGION"), true, None, false, false);
+        g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_GILDED_LEGION"), 1);
+        let u = g.player_init_unit(p0, d.t::<UnitType>("UNIT_WARRIOR"), 8, 5, None, None);
+        let spell = d.t::<SpellType>("SPELL_GILDED_LEGION");
+        assert!(g.unit_can_cast_at(u, spell, SpellTarget::Player(p1)), "the rules allow the choice");
+        assert_eq!(legion_units(&g, c, p1), 0, "the Javelin Thrower needs Archery");
+        legion_choices(&mut g, p0);
+        assert_eq!(g.cities[c].legion_civ, None);
+        g.team_set_has_tech(t0, d.t::<TechType>("TECH_ARCHERY"), true, Some(p0), false, false);
+        assert!(legion_units(&g, c, p1) > 0);
+        legion_choices(&mut g, p0);
+        assert_eq!(g.cities[c].legion_civ, Some(d.t::<CivilizationType>("CIVILIZATION_ILLIANS")));
     }
 
     /// A Cairn Golem on a free hill near a foreign city raises its Cairn there.

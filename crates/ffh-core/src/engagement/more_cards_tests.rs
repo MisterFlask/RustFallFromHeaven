@@ -166,26 +166,6 @@ fn a_cairn_gives_its_defenders_defence() {
     assert_eq!(back.a, back_plain.a, "not on the defender's A");
 }
 
-/// A Causeway's +50% defence, which its card promises, counts in battles on it, and once against a
-/// missile (the plot's own defence there).
-#[test]
-fn a_causeway_gives_its_defenders_defence() {
-    let mut w = world();
-    let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
-    let att = w.unit(p0, "UNIT_AXEMAN", from);
-    let def = w.unit(p1, "UNIT_AXEMAN", to);
-    let ctx = HitCtx::new(from, to);
-    let plain = w.g.engage_hit(att, def, Side::Attacker, &ctx);
-    let shot = w.g.engage_hit(att, def, Side::Attacker, &HitCtx::missile(from, to));
-    let causeway = w.g.d.t::<ImprovementType>("IMPROVEMENT_CAUSEWAY");
-    w.g.map.plots[to].improvement_type = Some(causeway);
-    let held = w.g.engage_hit(att, def, Side::Attacker, &ctx);
-    assert_eq!(held.dv, plain.dv * 150 / 100, "the defender's Dv +50%");
-    assert_eq!(held.a, plain.a, "the attacker's A as before");
-    let held_shot = w.g.engage_hit(att, def, Side::Attacker, &HitCtx::missile(from, to));
-    assert_eq!(held_shot.dv, shot.dv * 150 / 100, "against a missile +50% too, not twice");
-}
-
 /// Raise the Cairn: only where the Cairn can stand (a hill without an improvement), so the golem is
 /// never used up for nothing.
 #[test]

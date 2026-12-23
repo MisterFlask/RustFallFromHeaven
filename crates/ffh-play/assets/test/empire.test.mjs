@@ -13,6 +13,7 @@ import {
   techMatchesSearch,
   entityRefs,
   entityStats,
+  unlockMeta,
   upgradeFor,
   pediaQuote,
 } from "../app/tech_inspector.js";
@@ -374,6 +375,25 @@ test("the inspector's costs and turns are this game's, and a Town grows for the 
     assert.equal(stat("ImprovementType", 2, "Grows"), "40t");
   } finally {
     Object.assign(S, before);
+  }
+});
+
+test("a build's unlock card tells the yields of a river and of irrigation", () => {
+  const before = S.data;
+  try {
+    S.data = {
+      tables: {
+        BuildType: [{ improvement: 0 }, { improvement: 1 }, { improvement: 2 }, { improvement: null, route: 0 }],
+        ImprovementType: [
+          { name: "Farm", yields: [0, 0, 0], irrigated_yields: [1, 0, 0] },
+          { name: "Lumbermill", yields: [0, 1, 0], river_yields: [0, 0, 1] },
+          { name: "Mine", yields: [0, 2, 0] },
+        ],
+      },
+    };
+    assert.deepEqual([0, 1, 2, 3].map((i) => unlockMeta("BuildType", i)), ["+1 Food if irrigated", "+1 Prod · +1 Comm by a river", "+2 Prod", "Connects cities & speeds travel"]);
+  } finally {
+    S.data = before;
   }
 });
 

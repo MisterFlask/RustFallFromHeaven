@@ -2635,6 +2635,7 @@
     "ability": true,
     "sacrifice_caster": true,
     "py_result": "spellSacrificeAltar(pCaster)",
+    "py_requirement": "reqSacrificeAltar(pCaster)",
     "button": "Art/Interface/Buttons/Spells/Sacrifice.dds"
   },
   {

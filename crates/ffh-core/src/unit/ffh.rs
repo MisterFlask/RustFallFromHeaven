@@ -115,6 +115,8 @@ pub enum SpellRefusal {
     City,
     /// The city must have more than this population.
     Population(i32),
+    /// The outpost is at its maximum population already ([`Game::city_outpost_full`]).
+    OutpostFull,
     /// It costs this much gold.
     Gold(i32),
     /// It refreshes a caster that has cast this turn, and this one has not.
@@ -135,14 +137,14 @@ impl SpellRefusal {
     /// This game's: whether the refusal is of the moment, not of the place or of the unit: the
     /// immobile timer, the turn's cast, the gold, the player's disabled spellcasting, and a
     /// spell's own requirement that refused for this turn only (the caster has attacked, its
-    /// commander or its equipment's holder has cast, the storm has moved). `CannotMove` is not
-    /// one: its only source tests the unit type's moves. The unit panel lists a spell refused only for such a reason, disabled
+    /// commander or its equipment's holder has cast, the storm has moved, no technology is
+    /// being researched). `CannotMove` is not one: its only source tests the unit type's moves. The unit panel lists a spell refused only for such a reason, disabled
     /// ([`Game::unit_cast_refusal_fresh`]), and hides one refused for any other.
     pub fn is_momentary(self) -> bool {
         use crate::ffh::spell_unmet::SpellUnmet;
         match self {
             SpellRefusal::Immobile(_) | SpellRefusal::HasCast | SpellRefusal::Gold(_) | SpellRefusal::Disabled => true,
-            SpellRefusal::Requirement(r) => matches!(r, SpellUnmet::HasAttacked | SpellUnmet::CommanderHasCast | SpellUnmet::HolderHasCast | SpellUnmet::StormMoved),
+            SpellRefusal::Requirement(r) => matches!(r, SpellUnmet::HasAttacked | SpellUnmet::CommanderHasCast | SpellUnmet::HolderHasCast | SpellUnmet::StormMoved | SpellUnmet::NoResearch),
             SpellRefusal::InBoats
             | SpellRefusal::CityGuard
             | SpellRefusal::BattleOnly
@@ -177,6 +179,7 @@ impl SpellRefusal {
             | SpellRefusal::Borders
             | SpellRefusal::City
             | SpellRefusal::Population(_)
+            | SpellRefusal::OutpostFull
             | SpellRefusal::NotCast
             | SpellRefusal::CreateUnit(_)
             | SpellRefusal::CreateBuilding(_)
@@ -669,6 +672,10 @@ impl Game {
             if let Some(city) = live_plot_city(self, plot()) {
                 if self.cities[city].population <= -info.change_population {
                     return Some(SpellRefusal::Population(-info.change_population));
+                }
+                // This game's: a full outpost gains nobody (`city_set_population`).
+                if info.change_population > 0 && self.city_outpost_full(city) {
+                    return Some(SpellRefusal::OutpostFull);
                 }
             }
         }
@@ -2791,7 +2798,7 @@ mod tests {
     fn momentary_refusals() {
         use crate::ffh::spell_unmet::SpellUnmet;
         let d = ffh_data::global();
-        for r in [SpellRefusal::Immobile(1), SpellRefusal::HasCast, SpellRefusal::Gold(50), SpellRefusal::Disabled, SpellRefusal::Requirement(SpellUnmet::HasAttacked), SpellRefusal::Requirement(SpellUnmet::CommanderHasCast), SpellRefusal::Requirement(SpellUnmet::HolderHasCast), SpellRefusal::Requirement(SpellUnmet::StormMoved)] {
+        for r in [SpellRefusal::Immobile(1), SpellRefusal::HasCast, SpellRefusal::Gold(50), SpellRefusal::Disabled, SpellRefusal::Requirement(SpellUnmet::HasAttacked), SpellRefusal::Requirement(SpellUnmet::CommanderHasCast), SpellRefusal::Requirement(SpellUnmet::HolderHasCast), SpellRefusal::Requirement(SpellUnmet::StormMoved), SpellRefusal::Requirement(SpellUnmet::NoResearch)] {
             assert!(r.is_momentary(), "{r:?}");
         }
         for r in [
@@ -2800,6 +2807,7 @@ mod tests {
             SpellRefusal::Borders,
             SpellRefusal::Water,
             SpellRefusal::NotCast,
+            SpellRefusal::OutpostFull,
             SpellRefusal::Feature(d.t::<FeatureType>("FEATURE_FOREST"), None),
             SpellRefusal::Promotion(d.t::<PromotionType>("PROMOTION_LIFE3")),
             SpellRefusal::NoEffect(NoEffect::Nothing),
