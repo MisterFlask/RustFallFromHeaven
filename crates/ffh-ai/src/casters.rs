@@ -31,13 +31,13 @@ use ffh_data::*;
 use crate::units::{alive, move_to, skip};
 use crate::view::View;
 
-/// The building a city needs to train our civilization's casters (the Mage Guild for adepts),
-/// when no city of ours has it or builds it: in a productive city of ours (half our best city's
-/// production or more) that can build it.
+/// The building city `c` needs to train its civilization's casters (the Mage Guild for adepts),
+/// when no city of ours has it or builds it: in a productive city of ours (half the production or
+/// more of our best city whose civilization has the building) that can build it.
 pub fn caster_building(g: &Game, c: CityId) -> Option<BuildingType> {
     let d = g.d;
     let p = g.cities[c].owner;
-    let civ = g.player_get_civilization_type(p)?;
+    let civ = g.city_civilization_type(c);
     let pl = &g.players[p];
     let mut needed: Option<BuildingType> = None;
     for cl in d.unit_classes.keys() {
@@ -46,7 +46,7 @@ pub fn caster_building(g: &Game, c: CityId) -> Option<BuildingType> {
         if !crate::mana::is_arcane(d, t) || info.production_cost <= 0 || info.min_level > 0 || info.default_unit_ai_type != Some(UnitAIType::UNITAI_MAGE) {
             continue;
         }
-        if !g.player_can_train(p, t, false, false, false) {
+        if !g.player_offers_unit(p, t) || !g.player_can_train(p, t, false, false, false) {
             continue;
         }
         let Some(b) = crate::production::unit_building(d, civ, info) else {
@@ -58,11 +58,11 @@ pub fn caster_building(g: &Game, c: CityId) -> Option<BuildingType> {
     }
     let b = needed?;
     let bc = d.buildings[b].building_class_type?;
-    if pl.cities.iter().any(|&o| g.city_is_has_building_class(o, bc) || g.city_production_building(o).is_some_and(|x| x == b)) {
+    if pl.cities.iter().any(|&o| g.city_is_has_building_class(o, bc) || g.city_production_building(o).is_some_and(|x| d.buildings[x].building_class_type == Some(bc))) {
         return None;
     }
     // A productive city: at least half our best city's production (the best one may be busy).
-    let best = pl.cities.iter().map(|&o| g.city_yield_rate(o, YieldType::YIELD_PRODUCTION)).max()?;
+    let best = pl.cities.iter().filter(|&&o| d.civ_building(g.city_civilization_type(o), bc).is_some()).map(|&o| g.city_yield_rate(o, YieldType::YIELD_PRODUCTION)).max()?;
     (g.city_yield_rate(c, YieldType::YIELD_PRODUCTION) * 2 >= best && g.city_can_construct(c, b, false, false, false)).then_some(b)
 }
 

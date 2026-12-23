@@ -142,6 +142,7 @@ fn climate_sea_level_and_observer_settings_preserve_the_terra_contract() {
         ("CLIMATE_COLD", "SEALEVEL_LOW"),
         ("CLIMATE_ARID", "SEALEVEL_HIGH"),
         ("CLIMATE_TROPICAL", "SEALEVEL_MEDIUM"),
+        ("CLIMATE_ROCKY", "SEALEVEL_MEDIUM"),
     ] {
         let mut ng = NewGame::new(d, 31);
         ng.map_script = "ErebusTerra".into();

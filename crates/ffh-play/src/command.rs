@@ -346,8 +346,9 @@ pub enum Confirm {
     Command { command: CommandType },
     /// CONFIRMCASTGLOBAL: resend with `confirmed: true`.
     CastGlobal { spell: SpellType },
-    /// CONFIRMCASTWAR: the spell hits a team we are not at war with.
-    CastWar { spell: SpellType, team: TeamId },
+    /// CONFIRMCASTWAR: the cast declares war on `teams`, and may start one with `may` (a roll
+    /// decides).
+    CastWar { spell: SpellType, teams: Vec<TeamId>, may: Vec<TeamId> },
     /// LOADUNIT: pick a transport, then send `do_command COMMAND_LOAD_UNIT` with `data1` = its
     /// owner and `data2` = its id.
     LoadUnit { transports: Vec<UnitId> },
@@ -387,7 +388,7 @@ impl Confirm {
             Confirm::DeclareWar { team, move_anyway, standing } => crate::jobj! { "kind" => "declare_war", "team" => *team, "move_anyway" => *move_anyway, "standing" => lines_json(standing) },
             Confirm::Command { command } => crate::jobj! { "kind" => "command", "command" => Json::idx(*command) },
             Confirm::CastGlobal { spell } => crate::jobj! { "kind" => "cast_global", "spell" => Json::idx(*spell) },
-            Confirm::CastWar { spell, team } => crate::jobj! { "kind" => "cast_war", "spell" => Json::idx(*spell), "team" => *team },
+            Confirm::CastWar { spell, teams, may } => crate::jobj! { "kind" => "cast_war", "spell" => Json::idx(*spell), "teams" => teams.clone(), "may" => may.clone() },
             Confirm::LoadUnit { transports } => crate::jobj! { "kind" => "load_unit", "transports" => transports.clone() },
             Confirm::EndTurn { events, votes, elections, research, ready_units, crusade_calls } => crate::jobj! {
                 "kind" => "end_turn", "events" => *events, "votes" => *votes, "elections" => *elections, "research" => *research, "ready_units" => *ready_units,
@@ -1746,10 +1747,9 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                     if d.spells[spell].global {
                         return Ok(Plan::Confirm(Confirm::CastGlobal { spell }));
                     }
-                    if d.spells[spell].causes_war {
-                        if let Some(team) = cast_war_target(g, units[0], spell) {
-                            return Ok(Plan::Confirm(Confirm::CastWar { spell, team }));
-                        }
+                    let (teams, may) = cast_wars(g, units, spell);
+                    if !teams.is_empty() || !may.is_empty() {
+                        return Ok(Plan::Confirm(Confirm::CastWar { spell, teams, may }));
                     }
                 }
             }
@@ -2616,7 +2616,7 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
                 }
                 if info.causes_war {
                     if let Some(team) = target_war_team(g, h, t) {
-                        return Ok(Plan::Confirm(Confirm::CastWar { spell: *spell, team }));
+                        return Ok(Plan::Confirm(Confirm::CastWar { spell: *spell, teams: vec![team], may: Vec::new() }));
                     }
                 }
             }
@@ -2750,38 +2750,20 @@ pub fn specialist_buttons(g: &Game, c: CityId, s: SpecialistType) -> (bool, bool
     (g.city_is_specialist_valid(c, s, 1) && room, count > 0)
 }
 
-/// `handleAction`'s war check for a `bCausesWar` spell (FfH, Sephi's area rule): a unit of
-/// another team on a plot of that team within range, not our vassal and not at war with us; or,
-/// with range 0, our plot is owned by a team we are not at war with. Returns that team.
-fn cast_war_target(g: &Game, head: UnitId, spell: SpellType) -> Option<TeamId> {
-    let range = g.d.spells[spell].range;
-    let team = g.unit_get_team(head);
-    let here = g.unit_plot(head);
-    let here_team = g.plot_get_team(here);
-    let (x, y) = (g.units[head].x, g.units[head].y);
-    let mut target = None;
-    for dx in -range..=range {
-        for dy in -range..=range {
-            let Some(p) = g.plot_xy(x, y, dx, dy) else { continue };
-            for &u in &g.map.plots[p].units {
-                let t = g.unit_get_team(u);
-                if t != team && Some(t) == here_team && !g.teams[t].vassal[team] && !g.teams[t].at_war[team] {
-                    target.get_or_insert(t);
-                }
-            }
+/// The wars `units` would start by casting `spell` where they stand, each those of them that can
+/// cast it: the teams it declares war on, and those it only may (`Game::unit_cast_wars`). FfH
+/// asked for the spells its data marks `bCausesWar` only, by a scan of its own that missed some of
+/// them and warned of wars that never came.
+fn cast_wars(g: &Game, units: &[UnitId], spell: SpellType) -> (Vec<TeamId>, Vec<TeamId>) {
+    let (mut teams, mut may) = (Vec::new(), Vec::new());
+    for w in units.iter().filter(|&&u| g.unit_can_cast(u, spell, false)).flat_map(|&u| g.unit_cast_wars(u, spell)) {
+        let list = if w.certain { &mut teams } else { &mut may };
+        if !list.contains(&w.team) {
+            list.push(w.team);
         }
     }
-    if let Some(t) = target {
-        return Some(t);
-    }
-    if range == 0 {
-        if let Some(t) = here_team {
-            if t != team && !g.teams[t].at_war[team] {
-                return Some(t);
-            }
-        }
-    }
-    None
+    may.retain(|t| !teams.contains(t));
+    (teams, may)
 }
 
 /// The team a `bCausesWar` spell cast at target `t` would start a war with (the CONFIRMCASTWAR

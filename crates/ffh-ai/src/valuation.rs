@@ -108,7 +108,7 @@
 //!   port of `AI_eventValue` in one unit.
 //! - `caravans.rs`: a trade route's pay, at 20 a commerce in building points and 4 in civic points.
 //! - The per-field terms of `production::building_value` and `empire::civic_value` (specialists,
-//!   great people, experience, happiness in other cities, ...), and the military's own scales.
+//!   great people, experience, ...), and the military's own scales.
 
 use ffh_core::game::Game;
 use ffh_core::ids::*;
@@ -140,6 +140,15 @@ pub fn horizon(g: &Game) -> i32 {
 /// `magic::terraform_value` and `code_effects::terrain_value`.
 pub const BUILDING_YIELD_WEIGHTS: [i32; YieldType::NUM] = [20, 15, 7];
 
+/// Yield weights `w` for what player `p` gets: none for food when it ignores food (Fallow), as its
+/// plots give none and its cities eat none.
+pub fn eaten_weights<T: Copy + Default>(g: &Game, p: PlayerId, mut w: [T; YieldType::NUM]) -> [T; YieldType::NUM] {
+    if g.players[p].ignore_food {
+        w[YieldType::YIELD_FOOD.idx()] = T::default();
+    }
+    w
+}
+
 /// Building points for one point a turn of each commerce (gold, research, culture, espionage),
 /// counted as [`BUILDING_YIELD_WEIGHTS`] are. Read by `production::generic_building_value` and
 /// `production::economy_value`; the research column also by `mana::node_value` (a research
@@ -162,9 +171,12 @@ pub fn growth_turns(g: &Game, c: CityId, j: i32, surplus: i32) -> Option<i32> {
 
 /// The turns from now at which city `c`'s next `n` growths come at a food surplus of `surplus` a
 /// turn (more than 0) and `kept` percent of a growth's food kept after it ([`growth_turns`]'s
-/// steps, each growth's turn).
+/// steps, each growth's turn). None for an owner that ignores food: the rules skip `doGrowth`.
 fn growth_times(g: &Game, c: CityId, n: i32, surplus: i32, kept: i32) -> Vec<i32> {
     let city = &g.cities[c];
+    if g.players[city.owner].ignore_food {
+        return Vec::new();
+    }
     let (mut food, mut turns) = (city.food, 0);
     (0..n.max(0))
         .map(|k| {
@@ -444,16 +456,54 @@ pub fn happiness_points(g: &Game, c: CityId, n: i32) -> i32 {
     }
 }
 
+/// What an end of all unhappiness is worth in city `c`, in building points (a Tower of
+/// Complacency's `no_unhappiness`): each angry citizen at work now, and every growth from the one
+/// that would have made a citizen angry, over the share of the [`horizon`] left from its turn. The
+/// citizens take the best plots no one works in turn, as in [`growth_points`]; the growth past a
+/// cap comes at [`happiness_points`]'s surplus. Nothing in a city that knows no unhappiness already.
+/// Read by `production::generic_building_value`.
+pub fn no_unhappiness_points(g: &Game, c: CityId) -> i32 {
+    if g.city_is_no_unhappiness(c) {
+        return 0;
+    }
+    let room = g.city_happy_level(c) - g.city_unhappy_level(c, 0);
+    let mut surplus = g.city_food_difference(c, true);
+    if room <= 0 {
+        surplus = surplus.max(g.governor_food_context(c, 0).growth_target);
+    }
+    let plots = plot_points(g, c, false);
+    let (spec, eats) = (specialist_points(g, c), citizen_food_points(g, c));
+    // The `k`-th citizen more at work, from 0.
+    let job = |k: usize| -> i32 { plots.get(k).copied().unwrap_or(0).max(spec) };
+    let angry = g.city_angry_population(c, 0).max(0) as usize;
+    let now: i32 = (0..angry).map(|k| job(k).max(0)).sum();
+    if surplus <= 0 {
+        return now;
+    }
+    let h = horizon(g);
+    let within = room.max(0) as usize;
+    let times = growth_times(g, c, h, surplus, g.cities[c].max_food_kept_percent);
+    let later: i32 = times.iter().enumerate().skip(within).take_while(|&(_, &t)| t < h).map(|(j, &t)| (job(angry + j) - eats).max(0) * horizon_share(g, Some(t)) / 100).sum();
+    now + later
+}
+
+/// The anger rivals' civics (Republic) cause player `p`'s cities now, in the rules'
+/// `percent_anger_divisor`s of the population (`Game::player_get_civic_percent_anger`).
+pub fn civic_anger(g: &Game, p: PlayerId) -> i32 {
+    g.d.civics.keys().map(|k| g.player_get_civic_percent_anger(p, k, false)).sum()
+}
+
 /// What `n` more health (less, when negative) is worth in city `c`, in building points (section
 /// 5.3; until 2026-12-06 tiers: 120 a point at the cap, 60 within 2 of it, else 20): each point
 /// the food an unhealthy citizen eats (a food a turn at the food weight of
 /// [`BUILDING_YIELD_WEIGHTS`]), from the turn it binds, over the [`horizon`]. A point binds now
 /// when the city has an unhealthy citizen for it, else at the growth that would make one: growth
 /// `room + k` for the `k`-th point, `room` the health to spare, at the city's surplus now; never
-/// while the happiness cap stops the city first (its governor does not grow it into anger). Read
-/// as [`happiness_points`] is.
+/// while the happiness cap stops the city first (its governor does not grow it into anger).
+/// Nothing for an owner that ignores food: its sick citizens eat nothing (that a sick city never
+/// celebrates We Love the King Day is left out on purpose). Read as [`happiness_points`] is.
 pub fn health_points(g: &Game, c: CityId, n: i32) -> i32 {
-    if n == 0 {
+    if n == 0 || g.players[g.cities[c].owner].ignore_food {
         return 0;
     }
     let room = g.city_good_health(c) - g.city_bad_health(c, false, 0);
@@ -716,8 +766,7 @@ pub fn city_work(g: &Game, c: CityId, gold: i32) -> CityWork {
     let city = &g.cities[c];
     let h = horizon(g);
     let s = g.city_food_difference(c, true);
-    // An owner that ignores food: its cities do not grow by food (the rules skip `doGrowth`).
-    let grows = if s > 0 && !g.players[city.owner].ignore_food {
+    let grows = if s > 0 {
         growth_times(g, c, growth_room(g, c).clamp(0, h), s, city.max_food_kept_percent)
     } else {
         Vec::new()
@@ -812,7 +861,7 @@ pub fn building_to_worker_points(points: i32) -> i32 {
 // ---------------------------------------------------------------------------------------------
 
 /// Static points for one point a turn of each yield (food, production, commerce) a building
-/// gives; the commerce column also for each point of commerce, and three of it for a trade route.
+/// gives; the commerce column also for each point of commerce.
 pub const STATIC_YIELD_WEIGHTS: [i32; YieldType::NUM] = [30, 25, 12];
 
 /// Static points for one percent of each yield's modifier (food, production, commerce).
@@ -851,6 +900,27 @@ pub(crate) mod tests {
         assert_eq!(happiness_points(&g, c, 1), 0, "a cap far off is worth nothing now");
     }
 
+    /// The end of unhappiness is worth each angry citizen's work now, and the growths past the cap;
+    /// nothing in a city that knows none, nor in one too far below its cap to reach it.
+    #[test]
+    fn no_unhappiness_is_worth_the_angry_citizens_and_the_growth_past_the_cap() {
+        let (mut g, c) = city_with_room(-1, 5);
+        assert!(no_unhappiness_points(&g, c) >= citizen_points(&g, c, false) && citizen_points(&g, c, false) > 0);
+        let one = no_unhappiness_points(&g, c);
+        g.city_change_extra_happiness(c, -20);
+        assert_eq!(g.city_angry_population(c, 0), 3);
+        let three = no_unhappiness_points(&g, c);
+        assert!(three > one, "every citizen angry, and no more than the citizens there are");
+        g.city_change_extra_happiness(c, -20);
+        assert_eq!(no_unhappiness_points(&g, c), three);
+        g.city_change_no_unhappiness_count(c, 1);
+        assert_eq!(no_unhappiness_points(&g, c), 0);
+        let (g, c) = growing_city(0, 9);
+        assert!(no_unhappiness_points(&g, c) > 0, "at its cap it grows on");
+        let (g, c) = growing_city(30, 9);
+        assert_eq!(no_unhappiness_points(&g, c), 0, "a cap it never reaches");
+    }
+
     /// A health point is worth the food an unhealthy citizen eats, from the turn it binds; never
     /// while the happiness cap stops the city first.
     #[test]
@@ -861,6 +931,31 @@ pub(crate) mod tests {
         let (g, c) = city_with_room(0, 0);
         assert_eq!(health_points(&g, c, 1), 0, "the happiness cap holds the city first");
         assert_eq!(horizon(&g), H_BASE * g.d.game_speeds[g.game_speed_type()].construct_percent / 100);
+    }
+
+    /// A city whose owner ignores food neither grows nor pays for its sick citizens: health, food,
+    /// food kept, and happiness for a citizen to come are worth nothing to it; an angry citizen
+    /// made content still works.
+    #[test]
+    fn food_and_health_are_worth_nothing_to_a_city_that_ignores_food() {
+        let (mut g, c) = city_with_room(3, -1);
+        assert!(health_points(&g, c, 1) > 0 && health_points(&g, c, -4) < 0);
+        g.players[PlayerId(0)].ignore_food = true;
+        assert_eq!((health_points(&g, c, 1), health_points(&g, c, -4)), (0, 0), "sick citizens cost it nothing");
+        let (mut g, c) = growing_city(4, 4);
+        assert!(food_points(&g, c, 1) > 0);
+        assert!(growth_turns(&g, c, 1, 5).is_some());
+        g.players[PlayerId(0)].ignore_food = true;
+        assert_eq!((food_points(&g, c, 1), food_kept_points(&g, c, 20)), (0, 0));
+        assert_eq!(growth_turns(&g, c, 1, 5), None, "it never grows by food");
+        let (mut g, c) = growing_city(0, 4);
+        g.players[PlayerId(0)].ignore_food = true;
+        assert_eq!(happiness_points(&g, c, 1), 0, "at the cap: no citizen to come");
+        let (mut g, c) = city_with_room(-1, 5);
+        g.players[PlayerId(0)].ignore_food = true;
+        assert_eq!(happiness_points(&g, c, 1), citizen_points(&g, c, false), "an angry citizen works at once");
+        assert_eq!(eaten_weights(&g, PlayerId(0), [20, 15, 7]), [0, 15, 7]);
+        assert_eq!(eaten_weights(&g, PlayerId(1), [20, 15, 7]), [20, 15, 7]);
     }
 
     /// [`city_with_room`], every land plot of its work area a cottage on grassland (2 food, 1

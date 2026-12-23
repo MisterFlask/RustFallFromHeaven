@@ -813,7 +813,8 @@ impl Game {
             if let (Some(c), None) = (city, building) {
                 let mut buildings: Vec<BuildingType> = Vec::new();
                 for &building_class in &k_trigger.buildings_required {
-                    if let Some(test_building) = civ_building(self, p, building_class) {
+                    // The city's version, as `city_trigger_value` picked the city by it.
+                    if let Some(test_building) = d.civ_building(self.city_civilization_type(c), building_class) {
                         if self.cities[c].num_real_building[test_building] > 0 {
                             buildings.push(test_building);
                         }

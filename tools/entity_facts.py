@@ -635,7 +635,7 @@ UNVALUED = {
     "global_resist_modify": "global spell resistance", "global_resist_enemy_modify": "enemy spell resistance",
     "modify_global_counter": "Armageddon counter", "plot_radius": "city radius", "no_unhappiness": "no unhappiness",
     "no_unhealthy_population": "no unhealthy population", "no_civic_anger": "no civic anger", "see_invisible": "sees invisible",
-    "hide_units": "hides units", "unhappy_production": "unhappy citizens produce", "all_city_defense": "defense in all cities",
+    "hide_units": "hides units", "unhappy_production": "+1 production per unhappiness", "all_city_defense": "defense in all cities",
     "bombard_defense": "bombard defense", "airlift": "airlift", "coastal_trade_routes": "coastal trade routes",
     "trade_route_modifier": "trade route %", "global_space_production_modifier": "space production %", "force_team_vote_eligible": "vote eligibility",
     "equipment": "equipment building", "free_promotion_pick": "free promotion pick", "free_specialist_counts": "free specialists by type",

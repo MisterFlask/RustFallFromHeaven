@@ -686,9 +686,11 @@ impl Game {
         ((self.cities[c].population + extra) - angry) * food - self.city_health_rate(c, no_angry, extra)
     }
 
-    /// C++ `CvCity::foodDifference` (CvCity.cpp:4935-4962). C++ default `bBottom = true`.
+    /// C++ `CvCity::foodDifference` (CvCity.cpp:4935-4962). C++ default `bBottom = true`. 0 in a
+    /// city whose owner ignores food (this game's): it neither grows nor starves by food
+    /// (`city_do_turn` skips `city_do_growth`).
     pub fn city_food_difference(&self, c: CityId, bottom: bool) -> i32 {
-        if self.city_is_disorder(c) {
+        if self.city_is_disorder(c) || self.players[self.cities[c].owner].ignore_food {
             return 0;
         }
         let food_rate = self.city_yield_rate(c, YieldType::YIELD_FOOD);

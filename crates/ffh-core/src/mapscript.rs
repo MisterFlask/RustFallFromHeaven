@@ -54,6 +54,23 @@ impl Default for FractalWorldParams {
     }
 }
 
+impl FractalWorldParams {
+    /// These parameters with the climate's hills and peaks: its `hill_range` and `peak_percent`
+    /// against Temperate's, whose map is the parameters' own (Rocky: wider hill bands, and 16% of
+    /// the hills are peaks instead of 12%).
+    pub fn for_climate(&self, d: &GameData, climate: ClimateType) -> FractalWorldParams {
+        let c = &d.climates[climate];
+        let t = &d.climates[d.t::<ClimateType>("CLIMATE_TEMPERATE")];
+        let wider = c.hill_range - t.hill_range;
+        FractalWorldParams {
+            hill_group_one_range: self.hill_group_one_range + wider,
+            hill_group_two_range: self.hill_group_two_range + wider,
+            peak_percent: self.peak_percent * c.peak_percent / t.peak_percent,
+            ..self.clone()
+        }
+    }
+}
+
 fn wrap_flags(wrap_x: bool, wrap_y: bool) -> i32 {
     (if wrap_x { FRAC_WRAP_X } else { 0 }) | (if wrap_y { FRAC_WRAP_Y } else { 0 })
 }
@@ -405,7 +422,8 @@ impl MapScript for FractalMapScript {
     fn generate_plot_types(&self, g: &mut Game) -> Option<Vec<PlotType>> {
         let sea = g.d.sea_levels[g.setup.sea_level].sea_level_change;
         let (w, h, wx, wy) = (g.map.grid_width, g.map.grid_height, g.map.wrap_x, g.map.wrap_y);
-        Some(generate_plot_types(w, h, wx, wy, sea, &mut g.map_rand, &self.world))
+        let world = self.world.for_climate(g.d, g.setup.climate);
+        Some(generate_plot_types(w, h, wx, wy, sea, &mut g.map_rand, &world))
     }
 
     fn generate_terrain_types(&self, g: &mut Game) -> Option<Vec<TerrainType>> {
@@ -460,5 +478,43 @@ mod names_tests {
             assert_eq!(script.name(), name);
         }
         assert!(map_script_named("Nowhere").is_none());
+    }
+
+    /// The Rocky climate's help promises more hills and mountains on every map. (The Marches plans
+    /// its hills by biome and has its own Rocky.) The other climates change no plot type.
+    #[test]
+    fn a_rocky_climate_raises_more_hills_and_mountains() {
+        let d = ffh_data::global();
+        for name in ["Fractal", "Erebus", "ErebusTerra"] {
+            let script = map_script_named(name).unwrap();
+            let mut g = Game::new(d, crate::setup::GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 1));
+            g.map_script = script.clone();
+            g.game_init();
+            let mut plots = |climate: &str, seed: u32| {
+                g.setup.climate = d.t::<ClimateType>(climate);
+                g.map_rand = Rng::new(seed);
+                script.generate_plot_types(&mut g).unwrap()
+            };
+            // Of all the land: (hills and peaks, peaks, land).
+            let mut temperate = (0, 0, 0);
+            let mut rocky = (0, 0, 0);
+            for seed in 1..=40 {
+                let even = plots("CLIMATE_TEMPERATE", seed);
+                for other in ["CLIMATE_TROPICAL", "CLIMATE_ARID", "CLIMATE_COLD"] {
+                    assert!(plots(other, seed) == even, "{name}: {other}, seed {seed}");
+                }
+                let rough = plots("CLIMATE_ROCKY", seed);
+                for (sum, map) in [(&mut temperate, &even), (&mut rocky, &rough)] {
+                    let count = |k: PlotType| map.iter().filter(|&&p| p == k).count();
+                    let (hills, peaks) = (count(PlotType::PLOT_HILLS), count(PlotType::PLOT_PEAK));
+                    sum.0 += hills + peaks;
+                    sum.1 += peaks;
+                    sum.2 += hills + peaks + count(PlotType::PLOT_LAND);
+                }
+            }
+            // Shares, compared by cross-multiplying.
+            assert!(rocky.0 * temperate.2 > temperate.0 * rocky.2, "{name}: high ground {rocky:?}, temperate {temperate:?}");
+            assert!(rocky.1 * temperate.2 > temperate.1 * rocky.2, "{name}: peaks {rocky:?}, temperate {temperate:?}");
+        }
     }
 }

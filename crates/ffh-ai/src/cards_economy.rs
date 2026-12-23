@@ -131,7 +131,9 @@ fn post_site_value(g: &Game, p: PlayerId, site: PlotIdx) -> i32 {
             if crate::mana::is_mana(d, b) || d.bonuses[b].base.type_ == "BONUS_MANA" {
                 v += if g.player_has_bonus(p, b) { 100 } else { 300 };
             } else if improvable(g, p, q, b).is_some() {
-                v += if g.player_has_bonus(p, b) { 40 } else { 100 + g.player_ai_bonus_val(p, b, 1).min(400) };
+                // (A resource the player has no use for is worth its bare value.)
+                let (spare, any) = if g.player_bonus_is_useless(p, b) { (0, 0) } else { (40, 100) };
+                v += if g.player_has_bonus(p, b) { spare } else { any + g.player_ai_bonus_val(p, b, 1).min(400) };
             }
         }
     }

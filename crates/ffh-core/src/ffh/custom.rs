@@ -805,17 +805,23 @@ impl Game {
     /// `startWar(iPlayer, i2Player, iWarPlan)`: `p`'s team declares war on `p2`'s team if both
     /// are alive, distinct, have met, are not at war and not locked in permanent war/peace.
     pub fn cf_start_war(&mut self, p: PlayerId, p2: PlayerId, war_plan: WarPlanType) {
+        if self.cf_would_start_war(p, p2) {
+            let (team, team2) = (self.players[p].team, self.players[p2].team);
+            self.team_declare_war(team, team2, false, Some(war_plan));
+        }
+    }
+
+    /// Whether [`Game::cf_start_war`] would declare war (also asked before a cast,
+    /// `ffh/cast_war.rs`).
+    pub(crate) fn cf_would_start_war(&self, p: PlayerId, p2: PlayerId) -> bool {
         let team = self.players[p].team;
         let team2 = self.players[p2].team;
-        if self.team_is_alive(team)
+        self.team_is_alive(team)
             && self.team_is_alive(team2)
             && !self.teams[team].at_war[team2]
             && team != team2
             && self.teams[team].has_met[team2]
             && !self.teams[team].permanent_war_peace[team2]
-        {
-            self.team_declare_war(team, team2, false, Some(war_plan));
-        }
     }
 
     /// `MarnokNameGenerator(unit)`: a random name built from syllable/word lists that depend on

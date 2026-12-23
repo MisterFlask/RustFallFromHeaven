@@ -74,6 +74,8 @@ impl Game {
             CLASS_XP => !self.city_specialty_classes(c).is_empty(),
             NAVAL => self.city_is_coastal(c, 0),
             MANA => !self.city_specialty_manas().is_empty(),
+            // Cities of a player that ignores food (Fallow) never grow by food.
+            FOOD | DOUBLE_GROWTH => !self.players[self.cities[c].owner].ignore_food,
             _ => SPECIALTIES.contains(&s),
         }
     }
@@ -90,8 +92,10 @@ impl Game {
         let unused = pool.len();
         let mut repeats: Vec<_> = eligible.into_iter().filter(|s| used.contains(s)).collect();
         // A previously offered option may have been chosen in another city. Keep all three
-        // offers stable until that happens, including across saves and repeated queries.
-        if self.cities[c].specialty_options.len() == 3 && self.cities[c].specialty_options.iter().all(|(s, _, _)| SPECIALTIES.contains(s) && (!used.contains(s) || unused < 3)) {
+        // offers stable until that happens, including across saves and repeated queries. A city
+        // taken by a player that ignores food draws anew where the offer holds a food entry.
+        let dead = |s: u8| matches!(s, FOOD | DOUBLE_GROWTH) && !self.city_specialty_eligible(c, s);
+        if self.cities[c].specialty_options.len() == 3 && self.cities[c].specialty_options.iter().all(|(s, _, _)| SPECIALTIES.contains(s) && !dead(*s) && (!used.contains(s) || unused < 3)) {
             if !self.players[owner].human { self.city_choose_specialty(c, 0); }
             return;
         }

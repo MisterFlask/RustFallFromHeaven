@@ -2028,7 +2028,7 @@ fn observe(s: &Scene, focus: (&str, &str)) -> Obs {
             unit_get_civilization_type, unit_get_special_unit_type, unit_get_unit_combat_type, unit_get_domain_type,
             unit_is_barbarian, unit_is_human, unit_air_range, unit_nuke_range, unit_is_animal,
             unit_is_no_bad_goodies, unit_is_only_defensive, unit_is_no_capture, unit_is_rival_territory,
-            unit_is_military_happiness, unit_is_investigate, unit_is_counter_spy, unit_is_spy, unit_is_found,
+            unit_is_military_happiness, unit_is_counter_spy, unit_is_spy, unit_is_found,
             unit_is_golden_age, unit_max_hit_points, unit_curr_hit_points, unit_is_hurt, unit_is_dead,
             unit_is_fortifyable, unit_fortify_modifier, unit_experience_needed, unit_attack_xp_value,
             unit_defense_xp_value, unit_max_xp_value, unit_first_strikes, unit_chance_first_strikes,

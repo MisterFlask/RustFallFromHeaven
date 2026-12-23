@@ -33,7 +33,6 @@ use std::cmp::{max, min};
 use crate::defs::*;
 use crate::game::Game;
 use crate::ids::*;
-use crate::player::Player;
 use crate::utils::{is_limited_unit_class, is_limited_wonder_class};
 use ffh_data::*;
 
@@ -51,12 +50,16 @@ impl Game {
     /// `p`; 0 = cannot or should not found there, otherwise at least 1. `min_rival_range != -1`
     /// rejects sites with a unit of another team (`PUF_isOtherTeam`) within that many plots
     /// (barbarian cities); `starting_loc` scores a starting location. `city_sites` is the AI's
-    /// city-site list (see the module docs; `&[]` for rules callers).
+    /// city-site list (see the module docs; `&[]` for rules callers). For a player that ignores
+    /// food (this game's; not for a starting location, which the rules choose) a plot's food,
+    /// the food of its resources and the site's health count nothing, and a plot is as good as
+    /// its hammers and commerce.
     pub fn player_ai_found_value(&self, p: PlayerId, x: i32, y: i32, min_rival_range: i32, starting_loc: bool, city_sites: &[PlotIdx]) -> i32 {
         let d = self.d;
         let pl = &self.players[p];
         let team = pl.team;
         let food_per_pop = d.defines.food_consumption_per_population;
+        let eats = starting_loc || !pl.ignore_food;
 
         let mut resource_value: i32 = 0;
         let mut special_food = 0;
@@ -66,7 +69,7 @@ impl Game {
         let mut special_commerce = 0;
 
         // BETTER AI (Better City Placement) Sephi: adjust for Kuriotates
-        let num_city_plots = found_value_num_city_plots(pl);
+        let num_city_plots = found_value_num_city_plots(self, p);
         let city_plots = num_city_plots as usize;
 
         let mut neutral_territory = true;
@@ -185,7 +188,14 @@ impl Game {
                         if !self.plot_is_fresh_water(lp) && !self.plot_is_hills(lp) {
                             // FfH: Modified by Kael 09/19/2009 (made the AI a little more picky
                             // about where to place cities: total best nature yield <= 2, was <= 1)
-                            if self.plot_calculate_best_nature_yield(lp, YieldType::YIELD_FOOD, Some(team)) == 0
+                            if !eats {
+                                // No food to a player that ignores it: bad without another yield.
+                                if self.plot_calculate_best_nature_yield(lp, YieldType::YIELD_PRODUCTION, Some(team)) <= 0
+                                    && self.plot_calculate_best_nature_yield(lp, YieldType::YIELD_COMMERCE, Some(team)) <= 0
+                                {
+                                    bad_tile += 2;
+                                }
+                            } else if self.plot_calculate_best_nature_yield(lp, YieldType::YIELD_FOOD, Some(team)) == 0
                                 || self.plot_calculate_total_best_nature_yield(lp, Some(team)) <= 2
                             {
                                 bad_tile += 2;
@@ -225,9 +235,12 @@ impl Game {
                             || self.map.areas[area_of(self, loop_plot)].cities_per_player[p] > 0
                         {
                             if let Some(bonus) = self.plot_get_bonus_type(loop_plot, Some(team)) {
+                                if !eats && self.player_bonus_is_useless(p, bonus) {
+                                    continue;
+                                }
                                 if self.player_get_num_tradeable_bonuses(p, bonus) == 0
                                     || ai_bonus_val(self, p, bonus, 1) > 10
-                                    || d.bonuses[bonus].yield_change[FOOD] > 0
+                                    || (eats && d.bonuses[bonus].yield_change[FOOD] > 0)
                                 {
                                     has_good_bonus = true;
                                     break;
@@ -368,11 +381,17 @@ impl Game {
                 }
             }
 
+            if !eats {
+                ai_yield[FOOD] = 0;
+            }
+            // The plot's tier: by its food, or without use for food by its other yields.
+            let tier = if eats { ai_yield[FOOD] } else { ai_yield[PRODUCTION] + ai_yield[COMMERCE] };
+
             if i == CITY_HOME_PLOT {
                 temp_value += ai_yield[FOOD] * 60;
                 temp_value += ai_yield[PRODUCTION] * 60;
                 temp_value += ai_yield[COMMERCE] * 40;
-            } else if ai_yield[FOOD] >= food_per_pop {
+            } else if tier >= food_per_pop {
                 temp_value += ai_yield[FOOD] * 40;
                 temp_value += ai_yield[PRODUCTION] * 40;
                 temp_value += ai_yield[COMMERCE] * 30;
@@ -380,7 +399,7 @@ impl Game {
                 if starting_loc {
                     temp_value *= 2;
                 }
-            } else if ai_yield[FOOD] == food_per_pop - 1 {
+            } else if tier == food_per_pop - 1 {
                 temp_value += ai_yield[FOOD] * 25;
                 temp_value += ai_yield[PRODUCTION] * 25;
                 temp_value += ai_yield[COMMERCE] * 20;
@@ -431,7 +450,9 @@ impl Game {
                 // ignore hopelessly entrenched tiles.
                 if let Some(f) = feature {
                     if i != CITY_HOME_PLOT {
-                        health += d.features[f].health_percent;
+                        if eats {
+                            health += d.features[f].health_percent;
+                        }
 
                         special_food_plus += max(0, ai_yield[FOOD] - food_per_pop);
                     }
@@ -460,15 +481,17 @@ impl Game {
                         if i != CITY_HOME_PLOT {
                             if let Some(bi) = bonus_improvement {
                                 let bonus_yield = &d.improvements[bi].improvement_bonus[b].yield_change;
-                                let mut special_food_temp =
-                                    self.plot_calculate_best_nature_yield(loop_plot, YieldType::YIELD_FOOD, Some(team)) + bonus_yield[FOOD];
+                                if eats {
+                                    let mut special_food_temp =
+                                        self.plot_calculate_best_nature_yield(loop_plot, YieldType::YIELD_FOOD, Some(team)) + bonus_yield[FOOD];
 
-                                special_food += special_food_temp;
+                                    special_food += special_food_temp;
 
-                                special_food_temp -= food_per_pop;
+                                    special_food_temp -= food_per_pop;
 
-                                special_food_plus += max(0, special_food_temp);
-                                special_food_minus -= min(0, special_food_temp);
+                                    special_food_plus += max(0, special_food_temp);
+                                    special_food_minus -= min(0, special_food_temp);
+                                }
                                 special_production +=
                                     self.plot_calculate_best_nature_yield(loop_plot, YieldType::YIELD_PRODUCTION, Some(team)) + bonus_yield[PRODUCTION];
                                 special_commerce +=
@@ -476,7 +499,7 @@ impl Game {
                             }
 
                             // BETTER AI (Better City Placement) Sephi: grassland farms are really good
-                            if self.plot_is_fresh_water(loop_plot) {
+                            if eats && self.plot_is_fresh_water(loop_plot) {
                                 // C++ indexes the terrain info unchecked: every map plot has a terrain.
                                 let terrain = lp.terrain_type.expect("AI_foundValue: plot without a terrain");
                                 if d.terrains[terrain].yield_[FOOD] > 1 {
@@ -492,7 +515,7 @@ impl Game {
                             }
 
                             if let Some(f) = feature {
-                                if d.features[f].yield_change[FOOD] < 0 {
+                                if eats && d.features[f].yield_change[FOOD] < 0 {
                                     resource_value -= 30;
                                 }
 
@@ -563,7 +586,9 @@ impl Game {
 
         if self.plot_is_fresh_water(plot) {
             value = value.wrapping_add(40);
-            value = value.wrapping_add(d.defines.fresh_water_health_change * 30);
+            if eats {
+                value = value.wrapping_add(d.defines.fresh_water_health_change * 30);
+            }
         }
 
         if starting_loc {
@@ -848,8 +873,31 @@ impl Game {
         ai_bonus_val(self, p, bonus, change)
     }
 
+    /// Is `bonus` a happiness or health resource `p` has no use for (this game's; for the AI):
+    /// its health to a player that ignores food, its happiness where none of the player's cities
+    /// knows unhappiness, and no unit or building needs it? Mana never is: spells need it.
+    pub fn player_bonus_is_useless(&self, p: PlayerId, bonus: BonusType) -> bool {
+        let d = self.d;
+        let info = &d.bonuses[bonus];
+        let pl = &self.players[p];
+        if info.happiness <= 0 && info.health <= 0 || opt_to_i32(info.bonus_class_type) == d.defines.bonusclass_mana {
+            return false;
+        }
+        if info.health > 0 && !pl.ignore_food {
+            return false;
+        }
+        if info.happiness > 0 && (pl.cities.is_empty() || pl.cities.iter().any(|&c| !self.city_is_no_unhappiness(c))) {
+            return false;
+        }
+        !d.units.iter().any(|u| u.prereq_and_bonus == Some(bonus) || u.prereq_or_bonuses.contains(&bonus))
+            && !d.buildings.iter().any(|b| b.prereq_and_bonus == Some(bonus) || b.prereq_or_bonuses.contains(&Some(bonus)))
+    }
+
     /// C++ `CvPlayerAI::AI_baseBonusVal(eBonus)`: the value of a bonus without corporations,
-    /// computed when asked (C++ caches it per player for the turn, see the module docs).
+    /// computed when asked (C++ caches it per player for the turn, see the module docs). This
+    /// game's: its health counts nothing to a player that ignores food (health is only food
+    /// eaten; that a sick city never celebrates We Love the King Day is left out on purpose), and
+    /// its happiness by the share of the player's cities that know unhappiness.
     pub fn player_ai_base_bonus_val(&self, p: PlayerId, bonus: BonusType) -> i32 {
         let d = self.d;
         let pl = &self.players[p];
@@ -857,11 +905,14 @@ impl Game {
         let mut value = 0;
 
         if !self.team_is_bonus_obsolete(team, bonus) {
-            value += d.bonuses[bonus].happiness * 100;
-            value += d.bonuses[bonus].health * 100;
+            let city_count = pl.num_cities();
+            let unhappy_count = pl.cities.iter().filter(|&&c| !self.city_is_no_unhappiness(c)).count() as i32;
+            value += if city_count > 0 { d.bonuses[bonus].happiness * 100 * unhappy_count / city_count } else { d.bonuses[bonus].happiness * 100 };
+            if !pl.ignore_food {
+                value += d.bonuses[bonus].health * 100;
+            }
 
             let capital = self.player_get_capital_city(p);
-            let city_count = pl.num_cities();
             let coastal_city_count = self.player_count_num_coastal_cities(p);
 
             // find the first coastal city
@@ -1145,12 +1196,14 @@ impl Game {
 
 /// BETTER AI (Better City Placement) Sephi, "adjust for Kuriotates": the number of city plots
 /// `AI_foundValue` looks at (C++ `iNumCityPlots`): the BtS fat cross (21), or for a sprawling
-/// player 37 while below its city limit and 9 once at it. C++ quirk: with no limit
-/// (`getMaxCities() == -1`) `getNumCities() < getMaxCities()` is false, so 9.
-fn found_value_num_city_plots(pl: &Player) -> i32 {
+/// player 37 while its next city is a full one and 9 once it is a settlement
+/// (`player_new_city_is_settlement`'s count: settlements and outposts fill no place of the
+/// limit). C++ quirk: with no limit (`getMaxCities() == -1`) the comparison is false, so 9.
+fn found_value_num_city_plots(g: &Game, p: PlayerId) -> i32 {
+    let pl = &g.players[p];
     let mut num_city_plots = 21;
     if pl.sprawling {
-        if pl.num_cities() < pl.max_cities {
+        if g.player_full_cities(p, None) < pl.max_cities {
             num_city_plots = 37;
         } else {
             num_city_plots = 9;
@@ -1253,27 +1306,42 @@ fn count_deadlocked_bonuses(g: &Game, p: PlayerId, plot: PlotIdx) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::city::City;
     use crate::setup::GameSetup;
 
     #[test]
     fn num_city_plots_kuriotates() {
-        let mut pl = Player::default();
-        assert_eq!(found_value_num_city_plots(&pl), 21);
+        let d = ffh_data::global();
+        let mut g = Game::new(d, GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 5));
+        let p = PlayerId(0);
+        g.players[p].sprawling = false;
+        assert_eq!(found_value_num_city_plots(&g, p), 21);
 
-        pl.sprawling = true;
-        pl.max_cities = 3;
-        assert_eq!(found_value_num_city_plots(&pl), 37);
-        pl.cities = vec![CityId(1), CityId(2), CityId(3)];
-        assert_eq!(found_value_num_city_plots(&pl), 9);
+        g.players[p].sprawling = true;
+        g.players[p].max_cities = 3;
+        assert_eq!(found_value_num_city_plots(&g, p), 37);
+        // (Bare cities, in the owner's list only.)
+        let cities: Vec<CityId> = (0..4)
+            .map(|_| {
+                let city = City::new(d, g.num_players(), g.num_teams(), g.cities.next_id(), p, 0, 0);
+                g.player_add_city(p, city)
+            })
+            .collect();
+        assert_eq!(found_value_num_city_plots(&g, p), 9);
+        // Two full cities, a settlement and an outpost: the next city is a full one.
+        g.cities[cities[2]].settlement = true;
+        g.cities[cities[3]].outpost = true;
+        assert_eq!(found_value_num_city_plots(&g, p), 37);
+        g.cities[cities[3]].outpost = false;
+        assert_eq!(found_value_num_city_plots(&g, p), 9);
 
         // C++ quirk: no city limit (-1) counts as being at the limit.
-        pl.cities.clear();
-        pl.max_cities = -1;
-        assert_eq!(found_value_num_city_plots(&pl), 9);
+        g.players[p].max_cities = -1;
+        assert_eq!(found_value_num_city_plots(&g, p), 9);
 
         // Not sprawling: the limit does not matter.
-        pl.sprawling = false;
-        assert_eq!(found_value_num_city_plots(&pl), 21);
+        g.players[p].sprawling = false;
+        assert_eq!(found_value_num_city_plots(&g, p), 21);
     }
 
     #[test]

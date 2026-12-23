@@ -503,7 +503,8 @@ pub fn city(v: &Viewer, c: CityId) -> Result<Json, QueryErr> {
             "stored" => city.food,
             "threshold" => g.city_growth_threshold(c),
             "difference" => g.city_food_difference(c, true),
-            "consumption" => g.city_food_consumption(c, false, 0),
+            // The citizens of an owner that ignores food (Fallow) eat nothing.
+            "consumption" => if g.players[city.owner].ignore_food { 0 } else { g.city_food_consumption(c, false, 0) },
             "turns" => g.city_food_turns_left(c),
         },
         "production" => crate::jobj! {

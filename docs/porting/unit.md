@@ -293,7 +293,7 @@ CvUnit promotions, experience and levels, leaders (great generals), upgrades, an
 | `CvUnit::isNoCapture` | CvUnit.cpp:8825-8836 | 12 | `unit_is_no_capture` | ported |
 | `CvUnit::isRivalTerritory` | CvUnit.cpp:8839-8842 | 4 | `unit_is_rival_territory` | ported |
 | `CvUnit::isMilitaryHappiness` | CvUnit.cpp:8845-8848 | 4 | `unit_is_military_happiness` | ported |
-| `CvUnit::isInvestigate` | CvUnit.cpp:8851-8854 | 4 | `unit_is_investigate` | ported |
+| `CvUnit::isInvestigate` | CvUnit.cpp:8851-8854 | 4 | — | removed (no espionage) |
 | `CvUnit::isCounterSpy` | CvUnit.cpp:8857-8860 | 4 | `unit_is_counter_spy` | ported |
 | `CvUnit::isSpy` | CvUnit.cpp:8863-8866 | 4 | `unit_is_spy` | ported |
 | `CvUnit::isFound` | CvUnit.cpp:8869-8872 | 4 | `unit_is_found` | ported |

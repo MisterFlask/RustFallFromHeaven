@@ -440,7 +440,6 @@ pub fn escape_tech(g: &Game, p: PlayerId) -> Option<TechType> {
     }
     let d = g.d;
     let team = g.players[p].team;
-    let civ = g.player_get_civilization_type(p)?;
     // (tech, gold saved per turn x100)
     let mut gains: Vec<(TechType, i32)> = Vec::new();
     let mut add = |t: TechType, v: i32| {
@@ -465,6 +464,9 @@ pub fn escape_tech(g: &Game, p: PlayerId) -> Option<TechType> {
             }
         });
     }
+    // Per tech and building class: a Tolerant leader's cities build their founders' versions, whose
+    // savings add up (each city can construct its own version only).
+    let mut by_class: Vec<(TechType, BuildingClassType, i32)> = Vec::new();
     for b in d.buildings.keys() {
         let info = &d.buildings[b];
         if info.maintenance_modifier >= 0 || info.prereq_religion.is_some() {
@@ -475,11 +477,17 @@ pub fn escape_tech(g: &Game, p: PlayerId) -> Option<TechType> {
             continue;
         }
         let Some(class) = info.building_class_type else { continue };
-        if d.civ_building(civ, class) != Some(b) || d.building_classes[class].max_global_instances > 0 || d.building_classes[class].max_player_instances > 0 {
+        if d.building_classes[class].max_global_instances > 0 || d.building_classes[class].max_player_instances > 0 {
             continue;
         }
         let saved: i32 = g.players[p].cities.iter().filter(|&&c| g.city_can_construct_after_research(c, b, &[t]))
             .map(|&c| -info.maintenance_modifier * g.cities[c].maintenance.max(0) / 100).sum();
+        match by_class.iter_mut().find(|e| (e.0, e.1) == (t, class)) {
+            Some(e) => e.2 += saved,
+            None => by_class.push((t, class, saved)),
+        }
+    }
+    for (t, _, saved) in by_class {
         if saved / 2 >= 300 {
             add(t, saved / 2);
         }

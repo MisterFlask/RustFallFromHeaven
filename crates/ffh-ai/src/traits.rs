@@ -41,8 +41,8 @@
 //! with 2 or more) since Phase 4b's workers: the derived improvement value
 //! (`workers::improvement_value`) reads the threshold's extra commerce from the rules for every
 //! player, so the switch below has no Financial entry. Played elsewhere: Adaptive
-//! (`events.rs`), Agnostic and Barbarian (`tech_plan.rs`), Fallow (`workers.rs`), Sprawling
-//! (`civs/kuriotates.rs`).
+//! (`events.rs`), Agnostic and Barbarian (`tech_plan.rs`), Fallow (wherever food or health
+//! is weighed: `valuation.rs`, `workers.rs`, `expansion.rs`), Sprawling (`civs/kuriotates.rs`).
 //!
 //! Measurement switches (read once; the run cache keys runs by every `FFH_*` variable):
 //! `FFH_AI_TRAIT_OFF=TRAIT_X,..` (or `X`, or `all`) turns those traits' play off;

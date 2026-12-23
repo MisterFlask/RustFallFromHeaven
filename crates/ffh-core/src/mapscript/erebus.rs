@@ -62,6 +62,29 @@ struct Gate {
     corner: usize,
 }
 
+/// How the climate multiplies the odds of a valley's hills and peaks (Rocky: 1.4 each).
+#[derive(Clone, Copy, Debug)]
+struct Relief {
+    hills: f64,
+    peaks: f64,
+}
+impl Relief {
+    #[cfg(test)]
+    const TEMPERATE: Self = Self { hills: 1.0, peaks: 1.0 };
+    #[cfg(test)]
+    const ROCKY: Self = Self { hills: 1.4, peaks: 1.4 };
+
+    /// The climate's `hill_range` and `peak_percent` against Temperate's.
+    fn new(g: &Game) -> Self {
+        let c = &g.d.climates[g.setup.climate];
+        let t = &g.d.climates[g.d.t::<ClimateType>("CLIMATE_TEMPERATE")];
+        Self {
+            hills: c.hill_range as f64 / t.hill_range as f64,
+            peaks: c.peak_percent as f64 / t.peak_percent as f64,
+        }
+    }
+}
+
 #[derive(Debug)]
 struct Layout {
     w: i32,
@@ -77,7 +100,7 @@ struct Layout {
 }
 
 impl Layout {
-    fn generate(w: i32, h: i32, water_density: f64, rng: &mut Rng) -> Self {
+    fn generate(w: i32, h: i32, water_density: f64, relief: Relief, rng: &mut Rng) -> Self {
         let n = (w * h) as usize;
         let mut s = Self {
             w,
@@ -94,7 +117,7 @@ impl Layout {
         s.grow_regions(rng);
         s.choose_seas(water_density, rng);
         s.drainage(rng);
-        s.plot_types(rng);
+        s.plot_types(relief, rng);
         s
     }
     fn tile(&self, x: i32, y: i32) -> i32 {
@@ -472,7 +495,7 @@ impl Layout {
             self.rainfall[i] = region.moisture + river.min(50.0) / 50.0 * 0.2;
         }
     }
-    fn plot_types(&mut self, rng: &mut Rng) {
+    fn plot_types(&mut self, relief: Relief, rng: &mut Rng) {
         let mut order: Vec<_> = (0..self.tiles.len()).collect();
         shuffle(&mut order, rng);
         let highest = self
@@ -521,10 +544,10 @@ impl Layout {
                 continue;
             }
             let a = self.altitude[i].clamp(0.0, 1.0);
-            if random(rng) < 0.15 + a * 0.75 {
+            if random(rng) < (0.15 + a * 0.75) * relief.hills {
                 self.plots[i] = PlotType::PLOT_HILLS;
             }
-            if random(rng) < a * 0.20 {
+            if random(rng) < a * 0.20 * relief.peaks {
                 self.plots[i] = PlotType::PLOT_PEAK;
             }
             let river = self
@@ -651,10 +674,11 @@ impl MapScript for ErebusMapScript {
             "SEALEVEL_HIGH" => 0.004,
             _ => 0.002,
         };
+        let relief = Relief::new(g);
         let s = if self.terra {
-            Layout::generate_terra(g.map.grid_width, g.map.grid_height, &mut g.map_rand)
+            Layout::generate_terra(g.map.grid_width, g.map.grid_height, relief, &mut g.map_rand)
         } else {
-            Layout::generate(g.map.grid_width, g.map.grid_height, density, &mut g.map_rand)
+            Layout::generate(g.map.grid_width, g.map.grid_height, density, relief, &mut g.map_rand)
         };
         let plots = s.plots.clone();
         *self.layout.lock().unwrap() = Some(s);
@@ -893,7 +917,7 @@ mod tests {
     fn regional_worlds_have_connected_seas_bounded_edges_and_acyclic_drainage() {
         for side in [28, 32, 40, 52, 88, 132] {
             for seed in 1..=200 {
-                let s = Layout::generate(side, side, 0.002, &mut Rng::new(seed));
+                let s = Layout::generate(side, side, 0.002, Relief::TEMPERATE, &mut Rng::new(seed));
                 for (r, region) in s.regions.iter().enumerate() {
                     if region.altitude.is_none() {
                         assert!(
@@ -982,8 +1006,8 @@ mod tests {
     fn same_seed_reproduces_geography_and_rng_state() {
         let mut a = Rng::new(31);
         let mut b = a.clone();
-        let x = Layout::generate(40, 40, 0.002, &mut a);
-        let y = Layout::generate(40, 40, 0.002, &mut b);
+        let x = Layout::generate(40, 40, 0.002, Relief::TEMPERATE, &mut a);
+        let y = Layout::generate(40, 40, 0.002, Relief::TEMPERATE, &mut b);
         assert_eq!(x.plots, y.plots);
         assert_eq!(x.flow, y.flow);
         assert_eq!(x.altitude, y.altitude);
@@ -991,7 +1015,27 @@ mod tests {
         assert_eq!(a, b);
         assert_ne!(
             x.plots,
-            Layout::generate(40, 40, 0.002, &mut Rng::new(32)).plots
+            Layout::generate(40, 40, 0.002, Relief::TEMPERATE, &mut Rng::new(32)).plots
         );
+    }
+
+    /// Rocky relief changes no random draw, so the same valleys only gain hills and peaks.
+    #[test]
+    fn rocky_relief_only_raises_the_same_valleys() {
+        let high = |k: PlotType| matches!(k, PlotType::PLOT_HILLS | PlotType::PLOT_PEAK);
+        let mut raised = 0;
+        for seed in 1..=10 {
+            let (mut a, mut b) = (Rng::new(seed), Rng::new(seed));
+            let x = Layout::generate(40, 40, 0.002, Relief::TEMPERATE, &mut a);
+            let y = Layout::generate(40, 40, 0.002, Relief::ROCKY, &mut b);
+            assert_eq!(a, b, "the same draws, seed {seed}");
+            for i in 0..x.plots.len() {
+                let water = |s: &Layout| s.plots[i] == PlotType::PLOT_OCEAN;
+                assert_eq!(water(&x), water(&y), "the same seas, seed {seed}");
+                assert!(!high(x.plots[i]) || high(y.plots[i]), "no high ground is lost, seed {seed}");
+                raised += (high(y.plots[i]) && !high(x.plots[i])) as i32;
+            }
+        }
+        assert!(raised > 0);
     }
 }

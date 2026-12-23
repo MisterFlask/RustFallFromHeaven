@@ -615,7 +615,6 @@ pub struct UnitInfo {
     pub sabotage: bool,
     pub destroy: bool,
     pub steal_plans: bool,
-    pub investigate: bool,
     pub counter_spy: bool,
     pub found: bool,
     /// This game's own (docs/NAVAL.md, 9.2): `found_outpost`, the unit founds outposts and no
@@ -986,7 +985,6 @@ pub fn read_unit(rd: &Rd) -> UnitInfo {
         sabotage: rd.bool("sabotage"),
         destroy: rd.bool("destroy"),
         steal_plans: rd.bool("steal_plans"),
-        investigate: rd.bool("investigate"),
         counter_spy: rd.bool("counter_spy"),
         found: rd.bool("found"),
         found_outpost: rd.bool("found_outpost"),

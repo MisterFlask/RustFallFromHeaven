@@ -681,7 +681,8 @@ fn terraform(g: &Game, p: PlayerId, s: SpellType, q: PlotIdx) -> Option<TerrainT
 
 /// What terraforming our plot `q` with `s` is worth: the terrain's yield gain, a turn's worth of
 /// it on the scale of `production::building_value` (a quarter of it, as for a city spell), for a
-/// plot one of our cities can work (in full if it is worked).
+/// plot one of our cities can work (in full if it is worked). Food counts nothing for a player that
+/// ignores it.
 fn terraform_value(g: &Game, p: PlayerId, s: SpellType, q: PlotIdx) -> i32 {
     let Some(to) = terraform(g, p, s, q) else { return 0 };
     let plot = &g.map.plots[q];
@@ -690,7 +691,7 @@ fn terraform_value(g: &Game, p: PlayerId, s: SpellType, q: PlotIdx) -> i32 {
         return 0;
     }
     let d = g.d;
-    let weights = crate::valuation::BUILDING_YIELD_WEIGHTS;
+    let weights = crate::valuation::eaten_weights(g, p, crate::valuation::BUILDING_YIELD_WEIGHTS);
     let gain: i32 = (0..YieldType::NUM).map(|i| (d.terrains[to].yield_[i] - d.terrains[from].yield_[i]) * weights[i] * 10).sum();
     let gain = gain / 4;
     if g.plot_is_being_worked(q) {
@@ -1005,6 +1006,10 @@ pub fn choose_turn_spell_from(g: &Game, v: &View, u: UnitId, castable: &[SpellTy
         let name = g.d.spells[s].base.type_.as_str();
         if !crate::ext::may_cast(g, g.units[u].owner, s) {
             dlog::refused("spell", "turn", name, "a world spell waits");
+            continue;
+        }
+        if crate::casting::unplanned_war(g, u, s) {
+            dlog::refused("spell", "turn", name, "would start a war");
             continue;
         }
         dlog::open("spell");
@@ -1343,7 +1348,17 @@ fn upkeep_value(g: &Game, u: UnitId, spells: &[SpellType]) -> i32 {
     for &s in spells {
         let Some(b) = d.spells[s].create_building_type.filter(|&b| d.buildings[b].requires_caster && g.city_num_building(c, b) > 0) else { continue };
         if !g.map.plots[here].units.iter().any(|&o| o != u && g.unit_can_cast(o, s, true)) {
-            value += crate::production::building_value(g, c, b, city_spell_threat(g, c)) / 4;
+            // What it saves shows only without it: maintenance, unhappiness.
+            let threat = city_spell_threat(g, c);
+            let info = &d.buildings[b];
+            value += if info.no_unhappiness || info.maintenance_modifier != 0 {
+                let mut without = g.scratch_copy();
+                let (owner, turn) = (g.cities[c].owner, g.game_turn());
+                without.city_set_num_real_building_timed(c, b, 0, false, Some(owner), turn);
+                crate::production::building_value(&without, c, b, threat) / 4
+            } else {
+                crate::production::building_value(g, c, b, threat) / 4
+            };
         }
     }
     value
@@ -1969,6 +1984,42 @@ mod tests {
 
     fn worth(d: &GameData, name: &str) -> i32 {
         spell_worth(d, d.t::<SpellType>(name))
+    }
+
+    /// The caster that alone keeps Unyielding Order stays for the anger and the upkeep the city would
+    /// have without it, not for what is left while the building stands.
+    #[test]
+    fn a_standing_unyielding_order_is_worth_what_it_saves() {
+        let (mut g, c) = crate::valuation::tests::city_with_room(-2, 5);
+        let p = PlayerId(0);
+        let order = g.d.t::<SpellType>("SPELL_UNYIELDING_ORDER");
+        let building = g.d.spells[order].create_building_type.unwrap();
+        let (x, y) = (g.cities[c].x, g.cities[c].y);
+        let u = g.player_init_unit(p, g.d.t::<UnitType>("UNIT_ADEPT"), x, y, None, None);
+        assert_eq!(upkeep_value(&g, u, &[order]), 0, "no building yet");
+        let citizen = crate::valuation::citizen_points(&g, c, false);
+        assert!(citizen > 0);
+        g.city_set_num_real_building(c, building, 1);
+        assert!(g.city_is_no_unhappiness(c));
+        assert!(upkeep_value(&g, u, &[order]) >= citizen / 4, "two angry citizens without it");
+    }
+
+    /// Snow made tundra gains a food: something to a player whose cities eat, nothing to one that
+    /// ignores food; and grassland for plains costs that one the hammer.
+    #[test]
+    fn terraforming_for_food_is_worth_nothing_to_a_player_that_ignores_food() {
+        let p = PlayerId(0);
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        g.player_init_city(p, 6, 5, true, true);
+        let (snow, plains) = (g.map.plot_xy(7, 5).unwrap(), g.map.plot_xy(5, 5).unwrap());
+        g.plot_set_terrain_type(snow, g.d.t("TERRAIN_SNOW"), false);
+        g.plot_set_terrain_type(plains, g.d.t("TERRAIN_PLAINS"), false);
+        let vitalize = g.d.t::<SpellType>("SPELL_VITALIZE");
+        assert!(terraform_value(&g, p, vitalize, snow) > 0);
+        assert!(terraform_value(&g, p, vitalize, plains) > 0);
+        g.players[p].ignore_food = true;
+        assert_eq!(terraform_value(&g, p, vitalize, snow), 0);
+        assert!(terraform_value(&g, p, vitalize, plains) < 0);
     }
 
     #[test]

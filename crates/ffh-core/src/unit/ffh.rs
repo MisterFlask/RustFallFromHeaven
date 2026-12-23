@@ -2333,6 +2333,38 @@ impl Game {
         count
     }
 
+    /// The percentage of a spell's damage of `damage_type` that `u` resists
+    /// ([`Game::unit_do_damage`]; at 100 or more it takes none).
+    pub(crate) fn unit_spell_damage_resist(&self, u: UnitId, damage_type: Option<DamageType>) -> i32 {
+        // FfH: 2 x its defence strength; its defence rating / 5 (docs/PORTING.md).
+        let mut resist = self.unit_defense_rating(u) / 5;
+        resist += self.units[u].level * 2;
+        if let Some(city) = live_plot_city(self, self.unit_plot(u)) {
+            resist += self.city_defense_modifier(city, false) / 4;
+        }
+        if let Some(damage_type) = damage_type {
+            resist += self.unit_get_damage_type_resist(u, damage_type);
+        }
+        resist
+    }
+
+    /// The team that `attacker`'s spell damage to `u` declares war on (also asked before a cast,
+    /// `ffh/cast_war.rs`): `u`'s, if it stands on its own land. GAMECHANGE (Sephi): was on any
+    /// team difference.
+    pub(crate) fn spell_damage_war(&self, attacker: UnitId, u: UnitId) -> Option<TeamId> {
+        if self.unit_is_hidden_nationality(attacker) || self.unit_is_hidden_nationality(u) {
+            return None;
+        }
+        let team = self.unit_get_team(u);
+        let attacker_team = self.unit_get_team(attacker);
+        (self.plot_get_team(self.unit_plot(u)) == Some(team)
+            && !self.teams[team].vassal[attacker_team]
+            && !self.teams[attacker_team].vassal[team]
+            && team != attacker_team
+            && !self.teams[attacker_team].permanent_war_peace[team])
+            .then_some(team)
+    }
+
     /// C++ `CvUnit::doDamage` (CvUnit.cpp:16106-16204).
     /// C++ `iDmgType` -1 = no damage type.
     pub fn unit_do_damage(
@@ -2350,15 +2382,7 @@ impl Game {
         }
         let mut damage = damage;
 
-        // FfH: 2 x its defence strength; its defence rating / 5 (docs/PORTING.md).
-        let mut resist = self.unit_defense_rating(u) / 5;
-        resist += self.units[u].level * 2;
-        if let Some(city) = live_plot_city(self, self.unit_plot(u)) {
-            resist += self.city_defense_modifier(city, false) / 4;
-        }
-        if let Some(damage_type) = damage_type {
-            resist += self.unit_get_damage_type_resist(u, damage_type);
-        }
+        let resist = self.unit_spell_damage_resist(u, damage_type);
         if let Some(attacker) = attacker {
             // (-1 = no damage type counts as not physical.)
             if damage_type != Some(DamageType::DAMAGE_PHYSICAL) {
@@ -2385,17 +2409,10 @@ impl Game {
                     if !self.units.contains(u) || !self.units.contains(attacker) {
                         return;
                     }
-                    if start_war && !self.unit_is_hidden_nationality(attacker) && !self.unit_is_hidden_nationality(u) {
-                        // GAMECHANGE (Sephi): area spells only start a war on the victim's own
-                        // territory (was: on any team difference).
-                        let team = self.unit_get_team(u);
-                        let attacker_team = self.unit_get_team(attacker);
-                        if self.plot_get_team(self.unit_plot(u)) == Some(team) {
-                            if !self.teams[team].vassal[attacker_team] && !self.teams[attacker_team].vassal[team]
-                                && team != attacker_team && !self.teams[attacker_team].permanent_war_peace[team]
-                            {
-                                self.team_declare_war(attacker_team, team, false, Some(WarPlanType::WARPLAN_TOTAL));
-                            }
+                    if start_war {
+                        if let Some(team) = self.spell_damage_war(attacker, u) {
+                            let attacker_team = self.unit_get_team(attacker);
+                            self.team_declare_war(attacker_team, team, false, Some(WarPlanType::WARPLAN_TOTAL));
                         }
                     }
                 } else {

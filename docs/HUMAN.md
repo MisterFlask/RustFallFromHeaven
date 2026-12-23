@@ -762,8 +762,9 @@ their yields (worked ones green, the city's own plot gold, plots another city wo
 click a plot to work it or to stop working it, which turns the citizen into a specialist, as in
 Civ4, and stops the automatic citizens), the citizens as tokens (on a plot, a specialist, without
 work, angry), the specialists' slots by type with what each yields (a click on an open slot makes a
-citizen that specialist, on a filled one sends them back to a plot; greyed when the rules would
-refuse), "Governor picks" (the automatic citizens), food and growth, production, commerce split by
+citizen that specialist, on a filled one makes them a Citizen, on a Citizen sends them back to a
+plot, and on a specialist you chose while "Governor picks" is on hands the choice back to the
+governor; greyed when the rules would refuse), "Governor picks" (the automatic citizens), food and growth, production, commerce split by
 the empire's rates with each total's parts, happiness and health with the room before trouble and
 their parts in the tooltips (each list adds up to its total: the difficulty, buildings,
 resources, ... against the population and the rest; a city short of health loses that much food),
@@ -1908,7 +1909,8 @@ the battle tactics and their commands were removed on 2026-11-21 (docs/TACTICS.m
 
 A command that needs a confirmation answers `{"confirm": {"kind": .., ..}}` and does nothing until it
 is resent with the member that answers it. The kinds: `declare_war`, `raid_city`, `raid_pillage`,
-`raid_cap`, `end_siege`, `command` (delete and its like), `cast_global`, `cast_war`, `load_unit` (which
+`raid_cap`, `end_siege`, `command` (delete and its like), `cast_global`, `cast_war`
+(`teams` it declares war on, `may`: those a roll decides about), `load_unit` (which
 transport), `end_turn` (what is still open), `lend_war` and `loan_counter` (Crusades).
 
 The `group` query lists the actions of a selection with the command that performs each, ready to

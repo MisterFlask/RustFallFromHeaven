@@ -176,7 +176,8 @@ impl Game {
         self.city_update_culture_level(c, false);
         for building in d.buildings.keys() {
             if self.player_is_building_free(p, building) {
-                self.city_set_num_free_building(c, building, 1);
+                let version = self.city_version_of_building(c, building);
+                self.city_set_num_free_building(c, version, 1);
             }
         }
         self.city_governance_init(c, true);

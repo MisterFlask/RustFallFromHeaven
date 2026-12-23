@@ -11,6 +11,9 @@ pub struct StaticValues {
     pub unit_power: IdxVec<UnitType, i32>,
     /// Rough economic value of a building type, independent of the city.
     pub building_value: IdxVec<BuildingType, i32>,
+    /// The part of `building_value` a player that ignores food has no use for: food, its modifier,
+    /// food kept, and health.
+    pub building_food_value: IdxVec<BuildingType, i32>,
     /// What a tech unlocks, by category, for research choice.
     pub tech_unlocks: IdxVec<TechType, TechUnlocks>,
     /// Techs that list this tech as an AND or OR prerequisite.
@@ -39,23 +42,33 @@ fn unit_power(u: &UnitInfo) -> i32 {
     p
 }
 
+/// [`StaticValues::building_food_value`] (`research/unlocks.rs` takes it off).
+fn building_food_value(b: &BuildingInfo) -> i32 {
+    let food = YieldType::YIELD_FOOD.idx();
+    b.yield_change[food] * crate::valuation::STATIC_YIELD_WEIGHTS[food] + b.yield_modifier[food] * crate::valuation::STATIC_YIELD_MODIFIER_WEIGHTS[food] + b.health * 25 + b.food_kept / 2
+}
+
+/// The part of [`StaticValues::building_value`] for happiness: in the building's own city, and in
+/// all its owner's cities (`research/unlocks.rs` takes it off where they know no unhappiness).
+pub(crate) fn happiness_value(b: &BuildingInfo) -> (i32, i32) {
+    (b.happiness * 40, b.area_happiness * 30 + b.global_happiness * 60)
+}
+
 fn building_value(b: &BuildingInfo) -> i32 {
     let (yw, mw) = (crate::valuation::STATIC_YIELD_WEIGHTS, crate::valuation::STATIC_YIELD_MODIFIER_WEIGHTS);
     let commerce = yw[YieldType::YIELD_COMMERCE.idx()];
-    let mut v = 0;
-    v += b.yield_change[0] * yw[0] + b.yield_change[1] * yw[1] + b.yield_change[2] * yw[2];
-    v += b.yield_modifier[0] * mw[0] + b.yield_modifier[1] * mw[1] + b.yield_modifier[2] * mw[2];
+    let mut v = building_food_value(b);
+    v += b.yield_change[1] * yw[1] + b.yield_change[2] * yw[2];
+    v += b.yield_modifier[1] * mw[1] + b.yield_modifier[2] * mw[2];
     v += b.commerce_change.iter().sum::<i32>() * commerce;
     v += b.commerce_modifier.iter().sum::<i32>() * 2;
-    v += b.happiness * 40 + b.health * 25;
-    v += b.area_happiness * 30 + b.global_happiness * 60;
+    let (here, everywhere) = happiness_value(b);
+    v += here + everywhere;
     v += b.defense_modifier;
     v += b.free_experience * 10;
     v += b.great_people_rate_change * 15;
-    // One more route from the city (docs/TRADE.md, 3.1): a route's default worth, 3 commerce at
-    // this scale's 12 a commerce (static: no game to read the routes' pay from).
-    v += b.trade_routes * 3 * commerce;
-    v += b.food_kept / 2;
+    // (`trade_routes` is left out: one more origin opens a route only in some games, which
+    // `caravans::building_value` counts.)
     v += b.ai_weight;
     v
 }
@@ -64,6 +77,7 @@ impl StaticValues {
     fn build(d: &GameData) -> StaticValues {
         let unit_power = IdxVec::from_fn(d.units.len(), |u: UnitType| unit_power(&d.units[u]));
         let building_value = IdxVec::from_fn(d.buildings.len(), |b: BuildingType| building_value(&d.buildings[b]));
+        let building_food_value = IdxVec::from_fn(d.buildings.len(), |b: BuildingType| building_food_value(&d.buildings[b]));
         let mut tech_unlocks: IdxVec<TechType, TechUnlocks> = IdxVec::from_elem(TechUnlocks::default(), d.techs.len());
         for (u, info) in d.units.iter_enumerated() {
             // Either the primary or an additional requirement can be the last
@@ -103,7 +117,7 @@ impl StaticValues {
                 }
             }
         }
-        StaticValues { unit_power, building_value, tech_unlocks, tech_children }
+        StaticValues { unit_power, building_value, building_food_value, tech_unlocks, tech_children }
     }
 }
 

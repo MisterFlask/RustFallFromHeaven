@@ -185,7 +185,8 @@ formation battle); the promotion always wears off at the start of the caster's n
 *Sphere spell, Life II · range 1 · 30 holy damage to every undead unit, no limit · mages with Life II; Arthendain (Life II from birth)*
 
 **What it does.** Python (`spellDestroyUndead`): 30 holy damage, which can kill, to every undead
-unit within one tile, ours included. Undead take 50% extra holy damage. An AI caster may cast it
+unit within one tile, ours included. Undead take 50% extra holy damage. Hurting a neutral's
+undead on its own land declares war on it (the client asks first). An AI caster may cast it
 only when an undead unit of a team at war with it stands in range; a human may cast it at any
 undead (docs/AI_ONLY_RULES.md, A2).
 
@@ -1176,9 +1177,10 @@ unhappiness and upkeep vanish, so it can grow past its happy cap and work every 
 biggest city with the worst happiness.
 
 **AI: Partial.** `magic::understood` (a building): worth a quarter of its generic value at the end of
-the turn, which reads only the maintenance saved (`production::generic_building_value`); the end of
-unhappiness, its main effect, and the Python are not valued. `magic::upkeep_value` keeps the caster
-in the city once it is built. Priors come only by upgrade. `spell_worth` 40.
+the turn, which reads the end of unhappiness and the maintenance saved
+(`production::generic_building_value`); the Python (the end of the revolt, the hurry anger) is not
+valued. `magic::upkeep_value` keeps the caster in the city once it is built, for what the city would
+lose without it. Priors come only by upgrade. `spell_worth` 40.
 
 ### Valor (`SPELL_VALOR`)
 *Sphere spell, Law III · Wonder's only, no unit casts it · lasting blessing of the caster's stack: +1 experience per combat, +10% spell resistance · archmages with Law III*
@@ -1264,7 +1266,7 @@ casts it.
 outcomes hurt them: cast it inside enemy territory, away from your own units and from neighbours at
 peace.
 
-**AI: Partial.** On the map it is not modelled by `magic.rs` (Python only); FfH's terms are its `ai_weight` 300, more than any ordinary value, so a Chaos III archmage casts it at the end of every turn wherever it stands, near our own units or a neutral border alike. That 300 is also its end-of-turn reserve in `magic::cast_phases`, so such a caster never casts anything before a strike. In battle the rules roll it. `magic::spell_worth` gives it at least a battle spell's 80.
+**AI: Partial.** On the map it is not modelled by `magic.rs` (Python only); FfH's terms are its `ai_weight` 300, more than any ordinary value, so a Chaos III archmage casts it at the end of every turn, near our own units or not. Since 2026-12-23 it waits where one of the drawn spells could start a war we have not planned (`casting::unplanned_war`: a neutral's unit on its land within reach, its city or improvement next to the caster, its tile). Where it would cast it, that 300 is also its end-of-turn reserve in `magic::cast_phases`, so such a caster casts nothing before a strike. In battle the rules roll it. `magic::spell_worth` gives it at least a battle spell's 80.
 
 ## Battle spells
 
@@ -2364,7 +2366,7 @@ feast in a small city or in your best producer.
 ### Gift Vampirism (`SPELL_GIFT_VAMPIRISM`)
 *Vampire spell · a unit with Vampirism · living units of ours of level 6 or more (a Moroi at level 4) on its plot*
 
-**What it does.** Every qualifying unit on the plot gains Vampirism: +10% attack, defense and magic defense, +5% healing a turn, and the vampire spells (Feast, Feed, Gift Vampirism). The help's "6th level" is the general rule; Moroi need only level 4.
+**What it does.** Every qualifying unit on the plot gains Vampirism: +10% attack, defense and magic defense, +5% healing a turn, and the vampire spells (Feast, Feed, Gift Vampirism). Units need level 6; Moroi need only level 4.
 
 **Playing it well.** Make your best veterans vampires, so they can Feast on surplus citizens and keep levelling. Gather level-6 units with a vampire once, and convert them all in one cast.
 
@@ -2551,7 +2553,7 @@ Demon, and 10% it dies.
 
 **Playing it well.** The god of winter's area strike: in a single cast it shatters a city's garrison or a field army within two plots, before Auric Ascended (attack 300 +300 cold) walks in. Keep neutral units out of the blast, since damaging them can start a war.
 
-**AI: Valued.** `magic.rs` models the damage (`magic::understood`), and rules the cast out when it would damage a neutral (`magic::reached_value`). Before an attack and at the end of the turn it is valued by the hit points it takes from the enemies in reach. The Auric comes from the Ascension project, which production reaches only through `production::best_project` when no building is worth building.
+**AI: Valued.** `magic.rs` models the damage (`magic::understood`), and rules the cast out when it would damage a neutral (`magic::reached_value`; so does the fallback, `casting::ffh_value`, since 2026-12-23). Before an attack and at the end of the turn it is valued by the hit points it takes from the enemies in reach. The Auric comes from the Ascension project, which production reaches only through `production::best_project` when no building is worth building.
 
 ### Spellstaff (`SPELL_SPELLSTAFF`)
 *Equipment spell · a unit with the Spellstaff (the Amurite Wizard has it from birth) · after it has cast this turn · does not use the cast*
@@ -2583,7 +2585,7 @@ the Crown of Akharien, the Dragon's Hoard or Sylivan's Perfect Lyre kept in a ci
 plot (Hidden Nationality helps) and steal. Every item is a one-in-five chance of war, so do it only
 to rivals you would fight.
 
-**AI: Incidental.** Its Python effect is not modelled, so it keeps FfH's flat weight of 50. An Esus recon unit casts it at the end of a turn on which it happens to share a plot with a foreign unit carrying equipment, or stand in a foreign city holding an equipment building, without weighing the war it may start. Nothing sends recon units to do so.
+**AI: Incidental.** Its Python effect is not modelled, so it keeps FfH's flat weight of 50. An Esus recon unit casts it at the end of a turn on which it happens to share a plot with a foreign unit carrying equipment, or stand in a foreign city holding an equipment building; since 2026-12-23 only if we are at war with the victim or plan it (`casting::unplanned_war`), since a theft may start one. Nothing sends recon units to do so.
 
 ### Teach Spellcasting (`SPELL_TEACH_SPELLCASTING`)
 *Hero spell · Govannon (Amurites) · units of ours in his stack · AI weight 0*
@@ -3276,8 +3278,8 @@ small.
 ### Sacrifice (`SPELL_SACRIFICE_PYRE`)
 *Ability · an Angel on the Pyre of the Seraphic · the unit dies for good · no `allow_ai`*
 
-**What it does.** The angel casts Ring of Flames from the Pyre (fire damage to the units around it),
-loses one immortality, and summons one permanent Fire Elemental (attack 60 +30 fire, defense 60, collateral damage),
+**What it does.** The angel casts Ring of Flames from the Pyre (fire damage to the units around it,
+which declares war on a neutral hurt on its own land; the client asks first), loses one immortality, and summons one permanent Fire Elemental (attack 60 +30 fire, defense 60, collateral damage),
 seven if it is a world unit (Basium, Brigit, Sphener); then it dies (`spellSacrificePyre`). The
 rules' help text ("Sacrifices the unit to gain research") is wrong: the Python gives no research.
 

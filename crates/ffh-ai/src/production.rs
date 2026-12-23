@@ -1504,7 +1504,8 @@ pub(crate) fn enabler_building(g: &Game, c: CityId, threat: i32) -> Option<Build
     }
     let d = g.d;
     let p = g.cities[c].owner;
-    let civ = g.player_get_civilization_type(p)?;
+    // The city trains and builds as its founder's civilization does (a Tolerant leader's).
+    let civ = g.city_civilization_type(c);
     let best = |role: Role, power: &dyn Fn(UnitType) -> i64| best_unit(g, c, role).map(|u| (power(u), d.units[u].production_cost.max(1) as i64)).filter(|&(strength, _)| strength > 0);
     let cur_def = best(Role::Defense, &|u| type_city_defense(&d.units[u]));
     let cur_att = best(Role::Attack, &|u| type_attack_power(d, u) as i64);
@@ -1517,8 +1518,7 @@ pub(crate) fn enabler_building(g: &Game, c: CityId, threat: i32) -> Option<Build
         if info.domain_type != Some(DomainType::DOMAIN_LAND) || g.city_is_has_building_class(c, bc) {
             continue;
         }
-        let Some(class) = info.unit_class_type else { continue };
-        if d.civ_unit(civ, class) != Some(u) || !g.player_can_train(p, u, false, false, false) {
+        if !g.city_offers_unit(c, u) || !g.player_offers_unit(p, u) || !g.player_can_train(p, u, false, false, false) {
             continue;
         }
         // The governor needn't build a duplicate facility to unlock an already shared unit.
@@ -1808,6 +1808,12 @@ const ELITE_MAX_TURNS: i32 = 20;
 /// religion takes it almost surely; one with another religion about four times in five).
 const MISSIONARY_ABROAD_VALUE: i32 = 60;
 
+/// The specialist slots of building `info` that open a job to player `p`: not those of a kind its
+/// civics allow without limit (Guilds, Scholarship, Liberty, Theocracy).
+fn new_slots(g: &Game, p: PlayerId, info: &BuildingInfo) -> i32 {
+    info.specialist_count.iter_enumerated().filter(|&(s, &n)| n != 0 && !g.player_is_specialist_valid(p, s)).map(|(_, &n)| n).sum()
+}
+
 /// The economy portion of [`building_value`] -- its gold/research commerce terms plus specialists,
 /// great people and trade routes -- using the identical weights. A literal subset of
 /// `building_value`'s own lines (keep the two in sync); keyed only off `CommerceType`/`YieldType`
@@ -1836,8 +1842,7 @@ fn economy_value(g: &Game, c: CityId, b: BuildingType) -> i32 {
         v += info.global_counter_commerce[i] * (g.get_global_counter() / 10 + 2) * cw[i] * 10;
     }
     // Specialists, great people, trade routes (building_value's own terms).
-    let slots: i32 = info.specialist_count.iter().sum();
-    v += slots * 15 * (pop - 4).clamp(0, 8);
+    v += new_slots(g, p, info) * 15 * (pop - 4).clamp(0, 8);
     v += info.great_people_rate_change * 40 + info.great_people_rate_modifier * pop / 4;
     v += info.free_specialist * 120;
     v += crate::caravans::building_value(g, c, info); // trade routes (docs/TRADE.md)
@@ -1917,10 +1922,45 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
             happy += info.bonus_happiness_changes[bonus];
         }
     }
-    v += crate::valuation::happiness_points(g, c, happy);
+    v += if info.no_unhappiness { crate::valuation::no_unhappiness_points(g, c) } else { crate::valuation::happiness_points(g, c, happy) };
     log.at("happiness", v);
-    v += (info.area_happiness * 30 + info.global_happiness * 50) * (n_cities - 1).max(0);
+    // The owner's other cities, each by its own caps: the area's only in the building's area.
+    let (mut happy_elsewhere, mut health_elsewhere) = (0, 0);
+    if info.area_happiness != 0 || info.global_happiness != 0 || info.area_health != 0 || info.global_health != 0 {
+        let area = g.city_area(c);
+        for &o in g.players[p].cities.iter().filter(|&&o| o != c) {
+            let same = i32::from(g.city_area(o) == area);
+            happy_elsewhere += crate::valuation::happiness_points(g, o, info.global_happiness + same * info.area_happiness);
+            health_elsewhere += crate::valuation::health_points(g, o, info.global_health + same * info.area_health);
+        }
+    }
+    v += happy_elsewhere;
     log.at("happiness_elsewhere", v);
+    // No anger from rivals' civics in any of our cities (the Pillar of Chains).
+    let anger = if info.no_civic_anger { crate::valuation::civic_anger(g, p) } else { 0 };
+    if anger > 0 {
+        for &o in &g.players[p].cities {
+            v += crate::valuation::happiness_points(g, o, anger * g.cities[o].population / d.defines.percent_anger_divisor);
+        }
+    }
+    log.at("civic_anger", v);
+    // A hammer for each unhappiness, offset or not (the Governor's Manor, the Pillar of Chains),
+    // the building's own included, at the city's production modifier: what the building adds, or
+    // ends with the unhappiness.
+    if !g.city_is_no_unhappiness(c) {
+        let has = g.city_is_unhappy_production(c);
+        let now = g.city_unhappy_level(c, 0);
+        let more = match (info.no_unhappiness, info.unhappy_production) {
+            (true, _) if has => -now,
+            (false, true) if !has => (now - anger * pop / d.defines.percent_anger_divisor + (-happy).max(0)).max(0),
+            _ => 0,
+        };
+        if more != 0 {
+            let pi = YieldType::YIELD_PRODUCTION;
+            v += more * yw[pi.idx()] * 10 * g.city_base_yield_rate_modifier(c, pi, 0) / 100;
+        }
+    }
+    log.at("unhappy_production", v);
     let mut health = info.health + info.area_health + info.global_health;
     for bonus in d.bonuses.keys() {
         if info.bonus_health_changes[bonus] != 0 && g.city_has_bonus(c, bonus) {
@@ -1929,9 +1969,10 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     }
     v += crate::valuation::health_points(g, c, health);
     log.at("health", v);
+    v += health_elsewhere;
+    log.at("health_elsewhere", v);
     // Specialists slots in a big city.
-    let slots: i32 = info.specialist_count.iter().sum();
-    v += slots * 15 * (pop - 4).clamp(0, 8);
+    v += new_slots(g, p, info) * 15 * (pop - 4).clamp(0, 8);
     log.at("specialist_slots", v);
     v += info.great_people_rate_change * 40 + info.great_people_rate_modifier * pop / 4;
     log.at("great_people", v);
@@ -2252,5 +2293,141 @@ mod tests {
         let q = &g.cities[c].order_queue;
         assert!(!q.is_empty());
         assert_eq!(q[0].order_type, OrderType::ORDER_TRAIN);
+    }
+
+    /// Two cities of ours in one area, the second with `angry` citizens above its happiness cap and
+    /// `sick` above its health cap; the first with room to spare.
+    fn city_and_neighbour(angry: i32, sick: i32) -> (Game, CityId, CityId) {
+        let (mut g, c) = crate::valuation::tests::city_with_room(12, 12);
+        let o = g.player_init_city(PlayerId(0), 14, 5, true, true);
+        g.city_set_population(o, 5);
+        for (x, happy, health) in [(c, 12, 12), (o, -angry, -sick)] {
+            let room = g.city_happy_level(x) - g.city_unhappy_level(x, 0);
+            g.city_change_extra_happiness(x, happy - room);
+            let room = g.city_good_health(x) - g.city_bad_health(x, false, 0);
+            g.city_change_extra_health(x, health - room);
+        }
+        (g, c, o)
+    }
+
+    /// The Governor's Manor is worth a hammer for each unhappiness of its city, its own included,
+    /// though happiness offsets it; once. In a city without unhappiness, none.
+    #[test]
+    fn hammers_from_unhappiness_count() {
+        let (mut g, c) = crate::valuation::tests::city_with_room(12, 12);
+        let manor = g.d.t::<BuildingType>("BUILDING_GOVERNORS_MANOR");
+        assert!(g.city_angry_population(c, 0) == 0 && g.city_unhappy_level(c, 0) > 0);
+        let hammers = (g.city_unhappy_level(c, 0) + 1) * 150 * g.city_base_yield_rate_modifier(c, YieldType::YIELD_PRODUCTION, 0) / 100;
+        let with = generic_building_value(&g, c, manor, 0);
+        // (Another building gives them already.)
+        g.cities[c].unhappy_production = 1;
+        assert_eq!(with - generic_building_value(&g, c, manor, 0), hammers);
+        g.cities[c].unhappy_production = 0;
+        g.city_change_no_unhappiness_count(c, 1);
+        let none = generic_building_value(&g, c, manor, 0);
+        g.cities[c].unhappy_production = 1;
+        assert_eq!(generic_building_value(&g, c, manor, 0), none);
+    }
+
+    /// The Tower of Complacency is worth the citizens it puts back to work, less the hammers a
+    /// Manor made of the unhappiness it ends.
+    #[test]
+    fn the_end_of_unhappiness_counts() {
+        let tower = ffh_data::global().t::<BuildingType>("BUILDING_TOWER_OF_COMPLACENCY");
+        let (mut g, c) = crate::valuation::tests::city_with_room(-2, 5);
+        let ends = crate::valuation::no_unhappiness_points(&g, c);
+        assert!(ends > 0);
+        let with = generic_building_value(&g, c, tower, 0);
+        g.cities[c].unhappy_production = 1;
+        assert!(generic_building_value(&g, c, tower, 0) < with);
+        g.cities[c].unhappy_production = 0;
+        g.city_change_no_unhappiness_count(c, 1);
+        assert_eq!(with - generic_building_value(&g, c, tower, 0), ends);
+    }
+
+    /// The Pillar of Chains is worth the civic anger it ends in each of our cities.
+    #[test]
+    fn the_end_of_civic_anger_counts() {
+        let (mut g, c, o) = city_and_neighbour(0, 0);
+        let (p, rival) = (PlayerId(0), PlayerId(1));
+        let d = g.d;
+        let pillar = d.t::<BuildingType>("BUILDING_PILLAR_OF_CHAINS");
+        let republic = d.t::<CivicType>("CIVIC_REPUBLIC");
+        g.player_init_city(rival, 16, 8, true, true);
+        g.player_set_civics(rival, d.civics[republic].civic_option_type.unwrap(), Some(republic));
+        assert_eq!(crate::valuation::civic_anger(&g, p), 200);
+        // One of the second city's five citizens is angry over it.
+        let room = g.city_happy_level(o) - g.city_unhappy_level(o, 0);
+        g.city_change_extra_happiness(o, -1 - room);
+        let with = generic_building_value(&g, c, pillar, 0);
+        g.city_change_extra_happiness(o, 21);
+        let content = generic_building_value(&g, c, pillar, 0);
+        assert_eq!(with - content, {
+            g.city_change_extra_happiness(o, -21);
+            crate::valuation::happiness_points(&g, o, 1)
+        });
+        assert!(with > content);
+    }
+
+    /// A wonder's happiness and health in our other cities count by those cities' caps: nothing in
+    /// a city that knows no unhappiness, nor, for an area's, in one across the sea.
+    #[test]
+    fn happiness_and_health_elsewhere_count_by_the_cities_there() {
+        let d = ffh_data::global();
+        let theatre = d.t::<BuildingType>("BUILDING_THEATRE_OF_DREAMS");
+        let (mut g, c, o) = city_and_neighbour(1, 0);
+        let angry = crate::valuation::happiness_points(&g, o, 1);
+        assert!(angry > 0);
+        let with = generic_building_value(&g, c, theatre, 0);
+        g.city_change_no_unhappiness_count(o, 1);
+        assert_eq!(with - generic_building_value(&g, c, theatre, 0), angry);
+        // A health a city on the landmass, of a city with a sick citizen.
+        let aquae = d.t::<BuildingType>("BUILDING_AQUAE_SUCELLUS");
+        let sick_elsewhere = |mut g: Game, c: CityId, o: CityId| {
+            for x in [c, o] {
+                let room = g.city_good_health(x) - g.city_bad_health(x, false, 0);
+                g.city_change_extra_health(x, 12 - room);
+            }
+            let healthy = generic_building_value(&g, c, aquae, 0);
+            g.city_change_extra_health(o, -13);
+            generic_building_value(&g, c, aquae, 0) - healthy
+        };
+        let (g, c, o) = city_and_neighbour(0, 0);
+        assert_eq!(sick_elsewhere(g, c, o), crate::valuation::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_FOOD.idx()] * 10);
+        let mut g = crate::testkit::two_landmass_game(43);
+        let c = g.player_init_city(PlayerId(0), 5, 5, true, true);
+        let o = g.player_init_city(PlayerId(0), 14, 5, true, true);
+        assert!(g.city_area(c) != g.city_area(o));
+        assert_eq!(sick_elsewhere(g, c, o), 0, "across the sea");
+    }
+
+    /// Specialist slots a civic makes unlimited anyway are worth nothing: a Market's Merchant under
+    /// Guilds.
+    #[test]
+    fn slots_of_an_unlimited_specialist_count_for_nothing() {
+        let (mut g, c) = crate::valuation::tests::city_with_room(12, 12);
+        let p = g.cities[c].owner;
+        let d = g.d;
+        let market = &d.buildings[d.t::<BuildingType>("BUILDING_MARKET")];
+        assert_eq!(new_slots(&g, p, market), 1);
+        let guilds = d.t::<CivicType>("CIVIC_GUILDS");
+        g.player_set_civics(p, d.civics[guilds].civic_option_type.unwrap(), Some(guilds));
+        assert_eq!(new_slots(&g, p, market), 0);
+    }
+
+    /// The facility for a better unit in a Tolerant leader's captured city: its founder's building
+    /// for its founder's unit.
+    #[test]
+    fn a_captured_city_builds_its_founders_facility() {
+        let (mut g, _, captured) = crate::testkit::tolerant_game(33, "CIVILIZATION_LUCHUIRP");
+        let p = PlayerId(0);
+        let d = g.d;
+        let team = g.players[p].team;
+        g.team_set_has_tech(team, d.t::<TechType>("TECH_CONSTRUCTION"), true, Some(p), false, false);
+        let studio = d.t::<BuildingType>("BUILDING_SCULPTORS_STUDIO");
+        // All but built: it finishes soon at any production.
+        g.cities[captured].building_production[studio] = g.city_production_needed_building(captured, studio) - 1;
+        // (Under a threat no civilization's own facility comes first.)
+        assert_eq!(enabler_building(&g, captured, 1), Some(studio), "for the Wood Golem");
     }
 }

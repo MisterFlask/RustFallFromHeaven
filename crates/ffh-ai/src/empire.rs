@@ -228,7 +228,8 @@ fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
         v += 300 + 50 * n;
     }
     log.at("favourite_civic", v);
-    let yw = crate::valuation::CIVIC_YIELD_MODIFIER_WEIGHTS;
+    let yw = crate::valuation::eaten_weights(g, p, crate::valuation::CIVIC_YIELD_MODIFIER_WEIGHTS);
+    let points = crate::valuation::eaten_weights(g, p, crate::valuation::CIVIC_YIELD_WEIGHTS);
     for i in 0..YieldType::NUM {
         v += info.yield_modifier[i] * pop * yw[i] / 10;
         v += info.capital_yield_modifier[i] * yw[i];
@@ -241,7 +242,10 @@ fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
         v += info.capital_commerce_modifier[i];
     }
     log.at("commerce_modifiers", v);
-    v += info.largest_city_happiness * 20 + info.extra_health * 15 * n;
+    v += info.largest_city_happiness * 20;
+    if !pl.ignore_food {
+        v += info.extra_health * 15 * n; // health is only food eaten
+    }
     log.at("happiness_and_health", v);
     if pl.state_religion_count > 0 || g.player_get_state_religion(p).is_some() {
         v += info.state_religion_happiness * 20 * n;
@@ -268,7 +272,7 @@ fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     log.at("garrison_happiness", v);
     // A civic's food per citizen replaces the default each citizen eats (`city_food_consumption`).
     if info.food_consumption_per_population != 0 {
-        v += (d.defines.food_consumption_per_population - info.food_consumption_per_population) * pop * crate::valuation::CIVIC_YIELD_WEIGHTS[YieldType::YIELD_FOOD.idx()];
+        v += (d.defines.food_consumption_per_population - info.food_consumption_per_population) * pop * points[YieldType::YIELD_FOOD.idx()];
     }
     log.at("citizens_food", v);
     // Yields on the improvements we work.
@@ -281,8 +285,7 @@ fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
                 let Some(q) = g.city_index_plot(c, k) else { continue };
                 if let Some(imp) = g.map.plots[q].improvement_type {
                     let y = info.improvement_yield_changes[imp];
-                    let w = crate::valuation::CIVIC_YIELD_WEIGHTS;
-                    v += y[0] * w[0] + y[1] * w[1] + y[2] * w[2];
+                    v += y[0] * points[0] + y[1] * points[1] + y[2] * points[2];
                 }
             }
         }
@@ -330,7 +333,7 @@ fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
         (info.state_religion || pl.state_religion_count > 0).then(|| d.religions.keys().filter(|&r| pl.has_religion_count[r] > 0).max_by_key(|&r| (religion_value(g, p, r), std::cmp::Reverse(r)))).flatten()
     });
     for &c in &pl.cities {
-        v += city_value(g, c, info, state, held, &cw); // (names its own terms)
+        v += city_value(g, c, civic, state, held, &cw); // (names its own terms)
     }
     log.skip(v);
     // Gold: civic upkeep, city maintenance and ordinary support for soldiers.
@@ -355,13 +358,14 @@ fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
 /// The decision log's names of a civic's commerce, by commerce type.
 const COMMERCE_TERMS: [&str; CommerceType::NUM] = ["gold", "research", "culture", "espionage"];
 
-/// What `info` changes in city `c`, in civic points: the yields (the improvements worked, the
+/// What `civic` changes in city `c`, in civic points: the yields (the improvements worked, the
 /// yield modifiers, the food each citizen eats, Conquest's food into units), the military
 /// production on the unit trained, the commerce modifiers, the specialists' commerce, the
 /// happiness and health, the specialists ([`specialist_value`]).
-fn city_value(g: &Game, c: CityId, info: &CivicInfo, state: Option<ReligionType>, held: bool, cw: &[i32; CommerceType::NUM]) -> i32 {
+fn city_value(g: &Game, c: CityId, civic: CivicType, state: Option<ReligionType>, held: bool, cw: &[i32; CommerceType::NUM]) -> i32 {
     use crate::valuation as val;
     let d = g.d;
+    let info = &d.civics[civic];
     let city = &g.cities[c];
     let wp = val::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_PRODUCTION.idx()];
     let wc = val::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_COMMERCE.idx()];
@@ -428,7 +432,7 @@ fn city_value(g: &Game, c: CityId, info: &CivicInfo, state: Option<ReligionType>
         log.at(COMMERCE_TERMS[k], v);
     }
     // Happiness and health: the largest cities', the religions', the buildings', the features',
-    // the garrison's.
+    // the garrison's; the anger the civic causes whoever does not run it (Republic).
     let mut happy = if g.city_find_population_rank(c) <= d.worlds[g.setup.world_size].target_num_cities { info.largest_city_happiness } else { 0 };
     for r in d.religions.keys().filter(|&r| city.has_religion[r]) {
         happy += if Some(r) == state { info.state_religion_happiness } else { info.non_state_religion_happiness };
@@ -451,6 +455,8 @@ fn city_value(g: &Game, c: CityId, info: &CivicInfo, state: Option<ReligionType>
         }
     }
     happy += info.happy_per_military_unit * city.military_happiness_units;
+    // (The same share of rival cities whether or not we run the civic.)
+    happy += g.player_get_civic_percent_anger(city.owner, civic, true) * city.population / d.defines.percent_anger_divisor;
     let happiness = val::civic_happiness(g, c, happy, held);
     dlog::term("civic", "happiness", happiness);
     let healthiness = val::civic_health(g, c, health, held);
@@ -776,6 +782,37 @@ mod tests {
         assert_eq!(civic_food_value(&g, c, 0, false), 0);
     }
 
+    /// Republic is worth the anger it causes whoever does not run it: to adopt, the anger it would
+    /// end; held, the anger that would come back. Nothing while no rival runs it.
+    #[test]
+    fn republic_is_worth_the_anger_it_ends() {
+        let (mut g, c) = crate::valuation::tests::city_with_room(4, 8);
+        let (p, rival) = (PlayerId(0), PlayerId(1));
+        g.player_init_city(rival, 14, 5, true, true);
+        let d = g.d;
+        let republic = d.t::<CivicType>("CIVIC_REPUBLIC");
+        let option = d.civics[republic].civic_option_type.unwrap();
+        g.city_set_population(c, 10);
+        // Six citizens above the happiness cap, whoever runs what: more than all of the civic's
+        // happiness puts back to work.
+        let six_angry = |g: &mut Game| {
+            let room = g.city_happy_level(c) - g.city_unhappy_level(c, 0);
+            g.city_change_extra_happiness(c, -6 - room);
+            assert_eq!(g.city_angry_population(c, 0), 6);
+        };
+        let worth = |g: &Game, held: bool| city_value(g, c, republic, None, held, &crate::valuation::BUILDING_COMMERCE_WEIGHTS);
+        six_angry(&mut g);
+        let (adopt, keep) = (worth(&g, false), worth(&g, true));
+        g.player_set_civics(rival, option, Some(republic));
+        assert_eq!(g.player_get_civic_percent_anger(p, republic, true), 200, "the only rival's cities");
+        assert!(d.civics[republic].largest_city_happiness <= 4);
+        six_angry(&mut g);
+        let two = crate::valuation::civic_happiness(&g, c, 2, false);
+        assert!(two > 0);
+        assert_eq!(worth(&g, false) - adopt, two, "200 per 1000 of 10 citizens");
+        assert!(worth(&g, true) > keep);
+    }
+
     /// Unlimited specialists are worth their jobs to a player that ignores food (the Infernals),
     /// whose citizens' food is never enough by the usual count; a civic's food is worth nothing
     /// to it.
@@ -788,7 +825,8 @@ mod tests {
         g.player_update_yield(owner);
         g.city_assign_working_plots(c);
         let info = &g.d.civics[g.d.t::<CivicType>("CIVIC_GUILDS")];
-        assert!(g.city_food_difference(c, true) < 0, "no food, and mouths to feed");
+        assert!(g.city_yield_rate(c, YieldType::YIELD_FOOD) < g.city_food_consumption(c, false, 0), "no food, and mouths to feed");
+        assert_eq!(g.city_food_difference(c, true), 0, "which the rules do not count");
         assert!(specialist_value(&g, c, info, false) > 0);
         assert_eq!(civic_food_value(&g, c, 2, false), 0);
     }

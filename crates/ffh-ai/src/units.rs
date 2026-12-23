@@ -418,7 +418,9 @@ fn upkeep(g: &mut Game, u: UnitId) {
     // Upgrade when gold is comfortable.
     let p = g.units[u].owner;
     let ut = g.units[u].unit_type;
-    let civ = g.player_get_civilization_type(p);
+    // (A unit of another civilization's line, a Goblin or a Vampire, upgrades along that line
+    // whoever owns it: `unit_get_upgrade_city_for`.)
+    let civ = g.d.units[ut].upgrade_civ.or_else(|| g.player_get_civilization_type(p));
     let mut best: Option<(UnitType, i32)> = None;
     for (class, &ok) in g.d.units[ut].upgrade_unit_class.iter_enumerated() {
         if !ok {
@@ -1660,5 +1662,23 @@ mod tests {
         g.players[b].turn_active = true;
         crate::Ai::new().play_turn(&mut g, b);
         assert_eq!(snapshot(&g), before);
+    }
+
+    /// A Goblin of the Clan's line upgrades to the Clan's Wolf Rider in anyone's hands, not to its
+    /// owner's Horseman, which the rules refuse.
+    #[test]
+    fn a_foreign_lines_unit_upgrades_along_its_own_line() {
+        let d = ffh_data::global();
+        let mut g = crate::testkit::one_landmass_game_with(35, &["CIVILIZATION_BANNOR"]);
+        let us = PlayerId(0);
+        g.player_init_city(us, 4, 5, true, true);
+        let team = g.players[us].team;
+        g.team_set_has_tech(team, d.t::<TechType>("TECH_HORSEBACK_RIDING"), true, Some(us), false, false);
+        g.players[us].gold = 100_000;
+        let goblin = g.player_init_unit(us, d.t::<UnitType>("UNIT_GOBLIN"), 4, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        let rider = d.t::<UnitType>("UNIT_WOLF_RIDER");
+        assert!(g.unit_can_upgrade(goblin, Some(rider), false));
+        upkeep(&mut g, goblin);
+        assert!(g.players[us].units.iter().any(|&u| g.units[u].unit_type == rider));
     }
 }

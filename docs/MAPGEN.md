@@ -471,6 +471,13 @@ The geographical algorithm follows the reference's stages:
 6. Assign deserts/plains/grassland by moisture, tundra/snow by altitude, then forests, jungles,
    marshes, scrub, flood plains and oases. Climate settings adjust these thresholds.
 
+A **Rocky** climate multiplies stage 5's odds of a hill and of a peak inside a valley by 1.4 each:
+its `hill_range` (7) and `peak_percent` (35) against Temperate's (5 and 25), `Relief` in
+`mapscript/erebus.rs`. The rims, passes and random draws are the same. Fractal reads the same two
+numbers (`FractalWorldParams::for_climate`): each of its two hill bands widens from 5 to 7 percent
+either side, and 16% of the hills are peaks instead of 12%. The other climates share Temperate's
+numbers, so their plot types are the same.
+
 The map does not wrap in either direction. Medium-sea-level dimensions in plots are 32², 36²,
 40², 52², 60² and 88² for Duel through Huge. As in the reference, sea level changes both sea-region
 frequency and map dimensions, keeping more room for playable land when seas are larger.

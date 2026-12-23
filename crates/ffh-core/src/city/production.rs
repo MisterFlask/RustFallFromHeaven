@@ -160,6 +160,32 @@ impl Game {
         d.units[unit].unit_class_type.is_some_and(|class| d.civ_unit(self.city_civilization_type(c), class) == Some(unit)) || self.city_legion_unit_civ(c, unit).is_some()
     }
 
+    /// Could player `p` ever field `unit` by training it: its own civilization's unit for the
+    /// class, or one a city of its offers ([`Game::city_offers_unit`]: a Tolerant player's captured
+    /// city its founder's units, a Gilded Legion's city the chosen civilization's). Heroes are the
+    /// owner's only (`WorldUnitNotOwnCiv`). Techs, buildings and resources are not asked: the
+    /// look-ahead's filter, before `city_can_train` or `city_can_field_after_research`.
+    pub fn player_offers_unit(&self, p: PlayerId, unit: UnitType) -> bool {
+        let d = self.d;
+        let Some(class) = d.units[unit].unit_class_type else { return false };
+        if self.player_get_civilization_type(p).is_some_and(|civ| d.civ_unit(civ, class) == Some(unit)) {
+            return true;
+        }
+        let pl = &self.players[p];
+        !is_world_unit_class(d, class)
+            && pl.cities.iter().any(|&c| {
+                let city = &self.cities[c];
+                (pl.assimilation || city.legion_civ.is_some()) && !city.outpost && self.city_offers_unit(c, unit)
+            })
+    }
+
+    /// City `c`'s version of `building`: its civilization's building of the same class
+    /// ([`Game::city_civilization_type`]), or `building` itself where that civilization has none.
+    pub fn city_version_of_building(&self, c: CityId, building: BuildingType) -> BuildingType {
+        let d = self.d;
+        d.civ_building(self.city_civilization_type(c), building_class_of(d, building)).unwrap_or(building)
+    }
+
     /// Which city supplies the building class required to recruit this unit (docs/EMPIRE.md).
     /// A local building always works as before. Only the building requirement can be shared:
     /// the recruiting city must still pass its own resource, tech, civilization and other checks.

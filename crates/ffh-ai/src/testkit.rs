@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use ffh_core::game::Game;
+use ffh_core::ids::*;
 use ffh_core::map::{Map, MapInitData};
 use ffh_core::mapscript::FractalMapScript;
 use ffh_core::setup::GameSetup;
@@ -77,6 +78,18 @@ fn landmass_game(seed: u32, players: usize, civs: &[&str]) -> Game {
     }
     g.update_plot_groups();
     g
+}
+
+/// [`one_landmass_game`] with player 0 a Tolerant leader (the Elohim) of two cities: its capital
+/// and one founded by `founder`, as if captured, in this order.
+pub(crate) fn tolerant_game(seed: u32, founder: &str) -> (Game, CityId, CityId) {
+    let mut g = one_landmass_game_with(seed, &["CIVILIZATION_ELOHIM"]);
+    let p = PlayerId(0);
+    let home = g.player_init_city(p, 4, 5, true, true);
+    let captured = g.player_init_city(p, 12, 5, true, true);
+    g.players[p].assimilation = true;
+    g.cities[captured].civ = Some(g.d.t::<CivilizationType>(founder));
+    (g, home, captured)
 }
 
 /// [`one_landmass_game`] with the column x = 10 turned to coast: two landmasses, x 2..=9 and

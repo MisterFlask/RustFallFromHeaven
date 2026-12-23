@@ -11,7 +11,7 @@ use std::sync::Arc;
 use ffh_core::ids::*;
 use ffh_core::unit::fallen::FallenUnit;
 use ffh_data::*;
-use ffh_play::command::{CmdOk, Command};
+use ffh_play::command::{CmdOk, Command, Confirm};
 use ffh_play::human::AdvisorAnswerer;
 use ffh_play::view::{self, Viewer};
 use ffh_play::{Json, Session, SessionOptions, Stop};
@@ -181,4 +181,49 @@ fn every_castable_spell_is_listed() {
             assert!(enabled(&a), "{a}");
         }
     }
+}
+
+/// A cast asks first when it starts a war, or may (`Game::unit_cast_wars`), and not otherwise:
+/// Destroy Undead beside a neutral's undead on its land does, Steal only may, and nothing is cast
+/// until the answer.
+#[test]
+fn a_cast_that_starts_a_war_asks_first() {
+    let mut s = duel_as(65, "CIVILIZATION_BANNOR");
+    let d = s.g.d;
+    let (h, them) = (s.human, s.g.player_ids().find(|&p| p != s.human && s.g.players[p].alive && !s.g.player_is_barbarian(p)).unwrap());
+    let team = s.g.players[them].team;
+    s.g.team_meet(s.g.players[h].team, team, false);
+    let p = free_land_by_capital(&s);
+    let (x, y) = s.g.map.xy(p);
+    let cast = |u: UnitId, spell: SpellType| Command::DoCommand { units: vec![u], command: CommandType::COMMAND_CAST, data1: spell.idx() as i32, data2: -1, alt: false, confirmed: false };
+
+    let destroy = d.t::<SpellType>("SPELL_DESTROY_UNDEAD");
+    let mage = unit_at(&mut s, "UNIT_MAGE", p);
+    s.g.units[mage].has_promotion[d.t::<PromotionType>("PROMOTION_LIFE2")] = true;
+    // The caster's own tile is in the spell's reach.
+    let bones = s.g.player_init_unit(them, d.t::<UnitType>("UNIT_SKELETON"), x, y, None, None);
+    s.g.plot_set_owner(p, Some(them), false, false);
+    match s.execute(&cast(mage, destroy)) {
+        Ok(CmdOk::NeedsConfirm(c)) => assert_eq!(c, Confirm::CastWar { spell: destroy, teams: vec![team], may: vec![] }),
+        r => panic!("{r:?}"),
+    }
+    assert!(!s.g.units[mage].has_casted && s.g.units[bones].damage == 0);
+
+    // A thief: a roll decides.
+    let steal = d.t::<SpellType>("SPELL_STEAL");
+    let esus = d.t::<ReligionType>("RELIGION_COUNCIL_OF_ESUS");
+    s.g.player_change_state_religion_count(h, 1);
+    s.g.player_set_last_state_religion(h, Some(esus));
+    let thief = unit_at(&mut s, "UNIT_SCOUT", p);
+    s.g.units[thief].religion = Some(esus);
+    let item = d.promotions.keys().find(|&pr| d.promotions[pr].equipment).unwrap();
+    s.g.units[bones].has_promotion[item] = true;
+    match s.execute(&cast(thief, steal)) {
+        Ok(CmdOk::NeedsConfirm(c)) => assert_eq!(c, Confirm::CastWar { spell: steal, teams: vec![], may: vec![team] }),
+        r => panic!("{r:?}"),
+    }
+
+    // The undead on nobody's land: no war, so no question.
+    s.g.plot_set_owner(p, None, false, false);
+    assert!(matches!(s.execute(&cast(mage, destroy)), Ok(CmdOk::Applied { .. })));
 }

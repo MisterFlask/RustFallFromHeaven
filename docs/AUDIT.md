@@ -62,7 +62,7 @@ It takes about 3 seconds and writes `OUT/NNN_<table>.md`, about ten related enti
 
 ```
 python3 tools/audit/fields.py                              # the findings, about 9 s
-python3 tools/audit/fields.py --field UnitInfo.investigate # one field: entities, every read
+python3 tools/audit/fields.py --field UnitInfo.pillage     # one field: entities, every read
 python3 tools/audit/fields.py --values                     # only the values that can never matter
 python3 tools/audit/fields.py --all                        # every field, as TSV
 tools/agents/build-tree.sh --test -- -p ffh-core --test audit_fields

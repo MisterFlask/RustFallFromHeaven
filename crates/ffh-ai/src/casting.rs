@@ -368,6 +368,13 @@ fn summon_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
     v * info.create_unit_num
 }
 
+/// Would casting `spell` start, or risk, a war `u`'s team has not planned (`Game::unit_cast_wars`)?
+/// A war is a decision of `diplomacy.rs`, not of a caster at the end of its turn.
+pub fn unplanned_war(g: &Game, u: UnitId, spell: SpellType) -> bool {
+    let team = g.unit_get_team(u);
+    g.unit_cast_wars(u, spell).iter().any(|w| g.teams[team].ai_war_plan[w.team].is_none())
+}
+
 /// Port of `CvUnit::chooseSpell` (with AI value estimates).
 pub fn choose_spell(g: &Game, u: UnitId) -> Option<SpellType> {
     choose_spell_from(g, u, &castable_spells(g, u))
@@ -383,6 +390,10 @@ fn choose_spell_from(g: &Game, u: UnitId, castable: &[SpellType]) -> Option<Spel
         let name = g.d.spells[spell].base.type_.as_str();
         if !crate::ext::may_cast(g, g.units[u].owner, spell) {
             dlog::refused("spell", "turn_ffh", name, "a world spell waits");
+            continue;
+        }
+        if unplanned_war(g, u, spell) {
+            dlog::refused("spell", "turn_ffh", name, "would start a war");
             continue;
         }
         // Civilization-specific values (civs/: e.g. Luchuirp units in our cities leave a Golden
@@ -431,8 +442,10 @@ pub fn ffh_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
                     if tteam == team {
                         value -= info.damage * 20;
                     }
-                    if tteam != team && !enemy {
-                        value -= 1000;
+                    // Hurting a third party rules the spell out, however many enemies it hits, as
+                    // in `magic::reached_value` (FfH took 1000 off, so three enemies outweighed it).
+                    if tteam != team && !enemy && g.units[t].damage < info.damage_limit {
+                        return i32::MIN / 2;
                     }
                 }
             }
@@ -677,7 +690,7 @@ fn resurrect(g: &mut Game, u: UnitId) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testkit::one_landmass_game_with;
+    use crate::testkit::{one_landmass_game_of, one_landmass_game_with};
 
     /// Repair is worth half the damage it removes from our golem, and needs a damaged target.
     #[test]
@@ -697,5 +710,82 @@ mod tests {
         g.units[golem].damage = 30;
         assert!(g.unit_can_cast(caster, repair, false), "the golem is damaged");
         assert_eq!(ffh_value(&g, caster, repair), 10);
+    }
+
+    /// One neutral in reach rules a damage spell out, whatever it does to the enemies beside it.
+    #[test]
+    fn damage_that_reaches_a_neutral_is_never_cast() {
+        let mut g = one_landmass_game_of(23, 3);
+        let d = g.d;
+        let (us, them, neutral) = (PlayerId(0), PlayerId(1), PlayerId(2));
+        let warrior = d.t::<UnitType>("UNIT_WARRIOR");
+        let mage = g.player_init_unit(us, d.t::<UnitType>("UNIT_ARCHMAGE"), 8, 5, Some(UnitAIType::UNITAI_MAGE), None);
+        let (a, b) = (g.players[us].team, g.players[them].team);
+        g.team_declare_war(a, b, false, None);
+        for _ in 0..8 {
+            g.player_init_unit(them, warrior, 9, 5, None, None);
+        }
+        let spells = ["SPELL_SNOWFALL", "SPELL_SNOWFALL_GREATOR", "SPELL_RING_OF_FLAMES"].map(|s| d.t::<SpellType>(s));
+        for s in spells {
+            assert!(ffh_value(&g, mage, s) > 0);
+        }
+        let bystander = g.player_init_unit(neutral, warrior, 7, 5, None, None);
+        for s in spells {
+            assert!(ffh_value(&g, mage, s) < 0, "{}", d.spells[s].base.type_);
+        }
+        // One the spell can hurt no more is no reason to hold it.
+        g.units[bystander].damage = 100;
+        for s in spells {
+            assert!(ffh_value(&g, mage, s) > 0);
+        }
+    }
+
+    /// `u`'s end-of-turn choices, FfH's and `magic.rs`'s: is either `spell`?
+    fn would_cast(g: &Game, u: UnitId, spell: SpellType) -> [bool; 2] {
+        let v = View::new(g, g.units[u].owner);
+        [choose_spell(g, u) == Some(spell), crate::magic::choose_turn_spell(g, &v, u).is_some_and(|(s, _)| s == spell)]
+    }
+
+    /// Wonder and Steal, cast for their flat weight, wait while they could start a war we have
+    /// not planned.
+    #[test]
+    fn a_cast_that_risks_an_unplanned_war_is_left_alone() {
+        let d = ffh_data::global();
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let civs = ["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"];
+        let warrior = d.t::<UnitType>("UNIT_WARRIOR");
+        let plan = Some(WarPlanType::WARPLAN_PREPARING_TOTAL);
+
+        let mut g = one_landmass_game_with(23, &civs);
+        let (a, b) = (g.players[us].team, g.players[them].team);
+        g.team_meet(a, b, false);
+        let wonder = d.t::<SpellType>("SPELL_WONDER");
+        let mage = g.player_init_unit(us, d.t::<UnitType>("UNIT_ARCHMAGE"), 8, 5, Some(UnitAIType::UNITAI_MAGE), None);
+        for name in ["PROMOTION_CHAOS1", "PROMOTION_CHAOS2", "PROMOTION_CHAOS3"] {
+            g.unit_set_has_promotion(mage, d.t::<PromotionType>(name), true);
+        }
+        assert_eq!(would_cast(&g, mage, wonder), [true; 2], "nobody to anger");
+        let q = g.map.plot_xy(9, 5).unwrap();
+        g.plot_set_owner(q, Some(them), false, false);
+        g.player_init_unit(them, warrior, 9, 5, None, None);
+        assert_eq!(would_cast(&g, mage, wonder), [false; 2], "beside a neutral on its land");
+        g.teams[a].ai_war_plan[b] = plan;
+        assert_eq!(would_cast(&g, mage, wonder), [true; 2], "a war we prepare");
+
+        let mut g = one_landmass_game_with(23, &civs);
+        g.team_meet(a, b, false);
+        let steal = d.t::<SpellType>("SPELL_STEAL");
+        let esus = d.t::<ReligionType>("RELIGION_COUNCIL_OF_ESUS");
+        g.player_change_state_religion_count(us, 1);
+        g.player_set_last_state_religion(us, Some(esus));
+        let thief = g.player_init_unit(us, d.t::<UnitType>("UNIT_SCOUT"), 8, 5, None, None);
+        g.units[thief].religion = Some(esus);
+        let victim = g.player_init_unit(them, warrior, 8, 5, None, None);
+        let item = d.promotions.keys().find(|&pr| d.promotions[pr].equipment).unwrap();
+        g.unit_set_has_promotion(victim, item, true);
+        assert!(g.unit_can_cast(thief, steal, false));
+        assert_eq!(would_cast(&g, thief, steal), [false; 2]);
+        g.teams[a].ai_war_plan[b] = plan;
+        assert_eq!(would_cast(&g, thief, steal), [true; 2]);
     }
 }

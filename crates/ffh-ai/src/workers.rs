@@ -242,8 +242,11 @@ impl ValueCx {
         ValueCx { commerce_w, food_w: Vec::new(), old: None, work: Vec::new(), gold: None }
     }
 
-    /// What working city `c` needs: food while it can grow.
+    /// What working city `c` needs: food while it can grow, none when its owner ignores food.
     fn food_weight(&mut self, g: &Game, c: CityId) -> i32 {
+        if g.players[g.cities[c].owner].ignore_food {
+            return 0;
+        }
         if let Some(&(_, w)) = self.food_w.iter().find(|(o, _)| *o == c) {
             return w;
         }
@@ -315,7 +318,8 @@ fn clearing_value(g: &Game, p: PlayerId, plot: PlotIdx, build: BuildType, f: Fea
         return None;
     }
     let city = g.map.plots[plot].working_city.filter(|&c| g.cities[c].owner == p)?;
-    if d.features[f].health_percent > 0 && g.city_good_health(city) - g.city_bad_health(city, false, 0) <= 1 {
+    // (A sick citizen costs a food, nothing to a player that ignores food.)
+    if !pl.ignore_food && d.features[f].health_percent > 0 && g.city_good_health(city) - g.city_bad_health(city, false, 0) <= 1 {
         return None;
     }
     let same = (0..g.city_num_city_plots(city).max(0) as usize)
@@ -427,7 +431,9 @@ fn improvement_value(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build: Buil
         let revealed = d.bonuses[b].tech_reveal.map_or(true, |t| g.team_is_has_tech(v.team, Some(t)));
         let traded_now = pl.improvement_type.is_some_and(|o| d.improvements[o].improvement_bonus[b].bonus_trade);
         if revealed && d.improvements[imp].improvement_bonus[b].bonus_trade && !traded_now {
-            value += 100 + g.player_ai_bonus_val(p, b, 1).min(400) / 2;
+            // Any resource is worth connecting but one the player has no use for.
+            let any = if g.player_bonus_is_useless(p, b) { 0 } else { 100 };
+            value += any + g.player_ai_bonus_val(p, b, 1).min(400) / 2;
             log.at("resource", value);
         } else if revealed && traded_now {
             // Never replace the improvement that connects a resource with one that does not.
@@ -894,6 +900,32 @@ mod tests {
         let fallow = PlotYields::new(&g, P0, q, build_farm, [0; YieldType::NUM]).with(&g, farm);
         assert_eq!(fallow[food], 0, "no food for a Fallow owner");
         assert_eq!(&fallow[1..], &with[1..], "the other yields unchanged");
+    }
+
+    /// A forest's health keeps it from the axe in a city at its health cap, unless the city's
+    /// owner ignores food: its sick citizens cost nothing, and a plot's food is worth nothing.
+    #[test]
+    fn a_forests_health_and_food_do_not_bind_a_player_that_ignores_food() {
+        let (mut g, c) = game();
+        let d = g.d;
+        let forest = d.t::<FeatureType>("FEATURE_FOREST");
+        let chop = d.t::<BuildType>("BUILD_FARM");
+        assert!(d.features[forest].health_percent > 0);
+        // More forests than a city keeps whatever a chop gives.
+        for (x, y) in [(4, 4), (5, 4), (6, 4), (4, 6), (5, 6), (6, 6)] {
+            let q = g.map.plot_xy(x, y).unwrap();
+            g.plot_set_feature_type(q, Some(forest));
+        }
+        let q = g.map.plot_xy(6, 4).unwrap();
+        let room = g.city_good_health(c) - g.city_bad_health(c, false, 0);
+        g.city_change_extra_health(c, -room);
+        let mut cx = ValueCx::new(&g, P0);
+        assert_eq!(clearing_value(&g, P0, q, chop, forest, &mut cx), None, "at the health cap the forest stays");
+        assert!(cx.food_weight(&g, c) > 0);
+        g.players[P0].ignore_food = true;
+        let mut cx = ValueCx::new(&g, P0);
+        assert!(clearing_value(&g, P0, q, chop, forest, &mut cx).is_some());
+        assert_eq!(cx.food_weight(&g, c), 0);
     }
 }
 

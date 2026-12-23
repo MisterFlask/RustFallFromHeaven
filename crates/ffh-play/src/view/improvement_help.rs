@@ -64,7 +64,7 @@ pub fn effects(d: &GameData, i: ImprovementType) -> String {
     }
     if info.happiness != 0 {
         let icon = if info.happiness > 0 { "[ICON_HAPPY]" } else { "[ICON_UNHAPPY]" };
-        lines.push(txt(d, "TXT_KEY_MISC_ICON_CHANGE_NEARBY_CITIES", &[Arg::N(info.happiness), Arg::S(icon)]));
+        lines.push(txt(d, "TXT_KEY_MISC_ICON_CHANGE_NEARBY_CITIES", &[Arg::N(info.happiness.abs()), Arg::S(icon)]));
     }
     if info.acts_as_city {
         lines.push(txt(d, "TXT_KEY_IMPROVEMENT_DEFENSE_MODIFIER_EXTRA", &[]));

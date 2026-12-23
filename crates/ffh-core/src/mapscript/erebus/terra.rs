@@ -13,7 +13,7 @@ fn habitable(s: &Layout) -> usize {
 }
 
 impl Layout {
-    fn continent(side: i32, rng: &mut Rng) -> Self {
+    fn continent(side: i32, relief: Relief, rng: &mut Rng) -> Self {
         let n = (side * side) as usize;
         let mut s = Self {
             w: side,
@@ -68,7 +68,7 @@ impl Layout {
             }
         }
         s.drainage(rng);
-        s.plot_types(rng);
+        s.plot_types(relief, rng);
         // An ocean rim makes the continents fully separate even on the nonwrapping board.
         for i in 0..n {
             let (x, y) = (i as i32 % side, i as i32 / side);
@@ -114,14 +114,14 @@ impl Layout {
         s
     }
 
-    pub(super) fn generate_terra(w: i32, h: i32, rng: &mut Rng) -> Self {
-        let mut old = Self::continent(h, rng);
+    pub(super) fn generate_terra(w: i32, h: i32, relief: Relief, rng: &mut Rng) -> Self {
+        let mut old = Self::continent(h, relief, rng);
         // Keep the starting continent roomy even for a sparse coastal draw.
         for _ in 0..12 {
             if habitable(&old) >= (h * h / 4) as usize {
                 break;
             }
-            let next = Self::continent(h, rng);
+            let next = Self::continent(h, relief, rng);
             if habitable(&next) > habitable(&old) {
                 old = next;
             }
@@ -129,7 +129,7 @@ impl Layout {
         let capacity = w - h - 12;
         let target = habitable(&old) / 3;
         let mut side = ((h as f64 / 3_f64.sqrt()).round() as i32).clamp(12, capacity);
-        let mut new = Self::continent(side, rng);
+        let mut new = Self::continent(side, relief, rng);
         let mut error = habitable(&new).abs_diff(target);
         for _ in 0..24 {
             if error <= (target / 8).max(3) {
@@ -138,7 +138,7 @@ impl Layout {
             let count = habitable(&new).max(1);
             side = ((side as f64 * (target as f64 / count as f64).sqrt()).round() as i32)
                 .clamp(12, capacity);
-            let candidate = Self::continent(side, rng);
+            let candidate = Self::continent(side, relief, rng);
             let e = habitable(&candidate).abs_diff(target);
             if e < error {
                 new = candidate;
@@ -352,9 +352,11 @@ mod tests {
     #[test]
     fn two_continents_have_a_small_habitable_new_world_and_a_deep_ocean_gap() {
         for h in [28, 32, 40, 52, 88, 132] {
-            for seed in 1..=40 {
+            // Half the seeds under a Rocky climate, whose extra peaks are not habitable.
+            for seed in 1..=80 {
                 let w = h + (h * 3 + 3) / 4 + 12;
-                let s = Layout::generate_terra(w, h, &mut Rng::new(seed));
+                let relief = if seed <= 40 { Relief::TEMPERATE } else { Relief::ROCKY };
+                let s = Layout::generate_terra(w, h, relief, &mut Rng::new(seed));
                 let mask = s.old_world.as_ref().unwrap();
                 let old = s
                     .plots
@@ -418,15 +420,15 @@ mod tests {
     fn terra_is_seeded_and_reproducible() {
         let mut a = Rng::new(7);
         let mut b = Rng::new(7);
-        let x = Layout::generate_terra(82, 40, &mut a);
-        let y = Layout::generate_terra(82, 40, &mut b);
+        let x = Layout::generate_terra(82, 40, Relief::TEMPERATE, &mut a);
+        let y = Layout::generate_terra(82, 40, Relief::TEMPERATE, &mut b);
         assert_eq!(x.plots, y.plots);
         assert_eq!(x.flow, y.flow);
         assert_eq!(x.old_world, y.old_world);
         assert_eq!(a, b);
         assert_ne!(
             x.plots,
-            Layout::generate_terra(82, 40, &mut Rng::new(8)).plots
+            Layout::generate_terra(82, 40, Relief::TEMPERATE, &mut Rng::new(8)).plots
         );
     }
 }

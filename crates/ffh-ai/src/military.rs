@@ -1156,8 +1156,9 @@ fn heal(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> Healed {
     let can_heal = |g: &Game, grp: GroupId| g.group_can_start_mission(grp, MissionType::MISSION_HEAL, -1, -1, None, false);
     let our_city = g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p);
     if our_city {
-        // The wounded (that can still heal this turn: they have not moved) split off and heal.
-        let wounded: Vec<UnitId> = units.iter().copied().filter(|&o| pct(g, o) >= HURT_PCT && !g.unit_has_moved(o)).collect();
+        // The wounded (that can still heal this turn: they have not moved) split off and heal; not
+        // those the city does not heal (Automatons without a Forge in it).
+        let wounded: Vec<UnitId> = units.iter().copied().filter(|&o| pct(g, o) >= HURT_PCT && !g.unit_has_moved(o) && g.unit_heal_rate(o, here) > 0).collect();
         if wounded.is_empty() {
             return Healed::Continue(grp, u);
         }
@@ -1233,11 +1234,15 @@ fn heal(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> Healed {
         crate::units::push(g, grp, MissionType::MISSION_HEAL, -1, -1, 0, false);
         return Healed::Done;
     }
-    // Poor healing here: into a city of ours within two turns, else onto our land within one.
+    // Poor healing here: into a city of ours within two turns, else onto our land within one,
+    // where most of the hurt units heal at all (not Automatons without a Forge, nor a besieged
+    // city, a Blizzard, or open land in the Long Night: the stack would only walk there and back).
+    let hurt: Vec<UnitId> = units.iter().copied().filter(|&o| pct(g, o) >= HURT_PCT).collect();
+    let heals_there = |g: &Game, q: PlotIdx| hurt.iter().filter(|&&o| g.unit_heal_rate(o, q) > 0).count() * 2 > hurt.len();
     let ours = |g: &Game, q: PlotIdx| g.map.plots[q].plot_city.is_some_and(|c| g.cities[c].owner == p);
     let reach = v.flood.run(g, u, 2, false);
-    let city = reach.iter().filter(|r| ours(g, r.plot)).min_by_key(|r| (r.turns, r.plot)).copied();
-    let land = || reach.iter().filter(|r| r.turns <= 1 && g.map.plots[r.plot].owner == Some(p) && v.danger_at(r.plot) == 0).min_by_key(|r| (r.turns, std::cmp::Reverse(g.plot_defense_modifier(r.plot, Some(v.team), true)), r.plot)).copied();
+    let city = reach.iter().filter(|r| ours(g, r.plot) && heals_there(g, r.plot)).min_by_key(|r| (r.turns, r.plot)).copied();
+    let land = || reach.iter().filter(|r| r.turns <= 1 && g.map.plots[r.plot].owner == Some(p) && v.danger_at(r.plot) == 0 && heals_there(g, r.plot)).min_by_key(|r| (r.turns, std::cmp::Reverse(g.plot_defense_modifier(r.plot, Some(v.team), true)), r.plot)).copied();
     if let Some(r) = city.or_else(land) {
         crate::trace!(g, p, "stack {:?} ({} units) goes to heal at {:?}", grp, n, g.map.xy(r.plot));
         g.tel_decision(p, "military", "heal_retreat", "heal", n as i64, String::new);
@@ -1659,6 +1664,63 @@ mod tests {
         assert_eq!(g.groups.len(), groups);
         assert!(units.iter().all(|&u| g.units[u].group == Some(grp)));
     }
+
+    /// A city by itself at (4, 5) of player 0, with a Forge or without, and its units of these
+    /// types and damages at (`x`, 5) in one group.
+    fn stack(forge: bool, x: i32, units: &[(&str, i32)]) -> (Game, GroupId, Vec<UnitId>) {
+        let mut g = crate::testkit::one_landmass_game(21);
+        let d = g.d;
+        let p = PlayerId(0);
+        let city = g.player_init_city(p, 4, 5, true, true);
+        if forge {
+            let class = d.t::<BuildingClassType>("BUILDINGCLASS_FORGE");
+            let b = d.buildings.keys().find(|&b| d.buildings[b].building_class_type == Some(class)).unwrap();
+            g.city_set_num_real_building(city, b, 1);
+        }
+        let ids: Vec<UnitId> = units.iter().map(|&(t, _)| g.player_init_unit(p, d.t::<UnitType>(t), x, 5, None, None)).collect();
+        let a = g.army_form(p, &ids).unwrap();
+        for (&u, &(_, damage)) in ids.iter().zip(units) {
+            g.units[u].damage = damage;
+        }
+        let grp = g.armies[a].group.unwrap();
+        (g, grp, ids)
+    }
+
+    /// Automatons heal only in a city with a Forge: a stack of them does not walk to one without,
+    /// and there the hurt ones are not split off to wait for nothing.
+    #[test]
+    fn hurt_automatons_go_to_heal_only_where_they_heal() {
+        let p = PlayerId(0);
+        for forge in [false, true] {
+            let (mut g, grp, ids) = stack(forge, 6, &[("UNIT_AUTOMATON", 50); 3]);
+            let mut v = View::new(&g, p);
+            // A stack on the march (its target does not matter here).
+            v.campaign.ops.push(crate::campaign::Op {
+                city: g.players[p].cities[0],
+                plot: g.map.plot_xy(15, 5).unwrap(),
+                civ: true,
+                phase: crate::campaign::Phase::March,
+                groups: vec![grp],
+                rally: None,
+                assembly: None,
+                staging: None,
+                struck: false,
+                at_war: true,
+                need: 1,
+                have: 3,
+                probe: false,
+            });
+            let healed = heal(&mut g, &mut v, grp, ids[0]);
+            assert_eq!(matches!(healed, Healed::Done), forge, "to the city with a Forge only");
+            assert_eq!(ids.iter().all(|&u| g.units[u].x == 6), !forge);
+
+            let (mut g, grp, ids) = stack(forge, 4, &[("UNIT_AUTOMATON", 50), ("UNIT_WARRIOR", 0)]);
+            let mut v = View::new(&g, p);
+            heal(&mut g, &mut v, grp, ids[0]);
+            assert_eq!(g.units[ids[0]].group != g.units[ids[1]].group, forge, "split off to heal where it heals");
+        }
+    }
+
     use crate::forecast::Est;
 
     fn est(p_take: i32, own: i32, enemy: i32) -> Est {

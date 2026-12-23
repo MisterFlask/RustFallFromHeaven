@@ -284,7 +284,6 @@ fn build(d: &GameData, u: UnitType) -> Built {
         sabotage: _,
         destroy: _,
         steal_plans: _,
-        investigate,
         counter_spy,
         found,
         found_outpost,
@@ -419,9 +418,10 @@ fn build(d: &GameData, u: UnitType) -> Built {
         leader_promotion,
         leader_experience,
         abandon,
-        // Read by the rules only; FfH2's help leaves them out.
-        auto_raze: _,
+        // FfH2's help leaves it out.
+        auto_raze,
         disable_upgrade_to,
+        // Read by the rules only; FfH2's help leaves them out.
         explode_in_combat: _,
         free_xp: _,
         immortal,
@@ -754,7 +754,6 @@ fn build(d: &GameData, u: UnitType) -> Built {
         add(d, &mut b, "TXT_KEY_UNIT_SEE_INVISIBLE", &[Arg::S(&display(d, i))]);
     }
     for (has, key) in [
-        (*investigate, "TXT_KEY_UNIT_INVESTIGATE_CITY"),
         (*can_move_impassable, "TXT_KEY_UNIT_CAN_MOVE_IMPASSABLE"),
         (*no_bad_goodies, "TXT_KEY_UNIT_NO_BAD_GOODIES"),
         (*hidden_nationality, "TXT_KEY_UNIT_HIDDEN_NATIONALITY"),
@@ -1090,6 +1089,11 @@ fn build(d: &GameData, u: UnitType) -> Built {
     if *abandon {
         add(d, &mut b, "TXT_KEY_UNIT_ABANDON", &[]);
     }
+    // `unit_set_xy`: the feature goes whoever owns the tile, the improvement only in a full war.
+    if *auto_raze {
+        b.push_str(NEWLINE);
+        b.push_str("[ICON_BULLET]Destroys the forest, jungle, or other feature of each tile it enters, your own included, and the improvement on the land of an enemy at war (not in a [KW=KEYWORD_RAID_WAR]raid war[\\KW])");
+    }
     // Its own spells: those of the unit or its class, without a civilization or religion
     // prerequisite (C++ checks the two independently; no FfH2 spell has both).
     mark!(None);
@@ -1351,6 +1355,29 @@ mod tests {
         assert_eq!(winter.matches("Unique Unit for").count(), 1, "{winter}");
         has(&winter, &[&format!("Unique Unit for [LINK=literal]{illians}[\\LINK]")]);
         has(&help("UNIT_PRIEST_OF_WINTER"), &[&format!("Unique Unit for [LINK=literal]{illians}[\\LINK]")]);
+    }
+
+    /// A unit that razes the tiles it enters says so, in its help and on its card; no other does.
+    #[test]
+    fn units_that_raze_the_tiles_they_enter_say_so() {
+        let d = ffh_data::global();
+        const LINE: &str = "Destroys the forest, jungle, or other feature of each tile it enters, your own included";
+        for u in d.units.keys() {
+            let razes = d.units[u].auto_raze;
+            let name = &d.units[u].base.type_;
+            assert_eq!(effects(d, u).contains(LINE), razes, "{name}");
+            assert_eq!(section_of(&card(d, u), Section::Traits).iter().any(|l| l.starts_with(LINE)), razes, "{name}");
+        }
+        assert!(d.units[d.t::<UnitType>("UNIT_WAR_MACHINE")].auto_raze);
+    }
+
+    /// There is no espionage, so no unit offers to investigate a city (the Shadow and Loki did).
+    #[test]
+    fn no_unit_says_it_investigates_cities() {
+        let d = ffh_data::global();
+        for u in d.units.keys() {
+            assert!(!effects(d, u).to_lowercase().contains("investigate"), "{}", d.units[u].base.type_);
+        }
     }
 
     #[test]

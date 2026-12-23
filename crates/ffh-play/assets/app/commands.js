@@ -156,8 +156,12 @@ async function answerConfirm(c, confirm) {
     }
     case "cast_war": {
       const name = dname("SpellType", confirm.spell);
-      const v = await ask(`Cast ${name}?`, `Casting ${name} here declares war on ${teamName(confirm.team)}.`, [
-        { label: "Cast and declare war", value: true, primary: true, danger: true },
+      const teams = (list) => new Intl.ListFormat("en").format(list.map(teamName));
+      const lines = [];
+      if (confirm.teams.length) lines.push(`Casting ${name} here declares war on ${teams(confirm.teams)}.`);
+      if (confirm.may.length) lines.push(`Casting ${name} here may start a war with ${teams(confirm.may)}.`);
+      const v = await ask(`Cast ${name}?`, lines.join(" "), [
+        { label: confirm.teams.length ? "Cast and declare war" : "Cast", value: true, primary: true, danger: true },
         { label: "Cancel", value: null },
       ]);
       return v ? { ...c, confirmed: true } : null;

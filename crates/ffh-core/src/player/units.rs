@@ -1598,13 +1598,12 @@ impl Game {
     }
 
     /// C++ `CvPlayer::changeFreeBuildingCount`: grants/removes the free building in every
-    /// city when the count crosses zero. C++ quirk: the Sephi bugfix still calls
-    /// `setNumFreeBuilding(eIndex, 1)` unconditionally after the civ check.
+    /// city when the count crosses zero. Changed from FFH2 (docs/PORTING.md): each city gets its
+    /// own version of the building (`city_version_of_building`; Sephi's "tolerant cities" fix
+    /// meant this and still granted the owner's), and the loss takes back every version, so that
+    /// a city whose civilization has none, or changed since, keeps nothing.
     pub fn player_change_free_building_count(&mut self, p: PlayerId, building: BuildingType, change: i32) {
         let d = self.d;
-
-        // BUGFIX (CvBuildinginfo::getFreeBuilding works correct for tolerant cities) Sephi
-        let building_class = building_class_of(d, building);
 
         if change != 0 {
             let old_free_building_count = self.players[p].free_building_count[building];
@@ -1616,24 +1615,15 @@ impl Game {
                 // FAssertMsg(getFreeBuildingCount(eIndex) > 0)
 
                 for loop_city in self.players[p].cities.clone() {
-                    // BUGFIX (Sephi): only cities whose civilization has a building of the class
-                    // (was an unconditional `setNumFreeBuilding(eIndex, 1)`).
-                    let true_index = d.civ_building(self.city_civilization_type(loop_city), building_class);
-                    if true_index.is_some() {
-                        self.city_set_num_free_building(loop_city, building, 1);
-                    }
-
-                    // C++ quirk: the original unconditional call was left in after the bugfix.
-                    self.city_set_num_free_building(loop_city, building, 1);
+                    let version = self.city_version_of_building(loop_city, building);
+                    self.city_set_num_free_building(loop_city, version, 1);
                 }
             } else if self.players[p].free_building_count[building] == 0 {
                 // FAssertMsg(iOldFreeBuildingCount > 0)
 
                 for loop_city in self.players[p].cities.clone() {
-                    // BUGFIX (Sephi): was an unconditional `setNumFreeBuilding(eIndex, 0)`.
-                    let true_index = d.civ_building(self.city_civilization_type(loop_city), building_class);
-                    if true_index.is_some() {
-                        self.city_set_num_free_building(loop_city, building, 0);
+                    for &version in &d.building_classes[building_class_of(d, building)].buildings {
+                        self.city_set_num_free_building(loop_city, version, 0);
                     }
                 }
             }

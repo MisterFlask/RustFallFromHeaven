@@ -90,7 +90,7 @@ pub fn unlocks(g: &Game, p: PlayerId, t: TechType) -> Unlocks {
         .collect();
     let civics = d.civics.keys().filter(|&x| d.civics[x].tech_prereq == Some(t) && ours(d.civics[x].prereq_civilization)).collect();
     let religions = if known || g.count_known_tech_num_teams(t) == 0 {
-        d.religions.keys().filter(|&r| (known || !g.religion_slot_taken[r]) && d.religions[r].tech_prereq == Some(t)).collect()
+        d.religions.keys().filter(|&r| (known || !g.religion_slot_taken[r]) && !g.is_religion_disabled(r) && d.religions[r].tech_prereq == Some(t)).collect()
     } else {
         Vec::new()
     };
@@ -523,4 +523,28 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
         b.push_str(&color("COLOR_NEGATIVE_TEXT", &txt(d, "TXT_KEY_TECH_PREREQ_RELIGION", &[Arg::S(&names::display(d, r))])));
     }
     finish(b)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ffh_core::setup::GameSetup;
+
+    /// A tech does not promise to found a religion a game option removed.
+    #[test]
+    fn a_removed_religion_is_not_promised() {
+        let d = ffh_data::global();
+        let mut g = Game::new(d, GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 7));
+        g.game_init();
+        let p = PlayerId(0);
+        for (tech, religion, option) in [
+            ("TECH_HONOR", "RELIGION_THE_EMPYREAN", GameOptionType::GAMEOPTION_NO_RELIGION_5),
+            ("TECH_DECEPTION", "RELIGION_COUNCIL_OF_ESUS", GameOptionType::GAMEOPTION_NO_RELIGION_6),
+        ] {
+            let t = d.t::<TechType>(tech);
+            assert_eq!(unlocks(&g, p, t).religions, [d.t::<ReligionType>(religion)], "{tech}");
+            g.setup.options[option] = true;
+            assert!(unlocks(&g, p, t).religions.is_empty(), "{tech}");
+        }
+    }
 }

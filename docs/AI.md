@@ -265,7 +265,8 @@ with the Raiders trait (`traits::raid_spot`, `raid_walk`, called from `diplomacy
 `raid_wars.rs`; generic code housed in `traits.rs`), and the conqueror's strike bar
 (`campaign::bold_striker`, a leader-data drive inside `campaign.rs`). Trait and civilization
 play still keyed on names inside generic modules is not behind a point either: Agnostic and
-Barbarian in `tech_plan.rs`, Adaptive in `events.rs`, Fallow in `workers.rs`, the civilizations
+Barbarian in `tech_plan.rs`, Adaptive in `events.rs`, `ignore_food` (Fallow) wherever
+food or health is weighed, the civilizations
 and Aggressive in `campaign.rs`, among the 142 names docs/ENTITIES.md ("Coverage") counts; and
 `production::enabler_building` asks `civs::unit_facility` directly (the Calabim's Governor's Manor,
 the Vampire's building). The
@@ -413,9 +414,10 @@ a True Wonder trains only its garrison back to its founding staff (`production::
 5. settlers while sites remain on the city's landmass and nothing threatens it: at most
    (cities+1)/2 at a time (half at war), none while bankrupt, from cities of size 3+ (4+ with
    a food surplus of 3; size 1 if the city is at its happy cap: a settler eats the food
-   surplus as production, so a size-2 city needs 30+ turns for one), not from a city more
+   surplus as production, so a size-2 city needs 30+ turns for one; any size where the player
+   ignores food), not from a city more
    than twice as slow as our fastest one on that landmass; with no site left at home, one
-   overseas settler at a time from a coastal city of size 3+ that has or can build a
+   overseas settler at a time from a coastal city of size 3+ (any size likewise) that has or can build a
    transport; while growing toward a settler the city builds only short items (warriors
    that explore and escort); a settler 3 turns from done (or waiting in the city) with no
    fighter to spare gets the cheapest adequate escort queued behind it (`expansion.rs`);
@@ -873,7 +875,8 @@ Labor, Economy, Cultural Values and Government are valued from the rules
 base. City by city: the improvements worked (a yield stops at 0: `plot_change`), the yield
 modifiers, the food each citizen eats, Conquest's food surplus lost in every city with one, the
 military production on the unit trained, the commerce percentages and the specialists' commerce,
-happiness and health (`valuation::civic_happiness` / `civic_health`), free and newly valid
+happiness and health (`valuation::civic_happiness` / `civic_health`; for Republic also the anger
+rivals under it cause us, which running it ends), free and newly valid
 specialists; a civic's food is worth at least a hammer a food (`civic_food_value`: at a happy cap
 the citizens trade the food for other yields). For the empire: upkeep and maintenance at the
 building scale's gold (strained as the finance state says), the trade routes a civic adds while
@@ -902,7 +905,7 @@ docs/AI_LOG.md, "Civics one option at a time".
 Score = value / (turns to research + 4), with one level of lookahead. A step gets a quarter of
 the benefit of a child it opens, including cottages behind Education. A child already open by
 another OR route adds nothing. The score considers
-the leader's favorite early techs and religion, an unfounded religion (1500, the leader's
+the leader's favorite early techs and religion, a religion still to be founded (1500, the leader's
 favorite 1200 more), AI weights, buildings the civ can use (a static value, plus
 production's marginal value of the building in the six cities that gain most: libraries where
 there is research to multiply, markets where there is gold); land improvements counted on our
@@ -1336,7 +1339,8 @@ docs/AI_ARCHITECTURE.md, "Build status", 3a):
    its saved mission: docs/AI_LOG.md, "The military allocator's defence job"); in the field
    a stack committed to a siege stops only when more than half of it is hurt (20%+ damage), and
    only where healing is better than 10% a turn (our land or a city, not neutral or enemy land),
-   else it walks into a city of ours within two turns or onto our land within one, else it
+   else it walks into a city of ours within two turns or onto our land within one (where most of
+   its hurt units heal at all: not Automatons without a Forge, nor a besieged city), else it
    carries on; a loose stack heals where it stands for one unit over 35%, as before (walking it
    home let raiders run: Round 7b); never a stack about to strike, nor one a siege leaves hungry
    (it cannot heal);
@@ -2057,7 +2061,8 @@ after it recovers. One vassal was released in the 24 fresh games; telemetry reco
 the base game's `CvPlayerAI` trade valuation (`AI_bonusTradeVal`, `AI_bonusTrade`, `AI_dealVal`,
 `AI_goldTradeValuePercent`/`AI_goldPerTurnTradeVal`). The value of
 *holding* a resource is ffh-core's already-ported `player_ai_bonus_val` (happiness/health,
-unit/building enablement, the FfH mana and evil-resource terms); `trade.rs` is the trade layer on
+unit/building enablement, the FfH mana and evil-resource terms; no health for a player that ignores
+food, happiness by the share of its cities that know unhappiness); `trade.rs` is the trade layer on
 top: a resource's trade value (scaled by the smaller of the two empires, the data's
 `ai_trade_modifier`, over a treaty's length), a deal's total gold-equivalent value (`deal_val`, techs
 via the research-cost proxy since `AI_techTradeVal` is unported), gold valuation (worth more when
@@ -2754,7 +2759,9 @@ on 2026-11-21).
 
 **Values**: `trade_routes`, `coastal_trade_routes` and `trade_route_modifier` (buildings, civics,
 techs, votes) are valued at what one of our open routes pays now (their mean, 300 hundredths with
-none: `route_worth_x100`); the static building value counts 3 commerce a route.
+none: `route_worth_x100`). A building's `trade_routes` is one more origin, not one more route: it
+counts only where the player has more routes free than its cities can start (`opened_routes`), and
+the static building value leaves it out.
 
 **Cost**: the memo (`Ai::caravans`) keeps each city's offers and the player's plan for the turn
 while our routes, the cities, our wars and open borders are unchanged. With the plan turns, the AI's
@@ -2938,8 +2945,10 @@ turn, to move casters and to promote them:
   attacker that cannot strike); immobility and dispels; a summon by an expected fight of its type
   against the defender the rules put up, with its collateral damage; Python spells by what their
   Python does (Crush, Pillar of Fire, Destroy Undead, Domination, Heal, Earthquake, Spring, Scorch,
-  Vitalize). Our own units hit count double against; hitting a third party rules a spell out (spell
-  damage on a neutral's land declares war, C++ `doDamage`).
+  Vitalize). Our own units hit count double against; hitting a third party rules a spell out (here and
+  in the fallback `casting::ffh_value`; spell damage on a neutral's land declares war, C++
+  `doDamage`). At the end of the turn no spell is cast that could start a war we have not planned
+  (`casting::unplanned_war`, by the rules' `Game::unit_cast_wars`: Wonder, Steal).
 - **Before an attack** (`campaign::strike`, `military::assault`): every caster within two plots of
   the target casts, the best cast of all first and every value recomputed after each: what weakens
   the defenders, then summons, which attack the target at once (summon-suicide mode, as FfH's
@@ -3907,12 +3916,13 @@ and Tolerant's kept conquests are decision overrides there):
 | Industrious (limited wonders +50% production) | Capria, Tethira, Beeri, Arturus, Sandalphon, Cassiel, Os-Gabella, Statius | limited wonders (world, team and national) are worth 1.5x |
 | Aggressive (Combat I) | Basium, Kandros, Tasunke, Charadon, Duin, Weevil, Sheelba, Hafgan, Volanna, Alexis, Mahon, Averax, Ouzza | once its home landmass is full (`naval::home_is_full`), the war bar counts the free Combat I: the power edge it needs over a target is divided by 1.2 and its best trainable attacker counts 20% stronger against a city's defenders (the power rating and a unit type's strength leave the promotion out) |
 | Ingenuity (upgrades at half price) | Basium, Arturus, Kandros, Mahala | upgrades keep half the gold reserve |
-| Tolerant (Assimilation) | Ethne, Einion | never razes a conquered city |
+| Tolerant (Assimilation) | Ethne, Einion | never razes a conquered city; research, facilities, siege and casters count what each captured city's founder trains and builds (`Game::player_offers_unit`, `city_civilization_type`) |
 | Expansive (+3 health a city) | Cardith, Thessa, Falamar, Rhoanna, Melisandre, Jonas, Meresin | one more settler at a time |
 
 Passive (nothing to decide; their effect reaches every decision that reads the game):
 Charismatic, Creative, Defender, Organized, Magic Resistant. Played elsewhere: Adaptive (the
-trait choice, `events.rs`), Agnostic and Barbarian (`tech_plan.rs`), Fallow (`workers.rs`),
+trait choice, `events.rs`), Agnostic and Barbarian (`tech_plan.rs`), Fallow (food and
+health are worth nothing wherever they are weighed: `valuation.rs`, `workers.rs`, `expansion.rs`),
 Sprawling (`civs/kuriotates.rs`).
 
 `FFH_AI_TRAIT_OFF=TRAIT_X,..` (or `X`, or `all`) turns traits' play off and
@@ -5412,8 +5422,7 @@ decision); measurements older than that had none.
   - *Peace and war*: war weariness is in no peace decision; culture revolt in no garrison; a
     rival near a victory is stopped by war only; standing deals between AIs are never cancelled.
   - *Civilizations* (from the readers, not re-read): Lanun Pirates and boarding, the Kuriotates
-    Airship, Hippus mercenaries, Corlindale's Peace, the Calabim Governor's Manor's production
-    (the first Manor is built for its Vampires, "Civilization-specific").
+    Airship, Hippus mercenaries, Corlindale's Peace.
 
 - Leader traits (`traits.rs`): Charismatic, Creative, Defender, Organized and Magic Resistant have
   no play of their own (their effects reach every decision that reads the game). Candidates if

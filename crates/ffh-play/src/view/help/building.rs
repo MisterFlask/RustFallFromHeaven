@@ -914,7 +914,7 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
         // C++ slip fixed: for a civilization without a building of the class it lists an empty
         // name.
         if n != 0 && (owner.is_none() || civ_building(c).is_some()) {
-            let start = txt(d, "TXT_KEY_BUILDING_HAPPINESS_CHANGE", &[Arg::N(n), Arg::S(happy_icon(n))]);
+            let start = txt(d, "TXT_KEY_BUILDING_HAPPINESS_CHANGE", &[Arg::N(n.abs()), Arg::S(happy_icon(n))]);
             list_help(&mut h, &format!("{NEWLINE}{start}"), &display(d, c), ", ", n != last);
             last = n;
         }

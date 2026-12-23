@@ -71,6 +71,7 @@ fn copies(g: &Game, p: PlayerId, class: BuildingClassType) -> usize {
 pub(super) fn buildings(g: &Game, p: PlayerId, t: TechType, extra: &[TechType], full: bool) -> i32 {
     let d = g.d;
     let vals = values(d);
+    let content = g.players[p].cities.iter().all(|&c| g.city_is_no_unhappiness(c));
     let mut value = 0;
     for &b in &vals.tech_unlocks[t].buildings {
         let info = &d.buildings[b];
@@ -83,7 +84,12 @@ pub(super) fn buildings(g: &Game, p: PlayerId, t: TechType, extra: &[TechType], 
                 || !crate::production::building_allowed(g, c, b) || !g.city_can_construct_after_research(c, b, extra) {
                 continue;
             }
-            let mut gain = vals.building_value[b].max(0);
+            // What a player that ignores food, and cities that know no unhappiness, have no use for.
+            let mut no_use = if g.players[p].ignore_food { vals.building_food_value[b] } else { 0 };
+            let (here, everywhere) = crate::values::happiness_value(info);
+            if g.city_is_no_unhappiness(c) { no_use += here; }
+            if content { no_use += everywhere; }
+            let mut gain = (vals.building_value[b] - no_use).max(0);
             // World wonders are races. Keep their conservative static estimate.
             if full && d.building_classes[class].max_global_instances < 0 {
                 gain += crate::production::building_value(g, c, b, 0).max(0);
@@ -114,7 +120,8 @@ fn veterans(g: &Game, p: PlayerId, u: UnitType, class: UnitClassType) -> i32 {
 }
 
 /// Deployable copies and the shortest wait for a missing facility. Require one
-/// city to meet all the conditions, including resources and local religion.
+/// city to meet all the conditions, including resources and local religion. A recruit comes only
+/// from a city that offers it (`Game::city_offers_unit`, as `production::best_unit` asks).
 fn capacity(g: &Game, p: PlayerId, u: UnitType, extra: &[TechType]) -> Option<(i32, i32)> {
     let d = g.d;
     let info = &d.units[u];
@@ -142,6 +149,7 @@ fn capacity(g: &Game, p: PlayerId, u: UnitType, extra: &[TechType]) -> Option<(i
     }
     let mut wait = None;
     for &c in &g.players[p].cities {
+        if info.min_level == 0 && !g.city_offers_unit(c, u) { continue; }
         if g.city_can_field_after_research(c, u, extra, None) { return Some((n, 0)); }
         let Some(b) = crate::production::unit_building(d, g.city_civilization_type(c), info) else { continue };
         if g.city_can_field_after_research(c, u, extra, Some(b)) {
@@ -165,9 +173,9 @@ fn specialist(g: &Game, p: PlayerId, ctx: &Ctx, u: UnitType, extra: &[TechType])
     let Some(class) = info.unit_class_type else { return (0, false) };
     let k = &d.unit_classes[class];
     if info.domain_type != Some(DomainType::DOMAIN_LAND) || !info.fights() || info.production_cost <= 0
-        || ctx.civ.and_then(|civ| d.civ_unit(civ, class)) != Some(u)
         || (k.max_player_instances < 0 && k.max_team_instances < 0 && k.max_global_instances < 0 && info.min_level == 0
             && info.prereq_religion.is_none() && info.state_religion.is_none() && info.default_unit_ai_type != Some(UnitAIType::UNITAI_HERO))
+        || !g.player_offers_unit(p, u)
     {
         return (0, false);
     }

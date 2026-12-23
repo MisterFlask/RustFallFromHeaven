@@ -183,7 +183,7 @@ only with SPELL actions, which golems lack.
 **What it does.** +2 food, keeps 20% of the food box after growth, -1 health.
 
 **Playing it well.** The Calabim's growth building, available from turn one: their vampires Feast
-on population and their Governor's Manors turn unhappy citizens into hammers, so fast-growing
+on population and their Governor's Manors turn unhappiness into hammers, so fast-growing
 cities are the point. Build it early in food-poor cities and in the cities the vampires will
 feed in; watch health.
 
@@ -384,17 +384,17 @@ own (`council::value`).
 ### Governor's Manor (`BUILDING_GOVERNORS_MANOR`)
 *Unique building, Calabim (replaces the Courthouse) · 180 hammers · Code of Laws · -20% maintenance, hammers from unhappiness*
 
-**What it does.** -20% maintenance, -25% war weariness, +1 hammer for every unhappy
-citizen, +1 unhappiness, +1 happy with Social Order; needed to train Vampires. Organized leaders
+**What it does.** -20% maintenance, -25% war weariness, +1 hammer for each
+unhappiness in the city, even if happiness offsets it, +1 unhappiness, +1 happy with Social Order; needed to train Vampires. Organized leaders
 build it at double speed.
 
-**Playing it well.** The Calabim run their cities over the happiness cap, feeding the excess to
-their vampires; the Manor turns that excess into production. Build it where cities are over the cap
+**Playing it well.** Every citizen makes at least 1 unhappiness, so the Manor gives about a hammer a
+citizen whether the city is over its happiness cap or not. Build it in the largest cities first,
 and where Vampires are trained.
 
-**AI: Partial.** The maintenance saving is read and the extra unhappiness counted as a cost, so
-in a city at its cap its value is often negative; the hammers from unhappy citizens and the war
-weariness are not read. It counts in the escape research (`finance::escape_tech`). The Calabim prioritize
+**AI: Valued.** The generic value reads the maintenance saving, the hammers from the city's
+unhappiness (its own point included) and the extra unhappiness as a cost; the war weariness is not
+read. It counts in the escape research (`finance::escape_tech`). The Calabim prioritize
 the first Manor in the eligible city that can finish it soonest. This applies under governors
 as well as direct rule. Later Manors compete on their ordinary merits.
 
@@ -420,7 +420,7 @@ Consumption.
 **Playing it well.** As the Tavern, in the core commerce cities; for the Grigori it also feeds
 their Adventurers, so pair it with the Adventurers' Guild.
 
-**AI: Valued.** The route keys (`caravans::building_value`, docs/TRADE.md: one more route at what one of our routes pays now, and the pay percent of the routes from the city), the great people point (40) and the maintenance cost are read.
+**AI: Valued.** The route keys (`caravans::building_value`, docs/TRADE.md: one more route at what one of our routes pays now where we have more routes free than cities to start them, and the pay percent of the routes from the city), the great people point (40) and the maintenance cost are read.
 
 ### Grove (`BUILDING_GROVE`)
 *City building · 300 hammers · Feral Bond · opens Druids and Beastmasters*
@@ -461,7 +461,7 @@ build it at double speed. (It gives no food on water tiles; the Lighthouse does.
 foreign, big partners), and a health building where seafood is worked.
 
 **AI: Valued.** The seafood health is read where the city has those resources, and since the
-routes (2026-11-21) the route pay percent is too (`caravans::building_value`, docs/TRADE.md: one more route at what one of our routes pays now, and the pay percent of the routes from the city): its main effect, worth what the
+routes (2026-11-21) the route pay percent is too (`caravans::building_value`, docs/TRADE.md: the pay percent of the routes from the city): its main effect, worth what the
 routes from the city pay (one route's pay when it has none). Before, the old trade route yield was
 not read; valuing it was tried and not kept (docs/AI.md, "Value the building effects
 `building_value` ignores").
@@ -487,7 +487,7 @@ versions: Divided Soul, Hellhound, Lizardman, Chanter, Devout, Ghost, Taskmaster
 Deer, +1 happy from Fur. Supplies can build it.
 
 **Playing it well.** One lodge for the recon line: Hunters clear animals early and gain levels
-toward strong Rangers, and Assassins pick off the weakest unit of a stack. Build it in a city with
+toward strong Rangers, and Assassins pick off adepts and disciples. Build it in a city with
 deer or fur, or in the city that trains the recon units.
 
 **AI: Valued.** The resource health and happiness are read where the city has them; otherwise it
@@ -518,7 +518,7 @@ routes from it, units heal 25% more a turn, +1 happy from Wine.
 **Playing it well.** A commerce building for well-connected cities (coastal, on a road net with
 foreign partners), and a healing stop on the way to the front; a wine city gets a face as well.
 
-**AI: Valued.** The route keys (`caravans::building_value`, docs/TRADE.md: one more route at what one of our routes pays now, and the pay percent of the routes from the city), the healing and the wine happiness are read
+**AI: Valued.** The route keys (`caravans::building_value`, docs/TRADE.md: one more route at what one of our routes pays now where we have more routes free than cities to start them, and the pay percent of the routes from the city), the healing and the wine happiness are read
 (`production::generic_building_value`).
 
 ### Jeweler (`BUILDING_JEWELER`)
@@ -862,7 +862,7 @@ routes from it, +1 Great Bard point, +10% maintenance,
 **Playing it well.** A core-city commerce building, as its strategy text says: in the big trade
 cities near the capital, not in far cities whose maintenance is already high.
 
-**AI: Valued.** The route keys (`caravans::building_value`, docs/TRADE.md: one more route at what one of our routes pays now, and the pay percent of the routes from the city), the bard point and the maintenance cost are read.
+**AI: Valued.** The route keys (`caravans::building_value`, docs/TRADE.md: one more route at what one of our routes pays now where we have more routes free than cities to start them, and the pay percent of the routes from the city), the bard point and the maintenance cost are read.
 
 ### Tax Office (`BUILDING_TAX_OFFICE`)
 *City building · 200 hammers · Taxation · +25% gold, +1 unhappiness*
@@ -1081,7 +1081,7 @@ recovery point behind a front, and it cleans up plague events and Diseased units
 is the Life mana it needs in the city, which also opens Life sphere spells; without a Life node
 or a Ljosalfar, Luchuirp, Malakim or Mercurian palace it is out of reach.
 
-**AI: Valued.** The generic value reads all three numbers (local, area and heal rate) and adds +300 for
+**AI: Valued.** The generic value reads all three numbers (local, area, in each city of the landmass by its own health cap, and heal rate) and adds +300 for
 the two Bannor leaders who favour it, so a healthy-capped city with Life mana builds it.
 No unit builds a mana node (2026-11-29; docs/PORTING.md, "Mana needs no node"): the AI gets the wonder when its
 palace, a shrine or a Life deposit in its borders (from Divination) supplies Life mana.
@@ -1330,16 +1330,18 @@ lost there returns, which makes a siege of that city very expensive. It does not
 ### Pillar of Chains (`BUILDING_PILLAR_OF_CHAINS`)
 *World wonder · 500 hammers · Taxation · every civilization · favourite of Flauros (Calabim)*
 
-**What it does.** Unhappy citizens in the city produce +1 hammer each, civic anger is cancelled
+**What it does.** +1 hammer for each unhappiness in the city, even if happiness offsets it, civic anger is cancelled
 for its owner's team, -10% war weariness in every city and +4 culture. While it stands the
 Armageddon Counter is 4 higher.
 
 **Playing it well.** An evil empire's tool: switch to the civics you want without the anger, and
-let an overgrown capital turn its unhappy citizens into hammers. It also pushes the Armageddon
+put it in your largest city: every citizen makes at least 1 unhappiness, so its hammers grow with
+the city's size, over the happiness cap or not. It also pushes the Armageddon
 Counter, which an evil player wants anyway.
 
-**AI: Incidental.** The generic value reads only the 4 culture (and +300 for
-Flauros); none of its own effects are read.
+**AI: Valued.** The generic value reads the 4 culture, the hammers from the city's unhappiness and
+the civic anger it ends in each of our cities (and +300 for Flauros); the war weariness and the
+Armageddon Counter are not read.
 
 ### Prophecy of Ragnarok (`BUILDING_PROPHECY_OF_RAGNAROK`)
 *World wonder · 500 hammers · Way of the Wicked · every civilization · favourite of the Sheaim
@@ -1542,7 +1544,7 @@ captures keep it.
 **Playing it well.** Happiness for every city and a Bard economy: run Bards in the city for Great
 Bards and culture.
 
-**AI: Valued.** The generic value reads the happiness (x50 per other city), the Bard slots, the
+**AI: Valued.** The generic value reads the happiness (each other city by its own cap), the Bard slots, the
 culture and the GPP, nearly all it does; the culture from Bards elsewhere is not read.
 
 ### Tower of Complacency (`BUILDING_TOWER_OF_COMPLACENCY`)
@@ -1555,8 +1557,9 @@ a Great Commander point.
 **Playing it well.** Build it in the biggest city of an Overlords empire: happiness no longer
 limits its size. The military penalty means it should not be your unit factory.
 
-**AI: Partial.** The generic value reads the maintenance saving and the -10% military production;
-the end of unhappiness, its main effect, is not read.
+**AI: Valued.** The generic value reads the end of unhappiness (the angry citizens back at work and
+the growth past the cap, `valuation::no_unhappiness_points`), the maintenance saving and the -10%
+military production.
 
 ### Tower of Eyes (`BUILDING_TOWER_OF_EYES`)
 *World wonder · 700 hammers · Optics · every civilization · favourite of Varn Gosam,
@@ -1625,7 +1628,7 @@ Amurite adepts' Haste and Floating Eye in docs/AI_LOG.md ("Training casters for 
 *Palace · as the Amurite Palace · Balseraphs*
 
 **What it does.** As the Amurite Palace, with Mind, Chaos and Air mana. **Playing it well.** Mind
-gives Inspiration and later Charm Person and Domination, Chaos gives Dance of Blades: a court of
+gives Inspiration and later Domination, Chaos gives Wild Edge in battle: a court of
 illusionists and enchanters.
 
 **AI: Not an AI choice.** As the Amurite Palace.
@@ -1655,7 +1658,7 @@ strained empire builds it ahead of the army interleave.
 *Palace · as the Amurite Palace · Calabim*
 
 **What it does.** As the Amurite Palace, with Body, Law and Shadow mana, and -10% war weariness in
-every city. **Playing it well.** Haste and Regeneration (Body) and Blur (Shadow) for vampire
+every city. **Playing it well.** Haste and Regeneration (Body) and Shadow Veil (Shadow) for vampire
 armies.
 
 **AI: Not an AI choice.** As the Amurite Palace.
@@ -1706,7 +1709,7 @@ build up cities, and wars cost the Elohim more happiness.
 
 **What it does.** As the Amurite Palace, with Spirit, Enchantment and Water mana, plus +15% great
 people birth rate and 2 Adventurer points in the capital. **Playing it well.** The capital is the
-Grigori's Adventurer farm; Enchantment's Enchanted Blade arms their melee.
+Grigori's Adventurer farm; Enchantment's Keen Edge strengthens their front row in battle.
 
 **AI: Not an AI choice.** As the Amurite Palace.
 
@@ -1736,7 +1739,7 @@ the one that trains the army.
 *Palace · as the Amurite Palace · Illians*
 
 **What it does.** As the Amurite Palace, with Ice, Enchantment and Law mana. **Playing it well.**
-Ice (Slow, Snowfall) is the Illians' own sphere; Enchantment adds happiness and Enchanted Blade.
+Ice (Chill, Snowfall) is the Illians' own sphere; Enchantment adds happiness and Keen Edge.
 
 **AI: Not an AI choice.** As the Amurite Palace.
 
@@ -1791,7 +1794,7 @@ also opens Aquae Sucellus.
 *Palace · as the Amurite Palace · Luchuirp*
 
 **What it does.** As the Amurite Palace, with Enchantment, Life and Earth mana (happiness and
-health), and +10% war weariness. **Playing it well.** Enchantment's Repair and Enchanted Blade for
+health), and +10% war weariness. **Playing it well.** Enchantment's Repair and Keen Edge for
 golems, Earth for Wall of Stone.
 
 **AI: Not an AI choice.** As the Amurite Palace.
@@ -1800,7 +1803,7 @@ golems, Earth for Wall of Stone.
 *Palace · as the Amurite Palace · Malakim*
 
 **What it does.** As the Amurite Palace, with Sun, Mind and Life mana, and +10% war weariness.
-**Playing it well.** Sun gives Scorch (plains to desert, snow to tundra) and Blinding Light, Mind
+**Playing it well.** Sun gives Scorch (plains to desert, snow to tundra) and Sunburst, Mind
 gives Inspiration.
 
 **AI: Not an AI choice.** As the Amurite Palace.
@@ -1880,7 +1883,7 @@ itself), and no code places it far from the capital.
 *Palace · as the Amurite Palace · Svartalfar*
 
 **What it does.** As the Amurite Palace, with Shadow, Nature and Mind mana, and -10% war weariness.
-**Playing it well.** Shadow's Blur and Mind's Charm and Domination fit the Svartalfar's illusionists.
+**Playing it well.** Shadow's Shadow Veil and Mind's Daze and Domination fit the Svartalfar's illusionists.
 
 **AI: Not an AI choice.** As the Amurite Palace.
 
@@ -2369,9 +2372,10 @@ the caster stays.
 **Playing it well.** The Order's tool for a freshly conquered city: no resistance, no unhappiness,
 no upkeep while the priest stands there. Bring the high priest behind the army.
 
-**AI: Partial.** As Hope (`magic::turn_value`, `caster_target`, `upkeep_value`), but the value reads
-only the maintenance saving; the end of unhappiness and of resistance, its main effects, are not
-read, so the caster goes where it saves most upkeep, not to the city just taken.
+**AI: Partial.** As Hope (`magic::turn_value`, `caster_target`, `upkeep_value`): the value reads
+the end of unhappiness and the maintenance saving, so the caster goes to a big angry city; once it
+stands, it is worth what the city would lose without it. The end of resistance is not read, so the
+caster is not brought to a city for it.
 
 ### Wall of Stone (`BUILDING_WALL_OF_STONE`)
 *Spell-made building · cast by an Earth I caster with Channeling I (Wall of Stone) · lost when no
@@ -2524,7 +2528,7 @@ counter approaches a threshold you want to avoid.
 
 **What it does.** Every barbarian worker, scout, warrior, hunter and axeman becomes three animals
 (wolves, lions, tigers, bears) where it stands, and every animal in the world gets Heroic Defense I
-and II and Heroic Strength I and II (`ev_natures_revolt`).
+and II and Heroic Strength I and II, +20 attack and +20 defense in all (`ev_natures_revolt`).
 
 **Playing it well.** A disruptive ritual: it floods the world with strong animals, which hurts
 whoever has the most exposed land and the weakest army. Build it when your own army is strong and

@@ -203,6 +203,11 @@ impl Game {
         self.religion_game_turn_founded[religion] != -1
     }
 
+    /// Whether `religion` is still to be founded: not founded yet, nor removed by a game option.
+    pub fn religion_can_be_founded(&self, religion: ReligionType) -> bool {
+        !self.is_religion_disabled(religion) && !self.is_religion_founded(religion)
+    }
+
     /// C++ `CvGame::makeReligionFounded(eIndex, ePlayer)`.
     pub fn make_religion_founded(&mut self, religion: ReligionType, player: PlayerId) {
         if !self.is_religion_founded(religion) {

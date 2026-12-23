@@ -77,7 +77,9 @@ against them before it is added.
   do not reserve entries. With fewer than three unused eligible entries, all remaining unused
   entries appear and repeats fill the offer. Each offer still has three distinct entries.
 - The unit-class XP effect is one pool entry; its class is drawn from trainable unit combats
-  when offered and saved with the offer. The naval entry requires a coast. The mana entry rolls one typed mana source when offered; its type is shown before selection and saved with it.
+  when offered and saved with the offer. The naval entry requires a coast. The food
+  and double growth entries are not offered to a player that ignores food (Fallow), whose cities
+  never grow by food. The mana entry rolls one typed mana source when offered; its type is shown before selection and saved with it.
 - Captured cities keep their chosen perk; it counts against the new owner's offers.
   Captures may create duplicates already held. Pending offers transfer and refresh as needed.
 - Units retain their training effects after leaving the city and through upgrades. Settler

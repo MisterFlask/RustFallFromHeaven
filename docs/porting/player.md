@@ -892,7 +892,7 @@ timers, caches, city sites) belong to the AI crate.
 - `reset()` declares a local `bool m_bSumSuiMode = false;`, so the member is never reset (`Player::new` uses false).
 - `processBuilding`: `bChange` is uninitialized when `iChange == 0`, and the FFH `changeResistEnemyModify` / `changeResistModify` calls are not multiplied by `iChange` (removing a building adds the modifier again). Not kept: here they are
   multiplied by `change` (2026-10-28), so removal undoes them.
-- `changeFreeBuildingCount`: after the Sephi "tolerant cities" fix the original `setNumFreeBuilding(eIndex, 1)` call is still there, so the fix has no effect when the count goes 0 -> 1.
+- `changeFreeBuildingCount`: after the Sephi "tolerant cities" fix the original `setNumFreeBuilding(eIndex, 1)` call is still there, so the fix has no effect when the count goes 0 -> 1. Not kept (2026-12-23): each city gets its own version (`city_version_of_building`), and the loss clears every version.
 - `killGoldenAgeUnits(pUnitAlive)` dereferences `pUnitAlive` in the distance loop even though NULL is accepted earlier.
 - `getResearchTurnsLeft`: `getResearchTurnsLeftTimes100` returns MAX_INT when nothing is researched; `MAX_INT + 99` overflows (ported with `wrapping_add`).
 - `isPirate` compares `getCivilizationType()` with the CIVILIZATION_LANUN define as ints (NO_CIVILIZATION == -1 matches a missing define).

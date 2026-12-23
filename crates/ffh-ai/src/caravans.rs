@@ -765,20 +765,40 @@ pub const OPEN_BORDERS_STEP: i32 = 2;
 // ----------------------------------------------------------------------------
 
 /// What building `info` is worth in city `c` for routes, on `production::building_value`'s scale
-/// (20 a commerce): `trade_routes` (one more route from this city) and `coastal_trade_routes` (one
-/// more route of the player from a coastal city) at what one of our routes pays
-/// ([`route_worth_x100`]); `trade_route_modifier` as its percent of the pay of the routes from
+/// (20 a commerce): the routes its `trade_routes` open ([`opened_routes`]) and its
+/// `coastal_trade_routes` (more routes of the player from its coastal cities) at what one of our
+/// routes pays ([`route_worth_x100`]); `trade_route_modifier` as its percent of the pay of the routes from
 /// this city (one such route when it has none).
 pub fn building_value(g: &Game, c: CityId, info: &BuildingInfo) -> i32 {
     let p = g.cities[c].owner;
     let worth = route_worth_x100(g, p);
-    let mut v = (info.trade_routes + info.coastal_trade_routes) * worth * 20 / 100;
+    let mut v = (opened_routes(g, c, info.trade_routes) + info.coastal_trade_routes) * worth * 20 / 100;
     if info.trade_route_modifier != 0 {
         let from: i32 = g.city_routes_from(c).into_iter().map(|r| g.routes[r].owner_pay_x100()).sum();
         let base = if from > 0 { from } else { worth };
         v += info.trade_route_modifier * base / 100 * 20 / 100;
     }
     v
+}
+
+/// The routes more its owner could have if city `c` could be the origin of `more` more (a
+/// building's `trade_routes`, docs/TRADE.md 3.1): of its routes still free, those past the ones its
+/// cities can already be the origin of. From a city that is not coastal, a route of
+/// `coastal_trade_routes` is not free. None from an outpost.
+fn opened_routes(g: &Game, c: CityId, more: i32) -> i32 {
+    if more <= 0 || g.cities[c].outpost {
+        return 0;
+    }
+    let p = g.cities[c].owner;
+    let base = g.player_route_limit(p);
+    let mut free = base + g.player_coastal_route_extra(p) - g.player_routes_used(p);
+    if !g.city_is_route_coastal(c) {
+        let coastal = |r: RouteId| g.cities.contains(g.routes[r].origin) && g.city_is_route_coastal(g.routes[r].origin);
+        let inland = g.player_routes(p).into_iter().filter(|&r| !coastal(r)).count() as i32;
+        free = free.min(base - inland);
+    }
+    let origins: i32 = g.players[p].cities.iter().filter(|&&o| g.cities.contains(o) && !g.cities[o].outpost).map(|&o| (g.city_origin_limit(o) - g.city_origin_used(o)).max(0)).sum();
+    (free - origins).min(more).max(0)
 }
 
 /// What `routes` more routes of player `p` (and `coastal` more from coastal cities, when it has
@@ -944,6 +964,32 @@ mod tests {
         g.team_set_has_tech(team, cartography, false, Some(p), false, false);
         assert_eq!(route_fill_turns(&g, p), None);
         assert_eq!(civic_route_commerce_x100(&g, p, ft, false), 0);
+    }
+
+    /// A building that lets its city be the origin of one more route (an Inn) is worth a route only
+    /// where the player has more routes free than cities to start them: the limit is the player's.
+    #[test]
+    fn a_route_origin_is_worth_a_route_only_past_the_free_origins() {
+        let (mut g, p, cities) = three_cities();
+        let inn = &g.d.buildings[g.d.t::<BuildingType>("BUILDING_INN")];
+        assert_eq!((inn.trade_routes, inn.coastal_trade_routes), (1, 0));
+        let c = cities[0];
+        let mut worth = |limit: i32| {
+            g.players[p].trade_routes = limit - g.trade_routes;
+            g.players[p].coastal_trade_routes = 0;
+            assert_eq!(g.player_route_limit(p), limit);
+            building_value(&g, c, inn)
+        };
+        let percent = worth(0);
+        assert_eq!(worth(2), percent, "two routes free, three cities to start them");
+        assert_eq!(worth(3), percent);
+        assert_eq!(worth(4), percent + DEFAULT_ROUTE_X100 * 20 / 100, "the fourth route needs one more origin");
+        assert_eq!(worth(6), worth(4), "one origin, one route");
+        // Routes only a coastal city can start: this one is inland.
+        g.players[p].trade_routes = 3 - g.trade_routes;
+        g.players[p].coastal_trade_routes = 2;
+        assert!(!g.city_is_route_coastal(c));
+        assert_eq!(building_value(&g, c, inn), percent);
     }
 
     #[test]

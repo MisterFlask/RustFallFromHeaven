@@ -20,6 +20,7 @@ P1 spells * scripted | the effect is written in code and valued by the spell's n
 # The property is stricter than the rules here; the value is right.
 P1 improvements IMPROVEMENT_WORKSHOP all | the hammers of Guilds and Smelting are stored on the team when the tech is learned, so taking them from the data takes nothing away
 P2 spells * permanent_unit_create | a lasting summon is one a caster, a passing one is cast every turn: lasting is no pure gain
+P2 buildings BUILDING_GOVERNORS_MANOR happiness | its unhappiness is also a hammer (`unhappy_production`): below the happiness cap, less of it is worth less
 P3 buildings BUILDING_PAGAN_TEMPLE BUILDING_TEMPLE_OF_THE_HAND | the Hand turns the land to snow, a loss to all but its builders the Illians; the report clamps that loss to 0
 P3 spells SPELL_AEGIS SPELL_WONDER_SANCTUARY | Sanctuary is only an outcome of Wonder: no unit casts it, and 0 is right
 P4 buildings * coastal_routes_without_coast | only the Great Lighthouse has such routes, and only a coastal city can build it
@@ -32,9 +33,3 @@ P5 civics CIVIC_RELIGION a_state_religion | with no state religion every religio
 P2 civics CIVIC_GOLD_STANDARD unit_rush_gold | the Gold Standard is an exiled wonder: nothing researches its tech
 P2 events * attitude_modifier | the events are never rolled, and the memories they leave are read by no attitude
 P2 events EVENT_FARM_BANDITS_3 * | the event is never rolled; it clears itself, which the value counts as its undoing
-
-# Food and health to a civilization that ignores food (F171, F173): to be fixed.
-P4 events * food_to_no_eater | UNTRIAGED: F173, an event's food counts for a civilization that eats none
-P4 events * health_to_no_eater | UNTRIAGED: F171, health is only food
-P4 techs * health_to_no_eater | UNTRIAGED: F171, health is only food
-P4 traits * health_to_no_eater | UNTRIAGED: F171, health is only food

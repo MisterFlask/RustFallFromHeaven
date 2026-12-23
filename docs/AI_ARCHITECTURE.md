@@ -505,7 +505,9 @@ A flow of `x` a turn is worth its value over the horizon `H`, in turns scaled by
 rules' own conversion (R6). As built:
 
 - **Happiness and health, per city** (`happiness_points`, `health_points`): the citizens a point
-  lets work, over the share of `H` left from when the cap binds. Kept.
+  lets work, over the share of `H` left from when the cap binds. Kept. A building's happiness and
+  health in the owner's other cities count in each by its own caps; an end of all unhappiness is the
+  angry citizens now and the growths past the cap (`no_unhappiness_points`).
 - **Food and food kept, per city** (`food_points`, `food_kept_points`): for a building, the citizens
   they grow sooner within `H`; nothing at a cap. Kept for buildings. **A worker's food is not
   derived**: it has the flat building weight, half of it (`FOOD_POINTS_AT_CAP`) in a city its caps

@@ -45,6 +45,15 @@ export function plotState(p, mine = me()?.player) {
   return "closed";
 }
 
+/** What a click on a filled specialist slot does with its citizen, as the rules do it
+ *  (`city_alter_specialist_count`): `s` the city view's row of the type, `automated` whether the
+ *  governor picks the citizens, `dflt` the default specialist (or null), `dfltName` its name. */
+export function removeWords(s, automated, dflt, dfltName) {
+  if (automated && s.forced > 0) return "let the governor decide";
+  if (dflt === null || s.specialist === dflt) return "send back to a plot";
+  return `make them a ${dfltName}`;
+}
+
 const RIM = {
   home: { fill: "rgba(255,218,120,0.14)", stroke: "#f0cc66", width: 2.5, dash: [] },
   worked: { fill: "rgba(255,218,120,0.20)", stroke: "#f0cc66", width: 2.5, dash: [] },

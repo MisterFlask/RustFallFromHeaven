@@ -387,7 +387,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Radiant Guard (`UNIT_RADIANT_GUARD`)
 *Melee, tier 2 · 90 hammers · HP 60, attack 40, defense 40, 1 move, +10% city attack · Honor, the Empyrean as state religion and in the city · every civilization · upgrades to the Champion or the Ratha*
 
-**What it does.** The Empyrean's axeman: no building needed, it sees invisible units, and it has a free Sun II, which no longer does anything for it: Blinding Light is cast by no unit since 2026-12-08 (docs/PORTING.md, "Spells without micromanagement"), Sun has no battle charm, and with magic 0 and no SPELL rows it casts no Flare or Sunburst.
+**What it does.** The Empyrean's axeman: no building needed, it sees invisible units, and it has a free Sun II: Blinding Light is cast by no unit since 2026-12-08 (docs/PORTING.md, "Spells without micromanagement"), but with no SPELL rows it casts Sun II's Sunburst once as its innate spell as the battle opens (docs/ENGAGEMENTS.md, "Battle spells").
 
 **Playing it well.** Escort stacks with one to catch Shadows and Assassins; otherwise an Axeman's sheet (attack and defense 40) for an Empyrean player without a Training Yard.
 
@@ -753,7 +753,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **What it does.** A mounted bodyguard: attack 44, defense 64, 3 moves, and it keeps defensive bonuses. It starts with Guardsman (attackers that target the weakest unit cannot do so in its stack, which matters only outside formation battles now) and Spirit II, which gives the Hope spell: in a city, a Hope building (+1 happiness, +4 culture, Courage for the units there) that lasts while a caster stays. It abandons a civilization that drops Aristocracy. It upgrades to the Knight.
 
-**Playing it well.** Escort your most valuable stack (mages, heroes) against Marksmen and assassins, or park one in a growing city to cast Hope for happiness and culture. Do not build them if you plan to leave Aristocracy.
+**Playing it well.** Use it as a mobile defender: it keeps its defensive bonuses, and its Guardsman stops no assassin in a formation battle. Or park one in a growing city to cast Hope for happiness and culture. Do not build them if you plan to leave Aristocracy.
 
 **AI: Incidental.** It passes Defense and Attack (`role_ok`: its `UnitAIs` hold `UNITAI_ATTACK`), but its Defense power (640 for 180 hammers) loses to the Archer and Longbowman per hammer and its Attack power (660) to every horse unit, so it is trained only as a garrison where no Archery Range stands. As a garrison (its default AI) it casts Hope at the end of the turn in a city that lacks the building (`magic::turn_value`: a quarter of the building's value), and it stays as long as the garrison holds. Guardsman's protection is not valued, and the civic choice (`empire::civic_value`) does not count the guards that would leave.
 
@@ -843,11 +843,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Courtesan (`UNIT_COURTESAN`)
 *Recon, tier 4 · 240 hammers · HP 30, attack 96 +20 poison, defense 42, 2 moves, 1 first strike, immune to first strikes and defensive strikes, -25% city attack and defense · Guilds and the Council of Esus in the city · national unit (4, the Shadow class) · Balseraphs (replaces the Shadow)*
 
-**What it does.** The Balseraph shadow: invisible to most units, attack 96 plus 20 poison with the assassins' stabs at speed 7, Marksman (+10 accuracy, +20 crit), investigates rival cities, explores rival territory, and 25% of its victories over non-animals produce a slave. As a Council of Esus unit it can Steal equipment where it stands while Esus is its owner's state religion (each item a 20% chance of war).
+**What it does.** The Balseraph shadow: invisible to most units, attack 96 plus 20 poison with the assassins' stabs at speed 7, Marksman (+10 accuracy, +20 crit), explores rival territory, and 25% of its victories over non-animals produce a slave. As a Council of Esus unit it can Steal equipment where it stands while Esus is its owner's state religion (each item a 20% chance of war).
 
 **Playing it well.** The counter to a stack led by High Priests or Archmages: walk in unseen and stab the casters in the back rows, and take a slave. Its invisibility makes it a scout of enemy cities and armies as well. Keep the four alive; they are irreplaceable at the national limit.
 
-**AI: Partial.** Attack steps only (`role_ok`; power 1595), which it wins against most units but the Knight class and the Beastmaster, in Esus cities; research does not see it unless Esus is the state religion (`civs::unique_unit_tech_value` counts it only then, and `research::unlocks` prices it as a specialist only for a city that could train it). It is an army unit; invisibility and Marksman work through the rules, not by choice, and the slaves it takes join the workers (their default AI). Investigating cities is never done (no espionage missions). Steal (AI weight 50) is cast whenever its rare condition holds, and its 20% chance of war is not weighed (`casting::ffh_value`).
+**AI: Partial.** Attack steps only (`role_ok`; power 1595), which it wins against most units but the Knight class and the Beastmaster, in Esus cities; research does not see it unless Esus is the state religion (`civs::unique_unit_tech_value` counts it only then, and `research::unlocks` prices it as a specialist only for a city that could train it). It is an army unit; invisibility and Marksman work through the rules, not by choice, and the slaves it takes join the workers (their default AI). Steal (AI weight 50) is cast whenever its rare condition holds, and its 20% chance of war is not weighed (`casting::ffh_value`).
 
 ### Devout (`UNIT_DEVOUT`)
 *Recon, tier 3 · 120 hammers · HP 60, attack 50, defense 50, 2 moves, immune to defensive strikes, -50% city attack and defense · Poisons and a Hunting Lodge · Elohim (replaces the Assassin)*
@@ -870,7 +870,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Dwarven Shadow (`UNIT_DWARVEN_SHADOW`)
 *Recon, tier 4 · 240 hammers · HP 30, attack 96 +20 poison, defense 42, 2 moves, 1 first strike, immune to first strikes and defensive strikes, collateral damage 40 (to 50%), -25% city attack and defense · Guilds and the Council of Esus in the city · national unit (4, the Shadow class) · Luchuirp and Khazad (replaces the Shadow)*
 
-**What it does.** The dwarven shadow adds collateral damage to the Shadow: invisible, Marksman, investigates cities, explores rival territory, and its stabs splash the target's neighbours in the enemy squad for half a hit (never below 50% of their HP), with the Dwarven race. Under an Esus state religion it can Steal equipment (20% chance of war per item).
+**What it does.** The dwarven shadow adds collateral damage to the Shadow: invisible, Marksman, explores rival territory, and its stabs splash the target's neighbours in the enemy squad for half a hit (never below 50% of their HP), with the Dwarven race. Under an Esus state religion it can Steal equipment (20% chance of war per item).
 
 **Playing it well.** An invisible softener: its stabs reach the casters in the back rows and splash their neighbours, so put it in the first squad against a big stack. Like every shadow, keep it alive and away from units that see invisible.
 
@@ -987,11 +987,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Shadow (`UNIT_SHADOW`)
 *Recon, tier 4 · 240 hammers · HP 30, attack 96 +20 poison, defense 42, 2 moves, 1 first strike, immune to first strikes and defensive strikes, -25% city attack and defense · Guilds and the Council of Esus in the city · national unit (4) · every civilization but the Luchuirp, Khazad and Balseraphs (who have their own)*
 
-**What it does.** The top assassin: invisible to most units, attack 96 plus 20 poison with the assassins' stabs (any enemy, at speed 7), Marksman (+10 accuracy, +20 crit), investigates rival cities, explores rival territory, and under an Esus state religion can Steal equipment (20% chance of war per item). Assassins and the other assassin-class units upgrade into it.
+**What it does.** The top assassin: invisible to most units, attack 96 plus 20 poison with the assassins' stabs (any enemy, at speed 7), Marksman (+10 accuracy, +20 crit), explores rival territory, and under an Esus state religion can Steal equipment (20% chance of war per item). Assassins and the other assassin-class units upgrade into it.
 
 **Playing it well.** Hunt enemy summoners, archmages and high priests: invisible, it walks next to their stack and stabs them in their back rows. It also scouts enemy armies and cities unseen. Counter it with units that see invisible (Marksmen, Rathas).
 
-**AI: Partial.** Attack steps only (`role_ok`; power 1595), in Esus cities, where it loses to the Knight class and the Beastmaster but beats most else; research values it only as a specialist, by what it adds over the troops we have where a city could field it (`research::unlocks`). It fights as an army unit; its invisibility and reach to the back rows work only through the rules (and the battle forecasts), never as a hunt for casters. No investigation (no espionage missions). Steal, with its AI weight 50, is cast whenever its rare condition holds, ignoring the chance of war (`casting::ffh_value`).
+**AI: Partial.** Attack steps only (`role_ok`; power 1595), in Esus cities, where it loses to the Knight class and the Beastmaster but beats most else; research values it only as a specialist, by what it adds over the troops we have where a city could field it (`research::unlocks`). It fights as an army unit; its invisibility and reach to the back rows work only through the rules (and the battle forecasts), never as a hunt for casters. Steal, with its AI weight 50, is cast whenever its rare condition holds, ignoring the chance of war (`casting::ffh_value`).
 
 ### Taskmaster (`UNIT_TASKMASTER`)
 *Recon, tier 3 · 120 hammers · HP 30, attack 60 +10 poison, defense 18, 2 moves, immune to defensive strikes, -50% city attack and defense · Poisons and a Hunting Lodge · Balseraphs (replaces the Assassin)*
@@ -1264,11 +1264,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Luridus (`UNIT_HIGH_PRIEST_OF_THE_EMPYREAN`)
 *Disciple, tier 4 · 240 hammers · HP 35, attack 60 +10 fire +10 holy, defense 30, 1 holy, 1 move · Theology, Incense, the Empyrean as state religion, level 6 (upgrade only) · every civilization · national unit, 4 at most · Channeling II-III, Divine, Medic I-III free*
 
-**What it does.** The Empyrean high priest: Crown of Brilliance (since 2026-11-06 a battle spell, holy power 100 with a splash, never cast on the map; it casts it in no battle (a unit casts battle spells, charms and hexes only with magic above 0, `engage_rows_of`, and its sheet's magic is 0)), Revelation (range 3: strips enemy units of hidden, invisible and hidden-nationality status, destroys enemy illusions and dispels their blessings; only when such a unit is within 3), Cure Disease and Heal.
+**What it does.** The Empyrean high priest: Crown of Brilliance (since 2026-11-06 a battle spell, holy power 100 with a splash, never cast on the map; with no SPELL rows, it casts it once as its innate spell as the battle opens, at 15% of its attack as magic: docs/ENGAGEMENTS.md, "Battle spells"), Revelation (range 3: strips enemy units of hidden, invisible and hidden-nationality status, destroys enemy illusions and dispels their blessings; only when such a unit is within 3), Cure Disease and Heal.
 
 **Playing it well.** A healer in the squad's back rows. Revelation is the counter to Svartalfar illusions, hidden assassins and pirates.
 
-**AI: Incidental.** Reached only by upgrading a level-6 Vicar, after stronger targets (`units::upkeep`). Its map spells are valued by `magic.rs`: Revelation as a dispel, Heal and Cure Disease on our hurt and diseased units; Crown of Brilliance does nothing in its battles.
+**AI: Incidental.** Reached only by upgrading a level-6 Vicar, after stronger targets (`units::upkeep`). Its map spells are valued by `magic.rs`: Revelation as a dispel, Heal and Cure Disease on our hurt and diseased units; the rules cast Crown of Brilliance (innate) with no AI decision.
 
 ### Monk (`UNIT_MONK`)
 *Disciple, tier 3 · 120 hammers · HP 60, attack 60, defense 60, 2 moves · Priesthood, no building · Elohim · Demon Slaying I, Medic I free; upgrades to the Immortal or the Paladin*
@@ -1313,7 +1313,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Park it in a freshly conquered or rioting city: Unyielding Order ends the resistance at once and keeps it content. Otherwise a healer and blesser for the army.
 
-**AI: Incidental.** Only by upgrading a level-6 Confessor, after the Paladin, Druid or Eidolon when one is available (`units::upkeep`). Unyielding Order is valued as a quarter of its building's value (`magic::turn_value`; the building's -100% maintenance reads as gold), and a caster keeping it stays in its city (`magic::upkeep_value`); the occupation-ending effect is Python and not valued, so it is not brought to conquered cities. Bless, Heal and Cure Disease by `magic.rs`.
+**AI: Incidental.** Only by upgrading a level-6 Confessor, after the Paladin, Druid or Eidolon when one is available (`units::upkeep`). Unyielding Order is valued as a quarter of its building's value (`magic::turn_value`: the end of unhappiness, and the -100% maintenance as gold), and a caster keeping it stays in its city (`magic::upkeep_value`); the occupation-ending effect is Python and not valued, so it is not brought to conquered cities. Bless, Heal and Cure Disease by `magic.rs`.
 
 ### Profane (`UNIT_HIGH_PRIEST_OF_THE_VEIL`)
 *Disciple, tier 4 · 240 hammers · HP 35, attack 60 +20 unholy, defense 30, 1 move · Theology, Incense, the Ashen Veil as state religion, level 6 (upgrade only) · every civilization · national unit, 4 at most · Channeling II-III, Divine, Medic I-III free*
@@ -1551,7 +1551,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **What it does.** The Svartalfar assassin: a fast, poisonous recon hero that is immune to first strikes (which does nothing in a formation battle) and to defensive strikes, has Marksman (+10 accuracy, +20 crit in a battle) and carries no nationality (Hidden Nationality: he can attack anyone without a war and anyone can attack him). Declare Nationality ends the disguise. His Black Mirror lets him cast Mirror (not while an enemy is on his plot and not if he is immune to magic): an illusory copy of himself, with his promotions (not the mirror) and damage, that lasts one turn and, as an illusion, cannot kill. As a Svartalfar recon unit he could also Kidnap great people (`allow_ai` off).
 
-**Playing it well.** An assassin of rival stacks' weakest units and of lone workers and settlers, at war or, disguised, at peace. Before attacking a stack, cast Mirror: the copy attacks first and wounds the defender, then Alazkan finishes it. Keep him out of cities, where his -50% is crippling.
+**Playing it well.** An assassin of rival stacks' casters and of lone workers and settlers, at war or, disguised, at peace. Before attacking a stack, cast Mirror: the copy attacks first and wounds the defender, then Alazkan finishes it. Keep him out of cities, where his -50% is crippling.
 
 **AI: Partial.** The hero step trains him (`production::best_unit`, role Hero) and research gets 1500 for Poisons (`civs::unique_unit_tech_value`); he then fights as an army unit. As the head of a group he may attack other civilizations' units next to him even at peace (the rules count every other team as hostile to a hidden-nationality unit, and `military::best_adjacent` asks them), but nothing plans such raids. At the end of every turn he casts Mirror by FfH's weight of 50 when he can (`casting::ffh_value`: `magic.rs` sees no effect in it), so a copy stands in his stack through the enemies' turn and vanishes before it could attack; it is never cast before an attack, where it would help (`magic::cast_phases` values it at 0). On a turn Mirror cannot be cast he declares his nationality (FfH's weight of 50 less the small value of the lost promotion).
 
@@ -1580,7 +1580,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Put him in a melee squad as a fighter with an Enchanted Blade. Pair him with siege engines or golems and repair them between assaults.
 
-**AI: Valued.** The hero step trains him and he fights as an army unit. Enchanted Blade, Wonder only, is worth 0 to the AI; Keen Edge is never cast. Repair is never cast: it is an ability `magic.rs` does not model and FfH's terms give it 0 (`casting::ffh_value`).
+**AI: Valued.** The hero step trains him and he fights as an army unit. Enchanted Blade, Wonder only, is worth 0 to the AI; the rules cast Keen Edge (innate) with no AI decision. Repair is never cast: it is an ability `magic.rs` does not model and FfH's terms give it 0 (`casting::ffh_value`).
 
 ### Barnaxus (`UNIT_BARNAXUS`)
 *Hero (golem), tier 2 · 180 hammers · HP 90, attack 50, defense 50, 1 move · Construction · Luchuirp · world unit · Golem, Pieces of Barnaxus free*
@@ -1630,7 +1630,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Chalid Astrakein (`UNIT_CHALID`)
 *Hero (disciple), tier 3 · 300 hammers · HP 35, attack 70, defense 35, 2 moves · Religious Law, the Empyrean as state religion · every civilization · world unit; leaves a civilization without the religion · Channeling I-III, Divine, Hero, Law I, Sentry, Sun I free; +2 Sun affinity, +1 Overcouncil vote*
 
-**What it does.** The Empyrean's prophet, with the first rank of Sun and Law: Pillar of Fire (his own: 50 fire damage, to at most 75%, on every unit of the plot within 2 that holds the most enemies and no one else), Crown of Brilliance (a battle spell since 2026-11-06, which he casts in no battle (a unit casts battle spells, charms and hexes only with magic above 0, `engage_rows_of`, and his sheet's magic is 0); nor Sun I's Flare or Law I's Hold the Line), Revelation (unmasks hidden and illusory enemies within 3), Loyalty (Law I: our units in his stack cannot be captured) and Scorch (Sun I: a plains plot to desert or a snow plot to tundra; an AI only scorches others' plains and its own snow). His career is a disciple's, so he learns no further spheres: Sun and Law stay at the first rank for all his Channeling III.
+**What it does.** The Empyrean's prophet, with the first rank of Sun and Law: Pillar of Fire (his own: 50 fire damage, to at most 75%, on every unit of the plot within 2 that holds the most enemies and no one else), Flare (Sun I: with no SPELL rows, he casts it once as his innate spell as the battle opens, at 15% of his attack as magic: docs/ENGAGEMENTS.md, "Battle spells"; so he never casts Crown of Brilliance or Law I's Hold the Line), Revelation (unmasks hidden and illusory enemies within 3), Loyalty (Law I: our units in his stack cannot be captured) and Scorch (Sun I: a plains plot to desert or a snow plot to tundra; an AI only scorches others' plains and its own snow). His career is a disciple's, so he learns no further spheres: Sun and Law stay at the first rank for all his Channeling III.
 
 **Playing it well.** A siege caster that fights: pillar the strongest stack in front of the army each turn, reveal assassins and illusions. His Overcouncil vote matters in a diplomatic game.
 
@@ -1756,7 +1756,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Loki (`UNIT_LOKI`)
 *Hero, tier 1 · 180 hammers · HP 60, attack 20, defense 20, 2 moves, defends only, 100% defensive withdrawal · no tech · Balseraphs · world unit · Channeling I-II, Chaos I, Magic Immune, Mind I free*
 
-**What it does.** The Balseraph trickster: he enters rival territory, investigates cities, cannot attack, and escapes from almost any fight (he withdraws when attacked while an open plot remains, so he must be surrounded to die). His spells: Disrupt (in another team's city: two turns of hurry anger and 0-2 of its owner's culture there lost; a city left with none becomes his owner's without war, its owner's attitude -4; a stronghold never flips), Entertain (in a city: two turns of extra happiness, and in a foreign city he takes population / 2 + 1 gold from its owner), Create Puppet (a bound battle summon: an attack-20 puppet that copies his promotions and stands beside him in his battles) and Inspiration; Dance of Blades is Wonder only since 2026-12-08.
+**What it does.** The Balseraph trickster: he enters rival territory, cannot attack, and escapes from almost any fight (he withdraws when attacked while an open plot remains, so he must be surrounded to die). His spells: Disrupt (in another team's city: two turns of hurry anger and 0-2 of its owner's culture there lost; a city left with none becomes his owner's without war, its owner's attitude -4; a stronghold never flips), Entertain (in a city: two turns of extra happiness, and in a foreign city he takes population / 2 + 1 gold from its owner), Create Puppet (a bound battle summon: an attack-20 puppet that copies his promotions and stands beside him in his battles) and Inspiration; Dance of Blades is Wonder only since 2026-12-08.
 
 **Playing it well.** Walk him into a neighbour's new or low-culture border city at peace and Disrupt every turn until it flips: cities for free, without a war. Entertain in rivals' big cities for gold. Keep him out of encirclement.
 
@@ -1909,9 +1909,9 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### The War Machine (`UNIT_WAR_MACHINE`)
 *Hero (mounted), tier 4 · 240 hammers · HP 75, attack 209, defense 152, 3 moves, 25% withdrawal · Engineering, Bowyers and a Siege Workshop in the city · Doviello · world unit · Hero free*
 
-**What it does.** The Doviello's siege beast: attack 209, defense 152, 3 moves, withdrawal, +50% against mounted units, no defensive bonuses. It has the Hero promotion but an attacker's default AI.
+**What it does.** The Doviello's siege beast: attack 209, defense 152, 3 moves, withdrawal, +50% against mounted units, no defensive bonuses. It has the Hero promotion but an attacker's default AI. Each tile it enters loses its feature (forest, jungle), on the Doviello's own land too, and its improvement on the land of an enemy at war (not in a raid war; never a permanent improvement).
 
-**Playing it well.** A mid-game battering ram that outclasses everything of its time: build a Siege Workshop for it as soon as its techs come and lead every Doviello offensive with it.
+**Playing it well.** A mid-game battering ram that outclasses everything of its time: build a Siege Workshop for it as soon as its techs come and lead every Doviello offensive with it. Keep it off your own forests.
 
 **AI: Valued.** The Hero promotion makes it a hero for production (`production::is_hero`; as an ordinary attacker it never won on cost), so the hero step trains it, but only in a city that already has a Siege Workshop: `production::enabler_building` does not build buildings for heroes, so the workshop comes from `campaign::siege_building` (for siege engines, in the most productive city, when an operation wants them). Research heads for its techs and the workshop's as the Doviello's own content (`civs::own::own_tech`). It fights as an army unit (`UNITAI_HERO`).
 
@@ -2607,7 +2607,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Angel of Death (`UNIT_ANGEL_OF_DEATH`)
 *Recon, tier 4 · upgrade only (min level 4, Guilds), national limit 4 · HP 30, attack 96 +30 holy, defense 36, 2 moves, 1 first strike, immune to first strikes · Invisible, Marksman, Vile Touch · Mercurians*
 
-**What it does.** An invisible raider: other teams cannot see it, it has Marksman (+10 accuracy, +20 crit in a battle; FFH2's attack on a stack's weakest unit does not act in formation battles), withers what it fights (Vile Touch: Withered, -10% attack and defense, half experience, slower healing), and every win against a unit in a city costs that city a citizen (`spells_a.rs::post_combat_reduce_population`). It can investigate rival cities and move in rival territory without open borders.
+**What it does.** An invisible raider: other teams cannot see it, it has Marksman (+10 accuracy, +20 crit in a battle; FFH2's attack on a stack's weakest unit does not act in formation battles), withers what it fights (Vile Touch: Withered, -10% attack and defense, half experience, slower healing), and every win against a unit in a city costs that city a citizen (`spells_a.rs::post_combat_reduce_population`). It can move in rival territory without open borders.
 
 **Playing it well.** Use it to pick off workers, lone defenders and wounded units deep in enemy land, and to shrink cities before a siege: each win over a defender costs the city a citizen. It is fragile on defense (36, 30 HP), so end turns out of reach or inside stacks.
 
@@ -2625,7 +2625,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Ars Moriendi (`UNIT_ARS`)
 *Mounted, tier 4 · not trainable, world unit · HP 50, attack 143 +110 death +50 unholy, defense 104, 3 moves · Demon, Fear, Flying, Magic Immune, Vile Touch, Staff of Souls · Call of the Grave · the third Horseman (barbarian, Armageddon counter 70)*
 
-**What it does.** When the Armageddon counter reaches 70, Ars Moriendi appears for the barbarians on an empty land plot of a large area, preferably barbarian land (`random_events_a.rs::do_armageddon_ars`, `custom.rs::cf_add_unit`). Every win over a living unit raises a Wraith beside it, cities it takes are razed (`auto_raze`), it ignores spells (Magic Immune), causes Fear, flies over water, and carries the Staff of Souls, which it drops when killed. Call of the Grave deals 40% death damage to every enemy unit within 2 plots, heals damaged undead and turns graveyards into three Wraiths each.
+**What it does.** When the Armageddon counter reaches 70, Ars Moriendi appears for the barbarians on an empty land plot of a large area, preferably barbarian land (`random_events_a.rs::do_armageddon_ars`, `custom.rs::cf_add_unit`). Every win over a living unit raises a Wraith beside it, cities it takes are razed and each tile it enters loses its feature and, on the land of a civilization at war with the barbarians, its improvement unless permanent (all `auto_raze`), it ignores spells (Magic Immune), causes Fear, flies over water, and carries the Staff of Souls, which it drops when killed. Call of the Grave deals 40% death damage to every enemy unit within 2 plots, heals damaged undead and turns graveyards into three Wraiths each.
 
 **Playing it well.** Death damage is wasted on undead and demons, so meet it with Undead, Demon or death-resistant units, in a city or on a hill; kill it with several strong attackers in one turn, since every win it gets adds a Wraith. Advance onto its plot to take the Staff of Souls.
 
@@ -2670,7 +2670,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Buboes (`UNIT_BUBOES`)
 *Mounted, tier 4 · not trainable, world unit · HP 50, attack 275 +20 unholy, defense 200, 3 moves · Blitz, Demon, Fear, Flying, Magic Immune, War · Rage · the second Horseman (barbarian, Armageddon counter 50)*
 
-**What it does.** The Horseman of war: appears for the barbarians at counter 50 (`random_events_a.rs::do_armageddon_buboes`), attacks several times a turn (Blitz), flies, causes Fear, ignores spells, razes the cities it takes, and carries War (+30 unholy, +1 to the counter for each fight), which it drops when killed. Rage puts Burning Blood (+20% attack, defense and magic defense, +1 move, Blitz, but a 20% chance to betray) on the living units within one plot that fail to resist; the spell does not spare its own side.
+**What it does.** The Horseman of war: appears for the barbarians at counter 50 (`random_events_a.rs::do_armageddon_buboes`), attacks several times a turn (Blitz), flies, causes Fear, ignores spells, razes the cities it takes and strips the tiles it enters (`auto_raze`, see Ars Moriendi), and carries War (+30 unholy, +1 to the counter for each fight), which it drops when killed. Rage puts Burning Blood (+20% attack, defense and magic defense, +1 move, Blitz, but a 20% chance to betray) on the living units within one plot that fail to resist; the spell does not spare its own side.
 
 **Playing it well.** Its attack of 275 +20 unholy beats nearly everything at that stage; defend in cities with walls and many units, and attack it only with a large stack in one turn. Leaving it alive costs a city a turn.
 
@@ -2974,13 +2974,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Incidental.** An Angel's upgrade, chosen only when the Repentant Angel and Ophanim are not available (attack rating 170, the third; `units::upkeep`). It keeps the Angel's `UNITAI_ATTACK`, so it is an army unit, not a siege engine: `campaign::strike` uses its collateral only as any attacker's.
 
 ### Shade (`UNIT_SHADE`)
-*Tier 4 · not trainable, national limit 4 · HP 60, attack 20, defense 20, 1 move · joins a city as a Great Artist, Engineer, Merchant or Scientist · Sidar, from Wane*
+*Tier 4 · not trainable, national limit 4 · HP 60, attack 20, defense 20, 1 move · joins a city as a Great Bard, Engineer, Merchant or Sage · Sidar, from Wane*
 
-**What it does.** A retired hero: a Sidar unit of level 6 or more can cast Wane (`SPELL_WANE`) to become a Shade (at most four), which then joins a city as a free great specialist of one of four kinds.
+**What it does.** A retired hero: a Sidar unit of level 5 or more can cast Wane (`SPELL_WANE`) to become a Shade (at most four), which then joins a city as a free great specialist of one of four kinds.
 
-**Playing it well.** Retire high-level units that have outlived their war (a level-6 axeman in a late game) into super specialists in your best cities; guard those cities, since the specialists are lost with them.
+**Playing it well.** Retire high-level units that have outlived their war (a level-5 axeman in a late game) into super specialists in your best cities; guard those cities, since the specialists are lost with them.
 
-**AI: Unused.** Wane is `allow_ai` off (docs/AI_ONLY_RULES.md, D), so no AI makes a Shade. One an AI held would not join a city either: it would keep its caster's AI type (`unit_convert`), not a great-person one, so it would be an army unit (attack 20, `units::role_of`).
+**AI: Directed.** `civs/sidar.rs::wane` retires one level 5+ unit a turn, only with no war on or prepared, in one of its cities whose garrison can spare it, and gives the Shade `UNITAI_SCIENTIST`, so it is played as a great person (`units::role_of`).
 
 ### Son of the Inferno (`UNIT_SON_OF_THE_INFERNO`)
 *Arcane, tier 4 · not trainable · HP 35, attack 50 +30 fire, defense 25, 1 move · Channeling I-III, Fire I-III, Loyalty · Fireball, Summon Fire Elemental · barbarian, from the Dragon's Hoard after Sorcery*
@@ -3003,7 +3003,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Stephanos (`UNIT_STEPHANOS`)
 *Mounted, tier 4 · not trainable, world unit · HP 50, attack 209 +50 unholy, defense 152, 3 moves · Command I-III, Crown of Command, Demon, Fear, Flying, Magic Immune · the first Horseman (barbarian, Armageddon counter 40)*
 
-**What it does.** The Horseman of conquest: appears for the barbarians at counter 40 (`random_events_a.rs::do_armageddon_stephanos`), flies, causes Fear, ignores spells, razes the cities it takes, and makes four separate capture rolls on every win (Command I 10%, Command II and III 20% each, the Crown of Command 30%), so most units it defeats join the barbarians. It drops the Crown of Command when killed.
+**What it does.** The Horseman of conquest: appears for the barbarians at counter 40 (`random_events_a.rs::do_armageddon_stephanos`), flies, causes Fear, ignores spells, razes the cities it takes and strips the tiles it enters (`auto_raze`, see Ars Moriendi), and makes four separate capture rolls on every win (Command I 10%, Command II and III 20% each, the Crown of Command 30%), so most units it defeats join the barbarians. It drops the Crown of Command when killed.
 
 **Playing it well.** Do not feed it units one by one: every loss can become a barbarian unit. Kill it with a few strong attackers in one turn and take the Crown.
 
@@ -3075,7 +3075,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Yersinia (`UNIT_YERSINIA`)
 *Mounted, tier 4 · not trainable, world unit · HP 50, attack 165 +70 poison +50 unholy, defense 120, 3 moves · Athame, Cannibalize, Demon, Fear, Flying, Magic Immune, Plague Carrier · the fourth Horseman (barbarian, Armageddon counter 60)*
 
-**What it does.** The Horseman of pestilence: appears for the barbarians at counter 60 (`random_events_a.rs::do_armageddon_yersinia`), plagues what she fights (twice over, with Plague Carrier and the Athame), heals on wins (Cannibalize), flies, causes Fear, ignores spells and razes the cities she takes. She drops the Athame when killed.
+**What it does.** The Horseman of pestilence: appears for the barbarians at counter 60 (`random_events_a.rs::do_armageddon_yersinia`), plagues what she fights (twice over, with Plague Carrier and the Athame), heals on wins (Cannibalize), flies, causes Fear, ignores spells, razes the cities she takes and strips the tiles she enters (`auto_raze`, see Ars Moriendi). She drops the Athame when killed.
 
 **Playing it well.** Poison-immune defenders (undead, demons, elementals, golems) ignore her 70 poison, a quarter of her attack; meet her with them and keep healers (priests, Cure Disease) near the front for the plague.
 

@@ -35,22 +35,22 @@ impl CivPlay for Kuriotates {
 
     fn site_value(&self, g: &Game, p: PlayerId, q: PlotIdx, value: i32) -> i32 {
         let pl = &g.players[p];
-        let full = pl.cities.len() as i32 - g.player_get_num_settlements(p);
+        let full = g.player_full_cities(p, None);
         if pl.max_cities <= 0 || full < pl.max_cities {
             return value;
         }
         // A full city's radius (3) plus a settlement's (1): closer, they share plots.
         let (x, y) = g.map.xy(q);
-        if pl.cities.iter().any(|&c| !g.cities[c].settlement && g.plot_distance(x, y, g.cities[c].x, g.cities[c].y) <= 4) {
+        if pl.cities.iter().any(|&c| !g.cities[c].settlement && !g.cities[c].outpost && g.plot_distance(x, y, g.cities[c].x, g.cities[c].y) <= 4) {
             return 0;
         }
         value
     }
 }
 
-/// Below the limit of full cities while settlements make up the rest (a full city was lost): the
-/// next city founded is a full one (`CvCity::init` counts full cities), but the generic settler
-/// step counts settlements too and stops. One settler at a time from a city of size 4+ (or at
+/// Below the limit of full cities while settlements and outposts make up the rest (a full city was
+/// lost): the next city founded is a full one (`player_new_city_is_settlement` counts full
+/// cities), but the generic settler step counts every city and stops. One settler at a time from a city of size 4+ (or at
 /// its happy cap) with a site on its landmass.
 fn full_city_settler(ai: &Ai, g: &Game, c: CityId, threat: i32) -> Option<Choice> {
     let p = g.cities[c].owner;
@@ -58,9 +58,8 @@ fn full_city_settler(ai: &Ai, g: &Game, c: CityId, threat: i32) -> Option<Choice
     if pl.max_cities <= 0 || threat > 0 || g.cities[c].settlement || g.city_is_occupation(c) {
         return None;
     }
-    let settlements = g.player_get_num_settlements(p);
-    let full = pl.cities.len() as i32 - settlements;
-    if settlements == 0 || full >= pl.max_cities || count_ai(g, p, UnitAIType::UNITAI_SETTLE) > 0 {
+    let full = g.player_full_cities(p, None);
+    if pl.cities.len() as i32 == full || full >= pl.max_cities || count_ai(g, p, UnitAIType::UNITAI_SETTLE) > 0 {
         return None;
     }
     if crate::production::financial_trouble(g, p) && crate::economy::spend_pct(g, p) < 20 {
@@ -90,7 +89,7 @@ fn settlement_settler(ai: &Ai, g: &Game, c: CityId, threat: i32) -> Option<Choic
     if pl.max_cities <= 0 || threat > 0 || g.cities[c].settlement || g.city_is_occupation(c) {
         return None;
     }
-    let full = pl.cities.len() as i32 - g.player_get_num_settlements(p);
+    let full = g.player_full_cities(p, None);
     if full < pl.max_cities || count_ai(g, p, UnitAIType::UNITAI_SETTLE) > 0 {
         return None;
     }
@@ -115,4 +114,29 @@ fn settlement_settler(ai: &Ai, g: &Game, c: CityId, threat: i32) -> Option<Choic
         return None;
     }
     Some(Choice::Train(u, UnitAIType::UNITAI_SETTLE))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An outpost fills no place of the city limit: with one full city of two, a site near it is
+    /// the next full city's; at the limit it is a settlement's, too close to a full city.
+    #[test]
+    fn an_outpost_is_no_full_city() {
+        let mut g = crate::testkit::one_landmass_game_with(37, &["CIVILIZATION_KURIOTATES"]);
+        let p = PlayerId(0);
+        g.player_init_city(p, 4, 5, true, true);
+        let other = g.player_init_city(p, 14, 5, true, true);
+        g.players[p].max_cities = 2;
+        let site = |g: &Game, x: i32| Kuriotates.site_value(g, p, g.map.plot_xy(x, 5).unwrap(), 500);
+        g.cities[other].outpost = true;
+        assert_eq!(site(&g, 7), 500, "a full city's site");
+        g.cities[other].outpost = false;
+        assert_eq!(site(&g, 7), 0, "a settlement's");
+        // Full with one city and an outpost: only the full city keeps settlements at a distance.
+        g.players[p].max_cities = 1;
+        g.cities[other].outpost = true;
+        assert_eq!((site(&g, 7), site(&g, 12)), (0, 500));
+    }
 }

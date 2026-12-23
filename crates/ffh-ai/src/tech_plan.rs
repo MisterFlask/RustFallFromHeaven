@@ -283,7 +283,7 @@ fn early_religion_tech(g: &Game, p: PlayerId, n: &Names) -> Option<TechType> {
         return None;
     }
     let d = g.d;
-    let unfounded = |t: TechType| d.religions.keys().any(|r| d.religions[r].tech_prereq == Some(t) && g.religion_game_turn_founded[r] == -1);
+    let unfounded = |t: TechType| d.religions.keys().any(|r| d.religions[r].tech_prereq == Some(t) && g.religion_can_be_founded(r));
     religion_preferences(g, p, n).into_iter().find(|&t| unfounded(t) && g.player_can_ever_research(p, t))
 }
 

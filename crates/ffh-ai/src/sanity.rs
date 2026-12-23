@@ -12,7 +12,7 @@
 //! - `P5`: more of what an entity needs (hammers, commerce, resources, citizens, a religion)
 //!   never lowers its value.
 //! - `USE`: an effect that can be used is worth something: a civic with unlimited specialists in
-//!   a hungry-looking city of a civilization that ignores food.
+//!   a big city of a civilization that ignores food.
 //! - `KEYS`: every key of the tables is classified in [`KEYS`], so a new effect is not skipped.
 //!
 //! Each finding is a line `property table entity field`; the known ones are in `sanity_allow.txt`
@@ -56,9 +56,9 @@ enum Kind {
 /// are strength, moves and the like.)
 const KEYS: &[(&str, Kind, &str)] = &[
     ("civics", Good, "ai_weight attitude_share_mod building_happiness_changes capital_commerce_modifiers capital_yield_modifiers coastal_trade_routes commerce_modifiers enslavement_chance extra_health feature_happiness_changes free_experience free_specialist free_units_population_percent great_people_rate_modifier happy_per_military_unit improvement_yield_changes largest_city_happiness max_conscript military_production_modifier soldier_support_per_city specialist_extra_commerces state_religion_free_experience state_religion_great_people_rate_modifier state_religion_happiness state_religion_unit_production_modifier trade_routes worker_speed_modifier commissions hurrys no_war_weariness shared_training specialist_valids"),
-    ("civics", Bad, "civic_percent_anger distance_maintenance_modifier num_cities_maintenance_modifier unit_combat_cost_modifiers unit_cost_modifier war_weariness_modifier no_foreign_trade"),
+    ("civics", Bad, "distance_maintenance_modifier num_cities_maintenance_modifier unit_combat_cost_modifiers unit_cost_modifier war_weariness_modifier no_foreign_trade"),
     ("civics", Fixed, "unit_rush_gold"),
-    ("civics", Other, "food_consumption_per_population governed military_food_production no_diplomacy_with_enemies no_non_state_religion_spread state_religion"),
+    ("civics", Other, "civic_percent_anger food_consumption_per_population governed military_food_production no_diplomacy_with_enemies no_non_state_religion_spread state_religion"),
     ("civics", Keep, "anarchy_length block_alignment button civic_option_type civilopedia description hidden prereq_civilization prereq_religion prereq_war strategy tech_prereq type upkeep we_love_the_king"),
     ("buildings", Good, "ai_weight airlift all_city_defense apply_free_promotion_on_move area_happiness area_health blocks_enemy_ships bombard_defense bonus_happiness_changes bonus_health_changes bonus_yield_modifiers border_stops_enemies coastal_trade_routes commerce_changes commerce_happinesses commerce_modifiers conquest_keeps_all defender_defense defense domain_free_experiences domain_production_modifiers doom_sight extra_free_promotion food_kept free_bonus free_bonus2 free_bonus3 free_bonus_choices free_building free_mana_spheres free_promotion free_promotion_choices free_promotion_pick free_specialist_counts free_techs free_unit_classes global_counter_commerces global_experience global_happiness global_health global_population_change global_religion_commerce global_resist_modify global_sea_plot_yield_changes golden_age great_people_rate_change great_people_rate_modifier guard_muster_change guard_ranged_resist guard_unit happiness heal_rate_change health hide_units hold_melee_passes last_stand_damage military_production_modifier naval_capture_percent never_lost_damage no_civic_anger no_unhappiness no_unhealthy_population num_free_bonuses obsolete_safe_commerce_changes plot_radius pre_battle_damage rebirth_promotion rebirth_range religion_changes remove_promotion resist_magic reveals_sites sea_plot_yield_changes see_invisible specialist_commerce_changes specialist_counts specialist_extra_commerces specialist_yield_changes state_religion_commerces trade_route_modifier trade_routes unhappy_production unit_combat_free_experiences worker_speed_modifier yield_changes yield_modifiers"),
     ("buildings", Bad, "global_resist_enemy_modify global_war_weariness_modifier legion_cost_percent maintenance_modifier war_weariness_modifier"),
@@ -349,8 +349,8 @@ fn situation(setup: &Setup) -> Sit {
         let q = at(&g, x, y);
         g.plot_set_improvement_type(q, d.ty::<ImprovementType>(improvement));
     }
-    // A civilization that ignores food: early, one citizen, whose food is not short even on paper
-    // (else more food changes nothing and `P4` could not show); late, no specialist slots, so that
+    // A civilization that ignores food: early, one citizen, whose first growth more food would
+    // bring soonest if it counted (`P4`); late, no specialist slots, so that
     // no specialist is allowed but by a civic (`USE`).
     let no_eater = g.players[US].ignore_food;
     let buildings: &[&str] = if no_eater { &["BUILDING_MONUMENT"] } else { &["BUILDING_MONUMENT", "BUILDING_ELDER_COUNCIL", "BUILDING_MARKET"] };
@@ -467,8 +467,9 @@ fn no_state_religion(s: &Sit) -> bool {
     s.g.player_get_state_religion(US).is_none()
 }
 
-/// A big city whose food is short on paper only: its civilization ignores food.
-fn hungry_on_paper(s: &Sit) -> bool {
+/// A big city that makes less food than its citizens would eat if its civilization did not ignore
+/// food.
+fn big_no_eater(s: &Sit) -> bool {
     ignores_food(s) && s.late
 }
 
@@ -824,7 +825,7 @@ fn useless_probes(rows: &Rows) -> Vec<Probe> {
 fn use_probes(rows: &Rows) -> Vec<Probe> {
     let field = "specialist_valids";
     let civics = rows["civics"].iter().enumerate().filter(|(_, r)| r.has(field) && !r.has("free_specialist"));
-    civics.map(|(id, row)| Probe { prop: "USE", table: "civics", id, entity: row.name.clone(), field: field.to_string(), change: "taken away".to_string(), patch: Patch::remove("civics", &row.name, field), expect: Expect::Fall, when: hungry_on_paper }).collect()
+    civics.map(|(id, row)| Probe { prop: "USE", table: "civics", id, entity: row.name.clone(), field: field.to_string(), change: "taken away".to_string(), patch: Patch::remove("civics", &row.name, field), expect: Expect::Fall, when: big_no_eater }).collect()
 }
 
 /// The probes `which` in as few loads as possible: a load changes one key of an entry, and with

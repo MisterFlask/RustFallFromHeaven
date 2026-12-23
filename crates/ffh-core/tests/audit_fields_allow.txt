@@ -13,9 +13,6 @@
 
 # ---- findings ----
 
-because: script: UNTRIAGED: set on 5 units (Angel of Death, Loki, Courtesan, Shadow, Dwarven Shadow), whose help promises "Can Investigate Rival City"; the only reader in the rules is unit_is_investigate, which nothing calls (no espionage)
-UnitInfo.investigate
-
 because: UNTRIAGED: +6 / +2 attitude between members of the Overcouncil / Undercouncil; the pedia promises "a significant diplomacy bonus with other members", only the frozen benchmark reads it
 CivicInfo.attitude_share_mod
 
@@ -25,9 +22,6 @@ HandicapInfo.animal_attack_prob
 HandicapInfo.attitude_change
 HandicapInfo.no_tech_trade_modifier
 HandicapInfo.tech_trade_known_modifier
-
-because: UNTRIAGED: 14 spells say casting them can start a war; only the client reads it (its warning), and ffh-ai does not ask before it casts one. The war is each spell's own effect (its damage, or its spell function); no effect of Hastur's Razor, Rage and Spores was found that starts one, so there the warning may be wrong
-SpellInfo.causes_war
 
 because: script: UNTRIAGED: the Council of Esus and the Undercouncil are hidden, and the help says who can see them; the rules' tests for it, player_can_see_religion and player_can_see_civic, are asked by neither the client nor ffh-ai, and the client's diplomacy screen shows a rival's state religion whatever it is
 CivicInfo.hidden
@@ -102,6 +96,9 @@ CivilizationInfo.hero
 EventInfo.python_help
 ReligionInfo.adjective_key
 TraitInfo.short_description
+
+because: the "may declare war" note in the client's spell lists; the wars of a cast are worked out from its effects (unit_cast_wars, ffh-core/src/ffh/cast_war.rs), which the client's question and ffh-ai ask
+SpellInfo.causes_war
 
 because: hints for the Civ4 renderer (where a building stands in the city, whether a battle is shown, how a death looks, whether an event shows its tile)
 BuildingInfo.center_in_city
@@ -181,9 +178,7 @@ because: rolled perks are not handed out (docs/ROLLED_PERKS.md); the traits hold
 TraitInfo.house_*
 
 because: the world is made by ffh-core's own map scripts (docs/MAPGEN.md), which do not use these Civ4 numbers
-ClimateInfo.hill_range
 ClimateInfo.ice_latitude
-ClimateInfo.peak_percent
 ClimateInfo.rand_ice_latitude
 
 because: trade routes have their own income rules (docs/TRADE.md)

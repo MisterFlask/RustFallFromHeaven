@@ -182,7 +182,7 @@ fn angel_of_death_ffh_fields() {
     assert_eq!(u.damage_type_attack[DamageType::DAMAGE_FIRE], 0);
     assert_eq!(u.min_level, 4);
     assert_eq!(u.first_strikes, 1);
-    assert!(u.first_strike_immune && u.investigate && u.rival_territory);
+    assert!(u.first_strike_immune && u.rival_territory);
 }
 
 #[test]

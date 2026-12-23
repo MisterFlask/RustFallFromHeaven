@@ -36,6 +36,139 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## What unhappiness makes and ends, happiness elsewhere, slots and route origins (2026-12-23; the entity audit)
+
+**What for.** Effects the rules have and the AI's values left out or paid flat (found by reading the
+code, not counted in games):
+- the hammer for each unhappiness (Governor's Manor, Pillar of Chains), the end of all unhappiness
+  (Tower of Complacency, Unyielding Order), and the anger rivals under Republic cause us, which our
+  own Republic or the Pillar ends, were worth nothing;
+- happiness in the owner's other cities was 30 or 50 a city, also where no one can be unhappy or on
+  another landmass, and health there was worth nothing;
+- a specialist slot counted also where a civic makes the specialist unlimited;
+- one more route origin (Inn, Tavern, Lighthouse) counted as one more route, though the number of
+  routes is the player's.
+
+**What changed.** `generic_building_value` reads `unhappy_production`, `no_unhappiness`
+(`valuation::no_unhappiness_points`) and `no_civic_anger`, and values happiness and health elsewhere
+city by city with `happiness_points` and `health_points`. `empire::city_value` adds the civic's anger.
+`magic::upkeep_value` values a standing Unyielding Order on a copy of the game without it: read where
+it stood, it was worth nothing, and the caster would have left. `new_slots` drops the slots a civic
+makes unlimited. `caravans::opened_routes` counts an origin only past the free ones. Research takes
+the happiness off a building or tech for cities that know no unhappiness, and the static building
+value no longer counts a route origin (36 points a building). So the techs of Inns, Taverns and
+Lighthouses are worth a little less early.
+
+**Left:** the end of a city's resistance and hurry anger by Unyielding Order, war weariness, and the
+hammers other cities' Manors lose when the Pillar ends civic anger.
+
+**Checked by** `no_unhappiness_is_worth_the_angry_citizens_and_the_growth_past_the_cap`
+(valuation.rs), `hammers_from_unhappiness_count`, `the_end_of_unhappiness_counts`,
+`the_end_of_civic_anger_counts`, `happiness_and_health_elsewhere_count_by_the_cities_there`,
+`slots_of_an_unlimited_specialist_count_for_nothing` (production.rs),
+`republic_is_worth_the_anger_it_ends` (empire.rs),
+`a_route_origin_is_worth_a_route_only_past_the_free_origins` (caravans.rs),
+`a_standing_unyielding_order_is_worth_what_it_saves` (magic.rs) and
+`happiness_is_no_reason_for_a_tech_where_no_city_knows_unhappiness` (research.rs). No win rate was
+measured.
+
+## No war by accident, no healing where nothing heals, no race for a removed religion (2026-12-23; the entity audit)
+
+**What for.** Three things the rules know and the AI did not ask (found by reading the code, not
+counted in games):
+- **Casts that start a war.** Wonder and Steal are not modelled by `magic.rs` and were cast for
+  FfH's flat weight (300, 50) at peace, though each can start a total war. And when `magic.rs`
+  refused a Snowfall or Ring of Flames for hurting a neutral, the fallback `casting::ffh_value` took
+  off only 1000 for him, so three enemies in reach outweighed the war.
+- **Automatons** heal only in a city with a Forge. A marching stack of hurt ones walked to the
+  nearest city, could not heal, marched out and turned back again; the hurt ones of a mixed stack
+  were split off there to wait for nothing. Any other place where nothing heals did the same (a
+  besieged city, a Blizzard, open land in the Long Night).
+- **Removed religions.** With the Empyrean or the Council of Esus off, Honor and Deception stay
+  researchable and kept the 1500 (2700 for a favourite) for founding it, all game.
+
+**What changed.** The rules say which wars a cast would start (`Game::unit_cast_wars`,
+ffh/cast_war.rs; the client's question asks it too); both end-of-turn choices refuse a spell that
+could start one with a team we have no war plan against. Such a caster's Wonder is no reserve
+against its casts before a strike either. `ffh_value` rules out damage to a neutral, as
+`magic::reached_value` does. `military::heal` asks `unit_heal_rate` of each hurt unit, where it
+stands and where it would go. The value of founding asks `religion_can_be_founded`.
+
+**Checked by** `damage_that_reaches_a_neutral_is_never_cast` and
+`a_cast_that_risks_an_unplanned_war_is_left_alone` (casting.rs),
+`hurt_automatons_go_to_heal_only_where_they_heal` (military.rs),
+`a_removed_religion_is_no_reason_for_its_tech` (research.rs) and the tests of `cast_war.rs`. No win
+rate was measured.
+
+## A Tolerant leader plans for its captured cities; foreign lines upgrade; the Kuriotates' next city (2026-12-23; the entity audit)
+
+**What for.** A Tolerant leader's captured city builds and trains as its founder's civilization
+does. Production asked the city; every look-ahead asked the owner's own table of units and
+buildings, so the AI never researched toward a captured Calabim city's Vampires, never built it a
+Governor's Manor for them, and an elven city that made the most hammers kept the whole empire from
+a Siege Workshop.
+
+**What changed.**
+- One helper of the rules, `Game::player_offers_unit`: the owner's unit for the class, or one a
+  city of its offers (heroes the owner's only). Research asks it (soldiers, siege, transports, the
+  first mage, specialists), and a recruit counts only from a city that offers it. A Gilded Legion's
+  city counts by it too, whoever leads.
+- `enabler_building`, `siege_building`, `caster_building` and `casters_up_to` ask the city's
+  civilization; cities that can never have the building do not compete for it. `escape_tech` adds
+  up a class's versions, `mana::buildings_value` and `code_effects::share` ask each city.
+- `units::upkeep` upgrades a unit of another civilization's line (a Goblin, an Ogre, a Centaur, a
+  Vampire) along that line, as the rules require; it asked for the owner's unit and was refused.
+- The Kuriotates count full cities as the rules do (`player_full_cities`): with a full city lost,
+  the C++ site value and `civs/kuriotates.rs` look for a full city's site (37 plots, not 9) even
+  while settlements and outposts are held.
+
+**Left:** the value of a civic's happiness for a building class (`empire::city_value`) still looks
+for the owner's version, as the rule itself does.
+
+**Checked by** `a_captured_citys_units_count_for_a_tolerant_leader` and
+`a_captured_citys_siege_engine_is_ours` (research.rs),
+`a_captured_city_builds_its_founders_facility` (production.rs),
+`an_elven_city_does_not_block_the_siege_workshop` (campaign.rs),
+`a_captured_city_trains_its_founders_adepts` (civs/mod.rs),
+`a_foreign_lines_unit_upgrades_along_its_own_line` (units.rs), `an_outpost_is_no_full_city`
+(civs/kuriotates.rs), `num_city_plots_kuriotates` (found_value.rs) and
+`crates/ffh-core/tests/tolerant.rs`. No win rate was measured.
+
+## Civilizations that ignore food pay nothing for food or health (2026-12-23; the entity audit)
+
+**What for.** The cities of the Infernals and the Necropolis (`ignore_food`) eat nothing, their plots
+give no food, and health is only food eaten. The first case, unlimited specialists, is the entry
+below; reading every AI function that uses food or health found the rest (by reading the code, not
+counted in games). The food difference of such a city read as a shortage, so its settlers waited for
+a growth that never comes, while health, food from events, terraforming, the Granary's and
+Agriculture's tech value, health resources, and sites were priced as for anyone.
+
+**What changed.**
+- The rules' `city_food_difference` is 0 for such a city (the client showed it starving).
+- `valuation::growth_times` has no growth, so food, food kept and a citizen to come are worth 0;
+  `health_points` is 0; `eaten_weights` takes food out of a table of yield weights. The civics not
+  derived, `builds_value`, `terrain_value`, `terraform_value` and `events::value` use it. That a sick
+  city never celebrates We Love the King Day is left out on purpose.
+- Research counts no farms, no health, and a building without its food, food kept and health.
+- A health resource is worth nothing to such a player, and a happiness resource only for the share
+  of its cities that know unhappiness (`player_ai_base_bonus_val`); the flat worth of connecting any
+  resource is dropped where nothing else needs it (`player_bonus_is_useless`).
+- `player_ai_found_value` scores a site by hammers and commerce for such a player: a site of bare
+  grassland is none, plains are good. Starting locations are scored as before.
+- Settlers are trained at any size; a forest's health does not keep it from the axe.
+- An event's happiness for a city is worth nothing where the city knows no unhappiness (its
+  happiness for a class of building still counts flat).
+
+**Checked by** `crates/ffh-core/tests/fallow.rs`,
+`food_and_health_are_worth_nothing_to_a_city_that_ignores_food` (valuation.rs),
+`a_player_that_ignores_food_does_not_research_for_it` (research.rs),
+`a_terrains_food_is_worth_nothing_to_a_player_that_ignores_food` (code_effects.rs),
+`terraforming_for_food_is_worth_nothing_to_a_player_that_ignores_food` (magic.rs),
+`food_health_and_happiness_count_only_where_the_city_uses_them` (events.rs),
+`a_forests_health_and_food_do_not_bind_a_player_that_ignores_food` (workers.rs),
+`a_city_that_ignores_food_does_not_wait_to_grow` (expansion.rs) and the sanity check's `P4`. No win
+rate was measured.
+
 ## Civilizations that ignore food value unlimited specialists; leftover citizens become Citizens (2026-12-23; the entity audit)
 
 **What for.** `specialist_value` (empire.rs) stopped adding specialists when a city's food would go

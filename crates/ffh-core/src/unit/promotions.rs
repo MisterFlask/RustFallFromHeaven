@@ -878,11 +878,6 @@ impl Game {
         self.d.units[self.units[u].unit_type].military_happiness
     }
 
-    /// C++ `CvUnit::isInvestigate` (CvUnit.cpp:8851-8854).
-    pub fn unit_is_investigate(&self, u: UnitId) -> bool {
-        self.d.units[self.units[u].unit_type].investigate
-    }
-
     /// C++ `CvUnit::isCounterSpy` (CvUnit.cpp:8857-8860).
     pub fn unit_is_counter_spy(&self, u: UnitId) -> bool {
         self.d.units[self.units[u].unit_type].counter_spy

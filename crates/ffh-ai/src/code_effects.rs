@@ -275,9 +275,9 @@ fn share(g: &Game, c: CityId, units: Units) -> i32 {
     let types: Vec<UnitType> = d
         .units
         .keys()
-        .filter(|&u| d.units[u].unit_class_type.is_some_and(|cl| d.civ_unit(civ, cl) == Some(u)) && type_matches(d, civ, &d.units[u], units))
+        .filter(|&u| g.player_offers_unit(p, u) && type_matches(d, civ, &d.units[u], units))
         .collect();
-    let trains = |city: CityId| types.iter().any(|&u| g.city_can_train(city, u, false, false, false, false));
+    let trains = |city: CityId| types.iter().any(|&u| g.city_offers_unit(city, u) && g.city_can_train(city, u, false, false, false, false));
     if !trains(c) {
         return share;
     }
@@ -367,7 +367,8 @@ fn open_borders_techs_value(g: &Game, p: PlayerId) -> i32 {
 
 /// The yields the land within `radius` of city `c` gains (or loses) as terrain `to`, at half
 /// weight (the city works some of it), on the generic yield weights
-/// (`valuation::BUILDING_YIELD_WEIGHTS`: food 20, production 15, commerce 7, x 10). The features
+/// (`valuation::BUILDING_YIELD_WEIGHTS`: food 20, or 0 to a player that ignores food, production
+/// 15, commerce 7, x 10). The features
 /// follow `ev_building_built`'s Temple of the Hand: forest stays, jungle becomes forest, flames,
 /// flood plains and scrub go.
 fn terrain_value(g: &Game, c: CityId, to: TerrainType, radius: i32) -> i32 {
@@ -394,7 +395,7 @@ fn terrain_value(g: &Game, c: CityId, to: TerrainType, radius: i32) -> i32 {
         }
         v
     };
-    let weight = crate::valuation::BUILDING_YIELD_WEIGHTS;
+    let weight = crate::valuation::eaten_weights(g, p, crate::valuation::BUILDING_YIELD_WEIGHTS);
     let (x, y) = (g.cities[c].x, g.cities[c].y);
     let mut v = 0;
     for xx in x - radius..=x + radius {
@@ -447,6 +448,18 @@ mod tests {
         for (b, c, u) in PLANAR_GATE_SUMMONS {
             assert!(d.ty::<BuildingType>(b).is_some() && d.ty::<UnitClassType>(c).is_some() && d.ty::<UnitType>(u).is_some(), "{b}");
         }
+    }
+
+    /// Grassland turned to snow loses only food: a loss to a city that eats, nothing to one whose
+    /// owner ignores food.
+    #[test]
+    fn a_terrains_food_is_worth_nothing_to_a_player_that_ignores_food() {
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        let c = g.player_init_city(PlayerId(0), 6, 5, true, true);
+        let snow = g.d.t::<TerrainType>("TERRAIN_SNOW");
+        assert!(terrain_value(&g, c, snow, 1) < 0);
+        g.players[PlayerId(0)].ignore_food = true;
+        assert_eq!(terrain_value(&g, c, snow, 1), 0);
     }
 
     #[test]

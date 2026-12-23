@@ -92,7 +92,7 @@ pub fn settler_choice(ai: &Ai, g: &Game, c: CityId, p: PlayerId, threat: i32, de
     if area_sites == 0 {
         // Overseas: one settler at a time, from a coastal city that has (or can build) a ship.
         let overseas = sites::overseas_sites(ai, g, p);
-        if overseas.is_empty() || settlers > 0 || !crate::naval::is_coastal_city(g, c) || pop < 3 {
+        if overseas.is_empty() || settlers > 0 || !crate::naval::is_coastal_city(g, c) || pop < 3 && !pl.ignore_food {
             return No;
         }
         if crate::naval::num_transports(g, p) == 0 && best_unit(g, c, Role::Transport).is_none() {
@@ -116,8 +116,9 @@ pub fn settler_choice(ai: &Ai, g: &Game, c: CityId, p: PlayerId, threat: i32, de
     }
     // Size: grow first while growth is cheap and happy (a settler eats the food surplus as
     // production, so a size-2 city takes 30+ turns for one, a size-4 city half that); a city at
-    // its happy cap gains nothing from growing, so it builds settlers at once.
-    let min_pop = if ctx.happy_room <= 0 { 1 } else if ctx.food_surplus >= 3 { 4 } else { 3 };
+    // its happy cap gains nothing from growing, so it builds settlers at once, and so does the city
+    // of a player that ignores food, which never grows by it.
+    let min_pop = if pl.ignore_food || ctx.happy_room <= 0 { 1 } else if ctx.food_surplus >= 3 { 4 } else { 3 };
     // An Expand probe: more settlers at a time, from smaller cities (probes.rs).
     let (max_settlers, min_pop) = crate::ext::settler_limits(g, p, (max_settlers, min_pop), area_sites);
     if settlers >= max_settlers {
@@ -426,5 +427,30 @@ pub fn settler(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
         skip(g, grp);
     } else if alive(g, grp) && g.unit_plot(u) == site && can_start(g, grp, MissionType::MISSION_FOUND, -1, -1) {
         push(g, grp, MissionType::MISSION_FOUND, -1, -1, 0, true);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A small city grows before it trains a settler; one whose owner ignores food never grows by
+    /// it, so it trains the settler now.
+    #[test]
+    fn a_city_that_ignores_food_does_not_wait_to_grow() {
+        let p = PlayerId(0);
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        // Plains: hammers, which make a site for a player that ignores food.
+        let land: Vec<PlotIdx> = g.map.plot_ids().filter(|&q| !g.plot_is_water(q)).collect();
+        for q in land {
+            g.plot_set_terrain_type(q, g.d.t("TERRAIN_PLAINS"), false);
+        }
+        g.players[p].ignore_food = true;
+        let c = g.player_init_city(p, 6, 5, true, true);
+        g.city_set_population(c, 2);
+        g.city_change_extra_happiness(c, 5);
+        assert!(g.city_happy_level(c) > g.city_unhappy_level(c, 0), "room to grow");
+        assert!(!sites::sites(&Ai::new(), &g, p).is_empty(), "a site to settle");
+        assert!(matches!(settler_choice(&Ai::new(), &g, c, p, 0, 0), SettlerPlan::Now(Choice::Train(_, UnitAIType::UNITAI_SETTLE))));
     }
 }

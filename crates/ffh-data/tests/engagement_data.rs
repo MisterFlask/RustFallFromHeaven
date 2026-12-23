@@ -518,9 +518,10 @@ fn engagement_defines() {
     assert_eq!((x.engagement_city_attacker_shot_percent, x.engagement_forest_ranged_percent), (50, 50));
     assert_eq!((x.engagement_hills_attacker_percent, x.engagement_hills_defender_ranged_percent), (75, 125));
     assert_eq!(x.engagement_auto_min_hp_percent, 50);
-    assert_eq!((x.engagement_recon_reveal_range, x.engagement_reports_kept, x.engagement_report_logs_kept), (2, 128, 32));
-    // The round model's own constants are no longer defines.
-    for gone in ["ENGAGEMENT_MAX_ROUNDS", "ENGAGEMENT_WITHDRAW_HP_PERCENT"] {
+    assert_eq!((x.engagement_reports_kept, x.engagement_report_logs_kept), (128, 32));
+    // The round model's own constants are no longer defines, nor is the range at which recon units
+    // were to reveal formations (never built).
+    for gone in ["ENGAGEMENT_MAX_ROUNDS", "ENGAGEMENT_WITHDRAW_HP_PERCENT", "ENGAGEMENT_RECON_REVEAL_RANGE"] {
         assert!(!d().define_map.map.contains_key(gone), "{gone}");
     }
 }

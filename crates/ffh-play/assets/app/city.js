@@ -18,7 +18,7 @@ import { run } from "./commands.js";
 import { YIELD_COLORS } from "./tiles.js";
 import { look, uiIcon, typeIcon, barEl, pix } from "./look.js";
 import { focusOn, isoSkin, hd2dSkin, isoIcon, queueIcon, refreshCityPanel } from "./isoui.js";
-import { plotState } from "./citywork.js";
+import { plotState, removeWords } from "./citywork.js";
 import { infoTip, moodTip, roomText } from "./infotips.js";
 import { garrisonView, waypointView } from "./armies.js";
 import { governanceView } from "./governors.js";
@@ -52,7 +52,7 @@ addHelp({
         h("li", "Its lane: over water in your range to the nearest of your cities that is not an outpost. While the lane is open the outpost's resources reach you and it trades; the Sea layer draws it."),
         h("li", `Cut (it crosses a sea an enemy holds) or no lane: the outpost is off your trade network, and the players holding that sea with ships on Patrol there share ${q("lane_raid_gold", (v) => `${v} gold`, "gold")} a turn. After ${q("lane_starve_turns", (v) => `${v} turns`, "some turns")} it starves: -1 population a turn (to 1), and it is no port.`),
         h("li", `A sea on an open lane where an enemy patrols without holding it: that enemy gains ${q("lane_raid_gold_contested", (v) => `${v} gold`, "gold")} a turn; the lane stays open.`),
-        h("li", "Far shores: on a map with landmasses no civilization starts on, Gems, Silk and Incense are moved there, with extra raw mana nodes. A resource none of your landmasses holds says so in its tooltip."),
+        h("li", "Far shores: on a map with landmasses no civilization starts on, Gems, Silk and Incense are moved there, with extra mana deposits. A resource none of your landmasses holds says so in its tooltip."),
       ),
     ];
   },
@@ -376,12 +376,19 @@ function defaultSpecialist() {
   return s >= 0 ? s : null;
 }
 
+/** What a click on a filled slot of city `c`'s specialist row `s` does (citywork.js). */
+function removeHint(c, s) {
+  const dflt = defaultSpecialist();
+  return removeWords(s, c.citizens_automated, dflt, dflt === null ? "" : dname("SpecialistType", dflt));
+}
+
 // --- citizens ----------------------------------------------------------------------------------
 
 /** The city's people, one token each, where they are: on the plots they work (the map shows the
  *  same tokens), in specialist slots, without work, or angry. A click on a plot's citizen takes
- *  them off it (they become the default specialist); on a specialist, back to the governor's
- *  choice of plot. Then the specialists by type: their slots, filled and open. */
+ *  them off it (they become the default specialist); on a specialist, makes them the default
+ *  specialist, sends a default specialist to a plot, or takes back the player's choice while the
+ *  governor picks (`removeWords`). Then the specialists by type: their slots, filled and open. */
 function citizensView(c, task) {
   const worked = c.plots.filter((p) => p.i !== 0 && p.worked);
   const people = [];
@@ -408,7 +415,7 @@ function citizensView(c, task) {
       people.push(
         h(
           "button.cperson",
-          { disabled: !s.minus, tip: infoTip("SpecialistType", s.specialist, { hint: s.minus ? "Click: back to work a plot." : null }), onclick: () => task("TASK_CHANGE_SPECIALIST", s.specialist, -1) },
+          { disabled: !s.minus, tip: infoTip("SpecialistType", s.specialist, { hint: s.minus ? `Click: ${removeHint(c, s)}.` : null }), onclick: () => task("TASK_CHANGE_SPECIALIST", s.specialist, -1) },
           token("spec", typeIcon("specialist", s.specialist, 16)),
           specialistGives(s.specialist),
         ),
@@ -459,7 +466,7 @@ function specialistGives(s, sign = 1) {
   return bits.length ? h("span.gives", bits) : null;
 }
 
-/** The specialists by type: a filled slot per specialist (click: back to a plot), an open slot per
+/** The specialists by type: a filled slot per specialist (click: `removeWords`), an open slot per
  *  free place (click: a citizen takes it), the free specialists a building gives in their own
  *  colour; the types the city cannot employ yet in one line. */
 function specialistSlots(c, task) {
@@ -475,7 +482,7 @@ function specialistSlots(c, task) {
     const name = dname("SpecialistType", s.specialist);
     const slots = [];
     for (let k = 0; k < s.free; k++) slots.push(h("span.slot.free", { tip: `A free ${name}: a building gives them, not a citizen.` }, typeIcon("specialist", s.specialist, 16)));
-    for (let k = 0; k < s.count; k++) slots.push(h("button.slot.full", { disabled: !s.minus, "aria-label": `${name}: back to a plot`, title: s.minus ? `${name}: click to send back to a plot` : name, onclick: () => task("TASK_CHANGE_SPECIALIST", s.specialist, -1) }, typeIcon("specialist", s.specialist, 16)));
+    for (let k = 0; k < s.count; k++) slots.push(h("button.slot.full", { disabled: !s.minus, "aria-label": s.minus ? `${name}: ${removeHint(c, s)}` : name, title: s.minus ? `${name}: click to ${removeHint(c, s)}` : name, onclick: () => task("TASK_CHANGE_SPECIALIST", s.specialist, -1) }, typeIcon("specialist", s.specialist, 16)));
     const open = unlimited ? 1 : Math.max(0, s.max - s.count);
     for (let k = 0; k < open; k++) slots.push(h("button.slot.open", { disabled: !s.plus, "aria-label": `Make a citizen a ${name}`, title: s.plus ? `Click: a citizen becomes a ${name}` : `No citizen to spare`, onclick: () => task("TASK_CHANGE_SPECIALIST", s.specialist, 1) }, "+"));
     rows.push(

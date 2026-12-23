@@ -6,6 +6,7 @@
 //! the stable API that ported DLL code calls.
 
 pub mod cards;
+pub mod cast_war;
 pub mod custom;
 pub mod dispatch;
 pub mod event_unmet;

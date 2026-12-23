@@ -82,11 +82,19 @@ fn cap_w(margin: i32, at_cap: i64) -> i64 {
     }
 }
 
+/// Nothing in a city that knows no unhappiness.
 fn happy_w(g: &Game, c: CityId) -> i64 {
+    if g.city_is_no_unhappiness(c) {
+        return 0;
+    }
     cap_w(g.city_happy_level(c) - g.city_unhappy_level(c, 0), 3)
 }
 
+/// Nothing where the owner ignores food: a sick citizen only eats more.
 fn health_w(g: &Game, c: CityId) -> i64 {
+    if g.players[g.cities[c].owner].ignore_food {
+        return 0;
+    }
     cap_w(g.city_good_health(c) - g.city_bad_health(c, false, 0), 2)
 }
 
@@ -126,6 +134,9 @@ fn value(g: &Game, p: PlayerId, t: &EventTriggeredData, e: EventType, depth: u32
     let unit = t.unit.filter(|&u| g.units.contains(u) && g.units[u].owner == p);
     let plot = g.map.plot_xy(t.plot_x, t.plot_y);
     let perm = permanent(g);
+    // Food and health are nothing to a player that ignores food (Fallow).
+    let eats = !g.players[p].ignore_food;
+    let yw = crate::valuation::eaten_weights(g, p, YIELD_W);
 
     // C++ refuses a war on a civ it likes or one stronger than its defence; this AI plans its
     // own wars (one at a time), so an event never starts one.
@@ -180,7 +191,7 @@ fn value(g: &Game, p: PlayerId, t: &EventTriggeredData, e: EventType, depth: u32
     };
     let mut per_turn: i64 = 0;
     for ch in &ev.building_yield_changes {
-        per_turn += has_class(ch.building_class) * ch.change as i64 * YIELD_W[ch.yield_type.0 as usize];
+        per_turn += has_class(ch.building_class) * ch.change as i64 * yw[ch.yield_type.0 as usize];
     }
     for ch in &ev.building_commerce_changes {
         per_turn += has_class(ch.building_class) * ch.change as i64 * COMMERCE_W[ch.commerce_type.0 as usize];
@@ -188,8 +199,10 @@ fn value(g: &Game, p: PlayerId, t: &EventTriggeredData, e: EventType, depth: u32
     for &(class, ch) in &ev.building_happy_changes {
         per_turn += has_class(class) * ch as i64;
     }
-    for &(class, ch) in &ev.building_health_changes {
-        per_turn += has_class(class) * ch as i64;
+    if eats {
+        for &(class, ch) in &ev.building_health_changes {
+            per_turn += has_class(class) * ch as i64;
+        }
     }
 
     // City (or empire-wide) effects.
@@ -205,17 +218,19 @@ fn value(g: &Game, p: PlayerId, t: &EventTriggeredData, e: EventType, depth: u32
             for (s, &n) in ev.free_specialist_count.iter_enumerated() {
                 if n > 0 {
                     let sp = &d.specialists[s];
-                    let yv: i64 = (0..YieldType::NUM).map(|y| sp.yield_change[y] as i64 * YIELD_W[y]).sum();
+                    let yv: i64 = (0..YieldType::NUM).map(|y| sp.yield_change[y] as i64 * yw[y]).sum();
                     let cv: i64 = (0..CommerceType::NUM).map(|k| sp.commerce_change[k] as i64 * COMMERCE_W[k]).sum();
                     per_turn += n as i64 * (yv + cv).max(1);
                 }
             }
         }
         let hw = cities_w(g, p, city, ev.city_effect, happy_w);
-        let lw = cities_w(g, p, city, ev.city_effect, health_w);
+        let lw = if eats { cities_w(g, p, city, ev.city_effect, health_w) } else { 0 };
         per_turn += ev.happy as i64 * hw + ev.health as i64 * lw;
-        v += cities * ev.food as i64;
-        v += cities * ev.food_percent as i64 / 4;
+        if eats {
+            v += cities * ev.food as i64;
+            v += cities * ev.food_percent as i64 / 4;
+        }
         v += cities * ev.population_change as i64 * 4 * YIELD_W[0] * 10;
         // A city in revolt produces nothing; hurry anger is one unhappy citizen per level for
         // HURRY_ANGER_DIVISOR turns, decaying.
@@ -229,7 +244,7 @@ fn value(g: &Game, p: PlayerId, t: &EventTriggeredData, e: EventType, depth: u32
     let bonus_val = ev.bonus.map_or(0, |b| g.player_ai_bonus_val(p, b, 0) as i64);
     if let Some(pl) = plot {
         if ev.feature_change != 0 {
-            if let Some(old) = g.map.plots[pl].feature_type {
+            if let Some(old) = g.map.plots[pl].feature_type.filter(|_| eats) {
                 let new = if ev.feature_change > 0 { ev.feature.map_or(0, |f| d.features[f].health_percent) } else { 0 };
                 v += (new - d.features[old].health_percent) as i64 * speed_pct(g) / 100;
             }
@@ -241,7 +256,7 @@ fn value(g: &Game, p: PlayerId, t: &EventTriggeredData, e: EventType, depth: u32
         for y in 0..YieldType::NUM {
             let n = ev.plot_extra_yield[y] as i64;
             if n != 0 {
-                per_turn += if worked { n * YIELD_W[y] } else { n * YIELD_W[y] / 2 };
+                per_turn += if worked { n * yw[y] } else { n * yw[y] / 2 };
             }
         }
     }
@@ -467,6 +482,24 @@ mod tests {
         let t = triggered(&g, p, "EVENTTRIGGER_CLAIRONE", None);
         let opts = [ev("EVENT_CLAIRONE_1"), ev("EVENT_CLAIRONE_2")];
         assert_eq!(choose(&g, p, &t, &opts), Some(ev("EVENT_CLAIRONE_2")), "a free Great Artist is worth some anger");
+    }
+
+    /// Food and health are worth nothing to a player that ignores food; happiness nothing in a
+    /// city without unhappiness.
+    #[test]
+    fn food_health_and_happiness_count_only_where_the_city_uses_them() {
+        let (mut g, c) = crate::valuation::tests::city_with_room(1, -1);
+        let p = g.cities[c].owner;
+        let boom = g.d.t::<EventType>("EVENT_BABY_BOOM_1");
+        let food = g.d.events[boom].food as i64;
+        let t = triggered(&g, p, "EVENTTRIGGER_WAR_GAMES", None);
+        let eats = value(&g, p, &t, boom, 0);
+        assert!(food > 0 && health_w(&g, c) > 0 && happy_w(&g, c) > 0);
+        g.players[p].ignore_food = true;
+        assert_eq!(health_w(&g, c), 0);
+        assert_eq!(value(&g, p, &t, boom, 0), eats - food * g.players[p].num_cities() as i64);
+        g.city_change_no_unhappiness_count(c, 1);
+        assert_eq!(happy_w(&g, c), 0);
     }
 
     #[test]

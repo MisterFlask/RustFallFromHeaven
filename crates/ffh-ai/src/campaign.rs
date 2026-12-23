@@ -1771,17 +1771,20 @@ pub(crate) fn candidates_war(g: &Game, p: PlayerId) -> bool {
 }
 
 /// The building that lets city `c` train our best siege engine (FfH Siege Workshop), when no
-/// city of ours can train one yet, none is building it, and `c` is our most productive city.
+/// city of ours can train one yet, none is building it, and `c` is our most productive city of
+/// those whose civilization builds workshops (the elves have none).
 pub(crate) fn siege_building(g: &Game, c: CityId) -> Option<BuildingType> {
     let p = g.cities[c].owner;
     let d = g.d;
-    let civ = g.player_get_civilization_type(p)?;
+    let civ = g.city_civilization_type(c);
     let pl = &g.players[p];
     if pl.cities.iter().any(|&o| best_unit(g, o, Role::Siege).is_some()) {
         return None;
     }
     let prod = |o: CityId| g.city_yield_rate(o, YieldType::YIELD_PRODUCTION);
-    if pl.cities.iter().any(|&o| o != c && !g.city_is_occupation(o) && (prod(o), std::cmp::Reverse(o)) > (prod(c), std::cmp::Reverse(c))) {
+    let workshop = d.ty::<BuildingClassType>("BUILDINGCLASS_SIEGE_WORKSHOP");
+    let builds_one = |o: CityId| workshop.is_none_or(|k| d.civ_building(g.city_civilization_type(o), k).is_some());
+    if pl.cities.iter().any(|&o| o != c && !g.city_is_occupation(o) && builds_one(o) && (prod(o), std::cmp::Reverse(o)) > (prod(c), std::cmp::Reverse(c))) {
         return None;
     }
     for u in d.units.keys() {
@@ -1792,8 +1795,7 @@ pub(crate) fn siege_building(g: &Game, c: CityId) -> Option<BuildingType> {
         if !(info.unit_ai_type[UnitAIType::UNITAI_ATTACK_CITY] || info.unit_ai_type[UnitAIType::UNITAI_COLLATERAL]) {
             continue;
         }
-        let Some(class) = info.unit_class_type else { continue };
-        if d.civ_unit(civ, class) != Some(u) || !g.player_can_train(p, u, false, false, false) {
+        if !g.city_offers_unit(c, u) || !g.player_offers_unit(p, u) || !g.player_can_train(p, u, false, false, false) {
             continue;
         }
         // (Every siege engine needs a Siege Workshop, `PrereqBuilding`.)
@@ -1802,7 +1804,7 @@ pub(crate) fn siege_building(g: &Game, c: CityId) -> Option<BuildingType> {
         if g.city_is_has_building_class(c, bc) || !g.city_can_construct(c, b, false, false, false) {
             continue;
         }
-        if pl.cities.iter().any(|&o| g.city_production_building(o).is_some_and(|x| x == b)) {
+        if pl.cities.iter().any(|&o| g.city_production_building(o).is_some_and(|x| d.buildings[x].building_class_type == Some(bc))) {
             return None;
         }
         return Some(b);
@@ -1967,5 +1969,19 @@ mod tests {
         crate::combat_sim::tests::set_guards(&mut g, c, "UNIT_WALL_GUARD", 0);
         assert_eq!(lone_bombard_turns(&g, cat, c), g.group_get_bombard_turns(grp, c));
         assert!(!attack_would_bombard(&g, cat, c), "no guard left: the catapult attacks");
+    }
+
+    /// The elves build no Siege Workshop: a captured elven city that makes the most hammers does
+    /// not keep a Tolerant leader's other cities from building one.
+    #[test]
+    fn an_elven_city_does_not_block_the_siege_workshop() {
+        let (mut g, home, captured) = crate::testkit::tolerant_game(34, "CIVILIZATION_LJOSALFAR");
+        let p = PlayerId(0);
+        let team = g.players[p].team;
+        g.team_set_has_tech(team, g.d.t::<TechType>("TECH_CONSTRUCTION"), true, Some(p), false, false);
+        g.city_change_base_yield_rate(captured, YieldType::YIELD_PRODUCTION, 100);
+        assert!(g.city_yield_rate(captured, YieldType::YIELD_PRODUCTION) > g.city_yield_rate(home, YieldType::YIELD_PRODUCTION));
+        assert_eq!(siege_building(&g, captured), None);
+        assert_eq!(siege_building(&g, home), g.d.ty::<BuildingType>("BUILDING_SIEGE_WORKSHOP"));
     }
 }

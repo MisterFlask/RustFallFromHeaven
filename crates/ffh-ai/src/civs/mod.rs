@@ -307,7 +307,9 @@ pub(crate) fn unique_casters(g: &Game, c: CityId, threat: i32) -> Option<Choice>
 /// [`unique_casters`] up to `target` casters (also the Arcane and Summoner leaders' corps,
 /// `traits::production`). The training city is the most productive one, or a city that already
 /// has the building the Adepts need when it makes at least two thirds as many hammers (the most
-/// productive city changes as cities grow, and each change built another Mage Guild).
+/// productive city changes as cities grow, and each change built another Mage Guild). Each city is
+/// asked by its own civilization (a Tolerant leader's captured cities train their founder's
+/// Adepts); one that has no Adept, or lacks its building and cannot have it, is left out.
 pub(crate) fn casters_up_to(g: &Game, c: CityId, threat: i32, target: i32) -> Option<Choice> {
     let d = g.d;
     let p = g.cities[c].owner;
@@ -319,16 +321,28 @@ pub(crate) fn casters_up_to(g: &Game, c: CityId, threat: i32, target: i32) -> Op
         return None;
     }
     let target = if mage_army { target.max(crate::traits::mage_army_casters(g, p)) } else { target };
-    let civ = g.player_get_civilization_type(p)?;
-    let adept = d.civ_unit(civ, d.ty::<UnitClassType>("UNITCLASS_ADEPT")?)?;
-    let needs = crate::production::unit_building(d, civ, &d.units[adept]).and_then(|b| d.buildings[b].building_class_type);
+    let class = d.ty::<UnitClassType>("UNITCLASS_ADEPT")?;
+    // City `o`'s Adept, and the building it needs and `o` lacks: `Some(None)` for one its
+    // civilization has not.
+    let adept_of = |o: CityId| -> Option<(UnitType, Option<Option<BuildingType>>)> {
+        let civ = g.city_civilization_type(o);
+        let adept = d.civ_unit(civ, class)?;
+        let info = &d.units[adept];
+        let needs = info.prereq_building.and_then(|b| d.buildings[b].building_class_type).or(info.prereq_building_class);
+        let lacks = needs.filter(|&bc| !g.city_is_has_building_class(o, bc)).map(|_| crate::production::unit_building(d, civ, info));
+        Some((adept, lacks))
+    };
     let prod = |o: CityId| g.city_yield_rate(o, YieldType::YIELD_PRODUCTION);
-    let mut best = pl.cities.iter().copied().max_by_key(|&o| (prod(o), std::cmp::Reverse(o)))?;
-    if let Some(bc) = needs {
-        let built = pl.cities.iter().copied().filter(|&o| g.city_is_has_building_class(o, bc)).max_by_key(|&o| (prod(o), std::cmp::Reverse(o)));
-        if let Some(o) = built.filter(|&o| prod(o) * 3 >= prod(best) * 2) {
-            best = o;
-        }
+    let most = |ready: bool| {
+        pl.cities
+            .iter()
+            .copied()
+            .filter(|&o| adept_of(o).is_some_and(|(_, lacks)| if ready { lacks.is_none() } else { lacks != Some(None) }))
+            .max_by_key(|&o| (prod(o), std::cmp::Reverse(o)))
+    };
+    let mut best = most(false)?;
+    if let Some(o) = most(true).filter(|&o| prod(o) * 3 >= prod(best) * 2) {
+        best = o;
     }
     if best != c {
         return None;
@@ -337,6 +351,7 @@ pub(crate) fn casters_up_to(g: &Game, c: CityId, threat: i32, target: i32) -> Op
     if casters >= target {
         return None;
     }
+    let (adept, lacks) = adept_of(c)?;
     if !g.player_can_train(p, adept, false, false, false) {
         return None;
     }
@@ -345,15 +360,12 @@ pub(crate) fn casters_up_to(g: &Game, c: CityId, threat: i32, target: i32) -> Op
     if !crate::economy::can_afford_unit(g, p, true, at_war) {
         return None;
     }
-    if let Some(b) = crate::production::unit_building(d, civ, &d.units[adept]) {
-        let bc = needs?;
-        if !g.city_is_has_building_class(c, bc) {
-            if !g.city_can_construct(c, b, false, false, false) {
-                return None;
-            }
-            crate::trace!(g, p, "{}: {} for casters", g.cities[c].name, d.buildings[b].base.type_);
-            return Some(Choice::Construct(b));
+    if let Some(b) = lacks.flatten() {
+        if !g.city_can_construct(c, b, false, false, false) {
+            return None;
         }
+        crate::trace!(g, p, "{}: {} for casters", g.cities[c].name, d.buildings[b].base.type_);
+        return Some(Choice::Construct(b));
     }
     let u = crate::production::best_unit(g, c, crate::production::Role::Mage)?;
     crate::trace!(g, p, "{}: caster {} ({} of {})", g.cities[c].name, d.units[u].base.type_, casters, target);
@@ -476,5 +488,22 @@ mod tests {
             assert!(bannor.contains(&u), "{u} in {bannor:?}");
         }
         assert!(names("CIVILIZATION_CALABIM").contains(&"UNIT_VAMPIRE"));
+    }
+
+    /// A Tolerant leader's captured city trains its founder's Adepts: the Doviello's Shamans, which
+    /// need no Mage Guild.
+    #[test]
+    fn a_captured_city_trains_its_founders_adepts() {
+        let (mut g, _, captured) = crate::testkit::tolerant_game(36, "CIVILIZATION_DOVIELLO");
+        let p = PlayerId(0);
+        let d = g.d;
+        let team = g.players[p].team;
+        g.team_set_has_tech(team, d.t::<TechType>("TECH_KNOWLEDGE_OF_THE_ETHER"), true, Some(p), false, false);
+        // The empire's most productive city, and an income that carries a unit.
+        g.city_change_base_yield_rate(captured, YieldType::YIELD_PRODUCTION, 100);
+        g.city_change_base_yield_rate(captured, YieldType::YIELD_COMMERCE, 200);
+        let shaman = d.t::<UnitType>("UNIT_SHAMAN");
+        assert!(g.city_can_train(captured, shaman, false, false, false, false));
+        assert!(matches!(casters_up_to(&g, captured, 0, 1), Some(Choice::Train(u, _)) if u == shaman));
     }
 }

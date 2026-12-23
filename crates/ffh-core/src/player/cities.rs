@@ -588,8 +588,25 @@ impl Game {
             self.city_set_culture_times100(new_city, i, culture[i], false, false);
         }
 
+        // The free buildings `city_init` gave are the owner's versions: a city of another founder
+        // that builds as its founder does (Tolerant) has its own.
+        for building in d.buildings.keys() {
+            if self.player_is_building_free(p, building) && self.cities[new_city].num_free_building[building] > 0 {
+                let version = self.city_version_of_building(new_city, building);
+                if version != building {
+                    self.city_set_num_free_building(new_city, building, 0);
+                    self.city_set_num_free_building(new_city, version, 1);
+                }
+            }
+        }
+
         let wonder_bldg = wonder.and_then(|w| crate::deck::wonder_building(d, w));
+        // Changed from FFH2 (docs/PORTING.md): a building becomes the version the city could build
+        // (C++: always the owner's), but the palace the owner's, which `player_find_new_capital`
+        // looks for.
         let our_civ = civ_of(self, p);
+        let city_civ = self.city_civilization_type(new_city);
+        let capital_class = opt_from_i32::<BuildingClassType>(d.defines.capital_buildingclass);
         for building in d.buildings.keys() {
             let mut num = 0;
 
@@ -597,7 +614,13 @@ impl Game {
                 let is_wonder_bldg = wonder_bldg == Some(building);
                 let building_class = building_class_of(d, building);
                 let new_building =
-                    if is_wonder_bldg || is_world_wonder_class(d, building_class) { Some(building) } else { d.civ_building(our_civ, building_class) };
+                    if is_wonder_bldg || is_world_wonder_class(d, building_class) {
+                        Some(building)
+                    } else if Some(building_class) == capital_class {
+                        d.civ_building(our_civ, building_class)
+                    } else {
+                        d.civ_building(city_civ, building_class).or_else(|| d.civ_building(our_civ, building_class))
+                    };
 
                 if let Some(new_building) = new_building {
                     if is_wonder_bldg {

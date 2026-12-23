@@ -111,6 +111,15 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **A Rocky climate raises hills and mountains on every map** (2026-12-23), as its help promises.
+  Fractal and Erebus (and Erebus Terra) ignored the climate's `hill_range` and `peak_percent`; only
+  The Marches had a Rocky. Other climates' maps are unchanged. The numbers: docs/MAPGEN.md.
+- **A Tolerant leader's captured city keeps its founder's buildings** (2026-12-23). A captured or
+  traded city's buildings become the versions it could build itself (its founder's under
+  Assimilation; the owner's where the founder has none, and always for the palace). FFH2 made them
+  the owner's, so the city lost its Arena for a Training Yard and could then build an Arena too.
+  Free buildings of a wonder (Guild of Hammers, Catacomb Libralus) are likewise the city's version,
+  and all go when the wonder does. An event that needs a building picks the city's version.
 - **A civilization's own content needs no late tech** (2026-12-22). AI games ended around turn
   220 (before the doom clock was slowed, below). Of the 254 civilizations that survived 47 of them, 11% knew Warhorses 20 turns before the
   end, 3% Blasting Powder, 2% Machinery and Mithril Weapons, under 1% Rage, Strength of Will and
@@ -1817,9 +1826,10 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     espionage unit missions, spy interception, counterespionage, the cities' espionage
     visibility, espionage unhappiness and espionage defense. The spy-flagged units' BtS
     actions (sabotage, destroy, steal plans) are not this option's and stay (no unit in the
-    data is a spy). Left in the data, unread by the rules: `espionage_missions.jsonc` (one
-    mission), the `ESPIONAGE_*` defines and `USE_SPIES_NO_ENTER_BORDERS`, the buildings'
-    espionage defense, the leaders' espionage weight; the events' and units' espionage points
+    data is a spy). The five units' "Can Investigate Rival City" ability (`investigate`: nothing
+    offered it), its help line and field went on 2026-12-23. Left in the data, unread by the
+    rules: `espionage_missions.jsonc` (one mission), the `ESPIONAGE_*` defines and
+    `USE_SPIES_NO_ENTER_BORDERS`, the buildings' espionage defense, the leaders' espionage weight; the events' and units' espionage points
     are still read (to refuse them).
 - **Inspiration replaces the doctrines** (2026-12-05; `player/inspiration.rs`, the `INSPIRATION_*`
   defines in `rules_defines.jsonc`, the keyword `KEYWORD_INSPIRED`). The doctrines (research paths,
@@ -2137,9 +2147,18 @@ that no player chooses):
   civ is at war with the barbarians, so every nearby rival read as a war).
 - **An army disbanding into a city that is lost** becomes an army again (it stayed "disbanding"
   for good).
+- **A city that ignores food has no food shortage and no food perk** (2026-12-23). The food difference
+  of a Fallow player's city is 0 (FFH2 showed it starving, though it never did), and its city perk
+  offers leave out Food and Double Growth, which did nothing there.
+- **A councilor hero's vote is in its own council** (2026-12-23): Chalid and Teutorix add their vote
+  in the Overcouncil, as their help says; FFH2 counted it in the Undercouncil too.
 
 **Human play (ffh-play; docs/PLAY_DESIGN.md §10)**
 
+- The question before a cast that starts a war follows the spell's effects (`Game::unit_cast_wars`):
+  FFH2 asked by the data's `bCausesWar` and a scan around the caster, which missed Destroy Undead,
+  an Earthquake beyond the border and victims past it, and warned for Hastur's Razor, Spores and
+  Rage, which start none. It says "may start a war" where a roll decides (Steal, Kidnap, Wonder).
 - Leaders have lines for each civilization they speak to (`data/text/barks.md`, new writing, not
   FFH2's), mixed with FFH2's own diplomacy lines; the new-game screen's "Vanilla experience" keeps
   FFH2's alone. Presentation only.

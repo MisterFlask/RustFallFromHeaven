@@ -364,13 +364,13 @@ pub fn civic_requires(g: &ffh_core::game::Game, p: PlayerId, c: CivicType) -> Ve
 }
 
 /// `religions`: the state religion, conversion, and every religion's founding and holy city (as
-/// far as the human has revealed it).
+/// far as the human has revealed it); a religion a game option removed is left out.
 pub fn religions(v: &Viewer) -> Json {
     let g = v.g;
     let d = g.d;
     let h = v.h;
     let pl = &g.players[h];
-    let out = d.religions.keys().map(|r| {
+    let out = d.religions.keys().filter(|&r| !g.is_religion_disabled(r)).map(|r| {
         let holy = g.get_holy_city(r).filter(|&c| v.city_revealed(c));
         crate::jobj! {
             "religion" => Json::idx(r),

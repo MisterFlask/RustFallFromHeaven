@@ -1479,9 +1479,10 @@ impl Game {
             }
         }
 
-        //FfH: Added by Kael 11/14/2007 (diplomat units carry a vote)
+        //FfH: Added by Kael 11/14/2007 (diplomat units carry a vote). Not in C++: in their own
+        // council only, as their help says (the C++ counted them in every council).
         for &u in &pl.units {
-            if d.units[self.units[u].unit_type].diplo_vote_type.is_some() {
+            if d.units[self.units[u].unit_type].diplo_vote_type == Some(vote_source) {
                 votes += 1;
             }
         }
@@ -2073,6 +2074,31 @@ mod tests {
         assert_eq!(g.player_get_votes(p, Some(secretary_general), overcouncil), 0);
         g.players[p].has_religion_count[order] = 2;
         assert_eq!(g.player_get_votes(p, Some(secretary_general), overcouncil), 1);
+    }
+
+    /// Chalid's vote is one in the Overcouncil, as his help says, not in the Undercouncil.
+    #[test]
+    fn a_councilor_hero_votes_in_its_own_council_only() {
+        let d = ffh_data::global();
+        let mut g = Game::new(d, GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 7));
+        g.game_init();
+        let p = PlayerId(0);
+        let u = g.players[p].units[0];
+        let (x, y) = (g.units[u].x, g.units[u].y);
+        let mut votes = |hero: Option<&str>, council: &str| {
+            let source = d.t::<VoteSourceType>(council);
+            set_civic(&mut g, p, d.vote_sources[source].civic.unwrap());
+            let hero = hero.map(|t| g.player_init_unit(p, d.t::<UnitType>(t), x, y, None, None));
+            let votes = g.player_get_votes(p, None, source);
+            if let Some(u) = hero {
+                g.unit_kill(u, false, None);
+            }
+            votes
+        };
+        for hero in ["UNIT_CHALID", "UNIT_TEUTORIX"] {
+            assert_eq!(votes(Some(hero), "DIPLOVOTE_OVERCOUNCIL"), votes(None, "DIPLOVOTE_OVERCOUNCIL") + 1, "{hero}");
+            assert_eq!(votes(Some(hero), "DIPLOVOTE_UNDERCOUNCIL"), votes(None, "DIPLOVOTE_UNDERCOUNCIL"), "{hero}");
+        }
     }
 
     #[test]

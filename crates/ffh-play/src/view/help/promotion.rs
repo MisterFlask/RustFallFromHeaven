@@ -319,8 +319,9 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         removed_by_combat,
         removed_when_healed,
         see_invisible,
-        target_weakest_unit,
-        target_weakest_unit_counter,
+        // Only a duel on water reads them: no formation battle does (docs/COMBAT_INVENTORY.md).
+        target_weakest_unit: _,
+        target_weakest_unit_counter: _,
         twincast,
         water_walking,
         false_colours,
@@ -634,12 +635,6 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
     }
     if *combat_percent_in_borders != 0 {
         line(b, d, "TXT_KEY_PROMOTION_COMBAT_PERCENT_IN_BORDERS", &[Arg::N(*combat_percent_in_borders)]);
-    }
-    if *target_weakest_unit {
-        line(b, d, "TXT_KEY_PROMOTION_TARGET_WEAKEST_UNIT", &[]);
-    }
-    if *target_weakest_unit_counter {
-        line(b, d, "TXT_KEY_PROMOTION_TARGET_WEAKEST_UNIT_COUNTER", &[]);
     }
     if *better_defender_than_percent < 0 {
         line(b, d, "TXT_KEY_PROMOTION_BETTER_DEFENDER_THAN_PERCENT_LESS", &[]);

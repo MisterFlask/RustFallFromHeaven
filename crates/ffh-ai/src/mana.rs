@@ -75,22 +75,21 @@ fn copy_value(g: &Game, p: PlayerId, bonus: BonusType, have: bool) -> i32 {
     v
 }
 
-/// The buildings of our civilization that need mana `bonus` (`<Bonus>` or one of `<PrereqBonuses>`)
-/// and whose tech we know: each worth its value in the city of ours where it is worth most and
+/// The buildings our cities build (each its civilization's) that need mana `bonus` (`<Bonus>` or
+/// one of `<PrereqBonuses>`) and whose tech we know: each worth its value in the city of ours where it is worth most and
 /// not yet built (`production::building_value`, effects in the rules' code included).
 fn buildings_value(g: &Game, p: PlayerId, bonus: BonusType) -> i32 {
     let d = g.d;
-    let Some(civ) = g.player_get_civilization_type(p) else { return 0 };
     let team = g.players[p].team;
     let mut v = 0;
     for b in d.buildings.keys() {
         let info = &d.buildings[b];
         let needs = info.prereq_and_bonus == Some(bonus) || info.prereq_or_bonuses.contains(&Some(bonus));
-        let ours = info.building_class_type.is_some_and(|k| d.civ_building(civ, k) == Some(b));
-        if !needs || !ours || !info.prereq_and_tech.map_or(true, |t| g.team_is_has_tech(team, Some(t))) {
+        let Some(class) = info.building_class_type else { continue };
+        if !needs || !info.prereq_and_tech.map_or(true, |t| g.team_is_has_tech(team, Some(t))) {
             continue;
         }
-        let best = g.players[p].cities.iter().filter(|&&c| g.city_num_building(c, b) == 0).map(|&c| crate::production::building_value(g, c, b, 0)).max().unwrap_or(0);
+        let best = g.players[p].cities.iter().filter(|&&c| d.civ_building(g.city_civilization_type(c), class) == Some(b) && g.city_num_building(c, b) == 0).map(|&c| crate::production::building_value(g, c, b, 0)).max().unwrap_or(0);
         v += best.max(0);
     }
     v
@@ -154,10 +153,9 @@ pub fn is_arcane(d: &GameData, t: UnitType) -> bool {
 /// it may need aside)?
 fn can_train_caster(g: &Game, p: PlayerId) -> bool {
     let d = g.d;
-    let Some(civ) = g.player_get_civilization_type(p) else { return false };
-    d.unit_classes.keys().filter_map(|cl| d.civ_unit(civ, cl)).any(|t| {
+    d.units.keys().any(|t| {
         let info = &d.units[t];
-        is_arcane(d, t) && info.production_cost > 0 && info.min_level == 0 && info.default_unit_ai_type == Some(UnitAIType::UNITAI_MAGE) && g.player_can_train(p, t, false, false, false)
+        is_arcane(d, t) && info.production_cost > 0 && info.min_level == 0 && info.default_unit_ai_type == Some(UnitAIType::UNITAI_MAGE) && g.player_offers_unit(p, t) && g.player_can_train(p, t, false, false, false)
     })
 }
 

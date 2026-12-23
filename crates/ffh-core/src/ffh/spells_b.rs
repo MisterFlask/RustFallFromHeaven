@@ -1984,7 +1984,8 @@ fn req_whiteout(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> 
     None
 }
 
-/// `spellWonder(caster)`: 3-5 random effects.
+/// `spellWonder(caster)`: 3-5 random effects. (Those that can start a war are listed again in
+/// `cast_war.rs`.)
 fn spell_wonder(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let d = g.d;
     let count = g.soren_rand_num(3, "Wonder") + 3;
