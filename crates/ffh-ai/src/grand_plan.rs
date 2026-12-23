@@ -335,12 +335,11 @@ fn best_defender(g: &Game, q: PlayerId, defenders: &[(UnitType, i64, i64)], turn
 /// research `q` lacks for it.
 fn defenders(g: &Game, q: PlayerId) -> Vec<(UnitType, i64, i64)> {
     let d = g.d;
-    let Some(civ) = g.player_get_civilization_type(q) else { return Vec::new() };
     let mut out = Vec::new();
     for u in d.units.keys() {
         let info = &d.units[u];
         let Some(class) = info.unit_class_type else { continue };
-        if d.civ_unit(civ, class) != Some(u) || info.domain_type != Some(DomainType::DOMAIN_LAND) || info.found || info.production_cost <= 0 || info.min_level > 0 {
+        if info.domain_type != Some(DomainType::DOMAIN_LAND) || info.found || info.production_cost <= 0 || info.min_level > 0 || !g.player_offers_unit(q, u) {
             continue;
         }
         if crate::production::is_hero(d, info) || info.prereq_religion.is_some() || ffh_core::utils::is_limited_unit_class(d, class) || !crate::probes::has_unit_resources(g, q, u) {

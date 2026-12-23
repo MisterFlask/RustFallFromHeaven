@@ -228,6 +228,7 @@ reader | food | empire.rs | city_value | handled | - | its food goes through civ
 reader | food | empire.rs | civic_food_value | handled | - | 0 under ignore_food
 reader | food | empire.rs | old_value | handled | - | valuation.rs eaten_weights gives food no weight
 reader | food | empire.rs | derived_value plot_change | safe | - | hammers and commerce, or a yield by index for city_value
+reader | food | empire.rs | conversion_cost | safe | - | sums hammers and commerce only
 reader | food | valuation.rs | health_points | handled | - | 0 under ignore_food
 reader | food | valuation.rs | happiness_points | handled | - | a citizen to come is worth nothing under ignore_food (growth_times); an angry citizen made content works
 reader | food | valuation.rs | no_unhappiness_points | handled | - | the growths past the cap come by growth_times, none under ignore_food; an angry citizen made content works
@@ -272,7 +273,7 @@ reader | happiness | empire.rs | hurry | safe | - | a citizen is spent only from
 reader | happiness | events.rs | happy_w | handled | - | 0 in a city without unhappiness
 reader | happiness | events.rs | trait_value | safe | - | through happy_w (its row)
 reader | happiness | research.rs | tech_value_static | handled | - | a tech's happiness counts the cities that know unhappiness
-reader | happiness | research/unlocks.rs | buildings | handled | - | takes values.rs happiness_value off where the city, or every city, knows no unhappiness; its bonus asks for a city at its cap
+reader | happiness | research/unlocks.rs | building | handled | - | takes values.rs happiness_value off where the city, or every city, knows no unhappiness; its bonus asks for a city at its cap
 reader | happiness | values.rs | happiness_value | handled | - | static, without a player: research/unlocks.rs takes happiness_value off where no unhappiness is known
 reader | happiness | expansion.rs | facts | safe | - | the margin settler_choice asks to be 0 or less; without unhappiness the city grows on, as it should
 reader | happiness | workers.rs | food_weight clearing_value | safe | - | without unhappiness the margin stays above 0: food keeps its growth weight, rightly; clearing_value asks for a civic's happy forests
@@ -310,6 +311,7 @@ reader | specialists | civs/svartalfar.rs | settled_great_people | safe | - | co
 
 # --- Readers of the city cap ---------------------------------------------------------------------
 reader | settlements | expansion.rs | settler_choice | handled | - | no settler past max_cities; the settlements' settlers are civs/kuriotates.rs's
+reader | settlements | grand_plan.rs | expands | safe | - | at its cap a player founds no more full cities; the settlements' settlers are civs/kuriotates.rs's, whatever the plan
 reader | settlements | world_rituals.rs | turn | handled | - | one city is enough for a player that may have one
 reader | settlements | civs/kuriotates.rs | site_value full_city_settler settlement_settler | handled | - | the Kuriotates' own module
 reader | settlements | sites.rs | research_feature_bonus | unhandled | sprawling | UNTRIAGED: counts the features within 2 plots of a site; a sprawling player's full city reaches 3, its settlement 1
@@ -326,7 +328,7 @@ reader | core_value | cards_economy.rs | post_site_value trading_posts | handled
 reader | core_value | cards_world_spells.rs | transmutation_charter | handled | - | the resource to turn another into by player_ai_bonus_val (the row above)
 
 # --- Readers of a civilization's own units and buildings -----------------------------------------
-reader | civ_table | research/unlocks.rs | buildings | handled | - | asks city_civilization_type
+reader | civ_table | research/unlocks.rs | building | handled | - | asks city_civilization_type
 reader | civ_table | research/unlocks.rs | veterans | safe | - | a unit's own civilization, as the rules' upgrades ask
 reader | civ_table | research.rs | siege_step_tech | handled | - | player_offers_unit; the owner's table only puts its own engine first
 reader | civ_table | production.rs | unit_building | safe | - | the callers pass the city's civilization (traits.rs adept_techs the owner's)
