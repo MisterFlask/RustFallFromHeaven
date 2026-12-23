@@ -166,6 +166,27 @@ fn a_cairn_gives_its_defenders_defence() {
     assert_eq!(back.a, back_plain.a, "not on the defender's A");
 }
 
+/// Raise the Cairn: only where the Cairn can stand (a hill without an improvement), so the golem is
+/// never used up for nothing.
+#[test]
+fn a_cairn_is_raised_only_where_it_can_stand() {
+    let mut w = world();
+    let (p0, at) = (w.p0, w.from);
+    let d = w.g.d;
+    let spell = d.t::<SpellType>("SPELL_RAISE_THE_CAIRN");
+    let cairn = d.t::<ImprovementType>("IMPROVEMENT_CAIRN");
+    let golem = w.unit(p0, "UNIT_CAIRN_GOLEM", at);
+    assert!(!w.g.unit_can_cast(golem, spell, false), "flat land");
+    w.g.map.plots[at].plot_type = PlotType::PLOT_HILLS;
+    assert!(w.g.unit_can_cast(golem, spell, false), "a hill of nobody's");
+    w.g.map.plots[at].improvement_type = Some(d.t::<ImprovementType>("IMPROVEMENT_MINE"));
+    assert!(!w.g.unit_can_cast(golem, spell, false), "a hill with a mine");
+    w.g.map.plots[at].improvement_type = None;
+    w.g.unit_cast(golem, spell);
+    assert_eq!(w.g.map.plots[at].improvement_type, Some(cairn));
+    assert!(!w.g.units.contains(golem) || w.g.units[golem].death_delay, "the golem is used up");
+}
+
 /// War Drums: a side with a Drummer makes no morale roll against a Fear unit; without one it does.
 #[test]
 fn drums_keep_their_side_from_fear() {

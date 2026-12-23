@@ -295,7 +295,7 @@ impl Game {
         let sugar = d.t::<BonusType>("BONUS_SUGAR");
         let toad = d.t::<BonusType>("BONUS_TOAD");
         let wheat = d.t::<BonusType>("BONUS_WHEAT");
-        let mut count = self.get_global_counter();
+        let count = self.get_global_counter();
         for plot in self.map.plot_ids() {
             let terrain = self.map.plots[plot].terrain_type;
             let bonus = self.map.plots[plot].bonus_type;
@@ -367,12 +367,12 @@ impl Game {
                 }
                 if improvement == Some(snake_pillar) {
                     self.plot_set_improvement_type(plot, Some(farm));
-                    // Python quirk: the roll is stored in `iCount`, the Armageddon counter used by
-                    // the spread tests of all later plots this turn.
-                    count = self.soren_rand_num(100, "Hell Convert");
-                    let b = if count < 33 {
+                    // (The Python kept the roll in `iCount`, the Armageddon counter that the spread
+                    // tests of the later plots read.)
+                    let roll = self.soren_rand_num(100, "Hell Convert");
+                    let b = if roll < 33 {
                         corn
-                    } else if count < 66 {
+                    } else if roll < 66 {
                         rice
                     } else {
                         wheat

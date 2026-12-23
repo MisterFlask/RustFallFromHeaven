@@ -755,6 +755,37 @@ fn gifts_and_cancelled_deals_through_the_protocol() {
     assert!(matches!(s.execute(&Command::CancelDeal { deal }), Err(CmdErr::Gone)));
 }
 
+/// The `players` query shows each leader with the traits it has now, not those it started with
+/// (the entity audit, F392): after a swap, the rival's row and the human's own `my_leader` name the
+/// new trait and not the old one.
+#[test]
+fn the_players_query_shows_current_traits() {
+    let mut s = duel(21);
+    let h = s.human;
+    let d = s.g.d;
+    let ai = s.g.civ_player_ids().find(|&p| p != h).unwrap();
+    let (my, their) = (s.g.players[h].team, s.g.players[ai].team);
+    s.g.team_meet(my, their, false);
+    let head = |t: TraitType| format!("[COLOR_ALT_HIGHLIGHT_TEXT]{}[COLOR_REVERT]", ffh_play::names::display(d, t));
+    for p in [h, ai] {
+        let leader = s.g.player_get_leader_type(p).expect("a leader");
+        let old = d.traits.keys().find(|&t| d.leader_heads[leader].has_trait[t] && s.g.players[p].traits[t]).expect("a trait it started with");
+        let new = d.traits.keys().find(|&t| d.traits[t].selectable && !s.g.players[p].traits[t]).expect("a trait it lacks");
+        s.g.player_set_has_trait(p, old, false);
+        s.g.player_set_has_trait(p, new, true);
+        let players = s.query(&Query::Players).unwrap();
+        let now = if p == h {
+            players.get("my_leader").unwrap().clone()
+        } else {
+            players.get("players").unwrap().as_arr().unwrap().iter().find(|r| r.get("id") == Some(&Json::from(ai))).unwrap().get("leader_now").unwrap().clone()
+        };
+        let help = now.get("help").and_then(Json::as_str).unwrap();
+        assert!(help.contains(&head(new)) && !help.contains(&head(old)), "{help}");
+        let names: Vec<&str> = now.get("traits").and_then(Json::as_arr).unwrap().iter().filter_map(Json::as_str).collect();
+        assert!(names.contains(&&*ffh_play::names::display(d, new)) && !names.contains(&&*ffh_play::names::display(d, old)), "{names:?}");
+    }
+}
+
 /// A vassal agreement is permanent (docs/VASSALS.md): its row on the `players` query says so, with
 /// no count, and `cancel_deal` is refused with the same words, by the master as by the vassal.
 #[test]

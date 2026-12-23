@@ -1129,7 +1129,7 @@ engagement.
 | Repentant Angel | won: `postCombatReduceCombat1` | -1 strength per living kill (base set to base + typed - 5) while above 5 |
 | Goblin, Scorpion Clan Goblin | won: `postCombatWolfRider` | becomes a Wolf Rider after killing a wolf |
 | Pyre Zombie, Azer | lost: `postCombatExplode` | explodes (U3) |
-| Tar Demon, Water Elemental | lost: `postCombatSplit` | unless Weak, splits into two copies at 25 damage (Weak ones unless it was Strong) |
+| Tar Demon, Water Elemental | lost: `postCombatSplit` | unless Weak or a battle's summon, splits into two copies at 25 damage (Weak ones unless it was Strong) |
 | Treant | lost: `postCombatTreant` | plants a new forest on its plot |
 | Auric Ascended, Basium, Hyborem | lost | the owner loses its traits (Hyborem keeps Fallow) |
 | Brigit (held) | lost: `postCombatBrigitHeld` | frees the Ring of Carcer |

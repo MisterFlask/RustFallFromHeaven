@@ -412,7 +412,8 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
     }
     // Its price: C++ adds the active player's upgrade cost modifier to a conversion's cost; no
     // player here, so the base cost.
-    if *cost != 0 {
+    // (One that pays its caster says so in its help.)
+    if *cost > 0 {
         line(b, d, "TXT_KEY_SPELL_COST", &[Arg::N(*cost)]);
     }
     if *delay != 0 {
@@ -506,6 +507,10 @@ mod tests {
             assert!(!text.contains("Can only be used by a "), "{text}");
             assert!(text.contains("Can only be used by the ") && text.contains(civ), "{text}");
         }
+
+        // A spell that pays its caster does not "cost" the gold.
+        let sell = of("SPELL_SLAVE_TRADE_SELL");
+        assert!(sell.contains("[ICON_BULLET]Gives 10 gold") && !sell.contains("-10"), "{sell}");
 
         // A battle spell: its battle line, none of its map fields.
         let maelstrom = of("SPELL_MAELSTROM");

@@ -252,7 +252,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Diseased Corpses (`UNIT_DISEASED_CORPSE`)
 *Melee, tier 2 · 90 hammers · HP 60, attack 40 +20 death, defense 40, 1 move · Corruption of Spirit, Ashen Veil as state religion and in the city · every civilization*
 
-**What it does.** An undead melee unit (immune to death, poison and fear; holy damage hurts it 50% more) that carries the Diseased promotion and passes it on: the enemies it fights may catch it (-30% attack, defense and magic defense and slower healing on living units). By the data the promotion also weakens the Corpse itself by 30%. No military happiness; it upgrades to the Eidolon.
+**What it does.** An undead melee unit (immune to death, poison and fear; holy damage hurts it 50% more) that carries the Diseased promotion and passes it on: when it kills, each living enemy left on its victims' tile has a 50% chance to catch it, and when it dies, so does its killer (-30% attack, defense and magic defense and slower healing on living units). By the data the promotion also weakens the Corpse itself by 30%. No military happiness; it upgrades to the Eidolon.
 
 **Playing it well.** A plague cart, not a fighter: put Corpses in the first squad against the stack you are about to attack so the defenders catch Diseased, then strike with real units. Undead, golem and demon armies are immune to the disease, and a Medic II unit cures it.
 
@@ -2223,7 +2223,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Water Elemental (`UNIT_WATER_ELEMENTAL`)
 *Summon, tier 4 · HP 60, attack 80, defense 80, 1 move · Summon Water Elemental (Water III) (a bound battle summon) · Water affinity +10 per mana*
 
-**What it does.** A water-walking elemental that fights on land or across coast; when it loses, it splits into two smaller Water Elementals (25% damage each, Weak unless it was Strong) with the same remaining duration.
+**What it does.** A water-walking elemental that fights on land or across coast; when it loses, it splits into two smaller Water Elementals (25% damage each, Weak unless it was Strong) with the same remaining duration. A bound one (Summon Water Elemental) does not split: it is its battle's only.
 
 **Playing it well.** Attack and defense 80 in every battle of its caster: a sturdy middle summon.
 

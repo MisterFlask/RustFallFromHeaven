@@ -1398,15 +1398,11 @@ impl Game {
         multiplier
     }
 
-    /// C++ `CvPlayer::getProductionModifier(ProjectTypes)`.
-    pub fn player_get_production_modifier_project(&self, p: PlayerId, project: ProjectType) -> i32 {
-        let mut multiplier = 0;
-
-        if self.d.projects[project].spaceship {
-            multiplier += self.players[p].space_production_modifier;
-        }
-
-        multiplier
+    /// C++ `CvPlayer::getProductionModifier(ProjectTypes)`: the player's modifier (the Celestial
+    /// Compass) for every ritual, as the city's own (`city_production_modifier_project`); C++
+    /// kept it for spaceship projects, and there are none.
+    pub fn player_get_production_modifier_project(&self, p: PlayerId) -> i32 {
+        self.players[p].space_production_modifier
     }
 
     /// The classes among `building`'s `prereq_any_building_classes` of which player `p` has a

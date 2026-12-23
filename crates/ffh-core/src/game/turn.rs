@@ -455,13 +455,18 @@ impl Game {
 
     /// C++ `CvGame::updateCitySight(bIncrement)` (then `updatePlotGroups`).
     pub fn update_city_sight(&mut self, increment: bool) {
+        self.update_city_sight_alone(increment);
+        self.update_plot_groups();
+    }
+
+    /// [`Game::update_city_sight`] without the plot groups, for a change in the middle of another
+    /// (a city that falls).
+    pub(crate) fn update_city_sight_alone(&mut self, increment: bool) {
         for p in self.player_ids() {
             if self.players[p].alive {
                 self.player_update_city_sight(p, increment, false);
             }
         }
-
-        self.update_plot_groups();
     }
 
     /// C++ `CvGame::doGlobalWarming`: forests defend; building bad health and nukes warm;

@@ -5600,7 +5600,7 @@ TXT_KEY_CONCEPT_MANA_PEDIA	[H1]Mana[\H1][PARAGRAPH:2]Each distinct mana type you
 TXT_KEY_CONCEPT_MAPS	Maps
 TXT_KEY_CONCEPT_MOVEMENT	Movement
 TXT_KEY_CONCEPT_NAVAL_CREWS	Naval Crews
-TXT_KEY_CONCEPT_NAVAL_CREWS_PEDIA	[H1]Naval Crews[\H1][PARAGRAPH:2]Naval units can choose one of four possible ways to crew their ships.[NEWLINE][NEWLINE]1.[TAB]Normal Crew- The ship retains its normal stats.[NEWLINE]2.[TAB]Skeleton Crew- The ship gains +1 cargo capacity and -1 strength.[NEWLINE]3.[TAB]Buccaneers- The ship gains -1 movement and +1 strength.[NEWLINE]4.[TAB]Longshoremen- The ship gains +1 movement and -1 cargo capacity.[PARAGRAPH:2]Crews on ships can be changed in any city or Pirate Cove.
+TXT_KEY_CONCEPT_NAVAL_CREWS_PEDIA	[H1]Naval Crews[\H1][PARAGRAPH:2]Naval units can choose one of four possible ways to crew their ships.[NEWLINE][NEWLINE]1.[TAB]Normal Crew- The ship retains its normal stats.[NEWLINE]2.[TAB]Skeleton Crew- The ship gains +1 cargo capacity, -10 attack, and -10 defense.[NEWLINE]3.[TAB]Buccaneers- The ship gains -1 movement, +10 attack, and +10 defense.[NEWLINE]4.[TAB]Longshoremen- The ship gains +1 movement and -1 cargo capacity.[PARAGRAPH:2]Crews on ships can be changed in any city or Pirate Cove.
 TXT_KEY_CONCEPT_NUKES	Nukes
 TXT_KEY_CONCEPT_OVERCOUNCIL	Overcouncil
 TXT_KEY_CONCEPT_OVERCOUNCIL_PEDIA	[H1]Overcouncil[\H1][PARAGRAPH:2]Any good or neutral player that has researched the Honor tech can join the Overcouncil once it is founded. It is founded when the Empyrean is created. Being a member of the Overcouncil grants a significant diplomacy bonus with other members. It also forces members to comply with any degrees that the Overcouncil has voted and agreed on (unless the player wants to defy and leave the Overcouncil). These degrees can enforce a defensive pact between all the members, force war or stop trade with another player, outlaw death, entropy or shadow mana, etc. Overall these laws can be powerful and restrictive. Players that expect to remain members of the Overcouncil should expect to enjoy the advantages of the friendships it allows, but also be subject to its control. That is unless they maintain the relationships required to be voted the head of the council and get to pick the decrees themselves.[PARAGRAPH:2]The Empyreans unique hero is Chalid Astrakein and he is a councilor, giving the player that controls him an additional vote in the Overcouncil. The Malakim hero Teutorix is also a councilor.
@@ -5647,7 +5647,7 @@ TXT_KEY_CONCEPT_WEALTH	Wealth
 TXT_KEY_CONCEPT_WEAPON_UPGRADES	Weapon Upgrades
 TXT_KEY_CONCEPT_WEAPON_UPGRADES_PEDIA	[H1]Weapon Upgrades[\H1][PARAGRAPH:2]Some units can have their strength upgraded by certain weapon types. Units capable of using [LINK=PROMOTION_BRONZE_WEAPONS]Bronze weapons[\LINK] get +1 strength if you have access to [LINK=BONUS_COPPER]copper[\LINK]. Units capable of using [LINK=PROMOTION_IRON_WEAPONS]Iron weapons[\LINK] get +2 strength if you have access to [LINK=BONUS_IRON]iron[\LINK] and units capable of using [LINK=PROMOTION_MITHRIL_WEAPONS]Mithril weapons[\LINK] get +4 strength if you have access to [LINK=BONUS_MITHRIL]mithril[\LINK]. Multiple weapon types aren't cumulative (a unit can't have both iron and mithril weapons) and units have to enter one of your cities to upgrade their weapons.[NEWLINE][NEWLINE]Note that getting access to copper requires the [LINK=TECH_BRONZE_WORKING]Bronze Working[\LINK] tech (even though it is revealed with Mining). Getting access to Iron requires the [LINK=TECH_IRON_WORKING]Iron Working[\LINK] tech (though it is revealed with Smelting) and getting access to Mithril requires the [LINK=TECH_MITHRIL_WORKING]Mithril Working[\LINK] tech.
 TXT_KEY_CONCEPT_WEREWOLVES	Werewolves
-TXT_KEY_CONCEPT_WEREWOLVES_PEDIA	[H1]Werewolves[\H1][PARAGRAPH:2]The creation of the hero Baron Duin Halfmorn introduces the first werewolf to the world. Any living unit he creates has a chance to be raised as a newborn Ravenous Werewolf. These units are dangerous and unpredictable. If they don't kill another unit quickly many will turn on you and become barbarian units. However, if you do manage to kill a living unit with a Ravenous Werewolf it will satiate their hunger and they will become the stronger and more loyal Blooded Werewolf.[PARAGRAPH:2]As with all werewolves Blooded Werewolves can also pass their lycanthropy onto living units they defeat in battle. Also each living unit they defeat gives them a small chance to upgrade yet again into the powerful Greater Werewolves.[PARAGRAPH:2]Kael's Notes: This is a doublewin mechanic. Meaning that it rewards players who are already winning, increasing the gap between winning and losing players. Although they are difficult to balance doublewin mechanics are useful because they reduce the dull grind of chewing through the players that remain in a game if the player has already won, allowing him to steamroll and achieve victory.
+TXT_KEY_CONCEPT_WEREWOLVES_PEDIA	[H1]Werewolves[\H1][PARAGRAPH:2]The creation of the hero Baron Duin Halfmorn introduces the first werewolf to the world. Any living unit he kills has a chance to be raised as a newborn Ravenous Werewolf. These units are dangerous and unpredictable. If they don't kill another unit quickly many will turn on you and become barbarian units. However, if you do manage to kill a living unit with a Ravenous Werewolf it will satiate their hunger and they will become the stronger and more loyal Blooded Werewolf.[PARAGRAPH:2]As with all werewolves Blooded Werewolves can also pass their lycanthropy onto living units they defeat in battle. Also each living unit they defeat gives them a small chance to upgrade yet again into the powerful Greater Werewolves.[PARAGRAPH:2]Kael's Notes: This is a doublewin mechanic. Meaning that it rewards players who are already winning, increasing the gap between winning and losing players. Although they are difficult to balance doublewin mechanics are useful because they reduce the dull grind of chewing through the players that remain in a game if the player has already won, allowing him to steamroll and achieve victory.
 TXT_KEY_CONCEPT_WHAT_IS_FALL_FROM_HEAVEN	What is Fall from Heaven?
 TXT_KEY_CONCEPT_WHAT_IS_FALL_FROM_HEAVEN_PEDIA	[H1]What is Fall from Heaven?[\H1][PARAGRAPH:2]Based on a long running Dungeons and Dragons campaign Fall from Heaven is set in the dark fantasy world of Erebus. This is a world where the themes of corruption and redemption are repeated and all the characters, including the gods themselves, are imperfect.[PARAGRAPH:2]Although the mod isn't a direct translation of any of the following inspiration comes from Celtic and Norse mythology, Judeo-Christian mysticism and the works of Edgar Allen Poe and H.P. Lovecraft.[PARAGRAPH:2]Kael's Notes: The goal of this mod is to provide a turn based strategy game with a focus on replayability. I am a huge fan of the Civilization series but after playing a dozen or so games they began to feel the same. That's actually a pretty amazing feat, what other game can you beat a dozen times before it starts to feel the same?[PARAGRAPH:2]We pursued our replayability goal by making a few key decisions:[NEWLINE][NEWLINE]1.[TAB]Each civilization should be fundamentally different than any other. Much more than just a different Unique Unit and Unique Building we want the player to have to adapt to different strategies and play styles to play each civ. We understood that not all players would like all civs, but each would find some that appealed to their play style and players in for a new experience could try something that played differently than they were used to.[NEWLINE]2.[TAB]A players state religion should have a dramatic effect on his civilization. As such there are really 7 versions of each civilization, that civilization with each religion.[NEWLINE]3.[TAB]A general dislike for patterns. Although easy to design and balance patterns are generally uncreative. Instead we craft each option individually and try to balance overall rather than on the specific option being created.[PARAGRAPH:2]Overall this means that FfH has a higher learning curve than most games, all of these options come at a cost. But once learned our hope is that there is game deep enough for players to enjoy for months or years.
 TXT_KEY_CONCEPT_WONDERS	Wonders
@@ -6304,7 +6304,7 @@ TXT_KEY_EVENTTRIGGER_TORNADO_2	%s1_civ_adjective infrastructure was wiped out by
 TXT_KEY_EVENTTRIGGER_TOWER_SHIELD_1	%s1_civ_adjective Melee units are now deployed with new, larger shields, improving their defense versus Archery units.
 TXT_KEY_EVENTTRIGGER_TOXCATL	The man who is Tezcatlipoca's likeness has escaped during this year's Toxcatl feast in the %s1_civ_adjective Empire.
 TXT_KEY_EVENTTRIGGER_TRAITOR	Traitorous literature was found in the %s1_civ_adjective city of %s2_city.
-TXT_KEY_EVENTTRIGGER_TRAIT_ADAPTIVE	Select the trait you would like:
+TXT_KEY_EVENTTRIGGER_TRAIT_ADAPTIVE	Choose a trait to replace your non-permanent one:
 TXT_KEY_EVENTTRIGGER_TRAIT_INSANE	Echoes of a distant past[NEWLINE]Bodies die but voices last[NEWLINE]Once held within a cell[NEWLINE]Your mind is where these voices dwell
 TXT_KEY_EVENTTRIGGER_TRUFFLES	%s1_civ_adjective people are bragging about their truffles, claiming they are the most delicious in the world.
 TXT_KEY_EVENTTRIGGER_TSUNAMI	A tsunami more than fifteen meters high has rolled over the %s1_civ_adjective city of %s2_city. The destruction is unprecedented in world history.
@@ -7276,7 +7276,7 @@ TXT_KEY_EVENT_TRAIT_CREATIVE	Creative
 TXT_KEY_EVENT_TRAIT_EXPANSIVE	Expansive
 TXT_KEY_EVENT_TRAIT_FINANCIAL	Financial
 TXT_KEY_EVENT_TRAIT_INDUSTRIOUS	Industrious
-TXT_KEY_EVENT_TRAIT_INSANE	Your traits have changed (mouseover your flag to see your new traits).
+TXT_KEY_EVENT_TRAIT_INSANE	Your traits change. Foreign affairs shows your new traits.
 TXT_KEY_EVENT_TRAIT_ORGANIZED	Organized
 TXT_KEY_EVENT_TRAIT_PHILOSOPHICAL	Philosophical
 TXT_KEY_EVENT_TRAIT_PROTECTIVE	Protective
@@ -8531,7 +8531,7 @@ TXT_KEY_IMPROVEMENT_GOBLIN_FORT	Goblin Fort
 TXT_KEY_IMPROVEMENT_GOBLIN_FORT_PEDIA	Although normally goblins aren't strong enough to pose a real threat to armies the Scorpion Clan goblins have two advantages that allow them to claim their land. First they are organized better than other goblin tribes, and the only ones to build fortifications in the wilderness. And secondly is the greasy poison they coat their weapons with. The creation of the poison is a secret of the Scorpion Clan shamans, and so far the secret has been well kept.
 TXT_KEY_IMPROVEMENT_GOODY_HUT	Tribal Village
 TXT_KEY_IMPROVEMENT_GRAVEYARD	Graveyard
-TXT_KEY_IMPROVEMENT_GRAVEYARD_PEDIA	Casting Raise Skeleton on a graveyard will grant you 3 skeletons. Casting Sanctify on a graveyard grants a free Law Bringer. Robbing a graveyard produces random results. Casting Resurrection in a graveyard produces a free Champion.
+TXT_KEY_IMPROVEMENT_GRAVEYARD_PEDIA	Casting Raise Skeleton on a graveyard will grant you 3 skeletons. Casting Sanctify on a graveyard raises a Host of the Einherjar. Robbing a graveyard produces random results. Casting Resurrection in a graveyard produces a free Champion.
 TXT_KEY_IMPROVEMENT_GUARDIAN	Guardian of Pristin Pass
 TXT_KEY_IMPROVEMENT_GUARDIAN_PEDIA	Beware the Guardian of Pristin Pass, foul creatures roost in its alcoves and they are likely to swoop down on those who come too close to the stone giant.
 TXT_KEY_IMPROVEMENT_HAMLET	Hamlet
@@ -8594,7 +8594,7 @@ TXT_KEY_IMPROVEMENT_PREREQ_CIVILIZATION	[ICON_BULLET]Requires %s1_civilization c
 TXT_KEY_IMPROVEMENT_PYRE_OF_THE_SERAPHIC	Pyre of the Seraphic
 TXT_KEY_IMPROVEMENT_PYRE_OF_THE_SERAPHIC_PEDIA	What was once a grand temple of Bhall now has no references to her name. The inscriptions have been worn off, the murals covered in crude orcish paintings. But the fire that burns atop the temple cannot be extinguished, and the Clan is said to sacrifice angels to Bhall at the Pyre.
 TXT_KEY_IMPROVEMENT_QUARRY	Quarry
-TXT_KEY_IMPROVEMENT_RANGE_DEFENSE_MODIFIER	[ICON_BULLET]%D1% defense to all units within %D2 tiles
+TXT_KEY_IMPROVEMENT_RANGE_DEFENSE_MODIFIER	[ICON_BULLET]%D1% defense to its owner's units and cities within %D2 tiles, but not on its own tile. No effect while an enemy unit is on it. Only the highest such bonus counts
 TXT_KEY_IMPROVEMENT_REMNANTS_OF_PATRIA	Remnants of Patria
 TXT_KEY_IMPROVEMENT_REMNANTS_OF_PATRIA_PEDIA	Once mankind was joined in a single empire. These jade statues are the last symbols of this great empire, and will remind your people of what mankind is capable of.
 TXT_KEY_IMPROVEMENT_REQUIRES_RIVER	[ICON_BULLET]Requires River
@@ -10901,7 +10901,7 @@ TXT_KEY_PROMOTION_COMBAT5	Combat V
 TXT_KEY_PROMOTION_COMBAT6	Combat VI
 TXT_KEY_PROMOTION_COMBAT_APPLY	[ICON_BULLET]Passes the %s1_promotion promotion to enemies in combat
 TXT_KEY_PROMOTION_COMBAT_CAPTURE_PERCENT	[ICON_BULLET]%D1% chance of converting defeated living units
-TXT_KEY_PROMOTION_COMBAT_HEAL_PERCENT	[ICON_BULLET]Heals %D1% after combat
+TXT_KEY_PROMOTION_COMBAT_HEAL_PERCENT	[ICON_BULLET]Heals %d1%% of max HP for each living unit it kills
 TXT_KEY_PROMOTION_COMBAT_PERCENT_IN_BORDERS	[ICON_BULLET]%D1% attack and defense when within the player's borders
 TXT_KEY_PROMOTION_COMMAND1	Command I
 TXT_KEY_PROMOTION_COMMAND2	Command II
@@ -10998,7 +10998,7 @@ TXT_KEY_PROMOTION_FLYING	Flying
 TXT_KEY_PROMOTION_FLYING_PEDIA	[ICON_BULLET]Grants the unit the ability to fly
 TXT_KEY_PROMOTION_FORMATION	Formation I
 TXT_KEY_PROMOTION_FORMATION2	Formation II
-TXT_KEY_PROMOTION_FREE_XP_FROM_COMBAT	[ICON_BULLET]%D1 XP per combat
+TXT_KEY_PROMOTION_FREE_XP_FROM_COMBAT	[ICON_BULLET]%D1 XP for each unit it kills
 TXT_KEY_PROMOTION_FREE_XP_PER_TURN	[ICON_BULLET]%D1 XP per turn until %D2 XP
 TXT_KEY_PROMOTION_FRIENDLY_LANDS_TEXT	Damage/Turn in Friendly Lands
 TXT_KEY_PROMOTION_FROSTLING	Frostling
@@ -11222,7 +11222,7 @@ TXT_KEY_PROMOTION_WATER_WALKING	Water Walking
 TXT_KEY_PROMOTION_WATER_WALKING_PEDIA	[ICON_BULLET]Allows the unit to travel over water tiles
 TXT_KEY_PROMOTION_WEAK	Weak
 TXT_KEY_PROMOTION_WEREWOLF	Werewolf
-TXT_KEY_PROMOTION_WEREWOLF_PEDIA	[ICON_BULLET]Units killed by a Werewolf become Ravenous Werewolves under the werewolf's owner's control
+TXT_KEY_PROMOTION_WEREWOLF_PEDIA	[ICON_BULLET]Living units killed by a werewolf have a chance to become Ravenous Werewolves under its owner's control
 TXT_KEY_PROMOTION_WHEN_LEADING	When attached to a unit:
 TXT_KEY_PROMOTION_WINTERBORN	Winterborn
 TXT_KEY_PROMOTION_WITHDRAWAL_TEXT	[ICON_BULLET]%D1_Change%% Withdrawal Chance
@@ -11551,12 +11551,12 @@ TXT_KEY_SPELL_CREATE_IMPROVEMENT	[ICON_BULLET]Creates a [LINK=literal]%s1_improv
 TXT_KEY_SPELL_CREATE_PUPPET	Create Puppet
 TXT_KEY_SPELL_CREATE_UNIT_PROMOTION	[ICON_BULLET]Summoned units start with the [LINK=literal]%s1_promotion[\LINK] promotion
 TXT_KEY_SPELL_CREW_BUCCANEERS	Buccaneer Crew
-TXT_KEY_SPELL_CREW_BUCCANEERS_HELP	[ICON_BULLET]Increases the ships strength by 1 and reduces movement by 1
+TXT_KEY_SPELL_CREW_BUCCANEERS_HELP	[ICON_BULLET]+10 attack, +10 defense, and -1 movement
 TXT_KEY_SPELL_CREW_LONGSHOREMEN	Longshoremen Crew
 TXT_KEY_SPELL_CREW_LONGSHOREMEN_HELP	[ICON_BULLET]Increases the ships movement by 1 and reduces cargo capacity by 1
 TXT_KEY_SPELL_CREW_NORMAL_CREW	Crew Normally
 TXT_KEY_SPELL_CREW_SKELETON_CREW	Skeleton Crew
-TXT_KEY_SPELL_CREW_SKELETON_CREW_HELP	[ICON_BULLET]Increases the cargo capacity by 1 and reduces strength by 1
+TXT_KEY_SPELL_CREW_SKELETON_CREW_HELP	[ICON_BULLET]+1 cargo space, -10 attack, and -10 defense
 TXT_KEY_SPELL_CROWN_OF_BRILLANCE	Crown of Brilliance
 TXT_KEY_SPELL_CRUSH	Crush
 TXT_KEY_SPELL_CRUSH_HELP	[ICON_BULLET]Does physical damage to all units in a single tile[NEWLINE][ICON_BULLET]Targets the tile with the most enemy units within range
@@ -11640,7 +11640,7 @@ TXT_KEY_SPELL_HASTURS_RAZOR_HELP	[ICON_BULLET]Randomly distributes the damage be
 TXT_KEY_SPELL_HEAL	Heal
 TXT_KEY_SPELL_HEALING_SALVE	Healing Salve
 TXT_KEY_SPELL_HEALING_SALVE_HELP	[ICON_BULLET]Completely heals the unit
-TXT_KEY_SPELL_HEAL_HELP	[ICON_BULLET]Heals all units in the tile
+TXT_KEY_SPELL_HEAL_HELP	[ICON_BULLET]Heals all living units in the tile by 20% health
 TXT_KEY_SPELL_HELLFIRE	Hellfire
 TXT_KEY_SPELL_HERALDS_CALL	Herald's Call
 TXT_KEY_SPELL_HERALDS_CALL_HELP	[ICON_BULLET]Grants living units in the tile the Loyalty, Courage, Valor and Burning Blood promotions but will kill them at the end of the turn
@@ -11781,6 +11781,7 @@ TXT_KEY_SPELL_RUST	Rust
 TXT_KEY_SPELL_SACRIFICE	Sacrifice
 TXT_KEY_SPELL_SACRIFICE_CASTER	[ICON_BULLET]Casting this spell kills the caster
 TXT_KEY_SPELL_SACRIFICE_HELP	[ICON_BULLET]Sacrifices the unit to gain research
+TXT_KEY_SPELL_SACRIFICE_PYRE_HELP	[ICON_BULLET]Casts [LINK=SPELL_RING_OF_FLAMES]Ring of Flames[\LINK][NEWLINE][ICON_BULLET]Creates a [LINK=UNIT_FIRE_ELEMENTAL]Fire Elemental[\LINK] (7 if the caster is a world unit)
 TXT_KEY_SPELL_SANCTIFY	Sanctify
 TXT_KEY_SPELL_SANCTIFY_HELP	[ICON_BULLET]Removes Hell terrain from surrounding tiles[NEWLINE][ICON_BULLET]Removes City Ruins or a Graveyard on the caster's tile, and lowers the Armageddon Counter by 1[NEWLINE][ICON_BULLET]A Graveyard also raises a Host of the Einherjar
 TXT_KEY_SPELL_SANCTUARY	Sanctuary
@@ -11799,6 +11800,7 @@ TXT_KEY_SPELL_SIRONAS_TOUCH_PEDIA	This ability is only available if you have the
 TXT_KEY_SPELL_SLAVE_TRADE_BUY	Buy a Slave
 TXT_KEY_SPELL_SLAVE_TRADE_BUY_HELP	[ICON_BULLET]Produces a Slave unit
 TXT_KEY_SPELL_SLAVE_TRADE_SELL	Sell a Slave
+TXT_KEY_SPELL_SLAVE_TRADE_SELL_HELP	[ICON_BULLET]Gives 10 gold
 TXT_KEY_SPELL_SLOW	Slow
 TXT_KEY_SPELL_SNOWFALL	Snowfall
 TXT_KEY_SPELL_SNOWFALL_HELP	[ICON_BULLET]Temporarily turns surrounding tiles to ice
@@ -12591,7 +12593,7 @@ TXT_KEY_TRADE_WORLD_MAP_STRING	World Map
 TXT_KEY_TRADE_YOU_HAVE	YOU HAVE
 TXT_KEY_TRADE_YOU_OFFER	YOU OFFER
 TXT_KEY_TRAIT_ADAPTIVE	Adaptive
-TXT_KEY_TRAIT_ADAPTIVE_HELP	[NEWLINE][SPACE][SPACE][ICON_BULLET]Allows the player to pick the trait of their choice
+TXT_KEY_TRAIT_ADAPTIVE_HELP	[NEWLINE][SPACE][SPACE][ICON_BULLET]Turn 95 and every 100 turns after (Normal speed): choose a trait to replace this leader's non-permanent one
 TXT_KEY_TRAIT_ADAPTIVE_SHORT	Ada
 TXT_KEY_TRAIT_AGGRESSIVE	Aggressive
 TXT_KEY_TRAIT_AGGRESSIVE_SHORT	Agg
@@ -12605,7 +12607,7 @@ TXT_KEY_TRAIT_ARCANE	Arcane
 TXT_KEY_TRAIT_ARCANE_SHORT	Arc
 TXT_KEY_TRAIT_ASSIMILATION_HELP	[NEWLINE][SPACE][SPACE][ICON_BULLET]Captured cities build their original civilization's units and buildings instead of the owning civilization (so a captured Calabim city would still be able to build Vampires and Governor's Manors)[NEWLINE][SPACE][SPACE][ICON_BULLET]This ability does not allow the building of other civilization's heroes
 TXT_KEY_TRAIT_BARBARIAN	Barbarian
-TXT_KEY_TRAIT_BARBARIAN_ALLY_HELP	[NEWLINE][SPACE][SPACE][ICON_BULLET]Leader starts at peace with the Barbarians
+TXT_KEY_TRAIT_BARBARIAN_ALLY_HELP	[NEWLINE][SPACE][SPACE][ICON_BULLET]Leader starts at peace with the Barbarians[NEWLINE][SPACE][SPACE][ICON_BULLET]From turn 20, the Barbarians declare war on a human player with at least 1.5 times the score of the second-ranked player
 TXT_KEY_TRAIT_BARBARIAN_SHORT	Bar
 TXT_KEY_TRAIT_BUILDING_HAPPINESS	[NEWLINE][SPACE][SPACE][ICON_BULLET]%D1_Change%F2_HappOrUnhapp from[SPACE]
 TXT_KEY_TRAIT_CHARISMATIC	Charismatic
@@ -12634,7 +12636,7 @@ TXT_KEY_TRAIT_FINANCIAL_SHORT	Fin
 TXT_KEY_TRAIT_FOOLISH	Foolish
 TXT_KEY_TRAIT_FOOLISH_SHORT	Fool
 TXT_KEY_TRAIT_FREE_PROMOTIONS	[NEWLINE][SPACE][SPACE][ICON_BULLET]Free Promotion (%s1)
-TXT_KEY_TRAIT_FREE_XP_FROM_COMBAT_HELP	[NEWLINE][SPACE][SPACE][ICON_BULLET]%D1 XP from combat
+TXT_KEY_TRAIT_FREE_XP_FROM_COMBAT_HELP	[NEWLINE][SPACE][SPACE][ICON_BULLET]%D1 XP for each unit killed
 TXT_KEY_TRAIT_GREAT_GENERAL_MODIFIER	[NEWLINE][SPACE][SPACE][ICON_BULLET]%D1%% Great General Emergence
 TXT_KEY_TRAIT_GREAT_PEOPLE_MODIFIER	[NEWLINE][SPACE][SPACE][ICON_BULLET]%D1%% [ICON_GREATPEOPLE] Birth Rate
 TXT_KEY_TRAIT_GUARDSMAN	Guardsman
@@ -12653,7 +12655,7 @@ TXT_KEY_TRAIT_INDUSTRIOUS_SHORT	Ind
 TXT_KEY_TRAIT_INGENUITY	Ingenuity
 TXT_KEY_TRAIT_INGENUITY_SHORT	Ing
 TXT_KEY_TRAIT_INSANE	Insane
-TXT_KEY_TRAIT_INSANE_HELP	[NEWLINE][SPACE][SPACE][ICON_BULLET]Three traits are generated randomly and switch randomly during the game
+TXT_KEY_TRAIT_INSANE_HELP	[NEWLINE][SPACE][SPACE][ICON_BULLET]Each turn: 2% chance to replace this leader's other traits with 3 random ones
 TXT_KEY_TRAIT_INSANE_SHORT	Insane
 TXT_KEY_TRAIT_INVENTIVE	Inventive
 TXT_KEY_TRAIT_INVENTIVE_SHORT	Inv
@@ -13128,14 +13130,14 @@ TXT_KEY_UNIT_COMMANDER_9	Morsuelis
 TXT_KEY_UNIT_COMMANDER_PEDIA	Great Commanders can be used to either recruit units, build a Command Post in a city, or be added to another unit to increase its strength and the rate it gains experience points from combat. The recruit ability offers a quick random assortment of units, but the Command Post tends to have a better long term effect as it adds Great Commander points to the city making getting another all the more likely. A commander that is joined with a unit can always be split from the unit later on and used for other purposes, or joined to a different unit.
 TXT_KEY_UNIT_CONFUCIAN_MISSIONARY	Confucian Missionary
 TXT_KEY_UNIT_CONFUCIAN_MISSIONARY_STRATEGY	Use this missionary to actively spread [COLOR_HIGHLIGHT_TEXT]Confucianism[COLOR_REVERT] in friendly cities (or rival cities with whom you have [COLOR_HIGHLIGHT_TEXT]Open Borders[COLOR_REVERT]). This increases your income if you have the [COLOR_BUILDING_TEXT]Kong Miao[COLOR_REVERT].
-TXT_KEY_UNIT_CONVERT_FROM_COMBAT	[ICON_BULLET]%D1% chance of becoming a %s2_unit if successful in combat
+TXT_KEY_UNIT_CONVERT_FROM_COMBAT	[ICON_BULLET]%D1% chance of becoming a %s2_unit for each unit it kills
 TXT_KEY_UNIT_CORLINDALE	Corlindale
 TXT_KEY_UNIT_CORLINDALE_PEDIA	As Corlindale walked towards the overgrown walls, his heart was filled up with equal portions of excitement and fear. His first battle! This was what he had been training for, during the long and hard years of being locked in the Amurite citadels, forced to study moldy old tomes and practice vocalization for unbearably long stretches at a time, listening to the Elder mages droning on and on about ancient runestones and vagaries of magic while secretly wishing them to oblivion. [PARAGRAPH:1]His fellow mages marched beside him, all in a strictly ordered formation, all with equally expressionless faces. He realized that he must look a fool in all his excitement, and made a partly-successful attempt at emulating their indifferent expressions. [PARAGRAPH:1]Moments later: chaos. Everyone was gone, the ordered formations falling into disarray as the Ljosalfar sentries that had been hiding in the treetops unleashed a hail of arrows at the unprotected mages. He had managed to evade it by quickly evoking a protective spell, in a more instinctual than rational reaction. Then he had started to run. Now he was all alone, in the streets of an enemy city. Thankfully, most of the enemy forces seemed to be concentrated at the outer walls, but he still felt very exposed as he walked around the empty streets, marveling at the mighty oak trees. He almost felt as if he were walking in a dream, so eerie was the beauty around him, and so distant the sounds of the battlefield. He found it hard to recall what the cause for the present conflict had been-perhaps a dispute over borders? Perhaps the elves had been overly protective of a source of mana? It all seemed so distant and insignificant now. [PARAGRAPH:1]Suddenly he stumbled upon an elvish patrol, coming towards him from a side-street. As one of them saw him, he called out in the melodic elven language. The vigilant sentry and the other soldiers started approaching Corlindale, though somewhat warily. They had probably been warned about the skill of Amurite mages. [PARAGRAPH:1]It did not do them much good, however. He held out his palm, and drew heat from the surrounding air to create an enormous fireball, glad of the recent rainfall that would minimize the risk of a forest fire. He flung the fiery ball at the patrol, and closed his eyes at the searing explosion of light and heat which ensued. 'Naught but ashes remained of the leading elves, while the ones who had evaded the blast threw their weapons and fled. The cowards. [PARAGRAPH:1]Feeling strangely exhilarated, he walked on. His first victory-as is so often the case with the young upstarts in military life-had made him feel all but invincible, and he almost wished more elves would come. [PARAGRAPH:1]Moments later, a wish fulfilled. He heard the rustles of leaves behind him, and immediately invoked another ball of fire. Remembering the rain of arrows with dread, he elected not to take any chances, and in one whirling motion he turned around and flung the ball in the general direction of the sound. Time stopped. [PARAGRAPH:1]Before him stood a female elf, her hair long and silvery, her eyes almond shaped and beautiful, but her face marred by the expression of pure terror on her face. Worse still, at her feet stood two younger children, a boy and a girl, clinging to their mothers dress, the older girl mirroring her mother's expression of terror, the young boy just seeming curious about the fiery object travelling towards him at a rapid pace. Corlindale had time to take all this in, in a moment which seemed to linger for centuries. He reached out his hand, and desperately and fervently willed the ball to stop, to cease its flight towards destruction, even to turn around and consume him. Anything but this. At last, as it became evident that nothing could be done, that no force in this world could reverse his magic, he closed his eyes, and his howl of misery almost served to drown the shrieks of pain. [PARAGRAPH:1]One evening in the late autumn, a stranger approached the city of Cahir Abbey, in the lands of the Elohim. He was clad in a brown cloak, with no symbols or markings of any kind, and seemed very fatigued, so the sentries on the wall took him in, and gave him food and shelter. Some were curious about his origin, but one look at his eyes was enough to convince them that not all stories were fit for human ears. This was a broken man, in spirit more so than in body, and their hearts ached with pity for his cruel fate.
 TXT_KEY_UNIT_CORLINDALE_STRATEGY	Corlindale makes a superb mage, though if his magic can't protect you, his diplomacy will. He can be sacrificed to make peace between your civ and all current enemies, pushing their troops outside your borders. Beware of enemy assassins, because he will be simple to eliminate should one piece your defenses.
 TXT_KEY_UNIT_COURTESAN	Courtesan
 TXT_KEY_UNIT_COURTESAN_PEDIA	Courtesans live charmed lives, floating socially above the peasantry like a cloud above the plains. Few Kingdoms have never had courtesans to attend to the nobility's desire for a pretty face, witty tongue, and often baser talents. The Balseraphs however utilized courtesans offensively throughout the Age of Rebirth, as covert information gatherers initially. A smile would often get them past a lonely border guard, and a bit more could earn entrance to the capital. Later they would find ways to make themselves much more useful, acting as a camp follower, then killing important enemy figures and disappearing into the night.
 TXT_KEY_UNIT_COURTESAN_STRATEGY	The Courtesan is invisible to most units, and stabs from any row. The perfect counter to powerful High Priests or Archmages.
-TXT_KEY_UNIT_CREATE_FROM_COMBAT	[ICON_BULLET]%D1% chance of creating a %s2_unit if successful in combat
+TXT_KEY_UNIT_CREATE_FROM_COMBAT	[ICON_BULLET]%D1% chance of creating a %s2_unit for each living unit it kills
 TXT_KEY_UNIT_CROSSBOWMAN	Crossbowman
 TXT_KEY_UNIT_CROSSBOWMAN_PEDIA	The crossbow was the preferred weapon of the peasants in the First Rebellion. The weapon is fairly simple to produce in bulk and frighteningly effective at piercing armor, which meant that the peasants finally could take up the fight with the knights and men-at-arms that made up the fist of the Royalist armies. The mechanism is simple: a winch tightens the bow to a tautness that is practically unachievable by muscle power alone. The projectile is a small bolt, rather like a truncated arrow. The result is a weapon that fires straight and true with little effort and with little training required.
 TXT_KEY_UNIT_CROSSBOWMAN_STRATEGY	Crossbowmen are the ultimate city defenders, and a well promoted one will make a city nearly impenetrable without a lengthy siege or fearsome magic-so it may prove wise to back them up with a handful of assassins or marksmen to eliminate these threats.
@@ -13202,7 +13204,7 @@ TXT_KEY_UNIT_DRUID_PEDIA	Infused with the magic of Sucellus, the Reborn, the Dru
 TXT_KEY_UNIT_DRUID_STRATEGY	Druids start with the Medic I and Nature I promotions. They have high strength for a spellcasting unit, and can enter impassable terrain.
 TXT_KEY_UNIT_DUIN	Baron Duin Halfmorn
 TXT_KEY_UNIT_DUIN_PEDIA	Duin was a fearsome warlord during the Age of Magic. He hosted lavish banquets after his victories, where he and his generals feasted on the bodies of the captured opponents. His generals' ambition grew to match his own and they turned on him in a bloody civil war. Duin won the war but lost his empire; in the end, he sat alone, feasting on his generals' bodies.[PARAGRAPH:1]Like all mortals, even the horrific Duin passed away, but he would not be allowed to sleep forever. In time of dire need, desperate mages performed rites to bring back the greatest, most feared general of history. But it was not without price: the gods knew of Duin's character, and would not suffer him to be raised back to life without an appropriate form.[PARAGRAPH:1]Werewolves had not been seen in the world since the Age of Ice. Hardly possessed with the same mental faculties as vampires, the werewolves truly were hunted to extinction by the human survivors. But in Duin Halfmorn, these dark creatures will witness a terrible rebirth, and the free peoples would do right to tremble in fear.
-TXT_KEY_UNIT_DUIN_STRATEGY	Reborn in the land by unknown means, Duin has been cursed with Lycanthropy: every living unit he slays becomes a Ravenous Werewolf that will follow him.
+TXT_KEY_UNIT_DUIN_STRATEGY	Reborn in the land by unknown means, Duin has been cursed with Lycanthropy: a living unit he slays has a 75% chance to become a Ravenous Werewolf that will follow him.
 TXT_KEY_UNIT_DURATION	Duration: Will die in %D1 turn(s).
 TXT_KEY_UNIT_DWARVEN_CANNON	Dwarven Cannon
 TXT_KEY_UNIT_DWARVEN_CANNON_STRATEGY	The Khazad have the most powerful cannons in the game, with the highest bombard rate of any siege engine. Their bombard ignores the bombard defense of walls, and they need no Gunpowder.
@@ -13256,7 +13258,7 @@ TXT_KEY_UNIT_ENGINEER_8	Bareke
 TXT_KEY_UNIT_ENGINEER_9	Zehanpuryuh
 TXT_KEY_UNIT_ENGLISH_REDCOAT	Redcoat
 TXT_KEY_UNIT_ENGLISH_REDCOAT_STRATEGY	This powerful gunpowder combat unit (the English replacement for the [COLOR_UNIT_TEXT]Rifleman[COLOR_REVERT]) gets a bonus against mounted units and other gunpowder units.
-TXT_KEY_UNIT_ENSLAVEMENT_CHANCE	[ICON_BULLET]%D1% chance to create a slave from combat
+TXT_KEY_UNIT_ENSLAVEMENT_CHANCE	[ICON_BULLET]%D1% chance to create a slave from each living unit killed, except animals
 TXT_KEY_UNIT_ESPIONAGE_MISSION	[ICON_BULLET]Can Infiltrate another player's City (%D1_Change[ICON_ESPIONAGE])
 TXT_KEY_UNIT_ETHIOPIAN_OROMO_WARRIOR	Oromo Warrior
 TXT_KEY_UNIT_ETHIOPIAN_OROMO_WARRIOR_STRATEGY	This early gunpowder unit (the Ethiopian replacement for the [COLOR_UNIT_TEXT]Musketman[COLOR_REVERT]) is immune to first strikes, has 1 first strike of its own and begins with the [COLOR_HIGHLIGHT_TEXT]Drill I[COLOR_REVERT] and [COLOR_HIGHLIGHT_TEXT]Drill II[COLOR_REVERT] promotions.
@@ -13353,7 +13355,7 @@ TXT_KEY_UNIT_GOBLIN_PEDIA	It was originally thought that goblins were merely the
 TXT_KEY_UNIT_GOBLIN_STRATEGY	Goblins that defeat wolves in combat are automatically upgraded to Wolf Riders. +75% damage to adepts and disciples. Attacks them first.
 TXT_KEY_UNIT_GOBLIN_WORKER	Goblin Worker
 TXT_KEY_UNIT_GOLDEN_AGE	[ICON_BULLET]Can Start a Golden Age
-TXT_KEY_UNIT_GOLD_FROM_COMBAT	[ICON_BULLET]Combat victories produce %D1 gold
+TXT_KEY_UNIT_GOLD_FROM_COMBAT	[ICON_BULLET]%D1 gold for each unit it kills, except animals
 TXT_KEY_UNIT_GOLEM_STRATEGY	Unfeeling and unthinking golems are powerful but expensive units. They are nearly as strong as the elite melee units in the but their inability to learn keeps then from leveling.
 TXT_KEY_UNIT_GORILLA	Gorilla
 TXT_KEY_UNIT_GOVANNON	Govannon
@@ -13519,7 +13521,7 @@ TXT_KEY_UNIT_LIGHTBRINGER	Lightbringer
 TXT_KEY_UNIT_LIGHTBRINGER_PEDIA	Well before the founding of any of the great polarizing religions in the Age of Rebirth Varn Gosam of the Malakim had already consolidated the multiplicity of prophets in his land into one faith, though before the Revelation of the Mirror there was no formal creed or name for this nascent religion. It would come to be called the Empyrean, and it would change and grow from the tribal faith it was in those days as it spread across Erebus. The Lightbringer was widely used in Malakim lands due to their divine scrying powers in those early days, and retained a ceremonial position well after the ecclesiastics superseded them in importance.
 TXT_KEY_UNIT_LIGHTBRINGER_STRATEGY	The Malakim's Novice. Healer role: heals a row of its side from the middle and rear rows. Extra visibility (Sentry). Upgrades to the Disciple of a religion its owner can train.
 TXT_KEY_UNIT_LIGHTNING_ELEMENTAL	Lightning Elemental
-TXT_KEY_UNIT_LIGHTNING_ELEMENTAL_STRATEGY	Lightning Elementals are spawned when Air Elementals win a combat. They are weak, but fast and since they start with the Blitz promotion they can attack until they are dead.
+TXT_KEY_UNIT_LIGHTNING_ELEMENTAL_STRATEGY	An Air Elemental creates a Lightning Elemental for each living unit it kills. Lightning Elementals are weak, but fast, and since they start with the Blitz promotion they can attack until they are dead.
 TXT_KEY_UNIT_LION	Lion
 TXT_KEY_UNIT_LION_PRIDE	Lion Pride
 TXT_KEY_UNIT_LION_STRATEGY	Over time a lion that survives the wild will grow into a pride. A pride that ends up in terrain that will support a den will create a den that will occasionally spawn new lions that will go out to explore the world, grow into new prides and form more dens.
@@ -13782,7 +13784,7 @@ TXT_KEY_UNIT_PUPPET	Puppet
 TXT_KEY_UNIT_PUPPET_STRATEGY	A puppet copies its caster's spheres, and one of their battle spells is its innate spell. As a bound summon, it fights only in its caster's battles.
 TXT_KEY_UNIT_PYRE_ZOMBIE	Pyre Zombie
 TXT_KEY_UNIT_PYRE_ZOMBIE_PEDIA	Anton Konal had been burning for nearly twenty hours.[PARAGRAPH:1]It hadn't been hard to lure him to the empty silo, he followed Gosea without complaint.  Even though he towered over Gosea, he hadn't tried to force himself on her.  Instead he begged and issued clumsy compliments in an attempt to seduce her.  Gosea was disgusted by him.[PARAGRAPH:1]The hard part was finding a place for the sacrifice.  Since it was spring many of the silos along the docks were empty, and Mahon found one large enough to construct what they needed inside without anyone seeing the fire.  Gosea's magic would take care of the screams.[PARAGRAPH:1]Once Anton arrived Mahon tied him to the large post in the center of the empty silo.  Anton was forced atop a pile of refuse from the docks, splintered crates and barrels, planks and rope.  All were coated with lamp oil.[PARAGRAPH:1]Gosea lit the flames and they stood in perfect silence as Anton writhed in pain.  The fire consumed his feet then up along his legs.  His skin peeled and blackened, revealing thick layers of fat beneath that burned and melted like candle wax.  There was so much fat on him that hot, liquid streams of it crawled down his legs and dripped hissing into the flames.[PARAGRAPH:1]In time he stopped screaming, but Gosea's magic wouldn't let him die.  His voice was gone and the flames had eaten away all the unnecessary parts of him.  Anton's massive frame, blackened and burnt, was little more than bones covered with thick muscle.[PARAGRAPH:1]That was when the ritual changed.  Instead of being consumed by the fire Anton's body began consuming it.  Mahon poured more lamp oil on the fire until the flames were as high as Anton's waist but Anton seemed empowered it.  The fire greedily licked at Anton's chest, arms and shoulders.  It was absorbed and drawn into him.  And over time a hot orange glow came from within his chest, and behind his eyes.[PARAGRAPH:1]There he stood, eyes fixed on Gosea in passive supplication.  He was no longer alive, but unable to die.  His most basic animalistic desires were tethered to his body by Gosea's spell.  When the ritual was done Mahon cut him free and what had been Anton lumbered off the pyre, ready to receive Gosea's commands.[PARAGRAPH:2]Fideism - Chapter 6
-TXT_KEY_UNIT_PYRE_ZOMBIE_STRATEGY	Use Pyre Zombies as expendable front line troops. They are as strong as Axemen, but when they are killed they explode, damaging all units (enemy and friendly) within a tile of the zombie.
+TXT_KEY_UNIT_PYRE_ZOMBIE_STRATEGY	Use Pyre Zombies as expendable front line troops. They are as strong as Axemen, but when they are killed they explode, dealing fire damage to all units (enemy and friendly) on the 8 adjacent tiles. Units on the zombie's own tile are not hurt.
 TXT_KEY_UNIT_QUEEN_OF_THE_LINE	Queen of the Line
 TXT_KEY_UNIT_QUEEN_OF_THE_LINE_PEDIA	The Queen of the line is the biggest, most extravagant class of ship to grace the ocean before the dramatic end of the Age of Rebirth. Some were floating barracks, with enough soldiers packed shoulder to shoulder to take out a small continent, while others were palaces at sea, with luxurious accommodations of the royal court. In either case, they were not designed for naval warfare, but transport, and hence rarely seen without a Man-O-War escort.
 TXT_KEY_UNIT_RADIANT_GUARD	Radiant Guard
@@ -13906,7 +13908,7 @@ TXT_KEY_UNIT_SLAVE	Slave
 TXT_KEY_UNIT_SLAVE_DWARF	Dwarven Slave
 TXT_KEY_UNIT_SLAVE_ELF	Elven Slave
 TXT_KEY_UNIT_SLAVE_ORC	Orcish Slave
-TXT_KEY_UNIT_SLAVE_STRATEGY	A civilization with the Slavery civic will capture 25% of the units it defeats in combat and convert them into slave units. A slave acts like a worker, but builds at half the normal speed. Slaves can also be sacrificed to add a small amount of production to a city's current production.
+TXT_KEY_UNIT_SLAVE_STRATEGY	A civilization with the Slavery civic has a 25% chance to turn each living unit it kills, except animals, into a slave unit. A slave acts like a worker, but builds at half the normal speed. Slaves can also be sacrificed to add a small amount of production to a city's current production.
 TXT_KEY_UNIT_SLINGER	Slinger
 TXT_KEY_UNIT_SLINGER_PEDIA	Before a tribe has bowyers it has herders, and every herder can put a stone through a wolf's skull at forty paces. Slingers stand behind the warriors and are paid in whatever the dead were carrying.
 TXT_KEY_UNIT_SLINGER_STRATEGY	Archer role: shoots from the middle and rear rows. +30% damage to melee units.
@@ -14024,12 +14026,12 @@ TXT_KEY_UNIT_WAR_MACHINE_STRATEGY	The war machine can mow down mounted units wit
 TXT_KEY_UNIT_WAR_TORTOISE	War Tortoise
 TXT_KEY_UNIT_WATER_ELEMENTAL	Water Elemental
 TXT_KEY_UNIT_WATER_ELEMENTAL_PEDIA	Elementals are called to Erebus from an alternate plane, where Agares hid the jewels of pure creation. Such is the density of creative force on these planes that even pure energy can gain sentience and will, arising and dissipating in an endless cycle. These fleeting beings are called elementals. Water elementals are favorites of conjurers in coastal kingdoms. They can be sent dashing across the waves to disrupt any foreign vessels, destroying ships and scaring even the saltiest of sailors.
-TXT_KEY_UNIT_WATER_ELEMENTAL_STRATEGY	Water Elementals are capable of attacking on land or sea, and if they are defeated in combat they will split into two smaller water elementals.
+TXT_KEY_UNIT_WATER_ELEMENTAL_STRATEGY	Water Elementals are capable of attacking on land or sea, and if they are defeated in combat they will split into two smaller water elementals. A bound Water Elemental does not split.
 TXT_KEY_UNIT_WEAPON_TIER_1	[ICON_BULLET]Unit can use Bronze weapons.
 TXT_KEY_UNIT_WEAPON_TIER_2	[ICON_BULLET]Unit can use Bronze and Iron weapons.
 TXT_KEY_UNIT_WEAPON_TIER_3	[ICON_BULLET]Unit can use Bronze, Iron and Mithril weapons.
 TXT_KEY_UNIT_WEREWOLF	Blooded Werewolf
-TXT_KEY_UNIT_WEREWOLF_STRATEGY	Any unit killed by a werewolf becomes a Ravenous Werewolf, newly born, weak and hungry. After a Ravenous Werewolf has killed a unit it becomes a Blooded Werewolf. If a Blooded Werewolf kills enough victims it can become the powerful Greater Werewolf.
+TXT_KEY_UNIT_WEREWOLF_STRATEGY	A living unit killed by a werewolf has a chance to rise as a Ravenous Werewolf under your control. The chance is higher for a Blooded Werewolf and highest for a Greater Werewolf. A Ravenous Werewolf that kills a unit becomes a Blooded Werewolf. A Blooded Werewolf that kills a unit has a small chance to become a Greater Werewolf.
 TXT_KEY_UNIT_WILBOMAN	Wilboman
 TXT_KEY_UNIT_WILBOMAN_PEDIA	[TAB]The frost giant steamed gently. He always steamed, except when he was in the deepest frozen regions, the lands where the temperature never rose above freezing, even in summer. The only reason he didn't die whenever he joined an expedition away from Letum Frigus was the contingent of mages that followed him everywhere, casting Ice spells to cool him down. As it was, the heat still made the creature's brain boil, killing what little intelligent thought he may have possessed and making him angry, irrational and a lot more dangerous. He was also less reactive and a bit more sluggish than he would have been in his homeland, but that didn't matter much when he had the impetus and crushing force of a glacier. He was a blunt instrument, and like a glacier he may have moved slowly, but he left nothing alive in his wake.[PARAGRAPH:1]Granted, occasionally the creature would go berserk and kill some of his allies, but there was always a price to be paid for power. Auric knew that better than anyone alive. At least, as far as he knew; a shudder that wasn't his ran down his spine and for a second he had a vision of a weather-worn man with hard, cold eyes, wielding a magnificent sword...[PARAGRAPH:1]It was an effort and a major investment to have so many mages devoted to the single job of keeping the Frost Giant's cool (which also left them in a dangerous position most of the time), but as far as Auric was concerned, it was worth it. He had yet to see anyone stand up to his monster and win.[PARAGRAPH:1]Of course, the monster's volatile nature had to be contained as much as possible, otherwise he'd have an... unfortunate... effect on the morale of the other Illian soldiers. Monsters that are as likely to kill you as the enemy are often detrimental to team spirit. Such containment was the purpose of this exercise.[PARAGRAPH:1]It was, Auric reflected, rather like training a dog. This creature was larger, meaner and more dangerous than any dog Auric had ever had in his youth, but the basic principles remained the same: you could not reason with or convince this Frost Giant, any more than you could a boar hound. The only thing that would work, was conditioning-in effect, the creature had to be taught that the White Hand was dangerous, and that attacking the White Hand was bad behavior and meant pain. To that end, the mental link between Wilboman and Auric's "guest" was very handy.[PARAGRAPH:1]At the moment, the creature was lumbering around an arena filled with terrified prisoners dressed in various liveries. From the walls of the arena, archers launched arrows at him, wounding him, driving him into new paroxysms of pure, blind rage. The arrows were no danger to the Frost giant, any more than pin pricks to a human. His viscous blood ran so sluggishly that even the deepest sword stroke could not cause him to bleed out. His entire body was covered in scars, ice-like patches where the slings and arrows of countless foes had left their mark. And so, the only purpose served by the hail of arrows was to drive him to even greater heights of uncaring fury. All part of the exercise, of course.[PARAGRAPH:1]Whenever he dismembered prisoners wearing the Crown of the Bannor or that accursed Sunrise of the Amurites, Auric gave him a mental pat on the back. Every time he turned his attentions to a group wearing the White Hand, Auric caused a searing pain to strike the monster's mind. And so, slowly, he would learn-if that is what it could be called. As the last of the "enemies" were dispatched, and the survivors hauled off to go back to the chain gangs, Wilboman was led by one of his handlers, one of the few humans he had learned to obey and trust, back to the ice cold room in which he was stored when he was not needed.[PARAGRAPH:1]Wilboman, the man from Wilbo, dug out of a glacier, a remnant of the glorious Age of Ice, carrying that same name. It was not terribly inventive, true, but it was the name the soldiers had given the creature, and by now it had stuck. Who knew what the Frost Giant had been called in the simple, brutalistic language of his race? Who cared? He was the last of the Frost Giants, what his kin had called him mattered for nothing in this new age.[PARAGRAPH:1]As he watched his weapon of mass destruction be led meekly away, a thought stole through Auric's mind: He will not be the last of his race much longer.
 TXT_KEY_UNIT_WITHDRAWL_PROBABILITY	[ICON_BULLET]Can Withdraw from Combat (%d1_Amount%% Chance)

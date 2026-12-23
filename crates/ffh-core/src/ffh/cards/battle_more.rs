@@ -144,8 +144,16 @@ fn spell_gilded_legion(g: &mut Game, caster: UnitId, _call: &PyCall) {
     }
 }
 
-/// `reqRaiseCairn(caster)`: a plot of its owner or of nobody.
+/// `reqRaiseCairn(caster)`: a plot of its owner or of nobody that can hold the Cairn (a hill, no
+/// city) and has no improvement. (The requirement alone allows the cast, and the golem is used up.)
 fn req_raise_cairn(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     let plot = g.unit_plot(caster);
-    need(g.map.plots[plot].owner.map_or(true, |o| o == g.units[caster].owner), SpellUnmet::PlotOwnedByOther)
+    if g.map.plots[plot].owner.is_some_and(|o| o != g.units[caster].owner) {
+        return Some(SpellUnmet::PlotOwnedByOther);
+    }
+    let cairn = g.d.t::<ImprovementType>("IMPROVEMENT_CAIRN");
+    if !g.plot_can_have_improvement(plot, cairn, None, false) {
+        return Some(SpellUnmet::CannotHaveImprovement(cairn));
+    }
+    g.map.plots[plot].improvement_type.map(SpellUnmet::ImprovementHere)
 }

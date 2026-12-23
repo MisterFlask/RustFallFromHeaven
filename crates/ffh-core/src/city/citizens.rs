@@ -1395,13 +1395,13 @@ impl Game {
                 }
             }
 
-            if let Some(civic) = civic {
-                // C++: TXT_KEY_CITY_CELEBRATE message to the owner (UI; sent whether the
-                // celebration starts or ends) -> game log.
+            // TXT_KEY_CITY_CELEBRATE to the owner when the celebration starts (this game's: C++ sent
+            // it when it ended too). The civic's text is the day's whole name, quotes included.
+            if let Some(civic) = civic.filter(|_| new_value) {
                 let turn = self.game_turn();
                 let name = &self.cities[c].name;
                 self.log.msg(turn, Some(owner), || {
-                    format!("{} celebrates \"We Love the {} Day\"", name, d.text.name(&d.civics[civic].we_love_the_king))
+                    format!("{} celebrates {}!", name, d.text.name(&d.civics[civic].we_love_the_king))
                 });
             }
         }

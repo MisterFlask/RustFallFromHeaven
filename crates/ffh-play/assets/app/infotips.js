@@ -30,15 +30,16 @@ export function effectsOf(kind, i) {
 
 /** The rich tooltip (tips.js) of entry `i` of table `kind`: a function making the content when
  *  the tip shows. `hint`: what a click does; `extra`: nodes after the effects (a city's numbers,
- *  a reason it cannot be had). */
-export function infoTip(kind, i, { hint = null, extra = null, title = null } = {}) {
+ *  a reason it cannot be had); `effects` and `reminders`: in place of the static data's (a
+ *  leader's as it is now, `leaderTip`). */
+export function infoTip(kind, i, { hint = null, extra = null, title = null, effects = null, reminders = null } = {}) {
   return () => {
     const e = info(kind, i);
     if (!e) return hint ? h("div.tip-hint", hint) : null;
     // A unit type: the Unit Card (unit_card.js), the same card a unit on the map shows. Its
     // `effects` only when the data has no `sections` (an older server).
     if (kind === "UnitType" && unitTypeCard) return unitTypeCard(i, { hint, extra, title, effects: e.sections ? "" : effectsOf(kind, i) });
-    const does = effectsOf(kind, i);
+    const does = effects ?? effectsOf(kind, i);
     return [
       h("div.tip-title", title ?? dname(kind, i)),
       does ? h("div.tip-effects", markup(does)) : null,
@@ -46,9 +47,21 @@ export function infoTip(kind, i, { hint = null, extra = null, title = null } = {
       e.strategy ? h("div.tip-strategy", markup(e.strategy)) : null,
       hint ? h("div.tip-hint", hint) : null,
       // Its keywords' reminder text: boxes beside the tooltip (tips.js), not in it.
-      remindersNode(e.reminders),
+      remindersNode(reminders ?? e.reminders),
     ];
   };
+}
+
+/** The tooltip of a player's leader with the traits it has now: `now` is the `players` query's
+ *  `leader_now` (yours: `my_leader`). Traits change in a game (Adaptive, Insane, cards), and the
+ *  static data has those the leader starts with. */
+export function leaderTip(leader, now, title = null) {
+  return infoTip("LeaderHeadType", leader, { title, effects: now?.help ?? null, reminders: now?.reminders ?? null });
+}
+
+/** Your leader's traits in a line (`now`: the `players` query's `my_leader`), or null for none. */
+export function traitsText(now) {
+  return now?.traits?.length ? `Your traits: ${now.traits.join(", ")}.` : null;
 }
 
 /** A number with its sign, a true minus for a loss: "+3", "−2", "0". */

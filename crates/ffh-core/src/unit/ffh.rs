@@ -746,6 +746,10 @@ impl Game {
         if info.change_population > 0 {
             return None;
         }
+        // A spell that pays its caster (Sell a Slave) has an effect: the gold.
+        if info.cost < 0 {
+            return None;
+        }
         if !info.py_result.is_empty() {
             return None;
         }

@@ -21,7 +21,7 @@ import { S, dname, tname, teamName, tradeItemLabel, tradeRefusal, DUAL_ITEMS, me
 import { h, errorText, typeIconOf } from "./dom.js";
 import { hd2dSkin, isoIcon, isoCivicIcon } from "./isoui.js";
 import { openModal, ask } from "./modals.js";
-import { infoTip, partsList } from "./infotips.js";
+import { infoTip, leaderTip, traitsText, partsList } from "./infotips.js";
 import { tip } from "./tips.js";
 import { run } from "./commands.js";
 import { openTroops, troopsLabel } from "./crusade.js";
@@ -78,7 +78,7 @@ export async function openDiplomacy() {
         return h(
           "tr",
           { class: p.alive ? "" : "dead", "data-player": p.id, "data-realm": tname("CivilizationType", p.civ) },
-          h("td", { tip: infoTip("LeaderHeadType", p.leader, { title: p.name }) }, h("div.leader-cell", leaderPortrait(p.leader, { size: PORTRAIT.medium }), h("div", h("b", p.name), h("div.dim", who)))),
+          h("td", { tip: leaderTip(p.leader, p.leader_now, p.name) }, h("div.leader-cell", leaderPortrait(p.leader, { size: PORTRAIT.medium }), h("div", h("b", p.name), h("div.dim", who)))),
           h("td.relations", relation.flatMap((x, i) => (i ? [", ", x] : [x])), cbRowNodes(p), deals.length ? h("div.treaties.dim", deals) : null),
           attitude,
           h("td.alignment", p.alignment !== null && p.alignment !== undefined ? dname("AlignmentType", p.alignment) : h("span.dim", "-"), h("div.dim", p.state_religion !== null && p.state_religion !== undefined ? dname("ReligionType", p.state_religion) : "no state religion")),
@@ -107,8 +107,11 @@ export async function openDiplomacy() {
           `You: ${my.alignment !== null && my.alignment !== undefined ? dname("AlignmentType", my.alignment) : "no alignment"}, ${my.state_religion !== null && my.state_religion !== undefined ? `${dname("ReligionType", my.state_religion)} as state religion` : "no state religion"}; score ${scoreText(my.score)}${my.civs_alive ? ` (a fair share is ${fairShareText(my.civs_alive)})` : ""}. Point at an attitude to see its reasons.`,
         )
       : null;
+    // Your own traits, in words: they change in a game, and you have no row in the table.
+    const traits = my ? traitsText(r.my_leader) : null;
     m.setBody(
       you,
+      traits ? h("p.dim.my-traits", { tabIndex: 0, tip: leaderTip(my.leader, r.my_leader, my.name) }, traits) : null,
       rows.length
         ? h("table.scores.diplo", h("tr", h("th", "Leader"), h("th", "Relations and deals"), h("th", "Attitude"), h("th", "Alignment"), h("th.num", "Score"), h("th", "Actions")), rows)
         : h("p.dim", "You have not met anyone yet."),

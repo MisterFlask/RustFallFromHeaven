@@ -1125,7 +1125,7 @@ impl Game {
         let d = self.d;
         let city = &self.cities[c];
 
-        let mut multiplier = self.player_get_production_modifier_project(city.owner, project);
+        let mut multiplier = self.player_get_production_modifier_project(city.owner);
 
         // FfH: Modified by Kael 08/31/2007 (the "spaceship modifier" applies to all rituals,
         // not only to `isSpaceship()` projects)

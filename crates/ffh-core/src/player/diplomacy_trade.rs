@@ -735,6 +735,41 @@ impl Game {
         0
     }
 
+    /// Every unit of `p` counts its affinity for `bonus` afresh (`unit_update_bonus_affinity`).
+    pub(crate) fn player_update_bonus_affinity(&mut self, p: PlayerId, bonus: BonusType) {
+        for u in self.players[p].units.clone() {
+            if self.units.contains(u) {
+                self.unit_update_bonus_affinity(u, bonus);
+            }
+        }
+    }
+
+    /// `p` may have joined or left the council: its units' affinity for the outlawed bonuses.
+    pub(crate) fn player_update_outlawed_affinity(&mut self, p: PlayerId) {
+        for bonus in self.d.bonuses.keys() {
+            if self.no_bonus[bonus] {
+                self.player_update_bonus_affinity(p, bonus);
+            }
+        }
+    }
+
+    /// What `p`'s mana changes in the healing of enemies within its borders (Entropy). The stored
+    /// amount counts every copy of a `modifier_per_bonus` resource its capital has; an outlawed
+    /// one gives a full member of the council nothing.
+    pub fn player_enemy_heal_change(&self, p: PlayerId) -> i32 {
+        let d = self.d;
+        let mut total = self.players[p].heal_change_enemy;
+        for bonus in d.bonuses.keys() {
+            let info = &d.bonuses[bonus];
+            if self.no_bonus[bonus] && info.modifier_per_bonus && info.heal_change_enemy != 0 && self.player_is_full_member(p, VoteSourceType(0)) {
+                if let Some(capital) = self.player_get_capital_city(p) {
+                    total -= info.heal_change_enemy * self.cities[capital].num_bonuses[bonus];
+                }
+            }
+        }
+        total
+    }
+
     /// C++ `CvPlayer::getNumTradeableBonuses(eBonus)`, excluding palace-provided mana
     /// (docs/VASSALS.md, section 6: palace mana is tied to civilization identity and never traded).
     pub fn player_get_num_tradeable_bonuses(&self, p: PlayerId, bonus: BonusType) -> i32 {

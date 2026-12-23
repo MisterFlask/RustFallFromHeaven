@@ -108,6 +108,6 @@
     "TXT_KEY_IMPROVEMENT_CAIRN": "Cairn",
     "TXT_KEY_IMPROVEMENT_CAIRN_PEDIA": "A ring of standing stones on a hilltop, wide enough for a company to hold.",
     "TXT_KEY_SPELL_RAISE_THE_CAIRN": "Raise the Cairn",
-    "TXT_KEY_SPELL_RAISE_THE_CAIRN_HELP": "On a hill of yours or of nobody's: the golem becomes a Cairn (the golem is used up)."
+    "TXT_KEY_SPELL_RAISE_THE_CAIRN_HELP": "On a hill of yours or of nobody's, without an improvement: the golem becomes a Cairn (the golem is used up)."
   }
 }

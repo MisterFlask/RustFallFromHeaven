@@ -316,13 +316,21 @@ impl Game {
             }
         }
         let apply_chance = d.defines.combat_apply_chance;
-        for i in 0..n {
+        // What each unit passes on, before any does: one that catches Diseased here does not
+        // spread it in the same battle.
+        let carried: Vec<Vec<PromotionType>> = e
+            .units
+            .iter()
+            .map(|&u| {
+                if !self.units.contains(u) {
+                    return Vec::new();
+                }
+                d.promotions.keys().filter(|&pr| self.units[u].has_promotion[pr]).filter_map(|pr| d.promotions[pr].promotion_combat_apply).collect()
+            })
+            .collect();
+        for (i, applies) in carried.into_iter().enumerate() {
             let u = e.units[i];
-            if !self.units.contains(u) {
-                continue;
-            }
-            let applies: Vec<PromotionType> = d.promotions.keys().filter(|&pr| self.units[u].has_promotion[pr]).filter_map(|pr| d.promotions[pr].promotion_combat_apply).collect();
-            if applies.is_empty() {
+            if applies.is_empty() || !self.units.contains(u) {
                 continue;
             }
             if r.killed(i) {
@@ -341,16 +349,18 @@ impl Game {
                     }
                 }
             } else if post.kills[i] > 0 && self.engage_alive(u) {
-                // On its victims' plot (the duel's winner branch).
+                // On its victims' plot (the duel's winner branch): the enemies whose type can have
+                // the promotion. (Not `unit_can_acquire_promotion`: nobody can pick an affliction.)
                 let plot = if e.side(i) == Side::Attacker { to } else { e.from };
                 for apply in applies {
                     for lu in self.map.plots[plot].units.clone() {
-                        if !self.units.contains(lu) || !self.units.contains(u) {
+                        // (The fallen are still on the plot until step 5.)
+                        if !self.engage_alive(lu) || !self.units.contains(u) {
                             continue;
                         }
                         if !self.units[lu].has_promotion[apply] && (self.unit_is_alive(lu) || !d.promotions[apply].prereq_alive) {
                             let lt = self.unit_get_team(lu);
-                            if self.unit_is_enemy(u, Some(lt), None) && self.unit_can_acquire_promotion(lu, apply)
+                            if self.unit_is_enemy(u, Some(lt), None) && self.unit_is_promotion_valid(lu, apply)
                                 && self.soren_rand_num(100, "Combat Apply") <= apply_chance
                             {
                                 self.unit_set_has_promotion(lu, apply, true);

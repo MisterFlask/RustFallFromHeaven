@@ -2092,7 +2092,7 @@ food allows.
 
 **What it does.** As the Code of Junil, for the Empyrean: +1 gold per Empyrean city in the world,
 Sun mana, a Priest and a Sage slot, +2 experience for new disciples; it also reveals all
-invisible units within its owner's borders and guarantees eligibility for diplomatic votes.
+invisible units within its owner's borders.
 
 **Playing it well.** Besides the gold, it exposes invisible enemies inside your borders, including an Esus
 empire's units under Nox Noctis.
@@ -2261,7 +2261,7 @@ Council's holy city*
 **What it does.** As the Code of Junil, for the Council of Esus: +1 gold per Esus city, Shadow mana,
 a Bard and a Merchant slot, +2 experience for new recon units; it makes all its owner's
 units invisible while they are inside its borders and outside cities (invisible units never
-defend, but can attack), and guarantees vote eligibility.
+defend, but can attack).
 
 **Playing it well.** Your army at home becomes invisible to the enemy and picks its fights against
 invading stacks; since invisible units never defend, keep visible defenders in the cities. It is

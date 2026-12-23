@@ -248,25 +248,26 @@ impl Game {
         let old_value = self.get_holy_city(religion);
 
         if old_value != new_value {
-            // religion visibility now part of espionage
-            //updateCitySight(false, true);
+            // This game's: the sight the holy city's owner has around the religion's cities
+            // (`plot_update_sight`) moves with it (C++ left it with the old owner).
+            let sight = d.religions[religion].update_sight;
+            if sight {
+                self.update_city_sight_alone(false);
+            }
+            self.holy_city[religion] = new_value;
+            if sight {
+                self.update_city_sight_alone(true);
+            }
 
-            if let Some(new_city) = new_value {
-                self.holy_city[religion] = Some(new_city);
-
+            if new_value.is_some() {
                 // FfH: Added by Kael 08/13/2007
                 self.change_global_counter(d.religions[religion].global_counter_found);
             } else {
-                self.holy_city[religion] = None;
-
                 // FfH: Added by Kael 08/13/2007
                 self.change_global_counter(-d.religions[religion].global_counter_found);
             }
             // C++ quirk: moving a holy city from one city to another raises the counter again
             // (only the change to "no holy city" lowers it).
-
-            // religion visibility now part of espionage
-            //updateCitySight(true, true);
 
             let influence = d.defines.holy_city_influence;
 

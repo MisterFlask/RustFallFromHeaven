@@ -2,6 +2,8 @@
 //! `CvGameTextMgr::parseCivInfos`, `parseLeaderTraits` and `parseTraits`, as the civilization
 //! picker shows them (not the Dawn of Man screen's short form).
 
+use ffh_core::game::Game;
+use ffh_core::ids::PlayerId;
 use ffh_data::*;
 
 use super::{finish, list_help, txt, Arg, COMMERCE_ICONS, NEWLINE, YIELD_ICONS};
@@ -38,6 +40,12 @@ fn civ_building(d: &GameData, civ: Option<CivilizationType>, class: BuildingClas
 /// the trait is either described here or named as not shown, so that a new field cannot go
 /// unnoticed (the build fails until it is listed).
 pub fn trait_help(d: &GameData, t: TraitType, civ: Option<CivilizationType>) -> String {
+    trait_lines(d, t, civ, false)
+}
+
+/// [`trait_help`], its name marked `(permanent)` when `permanent` (an Adaptive leader's trait that
+/// the choice of a new one does not replace).
+fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, permanent: bool) -> String {
     let TraitInfo {
         base,
         short_description: _,
@@ -95,6 +103,9 @@ pub fn trait_help(d: &GameData, t: TraitType, civ: Option<CivilizationType>) -> 
     let mut b = String::new();
     b.push_str(NEWLINE);
     b.push_str(&format!("[COLOR_ALT_HIGHLIGHT_TEXT]{}[COLOR_REVERT]", display(d, t)));
+    if permanent {
+        b.push_str(&txt(d, "TXT_KEY_TRAIT_PERMANENT", &[]));
+    }
     let help = crate::names::text(d, &base.help);
     if !base.help.is_empty() && help != base.help {
         b.push_str(help);
@@ -273,11 +284,41 @@ pub fn trait_help(d: &GameData, t: TraitType, civ: Option<CivilizationType>) -> 
 }
 
 /// What a leader brings (C++ `parseLeaderTraits` for the civilization picker): its alignment,
-/// its civilization's hero and world spell, and each of its traits.
+/// its civilization's hero and world spell, and each of the traits it starts with. In a game:
+/// [`player_leader_help`].
 pub fn leader_help(d: &GameData, l: LeaderHeadType, civ: Option<CivilizationType>) -> String {
     let info = &d.leader_heads[l];
+    leader_lines(d, l, civ, info.alignment, &|t| info.has_trait[t], &|t| info.permanent_trait == Some(t))
+}
+
+/// [`leader_help`] of player `p`'s leader as it is now: its alignment and the traits it has
+/// (`Player::traits`: the Adaptive choice, Insane, a card or an event change them). An Adaptive
+/// leader's choice (`do_trait`) keeps its permanent trait, a card's and every trait that cannot be
+/// chosen (its civilization's own). None without a leader.
+pub fn player_leader_help(g: &Game, p: PlayerId) -> Option<String> {
+    let l = g.player_get_leader_type(p)?;
+    let pl = &g.players[p];
+    let own = g.d.leader_heads[l].permanent_trait;
+    let kept = |t: TraitType| {
+        let info = &g.d.traits[t];
+        own == Some(t) || pl.card_traits.contains(&t) || !(info.selectable || info.adaptive)
+    };
+    Some(leader_lines(g.d, l, g.player_get_civilization_type(p), pl.alignment, &|t| pl.traits[t], &kept))
+}
+
+/// Leader `l`'s help with `alignment` and the traits `has` names; those `permanent` names are
+/// marked while the leader is Adaptive (nothing else replaces one trait and keeps another).
+fn leader_lines(
+    d: &GameData,
+    l: LeaderHeadType,
+    civ: Option<CivilizationType>,
+    alignment: Option<AlignmentType>,
+    has: &dyn Fn(TraitType) -> bool,
+    permanent: &dyn Fn(TraitType) -> bool,
+) -> String {
+    let info = &d.leader_heads[l];
     let mut b = format!("[COLOR_HIGHLIGHT_TEXT]{}[COLOR_REVERT]", display(d, l));
-    if let Some(a) = info.alignment {
+    if let Some(a) = alignment {
         b.push_str(NEWLINE);
         b.push_str(&txt(d, "TXT_KEY_ALIGNMENT", &[Arg::S(&display(d, a))]));
     }
@@ -297,9 +338,10 @@ pub fn leader_help(d: &GameData, l: LeaderHeadType, civ: Option<CivilizationType
             b.push_str(&txt(d, "TXT_KEY_GLOBAL_SPELL", &[Arg::S(&display(d, s))]));
         }
     }
-    for t in d.traits.keys().filter(|&t| info.has_trait[t]) {
+    let adaptive = d.traits.keys().any(|t| has(t) && d.traits[t].adaptive);
+    for t in d.traits.keys().filter(|&t| has(t)) {
         b.push_str(NEWLINE);
-        b.push_str(&trait_help(d, t, civ));
+        b.push_str(&trait_lines(d, t, civ, adaptive && permanent(t)));
     }
     b
 }
@@ -456,6 +498,52 @@ mod tests {
         let fin = trait_help(d, d.t::<TraitType>("TRAIT_FINANCIAL"), None);
         assert!(fin.contains("[ICON_BULLET]"), "{fin}");
         assert!(!civ.contains("%s") && !civ.contains("%d") && !fin.contains("%D"), "{civ}{fin}");
+    }
+
+    /// An Adaptive leader's help marks the trait its choices never replace, and no other leader's
+    /// does (the audit's F394); the trait says when the choice comes and what it replaces.
+    #[test]
+    fn an_adaptive_leader_marks_its_permanent_trait() {
+        let d = ffh_data::global();
+        let marked = |t: &str| format!("[COLOR_ALT_HIGHLIGHT_TEXT]{}[COLOR_REVERT]{}", display(d, d.t::<TraitType>(t)), txt(d, "TXT_KEY_TRAIT_PERMANENT", &[]));
+        let help = leader_help(d, d.t::<LeaderHeadType>("LEADER_CARDITH"), None);
+        assert!(help.contains(&marked("TRAIT_EXPANSIVE")), "{help}");
+        assert!(!help.contains(&marked("TRAIT_PHILOSOPHICAL")), "{help}");
+        assert!(help.contains("Turn 95 and every 100 turns after"), "{help}");
+        for l in d.leader_heads.keys().filter(|&l| !d.leader_heads[l].has_trait[d.t::<TraitType>("TRAIT_ADAPTIVE")]) {
+            assert!(!leader_help(d, l, None).contains("(permanent)"), "{}", crate::names::name(d, l));
+        }
+    }
+
+    /// In a game an Adaptive leader's help also marks its civilization's trait and a card's, which
+    /// the choice keeps, so that the one trait left unmarked is the one it replaces (F394).
+    #[test]
+    fn an_adaptive_leader_in_a_game_marks_every_trait_it_keeps() {
+        let d = ffh_data::global();
+        let t = |n: &str| d.t::<TraitType>(n);
+        let mut setup = ffh_core::setup::GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 7);
+        setup.players[0].civ = Some(d.t::<CivilizationType>("CIVILIZATION_KURIOTATES"));
+        setup.players[0].leader = Some(d.t::<LeaderHeadType>("LEADER_CARDITH"));
+        let mut g = Game::new(d, setup);
+        g.game_init();
+        let p = PlayerId(0);
+        g.player_set_has_trait(p, t("TRAIT_FINANCIAL"), true);
+        g.players[p].card_traits.push(t("TRAIT_FINANCIAL"));
+        let help = player_leader_help(&g, p).unwrap();
+        let mark = txt(d, "TXT_KEY_TRAIT_PERMANENT", &[]);
+        let head = |n: &str| format!("[COLOR_ALT_HIGHLIGHT_TEXT]{}[COLOR_REVERT]", display(d, t(n)));
+        for (name, kept) in [("TRAIT_EXPANSIVE", true), ("TRAIT_SPRAWLING", true), ("TRAIT_FINANCIAL", true), ("TRAIT_PHILOSOPHICAL", false), ("TRAIT_ADAPTIVE", false)] {
+            assert!(help.contains(&head(name)), "{name}: {help}");
+            assert_eq!(help.contains(&format!("{}{mark}", head(name))), kept, "{name}: {help}");
+        }
+    }
+
+    /// The Barbarian trait says when its peace ends (the audit's F395).
+    #[test]
+    fn the_barbarian_trait_says_when_its_peace_ends() {
+        let d = ffh_data::global();
+        let help = trait_help(d, d.t::<TraitType>("TRAIT_BARBARIAN"), None);
+        assert!(help.contains("From turn 20") && help.contains("1.5 times the score of the second-ranked player"), "{help}");
     }
 
     /// The World Spell part names the ritual whose charge the spell spends, with its base cost.

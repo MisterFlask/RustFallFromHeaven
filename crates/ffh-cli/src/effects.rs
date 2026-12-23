@@ -1832,7 +1832,7 @@ fn observe(s: &Scene, focus: (&str, &str)) -> Obs {
         o.put(&who, "building costs()", &|| format!("{:?}", d.buildings.keys().map(|b| g.player_get_production_needed_building(p, b)).collect::<Vec<_>>()));
         o.put(&who, "building modifiers()", &|| format!("{:?}", d.buildings.keys().map(|b| g.player_get_production_modifier_building(p, b)).collect::<Vec<_>>()));
         o.put(&who, "project costs()", &|| format!("{:?}", d.projects.keys().map(|b| g.player_get_production_needed_project(p, b)).collect::<Vec<_>>()));
-        o.put(&who, "project modifiers()", &|| format!("{:?}", d.projects.keys().map(|b| g.player_get_production_modifier_project(p, b)).collect::<Vec<_>>()));
+        o.put(&who, "project modifier()", &|| g.player_get_production_modifier_project(p).to_string());
     }
 
     for t in g.team_ids() {
@@ -2225,7 +2225,6 @@ fn observe_entity(o: &mut Obs, s: &Scene, (table, name): (&str, &str)) {
             ask!(o, g, "it for p0", (P0, b), [
             player_world_ritual_pending, player_world_ritual_city, player_world_ritual_paused,
             player_is_production_maxed_project, player_get_production_needed_project,
-            player_get_production_modifier_project,
             ]);
             ask!(o, g, "it", (b), [
             project_is_ritual, project_is_world_ritual, world_ritual_spell,

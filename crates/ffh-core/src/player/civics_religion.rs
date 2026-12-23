@@ -325,6 +325,8 @@ impl Game {
             if let Some(new_civic) = self.players[p].civics[civic_option] {
                 self.player_process_civics(p, new_civic, 1);
             }
+            // A council's civic: its outlawed mana.
+            self.player_update_outlawed_affinity(p);
 
             self.update_secretary_general();
 
@@ -1411,6 +1413,7 @@ impl Game {
             self.player_process_vote_source_bonus(p, vote_source, false);
             self.players[p].loyal_member[vote_source] = new_value;
             self.player_process_vote_source_bonus(p, vote_source, true);
+            self.player_update_outlawed_affinity(p);
 
             self.update_secretary_general();
         }

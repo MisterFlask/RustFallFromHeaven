@@ -2306,9 +2306,15 @@ fn do_trait_insane(g: &mut Game, _event: EventType, data: &EventTriggeredData) {
     while rnd3 == rnd1 || rnd3 == rnd2 {
         rnd3 = g.soren_rand_num(n, "Insane");
     }
-    for rnd in [rnd1, rnd2, rnd3] {
-        g.player_set_has_trait(p, d.t::<TraitType>(TRAITS[rnd as usize]), true);
+    let new = [rnd1, rnd2, rnd3].map(|rnd| d.t::<TraitType>(TRAITS[rnd as usize]));
+    for t in new {
+        g.player_set_has_trait(p, t, true);
     }
+    let turn = g.game_turn();
+    g.log.msg(turn, Some(p), || {
+        let [a, b, c] = new.map(|t| d.text.name(&d.traits[t].base.description).to_string());
+        format!("Your new traits: {a}, {b}, and {c}.")
+    });
 }
 
 /// `canApplyTraitOrganized(argsList)`.
@@ -3015,6 +3021,27 @@ mod tests {
             g.players[p].ever_alive = true;
         }
         g
+    }
+
+    /// The Insane swap tells its player the three traits it now has (the entity audit, F392).
+    #[test]
+    fn the_insane_swap_names_the_new_traits() {
+        let d = ffh_data::global();
+        let mut g = Game::new(d, GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 7));
+        g.game_init();
+        let p = PlayerId(0);
+        let insane = d.t::<TraitType>("TRAIT_INSANE");
+        g.player_set_has_trait(p, insane, true);
+        g.log.enabled = true;
+        g.log.entries.clear();
+        do_trait_insane(&mut g, EventType(0), &data(p));
+        let new: Vec<TraitType> = d.traits.keys().filter(|&t| g.players[p].traits[t] && t != insane).collect();
+        assert_eq!(new.len(), 3);
+        let line = g.log.entries.iter().find(|e| e.player == Some(p.0) && e.text.starts_with("Your new traits: ")).expect("the swap is logged");
+        for t in new {
+            let name = d.text.name(&d.traits[t].base.description);
+            assert!(line.text.contains(name), "{name}: {}", line.text);
+        }
     }
 
     /// A small map (all ocean plots, x wraps) on `g`.

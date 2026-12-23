@@ -474,7 +474,7 @@ which also stops conversion after a lost fight and betrayal.
 ### Maelstrom (`SPELL_MAELSTROM`)
 *Sphere spell, Air II · battle spell: lightning damage, power 100, splash · cast only in a formation battle · mages with Air II*
 
-**What it does.** Since 2026-11-06 (the owner's decision) a battle spell ("Battle spells" below; docs/ENGAGEMENTS.md, "Battle spells"): the Air II caster's damage spell in a formation battle, lightning damage at 100% of a hit on the backmost unit of an enemy lane with a 50% splash on its neighbours, with each of its SPELL actions; never cast on the map. FFH2's Maelstrom struck every unit within two tiles. Bronze and Iron Weapons carry -25% lightning resistance.
+**What it does.** Since 2026-11-06 (the owner's decision) a battle spell ("Battle spells" below; docs/ENGAGEMENTS.md, "Battle spells"): the Air II caster's damage spell in a formation battle, lightning damage at 100% of a hit on the backmost unit of an enemy lane with a 50% splash on its neighbours, with each of its SPELL actions; no unit casts it on the map. FFH2's Maelstrom struck every unit within two tiles (15 lightning damage, to 30%); the map's Wonder still does when it draws it, our own and neutral units included. Bronze and Iron Weapons carry -25% lightning resistance.
 
 **Playing it well.** The Air line's middle step: its splash outdoes Shock's Volley against a packed
 formation; at Air III the caster's Air Elemental casts Chain Lightning (150, Volley) in its place
@@ -1187,10 +1187,10 @@ valued. `magic::upkeep_value` keeps the caster in the city once it is built, for
 lose without it. Priors come only by upgrade. `spell_worth` 40.
 
 ### Valor (`SPELL_VALOR`)
-*Sphere spell, Law III · Wonder's only, no unit casts it · lasting blessing of the caster's stack: +1 experience per combat, +10% spell resistance · archmages with Law III*
+*Sphere spell, Law III · Wonder's only, no unit casts it · lasting blessing of the caster's stack: +1 experience per kill, +10% spell resistance · archmages with Law III*
 
 **What it does.** Since 2026-12-08 Wonder's only (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): a battle charm or hex replaced it (Aegis, "Battle spells" below), so no unit casts it (`wonder_only`; `unit_can_cast` refuses it), and the map's Wonder still does when its roll draws it. The effect: Every living unit in the caster's tile (adept, archer, disciple, melee, mounted,
-recon) that lacks it gains Valor until dispelled: one extra experience point from every combat and
+recon) that lacks it gains Valor until dispelled: one extra experience point from every kill and
 +10% resistance to spells.
 
 **Playing it well.** Nothing to plan: it comes only from a Wonder cast on the map. Its sphere's battle spell, Aegis, does its job in a battle.
@@ -2450,7 +2450,7 @@ feast in a small city or in your best producer.
 ### Mirror (`SPELL_MIRROR`)
 *Equipment spell · a unit with the Black Mirror (Alazkan, the Svartalfar assassin, has it from birth) · no visible enemy on its plot, not immune to magic · AI weight 50*
 
-**What it does.** It creates an illusion copy of the caster on its plot. The copy has the same type, promotions (not equipment), damage, level and experience, plus Illusion (not alive, immune to death and poison, heals fully after combat, deals at most 90% damage when it attacks). It has already cast, and it is gone at the start of our next turn.
+**What it does.** It creates an illusion copy of the caster on its plot. The copy has the same type, promotions (not equipment), damage, level and experience, plus Illusion (not alive, immune to death and poison, heals fully for each living unit it kills, deals at most 90% damage when it attacks). It has already cast, and it is gone at the start of our next turn.
 
 **Playing it well.** A free duplicate fighter every turn: let the copy make the risky attack (losing it costs nothing), or keep it on the plot as an extra defender through the enemies' turn. With Alazkan's poison and first strike, his copy hurts.
 
@@ -2706,9 +2706,9 @@ Enchantment (Keen Edge), Death (a Skeleton for each unit). Then stack him with a
 **AI: Valued.** By the hit points the Meteor's fight takes, collateral damage included, as any summon that attacks at once (`magic::summon_value`; the one ability `magic::understood` takes). Before a strike the dragon next to the target breathes first (`magic::cast_phases`); at the end of the turn, and in the barrage before the units move, the same fight counts four fifths, and the Meteor attacks at once the target where its odds are best, at 5% or better (`casting::summons_attack`). The barbarians' Acheron, a garrison held in his city, still goes by FfH's terms: 600 (the Meteor's attack rating 60 / 10 x 100) when an enemy is within the Meteor's moves (`casting::summon_value`). The dragons are trained as heroes (`production::role_ok`, Hero).
 
 ### Buccaneer Crew (`SPELL_CREW_BUCCANEERS`)
-*Ability · caster: a naval unit with strength 1+ · in a city · swaps the crew: Buccaneers (+1 strength and defense, -1 move) · no `allow_ai`*
+*Ability · caster: a naval unit with strength 1+ · in a city · swaps the crew: Buccaneers (+10 attack and defense, -1 move) · no `allow_ai`*
 
-**What it does.** The ship takes the Buccaneers promotion (+1 strength, +1 defense, -1 move) and loses Longshoremen or Skeleton Crew if it had one (`reqCrewBuccaneers`: not already Buccaneers, strength 1+). Crews change only in a city, and Crew Normally removes them.
+**What it does.** The ship takes the Buccaneers promotion (+10 attack, +10 defense, -1 move) and loses Longshoremen or Skeleton Crew if it had one (`reqCrewBuccaneers`: not already Buccaneers, strength 1+). Crews change only in a city, and Crew Normally removes them.
 
 **Playing it well.** For warships that fight rather than travel: a Frigate or Man-o'-War hunting pirates or holding a strait gains a sixth of its strength for one move. Change back in port before a long voyage.
 
@@ -3282,8 +3282,7 @@ small.
 
 **What it does.** The angel casts Ring of Flames from the Pyre (fire damage to the units around it,
 which declares war on a neutral hurt on its own land; the client asks first), loses one immortality, and summons one permanent Fire Elemental (attack 60 +30 fire, defense 60, collateral damage),
-seven if it is a world unit (Basium, Brigit, Sphener); then it dies (`spellSacrificePyre`). The
-rules' help text ("Sacrifices the unit to gain research") is wrong: the Python gives no research.
+seven if it is a world unit (Basium, Brigit, Sphener); then it dies (`spellSacrificePyre`).
 
 **Playing it well.** A world angel's sacrifice on the Pyre turns one hero into seven elementals, an
 army in one turn for a war about to start; an ordinary angel trades one unit for another, and is
@@ -3295,7 +3294,7 @@ only worth it to trade an angel's attack for an elemental's collateral damage.
 *Ability · a Slave · the Undercouncil's Slave Trade resolution passed · the slave dies, +10 gold ·
 no `allow_ai`*
 
-**What it does.** Sells the slave for 10 gold (the spell's cost is -10).
+**What it does.** Sells the slave for 10 gold (the spell's cost is -10). Until 2026-12-23 the cast check refused it as having no effect.
 
 **Playing it well.** Only for slaves with nothing to do: a slave works land at half a worker's rate,
 which over a few turns is worth more than 10 gold.
@@ -3315,11 +3314,11 @@ kept for the port).
 ### Skeleton Crew (`SPELL_CREW_SKELETON_CREW`)
 *Ability · a ship, in a city · no `allow_ai`*
 
-**What it does.** The ship takes the Skeleton Crew promotion (+1 cargo, -1 strength and defense) and
+**What it does.** The ship takes the Skeleton Crew promotion (+1 cargo, -10 attack and defense) and
 loses Buccaneers and Longshoremen.
 
-**Playing it well.** On a transport for an amphibious war, where an extra slot matters more than one
-point of a weak ship's strength; never on a warship.
+**Playing it well.** On a transport for an amphibious war, where an extra slot matters more than a
+weak ship's attack and defense; never on a warship.
 
 **AI: Unused.** No `allow_ai`; the rules' AI gate (Queen of the Line, Trireme, Galleon only) is dead
 code (docs/AI_ONLY_RULES.md A2). The AI's transports (`naval::transport`) sail with their crews.
@@ -3327,7 +3326,7 @@ code (docs/AI_ONLY_RULES.md A2). The AI's transports (`naval::transport`) sail w
 ### Split Commander (`SPELL_COMMANDER_SPLIT`)
 *Ability · a unit with the Great Commander promotion · no `allow_ai`*
 
-**What it does.** The unit loses Great Commander (+10 attack and defense, +1 XP per combat, given by Commander
+**What it does.** The unit loses Great Commander (+10 attack and defense, +1 XP per kill, given by Commander
 Join when it absorbed a Great Commander) and a Great Commander unit (Decius, if he was the one
 joined) appears on its plot (`spellCommanderSplit`).
 

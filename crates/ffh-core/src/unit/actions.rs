@@ -766,7 +766,7 @@ impl Game {
 
                 // FfH Mana Effects: Added by Kael 08/21/2007
                 if let Some(plot_owner) = self.map.plots[plot].owner {
-                    total_heal += self.players[plot_owner].heal_change_enemy;
+                    total_heal += self.player_enemy_heal_change(plot_owner);
                 }
                 // FfH: End Add
             } else {

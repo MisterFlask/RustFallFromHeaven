@@ -86,6 +86,26 @@ fn an_aura_never_takes_back_what_another_source_gave() {
 }
 
 #[test]
+fn haste_s_aura_removes_slow_on_the_caster_s_tile() {
+    let (mut g, p, here, there) = game();
+    let d = g.d;
+    let adept = unit(&mut g, p, "UNIT_ADEPT", here);
+    for name in ["PROMOTION_CHANNELING1", "PROMOTION_BODY1"] {
+        g.unit_set_has_promotion(adept, d.t::<PromotionType>(name), true);
+    }
+    let axe = unit(&mut g, p, "UNIT_AXEMAN", here);
+    let away = unit(&mut g, p, "UNIT_AXEMAN", there);
+    let slow = d.t::<PromotionType>("PROMOTION_SLOW");
+    for u in [axe, away] {
+        g.unit_set_has_promotion(u, slow, true);
+    }
+    g.player_sync_auras(p);
+    assert!(g.units[axe].has_promotion[d.t::<PromotionType>("PROMOTION_HASTED")]);
+    assert!(!g.units[axe].has_promotion[slow], "Slow is gone");
+    assert!(g.units[away].has_promotion[slow], "another tile");
+}
+
+#[test]
 fn a_buff_a_battle_charm_replaced_is_wonder_s_only() {
     let (mut g, p, here, _) = game();
     let d = g.d;

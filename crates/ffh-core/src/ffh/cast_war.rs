@@ -21,12 +21,12 @@ pub struct CastWar {
 }
 
 /// Of the spells Wonder may draw (`spell_wonder`), those that can start a war. (The others with
-/// damage, Crush and Pillar of Fire, strike only tiles where every unit is at war with the caster;
-/// Maelstrom's reaches no tile on the map.)
-const WONDER_WARS: [&str; 7] = [
+/// damage, Crush and Pillar of Fire, strike only tiles where every unit is at war with the caster.)
+const WONDER_WARS: [&str; 8] = [
     "SPELL_CONTAGION",
     "SPELL_DESTROY_UNDEAD",
     "SPELL_EARTHQUAKE",
+    "SPELL_MAELSTROM",
     "SPELL_RING_OF_FLAMES",
     "SPELL_SCORCH",
     "SPELL_SNOWFALL",
@@ -317,6 +317,27 @@ mod tests {
         for (u, spell) in [(thief, "SPELL_STEAL"), (mage, "SPELL_WONDER"), (mage, "SPELL_SNOWFALL")] {
             assert_eq!(war(&g, u, spell), None);
         }
+    }
+
+    /// Wonder's Maelstrom strikes the units within 2 plots, whoever's, to 30% damage, and so may
+    /// start a war with a neutral that far away.
+    #[test]
+    fn wonder_s_maelstrom_reaches_two_plots() {
+        let mut g = border();
+        let mage = unit(&mut g, US, "UNIT_ARCHMAGE", 8);
+        let ours = unit(&mut g, US, "UNIT_WARRIOR", 7);
+        let victim = unit(&mut g, THEM, "UNIT_WARRIOR", 10);
+        assert_eq!(war(&g, mage, "SPELL_WONDER"), Some(false), "it may draw Maelstrom");
+        assert_eq!(war(&g, mage, "SPELL_MAELSTROM"), Some(true));
+        // (Several casts: one's damage roll can be 0.)
+        for _ in 0..20 {
+            g.unit_cast(mage, g.d.t::<SpellType>("SPELL_MAELSTROM"));
+        }
+        for u in [ours, victim] {
+            assert_eq!(g.units[u].damage, 30, "to its limit");
+        }
+        assert_eq!(g.units[mage].damage, 0, "not its caster's plot");
+        assert!(at_war(&g));
     }
 
     /// Spells that harm without damage start no war, and their data does not say they do.

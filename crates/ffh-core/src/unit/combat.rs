@@ -2159,13 +2159,14 @@ impl Game {
                 if let Some(apply) = promotion_info.promotion_combat_apply.filter(|_| duel) {
                     let loser_plot = self.unit_plot(loser);
                     for loop_unit in self.map.plots[loser_plot].units.clone() {
-                        if !self.units.contains(loop_unit) {
+                        // (The loser is still on its plot.)
+                        if !self.units.contains(loop_unit) || self.unit_is_dead(loop_unit) {
                             continue;
                         }
                         if !self.units[loop_unit].has_promotion[apply] && (self.unit_is_alive(loop_unit) || !d.promotions[apply].prereq_alive) {
                             let loop_team = self.unit_get_team(loop_unit);
                             if self.unit_is_enemy(u, Some(loop_team), None)
-                                && self.unit_can_acquire_promotion(loop_unit, apply) && self.soren_rand_num(100, "Combat Apply") <= combat_apply_chance
+                                && self.unit_is_promotion_valid(loop_unit, apply) && self.soren_rand_num(100, "Combat Apply") <= combat_apply_chance
                             {
                                 self.unit_set_has_promotion(loop_unit, apply, true);
                                 // UI: promotion messages to both owners.

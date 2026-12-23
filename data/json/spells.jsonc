@@ -1961,7 +1961,10 @@
     // battle, as Fire II's Fireball; FFH2 cast it on the map (15 lightning damage to the units
     // within 2 plots, to 30%). Its damage ranks it among the caster's battle spells.
     "battle_only": true,
+    // Its range and limit are only for the map's Wonder, which may draw it (FFH2's values).
+    "range": 2,
     "damage": 15,
+    "damage_limit": 30,
     "damage_type": "DAMAGE_LIGHTNING",
     "button": "Art/Interface/Buttons/Spells/Maelstrom.dds"
   },
@@ -2620,7 +2623,7 @@
     "type": "SPELL_SACRIFICE_PYRE",
     "description": "TXT_KEY_SPELL_SACRIFICE",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
-    "help": "TXT_KEY_SPELL_SACRIFICE_HELP",
+    "help": "TXT_KEY_SPELL_SACRIFICE_PYRE_HELP",
     "promotion_prereq1": "PROMOTION_ANGEL",
     "improvement_prereq": "IMPROVEMENT_PYRE_OF_THE_SERAPHIC",
     "caster_no_duration": true,
@@ -2784,6 +2787,7 @@
     "type": "SPELL_SLAVE_TRADE_SELL",
     "description": "TXT_KEY_SPELL_SLAVE_TRADE_SELL",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
+    "help": "TXT_KEY_SPELL_SLAVE_TRADE_SELL_HELP",
     "unit_class_prereq": "UNITCLASS_SLAVE",
     "prereq_slave_trade": true,
     "has_casted": true,

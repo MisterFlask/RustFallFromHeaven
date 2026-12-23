@@ -1251,8 +1251,17 @@ impl Game {
             }
         }
 
+        // This game's: the healing and discovery effects of the capital's resources
+        // (`city_process_bonus` gives them to the player while the city is the capital) move with
+        // it, those from the rest of its network included.
+        if let Some(old) = old_capital_city {
+            self.player_change_capital_bonus_effects(p, old, -1);
+        }
         // C++ `m_iCapitalCityID = pNewCapitalCity->getID()` or `FFreeList::INVALID_INDEX`.
         self.players[p].capital_city = city;
+        if let Some(new) = city {
+            self.player_change_capital_bonus_effects(p, new, 1);
+        }
 
         if update_plot_groups {
             if let Some(old) = old_capital_city {
@@ -1274,6 +1283,23 @@ impl Game {
         }
         // This game's trade (docs/TRADE.md, 5): the capital's network holds the caravans' copies.
         self.trade_refresh_pay();
+    }
+
+    /// Adds (`sign` 1) or takes away (-1) what the resources city `c` has now give `p` through its
+    /// capital: the fields `city_process_bonus` changes for the capital alone.
+    fn player_change_capital_bonus_effects(&mut self, p: PlayerId, c: CityId, sign: i32) {
+        let d = self.d;
+        for bonus in d.bonuses.keys() {
+            let info = &d.bonuses[bonus];
+            if info.discover_rand_modifier == 0 && info.heal_change == 0 && info.heal_change_enemy == 0 {
+                continue;
+            }
+            let copies = if info.modifier_per_bonus { self.cities[c].num_bonuses[bonus] } else { self.city_has_bonus(c, bonus) as i32 };
+            let pl = &mut self.players[p];
+            pl.discover_rand_modifier += info.discover_rand_modifier * copies * sign;
+            pl.heal_change += info.heal_change * copies * sign;
+            pl.heal_change_enemy += info.heal_change_enemy * copies * sign;
+        }
     }
 
     /// C++ `CvPlayer::findNewCapital`: moves the capital building to the best other city.

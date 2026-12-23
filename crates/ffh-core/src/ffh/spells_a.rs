@@ -627,6 +627,11 @@ fn post_combat_lost_sailors_dirge(g: &mut Game, caster: UnitId, opponent: UnitId
 
 /// `postCombatSplit(pCaster, pOpponent)`.
 fn post_combat_split(g: &mut Game, caster: UnitId, _opponent: UnitId, _call: &PyCall) {
+    // A battle's summon is the battle's only (docs/ENGAGEMENTS.md, "Summons"): it leaves no units
+    // on the map.
+    if g.units[caster].battle_summon {
+        return;
+    }
     let d = g.d;
     let weak = d.t::<PromotionType>("PROMOTION_WEAK");
     let strong = d.t::<PromotionType>("PROMOTION_STRONG");
@@ -2581,6 +2586,70 @@ mod tests {
         assert!(find_combat_fn("postCombatWolfRider").is_some());
         assert!(find_spell("reqPirateCove").is_none() && find_req("reqPirateCove").is_none());
         assert!(find_plot_fn("spellHeal").is_none() && find_vote_fn("spellHeal").is_none());
+    }
+
+    /// A started duel-size game, players 0 and 1, and a land plot without units.
+    fn started_game() -> (Game, PlotIdx) {
+        let d = ffh_data::global();
+        let mut g = Game::new(d, GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 5));
+        g.game_init();
+        let at = g
+            .map
+            .plot_ids()
+            .find(|&p| !g.plot_is_water(p) && !g.plot_is_peak(p) && g.map.plots[p].units.is_empty() && g.map.plots[p].owner.is_none())
+            .expect("an empty land plot");
+        (g, at)
+    }
+
+    /// A Water Elemental that dies in battle splits in two; one a battle called for its caster is
+    /// the battle's only and leaves nothing on the map.
+    #[test]
+    fn a_bound_water_elemental_does_not_split() {
+        for (bound, left) in [(true, 1), (false, 3)] {
+            let (mut g, at) = started_game();
+            let ty = g.d.t::<UnitType>("UNIT_WATER_ELEMENTAL");
+            let (x, y) = g.map.xy(at);
+            let fallen = init_unit(&mut g, PlayerId(0), ty, x, y);
+            let killer = g.players[PlayerId(1)].units[0];
+            g.units[fallen].duration = 2;
+            g.units[fallen].battle_summon = bound;
+            g.py_post_combat_lost(fallen, killer);
+            // (The fallen one itself is still there: its battle kills it later.)
+            assert_eq!(g.units.iter().filter(|(_, u)| u.unit_type == ty).count(), left, "bound: {bound}");
+        }
+    }
+
+    /// The Undercouncil's Slave Trade lets a member sell a Slave: a spell whose only effect is the
+    /// gold it pays can be cast.
+    #[test]
+    fn a_slave_is_sold_under_the_slave_trade() {
+        let (mut g, at) = started_game();
+        let d = g.d;
+        let p = PlayerId(0);
+        let (x, y) = g.map.xy(at);
+        // (A council's member has votes: some population.)
+        g.player_init_city(p, x, y, true, true);
+        let slave = init_unit(&mut g, p, d.t::<UnitType>("UNIT_SLAVE"), x, y);
+        let sell = d.t::<SpellType>("SPELL_SLAVE_TRADE_SELL");
+        assert!(!g.unit_can_cast(slave, sell, false), "no Slave Trade");
+        for v in d.vote_sources.keys() {
+            if let Some(c) = d.vote_sources[v].civic {
+                if let Some(o) = d.civics[c].civic_option_type {
+                    g.player_set_civics(p, o, Some(c));
+                }
+            }
+            g.players[p].loyal_member[v] = true;
+            g.slave_trade[v] = true;
+            if g.player_is_slave_trade(p) {
+                break;
+            }
+        }
+        assert!(g.player_is_slave_trade(p), "a member of a council with the Slave Trade");
+        assert_eq!(g.unit_cast_refusal(slave, sell, false), None);
+        let gold = g.players[p].gold;
+        g.unit_cast(slave, sell);
+        assert_eq!(g.players[p].gold, gold + 10);
+        assert!(!g.units.contains(slave) || g.units[slave].death_delay, "the slave is sold");
     }
 
     #[test]

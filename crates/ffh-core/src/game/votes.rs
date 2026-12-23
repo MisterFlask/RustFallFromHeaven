@@ -635,6 +635,10 @@ impl Game {
         let b_change = change == 1;
         if let Some(bonus) = info.no_bonus {
             self.no_bonus[bonus] = b_change;
+            // This game's: the members' units lose, or get back, what the mana gives them now.
+            for p in self.player_ids() {
+                self.player_update_bonus_affinity(p, bonus);
+            }
         }
         if info.gambling_ring {
             self.gambling_ring[data.vote_source] = b_change;

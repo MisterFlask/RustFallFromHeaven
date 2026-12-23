@@ -29,8 +29,7 @@ fn python_effect(name: &str) -> Option<&'static str> {
         "onMovePoolOfTears" => "[ICON_BULLET]Cures Withered",
         // `spell_explore_lair_epic`: `rand(100) + level < 54` is a big bad result, else a big good one.
         "spellExploreLairEpic" => "a unit here may explore it, for a great reward or a great danger (54% danger, 1% less per level of the unit)",
-        // `spellSacrificePyre`: the spell's help (`TXT_KEY_SPELL_SACRIFICE_HELP`, research) is
-        // another spell's.
+        // `spellSacrificePyre`: `TXT_KEY_SPELL_SACRIFICE_PYRE_HELP` in one sentence.
         "spellSacrificePyre" => "the unit gives its life for a Ring of Flames and a Fire Elemental (seven for a world unit)",
         "onMoveMirrorOfHeaven" => "",
         _ => return None,
@@ -238,7 +237,7 @@ mod tests {
         for part in ["+25% Tile Defense", "+1[ICON_HAPPY] in nearby cities", "+6 to unit visibility range", "World Improvement", "Provides "] {
             assert!(mirror.contains(part), "{part}: {mirror}");
         }
-        assert!(effects_of("IMPROVEMENT_ODIOS_PRISON").contains("+25% defense to all units within 3 tiles"));
+        assert!(effects_of("IMPROVEMENT_ODIOS_PRISON").contains("+25% defense to its owner's units and cities within 3 tiles"));
         let maelstrom = effects_of("IMPROVEMENT_MAELSTROM");
         assert!(maelstrom.contains("sinks (26%)"), "{maelstrom}");
         let pool = effects_of("IMPROVEMENT_POOL_OF_TEARS");

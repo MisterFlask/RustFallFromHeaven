@@ -1309,3 +1309,65 @@ fn wiping_out_a_wounded_line_wins() {
     }
     assert!(wiped > 0, "the axemen never wiped the line out");
 }
+
+/// A carrier that kills passes its affliction to the enemies left on its victim's plot: each living
+/// one rolls COMBAT_APPLY_CHANCE (50%); golems and Immune to Disease never catch it. Every battle:
+/// who may catch it; some seed of eight: one does.
+#[test]
+fn afflictions_spread_to_the_victims_plot() {
+    for (carrier_has, passes) in [("PROMOTION_PLAGUE_CARRIER", "PROMOTION_PLAGUED"), ("PROMOTION_DISEASED", "PROMOTION_DISEASED"), ("PROMOTION_VILE_TOUCH", "PROMOTION_WITHERED")] {
+        let mut w = world();
+        let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
+        let passed = w.g.d.t::<PromotionType>(passes);
+        let carrier = w.unit(p0, "UNIT_AXEMAN", from);
+        w.promote(carrier, carrier_has);
+        w.g.unit_change_extra_combat_percent(carrier, 400);
+        w.g.units[carrier].stat_pct[StatType::Defense.idx()] = 1000;
+        // One-unit armies: one of them fights, the others only stand there.
+        let warriors = w.units(p1, "UNIT_WARRIOR", to, 6);
+        let golem = w.unit(p1, "UNIT_WOOD_GOLEM", to);
+        let immune = w.unit(p1, "UNIT_WARRIOR", to);
+        for &v in warriors.iter().chain([&golem, &immune]) {
+            w.g.units[v].damage = 90;
+        }
+        if carrier_has != "PROMOTION_VILE_TOUCH" {
+            w.promote(immune, "PROMOTION_IMMUNE_DISEASE");
+        }
+        let mut infected = 0;
+        for seed in 0..8 {
+            let mut f = w.fork(seed);
+            f.attack(carrier);
+            // (A carrier that fell passes it to its killer instead: not this test.)
+            if !f.alive(carrier) {
+                continue;
+            }
+            infected += warriors.iter().filter(|&&v| f.g.units.contains(v) && f.g.units[v].has_promotion[passed]).count();
+            assert!(!f.g.units.contains(golem) || !f.g.units[golem].has_promotion[passed], "seed {seed}: {passes} needs a living unit");
+            if carrier_has != "PROMOTION_VILE_TOUCH" && f.g.units.contains(immune) {
+                assert!(!f.g.units[immune].has_promotion[passed], "seed {seed}: immune to {passes}");
+            }
+        }
+        assert!(infected > 0, "{carrier_has} never passed {passes} on");
+    }
+}
+
+/// The duel (ships, a strike of one unit) spreads them the same way, and not to the fallen.
+#[test]
+fn a_duel_s_winner_spreads_its_affliction() {
+    let mut w = world();
+    let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
+    let plagued = w.g.d.t::<PromotionType>("PROMOTION_PLAGUED");
+    let carrier = w.unit(p0, "UNIT_AXEMAN", from);
+    w.promote(carrier, "PROMOTION_PLAGUE_CARRIER");
+    let fallen = w.unit(p1, "UNIT_WARRIOR", to);
+    let warriors = w.units(p1, "UNIT_WARRIOR", to, 6);
+    w.g.units[fallen].damage = w.g.unit_max_hit_points(fallen);
+    let mut infected = 0;
+    for seed in 0..8 {
+        let mut f = w.fork(seed);
+        f.g.unit_combat_won(carrier, fallen, true);
+        infected += warriors.iter().filter(|&&v| f.g.units[v].has_promotion[plagued]).count();
+        assert!(!f.g.units.contains(fallen) || !f.g.units[fallen].has_promotion[plagued], "seed {seed}: the fallen catches nothing");
+    }
+    assert!(infected > 0, "the winner never passed Plagued on");
+}

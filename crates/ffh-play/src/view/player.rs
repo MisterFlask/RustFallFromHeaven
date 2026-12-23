@@ -396,8 +396,9 @@ pub fn trades_json(list: &[ffh_core::structs::TradeData]) -> Json {
 }
 
 /// `players`: the view's player list, plus each player's deals with the human (with whether the
-/// human may cancel each now, else in how many turns: `cancel_in`, 0 for never) and whether the
-/// human can declare war on it.
+/// human may cancel each now, else in how many turns: `cancel_in`, 0 for never), whether the
+/// human can declare war on it, and its leader's current traits (`leader_now`; the human's own:
+/// `my_leader`).
 pub fn players(v: &Viewer) -> Json {
     let g = v.g;
     let Json::Arr(mut list) = players_brief(v) else { unreachable!() };
@@ -459,8 +460,22 @@ pub fn players(v: &Viewer) -> Json {
         j.set("raid_declare", if t != v.team && !at_war && g.players[p].alive && !g.player_is_barbarian(p) && !g.player_is_crusade_host(p) { crate::view::raid_war::declare(g, v.h, t) } else { Json::Null });
         // A crusade's Host (docs/CRUSADE.md): an army, not a civilization to talk to.
         j.set("crusade_host", g.player_is_crusade_host(p));
+        j.set("leader_now", leader_now(g, p));
     }
-    crate::jobj! { "me" => v.h, "players" => Json::Arr(list) }
+    crate::jobj! { "me" => v.h, "my_leader" => leader_now(g, v.h), "players" => Json::Arr(list) }
+}
+
+/// Player `p`'s leader as it is now, for its tooltip and the human's own line: `traits` (their
+/// names), `help` (`help::civ::player_leader_help`; the static data's is what the leader starts
+/// with) and its keywords' `reminders`. Null without a leader.
+fn leader_now(g: &Game, p: PlayerId) -> Json {
+    let d = g.d;
+    let (Some(l), Some(help)) = (g.player_get_leader_type(p), crate::view::help::civ::player_leader_help(g, p)) else { return Json::Null };
+    let traits: Vec<Json> = d.traits.keys().filter(|&t| g.players[p].traits[t]).map(|t| Json::from(crate::names::display(d, t).into_owned())).collect();
+    let strategy = crate::names::text(d, &d.leader_heads[l].base.strategy);
+    let keys = crate::view::keywords::of_entry(d, "LeaderHeadType", l.idx(), &[help.as_str(), strategy]);
+    let reminders = crate::view::keywords::reminders(d, keys);
+    crate::jobj! { "traits" => Json::Arr(traits), "help" => help, "reminders" => reminders }
 }
 
 /// The teams a war between teams `t` and `other` brings in, as `team_declare_war` propagates it

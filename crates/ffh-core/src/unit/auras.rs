@@ -4,8 +4,9 @@
 //! end of its owner's units' turn (after their promotions expire), every living unit of the owner
 //! that knows an aura gives its promotions to each unit of the owner on its tile that the spell
 //! would affect (the spell's immunities, the promotion's unit combats), until the owner's next
-//! turn. A unit keeps what an aura gave it in `Unit::aura_promotions`, so the next sync takes back
-//! only those, never the same promotion from another source (a lair, a building, its type).
+//! turn, and takes from it the promotions the spell removes (Haste: Slow). A unit keeps what an
+//! aura gave it in `Unit::aura_promotions`, so the next sync takes back only those, never the same
+//! promotion from another source (a lair, a building, its type).
 //! Deterministic: units and spells in id order, no RNG.
 
 use ffh_data::*;
@@ -61,8 +62,26 @@ impl Game {
         out
     }
 
+    /// The auras of `casters` take from unit `u` the promotions their spells remove (Haste: Slow).
+    fn unit_aura_removals(&mut self, u: UnitId, casters: &[(UnitId, SpellType)]) {
+        let d = self.d;
+        for &(c, s) in casters {
+            let info = &d.spells[s];
+            for p in [info.remove_promotion_type1, info.remove_promotion_type2, info.remove_promotion_type3].into_iter().flatten() {
+                // (Losing a promotion can remove a unit from the game: invisibility next to an enemy.)
+                if !self.units.contains(u) || !self.units.contains(c) {
+                    break;
+                }
+                if self.units[u].has_promotion[p] && !self.unit_is_immune_to_spell(u, c, s) {
+                    self.unit_set_has_promotion(u, p, false);
+                }
+            }
+        }
+    }
+
     /// The auras of player `p` (module comment): each of its units gets the promotions its
-    /// tile's casters give and loses those an aura gave it that none gives now.
+    /// tile's casters give, and loses those their spells remove and those an aura gave it that none
+    /// gives now.
     pub fn player_sync_auras(&mut self, p: PlayerId) {
         let mut units = self.players[p].units.clone();
         units.sort();
@@ -87,6 +106,10 @@ impl Game {
                 Some(plot) => casters.iter().filter(|c| c.0 == plot).map(|c| (c.1, c.2)).collect(),
                 None => Vec::new(),
             };
+            self.unit_aura_removals(u, &here);
+            if !self.units.contains(u) {
+                continue;
+            }
             let due = if here.is_empty() { Vec::new() } else { self.unit_aura_promotions_due(u, &here) };
             let had = std::mem::take(&mut self.units[u].aura_promotions);
             for &promotion in &had {

@@ -455,7 +455,7 @@ percentages) needs its reminder in `data/text/en.tsv` changed with it.
 
   (Power without a pattern: one target.) The map spells that only dealt damage are battle spells
   now: Fire II's Fireball (FFH2's summoned a missile), Air II's Maelstrom (FFH2's struck the units
-  within 2 plots), Entropy III's Wither (a hex in battle), Mary's Contagion and the Empyrean's
+  within 2 plots; the map's Wonder still may), Entropy III's Wither (a hex in battle), Mary's Contagion and the Empyrean's
   Crown of Brilliance. Snowfall and Ring of Flames, which also change the land, stay map spells
   (and are their casters' damage spells in a battle: Snowfall with its own power, Ring of Flames
   at 100 with a splash). The other map spells of the spheres (the summons, Haste, Wall of Stone,
@@ -687,7 +687,8 @@ The squad rules are in `engagement/summons.rs` and the command resolver is in
   the number and timing of commands. It shares no battle XP.
 - **After the battle** (`apply.rs`, after the per-kill and per-engagement steps): the summons that
   did not fall leave the game (`Game::engage_dismiss_summons`, telemetry cause `dismissed`); the
-  fallen die as victims. Then the result: a plot whose last defenders were summons falls.
+  fallen die as victims (a Water Elemental without splitting in two, `post_combat_split`). Then the
+  result: a plot whose last defenders were summons falls.
 - **A unit created on a kill** (`UnitCreateFromCombat`: the Air Elemental's Lightning Elemental,
   Ars's Wraith, the werewolves', the Wolf Pack's Wolf, the Giant Spider's Baby Spider) fights on in
   the battle. Its creator brings up to two such units (no more than the enemy's committed units),

@@ -268,7 +268,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     end of its owner's units' turn every caster that knows one gives its promotion to each unit of
     its owner on its tile that the spell would affect (its immunities, the promotion's unit
     combats), until the next turn (`Game::player_sync_auras`, `unit/auras.rs`; `Unit::aura_promotions`
-    records what an aura gave, so a promotion from elsewhere is never taken back). The AI's
+    records what an aura gave, so a promotion from elsewhere is never taken back). An aura also
+    removes what its spell removed (Haste: Slow; since 2026-12-23). The AI's
     `haste_march` is gone.
   - **Buffs a battle charm replaced are Wonder's only** (new spell key `wonder_only`): Enchanted
     Blade (Keen Edge), Rust (Corrode), Dance of Blades (Wild Edge), Blur (Shadow Veil), Stoneskin
@@ -1326,7 +1327,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   spell actions in place of the magic bolt: fire or lightning damage (cut by the target's
   resistance) with the 50% splash on adjacent units, as the other damage spells known in battle.
   They are no longer cast on the map (FFH2: Fireball summoned a missile that struck a plot and
-  died; Maelstrom did 15 lightning damage, to 30%, to the units within 2 plots). A unit with magic
+  died; Maelstrom did 15 lightning damage, to 30%, to the units within 2 plots, as the map's Wonder still
+  does when it draws it). A unit with magic
   that knows a battle spell casts it in place of each attack (strikes, charges, stabs, shots,
   bombards), in every row; a healer keeps its rows. Meshabber, Mary and Auric Ascended, the
   heroes with a battle spell of their own, have a caster's magic (110% of their attack) and cast
@@ -1710,7 +1712,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   the squad's free places near its caster ("Bound summons" and "Spells without micromanagement"
   above); the summon is a real unit made as the spell made it (summon perks, copied promotions but
   no career) and leaves the game after the battle, before the result (a plot whose last
-  defenders were summons falls). It shares no battle XP. FFH2's summons lasted a turn on the map
+  defenders were summons falls). A bound Water Elemental that falls does not split in two
+  (2026-12-23; the Elemental Foundry's and the Tower of the Elements' do). It shares no battle XP. FFH2's summons lasted a turn on the map
   and attacked or covered the stack there. Lasting summons (Raise Skeleton, Summon Tiger and
   Treant, Graft Flesh, the Kraken), missiles (Breathe Fire, the Barge's Fireball), the Floating Eye,
   Sever, Wonder's creatures and Hall of Mirrors stay as they were.
@@ -2050,7 +2053,7 @@ Those the data does have no longer come up either ("No random events" above).
   - **Barbarian-trait war** (a human Barbarian-trait civ at 1.5x the rank-1 player's score):
     identical up to turn 100, somewhat more frequent mid-game (a player leads the runner-up by
     1.5x in 6/11/11/14% of snapshots at turns 150/200/300/500, against 3/8/6/11% with FFH2's
-    score).
+    score). A message tells the player why (FFH2's popup), and the trait's text states the rule.
   - The score is also marked dirty when land plots, vassals or team membership change (FFH2's
     score only read the lagged land score).
 
@@ -2169,8 +2172,34 @@ that no player chooses):
 - **A spell that only heals is not cast in an invested city** (2026-12-23), where nothing heals:
   Feed, Heal, Healing Salve, Repair and Sirona's Touch were spent for nothing, Feed with its
   Bloodpet. Heal and Healing Salve are still cast there for the ailments they cure.
+- **The winner of a battle spreads its affliction** (2026-12-23). A holder of Plague Carrier, the
+  Athame, Diseased or Vile Touch that kills passes Plagued, Diseased or Withered to each living enemy
+  left on its victims' plot with a 50% chance (docs/COMBAT_INVENTORY.md, section 24), as the hints
+  and unit texts say. FFH2's test (`canAcquirePromotion`) refused these promotions, which no unit
+  can pick, so only a carrier that died infected anyone (its killer). Mary, Yersinia, Ars, the Angel
+  of Death, Wraiths, and Diseased Corpses are stronger for it.
+- **A Slave can be sold** (2026-12-23) for 10 gold under the Slave Trade resolution, as it promises:
+  the cast check refused a spell whose only effect is its negative cost.
+- **Raise the Cairn needs a place for the Cairn** (2026-12-23): a hill with no improvement and no
+  city. Elsewhere it used up the golem and built nothing.
 - **A councilor hero's vote is in its own council** (2026-12-23): Chalid and Teutorix add their vote
   in the Overcouncil, as their help says; FFH2 counted it in the Undercouncil too.
+- **The Celestial Compass speeds rituals** (2026-12-23): its +50% ritual production in all cities
+  counts for every ritual, as a city's own modifier does; FFH2 kept it for spaceship projects, and
+  there are none.
+- **Dies Diei and Nox Noctis promise no vote** (2026-12-23): the "eligibility for diplomatic votes"
+  never named a council, so it gave nothing; the flag and its help line are gone.
+- **The Council of Esus's sight moves with its holy city** (2026-12-23): whoever loses the holy city
+  no longer sees around the religion's cities, and its new owner does (with it as state religion).
+- **Outlawed mana gives a member nothing** (2026-12-23): the units' affinity for it and Entropy's
+  slower enemy healing stop while the resolution stands, and come back with its repeal or on
+  leaving the Overcouncil. FFH2 stored both and left them.
+- **A new capital brings the effects of its network's resources** (2026-12-23): the healing and
+  discovery changes of Body, Entropy, Earth, and Razorweed follow the capital. FFH2 dropped what
+  came from other cities, and the count could go below zero.
+- **A Snake Pillar turning back into a farm** (2026-12-23) no longer puts its roll in place of the
+  Armageddon Counter for the rest of that turn's hell spread.
+- **We Love the King Day** (2026-12-23) is announced when it starts, not when it ends too.
 
 **Human play (ffh-play; docs/PLAY_DESIGN.md §10)**
 

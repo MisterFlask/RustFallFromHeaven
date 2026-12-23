@@ -334,7 +334,11 @@ impl Game {
                 let runner_up = self.rank_player[1];
                 if 2 * self.player_score[p] >= 3 * self.player_score[runner_up] && game_turn >= 20 {
                     self.team_declare_war(barbarian_team, team, false, Some(WarPlanType::WARPLAN_TOTAL));
-                    // UI: popup TXT_KEY_POPUP_BARBARIAN_DECLARE_WAR for the active player.
+                    // FFH2's popup TXT_KEY_POPUP_BARBARIAN_DECLARE_WAR, as a message with the
+                    // reason (`team_declare_war` logs no barbarian war; a truce refuses it).
+                    if self.teams[barbarian_team].at_war[team] {
+                        self.log.msg(game_turn, Some(p), || "The Barbarians declare war on you: your score is at least 1.5 times the second-ranked player's.".to_string());
+                    }
                 }
             }
         }
@@ -2259,6 +2263,39 @@ mod tests {
             g.players[p].ever_alive = true;
         }
         g
+    }
+
+    /// The barbarians end the Barbarian trait's peace with a leading human from turn 20, and the
+    /// player is told why (the entity audit, F395).
+    #[test]
+    fn the_barbarians_say_why_they_end_the_traits_peace() {
+        let d = ffh_data::global();
+        let mut setup = GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 7);
+        setup.players[0].civ = Some(d.t::<CivilizationType>("CIVILIZATION_CLAN_OF_EMBERS"));
+        setup.players[0].leader = Some(d.t::<LeaderHeadType>("LEADER_JONAS"));
+        let mut g = Game::new(d, setup);
+        g.game_init();
+        let (p, q) = (PlayerId(0), PlayerId(1));
+        g.players[p].human = true;
+        let team = g.players[p].team;
+        let barbarians = g.players[g.barbarian_player()].team;
+        assert!(g.players[p].traits[d.t::<TraitType>("TRAIT_BARBARIAN")]);
+        assert!(!g.teams[barbarians].at_war[team], "the trait starts at peace");
+        g.rank_player[0] = p;
+        g.rank_player[1] = q;
+        g.player_score[p] = 300;
+        g.player_score[q] = 200;
+        g.log.enabled = true;
+        g.log.entries.clear();
+        let told = |g: &Game| g.log.entries.iter().filter(|e| e.player == Some(p.0) && e.text.starts_with("The Barbarians declare war on you")).count();
+        g.ev_begin_player_turn(19, p);
+        assert!(!g.teams[barbarians].at_war[team]);
+        assert_eq!(told(&g), 0);
+        g.ev_begin_player_turn(20, p);
+        assert!(g.teams[barbarians].at_war[team]);
+        assert_eq!(told(&g), 1);
+        g.ev_begin_player_turn(21, p);
+        assert_eq!(told(&g), 1, "told once");
     }
 
     #[test]
