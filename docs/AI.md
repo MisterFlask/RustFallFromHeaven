@@ -3068,7 +3068,9 @@ turn, to move casters and to promote them:
   end-of-turn casting); the strike then weighs the defenders as they are left, and blessings on the
   units about to attack come only once it goes ahead (Dance of Blades wears off by our next turn).
   A unit casts once a turn, so a caster casts here only what is worth more than its best cast at
-  the end of the turn (the Balseraphs' Loki keeps his for the puppet FfH's weight asks for).
+  the end of the turn (the Balseraphs' Loki keeps his for the puppet FfH's weight asks for). A
+  Mercenary that another unit on its plot can hire does not count, here or in the barrage
+  (`magic::without_shared_hire`).
 - **At the end of the turn** (`casting::end_turn`): damage, curses and summons on the enemies that
   can reach us (summons attack as FfH's do, `casting::summons_attack`: of the enemies next to the
   plots they reach with moves left this turn, the one where their odds are best, at 5% or better,

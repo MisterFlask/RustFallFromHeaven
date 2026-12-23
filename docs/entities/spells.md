@@ -228,7 +228,7 @@ casts it whenever it is castable: whenever an enemy blessing or a curse on ours 
 war with the caster (not city guards) whose resist chance is at most 20% for an AI caster (95%
 for a human, docs/AI_ONLY_RULES.md, A2), it picks the strongest (its rating plus the chance it
 does not resist); unless that unit resists, it becomes ours, immobile for a turn (on the caster's
-tile; a sea unit on the nearest water). If it resists, the caster loses Mind III.
+tile, aboard the caster's ship if there is room; a sea unit on the nearest water). If it resists, the caster loses Mind III.
 
 **Playing it well.** Steal the best unit next to you: a hero, a dragon-slayer, a wounded tier-4
 unit. A unit's resistance grows with its level (5% each) and in cities, so aim at fresh high-tier
@@ -2535,7 +2535,7 @@ Demon, and 10% it dies.
 
 **Playing it well.** Gold into soldiers on the spot: when a city is about to be attacked, or to replace losses at the front without waiting for production. It is expensive, so keep it for emergencies.
 
-**AI: Valued.** As an emergency defender (`magic::mercenary_value`): in a city of ours when the enemies in sight within two plots outweigh all our fighters in it, and the gold left covers the reserve of a hurry (30, 5 a city, and the gold the civilization keeps). The Mercenary then counts the 600 gold it is worth in an event, against its 180; each further unit in the city asks again with the hired ones counted, so the hiring stops once the city holds. The rules' AI-only gate also applies (never for the Khazad, only with a unit at war within one plot; docs/AI_ONLY_RULES.md, A2).
+**AI: Valued.** As an emergency defender (`magic::mercenary_value`): in a city of ours when the enemies in sight within two plots outweigh all our fighters in it, and the gold left covers the reserve of a hurry (30, 5 a city, and the gold the civilization keeps). The Mercenary then counts the 600 gold it is worth in an event, against its 180; each further unit in the city asks again with the hired ones counted, so the hiring stops once the city holds. A hire that another unit in the city can make does not hold a caster back from a strike or the barrage (`magic::without_shared_hire`). The rules' AI-only gate also applies (never for the Khazad, only with a unit at war within one plot; docs/AI_ONLY_RULES.md, A2).
 
 ### Sever Soul (`SPELL_SEVER`)
 *Unit spell · Divided Soul (the Sidar Hunter) · summons a Severed Soul until our next turn*

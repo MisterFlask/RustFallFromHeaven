@@ -215,7 +215,8 @@ const BARRAGE_MIN: i32 = 10;
 /// sorties against the survivors. At the end of the turn the same casts came after every attack
 /// decision, and nothing of ours used the damage before the enemy healed (a Wizard's Fireballs on
 /// the stack at a city's gates, turn after turn, while the city fell). Casters in a stack of our
-/// operations keep their cast for the strike (`magic::soften`). Casting uses no moves: a caster
+/// operations keep their cast for the strike (`magic::soften`). A Mercenary another unit there can
+/// hire holds no caster back (`magic::without_shared_hire`). Casting uses no moves: a caster
 /// may still walk after it.
 pub fn barrage(g: &mut Game, v: &View) {
     let p = v.p;
@@ -238,7 +239,7 @@ pub fn barrage(g: &mut Game, v: &View) {
         if g.units[u].group.is_some_and(|grp| striking.contains(&grp)) {
             continue;
         }
-        let castable = castable_spells(g, u);
+        let castable = crate::magic::without_shared_hire(g, u, &castable_spells(g, u));
         if !castable.iter().any(|&s| barrage_spell(s)) {
             continue;
         }

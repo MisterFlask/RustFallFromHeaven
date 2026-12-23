@@ -314,6 +314,15 @@ impl Game {
             && (self.unit_plot_opt(u) == Some(plot) || self.team_has_sailing(self.unit_get_team(u)))
     }
 
+    /// Whether unit `u`, just taken over and made on its captor's plot, may stay there: the plot is
+    /// one of its domain, or it is at sea aboard a ship there or in boats. (`unit_convert` can leave a
+    /// unit that uses no boats on the ship `u` was taken from, on another plot: it may not stay.)
+    pub(crate) fn unit_taken_may_stay(&self, u: UnitId) -> bool {
+        let here = self.unit_plot(u);
+        let aboard = self.units[u].transport_unit.is_some_and(|t| self.units.contains(t) && self.unit_at_plot(t, here));
+        self.plot_is_valid_domain_for_location(here, u) || aboard || self.unit_in_boats_at(u, here)
+    }
+
     /// Whether unit `u` is in boats now (docs/NAVAL.md, 3.2): a land unit on a water plot, not
     /// carried by a ship.
     pub fn unit_is_in_boats(&self, u: UnitId) -> bool {

@@ -1598,9 +1598,9 @@ fn req_domination(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet
 
 /// `new_unit`, converted from `old` onto the caster's plot, where it cannot stand (a sea animal on
 /// land): it goes to the nearest plot of its domain, once `old` has left the one it was on. (The jump
-/// kills a unit no plot takes.)
+/// kills a unit no plot takes.) A land unit taken from a ship at sea stays aboard, or in boats.
 fn converted_to_its_domain(g: &mut Game, new_unit: UnitId, old: UnitId) {
-    if !g.units.contains(new_unit) || g.plot_is_valid_domain_for_location(g.unit_plot(new_unit), new_unit) {
+    if !g.units.contains(new_unit) || g.unit_taken_may_stay(new_unit) {
         return;
     }
     if g.units.contains(old) {
@@ -2824,6 +2824,64 @@ mod tests {
             }
             let taken = taken.expect("200 casts and no serpent");
             assert!(g.plot_is_water(g.unit_plot(taken)), "mesmerized: {mesmerized}");
+        }
+    }
+
+    /// A land unit taken from the shore by a caster aboard a ship is aboard too, or in boats when
+    /// the ship is full (the entity audit, F1806).
+    #[test]
+    fn a_land_unit_taken_from_a_ship_stays_at_sea() {
+        for (mesmerized, prey, fillers) in [(true, "UNIT_WOLF", 0), (false, "UNIT_AXEMAN", 0), (false, "UNIT_AXEMAN", 2)] {
+            let (mut g, _) = started_game();
+            let d = g.d;
+            let (us, barbarian) = (PlayerId(0), g.barbarian_player());
+            // (Domination passes over units an AI's caster rarely takes.)
+            g.players[us].human = true;
+            let (ours, theirs) = (g.players[us].team, g.players[barbarian].team);
+            g.teams[ours].at_war[theirs] = true;
+            g.teams[theirs].at_war[ours] = true;
+            let (sea, shore) = g
+                .map
+                .plot_ids()
+                .find_map(|p| {
+                    if !g.plot_is_water(p) || g.plot_is_sea_ice(p) {
+                        return None;
+                    }
+                    let (x, y) = g.map.xy(p);
+                    let around: Vec<PlotIdx> = square(&g, x, y, 1).into_iter().filter_map(|(_, _, q)| q).collect();
+                    if around.iter().any(|&q| !g.map.plots[q].units.is_empty()) {
+                        return None;
+                    }
+                    around.into_iter().find(|&q| !g.plot_is_water(q) && !g.plot_is_peak(q) && g.map.plots[q].owner.is_none()).map(|q| (p, q))
+                })
+                .expect("a coast");
+            let ((x, y), (sx, sy)) = (g.map.xy(sea), g.map.xy(shore));
+            init_unit(&mut g, us, d.t::<UnitType>("UNIT_GALLEON"), x, y);
+            let caster = init_unit(&mut g, us, d.t::<UnitType>(if mesmerized { "UNIT_SATYR" } else { "UNIT_ARCHMAGE" }), x, y);
+            assert!(g.unit_is_cargo(caster));
+            for _ in 0..fillers {
+                init_unit(&mut g, us, d.t::<UnitType>("UNIT_WARRIOR"), x, y);
+            }
+            let prey = d.t::<UnitType>(prey);
+            init_unit(&mut g, barbarian, prey, sx, sy);
+            // (It can resist.)
+            let mut taken = None;
+            for _ in 0..200 {
+                if mesmerized {
+                    spell_mezmerize_animal(&mut g, caster, &call("spellMezmerizeAnimal"));
+                } else {
+                    spell_domination(&mut g, caster, &call("spellDomination"));
+                }
+                taken = g.players[us].units.iter().copied().find(|&u| g.units[u].unit_type == prey);
+                if taken.is_some() {
+                    break;
+                }
+            }
+            let taken = taken.expect("200 casts and nothing taken");
+            assert_eq!(g.unit_plot(taken), sea, "mesmerized: {mesmerized}, {fillers} more aboard");
+            // A Galleon carries three.
+            assert_eq!(g.unit_is_cargo(taken), fillers == 0);
+            assert_eq!(g.unit_is_in_boats(taken), fillers == 2);
         }
     }
 

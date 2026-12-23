@@ -275,6 +275,9 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 100: same layout as 99. The doom clock runs at half its rate: a game under the old turn
 ///   limit takes the new one, or it would end before Armageddon.
 /// - 101: an AI player's grand plan. Older saves start without one, and the AI makes it.
+///
+/// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
+/// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
 pub const FORMAT_VERSION: u32 = 101;
 
 /// Why [`Game::load`] rejected a save.
@@ -425,7 +428,53 @@ impl Game {
         if version < 100 {
             g.extend_old_turn_limit();
         }
+        g.retire_feasting();
         Ok(g)
+    }
+
+    /// The rules once put every Vampire on `UNITAI_FEASTING`, a role no AI of this game plays:
+    /// the units, the dead that can return and the train orders that have it become attackers.
+    /// The counters move with them, in place (`unit_ai_set_unit_ai_type` would take the units out
+    /// of their groups). Does nothing in a save made since.
+    fn retire_feasting(&mut self) {
+        let (old, new) = (UnitAIType::UNITAI_FEASTING, UnitAIType::UNITAI_ATTACK);
+        for u in self.units.ids() {
+            if self.units[u].ai_type != Some(old) {
+                continue;
+            }
+            self.units[u].ai_type = Some(new);
+            let p = self.units[u].owner;
+            self.players[p].ai_num_ai_units[old] -= 1;
+            self.players[p].ai_num_ai_units[new] += 1;
+            if let Some(a) = self.unit_plot_opt(u).and_then(|q| self.map.plots[q].area) {
+                self.map.areas[a].num_ai_units[p][old] -= 1;
+                self.map.areas[a].num_ai_units[p][new] += 1;
+            }
+        }
+        for p in self.player_ids() {
+            let player = &mut self.players[p];
+            for dead in player.recovering.iter_mut().chain(player.fallen.iter_mut()) {
+                if dead.ai_type == Some(old) {
+                    dead.ai_type = Some(new);
+                }
+            }
+        }
+        for c in self.cities.ids() {
+            let orders = self.city_num_train_unit_ai(c, old);
+            if orders == 0 {
+                continue;
+            }
+            for o in self.cities[c].order_queue.iter_mut() {
+                if o.order_type == OrderType::ORDER_TRAIN && o.data2 == old.i() {
+                    o.data2 = new.i();
+                }
+            }
+            let (p, a) = (self.cities[c].owner, self.city_area(c));
+            self.players[p].ai_num_train_ai_units[old] -= orders;
+            self.players[p].ai_num_train_ai_units[new] += orders;
+            self.map.areas[a].num_train_ai_units[p][old] -= orders;
+            self.map.areas[a].num_train_ai_units[p][new] += orders;
+        }
     }
 
     /// Before format 100 the doom clock took 300 turns at Normal, and the turn limit was that and
@@ -1626,6 +1675,65 @@ mod tests {
         // A limit the player chose.
         g.setup.max_turns = 150;
         assert_eq!(load_as(&g, 99), 150);
+    }
+
+    /// A Vampire, a dead one and a train order on `UNITAI_FEASTING` are attackers once loaded, with
+    /// their counters, and the units keep their group (the entity audit, F1801).
+    #[test]
+    fn a_load_makes_feasting_vampires_attackers() {
+        let mut g = small_game(7);
+        let d = g.d;
+        let p = PlayerId(0);
+        let (old, new) = (UnitAIType::UNITAI_FEASTING, UnitAIType::UNITAI_ATTACK);
+        let vampire = d.t::<UnitType>("UNIT_VAMPIRE");
+        let at = g
+            .map
+            .plot_ids()
+            .find(|&q| !g.plot_is_water(q) && !g.plot_is_peak(q) && g.map.plots[q].units.is_empty() && g.map.plots[q].owner.is_none())
+            .expect("an empty land plot");
+        let (x, y) = g.map.xy(at);
+        let city = g.player_init_city(p, x, y, true, true);
+        let [a, b, dead] = [0; 3].map(|_| g.player_init_unit(p, vampire, x, y, Some(old), None));
+        let group = g.units[a].group;
+        g.unit_join_group(b, group, true);
+        assert_eq!(g.units[b].group, group);
+        g.unit_kill(dead, false, None);
+        g.players[p].fallen.clear();
+        g.players[p].fallen.push(crate::unit::fallen::FallenUnit {
+            id: dead,
+            unit_type: vampire,
+            name: String::new(),
+            sex: crate::unit::UnitSex::Unspecified,
+            ai_type: Some(old),
+            experience: 0,
+            level: 1,
+            promotions: Vec::new(),
+            religion: None,
+            wounds: 0,
+            died: g.game_turn(),
+            returns: -1,
+        });
+        g.city_push_order(city, OrderType::ORDER_TRAIN, vampire.i(), old.i(), false, false, true, true);
+        let area = g.city_area(city);
+        // Units and orders of a role: the player's counters, then the area's.
+        let counts = |g: &Game, ai: UnitAIType| {
+            let (pl, ar) = (&g.players[p], &g.map.areas[area]);
+            [pl.ai_num_ai_units[ai], pl.ai_num_train_ai_units[ai], ar.num_ai_units[p][ai], ar.num_train_ai_units[p][ai]]
+        };
+        assert_eq!(counts(&g, old), [2, 1, 2, 1]);
+        let before = counts(&g, new);
+        // (Format 101 is older than the end of the role.)
+        for version in [99, 100, 101] {
+            let h = Game::load(d, &legacy_save(&g, version)).expect("loads");
+            for u in [a, b] {
+                assert_eq!(h.units[u].ai_type, Some(new), "{version}");
+                assert_eq!(h.units[u].group, group, "{version}");
+            }
+            assert_eq!(h.players[p].fallen[0].ai_type, Some(new), "{version}");
+            assert_eq!(h.city_num_train_unit_ai(city, old), 0, "{version}");
+            assert_eq!(counts(&h, old), [0; 4], "{version}");
+            assert_eq!(counts(&h, new), [before[0] + 2, before[1] + 1, before[2] + 2, before[3] + 1], "{version}");
+        }
     }
 
     #[test]

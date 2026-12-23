@@ -2400,7 +2400,9 @@ that no player chooses):
   - *Call Blizzard's tundra* is for good, also on a tile under a temporary terrain, as the Temple of
     the Hand's snow is.
   - *A sea animal or ship* taken by Mesmerize Animal or Domination from the shore goes to the nearest
-    water. It stood on the caster's land tile.
+    water. It stood on the caster's land tile. A land unit taken by a caster or an attacker aboard a
+    ship stays aboard, or in boats if the ship is full (an animal, which uses no boats, goes to the
+    nearest land then).
   - *Earthquake and city fires* spare a stronghold's Wonder building, as its capture does: nobody could
     build it again. An Earthquake also spares an Infernal city's Demonic Citizens, as fires did already:
     nothing restores them.

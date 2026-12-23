@@ -698,6 +698,16 @@ fn mercenary_value(g: &Game, caster: UnitId, cost: i32) -> i32 {
     4 * crate::events::unit_value(g, ut) as i32
 }
 
+/// `castable`, the spells `u` can cast now, without Recruit Mercenary when another unit of ours on
+/// its plot can hire too: any unit in the city but its guards can, and the hire's worth in gold
+/// ([`mercenary_value`]) outweighs every value in hit points, so it would hold back the strike or
+/// the barrage of each caster there. A caster who is the only one to hire keeps it.
+pub(crate) fn without_shared_hire(g: &Game, u: UnitId, castable: &[SpellType]) -> Vec<SpellType> {
+    let owner = g.units[u].owner;
+    let shared = |s: SpellType| g.map.plots[g.unit_plot(u)].units.iter().any(|&o| o != u && g.units[o].owner == owner && g.unit_can_cast(o, s, false));
+    castable.iter().copied().filter(|&s| py_kind(g.d, s) != Py::RecruitMercenary || !shared(s)).collect()
+}
+
 /// `spellSanctify` where the caster stands: a Graveyard's Einherjar as any lasting summon
 /// ([`summon_value`]), 10 for the point off the Armageddon counter that City Ruins or a Graveyard
 /// give, and 5 for each hell plot of ours within one (hell terrain yields what the terrain it
@@ -1209,7 +1219,7 @@ pub fn bless(g: &mut Game, v: &View, tp: PlotIdx, attackers: &[UnitId]) {
 /// The casts of `phases` (see [`before_attack`]). A unit casts once a turn, so a caster casts
 /// here only what is worth more than what it would cast at the end of the turn (its best value
 /// now by [`choose_turn_spell`]: the Balseraphs' Loki keeps his cast for the puppet FfH's weight
-/// asks for every turn).
+/// asks for every turn; a Mercenary another unit there can hire aside, [`without_shared_hire`]).
 fn cast_phases(g: &mut Game, v: &View, tp: PlotIdx, attackers: &[UnitId], phases: &[Phase]) {
     let p = v.p;
     if !enabled(g, p) || !g.map.plots[tp].units.iter().any(|&t| g.unit_is_enemy(t, Some(g.players[p].team), None)) {
@@ -1234,7 +1244,7 @@ fn cast_phases(g: &mut Game, v: &View, tp: PlotIdx, attackers: &[UnitId], phases
             if ss.is_empty() {
                 return None;
             }
-            let reserve = choose_turn_spell_from(g, v, u, &castable).map_or(0, |(_, val)| val);
+            let reserve = choose_turn_spell_from(g, v, u, &without_shared_hire(g, u, &castable)).map_or(0, |(_, val)| val);
             Some((u, ss, reserve))
         })
         .collect();
@@ -2430,6 +2440,48 @@ mod tests {
         assert!(turn > 0 && turn <= strike, "{turn} at the end of the turn, {strike} in the strike");
         before_attack(&mut g, &v, tp, &[dragon]);
         assert!(g.units[dragon].has_casted);
+    }
+
+    /// [`hired_city`] with a badly hurt dragon of ours inside, so the enemies still outweigh us and
+    /// the hire is by far its best cast at the end of the turn.
+    fn dragon_in_a_hired_city() -> (Game, UnitId, UnitId) {
+        let (mut g, warrior, hire) = hired_city(1000);
+        let dragon = g.player_init_unit(PlayerId(0), g.d.t::<UnitType>("UNIT_EURABATRES"), 6, 5, Some(UnitAIType::UNITAI_HERO), None);
+        g.units[dragon].damage = 90;
+        assert!(g.unit_can_cast(dragon, g.d.t::<SpellType>("SPELL_BREATH_FIRE"), false));
+        assert_eq!(turn_choice(&g, dragon), Some(hire));
+        (g, warrior, dragon)
+    }
+
+    /// A Mercenary the Warrior beside it can hire holds back neither a dragon's strike nor its
+    /// barrage; the only unit there that can hire still waits for the end of the turn.
+    #[test]
+    fn a_mercenary_another_unit_can_hire_holds_no_caster_back() {
+        let us = PlayerId(0);
+        let (mut g, _, dragon) = dragon_in_a_hired_city();
+        let tp = g.map.plot_xy(7, 5).unwrap();
+        let v = View::new(&g, us);
+        before_attack(&mut g, &v, tp, &[dragon]);
+        assert!(g.units[dragon].has_casted, "the strike");
+        assert_eq!(g.players[us].gold, 1000, "the dragon breathed and did not hire");
+
+        let (mut g, warrior, dragon) = dragon_in_a_hired_city();
+        let v = View::new(&g, us);
+        crate::casting::barrage(&mut g, &v);
+        assert!(g.units[dragon].has_casted, "the barrage");
+        assert!(!g.units[warrior].has_casted, "the Warrior may still hire");
+        assert_eq!(g.players[us].gold, 1000);
+
+        let (mut g, _, dragon) = dragon_in_a_hired_city();
+        let here = g.unit_plot(dragon);
+        for u in g.map.plots[here].units.clone() {
+            if u != dragon {
+                g.units[u].has_casted = true;
+            }
+        }
+        let v = View::new(&g, us);
+        before_attack(&mut g, &v, tp, &[dragon]);
+        assert!(!g.units[dragon].has_casted, "nobody else can hire");
     }
 
     /// Hastur's Razor evens the wounds out: worth it when ours are the hurt ones, against it when

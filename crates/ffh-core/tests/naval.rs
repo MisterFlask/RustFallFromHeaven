@@ -594,6 +594,25 @@ fn a_ship_boarded_from_the_shore_goes_to_the_water() {
     assert!(w.g.plot_is_water(at) && w.g.plot_is_valid_domain_for_location(at, prize));
 }
 
+/// A land unit captured by one attacking from a ship comes aboard: it is not put ashore (the entity
+/// audit, F1806).
+#[test]
+fn a_beast_subdued_from_a_ship_comes_aboard() {
+    let mut w = world();
+    w.war();
+    let d = w.g.d;
+    let galleon = w.unit(w.p0, "UNIT_GALLEON", 20, 1);
+    let hunter = w.unit(w.p0, "UNIT_WARRIOR", 20, 1);
+    assert_eq!(w.g.units[hunter].transport_unit, Some(galleon));
+    w.g.unit_set_has_promotion(hunter, d.t::<PromotionType>("PROMOTION_SUBDUE_ANIMAL"), true);
+    let prey = w.unit(w.p1, "UNIT_WOLF", 20, 2);
+    w.g.unit_combat_won(hunter, prey, true);
+    let wolf = d.t::<UnitType>("UNIT_WOLF");
+    let taken = w.g.players[w.p0].units.iter().copied().find(|&u| w.g.units[u].unit_type == wolf).expect("captured");
+    assert_eq!(w.g.unit_plot(taken), w.at(20, 1));
+    assert_eq!(w.g.units[taken].transport_unit, Some(galleon));
+}
+
 /// Leviathan Harpoons capture the sea's beasts, not a land beast crossing in boats.
 #[test]
 fn a_harpoon_ship_captures_no_beast_in_boats() {

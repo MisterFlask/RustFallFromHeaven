@@ -36,6 +36,34 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## A Mercenary to hire holds no caster back (2026-12-23; the entity audit)
+
+- **What for:** the code (F1804). Recruit Mercenary, valued since "Spells whose gain the AI did not
+  count", is worth 1680 at normal speed, on the scale of gold; strikes and barrages are in hit points.
+  Any unit in the city but its guards can hire, so in a threatened city of the Guild of the Nine's owner the hire was
+  the best end-of-turn cast of every caster, and none cast Breathe Fire, Crush, Pillar of Fire or
+  Destroy Undead before our units attacked.
+- **What changed:** `magic::without_shared_hire` leaves the hire out of the end-of-turn value that
+  `magic::cast_phases` and `casting::barrage` compare with, when another unit of ours on the plot can
+  hire. A caster who is the only one able to hire still keeps its cast. The end of the turn is unchanged.
+- **Left:** two casters alone in the city each count on the other in a strike, and may both cast. The
+  spread of the Council of Esus (150, FfH's scale) can hold a strike back in the same way, only for a
+  unit of that religion in a city of ours without it.
+- **What checks it:** `a_mercenary_another_unit_can_hire_holds_no_caster_back` (magic.rs). No games were
+  played for it and no win rate was measured.
+
+## Vampires of older saves are attackers too (2026-12-23; the entity audit)
+
+**What for.** (F1801.) "A Vampire keeps the role it is trained for" (below) ended `UNITAI_FEASTING` and the
+Calabim's repair of it, but a save made before still held Vampires with that role: they stayed out of the
+attacker count, siege forces and landings for the rest of the game.
+
+**What changed.** Every load turns that role into `UNITAI_ATTACK` (`Game::retire_feasting`, ffh-core
+`save/mod.rs`): on units, on the dead that can return, and in train orders, with their counters. Units stay
+in their groups. New games are not affected.
+
+**Checked by** `a_load_makes_feasting_vampires_attackers` (ffh-core `save/mod.rs`); no win rate was measured.
+
 ## Guilds, wonders and Medics in governed cities (2026-12-23; the entity audit)
 
 - **What for:** the logs of 24 games and the code. (F1787, F1790) The governor built a Mage Guild whether
