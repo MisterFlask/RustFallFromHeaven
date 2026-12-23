@@ -33,10 +33,10 @@ Dead players, crusade Hosts and barbarians score 0.
 
 Members of a team normally have the same `tech_score` (0 mismatches in 1243 multi-member team
 snapshots of the dataset). The exception is a repeatable tech (Future Tech, 100 a time at its
-cost of 10000): it adds its score to the members on the team each time the team learns it, but is never `isHasTech`, so a member
-that joins later (`addPlayerAdvanced` credits only `isHasTech` techs, as in C++) lacks those
-repeats. The stress matrix found this in two DEITY late games (178 vs 172, under the old era + 1
-score). Taking the
+cost of 10000): it adds its score to the members on the team each time the team learns it, but is never `isHasTech`, so the
+two sides of a permanent alliance (`team_share_items` shares only `isHasTech` techs, as in C++) lack
+each other's repeats. (A player added to the team later lacked them too, as in C++, until 2026-12-23:
+the stress matrix found this in two DEITY late games, 178 vs 172 under the old era + 1 score.) Taking the
 largest member value counts the team's full knowledge whichever member comes first (the design
 spec said "the first alive member", identical whenever members agree). A `debug_assert` checks
 that every member holds at least the team's non-repeatable known techs.

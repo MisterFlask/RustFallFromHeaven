@@ -475,7 +475,10 @@ fn move_to_civ_capital(g: &mut Game, data: &EventTriggeredData, civ: Civilizatio
         // slot can be a dead faction split off by `formEmpire`.) NULL unit: no move.
         if let (Some(c), Some(u)) = (g.player_get_capital_city(p2), unit) {
             let (x, y) = city_xy(g, c);
+            let owner = g.units[u].owner;
             g.unit_set_xy(u, x, y, false);
+            // Its army follows (docs/ARMIES.md, "The army sync"): events come after the turn's sync.
+            g.player_army_sync(owner);
         }
     }
 }

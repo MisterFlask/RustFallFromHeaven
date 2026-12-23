@@ -15,7 +15,8 @@
 //!
 //! **Army sync.** Units change groups for many reasons (a split, a join, the AI's own grouping),
 //! so the army of each group is settled by [`Game::player_army_sync`] after every human command,
-//! after each army command and in the player's turn processing (`player_do_turn`, Civ4's doTurn
+//! after each army command, after an effect that forces units off their tile (the Mercurian Gate,
+//! Roar, an event's journey) and in the player's turn processing (`player_do_turn`, Civ4's doTurn
 //! at the end of its turn): each group of army units keeps one army, the oldest group holding
 //! units of an army keeps that army (a split-off part becomes a new army), a group whose units had
 //! no army gets a new one, and an army without units is gone (an army whose units all went to

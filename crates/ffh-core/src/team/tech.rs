@@ -695,17 +695,7 @@ impl Game {
 
         for p in self.player_ids() {
             if self.players[p].team == t {
-                // changeFeatureProductionModifier / changeWorkerSpeedModifier / changeAssets /
-                // changePower are plain counters.
-                self.players[p].feature_production_modifier += info.feature_production_modifier * change;
-                self.players[p].worker_speed_modifier += info.worker_speed_modifier * change;
-                self.player_change_trade_routes(p, info.trade_routes * change);
-                self.player_change_extra_health(p, info.health * change);
-                self.player_change_extra_happiness(p, info.happiness * change);
-
-                self.players[p].assets += info.asset_value * change;
-                self.players[p].power += info.power_value * change;
-                self.player_change_tech_score(p, get_tech_score(d, tech) * change);
+                self.player_process_tech(p, tech, change);
             }
         }
 
@@ -750,6 +740,56 @@ impl Game {
         for p in self.player_ids() {
             if self.players[p].team == t {
                 self.player_update_corporation(p);
+            }
+        }
+    }
+
+    /// A tech's effects on one member of the team that learns it (`change = 1`) or loses it (`-1`):
+    /// the player half of [`Game::team_process_tech`].
+    fn player_process_tech(&mut self, p: PlayerId, tech: TechType, change: i32) {
+        let d = self.d;
+        let info = &d.techs[tech];
+        // changeFeatureProductionModifier / changeWorkerSpeedModifier / changeAssets /
+        // changePower are plain counters.
+        self.players[p].feature_production_modifier += info.feature_production_modifier * change;
+        self.players[p].worker_speed_modifier += info.worker_speed_modifier * change;
+        self.player_change_trade_routes(p, info.trade_routes * change);
+        self.player_change_extra_health(p, info.health * change);
+        self.player_change_extra_happiness(p, info.happiness * change);
+
+        self.players[p].assets += info.asset_value * change;
+        self.players[p].power += info.power_value * change;
+        self.player_change_tech_score(p, get_tech_score(d, tech) * change);
+    }
+
+    /// Gives `p`, a player just added to its team ([`Game::add_player_advanced`]), what every
+    /// member has of the team's techs (each time a repeatable one was learned) and of its
+    /// team-shared buildings. The team's own effects are not applied again. Changed from FFH2
+    /// (docs/PORTING.md): C++ credited only the techs' assets, power and score, and still took a
+    /// lost building's effects from the new member.
+    pub(crate) fn team_share_with_new_member(&mut self, p: PlayerId) {
+        let d = self.d;
+        let t = self.players[p].team;
+
+        for tech in d.techs.keys() {
+            // A repeatable tech is counted and never `has_tech`.
+            let times = if d.techs[tech].repeat { self.teams[t].tech_count[tech] } else { self.teams[t].has_tech[tech] as i32 };
+            if times != 0 {
+                self.player_process_tech(p, tech, times);
+            }
+        }
+
+        for member in self.player_ids() {
+            if member != p && self.players[member].team == t {
+                for c in self.players[member].cities.clone() {
+                    let area = self.city_area(c);
+                    for building in d.buildings.keys() {
+                        let num = self.city_num_building(c, building);
+                        if num > 0 && d.buildings[building].team_share && !self.team_is_obsolete_building(t, building) {
+                            self.player_process_building(p, building, num, area);
+                        }
+                    }
+                }
             }
         }
     }

@@ -155,11 +155,8 @@ fn cross_check(g: &Game, report: &dyn Fn(&'static str, String)) {
             }
         }
     }
-    if let Some(w) = g.winner {
-        if g.team_is_a_vassal(w) {
-            fail(format!("vassal team {} won the game", w.0));
-        }
-    }
+    // (That no vassal wins is judged at the victory, by `crate::history`: a game played on after it
+    // may make the winner a vassal.)
     for p in g.player_ids() {
         let pl = &g.players[p];
         if (!pl.alive || !g.team_is_a_vassal(pl.team)) && (pl.vassal_bonus_to.is_some() || pl.vassal_bonus_sent.iter().any(|&n| n != 0)) {

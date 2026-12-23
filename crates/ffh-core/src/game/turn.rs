@@ -946,8 +946,8 @@ impl Game {
         // Knowledge: the team's tech score, counted once per team: the largest `tech_score` of
         // its alive members. Members share the team's techs and normally have equal tech scores;
         // they differ only by a repeatable tech (Future Tech), which adds its score each time
-        // the team learns it but is never `has_tech`, so a member that joins later
-        // (`addPlayerAdvanced` credits only `isHasTech` techs, as in C++) lacks those repeats.
+        // the team learns it but is never `has_tech`, so the two sides of a permanent alliance
+        // (`team_share_items` shares only `has_tech` techs, as in C++) lack each other's repeats.
         let mut know_team: Vec<Option<i64>> = vec![None; num_teams];
         let mut members = vec![0i64; num_teams];
         let mut team_pop = vec![0i64; num_teams];
@@ -2210,8 +2210,8 @@ mod tests {
     }
 
     /// A repeatable tech (Future Tech) adds to the tech score of the members on the team when it
-    /// is learned, but a member that joins later is not credited for it (C++ addPlayerAdvanced
-    /// counts `isHasTech` techs only). The team's knowledge is the full count, whichever member
+    /// is learned, but an ally of a permanent alliance is not credited for it (C++ `shareItems`
+    /// shares `isHasTech` techs only). The team's knowledge is the full count, whichever member
     /// comes first.
     #[test]
     fn knowledge_counts_repeat_techs_once_per_team() {

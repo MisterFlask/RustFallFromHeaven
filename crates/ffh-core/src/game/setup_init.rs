@@ -1607,14 +1607,14 @@ impl Game {
     }
 
     /// C++ `CvGame::addPlayerAdvanced(eNewPlayer, iNewTeam, eLeader, eCiv)` (FfH: also picks a
-    /// fresh team, sets war with barbarians/minors and credits the team's techs) on a new slot
+    /// fresh team, sets war with barbarians/minors and credits the team's techs; here with all
+    /// their effects and the team's shared buildings: `team_share_with_new_member`) on a new slot
     /// ([`Game::add_player_slot`]), which it returns: the civilization joins `new_team`, or with
     /// `None` the new slot's own team (C++ takes the first never-alive team slot; the new slot's
     /// is always one).
     ///
     /// The C++ player color pick is not ported (see [`Game::add_player`]).
     pub fn add_player_advanced(&mut self, new_team: Option<TeamId>, leader: LeaderHeadType, civ: CivilizationType) -> PlayerId {
-        let d = self.d;
         let new_player = self.add_player_slot();
         let new_team = match new_team {
             Some(t) => {
@@ -1647,14 +1647,7 @@ impl Game {
         self.setup_set_slot_status(new_player, SlotStatus::Computer);
         self.player_init(new_player);
 
-        for tech in d.techs.keys() {
-            if self.team_is_has_tech(new_team, Some(tech)) {
-                // changeAssets / changePower: plain member changes.
-                self.players[new_player].assets += d.techs[tech].asset_value;
-                self.players[new_player].power += d.techs[tech].power_value;
-                self.player_change_tech_score(new_player, get_tech_score(d, tech));
-            }
-        }
+        self.team_share_with_new_member(new_player);
         new_player
     }
 

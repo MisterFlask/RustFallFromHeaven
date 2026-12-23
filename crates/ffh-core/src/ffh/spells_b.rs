@@ -934,7 +934,8 @@ fn spell_roar(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let team = g.players[p].team;
     let plot = g.unit_plot(caster);
     let (x, y) = (g.units[caster].x, g.units[caster].y);
-    for ix in x - 1..x + 2 {
+    let mut fled: Vec<PlayerId> = Vec::new();
+    'around: for ix in x - 1..x + 2 {
         for iy in y - 1..y + 2 {
             let Some(loop_plot) = g.map.plot_xy(ix, iy) else { continue };
             // Backwards, so units that flee do not shift the ones still to visit.
@@ -942,14 +943,22 @@ fn spell_roar(g: &mut Game, caster: UnitId, _call: &PyCall) {
             for i in (0..n).rev() {
                 // NULL unit (a fleeing transport took cargo listed before it along):
                 // `gc.getPlayer(-1).getTeam()` raises and the spell ends.
-                let Some(u) = plot_unit_at(g, loop_plot, i) else { return };
-                let team2 = g.players[g.units[u].owner].team;
-                if g.teams[team].at_war[team2] {
-                    // (Messages when the unit flees.)
-                    g.cf_do_fear(u, plot, caster, true);
+                let Some(u) = plot_unit_at(g, loop_plot, i) else { break 'around };
+                let owner = g.units[u].owner;
+                let team2 = g.players[owner].team;
+                // (Messages when the unit flees.)
+                if g.teams[team].at_war[team2] && g.cf_do_fear(u, plot, caster, true) {
+                    fled.push(owner);
                 }
             }
         }
+    }
+    // The armies of those that fled follow (docs/ARMIES.md, "The army sync"): it is not their
+    // owner's turn, and a muster ends when its army leaves the city.
+    fled.sort();
+    fled.dedup();
+    for owner in fled {
+        g.player_army_sync(owner);
     }
 }
 

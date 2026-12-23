@@ -334,3 +334,58 @@ fn pool_queue_paused_and_unit_turns_queries() {
     assert_eq!(w.g.army_muster_pool_position(a), Some((1, 1)));
     assert_eq!(w.g.army_muster_pool_position(b), None);
 }
+
+/// The harness's disagreements about armies (the rest of a turn's end is not reached here).
+fn army_violations(g: &Game) -> Vec<String> {
+    ffh_harness::check::violations(g).into_iter().filter(|v| v.kind == "armies").map(|v| v.detail).collect()
+}
+
+/// The Mercurian Gate sends the city's units outside: a muster there ends at once, with its picks
+/// and its levy (F1297).
+#[test]
+fn the_mercurian_gate_ends_a_muster_in_its_city() {
+    let mut w = world();
+    let warrior = w.ty("UNIT_WARRIOR");
+    let a = { let c = w.port; commissioned(&mut w, c, 2) };
+    w.g.army_muster(P0, a, &[warrior; 4], None).unwrap();
+    assert_eq!(w.g.armies[a].station, Station::Muster(w.port));
+    assert!(w.g.players[P0].muster_levy_percent > 0);
+    let gate = w.g.d.t::<BuildingType>("BUILDING_MERCURIAN_GATE");
+    w.g.city_set_num_real_building(w.port, gate, 1);
+    w.g.ev_building_built(w.port, gate);
+    assert_eq!(w.g.army_units(a).len(), 2);
+    assert_ne!(w.g.army_plot(a), Some(w.g.city_plot(w.port)), "the army stepped aside");
+    assert_eq!(w.g.armies[a].station, Station::None);
+    assert!(w.g.armies[a].muster_picks.is_empty());
+    assert_eq!(w.g.players[P0].muster_levy_percent, 0);
+    assert_eq!(w.making("UNIT_WARRIOR"), 0);
+    assert_eq!(army_violations(&w.g), Vec::<String>::new());
+}
+
+/// An army that flees a dragon's Roar out of its city musters there no more (F1297).
+#[test]
+fn roar_ends_the_muster_of_an_army_that_flees() {
+    let mut w = world();
+    let d = w.g.d;
+    let (warrior, p1) = (w.ty("UNIT_WARRIOR"), PlayerId(1));
+    let (t0, t1) = (w.g.players[P0].team, w.g.players[p1].team);
+    w.g.team_declare_war(t1, t0, false, None);
+    let a = { let c = w.home; w.army_in(c, 1) };
+    w.g.army_muster(P0, a, &[warrior; 2], None).unwrap();
+    assert_eq!(w.g.armies[a].station, Station::Muster(w.home));
+    let u = w.g.army_units(a)[0];
+    let dragon = w.g.player_init_unit(p1, warrior, 2, 6, None, None);
+    w.g.unit_set_has_promotion(dragon, d.t::<PromotionType>("PROMOTION_DRAGON"), true);
+    let (roar, city) = (d.t::<SpellType>("SPELL_ROAR"), w.g.city_plot(w.home));
+    // (The least chance to resist is 5%: it roars until the soldier runs.)
+    w.g.units[u].resist = -1000;
+    for _ in 0..50 {
+        if w.g.unit_plot(u) == city {
+            w.g.unit_cast(dragon, roar);
+        }
+    }
+    assert_ne!(w.g.unit_plot(u), city, "the soldier fled");
+    assert_eq!(w.g.armies[a].station, Station::None);
+    assert!(w.g.cities[w.home].order_queue.iter().all(|o| o.muster.is_none()));
+    assert_eq!(army_violations(&w.g), Vec::<String>::new());
+}
