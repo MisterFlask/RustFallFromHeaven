@@ -18,6 +18,7 @@ const CRATES: &[&str] = &["ffh-core", "ffh-ai", "ffh-play", "ffh-cli", "ffh-stre
 /// Literals written like type names that are not meant as types.
 const NOT_TYPES: &[&str] = &[
     "LEADER_FOO", "UNIT_BAR_NOPICK", // inputs of the `is_pickable_name` test (utils.rs)
+    "PROMOTION_CHANNELING", // the prefix of the Channeling promotions (`starts_with`)
 ];
 
 fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {

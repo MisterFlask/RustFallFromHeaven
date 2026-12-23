@@ -148,6 +148,8 @@ fn a_deity_ai_starts_with_one_lucian() {
     setup.players[0].civ = Some(d.t::<CivilizationType>("CIVILIZATION_DOVIELLO"));
     setup.players[0].leader = Some(d.t::<LeaderHeadType>("LEADER_MAHALA"));
     let mut g = Game::new(d, setup);
+    // (`Game::new` takes Noble for a game without a human: as `Game::new_with_options`.)
+    g.handicap = o.handicap;
     g.game_init();
     let count = |name: &str| {
         let t = d.t::<UnitType>(name);

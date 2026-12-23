@@ -1085,14 +1085,16 @@ fn taunt_draws_every_unit_of_a_stack() {
         w.g.unit_change_extra_withdrawal(u, -1000);
     }
     let taunt = w.g.d.t::<SpellType>("SPELL_TAUNT");
-    let mut fell = 0;
+    // (Each has the least chance to resist, a few percent: not in every seed do all three attack.)
+    let mut all = 0;
     for seed in 0..8 {
         let mut f = w.fork(seed);
         f.g.unit_cast(caster, taunt);
-        assert_eq!(f.g.battle_reports.len(), 3, "seed {seed}: one engagement each");
-        fell += taunted.iter().filter(|&&u| !f.alive(u)).count();
+        let fell = taunted.iter().filter(|&&u| !f.alive(u)).count();
+        assert!(f.g.battle_reports.len() <= 3 && f.g.battle_reports.iter().all(|r| r.sides[0].committed == 1), "seed {seed}: one engagement each");
+        all += (f.g.battle_reports.len() == 3 && fell == 3) as i32;
     }
-    assert!(fell > 0, "none fell, so the test shows nothing");
+    assert!(all > 0, "a unit after one that died never attacked");
 }
 
 /// Records the AI's pre-attack casting hook.

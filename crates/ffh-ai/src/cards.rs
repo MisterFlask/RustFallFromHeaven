@@ -59,6 +59,7 @@ mod tests {
             "IMPROVEMENT" => d.ty::<ImprovementType>(name).is_some(),
             "BONUS" => d.ty::<BonusType>(name).is_some(),
             "ALIGNMENT" => d.ty::<AlignmentType>(name).is_some(),
+            "TERRAIN" => d.ty::<TerrainType>(name).is_some(),
             "WORLDSIZE" => d.ty::<WorldSizeType>(name).is_some(),
             _ => return None,
         })

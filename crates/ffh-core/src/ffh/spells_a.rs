@@ -676,7 +676,10 @@ pub(crate) fn make_wolf_rider(g: &mut Game, u: UnitId) -> UnitId {
     let p = g.units[u].owner;
     let (x, y) = xy(g, u);
     let rider_type = g.d.t::<UnitType>("UNIT_WOLF_RIDER");
-    let rider = init_unit(g, p, rider_type, x, y);
+    // (With the Goblin's unit AI: `unit_convert` gives it that, and a change would take the Rider out
+    // of the group.)
+    let unit_ai = g.units[u].ai_type;
+    let rider = g.player_init_unit(p, rider_type, x, y, unit_ai, Some(DirectionType::DIRECTION_SOUTH));
     if let Some(group) = g.units[u].group {
         // (Joining a group ends its units' waypoints: they are put back.)
         let ways: Vec<_> = g.groups[group].units.clone().into_iter().map(|o| (o, g.units[o].waypoint.take())).collect();
