@@ -11,4 +11,5 @@ ability	TXT_KEY_UNIT_ERLKING_STRATEGY	UNIT_ERLKING: first strike	right: the firs
 value	TXT_KEY_BUILDING_DEMONS_ALTAR_HELP	BUILDING_DEMONS_ALTAR: +2 experience	right: the code gives it (unit-built hook in crates/ffh-core/src/ffh/events.rs, PROMOTION_DEMON); the row does not say so
 value	TXT_KEY_CIVIC_UNDERCOUNCIL_PEDIA	CIVIC_UNDERCOUNCIL: +1 route	right: the route is what the Smuggling Ring resolution gives, not the civic
 value	TXT_KEY_UNIT_ANGEL_STRATEGY	UNIT_ANGEL: 1% experience	right: the chance's formula, in code (crates/ffh-core/src/ffh), not a stat of the unit
+value	TXT_KEY_UNIT_MARY_STRATEGY	UNIT_MARY: -60% attack	the numbers of PROMOTION_PLAGUED, which she gives to others
 cost	TXT_KEY_BUILDING_SOUL_FORGE_HELP	BUILDING_SOUL_FORGE: costs 10	right: the 10 hammers are what each kill adds to the city's production, not the price of the building
