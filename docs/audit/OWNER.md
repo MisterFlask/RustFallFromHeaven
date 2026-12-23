@@ -71,3 +71,4 @@ Most important first; the ids are in `findings.jsonl`, with the evidence.
 - **The AI never changes a ship's crew and gives almost no value to extra cargo space. Should it?** Recommended: Yes for cargo space on transports; delete the unused crew rules for AI players. (F1241, F1249)
 - **An AI caster that could summon a free permanent Treant never walks to a forest to do so. Should it?** Recommended: No, too much code for one unit. (F1255)
 - **The Doviello can build a Training Yard, though none of their units needs one. Should they lose it?** Recommended: Keep it, for the happiness it gives under Nationhood, and say so in its text. (F1201)
+- **In games with 20 or more players the Doviello can appear twice, and both start with Lucian, though only one is allowed in the world. Should the second go without?** Recommended: Yes, only the first Doviello player gets him. (F1298)
