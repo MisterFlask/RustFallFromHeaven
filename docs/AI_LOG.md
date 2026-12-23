@@ -141,6 +141,10 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `a_manes_walks_to_a_city_it_has_a_way_to` (civs). No games were played for it and no win rate was
   measured.
 
+Cost: a path search for each sea a warship could patrol took half of the CPU time of some late games
+(18 saves resumed for 20 turns: median +14%, worst +86%). One flood of the ship's own waters
+(`naval::ship_waters`) now answers for all seas: median +4%, total time as before the change.
+
 ## No research toward the Airship (2026-12-23; the entity audit)
 
 - **What for:** F1912. No AI code trains, loads, or flies the Kuriotates' Airship: a land unit that

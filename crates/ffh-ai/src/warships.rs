@@ -646,10 +646,11 @@ fn bound_for(g: &Game, p: PlayerId, s: SeaId, except: GroupId) -> Vec<UnitId> {
 }
 
 /// The seas ship `u` reaches within [`BLOCKADE_TURNS`] (in range, by the reach flood): each with the
-/// plot of it to go to (the nearest outside a city and off a known Maelstrom that the rules find a way
-/// to, by turns then plot; its own plot when it stands in the sea) and the turns to get there. The
+/// plot of it to go to (the nearest outside a city and off a known Maelstrom on the ship's own waters,
+/// by turns then plot; its own plot when it stands in the sea) and the turns to get there. The
 /// flood crosses unknown land and ice: a sea behind them, taken for one in reach, would be chosen again
-/// every turn.
+/// every turn. (One flood of those waters answers for every sea; a path search for each took a third of
+/// the AI's time late in a game.)
 fn reachable_seas(g: &Game, v: &mut View, u: UnitId) -> Vec<(SeaId, PlotIdx, i32)> {
     let team = v.team;
     let here = g.unit_plot(u);
@@ -661,20 +662,13 @@ fn reachable_seas(g: &Game, v: &mut View, u: UnitId) -> Vec<(SeaId, PlotIdx, i32
     let mut sorted: Vec<(i32, PlotIdx)> = reach.iter().map(|r| (r.turns, r.plot)).collect();
     sorted.sort();
     let Some(grp) = g.units[u].group else { return out };
-    // (After the first refusal only the plots on the ship's own waters get a search.)
-    let mut waters: Option<Vec<bool>> = None;
+    let waters = crate::naval::ship_waters(g, grp, here);
     for (turns, q) in sorted {
+        if !waters[q.idx()] {
+            continue;
+        }
         let Some(s) = g.map.plots[q].sea else { continue };
         if g.map.plots[q].plot_city.is_some() || !g.plot_in_sea_range(team, q) || g.plot_is_known_maelstrom(q, team) || out.iter().any(|e| e.0 == s) {
-            continue;
-        }
-        if waters.as_ref().is_some_and(|w| !w[q.idx()]) {
-            continue;
-        }
-        if !crate::naval::has_way(g, grp, q) {
-            if waters.is_none() {
-                waters = Some(crate::naval::ship_waters(g, grp, here));
-            }
             continue;
         }
         out.push((s, q, turns));
