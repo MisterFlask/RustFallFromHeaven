@@ -3,22 +3,38 @@
 # that matches nothing fails the test, so remove it with the fix. Mark what nobody has judged yet
 # with `UNTRIAGED:`; `FFH_SANITY_PRINT=1` with `--nocapture` shows where each finding shows.
 
-# `empire::specialist_value` stops when the city's food would go negative. The Infernals eat no
-# food, their food difference is always negative, and unlimited specialists are worth 0 to them.
-USE civics CIVIC_GUILDS specialist_valids | UNTRIAGED: unlimited specialists are worth nothing to a civilization that ignores food
-USE civics CIVIC_SCHOLARSHIP specialist_valids | UNTRIAGED: unlimited scientists are worth nothing to a civilization that ignores food
-USE civics CIVIC_THEOCRACY specialist_valids | UNTRIAGED: unlimited priests are worth nothing to a civilization that ignores food
-
 # `empire::derived_value` and `old_value` add 300 + 50 a city for the leader's favourite.
-P1 civics * favourite | UNTRIAGED: a leader's favourite civic is worth 300 + 50 a city whatever it does
+P1 civics * favourite | a leader's preference, not an effect (docs/AI.md, "Civics"): its favourite civic is worth 300 + 50 a city whatever it does
 
 # `production::generic_building_value` adds 300 or 400 for the leader's favourite wonders.
-P1 buildings * favourite | UNTRIAGED: a leader's favourite wonder is worth 300 to 700 whatever it does
+P1 buildings * favourite | a leader's preference, not an effect: its favourite wonder is worth 300 to 700 whatever it does
 
 # `magic::spell_worth` gives every battle spell the same 80 (`BATTLE_SPELL_WORTH`): its power,
 # pattern, heal and shield are not read, so a stronger one is worth no more to a caster to come.
-P1 spells * battle_only | UNTRIAGED: a battle spell is worth a flat 80 whatever it does
+P1 spells * battle_only | F212, the owner's call: a battle spell is worth a flat 80 whatever it does
 
 # The effect is in code, not in the data: `magic::py_kind` and the civilizations' `spell_value`
 # value it by the spell's name, so nothing is left to strip.
 P1 spells * scripted | the effect is written in code and valued by the spell's name
+
+# The property is stricter than the rules here; the value is right.
+P1 improvements IMPROVEMENT_WORKSHOP all | the hammers of Guilds and Smelting are stored on the team when the tech is learned, so taking them from the data takes nothing away
+P2 spells * permanent_unit_create | a lasting summon is one a caster, a passing one is cast every turn: lasting is no pure gain
+P3 buildings BUILDING_PAGAN_TEMPLE BUILDING_TEMPLE_OF_THE_HAND | the Hand turns the land to snow, a loss to all but its builders the Illians; the report clamps that loss to 0
+P3 spells SPELL_AEGIS SPELL_WONDER_SANCTUARY | Sanctuary is only an outcome of Wonder: no unit casts it, and 0 is right
+P4 buildings * coastal_routes_without_coast | only the Great Lighthouse has such routes, and only a coastal city can build it
+P5 buildings BUILDING_DWARVEN_VAULT_OVERFLOWING citizens | its happiness binds later in a bigger city, which grows more slowly
+P5 buildings BUILDING_PALACE_GRIGORI citizens | its happiness binds later in a bigger city, which grows more slowly
+P5 buildings BUILDING_TOWER_OF_COMPLACENCY hammers | its -10% military production is a drawback that grows with the hammers
+P5 civics CIVIC_RELIGION a_state_religion | with no state religion every religion of the city gives its culture, with one only that religion does
+
+# Cannot come up in a game: the wonder is exiled, and random events are off (docs/PORTING.md).
+P2 civics CIVIC_GOLD_STANDARD unit_rush_gold | the Gold Standard is an exiled wonder: nothing researches its tech
+P2 events * attitude_modifier | the events are never rolled, and the memories they leave are read by no attitude
+P2 events EVENT_FARM_BANDITS_3 * | the event is never rolled; it clears itself, which the value counts as its undoing
+
+# Food and health to a civilization that ignores food (F171, F173): to be fixed.
+P4 events * food_to_no_eater | UNTRIAGED: F173, an event's food counts for a civilization that eats none
+P4 events * health_to_no_eater | UNTRIAGED: F171, health is only food
+P4 techs * health_to_no_eater | UNTRIAGED: F171, health is only food
+P4 traits * health_to_no_eater | UNTRIAGED: F171, health is only food
