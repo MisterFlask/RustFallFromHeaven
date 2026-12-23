@@ -157,24 +157,11 @@ fn siege_offense(g: &Game, p: PlayerId) -> bool {
     ours * 100 / theirs >= crate::diplomacy::TOTAL_WAR_RATIO
 }
 
-fn make_ctx(g: &Game, p: PlayerId) -> Ctx {
+/// The part of the situation the military terms read: our best soldiers and the pressure we are
+/// under. The rest is empty ([`make_ctx`] fills it in).
+fn field_ctx(g: &Game, p: PlayerId) -> Ctx {
     let pl = &g.players[p];
     let team = pl.team;
-    let mut plots = Vec::new();
-    let mut worked = Vec::new();
-    for &c in &pl.cities {
-        for i in 0..NUM_CITY_PLOTS {
-            if let Some(q) = g.city_index_plot(c, i) {
-                if g.cities[c].working_plot[i] {
-                    worked.extend(g.map.plots[q].improvement_type);
-                }
-                let owner = g.map.plots[q].owner;
-                if (owner.is_none() || owner == Some(p)) && !plots.contains(&q) {
-                    plots.push(q);
-                }
-            }
-        }
-    }
     // Military pressure: barbarian (non-animal) and enemy units seen near our cities.
     let mut seen = 0i64;
     let barb = g.barbarian_player();
@@ -192,33 +179,108 @@ fn make_ctx(g: &Game, p: PlayerId) -> Ctx {
     let mut ctx = Ctx {
         team,
         num_cities: pl.cities.len() as i32,
-        plots,
-        worked,
+        plots: Vec::new(),
+        worked: Vec::new(),
         best_defense: 0,
         best_attack: 0,
         pressure,
-        civics: crate::empire::CivicChoices::new(g, p),
+        civics: Default::default(),
         rate: g.player_calculate_research_rate(p, None).max(1),
-        home_full: crate::naval::home_is_full(g, p) || crate::naval::settler_waiting(g, p).is_some(),
+        home_full: false,
         has_transport: false,
-        idle_cities: pl.cities.iter().filter(|&&c| !g.d.buildings.keys().any(|b| g.city_can_construct(c, b, false, false, false))).count() as i32,
-        has_process: g.d.processes.iter().any(|pr| pr.tech_prereq.map_or(true, |t| g.team_is_has_tech(team, Some(t)))),
+        idle_cities: 0,
+        has_process: false,
         siege_want: false,
     };
+    (ctx.best_defense, ctx.best_attack) = best_military(g, p, &[]);
+    ctx
+}
+
+fn make_ctx(g: &Game, p: PlayerId) -> Ctx {
+    let pl = &g.players[p];
+    let mut ctx = field_ctx(g, p);
+    for &c in &pl.cities {
+        for i in 0..NUM_CITY_PLOTS {
+            if let Some(q) = g.city_index_plot(c, i) {
+                if g.cities[c].working_plot[i] {
+                    ctx.worked.extend(g.map.plots[q].improvement_type);
+                }
+                let owner = g.map.plots[q].owner;
+                if (owner.is_none() || owner == Some(p)) && !ctx.plots.contains(&q) {
+                    ctx.plots.push(q);
+                }
+            }
+        }
+    }
+    ctx.civics = crate::empire::CivicChoices::new(g, p);
+    ctx.home_full = crate::naval::home_is_full(g, p) || crate::naval::settler_waiting(g, p).is_some();
+    ctx.idle_cities = pl.cities.iter().filter(|&&c| !g.d.buildings.keys().any(|b| g.city_can_construct(c, b, false, false, false))).count() as i32;
+    ctx.has_process = g.d.processes.iter().any(|pr| pr.tech_prereq.map_or(true, |t| g.team_is_has_tech(ctx.team, Some(t))));
     // A transport one of our ports can train (the rules' check, as production's): the
     // Trireme also needs Bronze Working and copper, so Sailing alone left copper-less civs
     // believing they had one while their settlers waited in port. No port: nothing to ship.
     let ports: Vec<CityId> = pl.cities.iter().copied().filter(|&c| crate::naval::is_coastal_city(g, c)).collect();
     ctx.has_transport = ports.is_empty()
         || g.d.units.keys().any(|u| crate::naval::is_transport_type(&g.d.units[u]) && ports.iter().any(|&c| g.city_offers_unit(c, u) && g.city_can_train(c, u, false, false, false, false)));
-    let (def, att) = best_military(g, p, &[]);
-    ctx.best_defense = def;
-    ctx.best_attack = att;
     // Guns vs butter: computed once per research choice (siege_offense does pathfinding via
     // needed_force). has_siege short-circuits, so a civ that can already build siege never runs the
     // offensive check.
     ctx.siege_want = !has_siege(g, p) && siege_offense(g, p);
     ctx
+}
+
+/// What only the followers of `faith` may use, in civic points (a point a turn, as
+/// `empire::civic_value`): its civics over the best other civic of their category, its soldiers,
+/// priests and heroes over those we have, its buildings in the cities it has reached. What a
+/// technology still blocks counts by how soon we could have it ([`faith_share`]). `empire::religion`
+/// compares the religions we could adopt by it.
+pub(crate) fn faith_value(g: &Game, p: PlayerId, faith: ReligionType) -> i32 {
+    let ctx = field_ctx(g, p);
+    let share = |techs: &[TechType]| faith_share(g, p, faith, ctx.rate, techs).0;
+    let civics = crate::empire::CivicChoices::of_faith(g, p, faith, |t| share(&[t]));
+    let content = unlocks::faith(g, p, &ctx, faith) / crate::valuation::CIVIC_POINT;
+    crate::trace!(g, p, "  {} allows civics {}, units and buildings {}", g.d.religions[faith].base.type_, civics, content);
+    civics + content
+}
+
+/// The share of its worth (percent) a thing that needs `techs` has now: all of it with every one
+/// known, half when they take the horizon to research, none past twice that or when they can never
+/// be; and the missing techs. A technology that needs `faith` itself (the Infernal Pact) counts as
+/// open.
+fn faith_share(g: &Game, p: PlayerId, faith: ReligionType, rate: i32, techs: &[TechType]) -> (i32, Vec<TechType>) {
+    let team = g.players[p].team;
+    let mut need: Vec<TechType> = Vec::new();
+    for &t in techs {
+        if g.team_is_has_tech(team, Some(t)) || need.contains(&t) {
+            continue;
+        }
+        let info = &g.d.techs[t];
+        let mut steps = vec![t];
+        if info.prereq_religion == Some(faith) {
+            // The path to what comes before it: the rules bar the technology itself for now.
+            let mut before = info.prereq_and_techs.clone();
+            if !info.prereq_or_techs.iter().any(|&o| g.team_is_has_tech(team, Some(o))) {
+                let left = |&o: &TechType| crate::tech_plan::path(g, p, o).map_or(i64::MAX, |x| x.left);
+                before.extend(info.prereq_or_techs.iter().copied().min_by_key(|o| (left(o), *o)));
+            }
+            for b in before {
+                let Some(path) = crate::tech_plan::path(g, p, b) else { return (0, need) };
+                steps.extend(path.techs);
+            }
+        } else {
+            let Some(path) = crate::tech_plan::path(g, p, t) else { return (0, need) };
+            steps = path.techs;
+        }
+        for s in steps {
+            if !need.contains(&s) {
+                need.push(s);
+            }
+        }
+    }
+    let left: i64 = need.iter().map(|&t| crate::tech_plan::effective_left(g, p, t)).sum();
+    let turns = left / rate.max(1) as i64;
+    let h = crate::valuation::horizon(g) as i64;
+    (if turns > 2 * h { 0 } else { (100 * h / (h + turns)) as i32 }, need)
 }
 
 /// Value added to a tech our victory goal needs, and the research turns it is charged at most.
@@ -403,6 +465,9 @@ fn defense_goal(g: &Game, p: PlayerId, ctx: &Ctx) -> Option<TechType> {
 /// first), above ordinary economy techs. Half of [`DEFENSE_SCORE`].
 const SIEGE_SCORE: i64 = 1_500_000;
 
+/// The grand plan's techs (a spike's attacker, the peak's, its faith's): as siege.
+const SPIKE_SCORE: i64 = 1_500_000;
+
 /// A settler waits in port for a ship none of our ports can train: the nearest step toward one
 /// is researched next (below defense, as siege). It is a few hundred beakers (Optics for the
 /// Caravel), and without it the settler idled in port for up to 150 turns.
@@ -502,6 +567,15 @@ fn goal_bonus(g: &Game, p: PlayerId, ctx: &Ctx, defense: Option<TechType>, trace
             if trace {
                 crate::trace!(g, p, "  siege goal {} (want offense)", g.d.techs[t].base.type_);
             }
+        }
+    }
+    // The grand plan's techs: the cheapest step.
+    let step = crate::grand_plan::techs(g, p).into_iter().filter(|&t| g.player_can_research(p, t)).min_by_key(|&t| (crate::tech_plan::effective_left(g, p, t), t));
+    if let Some(t) = step {
+        let turns = crate::tech_plan::effective_left(g, p, t) / rate;
+        out.push((t, SPIKE_SCORE * (turns + 4) / 1000));
+        if trace {
+            crate::trace!(g, p, "  spike goal {}", g.d.techs[t].base.type_);
         }
     }
     // A settler waiting in port for a ship nobody can build: the nearest step toward a transport.
@@ -689,11 +763,9 @@ fn tech_value_static(g: &Game, p: PlayerId, t: TechType) -> i32 {
         if g.religion_can_be_founded(r) && !pl.agnostic {
             // Founding it: the holy city, a free disciple, temples and the religion's civics.
             value += 1500;
-            if let Some(l) = leader {
-                if l.favorite_religion == Some(r) || l.favorite_early_religion == Some(r) {
-                    value += 1200;
-                }
-            }
+            // The leader's favourite 1200 more, another by the leader's liking for it.
+            let early = leader.is_some_and(|l| l.favorite_early_religion == Some(r));
+            value += if early { 1200 } else { 12 * crate::empire::religion_liking(g, p, r) };
         }
     }
     log.at("found_religion", value);
@@ -844,16 +916,21 @@ pub(crate) fn tech_worths(g: &Game, p: PlayerId, techs: &[TechType]) -> Vec<i32>
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+    use ffh_core::city::production::Preview;
     use ffh_core::setup::GameSetup;
 
     fn two_cities() -> Game {
-        // Two civilizations set by hand (whose archers defend cities), each with a city founded
-        // by hand; no turn is played.
+        // Civilizations whose archers defend cities.
+        cities_of([("CIVILIZATION_BANNOR", "LEADER_SABATHIEL"), ("CIVILIZATION_ELOHIM", "LEADER_EINION")])
+    }
+
+    /// Two civilizations set by hand, each with a city founded by hand; no turn is played.
+    pub(crate) fn cities_of(civs: [(&str, &str); 2]) -> Game {
         let d = ffh_data::global();
         let mut setup = GameSetup::standard(d, 2, "WORLDSIZE_SMALL", 7);
-        for (i, (civ, leader)) in [("CIVILIZATION_BANNOR", "LEADER_SABATHIEL"), ("CIVILIZATION_ELOHIM", "LEADER_EINION")].into_iter().enumerate() {
+        for (i, (civ, leader)) in civs.into_iter().enumerate() {
             setup.players[i].civ = Some(d.t::<CivilizationType>(civ));
             setup.players[i].leader = Some(d.t::<LeaderHeadType>(leader));
         }
@@ -968,6 +1045,27 @@ mod tests {
         g.players[p].building_class_making[class] = 1;
         assert_eq!(both - value(&g), (best + values(g.d).building_value[b].max(0)) / 4);
         assert!(!g.team_is_has_tech(g.players[p].team, Some(t)));
+    }
+
+    /// The Infernal Grimoire, a world wonder: its free technology is worth the research it saves,
+    /// and the Infernal Pact is credited with it at the odds of winning the race, lower for each
+    /// civilization that knows the Pact already.
+    #[test]
+    fn a_world_wonder_counts_its_free_technology_at_the_odds_of_its_race() {
+        let mut g = two_cities();
+        let (p, rival) = (PlayerId(0), PlayerId(1));
+        let c = g.players[p].cities[0];
+        let t = g.d.t::<TechType>("TECH_INFERNAL_PACT");
+        let grimoire = g.d.t::<BuildingType>("BUILDING_INFERNAL_GRIMOIRE");
+        assert!(crate::production::is_world_wonder(g.d, grimoire));
+        let free = crate::valuation::free_tech_points(&g, p);
+        let worth = crate::production::building_value(&g, c, grimoire, 0);
+        assert!(free > 0 && worth > 0);
+        let credit = |g: &Game| unlocks::building(g, p, grimoire, Preview { techs: &[t], faith: None }, true);
+        assert_eq!(credit(&g), worth * 30 / 100 / 4);
+        g.team_set_has_tech(g.players[rival].team, t, true, Some(rival), false, false);
+        assert!(g.infernals_ever(), "the rival's Pact brings the Infernals, who know it too");
+        assert_eq!(credit(&g), worth * 10 / 100 / 4, "the third to know it");
     }
 
     #[test]

@@ -153,6 +153,7 @@ pub fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
 /// The same choices as a civic review, plus alternatives for which *only* a tech is
 /// missing. Evaluate each civic once per research decision. Temporary requirements
 /// (war, state religion, alignment, council mandates) are reconsidered next decision.
+#[derive(Default)]
 pub(crate) struct CivicChoices(Vec<CivicChoice>);
 
 struct CivicChoice {
@@ -160,22 +161,55 @@ struct CivicChoice {
     option: CivicOptionType,
     needs: Option<TechType>,
     worth: i32,
+    faith: Option<ReligionType>,
 }
 
 impl CivicChoices {
     pub(crate) fn new(g: &Game, p: PlayerId) -> Self {
+        Self::under(g, p, g.player_get_state_religion(p))
+    }
+
+    /// The choices with `faith` as the state religion: its own civics (Sacrifice the Weak, the
+    /// Ashen Veil) and not another's.
+    fn under(g: &Game, p: PlayerId, faith: Option<ReligionType>) -> Self {
         use ffh_core::player::civics_religion::CivicRefusal;
+        let ever = |t: TechType| g.d.techs[t].prereq_religion.is_some_and(|r| faith == Some(r)) || g.player_can_ever_research(p, t);
         let mut choices = Vec::new();
-        for civic in g.d.civics.keys() {
-            let Some(option) = g.d.civics[civic].civic_option_type else { continue };
-            let needs = match g.player_civic_refusals(p, civic).as_slice() {
+        for (civic, info) in g.d.civics.iter_enumerated() {
+            let Some(option) = info.civic_option_type else { continue };
+            if info.prereq_religion.is_some() && info.prereq_religion != faith {
+                continue;
+            }
+            let mut refusals = g.player_civic_refusals(p, civic);
+            refusals.retain(|r| !matches!(r, CivicRefusal::Religion(_)));
+            let needs = match refusals.as_slice() {
                 [] => None,
-                [CivicRefusal::Tech(t)] if g.player_can_ever_research(p, *t) => Some(*t),
+                [CivicRefusal::Tech(t)] if ever(*t) => Some(*t),
                 _ => continue,
             };
-            choices.push(CivicChoice { civic, option, needs, worth: civic_value(g, p, civic) });
+            choices.push(CivicChoice { civic, option, needs, worth: civic_value(g, p, civic), faith: info.prereq_religion });
         }
         Self(choices)
+    }
+
+    /// What `faith`'s own civics are worth to `p` over the best civic any religion allows, in
+    /// civic points, one a category: a civic whose technology is missing at `share` percent of it.
+    pub(crate) fn of_faith(g: &Game, p: PlayerId, faith: ReligionType, share: impl Fn(TechType) -> i32) -> i32 {
+        let d = g.d;
+        if !d.civics.iter().any(|c| c.prereq_religion == Some(faith)) {
+            return 0;
+        }
+        let choices = Self::under(g, p, Some(faith)).0;
+        d.civic_options.keys().map(|option| {
+            let here = || choices.iter().filter(|c| c.option == option);
+            let plain = here().filter(|c| c.faith.is_none() && c.needs.is_none()).max_by_key(|c| (c.worth, std::cmp::Reverse(c.civic)));
+            let over = plain.map_or(0, |c| c.worth.max(0));
+            here().filter(|c| c.faith.is_some()).map(|c| {
+                let part = c.needs.map_or(100, &share);
+                crate::trace!(g, p, "  {} {} (share {part}%) over {} {over}", d.civics[c.civic].base.type_, c.worth, plain.map_or("nothing", |c| &d.civics[c.civic].base.type_));
+                (c.worth - over).max(0) * part / 100
+            }).max().unwrap_or(0)
+        }).sum()
     }
 
     /// Only the best new choice in each slot can displace the best alternative. A
@@ -330,7 +364,7 @@ fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     cw[CommerceType::COMMERCE_GOLD.idx()] = gold_w;
     // The state religion the civic's religion terms apply to: ours, or the one we would adopt.
     let state = g.player_get_state_religion(p).or_else(|| {
-        (info.state_religion || pl.state_religion_count > 0).then(|| d.religions.keys().filter(|&r| pl.has_religion_count[r] > 0).max_by_key(|&r| (religion_value(g, p, r), std::cmp::Reverse(r)))).flatten()
+        (info.state_religion || pl.state_religion_count > 0).then(|| d.religions.keys().filter(|&r| pl.has_religion_count[r] > 0).max_by_key(|&r| (religion_hold(g, p, r), std::cmp::Reverse(r)))).flatten()
     });
     for &c in &pl.cities {
         v += city_value(g, c, civic, state, held, &cw); // (names its own terms)
@@ -634,24 +668,61 @@ fn log_civics(g: &Game, p: PlayerId, current: &IdxVec<CivicOptionType, Option<Ci
     }
 }
 
-/// What religion `r` is worth to `p` as its state religion (AI heuristic): 10 a city it has
-/// spread to, 25 for the leader's favourite, 20 when we hold its holy city. Without the stickiness
-/// of the current religion, which [`religion`] adds.
+/// The leader's liking for religion `r`, 0 to 100 (`religion_weight_modifiers`: 100 for the elves'
+/// Fellowship of Leaves, the Sheaim's Ashen Veil). FFH2's AI drew its favourite religion from these
+/// weights; a negative one bars the religion (`player_religion_refusal`).
+pub(crate) fn religion_liking(g: &Game, p: PlayerId, r: ReligionType) -> i32 {
+    g.players[p].personality_type.map_or(0, |l| g.d.leader_heads[l].religion_weight_modifier[r].clamp(0, 100))
+}
+
+/// Religion `r`'s hold on `p`, in civic points: 10 a city it has spread to (about the commerce
+/// and the happiness a state religion gives a city), 20 for its holy city, the leader's liking.
+fn religion_hold(g: &Game, p: PlayerId, r: ReligionType) -> i32 {
+    g.players[p].has_religion_count[r] * 10 + if g.player_has_holy_city(p, r) { 20 } else { 0 } + religion_liking(g, p, r)
+}
+
+/// What religion `r` is worth to `p` as its state religion, in civic points (AI heuristic): its
+/// hold ([`religion_hold`]) and what only its followers may use: its civics, soldiers, priests,
+/// heroes and buildings (`research::faith_value`), and what the grand plan makes of it
+/// (`grand_plan::faith_bias`). Without the cost of leaving the current
+/// religion, which [`religion`] adds.
 pub(crate) fn religion_value(g: &Game, p: PlayerId, r: ReligionType) -> i32 {
-    let fav = g.players[p].personality_type.and_then(|l| g.d.leader_heads[l].favorite_religion);
-    let mut v = g.players[p].has_religion_count[r] * 10;
     let mut log = dlog::Steps::new("religion", 0);
-    log.at("cities", v);
-    if fav == Some(r) {
-        v += 25;
-    }
-    log.at("favourite_religion", v);
-    if g.player_has_holy_city(p, r) {
-        v += 20;
-    }
-    log.at("holy_city", v);
+    let mut v = religion_hold(g, p, r);
+    log.at("hold", v);
+    v += crate::research::faith_value(g, p, r);
+    log.at("faith", v);
+    v += crate::grand_plan::faith_bias(g, p, r);
+    log.at("grand_plan", v);
     v
 }
+
+/// What leaving the current state religion costs `p`, in civic points: `stick` (against
+/// flip-flopping), and over the horizon the turns of anarchy (the empire's production and
+/// commerce) and the units that leave (their hammers).
+fn conversion_cost(g: &Game, p: PlayerId, current: ReligionType, stick: i32) -> i32 {
+    use crate::valuation as val;
+    let [_, wp, wc] = val::BUILDING_YIELD_WEIGHTS;
+    let turn: i32 = g.players[p].cities.iter()
+        .map(|&c| g.city_yield_rate(c, YieldType::YIELD_PRODUCTION) * wp + g.city_yield_rate(c, YieldType::YIELD_COMMERCE) * wc).sum();
+    let gone = crate::prices::deserters(g, p, |u| u.state_religion == Some(current)) as i32 * wp;
+    stick + (turn * g.player_get_religion_anarchy_length(p) + gone) / val::horizon(g)
+}
+
+/// Turns between reviews of the state religion (staggered by player). A civilization without one
+/// adopts the first it can at once.
+const RELIGION_REVIEW: i32 = 5;
+
+/// How much more than the current state religion (percent) another must be worth, beyond
+/// [`conversion_cost`]. The worth of a religion's civics moves by about half from one review to
+/// the next (with the happiness cap, the wars and the civics it is compared with).
+const RELIGION_MARGIN: i32 = 50;
+
+/// A civilization that has changed its state religion keeps the new one for this many horizons
+/// (`valuation::horizon`; 60 turns at Normal speed): what it pays for the change comes back over
+/// them, and a civic that gives happiness is worth nothing or thousands as the cities reach their
+/// cap and leave it.
+const RELIGION_KEEP: i32 = 2;
 
 /// Once per player turn (`manage`). A religion adopted in a deal (the rules set
 /// `ai_religion_timer` to `peace_treaty_length`) is kept while the timer runs; the timer counts
@@ -666,6 +737,9 @@ fn religion(g: &mut Game, p: PlayerId) {
     }
     let d = g.d;
     let current = g.player_get_state_religion(p);
+    if current.is_some() && (g.game_turn() + p.0 as i32) % RELIGION_REVIEW != 0 {
+        return;
+    }
     let mut best: Option<(ReligionType, i32)> = None;
     dlog::begin(g, p, "religion", "");
     for r in d.religions.keys() {
@@ -676,11 +750,12 @@ fn religion(g: &mut Game, p: PlayerId) {
         dlog::open("religion");
         let mut v = religion_value(g, p, r);
         if current == Some(r) {
-            let sticky = crate::ext::religion_stickiness(g, p, 15); // conversion costs anarchy (trait-play)
-            dlog::term("religion", "stickiness", sticky);
-            v += sticky;
+            let held = v * RELIGION_MARGIN / 100 + conversion_cost(g, p, r, crate::ext::religion_stickiness(g, p, 15)); // trait-play
+            dlog::term("religion", "stickiness", held);
+            v += held;
         }
         dlog::option("religion", "", &d.religions[r].base.type_, v, dlog::Rate::ONE, "");
+        crate::trace!(g, p, "religion {}: {} (hold {}, the leader's liking {})", d.religions[r].base.type_, v, religion_hold(g, p, r), religion_liking(g, p, r));
         if best.map_or(true, |(_, b)| v > b) {
             best = Some((r, v));
         }
@@ -689,6 +764,9 @@ fn religion(g: &mut Game, p: PlayerId) {
         if current != Some(r) && g.player_can_convert(p, Some(r)) {
             g.player_convert(p, Some(r));
             dlog::pick(g, p, "religion", "", &d.religions[r].base.type_, "converted");
+            if current.is_some() {
+                g.players[p].ai_religion_timer = RELIGION_KEEP * crate::valuation::horizon(g);
+            }
         } else {
             match current {
                 Some(r) => dlog::pick(g, p, "religion", "", &d.religions[r].base.type_, "kept"),
@@ -750,7 +828,7 @@ mod tests {
         let next = d.t("TECH_RELIGIOUS_LAW");
         let choice = |name, needs, worth| {
             let civic = d.t::<CivicType>(name);
-            CivicChoice { civic, option: d.civics[civic].civic_option_type.unwrap(), needs, worth }
+            CivicChoice { civic, option: d.civics[civic].civic_option_type.unwrap(), needs, worth, faith: None }
         };
         let choices = CivicChoices(vec![
             choice("CIVIC_DESPOTISM", None, 50),
@@ -768,6 +846,69 @@ mod tests {
         };
         assert_eq!(gains(&[]), [30, 20], "compare against the best available rival, count a tie once");
         assert_eq!(gains(&[now, next]), [20], "a better prerequisite civic removes the benefit");
+    }
+
+    /// The choice of a state religion counts what each religion alone allows (the Ashen Veil's
+    /// Sacrifice the Weak once the Infernal Pact is known) and the leader's liking for it.
+    #[test]
+    fn a_religion_is_worth_what_it_allows_and_the_leaders_liking() {
+        let mut g = crate::research::tests::cities_of([("CIVILIZATION_SHEAIM", "LEADER_OS-GABELLA"), ("CIVILIZATION_ELOHIM", "LEADER_EINION")]);
+        let d = g.d;
+        let p = PlayerId(0);
+        let c = g.players[p].cities[0];
+        let (veil, overlords) = (d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL"), d.t::<ReligionType>("RELIGION_OCTOPUS_OVERLORDS"));
+        for r in [veil, overlords] {
+            g.city_set_has_religion(c, r, true, false, false);
+        }
+        g.city_set_population(c, 12); // a large city: Sacrifice the Weak feeds its citizens on half the food
+        assert_eq!(religion_liking(&g, p, veil), 100);
+        assert_eq!(religion_hold(&g, p, veil) - religion_hold(&g, p, overlords), 100 - religion_liking(&g, p, overlords));
+        // The Pact's civic counts in full once it is known, less while it is far off, and only for
+        // the religion that allows it.
+        let civics = |g: &Game, r, percent| CivicChoices::of_faith(g, p, r, |_| percent);
+        let (known, far) = (civics(&g, veil, 100), civics(&g, veil, 10));
+        assert!(known > 0 && far < known, "{known} {far}");
+        assert_eq!(civics(&g, overlords, 100), 0, "the Overlords allow no civic");
+        let before = religion_value(&g, p, veil);
+        g.team_set_has_tech(g.players[p].team, d.t::<TechType>("TECH_INFERNAL_PACT"), true, Some(p), false, false);
+        assert_eq!(civics(&g, veil, 0), known);
+        assert!(religion_value(&g, p, veil) > before);
+        // With both in its city it takes the one its leader likes and that allows more.
+        religion(&mut g, p);
+        assert_eq!(g.player_get_state_religion(p), Some(veil));
+        assert_eq!(g.players[p].ai_religion_timer, 0, "the first religion can be left at any review");
+        // It leaves the Overlords for the Veil as well, and then keeps it for a while.
+        g.players[p].anarchy_turns = 0;
+        g.player_set_last_state_religion(p, Some(overlords));
+        g.players[p].conversion_timer = 0;
+        religion(&mut g, p);
+        assert_eq!(g.player_get_state_religion(p), Some(veil));
+        assert_eq!(g.players[p].ai_religion_timer, RELIGION_KEEP * crate::valuation::horizon(&g));
+    }
+
+    /// A religion does not lose its worth by giving what it promised: its hero counts while we
+    /// could train him, while he is in production, and when we have him.
+    #[test]
+    fn a_religion_keeps_the_worth_of_its_hero_once_we_have_him() {
+        let mut g = crate::research::tests::cities_of([("CIVILIZATION_SHEAIM", "LEADER_OS-GABELLA"), ("CIVILIZATION_ELOHIM", "LEADER_EINION")]);
+        let d = g.d;
+        let p = PlayerId(0);
+        let c = g.players[p].cities[0];
+        let veil = d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL");
+        let rosier = d.t::<UnitType>("UNIT_ROSIER");
+        g.team_set_has_tech(g.players[p].team, d.t::<TechType>("TECH_CORRUPTION_OF_SPIRIT"), true, Some(p), false, false);
+        g.city_set_has_religion(c, veil, true, false, false);
+        g.player_convert(p, Some(veil));
+        let class = d.units[rosier].unit_class_type.unwrap();
+        let worth = |g: &Game| crate::research::faith_value(g, p, veil);
+        let could = worth(&g);
+        g.players[p].unit_class_making[class] += 1;
+        let making = worth(&g);
+        g.players[p].unit_class_making[class] -= 1;
+        let (x, y) = (g.cities[c].x, g.cities[c].y);
+        g.player_init_unit(p, rosier, x, y, Some(UnitAIType::UNITAI_HERO), None);
+        let have = worth(&g);
+        assert!(could > 0 && making >= could && have >= could, "{could} {making} {have}");
     }
 
     /// A civic's food is worth the growth it brings, and at least a hammer a food: at the happy

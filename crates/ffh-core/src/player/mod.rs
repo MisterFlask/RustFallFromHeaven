@@ -28,6 +28,7 @@ pub mod diplomacy_trade;
 pub mod economy;
 pub mod events;
 pub mod capture;
+pub mod grand_plan;
 pub mod memory;
 pub mod inspiration;
 pub mod start;
@@ -349,6 +350,8 @@ pub struct Player {
     // ---------------------------------------------------------------- CvPlayerAI bookkeeping used by rules
     /// C++ `CvPlayerAI::m_iCivicTimer` (`AI_get/set/changeCivicTimer`; CvDeal reads/writes it).
     pub ai_civic_timer: i32,
+    /// The AI's grand plan ([`grand_plan::GrandPlan`]); no rule reads it.
+    pub grand_plan: grand_plan::GrandPlan,
     /// C++ `CvPlayerAI::m_iReligionTimer` (`AI_get/set/changeReligionTimer`).
     pub ai_religion_timer: i32,
     /// C++ `CvPlayerAI::m_aiNumTrainAIUnits` (`AI_changeNumTrainAIUnits`, CvCity).
@@ -672,6 +675,7 @@ impl Player {
             culture_history: Vec::new(),
 
             ai_civic_timer: 0,
+            grand_plan: Default::default(),
             ai_religion_timer: 0,
             ai_num_train_ai_units: IdxVec::from_elem(0, UnitAIType::NUM),
             ai_num_ai_units: IdxVec::from_elem(0, UnitAIType::NUM),
@@ -902,6 +906,7 @@ fn ai_reset(g: &mut Game, p: PlayerId) {
     {
         let pl = &mut g.players[p];
         pl.ai_civic_timer = 0;
+        pl.grand_plan = Default::default();
         pl.ai_religion_timer = 0;
         pl.ai_num_train_ai_units.fill(0);
         pl.ai_num_ai_units.fill(0);

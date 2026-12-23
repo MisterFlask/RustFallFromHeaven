@@ -52,7 +52,7 @@ mod ljosalfar;
 mod luchuirp;
 mod malakim;
 mod mercurians;
-mod own;
+pub(crate) mod own;
 mod sheaim;
 mod sidar;
 mod svartalfar;

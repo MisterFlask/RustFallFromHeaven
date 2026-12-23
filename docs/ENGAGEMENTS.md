@@ -96,8 +96,8 @@ report and the watch screen's end then offer **Press on** (`P`), which opens the
 battle. The AI presses on by the test it launches an attack with, run again after each battle
 (after the first battle it also goes on at `military::TRADE_BAR`, 500, when more of theirs than
 ours are expected to fall): the strike (`campaign::strike_forecast`) on the forecast of the
-assault that presses on (`forecast::decide_assault`, 2026-12-06), a field army's group assault
-(`military::assault_forecast`) still on the waves (`forecast::decide_turn`); the barbarians'
+assault that presses on (`forecast::decide_assault`, 2026-12-06), and a field army's group assault
+on a city too (`military::assault_forecast`, 2026-12-23); the barbarians'
 one-move units do not (their loops count only units with movement left).
 
 Measured (2026-11-29, `ffh battles` with the ground word `press:3`: the squad presses on to its

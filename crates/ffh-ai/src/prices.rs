@@ -103,7 +103,7 @@ pub fn output_per_turn(g: &Game, p: PlayerId) -> i32 {
 
 /// The production `p` needs for each of its units that the rules disband (`abandon`) once `gone`
 /// says its requirement is gone: the units a civic or religion change costs.
-fn deserters(g: &Game, p: PlayerId, gone: impl Fn(&UnitInfo) -> bool) -> i64 {
+pub(crate) fn deserters(g: &Game, p: PlayerId, gone: impl Fn(&UnitInfo) -> bool) -> i64 {
     let mut sum = 0i64;
     for &u in &g.players[p].units {
         if !g.units.contains(u) {

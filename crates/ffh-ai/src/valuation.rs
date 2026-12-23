@@ -531,6 +531,15 @@ pub fn gold_beaker_points() -> i32 {
     BUILDING_COMMERCE_WEIGHTS[CommerceType::COMMERCE_RESEARCH.idx()] * 10
 }
 
+/// A free technology in building points (the Infernal Grimoire's): the mean research left on those
+/// `p` can research now, a beaker at [`gold_beaker_points`], spread over the [`horizon`].
+pub fn free_tech_points(g: &Game, p: PlayerId) -> i32 {
+    let team = g.players[p].team;
+    let left: Vec<i64> = g.d.techs.keys().filter(|&t| g.player_can_research(p, t)).map(|t| g.team_get_research_left(team, t).max(0) as i64).collect();
+    let mean = left.iter().sum::<i64>() / (left.len() as i64).max(1);
+    (mean * gold_beaker_points() as i64 / horizon(g) as i64) as i32
+}
+
 /// What a gold a turn is worth to `p` in building points, from its finances (Phase 4b, gold's
 /// function; docs/AI_LOG.md, "Gold by the finance state"). Where the research slider can move
 /// up, a gold more a turn moves it: the beakers it makes at the empire's research modifiers over

@@ -1246,7 +1246,9 @@ impl Game {
                         count += 1;
                     }
                 }
-                if count == 1 {
+                // This game's rule: Hyborem comes once. If the Infernals have ever been in the
+                // game (the Armageddon counter's at 75, a card's), the Pact brings no second.
+                if count == 1 && !self.infernals_ever() {
                     self.ev_infernal_pact(player);
                 }
             }
@@ -1464,13 +1466,7 @@ impl Game {
     /// onTechAcquired, first Infernal Pact: Hyborem's Infernals appear on the best empty land
     /// plot (random 0..500, plus area size, unowned area tiles, unowned plot and the founder's
     /// territory), share the founder's techs and wars, make peace with the barbarians.
-    ///
-    /// Nobody comes if the Infernals have ever been in this game: Hyborem may have arrived by the
-    /// Armageddon counter (docs/ARMAGEDDON_ENDING.md) before anyone learns the Pact.
     fn ev_infernal_pact(&mut self, p: PlayerId) {
-        if self.infernals_ever() {
-            return;
-        }
         let mut best_plot = None;
         let mut best_value = -1;
         for plot in self.map.plot_ids() {

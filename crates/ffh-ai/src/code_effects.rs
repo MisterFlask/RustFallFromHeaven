@@ -103,10 +103,10 @@ const TABLE: [(&str, &[Effect]); 19] = [
 ];
 
 /// One hammer a turn, on `building_value`'s scale (yield weight 15 x 10).
-const HAMMER: i32 = 150;
+pub(crate) const HAMMER: i32 = 150;
 /// The turns a free or summoned unit is taken to serve: a one-time unit is worth its hammers
 /// spread over them.
-const UNIT_LIFE: i32 = 50;
+pub(crate) const UNIT_LIFE: i32 = 50;
 /// A free promotion, as a share of the unit's cost in percent (a first promotion takes 2
 /// experience: Combat I is +10% strength, Defensive or Fire II more for the unit it suits).
 const PROMOTION_WORTH: i32 = 15;
@@ -224,7 +224,13 @@ fn unit_hammers(d: &GameData, info: &UnitInfo) -> i32 {
             .collect()
     });
     let by_tier = usize::try_from(info.tier).ok().and_then(|t| tiers.get(t).copied()).unwrap_or(0);
-    (info.attack_rating() * info.attack_rating() / 30).max(by_tier)
+    strength_hammers(info.attack_rating()).max(by_tier)
+}
+
+/// The cost in hammers of a trained unit of that attack or defense rating (40 for about 60, 60 for
+/// 120).
+pub(crate) fn strength_hammers(rating: i32) -> i32 {
+    rating * rating / 30
 }
 
 /// Does unit type `info` (of civilization `civ`'s line) come with what `units` covers?

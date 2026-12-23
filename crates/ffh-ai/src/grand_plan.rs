@@ -1,0 +1,808 @@
+//! The grand plan (docs/AI.md, "The grand plan"): how a civilization means to win (its **route**)
+//! and what it does about it for the next few dozen turns (its **step**). Everything else in this
+//! crate decides by the board of the turn; the plan is what it remembers (`Player::grand_plan`,
+//! saved), so that research, production and diplomacy work toward the same thing.
+//!
+//! **Routes** ([`choose_route`]): the best score among those open, looked at every
+//! [`REVIEW_TURNS`], kept for [`ROUTE_TURNS`] unless it closes, and left only for a clearly better
+//! one ([`KEEP_ROUTE`]).
+//! - *Domination*: the conquerors, and whoever is close to it. Its spikes want every city.
+//! - *BuildLifeboat*: when `victory::prep_races` has one in time. The planner starts earlier, and
+//!   prefers it to a victory by conquest.
+//! - *SeizeLifeboat*: everyone else. The army peaks as the counter reaches 100 ([`peak`]).
+//! - *Doom*: the civilizations that win only the demonic way, and the evil ones that can come to
+//!   it by the Ashen Veil and Hyborem's Contract ([`veil_open`], [`contract`]).
+//! - *HoldBack* (the Elohim) and *Outlast* (the highest score beside them): the turn limit before
+//!   the counter reaches 100, when [`counter_at_limit`] says that it can happen. They win together,
+//!   so they spare each other ([`partners`]), and neither builds a lifeboat (+20 each).
+//!
+//! A route also leans on the state religion ([`faith_bias`]): Doom needs the Ashen Veil, and those
+//! who hold the counter down shun a religion that raises it.
+//!
+//! **Steps** ([`review`]): *Survive* while a war is being lost; *Secure* with a lifeboat to hold;
+//! *Expand* while good land is free; *Spike*, a war with a named victim, attacker, date and number
+//! of cities ([`choose_spike`]); else *BuildUp*. A spike first researches its attacker ([`techs`]),
+//! then prepares the war as any other (`diplomacy::manage` declares it), and ends with its cities
+//! taken, its edge gone, or its time up ([`review_spike`]): then peace, and a rest.
+//!
+//! Turn counts are at Quick and scale with the game speed ([`scaled`]).
+
+use ffh_core::game::Game;
+use ffh_core::ids::*;
+use ffh_core::player::grand_plan::{GrandPlan, Route, Step};
+use ffh_data::*;
+
+use crate::switches::GRAND_PLAN;
+use crate::Ai;
+
+const REVIEW_TURNS: i32 = 5;
+const ROUTE_TURNS: i32 = 20;
+/// What the current route counts for against a new one.
+const KEEP_ROUTE: i64 = 15;
+
+/// The most turns of research, and of research and massing together, a spike may be away.
+const SPIKE_TECH_TURNS: i64 = 25;
+const SPIKE_TURNS: i64 = 45;
+/// The slack a spike has over its estimate before it is given up.
+const SPIKE_SLACK: i32 = 15;
+/// Turns of war without a city taken after which a spike ends.
+const SPIKE_WAR_TURNS: i32 = 30;
+/// Turns of peace after a spike before the next (a conqueror takes none).
+const REST_TURNS: i32 = 12;
+/// A spike's attacker is this much stronger than what we train now, in percent.
+const SPIKE_STEP_PCT: i64 = 120;
+/// ... and this strong against the best defender the victim can have by then.
+const SPIKE_EDGE_PCT: i64 = 90;
+/// The share of the empire's hammers that goes into a spike's army.
+const MASS_SHARE_PCT: i64 = 75;
+/// Our power against the victim's below which a spike's war is over.
+const EDGE_GONE_PCT: i64 = 80;
+/// The army peaks from this many turns before the counter reaches 100.
+const PEAK_TURNS: i32 = 40;
+
+/// `turns` at Quick in turns of this game's speed.
+fn scaled(g: &Game, turns: i32) -> i32 {
+    (turns * g.d.game_speeds[g.game_speed_type()].victory_delay_percent / 67).max(1)
+}
+
+/// Does `p` play by a plan: an AI civilization that is nobody's vassal?
+fn plans(g: &Game, p: PlayerId) -> bool {
+    let pl = &g.players[p];
+    pl.alive && !pl.human && !g.player_is_barbarian(p) && !pl.cities.is_empty() && !g.team_is_a_vassal(pl.team) && GRAND_PLAN.on(g, p)
+}
+
+pub fn route(g: &Game, p: PlayerId) -> Route {
+    g.players[p].grand_plan.route
+}
+
+pub fn step(g: &Game, p: PlayerId) -> Step {
+    g.players[p].grand_plan.step
+}
+
+// ----------------------------------------------------------------------------
+// Routes
+// ----------------------------------------------------------------------------
+
+/// The counter (percent) to expect at the turn limit: today's, and for the turns left the clock's
+/// rise and three quarters again for what the civilizations add (the clock made 57 of the 100
+/// points in 47 games: docs/AI_LOG.md, "The doom clock at half its rate").
+pub fn counter_at_limit(g: &Game) -> i32 {
+    if g.armageddon_began() || g.max_turns() <= 0 {
+        return 100;
+    }
+    let left = (g.max_turns() - g.elapsed_game_turns).max(0);
+    g.get_global_counter() + left * 175 / g.doom_clock_turns()
+}
+
+fn is_elohim(g: &Game, p: PlayerId) -> bool {
+    g.d.ty::<CivilizationType>("CIVILIZATION_ELOHIM").is_some_and(|c| g.player_get_civilization_type(p) == Some(c))
+}
+
+/// Would `p` win at the turn limit without Armageddon, by the scores of today?
+fn wins_at_limit(g: &Game, p: PlayerId) -> bool {
+    g.turn_limit_winners().contains(&g.players[p].team)
+}
+
+/// Do `p` and `other` win together: at the turn limit, one of them working for it (`p`, or an AI
+/// `other`), or the demonic way, neither with a lifeboat?
+pub fn partners(g: &Game, p: PlayerId, other: PlayerId) -> bool {
+    let doomed = |q: PlayerId| {
+        let s = g.player_sides(q);
+        s.demonic && !s.mortal && !crate::victory::has_lifeboat(g, q)
+    };
+    if route(g, p) == Route::Doom && g.players[p].team != g.players[other].team && doomed(p) && doomed(other) {
+        return true;
+    }
+    let waits = |q: PlayerId| matches!(route(g, q), Route::HoldBack | Route::Outlast);
+    (waits(p) || waits(other)) && g.players[p].team != g.players[other].team && wins_at_limit(g, p) && wins_at_limit(g, other)
+}
+
+/// The routes open to `p`, each with its score (0 to 100).
+fn routes(g: &Game, p: PlayerId) -> Vec<(Route, i64)> {
+    let sides = g.player_sides(p);
+    if !sides.mortal {
+        return if sides.demonic { vec![(Route::Doom, 100)] } else { Vec::new() };
+    }
+    let team = g.players[p].team;
+    let others: Vec<i64> = g.civ_player_ids().filter(|&q| g.players[q].alive && g.players[q].team != team && !g.player_is_barbarian(q)).map(|q| g.team_get_power(g.players[q].team, true) as i64).collect();
+    let mean = (others.iter().sum::<i64>() / others.len().max(1) as i64).max(1);
+    // Our power over the others' mean, in percent over par.
+    let strength = (g.team_get_power(team, true) as i64 * 100 / mean - 100).max(0);
+    let mut out = vec![(Route::SeizeLifeboat, 30 + (strength / 10).min(15))];
+    // The weaker an evil civilization, the better it does on the demons' side.
+    if veil_open(g, p) {
+        let held = g.player_get_state_religion(p).is_some() && g.player_get_state_religion(p) == veil(g);
+        out.push((Route::Doom, 38 - (strength / 10).min(15) + if held { 8 } else { 0 } + if sides.demonic { 8 } else { 0 }));
+    }
+    if g.armageddon_began() {
+        return out;
+    }
+    let left = crate::victory::turns_to_100_likely(g);
+    let close = [crate::victory::domination_eta(g, p), crate::victory::conquest_eta(g, p)].into_iter().flatten().any(|eta| eta <= left);
+    let late = if left < scaled(g, 20) && !close { 40 } else { 0 };
+    let drive = if crate::campaign::conqueror(g, p) { 38 } else { 10 };
+    out.push((Route::Domination, drive + (strength / 5).min(25) + if close { 40 } else { 0 } - late));
+    if counter_at_limit(g) < 100 && wins_at_limit(g, p) {
+        out.push((if is_elohim(g, p) { Route::HoldBack } else { Route::Outlast }, 75));
+    }
+    // (Before half the planner's start its estimates are of an empire that does not exist yet.)
+    if g.game_turn() >= crate::victory::start_turn(g) / 2 {
+        let deadline = crate::victory::prep_turns(g).max(1) as i64;
+        if let Some(eta) = crate::victory::prep_races(g, p).into_iter().filter(|r| r.goal != crate::victory::Goal::Culture).map(|r| r.eta as i64).min() {
+            let begun = if crate::victory::tower_begun(g, p) { 15 } else { 0 };
+            out.push((Route::BuildLifeboat, 40 + 30 * (deadline - eta).clamp(0, deadline) / deadline + begun));
+        } else if crate::victory::culture_bid(g, p).is_some() {
+            out.push((Route::BuildLifeboat, 50));
+        }
+    }
+    out
+}
+
+fn veil(g: &Game) -> Option<ReligionType> {
+    g.d.ty::<ReligionType>("RELIGION_THE_ASHEN_VEIL")
+}
+
+/// Can `p`, still mortal, come to the demonic side: evil, the Contract untaken (the Sheaim need
+/// none), and the Ashen Veil in one of its cities or its to found within [`SPIKE_TECH_TURNS`]?
+fn veil_open(g: &Game, p: PlayerId) -> bool {
+    let Some(r) = veil(g) else { return false };
+    if g.players[p].alignment != Some(AlignmentType::ALIGNMENT_EVIL) || g.players[p].agnostic {
+        return false;
+    }
+    let taken = g.contract_project().map_or(true, |c| g.team_ids().into_iter().any(|t| g.teams[t].project_count[c] > 0));
+    if taken && !g.player_sides(p).demonic {
+        return false;
+    }
+    if g.players[p].has_religion_count[r] > 0 {
+        return true;
+    }
+    let rate = g.player_calculate_research_rate(p, None).max(1) as i64;
+    let near = |t: TechType| crate::tech_plan::path(g, p, t).is_some_and(|x| x.techs.iter().map(|&t| crate::tech_plan::effective_left(g, p, t)).sum::<i64>() <= rate * scaled(g, SPIKE_TECH_TURNS as i32) as i64);
+    g.religion_game_turn_founded[r] == -1 && g.d.religions[r].tech_prereq.is_some_and(near)
+}
+
+/// What the route adds to a religion's worth, or takes from it (`empire::religion_value`; as much
+/// as a leader's strongest liking).
+const FAITH_BIAS: i32 = 100;
+
+/// The route's part in `empire::religion_value` of `r`: the way to Doom is the Ashen Veil, and
+/// those who hold the counter down shun a religion that raises it. What a religion gives its
+/// followers, and the leader's own liking (the elves' for the Fellowship), are counted there.
+pub fn faith_bias(g: &Game, p: PlayerId, r: ReligionType) -> i32 {
+    let info = &g.d.religions[r];
+    match route(g, p) {
+        Route::Doom if veil(g) == Some(r) => FAITH_BIAS,
+        Route::HoldBack | Route::Outlast if info.global_counter_found > 0 || info.global_counter_spread > 0 => -FAITH_BIAS,
+        _ => 0,
+    }
+}
+
+/// The techs the way to Doom needs: the one that founds the Ashen Veil while nobody has, then the
+/// Infernal Pact, which calls the Infernals (without them there is no Contract), each within
+/// [`SPIKE_TECH_TURNS`].
+fn faith_techs(g: &Game, p: PlayerId) -> Vec<TechType> {
+    let Some(r) = veil(g).filter(|_| route(g, p) == Route::Doom) else { return Vec::new() };
+    let info = &g.d.religions[r];
+    let goal = if g.player_get_state_religion(p) == Some(r) {
+        info.religion_tech2
+    } else if g.religion_game_turn_founded[r] == -1 {
+        info.tech_prereq
+    } else {
+        None
+    };
+    let Some(path) = goal.filter(|&t| !g.team_is_has_tech(g.players[p].team, Some(t))).and_then(|t| crate::tech_plan::path(g, p, t)) else { return Vec::new() };
+    let left: i64 = path.techs.iter().map(|&t| crate::tech_plan::effective_left(g, p, t)).sum();
+    let rate = g.player_calculate_research_rate(p, None).max(1) as i64;
+    if left <= rate * scaled(g, SPIKE_TECH_TURNS as i32) as i64 { path.techs } else { Vec::new() }
+}
+
+/// Hyborem's Contract in our most productive city, for a civilization on the way to Doom that
+/// can still win only the mortal way.
+pub fn contract(g: &Game, c: CityId) -> Option<crate::production::Choice> {
+    let p = g.cities[c].owner;
+    if route(g, p) != Route::Doom || g.player_sides(p).demonic || crate::victory::has_lifeboat(g, p) {
+        return None;
+    }
+    crate::civs::own::first_ritual(g, c, "PROJECT_HYBOREMS_CONTRACT")
+}
+
+fn choose_route(g: &Game, p: PlayerId, plan: &mut GrandPlan) {
+    let open = routes(g, p);
+    // A route is kept for a while though it looks closed (an estimate of a lifeboat's turns goes
+    // back and forth over the deadline), unless the civilization cannot win that way at all.
+    let sides = g.player_sides(p);
+    let able = plan.route != Route::None && (sides.mortal || plan.route == Route::Doom);
+    if able && g.game_turn() - plan.route_since < scaled(g, ROUTE_TURNS) {
+        return;
+    }
+    let mut best: Option<(Route, i64)> = None;
+    for &(r, score) in &open {
+        let score = score + if r == plan.route { KEEP_ROUTE } else { 0 };
+        if best.map_or(true, |b| score > b.1) {
+            best = Some((r, score));
+        }
+    }
+    let (route, score) = best.unwrap_or_default();
+    if route != plan.route {
+        crate::trace!(g, p, "route: {:?} (score {}), was {:?}", route, score, plan.route);
+        g.tel_decision(p, "plan", "route", route_name(route), score, String::new);
+        plan.route = route;
+        plan.route_since = g.game_turn();
+    }
+}
+
+/// Does the army of `p` peak now: it means to take a lifeboat, and the counter is close to 100?
+pub fn peak(g: &Game, p: PlayerId) -> bool {
+    route(g, p) == Route::SeizeLifeboat && !g.armageddon_began() && crate::victory::turns_to_100_likely(g) <= scaled(g, PEAK_TURNS)
+}
+
+// ----------------------------------------------------------------------------
+// Spikes
+// ----------------------------------------------------------------------------
+
+/// The techs `p` lacks to train `u` (its own and its building's, prerequisites included) and the
+/// research they take. `None` if one is out of reach for good.
+fn missing_techs(g: &Game, p: PlayerId, u: UnitType) -> Option<(Vec<TechType>, i64)> {
+    let d = g.d;
+    let info = &d.units[u];
+    let team = g.players[p].team;
+    let mut goals: Vec<TechType> = info.prereq_and_tech.into_iter().chain(info.prereq_and_techs.iter().copied()).collect();
+    if let Some(b) = g.player_get_civilization_type(p).and_then(|civ| crate::production::unit_building(d, civ, info)) {
+        goals.extend(d.buildings[b].prereq_and_tech);
+        goals.extend(d.buildings[b].prereq_and_techs.iter().flatten().copied());
+    }
+    let mut techs: Vec<TechType> = Vec::new();
+    for t in goals {
+        if g.team_is_has_tech(team, Some(t)) {
+            continue;
+        }
+        for x in crate::tech_plan::path(g, p, t)?.techs {
+            if !techs.contains(&x) {
+                techs.push(x);
+            }
+        }
+    }
+    let left = techs.iter().map(|&t| crate::tech_plan::effective_left(g, p, t)).sum();
+    Some((techs, left))
+}
+
+/// An attacker a spike could mass.
+struct Arm {
+    unit: UnitType,
+    strength: i64,
+    /// Turns of research to it (0: we can train it).
+    tech_turns: i64,
+}
+
+/// The attackers `p` can mass within [`SPIKE_TECH_TURNS`]: the best it trains now, and every one a
+/// clear step above it ([`SPIKE_STEP_PCT`]).
+fn arms(g: &Game, p: PlayerId) -> Vec<Arm> {
+    let rate = g.player_calculate_research_rate(p, None).max(1) as i64;
+    let all: Vec<(UnitType, i64)> = g.d.units.keys().filter_map(|u| crate::probes::attacker_strength(g, p, u).map(|s| (u, s))).filter(|&(u, _)| crate::probes::has_unit_resources(g, p, u)).collect();
+    let mut now: Option<(UnitType, i64)> = None;
+    let mut later = Vec::new();
+    for (u, strength) in all {
+        if g.player_can_train(p, u, false, false, false) {
+            if now.map_or(true, |n| strength > n.1) {
+                now = Some((u, strength));
+            }
+        } else {
+            later.push((u, strength));
+        }
+    }
+    let best = now.map_or(0, |n| n.1);
+    let mut out: Vec<Arm> = now.into_iter().map(|(unit, strength)| Arm { unit, strength, tech_turns: 0 }).collect();
+    for (unit, strength) in later {
+        if strength * 100 < best * SPIKE_STEP_PCT {
+            continue;
+        }
+        let Some((techs, left)) = missing_techs(g, p, unit) else { continue };
+        let tech_turns = left / rate + 1;
+        if !techs.is_empty() && tech_turns <= scaled(g, SPIKE_TECH_TURNS as i32) as i64 {
+            out.push(Arm { unit, strength, tech_turns });
+        }
+    }
+    out
+}
+
+/// The strength of the best city defender `q` can train in `turns` turns, at its research now.
+fn best_defender(g: &Game, q: PlayerId, defenders: &[(UnitType, i64, i64)], turns: i64) -> i64 {
+    let rate = g.player_calculate_research_rate(q, None).max(1) as i64;
+    defenders.iter().filter(|d| d.2 <= rate * turns).map(|d| d.1).max().unwrap_or(0)
+}
+
+/// The common land units `q` could garrison a city with: each with its strength there and the
+/// research `q` lacks for it.
+fn defenders(g: &Game, q: PlayerId) -> Vec<(UnitType, i64, i64)> {
+    let d = g.d;
+    let Some(civ) = g.player_get_civilization_type(q) else { return Vec::new() };
+    let mut out = Vec::new();
+    for u in d.units.keys() {
+        let info = &d.units[u];
+        let Some(class) = info.unit_class_type else { continue };
+        if d.civ_unit(civ, class) != Some(u) || info.domain_type != Some(DomainType::DOMAIN_LAND) || info.found || info.production_cost <= 0 || info.min_level > 0 {
+            continue;
+        }
+        if crate::production::is_hero(d, info) || info.prereq_religion.is_some() || ffh_core::utils::is_limited_unit_class(d, class) || !crate::probes::has_unit_resources(g, q, u) {
+            continue;
+        }
+        let strength = crate::production::type_city_defense(info);
+        if g.player_can_train(q, u, false, false, false) {
+            out.push((u, strength, 0));
+        } else if let Some((_, left)) = missing_techs(g, q, u).filter(|m| !m.0.is_empty()) {
+            out.push((u, strength, left));
+        }
+    }
+    out
+}
+
+/// Attackers `p` has (or trains) at least four fifths as strong as its spike's.
+fn massed(g: &Game, p: PlayerId, unit: UnitType) -> i32 {
+    let bar = g.d.units[unit].attack_rating() * 4 / 5;
+    let strong = |u: UnitType| {
+        let info = &g.d.units[u];
+        info.domain_type == Some(DomainType::DOMAIN_LAND) && !info.only_defensive && info.attack_rating() >= bar
+    };
+    g.players[p].units.iter().filter(|&&u| strong(g.units[u].unit_type) && crate::military::is_army_unit(g, u)).count() as i32
+}
+
+/// A spike `p` could start.
+struct Spike {
+    target: TeamId,
+    unit: UnitType,
+    /// Turns until its army stands.
+    turns: i64,
+    goal: i32,
+    score: i64,
+}
+
+/// May `p` prepare a war on `other`'s team at all (met, declarable, no fresh peace, no friend a
+/// cautious leader spares, no partner), and how far is it over land?
+fn victim(g: &Game, p: PlayerId, bar: &crate::diplomacy::WarBar, other: PlayerId) -> Option<i32> {
+    let (team, op) = (g.players[p].team, &g.players[other]);
+    let ot = op.team;
+    if !op.alive || ot == team || g.player_is_barbarian(other) || op.cities.is_empty() || !crate::diplomacy::is_team_leader(g, other) || g.team_is_a_vassal(ot) {
+        return None;
+    }
+    if !g.teams[team].has_met[ot] || !g.team_can_declare_war(team, ot) || partners(g, p, other) {
+        return None;
+    }
+    if g.teams[team].ai_at_peace_counter[ot] < 10 && g.teams[team].ai_has_met_counter[ot] > 10 {
+        return None;
+    }
+    if bar.spare_friends && crate::diplomacy::relation(g, p, other) > 1 {
+        return None;
+    }
+    crate::diplomacy::reach_distance(g, team, ot).filter(|&d| d <= 16)
+}
+
+/// The best spike open to `p`: for each neighbour in reach and each attacker of [`arms`], the
+/// turns to research and mass it, the best defender the neighbour can have by then, and both
+/// powers on that day.
+fn choose_spike(g: &Game, p: PlayerId) -> Option<Spike> {
+    let team = g.players[p].team;
+    let bar = crate::diplomacy::war_bar(g, p);
+    let victims: Vec<(PlayerId, i32)> = g.player_ids().into_iter().filter_map(|q| victim(g, p, &bar, q).map(|d| (q, d))).collect();
+    if victims.is_empty() {
+        return None;
+    }
+    let arms = arms(g, p);
+    let route = route(g, p);
+    let power = g.team_get_power(team, true).max(1) as i64;
+    let hammers = g.players[p].cities.iter().map(|&c| g.city_yield_rate(c, YieldType::YIELD_PRODUCTION).max(0) as i64).sum::<i64>() * MASS_SHARE_PCT / 100;
+    let mut best: Option<Spike> = None;
+    for (other, dist) in victims {
+        let target = g.players[other].team;
+        let garrison = defenders(g, other);
+        let theirs = crate::diplomacy::defensive_power_against(g, target, team).max(1);
+        let needed = crate::diplomacy::army_needed_for_war(g, p, target);
+        for arm in &arms {
+            let missing = (needed - massed(g, p, arm.unit)).max(0) as i64;
+            let mass = missing * g.player_get_production_needed_unit(p, arm.unit).max(1) as i64 / hammers.max(1);
+            let turns = arm.tech_turns + mass;
+            if turns > scaled(g, SPIKE_TURNS as i32) as i64 {
+                continue;
+            }
+            let edge = arm.strength * 100 / best_defender(g, other, &garrison, turns).max(1);
+            if edge < SPIKE_EDGE_PCT {
+                continue;
+            }
+            // Both powers on the day: ours with the new army, theirs grown by a percent a turn.
+            let ours = power + missing * g.d.units[arm.unit].power_value.max(0) as i64;
+            let ratio = ours * 100 / (theirs * (100 + turns) / 100).max(1);
+            if ratio < bar.need_ratio {
+                continue;
+            }
+            let cities = g.teams[target].num_cities;
+            let total = route == Route::Domination || ratio >= crate::diplomacy::TOTAL_WAR_RATIO;
+            let goal = if total { cities } else { ((cities + 1) / 2).max(1) };
+            // What the route wants of a victim.
+            let aim = match route {
+                Route::Outlast | Route::HoldBack if g.player_sides(other).demonic => 40,
+                Route::SeizeLifeboat | Route::Doom | Route::Outlast | Route::HoldBack if crate::victory::has_lifeboat(g, other) => 60,
+                _ => 0,
+            };
+            let score = edge.min(200) + ratio.min(250) / 2 + cities as i64 * 10 - dist as i64 * 6 - turns * 3 - crate::diplomacy::relation(g, p, other) as i64 * 15 + aim;
+            if best.as_ref().map_or(true, |b| score > b.score) {
+                best = Some(Spike { target, unit: arm.unit, turns, goal, score });
+            }
+        }
+    }
+    best
+}
+
+/// Cities of ours taken from `target` since turn `since`.
+fn taken(g: &Game, p: PlayerId, target: TeamId, since: i32) -> i32 {
+    g.players[p].cities.iter().filter(|&&c| g.cities[c].game_turn_acquired >= since && g.cities[c].previous_owner.is_some_and(|q| g.players[q].team == target)).count() as i32
+}
+
+/// Our power in percent of `target`'s defensive power.
+fn power_ratio(g: &Game, team: TeamId, target: TeamId) -> i64 {
+    g.team_get_power(team, true) as i64 * 100 / crate::diplomacy::defensive_power(g, target).max(1)
+}
+
+/// The spike under way: `None` to go on, or why it is over.
+fn review_spike(g: &Game, p: PlayerId, plan: &mut GrandPlan) -> Option<&'static str> {
+    let team = g.players[p].team;
+    let turn = g.game_turn();
+    let Some(target) = plan.target else { return Some("no_target") };
+    if !g.team_is_alive(target) {
+        return Some("target_dead");
+    }
+    if let Some(master) = g.team_master(target) {
+        return Some(if master == team { "our_vassal" } else { "their_vassal" });
+    }
+    let war = g.team_at_full_war(team, target);
+    if war && !plan.at_war {
+        plan.at_war = true;
+        plan.since = turn;
+        plan.until = turn + scaled(g, SPIKE_WAR_TURNS);
+        return None;
+    }
+    if plan.at_war {
+        if !war {
+            return Some("peace");
+        }
+        let cities = taken(g, p, target, plan.since);
+        if cities >= plan.goal {
+            return Some("goal");
+        }
+        if power_ratio(g, team, target) < EDGE_GONE_PCT {
+            return Some("edge_gone");
+        }
+        // Each city taken buys the war more time.
+        if turn >= plan.until + cities * scaled(g, SPIKE_WAR_TURNS / 2) {
+            return Some("war_time_up");
+        }
+        return None;
+    }
+    if turn >= plan.until && crate::diplomacy::preparing_target(g, team) != Some(target) {
+        return Some("never_ready");
+    }
+    // (Whether the war is still worth it, `diplomacy::manage` asks before it declares.)
+    let q = crate::diplomacy::team_leader(g, target)?;
+    if partners(g, p, q) {
+        return Some("partner");
+    }
+    (!g.team_can_declare_war(team, target)).then_some("no_war")
+}
+
+// ----------------------------------------------------------------------------
+// The review
+// ----------------------------------------------------------------------------
+
+/// Is `p` losing a war: an enemy half again as strong that has the better of the fighting?
+fn losing(g: &Game, team: TeamId) -> bool {
+    let ours = g.team_get_power(team, true).max(1) as i64;
+    g.team_ids().into_iter().any(|t| {
+        t != team
+            && !g.team_is_barbarian(t)
+            && g.team_is_alive(t)
+            && g.team_at_full_war(team, t)
+            && g.team_get_power(t, true) as i64 * 2 > ours * 3
+            && g.teams[t].ai_war_success[team] > g.teams[team].ai_war_success[t] + 10
+    })
+}
+
+/// Free sites enough to settle before anything else.
+fn expands(ai: &Ai, g: &Game, p: PlayerId) -> bool {
+    let pl = &g.players[p];
+    let n = pl.cities.len();
+    if n >= 7 || pl.max_cities > 0 && n as i32 >= pl.max_cities || crate::production::financial_trouble(g, p) {
+        return false;
+    }
+    let sites = crate::sites::sites(ai, g, p).len();
+    n < 4 && sites >= 1 || sites >= 3
+}
+
+fn set_step(g: &Game, p: PlayerId, plan: &mut GrandPlan, step: Step, why: &'static str) {
+    if plan.step != step {
+        crate::trace!(g, p, "step: {:?} ({}), was {:?}", step, why, plan.step);
+        g.tel_decision(p, "plan", step_name(step), why, 0, String::new);
+        plan.step = step;
+        plan.since = g.game_turn();
+    }
+}
+
+/// Once a turn, before the empire's decisions: the route and the step of player `p`.
+pub fn review(ai: &Ai, g: &mut Game, p: PlayerId) {
+    if !plans(g, p) {
+        if g.players[p].grand_plan != GrandPlan::default() {
+            g.players[p].grand_plan = GrandPlan::default();
+        }
+        return;
+    }
+    let team = g.players[p].team;
+    let turn = g.game_turn();
+    let mut plan = g.players[p].grand_plan.clone();
+    let due = (turn + p.0 as i32) % REVIEW_TURNS == 0;
+    if due || plan.route == Route::None {
+        choose_route(g, p, &mut plan);
+        g.players[p].grand_plan.route = plan.route;
+    }
+    // The team to make peace with is forgotten once there is peace.
+    if plan.step != Step::Spike && plan.target.is_some_and(|t| !g.team_is_alive(t) || !g.at_war(team, t)) {
+        plan.target = None;
+    }
+    let mut over = false;
+    if plan.step == Step::Spike {
+        if let Some(why) = review_spike(g, p, &mut plan) {
+            over = true;
+            let target = plan.target;
+            let cities = target.map_or(0, |t| taken(g, p, t, plan.since));
+            crate::trace!(g, p, "spike on {:?} over: {} ({} cities of {})", target, why, if plan.at_war { cities } else { 0 }, plan.goal);
+            g.tel_decision(p, "plan", "spike_over", why, if plan.at_war { cities as i64 } else { -1 }, String::new);
+            // A war plan the spike made goes with it.
+            if !plan.at_war {
+                if let Some(t) = target.filter(|&t| crate::diplomacy::preparing_target(g, team) == Some(t)) {
+                    g.team_ai_set_war_plan(team, t, None, true);
+                }
+                plan.target = None;
+            }
+            // The cities taken and twice their strength left: on to the rest of them.
+            let more = target.filter(|&t| why == "goal" && g.team_is_alive(t) && g.teams[t].num_cities > 0 && (plan.route == Route::Domination || power_ratio(g, team, t) >= crate::diplomacy::PRESS_CONQUEST_RATIO));
+            if let Some(t) = more {
+                plan.goal += g.teams[t].num_cities;
+                over = false;
+            } else {
+                plan.at_war = false;
+                plan.unit = None;
+                plan.rest_until = turn + if plan.route == Route::Domination { 0 } else { scaled(g, REST_TURNS) };
+                set_step(g, p, &mut plan, Step::BuildUp, why);
+            }
+        }
+    }
+    let at_war = g.team_ids().into_iter().any(|t| t != team && !g.team_is_barbarian(t) && g.team_is_alive(t) && g.at_war(team, t));
+    if at_war && losing(g, team) {
+        if plan.step != Step::Survive {
+            plan.target = None;
+            plan.unit = None;
+            plan.at_war = false;
+            set_step(g, p, &mut plan, Step::Survive, "losing");
+        }
+    } else if plan.step != Step::Spike && !over && (due || plan.step == Step::Survive) {
+        let target = plan.target;
+        if crate::victory::has_lifeboat(g, p) {
+            set_step(g, p, &mut plan, Step::Secure, "lifeboat");
+        } else if !at_war && expands(ai, g, p) {
+            set_step(g, p, &mut plan, Step::Expand, "sites");
+        } else {
+            set_step(g, p, &mut plan, Step::BuildUp, "default");
+        }
+        // (With four cities a war worth having comes before the fifth.)
+        if plan.step == Step::BuildUp || plan.step == Step::Expand && g.players[p].cities.len() >= 4 {
+            let ready = due && !at_war && target.is_none() && turn >= plan.rest_until && !g.armageddon_began() && crate::diplomacy::is_team_leader(g, p) && g.players[p].cities.len() >= 2;
+            if ready && crate::diplomacy::preparing_target(g, team).is_none() && !crate::production::financial_trouble(g, p) {
+                if let Some(s) = choose_spike(g, p) {
+                    crate::trace!(g, p, "spike: {} against team {:?} in {} turns, for {} cities (score {})", g.d.units[s.unit].base.type_, s.target, s.turns, s.goal, s.score);
+                    let what = format!("team {} with {}", s.target.0, g.d.units[s.unit].base.type_);
+                    g.tel_decision(p, "plan", &what, "spike_target", s.turns, String::new);
+                    plan.target = Some(s.target);
+                    plan.unit = Some(s.unit);
+                    plan.goal = s.goal;
+                    plan.at_war = false;
+                    plan.until = turn + s.turns as i32 + scaled(g, SPIKE_SLACK);
+                    set_step(g, p, &mut plan, Step::Spike, "edge");
+                }
+            }
+        }
+    }
+    g.players[p].grand_plan = plan;
+}
+
+// ----------------------------------------------------------------------------
+// What the plan asks of the rest
+// ----------------------------------------------------------------------------
+
+/// The victim of `p`'s spike before the war.
+fn preparing(g: &Game, p: PlayerId) -> Option<(TeamId, UnitType)> {
+    let plan = &g.players[p].grand_plan;
+    (plan.step == Step::Spike && !plan.at_war).then_some(())?;
+    plan.target.zip(plan.unit)
+}
+
+/// The team `p`'s spike is ready to prepare the war on: its attacker can be trained.
+pub fn strike_target(g: &Game, p: PlayerId) -> Option<TeamId> {
+    preparing(g, p).filter(|&(_, u)| g.player_can_train(p, u, false, false, false)).map(|(t, _)| t)
+}
+
+/// May `p` prepare a war of expansion on `target`: not with a lifeboat to hold, nor on another
+/// while its spike waits for its attacker.
+pub fn may_expand_by_war(g: &Game, p: PlayerId, target: TeamId) -> bool {
+    match step(g, p) {
+        Step::Secure | Step::Survive => false,
+        Step::Spike => g.players[p].grand_plan.target == Some(target),
+        _ => true,
+    }
+}
+
+/// Has the spike on `target` its attackers together? True for any other war.
+pub fn mustered(g: &Game, p: PlayerId, target: TeamId) -> bool {
+    match preparing(g, p) {
+        Some((t, u)) if t == target => massed(g, p, u) * 2 >= crate::diplomacy::army_needed_for_war(g, p, target),
+        _ => true,
+    }
+}
+
+/// A war of expansion `p` prepares on `target` becomes its spike, with its best attacker.
+pub fn adopt(g: &mut Game, p: PlayerId, target: TeamId, total: bool) {
+    let plan = &g.players[p].grand_plan;
+    if !plans(g, p) || plan.step == Step::Spike && plan.target == Some(target) {
+        return;
+    }
+    let Some(unit) = arms(g, p).into_iter().find(|a| a.tech_turns == 0).map(|a| a.unit) else { return };
+    let cities = g.teams[target].num_cities;
+    let mut plan = plan.clone();
+    plan.target = Some(target);
+    plan.unit = Some(unit);
+    plan.goal = if total || plan.route == Route::Domination { cities } else { ((cities + 1) / 2).max(1) };
+    plan.at_war = false;
+    plan.until = g.game_turn() + scaled(g, 40);
+    set_step(g, p, &mut plan, Step::Spike, "opening");
+    g.players[p].grand_plan = plan;
+}
+
+/// The war prepared on `target` was dropped before it was declared.
+pub fn dropped(g: &mut Game, p: PlayerId, target: TeamId) {
+    let turn = g.game_turn();
+    let rest = scaled(g, REST_TURNS);
+    let mut plan = g.players[p].grand_plan.clone();
+    if plan.step == Step::Spike && plan.target == Some(target) && !plan.at_war {
+        g.tel_decision(p, "plan", "spike_over", "dropped", -1, String::new);
+        plan.target = None;
+        plan.unit = None;
+        plan.rest_until = turn + rest;
+        set_step(g, p, &mut plan, Step::BuildUp, "dropped");
+        g.players[p].grand_plan = plan;
+    }
+}
+
+/// What the plan says of peace with `enemy`: `Some(false)` while a spike's war on it goes on,
+/// `Some(true)` once the spike is over or a war is being lost.
+pub fn wants_peace(g: &Game, p: PlayerId, enemy: TeamId) -> Option<bool> {
+    let plan = &g.players[p].grand_plan;
+    match plan.step {
+        Step::Spike if plan.at_war && plan.target == Some(enemy) => Some(false),
+        Step::Survive => (g.team_get_power(enemy, true) > g.team_get_power(g.players[p].team, true)).then_some(true),
+        Step::Spike => None,
+        _ => (plan.target == Some(enemy)).then_some(true),
+    }
+}
+
+/// The techs `p`'s plan needs next, for `research::choose`: those of the spike's attacker, of the
+/// best attacker in reach while the army peaks, else of the way to Doom.
+pub fn techs(g: &Game, p: PlayerId) -> Vec<TechType> {
+    let unit = match preparing(g, p) {
+        Some((_, u)) => Some(u),
+        None if peak(g, p) => arms(g, p).into_iter().max_by_key(|a| (a.strength, std::cmp::Reverse(a.unit))).map(|a| a.unit),
+        None => None,
+    };
+    let arms = unit.and_then(|u| missing_techs(g, p, u)).map_or(Vec::new(), |m| m.0);
+    if arms.is_empty() { faith_techs(g, p) } else { arms }
+}
+
+/// The peacetime army target of `p` under its plan, `standard` without, `least` the smallest.
+pub fn army_target(g: &Game, p: PlayerId, standard: i32, least: i32) -> i32 {
+    if peak(g, p) {
+        standard * 3 / 2 + 1
+    } else if step(g, p) == Step::Expand {
+        standard.min(least)
+    } else {
+        standard
+    }
+}
+
+pub fn route_name(r: Route) -> &'static str {
+    match r {
+        Route::None => "none",
+        Route::Domination => "domination",
+        Route::BuildLifeboat => "build_lifeboat",
+        Route::SeizeLifeboat => "seize_lifeboat",
+        Route::Doom => "doom",
+        Route::HoldBack => "hold_back",
+        Route::Outlast => "outlast",
+    }
+}
+
+pub fn step_name(s: Step) -> &'static str {
+    match s {
+        Step::BuildUp => "build_up",
+        Step::Expand => "expand",
+        Step::Spike => "spike",
+        Step::Secure => "secure",
+        Step::Survive => "survive",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testkit::one_landmass_game;
+
+    /// Only a player with a city has a plan.
+    fn settle(g: &mut Game, p: PlayerId) {
+        g.player_init_city(p, 5, 5, true, true);
+        assert!(plans(g, p));
+    }
+
+    /// The Ashen Veil is the way to Doom, and shunned by whoever holds the counter down.
+    #[test]
+    fn the_veil_follows_the_route() {
+        let mut g = one_landmass_game(3);
+        let (p, veil) = (PlayerId(0), g.d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL"));
+        settle(&mut g, p);
+        g.players[p].grand_plan.route = Route::Doom;
+        assert!(faith_bias(&g, p, veil) > 0);
+        g.players[p].grand_plan.route = Route::Outlast;
+        assert!(faith_bias(&g, p, veil) < 0);
+    }
+
+    /// At the start the clock alone brings Armageddon before the turn limit; near the limit with
+    /// a low counter it does not.
+    #[test]
+    fn the_turn_limit_is_in_reach_only_with_a_low_counter() {
+        let mut g = one_landmass_game(3);
+        assert!(counter_at_limit(&g) >= 100);
+        g.elapsed_game_turns = g.max_turns() - 10;
+        g.global_counter = g.global_counter_limit / 2;
+        assert!(counter_at_limit(&g) < 100);
+    }
+
+    /// A spike's war is not given up for peace, and is once the spike is over; a human has no plan.
+    #[test]
+    fn a_spike_holds_its_war() {
+        let mut g = one_landmass_game(3);
+        let (p, target) = (PlayerId(0), g.players[PlayerId(1)].team);
+        g.players[p].grand_plan = GrandPlan { step: Step::Spike, target: Some(target), at_war: true, goal: 2, ..Default::default() };
+        assert_eq!(wants_peace(&g, p, target), Some(false));
+        g.players[p].grand_plan.step = Step::BuildUp;
+        assert_eq!(wants_peace(&g, p, target), Some(true));
+        assert!(may_expand_by_war(&g, p, target));
+        g.players[p].grand_plan.step = Step::Secure;
+        assert!(!may_expand_by_war(&g, p, target));
+        g.players[p].human = true;
+        let ai = Ai::default();
+        review(&ai, &mut g, p);
+        assert_eq!(g.players[p].grand_plan, GrandPlan::default());
+    }
+}

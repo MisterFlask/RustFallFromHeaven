@@ -162,7 +162,9 @@ pub fn first_ritual(g: &Game, c: CityId, name: &str) -> Option<crate::production
     let team = g.players[p].team;
     let pr = g.d.ty::<ProjectType>(name)?;
     let best = g.players[p].cities.iter().copied().max_by_key(|&o| (g.city_yield_rate(o, YieldType::YIELD_PRODUCTION), std::cmp::Reverse(o)));
-    if best != Some(c) || g.teams[team].project_count[pr] + g.teams[team].project_making[pr] > 0 {
+    // (The Elohim hold the counter down with every Hallowing they can make, one at a time.)
+    let again = crate::grand_plan::route(g, p) == ffh_core::player::grand_plan::Route::HoldBack;
+    if best != Some(c) || g.teams[team].project_making[pr] > 0 || !again && g.teams[team].project_count[pr] > 0 {
         return None;
     }
     if super::world_spell::war_or_preparing(g, p) || crate::production::financial_trouble(g, p) {

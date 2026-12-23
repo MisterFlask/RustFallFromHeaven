@@ -408,7 +408,7 @@ pub fn site_min_value(g: &Game, p: PlayerId, standard: i32) -> Option<Override<i
 /// A land attacker of `p`'s civilization the army may train (not a siege engine, hero, limited
 /// unit or a religion's unit): its city-attack strength (x100: strength with its city attack
 /// modifier, as production's city-attack role weighs one), or `None`.
-fn attacker_strength(g: &Game, p: PlayerId, u: UnitType) -> Option<i64> {
+pub(crate) fn attacker_strength(g: &Game, p: PlayerId, u: UnitType) -> Option<i64> {
     let d = g.d;
     let info = &d.units[u];
     let civ = g.player_get_civilization_type(p)?;
@@ -433,7 +433,7 @@ fn attacker_strength(g: &Game, p: PlayerId, u: UnitType) -> Option<i64> {
 }
 
 /// Do we have (or own a revealed plot with) the resources unit `u` needs?
-fn has_unit_resources(g: &Game, p: PlayerId, u: UnitType) -> bool {
+pub(crate) fn has_unit_resources(g: &Game, p: PlayerId, u: UnitType) -> bool {
     let info = &g.d.units[u];
     let team = g.players[p].team;
     let have = |bn: BonusType| {

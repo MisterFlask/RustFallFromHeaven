@@ -19,6 +19,7 @@ use crate::group::SelectionGroup;
 use crate::ids::*;
 use crate::log::{Audience, GameLog, LogEntry, LogMark, LogTag, RitualNews};
 use crate::map::Map;
+use crate::player::grand_plan::{GrandPlan, Route as PlanRoute, Step as PlanStep};
 use crate::player::Player;
 use crate::plot::{Plot, Plots};
 use crate::plot_group::PlotGroup;
@@ -644,6 +645,47 @@ impl Persist for VassalWaypoint {
     }
 }
 
+persist_enum!(PlanRoute { 0 => None, 1 => Domination, 2 => BuildLifeboat, 3 => SeizeLifeboat, 4 => Doom, 5 => HoldBack, 6 => Outlast });
+persist_enum!(PlanStep { 0 => BuildUp, 1 => Expand, 2 => Spike, 3 => Secure, 4 => Survive });
+// Written by hand: a save from before format 101 holds no plan.
+impl Persist for GrandPlan {
+    fn write(&self, w: &mut Writer) {
+        #[cfg(test)]
+        if w.legacy_plans {
+            return;
+        }
+        let GrandPlan { route, route_since, step, since, until, target, unit, goal, at_war, rest_until } = self;
+        route.write(w);
+        route_since.write(w);
+        step.write(w);
+        since.write(w);
+        until.write(w);
+        target.write(w);
+        unit.write(w);
+        goal.write(w);
+        at_war.write(w);
+        rest_until.write(w);
+    }
+
+    fn read(r: &mut Reader<'_>) -> Result<Self, LoadError> {
+        if r.version < 101 {
+            return Ok(GrandPlan::default());
+        }
+        Ok(GrandPlan {
+            route: Persist::read(r)?,
+            route_since: Persist::read(r)?,
+            step: Persist::read(r)?,
+            since: Persist::read(r)?,
+            until: Persist::read(r)?,
+            target: Persist::read(r)?,
+            unit: Persist::read(r)?,
+            goal: Persist::read(r)?,
+            at_war: Persist::read(r)?,
+            rest_until: Persist::read(r)?,
+        })
+    }
+}
+
 persist_struct!(Player {
     id, personality_type, last_state_religion, parent, team, starting_x, starting_y,
     total_population, total_land, total_land_scored, gold, gold_per_turn,
@@ -694,7 +736,7 @@ persist_struct!(Player {
     events_triggered, next_triggered_id, event_popups, events_occured, event_countdown,
     free_unit_combat_promotions, free_unit_class_promotions, votes, unit_extra_costs,
     score_history, economy_history, industry_history, agriculture_history, power_history,
-    culture_history, ai_civic_timer, ai_religion_timer, ai_num_train_ai_units,
+    culture_history, ai_civic_timer, grand_plan, ai_religion_timer, ai_num_train_ai_units,
     ai_num_ai_units, ai_peacetime_trade_value, ai_peacetime_grant_value, ai_gold_traded_to,
     ai_attitude_extra, ai_first_contact, ai_memory_count,
     tributes, armies, army_count, muster_levy_percent, muster_pool,

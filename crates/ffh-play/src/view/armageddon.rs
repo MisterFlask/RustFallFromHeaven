@@ -218,7 +218,7 @@ pub fn ending_json(v: &Viewer) -> Json {
             }
             if g.max_turns() > 0 {
                 let limit = g.game_turn() - g.elapsed_game_turns + g.max_turns();
-                lines.push(format!("Turn limit: turn {limit}. Without Armageddon, the Elohim win; with no Elohim, the highest score."));
+                lines.push(format!("Turn limit: turn {limit}. Without Armageddon, the Elohim win, and so does the highest score among the others."));
             }
         }
     }

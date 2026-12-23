@@ -1275,8 +1275,9 @@ a unit can take it from the city (Take Infernal Grimoire) and carry it.
 **Playing it well.** A free tech for 400 hammers is good value if your Infernal Pact is early;
 have a strong garrison ready for the Balor. It is Hyborem's favourite, so expect the Infernals to compete for it.
 
-**AI: Incidental.** The generic value reads only the GPP (40) and Hyborem's favourite (+300); the
-free tech is not read, and `code_effects.rs` counts the 20% Balor against it. ffh-ai never takes it
+**AI: Incidental.** The generic value reads the GPP (40), Hyborem's favourite (+300) and the free
+tech (the mean research left on the techs it could learn, over the horizon,
+`valuation::free_tech_points`); `code_effects.rs` counts the 20% Balor against it. ffh-ai never takes it
 from the city (neither Take spell has `allow_ai`, `casting::castable_spells`).
 
 ### Mercurian Gate (`BUILDING_MERCURIAN_GATE`)
