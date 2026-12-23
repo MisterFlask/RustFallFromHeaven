@@ -439,3 +439,15 @@ tools/audit/force.py cases --bin DIR --rolls 8 CASES.json
 - A forced spell with a target takes the first valid one.
 - A finding here says that a value is wrong, not which term: `tools/audit/decisions.py` shows the terms.
 
+## Searching by cause
+
+The checks above go through the entities. The other way round found more: take the causes already
+fixed, group them by kind (a loop that forgets crusade Hosts, a price shown without its game speed,
+a goal chosen without asking for a path), and have a reader look through the whole repository for
+each group's other places. A second reader tries to refute every find. Over 1,008 findings in 47
+groups this gave 69 finds with 50 faults, where the fourth reading of all entity sheets had given 18
+with 12. Repeat it on the causes of the newest round until it finds nothing: the second pass, over
+those 50, found 11.
+
+Before a gate, install the WebAssembly target (`rustup target add wasm32-unknown-unknown`): without
+it `tools/web-check.sh` passes but skips its three tests of the page's engine worker.
