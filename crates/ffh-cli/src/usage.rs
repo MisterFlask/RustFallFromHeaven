@@ -1381,15 +1381,15 @@ mod tests {
         let mut h = Heard::default();
         let cast = |spell: &str, reason: &str| format!(r#"{{"t":1,"e":"cast","p":0,"spell":"{spell}","unit":"UNIT_ADEPT","lvl":1,"x":2,"y":3,"reason":"{reason}","value":0}}"#);
         let result = |spell: &str| format!(r#"{{"t":1,"e":"cast_result","p":0,"spell":"{spell}","kills":0}}"#);
-        h.line(&cast("SPELL_A", "why"));
-        h.line(&cast("SPELL_B", "nested"));
-        h.line(&result("SPELL_A"));
-        h.line(&cast("SPELL_A", "why"));
-        h.line(&cast("SPELL_C", "why"));
+        h.line(&cast("SPELL_BLUR", "why"));
+        h.line(&cast("SPELL_HASTE", "nested"));
+        h.line(&result("SPELL_BLUR"));
+        h.line(&cast("SPELL_BLUR", "why"));
+        h.line(&cast("SPELL_CHARM_PERSON", "why"));
         h.close_cast(0);
         let of = |spell: &str| h.casts[&(0, spell.to_string(), "why".to_string())];
-        assert_eq!(of("SPELL_A"), [2, 1]);
-        assert_eq!(of("SPELL_C"), [1, 1]);
+        assert_eq!(of("SPELL_BLUR"), [2, 1]);
+        assert_eq!(of("SPELL_CHARM_PERSON"), [1, 1]);
         assert_eq!(h.casts.len(), 2);
         assert!(h.casters.contains(&(0, "UNIT_ADEPT".to_string(), 2, 3)));
     }
