@@ -262,6 +262,16 @@ impl Game {
         self.py_create_refusal(c, project, continue_, test_visible).is_some()
     }
 
+    /// The civilization whose cities a script bars from `project` (its own `prereq_civilization`
+    /// apart): Genesis for the Illians, Hyborem's Contract for the Infernals.
+    pub fn project_barred_civilization(&self, project: ProjectType) -> Option<CivilizationType> {
+        let d = self.d;
+        [("PROJECT_GENESIS", "CIVILIZATION_ILLIANS"), ("PROJECT_HYBOREMS_CONTRACT", "CIVILIZATION_INFERNAL")]
+            .into_iter()
+            .find(|&(name, _)| d.ty::<ProjectType>(name) == Some(project))
+            .and_then(|(_, civ)| d.ty::<CivilizationType>(civ))
+    }
+
     /// Why `cannotCreate` refuses `project` in city `c` (its first refusing check), `None` when
     /// it does not. AI-only branches (Purge the Unfaithful, Samhain, early-game production limits)
     /// are omitted.
@@ -272,18 +282,13 @@ impl Game {
         if is("PROJECT_PURGE_THE_UNFAITHFUL") && self.player_get_state_religion(owner).is_none() {
             return Some(PyCreateRefusal::NoStateReligion);
         }
-        if is("PROJECT_GENESIS") {
-            if let Some(illians) = d.ty::<CivilizationType>("CIVILIZATION_ILLIANS").filter(|&i| self.player_get_civilization_type(owner) == Some(i)) {
-                return Some(PyCreateRefusal::Civilization(illians));
-            }
+        if let Some(barred) = self.project_barred_civilization(project).filter(|&c| self.player_get_civilization_type(owner) == Some(c)) {
+            return Some(PyCreateRefusal::Civilization(barred));
         }
         // Hyborem's Contract (docs/ARMAGEDDON_ENDING.md): the Ashen Veil as state religion, the
-        // Infernals alive, and not for the Infernals themselves.
+        // Infernals alive (not for the Infernals themselves: `project_barred_civilization`).
         if is("PROJECT_HYBOREMS_CONTRACT") {
             let infernal = d.ty::<CivilizationType>("CIVILIZATION_INFERNAL");
-            if let Some(i) = infernal.filter(|&i| self.player_get_civilization_type(owner) == Some(i)) {
-                return Some(PyCreateRefusal::Civilization(i));
-            }
             if let Some(veil) = d.ty::<ReligionType>("RELIGION_THE_ASHEN_VEIL") {
                 if self.player_get_state_religion(owner) != Some(veil) {
                     return Some(PyCreateRefusal::StateReligion(veil));

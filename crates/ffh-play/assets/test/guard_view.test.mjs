@@ -46,6 +46,8 @@ test("the plot tooltip's count", () => {
 test("the Besieged chip's lines", () => {
   assert.deepEqual(G.besiegedLines({ besiegers: 3, harbour: null }), ["Besieged by 3 enemy units next to the city.", "No healing from the city. Guards do not heal or return."]);
   assert.deepEqual(G.besiegedLines({ besiegers: 1, harbour: { state: "open" } }), ["Besieged by 1 enemy unit next to the city.", "City healing and guard muster run at half rate while the harbor stays open."]);
+  // A bombardment besieges with nobody next to the city (the entity audit, F1436).
+  assert.deepEqual(G.besiegedLines({ besiegers: 0, harbour: null }), ["Besieged by a bombardment until the city's next turn.", "No healing from the city. Guards do not heal or return."]);
   assert.equal(G.besiegedLines({ besiegers: 2, harbour: { state: "blockaded" } })[1], "No healing from the city. Guards do not heal or return.");
 });
 

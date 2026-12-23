@@ -75,7 +75,8 @@ The decisions:
 A city other than the origin, revealed to the owner, that is not an outpost, where:
 
 - foreign: `player_can_have_trade_routes_with` holds both ways (open borders, a vassal or its
-  master; not at war; neither side under a no-foreign-trade civic);
+  master; not at war; neither side under a no-foreign-trade civic, which spares
+  teammates, vassals, and masters);
 - a path exists (3.5);
 - no route of the owner already links the two cities, in either direction.
 

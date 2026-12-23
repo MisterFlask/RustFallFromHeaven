@@ -518,6 +518,32 @@ fn upkeep(g: &mut Game, u: UnitId) {
     }
 }
 
+/// Does promotion `promo` do nothing but better its unit's summons: Twincast and Summoner? (Combat I
+/// to V pass a perk on to summons too, but serve the unit itself.)
+fn serves_summons_only(d: &GameData, promo: PromotionType) -> bool {
+    static NAMES: std::sync::OnceLock<[Option<PromotionType>; 2]> = std::sync::OnceLock::new();
+    NAMES.get_or_init(|| ["PROMOTION_TWINCAST", "PROMOTION_SUMMONER"].map(|name| d.ty::<PromotionType>(name))).contains(&Some(promo))
+}
+
+/// Does `u` know a spell that makes a unit, by the spell's fixed prerequisites (its promotions, the
+/// unit's type, class, combat type and religion, its owner's civilization)?
+fn can_summon(g: &Game, u: UnitId) -> bool {
+    let d = g.d;
+    let unit = &g.units[u];
+    let info = &d.units[unit.unit_type];
+    let civ = g.player_get_civilization_type(unit.owner);
+    d.spells.iter().any(|s| {
+        s.create_unit_type.is_some()
+            && s.promotion_prereq1.map_or(true, |pr| unit.has_promotion[pr])
+            && s.promotion_prereq2.map_or(true, |pr| unit.has_promotion[pr])
+            && s.unit_prereq.map_or(true, |t| t == unit.unit_type)
+            && s.unit_class_prereq.map_or(true, |c| info.unit_class_type == Some(c))
+            && s.unit_combat_prereq.map_or(true, |c| info.unit_combat_type == Some(c))
+            && s.religion_prereq.map_or(true, |r| unit.religion == Some(r))
+            && s.civilization_prereq.map_or(true, |c| civ == Some(c))
+    })
+}
+
 /// Value of a promotion for this unit (AI heuristic; C++ `AI_promotionValue` is not ported).
 pub fn promotion_value(g: &Game, u: UnitId, promo: PromotionType) -> i32 {
     let info = &g.d.promotions[promo];
@@ -534,10 +560,17 @@ pub fn promotion_value(g: &Game, u: UnitId, promo: PromotionType) -> i32 {
         let fit = stat_changes_value(g, u, &info.growth, caster, defender);
         let spell = training.sphere().map_or(0, |rank| crate::magic::promotion_value(g, u, rank).min(150) / 3);
         let variety = ffh_core::rng::Rng::new((unit.ai_birthmark as u32).wrapping_mul(997) ^ (promo.idx() as u32).wrapping_mul(911)).get_i(24, "Training preference");
-        for (name, value) in [("base", 50), ("diversity", diversity), ("unit_stats", fit), ("spells", spell), ("training_preference", variety)] {
+        // City Assault works only for the attacker of a city: a defender takes any other specialty
+        // first (the other terms of two specialties differ by 59 at most).
+        let idle = if defender && matches!(training, Training::Specialty(Specialty::CityAssault)) { -60 } else { 0 };
+        for (name, value) in [("base", 50), ("diversity", diversity), ("unit_stats", fit), ("spells", spell), ("training_preference", variety), ("idle_in_defense", idle)] {
             dlog::term("promotion", name, value);
         }
-        return 50 + diversity + fit + spell + variety;
+        return 50 + diversity + fit + spell + variety + idle;
+    }
+    if serves_summons_only(g.d, promo) && !can_summon(g, u) {
+        dlog::term("promotion", "no_summons", 1);
+        return 1;
     }
     let mut v = info.ai_weight;
     let mut log = dlog::Steps::new("promotion", 0);
@@ -1132,11 +1165,13 @@ pub(crate) fn musters_in_city(g: &Game, grp: GroupId, here: PlotIdx) -> bool {
 }
 
 pub(crate) fn barbarian(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
-    // Guards stay with the item they stand on (the Godslayer of the Armageddon card The Blade
-    // Returns and its four Greater Werewolves, docs/CARDS.md).
+    // Guards stay with the Godslayer they stand on (the Armageddon card The Blade Returns and its
+    // four Greater Werewolves, docs/CARDS.md; `casting::leaves_lying`). Any other item is picked up
+    // at the end of a turn on its plot or left: some no barbarian there can take.
     let here = g.unit_plot(u);
     let owner = g.units[u].owner;
-    if g.map.plots[here].units.iter().any(|&o| o != u && g.units[o].owner == owner && g.d.units[g.units[o].unit_type].equipment_promotion.is_some()) {
+    let guarded = g.d.ty::<UnitType>("EQUIPMENT_GODSLAYER");
+    if guarded.is_some() && g.map.plots[here].units.iter().any(|&o| o != u && g.units[o].owner == owner && guarded == Some(g.units[o].unit_type)) {
         hold(g, grp);
         return;
     }
@@ -1390,11 +1425,14 @@ pub(crate) fn abroad_religion(g: &Game, p: PlayerId) -> Option<ReligionType> {
 }
 
 /// A foreign city our missionaries may visit: a civ at peace with us whose borders are open to
-/// us, whose rules let our religion in.
+/// us, whose rules let our religion in and whose cities keep it (the Infernals' drop the Order).
 pub(crate) fn abroad_city(g: &Game, p: PlayerId, c: CityId, r: ReligionType) -> bool {
     let owner = g.cities[c].owner;
     let (team, ot) = (g.players[p].team, g.players[owner].team);
     if ot == team || g.player_is_barbarian(owner) || g.cities[c].has_religion[r] || g.at_war(team, ot) || !g.team_is_open_borders(team, ot) {
+        return false;
+    }
+    if g.player_cities_drop_religion(owner, r) {
         return false;
     }
     !g.player_is_no_non_state_religion_spread(owner) || g.player_get_state_religion(owner) == Some(r)
@@ -1578,6 +1616,29 @@ mod tests {
         assert_eq!(role_of(&g, loki), Role::Caster, "Loki defends only");
         assert_eq!(role_of(&g, corlindale), Role::Caster, "Corlindale has no strength");
         assert_eq!(role_of(&g, donal), Role::Army, "Donal fights");
+    }
+
+    /// No missionary goes to a city whose civilization drops its religion at the next turn.
+    #[test]
+    fn a_city_that_drops_our_religion_is_not_visited() {
+        let d = ffh_data::global();
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let mut g = crate::testkit::one_landmass_game_with(41, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        let c = g.player_init_city(them, 11, 5, true, true);
+        let (a, b) = (g.players[us].team, g.players[them].team);
+        assert!(!g.at_war(a, b));
+        g.teams[a].open_borders[b] = true;
+        g.teams[b].open_borders[a] = true;
+        let (order, veil) = (d.t::<ReligionType>("RELIGION_THE_ORDER"), d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL"));
+        for (civ, takes_order, takes_veil) in [
+            ("CIVILIZATION_ELOHIM", true, true),
+            ("CIVILIZATION_INFERNAL", false, true),
+            ("CIVILIZATION_MERCURIANS", true, false),
+            ("CIVILIZATION_SCORCHED_HOST", false, false),
+        ] {
+            g.setup.players[them.idx()].civ = Some(d.t::<CivilizationType>(civ));
+            assert_eq!((abroad_city(&g, us, c, order), abroad_city(&g, us, c, veil)), (takes_order, takes_veil), "{civ}");
+        }
     }
 
     /// A Great Sage cut off from the capital by the sea discovers a technology where he stands; one
@@ -1849,6 +1910,80 @@ mod tests {
         assert_eq!(g.units[raiders[1]].group, Some(grp), "a free raider joins");
         assert_ne!(g.units[raiders[2]].group, Some(grp), "the Held one does not");
         assert!(g.group_can_all_move(grp));
+    }
+
+    /// Barbarians stay with the Godslayer, not with an item they can never pick up (the Infernal
+    /// Grimoire's pickup is not for the AI): they would stand there for good.
+    #[test]
+    fn barbarians_guard_the_godslayer_alone() {
+        let sleeps = |item: &str| {
+            let mut g = one_landmass_game(23);
+            g.setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = false;
+            let (d, b) = (g.d, g.barbarian_player());
+            g.players[b].turn_active = true;
+            g.player_init_unit(b, d.t::<UnitType>(item), 8, 5, None, None);
+            let raider = g.player_init_unit(b, d.t::<UnitType>("UNIT_WARRIOR"), 8, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            let grp = g.units[raider].group.unwrap();
+            let mut v = View::new(&g, b);
+            super::barbarian(&mut g, &mut v, grp, raider);
+            g.groups[grp].activity_type == ActivityType::ACTIVITY_SLEEP
+        };
+        assert!(sleeps("EQUIPMENT_GODSLAYER"));
+        assert!(!sleeps("EQUIPMENT_INFERNAL_GRIMOIRE"));
+    }
+
+    /// A Lich-Prince calls no unit, so Twincast and Summoner are worth nothing to him; with a
+    /// sphere that summons they are.
+    #[test]
+    fn promotions_for_summons_need_a_summon() {
+        let mut g = one_landmass_game(23);
+        let d = g.d;
+        let lich = g.player_init_unit(PlayerId(0), d.t::<UnitType>("UNIT_LICH_PRINCE"), 8, 5, None, None);
+        let has = |g: &mut Game, names: &[&str]| {
+            for name in names {
+                g.unit_set_has_promotion(lich, d.t::<PromotionType>(name), true);
+            }
+        };
+        has(&mut g, &["PROMOTION_COMBAT1", "PROMOTION_COMBAT2", "PROMOTION_COMBAT3", "PROMOTION_COMBAT4", "PROMOTION_COMBAT5"]);
+        let (twincast, summoner, fear) = (d.t::<PromotionType>("PROMOTION_TWINCAST"), d.t::<PromotionType>("PROMOTION_SUMMONER"), d.t::<PromotionType>("PROMOTION_FEAR"));
+        assert!(!can_summon(&g, lich));
+        assert_eq!([twincast, summoner].map(|pr| promotion_value(&g, lich, pr)), [1, 1]);
+        assert!(promotion_value(&g, lich, fear) > 1);
+        g.units[lich].promotion_ready = true;
+        assert!(g.unit_can_promote(lich, Some(twincast), None), "the rules offer it");
+        assert!(best_promotion(&g, lich).is_some_and(|pr| pr != twincast && pr != summoner));
+        has(&mut g, &["PROMOTION_CHANNELING1", "PROMOTION_DEATH1"]);
+        assert!(can_summon(&g, lich), "Raise Skeleton");
+        assert!(promotion_value(&g, lich, twincast) > promotion_value(&g, lich, fear));
+    }
+
+    /// City Assault works only for the attacker of a city: a city's defender takes any other
+    /// specialty before it, whatever its plot holds; an attacker values it as the others.
+    #[test]
+    fn a_defender_leaves_city_assault() {
+        let mut g = one_landmass_game(23);
+        let d = g.d;
+        let ty = d.t::<UnitType>("UNIT_AXEMAN");
+        let assault = d.t::<PromotionType>("PROMOTION_SPECIALTY_CITY_ASSAULT");
+        let others: Vec<PromotionType> = d
+            .training_promotions
+            .iter()
+            .copied()
+            .filter(|&pr| pr != assault && matches!(d.promotions[pr].training, Some(Training::Specialty(_))) && g.training_fits_type(ty, pr))
+            .collect();
+        assert!(others.len() > 2 && g.training_fits_type(ty, assault));
+        for (ai, defends) in [(UnitAIType::UNITAI_CITY_DEFENSE, true), (UnitAIType::UNITAI_ATTACK, false)] {
+            let u = g.player_init_unit(PlayerId(0), ty, 8, 5, Some(ai), None);
+            for mark in 0..40 {
+                g.units[u].ai_birthmark = mark;
+                let v = promotion_value(&g, u, assault);
+                if defends {
+                    assert!(others.iter().all(|&pr| promotion_value(&g, u, pr) > v), "birthmark {mark}");
+                } else {
+                    assert!(v >= 50);
+                }
+            }
+        }
     }
 
     /// Player 0's city with a Held elemental in one group with an Axeman and a Catapult ordered to

@@ -330,6 +330,28 @@ fn the_sanctuary_ritual_waits_while_the_sanctuary_holds() {
     assert!(g.city_can_create(c, pr, true, false));
 }
 
+/// The end of the turn a world spell takes effect in uses none of its turns: the Sanctuary then
+/// holds for 30, and Revelry's golden age lasts twice the normal length (the entity audit, F1538).
+#[test]
+fn the_sanctuary_and_revelry_last_their_full_length() {
+    for (civ, sanctuary) in [("CIVILIZATION_ELOHIM", true), ("CIVILIZATION_BALSERAPHS", false)] {
+        let mut g = game_of(&[civ, "CIVILIZATION_BANNOR"]);
+        g.player_init_city(US, 5, 5, true, true);
+        let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");
+        g.player_init_unit(US, warrior, 5, 5, None, None);
+        let team = g.players[US].team;
+        g.team_set_has_tech(team, g.d.t::<TechType>("TECH_FESTIVALS"), true, None, false, false);
+        g.player_grant_world_ritual_pending(US).expect("a charge");
+        let length = if sanctuary { 30 } else { 2 * g.golden_age_length() };
+        let left = |g: &Game| if sanctuary { g.players[US].sanctuary_timer } else { g.players[US].golden_age_turns };
+        g.player_do_turn(US);
+        assert_eq!(g.players[US].world_ritual_pending, None, "{civ}: cast");
+        assert_eq!(left(&g), length, "{civ}");
+        g.player_do_turn(US);
+        assert_eq!(left(&g), length - 1, "{civ}");
+    }
+}
+
 #[test]
 fn the_option_without_world_spells_forbids_the_rituals() {
     let (mut g, [a, _], _) = game();

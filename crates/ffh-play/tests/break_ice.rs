@@ -113,7 +113,7 @@ fn break_ice_is_an_order_listed_only_next_to_sea_ice() {
     assert_eq!(a.get("label").and_then(Json::as_str), Some("Break ice"));
     assert_eq!(
         a.get("help").and_then(Json::as_str),
-        Some("Target: an adjacent Sea Ice plot with no unit on it. After 2 turns the plot becomes water. The ship cannot move meanwhile.")
+        Some("Target: an adjacent Sea Ice tile, or the ship's own, with no other unit on it. After 2 turns the tile becomes water. The ship cannot move meanwhile.")
     );
     assert_eq!(a.get("targets"), Some(&Json::Arr(vec![ffh_play::jarr![nx, ny]])), "{a}");
     let cmd = Command::BreakIce { unit: ship, x: nx, y: ny };

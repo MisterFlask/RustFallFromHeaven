@@ -217,7 +217,7 @@ flag | FeatureInfo | prereq_state_religion | Ancient Forests grow for Fellowship
 flag | ImprovementInfo | prereq_civilization | the Enclave, for the Kuriotates only | safe | plot_can_build and the cottage's growth ask it
 flag | ProjectInfo | prereq_civilization | rituals of one civilization | safe | city_can_create asks it
 flag | TechInfo | prereq_religion | techs of one religion's followers | safe | player_can_research asks it
-flag | TerrainInfo | civilization_yield_type | yields for one civilization (Malakim deserts, Illian snow) | handled | code_effects.rs terrain_value; plot_calculate_yield elsewhere
+flag | TerrainInfo | civilization_yield_type | yields for one civilization (Malakim deserts, Illian snow) | handled | code_effects.rs terrain_value and magic.rs terraform_value; plot_calculate_yield elsewhere
 flag | SpellInfo | civilization_prereq religion_prereq state_religion_prereq | who may cast it | safe | every cast asks unit_can_cast
 flag | SpellInfo | spread_religion | the religion a cast gives the city (the Council of Esus, which has no missionary) | handled | casting.rs ffh_value, for our state religion in our cities and where a missionary of ours would go
 
@@ -358,7 +358,7 @@ reader | civ_table | prices.rs | city_parts | safe | - | the price of a settler
 reader | civ_table | probes.rs | attacker_strength | safe | - | a probe's own measure (docs/PROBES.md)
 reader | civ_table | victory.rs | tower_state altar_city altar_eta altar_work goal_techs production guard | safe | - | the towers and the Altar are the same building for every civilization
 reader | civ_table | warships.rs | seafaring | safe | - | whether the civilization has a warship of its own
-reader | civ_table | cards_battle_more.rs | legion_units | safe | - | compares two civilizations' tables on purpose
+reader | civ_table | cards_battle_more.rs | legion_units | safe | - | compares two civilizations' tables on purpose; the buildings by the city's city_civilization_type
 reader | civ_table | civs/mod.rs | unique_units | safe | - | the civilization's own units on purpose
 reader | civ_table | civs/own.rs | unique_buildings | safe | - | the civilization's own buildings on purpose
 reader | civ_table | civs/own.rs | shared_caster | safe | - | the caster of the civilization's own spell, from its own table on purpose

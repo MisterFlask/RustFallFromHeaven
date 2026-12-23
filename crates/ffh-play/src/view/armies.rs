@@ -532,11 +532,10 @@ pub fn screen(v: &Viewer) -> Json {
 
 /// The human's heroes that died and will return (ffh_core::unit::fallen), the soonest first: the
 /// name, the unit type, the turns left, the Wounds it will have, where it returns (`null`: no
-/// city; it waits for one).
+/// city, for a ship no coastal one; it waits for one).
 pub fn recovering_json(v: &Viewer) -> Json {
     let g = v.g;
     let turn = g.game_turn();
-    let home = g.player_get_capital_city(v.h).or_else(|| g.players[v.h].cities.first().copied());
     let mut list: Vec<&ffh_core::unit::fallen::FallenUnit> = g.players[v.h].recovering.iter().collect();
     list.sort_by_key(|r| (r.returns, r.id));
     Json::Arr(
@@ -548,7 +547,8 @@ pub fn recovering_json(v: &Viewer) -> Json {
                     "level" => r.level,
                     "turns" => (r.returns - turn).max(0),
                     "wounds" => r.wounds + 1,
-                    "city" => home.map(|c| city_name(g, c)),
+                    "ship" => g.d.units[r.unit_type].domain_type == Some(ffh_data::DomainType::DOMAIN_SEA),
+                    "city" => g.player_hero_return_city(v.h, r.unit_type).map(|c| city_name(g, c)),
                 }
             })
             .collect(),

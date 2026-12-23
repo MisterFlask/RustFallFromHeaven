@@ -1,6 +1,6 @@
 // The Second Sky (docs/DECKS.md 3.1 and 9.1: Sage, band I, needs Calendar, a national wonder).
-// When its city is gained, its owner's team sees every mana node, unique feature, lair and goody hut on the
-// map, for good (`reveals_sites`: the plots are revealed, not the units on them). Recon units
+// When its city is gained, its owner's team sees every mana node, unique feature, goody hut, and lair that
+// spawns units on the map, for good (`reveals_sites`: the plots are revealed, not the units on them). Recon units
 // trained in its city get +1 sight (its free promotion).
 {
   "techs": [
@@ -58,7 +58,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_SECOND_SKY": "Dome of the Second Sky",
-    "TXT_KEY_TECH_CARD_SECOND_SKY_HELP": "[ICON_BULLET]When you gain its city, you see every mana node, unique feature, lair and goody hut on the map, for good (not the units on them).[NEWLINE][ICON_BULLET]Recon units trained in its city: +1 sight.",
+    "TXT_KEY_TECH_CARD_SECOND_SKY_HELP": "[ICON_BULLET]When you gain its city, you see every mana node, unique feature, goody hut, and lair that spawns units on the map, for good (not the units on them).[NEWLINE][ICON_BULLET]Recon units trained in its city: +1 sight.",
     "TXT_KEY_TECH_CARD_SECOND_SKY_PEDIA": "A dome painted with the world as the stars see it: every place of power marked in silver.",
     "TXT_KEY_BUILDING_SECOND_SKY": "Dome of the Second Sky",
     "TXT_KEY_BUILDING_SECOND_SKY_PEDIA": "Its astronomers watch the sky over the world, and the sky over the world shows them where the old powers sleep.",

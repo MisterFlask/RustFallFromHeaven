@@ -389,9 +389,10 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
      attacks and its hunt targets on the rules' battle forecast of its squad, not on its head's
      duel odds, and attacks a city once a turn while the forecast's trade favours it; barbarian raiders on one plot muster into one band while they fit in a squad,
      and in a barbarian city a band short of the turn's band size waits there for more:
-     docs/BARBARIANS.md; a barbarian standing on an item of its own holds it: the Godslayer and its
-     four Greater Werewolves of the Armageddon card The Blade Returns, docs/CARDS.md, which leave
-     it lying, `casting::leaves_lying`, while barbarians pick up any other item); a
+     docs/BARBARIANS.md; a barbarian standing on the Godslayer holds it: the four Greater
+     Werewolves of the Armageddon card The Blade Returns, docs/CARDS.md, which leave
+     it lying, `casting::leaves_lying`; barbarians pick up any other item at the end of a turn on
+     its plot, but for the Infernal Grimoire, and move on); a
      barbarian garrison (`UNITAI_CITY_DEFENSE`) standing on a lair holds it and never leaves it,
      neither for a barbarian city that wants a defender nor to attack a neighbour: a start den's
      pack (docs/MAPGEN.md, "Start dens") and a Goblin Fort's archer, which therefore stays at its
@@ -1315,7 +1316,8 @@ before the crews, restored:
 - **Moving** (`workers::worker`, below), for the AI's workers and Slaves; work boats improve
   their resources and are used up; the Lanun's boats cast the Pirate Cove (`civs/lanun.rs`); the
   Doviello turn into Beastmen only the workers beyond `worker_target` (`civs/doviello.rs`); a
-  Trading Post is a worker's job while we own the Frontier Charter (`cards_economy.rs`), and, with
+  Trading Post is a worker's job while we own the Frontier Charter (`cards_economy.rs`; for the land
+  and the resources around it, not the one under it, and no worker builds over a post), and, with
   the Siege Engineers' Guild, Siege Lines the job of the nearest
   worker of ours within 6 turns of a stack of four besieging an enemy city (`cards_map_rules.rs`;
   no soldier builds). Idle workers beyond twice the need are disbanded while unit support keeps
@@ -2420,7 +2422,8 @@ loyal membership lost). For head councilor we vote for ourselves when we stand, 
 else the candidate we like best that is neither our victory rival nor the clear leader. The head
 councilor proposes the resolution that gains it most among those its model of the members' votes
 (our AI's members by the same values, humans and other AIs abstaining) says will pass -- or, for
-one in force that hurts it, will fail and so be repealed; nothing when none does. Deterministic:
+one in force that hurts it, will fail and so be repealed (not one whose whole effect came when it
+passed: free units, Fund Dissidents; 2026-12-23); nothing when none does. Deterministic:
 none of the C++ AI's defiance or proposal dice. Telemetry counts the results (`vote_passed`,
 `vote_failed`) and the AI's `vote` and `election` decisions.
 
@@ -2428,7 +2431,8 @@ none of the C++ AI's defiance or proposal dice. Telemetry counts the results (`v
 Naval AI's missionary strategy: once the holy city of our state religion is ours and has its
 shrine (a gold a turn for every city in the world with the religion), a missionary with no city of
 ours to convert goes to a foreign city it may enter -- a civ at peace whose borders are open to us,
-whose civics let the religion in -- cities without a religion first (the spread is then almost
+whose civics let the religion in and whose civilization does not drop it (the Order in an Infernal
+city) -- cities without a religion first (the spread is then almost
 sure), within 15 turns. Production weighs one such missionary like a building worth the shrine's
 gold (`MISSIONARY_ABROAD_VALUE`, 60 of `building_value`'s 80 a gold (`valuation::gold_points`), for
 the odds of failing on the way) against the best building, while such a city lies within 15 plots
@@ -3116,7 +3120,9 @@ turn, to move casters and to promote them:
   moves at its slowest unit's pace: a caster slows a mounted stack.
 - **Promotions** (`units::promotion_value`): a sphere is worth the spells it opens, plus half of
   those the next promotion of the sphere opens (a quarter for an adept, which gets Channeling II only
-  as a mage): Fire I for Fireball, Enchantment I for Enchanted Blade.
+  as a mage): Fire I for Fireball, Enchantment I for Enchanted Blade. Twincast and Summoner are worth 1
+  to a unit that knows no summoning spell (the Lich-Prince), and City Assault less than any other
+  specialty to a city's defender.
   Since 2026-12-20 a land fighter picks two career promotions, each from the options offered
   (docs/PROMOTIONS.md): a caster's sphere there counts a third of this worth, 50 at most, beside its
   stat growth and what the stack lacks. A promotion's battle stat changes (docs/UNIT_STATS.md;
@@ -3177,7 +3183,8 @@ turn, to move casters and to promote them:
   units. Research values a sphere technology by the deposits it makes count (`mana::tech_value`,
   in `research::builds_value`): the plots of ours, anywhere in our borders, with a resource of its
   spheres whose mana does not count yet (`mana::waiting_deposits`), each sphere's first deposit at
-  its node value, further ones as further nodes, half of the sum. The Wellspring and Agares's Well
+  its node value, further ones as further nodes, half of the sum. Mana the Overcouncil outlaws is worth
+  nothing to a full member (`mana::outlawed`), as a node, a deposit, or in a deal. The Wellspring and Agares's Well
   choose the mana of the highest node value (`civs::amurites`, `cards_economy`). Until 2026-11-29 a caster built
   the node worth most in our cities' radius, and production trained one for it; the measurements
   below describe that.
@@ -3774,7 +3781,7 @@ ritual, and since 2026-11-12 no charge is held: an untargeted spell takes effect
 (so `world_rituals.rs` starts the ritual only when the spell's moment holds,
 `world_spells::ready_for_ritual`: the timing below), and a targeted one is cast when the AI's
 targeting finds a target (`ready` is true while a cast is pending; Frozen Passage waits for a
-target worth casting at, below). `world_rituals.rs` builds the ritual: with no cast pending and no
+target worth casting at, and Raging Seas for a war, below). `world_rituals.rs` builds the ritual: with no cast pending and no
 ritual under way, at least two cities (one if it may hold no more), no city in peril, and the
 civilization's own condition (`world_rituals::civ_gate`), it starts the ritual in its city with the
 most production when that city completes it within 20 turns. Nothing the AI queues goes in front
@@ -3798,8 +3805,9 @@ Lacuna are history. Their AI now:
   (4 or more) whose weaker half are all units of the lowest tier the Doviello can build or older,
   leaving 2 or more in a city; otherwise it waits.
 - **Upgrade** (Luchuirp, no spell): `world_rituals.rs` starts it only with 4 or more golems
-  (`world_rituals::civ_gate`). The same gate holds Hyborem's Whisper until three Ashen Veil cities
-  qualify, Rally until the Bannor run Crusade, and For the Horde while at war with the barbarians.
+  that fight (the Mud Golem, a worker, does not count; `world_rituals::civ_gate`). The same gate holds Hyborem's Whisper until three Ashen Veil cities
+  qualify, Rally until the Bannor run Crusade, For the Horde while at war with the barbarians, and The
+  Delve until the Khazad own two hills within 10 plots of each other that no tunnel uses.
 - **Wellspring** (Amurites, `civs/amurites.rs::wellspring`; placed by the player with
   `Game::player_place`, no unit needed): with a charge, the valid plot nearest
   the capital, the mana type one more node of which is worth most to them (`mana::node_value`).
@@ -3848,7 +3856,7 @@ Trees and Sanctuary (16 and 15 of 40, late).
 fleet worth more than 10; 10 mines for Mother Lode) are gone with the old spells. Raging Seas: the
 ritual starts as soon as it can, at peace too (a targeted spell's start reads no moment), and the
 pending cast waits for a war with a civilization; then it goes to the water plot whose storm covers
-the most enemy strength in sight (ties: nearest an enemy coastal city), else next to the enemy
+the most enemy strength in sight, the barbarians aside (ties: nearest an enemy coastal city), else next to the enemy
 coastal city nearest a Lanun city; Steer the Storm each turn to the reachable centre covering the
 most enemy strength, when that beats where it stands. The Delve: with a charge, by a unit already
 on a valid hill, to the valid hill nearest our city farthest from it (the longest such tunnel).
@@ -3987,7 +3995,8 @@ earlier cast is the first thing to measure.
   enemies, and deals went to players FfH had just created (the temporary-player timer), vassals
   making their own peace and teams in a permanent war or peace. Peace, gifts, war bribes, trades,
   open borders and pacts now need both sides' `canContact`, and so do the offers to humans (C++
-  `AI_doDiplo` asks only the proposer's, so a Crusader's enemy could still offer it peace).
+  `AI_doDiplo` asks only the proposer's; `player_can_contact` itself has refused both sides of a
+  Crusader's war since 2026-12-23).
 - **Rules questions**: `GAMEOPTION_NO_BARBARIANS` does not stop barbarians spawned by FfH's Python (a
   barbarian city holding the Dragon's Horde keeps sending units); C++ `AI_foundValue`'s
   settlement-site switch counts settlements as cities. (Wane and Kidnap, which FfH kept from its AI,
@@ -4714,7 +4723,8 @@ Quick and scale with the speed.
 **Religion.** What a religion gives its followers, and the leader's liking for it, are counted by
 "The state religion"; the route adds its part (`faith_bias`, 100 points, a leader's strongest
 liking). `Doom` is only had through the Ashen Veil, so it wants the Veil, researches the tech that
-founds it, then the Infernal Pact, which calls the Infernals the Contract needs. `HoldBack` and
+founds it, then the Infernal Pact while it still calls the Infernals the Contract needs (nobody
+knows it, and none have ever been in the game). `HoldBack` and
 `Outlast` shun a religion that raises the counter. No plan goes to war for a holy city.
 
 **Steps**: `Survive` while a war is being lost (peace first), `Secure` with a lifeboat to hold (no

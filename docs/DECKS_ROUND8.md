@@ -906,7 +906,7 @@ Rank: **A** strong, **B** solid, **C** marginal (keep only if the deck needs vol
 | B10 | The Heroes' Saga | cut | | small; the Great Epic |
 | B11 | The Unconquered City | keep | C | as written; counts toward the fortress-building limit |
 | B12 | Feast of Plenty | cut | | the Calabim's River of Blood |
-| B13 | Dragon's Oath | keep | A | a dragon of its own, not Drifa (large, 180 HP, 150/120, the dragons' movement, Breath Fire, no Fear) |
+| B13 | Dragon's Oath | keep | A | a dragon of its own, not Drifa (large, 180 HP, 150/120, the dragons' movement, Breathe Fire, no Fear) |
 | B14 | Last Stand Hymn | keep | B | no fear clause: once half the committed defenders (not Sentinels) have fallen, the rest deal double damage; it is the Chorus of the Fallen's rework (2026-11-30: guards count as any unit; docs/CARDS.md) |
 | B15 | Wardance | keep | C | level 5+; only the first strike each round cleaves |
 | B16 | Cult of Heroes | cut | | little felt impact for a civic slot |

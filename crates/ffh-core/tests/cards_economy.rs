@@ -413,6 +413,11 @@ fn the_font_of_rebirth_finds_the_nearest_font_once() {
     assert_eq!((g.units[u].x, g.units[u].y), (cx, cy));
     assert!(g.units[u].has_promotion[reborn]);
     assert_eq!(g.unit_rebirth_font(u, battle), None, "a Reborn unit dies normally");
+    // A city guard never leaves its city (the entity audit, F1642).
+    let second = g.player_init_city(p, cx + 3, cy, true, true);
+    let guard = unit(&mut g, p, "UNIT_TOWN_GUARD", cx + 3, cy);
+    assert_eq!(g.unit_guard_city(guard), Some(second));
+    assert_eq!(g.unit_rebirth_font(guard, battle), None);
     // Never drawn by an evil civilization.
     let font = d.t::<TechType>("TECH_CARD_FONT_OF_REBIRTH");
     assert_eq!(d.techs[font].card.as_ref().unwrap().block_alignment, Some(d.t::<AlignmentType>("ALIGNMENT_EVIL")));

@@ -2604,7 +2604,6 @@
   {
     "type": "PROMOTION_PLAGUE_CARRIER",
     "description": "TXT_KEY_PROMOTION_PLAGUE_CARRIER",
-    "help": "TXT_KEY_PROMOTION_PLAGUE_CARRIER_PEDIA",
     "tech_prereq": "TECH_NEVER",
     "button": "Art/Interface/Buttons/Promotions/Plaguecarrier.dds",
     "min_level": -1,
@@ -2733,13 +2732,10 @@
   {
     "type": "PROMOTION_PUPPET",
     "stat_changes": {"attack": {"percent": -20}, "defense": {"percent": -20}, "magic": {"percent": -10}, "magic_defense": {"percent": -20}},
-    "spell_damage_modify": -10,
     "description": "TXT_KEY_PROMOTION_PUPPET",
     "button": "Art/Interface/Buttons/Promotions/Puppet.dds",
     "not_alive": true,
-    "race": true,
-    "caster_resist_modify": 20,
-    "promotion_summon_perk": "PROMOTION_PUPPET"
+    "race": true
   },
   {
     "type": "PROMOTION_RECRUITER",

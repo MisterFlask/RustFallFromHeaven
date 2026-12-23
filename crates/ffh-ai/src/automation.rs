@@ -13,7 +13,8 @@
 //! * **FfH AI-controlled** (a unit with an `bAIControl` promotion, e.g. enraged): Sephi's block
 //!   of `CvUnitAI::AI_update` -- a stack lets the unit go (`joinGroup(NULL)`), and it attacks
 //!   what it can reach (`AI_anyAttack`, `AI_barbAttackMove`: the AI's barbarian routine). A
-//!   defensive-only unit is never AI-controlled (`Game::unit_is_ai_control`).
+//!   unit that cannot attack (defensive-only, or of attack 0) is never AI-controlled
+//!   (`Game::unit_is_ai_control`).
 //!
 //! As the C++ loop does (`while (readyToMove())`), the group gets decisions until it has orders,
 //! and it never leaves ready: `MISSION_SKIP` is the fallback. The return value is C++'s: the group

@@ -560,7 +560,7 @@ real team, so units of hidden nationality are bound too **(default)**.
 - **An attack or engagement on a plot that holds a city of the other side.** The refusal is `A
   raid attacks no city.` (`RAID_NO_CITY`). It applies in:
   - `unit_can_move_into` with any `attack` and `declare_war`;
-  - `unit_attack` (a forced attack does nothing: Taunt's included);
+  - `unit_attack` (a forced attack does nothing; Taunt takes no unit so refused for a target);
   - `engage_unit_attack` and `engage` (`Err`);
   - the attack preview (`engage_preview`, `Err`);
   - until 2026-11-30, `plot_has_enemy_sentinels` (the city's walls were not attacked); a city's

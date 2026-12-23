@@ -1199,6 +1199,14 @@ impl Game {
             return true;
         }
 
+        // This game's: no route runs through a Maelstrom its team knows, which sinks or scatters what
+        // enters it (`on_move_maelstrom`). It can still be a destination.
+        if self.map.plots[from_plot].improvement_type.is_some_and(|i| self.d.improvements[i].base.type_ == "IMPROVEMENT_MAELSTROM")
+            && self.group_get_head_team(group).is_some_and(|t| self.map.plots[from_plot].revealed[t])
+        {
+            return false;
+        }
+
         // Card: Gryphon Riders (docs/CARDS.md): no turn of a flier that cannot rest on water ends
         // over water.
         if parent.data1 == 0

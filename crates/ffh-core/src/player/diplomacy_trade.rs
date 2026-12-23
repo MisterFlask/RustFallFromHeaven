@@ -67,8 +67,17 @@ pub enum DiploEvent {
 impl Game {
     // ------------------------------------------------------------------ contact and diplomacy
 
-    /// C++ `CvPlayer::canContact(ePlayer)`.
+    /// Whether `p` and `other` can deal with each other as `p` sees it ([`Game::player_can_speak_to`]),
+    /// and, not in C++, neither of them, at war, has no diplomacy with enemies (The Draw, the Crusade
+    /// civic): C++ asked only `p`.
     pub fn player_can_contact(&self, p: PlayerId, other: PlayerId) -> bool {
+        let (team, other_team) = (self.players[p].team, self.players[other].team);
+        !(team != other_team && self.at_war(team, other_team) && self.player_is_no_diplomacy_with_enemies(other)) && self.player_can_speak_to(p, other)
+    }
+
+    /// C++ `CvPlayer::canContact(ePlayer)`: the leader of `p` can address `other` (a declaration of
+    /// war reaches an enemy that has no diplomacy).
+    pub fn player_can_speak_to(&self, p: PlayerId, other: PlayerId) -> bool {
         if other == p {
             return false;
         }
@@ -1352,6 +1361,9 @@ mod tests {
         // FfH: no diplomacy with enemies
         g.players[p0].no_diplomacy_with_enemies = 1;
         assert!(!g.player_can_contact(p0, p1));
+        assert!(!g.player_can_contact(p1, p0), "nor its enemies with it");
+        assert!(g.player_can_speak_to(p1, p0), "but they declare war to its face");
+        g.players[p0].no_diplomacy_with_enemies = 0;
         assert!(g.player_can_contact(p1, p0));
         // permanent war: war and peace cannot change
         g.teams[t0].permanent_war_peace[t1] = true;

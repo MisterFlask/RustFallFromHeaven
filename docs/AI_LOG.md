@@ -36,6 +36,143 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Casts that did nothing, and whose war a theft risks (2026-12-23; the entity audit)
+
+- **What for:** the rules let the AI spend casts for nothing: Hellfire on an Oasis, mana or a Crater,
+  every turn (`casting::ffh_value` gives a created improvement +10 on any tile), and a holding spell
+  on units held already. The war check of Steal (`casting::unplanned_war`) feared Barnaxus's owner,
+  whose Pieces are never taken, and named the owner of the last unit on a city's tile, not the city's.
+- **What changed:** the rules refuse those casts, and `Game::unit_cast_wars` follows `spell_steal`
+  (docs/PORTING.md, "Corrections of the entity audit to spells"). `magic::reached_value` gives nothing
+  for holding a unit that is held for good, which the spell passes over, as for one held for some turns.
+- **What checks it:** `hellfire_needs_a_place_for_it`, `a_holding_spell_needs_a_unit_to_hold`,
+  `what_steal_leaves_alone_risks_no_war`, `a_theft_from_a_city_risks_war_with_its_owner`. No win rate
+  was measured.
+
+## Rituals, world spells and leader rows that ignored a condition (2026-12-23; the entity audit)
+
+**What for.** Several of the AI's gates did not ask what the thing they start depends on. (F1447, F1704) Four Mud
+Golems, workers, started the Luchuirp's Upgrade, which only helps golems in battle and doubles in cost.
+(F1707) The Khazad built The Delve with no two hills to join, and the cast then stayed pending with nothing to use it on.
+(F1705) The Lanun raised their pending storm at peace over the first barbarian by the water: `ready` holds for
+any pending cast, so the war it should wait for was never asked. (F1699) An Illian vassal built The Draw, whose
+declarations put its master at war with everyone. (F1587) On the way to Doom the Infernal Pact was rushed after
+the Infernals had come, when it brings nobody. (F1602) Judgment of Junil, a card out of play today, could name
+the caster's own master or vassal. (F1664, F1665) Seven card leaders' rows had no war thresholds and no contact
+cadence: they refused every war they were asked to join, joined for whoever they were Furious with, and could
+make a human the same offer every turn. (F1667) Three neutral Infernal minor leaders had lost the bar on The
+Order, which every Infernal city purges, and researched the technology to found it.
+
+**What changed.** `world_rituals::civ_gate`: Upgrade counts golems with an attack, and The Delve needs two free
+hills within 10 plots. `lanun_khazad::raging_seas` asks `ready_for_ritual` and leaves the barbarians out (Steer
+the Storm still counts them). `illians::draw_pays` is false for a vassal. `grand_plan::faith_techs` wants the
+Pact only while no team knows it and no Infernals have ever been in the game. `junil_target` skips both sides of
+a vassalage. Data: the three thresholds and the contact lists of the other card leaders in the seven rows (their
+embargoes still have no memory, as docs/AI.md records), and The Order at -100 for every Infernal minor leader
+(`tools/sync-minor-leaders.py`).
+
+**Checked by** the tests of the five modules and `crates/ffh-data/tests/minor_leaders.rs`; no win rate was
+measured.
+
+## No vote to undo what a resolution has done (2026-12-23; the entity audit)
+
+**What for.** (F1582.) An AI head councilor whom Fund Dissidents hurts (it or its friends are in the
+Overcouncil) put it to the vote again once it had passed, to see it fail "and so be repealed". Its unrest
+comes the moment it passes, and the rules gave it once more on the repeal, to the cities the AI meant to spare.
+
+**What changed.** `council::choose_election` skips a resolution in force whose whole effect came when it
+passed (`happens_once`: free units, Fund Dissidents). The rules no longer run the unrest on a repeal, nor
+let an enemy of a Crusader or of The Draw's builder contact it (docs/PORTING.md), which `can_talk` already
+refused; the capitulation offer (`vassals.rs offer`), which asked one side, is refused then too. The
+governor fills a type of specialist chosen by hand up to its slots only, which matters to humans' cities.
+
+**Checked by** `a_resolution_that_happened_is_not_repealed` (`council.rs`) and
+`no_deals_with_a_crusader_at_war` (`diplomacy.rs`); no win rate was measured.
+
+## Units remade, lent and returned: what the AI meets (2026-12-23; the entity audit)
+
+**What for.** The rules made some units wrongly again or offered picks they should not
+(docs/PORTING.md, "Corrections of the entity audit to units and battles"), and the AI acted on them.
+
+**What changed.** No AI code. `casting::resurrect` is no longer offered a ship away from the coast or a
+city guard, so it does not spend 7 turns on one. The AI's Airships now level, through the ships' menu. Its
+Homunculi, Host Illusionists and Liches are no longer offered a Wonder's promotion. An enraged Slave stays
+with its owner's module, since the AI-control block does nothing with a unit of attack 0. Units that need a
+state religion or civic no longer desert a crusade's Host at once, so the AI's loans of them last. Not
+changed: `prices.rs deserters` does not count units on loan.
+
+**Checked by** the tests of `fallen.rs`, `training.rs`, `crusade.rs` and `doom_sundering.rs` (ffh-core) and
+`automation.rs` (ffh-play); no win rate was measured.
+
+## A Vampire keeps the role it is trained for (2026-12-23; the entity audit)
+
+**What for.** (F1438.) The rules put every new Vampire on `UNITAI_FEASTING`, a role of FFH2's AI that no part of
+this one plays, and only the Calabim module put it back on `UNITAI_ATTACK`. A Vampire trained by another
+civilization (an assimilated Calabim city, the Gilded Legion) kept it for good: it marched, but was counted
+neither among the attackers nor for siege forces and landings, so its owner went on training for them.
+
+**What changed.** The rules no longer overwrite the role (`ev_unit_created`), a Vampire or Vampire Lord made
+without one is an attacker (`default_unit_ai`), and the Calabim's repair is gone. Upgraded garrison Moroi
+stay garrisons, as before. The AI also meets rules corrected on the way: a lair no longer offers it an
+affliction the unit is immune to or has, and it can take a Godslayer lying in the wild, now visible.
+
+**Checked by** `a_vampire_keeps_the_role_it_is_made_for` (ffh-core `tests/event_effects.rs`); traced in the
+code, no win rate measured.
+
+## No missionary to a city that drops the religion (2026-12-23; the entity audit)
+
+**What for.** `units::abroad_city` looked at peace, open borders and Theocracy, but not at the
+civilization: an Infernal city loses the Order at its next turn, a Mercurian city the Ashen Veil,
+and a city of the Scorched Host every religion (`ev_city_do_turn`). A missionary sent there was used
+up for nothing, and the city asked for the next one.
+
+**What changed.** `abroad_city` refuses those cities (`Game::player_cities_drop_religion`). Training a
+missionary, walking it, and the spreading spells all ask it.
+
+**Checked by** `units::tests::a_city_that_drops_our_religion_is_not_visited` and, in the rules,
+`a_citys_turn_removes_the_religions_its_civilization_drops`. No win rate was measured.
+
+## Values that ignored a rule: terrain, dens, elementals, legions, posts, and outlawed mana (2026-12-23; the entity audit)
+
+**What for.** Read from the code and the data, not counted in games.
+- (F1366.) Vitalize on the Illians' own snow was priced as a food gained; snow gives them 2 food, tundra 1.
+- (F1391.) A civilization's Bear or Lion Pride cast Create Den at the data's flat 300, which hands the
+  unit to the barbarians with a new lair.
+- (F1469.) The strongest unit for a treasury that carries no more could be a second Earth Elemental at
+  five times its price: the Elemental Foundry's limit is not the class's.
+- (F1516.) A barbarian group on any item of its own held it. No AI may take the Infernal Grimoire, so the
+  group stood there for good.
+- (F1527.) The Gilded Legion's one choice counted units no city trains (a minimum level) and those that
+  need the Luchuirp's or the Calabim's own building.
+- (F1598.) A Trading Post was placed on the resource it was for, whose improvement then replaced the
+  post and ended the claim; any worker, a human's automated one too, could do the same later.
+- (F1651, F1657.) The Lich-Prince, who summons nothing, took Twincast (weight 300) before Fear. City
+  defenders took City Assault as readily as a specialty that works in defense.
+- (F1670.) A city site rose by a quarter for a unique feature already inside our borders.
+- (F1675.) Mana outlawed by the Overcouncil read as a first node to a full member, for the Wellspring,
+  Agares's Well, research, and deals.
+
+**What changed.** `magic::terraform_value` adds a terrain's yield for our civilization;
+`casting::gives_itself_away` leaves Create Den to the barbarians; `production::strongest_unit` asks
+`player_is_over_train_unit_limit`; `units::barbarian` holds for the Godslayer alone;
+`cards_battle_more::legion_units` counts for the city that chooses; `cards_economy` skips the post's own
+plot and `workers::build_value` never replaces a post; `units::promotion_value` gives 1 to a promotion
+for summons without one (`can_summon`) and takes 60 from a defender's City Assault;
+`sites::research_feature_bonus` counts features nobody owns; `mana::outlawed` makes a node, a further
+node, a technology's deposits, and a trade worth 0, and is asked for the Transmutation Charter, a Trading
+Post's site, and a tower's waiting deposits.
+
+**Left.** A barbarian group that moves off before the end of a turn leaves an item dropped on its plot. A
+defender still takes Woodsman, which works only when it sorties into a forest.
+
+**Checked by** `the_illians_keep_their_snow` (magic.rs), `only_a_barbarian_animal_makes_a_den`
+(casting.rs), `a_second_elemental_is_no_last_resort` (production.rs), `barbarians_guard_the_godslayer_alone`,
+`promotions_for_summons_need_a_summon`, and `a_defender_leaves_city_assault` (units.rs),
+`a_legion_counts_the_units_its_city_can_train` (cards_battle_more.rs),
+`a_trading_post_is_not_for_the_resource_under_it` (cards_economy.rs), `a_trading_post_is_never_built_over`
+(workers.rs), `a_feature_we_hold_raises_no_site` (sites.rs), and `outlawed_mana_is_worth_nothing`
+(mana.rs). No games were played for it and no win rate was measured.
+
 ## The Grigori's Infirmary under governors, one Assassin for Whiteout (2026-12-23; the entity audit)
 
 **What for.** The logs of 24 games.
@@ -1518,8 +1655,8 @@ Tower of the Elements (2 with one guardian at 800 hammers, 25 at 300), the Tower
 was tried by 11 and built by 2 (8 and 1), one of the two losing its city before the end.
 
 **Open.** The AI does not trade for mana, and a second sphere is now what most civilizations
-lack for a tower. The Tower of Divination's free technology is still valued at 0 and chosen as
-ordinary research is.
+lack for a tower. The Tower of Divination's free technology is still valued at 0 (valued since:
+`valuation::free_tech_points`) and chosen as ordinary research is.
 
 ## A lifeboat of its own: the Tower, the Altar, the most cultured city (2026-12-14; the owner's request, kept)
 

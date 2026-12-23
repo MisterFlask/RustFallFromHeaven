@@ -283,8 +283,12 @@ pub(super) fn captured_ritual(g: &Game, c: CityId) -> Option<Choice> {
 
 /// The Draw's use is the Ascension: we know its tech, and city `c` could finish both
 /// [`ASCENSION_MARGIN`] turns before the end we count on (`victory::prep_turns`), the Ascension at
-/// half the pace: The Draw halves every city as it completes (`ev_the_draw`).
+/// half the pace: The Draw halves every city as it completes (`ev_the_draw`). Not as a vassal: its
+/// declarations would bring its master to war with everyone (docs/VASSALS.md, 6.1).
 fn draw_pays(g: &Game, c: CityId) -> bool {
+    if g.team_is_a_vassal(g.players[g.cities[c].owner].team) {
+        return false;
+    }
     let d = g.d;
     let (Some(draw), Some(ascension)) = (d.ty::<ProjectType>("PROJECT_THE_DRAW"), d.ty::<ProjectType>("PROJECT_ASCENSION")) else { return false };
     let known = d.projects[ascension].tech_prereq.map_or(true, |t| g.team_is_has_tech(g.players[g.cities[c].owner].team, Some(t)));
@@ -353,6 +357,12 @@ mod tests {
         assert!(!draw_pays(&g, c), "no Religious Law");
         learn(&mut g, "TECH_RELIGIOUS_LAW");
         assert!(draw_pays(&g, c));
+        // A vassal's Draw would put its master at war with everyone.
+        let master = g.players[THEM].team;
+        g.teams[team].vassal[master] = true;
+        assert!(g.team_is_a_vassal(team) && !draw_pays(&g, c));
+        assert_ne!(ritual(&g, c), Some(Choice::Create(project("PROJECT_THE_DRAW"))), "a vassal");
+        g.teams[team].vassal[master] = false;
         assert_eq!(ritual(&g, c), Some(Choice::Create(project("PROJECT_THE_DRAW"))));
         done(&mut g, "PROJECT_THE_DRAW");
         assert_eq!(ritual(&g, c), Some(Choice::Create(project("PROJECT_ASCENSION"))));

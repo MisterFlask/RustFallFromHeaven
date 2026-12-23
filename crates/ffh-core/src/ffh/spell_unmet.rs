@@ -31,8 +31,8 @@ pub enum SpellUnmet {
     OnlyDefensive,
     /// The caster has attacked this turn.
     HasAttacked,
-    /// The caster sees units a player hides already.
-    SeesHidden,
+    /// The caster has already turned off its owner's Nox Noctis invisibility for itself (Reveal).
+    Revealed,
     /// The caster's nationality is hidden already.
     HiddenNationality,
     /// The caster carries units.
@@ -101,7 +101,7 @@ pub enum SpellUnmet {
     CannotPackUp,
     /// Not cast on water.
     OnWater,
-    /// Not cast in any civilization's borders.
+    /// Not cast in any borders, the barbarians' included.
     PlotOwned,
     /// Not cast in another civilization's borders.
     PlotOwnedByOther,
@@ -245,18 +245,19 @@ pub enum Sought {
     Equipment,
     /// A unit of the caster's owner with this promotion on the plot.
     Holder(Option<PromotionType>),
-    /// A unit at war with the caster within this many plots that can attack, in its domain.
+    /// A living unit at war with the caster within this many plots, in its domain, that can attack
+    /// the caster's plot (in a raid war, no city of the other side).
     TauntTarget(i32),
     /// A level-1 sphere promotion of the caster's to teach.
     SphereToTeach,
     /// A living unit of the caster's owner on the plot, not an animal or a bird, without one of
     /// the caster's spheres.
     Learner,
-    /// A damaged siege or naval unit, or a unit with this promotion, on the plot.
+    /// A damaged unit on the plot: of one of these combats (siege, naval) or with this promotion.
     RepairTarget(UnitCombatType, UnitCombatType, PromotionType),
     /// This many cities with this religion, not capitals, of civilizations other than this one.
     ReligionCities(i32, ReligionType, CivilizationType),
-    /// A caster of the familiar's owner on the plot to bind to.
+    /// A caster of the familiar's owner on the plot to bind to, its bound caster not on the plot.
     FamiliarCaster,
     /// A city of the caster's owner it stands in whose Gilded Legion has not chosen.
     LegionCity,
@@ -274,9 +275,9 @@ pub enum Sought {
     PatrianSites,
     /// Two free city sites within this many plots of the player's borders.
     BorderSites(i32),
-    /// Two free city sites in an unclaimed forest region of at least this many plots.
+    /// Two free city sites in the largest unclaimed forest region, of at least this many plots.
     FeySites(i32),
-    /// Two free city sites on unclaimed land.
+    /// Two free city sites on the largest unclaimed region.
     UnclaimedSites,
     /// A land caster in a city of its owner's with this building.
     GateCity(BuildingType),
@@ -284,7 +285,7 @@ pub enum Sought {
     NecropolisSites(i32),
     /// Two free hill sites with this many unowned hills or peaks within this many plots.
     HillSites(i32, i32),
-    /// Two free coastal city sites on unowned land.
+    /// Two free coastal city sites in one unowned land region.
     CoastalSites,
     /// A state religion, a hero of it that no player has alive or recovering, and a city.
     FaithfulHero,

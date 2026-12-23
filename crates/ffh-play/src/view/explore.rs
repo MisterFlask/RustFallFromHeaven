@@ -171,7 +171,9 @@ pub fn goody_label(g: &Game, p: PlayerId, goody: GoodyType) -> String {
     if let Some(class) = info.barbarian_unit_class {
         let name = unit_name(civ_unit(g.barbarian_player(), class), class);
         let min = info.min_barbarians.max(1);
-        parts.push(format!("Barbarians: {min}+ {name}"));
+        // More than the least come only by chance (`player_receive_goody`).
+        let plus = if info.barbarian_unit_prob > 0 { "+" } else { "" };
+        parts.push(format!("Barbarians: {min}{plus} {name}"));
     }
     if info.experience > 0 {
         parts.push(format!("Experience: +{}", info.experience));
@@ -211,7 +213,7 @@ pub(crate) fn lair_label(g: &Game, p: PlayerId, tier: LairTier, key: &str) -> St
         (LairTier::Neutral, "DWARF_VS_LIZARDMEN") => event("EVENTTRIGGER_EXPLORE_LAIR_DWARF_VS_LIZARDMEN"),
         (LairTier::Neutral, "PORTAL") => event("EVENTTRIGGER_EXPLORE_LAIR_PORTAL"),
         (LairTier::Neutral, "MUTATED") => format!("Promotion: {}", promo("PROMOTION_MUTATED")),
-        (LairTier::Good, "TREASURE") => format!("{} placed on a random empty land plot", names::display(d, d.t::<UnitType>("EQUIPMENT_TREASURE"))),
+        (LairTier::Good, "TREASURE") => format!("{} placed on a random empty land tile (unowned, and on an island under 8 tiles, if possible)", names::display(d, d.t::<UnitType>("EQUIPMENT_TREASURE"))),
         (LairTier::Good, k @ ("SPIRIT_GUIDE" | "ENCHANTED_BLADE" | "SPELLSTAFF" | "POISONED_BLADE" | "FLAMING_ARROWS" | "SHIELD_OF_FAITH" | "BRONZE_WEAPONS" | "IRON_WEAPONS" | "MITHRIL_WEAPONS")) => {
             format!("Promotion: {}", promo(&format!("PROMOTION_{k}")))
         }
@@ -246,5 +248,15 @@ mod tests {
         }
         // The barbarians' own unit of a class: their hunters are Lizardmen.
         assert!(goody_label(&g, p, d.t::<GoodyType>("GOODY_EXPLORE_LAIR_SPAWN_LIZARDMAN")).contains("Lizard"));
+        // A plus only where more than the least can come (the audit's F1502).
+        for (goody, start) in [("SCORPION", "Barbarians: 1 "), ("SCORPION_BAD", "Barbarians: 3 "), ("SEA_SERPENT", "Barbarians: 1 ")] {
+            let label = goody_label(&g, p, d.t::<GoodyType>(&format!("GOODY_EXPLORE_LAIR_SPAWN_{goody}")));
+            assert!(label.starts_with(start), "{goody}: {label}");
+        }
+        let spider = goody_label(&g, p, d.t::<GoodyType>("GOODY_EXPLORE_LAIR_SPAWN_SPIDER"));
+        assert!(spider.starts_with("Barbarians: ") && spider.contains("+ "), "{spider}");
+        // Where the chest goes (`cf_place_treasure`; F1378).
+        let chest = lair_label(&g, p, LairTier::Good, "TREASURE");
+        assert!(chest.contains("(unowned, and on an island under 8 tiles, if possible)"), "{chest}");
     }
 }

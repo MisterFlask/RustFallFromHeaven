@@ -349,7 +349,24 @@ impl Game {
             list.push("DEATH");
         }
         if self.unit_is_alive(caster) {
-            list.extend_from_slice(&["CRAZED", "DEMONIC_POSSESSION", "DISEASED", "ENRAGED", "PLAGUED", "POISONED", "WITHERED"]);
+            // An affliction the unit already has, or is immune to, would change nothing.
+            for (key, promotion) in [
+                ("CRAZED", Some("PROMOTION_CRAZED")),
+                ("DEMONIC_POSSESSION", None),
+                ("DISEASED", Some("PROMOTION_DISEASED")),
+                ("ENRAGED", Some("PROMOTION_ENRAGED")),
+                ("PLAGUED", Some("PROMOTION_PLAGUED")),
+                ("POISONED", None),
+                ("WITHERED", Some("PROMOTION_WITHERED")),
+            ] {
+                let changes = promotion.is_none_or(|name| {
+                    let promotion = d.t::<PromotionType>(name);
+                    !self.units[caster].has_promotion[promotion] && !self.unit_is_immune_to_promotion(caster, promotion)
+                });
+                if changes {
+                    list.push(key);
+                }
+            }
         }
         if self.unit_get_unit_combat_type(caster) == Some(d.t::<UnitCombatType>("UNITCOMBAT_MELEE")) {
             list.push("RUSTED");
@@ -994,6 +1011,31 @@ mod tests {
             assert!(!text.starts_with("TXT_KEY"), "{key} has no text");
             assert!(g.log.entries.iter().any(|e| e.player == Some(p.0) && e.text == text), "{key} is not told");
         }
+    }
+
+    /// A lair afflicts no unit with what it already has or is immune to (the entity audit, F1641).
+    #[test]
+    fn a_lair_offers_no_affliction_that_changes_nothing() {
+        let mut g = game();
+        let d = g.d;
+        let (warrior, plot) = on_lair(&mut g, "IMPROVEMENT_BARROW", "UNIT_WARRIOR");
+        let (x, y) = g.map.xy(plot);
+        let owner = g.units[warrior].owner;
+        let paladin = g.player_init_unit(owner, d.t::<UnitType>("UNIT_PALADIN"), x, y, None, None);
+        let afflictions = ["CRAZED", "DISEASED", "ENRAGED", "PLAGUED", "WITHERED"];
+        let offered = |g: &Game, u: UnitId| -> Vec<&'static str> {
+            let list = g.lair_bad_outcomes(u, plot);
+            afflictions.into_iter().filter(|a| list.contains(a)).collect()
+        };
+        assert_eq!(offered(&g, warrior), afflictions);
+        assert_eq!(offered(&g, paladin), ["CRAZED", "ENRAGED", "WITHERED"], "immune to disease");
+        for name in afflictions {
+            let promotion = d.t::<PromotionType>(&format!("PROMOTION_{name}"));
+            g.unit_set_has_promotion(warrior, promotion, true);
+            assert!(g.units[warrior].has_promotion[promotion]);
+            assert!(!offered(&g, warrior).contains(&name), "{name} again");
+        }
+        assert_eq!(g.lair_roll_options(warrior, plot, LairTier::Bad).len(), 2, "two results are left to choose from");
     }
 
     #[test]

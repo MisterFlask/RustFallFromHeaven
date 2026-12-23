@@ -124,7 +124,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_FAMILIARS": "Garden of Familiars",
-    "TXT_KEY_TECH_CARD_FAMILIARS_HELP": "[ICON_BULLET]Can train Familiars (national unit, 4).[NEWLINE][ICON_BULLET]Bind: a Familiar binds to the caster of the highest level in its stack.[NEWLINE][ICON_BULLET]In battle it takes the first spell or shot aimed at its caster; the auto formation puts it in its caster's lane.[NEWLINE][ICON_BULLET]The caster gains 1 XP a turn while they share a plot.",
+    "TXT_KEY_TECH_CARD_FAMILIARS_HELP": "[ICON_BULLET]Can train Familiars (national unit, 4).[NEWLINE][ICON_BULLET]Bind: a Familiar binds to the caster of the highest level in its stack that no other Familiar holds.[NEWLINE][ICON_BULLET]When both fight in the same squad, it takes the first spell or shot aimed at its caster; the auto formation puts it in its caster's lane.[NEWLINE][ICON_BULLET]The caster gains 1 XP a turn while they share a plot.",
     "TXT_KEY_TECH_CARD_FAMILIARS_PEDIA": "Small spirits gather in the garden to choose the mages they will guard.",
     "TXT_KEY_UNIT_FAMILIAR": "Familiar",
     "TXT_KEY_UNIT_FAMILIAR_PEDIA": "A small spirit bound to a caster.",
@@ -132,6 +132,6 @@
     "TXT_KEY_PROMOTION_FAMILIAR": "Familiar",
     "TXT_KEY_PROMOTION_FAMILIAR_HELP": "[ICON_BULLET]Each turn, the caster it is bound to gains 1 XP while they share a plot.",
     "TXT_KEY_SPELL_BIND_FAMILIAR": "Bind",
-    "TXT_KEY_SPELL_BIND_FAMILIAR_HELP": "[ICON_BULLET]The Familiar binds to the caster of the highest level in its stack that no other Familiar holds."
+    "TXT_KEY_SPELL_BIND_FAMILIAR_HELP": "[ICON_BULLET]The Familiar binds to the caster of the highest level in its stack that no other Familiar holds.[NEWLINE][ICON_BULLET]Cannot be used while the caster it is bound to is on its tile."
   }
 }

@@ -233,7 +233,7 @@ pub fn mission_refusal_text(g: &Game, u: UnitId, plot: PlotIdx, target: Option<U
             Some(c) => crate::view::refusal::construct_refusal_text(g, c, b, r),
             None => "Requires a city on the plot.".to_string(),
         },
-        MissionRefusal::NoDiscoveryTech => format!("No tech for {name} to discover."),
+        MissionRefusal::NoDiscoveryTech => format!("No tech for {name} to add research to."),
         MissionRefusal::NoResearch => format!("{name} adds no research."),
         MissionRefusal::NoHurry => format!("{name} adds no production here."),
         MissionRefusal::OneTurnLeft => "The build finishes next turn.".to_string(),

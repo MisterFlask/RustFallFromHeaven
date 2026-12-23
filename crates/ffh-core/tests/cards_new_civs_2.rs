@@ -726,12 +726,15 @@ fn the_scorched_host_descends_beside_the_most_holy_civilization() {
     let site = nc::scorched_site(&w.g, w.p1).unwrap();
     assert!(world::within_range_of_borders(&w.g, w.p1, site, nc::SCORCHED_RANGE), "beside target");
     assert!(world::free_site(&w.g, site, None), "a free site");
-    let ac_before = w.g.get_global_counter();
+    // Sariel raises the counter by himself, then the card adds its 5 points to what it shows.
+    let limit = w.g.global_counter_limit;
+    let with_sariel = w.g.global_counter + d.units[d.t::<UnitType>("UNIT_SARIEL")].modify_global_counter;
+    let points = with_sariel * 100 / limit + nc::SCORCHED_ARRIVAL_COUNTER;
     let np = w.scorched();
 
     assert_eq!(w.g.player_get_leader_type(np), Some(d.t::<LeaderHeadType>("LEADER_SARIEL")));
     assert_eq!(w.g.players[np].alignment, Some(AlignmentType::ALIGNMENT_EVIL));
-    assert!(w.g.get_global_counter() >= ac_before + nc::SCORCHED_ARRIVAL_COUNTER, "+5 Armageddon counter");
+    assert_eq!(w.g.global_counter, (points * limit + 99) / 100, "+5 Armageddon counter, and Sariel's own 5");
     // Size-3 walled capital at site with Palace (Pyre-Throne) and normal food growth (not Fallow).
     assert_eq!(w.g.players[np].cities.len(), 1);
     let cap = w.g.players[np].cities[0];

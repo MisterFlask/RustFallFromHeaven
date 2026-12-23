@@ -427,9 +427,17 @@ fn would_pass(g: &Game, seen_by: &[(PlayerId, Seen)], data: &VoteSelectionSubDat
     yes >= g.vote_required(data.vote, vs)
 }
 
+/// A resolution whose whole effect comes the moment it passes (its units, Fund Dissidents' unrest):
+/// voting it down later takes nothing back.
+fn happens_once(g: &Game, vote: VoteType) -> bool {
+    let info = &g.d.votes[vote];
+    info.free_units > 0 || !info.py_result.is_empty()
+}
+
 /// `Controller::choose_election` (C++ `CvTeamAI::AI_chooseElection`): the head councilor `p`
 /// proposes the resolution that gains it most -- one it wants that is not in force and will pass,
-/// or one in force it wants gone that will fail (and so be repealed); nothing when none does.
+/// or one in force it wants gone that will fail (and so be repealed; not one of [`happens_once`]);
+/// nothing when none does.
 pub fn choose_election(g: &Game, p: PlayerId, sel: &VoteSelectionData) -> Option<usize> {
     let vs = sel.vote_source;
     let ours = seen(g, p);
@@ -445,6 +453,9 @@ pub fn choose_election(g: &Game, p: PlayerId, sel: &VoteSelectionData) -> Option
         }
         let v = value(g, &ours, data, vs);
         let in_force = g.is_vote_passed(data.vote);
+        if in_force && happens_once(g, data.vote) {
+            continue; // nothing to repeal
+        }
         let gain = if in_force { -v } else { v };
         if gain <= 0 || best.is_some_and(|(b, _)| gain <= b) {
             continue;
@@ -464,6 +475,33 @@ pub fn choose_election(g: &Game, p: PlayerId, sel: &VoteSelectionData) -> Option
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A Fund Dissidents that has passed is over: a head councilor it hurts does not put it to the
+    /// vote again to be rid of it (the entity audit, F1582).
+    #[test]
+    fn a_resolution_that_happened_is_not_repealed() {
+        let mut g = crate::testkit::one_landmass_game(37);
+        let d = g.d;
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        g.player_init_city(us, 4, 5, true, true);
+        let theirs = g.player_init_city(them, 14, 5, true, true);
+        g.city_set_population(theirs, 10);
+        let [over, under] = ["DIPLOVOTE_OVERCOUNCIL", "DIPLOVOTE_UNDERCOUNCIL"].map(|v| d.t::<VoteSourceType>(v));
+        for (p, vs) in [(us, over), (them, under)] {
+            let civic = d.vote_sources[vs].civic.expect("the council's civic");
+            g.player_set_civics(p, d.civics[civic].civic_option_type.expect("its option"), Some(civic));
+            assert!(g.player_is_full_member(p, vs));
+        }
+        // (A human's vote is not foreseen: it abstains, so nothing would pass.)
+        g.players[them].human = true;
+        let vote = d.t::<VoteType>("VOTE_FUND_DISSIDENTS");
+        g.vote_outcome[vote] = PlayerVote::PLAYER_VOTE_YES;
+        let data = VoteSelectionSubData { vote, player: None, city: None, other_player: None, text: String::new() };
+        assert!(value(&g, &seen(&g, us), &data, under) < 0, "it hurts us");
+        assert!(!would_pass(&g, &[], &data, under));
+        let sel = VoteSelectionData { id: VoteId(8192), vote_source: under, vote_options: vec![data] };
+        assert_eq!(choose_election(&g, us, &sel), None);
+    }
 
     /// A mana ban is worth what the rules make of it: it hurts an enemy only as a full member of
     /// the council, and costs us our own mana whether it is proposed or already in force.

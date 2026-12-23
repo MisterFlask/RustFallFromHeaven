@@ -968,7 +968,7 @@ impl Game {
     /// C++ `CvUnit::canImmobile` (CvUnit.cpp:14332-14359).
     /// C++ non-const; changes nothing.
     pub fn unit_can_immobile(&self, u: UnitId, spell: SpellType) -> bool {
-        // C++ quirk: the caster's own plot counts here although `castImmobile` skips it.
+        // As `unit_cast_immobile`: not the caster's own plot, nor a unit held already (C++ counted both).
         let range = self.d.spells[spell].range;
         let (x, y) = self.map.xy(self.unit_plot(u));
         for i in -range..=range {
@@ -976,8 +976,11 @@ impl Game {
                 let Some(loop_plot) = self.plot_xy(x, y, i, j) else {
                     continue;
                 };
+                if self.map.xy(loop_plot) == (x, y) {
+                    continue;
+                }
                 for &loop_unit in &self.map.plots[loop_plot].units {
-                    if !self.unit_is_immune_to_spell(loop_unit, u, spell) {
+                    if !self.unit_is_immune_to_spell(loop_unit, u, spell) && self.unit_get_immobile_timer(loop_unit) == 0 {
                         return true;
                     }
                 }
@@ -1329,6 +1332,8 @@ impl Game {
             if !self.units.contains(u) {
                 return;
             }
+            // This game's: the sacrifice is final, however many times the unit is immortal.
+            self.units[u].immortal = 0;
             self.unit_kill(u, true, None);
         }
     }
@@ -1774,10 +1779,10 @@ impl Game {
     }
 
     /// C++ `CvUnit::isAIControl` (CvUnit.cpp:15295-15298).
-    /// This game's: never a unit that cannot attack (the AI's block does nothing with one). Asked
-    /// here, not taken off the count, which goes down with the promotion.
+    /// This game's: never a unit that cannot attack, defensive only or of attack 0 (the AI's block
+    /// does nothing with one). Asked here, not taken off the count, which goes down with the promotion.
     pub fn unit_is_ai_control(&self, u: UnitId) -> bool {
-        self.units[u].ai_control > 0 && !self.unit_is_only_defensive(u)
+        self.units[u].ai_control > 0 && !self.unit_is_only_defensive(u) && self.unit_attack_rating(u) > 0
     }
 
     /// C++ `CvUnit::changeAIControl` (CvUnit.cpp:15300-15306).
@@ -2135,7 +2140,7 @@ impl Game {
         let mutation_chance = d.defines.mutation_chance;
         for promotion in d.promotions.keys() {
             if d.promotions[promotion].mutation && self.soren_rand_num(100, "Mutation") <= mutation_chance {
-                self.unit_set_has_promotion(u, promotion, true);
+                self.unit_give_own_promotion(u, promotion);
             }
         }
     }
@@ -2756,6 +2761,23 @@ mod tests {
         // A prerequisite of the unit is never left out.
         g.teams[team].has_tech[d.t::<TechType>("TECH_ENGINEERING")] = false;
         assert_eq!(g.unit_cast_refusal_fresh(u, ram), Some(SpellRefusal::Tech(d.t::<TechType>("TECH_ENGINEERING"))));
+    }
+
+    /// A holding spell needs a unit it can hold: off the caster's plot, and not held already.
+    #[test]
+    fn a_holding_spell_needs_a_unit_to_hold() {
+        let mut g = test_game();
+        let spores = g.d.t::<SpellType>("SPELL_SPORES");
+        let myconid = add_unit(&mut g, PlayerId(0), "UNIT_MYCONID", 1, 1);
+        add_unit(&mut g, PlayerId(1), "UNIT_WARRIOR", 1, 1);
+        assert!(!g.unit_can_immobile(myconid, spores), "beside him on his own plot");
+        let enemy = add_unit(&mut g, PlayerId(1), "UNIT_WARRIOR", 2, 1);
+        assert!(g.unit_can_immobile(myconid, spores));
+        g.units[enemy].immobile_timer = 1;
+        assert!(!g.unit_can_immobile(myconid, spores), "held already");
+        g.units[enemy].immobile_timer = 0;
+        g.units[enemy].held = 1;
+        assert!(!g.unit_can_immobile(myconid, spores), "held for good");
     }
 
     /// Which refusals are of the moment.

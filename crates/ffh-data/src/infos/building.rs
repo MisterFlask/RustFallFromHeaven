@@ -129,7 +129,8 @@ pub struct BuildingInfo {
     /// How many unrevealed Armageddon cards ahead its owner sees (`doom_sight`: the Orrery 2).
     pub doom_sight: i32,
     /// This game's (`reveals_sites`, docs/CARDS.md: the Second Sky): when built or when its city
-    /// is gained, its owner's team has every plot with a mana node, a unique feature, a lair or a goody hut revealed.
+    /// is gained, its owner's team has every plot with a mana node, a unique feature, a lair that
+    /// spawns units or a goody hut revealed.
     pub reveals_sites: bool,
 
     // ---- the cards (this game's, docs/CARDS.md; not in FFH2) ----

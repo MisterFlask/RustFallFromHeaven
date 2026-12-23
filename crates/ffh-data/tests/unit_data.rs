@@ -605,3 +605,15 @@ fn a_unit_with_a_minimum_level_is_an_upgrade() {
         assert!(d.units.iter().any(|v| v.upgrade_unit_class[class]), "{}: no unit upgrades to it", u.base.type_);
     }
 }
+
+/// The Scorpion Clan's units are given, never trained: a cost would let one be bought out and
+/// disbanded for lack of gold as a trained unit is.
+#[test]
+fn the_scorpion_clans_units_have_no_cost() {
+    let d = data();
+    let clan: Vec<&UnitInfo> = d.units.iter().filter(|u| u.base.type_.ends_with("_SCORPION_CLAN")).collect();
+    assert!(clan.iter().any(|u| u.base.type_ == "UNIT_CHARIOT_SCORPION_CLAN"));
+    for u in clan {
+        assert_eq!(u.production_cost, -1, "{}", u.base.type_);
+    }
+}

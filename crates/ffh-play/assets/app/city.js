@@ -46,7 +46,7 @@ addHelp({
     return [
       h(
         "ul",
-        h("li", "A Colonist founds an outpost (Found outpost); a Settler founds a city or, by its second action, an outpost. The site: where a city can be founded, next to the ocean, on another landmass than your capital's."),
+        h("li", "A Settler founds a city or, by its second action (Found outpost), an outpost. The site: where a city can be founded, next to the ocean, on another landmass than your capital's."),
         h("li", `An outpost: ${q("outpost_max_pop", (v) => `population ${v} at most`, "a capped population")}; works and owns the 8 plots around it; builds nothing; no governor; no maintenance; not counted as a city for maintenance, civics or the city limit; never a capital. Its land is improved by workers from other cities. A player with outposts only is eliminated. Taken, it stays an outpost.`),
         h("li", `Raise to city: ${q("outpost_raise_cost", (v) => `${v} gold`, "gold")} (more on slower speeds). From then on it is a city.`),
         h("li", "Its lane: over water in your range to the nearest of your cities that is not an outpost. While the lane is open the outpost's resources reach you and it trades; the Sea layer draws it."),

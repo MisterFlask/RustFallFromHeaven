@@ -504,3 +504,83 @@ fn an_upgraded_missionary_is_no_missionary() {
         assert_eq!(w.g.units[same].ai_type, missionary);
     }
 }
+
+/// A unit made again (another owner, Resurrection) does not get its type's free pick a second time.
+#[test]
+fn a_unit_made_again_has_no_second_free_pick() {
+    let mut w = world();
+    let d = w.g.d;
+    let team = w.g.players[P0].team;
+    w.g.team_set_has_tech(team, d.t("TECH_CARD_HOMUNCULUS_VATS"), true, Some(P0), false, false);
+    let combat = Some(d.t::<PromotionType>("PROMOTION_COMBAT1"));
+    // One that has not chosen keeps its pick; one that has, has none.
+    for chosen in [false, true] {
+        let old = w.unit("UNIT_HOMUNCULUS", 10, 6);
+        if chosen {
+            w.g.unit_promote(old, Some(d.t("PROMOTION_HOMUNCULUS_CHILL")), None);
+        }
+        let new = w.unit("UNIT_HOMUNCULUS", 10, 6);
+        w.g.unit_convert(new, old);
+        let n = &w.g.units[new];
+        assert_eq!((n.free_promotion_pick, n.promotion_ready), if chosen { (0, false) } else { (1, true) });
+        assert!(!w.g.unit_can_promote(new, combat, None));
+    }
+    // An Adept with its sphere, killed and resurrected.
+    grant_mana(&mut w, "FIRE", 1);
+    grant_mana(&mut w, "AIR", 1);
+    let adept = w.unit("UNIT_ADEPT", 10, 6);
+    pick(&mut w.g, adept, d.t("PROMOTION_PRIMARY_FIRE"));
+    assert_eq!(w.g.units[adept].free_promotion_pick, 0);
+    let ty = w.g.units[adept].unit_type;
+    w.g.unit_set_damage(adept, d.defines.max_hit_points, Some(PlayerId(1)));
+    if w.g.units.contains(adept) {
+        w.g.unit_do_delayed_death(adept);
+    }
+    let caster = w.unit("UNIT_MAGE", 10, 6);
+    assert!(w.g.resurrect_fallen(caster, adept.0 as i32));
+    let back = w.g.players[P0].units.iter().copied().find(|&u| w.g.units[u].unit_type == ty).expect("it is back");
+    assert!(w.g.unit_career(back).primary.is_some());
+    assert_eq!(w.g.units[back].free_promotion_pick, 0);
+    assert!(w.g.unit_training_options(back).is_empty(), "its second sphere waits for level 3");
+}
+
+/// A Wonder's promotion needs both training choices, which a caster without a career never makes.
+#[test]
+fn a_caster_without_a_career_takes_no_wonder_promotion() {
+    let mut w = world();
+    let d = w.g.d;
+    let team = w.g.players[P0].team;
+    for tech in ["TECH_CARD_HOMUNCULUS_VATS", "TECH_CARD_EVOKER", "TECH_CARD_ABJURER"] {
+        w.g.team_set_has_tech(team, d.t(tech), true, Some(P0), false, false);
+    }
+    let homunculus = w.unit("UNIT_HOMUNCULUS", 10, 6);
+    w.g.unit_promote(homunculus, Some(d.t("PROMOTION_HOMUNCULUS_CHILL")), None);
+    let illusionist = w.unit("UNIT_HOST_ILLUSIONIST", 10, 6);
+    for u in [homunculus, illusionist] {
+        assert!(!w.g.unit_uses_training(u));
+        w.g.unit_set_level(u, 4);
+        w.g.unit_set_promotion_ready(u, true);
+        for name in ["PROMOTION_EVOKER", "PROMOTION_ABJURER"] {
+            assert!(!w.g.unit_can_promote(u, Some(d.t(name)), None), "{name}");
+        }
+        assert!(w.g.unit_can_promote(u, Some(d.t("PROMOTION_COMBAT1")), None), "the old menu stays");
+    }
+}
+
+/// The Airship, a land unit of the ships' class, levels through the ships' menu: no career lists it.
+#[test]
+fn an_airship_picks_from_the_ships_menu() {
+    let mut w = world();
+    let d = w.g.d;
+    let airship = w.unit("UNIT_AIRSHIP", 10, 6);
+    assert!(!w.g.unit_uses_training(airship));
+    let xp = w.g.unit_experience_needed(airship);
+    w.g.unit_set_experience(airship, xp, -1);
+    w.g.unit_test_promotion_ready(airship);
+    assert!(w.g.units[airship].promotion_ready);
+    let combat = d.t::<PromotionType>("PROMOTION_COMBAT1");
+    let level = w.g.units[airship].level;
+    w.g.unit_promote(airship, Some(combat), None);
+    assert!(w.g.units[airship].has_promotion[combat]);
+    assert_eq!(w.g.units[airship].level, level + 1);
+}

@@ -28,7 +28,7 @@ const FRAGMENTS: &[(&str, &[&str])] = &[
     // Trade (docs/TRADE.md, section 9).
     // Inspiration (docs/PORTING.md, "Inspiration").
     ("KEYWORD_INSPIRED", &["still needed to reach it", "research done is kept"]),
-    ("KEYWORD_ROUTE", &["two caravans travel the route", "generating gold each turn while alive", "originate 1 route and receive any number", "respawn at the origin city"]),
+    ("KEYWORD_ROUTE", &["two caravans travel the route", "generating commerce each turn while alive", "originate 1 route (more with certain buildings)", "respawn at the origin city"]),
     // Engagement combat (docs/ENGAGEMENTS.md, "The rules"): the unit card's action kinds, attack
     // patterns, splash and large units.
     ("KEYWORD_STRIKE", &["front unit of an enemy lane", "knock the target back"]),

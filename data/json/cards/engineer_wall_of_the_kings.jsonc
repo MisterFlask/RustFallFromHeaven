@@ -49,7 +49,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_WALL_OF_THE_KINGS": "Wall of the Kings",
-    "TXT_KEY_TECH_CARD_WALL_OF_THE_KINGS_HELP": "[ICON_BULLET]Land units of civs at war with you, and barbarians, that enter your borders end their move there.",
+    "TXT_KEY_TECH_CARD_WALL_OF_THE_KINGS_HELP": "[ICON_BULLET]Land units of civs at war with you, and barbarians, that enter your borders end their move there.[NEWLINE][ICON_BULLET]Its city: +3[ICON_CULTURE].",
     "TXT_KEY_TECH_CARD_WALL_OF_THE_KINGS_PEDIA": "The old kings raised watchtowers and ditches along every road into their land. An army that crossed the border had to stop there and be counted.",
     "TXT_KEY_BUILDING_WALL_OF_THE_KINGS": "Wall of the Kings",
     "TXT_KEY_BUILDING_WALL_OF_THE_KINGS_PEDIA": "Watchtowers, ditches and gates along every road into the realm. Invaders cross the border, and there they halt."

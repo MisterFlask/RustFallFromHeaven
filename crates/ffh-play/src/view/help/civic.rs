@@ -211,7 +211,13 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
         let mut first = true;
         for imp in d.improvements.keys().filter(|&i| d.improvements[i].improvement_upgrade.is_some()) {
             let start = format!("{NEWLINE}{}", txt(d, "TXT_KEY_CIVIC_IMPROVEMENT_UPGRADE", &[Arg::N(*improvement_upgrade_rate_modifier)]));
-            list_help(&mut b, &start, &display(d, imp), ", ", first);
+            // (The Town grows into the Enclave, the Kuriotates' alone.)
+            let only = d.improvements[imp].improvement_upgrade.and_then(|up| d.improvements[up].prereq_civilization);
+            let name = match only {
+                Some(c) => format!("{} ({} only)", display(d, imp), display(d, c)),
+                None => display(d, imp).into_owned(),
+            };
+            list_help(&mut b, &start, &name, ", ", first);
             first = false;
         }
     }

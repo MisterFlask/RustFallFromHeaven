@@ -32,15 +32,28 @@ pub fn is_mana(d: &GameData, b: BonusType) -> bool {
     d.bonuses[b].bonus_class_type.map_or(-1, |c| c.i()) == d.defines.bonusclass_mana
 }
 
+/// Is mana `b` outlawed for `p`: a resolution of the Overcouncil bans it and `p` is a full member? It
+/// then counts nothing, however many `p` owns (`Game::player_get_num_available_bonuses`,
+/// `Game::city_num_bonuses`), and reads as one `p` lacks.
+pub fn outlawed(g: &Game, p: PlayerId, b: BonusType) -> bool {
+    g.no_bonus[b] && g.player_is_full_member(p, VoteSourceType(0))
+}
+
 /// One more node of type `bonus` for player `p`, on `production::building_value`'s scale summed
-/// over our cities (see the module doc).
+/// over our cities (see the module doc); nothing while it is [`outlawed`].
 pub fn node_value(g: &Game, p: PlayerId, bonus: BonusType) -> i32 {
+    if outlawed(g, p, bonus) {
+        return 0;
+    }
     let v = copy_value(g, p, bonus, g.player_has_bonus(p, bonus));
     crate::ext::node_value(g, p, bonus, v) // trait-play
 }
 
 /// [`node_value`] before the traits' term, as if we had (`have`) or lacked a node of `bonus`.
 fn copy_value(g: &Game, p: PlayerId, bonus: BonusType, have: bool) -> i32 {
+    if outlawed(g, p, bonus) {
+        return 0;
+    }
     let d = g.d;
     let info = &d.bonuses[bonus];
     let pl = &g.players[p];
@@ -198,6 +211,43 @@ pub fn tech_value(g: &Game, p: PlayerId, t: TechType) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Mana a resolution bans is worth nothing to a full member of the Overcouncil, as a node,
+    /// a waiting deposit's technology, or in a trade, nor to a Summoner; out of favour it is again.
+    #[test]
+    fn outlawed_mana_is_worth_nothing() {
+        let mut g = crate::testkit::one_landmass_game_with(37, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        let d = g.d;
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        g.player_init_city(us, 4, 5, true, true);
+        g.player_init_city(them, 14, 5, true, true);
+        let vs = VoteSourceType(0);
+        let civic = d.vote_sources[vs].civic.expect("the council's civic");
+        g.player_set_civics(us, d.civics[civic].civic_option_type.expect("its option"), Some(civic));
+        assert!(g.player_is_full_member(us, vs));
+        let death = d.t::<BonusType>("BONUS_MANA_DEATH");
+        let tech = d.bonuses[death].tech_free.expect("its technology");
+        // Two deposits that wait for it: the second is priced as a further node.
+        for y in [4, 5] {
+            let q = g.map.plot_xy(5, y).unwrap();
+            assert_eq!(g.map.plots[q].owner, Some(us));
+            g.plot_set_bonus_type(q, Some(death));
+        }
+        let u = g.player_init_unit(us, d.t::<UnitType>("UNIT_WARRIOR"), 4, 5, None, None);
+        g.unit_change_bonus_affinity(u, death, 100);
+        g.player_set_has_trait(us, d.t::<TraitType>("TRAIT_SUMMONER"), true);
+        assert_eq!(waiting_deposits(&g, us).len(), 2);
+        // (In a deal Law, which no leader dislikes.)
+        let law = d.t::<BonusType>("BONUS_MANA_LAW");
+        let worth = |g: &Game| [node_value(g, us, death), copy_value(g, us, death, true), tech_value(g, us, tech), crate::trade::bonus_trade_val(g, us, law, them, 1)];
+        let open = worth(&g);
+        assert!(open.iter().all(|&v| v > 0), "{open:?}");
+        g.no_bonus[death] = true;
+        g.no_bonus[law] = true;
+        assert_eq!(worth(&g), [0; 4]);
+        g.player_set_loyal_member(us, vs, false);
+        assert!(worth(&g).iter().all(|&v| v > 0), "no member: the ban does not bind us");
+    }
 
     #[test]
     fn typed_mana() {

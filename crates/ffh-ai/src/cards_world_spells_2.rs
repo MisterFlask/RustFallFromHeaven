@@ -163,7 +163,8 @@ pub fn junil_target(g: &Game, v: &View, caster: UnitId) -> Option<PlayerId> {
     if let Some((_, o)) = losing {
         return Some(o);
     }
-    // A flank to hold while we fight or prepare a war.
+    // A flank to hold while we fight or prepare a war (not our master or our vassal: no war is
+    // possible between them, docs/VASSALS.md, section 2).
     let busy = civ_war(v) || g.team_ids().any(|t| matches!(g.teams[team].ai_war_plan[t], Some(WarPlanType::WARPLAN_PREPARING_LIMITED) | Some(WarPlanType::WARPLAN_PREPARING_TOTAL)));
     if !busy {
         return None;
@@ -173,7 +174,7 @@ pub fn junil_target(g: &Game, v: &View, caster: UnitId) -> Option<PlayerId> {
         .copied()
         .filter(|&o| {
             let ot = g.players[o].team;
-            !g.at_war(team, ot) && g.teams[team].ai_war_plan[ot].is_none() && crate::diplomacy::reach_distance(g, team, ot).is_some()
+            !g.at_war(team, ot) && !g.teams[team].vassal[ot] && !g.teams[ot].vassal[team] && g.teams[team].ai_war_plan[ot].is_none() && crate::diplomacy::reach_distance(g, team, ot).is_some()
         })
         .map(|o| (g.team_get_power(g.players[o].team, true) as i64, o))
         .filter(|&(power, _)| power * 5 >= ours * 4)
@@ -536,6 +537,31 @@ mod tests {
         play(&mut g);
         assert!(!g.at_war(t0, t1), "the war ends");
         assert!(g.team_has_truce(t0, t1));
+    }
+
+    /// The truce that holds a flank is not spent on our master or our vassal.
+    #[test]
+    fn judgment_of_junil_names_no_master_and_no_vassal() {
+        let mut g = crate::testkit::one_landmass_game_of(57, 3);
+        let third = PlayerId(2);
+        learn(&mut g, US, "TECH_CARD_JUDGMENT_OF_JUNIL");
+        g.player_found(US, 4, 5);
+        let caster = unit(&mut g, US, "UNIT_WARRIOR", 4, 5);
+        g.player_found(THEM, 15, 5);
+        g.player_found(third, 9, 5);
+        war(&mut g);
+        let (ours, other) = (g.players[US].team, g.players[third].team);
+        g.team_meet(ours, other, false);
+        g.players[US].power = 100;
+        g.players[THEM].power = 1;
+        g.players[third].power = 1000;
+        let v = View::new(&g, US);
+        assert_eq!(junil_target(&g, &v, caster), Some(third), "the strong neighbour");
+        g.teams[ours].vassal[other] = true;
+        assert_eq!(junil_target(&g, &v, caster), None, "our master");
+        g.teams[ours].vassal[other] = false;
+        g.teams[other].vassal[ours] = true;
+        assert_eq!(junil_target(&g, &v, caster), None, "our vassal");
     }
 
     #[test]

@@ -209,7 +209,7 @@ which resources make good fuel (guardrail 14):
 
 | Source | Fuels it touches |
 |---|---|
-| Hell terrain (plot counter above 9; reverts below 10) | Cow → Nightmare, Marble → Sheut Stone, Silk → Razorweed, Sugar → Gulagarm. Wheat is removed (a Snake Pillar). On cooling a Nightmare becomes Horse or Cow at random, a Snake Pillar a random grain |
+| Hell terrain (plot counter above 9; reverts below 10) | Cow → Nightmare, Marble → Sheut Stone, Silk → Razorweed, Sugar → Gulagarm. Wheat is removed (a Snake Pillar), except under a city. On cooling a Nightmare becomes Horse or Cow at random, a Snake Pillar a random grain |
 | Buildings that grant a copy (`free_bonus`) | Gold (the Khazad palace, the Dragon's Horde), Gems (the Dragon's Horde), Silk (a Spider Pen, which a captured Giant Spider builds, one a city) |
 | Mine discoveries | Gold, Gems, Mithril, Gunpowder |
 | Lairs | Gold, Gems, Fish |

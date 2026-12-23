@@ -385,6 +385,12 @@ fn find_clear_plot(g: &mut Game, unit: Option<UnitId>, plot: PlotIdx) -> Option<
 // postCombat* (pCaster = the unit whose type names the callback, pOpponent = the other one)
 // ---------------------------------------------------------------------------------------------
 
+/// `u` is a passing copy (the Hall of Mirrors, the Black Mirror) or a temporary unit, not the hero
+/// or monster itself: its fall is no feat and costs its owner nothing.
+fn is_copy(g: &Game, u: UnitId) -> bool {
+    g.units[u].duration > 0 || g.units[u].has_promotion[g.d.t::<PromotionType>("PROMOTION_ILLUSION")]
+}
+
 /// `postCombatConsumePaladin(pCaster, pOpponent)`.
 fn post_combat_consume_paladin(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &PyCall) {
     if g.unit_get_unit_class_type(opponent) == g.d.t::<UnitClassType>("UNITCLASS_PALADIN") {
@@ -467,6 +473,8 @@ fn post_combat_mimic(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &PyC
         d.t::<PromotionType>("PROMOTION_IRON_WEAPONS"),
         d.t::<PromotionType>("PROMOTION_MITHRIL_WEAPONS"),
         d.t::<PromotionType>("PROMOTION_GREAT_COMMANDER"),
+        // (The mark of a unit a Font of Rebirth has saved.)
+        d.t::<PromotionType>("PROMOTION_REBORN"),
     ];
     let mut list_proms = Vec::new();
     let mut count = 0;
@@ -494,19 +502,28 @@ fn post_combat_mimic(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &PyC
 }
 
 /// `postCombatAcheron(pCaster, pOpponent)`.
-fn post_combat_acheron(g: &mut Game, _caster: UnitId, opponent: UnitId, _call: &PyCall) {
+fn post_combat_acheron(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &PyCall) {
+    if is_copy(g, caster) {
+        return;
+    }
     let p = g.units[opponent].owner;
     trophy_if_human(g, p, "TROPHY_DEFEATED_ACHERON");
 }
 
 /// `postCombatArs(pCaster, pOpponent)`.
-fn post_combat_ars(g: &mut Game, _caster: UnitId, opponent: UnitId, _call: &PyCall) {
+fn post_combat_ars(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &PyCall) {
+    if is_copy(g, caster) {
+        return;
+    }
     let p = g.units[opponent].owner;
     trophy_if_human(g, p, "TROPHY_DEFEATED_ARS");
 }
 
 /// `postCombatAuricAscendedLost(pCaster, pOpponent)`.
 fn post_combat_auric_ascended_lost(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &PyCall) {
+    if is_copy(g, caster) {
+        return;
+    }
     let p = g.units[caster].owner;
     remove_traits(g, p, None);
     if g.units[opponent].has_promotion[g.d.t::<PromotionType>("PROMOTION_GODSLAYER")] {
@@ -517,6 +534,9 @@ fn post_combat_auric_ascended_lost(g: &mut Game, caster: UnitId, opponent: UnitI
 
 /// `postCombatAuricAscendedWon(pCaster, pOpponent)`.
 fn post_combat_auric_ascended_won(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &PyCall) {
+    if is_copy(g, caster) {
+        return;
+    }
     if g.units[opponent].has_promotion[g.d.t::<PromotionType>("PROMOTION_GODSLAYER")] {
         let p = g.units[caster].owner;
         remove_traits(g, p, None);
@@ -528,6 +548,9 @@ fn post_combat_auric_ascended_won(g: &mut Game, caster: UnitId, opponent: UnitId
 
 /// `postCombatBasium(pCaster, pOpponent)`.
 fn post_combat_basium(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &PyCall) {
+    if is_copy(g, caster) {
+        return;
+    }
     if !g.unit_is_immortal(caster) {
         let p = g.units[caster].owner;
         remove_traits(g, p, None);
@@ -538,6 +561,9 @@ fn post_combat_basium(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &Py
 
 /// `postCombatBrigitHeld(pCaster, pOpponent)`.
 fn post_combat_brigit_held(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &PyCall) {
+    if is_copy(g, caster) {
+        return;
+    }
     let pl = g.unit_plot(caster);
     if g.map.plots[pl].improvement_type == Some(g.d.t::<ImprovementType>("IMPROVEMENT_RING_OF_CARCER")) {
         g.plot_set_improvement_type(pl, None);
@@ -547,13 +573,19 @@ fn post_combat_brigit_held(g: &mut Game, caster: UnitId, opponent: UnitId, _call
 }
 
 /// `postCombatBuboes(pCaster, pOpponent)`.
-fn post_combat_buboes(g: &mut Game, _caster: UnitId, opponent: UnitId, _call: &PyCall) {
+fn post_combat_buboes(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &PyCall) {
+    if is_copy(g, caster) {
+        return;
+    }
     let p = g.units[opponent].owner;
     trophy_if_human(g, p, "TROPHY_DEFEATED_BUBOES");
 }
 
 /// `postCombatHyborem(pCaster, pOpponent)`.
 fn post_combat_hyborem(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &PyCall) {
+    if is_copy(g, caster) {
+        return;
+    }
     if !g.unit_is_immortal(caster) {
         let p = g.units[caster].owner;
         let fallow = g.d.t::<TraitType>("TRAIT_FALLOW");
@@ -564,19 +596,28 @@ fn post_combat_hyborem(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &P
 }
 
 /// `postCombatLeviathan(pCaster, pOpponent)`.
-fn post_combat_leviathan(g: &mut Game, _caster: UnitId, opponent: UnitId, _call: &PyCall) {
+fn post_combat_leviathan(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &PyCall) {
+    if is_copy(g, caster) {
+        return;
+    }
     let p = g.units[opponent].owner;
     trophy_if_human(g, p, "TROPHY_DEFEATED_LEVIATHAN");
 }
 
 /// `postCombatOrthus(pCaster, pOpponent)`.
-fn post_combat_orthus(g: &mut Game, _caster: UnitId, opponent: UnitId, _call: &PyCall) {
+fn post_combat_orthus(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &PyCall) {
+    if is_copy(g, caster) {
+        return;
+    }
     let p = g.units[opponent].owner;
     trophy_if_human(g, p, "TROPHY_DEFEATED_ORTHUS");
 }
 
 /// `postCombatStephanos(pCaster, pOpponent)`.
-fn post_combat_stephanos(g: &mut Game, _caster: UnitId, opponent: UnitId, _call: &PyCall) {
+fn post_combat_stephanos(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &PyCall) {
+    if is_copy(g, caster) {
+        return;
+    }
     let p = g.units[opponent].owner;
     trophy_if_human(g, p, "TROPHY_DEFEATED_STEPHANOS");
 }
@@ -591,7 +632,10 @@ fn post_combat_treant(g: &mut Game, caster: UnitId, _opponent: UnitId, _call: &P
 }
 
 /// `postCombatYersinia(pCaster, pOpponent)`.
-fn post_combat_yersinia(g: &mut Game, _caster: UnitId, opponent: UnitId, _call: &PyCall) {
+fn post_combat_yersinia(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &PyCall) {
+    if is_copy(g, caster) {
+        return;
+    }
     let p = g.units[opponent].owner;
     trophy_if_human(g, p, "TROPHY_DEFEATED_YERSINIA");
 }
@@ -617,6 +661,9 @@ fn post_combat_reduce_population(g: &mut Game, _caster: UnitId, opponent: UnitId
 
 /// `postCombatLostSailorsDirge(pCaster, pOpponent)`.
 fn post_combat_lost_sailors_dirge(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &PyCall) {
+    if is_copy(g, caster) {
+        return;
+    }
     let p = g.units[opponent].owner;
     let trigger = g.d.t::<EventTriggerType>("EVENTTRIGGER_SAILORS_DIRGE_DEFEATED");
     let (x, y) = xy(g, caster);
@@ -718,6 +765,8 @@ fn spell_add_to_flesh_golem(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let channeling2 = d.t::<PromotionType>("PROMOTION_CHANNELING2");
     let channeling3 = d.t::<PromotionType>("PROMOTION_CHANNELING3");
     let divine = d.t::<PromotionType>("PROMOTION_DIVINE");
+    // The mark of a unit a Font of Rebirth has saved: not the golem.
+    let reborn = d.t::<PromotionType>("PROMOTION_REBORN");
     let flesh_golem_class = d.t::<UnitClassType>("UNITCLASS_FLESH_GOLEM");
     let mut golem = None;
     for &u in &g.map.plots[pl].units {
@@ -742,6 +791,7 @@ fn spell_add_to_flesh_golem(g: &mut Game, caster: UnitId, _call: &PyCall) {
                 && prom != channeling2
                 && prom != channeling3
                 && prom != divine
+                && prom != reborn
                 && !info.race
                 && info.bonus_prereq.is_none()
                 && info.promotion_prereq_and != Some(channeling2)
@@ -921,13 +971,11 @@ fn spell_call_blizzard(g: &mut Game, caster: UnitId, _call: &PyCall) {
     }
     let pl = g.unit_plot(caster);
     g.plot_set_feature_type(pl, Some(blizzard));
-    if g.map.plots[pl].terrain_type == Some(d.t::<TerrainType>("TERRAIN_GRASS")) {
-        g.plot_set_terrain_type(pl, tundra, true);
-    }
-    if g.map.plots[pl].terrain_type == Some(d.t::<TerrainType>("TERRAIN_PLAINS")) {
-        g.plot_set_terrain_type(pl, tundra, true);
-    }
-    if g.map.plots[pl].terrain_type == Some(d.t::<TerrainType>("TERRAIN_DESERT")) {
+    let cooled = ["TERRAIN_GRASS", "TERRAIN_PLAINS", "TERRAIN_DESERT"].map(|t| Some(d.t::<TerrainType>(t)));
+    if cooled.contains(&g.map.plots[pl].terrain_type) {
+        // For good: a temporary terrain (Thaw, The Deepening) does not turn it back.
+        g.map.plots[pl].real_terrain_type = None;
+        g.map.plots[pl].temp_terrain_timer = 0;
         g.plot_set_terrain_type(pl, tundra, true);
     }
 }
@@ -1136,6 +1184,8 @@ fn spell_convert_city_rantine(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let stronghold = g.city_is_stronghold(c);
     g.player_acquire_city(p, c, false, false, true);
     if stronghold && g.units.contains(caster) {
+        // For good, also when he is immortal.
+        g.units[caster].immortal = 0;
         g.unit_kill(caster, true, None);
     }
 }
@@ -1547,6 +1597,19 @@ fn req_domination(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet
     Some(SpellUnmet::Missing(Sought::Resistible(1, resist_max)))
 }
 
+/// `new_unit`, converted from `old` onto the caster's plot, where it cannot stand (a sea animal on
+/// land): it goes to the nearest plot of its domain, once `old` has left the one it was on. (The jump
+/// kills a unit no plot takes.)
+fn converted_to_its_domain(g: &mut Game, new_unit: UnitId, old: UnitId) {
+    if !g.units.contains(new_unit) || g.plot_is_valid_domain_for_location(g.unit_plot(new_unit), new_unit) {
+        return;
+    }
+    if g.units.contains(old) {
+        g.unit_do_delayed_death(old);
+    }
+    g.unit_jump_to_nearest_valid_plot(new_unit);
+}
+
 /// `spellDomination(caster)`.
 fn spell_domination(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let d = g.d;
@@ -1581,6 +1644,7 @@ fn spell_domination(g: &mut Game, caster: UnitId, _call: &PyCall) {
         let new_unit = init_unit(g, p, unit_type, px, py);
         g.unit_convert(new_unit, best);
         g.unit_change_immobile_timer(new_unit, 1);
+        converted_to_its_domain(g, new_unit, best);
     } else {
         g.unit_set_has_promotion(caster, d.t::<PromotionType>("PROMOTION_MIND3"), false);
     }
@@ -1617,9 +1681,13 @@ fn spell_earthquake(g: &mut Game, caster: UnitId, _call: &PyCall) {
             }
         }
         if let Some(c) = g.map.plots[pl].plot_city {
+            // A stronghold's Wonder building always survives, and could not be built again.
+            let wonder = g.cities[c].wonder.and_then(|w| crate::deck::wonder_building(d, w));
+            // Nor does the mark of an Infernal city fall, as in a city fire: nothing restores it.
+            let demon = d.t::<BuildingType>("BUILDING_DEMONIC_CITIZENS");
             for b in d.buildings.keys() {
                 let rnd = g.soren_rand_num(100, "Bob");
-                if d.buildings[b].conquest_probability != 100 && rnd <= 25 {
+                if d.buildings[b].conquest_probability != 100 && wonder != Some(b) && b != demon && rnd <= 25 {
                     g.city_set_num_real_building(c, b, 0);
                 }
             }
@@ -1778,7 +1846,12 @@ fn spell_feed(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let pl = g.unit_plot(caster);
     let mut victim: Option<UnitId> = None;
     for &u in &g.map.plots[pl].units {
-        if g.units[u].owner == p && g.units[u].unit_type == bloodpet && victim.is_none_or(|v| g.units[v].level > g.units[u].level) {
+        // (Not one fed on already, there until its delayed death.)
+        if g.units[u].owner == p
+            && g.units[u].unit_type == bloodpet
+            && !g.units[u].death_delay
+            && victim.is_none_or(|v| g.units[v].level > g.units[u].level)
+        {
             victim = Some(u);
         }
     }
@@ -2062,6 +2135,10 @@ fn req_hellfire(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> 
         return Some(SpellUnmet::ImprovementHere(existing));
     }
     let hellfire = d.t::<ImprovementType>("IMPROVEMENT_HELLFIRE");
+    // An Oasis, mana or a Crater takes none: the cast was spent for nothing.
+    if !g.plot_can_have_improvement(pl, hellfire, None, false) {
+        return Some(SpellUnmet::CannotHaveImprovement(hellfire));
+    }
     let (x, y) = (g.map.plots[pl].x, g.map.plots[pl].y);
     for (_, _, p2) in square(g, x, y, 2) {
         if p2.is_some_and(|p2| g.map.plots[p2].improvement_type == Some(hellfire)) {
@@ -2451,6 +2528,7 @@ fn spell_mezmerize_animal(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let spell = g.d.t::<SpellType>("SPELL_MEZMERIZE_ANIMAL");
     let p = g.units[caster].owner;
     let (x, y) = xy(g, caster);
+    let mut converted = Vec::new();
     for (_, _, pl) in square(g, x, y, 1) {
         let Some(pl) = pl else { continue };
         for i in 0..num_units(g, pl) {
@@ -2465,8 +2543,12 @@ fn spell_mezmerize_animal(g: &mut Game, caster: UnitId, _call: &PyCall) {
                 let (cx, cy) = xy(g, caster);
                 let new_unit = init_unit(g, p, unit_type, cx, cy);
                 g.unit_convert(new_unit, u);
+                converted.push((new_unit, u));
             }
         }
+    }
+    for (new_unit, old) in converted {
+        converted_to_its_domain(g, new_unit, old);
     }
 }
 
@@ -2694,6 +2776,181 @@ mod tests {
     /// The callback `name(pCaster)`.
     fn call(name: &str) -> PyCall {
         PyCall::parse(&format!("{name}(pCaster)")).expect("a call")
+    }
+
+    /// A sea animal taken by a caster on the shore is his on the water, not on his land tile.
+    #[test]
+    fn a_sea_animal_taken_from_the_shore_stays_at_sea() {
+        for mesmerized in [true, false] {
+            let (mut g, _) = started_game();
+            let d = g.d;
+            let (us, barbarian) = (PlayerId(0), g.barbarian_player());
+            // (Domination passes over units an AI's caster rarely takes.)
+            g.players[us].human = true;
+            // (Whatever civilization he drew: the Clan is at peace with them.)
+            let (ours, theirs) = (g.players[us].team, g.players[barbarian].team);
+            g.teams[ours].at_war[theirs] = true;
+            g.teams[theirs].at_war[ours] = true;
+            let (shore, sea) = g
+                .map
+                .plot_ids()
+                .find_map(|p| {
+                    if g.plot_is_water(p) || g.plot_is_peak(p) || g.map.plots[p].owner.is_some() {
+                        return None;
+                    }
+                    let (x, y) = g.map.xy(p);
+                    let around: Vec<PlotIdx> = square(&g, x, y, 1).into_iter().filter_map(|(_, _, q)| q).collect();
+                    if around.iter().any(|&q| !g.map.plots[q].units.is_empty()) {
+                        return None;
+                    }
+                    around.into_iter().find(|&q| g.plot_is_water(q) && !g.plot_is_sea_ice(q)).map(|q| (p, q))
+                })
+                .expect("a shore");
+            let ((x, y), (sx, sy)) = (g.map.xy(shore), g.map.xy(sea));
+            let caster = init_unit(&mut g, us, d.t::<UnitType>(if mesmerized { "UNIT_SATYR" } else { "UNIT_ARCHMAGE" }), x, y);
+            let serpent = d.t::<UnitType>("UNIT_SEA_SERPENT");
+            init_unit(&mut g, barbarian, serpent, sx, sy);
+            // (It can resist.)
+            let mut taken = None;
+            for _ in 0..200 {
+                if mesmerized {
+                    spell_mezmerize_animal(&mut g, caster, &call("spellMezmerizeAnimal"));
+                } else {
+                    spell_domination(&mut g, caster, &call("spellDomination"));
+                }
+                taken = g.players[us].units.iter().copied().find(|&u| g.units[u].unit_type == serpent);
+                if taken.is_some() {
+                    break;
+                }
+            }
+            let taken = taken.expect("200 casts and no serpent");
+            assert!(g.plot_is_water(g.unit_plot(taken)), "mesmerized: {mesmerized}");
+        }
+    }
+
+    /// A Font of Rebirth's mark is the saved unit's own: neither a Mimic nor a Flesh Golem takes it.
+    #[test]
+    fn reborn_is_not_copied() {
+        let (mut g, at) = started_game();
+        let d = g.d;
+        let us = PlayerId(0);
+        let (x, y) = g.map.xy(at);
+        let reborn = d.t::<PromotionType>("PROMOTION_REBORN");
+        let saved = init_unit(&mut g, us, d.t::<UnitType>("UNIT_WARRIOR"), x, y);
+        g.unit_set_has_promotion(saved, reborn, true);
+        let golem = init_unit(&mut g, us, d.t::<UnitType>("UNIT_FLESH_GOLEM"), x, y);
+        spell_add_to_flesh_golem(&mut g, saved, &call("spellAddToFleshGolem"));
+        assert!(!g.units[golem].has_promotion[reborn], "Flesh Golem");
+        // One promotion a battle: more battles than there are to gain.
+        let mimic = init_unit(&mut g, PlayerId(1), d.t::<UnitType>("UNIT_MIMIC"), x, y);
+        for _ in 0..d.promotions.len() {
+            post_combat_mimic(&mut g, mimic, saved, &call("postCombatMimic"));
+        }
+        assert!(!g.units[mimic].has_promotion[reborn], "Mimic");
+    }
+
+    /// Call Blizzard's tundra stays when a temporary terrain on the tile would have run out.
+    #[test]
+    fn call_blizzard_s_tundra_is_for_good() {
+        let (mut g, at) = started_game();
+        let d = g.d;
+        let (x, y) = g.map.xy(at);
+        let beside = square(&g, x, y, 1).into_iter().filter_map(|(_, _, q)| q).find(|&q| q != at).expect("a neighbour");
+        g.plot_set_terrain_type(at, d.t::<TerrainType>("TERRAIN_DESERT"), false);
+        g.plot_set_temp_terrain_type(at, d.t::<TerrainType>("TERRAIN_PLAINS"), 5);
+        assert!(g.map.plots[at].real_terrain_type.is_some() && g.map.plots[at].temp_terrain_timer > 0);
+        g.plot_set_feature_type(beside, Some(d.t::<FeatureType>("FEATURE_BLIZZARD")));
+        let priest = init_unit(&mut g, PlayerId(0), d.t::<UnitType>("UNIT_PRIEST_OF_WINTER"), x, y);
+        spell_call_blizzard(&mut g, priest, &call("spellCallBlizzard"));
+        assert_eq!(g.map.plots[at].terrain_type, Some(d.t::<TerrainType>("TERRAIN_TUNDRA")));
+        assert_eq!((g.map.plots[at].real_terrain_type, g.map.plots[at].temp_terrain_timer), (None, 0));
+    }
+
+    /// Neither an Earthquake nor a city fire takes a stronghold's Wonder building, which nobody
+    /// could build again; other buildings fall.
+    #[test]
+    fn a_wonder_building_survives_earthquake_and_fire() {
+        for quake in [true, false] {
+            let (mut g, at) = started_game();
+            let d = g.d;
+            let us = PlayerId(0);
+            let (x, y) = g.map.xy(at);
+            let city = g.player_init_city(us, x, y, true, true);
+            let card = d.t::<TechType>("TECH_CARD_LIVING_WALLS");
+            let (wonder, walls) = (d.t::<BuildingType>("BUILDING_LIVING_WALLS"), d.t::<BuildingType>("BUILDING_WALLS"));
+            assert_eq!(crate::deck::wonder_building(d, card), Some(wonder));
+            g.cities[city].wonder = Some(card);
+            for b in [wonder, walls] {
+                g.city_set_num_real_building(city, b, 1);
+            }
+            let caster = init_unit(&mut g, us, d.t::<UnitType>("UNIT_WARRIOR"), x, y);
+            for _ in 0..100 {
+                if quake {
+                    spell_earthquake(&mut g, caster, &call("spellEarthquake"));
+                } else {
+                    g.cf_do_city_fire(city);
+                }
+            }
+            assert_eq!(g.cities[city].num_real_building[walls], 0, "quake: {quake}");
+            assert_eq!(g.cities[city].num_real_building[wonder], 1, "quake: {quake}");
+        }
+    }
+
+    /// An Earthquake leaves the Demonic Citizens that mark an Infernal city: nothing restores them
+    /// (the entity audit, F1456).
+    #[test]
+    fn an_earthquake_spares_the_demonic_citizens() {
+        let (mut g, at) = started_game();
+        let d = g.d;
+        let us = PlayerId(0);
+        let (x, y) = g.map.xy(at);
+        let city = g.player_init_city(us, x, y, true, true);
+        let (demons, walls) = (d.t::<BuildingType>("BUILDING_DEMONIC_CITIZENS"), d.t::<BuildingType>("BUILDING_WALLS"));
+        for b in [demons, walls] {
+            g.city_set_num_real_building(city, b, 1);
+        }
+        let caster = init_unit(&mut g, us, d.t::<UnitType>("UNIT_WARRIOR"), x, y);
+        for _ in 0..100 {
+            spell_earthquake(&mut g, caster, &call("spellEarthquake"));
+        }
+        assert_eq!(g.cities[city].num_real_building[walls], 0);
+        assert_eq!(g.cities[city].num_real_building[demons], 1);
+    }
+
+    /// Hellfire needs a tile that can hold one: not an Oasis.
+    #[test]
+    fn hellfire_needs_a_place_for_it() {
+        let (mut g, at) = started_game();
+        let d = g.d;
+        g.setup.players[0].civ = Some(d.t::<CivilizationType>("CIVILIZATION_INFERNAL"));
+        g.plot_set_bonus_type(at, None);
+        g.plot_set_improvement_type(at, None);
+        g.plot_set_feature_type(at, None);
+        g.plot_set_terrain_type(at, d.t::<TerrainType>("TERRAIN_DESERT"), false);
+        let (x, y) = g.map.xy(at);
+        let priest = init_unit(&mut g, PlayerId(0), d.t::<UnitType>("UNIT_WARRIOR"), x, y);
+        assert_eq!(req_hellfire(&g, priest, &call("reqHellfire")), None);
+        g.plot_set_feature_type(at, Some(d.t::<FeatureType>("FEATURE_OASIS")));
+        let hellfire = d.t::<ImprovementType>("IMPROVEMENT_HELLFIRE");
+        assert_eq!(req_hellfire(&g, priest, &call("reqHellfire")), Some(SpellUnmet::CannotHaveImprovement(hellfire)));
+    }
+
+    /// A second Feed before the first one's Bloodpet is gone takes the other Bloodpet.
+    #[test]
+    fn two_feeds_take_two_bloodpets() {
+        let (mut g, at) = started_game();
+        let d = g.d;
+        let us = PlayerId(0);
+        let (x, y) = g.map.xy(at);
+        let (vampire, bloodpet) = (d.t::<UnitType>("UNIT_VAMPIRE"), d.t::<UnitType>("UNIT_BLOODPET"));
+        let pets = [init_unit(&mut g, us, bloodpet, x, y), init_unit(&mut g, us, bloodpet, x, y)];
+        for _ in 0..2 {
+            let v = init_unit(&mut g, us, vampire, x, y);
+            g.unit_set_damage(v, 40, None);
+            spell_feed(&mut g, v, &call("spellFeed"));
+            assert_eq!(g.units[v].damage, 20);
+        }
+        assert!(pets.iter().all(|&p| !g.units.contains(p) || g.units[p].death_delay));
     }
 
     /// A Goblin that beats two wolves is one Wolf Rider: the converted Goblin, still there until

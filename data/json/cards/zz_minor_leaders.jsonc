@@ -17875,6 +17875,9 @@
       "somnium_aggressiveness": 100,
       "favorite_tech": "TECH_MALEVOLENT_DESIGNS",
       "favorite_wonder": "BUILDING_INFERNAL_GRIMOIRE",
+      "religion_weight_modifiers": {
+        "RELIGION_THE_ORDER": -100
+      },
       "max_war_rand": 70,
       "female": false,
       "alignment": "ALIGNMENT_NEUTRAL",

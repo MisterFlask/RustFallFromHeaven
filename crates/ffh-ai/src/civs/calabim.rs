@@ -1,11 +1,6 @@
 //! Calabim: their vampires fight and feed (the owner's rule: civilizations use their unique
 //! mechanics, CLAUDE.md "AI changes").
 //!
-//! - **Vampires** (`UNIT_VAMPIRE`, the Calabim Champion, and the Vampire Lord): the rules put
-//!   every Vampire on `UNITAI_FEASTING` when it is created (`ev_unit_created`, also on a Moroi's
-//!   upgrade), a unit AI type this AI has no logic for: such units were left out of stacks, siege
-//!   forces and the attacker count. [`Calabim::turn`] puts them back on `UNITAI_ATTACK` (AI
-//!   bookkeeping, as production does for garrisons).
 //! - **Feast** (a unit with the Vampire promotion in our city of size 3+): the city loses a
 //!   citizen and gets 3 turns of hurry anger, the unit gains experience equal to its size before the
 //!   Feast less 3 (the citizen is gone when the rules count). FfH's
@@ -60,12 +55,6 @@ impl CivPlay for Calabim {
     }
 
     fn turn(&self, _ai: &Ai, g: &mut Game, v: &mut View) {
-        let feasting = UnitAIType::UNITAI_FEASTING;
-        for u in g.players[v.p].units.clone() {
-            if g.units[u].ai_type == Some(feasting) {
-                g.unit_ai_set_unit_ai_type(u, UnitAIType::UNITAI_ATTACK);
-            }
-        }
         tithe(g, v.p);
     }
 

@@ -52,8 +52,11 @@ pub fn gold_per_turn_trade_val(g: &Game, p: PlayerId, gpt: i32) -> i32 {
 /// deal. `change` is +1 when `p` gains the bonus, -1 when it loses it (passed to the ported
 /// `player_ai_bonus_val`). Scaled by the smaller of the two empires (small empires value a resource
 /// less), by the resource's data `ai_trade_modifier`, halved if `other` is our non-capitulated
-/// vassal, and spread over a treaty's length.
+/// vassal, and spread over a treaty's length. Mana outlawed for `p` is no gain (`mana::outlawed`).
 pub fn bonus_trade_val(g: &Game, p: PlayerId, bonus: BonusType, other: PlayerId, change: i32) -> i32 {
+    if change > 0 && crate::mana::outlawed(g, p, bonus) {
+        return 0;
+    }
     let mut v = crate::ext::bonus_trade_value(g, p, bonus, change, g.player_ai_bonus_val(p, bonus, change)); // trait-play
     let cities = g.players[p].num_cities().min(g.players[other].num_cities());
     v = v * ((cities + 3) * 30) / 100;

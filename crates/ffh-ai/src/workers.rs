@@ -373,7 +373,8 @@ fn build_value(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build: BuildType,
         return chop;
     }
     if let Some(imp) = info.improvement {
-        if pl.improvement_type == Some(imp) {
+        // (A Trading Post is never replaced: its claim on the land around ends with it.)
+        if pl.improvement_type.is_some_and(|now| now == imp || d.improvements[now].claim_range > 0) {
             return 0;
         }
         // The great-person cards' improvements (docs/CARDS.md); a card's battle improvement (the
@@ -1028,6 +1029,21 @@ mod tests {
         let fallow = PlotYields::new(&g, P0, q, build_farm, [0; YieldType::NUM]).with(&g, farm);
         assert_eq!(fallow[food], 0, "no food for a Fallow owner");
         assert_eq!(&fallow[1..], &with[1..], "the other yields unchanged");
+    }
+
+    /// No worker builds over a Trading Post, whatever resource lies under it: the claim would end.
+    #[test]
+    fn a_trading_post_is_never_built_over() {
+        let (mut g, _) = game();
+        let d = g.d;
+        let q = g.map.plot_xy(6, 5).unwrap();
+        g.plot_set_bonus_type(q, Some(d.t::<BonusType>("BONUS_CORN")));
+        let farm = d.t::<BuildType>("BUILD_FARM");
+        let worth = |g: &Game| build_worth(g, &View::new(g, P0), P0, q, farm);
+        assert!(worth(&g) >= 60, "enough to replace another improvement");
+        g.plot_set_improvement_type(q, Some(d.t::<ImprovementType>("IMPROVEMENT_TRADING_POST")));
+        assert_eq!(g.map.plots[q].owner, Some(P0));
+        assert_eq!(worth(&g), 0);
     }
 
     /// A forest's health keeps it from the axe in a city at its health cap, unless the city's

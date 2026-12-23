@@ -947,13 +947,13 @@ impl Game {
 
     /// The `gDLL->beginDiplomacy` loops of `CvTeam::declareWar` and `CvTeam::makeHasMet`: `t`'s
     /// leader opens the `comment` diplomacy screen with every alive human member of `other` it
-    /// can contact (a game log diplomacy entry each; presentation only).
+    /// can speak to (a game log diplomacy entry each; presentation only).
     fn log_diplo_with_humans(&mut self, t: TeamId, other: TeamId, comment: &str) {
         let Some(leader) = self.team_get_leader_id(t) else { return };
         let comment = self.d.t::<DiploCommentType>(comment);
         let turn = self.game_turn();
         for p in self.player_ids() {
-            if self.players[p].alive && self.players[p].team == other && self.player_can_contact(leader, p) && self.players[p].human {
+            if self.players[p].alive && self.players[p].team == other && self.player_can_speak_to(leader, p) && self.players[p].human {
                 self.log.diplo(turn, leader, p, comment);
             }
         }

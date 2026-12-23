@@ -162,7 +162,7 @@ fn dragons_oath_brings_sylvarith_to_the_capital_once_in_the_world() {
     assert_eq!((d.unit_stat(sylvarith, StatType::Hp), d.unit_stat(sylvarith, StatType::Attack), d.unit_stat(sylvarith, StatType::Defense)), (90, 150, 120));
     assert!(d.promotions.keys().all(|p| !(g.units[s].has_promotion[p] && d.promotions[p].fear)), "no Fear");
     let breath = d.t::<SpellType>("SPELL_SYLVARITH_BREATH_FIRE");
-    assert!(g.unit_can_cast(s, breath, true), "Breath Fire");
+    assert!(g.unit_can_cast(s, breath, true), "Breathe Fire");
     // Another civilization with the card cannot call a second one while it lives.
     let theirs = learn(&mut g, THEM, "SPELL_DRAGONS_OATH");
     g.player_init_city(THEM, 14, 5, true, true);
@@ -365,6 +365,25 @@ fn a_blizzard_stops_healing_and_takes_a_move() {
     // Ended: as before.
     g.area_effects[0].until = g.game_turn();
     assert_eq!(g.unit_heal_rate(them, at), rate);
+}
+
+/// A Blizzard also stops the full heal of a city with Sanctuary, and a medic's heal after a battle.
+#[test]
+fn a_blizzard_stops_sanctuary_and_medics() {
+    let (mut g, c, soldier) = weather_world();
+    g.cities[c].specialty = Some(crate::city::specialties::HEALING);
+    let medic = unit(&mut g, US, "UNIT_WARRIOR", 6, 5);
+    g.units[medic].same_tile_heal = 10;
+    g.units[soldier].damage = 30;
+    assert!(g.engage_medic_heal(soldier).is_some());
+    let until = g.game_turn() + 3;
+    g.area_effects.push(AreaEffect { kind: AreaEffectKind::Blizzard, owner: THEM, plot: plot(&g, 7, 6), radius: WEATHER_RADIUS, until, moved: -1 });
+    assert!(g.engage_medic_heal(soldier).is_none());
+    g.unit_do_turn(soldier);
+    assert_eq!(g.units[soldier].damage, 30, "no healing");
+    g.area_effects[0].until = g.game_turn();
+    g.unit_do_turn(soldier);
+    assert_eq!(g.units[soldier].damage, 0, "Sanctuary again");
 }
 
 #[test]

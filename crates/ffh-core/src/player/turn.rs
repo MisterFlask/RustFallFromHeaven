@@ -288,6 +288,19 @@ impl Game {
             }
         }
         self.player_muster_pool_turn(p);
+        // Card: Siege Colossus (docs/CARDS.md): a besieging bombard ends here, once the city's turn
+        // and the pool are done with it, so it holds both as a besieging army does. The levy shown
+        // for the next turn counts a muster that resumes.
+        let mut relieved = false;
+        for c in self.players[p].cities.clone() {
+            if self.cities.contains(c) && self.cities[c].besieged_by_bombard {
+                self.cities[c].besieged_by_bombard = false;
+                relieved = true;
+            }
+        }
+        if relieved {
+            self.player_muster_update_levy(p);
+        }
         // Xienwolf Tweak 12/27/08 (Stasis Pauses Golden Ages)
         let pl = &self.players[p];
         if pl.golden_age_turns > 0 && !(pl.disable_production > 0 && pl.disable_research > 0) {
@@ -306,11 +319,7 @@ impl Game {
         if self.players[p].temp_player_timer > 0 {
             self.players[p].temp_player_timer -= 1;
             if self.players[p].temp_player_timer == 0 {
-                // GC.getInitCore().reassignPlayerAdvanced(getID(), getRealPlayer(), -1); with
-                // NO_PLAYER the C++ bounds check makes it a no-op.
-                if let Some(real_player) = self.players[p].real_player {
-                    reassign_player_advanced(self, p, real_player, -1);
-                }
+                self.player_end_impersonation(p);
             }
         }
         if self.players[p].sanctuary_timer > 0 {
@@ -486,6 +495,18 @@ impl Game {
         // C++: "add this back, after testing without it" -- invalidateYieldRankCache();
     }
 
+    /// Impersonate Leader ends for the impersonated player `p`: control goes back to the player who
+    /// took it (C++ `reassignPlayerAdvanced(getID(), getRealPlayer(), -1)`). Not when a permanent
+    /// move (High to Low, an event) has already put the human there.
+    fn player_end_impersonation(&mut self, p: PlayerId) {
+        self.players[p].temp_player_timer = 0;
+        if let Some(real) = self.players[p].real_player {
+            if !self.players[real].human {
+                reassign_player_advanced(self, p, real, -1);
+            }
+        }
+    }
+
     /// C++ `CvPlayer::setAlive`: team alive counts, Python event, plot groups and turn
     /// activation when coming alive; research queue/units/cities/deals cleared when dying.
     pub fn player_set_alive(&mut self, p: PlayerId, new_value: bool) {
@@ -534,6 +555,11 @@ impl Game {
 
                 // gDLL->openSlot(getID()): network.
             } else {
+                // Not in C++, where the human's game was over with it: an impersonated
+                // civilization that falls gives its player back his own.
+                if self.players[p].temp_player_timer > 0 {
+                    self.player_end_impersonation(p);
+                }
                 self.tel_autopsy_civ_died(p);
                 self.player_clear_research_queue(p);
 
@@ -1798,6 +1824,34 @@ mod tests {
         assert_eq!(py_ai_tower_mastery(&g, p, 1), 0);
         assert_eq!(py_ai_tower_mastery(&g, p, 4), 0);
         assert_eq!(py_ai_tower_mastery(&g, p, 2), 2);
+    }
+
+    /// An impersonated civilization destroyed before the timer ends gives the human his own back
+    /// (the entity audit, F1504); a human who has moved home already stays there.
+    #[test]
+    fn a_fallen_impersonated_civilization_returns_control() {
+        for moved_home in [false, true] {
+            let d = ffh_data::global();
+            let mut g = Game::new(d, GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 7));
+            g.game_init();
+            let (own, taken) = (PlayerId(0), PlayerId(1));
+            g.setup.players[0].slot_status = SlotStatus::Taken;
+            g.setup.players[0].human = true;
+            g.setup.players[1].human = false;
+            g.player_update_human(own);
+            g.player_update_human(taken);
+            g.active_player = Some(own);
+            reassign_player_advanced(&mut g, own, taken, 7);
+            assert!(g.players[taken].human && !g.players[own].human);
+            if moved_home {
+                reassign_player_advanced(&mut g, taken, own, -1);
+            }
+            g.player_set_alive(taken, false);
+            assert!(g.players[own].human && !g.players[taken].human);
+            assert_eq!(g.players[taken].temp_player_timer, 0);
+            assert_eq!(g.active_player, Some(own));
+            assert_eq!(g.count_human_players_alive(), 1, "the game goes on");
+        }
     }
 
     #[test]

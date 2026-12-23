@@ -62,7 +62,7 @@ impl Game {
     }
 
     /// Whether city `c` is besieged (module comment), or a unit that besieges by bombard (the
-    /// Siege Colossus card, docs/CARDS.md) bombarded it since its last turn.
+    /// Siege Colossus card, docs/CARDS.md) bombarded it since its owner's last turn.
     pub fn city_is_besieged(&self, c: CityId) -> bool {
         if self.cities[c].besieged_by_bombard {
             return true;

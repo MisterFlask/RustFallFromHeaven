@@ -439,6 +439,8 @@ impl Game {
         if !self.units.contains(u) {
             return;
         }
+        // This game's: a disbanded unit is gone, also an immortal one.
+        self.units[u].immortal = 0;
         self.unit_kill(u, true, None);
     }
 

@@ -292,7 +292,10 @@ fn the_siege_colossus_bombards_from_two_plots_and_besieges() {
     assert!(guards.iter().all(|&u| w.g.units[u].damage > 0), "the guards are hit");
     assert!(w.g.city_is_besieged(c), "the colossus's bombard besieges it");
     w.g.city_do_turn(c);
-    assert!(!w.g.city_is_besieged(c), "until the city's turn");
+    assert!(w.g.city_is_besieged(c), "through the city's own turn");
+    let p1 = w.p1;
+    w.g.player_do_turn(p1);
+    assert!(!w.g.city_is_besieged(c), "until its owner's turn is done");
 }
 
 /// Last Stand Hymn: the defender's units carry the last stand, the attacker's do not.

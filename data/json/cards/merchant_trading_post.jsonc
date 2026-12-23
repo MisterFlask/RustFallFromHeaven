@@ -1,5 +1,5 @@
-// Trading Post (docs/DECKS.md section 12, card 8): a worker build outside every civilization's
-// borders, at least 3 plots from any city; its plot and the 8 around it are its builder's
+// Trading Post (docs/DECKS.md section 12, card 8): a worker build outside all borders
+// (barbarian ones included), at least 3 plots from any city; its plot and the 8 around it are its builder's
 // territory whatever the culture (ImprovementInfo::claim_range), until it is pillaged.
 // Band II: Trade is Classical (as the round-8 review moved the Harbor Chain).
 {
@@ -59,11 +59,11 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_TRADING_POST": "The Frontier Charter",
-    "TXT_KEY_TECH_CARD_TRADING_POST_HELP": "[ICON_BULLET]Workers can build the Trading Post: outside every civilization's borders, at least 3 plots from any city.[NEWLINE][ICON_BULLET]Its plot and the land plots around it are your territory, whatever the culture, until it is pillaged.",
+    "TXT_KEY_TECH_CARD_TRADING_POST_HELP": "[ICON_BULLET]Workers can build the Trading Post: outside all borders, barbarian borders included, at least 3 tiles from any city.[NEWLINE][ICON_BULLET]Its tile and the land tiles around it are your territory, whatever the culture, until it is pillaged.",
     "TXT_KEY_TECH_CARD_TRADING_POST_PEDIA": "The charter grants merchants the right to claim the land around each fortified trading post.",
     "TXT_KEY_IMPROVEMENT_TRADING_POST": "Trading Post",
     "TXT_KEY_IMPROVEMENT_TRADING_POST_PEDIA": "A stockade, a storehouse and a flag far from the cities.",
-    "TXT_KEY_IMPROVEMENT_TRADING_POST_HELP": "[ICON_BULLET]Built only outside every civilization's borders, at least 3 plots from any city.[NEWLINE][ICON_BULLET]Its plot and the land plots around it are its builder's territory, whatever the culture.[NEWLINE][ICON_BULLET]The claim ends when it is pillaged.",
+    "TXT_KEY_IMPROVEMENT_TRADING_POST_HELP": "[ICON_BULLET]Built only outside all borders, barbarian borders included, at least 3 tiles from any city.[NEWLINE][ICON_BULLET]Its tile and the land tiles around it are its builder's territory, whatever the culture.[NEWLINE][ICON_BULLET]The claim ends when it is pillaged.",
     "TXT_KEY_BUILD_TRADING_POST": "Build Trading Post"
   }
 }

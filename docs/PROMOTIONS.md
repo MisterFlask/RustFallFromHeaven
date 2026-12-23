@@ -17,7 +17,7 @@ in the squad. Units trained automatically have no manual promotion button.
 
 - **Level 2** opens the primary choice. **Level 3** opens the secondary after the primary.
   Free picks can open either slot early. In particular, an Adept can choose its first sphere
-  immediately if it has mana. An Apprentice waits until it has Channeling I.
+  immediately if it has mana. A Mystic waits until it has Channeling I.
 - The usual XP checks award every level earned, even with an unanswered choice. Each level
   halves current damage once. Choosing a promotion gives no extra healing or level.
 - Growth applies once for every level above 1. A late choice receives all the growth earned
@@ -29,7 +29,7 @@ in the squad. Units trained automatically have no manual promotion button.
   never reroll it. The pool depends on unit combat, and a civilization’s two favored primaries
   have triple weight in it (both under "Martial archetypes"). Every specialty is in every
   martial pool at equal weight. The AI considers the same offers and favors roles its nearby
-  army lacks.
+  army lacks; a city's defender takes City Assault last.
 - An upgrade keeps any primary the new unit can learn, even if it falls outside
   that unit’s three offers. If a martial primary becomes illegal, the unit keeps
   its specialty and level and chooses a new primary. An Acolyte who becomes a
@@ -57,10 +57,11 @@ unit with a career can no longer pick them.
   Spiritual’s Mobility I, Raiders’ Commando, Magic Resistant’s Magic Resistance), a building, a
   spell, an event, a stronghold's garrison or a ritual (Nature's Revolt).
 - **Who keeps the old menu:** units without a career that can still earn experience
-  (`Game::unit_uses_training`). Those are the ships, which level through Combat, Drill, Flanking,
+  (`Game::unit_uses_training`). Those are the ships and the Kuriotates' Airship, which level through Combat, Drill, Flanking,
   Navigation and their other `UNITCOMBAT_NAVAL` promotions, one level a pick as in FFH2,
   and the casters that do not channel: the Homunculus (whose first choice is its spell), the
-  Host Illusionist, the Lich and the Lich Prince. Barrage I to III need a unit type with collateral
+  Host Illusionist, the Lich and the Lich Prince. These casters take no Wonder's promotion, which
+  needs both training choices. Barrage I to III need a unit type with collateral
   damage, which no ship has, so no unit can choose them.
 - **What the help says:** a tech lists only the promotions some unit can choose, and a promotion's
   "Available To" names only the unit combats that can choose it
@@ -248,7 +249,7 @@ priority or triggered action.
 | Veteran Hunter | +30% damage against higher-level enemies. |
 | Bully | +20% damage against lower-level enemies. |
 | Hero Slayer | +45% damage against heroes. |
-| Banishment | +35% damage against summons, demons, undead, angels, and elementals. |
+| Banishment | +35% damage against temporary summons, demons, undead, angels, and elementals. |
 
 ## Arcane careers
 
@@ -258,6 +259,8 @@ affinity, buildings and other resource effects. They grant no free ranks. Losing
 not remove a learned sphere.
 
 Each chosen sphere follows Channeling I, II and III. Only the primary grants its passive and growth.
+Metamagic's ranks also give, from either slot, +5% magic, +5 spell damage outside battles and -5%
+target magic resistance each.
 A spell or summon is available from either slot. The [battle spell table](ENGAGEMENTS.md#the-rules)
 lists each tier’s battle effect. A tier may also have map spells. Ice always works on damaging hits
 regardless of initiative. Accuracy changes immediately. The next pass uses the affected unit’s new

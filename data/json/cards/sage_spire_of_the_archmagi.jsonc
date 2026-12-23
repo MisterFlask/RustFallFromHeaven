@@ -1,4 +1,4 @@
-// Spire of the Archmagi (docs/DECKS.md section 12, card 5): casters trained in its city start with
+// Spire of the Archmagi (docs/DECKS.md section 12, card 5): casters with Channeling I trained in its city start with
 // one sphere I promotion of a mana their empire holds, chosen at training, with no level
 // requirement (BuildingInfo::free_promotion_choices).
 {
@@ -50,7 +50,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_SPIRE_OF_THE_ARCHMAGI": "Spire of the Archmagi",
-    "TXT_KEY_TECH_CARD_SPIRE_OF_THE_ARCHMAGI_HELP": "[ICON_BULLET]A caster trained in its city starts with one sphere I promotion of a mana you have, chosen at training, without experience.",
+    "TXT_KEY_TECH_CARD_SPIRE_OF_THE_ARCHMAGI_HELP": "[ICON_BULLET]A caster with Channeling I trained in its city (not a Mystic) starts with one sphere I promotion of a mana you have, chosen at training, without experience.",
     "TXT_KEY_TECH_CARD_SPIRE_OF_THE_ARCHMAGI_PEDIA": "A great sage raises a tower where the apprentices learn a sphere before they leave.",
     "TXT_KEY_BUILDING_SPIRE_OF_THE_ARCHMAGI": "Spire of the Archmagi",
     "TXT_KEY_BUILDING_SPIRE_OF_THE_ARCHMAGI_PEDIA": "The mage school of the realm."

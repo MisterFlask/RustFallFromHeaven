@@ -224,7 +224,8 @@
    "why": "Collateral damage is a splash on the target's neighbours in a battle, not damage to a stack.",
    "doc": "docs/PORTING.md: collateral damage splashes",
    "except": [
-    "TXT_KEY_ENGAGE_HELP_COLLATERAL"
+    "TXT_KEY_ENGAGE_HELP_COLLATERAL",
+    "TXT_KEY_ENGAGE_HELP_COLLATERAL_PATTERN"
    ],
    "except_why": "the new rule's own text"
   },

@@ -32,7 +32,7 @@ addHelp({
   title: "Trade",
   body: () => [
     h("p", "A route links one of your cities (the origin) to another city, yours or another civilization's. A Caravan trained in the origin city establishes the route; after that, it runs automatically."),
-    h("p", "Each route has two caravans that travel between the two cities automatically without taking orders. Each generates gold per turn while alive, starting once the first caravan arrives."),
+    h("p", "Each route has two caravans that travel between the two cities automatically without taking orders. Each generates commerce per turn while alive, starting once the first caravan arrives."),
     h("p", "Income scales with path length (full value up to 8 tiles, half value up to 24) and both cities' populations, multiplied by bonuses for foreign routes, sea routes, origin buildings, and route growth. The destination city also receives half as much."),
     h("p", "Growth increases each turn while both caravans are alive and the route is open, up to its maximum. A destroyed caravan halves growth, grants plunder to its killer, and respawns at the origin city after 10 turns."),
     h("p", "Foreign routes require peace and open borders. Without them, the route closes (earning nothing while its caravans wait at the origin) and reopens automatically once restored."),

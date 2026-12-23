@@ -212,7 +212,7 @@ pub fn building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> i32 
     }
     // The Gilded Legion: a civ we met with units of its own we could train.
     if info.legion_cost_percent > 0 {
-        let best = g.legion_civ_choices(p).iter().map(|&o| legion_units(g, p, o)).max().unwrap_or(0);
+        let best = g.legion_civ_choices(p).iter().map(|&o| legion_units(g, c, o)).max().unwrap_or(0);
         if best > 0 {
             v += 40 + prod.min(25) * 6 + best * 15;
         }
@@ -220,16 +220,24 @@ pub fn building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> i32 
     v
 }
 
-/// The units of player `o`'s civilization `p` could train through a Gilded Legion now (its units
-/// for a class that are not `p`'s, not world units, whose techs `p` knows).
-fn legion_units(g: &Game, p: PlayerId, o: PlayerId) -> i32 {
+/// The units of player `o`'s civilization a Gilded Legion in city `c` could train now (its units for
+/// a class that are not the owner's, not world units, whose techs the owner knows), but for those no
+/// city trains (a minimum level) or that need a building `c` can never build (the Luchuirp's Training
+/// Yard, the Calabim's Courthouse).
+fn legion_units(g: &Game, c: CityId, o: PlayerId) -> i32 {
     let d = g.d;
+    let p = g.cities[c].owner;
+    let home = g.city_civilization_type(c);
     let (Some(civ), Some(own)) = (g.player_get_civilization_type(o), g.player_get_civilization_type(p)) else { return 0 };
     d.unit_classes
         .keys()
         .filter(|&k| !ffh_core::utils::is_world_unit_class(d, k))
         .filter_map(|k| d.civ_unit(civ, k).filter(|&u| d.civ_unit(own, k) != Some(u)))
         .filter(|&u| d.units[u].attack_rating() > 0 && g.player_can_train(p, u, false, false, false))
+        .filter(|&u| {
+            let info = &d.units[u];
+            info.min_level <= 0 && info.prereq_building.map_or(true, |b| d.buildings[b].building_class_type.is_some_and(|k| d.civ_building(home, k) == Some(b)))
+        })
         .count() as i32
 }
 
@@ -241,7 +249,7 @@ fn legion_choices(g: &mut Game, p: PlayerId) {
         if g.cities[c].legion_civ.is_some() || g.city_legion_cost_percent(c) == 0 {
             continue;
         }
-        let Some(best) = g.legion_civ_choices(p).into_iter().max_by_key(|&o| (legion_units(g, p, o), std::cmp::Reverse(o))) else { continue };
+        let Some(best) = g.legion_civ_choices(p).into_iter().max_by_key(|&o| (legion_units(g, c, o), std::cmp::Reverse(o))) else { continue };
         let plot = g.city_plot(c);
         let target = SpellTarget::Player(best);
         let caster = g.map.plots[plot].units.iter().copied().find(|&u| g.units[u].owner == p && g.unit_can_cast_at(u, spell, target));
@@ -451,6 +459,26 @@ mod tests {
         turn(&mut g, &v);
         let ordered = |g: &Game, c: CityId| g.cities[c].order_queue.iter().any(|o| o.order_type == OrderType::ORDER_TRAIN && o.data1 == bastion.i());
         assert!(ordered(&g, best) && !ordered(&g, slow));
+    }
+
+    /// The Wood Golem needs the Luchuirp's own Training Yard: it counts for a Gilded Legion only in a
+    /// city that can build one.
+    #[test]
+    fn a_legion_counts_the_units_its_city_can_train() {
+        let mut g = crate::testkit::one_landmass_game_with(4, &["CIVILIZATION_BANNOR", "CIVILIZATION_LUCHUIRP"]);
+        let d = g.d;
+        let (p0, p1) = (PlayerId(0), PlayerId(1));
+        let c = g.player_init_city(p0, 8, 5, true, true);
+        let golem = d.t::<UnitType>("UNIT_WOOD_GOLEM");
+        assert!(!g.player_can_train(p0, golem, false, false, false));
+        let before = legion_units(&g, c, p1);
+        g.team_set_has_tech(g.players[p0].team, d.t::<TechType>("TECH_CONSTRUCTION"), true, Some(p0), false, false);
+        assert!(g.player_can_train(p0, golem, false, false, false));
+        assert_eq!(legion_units(&g, c, p1), before);
+        // A captured Luchuirp city of a Tolerant leader builds it.
+        g.players[p0].assimilation = true;
+        g.cities[c].civ = Some(d.t::<CivilizationType>("CIVILIZATION_LUCHUIRP"));
+        assert_eq!(legion_units(&g, c, p1), before + 1);
     }
 
     /// A Cairn Golem on a free hill near a foreign city raises its Cairn there.

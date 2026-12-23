@@ -57,7 +57,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_FONT_OF_REBIRTH": "Chalice of Rebirth",
-    "TXT_KEY_TECH_CARD_FONT_OF_REBIRTH_HELP": "[ICON_BULLET]Allows the Font of Rebirth: the first time a land unit of yours would die in a battle on land within 3 plots of its city, it is carried to the city at 10% of its HP and gains Reborn instead.[NEWLINE][ICON_BULLET]A Reborn unit dies normally.",
+    "TXT_KEY_TECH_CARD_FONT_OF_REBIRTH_HELP": "[ICON_BULLET]Allows the Font of Rebirth: the first time a land unit of yours would die in a battle on land within 3 plots of its city, it is carried to the city at 10% of its HP and gains Reborn instead.[NEWLINE][ICON_BULLET]A Reborn unit dies normally.[NEWLINE][ICON_BULLET]City guards and bound summons are not saved.",
     "TXT_KEY_TECH_CARD_FONT_OF_REBIRTH_PEDIA": "A drop from the chalice is enough to bless a spring. Its waters call the fallen back from the threshold.",
     "TXT_KEY_PROMOTION_REBORN": "Reborn",
     "TXT_KEY_PROMOTION_REBORN_HELP": "[ICON_BULLET]A Font of Rebirth has saved this unit once: it dies normally.",

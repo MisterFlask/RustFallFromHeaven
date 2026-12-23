@@ -335,12 +335,12 @@ fn spell_open_chest(g: &mut Game, caster: UnitId, _call: &PyCall) {
     if let Some(goody) = goody {
         g.player_receive_goody(p, plot, goody, Some(caster));
     }
-    // The last treasure on the plot (of any owner) is consumed. The spell requires one in the
-    // stack (UnitInStackPrereq); without one the Python raises on `(-1).kill`.
+    // The last treasure on the plot (of any owner) not already spent is consumed. The spell
+    // requires one in the stack (UnitInStackPrereq); without one the Python raises on `(-1).kill`.
     let treasure_type = d.t::<UnitType>("EQUIPMENT_TREASURE");
     let mut treasure = None;
     for &u in &g.map.plots[plot].units {
-        if g.units[u].unit_type == treasure_type {
+        if g.units[u].unit_type == treasure_type && !g.units[u].death_delay {
             treasure = Some(u);
         }
     }
@@ -558,6 +558,8 @@ fn spell_recruit(g: &mut Game, caster: UnitId, _call: &PyCall) {
     }
     g.unit_set_has_promotion(caster, d.t::<PromotionType>("PROMOTION_RECRUITER"), false);
     if g.units[caster].unit_type != d.t::<UnitType>("UNIT_DONAL") {
+        // This game's: for good, also when it is immortal.
+        g.units[caster].immortal = 0;
         g.unit_kill(caster, true, None);
     }
 }
@@ -770,7 +772,7 @@ fn spell_ressurection_graveyard(g: &mut Game, caster: UnitId, _call: &PyCall) {
 /// `reqReveal(caster)`.
 fn req_reveal(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     if g.units[caster].ignore_hide {
-        return Some(SpellUnmet::SeesHidden);
+        return Some(SpellUnmet::Revealed);
     }
     let plot = g.unit_plot(caster);
     if g.map.plots[plot].owner != Some(g.units[caster].owner) {
@@ -797,7 +799,8 @@ fn req_revelry(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
 /// `spellRevelry(caster)`.
 fn spell_revelry(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let p = g.units[caster].owner;
-    let turns = g.golden_age_length() * 2;
+    // The end of the turn it is cast in uses one, as for a building's golden age.
+    let turns = g.golden_age_length() * 2 + 1;
     g.player_change_golden_age_turns(p, turns);
 }
 
@@ -1162,7 +1165,8 @@ fn spell_sanctuary(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let p = g.units[caster].owner;
     let team = g.unit_get_team(caster);
     // `changeSanctuaryTimer(30)`: its other effects (the Great Wall art) are graphics.
-    g.players[p].sanctuary_timer += 30;
+    // The end of the turn it is cast in uses one: 30 turns of every other player.
+    g.players[p].sanctuary_timer += 31;
     for plot in g.map.plot_ids() {
         if g.plot_is_owned(plot) && g.map.plots[plot].owner == Some(p) {
             // `range(pPlot.getNumUnits(), -1, -1)` starts one past the end (a NULL unit).
@@ -1420,6 +1424,11 @@ fn req_sprint(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     if g.units[caster].has_promotion[fatigued] {
         return Some(SpellUnmet::CasterHas(fatigued));
     }
+    // Hasted already (the aura of a mage with Body I): it would only be Fatigued.
+    let hasted = g.d.t::<PromotionType>("PROMOTION_HASTED");
+    if g.units[caster].has_promotion[hasted] {
+        return Some(SpellUnmet::CasterHas(hasted));
+    }
     None
 }
 
@@ -1430,6 +1439,12 @@ fn unit_keeps(g: &Game, u: UnitId, p: PromotionType) -> bool {
     g.units[u].unit_type == d.t::<UnitType>("UNIT_BARNAXUS") && p == d.t::<PromotionType>("PROMOTION_PIECES_OF_BARNAXUS")
 }
 
+/// Whether Steal takes the item `p` from unit `u`: not one `u` keeps, nor one the thief has already,
+/// which would only destroy it. (The teams are the caller's to compare.)
+pub(crate) fn can_steal(g: &Game, caster: UnitId, u: UnitId, p: PromotionType) -> bool {
+    g.units[u].has_promotion[p] && g.d.promotions[p].equipment && !unit_keeps(g, u, p) && !g.units[caster].has_promotion[p]
+}
+
 /// `reqSteal(caster)`.
 fn req_steal(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     let d = g.d;
@@ -1437,10 +1452,8 @@ fn req_steal(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     let plot = g.unit_plot(caster);
     for &u in &g.map.plots[plot].units {
         if g.unit_get_team(u) != team {
-            for promotion in d.promotions.keys() {
-                if g.units[u].has_promotion[promotion] && d.promotions[promotion].equipment && !unit_keeps(g, u, promotion) {
-                    return None;
-                }
+            if d.promotions.keys().any(|promotion| can_steal(g, caster, u, promotion)) {
+                return None;
             }
         }
     }
@@ -1461,13 +1474,9 @@ fn spell_steal(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let d = g.d;
     let team = g.unit_get_team(caster);
     let plot = g.unit_plot(caster);
-    // Python's loop variable `pUnit` after the loop: the unit at the last index (or NULL).
-    let mut last_unit = None;
     let n = g.map.plots[plot].units.len();
     for i in 0..n {
-        let unit = plot_unit_at(g, plot, i);
-        last_unit = unit;
-        let Some(u) = unit else { continue };
+        let Some(u) = plot_unit_at(g, plot, i) else { continue };
         if g.unit_get_team(u) != team {
             for promotion in d.promotions.keys() {
                 // The war a theft starts can kill this unit or the caster (Python went on with a
@@ -1475,7 +1484,7 @@ fn spell_steal(g: &mut Game, caster: UnitId, _call: &PyCall) {
                 if !g.units.contains(u) || !g.units.contains(caster) {
                     break;
                 }
-                if g.units[u].has_promotion[promotion] && d.promotions[promotion].equipment && !unit_keeps(g, u, promotion) {
+                if can_steal(g, caster, u, promotion) {
                     if g.soren_rand_num(100, "Steal") <= 20 {
                         let (p, p2) = (g.units[caster].owner, g.units[u].owner);
                         g.cf_start_war(p, p2, WarPlanType::WARPLAN_TOTAL);
@@ -1498,12 +1507,10 @@ fn spell_steal(g: &mut Game, caster: UnitId, _call: &PyCall) {
                 }
                 if g.cities[city].num_real_building[building] > 0 && d.buildings[building].equipment {
                     if g.soren_rand_num(100, "Steal") <= 20 {
-                        // Python quirk: war on the owner of `pUnit`, the last unit of the loop
-                        // above, not on the city owner. A NULL unit's owner is -1 and
-                        // `gc.getPlayer(-1).getTeam()` raises, ending the spell.
-                        let Some(last_owner) = last_unit.and_then(|u| g.units.get(u)).map(|u| u.owner) else { return };
-                        let p = g.units[caster].owner;
-                        g.cf_start_war(p, last_owner, WarPlanType::WARPLAN_TOTAL);
+                        // (The Python declared it on the owner of the last unit on the plot, who
+                        // could be the thief's own or a bystander.)
+                        let (p, victim) = (g.units[caster].owner, g.cities[city].owner);
+                        g.cf_start_war(p, victim, WarPlanType::WARPLAN_TOTAL);
                     } else {
                         for unit in d.units.keys() {
                             if d.units[unit].buildings[building] {
@@ -1568,56 +1575,55 @@ fn spell_take_equipment_building(g: &mut Game, caster: UnitId, call: &PyCall) {
     }
 }
 
+/// The unit `caster` takes the item `promotion` from: the last of its owner's units on its plot that
+/// has it and may give it up now (it has not cast, it does not keep the item, and an AI takes only
+/// from a clearly weaker unit that was not made with it). Else why the last holder does not (FFH2
+/// asked the last holder alone).
+fn equipment_promotion_holder(g: &Game, caster: UnitId, promotion: Option<PromotionType>) -> Result<(UnitId, PromotionType), SpellUnmet> {
+    let Some(promotion) = promotion else { return Err(SpellUnmet::Missing(Sought::Holder(promotion))) };
+    let p = g.units[caster].owner;
+    let refusal = |holder: UnitId| {
+        if g.units[holder].has_casted {
+            return Some(SpellUnmet::HolderHasCast);
+        }
+        if unit_keeps(g, holder, promotion) {
+            return Some(SpellUnmet::UnitKeeps(g.units[holder].unit_type, promotion));
+        }
+        // FfH: strength more than 2 above the holder's; rating more than 20 (docs/PORTING.md).
+        if !g.players[p].human
+            && (g.unit_rating(caster) - 20 <= g.unit_rating(holder) || g.d.units[g.units[holder].unit_type].free_promotions[promotion])
+        {
+            return Some(SpellUnmet::AiOnly);
+        }
+        None
+    };
+    let mut why = None;
+    for &u in g.map.plots[g.unit_plot(caster)].units.iter().rev() {
+        if g.units[u].owner != p || !g.units[u].has_promotion[promotion] {
+            continue;
+        }
+        match refusal(u) {
+            None => return Ok((u, promotion)),
+            Some(r) if why.is_none() => why = Some(r),
+            Some(_) => {}
+        }
+    }
+    Err(why.unwrap_or(SpellUnmet::Missing(Sought::Holder(Some(promotion)))))
+}
+
 /// `reqTakeEquipmentPromotion(caster, unit)`.
 fn req_take_equipment_promotion(g: &Game, caster: UnitId, call: &PyCall) -> Option<SpellUnmet> {
-    let d = g.d;
     let (_, promotion) = match take_equipment_checks(g, caster, call) {
         Ok(checked) => checked,
         Err(r) => return Some(r),
     };
-    let p = g.units[caster].owner;
-    let plot = g.unit_plot(caster);
-    let mut holder = None;
-    for &u in &g.map.plots[plot].units {
-        if g.units[u].owner == p && has_promotion_opt(g, u, promotion) {
-            holder = Some(u);
-        }
-    }
-    let Some(holder) = holder else { return Some(SpellUnmet::Missing(Sought::Holder(promotion))) };
-    if g.units[holder].has_casted {
-        return Some(SpellUnmet::HolderHasCast);
-    }
-    if let Some(own) = promotion.filter(|&pr| unit_keeps(g, holder, pr)) {
-        return Some(SpellUnmet::UnitKeeps(g.units[holder].unit_type, own));
-    }
-    if !g.players[p].human {
-        // FfH: strength more than 2 above the holder's; rating more than 20 (docs/PORTING.md).
-        if g.unit_rating(caster) - 20 <= g.unit_rating(holder) {
-            return Some(SpellUnmet::AiOnly);
-        }
-        // (`promotion` is set: the holder has it.)
-        if promotion.map_or(false, |pr| d.units[g.units[holder].unit_type].free_promotions[pr]) {
-            return Some(SpellUnmet::AiOnly);
-        }
-    }
-    None
+    equipment_promotion_holder(g, caster, promotion).err()
 }
 
 /// `spellTakeEquipmentPromotion(caster, unit)`.
 fn spell_take_equipment_promotion(g: &mut Game, caster: UnitId, call: &PyCall) {
     let unit = equipment_unit(g, call);
-    let promotion = g.d.units[unit].equipment_promotion;
-    let p = g.units[caster].owner;
-    let plot = g.unit_plot(caster);
-    let mut holder = None;
-    for &u in &g.map.plots[plot].units {
-        // The Python also tests `pUnit != caster`, which compares two distinct CyUnit wrappers
-        // and is always true.
-        if g.units[u].owner == p && has_promotion_opt(g, u, promotion) {
-            holder = Some(u);
-        }
-    }
-    if let (Some(holder), Some(promotion)) = (holder, promotion) {
+    if let Ok((holder, promotion)) = equipment_promotion_holder(g, caster, g.d.units[unit].equipment_promotion) {
         g.unit_set_has_promotion(holder, promotion, false);
         g.unit_set_has_promotion(caster, promotion, true);
     }
@@ -1656,22 +1662,27 @@ fn spell_take_equipment_unit(g: &mut Game, caster: UnitId, call: &PyCall) {
     }
 }
 
+/// Whether `u` can be made to attack `plot`, the taunting `caster`'s: at war with it, alive, able to
+/// attack, in its domain, and not refused by a raid war (docs/RAIDS.md 13.6: `unit_attack` on the
+/// other side's city does nothing).
+fn taunt_can_draw(g: &Game, caster: UnitId, plot: PlotIdx, u: UnitId) -> bool {
+    let team = g.players[g.units[caster].owner].team;
+    g.teams[team].at_war[g.unit_get_team(u)]
+        && g.unit_is_alive(u)
+        && g.unit_can_attack(u)
+        && g.unit_get_domain_type(caster) == g.unit_get_domain_type(u)
+        && !g.unit_raid_war_city_at(u, plot)
+}
+
 /// `reqTaunt(caster)`.
 fn req_taunt(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     let (x, y) = (g.units[caster].x, g.units[caster].y);
-    let p = g.units[caster].owner;
-    let team = g.players[p].team;
+    let plot = g.unit_plot(caster);
     let mut valid = false;
     for ix in x - 1..x + 2 {
         for iy in y - 1..y + 2 {
             let Some(loop_plot) = g.map.plot_xy(ix, iy) else { continue };
-            for &u in &g.map.plots[loop_plot].units {
-                if g.teams[team].at_war[g.unit_get_team(u)]
-                    && g.unit_is_alive(u) && g.unit_can_attack(u) && g.unit_get_domain_type(caster) == g.unit_get_domain_type(u)
-                {
-                    valid = true;
-                }
-            }
+            valid |= g.map.plots[loop_plot].units.iter().any(|&u| taunt_can_draw(g, caster, plot, u));
         }
     }
     need(valid, SpellUnmet::Missing(Sought::TauntTarget(1)))
@@ -1681,9 +1692,7 @@ fn req_taunt(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
 fn spell_taunt(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let spell = g.d.t::<SpellType>("SPELL_TAUNT");
     let (x, y) = (g.units[caster].x, g.units[caster].y);
-    let p = g.units[caster].owner;
     let plot = g.unit_plot(caster);
-    let team = g.players[p].team;
     for ix in x - 1..x + 2 {
         for iy in y - 1..y + 2 {
             let Some(loop_plot) = g.map.plot_xy(ix, iy) else { continue };
@@ -1693,15 +1702,13 @@ fn spell_taunt(g: &mut Game, caster: UnitId, _call: &PyCall) {
                 if !g.units.contains(u) || g.units[u].death_delay || g.unit_plot_opt(u) != Some(loop_plot) {
                     continue;
                 }
-                if g.teams[team].at_war[g.unit_get_team(u)] && g.unit_is_alive(u) && g.unit_can_attack(u) {
-                    // Deviation: once an attack has killed the caster the C++ would read
-                    // the deleted unit; the spell ends instead.
-                    if !g.units.contains(caster) {
-                        return;
-                    }
-                    if g.unit_get_domain_type(caster) == g.unit_get_domain_type(u) && !g.unit_is_resisted(u, caster, spell) {
-                        g.unit_attack(u, plot);
-                    }
+                // Deviation: once an attack has killed the caster the C++ would read the deleted
+                // unit; the spell ends instead.
+                if !g.units.contains(caster) {
+                    return;
+                }
+                if taunt_can_draw(g, caster, plot, u) && !g.unit_is_resisted(u, caster, spell) {
+                    g.unit_attack(u, plot);
                 }
             }
         }
@@ -2538,6 +2545,104 @@ mod tests {
         let carrier = unit_on(&mut g, them, "UNIT_WARRIOR", a);
         g.unit_set_has_promotion(carrier, pieces, true);
         assert_eq!(req_steal(&g, thief, &call("reqSteal")), None);
+    }
+
+    /// Steal leaves an item its thief has already: it only destroyed the victim's.
+    #[test]
+    fn steal_leaves_an_item_the_thief_has() {
+        let (mut g, a, _) = staged();
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let salve = g.d.t::<PromotionType>("PROMOTION_HEALING_SALVE");
+        let thief = unit_on(&mut g, us, "UNIT_SCOUT", a);
+        let victim = unit_on(&mut g, them, "UNIT_WARRIOR", a);
+        g.unit_set_has_promotion(victim, salve, true);
+        assert_eq!(req_steal(&g, thief, &call("reqSteal")), None);
+        g.unit_set_has_promotion(thief, salve, true);
+        assert_eq!(req_steal(&g, thief, &call("reqSteal")), Some(SpellUnmet::Missing(Sought::Equipment)));
+        for _ in 0..10 {
+            spell_steal(&mut g, thief, &call("spellSteal"));
+        }
+        assert!(g.units[victim].has_promotion[salve] && g.units[thief].has_promotion[salve]);
+    }
+
+    /// The callback `src` of the row that takes a Jade Torc from a unit.
+    fn take_torc(g: &Game, src: fn(&SpellInfo) -> &str) -> PyCall {
+        PyCall::parse(src(&g.d.spells[g.d.t::<SpellType>("SPELL_TAKE_JADE_TORC_PROMOTION")])).expect("a call")
+    }
+
+    /// With two Jade Torcs in a stack, one bearer that has cast does not keep the other's from being
+    /// taken, whichever stands last (the entity audit, F1517).
+    #[test]
+    fn a_jade_torc_is_taken_from_the_bearer_that_is_free() {
+        let (mut g, a, _) = staged();
+        let us = PlayerId(0);
+        g.players[us].human = true;
+        let torc = g.d.t::<PromotionType>("PROMOTION_JADE_TORC");
+        let (req, take) = (take_torc(&g, |s| &s.py_requirement), take_torc(&g, |s| &s.py_result));
+        let bearers = [unit_on(&mut g, us, "UNIT_WARRIOR", a), unit_on(&mut g, us, "UNIT_WARRIOR", a)];
+        let caster = unit_on(&mut g, us, "UNIT_WARRIOR", a);
+        assert_eq!(req_take_equipment_promotion(&g, caster, &req), Some(SpellUnmet::Missing(Sought::Holder(Some(torc)))));
+        for (spent, free) in [(bearers[0], bearers[1]), (bearers[1], bearers[0])] {
+            for u in bearers {
+                g.unit_set_has_promotion(u, torc, true);
+                g.units[u].has_casted = true;
+            }
+            g.unit_set_has_promotion(caster, torc, false);
+            assert_eq!(req_take_equipment_promotion(&g, caster, &req), Some(SpellUnmet::HolderHasCast));
+            g.units[free].has_casted = false;
+            assert_eq!(req_take_equipment_promotion(&g, caster, &req), None);
+            spell_take_equipment_promotion(&mut g, caster, &take);
+            assert!(g.units[caster].has_promotion[torc] && g.units[spent].has_promotion[torc]);
+            assert!(!g.units[free].has_promotion[torc]);
+        }
+    }
+
+    /// An AI's Champion takes a Scout's Jade Torc though another Champion beside them wears one too
+    /// (the entity audit, F1517).
+    #[test]
+    fn an_ai_takes_a_jade_torc_from_the_weaker_bearer() {
+        for names in [["UNIT_SCOUT", "UNIT_CHAMPION"], ["UNIT_CHAMPION", "UNIT_SCOUT"]] {
+            let (mut g, a, _) = staged();
+            let us = PlayerId(0);
+            assert!(!g.players[us].human);
+            let torc = g.d.t::<PromotionType>("PROMOTION_JADE_TORC");
+            let (req, take) = (take_torc(&g, |s| &s.py_requirement), take_torc(&g, |s| &s.py_result));
+            let bearers = names.map(|name| unit_on(&mut g, us, name, a));
+            for u in bearers {
+                g.unit_set_has_promotion(u, torc, true);
+            }
+            let caster = unit_on(&mut g, us, "UNIT_CHAMPION", a);
+            assert_eq!(req_take_equipment_promotion(&g, caster, &req), None, "{names:?}");
+            spell_take_equipment_promotion(&mut g, caster, &take);
+            for (u, name) in bearers.into_iter().zip(names) {
+                assert_eq!(g.units[u].has_promotion[torc], name == "UNIT_CHAMPION", "{names:?}");
+            }
+        }
+    }
+
+    /// Sprint is refused to a unit that is Hasted already: it would only be Fatigued.
+    #[test]
+    fn a_hasted_centaur_does_not_sprint() {
+        let (mut g, a, _) = staged();
+        let hasted = g.d.t::<PromotionType>("PROMOTION_HASTED");
+        let centaur = unit_on(&mut g, PlayerId(0), "UNIT_CENTAUR", a);
+        g.unit_set_has_promotion(centaur, hasted, false);
+        assert_eq!(req_sprint(&g, centaur, &call("reqSprint")), None);
+        g.unit_set_has_promotion(centaur, hasted, true);
+        assert_eq!(req_sprint(&g, centaur, &call("reqSprint")), Some(SpellUnmet::CasterHas(hasted)));
+    }
+
+    /// Two chests opened one after the other are both spent.
+    #[test]
+    fn a_second_opener_spends_the_second_chest() {
+        let (mut g, a, _) = staged();
+        let us = PlayerId(0);
+        let chests = [unit_on(&mut g, us, "EQUIPMENT_TREASURE", a), unit_on(&mut g, us, "EQUIPMENT_TREASURE", a)];
+        for _ in 0..2 {
+            let opener = unit_on(&mut g, us, "UNIT_WARRIOR", a);
+            spell_open_chest(&mut g, opener, &call("spellOpenChest"));
+        }
+        assert!(chests.iter().all(|&c| !g.units.contains(c) || g.units[c].death_delay));
     }
 
     /// Unyielding Order ends the city's hurry anger, however long, and leaves no credit.

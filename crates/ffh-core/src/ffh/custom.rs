@@ -248,14 +248,16 @@ impl Game {
     }
 
     /// `doCityFire(pCity)`: each real building (except Demonic Citizens and buildings that always
-    /// survive conquest) burns down with an 11% chance.
+    /// survive conquest, a stronghold's Wonder building among them) burns down with an 11% chance.
     pub fn cf_do_city_fire(&mut self, city: CityId) {
         let d = self.d;
         let owner = self.cities[city].owner;
         let mut count = 0;
         let demon = d.t::<BuildingType>("BUILDING_DEMONIC_CITIZENS");
+        let wonder = self.cities[city].wonder.and_then(|w| crate::deck::wonder_building(d, w));
         for building in d.buildings.keys() {
             if building != demon
+                && wonder != Some(building)
                 && self.cities[city].num_real_building[building] > 0
                 && d.buildings[building].conquest_probability != 100
                 && self.soren_rand_num(100, "City Fire") <= 10
@@ -350,7 +352,9 @@ impl Game {
                 if bonus == Some(marble) {
                     self.plot_set_bonus_type(plot, Some(sheut_stone));
                 }
-                if bonus == Some(corn) || bonus == Some(rice) || bonus == Some(wheat) {
+                // (Not under a city, which has no improvement on its plot: its grain stays, as only
+                // the pillar would remember it.)
+                if self.map.plots[plot].plot_city.is_none() && (bonus == Some(corn) || bonus == Some(rice) || bonus == Some(wheat)) {
                     self.plot_set_bonus_type(plot, None);
                     self.plot_set_improvement_type(plot, Some(snake_pillar));
                 }
@@ -376,7 +380,9 @@ impl Game {
                     self.plot_set_bonus_type(plot, Some(marble));
                 }
                 if improvement == Some(snake_pillar) {
-                    self.plot_set_improvement_type(plot, Some(farm));
+                    // (A pillar under a city is of an older save.)
+                    let becomes = if self.map.plots[plot].plot_city.is_none() { Some(farm) } else { None };
+                    self.plot_set_improvement_type(plot, becomes);
                     // (The Python kept the roll in `iCount`, the Armageddon counter that the spread
                     // tests of the later plots read.)
                     let roll = self.soren_rand_num(100, "Hell Convert");

@@ -906,3 +906,49 @@ fn a_loans_ongoing_payment_runs_as_long_as_the_loan() {
     assert!(g.crusade(id).is_none_or(|c| c.lenders.iter().all(|l| l.term_end < turn)), "the loan ended early");
     assert!(g.players[host].units.is_empty() || !g.players[host].alive, "its units went home");
 }
+
+/// Ascension gives the Godslayer to a civilization, never to a crusade's Host (F1698).
+#[test]
+fn ascension_arms_a_rival_not_the_host() {
+    let mut g = game(Arc::new(Script::default()));
+    let id = call(&mut g, &[A, B]);
+    let host = host_of(&g, id);
+    // The Host's rank would win every draw.
+    for p in [A, B, T, C] {
+        g.players[p].human = false;
+        g.player_rank[p] = 19;
+    }
+    g.player_rank[host] = 0;
+    let capital = g.player_get_capital_city(C).expect("C has a capital");
+    let ascension = g.d.t::<ProjectType>("PROJECT_ASCENSION");
+    g.ev_project_built(capital, ascension);
+    let godslayer = g.d.t::<UnitType>("EQUIPMENT_GODSLAYER");
+    let owners: Vec<PlayerId> = g.units.iter().filter(|(_, u)| u.unit_type == godslayer).map(|(_, u)| u.owner).collect();
+    assert_eq!(owners.len(), 1, "a rival has it");
+    assert!([A, B, T].contains(&owners[0]));
+}
+
+/// A unit that abandons a civilization without its state religion answers to its lender's, not the
+/// Host's, and counts once among the units ever made, wherever it goes.
+#[test]
+fn a_lent_unit_keeps_faith_with_its_lender() {
+    let mut g = game(Arc::new(Script::default()));
+    let order = g.d.t::<ReligionType>("RELIGION_THE_ORDER");
+    g.player_set_last_state_religion(A, Some(order));
+    assert_eq!(g.player_get_state_religion(A), Some(order));
+    let id = call(&mut g, &[A]);
+    let valin = unit(&mut g, A, "UNIT_VALIN", 3, 4);
+    let class = g.d.units[g.units[valin].unit_type].unit_class_type.unwrap();
+    g.crusade_lend(id, A, &[valin]).unwrap();
+    let host = host_of(&g, id);
+    assert_ne!(g.player_get_state_religion(host), Some(order));
+    let lent = g.players[host].units[0];
+    assert_eq!(g.unit_class_created_count[class], 1);
+    g.unit_do_turn(lent);
+    assert!(g.units.contains(lent) && !g.units[lent].death_delay, "he stays");
+    // His lender leaves the Order: so does he, and he can be trained again.
+    g.player_set_last_state_religion(A, None);
+    g.unit_do_turn(lent);
+    assert!(!g.units.contains(lent) || g.units[lent].death_delay, "he leaves");
+    assert_eq!(g.unit_class_created_count[class], 0);
+}

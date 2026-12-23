@@ -108,7 +108,8 @@ fn buy_out(g: &mut Game, p: PlayerId, u: UnitId) -> bool {
 }
 
 /// What a Trading Post at `site` would claim for `p`: resources we lack (more for one a worker
-/// can improve), unique features, mana. 0 for a site with nothing.
+/// can improve), unique features, mana. 0 for a site with nothing. A resource under the post itself
+/// counts nothing: the post does not connect it, and its improvement would end the claim.
 fn post_site_value(g: &Game, p: PlayerId, site: PlotIdx) -> i32 {
     let d = g.d;
     let team = g.players[p].team;
@@ -126,12 +127,15 @@ fn post_site_value(g: &Game, p: PlayerId, site: PlotIdx) -> i32 {
                     v += 500;
                 }
             }
+            if q == site {
+                continue;
+            }
             let Some(b) = pl.bonus_type else { continue };
             if d.bonuses[b].tech_reveal.is_some_and(|t| !g.team_is_has_tech(team, Some(t))) {
                 continue;
             }
             if crate::mana::is_mana(d, b) || d.bonuses[b].base.type_ == "BONUS_MANA" {
-                v += if g.player_has_bonus(p, b) { 100 } else { 300 };
+                v += if g.player_has_bonus(p, b) || crate::mana::outlawed(g, p, b) { 100 } else { 300 };
             } else if improvable(g, p, q, b).is_some() {
                 // (A resource the player has no use for is worth its bare value.)
                 let (spare, any) = if g.player_bonus_is_useless(p, b) { (0, 0) } else { (40, 100) };
@@ -217,11 +221,14 @@ fn trading_posts(g: &mut Game, v: &View) {
         }
     }
     push(g, grp, MissionType::MISSION_BUILD, build.i(), -1, 0, true);
-    // Then the best resource it claims, and the road home.
+    // Then the best resource it claims (not on the post's own plot), and the road home.
     let mut target: Option<(i32, PlotIdx, BuildType)> = None;
     for dx in -1..=1 {
         for dy in -1..=1 {
             let Some(q) = g.plot_xy(sx, sy, dx, dy) else { continue };
+            if q == site {
+                continue;
+            }
             let Some(b) = g.map.plots[q].bonus_type else { continue };
             if g.player_has_bonus(p, b) {
                 continue;
@@ -236,9 +243,7 @@ fn trading_posts(g: &mut Game, v: &View) {
     }
     if let Some((_, q, bu)) = target {
         let (qx, qy) = g.map.xy(q);
-        if q != site {
-            push(g, grp, MissionType::MISSION_MOVE_TO, qx, qy, 0, true);
-        }
+        push(g, grp, MissionType::MISSION_MOVE_TO, qx, qy, 0, true);
         push(g, grp, MissionType::MISSION_BUILD, bu.i(), -1, 0, true);
     }
     if let Some(city) = crate::units::nearest_city(g, p, site) {
@@ -469,5 +474,19 @@ mod tests {
         assert_eq!(production(&g, c, 0, true), Some(Choice::Train(paymaster, UnitAIType::UNITAI_RESERVE)));
         g.players[p].gold -= 1;
         assert_eq!(production(&g, c, 0, true), None);
+    }
+
+    /// A Trading Post is worth the resource beside it, not the one it stands on.
+    #[test]
+    fn a_trading_post_is_not_for_the_resource_under_it() {
+        let mut g = crate::testkit::one_landmass_game_with(35, &["CIVILIZATION_BANNOR"]);
+        let (d, p) = (g.d, PlayerId(0));
+        g.player_init_city(p, 4, 5, true, true);
+        g.team_set_has_tech(g.players[p].team, d.t::<TechType>("TECH_AGRICULTURE"), true, Some(p), false, false);
+        let corn = g.map.plot_xy(10, 5).unwrap();
+        g.plot_set_bonus_type(corn, Some(d.t::<BonusType>("BONUS_CORN")));
+        assert!(g.map.plots[corn].owner.is_none());
+        assert!(post_site_value(&g, p, g.map.plot_xy(11, 5).unwrap()) >= 100);
+        assert_eq!(post_site_value(&g, p, corn), 0);
     }
 }

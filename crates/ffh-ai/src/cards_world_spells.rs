@@ -395,7 +395,7 @@ fn transmutation_charter(g: &mut Game, v: &View, spell: SpellType) {
         let SpellTarget::Choice(choice) = t else { continue };
         let Some((plot, new)) = ws::transmutation_decode(g, choice) else { continue };
         let Some(old) = g.map.plots[plot].bonus_type else { continue };
-        if g.player_get_num_available_bonuses(p, old) < 2 || g.player_get_num_available_bonuses(p, new) > 0 {
+        if g.player_get_num_available_bonuses(p, old) < 2 || g.player_get_num_available_bonuses(p, new) > 0 || crate::mana::outlawed(g, p, new) {
             continue;
         }
         let value = g.player_ai_bonus_val(p, new, 1);

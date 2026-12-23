@@ -116,7 +116,7 @@ impl Game {
         let dv_bare = crate::unit::CombatTerms { base: dv.base - (fd + typed) * 10, modifier: dv.modifier - pd }.strength();
         let md_with = self.engage_magic_x100(u, false);
         let md_base = d.units[unit.unit_type].stats.map_or(0, |sheet| sheet[StatType::MagicDefense.idx()]) + unit.stat_flat[StatType::MagicDefense.idx()] - fm;
-        let md_bare = 1.max(apply_combat_modifier(md_base * 10, unit.stat_pct[StatType::MagicDefense.idx()] - pm));
+        let md_bare = 1.max(apply_combat_modifier(md_base * 10, unit.stat_pct[StatType::MagicDefense.idx()] - pm + self.unit_guard_growth(u)));
         Some(Bare {
             a_pct: pct(a.strength(), a_bare),
             dv_pct: pct(dv.strength(), dv_bare),
@@ -149,7 +149,7 @@ impl Game {
             }
             for h in (0..nu).filter(|&h| sides[h] == side) {
                 for t in (0..nu).filter(|&t| t != h && sides[t] == side) {
-                    pairs[h * n + t] = self.engage_hit_ally(units[h], units[t], side, ctx);
+                    pairs[h * n + t] = self.engage_hit_on(units[h], units[t], side, side, ctx);
                 }
             }
         }
@@ -165,21 +165,6 @@ impl Game {
                     p.pct = (p.pct as i64 * (100 + more).max(0) as i64 / 100) as i32;
                 }
             }
-        }
-    }
-
-    /// The pair of `hitter` hitting `target`, both of side `side`: the hitter's A against it, the
-    /// target's Dv against the hitter, their magic, the spell's and the pair's percentages.
-    fn engage_hit_ally(&self, hitter: UnitId, target: UnitId, side: Side, ctx: &HitCtx) -> Pair {
-        let a = self.engage_combat_terms(hitter, Some(target), ctx, side, true, &mut crate::unit::TermLog::none());
-        let dv = self.engage_combat_terms(target, Some(hitter), ctx, side, false, &mut crate::unit::TermLog::none());
-        Pair {
-            a: a.strength(),
-            dv: dv.strength(),
-            ma: self.engage_magic_x100(hitter, true),
-            md: self.engage_magic_x100(target, false),
-            spell_pct: self.engage_spell_pct(hitter, Some(target)),
-            pct: self.engage_pair_pct(hitter, target),
         }
     }
 
@@ -378,6 +363,50 @@ mod tests {
             let own = sheet[s.idx()] + g.units[axe].stat_flat[s.idx()];
             let want = own * 100 / (own + 10);
             assert!((got - want).abs() <= 1, "{s:?}: {got}%, want {want}%");
+        }
+    }
+
+    /// Dispelled, a city guard keeps the magic defence its city's defence gives it (the entity
+    /// audit, F1647): Loyalty gives none.
+    #[test]
+    fn a_dispelled_guard_keeps_its_citys_share() {
+        let (mut g, from, to, _, _) = world(&["UNIT_AXEMAN"], &[]);
+        let p1 = PlayerId(1);
+        let (x, y) = g.map.xy(to);
+        let c = g.player_init_city(p1, x, y, true, true);
+        g.city_set_num_real_building(c, g.d.t::<BuildingType>("BUILDING_WALLS"), 1);
+        let guard = g.player_init_unit(p1, g.d.t::<UnitType>("UNIT_TOWN_GUARD"), x, y, None, None);
+        assert_eq!(g.unit_guard_city(guard), Some(c));
+        assert!(g.unit_guard_growth(guard) > 0);
+        give(&mut g, guard, &["PROMOTION_LOYALTY"]);
+        let params = crate::engagement::formation::params_from_defines(&g.d.defines);
+        let bare = g.engage_bare(guard, Side::Defender, &HitCtx::new(from, to), &params).expect("Loyalty can be dispelled");
+        assert_eq!(bare.md_pct, 100);
+    }
+
+    /// A maddened unit hits its own side as it hits any unit there (the entity audit, F1658): with
+    /// its terrain specialty, but not with the one against enemies.
+    #[test]
+    fn a_maddened_unit_keeps_its_terrain_specialty() {
+        let params = crate::engagement::formation::params_from_defines(&ffh_data::global().defines);
+        for (specialty, percent) in [("PROMOTION_SPECIALTY_HILLS", 130), ("PROMOTION_SPECIALTY_VETERAN_HUNTER", 100)] {
+            let (mut g, from, to, att, def) = world(&["UNIT_AXEMAN", "UNIT_AXEMAN"], &["UNIT_WARRIOR"]);
+            g.plot_set_plot_type(to, PlotType::PLOT_HILLS, false);
+            give(&mut g, att[0], &[specialty]);
+            g.units[att[1]].level = g.units[att[0]].level + 1;
+            let ctx = HitCtx::new(from, to);
+            let units = [att[0], att[1], def[0]];
+            let sides = [Side::Attacker, Side::Attacker, Side::Defender];
+            let mut fighters: Vec<Fighter> = (0..3).map(|i| g.engage_fighter(units[i], sides[i], (i as u8, 0), false, &ctx, &params)).collect();
+            fighters[2].magic.presence = Some(Presence::Madness);
+            let mut pairs: Vec<Pair> = Vec::new();
+            for h in 0..3 {
+                for t in 0..3 {
+                    pairs.push(g.engage_hit(units[h], units[t], sides[h], &ctx));
+                }
+            }
+            g.engage_magic_setup(&units, &sides, &mut fighters, &mut pairs, &ctx);
+            assert_eq!(pairs[1].pct, g.engage_pair_pct(att[0], att[1]) * percent / 100, "{specialty}");
         }
     }
 

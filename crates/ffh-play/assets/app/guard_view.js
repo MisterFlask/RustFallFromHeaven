@@ -46,12 +46,13 @@ export function guardsEntry(types, name) {
   return `Guards: ${[...n].sort((a, b) => b[1] - a[1]).map(([t, k]) => `${k} ${name(t)}`).join(", ")}`;
 }
 
-/** The Besieged chip's tooltip, a line each: by how many units, then what the siege stops (with
+/** The Besieged chip's tooltip, a line each: by how many units (none: by a bombardment from afar,
+ *  the Siege Colossus's), then what the siege stops (with
  *  an open harbor, what it halves). `c`: the city query (`besiegers`, `harbour`). */
 export function besiegedLines(c) {
   const n = c?.besiegers ?? 0;
   return [
-    `Besieged by ${n} enemy unit${n === 1 ? "" : "s"} next to the city.`,
+    n > 0 ? `Besieged by ${n} enemy unit${n === 1 ? "" : "s"} next to the city.` : "Besieged by a bombardment until the city's next turn.",
     c?.harbour?.state === "open" ? "City healing and guard muster run at half rate while the harbor stays open." : "No healing from the city. Guards do not heal or return.",
   ];
 }

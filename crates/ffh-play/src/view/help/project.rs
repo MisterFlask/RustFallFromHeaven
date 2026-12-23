@@ -201,7 +201,7 @@ mod tests {
         let elegy = project("PROJECT_ELEGY_OF_THE_SHEAIM");
         assert!(!elegy.contains("Allowed") && elegy.contains("+5 to the Armageddon Counter") && elegy.contains("Sheaim"), "{elegy}");
         let bane = project("PROJECT_BANE_DIVINE");
-        assert!(bane.contains("Requires an Armageddon Count of +70 or higher") && bane.contains("Death Mana") && bane.contains("Entropy Mana"), "{bane}");
+        assert!(bane.contains("Requires an Armageddon Count of 70 or higher") && bane.contains("Death Mana") && bane.contains("Entropy Mana"), "{bane}");
     }
 
     #[test]

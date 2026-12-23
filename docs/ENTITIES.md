@@ -41,10 +41,10 @@ among the building values; nor the caster corps. Read those entries' AI from the
 
 | File | Entries | Directed | Valued | Partial | Incidental | Unused | Not an AI choice |
 |---|---|---|---|---|---|---|---|
-| [units](entities/units.md) | 334 | 32 | 109 | 51 | 50 | 9 | 83 |
-| [buildings and projects](entities/buildings.md) | 188 | 43 | 84 | 22 | 9 | 7 | 23 |
+| [units](entities/units.md) | 334 | 32 | 108 | 51 | 51 | 9 | 83 |
+| [buildings and projects](entities/buildings.md) | 188 | 43 | 86 | 21 | 8 | 7 | 23 |
 | [spells](entities/spells.md) | 320 | 37 | 94 | 54 | 38 | 66 | 31 |
-| all | 842 | 112 | 287 | 127 | 97 | 82 | 137 |
+| all | 842 | 112 | 288 | 126 | 97 | 82 | 137 |
 
 Each file opens with the same table by section. Read the grades as how much of an entity the code
 can use, not as how often it shows up in games: a Valued unit behind a tech the AI rarely
@@ -56,7 +56,7 @@ uses them.
 
 This inventory is the coverage report of docs/AI_ARCHITECTURE.md's R7: a report of the entities the
 AI's classifiers do not reach, not a failing test. Read from the summary above: 82 entities are
-Unused and 97 Incidental (179 of 842), and 127 Partial; the 112 Directed ones have
+Unused and 97 Incidental (179 of 842), and 126 Partial; the 112 Directed ones have
 logic that names them or their kind.
 
 Since Phase 8 (2026-12-07; docs/AI_ARCHITECTURE.md, section 8) the content modules' logic enters the
@@ -120,7 +120,8 @@ Animal.
 **FfH's spell terms, where `magic.rs` does not reach.** Abilities, world spells and Python-only
 spells keep `casting::ffh_value`, which often reduces to the spell's `ai_weight`:
 - flat weights decide whatever the situation: Wonder's 300 every turn, every Take X (promotion) at
-  50, Call Blizzard turning our own land to tundra, Steal (which can start a war);
+  50, Call Blizzard turning our own land to tundra, Steal's 50 (since 2026-12-23 Wonder and Steal
+  wait where they could start a war we have not planned, `casting::unplanned_war`);
 - costs that happen in Python are not counted: Form Wolf Pack kills two wolves for a flat 100 and is
   always cast, while Add to Wolf Pack, which sets `sacrifice_caster`, is worth -200 and never cast;
 - `units::promotion_value` never returns less than 1, so a removed promotion always costs at least
@@ -152,8 +153,8 @@ built; the Balseraphs' Freaks do build Freak Shows (`civs/balseraphs.rs`). No tr
 
 **Units the AI owns but does not command.** Units keep the AI type they were created with. Captured
 animals and the Pact of the Nilhorn's giants keep `UNITAI_ANIMAL` and roam like
-barbarian animals (an AI's captured Bear or Lion Pride alone on unowned land casts Create Den and
-becomes a barbarian with a new lair). Production trains 15 of the 23 recon units only as attackers
+barbarian animals (but only the barbarians' own cast Create Den, which makes the caster a barbarian:
+`casting::gives_itself_away`). Production trains 15 of the 23 recon units only as attackers
 (their default `UNITAI_EXPLORE` bars the Defense role and their AI types lack `EXPLORE`), and the
 tier-3 priests of the Overlords and the Empyrean only as garrisons (the other four are trained as
 priests at war, `production::priest`).
@@ -180,7 +181,7 @@ attempts):
 
 1. **Hidden nationality**: value Declare Nationality at 0 unless a reason holds (Veil of Night,
    Nightwatch, Shadowrider, the Black Wind), then use the deniable raids.
-2. **Owned animals**: put them on an army AI type and stop them casting Create Den.
+2. **Owned animals**: put them on an army AI type.
 3. **Free promotions and golden ages** in the building value (Ride of the Nine Kings, Tower of
    Eyes, the Wayfarer's Cairn), and the casters a free Mage Guild allows (Catacomb Libralus).
 4. **The pre-strike reserve**: compare strike values with a reserve on the same scale (Wonder,
@@ -203,8 +204,7 @@ casters for every civilization (`casters.rs`), the code effects of unique buildi
 Found while writing; the entries follow the code:
 - docs/AI_LOG.md, "Manes added to cities": FfH's value of Add to City is now -400 at level 1, not
   -250 (same conclusion).
-- Help and strategy texts that disagree with the rules' Python: Sacrifice at the Pyre (summons Fire
-  Elementals, no research), Bane Divine (kills disciples), Citadel of Light (fire
+- Help and strategy texts that disagree with the rules' Python: Bane Divine (kills disciples), Citadel of Light (fire
   damage, no Fireball), Herald's Call, Feed, Call of the Grave, and Tower of
   Necromancy.
 - `data/text/en.tsv`: several texts hold a U+0092 character for an apostrophe.
@@ -357,7 +357,7 @@ A building is built through these paths:
 
    | Field (`data/json/buildings.jsonc`) | Weight |
    |---|---|
-   | yields: flat, modifiers, global modifiers, from resources the city has | production 15, commerce 7 a point (modifiers on the city's rate; global ones x cities up to 8 / 2); food by the citizens it grows within the horizon (`valuation::food_points`, `food_kept_points`) |
+   | yields: flat, modifiers, global modifiers, from resources the city has, a water tile worked | production 15, commerce 7 a point (modifiers on the city's rate; global ones x cities up to 8 / 2); food by the citizens it grows within the horizon (`valuation::food_points`, `food_kept_points`) |
    | commerce: flat, modifiers, global modifiers, per citizen, per 10 of the Armageddon counter | gold 8, research 9, culture 4, espionage 1 a point |
    | culture, again | the plots the next border level adds and its citizens would work (`valuation::border_points`), or what the culture lifeboat pays for it in the bid's city (`victory_culture_points`) |
    | happiness, area, global, state religion's, from resources the city has | the citizen each point lets work where the cap binds within the horizon (`valuation::happiness_points`); area and global ones also x30 / x50 per other city |
@@ -367,12 +367,13 @@ A building is built through these paths:
    | a better guard type | (ranks gained) x guard cap x 35, doubled in an exposed city; guard muster x2 |
    | experience (all, unit combats up to 4, land units), military production, what unlocked units get | by the city's production |
    | trade routes and their pay (`caravans::building_value`) | a route at what one of our routes pays now (70 a commerce); the pay percent of the routes from the city |
+   | free techs | the mean research left on the techs it could learn, over the horizon (`valuation::free_tech_points`) |
    | worker speed, maintenance, healing, `ai_weight` | maintenance saved as gold (`valuation::gold_points`), more as the reserve runs out |
    | leader favourites | +300 for the leader's favorite wonder, +400 for the class of its early or late one |
 
    Everything else a building does is invisible to it: free resources (including the mana of the
    palaces and many wonders), free promotions, religion spread, shrine commerce, specialist yields and
-   commerce, sea plot yields, resource-based modifiers, free techs, golden ages, spell resistance,
+   commerce, resource-based modifiers, golden ages, spell resistance,
    war weariness, and every effect that lives in the rules' code, except those of the 19 buildings
    `code_effects.rs` values on the same scale (copies, experience, promotions, summons, siege effects,
    terrain, free units) and of the strongholds' buildings (`ext::building_terms`). A building whose

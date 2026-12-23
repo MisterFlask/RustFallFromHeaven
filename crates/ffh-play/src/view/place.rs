@@ -169,7 +169,8 @@ pub fn node_counts(g: &Game, p: PlayerId, plot: PlotIdx, b: BonusType) -> bool {
 
 /// The one line on what placing mana `b` changes (`owned` now, `after` placing), by priority:
 /// no effect (the node would not count because a resolution bans the resource), the first
-/// node unlocks the corresponding sphere. Additional nodes still supply affinity.
+/// node unlocks the corresponding sphere. Additional nodes still supply affinity and, for most
+/// manas, their bonus again: the passive lines say so (`per Mind Mana you own`).
 pub fn now_line(v: &Viewer, b: BonusType, owned: i32, after: i32) -> Option<Json> {
     let g = v.g;
     let d = g.d;
@@ -285,7 +286,8 @@ pub fn chips(v: &Viewer, b: BonusType, owned: i32, after: i32) -> Vec<Json> {
 
 /// A mana's passive lines by kind ([`passive_lines`] is their concatenation, in this order).
 pub struct PassiveParts {
-    /// Its cities' health, happiness, free promotion, research and other modifiers.
+    /// Its cities' health, happiness, free promotion, research and other modifiers, and what it
+    /// does to healing, to discovering resources and to mutation.
     pub city: Vec<String>,
     /// The sphere choice ([`sphere_line`]).
     pub free: Option<String>,
@@ -301,8 +303,8 @@ pub struct PassiveParts {
 
 /// What owning mana (or any resource) `b` gives the human, bare, one line each: the health and
 /// happiness of its cities, the free sphere promotions of new arcane units, the units' affinity for
-/// it, the buildings it allows and the projects it speeds (those of the human's civilization).
-/// Empty: none.
+/// it, the buildings it allows and the projects it speeds (those the human's
+/// cities may create, a Tolerant leader's captured ones included). Empty: none.
 pub fn passive_lines(v: &Viewer, b: BonusType) -> Vec<String> {
     let p = passive_parts(v, b);
     p.city.into_iter().chain(p.free).chain(p.affinity).chain(p.buildings).collect()
@@ -320,19 +322,34 @@ pub fn passive_parts(v: &Viewer, b: BonusType) -> PassiveParts {
         _ => false,
     };
     let mut city = Vec::new();
+    // Given again for every source (`modifier_per_bonus`, `city_change_num_bonuses`).
+    let per = if info.modifier_per_bonus { format!(" per {name} you own") } else { String::new() };
+    let each = format!("{per}{} in each of your cities that has it.", if info.modifier_per_bonus { "," } else { "" });
     if info.health != 0 {
-        city.push(format!("{:+} health in each of your cities that has it.", info.health));
+        city.push(format!("{:+} health{each}", info.health));
     }
     if info.happiness != 0 {
-        city.push(format!("{:+} happiness in each of your cities that has it.", info.happiness));
+        city.push(format!("{:+} happiness{each}", info.happiness));
     }
     if let Some(p) = info.free_promotion {
-        city.push(format!("Units built in a city that has it get {}.", display(d, p)));
+        city.push(format!("Units built in a city that has it get {}{}.", display(d, p), crate::view::help::free_promotion_combats(d, p)));
     }
     for (n, what) in [(info.research_modifier, "research"), (info.great_people_rate_modifier, "great people birth rate"), (info.maintenance_modifier, "city maintenance")] {
         if n != 0 {
-            city.push(format!("{n:+}% {what} in each of your cities that has it."));
+            city.push(format!("{n:+}% {what}{each}"));
         }
+    }
+    for (n, whose) in [(info.heal_change, "your"), (info.heal_change_enemy, "enemy")] {
+        if n != 0 {
+            city.push(format!("{n:+}% to heal rate of {whose} units within your borders{per}."));
+        }
+    }
+    if info.discover_rand_modifier != 0 {
+        let what = if info.discover_rand_modifier > 0 { "Increases" } else { "Decreases" };
+        city.push(format!("{what} the chance of discovering new resources{per}."));
+    }
+    if info.mutate_chance != 0 {
+        city.push(format!("{:+}% chance{per} that living units built in a city that has it start mutated.", info.mutate_chance));
     }
     // Affinity (`unit_update_bonus_affinity`): per one owned, to attack and defence: of the
     // resource's damage type, or physical (the same words as `help::bonus`).
@@ -391,9 +408,9 @@ pub fn passive_parts(v: &Viewer, b: BonusType) -> PassiveParts {
             speeds.push(bl);
         }
     }
-    for pr in d.projects.keys() {
+    for pr in crate::view::help::tech::civ_projects(g, v.h) {
         let pi = &d.projects[pr];
-        if pi.bonus_production_modifier[b] != 0 && (pi.prereq_civilization.is_none() || pi.prereq_civilization == civ) {
+        if pi.bonus_production_modifier[b] != 0 {
             buildings.push(format!("{:+}% production of {}.", pi.bonus_production_modifier[b], display(d, pr)));
         }
     }

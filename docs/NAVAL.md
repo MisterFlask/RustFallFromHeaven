@@ -162,7 +162,7 @@ Choices made where this spec was silent (each open to change):
 - **What a unit in boats may do**: the missions move, move to a unit, skip, sleep and sentry; the
   commands wake, cancel, stop automation, delete, load, promote. No first strikes, no withdrawal,
   no defensive strike.
-- **Capture**: a unit in boats is never captured; a non-combatant in boats (a settler) dies when an
+- **Capture**: a unit in boats is never captured (nor a land beast by Leviathan Harpoons); a non-combatant in boats (a settler) dies when an
   enemy takes its plot.
 - **Wear**: a warship is a sea unit that can fight (`unit_can_fight`), not an animal; its count
   goes up at each of its owner's turn starts outside a port city of its team (a city of a team

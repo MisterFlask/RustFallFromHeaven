@@ -27,8 +27,8 @@ fn python_effect(name: &str) -> Option<&'static str> {
         "onMoveLetumFrigus" => "[ICON_BULLET]Your first unit to enter it brings the Letum Frigus event, once per game (Illians: may gain the Aggressive trait; Amurites: may start a Golden Age; others: no effect)",
         // `on_move_maelstrom`: `rand(100) <= 25` sinks; else an ocean plot, unowned first, damage 25.
         "onMoveMaelstrom" => "[ICON_BULLET]A ship that enters it sinks (26%) or is flung to a random ocean tile at 75% health",
-        // The improvement's help names the other three cures.
-        "onMovePoolOfTears" => "[ICON_BULLET]Cures Withered",
+        // The improvement's help names all four cures.
+        "onMovePoolOfTears" => "",
         // `spell_explore_lair_epic`: `rand(100) + level < 54` is a big bad result, else a big good one
         // (`lair_destroy_chance` 100).
         "spellExploreLairEpic" => "a unit here may explore it: a great danger, or a great reward that destroys the site (54% danger, 1% less per level of the unit)",
@@ -73,7 +73,10 @@ pub fn effects(d: &GameData, i: ImprovementType) -> String {
         }
     }
     if info.defense_modifier != 0 {
-        lines.push(txt(d, "TXT_KEY_IMPROVEMENT_DEFENSE_MODIFIER", &[Arg::N(info.defense_modifier)]));
+        // `combat_plot_defense_terms`: ships' duels count it, a formation battle does not, and a
+        // missile does (docs/ENGAGEMENTS.md, "A and Dv per hit").
+        let key = if info.water { "TXT_KEY_IMPROVEMENT_DEFENSE_MODIFIER_WATER" } else { "TXT_KEY_IMPROVEMENT_DEFENSE_MODIFIER" };
+        lines.push(txt(d, key, &[Arg::N(info.defense_modifier)]));
     }
     if info.happiness != 0 {
         let icon = if info.happiness > 0 { "[ICON_HAPPY]" } else { "[ICON_UNHAPPY]" };
@@ -150,14 +153,14 @@ pub fn effects(d: &GameData, i: ImprovementType) -> String {
     }
     // Not in FFH2: the Trading Post card (docs/CARDS.md).
     if info.claim_range > 0 {
-        lines.push("[ICON_BULLET]Built only outside every civilization's borders".to_string());
+        lines.push("[ICON_BULLET]Built only outside all borders, barbarian borders included".to_string());
     }
     if info.min_city_distance > 0 {
-        lines.push(format!("[ICON_BULLET]Built only {} plots or more from every city", info.min_city_distance));
+        lines.push(format!("[ICON_BULLET]Built only {} tiles or more from every city", info.min_city_distance));
     }
     if info.claim_range > 0 {
         let plots = (2 * info.claim_range + 1) * (2 * info.claim_range + 1) - 1;
-        lines.push(format!("[ICON_BULLET]Its plot and the {plots} land plots around it are its builder's territory, whatever the culture, until it is pillaged"));
+        lines.push(format!("[ICON_BULLET]Its tile and the {plots} tiles around it (land only) are its builder's territory, whatever the culture, until it is pillaged"));
     }
 
     // Not in FFH2 (`tech_research_bonus`, applied by `player_calculate_research_modifier`).
@@ -171,7 +174,12 @@ pub fn effects(d: &GameData, i: ImprovementType) -> String {
     }
     // This game's (docs/PORTING.md, "Mana needs no node"; `Game::plot_land_mana`).
     if connects_mana(d, i) {
-        lines.push("[ICON_BULLET]The mana on its plot counts without the sphere's technology".to_string());
+        let mut line = "[ICON_BULLET]The mana on its plot counts without the sphere's technology".to_string();
+        // (Fire and Death count for nobody without their `tech_city_trade`.)
+        if let Some(t) = d.bonuses.keys().filter(|&b| d.bonuses[b].tech_free.is_some() && info.improvement_bonus[b].bonus_trade).find_map(|b| d.bonuses[b].tech_city_trade) {
+            line.push_str(&format!(", once you know {}", names::display(d, t)));
+        }
+        lines.push(line);
     }
     for s in d.spells.keys().filter(|&s| d.spells[s].improvement_prereq == Some(i)) {
         let spell = &d.spells[s];
@@ -250,12 +258,18 @@ mod tests {
         for part in ["+25% Tile Defense", "+1[ICON_HAPPY] in nearby cities", "+6 to unit visibility range", "World Improvement", "Provides "] {
             assert!(mirror.contains(part), "{part}: {mirror}");
         }
-        assert!(effects_of("IMPROVEMENT_ODIOS_PRISON").contains("+25% defense to its owner's units and cities within 3 tiles"));
-        assert!(effects_of("IMPROVEMENT_FORT").contains("+5% defense to its owner's units and cities within 1 tile,"));
+        assert!(effects_of("IMPROVEMENT_ODIOS_PRISON").contains("+25% defense to its owner's cities and ships within 3 tiles"));
+        // Which attacks the defense is for, and where it is lost (the audit's F1671 and F1672).
+        let fort = effects_of("IMPROVEMENT_FORT");
+        for part in ["+10% Tile Defense, only against missiles", "+5% defense to its owner's cities and ships within 1 tile, and to its owner's land units there only against missiles", "in another civilization's land (except a vassal's)"] {
+            assert!(fort.contains(part), "{part}: {fort}");
+        }
+        assert!(effects_of("IMPROVEMENT_PIRATE_COVE").contains("+10% Tile Defense for ships, and for land units only against missiles"));
         let maelstrom = effects_of("IMPROVEMENT_MAELSTROM");
         assert!(maelstrom.contains("sinks (26%)"), "{maelstrom}");
         let pool = effects_of("IMPROVEMENT_POOL_OF_TEARS");
         assert!(pool.contains("Cures Plague") && pool.contains("Cures Withered") && pool.contains("+50% heal rate"), "{pool}");
+        assert_eq!(pool.matches("Cures Withered").count(), 1, "{pool}");
         let pyre = effects_of("IMPROVEMENT_PYRE_OF_THE_SERAPHIC");
         assert!(pyre.contains("Explore Lair: a unit here may explore it") && pyre.contains("Fire Elemental"), "{pyre}");
         assert!(effects_of("IMPROVEMENT_SEVEN_PINES").contains("Halves the Armageddon Counter"));
@@ -312,7 +326,19 @@ mod tests {
             assert!(e.contains("[ICON_BULLET]The mana on its plot counts without the sphere's technology"), "{}: {e}", names::name(d, i));
             assert!(!e.to_lowercase().contains("build"), "{}: {e}", names::name(d, i));
         }
-        assert!(effects_of("IMPROVEMENT_PYRE_OF_THE_SERAPHIC").contains("counts without the sphere's technology"));
+        // Fire and Death wait for a technology all the same (the entity audit, F1588).
+        let once = "counts without the sphere's technology, once you know Knowledge of the Ether";
+        for (name, waits) in [
+            ("IMPROVEMENT_PYRE_OF_THE_SERAPHIC", true),
+            ("IMPROVEMENT_BROKEN_SEPULCHER", true),
+            ("IMPROVEMENT_MANA_FIRE", true),
+            ("IMPROVEMENT_MANA_DEATH", true),
+            ("IMPROVEMENT_MIRROR_OF_HEAVEN", false),
+            ("IMPROVEMENT_MANA_LIFE", false),
+        ] {
+            let e = effects_of(name);
+            assert!(e.contains("counts without the sphere's technology") && e.contains(once) == waits, "{name}: {e}");
+        }
         assert!(!effects_of("IMPROVEMENT_MINE").contains("mana"));
     }
 

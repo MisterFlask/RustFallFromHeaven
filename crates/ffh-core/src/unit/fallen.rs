@@ -2,7 +2,8 @@
 //!
 //! * **Heroes return.** A hero (a unit holding `PROMOTION_HERO`) killed by harm -- a battle, a
 //!   spell's damage, anything that takes its HP to 0 -- is not lost: it returns to its owner's
-//!   capital [`HERO_RECOVERY_TURNS`] turns later (scaled to the game speed), with its promotions (its
+//!   capital (a ship to a coastal city, [`Game::player_hero_return_city`])
+//!   [`HERO_RECOVERY_TURNS`] turns later (scaled to the game speed), with its promotions (its
 //!   items lie where it fell), experience and level, at [`HERO_RETURN_DAMAGE`] damage and with one Wound more
 //!   (`PROMOTION_WOUNDED`, whose stat changes apply once per Wound, about one Combat promotion's
 //!   worth each, for the rest of the game). A hero removed another way (upgraded, disbanded,
@@ -11,8 +12,8 @@
 //! * **Resurrection's dead.** Any other unit of a civilization killed by harm is remembered for
 //!   [`RESURRECTION_TURNS`] turns: the Resurrection spell (Life III) brings back the one its
 //!   caster chooses, with its promotions and experience (one chosen in time returns even if the
-//!   turns run out during the spell's delay). Summons, equipment and world units are
-//!   not remembered.
+//!   turns run out during the spell's delay). Temporary summons, city guards, equipment and
+//!   world units are not remembered; a ship returns only to a coastal city or water.
 
 use crate::game::Game;
 use crate::ids::*;
@@ -63,6 +64,13 @@ pub fn kept_promotion(d: &GameData, p: PromotionType) -> bool {
     let i = &d.promotions[p];
     !(i.equipment || i.dispellable || i.removed_by_combat || i.removed_when_healed || i.removed_by_casting || i.expire_chance > 0 || i.held)
         && Some(p) != wounded_promotion(d)
+}
+
+/// Is promotion `p` one a unit uses up, which its type's own free copy does not renew when the
+/// unit is made again: Recruit's Recruiter, an immortality (spent by the rebirth)?
+pub(crate) fn spent_when_used(d: &GameData, p: PromotionType) -> bool {
+    static R: std::sync::OnceLock<Option<PromotionType>> = std::sync::OnceLock::new();
+    d.promotions[p].immortal || Some(p) == *R.get_or_init(|| d.ty::<PromotionType>("PROMOTION_RECRUITER"))
 }
 
 impl FallenUnit {
@@ -159,8 +167,14 @@ impl Game {
     pub(crate) fn unit_fallen_record(&self, u: UnitId) -> Option<(PlayerId, FallenUnit)> {
         let d = self.d;
         let unit = &self.units[u];
-        // (A Caravan re-forms by the trade rules, docs/TRADE.md 4.3: it is not remembered.)
-        if !self.unit_is_dead(u) || unit.duration > 0 || unit.battle_summon || Some(unit.unit_type) == self.caravan_unit_type() {
+        // (A Caravan re-forms by the trade rules, docs/TRADE.md 4.3, and a city musters another
+        // guard, docs/SIEGES.md: they are not remembered.)
+        if !self.unit_is_dead(u)
+            || unit.duration > 0
+            || unit.battle_summon
+            || Some(unit.unit_type) == self.caravan_unit_type()
+            || self.unit_is_city_guard(u)
+        {
             return None;
         }
         let owner = unit.lent.as_ref().map_or(unit.owner, |l| l.lender);
@@ -206,8 +220,11 @@ impl Game {
         if rec.returns >= 0 {
             let name = rec.display_name(self.d);
             let left = rec.returns - turn;
-            let at = self.player_get_capital_city(p).map(|c| (self.cities[c].x, self.cities[c].y));
-            let text = move || format!("{name} has fallen. Returns to the capital in {left} turns, Wounded.");
+            let ship = self.d.units[rec.unit_type].domain_type == Some(DomainType::DOMAIN_SEA);
+            let city = if ship { self.player_hero_return_city(p, rec.unit_type) } else { self.player_get_capital_city(p) };
+            let at = city.map(|c| (self.cities[c].x, self.cities[c].y));
+            let place = if ship { "a coastal city" } else { "the capital" };
+            let text = move || format!("{name} has fallen. Returns to {place} in {left} turns, Wounded.");
             match at {
                 Some(at) => self.log.msg_marked(turn, Some(p), at, LogMark::Loss, LogTag::None, text),
                 None => self.log.msg(turn, Some(p), text),
@@ -218,9 +235,29 @@ impl Game {
         }
     }
 
+    /// The city of player `p` a fallen hero of type `unit_type` returns to: its capital, else its
+    /// first city. A ship's lies on the sea, on a body of water large enough to build it on, and
+    /// is no lake (it could never leave another). `None`: it waits.
+    pub fn player_hero_return_city(&self, p: PlayerId, unit_type: UnitType) -> Option<CityId> {
+        let info = &self.d.units[unit_type];
+        let ship = info.domain_type == Some(DomainType::DOMAIN_SEA);
+        let water = info.min_area_size.max(self.d.defines.min_water_size_for_ocean);
+        let fits = |c: CityId| !ship || self.city_is_coastal(c, water);
+        self.player_get_capital_city(p).filter(|&c| fits(c)).or_else(|| self.players[p].cities.iter().copied().find(|&c| fits(c)))
+    }
+
+    /// Whether player `p`'s dead unit of type `unit_type` can return on plot `plot`: a ship only on
+    /// water or in a coastal city of its team (as it is trained, `PlotTrainRefusal::NotCoastal`).
+    fn fallen_fits_plot(&self, p: PlayerId, unit_type: UnitType, plot: PlotIdx) -> bool {
+        let info = &self.d.units[unit_type];
+        info.domain_type != Some(DomainType::DOMAIN_SEA)
+            || self.plot_is_water(plot)
+            || (self.map.plots[plot].plot_city.is_some_and(|c| self.city_team(c) == self.players[p].team) && self.plot_is_coastal_land(plot, info.min_area_size))
+    }
+
     /// At the start of player `p`'s turn: its heroes due return to its capital (its first city
-    /// without one; they wait while it has none), and the dead out of Resurrection's reach are
-    /// forgotten (not one a caster is already resurrecting).
+    /// without one, a ship to a coastal city; they wait while it has none), and the dead out of
+    /// Resurrection's reach are forgotten (not one a caster is already resurrecting).
     pub fn player_do_fallen(&mut self, p: PlayerId) {
         let turn = self.game_turn();
         let reach = self.fallen_speed_turns(RESURRECTION_TURNS);
@@ -229,10 +266,11 @@ impl Game {
         if self.players[p].recovering.iter().all(|r| r.returns > turn) {
             return;
         }
-        let Some(city) = self.player_get_capital_city(p).or_else(|| self.players[p].cities.first().copied()) else { return };
         let mut i = 0;
         while i < self.players[p].recovering.len() {
-            if self.players[p].recovering[i].returns <= turn {
+            let (returns, unit_type) = (self.players[p].recovering[i].returns, self.players[p].recovering[i].unit_type);
+            let city = if returns <= turn { self.player_hero_return_city(p, unit_type) } else { None };
+            if let Some(city) = city {
                 let rec = self.players[p].recovering.remove(i);
                 self.player_return_hero(p, rec, city);
             } else {
@@ -245,10 +283,18 @@ impl Game {
     /// promotions, with `wounds` Wounds; returns the new unit.
     pub(crate) fn player_remake_fallen(&mut self, p: PlayerId, rec: &FallenUnit, x: i32, y: i32, wounds: i32) -> UnitId {
         let u = self.player_init_unit(p, rec.unit_type, x, y, rec.ai_type, None);
-        // The items its type starts with lie where it fell (`unit_kill`): it brings no second copy.
+        // The unit it was is counted already among the units ever made.
         let d = self.d;
+        let info = &d.units[rec.unit_type];
+        self.unit_created_count[rec.unit_type] -= 1;
+        if let Some(class) = info.unit_class_type {
+            self.unit_class_created_count[class] -= 1;
+        }
+        // The items its type starts with lie where it fell (`unit_kill`): it brings no second copy.
+        // Nor does it get back what it had used up (Donal's Recruiter).
         for pr in d.promotions.keys() {
-            if d.promotions[pr].equipment && self.units[u].has_promotion[pr] {
+            let spent = info.free_promotions[pr] && spent_when_used(d, pr) && !rec.promotions.contains(&pr);
+            if (d.promotions[pr].equipment || spent) && self.units[u].has_promotion[pr] {
                 self.unit_set_has_promotion(u, pr, false);
             }
         }
@@ -283,6 +329,11 @@ impl Game {
             self.units[u].religion = rec.religion;
         }
         self.unit_set_wounds(u, wounds);
+        // Nor a second free pick, when the choice its type starts with was made.
+        let chosen = if self.unit_uses_training(u) { self.unit_career(u).primary.is_some() } else { !self.unit_awaits_homunculus_spell(u) };
+        if chosen {
+            self.units[u].free_promotion_pick = 0;
+        }
         if self.unit_uses_training(u) {
             self.refresh_training_choices(u);
         } else {
@@ -316,19 +367,26 @@ impl Game {
             .collect()
     }
 
-    /// The dead Resurrection cast by `caster` may bring back: its owner's remembered dead, but
-    /// not one another of its units is already resurrecting.
+    /// The dead Resurrection cast by `caster` may bring back: its owner's remembered dead that can
+    /// return on its plot (a ship: `fallen_fits_plot`), but not one another of its units is
+    /// already resurrecting.
     pub fn resurrection_candidates(&self, caster: UnitId) -> Vec<&FallenUnit> {
         let p = self.units[caster].owner;
+        let Some(plot) = self.unit_plot_opt(caster) else { return Vec::new() };
         let taken = self.resurrections_under_way(p, Some(caster));
-        self.players[p].fallen.iter().filter(|r| !taken.contains(&(r.id.0 as i32))).collect()
+        self.players[p].fallen.iter().filter(|r| !taken.contains(&(r.id.0 as i32)) && self.fallen_fits_plot(p, r.unit_type, plot)).collect()
     }
 
     /// Resurrection: caster `caster`'s owner gets back its dead unit numbered `choice` (its old
-    /// id) on the caster's plot, with its promotions and experience; false if it is not there.
+    /// id) on the caster's plot, with its promotions and experience; false if it is not there, or
+    /// is a ship and the plot is no longer a place for one.
     pub fn resurrect_fallen(&mut self, caster: UnitId, choice: i32) -> bool {
         let p = self.units[caster].owner;
         let Some(i) = self.players[p].fallen.iter().position(|r| r.id.0 as i32 == choice) else { return false };
+        let unit_type = self.players[p].fallen[i].unit_type;
+        if !self.unit_plot_opt(caster).is_some_and(|q| self.fallen_fits_plot(p, unit_type, q)) {
+            return false;
+        }
         let rec = self.players[p].fallen.remove(i);
         let (x, y) = (self.units[caster].x, self.units[caster].y);
         self.player_remake_fallen(p, &rec, x, y, rec.wounds);

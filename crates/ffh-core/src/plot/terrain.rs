@@ -1027,9 +1027,26 @@ impl Game {
             }
         }
 
+        // This game's: an improvement that lets its units see farther moves the sight of the units
+        // on it (as `unit_resight`), or they would take off another range than they put on.
+        let sight = |i: Option<ImprovementType>| i.map_or(0, |i| d.improvements[i].visibility_change);
+        let standing: Vec<(UnitId, i32)> = if sight(old_improvement) == sight(improvement) {
+            Vec::new()
+        } else {
+            self.map.plots[p].units.iter().filter(|&&u| self.units.contains(u)).map(|&u| (u, self.unit_visibility_range(u))).collect()
+        };
+
         self.plot_update_plot_group_bonus(p, false);
         self.map.plots[p].improvement_type = improvement;
         self.plot_update_plot_group_bonus(p, true);
+
+        for (u, before) in standing {
+            let (team, after) = (self.unit_get_team(u), self.unit_visibility_range(u));
+            if after != before {
+                self.plot_change_adjacent_sight(p, team, after, true, Some(u), true);
+                self.plot_change_adjacent_sight(p, team, before, false, Some(u), true);
+            }
+        }
 
         if self.map.plots[p].improvement_type.is_none() {
             // setImprovementDuration(0)

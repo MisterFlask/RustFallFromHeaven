@@ -4,10 +4,10 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 
 | Section | Entries | Directed | Valued | Partial | Incidental | Unused | Not an AI choice |
 |---|---|---|---|---|---|---|---|
-| [City buildings](#city-buildings) | 68 | 4 | 58 | 5 | 1 |  |  |
+| [City buildings](#city-buildings) | 68 | 4 | 59 | 4 | 1 |  |  |
 | [World wonders](#world-wonders) | 34 |  | 21 | 10 | 3 |  |  |
 | [National wonders and limited buildings](#national-wonders-and-limited-buildings) | 34 | 6 | 5 | 2 |  |  | 21 |
-| [Buildings no city can build (palaces, granted and spell-made)](#buildings-no-city-can-build-palaces-granted-and-spell-made) | 34 | 24 |  | 5 | 2 | 1 | 2 |
+| [Buildings no city can build (palaces, granted and spell-made)](#buildings-no-city-can-build-palaces-granted-and-spell-made) | 34 | 24 | 1 | 5 | 1 | 1 | 2 |
 | [Projects and rituals](#projects-and-rituals) | 18 | 9 |  |  | 3 | 6 |  |
 
 **Currency (2026-12-21, `06751890`).** The list of entries and every header (cost, technology) were
@@ -49,7 +49,7 @@ Workshop and the Pallens Engine in the same city. Elsewhere it is 180 hammers fo
 20 DEF unit with the Hero promotion that upgrades into an Adept, Warrior or Scout line), +25% great
 people rate in the city, and +2 experience for every land unit trained there.
 
-**Playing it well.** The Grigori have no religion and no Great Prophets; this is how they get their
+**Playing it well.** The Grigori can adopt no state religion; this is how they get their
 heroes. Build it in the city that already makes great people (sages, merchants, the capital), where
 the 25% compounds, and train the army there too for the 2 XP. Adventurers are worth upgrading along
 the line the war needs (Adept for a caster, Warrior for a fighter) early: heroes learn only by
@@ -125,8 +125,7 @@ a cheap way to turn captured slaves into Warriors and to give spare units a gamb
 and the happiness covers a city at its cap; do not send units you cannot afford to lose.
 
 **AI: Partial.** Its own value is 0. It is built through `production::enabler_building` (a
-Swordsman's 440 against cities is well over a third above a Warrior's 300), through `campaign::siege_building` (for
-the Berserker, when no city of ours can train a siege unit), or before Writing as
+Swordsman's 440 against cities is well over a third above a Warrior's 300), or before Writing as
 `production::fallback`'s quickest building. Arena Battle has no `allow_ai` and is kept from the
 generic casting, but `civs/balseraphs.rs::arena` stages games in each Arena city with an unhappy
 citizen: a slave first, else a spare tier-1 unit.
@@ -137,7 +136,8 @@ citizen: a slave first, else a spare tier-1 unit.
 **What it does.** +15% research, a Sage slot, +1 Great Prophet point, -25% war weariness, +1
 unhappiness, and it opens the Lunatic (70 ATK, 40 DEF, collateral, Crazed). In `ev_unit_built`,
 every living unit trained there that is not a world unit has an 11% chance to come out Crazed and
-Enraged (+20% attack, -20% defense, +1 move, out of its owner's control until it fights).
+Enraged (+20% attack, -20% defense, +1 move, out of its owner's control until it fights,
+unless it cannot attack).
 
 **Playing it well.** An Overlords theocracy's research building and its Lunatic factory: Lunatics
 are cheap (90 hammers) shock troops whose collateral softens stacks. Keep the Asylum out of the
@@ -148,9 +148,7 @@ makes it good in a long war.
 (`valuation::war_weariness_ended`) are read, and the unhappiness counts as a cost
 (`production::generic_building_value`); the Crazed chance is not read. The
 Lunatic can bring it through `production::enabler_building` (a third better per hammer than a
-Champion), and, having collateral damage and `UNITAI_ATTACK_CITY`, through
-`campaign::siege_building` when no city of ours can train a siege unit. Nothing keeps the AI from
-training its army there.
+Champion). Nothing keeps the AI from training its army there.
 
 ### Basilica (`BUILDING_BASILICA`)
 *Religious building, the Order · 200 hammers · Religious Law, the Order in the city and as state religion*
@@ -240,7 +238,8 @@ one defender in five gets the Defensive promotion for free.
 **What it does.** +5% defense. Every turn (`ev_citadel_of_light`) it burns the plot within 2 tiles
 holding the strongest visible stack of units at war with its owner (plots with neutral units are
 skipped): every unit there takes 20 fire damage, never past 40% damage, and a forest or jungle there
-catches fire about one time in five.
+catches fire about one time in five, which destroys its improvement (a permanent one keeps it from
+burning).
 
 **Playing it well.** A free, endless fire attack on whatever besieges the city: it softens a
 siege stack every turn and keeps raiders off the improvements. Build it in frontier cities facing
@@ -384,7 +383,8 @@ own (`council::value`).
 *Unique building, Calabim (replaces the Courthouse) · 180 hammers · Code of Laws · -20% maintenance, hammers from unhappiness*
 
 **What it does.** -20% maintenance, -25% war weariness, +1 hammer for each
-unhappiness in the city, even if happiness offsets it, +1 unhappiness, +1 happy with Social Order; needed to train Vampires. Organized leaders
+unhappiness in the city, even if happiness offsets it (this does not stack with the Pillar of
+Chains, and gives nothing while the city runs a process), +1 unhappiness, +1 happy with Social Order; needed to train Vampires. Organized leaders
 build it at double speed.
 
 **Playing it well.** Every citizen makes at least 1 unhappiness, so the Manor gives about a hammer a
@@ -424,8 +424,8 @@ their Adventurers, so pair it with the Adventurers' Guild.
 ### Grove (`BUILDING_GROVE`)
 *City building · 300 hammers · Feral Bond · opens Druids and Beastmasters*
 
-**What it does.** Needed to train Druids (Commune with Nature, Neutral alignment; Dwarven Druids
-for the dwarves) and Beastmasters (Animal Mastery; the Khazad's Myconid); +2 happy with Guardian
+**What it does.** Needed to train Druids (Commune with Nature, Neutral alignment; for the
+dwarves, Dwarven Druids, with Feral Bond and Priesthood) and Beastmasters (Animal Mastery; the Khazad's Myconid); +2 happy with Guardian
 of Nature. A Sheaim Planar Gate in the city can call a Manticore.
 
 **Playing it well.** Build one, in the city that will train the tier-4 nature units, once the techs
@@ -441,7 +441,8 @@ turns or less, and research counts those units once the Grove's tech is in
 *Unique building, Balseraphs · 180 hammers · Alteration, a Carnival in the city · +1 happy, illusions*
 
 **What it does.** +1 happy. Every turn (`ev_hall_of_mirrors`) a copy of an enemy unit standing
-next to the city (one at war, the last found) appears in the city as an Illusion for 3 turns.
+next to the city (the last visible one found, hidden nationality included; never an item) appears in the
+city as an Illusion for 3 turns, without its items.
 
 **Playing it well.** A defensive building for the frontier: each turn a besieger walks up, the
 city gets a free copy of it to strike back with, which costs nothing when it dies. The stronger the
@@ -736,8 +737,7 @@ no career: they never grow with experience, so a squad wants Dwarven Slingers be
 Studios in the cities that train the army, not in every city.
 
 **AI: Valued.** The +1 culture alone gives it a small value, and `production::enabler_building`
-builds it where it opens a better unit (a Wood Golem doubles a Warrior); the Clockwork Golem's
-collateral can also bring it through `campaign::siege_building`. Measured: Wood Golems appear in 95%
+builds it where it opens a better unit (a Wood Golem doubles a Warrior). Measured: Wood Golems appear in 95%
 of Luchuirp games instead of 45% since the enabling buildings count `prereq_building` (docs/AI.md,
 "Unique units"). Older experiments (`civs/luchuirp.rs`, docs/AI_LOG.md) found that golems held
 cities worse than slingers, which the per-hammer rule now corrects.
@@ -871,7 +871,7 @@ Market and Money Changer it makes a shrine or merchant city a treasury.
 (`production::generic_building_value`), so it goes to cities with gold and happiness room.
 
 ### Temple of Kilmorph (`BUILDING_TEMPLE_OF_KILMORPH`)
-*Religious building, Runes of Kilmorph · 120 hammers · Way of the Earthmother, the Runes in the city · every civilization but the agnostic Grigori*
+*Religious building, Runes of Kilmorph · 120 hammers · Way of the Earthmother, the Runes in the city · every civilization but the Grigori, and no Agnostic leader*
 
 **What it does.** +2 gold, +20% culture, a Priest and a Merchant slot, +1 happy from Gems, +1 happy
 with the Religion civic. It trains the Runes' units: the Thane of Kilmorph (the disciple, its
@@ -888,7 +888,7 @@ says: the AI's missionary step trains only temple disciples (`production::best_m
 state religion spreads only from cities that have this temple. Found Temple has no `allow_ai`.
 
 ### Temple of Leaves (`BUILDING_TEMPLE_OF_LEAVES`)
-*Religious building, Fellowship of Leaves · 120 hammers · Way of the Forests, the Fellowship in the city · every civilization but the Grigori*
+*Religious building, Fellowship of Leaves · 120 hammers · Way of the Forests, the Fellowship in the city · every civilization but the Grigori, and no Agnostic leader*
 
 **What it does.** +1 health, +20% culture, a Priest and a Bard slot, +1 happy from Incense, +1 happy
 with Religion; trains the Disciple of Leaves (missionary) and the Priest of Leaves (Priesthood,
@@ -902,7 +902,7 @@ forests around the temple cities and invaders walking through them meet Treants.
 It is the missionaries' building for a Fellowship state (`production::best_missionary`).
 
 ### Temple of the Empyrean (`BUILDING_TEMPLE_OF_THE_EMPYREAN`)
-*Religious building, Empyrean · 120 hammers · Honor, the Empyrean in the city · every civilization but the Grigori*
+*Religious building, Empyrean · 120 hammers · Honor, the Empyrean in the city · every civilization but the Grigori, and no Agnostic leader*
 
 **What it does.** +10% research, +20% culture, two Priest slots, +1 happy from Incense, +1 happy with
 Religion; trains the Ecclesiastic (missionary) and the Vicar (Priesthood, state religion).
@@ -930,7 +930,7 @@ wipes the city's flood plains.
 **AI: Valued.** Valued as a Pagan Temple (culture, slot, incense), and since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: the snow within radius 2, valued by `code_effects::terrain_value` (it can help or hurt the city a lot).
 
 ### Temple of the Order (`BUILDING_TEMPLE_OF_THE_ORDER`)
-*Religious building, the Order · 120 hammers · Orders from Heaven, the Order in the city · every civilization but the Grigori*
+*Religious building, the Order · 120 hammers · Orders from Heaven, the Order in the city · every civilization but the Grigori, and no Agnostic leader*
 
 **What it does.** +20% culture, two Priest slots, +10% military production, +1 happy from
 Incense, +1 happy with Religion; trains the Acolyte (missionary), the Confessor (Priesthood) and
@@ -947,7 +947,7 @@ Order state, and the Crusader can bring it through `production::enabler_building
 attacker is an Axeman.
 
 ### Temple of the Overlords (`BUILDING_TEMPLE_OF_THE_OVERLORDS`)
-*Religious building, Octopus Overlords · 120 hammers · Message from the Deep, the Overlords in the city · every civilization but the Grigori*
+*Religious building, Octopus Overlords · 120 hammers · Message from the Deep, the Overlords in the city · every civilization but the Grigori, and no Agnostic leader*
 
 **What it does.** +3 culture, +20% culture, a Priest and a Sage slot, +1 happy from Incense, +1
 happy with Religion; trains the Zealot (missionary), the Cultist (Priesthood) and the Stygian Guard
@@ -963,7 +963,7 @@ does not guard the city becomes a Drown when the treasury covers the 60 gold and
 (`casting::gold_price`).
 
 ### Temple of the Veil (`BUILDING_TEMPLE_OF_THE_VEIL`)
-*Religious building, Ashen Veil · 120 hammers · Corruption of Spirit, the Veil in the city · every civilization but the Grigori*
+*Religious building, Ashen Veil · 120 hammers · Corruption of Spirit, the Veil in the city · every civilization but the Grigori, and no Agnostic leader*
 
 **What it does.** +2 research, +20% culture, a Priest and a Sage slot, +1 happy from Reagents, +1
 happy with Religion; trains the Savant (missionary), the Ritualist (Priesthood) and the Beast of
@@ -1006,9 +1006,7 @@ is well over a third above a Warrior (300) or a Hunter (320), so cities whose be
 one of these build one, in at most half
 the cities. Weighted per hammer as the unit choice is, a Warrior beat an Axeman and no Training Yard
 was built (docs/AI_LOG.md, "An enabling building by strength squared per hammer"); the kept rule is
-linear. `campaign::siege_building` can also build it for a Berserker-class unit (collateral) when no
-city of ours can train a siege unit, and before Writing it can be `production::fallback`'s quickest
-building.
+linear. Before Writing it can be `production::fallback`'s quickest building.
 
 ### Walls (`BUILDING_WALLS`)
 *City building · 120 hammers · Masonry · +25% defense, -25% bombard damage, Wall Guards*
@@ -1098,8 +1096,9 @@ Ulvin), so it gets built as a culture building; the golden age, its main effect,
 and the magic resistance are invisible to it, and nothing times the completion.
 
 ### Catacomb Libralus (`BUILDING_CATACOMB_LIBRALUS`)
-*World wonder · 600 hammers · Knowledge of the Ether, a Mage Guild in the city · every civilization
-· favourite of Dain (Amurites) and Thessa (Ljosalfar)*
+*World wonder · 600 hammers · Knowledge of the Ether, a Mage Guild in the city (not asked of the
+Doviello and the Clan of Embers, who have none) · every civilization · favourite of Dain (Amurites) and
+Thessa (Ljosalfar)*
 
 **What it does.** A free Mage Guild in every city of its owner, +4 research, +4 culture, one Sage
 slot and 2 Great Sage points in the city.
@@ -1151,7 +1150,7 @@ Until 2026-12-23 it was worth 0 and never built.
 
 **What it does.** +100% research, +2 research, +2 culture and 2 Great Sage points in its city. It
 is equipment: a unit in the city can take it (Take Crown of Akharien), carrying it as a promotion
-that makes it immune to spells cast on the map (not to battle spells), and drop it into another of its cities (Drop Crown of Akharien),
+that makes it immune to spells cast on the map and to auras (not to battle spells), and drop it into another of its cities (Drop Crown of Akharien),
 where the wonder stands again. A carrier that dies leaves it on its plot as an equipment unit, which enemies capture by moving onto it.
 
 **Playing it well.** Build it in the best research city, usually the capital with a Library and
@@ -1204,7 +1203,7 @@ leaders (Garrim Gyr, Arturus Thorne and Kandros Fir above all)*
 
 **What it does.** A free Forge in every city (+25% production and an Engineer slot each), +1
 hammer from every Engineer and Great Engineer specialist in all cities, +8 culture and 2 Great
-Engineer points.
+Engineer points. The Forges and the Engineers' hammers reach the teammates' cities too.
 
 **Playing it well.** One of the strongest economy wonders for a wide empire: it saves building a
 Forge in every city and pays back many times over. Build it early in the best production city once
@@ -1313,24 +1312,25 @@ and the AI's unit power ignores weapon promotions).
 ### Mokka's Cauldron (`BUILDING_MOKKAS_CAULDRON`)
 *World wonder · 600 hammers · Necromancy, Death Mana connected to the city · every civilization*
 
-**What it does.** A unit of its owner killed in the city comes back at once as its unholy version
+**What it does.** A living unit of its owner (not a guard) killed in the city comes back at once as its unholy version
 (the Python's undead or demon counterpart), with the Demon promotion, half damaged, its moves
 spent. +2 culture.
 
-**Playing it well.** Build it in a frontier fortress city of an evil civilization: every defender
-lost there returns, which makes a siege of that city very expensive. It does nothing elsewhere.
+**Playing it well.** Build it in a frontier fortress city of an evil civilization: most living defenders
+lost there return once, which makes a siege of that city very expensive. It does nothing elsewhere.
 
 **AI: Valued.** The generic value reads the 2 culture (80), and since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: our fallen back as demons are worth 200 while the city is threatened, less near a rival or at war, a tenth elsewhere at peace. No leader favours it.
 
 ### Pillar of Chains (`BUILDING_PILLAR_OF_CHAINS`)
 *World wonder · 500 hammers · Taxation · every civilization · favourite of Flauros (Calabim)*
 
-**What it does.** +1 hammer for each unhappiness in the city, even if happiness offsets it, civic anger is cancelled
+**What it does.** +1 hammer for each unhappiness in the city, even if happiness offsets it (this does not
+stack with the Governor's Manor, and gives nothing while the city runs a process), civic anger is cancelled
 for its owner's team, -10% war weariness in every city and +4 culture. While it stands the
 Armageddon Counter is 4 higher.
 
 **Playing it well.** An evil empire's tool: switch to the civics you want without the anger, and
-put it in your largest city: every citizen makes at least 1 unhappiness, so its hammers grow with
+put it in your largest city without a Governor's Manor: every citizen makes at least 1 unhappiness, so its hammers grow with
 the city's size, over the happiness cap or not. It also pushes the Armageddon
 Counter, which an evil player wants anyway.
 
@@ -1342,7 +1342,9 @@ Armageddon Counter is not read.
 *World wonder · 500 hammers · Way of the Wicked · every civilization · favourite of the Sheaim
 leaders and Hyborem*
 
-**What it does.** Every unit trained in the city gets the Prophecy Mark promotion: the Armageddon
+**What it does.** Every unit trained in the city whose unit combat the Prophecy Mark promotion lists
+(not siege units, ships, or units with no unit combat: Settlers, Workers, Caravans, Hawks, most golems, Loki, and
+some card units such as the Pioneer) gets it: the Armageddon
 Counter rises by 1 while that unit lives and falls when it dies. +8 culture, a Priest slot, 2 Great
 Prophet points.
 
@@ -1388,7 +1390,7 @@ heal. Sirona's Touch is cast every turn on the best fighter hurt by 15 or more
 and Alexis*
 
 **What it does.** Provides one Death mana; every living unit killed within one plot of the city
-(either side) adds its experience + 10 hammers to the city's production. -2 health, 2 Great
+(either side, except city guards) adds its experience + 10 hammers to the city's production. -2 health, 2 Great
 Engineer points.
 
 **Playing it well.** Build it in a frontier city where wars will be fought: every kill around it
@@ -1453,7 +1455,7 @@ population (`global_population_change`) is not read.
 
 ### The Great Library (`BUILDING_GREAT_LIBRARY`)
 *World wonder · 350 hammers (double speed with Marble) · Writing, 3 Libraries and one in the city ·
-every civilization · favourite of Sandalphon, Cassiel and Valledia*
+every civilization · favourite of Sandalphon, Cassiel, Valledia, and Thessa*
 
 **What it does.** A free Sage specialist in the city, +1 research from every Sage and Great Sage in
 all cities, +8 culture and 2 Great Sage points.
@@ -1816,8 +1818,8 @@ their angel factory.
 **AI: Not an AI choice.** As the Amurite Palace.
 
 ### National Epic (`BUILDING_NATIONAL_EPIC`)
-*National wonder · 250 hammers (double speed with Marble) · Warfare, a Library in the city · every
-civilization · never captured*
+*National wonder · 250 hammers (double speed with Marble) · Warfare, a Library in the city (not asked
+of the Doviello and the Clan of Embers, who have none) · every civilization · never captured*
 
 **What it does.** +100% great people birth rate in the city, +4 culture and a Great Commander
 point.
@@ -1865,7 +1867,7 @@ the palace.
 **AI: Not an AI choice.** As the Amurite Palace.
 
 ### Summer Palace (`BUILDING_FORBIDDEN_PALACE`)
-*National wonder · 300 hammers · 8 cities · every civilization · never captured*
+*National wonder · 300 hammers · 8 cities · a city without a palace or the Winter Palace · every civilization · never captured*
 
 **What it does.** A second government centre: distance maintenance in the cities near it counts
 from it instead of the capital. +4 culture.
@@ -1918,9 +1920,10 @@ Tower of Mastery needs any two. It needs three of its four manas, one more than 
 Arcane Lore's price or more). No palace gives its three manas: the Bannor, Kuriotates and Malakim
 start with two, everyone else with one or none.
 
-**AI: Directed.** As the Tower of Alteration: value 0, built for the Tower of Mastery when it is
-one of the two nearest. Needing three spheres, it is the last the AI picks unless its deposits
-favor it.
+**AI: Directed.** The generic value reads the free technology (the mean research left on those it can
+learn now, over the horizon: `valuation::free_tech_points`), so a city can build it for that alone.
+It is also built for the Tower of Mastery when it is one of the two nearest. Needing three spheres,
+it is the last the AI picks for that unless its deposits favor it.
 
 ### Tower of Mastery (`BUILDING_TOWER_OF_MASTERY`)
 *National wonder, lifeboat wonder · 1200 hammers · Arcane Lore, two of the four lesser towers ·
@@ -1974,8 +1977,8 @@ elementals besides.
 **AI: Directed.** Value 0 from the generic fields; since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: Strong for our elementals (now and later) and its four free elementals (`Effect::FreeUnits`; one until 2026-12-14). The guardians join no stack, escort, or operation (2026-12-23). Also built as a piece of the Tower of Mastery (as the Tower of Alteration).
 
 ### Winter Palace (`BUILDING_WINTER_PALACE`)
-*National wonder · 800 hammers (double speed with Marble) · Code of Laws, 12 cities · every
-civilization · never captured*
+*National wonder · 800 hammers (double speed with Marble) · Code of Laws, 12 cities · a city without
+a palace or the Summer Palace · every civilization · never captured*
 
 **What it does.** A third government centre (see the Summer Palace) and +10 culture.
 
@@ -2054,7 +2057,7 @@ the shrine yields is not weighed. Missionaries spread the state religion in our 
 (`units::abroad_religion`, since `e7e43789`), where the shrine's gold grows.
 
 ### Dancing Bear (`BUILDING_DANCING_BEAR`)
-*Animal building · made by a captured Bear or Polar Bear · every civilization · a quarter of
+*Animal building · made by a Bear or Polar Bear (captured, or a Bear trained at a Beast Market) · every civilization · a quarter of
 captures keep it*
 
 **What it does.** +1 happiness and +3 culture; one of the five buildings the Grand Menagerie
@@ -2072,7 +2075,7 @@ to a city for it.
 
 **What it does.** Every city the Infernals found or take gets it (with an Elder Council, Training
 Yard, Obsidian Gate, Forge and Mage Guild): no unhappiness, and population causes no
-unhealthiness. Fires never burn it. A city that passes to another civilization loses it, in peace too.
+unhealthiness. Fires and Earthquakes never destroy it. A city that passes to another civilization loses it, in peace too.
 
 **Playing it well.** It is why Infernal cities ignore happiness and health: grow them as far as
 food allows.
@@ -2241,7 +2244,7 @@ to a city lacking it and keeps it there; without the keep rule casters recast In
 times a game (docs/AI.md, "Spellcasting").
 
 ### Lion Cage (`BUILDING_LION_CAGE`)
-*Animal building · made by a captured Lion or Lion Pride in a city with a Carnival*
+*Animal building · made by a Lion or Lion Pride (captured, or a Lion trained at a Beast Market) in a city with a Carnival*
 
 **What it does.** As the Gorilla Cage, for a lion. **Playing it well.** As the Dancing Bear.
 
@@ -2253,8 +2256,8 @@ Council's holy city*
 
 **What it does.** As the Code of Junil, for the Council of Esus: +1 gold per Esus city, Shadow mana,
 a Bard and a Merchant slot, +2 experience for new recon units; it makes all its owner's
-units invisible while they are inside its borders and outside cities (invisible units never
-defend, but can attack).
+units invisible while they are inside its borders and outside cities, even to units that see
+invisible units (invisible units never defend, but can attack).
 
 **Playing it well.** Your army at home becomes invisible to the enemy and picks its fights against
 invading stacks; since invisible units never defend, keep visible defenders in the cities. It is
@@ -2351,7 +2354,7 @@ the Armageddon Counter is 3 higher.
 **AI: Directed.** As the Code of Junil.
 
 ### Tiger Cage (`BUILDING_TIGER_CAGE`)
-*Animal building · made by a captured Tiger in a city with a Carnival*
+*Animal building · made by a Tiger (captured, summoned, or trained at a Beast Market) in a city with a Carnival*
 
 **What it does.** As the Gorilla Cage, for a tiger. **Playing it well.** As the Dancing Bear.
 
@@ -2383,10 +2386,11 @@ and Wall Guards for the city (docs/SIEGES.md), while a caster that knows it stay
 **Playing it well.** An instant wall for a threatened city: send an Earth adept in before the
 siege and keep it there for as long as the wall should stand.
 
-**AI: Incidental.** At peace its value is a quarter of 25 / 2, about 3 points: too little for
-`magic::caster_target` (15) to move a caster for it. With enemies in sight within three plots the
-defense counts three times over (`magic::city_spell_threat`). It is cast when an Earth caster already
-stands in the city and nothing else is worth more.
+**AI: Valued.** A quarter of its building value (`production::building_value`): the guard upgrade to
+Wall Guards (35 a rank for each guard place, double in an exposed city) and the defense, which counts
+six times over with enemies in sight within three tiles (`magic::city_spell_threat`). In a city
+without Walls that is well over 15, so `magic::caster_target` sends an Earth caster there and it
+stays; in a city that already has Wall Guards only the defense counts (3, or 18 under threat).
 
 ### Wolf Pen (`BUILDING_WOLF_PEN`)
 *Animal building · made by a captured Wolf or Wolf Pack in a city with a Carnival*
@@ -2424,7 +2428,7 @@ Ascension is built while broke too, and in up to the turns left to that end wher
 *Ritual, one per game · 10000 hammers (double speed with Death or Entropy mana) · Malevolent Designs, Armageddon counter 70+*
 
 **What it does.** Kills every disciple unit in the world, the builder's own included
-(`ev_project_built`). It needs an
+(`ev_project_built`); Immortal units are reborn in their capital instead. It needs an
 Armageddon count of 70.
 
 **Playing it well.** A weapon of an evil empire against religious ones: every unit of the Disciple
@@ -2448,7 +2452,7 @@ does.
 ### Blood of the Phoenix (`PROJECT_BLOOD_OF_THE_PHOENIX`)
 *Ritual, one per game · 1000 hammers (double speed with Life mana) · Divine Essence*
 
-**What it does.** Gives the Immortal promotion to every living unit the builder has at that moment:
+**What it does.** Gives the Immortal promotion to every living unit the builder has at that moment, city guards aside:
 each comes back once at the capital after being killed.
 
 **Playing it well.** Build it with the largest army you will have, right before the decisive war:
@@ -2503,7 +2507,8 @@ better to build; its terrain effect is not valued.
 *Ritual, one per game · 10000 hammers (double speed with Law or Life mana) · Righteousness, Armageddon counter 70+*
 
 **What it does.** Kills every unit in the world with the Demon or the Undead promotion, the
-builder's own included (`ev_project_built`).
+builder's own included (`ev_project_built`); Immortal units, such as Hyborem, are reborn in their
+capital instead.
 
 **Playing it well.** A good empire's answer to the Infernal, the Sheaim's summons and undead armies:
 build it when the enemy's army is mostly demons and undead, and yours is not.
@@ -2526,8 +2531,8 @@ counter approaches a threshold you want to avoid.
 ### Nature's Revolt (`PROJECT_NATURES_REVOLT`)
 *Ritual, one per game · 1000 hammers (double speed with Nature mana) · Animal Handling*
 
-**What it does.** Every barbarian worker, scout, warrior, hunter and axeman becomes three animals
-(wolves, lions, tigers, bears) where it stands, and every animal in the world gets Heroic Defense I
+**What it does.** Every barbarian Worker becomes three Wolves, each Goblin, Scout, or Warrior three
+Lions, each Lizardman or Hunter three Tigers, and each Axeman three Bears, where it stands, and every animal in the world gets Heroic Defense I
 and II and Heroic Strength I and II, +20 attack and +20 defense in all (`ev_natures_revolt`).
 
 **Playing it well.** A disruptive ritual: it floods the world with strong animals, which hurts
@@ -2557,7 +2562,9 @@ nearby, else wander), not with the army.
 **What it does.** Removes every religion but the state religion (holy cities excepted) and their
 buildings from the builder's cities; each city falls into disorder for a turn per religion
 removed plus one more half the time, one less for an Order state, so even a city that loses
-nothing can riot for a turn (`ev_purge_the_unfaithful`).
+nothing can riot for a turn (`ev_purge_the_unfaithful`). The disorder is an occupation timer, added
+to one a conquered city has already: the
+city keeps only its innermost borders until it ends.
 
 **Playing it well.** For a theocracy whose cities hold rival religions that cost happiness. Expect a turn or two of disorder everywhere; with only the state
 religion present it buys nothing but the riots.
@@ -2633,7 +2640,7 @@ the 1200 hammers for Ascension ready right after; on its own it is a disaster.
 
 **AI: Directed.** `civs/illians.rs` (`ritual`) builds it at peace, once it knows Religious Law and one
 city could finish it and Ascension, at half its pace, 15 turns before the end the AI counts on
-(`draw_pays`).
+(`draw_pays`). Not as a vassal: its declarations would bring its master to war with everyone.
 
 ### The White Hand (`PROJECT_THE_WHITE_HAND`)
 *Illian ritual, one per game · 400 hammers · Philosophy*
@@ -2641,11 +2648,11 @@ city could finish it and Ascension, at half its pace, 15 turns before the end th
 **What it does.** Three Priests of Winter (50 ATK, 25 DEF, 20 cold damage, Channeling I and II, Ice
 I, Medic I and II, Divine), named Dumannios, Riuros and Anagantios, join the builder in the city.
 
-**Playing it well.** Three ice casters with healing for 400 hammers: they summon Ice Elementals and
-heal the stacks. Build it as soon as Philosophy comes, and march them with the army.
+**Playing it well.** Three medics for 400 hammers, each opening its battles with Chill: they heal
+the stacks and move Blizzards. Build it as soon as Philosophy comes, and march them with the army.
 
 **AI: Directed.** `civs/illians.rs` (`ritual`) builds it in one of the two most productive cities as
 soon as it can (not when broke or in danger of falling), and research heads for Philosophy first. Measured
-before that beeline: built 0.6 a game, but late, at turns 325-372, and the priests then mostly summoned Ice Elementals (docs/AI_LOG.md, "Ritual
+before that beeline: built 0.6 a game, but late, at turns 325-372, and the priests then mostly summoned Ice Elementals (before careers, 2026-12-20: they no longer reach Ice II; docs/AI_LOG.md, "Ritual
 projects"); it is back under the owner's rule that civilizations use their own mechanics. A Tolerant
 leader's captured Illian city builds it too (`captured_ritual`).

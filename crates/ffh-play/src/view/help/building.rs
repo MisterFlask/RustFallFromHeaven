@@ -25,7 +25,7 @@
 
 use ffh_data::*;
 
-use super::{changes_help, color, finish, list_help, req, txt, Arg, COMMERCE_ICONS, NEWLINE, YIELD_ICONS};
+use super::{changes_help, color, finish, free_promotion_combats, list_help, req, txt, Arg, COMMERCE_ICONS, NEWLINE, YIELD_ICONS};
 use crate::names::{self, display};
 
 /// A name in the highlight colour: requirements, and religions and corporations where C++ writes
@@ -86,6 +86,45 @@ fn health_icon(n: i32) -> &'static str {
     } else {
         "[ICON_UNHEALTHY]"
     }
+}
+
+/// Whether the building has an effect on its whole player, not only on its city: what
+/// `Game::player_process_building` applies (to the whole team with `team_share`). Not the power and
+/// border keys, which are the team's anyway, nor the workers' speed, which has a line of its own.
+fn has_player_wide_effect(i: &BuildingInfo) -> bool {
+    let numbers = [
+        i.global_great_people_rate_modifier,
+        i.great_general_rate_modifier,
+        i.domestic_great_general_rate_modifier,
+        i.anarchy_modifier,
+        i.golden_age_modifier,
+        i.global_hurry_modifier,
+        i.global_free_experience,
+        i.global_war_weariness_modifier,
+        i.area_free_specialist,
+        i.global_free_specialist,
+        i.coastal_trade_routes,
+        i.global_trade_routes,
+        i.global_resist_enemy_modify,
+        i.global_resist_modify,
+        i.area_health,
+        i.global_health,
+        i.area_happiness,
+        i.global_happiness,
+        i.global_space_production_modifier,
+        i.all_city_defense_modifier,
+    ];
+    i.free_building_class.is_some()
+        || i.civic_option.is_some()
+        || i.hide_units
+        || i.see_invisible
+        || numbers.iter().any(|&n| n != 0)
+        || [&i.global_sea_plot_yield_change, &i.area_yield_modifier, &i.global_yield_modifier].iter().any(|y| y.iter().any(|&n| n != 0))
+        || [&i.global_commerce_modifier, &i.specialist_extra_commerce, &i.state_religion_commerce].iter().any(|c| c.iter().any(|&n| n != 0))
+        || i.commerce_flexible.iter().any(|&on| on)
+        || i.building_happiness_changes.iter().any(|&n| n != 0)
+        || i.specialist_yield_change.iter().any(|y| y.iter().any(|&n| n != 0))
+        || i.specialist_commerce_change.iter().any(|c| c.iter().any(|&n| n != 0))
 }
 
 /// What building `b` does and requires (Civ4 markup, lines joined by `[NEWLINE]`; empty when there
@@ -215,8 +254,7 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
         all_city_defense_modifier,
         naval_capture_percent,
         espionage_defense_modifier,
-        // Not described by C++: whether its effects reach the team.
-        team_share: _,
+        team_share,
         water,
         river,
         power,
@@ -491,30 +529,21 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     if let Some(fb) = free_building_class.and_then(civ_building) {
         add(&mut h, "TXT_KEY_BUILDING_FREE_IN_CITY", &[Arg::S(&display(d, fb))]);
     }
-    // ffh-play's: the unit combats that can have it, where not every one can (a city gives its
-    // promotion only to a unit of those, and never to one without a unit combat, as golems are).
-    let combats = |p: PromotionType| {
-        let of = &d.promotions[p].unit_combat;
-        if of.iter().all(|&can| can) {
-            return String::new();
-        }
-        let names: Vec<String> = d.unit_combats.keys().filter(|&uc| of[uc]).map(|uc| display(d, uc).into_owned()).collect();
-        format!(" ({} only)", names.join(", "))
-    };
+    // ffh-play's: with the unit combats that can have it, where not every one can.
     if let Some(p) = *free_promotion {
         add(
             &mut h,
             "TXT_KEY_BUILDING_FREE_PROMOTION",
             &[Arg::S(&display(d, p))],
         );
-        h.push_str(&combats(p));
+        h.push_str(&free_promotion_combats(d, p));
         if *apply_free_promotion_on_move {
             h.push_str(&txt(d, "TXT_KEY_BUILDING_APPLY_FREE_PROMOTION_ON_MOVE", &[]));
         }
     }
     if let Some(p) = *extra_free_promotion {
         add(&mut h, "TXT_KEY_BUILDING_FREE_PROMOTION", &[Arg::S(&display(d, p))]);
-        h.push_str(&combats(p));
+        h.push_str(&free_promotion_combats(d, p));
     }
     // The units it unlocks, trained in its city.
     if *unlocked_unit_experience != 0 {
@@ -605,6 +634,8 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
         if let Some(mark) = *rebirth_promotion {
             h.push_str(&format!(" and gains {}; a unit with {} dies normally", highlight(&display(d, mark)), display(d, mark)));
         }
+        h.push_str(NEWLINE);
+        h.push_str("[ICON_BULLET]City guards and bound summons are not saved");
     }
     if *free_unit_turns > 0 && !free_unit_classes.is_empty() {
         let names: Vec<String> = free_unit_classes.iter().map(|&x| display(d, x).into_owned()).collect();
@@ -616,7 +647,7 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     }
     if *reveals_sites {
         h.push_str(NEWLINE);
-        h.push_str("[ICON_BULLET]When you gain its city, you see every mana node, unique feature, lair and goody hut on the map, for good (not the units on them)");
+        h.push_str("[ICON_BULLET]When you gain its city, you see every mana node, unique feature, goody hut, and lair that spawns units on the map, for good (not the units on them)");
     }
     if let Some(o) = *civic_option {
         add(&mut h, "TXT_KEY_BUILDING_ENABLES_CIVICS", &[Arg::S(&display(d, o))]);
@@ -926,7 +957,8 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     for uc in d.unit_classes.keys() {
         let Some(u) = civ_unit(uc) else { continue };
         let unit = &d.units[u];
-        if unit.prereq_building == Some(b) || (class.is_some() && unit.prereq_building_class == class) {
+        // (Never one no city trains: `player_train_refusal`, a cost of -1.)
+        if unit.production_cost != -1 && (unit.prereq_building == Some(b) || (class.is_some() && unit.prereq_building_class == class)) {
             list_help(&mut h, &to_train, &color("COLOR_UNIT_TEXT", &display(d, u)), ", ", first);
             first = false;
         }
@@ -989,6 +1021,14 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
         add(&mut h, "TXT_KEY_BUILDING_LIKELY_TO_GENERATE", &[Arg::S(&display(d, u))]);
     }
 
+    // ffh-play's: whether its player-wide effects reach the team (`player_process_building`).
+    if *team_share && has_player_wide_effect(&d.buildings[b]) {
+        add(&mut h, "TXT_KEY_BUILDING_TEAM_SHARE", &[]);
+    }
+    if *team_share && *worker_speed_modifier != 0 {
+        add(&mut h, "TXT_KEY_BUILDING_TEAM_SHARE_WORKERS", &[]);
+    }
+
     let help = names::text(d, &base.help);
     if !base.help.is_empty() && help != base.help && !help.trim().is_empty() {
         h.push_str(NEWLINE);
@@ -1018,8 +1058,10 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
         }
     }
     for c in d.building_classes.keys() {
-        // The civilization's building of the class (C++ fails on a class without one when counting
-        // and passes it over when it is needed in the city: the class's name here). C++ with no
+        // The civilization's building of the class (C++ fails on a class without one when counting:
+        // the class's name here). One needed in the city is not asked of a civilization without a
+        // building of the class (`city_construct_refusal`): no line for a unique building's, and
+        // for a building of several civilizations the line names those. C++ with no
         // player writes the count of the XML; a player's scales with the world size.
         let name = || highlight(&civ_building(c).map_or_else(|| display(d, c), |x| display(d, x)));
         let n = prereq_num_of_building_class[c];
@@ -1031,8 +1073,17 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
         // where the other one stands.
         if building_class_needed_in_city[c] && n > 0 {
             h.push_str(&format!("{NEWLINE}Requires {} in the city", name()));
-        } else if building_class_needed_in_city[c] {
+        } else if building_class_needed_in_city[c] && (owner.is_none() || civ_building(c).is_some()) {
             add_req(&mut h, "TXT_KEY_BUILDING_REQUIRES_STRING", &[Arg::S(&name())]);
+            // (Not of a state religion's building: the Grigori, without its temple, are agnostic.)
+            let without: Vec<String> = civs
+                .iter()
+                .filter(|&&civ| state_religion.is_none() && d.civilizations[civ].playable && d.civilizations[civ].civilization_buildings(c, &d.building_classes).is_none())
+                .map(|&civ| display(d, civ).into_owned())
+                .collect();
+            if owner.is_none() && !without.is_empty() {
+                h.push_str(&format!(" (except {})", and_names(&without)));
+            }
         }
     }
     // ffh-play's: some of a list of classes (the Tower of Mastery: two of the four lesser towers).
@@ -1052,6 +1103,10 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     }
     if *is_prereq_religion {
         h.push_str(&format!("{NEWLINE}Requires a city without a religion"));
+    }
+    // `ConstructRefusal::GovernmentCenter`: every palace is one.
+    if *government_center && !*capital {
+        h.push_str(&format!("{NEWLINE}Requires a city without a Palace, Summer Palace, or Winter Palace"));
     }
     if *num_cities_prereq > 0 {
         add_req(&mut h, "TXT_KEY_BUILDING_REQUIRES_NUM_CITIES", &[Arg::N(*num_cities_prereq)]);
@@ -1259,9 +1314,9 @@ mod tests {
         // Its coded rule (`ev_unit_built`).
         says("BUILDING_DEMONS_ALTAR", &["Demons trained in this city start with +2 experience"]);
         // A Wonder is never built by a player: he gains its city.
-        assert!(!says("BUILDING_SECOND_SKY", &["When you gain its city, you see every mana node"]).contains("When built"));
+        assert!(!says("BUILDING_SECOND_SKY", &["When you gain its city, you see every mana node", "and lair that spawns units on the map"]).contains("When built"));
         says("BUILDING_MAPONOS_CRADLE", &["only while a city site is free on this landmass within 10 plots"]);
-        says("BUILDING_FONT_OF_REBIRTH", &["a land unit of yours would die in a battle on land within 3 plots"]);
+        says("BUILDING_FONT_OF_REBIRTH", &["a land unit of yours would die in a battle on land within 3 plots", "City guards and bound summons are not saved"]);
         says("BUILDING_ADVENTURERS_GUILD", &["Unique Building for Grigori"]);
         says("BUILDING_HARBOR_LANUN", &["Unique Building for Lanun", "Replaces Harbor"]);
         // The default palace is the Bannor's own: no other palace replaces it (the audit's F1355).
@@ -1275,7 +1330,63 @@ mod tests {
         let studio = says("BUILDING_SCULPTORS_STUDIO", &["Required to Train", "Wood Golem", "Gargoyle"]);
         assert!(!studio.contains("Axeman"), "{studio}");
         says("BUILDING_TRAINING_YARD", &["Required to Train", "Axeman"]);
+        // No city trains the Frostling Archer (the entity audit, F1465).
+        let range = says("BUILDING_ARCHERY_RANGE", &["Required to Train", "Longbowman"]);
+        assert!(!range.contains("Frostling"), "{range}");
+        // One government center a city (the entity audit, F1471); a palace is not built by choice.
+        let center = "Requires a city without a Palace, Summer Palace, or Winter Palace";
+        for b in ["BUILDING_FORBIDDEN_PALACE", "BUILDING_WINTER_PALACE"] {
+            says(b, &[center]);
+        }
+        assert!(!says("BUILDING_PALACE_BANNOR", &[]).contains(center));
         says("BUILDING_GOVERNORS_MANOR", &["Required to Train Vampire"]);
+    }
+
+    /// The card of the Second Sky says of lairs what its building does: only those that spawn units
+    /// are shown (`world_spells_2::is_site`; the entity audit, F1470).
+    #[test]
+    fn the_second_sky_card_names_the_lairs_it_shows() {
+        let d = data();
+        let card = names::text(d, "TXT_KEY_TECH_CARD_SECOND_SKY_HELP");
+        assert!(card.contains("goody hut, and lair that spawns units on the map"), "{card}");
+    }
+
+    /// A wonder whose effects on all its owner's cities reach the whole team says so; one with
+    /// effects in its own city only, or that is not shared, does not (the entity audit, F1475).
+    #[test]
+    fn a_wonder_shared_with_the_team_says_so() {
+        let d = data();
+        let line = "Its effects on all your cities also apply to your teammates' cities";
+        for b in ["BUILDING_GUILD_OF_HAMMERS", "BUILDING_CATACOMB_LIBRALUS", "BUILDING_GREAT_LIBRARY", "BUILDING_FORM_OF_THE_TITAN", "BUILDING_TEMPLE_OF_TEMPORENCE"] {
+            says(b, &[line]);
+        }
+        for b in ["BUILDING_WAYFARERS_CAIRN", "BUILDING_HERON_THRONE", "BUILDING_BONE_PALACE", "BUILDING_GRAND_MENAGERIE"] {
+            assert!(!says(b, &[]).contains(line), "{b}");
+        }
+        // What the Kiln shares is no effect on cities.
+        let workers = "Its worker speed also applies to your teammates' workers";
+        assert!(!says("BUILDING_PATRIAN_KILN", &[workers]).contains(line));
+        for b in d.buildings.keys().filter(|&b| !d.buildings[b].team_share) {
+            let h = effects(d, b);
+            assert!(!h.contains(line) && !h.contains(workers), "{}", names::name(d, b));
+        }
+    }
+
+    /// A building needed in the city is not asked of a civilization that has none of its class
+    /// (`city_construct_refusal`), and the line names those civilizations (the entity audit, F1477).
+    #[test]
+    fn a_needed_building_names_the_civilizations_that_go_without() {
+        for (b, line) in [
+            ("BUILDING_CATACOMB_LIBRALUS", "Requires Mage Guild (except Doviello and Clan of Embers)"),
+            ("BUILDING_NATIONAL_EPIC", "Requires Library (except Doviello and Clan of Embers)"),
+        ] {
+            says(b, &[line]);
+        }
+        // Three Libraries are counted for every civilization, and the agnostic Grigori cannot have
+        // the Altar's state religion.
+        for b in ["BUILDING_GREAT_LIBRARY", "BUILDING_DEMONS_ALTAR", "BUILDING_GREAT_LIGHTHOUSE"] {
+            assert!(!says(b, &["Requires"]).contains("(except"), "{b}");
+        }
     }
 
     /// No placeholder left, no text key, no empty icon brackets, and no colour that runs on past its
@@ -1455,7 +1566,6 @@ mod tests {
             "cost",
             "hurry_cost_modifier",
             "conquest_prob",
-            "team_share",
             "never_capture",
             "nuke_immune",
             "equipment",

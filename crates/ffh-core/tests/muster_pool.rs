@@ -292,6 +292,36 @@ fn a_turn_with_a_pool_muster() {
     ffh_harness::check::check(&w.g);
 }
 
+/// A besieging bombard pauses its city's muster through the owner's turn, as a besieging army does,
+/// and ends with it (the entity audit, F1437).
+#[test]
+fn a_besieging_bombard_holds_through_the_pool() {
+    let mut w = world();
+    let warrior = w.ty("UNIT_WARRIOR");
+    let a = { let c = w.home; commissioned(&mut w, c, 2) };
+    let b = { let c = w.port; commissioned(&mut w, c, 2) };
+    // (Picks enough that the port's muster takes all the pool gives.)
+    w.g.army_muster(P0, a, &[warrior; 3], None).unwrap();
+    w.g.army_muster(P0, b, &[warrior; 3], None).unwrap();
+    let worker = w.ty("UNIT_WORKER");
+    for city in [w.home, w.port] {
+        w.g.city_push_order(city, OrderType::ORDER_TRAIN, worker.i(), -1, false, false, false, false);
+    }
+    // (Some production in the pool already, so that there is something to spend whatever the turn's
+    // yields; the bombarded city's muster is the older, first in line.)
+    w.g.players[P0].muster_pool = 10;
+    w.g.cities[w.home].besieged_by_bombard = true;
+    assert_eq!(w.g.army_muster_paused(a), Some("besieged"));
+    w.g.player_do_turn(P0);
+    assert_eq!((w.g.armies[a].muster_progress, w.g.armies[a].muster_picks.len()), (0, 3), "nothing for the bombarded city");
+    assert!(w.g.armies[b].muster_progress > 0 || w.g.armies[b].muster_picks.len() < 3, "the other muster is paid");
+    // Then the siege is over, and the levy counts the muster again.
+    assert!(!w.g.cities[w.home].besieged_by_bombard);
+    assert_eq!(w.g.army_muster_paused(a), None);
+    assert!(w.g.player_pool_musters(P0).contains(&a));
+    assert!(w.g.players[P0].muster_levy_percent > 0);
+}
+
 #[test]
 fn a_pool_muster_survives_a_save() {
     let mut w = world();

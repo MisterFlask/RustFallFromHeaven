@@ -116,9 +116,9 @@ pub fn near_borders(g: &Game, p: PlayerId, range: i32) -> Vec<bool> {
 
 /// Unit `u` gains `n` levels (docs/DECKS_ROUND8.md C.3, rule 10: a level is the XP for its next
 /// level): its experience rises to what it needs for `n` more levels than it can reach now (a level is
-/// a promotion only for a unit outside training).
+/// a promotion only for a unit outside training). Nothing for a type that takes no experience.
 pub fn unit_gain_levels(g: &mut Game, u: UnitId, n: i32) {
-    if n <= 0 {
+    if n <= 0 || g.d.units[g.units[u].unit_type].no_experience {
         return;
     }
     let owner = g.units[u].owner;
@@ -512,7 +512,7 @@ pub fn birth(g: &mut Game, b: &Birth) -> PlayerId {
         cities.push(g.player_init_city(p, x, y, true, true));
     }
     for &c in &b.release {
-        if let Some(c) = release_city(g, p, c, b.keep) {
+        if let Some(c) = release_city(g, p, c, b.keep, b.state_religion) {
             cities.push(c);
         }
     }
@@ -602,9 +602,11 @@ fn new_unit(g: &mut Game, p: PlayerId, nu: &NewUnit, x: i32, y: i32) -> UnitId {
     u
 }
 
-/// The garrison that goes with city `c` when it is released ([`release_city`]), in its plot's
-/// order: its owner's land units in it that can fight, but `keep` and heroes.
-fn release_garrison(g: &Game, c: CityId, keep: Option<UnitId>) -> Vec<UnitId> {
+/// The garrison that goes with city `c` when it is released to `p` ([`release_city`]), in its
+/// plot's order: its owner's land units in it that can fight, but `keep`, heroes, and the units
+/// that would abandon `p` at once for want of their civic or state religion (`religion`: the one
+/// `p` takes at its birth).
+fn release_garrison(g: &Game, p: PlayerId, c: CityId, keep: Option<UnitId>, religion: Option<ReligionType>) -> Vec<UnitId> {
     let d = g.d;
     let plot = g.city_plot(c);
     let owner = g.cities[c].owner;
@@ -619,16 +621,21 @@ fn release_garrison(g: &Game, c: CityId, keep: Option<UnitId>) -> Vec<UnitId> {
                 && g.unit_get_domain_type(u) == DomainType::DOMAIN_LAND
                 && d.units[g.units[u].unit_type].attack_rating() > 0
                 && !g.unit_is_hero(u)
+                && {
+                    let info = &d.units[g.units[u].unit_type];
+                    let of_its_faith = info.prereq_civic.is_none() && religion.is_some() && info.state_religion == religion;
+                    of_its_faith || g.unit_type_stays_with(g.units[u].unit_type, p)
+                }
         })
         .collect()
 }
 
 /// City `c` of its owner goes to `p` as a trade would (its buildings stay), with its culture and
 /// its garrison ([`release_garrison`]). The city it becomes (a city changing hands has a new id).
-fn release_city(g: &mut Game, p: PlayerId, c: CityId, keep: Option<UnitId>) -> Option<CityId> {
+fn release_city(g: &mut Game, p: PlayerId, c: CityId, keep: Option<UnitId>, religion: Option<ReligionType>) -> Option<CityId> {
     let plot = g.city_plot(c);
     let owner = g.cities[c].owner;
-    for u in release_garrison(g, c, keep) {
+    for u in release_garrison(g, p, c, keep, religion) {
         if !g.units.contains(u) || g.units[u].owner != owner {
             continue;
         }

@@ -100,7 +100,7 @@ fn overseas(g: &Game, p: PlayerId, sites: Vec<(PlotIdx, i32)>) -> Vec<(PlotIdx, 
 /// doubling research (+100%) adds a quarter to the site.
 const RESEARCH_FEATURE_SHARE: i32 = 4;
 
-/// `value` raised for each unique feature in the site's fat cross (a radius-2 city's plots) that is nobody's (or ours) and
+/// `value` raised for each unique feature in the site's fat cross (a radius-2 city's plots) that is nobody's and
 /// would multiply research on a tech we lack and can research (`ImprovementInfo::tech_research_bonus`):
 /// a city there brings it inside our borders. Ad hoc weight (a rules change's AI, docs/AI.md).
 fn research_feature_bonus(g: &Game, p: PlayerId, q: PlotIdx, value: i32) -> i32 {
@@ -116,7 +116,7 @@ fn research_feature_bonus(g: &Game, p: PlayerId, q: PlotIdx, value: i32) -> i32 
         let Some(imp) = plot.revealed_improvement_type[team] else { continue };
         let info = &g.d.improvements[imp];
         let Some(tech) = info.tech_research_bonus else { continue };
-        if plot.owner.is_some_and(|o| o != p) || g.team_is_has_tech(team, Some(tech)) || !g.player_can_ever_research(p, tech) {
+        if plot.owner.is_some() || g.team_is_has_tech(team, Some(tech)) || !g.player_can_ever_research(p, tech) {
             continue;
         }
         bonus += value * info.tech_research_percent / (100 * RESEARCH_FEATURE_SHARE);
@@ -262,6 +262,22 @@ fn spaced(g: &Game, mut scored: Vec<(PlotIdx, i32)>, min_value: i32) -> Vec<(Plo
 mod tests {
     use super::*;
     use crate::testkit::{cities_only_where, plains_are_sites, two_landmass_game_with};
+
+    /// A unique feature that speeds a technology raises a site while it is nobody's: one inside our
+    /// borders already gives its bonus, which a second city beside it does not add to.
+    #[test]
+    fn a_feature_we_hold_raises_no_site() {
+        let p = PlayerId(0);
+        let mut g = crate::testkit::one_landmass_game_with(5, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        let d = g.d;
+        let (q, well) = (g.map.plot_xy(8, 5).unwrap(), g.map.plot_xy(9, 5).unwrap());
+        g.plot_set_improvement_type(well, Some(d.t::<ImprovementType>("IMPROVEMENT_BRADELINES_WELL")));
+        let team = g.players[p].team;
+        g.map.plots[well].revealed_improvement_type[team] = g.map.plots[well].improvement_type;
+        assert_eq!(research_feature_bonus(&g, p, q, 1000), 1250);
+        g.plot_set_owner(well, Some(p), false, false);
+        assert_eq!(research_feature_bonus(&g, p, q, 1000), 1000);
+    }
 
     /// No inland plot across the water is a site, however near: no ship could land a Settler there.
     #[test]

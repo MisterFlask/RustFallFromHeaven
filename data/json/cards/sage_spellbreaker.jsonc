@@ -36,7 +36,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_SPELLBREAKER": "Blade of Dispelling",
-    "TXT_KEY_TECH_CARD_SPELLBREAKER_HELP": "[ICON_BULLET]Promotion Spellbreaker, for melee units.[NEWLINE][ICON_BULLET]In battle, each hit it lands ends the target's charms and the attack, defense, magic defense, and first strikes from its dispellable promotions (Bless, Enchanted Blade, Shield of Faith, Stoneskin, ...) for the rest of the battle. Damage resistances stay.[NEWLINE][ICON_BULLET]+100% damage to summoned units and illusions.[NEWLINE][ICON_BULLET]Offered after both training choices (the second opens at level 3). A unit can have only one Wonder promotion.",
+    "TXT_KEY_TECH_CARD_SPELLBREAKER_HELP": "[ICON_BULLET]Promotion Spellbreaker, for melee units.[NEWLINE][ICON_BULLET]In battle, each hit it lands ends the target's charms and the attack, defense, magic defense, and first strikes from its dispellable promotions (Bless, Enchanted Blade, Shield of Faith, Stoneskin, ...) for the rest of the battle. Damage resistances stay.[NEWLINE][ICON_BULLET]+100% damage to temporary summoned units (bound summons included) and illusions.[NEWLINE][ICON_BULLET]Offered after both training choices (the second opens at level 3). A unit can have only one Wonder promotion.",
     "TXT_KEY_TECH_CARD_SPELLBREAKER_PEDIA": "Every ward has a seam. The blade teaches its wielder to find it.",
     "TXT_KEY_PROMOTION_SPELLBREAKER": "Spellbreaker"
   }

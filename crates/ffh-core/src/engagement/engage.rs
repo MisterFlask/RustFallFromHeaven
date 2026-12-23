@@ -1467,6 +1467,47 @@ mod tests {
         Game::load(g.d, &g.save()).expect("a save of this build")
     }
 
+    /// A Font of Rebirth saves no summon called into the battle, which stays lost for the turn, nor
+    /// what that summon's kill created; it saves a unit a map unit's kill created (the entity
+    /// audit, F1643).
+    #[test]
+    fn a_font_saves_no_summon_of_the_battle() {
+        let (mut g, from, to) = world(&[], &[]);
+        let d = g.d;
+        let p = PlayerId(0);
+        let (x, y) = g.map.xy(from);
+        let city = g.player_init_city(p, x, y, true, true);
+        let team = g.players[p].team;
+        g.team_set_has_tech(team, d.t::<TechType>("TECH_CARD_FONT_OF_REBIRTH"), true, None, false, false);
+        g.city_set_num_real_building(city, d.t::<BuildingType>("BUILDING_FONT_OF_REBIRTH"), 1);
+        // The caster, its summon, a soldier, what the soldier's kill made, what the summon's made.
+        let axeman = d.t::<UnitType>("UNIT_AXEMAN");
+        let units: Vec<UnitId> = (0..5).map(|_| g.player_init_unit(p, axeman, x, y, None, None)).collect();
+        for i in [1, 3, 4] {
+            g.units[units[i]].battle_summon = true;
+        }
+        g.units[units[1]].summoner = Some(units[0]);
+        let spawner = [None, None, None, Some(2), Some(1)];
+        let kills: Vec<Kill> = (1..5).map(|victim| Kill { victim, killer: 0, round: 1 }).collect();
+        let r = Fought {
+            fate: vec![LogFate::Standing, LogFate::Fell { by: 0, round: 1 }, LogFate::Fell { by: 0, round: 1 }, LogFate::Fell { by: 0, round: 1 }, LogFate::Fell { by: 0, round: 1 }],
+            hp: vec![100, 0, 0, 0, 0],
+            max_hp: vec![100; 5],
+            kills,
+            dealt: vec![0; 25],
+            rounds: 1,
+            down: [false; 2],
+            spawned: Vec::new(),
+            entered: vec![3, 4],
+        };
+        let saved = crate::ffh::cards::economy::font_saves(&g, &units, &|i| spawner[i], to, &r);
+        assert_eq!(saved.iter().map(|s| s.0).collect::<Vec<_>>(), vec![2, 3]);
+        let spared = crate::ffh::cards::economy::spare_saved(&r, &saved);
+        let fell: Vec<UnitId> = (0..5).filter(|&i| spared.killed(i)).map(|i| units[i]).collect();
+        g.engage_summons_fell(&fell);
+        assert!(g.units[units[0]].summon_lost, "the summon is lost until the next turn");
+    }
+
     /// The battle log sink draws no random number and changes no state: the same engagement with
     /// and without it leaves the same RNG and the same game (spec section 2).
     #[test]

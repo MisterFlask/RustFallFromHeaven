@@ -10,6 +10,7 @@
 //! tries a gold hurry on one (the rules refuse it); its population hurries are for urgent units
 //! only (`empire::hurry`), as for any other build. A civilization's own condition ([`civ_gate`]) can hold a ritual back.
 
+use ffh_core::ffh::world_ritual_spells::lanun_khazad as lk;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
@@ -82,25 +83,35 @@ pub fn turn(g: &mut Game, v: &View) {
 }
 
 /// A civilization's own condition to start its ritual `pr`: Upgrade (the Luchuirp's: a stack of
-/// Reinforced on each golem) only with 4 or more golems; Frozen Passage (the Illians') only when
+/// Reinforced on each golem) only with 4 or more golems that fight (the Mud Golem, a worker, does
+/// not count); Frozen Passage (the Illians') only when
 /// it has a target worth casting at now (`civs::illians::frozen_passage_has_use`), looked for
 /// every [`FROZEN_PASSAGE_EVERY`] turns (staggered by player; on the other turns, no). And the
 /// spells whose own requirement can fail for good, when the completed ritual would bring nothing:
 /// Hyborem's Whisper only with the third Ashen Veil city it needs, Rally only under Crusade, For
-/// the Horde only at peace with the barbarians.
+/// the Horde only at peace with the barbarians, The Delve only with two hills to join
+/// ([`delve_has_hills`]).
 pub(crate) fn civ_gate(g: &Game, p: PlayerId, pr: ProjectType) -> bool {
     let d = g.d;
     match d.projects[pr].base.type_.as_str() {
         "PROJECT_RITUAL_UPGRADE" => {
             let golem = d.t::<PromotionType>("PROMOTION_GOLEM");
-            g.players[p].units.iter().filter(|&&u| g.units.contains(u) && g.units[u].has_promotion[golem]).count() >= 4
+            g.players[p].units.iter().filter(|&&u| g.units.contains(u) && g.units[u].has_promotion[golem] && d.units[g.units[u].unit_type].attack_rating() > 0).count() >= 4
         }
         "PROJECT_RITUAL_FROZEN_PASSAGE" => (g.game_turn() + p.0 as i32) % FROZEN_PASSAGE_EVERY == 0 && crate::civs::illians::frozen_passage_has_use(g, p),
         "PROJECT_RITUAL_HYBOREMS_WHISPER" => g.cf_get_ashen_veil_city(3).is_some(),
         "PROJECT_RITUAL_RALLY" => g.player_is_civic(p, d.t::<CivicType>("CIVIC_CRUSADE")),
         "PROJECT_RITUAL_FOR_THE_HORDE" => !g.at_war(g.players[p].team, g.barbarian_team()),
+        "PROJECT_RITUAL_THE_DELVE" => delve_has_hills(g, p),
         _ => true,
     }
+}
+
+/// Has `p` two hills a tunnel can join: its own, no tunnel's end yet, within
+/// `lanun_khazad::DELVE_RANGE` of each other? (Each tunnel takes two for good.)
+fn delve_has_hills(g: &Game, p: PlayerId) -> bool {
+    let hills: Vec<(i32, i32)> = g.map.plot_ids().filter(|&t| lk::delve_hill_ok(g, p, t)).map(|t| g.map.xy(t)).collect();
+    hills.iter().enumerate().any(|(i, &(ax, ay))| hills[i + 1..].iter().any(|&(bx, by)| g.plot_distance(ax, ay, bx, by) <= lk::DELVE_RANGE))
 }
 
 /// How often (turns) the AI looks for a use of Frozen Passage before starting its ritual
@@ -140,5 +151,44 @@ mod tests {
             g.teams[barbarians].at_war[team] = war;
             assert_eq!(gate(&g, "PROJECT_RITUAL_FOR_THE_HORDE"), !war);
         }
+    }
+
+    /// Upgrade serves golems in battle: the Mud Golem, a worker, opens no ritual.
+    #[test]
+    fn mud_golems_do_not_start_the_upgrade() {
+        let mut g = crate::testkit::one_landmass_game_with(32, &["CIVILIZATION_LUCHUIRP", "CIVILIZATION_BANNOR"]);
+        let d = g.d;
+        let us = PlayerId(0);
+        let upgrade = d.t::<ProjectType>("PROJECT_RITUAL_UPGRADE");
+        let golem = d.t::<PromotionType>("PROMOTION_GOLEM");
+        for (name, opens) in [("UNIT_MUD_GOLEM", false), ("UNIT_WOOD_GOLEM", true)] {
+            for _ in 0..4 {
+                let u = g.player_init_unit(us, d.t::<UnitType>(name), 4, 5, None, None);
+                assert!(g.units[u].has_promotion[golem], "{name}");
+            }
+            assert_eq!(civ_gate(&g, us, upgrade), opens, "4 {name}");
+        }
+    }
+
+    /// The Delve joins two free hills of ours within its range: without them no ritual.
+    #[test]
+    fn the_delve_waits_for_two_free_hills_in_range() {
+        let mut g = crate::testkit::one_landmass_game_with(33, &["CIVILIZATION_KHAZAD", "CIVILIZATION_BANNOR"]);
+        let us = PlayerId(0);
+        let delve = g.d.t::<ProjectType>("PROJECT_RITUAL_THE_DELVE");
+        let hill = |g: &mut Game, x: i32, y: i32| {
+            let t = g.map.plot_xy(x, y).unwrap();
+            g.plot_set_plot_type(t, PlotType::PLOT_HILLS, false);
+            g.plot_set_owner(t, Some(us), false, false);
+            t
+        };
+        assert!(!civ_gate(&g, us, delve), "flat land");
+        let west = hill(&mut g, 3, 5);
+        hill(&mut g, 16, 5);
+        assert!(!civ_gate(&g, us, delve), "13 plots apart");
+        let near = hill(&mut g, 5, 5);
+        assert!(civ_gate(&g, us, delve));
+        g.delves.push((west, near));
+        assert!(!civ_gate(&g, us, delve), "a tunnel's ends are taken");
     }
 }

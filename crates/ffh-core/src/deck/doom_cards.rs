@@ -779,6 +779,29 @@ mod tests {
         assert_eq!(g.units.iter().filter(|(_, u)| u.unit_type == blade).count(), 1);
     }
 
+    /// The Godslayer lying in the wild is seen and taken like any other item (the entity audit,
+    /// F1369).
+    #[test]
+    fn a_unit_that_reaches_the_godslayer_takes_it() {
+        let mut g = game(2);
+        let d = g.d;
+        let (p0, barbarian) = (civ(&g, 0), g.barbarian_player());
+        let (team, theirs) = (g.players[p0].team, g.players[barbarian].team);
+        g.teams[team].at_war[theirs] = true;
+        g.teams[theirs].at_war[team] = true;
+        let land: Vec<PlotIdx> = open_land(&g).into_iter().filter(|&q| g.map.plots[q].owner.is_none() && g.map.plots[q].improvement_type.is_none()).collect();
+        let (at, from) = (land[0], land[1]);
+        let blade = d.t::<UnitType>("EQUIPMENT_GODSLAYER");
+        let lying = unit_at(&mut g, barbarian, "EQUIPMENT_GODSLAYER", at);
+        assert!(g.unit_is_visible_to(lying, team));
+        let warrior = unit_at(&mut g, p0, "UNIT_WARRIOR", from);
+        let (x, y) = g.map.xy(at);
+        g.unit_set_xy(warrior, x, y, false);
+        let owners: Vec<PlayerId> = g.units.iter().filter(|(_, u)| u.unit_type == blade && !u.death_delay).map(|(_, u)| u.owner).collect();
+        assert_eq!(owners, [p0]);
+        assert!(g.unit_can_cast(warrior, d.t::<SpellType>("SPELL_TAKE_GODSLAYER_UNIT"), false));
+    }
+
     #[test]
     fn the_sky_falls_on_the_ten_largest_cities() {
         let mut g = game(2);

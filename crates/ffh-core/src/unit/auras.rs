@@ -1,12 +1,12 @@
 //! Auras (this game's; docs/PORTING.md, "Spells without micromanagement"): the sphere buffs that
 //! a caster used to cast on its stack each turn (Haste, Courage, Loyalty, Regeneration, Fair
 //! Winds, Shadowwalk, Flaming Arrows, Poisoned Blade: `SpellInfo::aura`) are never cast. At the
-//! end of its owner's units' turn (after their promotions expire), every living unit of the owner
-//! that knows an aura gives its promotions to each unit of the owner on its tile that the spell
-//! would affect (the spell's immunities, the promotion's unit combats), until the owner's next
-//! turn, and takes from it the promotions the spell removes (Haste: Slow). A unit keeps what an
-//! aura gave it in `Unit::aura_promotions`, so the next sync takes back only those, never the same
-//! promotion from another source (a lair, a building, its type).
+//! start of its owner's turn (after its units heal and their promotions expire), every living
+//! unit of the owner that knows an aura gives its promotions to each unit of the owner on its
+//! tile that the spell would affect (the spell's immunities, the promotion's unit combats), until
+//! the owner's next turn, and takes from it the promotions the spell removes (Haste: Slow). A unit
+//! keeps what an aura gave it in `Unit::aura_promotions`, so the next sync takes back only those,
+//! never the same promotion from another source (a lair, a building, its type).
 //! Deterministic: units and spells in id order, no RNG.
 
 use ffh_data::*;
@@ -89,6 +89,15 @@ impl Game {
             self.units[to].aura_promotions.push(p);
         }
         self.unit_set_has_promotion(to, p, true);
+    }
+
+    /// Gives unit `u` the promotion `p` for good: its own from now on, also where it had it from an
+    /// aura, whose next sync would have taken it back.
+    pub(crate) fn unit_give_own_promotion(&mut self, u: UnitId, p: PromotionType) {
+        self.unit_set_has_promotion(u, p, true);
+        if self.units.contains(u) {
+            self.units[u].aura_promotions.retain(|&q| q != p);
+        }
     }
 
     /// The auras of player `p` (module comment): each of its units gets the promotions its

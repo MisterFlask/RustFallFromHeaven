@@ -618,7 +618,7 @@ pub struct UnitInfo {
     pub counter_spy: bool,
     pub found: bool,
     /// This game's own (docs/NAVAL.md, 9.2): `found_outpost`, the unit founds outposts and no
-    /// city (the Colonist; a unit with `found` founds both).
+    /// city (no unit has it now; a unit with `found` founds both).
     pub found_outpost: bool,
     pub golden_age: bool,
     pub invisible: bool,

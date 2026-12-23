@@ -56,6 +56,14 @@ function civBuildingsSet(tables, civId) {
   return out;
 }
 
+/** The improvement that improvement `impId` grows into on `civId`'s land, or null (a Town grows into
+ *  the Enclave for the Kuriotates alone: the row's `civ`). Pure (tested). */
+export function upgradeFor(tables, impId, civId) {
+  const up = tables?.ImprovementType?.[impId]?.upgrade;
+  const civ = has(up) ? tables.ImprovementType[up]?.civ : null;
+  return has(up) && (!has(civ) || civ === civId) ? up : null;
+}
+
 /** The minimal ordered list of unresearched tech IDs needed to research `id` (every unresearched
  *  AND prerequisite and one OR prerequisite — preferring one already queued, else cheapest —
  *  ending with `id`). Empty when `id` is already known or missing. Pure (tested). */
@@ -280,7 +288,8 @@ export function entityRefs(kind, id, tables, civId, techById = null) {
     if (has(e.improvement)) {
       const imp = tables.ImprovementType?.[e.improvement];
       if (imp) {
-        if (has(imp.upgrade)) push("Upgrades to", [buildForImp(imp.upgrade)]);
+        const up = upgradeFor(tables, e.improvement, civId);
+        if (has(up)) push("Upgrades to", [buildForImp(up)]);
         if (has(imp.bonus_convert)) push("Creates resource", [{ kind: "BonusType", id: imp.bonus_convert }]);
         push("Connects resources", (imp.bonuses ?? []).slice(0, 10).map((b) => ({ kind: "BonusType", id: b })));
         push("Boosted by tech", (imp.tech_yields ?? []).map((t) => ({ kind: "TechType", id: t })));
@@ -298,7 +307,8 @@ export function entityRefs(kind, id, tables, civId, techById = null) {
       push("Worker build", [{ kind: "BuildType", id: bdIdx }]);
       if (has(builds[bdIdx]?.tech)) push("Unlocked by", [{ kind: "TechType", id: builds[bdIdx].tech }]);
     }
-    if (has(e.upgrade)) push("Upgrades to", [buildForImp(e.upgrade)]);
+    const up = upgradeFor(tables, id, civId);
+    if (has(up)) push("Upgrades to", [buildForImp(up)]);
     if (has(e.bonus_convert)) push("Creates resource", [{ kind: "BonusType", id: e.bonus_convert }]);
     push("Connects resources", (e.bonuses ?? []).slice(0, 10).map((b) => ({ kind: "BonusType", id: b })));
     push("Boosted by tech", (e.tech_yields ?? []).map((t) => ({ kind: "TechType", id: t })));
@@ -441,10 +451,15 @@ function entitySubtitle(kind, id, techById) {
   return "";
 }
 
-/** Key-value stat tiles `[[label, value], ...]` for an entity pane header. */
-function entityStats(kind, id, techById) {
+/** Key-value stat tiles `[[label, value], ...]` for an entity pane header. `live`: the `techs`
+ *  query's `now`, by kind and index the costs and turns of this game (its speed, the player's own
+ *  prices), where the static rows hold those of the Normal speed. Exported for its test. */
+export function entityStats(kind, id, techById, live = null) {
   const e = info(kind, id);
   if (!e) return [];
+  const now = (raw) => live?.[kind]?.[id] ?? raw;
+  // The defense of ground counts in ships' battles and against missiles (docs/ENGAGEMENTS.md).
+  const defense = (imp) => [imp.water ? "Defense" : "Vs. missiles", `${imp.defense > 0 ? "+" : ""}${imp.defense}%`];
   const stats = [];
   if (kind === "UnitType") {
     if (e.battle?.stats) {
@@ -459,22 +474,22 @@ function entityStats(kind, id, techById) {
       stats.push(["ATK", String(e.attack)], ["DEF", String(e.defense)]);
     }
     if (e.moves) stats.push(["Moves", String(e.moves)]);
-    if (e.cost > 0) stats.push(["Cost", `${e.cost}`]);
+    if (e.cost > 0) stats.push(["Cost", `${now(e.cost)}`]);
   } else if (kind === "BuildingType") {
-    if (e.cost > 0) stats.push(["Cost", `${e.cost}`]);
+    if (e.cost > 0) stats.push(["Cost", `${now(e.cost)}`]);
   } else if (kind === "CivicType") {
     if (has(e.option)) stats.push(["Category", dname("CivicOptionType", e.option)]);
     if (has(e.upkeep)) stats.push(["Upkeep", dname("UpkeepType", e.upkeep)]);
-    if (has(e.anarchy)) stats.push(["Anarchy", `${e.anarchy}t`]);
+    if (has(e.anarchy)) stats.push(["Anarchy", `${now(e.anarchy)}t`]);
   } else if (kind === "ReligionType") {
     if (has(e.alignment)) stats.push(["Alignment", dname("AlignmentType", e.alignment)]);
   } else if (kind === "BuildType") {
-    if (e.time > 0) stats.push(["Work", `${Math.max(1, Math.round(e.time / 100))}t`]);
+    if (e.time > 0) stats.push(["Work", `${now(Math.max(1, Math.ceil(e.time / 100)))}t`]);
     const imp = has(e.improvement) ? info("ImprovementType", e.improvement) : null;
-    if (imp?.defense) stats.push(["Defense", `+${imp.defense}%`]);
+    if (imp?.defense) stats.push(defense(imp));
   } else if (kind === "ImprovementType") {
-    if (e.defense) stats.push(["Defense", `+${e.defense}%`]);
-    if (e.upgrade_time > 0) stats.push(["Grows", `${e.upgrade_time}t`]);
+    if (e.defense) stats.push(defense(e));
+    if (e.upgrade_time > 0 && has(upgradeFor(S.data?.tables, id, me()?.civ))) stats.push(["Grows", `${now(e.upgrade_time)}t`]);
   } else if (kind === "BonusType") {
     if (e.happiness) stats.push(["Happy", `+${e.happiness}`]);
     if (e.health) stats.push(["Health", `+${e.health}`]);
@@ -482,7 +497,7 @@ function entityStats(kind, id, techById) {
     if (e.range > 0) stats.push(["Range", String(e.range)]);
     if (e.global) stats.push(["Scope", "Global"]);
   } else if (kind === "ProjectType") {
-    if (e.cost > 0) stats.push(["Cost", `${e.cost}`]);
+    if (e.cost > 0) stats.push(["Cost", `${now(e.cost)}`]);
   } else if (kind === "TechType") {
     const tx = techById?.get(id);
     if (tx) {
@@ -495,17 +510,19 @@ function entityStats(kind, id, techById) {
   return stats;
 }
 
-/** Short one-line metadata for an unlock card in the right-hand tech sidebar. */
-function unlockMeta(kind, id) {
+/** Short one-line metadata for an unlock card in the right-hand tech sidebar (`live`: as
+ *  `entityStats`). */
+function unlockMeta(kind, id, live = null) {
   const e = info(kind, id);
   if (!e) return "";
+  const cost = live?.[kind]?.[id] ?? e.cost;
   if (kind === "UnitType") {
     const combat = has(e.unit_combat) && e.unit_combat >= 0 ? dname("UnitCombatType", e.unit_combat) : null;
     const str = e.battle?.stats ? `ATK ${e.battle.stats.attack} · DEF ${e.battle.stats.defense}` : e.strength ? `STR ${e.strength}` : null;
-    return [str, e.moves ? `${e.moves} MV` : null, e.cost > 0 ? `${e.cost} Prod` : null, combat].filter(Boolean).join(" · ");
+    return [str, e.moves ? `${e.moves} MV` : null, e.cost > 0 ? `${cost} Prod` : null, combat].filter(Boolean).join(" · ");
   }
   if (kind === "BuildingType") {
-    return [e.cost > 0 ? `${e.cost} Prod` : null, e.wonder === 1 ? "World Wonder" : e.wonder === 2 ? "National Wonder" : null].filter(Boolean).join(" · ");
+    return [e.cost > 0 ? `${cost} Prod` : null, e.wonder === 1 ? "World Wonder" : e.wonder === 2 ? "National Wonder" : null].filter(Boolean).join(" · ");
   }
   if (kind === "CivicType") {
     return [has(e.option) ? dname("CivicOptionType", e.option) : null, has(e.upkeep) ? `${dname("UpkeepType", e.upkeep)} upkeep` : null].filter(Boolean).join(" · ");
@@ -554,6 +571,7 @@ export function renderTechSidebar(
   {
     tech: x,
     byId,
+    live,
     rate,
     laneName,
     onInspired,
@@ -672,7 +690,7 @@ export function renderTechSidebar(
   const card = (kind, id, extraCls = "") => {
     const ref = { kind, id };
     const active = sameRef(activeRootRef, ref);
-    const meta = unlockMeta(kind, id);
+    const meta = unlockMeta(kind, id, live);
     const bInfo = kind === "BuildingType" ? info("BuildingType", id) : null;
     const badge = bInfo?.wonder === 1 ? h("span.ti-badge.wonder", "Wonder") : bInfo?.wonder === 2 ? h("span.ti-badge", "National") : null;
     return h(
@@ -792,6 +810,7 @@ export function renderInspectorTray(
     stack,
     rootTech,
     byId,
+    live,
     onOpenRef,
     onCloseAt,
     onTrimTo,
@@ -847,7 +866,7 @@ export function renderInspectorTray(
     }
 
     const e = info(ref.kind, ref.id);
-    const stats = entityStats(ref.kind, ref.id, byId);
+    const stats = entityStats(ref.kind, ref.id, byId, live);
     const statGrid = stats.length
       ? h("div.ti-stat-grid", stats.map(([k, v]) => h("div.ti-stat-cell", h("span.ti-stat-k", k), h("span.ti-stat-v", v))))
       : null;

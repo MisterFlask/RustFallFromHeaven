@@ -2,7 +2,8 @@
 //! docs/CARDS.md; when it builds the ritual: `world_rituals.rs`). Since 2026-11-12 an untargeted
 //! world spell takes effect at its ritual's completion and a targeted one is cast as soon as it
 //! has a target: the timing below decides when the ritual starts ([`ready_for_ritual`]), and a
-//! pending cast is always [`ready`].
+//! pending cast is always [`ready`] (Raging Seas' still waits for its moment, a war:
+//! `lanun_khazad.rs`).
 //! FfH 0.41 wrote this timing into the rules, as AI-only branches of the spells' Python
 //! requirements (`if pPlayer.isHuman() == False:` in `CvSpellInterface.py` `req*`); the port
 //! dropped them from the rules (docs/PORTING.md, "Changes from FFH2"), so a world spell has the

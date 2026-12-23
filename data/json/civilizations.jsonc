@@ -425,9 +425,7 @@
       ["UNITCLASS_WAR_MACHINE", "NONE"],
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
-    "free_unit_classes": {"UNITCLASS_SETTLER": 1},
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
-    "free_techs": {"TECH_CRAFTING": true},
     "initial_civics": [
       "CIVIC_DESPOTISM",
       "CIVIC_NATIONHOOD",
@@ -436,6 +434,7 @@
       "CIVIC_NO_MEMBERSHIP"
     ],
     "leaders": {"LEADER_BASIUM": true},
+    "help": "TXT_KEY_CIV_MERCURIANS_HELP",
     "hero": "UNIT_BASIUM"
   },
   {
@@ -1224,7 +1223,7 @@
       ["BUILDINGCLASS_CIV_BUILDING1", "BUILDING_ADVENTURERS_GUILD"]
     ],
     "units": [
-      // Agnostic: no Novice (docs/EARLY_UNITS.md, "Tier-1 roots"), as no Disciple.
+      // Agnostic: no Mender (docs/EARLY_UNITS.md, "Tier-1 roots"), as no Disciple.
       ["UNITCLASS_NOVICE", "NONE"],
       ["UNITCLASS_DEMAGOG", "NONE"],
       ["UNITCLASS_FLAGBEARER", "NONE"],
@@ -2348,9 +2347,7 @@
       ["UNITCLASS_WAR_MACHINE", "NONE"],
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
-    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_WARRIOR": 1, "UNITCLASS_SCOUT": 1},
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
-    "free_techs": {"TECH_CRAFTING": true},
     "initial_civics": [
       "CIVIC_DESPOTISM",
       "CIVIC_RELIGION",

@@ -1,7 +1,7 @@
 // Cairn Golem (docs/DECKS.md, section 3.3; 9.1: a construct that becomes a permanent fortified hill):
 // national unit, 3. Large, armored, 1 move. Raise the Cairn (on a hill of its owner or nobody's): it
 // becomes a permanent Cairn, +75% defence for the units on it in battle (`engagement_defense`) and
-// sight 3 (`visibility_change`).
+// +2 sight (`visibility_change`).
 {
   "techs": [
     {
@@ -100,7 +100,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_CAIRN_GOLEM": "Quarry of Walking Stones",
-    "TXT_KEY_TECH_CARD_CAIRN_GOLEM_HELP": "[ICON_BULLET]Can train the Cairn Golem (national unit, 3): large, armor 4, 1 move.[NEWLINE][ICON_BULLET]Raise the Cairn: on a hill of yours or of nobody's with no improvement and no mana, the golem becomes a permanent Cairn. In battles on the Cairn, the defender's units have +75% defence. Units on it see 3 tiles.",
+    "TXT_KEY_TECH_CARD_CAIRN_GOLEM_HELP": "[ICON_BULLET]Can train the Cairn Golem (national unit, 3): large, armor 4, 1 move.[NEWLINE][ICON_BULLET]Raise the Cairn: on a hill of yours or of nobody's with no improvement and no mana, the golem becomes a permanent Cairn. In battles on the Cairn, the defender's units have +75% defence. Units on it have +2 sight.",
     "TXT_KEY_TECH_CARD_CAIRN_GOLEM_PEDIA": "The stones of this quarry walk to the pass and lie down there for good.",
     "TXT_KEY_UNIT_CAIRN_GOLEM": "Cairn Golem",
     "TXT_KEY_UNIT_CAIRN_GOLEM_PEDIA": "A golem of piled stones, made to become a hill fort where it stands.",

@@ -192,7 +192,8 @@ culture garrison, power, asset, XP values, upgrade or weapon tier.
   disbanded, upgraded (by gold or a spell), given a mission or automation, or join a group, an
   army or a garrison.
 - **It is never captured or converted**: Domination and every other effect that changes a unit's
-  owner skips it; killing one creates no slave and no unit made from kills; it never betrays.
+  owner skips it; killing one creates no slave and no unit made from kills, and
+  its death feeds neither the Soul Forge nor Mokka's Cauldron; it never betrays.
   When its player dies its guards are removed, not handed to the barbarians.
 
 **What a guard is exempt from.**
@@ -263,8 +264,8 @@ neither stop its healing and muster nor count toward investment. Nor is a unit w
 raid war with the city's owner (`unit_is_besieger`; docs/RAIDS.md, 13.6). A True Wonder adds one
 case (docs/CARDS.md, the Siege Colossus): a unit with `bombard_besieges` that bombards the city
 (from up to its `bombard_range`, 2 plots) makes it count as besieged until the city's next turn
-(`City::besieged_by_bombard`, cleared at the city's turn after the guards' step). Two others
-change a city's guards: the Living Walls make them Treant Guards (`guard_unit`), the Arcane
+(`City::besieged_by_bombard`, cleared in its owner's turn once its cities have had theirs and the
+muster pool is spent, so its muster is paused as under any siege). Two others change a city's guards: the Living Walls make them Treant Guards (`guard_unit`), the Arcane
 Fortress halves the damage they take from bombards, BOMBARD and SHOOT (`guard_ranged_resist`).
 
 **What a siege does:**
@@ -297,7 +298,8 @@ the living and the full count, each living guard's HP left, the growth, the must
   Guard keyword's reminder beside it. The garrison's list counts soldiers and names the guards
   apart (`Guards: 5 Wall Guard`), as the Military screen's city rows do.
 - **Under siege**: the Besieged chip's tooltip reads `Besieged by 3 enemy units next to the
-  city.` and `No healing from the city. Guards do not heal or return.` (with an open harbour:
+  city.` (with none there, after a Siege Colossus's bombardment: `Besieged by a bombardment until
+  the city's next turn.`) and `No healing from the city. Guards do not heal or return.` (with an open harbour:
   `City healing and guard muster run at half rate while the harbor stays open.`).
 - **The guards as units**: a unit row's badge `guard`; selected, the card says `Thariss guards ·
   4 units` and `City guards take no orders.`, and offers no action; the end-turn gate and the
@@ -307,9 +309,11 @@ the living and the full count, each living guard's HP left, the growth, the must
   guards cast no spells.`, `City guards take no orders.`
 - **The keyword Guard** (`KEYWORD_GUARD`, data/json/keywords.jsonc), its reminder a line a rule:
   `Every city has a guard squad matching its owner's squad size (up to 5). Their type is set by
-  its Palace or wall building.` / `Cannot leave the city. No upkeep.` / `Defend when no other
+  the first of these it has: Living Walls; Walls, a Wall of Stone, or a Free City Charter; a Palace;
+  a Palisade.` / `Cannot leave the city. No upkeep.` / `Defend when no other
   squad in the city can.` / `HP, defence, and magic defence grow with city defence.` / `A fallen
-  guard returns every 2 turns at 25% HP unless the city is besieged.` / `A conquered city gets a full
+  guard returns every 2 turns at 25% HP unless the city is besieged.` / `Killing a guard gives no battle
+  experience and creates no unit.` / `A conquered city gets a full
   squad at 10% HP.` / `A city that revolts or changes sides by a spell, card, vote, or event gets a
   full squad at full HP.` / `A city given, traded, liberated, or passed to a vassal keeps its
   guards as they are.` (the numbers are the

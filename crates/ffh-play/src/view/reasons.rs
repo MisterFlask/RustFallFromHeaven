@@ -326,7 +326,7 @@ pub fn break_ice_refusal_text(g: &Game, u: UnitId, r: ffh_core::ffh::world_ritua
         // (Held by its own Break ice order: said so.)
         BreakIceRefusal::Held(n) if g.units[u].breaking_ice.is_some() => format!("{} is breaking ice: {}.", unit_label(g, u), turns(n)),
         BreakIceRefusal::Held(n) => format!("{} is held in place: {}.", unit_label(g, u), turns(n)),
-        BreakIceRefusal::NotTarget => "Not a valid target: an adjacent Sea Ice plot with no unit on it.".to_string(),
+        BreakIceRefusal::NotTarget => "Not a valid target: needs an adjacent Sea Ice tile, or the ship's own, with no other unit on it.".to_string(),
     }
 }
 

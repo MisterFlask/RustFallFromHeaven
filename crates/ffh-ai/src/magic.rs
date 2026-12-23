@@ -495,7 +495,7 @@ fn reached_value(g: &Game, caster: UnitId, spell: SpellType, ctx: Ctx) -> Option
                 }
             }
             // The timer loses a turn before its victim acts: one of the victim's turns less.
-            if info.immobile_turns > 0 && !own_plot && g.units[t].immobile_timer == 0 {
+            if info.immobile_turns > 0 && !own_plot && g.unit_get_immobile_timer(t) == 0 {
                 match (s, ctx) {
                     (Side::Enemy, Ctx::Turn { .. }) if attack_power(g, t) > 0 => tv += 25 * (info.immobile_turns - 1).min(2),
                     (Side::Enemy, Ctx::Attack { tp, .. }) if q != tp && attack_power(g, t) > 0 => tv += 10,
@@ -815,7 +815,13 @@ fn terraform_value(g: &Game, p: PlayerId, s: SpellType, q: PlotIdx) -> i32 {
     }
     let d = g.d;
     let weights = crate::valuation::eaten_weights(g, p, crate::valuation::BUILDING_YIELD_WEIGHTS);
-    let gain: i32 = (0..YieldType::NUM).map(|i| (d.terrains[to].yield_[i] - d.terrains[from].yield_[i]) * weights[i] * 10).sum();
+    // (With what the terrain gives our civilization alone: snow feeds the Illians.)
+    let civ = g.player_get_civilization_type(p);
+    let yields = |t: TerrainType, i: usize| {
+        let info = &d.terrains[t];
+        info.yield_[i] + if civ.is_some() && civ == info.civilization_yield_type { info.civilization_yield_change[i] } else { 0 }
+    };
+    let gain: i32 = (0..YieldType::NUM).map(|i| (yields(to, i) - yields(from, i)) * weights[i] * 10).sum();
     let gain = gain / 4;
     if g.plot_is_being_worked(q) {
         gain
@@ -1001,7 +1007,7 @@ fn summon_value(g: &Game, caster: UnitId, spell: SpellType, ctx: Ctx) -> i32 {
     match ctx {
         Ctx::Attack { tp, .. } => {
             // Only next to the target (it appears on the caster's plot), and a lasting summon
-            // cannot move for two turns.
+            // cannot move on the turn it is cast.
             let (tx, ty) = g.map.xy(tp);
             if info.permanent_unit_create || g.plot_distance(x, y, tx, ty) != 1 {
                 return 0;
@@ -2155,6 +2161,21 @@ mod tests {
         g.players[p].ignore_food = true;
         assert_eq!(terraform_value(&g, p, vitalize, snow), 0);
         assert!(terraform_value(&g, p, vitalize, plains) < 0);
+    }
+
+    /// Snow gives the Illians 2 food and tundra 1: thawing it is a loss to them, a gain to another.
+    #[test]
+    fn the_illians_keep_their_snow() {
+        let p = PlayerId(0);
+        let thaw = |civ: &str| {
+            let mut g = crate::testkit::one_landmass_game_with(43, &[civ, "CIVILIZATION_ELOHIM"]);
+            g.player_init_city(p, 6, 5, true, true);
+            let snow = g.map.plot_xy(7, 5).unwrap();
+            g.plot_set_terrain_type(snow, g.d.t("TERRAIN_SNOW"), false);
+            terraform_value(&g, p, g.d.t::<SpellType>("SPELL_VITALIZE"), snow)
+        };
+        assert!(thaw("CIVILIZATION_BANNOR") > 0);
+        assert!(thaw("CIVILIZATION_ILLIANS") < 0);
     }
 
     /// Sea Ice is snow no spell thaws: no caster is sent there, and none casts there.

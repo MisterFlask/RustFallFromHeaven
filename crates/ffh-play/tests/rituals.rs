@@ -485,7 +485,20 @@ fn wellspring_menu_lists_each_mana_type_compactly() {
     let chip = |row: &Json, kind: &str| arr(row, "chips").iter().find(|c| s_of(c, "kind") == Some(kind)).cloned();
     let life = chip(menu_row(&menu, "Life Mana"), "health").expect("Life's health chip");
     assert_eq!(s_of(&life, "label"), Some("+1"));
-    assert_eq!(arr(&life, "tip")[0].as_str(), Some("+1 health in each of your cities that has it."));
+    assert_eq!(arr(&life, "tip")[0].as_str(), Some("+1 health per Life Mana you own, in each of your cities that has it."));
+    // What each further node gives again, and the effects that are no city's (the entity audit,
+    // F1717 and F1720).
+    for (mana, line) in [
+        ("Mind Mana", "+3% research per Mind Mana you own, in each of your cities that has it."),
+        ("Spirit Mana", "+5% great people birth rate per Spirit Mana you own, in each of your cities that has it."),
+        ("Body Mana", "+5% to heal rate of your units within your borders per Body Mana you own."),
+        ("Entropy Mana", "-5% to heal rate of enemy units within your borders per Entropy Mana you own."),
+        ("Earth Mana", "Increases the chance of discovering new resources per Earth Mana you own."),
+        ("Chaos Mana", "+2% chance per Chaos Mana you own that living units built in a city that has it start mutated."),
+    ] {
+        let passive: Vec<&str> = arr(menu_row(&menu, mana), "passive").iter().filter_map(Json::as_str).collect();
+        assert!(passive.contains(&line), "{mana}: {passive:?}");
+    }
     assert_eq!(chip(menu_row(&menu, "Enchantment Mana"), "happiness").and_then(|c| s_of(&c, "label").map(str::to_string)).as_deref(), Some("+1"));
     // Earth: the staged Earth Elemental's affinity; Fire: no unit of the human's has one.
     let earth = chip(menu_row(&menu, "Earth Mana"), "affinity").expect("the Earth Elemental's affinity");

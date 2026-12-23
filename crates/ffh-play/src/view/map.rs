@@ -270,7 +270,8 @@ pub fn plot_at(v: &Viewer, x: i32, y: i32) -> Result<PlotIdx, QueryErr> {
 }
 
 /// The base movement cost of a plot (C++ plot help): its feature's or terrain's cost, plus the
-/// hills' extra; peaks are impassable to most units.
+/// hills' extra; with the human's cards, as `plot_movement_cost` (Forest Paths in its borders, and
+/// Mountaineering's peaks, impassable to most units without it).
 fn base_move_cost(v: &Viewer, p: PlotIdx) -> i32 {
     let g = v.g;
     let d = g.d;
@@ -279,7 +280,11 @@ fn base_move_cost(v: &Viewer, p: PlotIdx) -> i32 {
     if pl.sea_ice {
         return 1;
     }
+    if g.plot_is_peak(p) && g.team_peak_movement(v.team) && !pl.feature_type.is_some_and(|f| d.features[f].impassable) {
+        return ffh_core::ffh::cards::map_rules::PEAK_MOVES;
+    }
     let mut cost = match (pl.feature_type, pl.terrain_type) {
+        (Some(f), Some(t)) if g.plot_get_team(p) == Some(v.team) && g.team_forest_path(v.team, f) => d.terrains[t].movement_cost,
         (Some(f), _) => d.features[f].movement_cost,
         (None, Some(t)) => d.terrains[t].movement_cost,
         _ => 1,
@@ -290,17 +295,27 @@ fn base_move_cost(v: &Viewer, p: PlotIdx) -> i32 {
     cost
 }
 
-/// Whether the mana of plot `p` counts for its owner now (`Game::plot_land_mana`; docs/PORTING.md,
-/// "Mana needs no node"), for the `mana_on` layer: on a plot the human has revealed, its resource
-/// seen, and owned now by the owner it knows.
+/// Whether an Overcouncil resolution leaves player `p` without resource `b`
+/// (`player_get_num_available_bonuses`; `plot_land_mana` does not look at it).
+fn banned_for(g: &ffh_core::game::Game, p: PlayerId, b: BonusType) -> bool {
+    g.no_bonus[b] && g.player_is_full_member(p, VoteSourceType(0))
+}
+
+/// Whether the mana of plot `p` counts for its owner now (`Game::plot_land_mana`, and no resolution
+/// bans it for the owner; docs/PORTING.md, "Mana needs no node"), for the `mana_on` layer: on a plot
+/// the human has revealed, its resource seen, and owned now by the owner it knows.
 pub fn mana_on(v: &Viewer, p: PlotIdx) -> bool {
     let g = v.g;
-    v.plot_revealed(p) && v.plot_bonus(p).is_some() && v.plot_owner(p) == g.map.plots[p].owner && g.plot_land_mana(p).is_some()
+    let owner = g.map.plots[p].owner;
+    v.plot_revealed(p)
+        && v.plot_bonus(p).is_some()
+        && v.plot_owner(p) == owner
+        && g.plot_land_mana(p).is_some_and(|b| !owner.is_some_and(|o| banned_for(g, o, b)))
 }
 
 /// The state of a sphere's mana on a plot of the human's (the plot query's `mana_state`):
-/// `counts`, else `requires <tech>` (the sphere's technology, unless a node waives it; then its
-/// trade tech, Fire's and Death's Knowledge of the Ether); `None` on another plot or resource.
+/// `banned by a resolution`, or `counts`, else `requires <tech>` (the sphere's technology, unless a
+/// node waives it; then its trade tech, Fire's and Death's Knowledge of the Ether); `None` on another plot or resource.
 pub fn mana_state(v: &Viewer, p: PlotIdx) -> Option<String> {
     let g = v.g;
     let d = g.d;
@@ -309,6 +324,9 @@ pub fn mana_state(v: &Viewer, p: PlotIdx) -> Option<String> {
     let free = info.tech_free?;
     if g.map.plots[p].owner != Some(v.h) {
         return None;
+    }
+    if banned_for(g, v.h, b) {
+        return Some("banned by a resolution".to_string());
     }
     if g.plot_land_mana(p) == Some(b) {
         return Some("counts".to_string());
@@ -321,7 +339,7 @@ pub fn mana_state(v: &Viewer, p: PlotIdx) -> Option<String> {
     if let Some(t) = info.tech_city_trade.filter(|&t| !g.team_is_has_tech(v.team, Some(t))) {
         missing.push(crate::names::display(d, t).into_owned());
     }
-    // (Else obsolete, or banned: nothing to wait for that a tech gives.)
+    // (Else obsolete: nothing to wait for that a tech gives.)
     (!missing.is_empty()).then(|| format!("requires {}", missing.join(" and ")))
 }
 
@@ -393,7 +411,10 @@ pub fn plot(v: &Viewer, x: i32, y: i32, units: &[UnitId], squads: bool) -> Resul
             .collect();
         j.set("culture", Json::Arr(culture));
         if let Some(i) = v.plot_improvement(p) {
-            if d.improvements[i].improvement_upgrade.is_some() {
+            // (Not one only another civilization's grows into, the Kuriotates' Enclave:
+            // `plot_do_improvement_upgrade`.)
+            let civ = pl.owner.and_then(|o| g.player_get_civilization_type(o));
+            if d.improvements[i].improvement_upgrade.is_some_and(|up| d.improvements[up].prereq_civilization.is_none_or(|c| civ == Some(c))) {
                 j.set("upgrade_turns_left", g.plot_get_upgrade_time_left(p, i, pl.owner));
             }
         }

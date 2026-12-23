@@ -489,3 +489,29 @@ fn a_defector_leaves_its_army_and_the_game_saves() {
     let h = Game::load(d, &bytes).expect("reload");
     assert_eq!(h.save(), bytes, "the same game");
 }
+
+/// A unit that would abandon the faction at once, for want of its state religion or civic, stays with
+/// the parent, in the field or in a seceding city.
+#[test]
+fn a_unit_the_faction_cannot_keep_does_not_defect() {
+    let (mut g, _, target) = bannor();
+    let d = g.d;
+    let p0 = PlayerId(0);
+    let order = d.t::<ReligionType>("RELIGION_THE_ORDER");
+    g.player_set_last_state_religion(p0, Some(order));
+    let priest = d.t::<UnitType>("UNIT_HIGH_PRIEST_OF_THE_ORDER");
+    // Nearest the faction's capital, and one in it; warriors farther away.
+    let near = plots_by_distance(&g, target, 1)[0];
+    for plot in [near, target] {
+        let (x, y) = g.map.xy(plot);
+        g.player_init_unit(p0, priest, x, y, None, None);
+    }
+    let from = dist(&g, near, target) + 1;
+    field_army(&mut g, target, from, 12);
+    let np = world::next_player(&g);
+    sd::fire_sundering(&mut g, 0);
+    assert!(!g.unit_type_stays_with(priest, np));
+    let of = |p: PlayerId| g.players[p].units.iter().filter(|&&u| g.units[u].unit_type == priest).count();
+    assert_eq!((of(p0), of(np)), (2, 0));
+    assert!(soldiers(&g, np).iter().any(|&u| g.d.type_name(g.units[u].unit_type) == "UNIT_WARRIOR"), "the warriors do");
+}

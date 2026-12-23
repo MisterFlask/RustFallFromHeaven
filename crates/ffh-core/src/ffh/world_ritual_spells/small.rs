@@ -327,10 +327,12 @@ pub fn wellspring_manas(d: &GameData) -> Vec<(BonusType, ImprovementType)> {
     crate::mana::mana_nodes(d)
 }
 
-/// May player `p` raise a Wellspring on `plot`?
+/// May player `p` raise a Wellspring on `plot`? A resource `p` cannot see yet does not count: it
+/// gives way to the mana (the target list must not tell the player what it cannot see), as for the
+/// Starmetal Meteor.
 pub fn wellspring_plot_ok(g: &Game, p: PlayerId, plot: PlotIdx) -> bool {
     let pl = &g.map.plots[plot];
-    pl.owner == Some(p) && !g.plot_is_water(plot) && !g.plot_is_peak(plot) && pl.bonus_type.is_none() && pl.plot_city.is_none() && pl.improvement_type.is_none()
+    pl.owner == Some(p) && !g.plot_is_water(plot) && !g.plot_is_peak(plot) && g.plot_get_bonus_type(plot, Some(g.players[p].team)).is_none() && pl.plot_city.is_none() && pl.improvement_type.is_none()
 }
 
 /// The choice of a Wellspring on `plot` of mana `bonus`.

@@ -1,5 +1,5 @@
 //! Luchuirp. Their world ritual, Upgrade (a stack of Reinforced on each golem, docs/CARDS.md), is
-//! started only with 4 or more golems (`world_rituals::civ_gate`).
+//! started only with 4 or more golems that fight, not Mud Golems (`world_rituals::civ_gate`).
 //!
 //! FFH2's Gifts of Nantosuelta (replaced by Upgrade) left a Golden Hammer in each city, which can
 //! become a free Engineer there (`SPELL_GIVE_HAMMER_TO_CRAFTSMAN`) or +1 strength on a unit that

@@ -670,9 +670,9 @@ impl Game {
             }
         }
         // (C++ changeCrime: no crime in this game.)
-        if !info.py_result.is_empty() {
-            // Python CvSpellInterface.vote(eVote, 1). C++ quirk: the argument is always 1, and the
-            // result also runs when the vote is reverted.
+        if b_change && !info.py_result.is_empty() {
+            // Python CvSpellInterface.vote(eVote, 1). FFH2 ran it when the vote was reverted too, so
+            // voting down Fund Dissidents caused its unrest again.
             self.py_vote(data.vote_option.vote, 1);
         }
         // FfH: End Add
@@ -1328,6 +1328,32 @@ mod tests {
         g.players[p].gold = d.votes[vote].cost;
         g.process_vote(&data, 1);
         assert_eq!((g.players[p].unit_class_count[class], g.players[p].gold), (before + d.votes[vote].free_units, 0));
+    }
+
+    /// Voting down a Fund Dissidents that passed earlier causes no unrest (the entity audit, F1582).
+    #[test]
+    fn a_repealed_fund_dissidents_causes_no_unrest() {
+        let (mut g, city, under) = undercouncil_member();
+        let d = g.d;
+        let p = PlayerId(0);
+        // Its cities belong to a full member of the Overcouncil.
+        let over = d.t::<VoteSourceType>("DIPLOVOTE_OVERCOUNCIL");
+        let civic = d.vote_sources[over].civic.expect("the Overcouncil has a civic");
+        g.player_set_civics(p, d.civics[civic].civic_option_type.unwrap(), Some(civic));
+        g.players[p].loyal_member[over] = true;
+        assert!(g.player_is_full_member(p, over));
+        let vote = d.t::<VoteType>("VOTE_FUND_DISSIDENTS");
+        let data = triggered(8192, under, vote);
+        // (Half the cities are hit at random: many tries for the one city.)
+        let mut hit = 0;
+        for _ in 0..40 {
+            g.set_vote_outcome(&data, PlayerVote::PLAYER_VOTE_YES);
+            hit += (g.cities[city].hurry_anger_timer > 0) as i32;
+            g.cities[city].hurry_anger_timer = 0;
+            g.set_vote_outcome(&data, PlayerVote::PLAYER_VOTE_NO);
+            assert_eq!(g.cities[city].hurry_anger_timer, 0, "no unrest from the repeal");
+        }
+        assert!(hit > 0, "it causes unrest when it passes");
     }
 
     /// The Gambling Ring takes 75% off the Gambling House's cost, as it says (the entity audit, F587).

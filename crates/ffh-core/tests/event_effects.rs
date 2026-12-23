@@ -181,3 +181,138 @@ fn a_later_learner_s_disciple_is_the_learner_s_alone() {
     g.ev_tech_acquired(d.t::<TechType>("TECH_ORDERS_FROM_HEAVEN"), team, Some(US), false);
     assert_eq!((count(&g, US), count(&g, them)), (1, 0));
 }
+
+/// Players 0 and 1 at war, with nothing of a declaration.
+fn at_war(g: &mut Game) {
+    let (us, them) = (g.players[US].team, g.players[PlayerId(1)].team);
+    g.teams[us].at_war[them] = true;
+    g.teams[them].at_war[us] = true;
+}
+
+/// The illusions player 0 owns.
+fn illusions(g: &Game) -> Vec<UnitId> {
+    let illusion = g.d.t::<PromotionType>("PROMOTION_ILLUSION");
+    g.players[US].units.iter().copied().filter(|&u| g.units[u].has_promotion[illusion]).collect()
+}
+
+/// The Hall of Mirrors copies the enemy it sees, not one it does not see nor an item, and the copy
+/// has no item of its own to leave behind (F1370, F1484).
+#[test]
+fn the_hall_of_mirrors_copies_a_visible_enemy_without_its_items() {
+    let (mut g, c) = world("CIVILIZATION_BALSERAPHS");
+    let d = g.d;
+    let them = PlayerId(1);
+    at_war(&mut g);
+    g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_HALL_OF_MIRRORS"), 1);
+    let (orthus, axe) = (d.t::<UnitType>("UNIT_ORTHUS"), d.t::<UnitType>("EQUIPMENT_ORTHUSS_AXE"));
+    let held = d.t::<PromotionType>("PROMOTION_ORTHUSS_AXE");
+    let hero = g.player_init_unit(them, orthus, 6, 5, None, None);
+    assert!(g.units[hero].has_promotion[held]);
+    // On the last tile the Hall looks at: an item and a unit nobody sees.
+    g.player_init_unit(them, axe, 6, 6, None, None);
+    let spy = g.player_init_unit(them, d.t::<UnitType>("UNIT_WARRIOR"), 6, 6, None, None);
+    g.unit_set_has_promotion(spy, d.t::<PromotionType>("PROMOTION_INVISIBLE"), true);
+    let team = g.players[US].team;
+    assert!(g.unit_is_visible_to(hero, team) && !g.unit_is_visible_to(spy, team));
+
+    g.ev_city_do_turn(c, US);
+    let copies = illusions(&g);
+    assert_eq!(copies.iter().map(|&u| g.units[u].unit_type).collect::<Vec<_>>(), [orthus]);
+    let copy = copies[0];
+    assert_eq!(g.units[copy].duration, 3);
+    assert!(d.promotions.keys().all(|p| !d.promotions[p].equipment || !g.units[copy].has_promotion[p]), "an illusion carries no item");
+    g.unit_kill(copy, false, None);
+    assert!(g.players[US].units.iter().all(|&u| g.units[u].unit_type != axe), "no second axe");
+    assert!(g.units[hero].has_promotion[held], "the hero keeps his own");
+}
+
+/// A visible hidden-nationality raider is an enemy unit whoever sent it (F1484).
+#[test]
+fn the_hall_of_mirrors_copies_a_raider_of_a_civilization_at_peace() {
+    let (mut g, c) = world("CIVILIZATION_BALSERAPHS");
+    let d = g.d;
+    g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_HALL_OF_MIRRORS"), 1);
+    let warrior = d.t::<UnitType>("UNIT_WARRIOR");
+    let raider = g.player_init_unit(PlayerId(1), warrior, 6, 5, None, None);
+    g.ev_city_do_turn(c, US);
+    assert!(illusions(&g).is_empty(), "no enemy");
+    g.unit_set_has_promotion(raider, d.t::<PromotionType>("PROMOTION_HIDDEN_NATIONALITY"), true);
+    g.ev_city_do_turn(c, US);
+    assert_eq!(illusions(&g).iter().map(|&u| g.units[u].unit_type).collect::<Vec<_>>(), [warrior]);
+}
+
+/// The fall of a hero's illusion costs its owner no trait; the hero's own does (F1418).
+#[test]
+fn a_heros_illusion_falls_without_costing_a_trait() {
+    for name in ["UNIT_HYBOREM", "UNIT_BASIUM", "UNIT_AURIC_ASCENDED"] {
+        let (mut g, _) = world("CIVILIZATION_BALSERAPHS");
+        let d = g.d;
+        let traits = |g: &Game| d.traits.keys().filter(|&t| g.players[US].traits[t]).collect::<Vec<_>>();
+        let before = traits(&g);
+        assert!(!before.is_empty());
+        let foe = g.player_init_unit(PlayerId(1), d.t::<UnitType>("UNIT_WARRIOR"), 8, 5, None, None);
+        let copy = g.player_init_unit(US, d.t::<UnitType>(name), 5, 5, None, None);
+        g.unit_set_has_promotion(copy, d.t::<PromotionType>("PROMOTION_ILLUSION"), true);
+        g.units[copy].duration = 3;
+        g.py_post_combat_lost(copy, foe);
+        assert_eq!(traits(&g), before, "{name}'s illusion");
+        let hero = g.player_init_unit(US, d.t::<UnitType>(name), 5, 5, None, None);
+        g.py_post_combat_lost(hero, foe);
+        assert_ne!(traits(&g), before, "{name}");
+    }
+}
+
+/// The Citadel of Light's fire spares a permanent improvement on the tile it burns (F1489).
+#[test]
+fn the_citadels_fire_spares_a_permanent_improvement() {
+    let (mut g, c) = world("CIVILIZATION_MALAKIM");
+    let d = g.d;
+    at_war(&mut g);
+    g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_CITADEL_OF_LIGHT"), 1);
+    let smoke = d.t::<ImprovementType>("IMPROVEMENT_SMOKE");
+    let foe = g.player_init_unit(PlayerId(1), d.t::<UnitType>("UNIT_WARRIOR"), 7, 5, None, None);
+    let plot = g.unit_plot(foe);
+    g.plot_set_feature_type(plot, Some(d.t::<FeatureType>("FEATURE_FOREST")));
+    for (name, burns) in [("IMPROVEMENT_SEVEN_PINES", false), ("IMPROVEMENT_LUMBERMILL", true)] {
+        let improvement = d.t::<ImprovementType>(name);
+        assert_eq!(d.improvements[improvement].permanent, !burns);
+        g.plot_set_improvement_type(plot, Some(improvement));
+        // (21% a turn.)
+        for _ in 0..200 {
+            g.ev_city_do_turn(c, US);
+            if g.map.plots[plot].improvement_type == Some(smoke) {
+                break;
+            }
+        }
+        assert_eq!(g.map.plots[plot].improvement_type, Some(if burns { smoke } else { improvement }));
+    }
+    assert!(g.units[foe].damage > 0, "it was the target");
+}
+
+/// A Vampire keeps the role it is made for, whoever owns it, and is an attacker without one (F1438).
+#[test]
+fn a_vampire_keeps_the_role_it_is_made_for() {
+    let (mut g, _) = world("CIVILIZATION_KURIOTATES");
+    let d = g.d;
+    let guard = Some(UnitAIType::UNITAI_CITY_DEFENSE);
+    for name in ["UNIT_VAMPIRE", "UNIT_VAMPIRE_LORD"] {
+        let vampire = d.t::<UnitType>(name);
+        let u = g.player_init_unit(US, vampire, 5, 5, guard, None);
+        assert_eq!(g.units[u].ai_type, guard, "{name}");
+        let u = g.player_init_unit(US, vampire, 5, 5, None, None);
+        assert_eq!(g.units[u].ai_type, Some(UnitAIType::UNITAI_ATTACK), "{name}");
+    }
+}
+
+/// Blood of the Phoenix gives Immortal to the living units, not to a city guard, which is never
+/// reborn, nor to a unit that is not alive (F1694).
+#[test]
+fn blood_of_the_phoenix_skips_the_city_guards() {
+    let (mut g, c) = world("CIVILIZATION_KURIOTATES");
+    let d = g.d;
+    let immortal = d.t::<PromotionType>("PROMOTION_IMMORTAL");
+    let units = ["UNIT_WARRIOR", "UNIT_TOWN_GUARD", "UNIT_SKELETON"].map(|name| g.player_init_unit(US, d.t::<UnitType>(name), 5, 5, None, None));
+    assert!(g.unit_is_city_guard(units[1]) && g.unit_is_alive(units[1]) && !g.unit_is_alive(units[2]));
+    g.ev_project_built(c, d.t::<ProjectType>("PROJECT_BLOOD_OF_THE_PHOENIX"));
+    assert_eq!(units.map(|u| g.units[u].has_promotion[immortal]), [true, false, false]);
+}

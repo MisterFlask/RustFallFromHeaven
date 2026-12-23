@@ -333,9 +333,9 @@ pub fn tower_state(g: &Game, p: PlayerId) -> Option<TowerState> {
     let held = lesser.iter().filter(|&&bc| g.players[p].building_class_count[bc] > 0).count();
     let want = s.towers_needed.saturating_sub(held);
     if want > 0 {
-        // Our deposits whose mana does not count yet.
+        // Our deposits whose mana does not count yet (an outlawed one never will).
         let waiting = crate::mana::waiting_deposits(g, p);
-        let gives = |bn: BonusType| waiting.iter().any(|&(_, b)| b == bn);
+        let gives = |bn: BonusType| waiting.iter().any(|&(_, b)| b == bn) && !crate::mana::outlawed(g, p, bn);
         let mut towers: Vec<LesserTower> = Vec::new();
         for &bc in &lesser {
             let Some(b) = d.civ_building(civ, bc) else { continue };

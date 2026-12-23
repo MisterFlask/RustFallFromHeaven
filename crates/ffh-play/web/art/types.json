@@ -516,7 +516,7 @@
 {"type":"EQUIPMENT_DRAGONS_HORDE","cls":"EQUIPMENTCLASS_DRAGONS_HORDE","combat":"NONE","domain":"IMMOBILE","tier":0,"special":"NONE","race":["NONE"],"hero":0,"equipment":1,"invisible":0,"strength":0,"base":"NONE"},
 {"type":"EQUIPMENT_EMPTY_BIER","cls":"EQUIPMENTCLASS_EMPTY_BIER","combat":"NONE","domain":"IMMOBILE","tier":0,"special":"NONE","race":["NONE"],"hero":0,"equipment":1,"invisible":0,"strength":0,"base":"NONE"},
 {"type":"EQUIPMENT_GELA","cls":"EQUIPMENTCLASS_GELA","combat":"NONE","domain":"IMMOBILE","tier":0,"special":"NONE","race":["NONE"],"hero":0,"equipment":1,"invisible":0,"strength":0,"base":"NONE"},
-{"type":"EQUIPMENT_GODSLAYER","cls":"EQUIPMENTCLASS_GODSLAYER","combat":"NONE","domain":"IMMOBILE","tier":0,"special":"NONE","race":["NONE"],"hero":0,"equipment":1,"invisible":1,"strength":0,"base":"NONE"},
+{"type":"EQUIPMENT_GODSLAYER","cls":"EQUIPMENTCLASS_GODSLAYER","combat":"NONE","domain":"IMMOBILE","tier":0,"special":"NONE","race":["NONE"],"hero":0,"equipment":1,"invisible":0,"strength":0,"base":"NONE"},
 {"type":"EQUIPMENT_GOLDEN_HAMMER","cls":"EQUIPMENTCLASS_GOLDEN_HAMMER","combat":"NONE","domain":"IMMOBILE","tier":0,"special":"NONE","race":["NONE"],"hero":0,"equipment":1,"invisible":0,"strength":0,"base":"NONE"},
 {"type":"EQUIPMENT_HEALING_SALVE","cls":"EQUIPMENTCLASS_HEALING_SALVE","combat":"NONE","domain":"IMMOBILE","tier":0,"special":"NONE","race":["NONE"],"hero":0,"equipment":1,"invisible":0,"strength":0,"base":"NONE"},
 {"type":"EQUIPMENT_INFERNAL_GRIMOIRE","cls":"EQUIPMENTCLASS_INFERNAL_GRIMOIRE","combat":"NONE","domain":"IMMOBILE","tier":0,"special":"NONE","race":["NONE"],"hero":0,"equipment":1,"invisible":0,"strength":0,"base":"NONE"},

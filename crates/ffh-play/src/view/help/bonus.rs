@@ -13,7 +13,7 @@
 
 use ffh_data::*;
 
-use super::{changes_help, color, finish, txt, Arg, NEWLINE, YIELD_ICONS};
+use super::{changes_help, color, finish, free_promotion_combats, txt, Arg, NEWLINE, YIELD_ICONS};
 use crate::names::{self, display};
 
 /// More names than this are counted, not listed.
@@ -222,7 +222,7 @@ pub fn effects(d: &GameData, bonus: BonusType) -> String {
     // (C++ `CvCity::processBonus`, `addProductionExperience`: those of the promotion's unit
     // combats) and a chance for its living units to start mutated (`changeMutateChance`).
     if let Some(p) = free_promotion {
-        line(&mut b, format!("[ICON_BULLET]Free {} Promotion for Units Built in a City with it", color("COLOR_HIGHLIGHT_TEXT", &display(d, *p))));
+        line(&mut b, format!("[ICON_BULLET]Free {} Promotion for Units Built in a City with it{}", color("COLOR_HIGHLIGHT_TEXT", &display(d, *p)), free_promotion_combats(d, *p)));
     }
     if *mutate_chance != 0 {
         line(&mut b, format!("[ICON_BULLET]{mutate_chance:+}% chance that living units built in a city with it start mutated"));
@@ -396,7 +396,11 @@ mod tests {
         let body = bonus("BONUS_MANA_BODY");
         assert!(body.contains("[ICON_BULLET]+5% to heal rate of friendly units within your borders") && body.contains("Benefits of this resource are cumulative"), "{body}");
         assert!(bonus("BONUS_MANA_CHAOS").contains("+2% chance that living units built in a city with it start mutated"));
-        assert!(bonus("BONUS_NIGHTMARE").contains("[ICON_BULLET]Free [COLOR_HIGHLIGHT_TEXT]"));
+        // The promotion's unit combats alone get it (the audit's F1638).
+        let nightmare = bonus("BONUS_NIGHTMARE");
+        assert!(nightmare.contains("[ICON_BULLET]Free [COLOR_HIGHLIGHT_TEXT]") && nightmare.contains("in a City with it (Mounted Units only)"), "{nightmare}");
+        let sheut = bonus("BONUS_SHEUT_STONE");
+        assert!(sheut.contains(" only)") && !sheut.contains("Naval Units") && !sheut.contains("Siege"), "{sheut}");
         // Only a resource the map does not hold names the buildings that provide it.
         let brewery = display(d, d.t::<BuildingType>("BUILDING_BREWERY")).into_owned();
         assert!(bonus("BONUS_ALE").contains(&format!("Provided by [COLOR_BUILDING_TEXT]{brewery}[COLOR_REVERT]")));

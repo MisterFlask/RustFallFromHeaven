@@ -4,13 +4,14 @@
 //! peace, saves; on situations built by hand on a flat map.
 
 use ffh_core::army::Station;
+use ffh_core::ffh::spell_unmet::{Sought, SpellUnmet};
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::map::{Map, MapInitData};
 use ffh_core::raid_war::{RaidSide, WarKind, RAID_NO_CITY, RAID_NO_PILLAGE};
 use ffh_core::setup::GameSetup;
 use ffh_core::team::diplomacy::WarRefusal;
-use ffh_core::unit::MissionRefusal;
+use ffh_core::unit::{MissionRefusal, SpellRefusal};
 use ffh_data::*;
 
 /// Three players (no barbarians) on one flat block of grassland (x 1..=38, y 2..=9) in an ocean,
@@ -200,6 +201,22 @@ fn a_new_vassal_at_war_makes_its_masters_raid_a_war() {
     w.g.team_declare_war(w.t[2], w.t[0], false, None);
     w.g.team_set_vassal(w.t[2], w.t[1], true, false);
     assert_eq!((w.kind(1, 0), w.kind(2, 0)), (WarKind::War, WarKind::War));
+}
+
+/// Taunt makes its targets attack the caster's plot: raiders beside the caster's city, whose attack
+/// on it does nothing, are none. In the fields, and in a full war, they are.
+#[test]
+fn taunt_finds_no_target_among_raiders_beside_the_city() {
+    let mut w = world();
+    let taunt = w.g.d.t::<SpellType>("SPELL_TAUNT");
+    w.raid();
+    let in_city = w.unit(w.p[1], "UNIT_HARLEQUIN", 10, 5);
+    w.unit(w.p[0], "UNIT_AXEMAN", 11, 5);
+    assert_eq!(w.g.unit_cast_refusal(in_city, taunt, false), Some(SpellRefusal::Requirement(SpellUnmet::Missing(Sought::TauntTarget(1)))));
+    let afield = w.unit(w.p[1], "UNIT_HARLEQUIN", 12, 5);
+    assert_eq!(w.g.unit_cast_refusal(afield, taunt, false), None);
+    w.g.team_declare_war(w.t[0], w.t[1], false, None);
+    assert_eq!(w.g.unit_cast_refusal(in_city, taunt, false), None);
 }
 
 #[test]

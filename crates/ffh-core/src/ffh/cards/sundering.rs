@@ -204,7 +204,9 @@ pub fn fire_sundering(g: &mut Game, _: usize) {
 ///   down; the parent's strength measured after the split, without the garrisons that went with
 ///   the cities).
 /// - **The candidates:** `q`'s units that `crusade_unit_lendable` (land combat units, not lent,
-///   temporary, aboard or carrying) and are not heroes, nearest the faction's capital first (plot
+///   temporary, aboard or carrying), are not heroes and would stay with the faction
+///   (`unit_type_stays_with`: not one that abandons a civilization without its civic or state
+///   religion, as a High Priest would at once), nearest the faction's capital first (plot
 ///   distance; ties: the lower unit id).
 /// - **Each in turn defects** when its strength `s` (`crusade_unit_force`) is above 0 and keeps
 ///   the defected strength within the budget, when the faction's strength plus `s` stays at most
@@ -226,7 +228,9 @@ pub fn defect_units(g: &mut Game, np: PlayerId, q: PlayerId, cities_before: usiz
     let target = g.city_plot(capital);
     let (cx, cy) = g.map.xy(target);
     let budget = (g.crusade_military_strength(q) as i64 * seceded as i64 / cities_before as i64) as i32;
-    let candidate = |g: &Game, u: UnitId| g.units.contains(u) && g.units[u].owner == q && g.crusade_unit_lendable(u) && !g.unit_is_hero(u);
+    let candidate = |g: &Game, u: UnitId| {
+        g.units.contains(u) && g.units[u].owner == q && g.crusade_unit_lendable(u) && !g.unit_is_hero(u) && g.unit_type_stays_with(g.units[u].unit_type, np)
+    };
     let mut order: Vec<(i32, UnitId)> = g.players[q]
         .units
         .iter()

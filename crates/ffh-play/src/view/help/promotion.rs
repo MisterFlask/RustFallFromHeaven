@@ -62,7 +62,7 @@ pub(super) fn magic_lines(b: &mut String, d: &GameData, m: &BattleMagic) {
         say("it casts no charms, hexes or heals".to_string());
     }
     if let Some(p) = spell_pattern {
-        say(format!("its damage spells hit with the {} pattern", p.token().to_lowercase()));
+        say(format!("its damage spells, the magic bolt included, hit with the {} pattern", p.token().to_lowercase()));
     }
     if *front_caster {
         say("from the front row it casts as many spells as from its best row".to_string());
@@ -74,8 +74,8 @@ pub(super) fn magic_lines(b: &mut String, d: &GameData, m: &BattleMagic) {
         say("while it is on the field, the enemy side's charms end as the second pass starts".to_string());
     }
     match presence {
-        Some(Presence::Grounding) => say("while it is in the line at the start, enemy charges are strikes for the battle (front of a lane, no charge bonus)".to_string()),
-        Some(Presence::Madness) => say("while it is in the line at the start, the enemy unit with the highest attack hits its own side in the first pass".to_string()),
+        Some(Presence::Grounding) => say("as a pre-battle hex, while it is in the line at the start, enemy charges are strikes for the battle (front of a lane, no charge bonus)".to_string()),
+        Some(Presence::Madness) => say("as a pre-battle hex, while it is in the line at the start, the enemy unit with the highest attack hits its own side in the first pass".to_string()),
         None => {}
     }
     if *revive > 0 {
@@ -85,7 +85,7 @@ pub(super) fn magic_lines(b: &mut String, d: &GameData, m: &BattleMagic) {
         say("each hit it lands ends the target's charms and the attack, defense, magic defense, and first strikes from its dispellable promotions for the rest of the battle; damage resistances stay".to_string());
     }
     if *damage_vs_summons != 0 {
-        say(format!("{damage_vs_summons:+}% damage to summoned units and illusions"));
+        say(format!("{damage_vs_summons:+}% damage to temporary summoned units (bound summons included) and illusions"));
     }
     if let Some(s) = spell {
         say(format!("knows the battle spell {}", display(d, *s)));
@@ -94,13 +94,13 @@ pub(super) fn magic_lines(b: &mut String, d: &GameData, m: &BattleMagic) {
         say(format!("casts {} in place of its first strike, with half its attack as its magic", display(d, *s)));
     }
     if *opening_cast {
-        say("when its plot is attacked, it casts its damage spell before the first pass; the promotion is then lost".to_string());
+        say("when its tile is attacked, it casts its damage spell (else the magic bolt) before the first pass; the promotion is then lost".to_string());
     }
     if *death_recall {
         say("when a hit would kill it, it leaves the battle and returns to the capital with 1 HP; the promotion is then lost".to_string());
     }
     if *familiar {
-        say("bound to a caster, it takes the first spell or shot aimed at that caster; the caster gains 1 XP a turn while they share a plot".to_string());
+        say("bound to a caster in its squad, it takes the first spell or shot aimed at that caster; the caster gains 1 XP a turn while they share a plot".to_string());
     }
 }
 
@@ -205,12 +205,20 @@ pub(super) fn ship_strength(points: i32) -> String {
 
 /// The battle stats a promotion changes, a line each: "+20% Attack", "+10 Defense", "-1 Speed". The
 /// duel of ships reads attack and defense only (docs/NAVAL.md): the other lines of a promotion ships
-/// may have (`naval`) say so, and one only ships may have (`ships_only`) gives its points in strength.
-fn stat_lines(b: &mut String, changes: &[StatChange; StatType::NUM], naval: bool, ships_only: bool) {
+/// may have (`naval`) say so, and one only the naval unit combat may have (`ships_only`) gives its
+/// points in strength, with the ratings of the naval types that have a stat sheet and no strength
+/// (the Airship).
+fn stat_lines(b: &mut String, d: &GameData, changes: &[StatChange; StatType::NUM], naval: bool, ships_only: bool) {
     let (attack, defense) = (changes[StatType::Attack.idx()].flat, changes[StatType::Defense.idx()].flat);
     if ships_only && attack == defense && attack != 0 {
         b.push_str(NEWLINE);
         b.push_str(&format!("[ICON_BULLET]{} Strength", ship_strength(attack)));
+        let combat = Some(d.t::<UnitCombatType>("UNITCOMBAT_NAVAL"));
+        let rated: Vec<String> =
+            d.units.keys().filter(|&u| d.units[u].unit_combat_type == combat && d.units[u].stats.is_some()).map(|u| display(d, u).into_owned()).collect();
+        if !rated.is_empty() {
+            b.push_str(&format!(" ({}: {attack:+} Attack and Defense)", and_list(&rated)));
+        }
     }
     for s in StatType::ALL {
         if ships_only && matches!(s, StatType::Attack | StatType::Defense) {
@@ -236,6 +244,23 @@ fn stat_lines(b: &mut String, changes: &[StatChange; StatType::NUM], naval: bool
             b.push_str(&format!("[ICON_BULLET]{:+}% {}{where_}", c.percent, stat_name(s)));
         }
     }
+}
+
+/// The stats `changes` changes, by their short names: "+5% MAG", "+1 EVA".
+fn short_changes(changes: &[StatChange; StatType::NUM]) -> Vec<String> {
+    StatType::ALL
+        .into_iter()
+        .filter_map(|s| {
+            let c = changes[s.idx()];
+            if c.percent != 0 {
+                Some(format!("{:+}% {}", c.percent, s.abbr()))
+            } else if c.flat != 0 {
+                Some(format!("{:+} {}", c.flat, s.abbr()))
+            } else {
+                None
+            }
+        })
+        .collect()
 }
 
 /// The sphere whose rank II or III promotion `p` is, and the Channeling rank it comes with: no unit
@@ -443,12 +468,7 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
             Training::Mutation(_) => "Chaos II mutation",
         };
         let mut lines = vec![label.to_owned(), names::text(d, &base.help).to_string()];
-        let per_level: Vec<_> = StatType::ALL.into_iter().filter_map(|s| {
-            let c = growth[s.idx()];
-            if c.percent != 0 { Some(format!("{:+}% {}", c.percent, s.abbr())) }
-            else if c.flat != 0 { Some(format!("{:+} {}", c.flat, s.abbr())) }
-            else { None }
-        }).collect();
+        let per_level = short_changes(growth);
         if !per_level.is_empty() {
             lines.push(format!("Each level after 1  ·  {}", per_level.join(", ")));
         }
@@ -469,6 +489,15 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
                     spells.push("Mutation (one permanent random attack)".into());
                 }
                 spells.dedup();
+                // What the rank itself gives, from either slot (Metamagic's ranks alone).
+                let own = &d.promotions[rank];
+                spells.extend(short_changes(&own.stat_changes));
+                if own.spell_damage_modify != 0 {
+                    spells.push(format!("{:+} spell damage outside battles", own.spell_damage_modify));
+                }
+                if own.caster_resist_modify != 0 {
+                    spells.push(format!("{:+}% target magic resistance outside battles", own.caster_resist_modify));
+                }
                 if !spells.is_empty() { lines.push(format!("{tier}  ·  {}", spells.join(", "))); }
                 let Some(next) = d.promotions[rank].promotion_next_level else { break };
                 rank = next;
@@ -557,7 +586,12 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
     if *adjacent_tile_heal_change != 0 {
         line(b, d, "TXT_KEY_PROMOTION_HEALS_ADJACENT_TEXT", &[Arg::N(*adjacent_tile_heal_change)]);
     }
-    stat_lines(b, stat_changes, for_ships, ships_only);
+    // Ships also start with promotions no unit combat may choose (Hero, Undead), and a ship hero that
+    // returns is Wounded.
+    let ships_have = for_ships
+        || base.type_ == "PROMOTION_WOUNDED"
+        || d.units.iter().any(|u| u.domain_type == Some(DomainType::DOMAIN_SEA) && u.free_promotions[p]);
+    stat_lines(b, d, stat_changes, ships_have, ships_only);
     lever_lines(b, d, damage_vs, resist_vs, *armor, *armor_piercing, *pursuit);
     magic_lines(b, d, magic);
     kit_lines(b, kit);
@@ -713,7 +747,7 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         line(b, d, "TXT_KEY_PROMOTION_BETTER_DEFENDER_THAN_PERCENT_MORE", &[]);
     }
     if let Some(q) = promotion_combat_apply {
-        line(b, d, "TXT_KEY_PROMOTION_COMBAT_APPLY", &[Arg::S(&display(d, *q))]);
+        line(b, d, "TXT_KEY_PROMOTION_COMBAT_APPLY", &[Arg::S(&display(d, *q)), Arg::N(d.defines.combat_apply_chance)]);
     }
     if let Some(q) = promotion_random_apply {
         line(b, d, "TXT_KEY_PROMOTION_RANDOM_APPLY", &[Arg::S(&display(d, *q))]);
@@ -751,14 +785,14 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         }
     }
     if *spell_caster_xp != 0 {
-        line(b, d, "TXT_KEY_PROMOTION_SPELL_CASTER_XP", &[]);
+        line(b, d, "TXT_KEY_PROMOTION_SPELL_CASTER_XP", &[Arg::N(*spell_caster_xp)]);
     }
     for (has, key) in [
         (*flying, "TXT_KEY_PROMOTION_FLYING_PEDIA"),
         (*held, "TXT_KEY_PROMOTION_HELD_PEDIA"),
         (*hidden_nationality, "TXT_KEY_PROMOTION_HIDDEN_NATIONALITY_PEDIA"),
         (*ignore_building_defense, "TXT_KEY_PROMOTION_IGNORE_BUILDING_DEFENSE"),
-        (*immortal, "TXT_KEY_PROMOTION_IMMORTAL_PEDIA"),
+        (*immortal, "TXT_KEY_PROMOTION_IMMORTAL_ONCE"),
         (*immune_to_capture, "TXT_KEY_PROMOTION_IMMUNE_TO_CAPTURE_PEDIA"),
         (*immune_to_magic, "TXT_KEY_PROMOTION_IMMUNE_TO_MAGIC_PEDIA"),
         (*immune_to_fear, "TXT_KEY_PROMOTION_IMMUNE_TO_FEAR_PEDIA"),
@@ -785,7 +819,7 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
     // This game's card (docs/CARDS.md, False Colours).
     if *false_colours {
         b.push_str(NEWLINE);
-        b.push_str("[ICON_BULLET]May attack units of a civ you are at peace with, without a declaration: war follows at the battle, whose defenders get no defensive strikes and no fortification. Ends after its first battle, or at the end of the turn");
+        b.push_str("[ICON_BULLET]May attack units of a civ you are at peace with, without a declaration: war follows at the battle, whose defenders get no defensive strikes and no fortification. Ends for the whole stack at that battle, or at the end of the turn");
     }
     // This game's (ffh_core::unit::fallen): a hero returns after it dies; Wounds stack.
     if base.type_ == "PROMOTION_HERO" {
@@ -795,11 +829,11 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         if n > 0 {
             let actions = if n == 1 { "action" } else { "actions" };
             b.push_str(NEWLINE);
-            b.push_str(&format!("[ICON_BULLET]In battle: +{n} {actions} in its best row (units of tier {tier} or above already have it)"));
+            b.push_str(&format!("[ICON_BULLET]In land battles: +{n} {actions} in its best row (units of tier {tier} or above already have it)"));
         }
         b.push_str(NEWLINE);
         b.push_str(&format!(
-            "[ICON_BULLET]Killed: returns to its capital after {HERO_RECOVERY_TURNS} turns (normal speed), with its promotions and experience, at {}% health, with one more Wound",
+            "[ICON_BULLET]Killed: returns to its capital after {HERO_RECOVERY_TURNS} turns (normal speed), with its promotions and experience, at {}% health, with one more Wound. A ship returns to a coastal city",
             100 - HERO_RETURN_DAMAGE * 100 / d.defines.max_hit_points.max(1)
         ));
     }
@@ -820,15 +854,30 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         b.push_str("[ICON_BULLET]Mutation grants one permanent random natural attack. It strikes once per battle.");
     }
     // The spells it allows (those whose first promotion it is; not the pedia's hidden ones, not
-    // a Wonder-only spell, which no unit casts, and not an aura: its own line below).
+    // a Wonder-only spell, which no unit casts, and not an aura: its own line below), each with the
+    // civilization or religion its casters must be of.
     for s in d.spells.keys() {
         let spell = &d.spells[s];
         if spell.promotion_prereq1 != Some(p) || spell.base.graphical_only || spell.wonder_outcome || spell.aura {
             continue;
         }
+        let mut only: Vec<String> = Vec::new();
+        if let Some(c) = spell.civilization_prereq {
+            let civ = d.text.name(&d.civilizations[c].adjective_key);
+            let arcane = spell.unit_combat_prereq == Some(d.t::<UnitCombatType>("UNITCOMBAT_ADEPT"));
+            only.push(if arcane { format!("{civ} arcane units only") } else { format!("{civ} only") });
+        }
+        if let Some(r) = spell.religion_prereq {
+            only.push(format!("{} only", display(d, r)));
+        }
+        let name = display(d, s);
         match spell.promotion_prereq2 {
-            None => line(b, d, "TXT_KEY_PROMOTION_ALLOWS_TEXT", &[Arg::S(&display(d, s))]),
-            Some(q) => line(b, d, "TXT_KEY_PROMOTION_ALLOWS_WITH_TEXT", &[Arg::S(&display(d, s)), Arg::S(&display(d, q))]),
+            None if only.is_empty() => line(b, d, "TXT_KEY_PROMOTION_ALLOWS_TEXT", &[Arg::S(&name)]),
+            None => line(b, d, "TXT_KEY_PROMOTION_ALLOWS_TEXT", &[Arg::S(&format!("{name} ({})", only.join(", ")))]),
+            Some(q) => {
+                only.insert(0, display(d, q).into_owned());
+                line(b, d, "TXT_KEY_PROMOTION_ALLOWS_WITH_TEXT", &[Arg::S(&name), Arg::S(&only.join(", "))]);
+            }
         }
     }
     if *expire_chance != 0 {
@@ -993,7 +1042,7 @@ mod tests {
         assert!(!hero.contains("XP per turn"), "{hero}");
         assert!(hero.contains("[ICON_BULLET]Killed: returns to its capital after 15 turns"), "{hero}");
         assert!(hero.contains("[ICON_BULLET]+20% to resist spells"), "{hero}");
-        assert!(hero.contains("[ICON_BULLET]In battle: +1 action in its best row (units of tier 4 or above already have it)"), "{hero}");
+        assert!(hero.contains("[ICON_BULLET]In land battles: +1 action in its best row (units of tier 4 or above already have it)"), "{hero}");
         assert!(!hero.contains("Requires") && !hero.contains("Available To"), "{hero}");
         // For no unit combat: no unit chooses it either.
         let medic3 = of("PROMOTION_MEDIC3");
@@ -1066,20 +1115,22 @@ mod tests {
             ("PROMOTION_DRILL2", "[ICON_BULLET]+10 Crit (land battles only)"),
             ("PROMOTION_FLANKING3", "[ICON_BULLET]Immune to First Strikes (ship battles only)"),
             ("PROMOTION_BLUR", "[ICON_BULLET]Immune to First Strikes (ship battles only)"),
-            ("PROMOTION_BUCCANEERS", "[ICON_BULLET]+1 Strength"),
-            ("PROMOTION_SKELETON_CREW", "[ICON_BULLET]-1 Strength"),
+            // The Airship takes the crews too, and has ratings in place of strength (F1498).
+            ("PROMOTION_BUCCANEERS", "[ICON_BULLET]+1 Strength (Airship: +10 Attack and Defense)"),
+            ("PROMOTION_SKELETON_CREW", "[ICON_BULLET]-1 Strength (Airship: -10 Attack and Defense)"),
+            // Two ship heroes and the Sailor's Dirge start with these (F1624).
+            ("PROMOTION_HERO", "[ICON_BULLET]+20% Magic defense (land battles only)"),
+            ("PROMOTION_HERO", "[ICON_BULLET]+5 Accuracy (land battles only)"),
+            ("PROMOTION_UNDEAD", "[ICON_BULLET]-20% Magic defense (land battles only)"),
+            ("PROMOTION_WOUNDED", "[ICON_BULLET]-20% Magic defense (land battles only)"),
+            // A land unit's stats have no mark.
+            ("PROMOTION_PUPPET", "[ICON_BULLET]-20% Magic defense"),
         ] {
             let t = of(name);
             assert!(t.split(NEWLINE).any(|l| l == line), "{line}: {t}");
         }
-        for name in ["PROMOTION_BUCCANEERS", "PROMOTION_SKELETON_CREW"] {
-            let t = of(name);
-            assert!(!t.contains("Attack") && !t.contains("Defense"), "{t}");
-        }
         // Only an Assassin, a land unit, gets it.
         assert!(!of("PROMOTION_AERONS_CHOSEN").contains("First Strikes"));
-        // A land unit's stats have no mark.
-        assert!(!of("PROMOTION_HERO").contains("battles only"));
         assert_eq!([ship_strength(10), ship_strength(-10), ship_strength(-5), ship_strength(25)], ["+1", "-1", "-0.5", "+2.5"]);
     }
 
@@ -1111,11 +1162,52 @@ mod tests {
         // The aura takes it back at the owner's next turn: no chance decides it.
         assert!(!of("PROMOTION_FAIR_WINDS").contains("wearing off"));
         // One effect, one line.
-        assert_eq!(of("PROMOTION_UNHOLY_TAINT").matches("casters gain xp").count(), 1);
+        assert_eq!(of("PROMOTION_UNHOLY_TAINT").matches("of 1 XP per turn").count(), 1);
         assert!(of("PROMOTION_SPELLBREAKER").contains("first strikes from its dispellable promotions for the rest of the battle; damage resistances stay"));
         let mut kit = String::new();
         kit_lines(&mut kit, &d.units[d.t::<UnitType>("UNIT_GRYPHON_RIDER")].kit);
         assert!(kit.contains("its Charge works on any ground") && !kit.contains("bonus"), "{kit}");
+    }
+
+    /// Chances, limits, and who a line holds for (the entity audit's F1611 to F1694).
+    #[test]
+    fn lines_say_their_chances_and_limits() {
+        let d = ffh_data::global();
+        let says: [(&str, &[&str]); 10] = [
+            ("PROMOTION_BATTLEMAGE", &["its damage spells, the magic bolt included, hit with the sweep pattern"]),
+            ("PROMOTION_CONTINGENCY_STRIKE", &["it casts its damage spell (else the magic bolt) before the first pass"]),
+            ("PROMOTION_SPELLBREAKER", &["+100% damage to temporary summoned units (bound summons included) and illusions"]),
+            ("PROMOTION_GRAVITY_WELL", &["as a pre-battle hex, while it is in the line at the start, enemy charges are strikes"]),
+            ("PROMOTION_CHANNELING1", &["Allows: Create Puppet (Balseraph arcane units only)", "+20% chance of 1 XP per turn (adds up with other promotions), reduced by 1% for each XP the unit has"]),
+            ("PROMOTION_CHANNELING2", &["Allows: Summon Sand Lion (Malakim arcane units only)", "Allows: Bless (with Divine, Order only)"]),
+            ("PROMOTION_VAMPIRE", &["Allows: Feast (Calabim only)"]),
+            ("PROMOTION_FALSE_COLOURS", &["Ends for the whole stack at that battle, or at the end of the turn"]),
+            ("PROMOTION_IMMORTAL", &["[ICON_BULLET]When killed: returns to your capital at 25% HP and loses this promotion"]),
+            ("PROMOTION_PRIMARY_METAMAGIC", &["+5% MAG, +5 spell damage outside battles, -5% target magic resistance outside battles"]),
+        ];
+        for (name, parts) in says {
+            let t = of(name);
+            for part in parts {
+                assert!(t.contains(part), "{part}: {t}");
+            }
+        }
+        // (The Whisperer's: a unit's, no promotion's.)
+        let mut madness = String::new();
+        magic_lines(&mut madness, d, &BattleMagic { presence: Some(Presence::Madness), ..Default::default() });
+        assert!(madness.contains("as a pre-battle hex, while"), "{madness}");
+        for (name, gives) in [("PROMOTION_ATHAME", "Plagued"), ("PROMOTION_PLAGUE_CARRIER", "Plagued"), ("PROMOTION_DISEASED", "Diseased"), ("PROMOTION_VILE_TOUCH", "Withered")] {
+            let t = of(name);
+            let chance = d.defines.combat_apply_chance;
+            assert!(t.contains(&format!("When it kills: {chance}% chance to give {gives} to each living enemy left on the victim's tile")), "{t}");
+            assert!(t.contains(&format!("When it dies: {chance}% chance to give {gives} to its killer, if living")), "{t}");
+            assert!(!t.contains("chance of spreading"), "{t}");
+        }
+        // The secondary choice's ranks give the same three times; the other spheres' ranks give spells only.
+        assert_eq!(of("PROMOTION_SECONDARY_METAMAGIC").matches("+5% MAG, +5 spell damage").count(), 3);
+        assert!(!of("PROMOTION_SECONDARY_FIRE").contains("outside battles"));
+        // A Puppet never casts on the map, nor summons.
+        let puppet = of("PROMOTION_PUPPET");
+        assert!(!puppet.contains("outside battles") && !puppet.contains("resistance by") && !puppet.contains("summoned units"), "{puppet}");
     }
 
     #[test]

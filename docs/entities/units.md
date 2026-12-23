@@ -14,7 +14,7 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 | [Disciples](#disciples) | 30 |  | 18 | 2 | 10 |  |  |
 | [Naval](#naval) | 12 | 4 | 3 | 2 | 1 | 2 |  |
 | [Beasts](#beasts) | 2 |  | 1 |  |  |  | 1 |
-| [Heroes](#heroes) | 47 | 5 | 22 | 11 |  |  | 9 |
+| [Heroes](#heroes) | 47 | 5 | 21 | 11 | 1 |  | 9 |
 | [Great people](#great-people) | 7 | 4 |  | 2 |  |  | 1 |
 | [Summons](#summons) | 24 |  | 9 | 2 | 8 | 3 | 2 |
 | [Equipment](#equipment) | 23 | 1 |  |  | 1 | 2 | 19 |
@@ -41,7 +41,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ## Settlers, workers and constructs
 
 ### Bone Golem (`UNIT_BONE_GOLEM`)
-*Construct, tier 4 · 360 hammers · HP 90, attack 130, defense 130, 1 move · Religious Law, Fanaticism, a Sculptor's Studio (the Luchuirp Training Yard) and Ivory · Luchuirp only, replaces the Immortal · national unit, 4 at most*
+*Construct, tier 4 · 360 hammers · HP 90, attack 130, defense 130, 1 move · Religious Law, Fanaticism, a Sculptor's Studio (the Luchuirp Training Yard) and Ivory · Luchuirp only, replaces the Immortal · national unit, 4 at the normal cost, then 500% each*
 
 **What it does.** The Luchuirp Immortal, but trainable: where everyone else must promote a unit to level 6 and upgrade it, the Luchuirp build golems of attack and defense 130 outright: HP 90, two cells of a formation (large), armor 4 and 50% less damage from arcane units. It is immortal (reborn in the capital at 75% damage whenever it dies, as long as a capital stands) and starts with Cannibalize (+10 hit points healed after each win over a living unit) and Golem: immune to death and poison, immune to fear, slow healing (-10 in friendly land, -5 in neutral), and with no unit combat it can never take promotions. Nothing can upgrade into it.
 
@@ -59,11 +59,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Directed.** `caravans.rs` (docs/AI.md, "Caravans"): on plan turns, with a route slot free and a plan that repays the Caravan within `REPAY_TURNS` (one hammer for one commerce), it puts a Caravan first in the origin's queue (or a safe stand-in city), then establishes the best offer by what the route pays us (`caravans::worth`, cargo by premium: `choose_cargo`), replacing its least-paying route when a new one pays `REPLACE_FACTOR` times as much. Caravans in a route are left alone by every AI loop; enemy caravans are hunt and warship targets, and units of hidden nationality raid them (`caravans::raid`).
 
 ### Clockwork Golem (`UNIT_CLOCKWORK_GOLEM`)
-*Construct, tier 4 · 360 hammers · HP 90, attack 150, defense 90, 1 move, collateral 40 (up to 4 units, to 20%) · Engineering, Bowyers and a Sculptor's Studio · Luchuirp only, replaces the Berserker · national unit, 4 at most*
+*Construct, tier 4 · 360 hammers · HP 90, attack 150, defense 90, 1 move, collateral 40 (up to 4 units, to 20%) · Engineering, Bowyers and a Sculptor's Studio · Luchuirp only, replaces the Berserker · national unit, 4 at the normal cost, then 500% each*
 
 **What it does.** The Luchuirp Berserker: harder-hitting (attack 150 against 110, defense 90, HP 90, two cells as a large unit) and on Engineering and Bowyers instead of Rage. In a battle its front-row strikes cleave (they also hit the front unit of each lane beside the target), its hits from the other rows splash the target's neighbours for half a hit (never below 80% of their HP), it deals 25% more damage to melee units, and its hits grow over the battle (110%, 130%, then 150% from the third pass). It is a Golem (no promotions, slow healing, immune to death, poison and fear) and cannot be upgraded into.
 
-**Playing it well.** Put it in the front row of the squad that attacks the strongest stack or the best-defended city: its cleave and splash soften the enemy line for the Iron Golems beside it. Its defense of 90 makes it a poor defender, so it travels with Nullstone or Iron Golems. Four is the cap; spend them on full enemy squads, not on lone units.
+**Playing it well.** Put it in the front row of the squad that attacks the strongest stack or the best-defended city: its cleave and splash soften the enemy line for the Iron Golems beside it. Its defense of 90 makes it a poor defender, so it travels with Nullstone or Iron Golems. Past four each costs 500%; spend them on full enemy squads, not on lone units.
 
 **AI: Valued.** It passes the Defense and Attack roles (`production::role_ok`; its default AI is `UNITAI_ATTACK`, so it is no `siege_engine`: it is trained as an ordinary attacker and never as siege); `best_unit` counts its collateral, double for CityAttack. The siege operation's force estimate counts its collateral (`combat_sim::simulate`); the strike itself fights squads on the rules' battle forecast (`campaign::strike_forecast`).
 
@@ -104,11 +104,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** The Worker role (`production::role_ok`; `best_unit` scores workers by 100 + work rate per turn, so the golem's 150 counts) at the first-worker and worker-quota steps of `production::decide`; it works through `workers::worker` and flees danger (`workers::refuge`). That cities grow while it builds is not weighed. Measured: the Luchuirp lose 6.0 Mud Golems a game to barbarians, against 0.3-2.2 workers for the other civilizations (docs/AI.md, "Unique units in play"), a gap noted there as not fixed.
 
 ### Nullstone Golem (`UNIT_NULLSTONE_GOLEM`)
-*Construct, tier 4 · 240 hammers · HP 90, attack 130, defense 130, 1 move · Iron Working, Engineering and a Sculptor's Studio, 25% faster with Marble · Luchuirp only, replaces the Phalanx · national unit, 4 at most*
+*Construct, tier 4 · 240 hammers · HP 90, attack 130, defense 130, 1 move · Iron Working, Engineering and a Sculptor's Studio, 25% faster with Marble · Luchuirp only, replaces the Phalanx · national unit, 4 at the normal cost, then 500% each*
 
 **What it does.** The Luchuirp Phalanx, built for defense: attack and defense 130, HP 90 and two cells (large), armor 3, Formation, a magic defense of 520 (battle spells barely scratch it), Magic Immune (no spell on the map affects it, and it resists cold, death, fire and lightning damage by half) and the Golem traits (no promotions, slow healing, immune to death, poison and fear). It loses the Phalanx's city attack bonus.
 
-**Playing it well.** The answer to a magic-heavy neighbour: park one in each city a Sheaim, Amurite or Svartalfar army can reach, where damage spells, curses and Domination fail against it, battle casters barely hurt it, and fire or lightning summons hit it at half their bonus. In the field it holds a stack that enemy spells would otherwise strip. With four at most, put them where the enemy casters are.
+**Playing it well.** The answer to a magic-heavy neighbour: park one in each city a Sheaim, Amurite or Svartalfar army can reach, where damage spells, curses and Domination fail against it, battle casters barely hurt it, and fire or lightning summons hit it at half their bonus. In the field it holds a stack that enemy spells would otherwise strip. Past four each costs 500%, so put them where the enemy casters are.
 
 **AI: Valued.** Trained only as a defender: its `UnitAIs` are `CITY_DEFENSE` and `RESERVE`, so `production::role_ok` gives it the Defense role and no other, and it garrisons (`units::role_of`: its default AI is `UNITAI_CITY_DEFENSE`). Its defense rating is all the AI sees; the magic immunity and magic defense are worth nothing in `type_city_defense`, and no city is picked for it by the threat of enemy casters.
 
@@ -124,7 +124,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Slave (`UNIT_SLAVE`)
 *Civilian, tier 1 · not trainable (Never) · HP 60, attack 0, defense 0, 2 moves, work rate 50 · from the Slavery civic · upgrades to the Lunatic*
 
-**What it does.** A half-speed worker: a civilization under Slavery may turn a living, non-animal unit it defeats into a Slave. It builds everything a Worker builds at half speed, can hurry production by a little (10 base), and upgrades to the Lunatic. The Balseraphs can add it to a Freak Show (it dies and leaves a Human Cage: +1 happiness, +1 culture, +1 Bard point); the Doviello can turn it into a Beastman for 20 gold; with the Slave Trade resolution passed it can be sold for 10 gold.
+**What it does.** A half-speed worker: a civilization under Slavery may turn a living, non-animal unit it defeats into a Slave. It builds everything a Worker builds at half speed, can hurry production by a little (10 base), and upgrades to the Lunatic. The Balseraphs can add it to a Freak Show (it dies and leaves a Human Cage, or for an Elf, Dark Elf, Dwarf, or Orc slave the cage of its race: +1 happiness, +1 culture, +1 Bard point; a slave of any other race cannot be added); the Doviello can turn it into a Beastman for 20 gold; with the Slave Trade resolution passed it can be sold for 10 gold.
 
 **Playing it well.** Slaves are free labour from a war: put them on roads and mines behind the front, upgrade the extras into Lunatics once you have an Asylum, or, as the Balseraphs, cage them in your cities for happiness, culture and Bard points.
 
@@ -160,7 +160,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** Trained for the Defense and Attack roles (`production::role_ok`), scored by attack per hammer (`best_unit`); the Training Yard comes through `production::enabler_building` (440 against cities, well over a third above the Warrior's 300). It fights in stacks and siege operations (`military::army`, `campaign.rs`), or garrisons when trained as a defender; Warriors are upgraded into it when the rules allow and gold suffices (`units::upkeep`). The weapon promotions are not counted in its power.
 
 ### Balor (`UNIT_BALOR`)
-*Melee, tier 4 · 240 hammers · HP 60, attack 70 +40 unholy, defense 30, 1 move · Fanaticism, Iron Working and a Training Yard · Infernal only, replaces the Berserker · national unit, 4 at most*
+*Melee, tier 4 · 240 hammers · HP 60, attack 70 +40 unholy, defense 30, 1 move · Fanaticism, Iron Working and a Training Yard · Infernal only, replaces the Berserker · national unit, 4 at the normal cost, then 500% each*
 
 **What it does.** The Infernal's Berserker has no collateral damage; instead it is a demon (immune to death, poison, unholy damage and fear; holy damage hurts it 25% more) with Resist Fire and Stigmata, which adds half the Armageddon counter to its attack and defense as a percentage. Its 40 unholy attack on top of 70 makes it a 110-attack striker that holy and unholy resistances blunt; like the Berserker its front-row strikes cleave, it deals 25% more damage to melee units, and its hits grow over the battle (110%, 130%, 150%). An Ashen Veil Profane calls one into each of its battles (Summon Balor, a bound summon), an Infernal Grimoire may release a barbarian one, and exploring a lair may raise one as a barbarian monster once the counter passes 40.
 
@@ -187,11 +187,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** Defense and Attack roles by attack per hammer (`production::best_unit`), and a cheap settler escort (`expansion::escort_unit` takes the cheapest unit that defends 70% as well as the best). The Upgrade to Son of Asena is cast by FfH's terms at the end of a turn (`casting::ffh_value`: worth gained 150, less 4 a gold the leader pays, nothing while the treasury covers it and an upgrade's reserve, plus `ai_weight` 50); the Drown conversion, with that reserve only (150). Beastmen made from workers fight (`units::fighters_off_worker_ai`): before that fix 558 of them sat on the worker AI (docs/AI.md, "Unique units in play"); only workers beyond `production::worker_target` are converted (`civs::doviello`).
 
 ### Berserker (`UNIT_BERSERKER`)
-*Melee, tier 4 · 240 hammers · HP 60, attack 110, defense 50, 1 move, collateral 40 (up to 4 units, to 20%) · Rage and a Training Yard · thirteen civilizations and the barbarians · national unit, 4 at most*
+*Melee, tier 4 · 240 hammers · HP 60, attack 110, defense 50, 1 move, collateral 40 (up to 4 units, to 20%) · Rage and a Training Yard · thirteen civilizations and the barbarians · national unit, 4 at the normal cost, then 500% each*
 
 **What it does.** A shock attacker: attack 110 (defense 50). In a battle its front-row strikes cleave (they also hit the front unit of each lane beside the target), its hits from the other rows splash the target's neighbours for half a hit (never below 80% of their HP), it deals 25% more damage to melee units, and its hits grow over the battle (110%, 130%, then 150% from the third pass). It takes all weapon promotions.
 
-**Playing it well.** Put the Berserkers in the front row of the squads that assault a stack or a city: the cleave and splash wear down the whole enemy line for the Champions and Phalanxes beside them. Protect them with a good defender in the stack: their defense is 50. Four at most, so give them a career for the damage (Berserker, Mauler, or Breacher for cities) and heal them between fights.
+**Playing it well.** Put the Berserkers in the front row of the squads that assault a stack or a city: the cleave and splash wear down the whole enemy line for the Champions and Phalanxes beside them. Protect them with a good defender in the stack: their defense is 50. Past four each costs 500%, so give them a career for the damage (Berserker, Mauler, or Breacher for cities) and heal them between fights.
 
 **AI: Valued.** It passes Defense and Attack (`production::role_ok`), and `best_unit` counts its collateral for attackers. It is no `production::siege_engine` (its default AI is `UNITAI_ATTACK`), so neither the siege step nor the siege research takes it for a Catapult. The siege operation's force estimate counts its collateral (`combat_sim::simulate`; the strike itself fights squads on the rules' battle forecast, `campaign::strike_forecast`), and `military::assess` counts each collateral attacker extra when it weighs an assault. As a defender it counts at its defense of 50 (`type_city_defense`), so it is seldom picked as one.
 
@@ -214,11 +214,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Partial.** Its `UnitAIs` (`CITY_COUNTER`, `COUNTER`, `RESERVE`) give it only the Defense role (`production::role_ok`), so it is trained as a garrison, never as an attacker; Lanun Swordsmen become Boarding Parties by `units::upkeep`. Nothing looks for ships to board: a ship is attacked only when it happens to be next to the unit and the odds clear the bar of a garrison (`units::attack_adjacent`, 80%) or of a stack (`military::best_adjacent`). The warships' logic (`warships.rs`) plays ships only.
 
 ### Brujah (`UNIT_BRUJAH`)
-*Melee, tier 4 · 240 hammers · HP 60, attack 110, defense 50, 1 move, collateral 40 (4 units, to 20%) · Fanaticism, Iron Working and a Training Yard · Calabim only, replaces the Berserker · national unit, 4 at most*
+*Melee, tier 4 · 240 hammers · HP 60, attack 110, defense 50, 1 move, collateral 40 (4 units, to 20%) · Fanaticism, Iron Working and a Training Yard · Calabim only, replaces the Berserker · national unit, 4 at the normal cost, then 500% each*
 
-**What it does.** A Berserker that is also a vampire: the same sheet, cleave and splash, plus Body I, Channeling I-II, Death I and the Vampire promotion (+10% attack, defense and magic defense, faster healing). It can Feast (in a Calabim city of size 3+, a citizen dies and it gains experience equal to the city's size before the cast less 3), Feed on Bloodpets, Gift Vampirism to level 6+ units on its plot and cast Raise Skeleton; Body I gives the units on its tile the Haste aura. With magic 0 it has no spell rows, so it casts Body I's Quicken once as its innate charm as the battle opens (docs/ENGAGEMENTS.md, "Battle spells": since 2026-12-10 a unit with no spell rows casts its innate spell once as the battle opens, its damage at 15% of its attack as magic).
+**What it does.** A Berserker that is also a vampire: the same sheet, cleave and splash, plus Body I, Channeling I-II, Death I and the Vampire promotion (+10% attack, defense and magic defense, faster healing). It can Feast (in a Calabim city of size 3+, a citizen dies and it gains experience equal to the city's size before the cast less 3), Feed on Bloodpets, Gift Vampirism to level 6+ units (Moroi: level 4+) on its plot and cast Raise Skeleton; Body I gives the units on its tile the Haste aura. With magic 0 it has no spell rows, so it casts Body I's Quicken once as its innate charm as the battle opens (docs/ENGAGEMENTS.md, "Battle spells": since 2026-12-10 a unit with no spell rows casts its innate spell once as the battle opens, its damage at 15% of its attack as magic).
 
-**Playing it well.** Feast it to level fast in a city with unhappy citizens to spare, then lead stacks: the Haste aura on the march, cleave and splash on the defenders, and a Skeleton for the squad (one per unit with Death I and Channeling I), raised again when it is lost. Gift Vampirism makes veterans vampires. Four at most; their low defense needs a defender in the stack.
+**Playing it well.** Feast it to level fast in a city with unhappy citizens to spare, then lead stacks: the Haste aura on the march, cleave and splash on the defenders, and a Skeleton for the squad (one per unit with Death I and Channeling I), raised again when it is lost. Gift Vampirism makes veterans vampires. Past four each costs 500%; their low defense needs a defender in the stack.
 
 **AI: Valued.** Trained by attack and collateral (`production::role_ok`: Defense, Attack). Its spells are cast by the generic casting (Haste is an aura since 2026-12-08, never cast): Raise Skeleton by `magic.rs` (a lasting skeleton is worth its attack rating while at war, `magic::summon_value`), Feast and Gift Vampirism by `civs::calabim` (Feast only in a city above its happy cap and below 30 experience; Gift by the promotion for each level 6+ unit, level 4+ Moroi, on the plot). A Moroi upgraded from a garrison stays a garrison: Brujahs spent 57% of their turns in garrisons (docs/AI.md, "Unique units in play").
 
@@ -232,7 +232,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** Defense and Attack roles by attack per hammer (`production::best_unit`), the Training Yard from `production::enabler_building`; the army's and the siege operation's main attacker (`campaign::army_choice`, CityAttack at war). Axemen and Swordsmen are upgraded into it (`units::upkeep`), and its own upgrade is the best by power when the rules allow it (an attacker's by attack: a Berserker or, at level 6, an Immortal, 110, before a Phalanx, 90; a garrison's by city defense: the Phalanx's 130 first). The +25% against melee is not counted.
 
 ### Circle of Urd (`UNIT_CIRCLE_OF_URD`)
-*Melee, tier 4 · 240 hammers · HP 60, attack 110, defense 50, 1 move, collateral 40 (4 units, to 20%) · Fanaticism, Iron Working, no building · Doviello only, replaces the Berserker · national unit, 4 at most*
+*Melee, tier 4 · 240 hammers · HP 60, attack 110, defense 50, 1 move, collateral 40 (4 units, to 20%) · Fanaticism, Iron Working, no building · Doviello only, replaces the Berserker · national unit, 4 at the normal cost, then 500% each*
 
 **What it does.** The Doviello Berserker: identical in battle (sheet, cleave, splash), but it needs no Training Yard.
 
@@ -268,9 +268,9 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** As the Champion (`production::best_unit`, `production::enabler_building`, `campaign.rs`). Courage and Dragon Slaying are not in its power; nothing sends it after dragons.
 
 ### Drown (`UNIT_DROWN`)
-*Melee, tier 2 · 90 hammers · HP 60, attack 30 +10 unholy, defense 30, 1 move · Message from the Deep, Octopus Overlords as state religion and in the city · every civilization · upgrades to the Stygian Guard*
+*Melee, tier 2 · 90 hammers · HP 60, attack 30 +10 unholy, defense 30 +10 unholy, 1 move · Message from the Deep, Octopus Overlords as state religion and in the city · every civilization · upgrades to the Stygian Guard*
 
-**What it does.** The Overlords' undead infantry: attack 30 plus 10 unholy, an Axeman's 40 in all, Undead (immune to death, poison, disease and fear), Vulnerable to Fire, and Water Walking: it walks on coast plots (not ocean) and attacks from them. No military happiness. A Warrior, Beastman, or Bloodpet in a city with a Temple of the Overlords can become one for 60 gold.
+**What it does.** The Overlords' undead infantry: attack and defense 30 plus 10 unholy to both, an Axeman's 40 in all (magic defense 22 against his 30), Undead (immune to death, poison, disease and fear), Vulnerable to Fire, and Water Walking: it walks on coast plots (not ocean) and attacks from them. No military happiness. A Warrior, Beastman, or Bloodpet in a city with a Temple of the Overlords can become one for 60 gold.
 
 **Playing it well.** Raid along the coast without boats: Drowns cross bays and inlets to hit cities and workers from the water. They counter Diseased Corpses (immune) and are the cheapest path to Stygian Guards. Keep them away from fire.
 
@@ -279,7 +279,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Flagbearer (`UNIT_FLAGBEARER`)
 *Melee, tier 2 · 120 hammers · HP 60, attack 50, defense 50, 1 move · Fanaticism and the Crusade civic · Bannor only*
 
-**What it does.** A Bannor standard-bearer (attack and defense 50): it starts with Morale (+10% attack, defense and magic defense, +10% city attack) and casts Morale on every living unit of ours within one plot; the promotion wears off at 10% a turn.
+**What it does.** A Bannor standard-bearer (attack and defense 50): it starts with Morale (+10% attack, defense and magic defense, +10% city attack) and casts Morale on every living unit of ours within one plot, except animals and beasts; the promotion wears off at 10% a turn.
 
 **Playing it well.** One Flagbearer per assault stack: cast Morale the turn before and the turn of the attack, and the whole stack fights 10% better. It is a support unit, not a front-line fighter; protect it.
 
@@ -288,14 +288,14 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Freak (`UNIT_FREAK`)
 *Melee, tier 1 · 60 hammers · HP 60, attack 30, defense 30, 1 move · Festivals · Balseraphs only*
 
-**What it does.** A Balseraph carnival recruit with Mutated: at creation each mutation promotion (good and bad: Strong, Weak, Cannibalize, Sentry, Vulnerable to Fire and others) is rolled at 8%. It takes bronze and iron weapons and upgrades to the Axeman, Hunter or Archer lines. A Freak can be spent to build a Freak Show in a city (+1 happiness, +2 culture, +1 Bard point; no city can build one otherwise).
+**What it does.** A Balseraph carnival recruit with Mutated: at creation each of 23 mutation promotions (good and bad: Strong, Weak, Cannibalize, Sentry, Vulnerable to Fire and others) has a 9% chance. It takes bronze and iron weapons and upgrades to the Axeman, Hunter or Archer lines. A Freak can be spent to build a Freak Show in a city (+1 happiness, +2 culture, +1 Bard point; no city can build one otherwise).
 
 **Playing it well.** Keep the freaks that roll strong promotions for the army and turn the weak ones into Freak Shows in your bigger cities, where the happiness and Bard points pay back the 60 hammers quickly.
 
 **AI: Partial.** Defense and Attack roles (`production::role_ok`); its `ai_weight` of 100 adds to its score (`best_unit`, where an attack of 30 is worth 300). At peace, an unthreatened city without a Freak Show trains a Freak for one, one city at a time, and a Freak its city's garrison can spare builds the show (`civs/balseraphs.rs`, `show_freak` and `freak_show`); the others fight as army units. The rolled promotions only reach the upgrade choice (`units::upkeep`, by power).
 
 ### Grigori Medic (`UNIT_GRIGORI_MEDIC`)
-*Melee, tier 3 · 180 hammers · HP 60, attack 40, defense 40, 1 move · Medicine and an Infirmary · Grigori only · upgrades to the Druid*
+*Melee, tier 3 · 180 hammers · HP 60, attack 40, defense 40, 1 move · Medicine and an Infirmary · Grigori only · upgrades to the Luonnotar (level 4)*
 
 **What it does.** A field surgeon: Medic I-III (+10, +15, +20 healing for units on its plot, +20 for those next to it), Cure Disease (removes Diseased, Plagued, Withered) and Heal (20 hit points to every living unit on its plot, removes Poisoned). It may enter rival territory, cannot pillage, and takes weapons like any melee unit.
 
@@ -304,13 +304,13 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Directed.** `civs::grigori` trains it at war with a civilization once the army has 4+ attackers, one Medic for every four attackers (at most 3), as an army unit that joins the stacks. If none of the cities that place empire orders has an Infirmary, the most productive of them that can finish one within 50 turns builds it, by its governor or by hand (`grigori::infirmary`, `civs::unit_facility`). In the stacks Heal and Cure Disease are cast by `magic.rs` (Heal valued as the hit points it restores, `magic::py_value`). Measured: 0.9 Medics a game with no measurable effect in round 5 (docs/AI_LOG.md, "Grigori Medics at war"); Grigori Medics now appear in 30% of their games (docs/AI.md, "Unique units").
 
 ### Immortal (`UNIT_IMMORTAL`)
-*Melee, tier 4 · 240 hammers · HP 60, attack 110, defense 90, 1 move · Divine Essence and a Training Yard · by upgrade only, from a level-6 unit · fifteen civilizations · national unit, 4 at most*
+*Melee, tier 4 · 240 hammers · HP 60, attack 110, defense 90, 1 move · Divine Essence and a Training Yard · by upgrade only, from a level-6 unit · fifteen civilizations · national unit, 4 at the normal cost, then 500% each*
 
 **What it does.** A veteran who cannot die: when killed it is reborn in the capital at 75% damage (as long as there is a capital), every time. It cannot be built; a level-6 Champion (or Battlemaster, Ogre, Mimic, Vampire, Boarding Party, Dragon Slayer, Monk) is upgraded into it.
 
-**Playing it well.** Make your best veterans Immortals (the upgrade keeps their level and career): they can attack at poor odds, hold a doomed city, or dive behind enemy lines, and come back. Four at most; choose the units with the most levels.
+**Playing it well.** Make your best veterans Immortals (the upgrade keeps their level and career): they can attack at poor odds, hold a doomed city, or dive behind enemy lines, and come back. Past four the upgrade is priced from 500% of the hammers, so choose the units with the most levels.
 
-**AI: Incidental.** The AI gets it only by upgrade (`units::upkeep`, the best upgrade by power, gold allowing), and a Berserker's attack equals its 110 and, for a garrison, a Phalanx's defense of 130 outranks its 90, so when the rules allow those they can come first: an Immortal comes when they do not (tech, national limit). Immortality is not counted anywhere: the battle forecasts the strike and the field attacks are decided on (`campaign::strike_forecast`, `military::field_call`) treat it as a mortal unit.
+**AI: Incidental.** The AI gets it only by upgrade (`units::upkeep`, the best upgrade by power, gold allowing), and a Berserker's attack equals its 110 and, for a garrison, a Phalanx's defense of 130 outranks its 90, so when the rules allow those they can come first: an Immortal comes when they do not (tech, or the 500% price past four of a class). Immortality is not counted anywhere: the battle forecasts the strike and the field attacks are decided on (`campaign::strike_forecast`, `military::field_call`) treat it as a mortal unit.
 
 ### Lunatic (`UNIT_LUNATIC`)
 *Melee, tier 3 · 90 hammers · HP 60, attack 70, defense 40, 1 move, collateral 20 (4 units, to 10%) · Mind Stapling and an Asylum (Octopus Overlords) · every civilization · upgrades to the Berserker*
@@ -333,7 +333,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Mimic (`UNIT_MIMIC`)
 *Melee, tier 3 · 120 hammers · HP 60, attack 50, defense 50, 1 move · Iron Working and a Training Yard · Balseraphs only, replaces the Champion*
 
-**What it does.** The Balseraph Champion: attack and defense 50 against 60, with the Champion's armor and resistance to mounted units but without its +25% against melee, but each time it wins it steals a random promotion the loser had and it lacks (not a career, equipment, race, weapons, Channeling III, Divine or Great Commander).
+**What it does.** The Balseraph Champion: attack and defense 50 against 60, with the Champion's armor and resistance to mounted units but without its +25% against melee, but each time it wins it steals a random promotion the loser had and it lacks (not a career, equipment, race, weapons, Channeling III, Divine, Great Commander or Reborn).
 
 **Playing it well.** Pick its fights at good odds (it starts at attack 50) against units born with something worth taking: a Phalanx's Formation, a Woodsman, an Aggressive leader's Combat I, a birth sphere, a blessing. Careers cannot be stolen, so a veteran is worth no more than a recruit of its type; the Mimic takes its own career as it levels. Upgrade the best ones on the Champion lines.
 
@@ -358,7 +358,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** Defense and Attack roles (`production::role_ok`), by attack squared per turn (`best_unit`, where its 80 outweighs its price); the Training Yard through `production::enabler_building`; the Warrens that double it are valued by `code_effects.rs` (the copy effect). It fights in the army and siege operations (`campaign.rs`) and upgrades by power (`units::upkeep`: the Stoneskin Ogre, 140, first).
 
 ### Ogre Warchief (`UNIT_OGRE_WARCHIEF`)
-*Melee, tier 4 · 240 hammers · HP 60, attack 110, defense 110, 1 move · Religious Law, Fanaticism and a Training Yard · by upgrade only, from a level-4 unit · Clan of Embers (and the barbarians), replaces the Immortal · national unit, 4 at most*
+*Melee, tier 4 · 240 hammers · HP 60, attack 110, defense 110, 1 move · Religious Law, Fanaticism and a Training Yard · by upgrade only, from a level-4 unit · Clan of Embers (and the barbarians), replaces the Immortal · national unit, 4 at the normal cost, then 500% each*
 
 **What it does.** The Clan's Immortal: attack and defense 110, armor 4 and 50% less damage from arcane units, reborn in the capital at 75% damage whenever it dies.
 
@@ -367,18 +367,18 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Incidental.** Only by upgrade (`units::upkeep`), where the Stoneskin Ogre (140) outranks it by power when the rules allow; immortality is not counted.
 
 ### Phalanx (`UNIT_PHALANX`)
-*Melee, tier 4 · 240 hammers · HP 60, attack 90, defense 130, 1 move, +25% city attack · Mithril Weapons and a Training Yard · sixteen civilizations · national unit, 4 at most*
+*Melee, tier 4 · 240 hammers · HP 60, attack 90, defense 130, 1 move, +25% city attack · Mithril Weapons and a Training Yard · sixteen civilizations · national unit, 4 at the normal cost, then 500% each*
 
 **What it does.** The strongest common melee unit: defense 130 and attack 90, +25% city attack, Formation (+10% defense, -1 speed, +50% damage to and 50% less from mounted units), armor 3, all weapon promotions (+40 attack and defense with Mithril).
 
-**Playing it well.** The front row of a late army and of a city under threat: its defense and Formation hold the lanes against cavalry, and in a siege it stands in front while siege engines, casters and archers behind it soften the guards. Four at most, so make them out of veteran Champions rather than building fresh ones when you can.
+**Playing it well.** The front row of a late army and of a city under threat: its defense and Formation hold the lanes against cavalry, and in a siege it stands in front while siege engines, casters and archers behind it soften the guards. Past four each costs 500%, so make them out of veteran Champions rather than building fresh ones when you can.
 
 **AI: Valued.** Defense and Attack roles (`production::role_ok`): the Defense role's favourite (defense 130), and in the CityAttack role `best_unit` multiplies its attack of 90 by the city attack bonus; garrisons upgrade into it first (`units::upkeep`, by city defense). It fights in the siege operations (`campaign.rs`).
 
 ### Pyre Zombie (`UNIT_PYRE_ZOMBIE`)
-*Melee, tier 2 · 60 hammers · HP 60, attack 30 +10 fire, defense 30, 1 move, +10% city attack · Bronze Working, no building · Sheaim only, replaces the Axeman*
+*Melee, tier 2 · 60 hammers · HP 60, attack 30 +10 fire, defense 30 +10 fire, 1 move, +10% city attack · Bronze Working, no building · Sheaim only, replaces the Axeman*
 
-**What it does.** The Sheaim Axeman (attack 30 plus 10 fire): undead (immune to death, poison, disease and fear), Resist Fire, and when it dies it explodes: about 10 fire damage to every unit, friend or foe, on the eight plots around it, and a 20% chance to set each adjacent forest or jungle ablaze. No military happiness, and no upgrade.
+**What it does.** The Sheaim Axeman (attack and defense 30 plus 10 fire to both, an Axeman's 40): undead (immune to death, poison, disease and fear), Resist Fire, and when it dies it explodes: about 10 fire damage to every unit, friend or foe, on the eight plots around it, and a 20% chance to set each adjacent forest or jungle ablaze. No military happiness, and no upgrade.
 
 **Playing it well.** Expendable front-line troops: attack with them first and let the explosions wound the defenders and the stacks next to the city. Keep your own stacks off the plots adjacent to where they die, and do not fight next to your own forests.
 
@@ -394,16 +394,16 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** Defense and Attack roles (`production::best_unit`). Blinding Light, Wonder-only, is worth 0 to the AI. Seeing invisible units is not weighed anywhere.
 
 ### Repentant Angel (`UNIT_REPENTANT_ANGEL`)
-*Melee, tier 4 · 300 hammers · HP 90, attack 150 +40 holy, defense 150, 3 moves · Iron Working, Horseback Riding · by upgrade only, from a level-3 Angel · Mercurians only · national unit, 4 at most*
+*Melee, tier 4 · 300 hammers · HP 90, attack 150 +40 holy, defense 150, 3 moves · Iron Working, Horseback Riding · by upgrade only, from a level-3 Angel · Mercurians only · national unit, 4 at the normal cost, then 500% each*
 
-**What it does.** A three-move angel (not alive: immune to fear; resists holy and poison fully, death by half): attack 150 plus 40 holy, defense 150, HP 90, two cells (large), armor 3. It pays for its repentance: each time it defeats a living unit while its attack rating is above 50, it loses 50 attack and 50 defense for good. It can sacrifice itself for research at a Pyre of the Seraphic.
+**What it does.** A three-move angel (not alive: immune to fear; resists holy and poison fully, death by half): attack 150 plus 40 holy, defense 150, HP 90, two cells (large), armor 3. It pays for its repentance: each time it defeats a living unit while its attack rating is above 50, it loses 50 attack and 50 defense for good. It can sacrifice itself at the Pyre of the Seraphic for a Ring of Flames and a Fire Elemental.
 
 **Playing it well.** A hunter of demons and undead, which do not cost it attack: point it at Infernal and Sheaim armies, Wraiths and Balors. Against living enemies it burns out in about three kills, so spend those on targets that matter.
 
 **AI: Incidental.** Only by upgrade from Angels (`units::upkeep`, which picks it over the Valkyrie by power: attack 190 with holy against 90). The loss against living units is not weighed, so it fights whatever the army fights; Sacrifice is `allow_ai` off.
 
 ### Skuld (`UNIT_SKULD`)
-*Melee, tier 4 · 240 hammers · HP 60, attack 90, defense 90, 1 move · Religious Law, Fanaticism, no building · by upgrade only, from a level-4 unit · Doviello only, replaces the Immortal · national unit, 4 at most*
+*Melee, tier 4 · 240 hammers · HP 60, attack 90, defense 90, 1 move · Religious Law, Fanaticism, no building · by upgrade only, from a level-4 unit · Doviello only, replaces the Immortal · national unit, 4 at the normal cost, then 500% each*
 
 **What it does.** The Doviello Immortal, needing no Training Yard: attack and defense 90, armor 4 and 50% less damage from arcane units, reborn in the capital at 75% damage when it dies.
 
@@ -430,7 +430,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** Defense and Attack roles (`production::best_unit`); the Upgrade to Battlemaster is cast by FfH's terms at the end of a turn (positive: worth gained 300, 320 for the gold, `ai_weight` 100; `casting::ffh_value`). A gold reserve for these upgrade spells was tried and lost: fewer Sons of Asena (docs/AI_LOG.md, "Doviello").
 
 ### Stoneskin Ogre (`UNIT_STONESKIN_OGRE`)
-*Melee, tier 4 · 240 hammers · HP 60, attack 140, defense 140, 1 move, +25% city attack · Iron Working, Engineering and a Training Yard · Clan of Embers (and the barbarians), replaces the Phalanx · national unit, 4 at most*
+*Melee, tier 4 · 240 hammers · HP 60, attack 140, defense 140, 1 move, +25% city attack · Iron Working, Engineering and a Training Yard · Clan of Embers (and the barbarians), replaces the Phalanx · national unit, 4 at the normal cost, then 500% each*
 
 **What it does.** The Clan's Phalanx, stronger (attack and defense 140, armor 3, Formation), and starting with Stoneskin (+20 defense, +3 first strikes, which are +6 speed in a battle, half damage from every damage type) until its first battle or pillage removes it.
 
@@ -450,14 +450,14 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Swordsman (`UNIT_SWORDSMAN`)
 *Melee, tier 2 · 60 hammers · HP 60, attack 40, defense 40, 1 move, +10% city attack · Bronze Working and a Training Yard · the axeman of seven civilizations (Malakim, Kuriotates, Ljosalfar, Lanun, Amurites, Balseraphs, Svartalfar)*
 
-**What it does.** Identical to the Axeman in every number; only the art and the civilizations differ. It upgrades to the Champion (or that civilization's version: Boarding Party, Mimic) or the Chariot.
+**What it does.** Identical to the Axeman except that it counts 6, not 4, against a city's cultural revolt; otherwise only the art and the civilizations differ. It upgrades to the Champion (or that civilization's version: Boarding Party, Mimic) or the Chariot.
 
 **Playing it well.** As the Axeman.
 
 **AI: Valued.** As the Axeman (`production::role_ok`, `best_unit`, `enabler_building`, `units::upkeep`).
 
 ### Valkyrie (`UNIT_VALKYRIE`)
-*Melee, tier 4 · 10 hammers · HP 60, attack 60 +30 holy, defense 60, 1 move · Religious Law, Fanaticism · by upgrade only, from a level-4 Angel · Mercurians only · national unit, 4 at most*
+*Melee, tier 4 · 10 hammers · HP 60, attack 60 +30 holy, defense 60, 1 move · Religious Law, Fanaticism · by upgrade only, from a level-4 Angel · Mercurians only · national unit, 4 at the normal cost, then 500% each*
 
 **What it does.** An immortal angel (reborn in the capital at 75% damage): attack 60 plus 30 holy, defense 60, the Angel race, and Sacrifice at a Pyre of the Seraphic. Its 10-hammer cost makes the upgrade nearly free.
 
@@ -468,23 +468,23 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Vampire (`UNIT_VAMPIRE`)
 *Melee, tier 3 · 180 hammers · HP 60, attack 50, defense 50, 1 move · Bronze Working and a Governor's Manor · Calabim only, replaces the Champion*
 
-**What it does.** The Calabim's signature unit: attack and defense 50 (armor 3, resistance to mounted units) with the Vampire promotion (+10% attack, defense and magic defense, +5 healing), Body I, Channeling I-II and Death I. It Feasts (in a Calabim city of size 3+, a citizen dies, the city gets 3 turns of hurry anger, and the Vampire gains experience equal to the city's size before the cast less 3), Feeds on Bloodpets, Gifts Vampirism to level 6+ units (level 4+ Moroi) on its plot, casts Raise Skeleton, and gives the Haste aura (Body I) to the units on its tile. It upgrades to the Vampire Lord (level 4), the Brujah, Paladin, Eidolon and Knight.
+**What it does.** The Calabim's signature unit: attack and defense 50 (armor 3, resistance to mounted units) with the Vampire promotion (+10% attack, defense and magic defense, +5 healing), Body I, Channeling I-II and Death I. It Feasts (in a Calabim city of size 3+, a citizen dies, the city gets 3 turns of hurry anger, and the Vampire gains experience equal to the city's size before the cast less 3), Feeds on Bloodpets, Gifts Vampirism to level 6+ units (level 4+ Moroi) on its plot, casts Raise Skeleton, and gives the Haste aura (Body I) to the units on its tile. With no SPELL rows, it casts Body I's Quicken once as its innate spell as a battle opens (docs/ENGAGEMENTS.md, "Battle spells"). It upgrades to the Vampire Lord (level 4), the Brujah, Paladin, Eidolon and Knight.
 
 **Playing it well.** Feast in big cities with unhappy citizens to level vampires quickly, spread Vampirism to your veterans, and lead with Hasted, skeleton-screened stacks. Their power is experience, not their sheet: a level-10 vampire with a few skeletons is worth a stack.
 
-**AI: Valued.** The Calabim research Bronze Working and Code of Laws and prioritize a first Governor's Manor. A safe city trains a Vampire if the empire can afford one and has none in service or in training. A Moroi upgrade also fills this need. The rules put every new Vampire on `UNITAI_FEASTING`, which no part of the AI plays; `civs::calabim::turn` puts it back on `UNITAI_ATTACK`. Feast and Gift Vampirism are valued by `civs::calabim` (Feast only above the happy cap and below 30 experience), Raise Skeleton by `magic.rs` (Haste is an aura). Vampires spent 49% of their turns in garrisons (docs/AI.md, "Unique units in play").
+**AI: Valued.** The Calabim research Bronze Working and Code of Laws and prioritize a first Governor's Manor. A safe city trains a Vampire if the empire can afford one and has none in service or in training. A Moroi upgrade also fills this need. Feast and Gift Vampirism are valued by `civs::calabim` (Feast only above the happy cap and below 30 experience), Raise Skeleton by `magic.rs` (Haste is an aura). Vampires spent 49% of their turns in garrisons (docs/AI.md, "Unique units in play").
 
 ### Vampire Lord (`UNIT_VAMPIRE_LORD`)
-*Melee, tier 4 · 240 hammers · HP 60, attack 90, defense 90, 1 move · Religious Law, Fanaticism and a Training Yard · by upgrade only, from a level-4 unit · Calabim only, replaces the Immortal · national unit, 4 at most*
+*Melee, tier 4 · 240 hammers · HP 60, attack 90, defense 90, 1 move · Religious Law, Fanaticism and a Training Yard · by upgrade only, from a level-4 unit · Calabim only, replaces the Immortal · national unit, 4 at the normal cost, then 500% each*
 
-**What it does.** An immortal vampire (reborn in the capital at 75% damage; attack and defense 90, armor 4, 50% less damage from arcane units) with Channeling III and Mind I added to the Vampire's spells, so it can also cast Inspiration (a city gets +2 research and +1 Sage point).
+**What it does.** An immortal vampire (reborn in the capital at 75% damage; attack and defense 90, armor 4, 50% less damage from arcane units) with Channeling III and Mind I added to the Vampire's spells, so it can also cast Inspiration (a city gets +2 research and +1 Sage point), and its innate battle spell is Mind I's Daze (-10 accuracy on the enemy side) in place of Quicken.
 
 **Playing it well.** The end of a Feasting career: a level-4 vampire becomes an undying caster-warrior that leads every assault.
 
 **AI: Incidental.** Only by upgrade from level 4 (`units::upkeep`), where the Brujah (attack 110 against its 90, no level needed) outranks it. Its spells are cast as the Vampire's are (`civs::calabim`, `magic.rs`; Inspiration as a city spell, a quarter of the building's value, `magic::turn_value`).
 
 ### Verdandi (`UNIT_VERDANDI`)
-*Melee, tier 4 · 240 hammers · HP 60, attack 120, defense 120, 1 move, +25% city attack · Iron Working, Engineering, no building · Doviello only, replaces the Phalanx · national unit, 4 at most*
+*Melee, tier 4 · 240 hammers · HP 60, attack 120, defense 120, 1 move, +25% city attack · Iron Working, Engineering, no building · Doviello only, replaces the Phalanx · national unit, 4 at the normal cost, then 500% each*
 
 **What it does.** The Doviello Phalanx, needing no Training Yard.
 
@@ -524,11 +524,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Crossbowman (`UNIT_CROSSBOWMAN`)
 *Archery, tier 4 · 240 hammers · HP 40, attack 90, defense 78, 1 move, 1 first strike, +25% city and hills defense · Machinery and an Archery Range · national unit (4) · every civilization but the Mercurians and the Ljosalfar (Flurry)*
 
-**What it does.** The best ordinary city defender: defense 78 and attack 90 with a first strike, +25% defense in cities and on hills, defensive strikes (40% for 20%), and bronze and iron weapons; its shots ignore armor and deal 75% more damage to mounted units. Limited to four per player, so it upgrades into and from the archer line rather than being spammed.
+**What it does.** The best ordinary city defender: defense 78 and attack 90 with a first strike, +25% defense in cities and on hills, defensive strikes (40% for 20%), and bronze and iron weapons; its shots ignore armor and deal 75% more damage to mounted units. Four per player at the normal cost; while four are alive each further one costs 500% (docs/PORTING.md, "A national unit's limit is a price"), and the gold to upgrade into it follows that cost.
 
-**Playing it well.** Put one in each city that matters (capital, wonder city, the border fortress); behind a front row and the city's guards it makes the city a siege project. Upgrade veteran Archers and Longbowmen into the four slots rather than building fresh ones, and back them with Marksmen or assassins against the stack-killers that target weak units.
+**Playing it well.** Put one in each city that matters (capital, wonder city, the border fortress); behind a front row and the city's guards it makes the city a siege project. Upgrade veteran Archers and Longbowmen into the four at the normal cost rather than building fresh ones, and back them with Marksmen or assassins against the stack-killers that target weak units.
 
-**AI: Valued.** The strongest pick of the Defense role (city defense power 1787 for 240 hammers against the Longbowman's 825 for 120: `best_unit` takes it whenever the national limit allows, `city_can_train` counting the four), and the first target of a garrison's upgrade (`units::upkeep` picks the upgrade with the most city defense). It also passes Attack (990), but the four slots usually fill as garrisons first (the Defense steps come earlier in `production::decide`). It garrisons. Research values Machinery for it as a specialist, by what it adds over the defenders the empire has, where a city could train it (`research::unlocks`, since 2026-12-19).
+**AI: Valued.** The strongest pick of the Defense role (city defense power 1787 for 240 hammers against the Longbowman's 825 for 120: `best_unit` takes it while fewer than four are alive or in production in other cities; past that `production::national_turns` counts its turns at the 500% price), and the first target of a garrison's upgrade (`units::upkeep` picks the upgrade with the most city defense). It also passes Attack (990), but the four at the normal cost usually go to garrisons first (the Defense steps come earlier in `production::decide`). It garrisons. Research values Machinery for it as a specialist, by what it adds over the defenders the empire has, where a city could train it (`research::unlocks`, since 2026-12-19).
 
 ### Dwarven Slinger (`UNIT_DWARVEN_SLINGER`)
 *Archery, tier 2 · 60 hammers · HP 40, attack 30, defense 30, 1 move, 1 first strike, +25% city and hills defense · Archery and an Archery Range · Luchuirp and Khazad (replaces the Archer)*
@@ -537,7 +537,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** As the Archer: the early garrison of dwarven cities, best on hills where it moves freely between hill cities and forts. Since the dwarven line jumps straight from Slinger to Crossbowman, keep the veterans alive and upgrade the best four.
 
-**AI: Valued.** As the Archer (`role_ok` Defense only, power 687; garrison). Its Archery Range is the case `production::enabler_building` was written for: by strength alone the Luchuirp built Sculptor's Studios for Wood Golems and never the Range (docs/AI.md, "Unique units"); the rule compares per hammer as well, and at 687 against a Warrior's 375, or a Wood Golem's 600 for 90 hammers, the Range clears its third. It counts as a unique unit for research (`civs::unique_unit_tech_value`: Archery). Its only upgrade is the Crossbowman, so a garrison upgrades once one of the four slots is free.
+**AI: Valued.** As the Archer (`role_ok` Defense only, power 687; garrison). Its Archery Range is the case `production::enabler_building` was written for: by strength alone the Luchuirp built Sculptor's Studios for Wood Golems and never the Range (docs/AI.md, "Unique units"); the rule compares per hammer as well, and at 687 against a Warrior's 375, or a Wood Golem's 600 for 90 hammers, the Range clears its third. It counts as a unique unit for research (`civs::unique_unit_tech_value`: Archery). Its only upgrade is the Crossbowman, so a garrison upgrades when the gold allows, at a price that follows the 500% cost while four are alive.
 
 ### Firebow (`UNIT_FIREBOW`)
 *Archery, tier 3 · 120 hammers · HP 40, attack 50, defense 24, 1 move, 1 first strike, +25% city and hills defense · Bowyers and an Archery Range · Amurites (replaces the Longbowman)*
@@ -573,7 +573,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** The mid-game garrison: two in every threatened city, iron for the weapon bonus. Upgrading Archers is cheaper than training fresh Longbowmen. It needs a front row, so a siege still needs melee and mounted units.
 
-**AI: Valued.** Defense role only (`role_ok`), power 825, above the Champion's 600 for the same 120 hammers. `best_unit`'s power squared per production turn (+4) prefers the Archer (687 for half the hammers) in cities making under about 20 hammers a turn, so low-production cities keep training Archers after Bowyers and productive ones train Longbowmen. Garrisons upgrade into it when no Crossbowman slot is free (`units::upkeep`), and its Archery Range is the Archer's. Research values Bowyers by its defense, more under military pressure (`research::military_value`).
+**AI: Valued.** Defense role only (`role_ok`), power 825, above the Champion's 600 for the same 120 hammers. `best_unit`'s power squared per production turn (+4) prefers the Archer (687 for half the hammers) in cities making under about 20 hammers a turn, so low-production cities keep training Archers after Bowyers and productive ones train Longbowmen. Garrisons upgrade into it when the gold does not reach a Crossbowman, dearer once four are alive (`units::upkeep`), and its Archery Range is the Archer's. Research values Bowyers by its defense, more under military pressure (`research::military_value`).
 
 ### Marksman (`UNIT_MARKSMAN`)
 *Archery, tier 4 · 240 hammers · HP 40, attack 110, defense 66, 1 move, 1 first strike · Precision and an Archery Range · only by upgrade from a level 6 unit · national unit (4) · every civilization but the Mercurians, Luchuirp, Khazad and Doviello*
@@ -582,7 +582,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Keep your best Longbowmen and Assassins alive to level 6 for this upgrade: a Marksman kills the mages, priests and wounded units an enemy hides in its stacks, and it sees the invisible assassins and shadows hunting your own casters. Escort it; it is one unit of four with nothing to replace it.
 
-**AI: Incidental.** It cannot be trained (`min_level` 6; no production role passes, `role_ok` sees only `UNITAI_RESERVE`). It comes by `units::upkeep`: a level-6 garrison upgrades to it when no Crossbowman slot is free (its city defense power 1210 beats the Arquebus's 1000), a level-6 Assassin when the Marksman's attack power beats the Shadow's. It fights by its AI type (Garrison or Army); its targeting is the battle's own, which the battle forecasts play.
+**AI: Incidental.** It cannot be trained (`min_level` 6; no production role passes, `role_ok` sees only `UNITAI_RESERVE`). It comes by `units::upkeep`: a level-6 garrison upgrades to it when the gold does not reach a Crossbowman, dearer once four are alive (its city defense power 1210 beats the Arquebus's 1000), a level-6 Assassin when the Marksman's attack power beats the Shadow's. It fights by its AI type (Garrison or Army); its targeting is the battle's own, which the battle forecasts play.
 
 ### Nightwatch (`UNIT_NIGHTWATCH`)
 *Archery, tier 3 · 120 hammers · HP 40, attack 30 +20 poison, defense 18, 1 move, 1 first strike · Bowyers, Council of Esus in the city and as state religion · every civilization*
@@ -724,11 +724,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Knight (`UNIT_KNIGHT`)
 *Mounted, tier 4 · 240 hammers · HP 50, attack 121, defense 56, 3 moves, 35% withdrawal · Warhorses, a Stable and Horse or Nightmare · national unit (4) · 13 civilizations (the Doviello, Kuriotates, Luchuirp, Khazad, Infernal and Lanun have their own; the Mercurians and the Clan of Embers none)*
 
-**What it does.** The medieval all-rounder: attack 121, defense 56, 3 moves, a trampling charge from the front row (the hit also strikes the unit behind its target), 50% more damage to arcane, disciple and siege units, 35% withdrawal and the full weapon range, no fortifying, four per player. Champions, chariots, horse archers and many others upgrade into it.
+**What it does.** The medieval all-rounder: attack 121, defense 56, 3 moves, a trampling charge from the front row (the hit also strikes the unit behind its target), 50% more damage to arcane, disciple and siege units, 35% withdrawal and the full weapon range, no fortifying, four per player at the normal cost. Champions, chariots, horse archers and many others upgrade into it.
 
 **Playing it well.** Use the four for what nothing else does: strike a stack or a weakened city from three plots away and get back, kill the siege engines an enemy brings, pillage the key resource. Upgrade veteran Horse Archers rather than training new ones.
 
-**AI: Valued.** Attack power 2132 for 240 hammers (`best_unit`), among the best of most civilizations' rosters, so the four slots fill quickly once a Stable stands (`production::enabler_building` reads its `PrereqBuilding`), and Horse Archers upgrade into it by attack power (`units::upkeep`). It fights as an army unit (`military::army`, `campaign.rs`). Research values Warhorses for it as a specialist where horses and a Stable would let a city field it, more with Horse Archers to upgrade (`research::unlocks`, since 2026-12-19).
+**AI: Valued.** Attack power 2132 for 240 hammers (`best_unit`), among the best of most civilizations' rosters, so the four at the normal cost come quickly once a Stable stands (`production::enabler_building` reads its `PrereqBuilding`), and Horse Archers upgrade into it by attack power (`units::upkeep`). It fights as an army unit (`military::army`, `campaign.rs`). Research values Warhorses for it as a specialist where horses and a Stable would let a city field it, more with Horse Archers to upgrade (`research::unlocks`, since 2026-12-19).
 
 ### Nyxkin (`UNIT_NYXKIN`)
 *Mounted, tier 3 · 150 hammers · HP 50, attack 66, defense 48, 3 moves, 1 first strike, immune to first strikes, 25% withdrawal · Stirrups, Archery and a Stable, no resource · Svartalfar (replaces the Horse Archer)*
@@ -764,7 +764,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Use the four for deniable war: kill a rival's settlers, workers and stray units while at peace, or bleed an enemy's ally without a declaration. Stack Shadow mana for its affinity. Keep it hidden; once declared it is just a strong knight.
 
-**AI: Partial.** Production sees a knight: Attack power 2097 for 240 hammers (`best_unit`), trained in Esus cities with horses as an army unit, outside the Knight's four slots. Research values it only as a specialist, in cities with Esus and horses (`research::unlocks`). Hidden Nationality is discarded: at the end of a turn the FfH spell choice casts Declare Nationality (`casting::ffh_value`, the ability's weight 50 less 1), and the AI has no use for deniable attacks; its affinity counts only in the attack the rules give it. The civic and religion logic does not count the units that would leave.
+**AI: Partial.** Production sees a knight: Attack power 2097 for 240 hammers (`best_unit`), trained in Esus cities with horses as an army unit, outside the Knight's count of four. Research values it only as a specialist, in cities with Esus and horses (`research::unlocks`). Hidden Nationality is discarded: at the end of a turn the FfH spell choice casts Declare Nationality (`casting::ffh_value`, the ability's weight 50 less 1), and the AI has no use for deniable attacks; its affinity counts only in the attack the rules give it. The civic and religion logic does not count the units that would leave.
 
 ### War Elephant (`UNIT_WAR_ELEPHANT`)
 *Mounted, tier 3 · 100 hammers · HP 75, attack 77, defense 56, 2 moves, 25% withdrawal, +50% against mounted units · Horseback Riding · only by upgrade from an Elephant of level 1+ · every civilization*
@@ -782,7 +782,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** A stack defender for amphibious wars: defense 152 holds a beachhead against counterattacks, and Water Walking lets it cross straits without a ship, escorting the attackers it protects. In a city it is weaker than its number says, because it cannot fortify.
 
-**AI: Partial.** Production values it highly as a defender: its city defense power (1520, from defense 152) is second only to the Crossbowman's 1787 (`production::type_city_defense`), so a Lanun city with a Siege Workshop garrisons it when no Crossbowman slot is free, although it cannot fortify there. The Siege Workshop comes from `production::enabler_building` (a 184% defender against a Longbowman) or `campaign::siege_building`; with the enabling-building rule War Tortoises appeared in 25% of Lanun games (0% before, docs/AI.md "Unique units"; an earlier Lanun-only rule had made 0.3 a game, civs/lanun.rs). Water Walking is used only as far as the rules' path finder uses it; no amphibious plan counts on it.
+**AI: Partial.** Production values it highly as a defender: its city defense power (1520, from defense 152) is second only to the Crossbowman's 1787 (`production::type_city_defense`), so a Lanun city with a Siege Workshop garrisons it when a Crossbowman would cost 500% (four alive or in production), although it cannot fortify there. The Siege Workshop comes from `production::enabler_building` (a 184% defender against a Longbowman) or `campaign::siege_building`; with the enabling-building rule War Tortoises appeared in 25% of Lanun games (0% before, docs/AI.md "Unique units"; an earlier Lanun-only rule had made 0.3 a game, civs/lanun.rs). Water Walking is used only as far as the rules' path finder uses it; no amphibious plan counts on it.
 
 ### Wolf Rider (`UNIT_WOLF_RIDER`)
 *Mounted, tier 2 · 60 hammers · HP 50, attack 44, defense 32, 3 moves, 10% withdrawal, +40% against archery units · Horseback Riding, no building or resource · Clan of Embers and the barbarians (replaces the Horseman)*
@@ -843,16 +843,16 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Courtesan (`UNIT_COURTESAN`)
 *Recon, tier 4 · 240 hammers · HP 30, attack 96 +20 poison, defense 42, 2 moves, 1 first strike, immune to first strikes and defensive strikes, -25% city attack and defense · Guilds and the Council of Esus in the city · national unit (4, the Shadow class) · Balseraphs (replaces the Shadow)*
 
-**What it does.** The Balseraph shadow: invisible to most units, attack 96 plus 20 poison with the assassins' stabs at speed 7, Marksman (+10 accuracy, +20 crit), explores rival territory, and 25% of its victories over non-animals produce a slave. As a Council of Esus unit it can Steal equipment where it stands while Esus is its owner's state religion (each item a 20% chance of war).
+**What it does.** The Balseraph shadow: invisible to most units, attack 96 plus 20 poison with the assassins' stabs at speed 7, Marksman (+10 accuracy, +20 crit), explores rival territory, and 25% of its victories over non-animals produce a slave. As a Council of Esus unit it can Steal equipment where it stands while Esus is its owner's state religion (each item a 21% chance of war).
 
-**Playing it well.** The counter to a stack led by High Priests or Archmages: walk in unseen and stab the casters in the back rows, and take a slave. Its invisibility makes it a scout of enemy cities and armies as well. Keep the four alive; they are irreplaceable at the national limit.
+**Playing it well.** The counter to a stack led by High Priests or Archmages: walk in unseen and stab the casters in the back rows, and take a slave. Its invisibility makes it a scout of enemy cities and armies as well. Keep them alive: with four alive, each further one costs 500%.
 
-**AI: Partial.** Attack steps only (`role_ok`; power 1595), which it wins against most units but the Knight class and the Beastmaster, in Esus cities; research does not see it unless Esus is the state religion (`civs::unique_unit_tech_value` counts it only then, and `research::unlocks` prices it as a specialist only for a city that could train it). It is an army unit; invisibility and Marksman work through the rules, not by choice, and the slaves it takes join the workers (their default AI). Steal (AI weight 50) is cast whenever its rare condition holds, and its 20% chance of war is not weighed (`casting::ffh_value`).
+**AI: Partial.** Attack steps only (`role_ok`; power 1595), which it wins against most units but the Knight class and the Beastmaster, in Esus cities; research does not see it unless Esus is the state religion (`civs::unique_unit_tech_value` counts it only then, and `research::unlocks` prices it as a specialist only for a city that could train it). It is an army unit; invisibility and Marksman work through the rules, not by choice, and the slaves it takes join the workers (their default AI). Steal (AI weight 50) is cast whenever its rare condition holds, but only if we are at war with the victim or plan it (`casting::unplanned_war`).
 
 ### Devout (`UNIT_DEVOUT`)
 *Recon, tier 3 · 120 hammers · HP 60, attack 50, defense 50, 2 moves, immune to defensive strikes, -50% city attack and defense · Poisons and a Hunting Lodge · Elohim (replaces the Assassin)*
 
-**What it does.** The Elohim's assassin is a pilgrim: attack and defense 50 with the recon rows (2 strikes from the middle, a shot from the front and the rear), without the poison, first strike, stabs or Marksman, but with Channeling I and Life I and the Sanctify spell, and it explores rival territory without open borders. Sanctify removes City Ruins or a Graveyard on its plot (each -1 to the Armageddon counter; a Graveyard also gives an Einherjar) and clears the hell plot counters within one plot. It upgrades to the Shadow or one of four priests (Confessor, Stonewarden, Priest of Leaves, Vicar).
+**What it does.** The Elohim's assassin is a pilgrim: attack and defense 50 with the recon rows (2 strikes from the middle, a shot from the front and the rear), without the poison, first strike, stabs or Marksman, but with Channeling I and Life I and the Sanctify spell, and it explores rival territory without open borders. Sanctify removes City Ruins or a Graveyard on its plot (each -1 to the Armageddon counter; a Graveyard also gives an Einherjar) and clears the hell plot counters within one plot. With no SPELL rows, it casts Life I's Mend (heal 68) once as its innate spell as a battle opens (docs/ENGAGEMENTS.md, "Battle spells"). It upgrades to the Shadow or one of four priests (Confessor, Stonewarden, Priest of Leaves, Vicar).
 
 **Playing it well.** The Elohim's tool against the Armageddon counter: send Devouts to the ruins of razed cities and graveyards, even in foreign lands, and sanctify them; clean hell terrain around your cities. As a fighter it is ordinary; keep it for the spell.
 
@@ -870,11 +870,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Dwarven Shadow (`UNIT_DWARVEN_SHADOW`)
 *Recon, tier 4 · 240 hammers · HP 30, attack 96 +20 poison, defense 42, 2 moves, 1 first strike, immune to first strikes and defensive strikes, collateral damage 40 (to 50%), -25% city attack and defense · Guilds and the Council of Esus in the city · national unit (4, the Shadow class) · Luchuirp and Khazad (replaces the Shadow)*
 
-**What it does.** The dwarven shadow adds collateral damage to the Shadow: invisible, Marksman, explores rival territory, and its stabs splash the target's neighbours in the enemy squad for half a hit (never below 50% of their HP), with the Dwarven race. Under an Esus state religion it can Steal equipment (20% chance of war per item).
+**What it does.** The dwarven shadow adds collateral damage to the Shadow: invisible, Marksman, explores rival territory, and its stabs splash the target's neighbours in the enemy squad for half a hit (never below 50% of their HP), with the Dwarven race. Under an Esus state religion it can Steal equipment (21% chance of war per item).
 
 **Playing it well.** An invisible softener: its stabs reach the casters in the back rows and splash their neighbours, so put it in the first squad against a big stack. Like every shadow, keep it alive and away from units that see invisible.
 
-**AI: Partial.** Attack steps only (`role_ok`), power 1635 (the Shadow's plus its collateral), with collateral counted again in the siege operation's force estimate (`combat_sim::simulate`). It needs the Council of Esus in the city: in the measurement of docs/AI.md ("Unique units") no dwarven game had one (20% before), the religion being the reason given there. Invisibility and Marksman work only through the rules; Steal is cast whenever possible without weighing its chance of war.
+**AI: Partial.** Attack steps only (`role_ok`), power 1635 (the Shadow's plus its collateral), with collateral counted again in the siege operation's force estimate (`combat_sim::simulate`). It needs the Council of Esus in the city: in the measurement of docs/AI.md ("Unique units") no dwarven game had one (20% before), the religion being the reason given there. Invisibility and Marksman work only through the rules; Steal (AI weight 50) is cast whenever its rare condition holds, but only if we are at war with the victim or plan it (`casting::unplanned_war`).
 
 ### Fawn (`UNIT_FAWN`)
 *Recon, tier 2 · 90 hammers · HP 60, attack 40, defense 40, 2 moves, Woodsman I · Way of the Forests, the Fellowship of Leaves in the city and as state religion · every civilization*
@@ -987,11 +987,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Shadow (`UNIT_SHADOW`)
 *Recon, tier 4 · 240 hammers · HP 30, attack 96 +20 poison, defense 42, 2 moves, 1 first strike, immune to first strikes and defensive strikes, -25% city attack and defense · Guilds and the Council of Esus in the city · national unit (4) · every civilization but the Luchuirp, Khazad and Balseraphs (who have their own)*
 
-**What it does.** The top assassin: invisible to most units, attack 96 plus 20 poison with the assassins' stabs (any enemy, at speed 7), Marksman (+10 accuracy, +20 crit), explores rival territory, and under an Esus state religion can Steal equipment (20% chance of war per item). Assassins and the other assassin-class units upgrade into it.
+**What it does.** The top assassin: invisible to most units, attack 96 plus 20 poison with the assassins' stabs (any enemy, at speed 7), Marksman (+10 accuracy, +20 crit), explores rival territory, and under an Esus state religion can Steal equipment (21% chance of war per item). Assassins and the other assassin-class units upgrade into it.
 
 **Playing it well.** Hunt enemy summoners, archmages and high priests: invisible, it walks next to their stack and stabs them in their back rows. It also scouts enemy armies and cities unseen. Counter it with units that see invisible (Marksmen, Rathas).
 
-**AI: Partial.** Attack steps only (`role_ok`; power 1595), in Esus cities, where it loses to the Knight class and the Beastmaster but beats most else; research values it only as a specialist, by what it adds over the troops we have where a city could field it (`research::unlocks`). It fights as an army unit; its invisibility and reach to the back rows work only through the rules (and the battle forecasts), never as a hunt for casters. Steal, with its AI weight 50, is cast whenever its rare condition holds, ignoring the chance of war (`casting::ffh_value`).
+**AI: Partial.** Attack steps only (`role_ok`; power 1595), in Esus cities, where it loses to the Knight class and the Beastmaster but beats most else; research values it only as a specialist, by what it adds over the troops we have where a city could field it (`research::unlocks`). It fights as an army unit; its invisibility and reach to the back rows work only through the rules (and the battle forecasts), never as a hunt for casters. Steal (AI weight 50) is cast whenever its rare condition holds, but only if we are at war with the victim or plan it (`casting::unplanned_war`).
 
 ### Taskmaster (`UNIT_TASKMASTER`)
 *Recon, tier 3 · 120 hammers · HP 30, attack 60 +10 poison, defense 18, 2 moves, immune to defensive strikes, -50% city attack and defense · Poisons and a Hunting Lodge · Balseraphs (replaces the Assassin)*
@@ -1034,7 +1034,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Trebuchet (`UNIT_TREBUCHET`)
 *Siege, tier 2 · 90 hammers · HP 40, attack 60, defense 24, 1 move, withdraws 80%, damage capped at 75%, collateral 100 (up to 6 units, to 70%), bombards 25% a turn · Construction and a Siege Workshop · Khazad only, replaces the Catapult*
 
-**What it does.** The Khazad Catapult: half again as strong (attack 60), bombarding 25% of each guard's HP a turn, with the same withdrawal and combat limit but a gentler collateral limit (its splash never takes a unit below 70% of its HP). It upgrades to the (Dwarven) Cannon.
+**What it does.** The Khazad Catapult: half again as strong (attack 60), bombarding 25% of each guard's HP a turn, with the same withdrawal and combat limit but a higher collateral limit (its splash never takes a unit below 30% of its HP, the Catapult's never below 50%). It upgrades to the (Dwarven) Cannon.
 
 **Playing it well.** The Khazad's early siege advantage: Trebuchets make Construction a war tech, killing a rival's guards in a few turns while their axemen hold the stack.
 
@@ -1063,7 +1063,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Archmage (`UNIT_ARCHMAGE`)
 *Arcane, tier 4 · 240 hammers · HP 35, attack 50, defense 25, 1 move, work rate 400 · Strength of Will, Reagents, level 6 (upgrade only) · every civilization but the Khazad and the Sheaim (Eater of Dreams) · national unit, 4 at most · Channeling I-III free*
 
-**What it does.** The top caster: Channeling III raises its two spheres to the third rank, with their strongest battle spells and summons; its sheet is still a caster's (attack 50, defense 25, magic 55, 35 HP). It cannot be trained; a Mage (or another tier-3 caster) of level 6 upgrades into it with Reagents in reach. A Malakim Archmage can also cast Summon Sand Lion. Its own passive experience runs to the 90 its three Channeling promotions give.
+**What it does.** The top caster: Channeling III raises its two spheres to the third rank, with their strongest battle spells and summons; its sheet is still a caster's (attack 50, defense 25, magic 55, 35 HP). It cannot be trained; a Mage (or another tier-3 caster, or an Adept, which may skip the Mage) of level 6 upgrades into it with Reagents in reach. A Malakim Archmage can also cast Summon Sand Lion. Its own passive experience runs to the 90 its three Channeling promotions give.
 
 **Playing it well.** Plan for it from the first Adepts: keep a few casters alive and levelling, secure Reagents, and research Strength of Will once Mages are at level 5-6. Two or three Archmages with the right spheres decide a war: area damage and strong summons in every battle, charms that reach the whole squad. They are national units and slow to replace, so they never lead an attack and always travel in a defended stack.
 
@@ -1081,7 +1081,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Illusionist (`UNIT_ILLUSIONIST`)
 *Arcane, tier 3 · 120 hammers · HP 35, attack 40, defense 20, 1 move, work rate 300 · Sorcery, level 4 (upgrade only) · Svartalfar, replaces the Mage · Channeling I-II and Illusionist free; upgrades to the Archmage*
 
-**What it does.** The Svartalfar Mage. Its free Illusionist promotion gives every unit it summons, its bound battle summon too, the Illusion promotion: attacking, the summon never takes a target below 10% of its HP (combat limit 90), so it never kills, but it heals fully after each fight, has +10 evasion and resists death and poison. Its spheres rise to the second rank like any Mage's.
+**What it does.** The Svartalfar Mage. Its free Illusionist promotion gives every unit it summons, its bound battle summon too, the Illusion promotion: attacking, the summon never takes a target below 10% of its HP (combat limit 90), so it never kills; defending, it can kill, and it heals fully for each living unit it kills. It has +10 evasion and resists death and poison. Its spheres rise to the second rank like any Mage's.
 
 **Playing it well.** Its summon wears defenders down to a sliver in each battle and lets the real units of the squad take the kills and the experience; it is free and comes back each battle. For killing blows rely on its battle spells and the squad's fighters.
 
@@ -1138,18 +1138,18 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Acolyte (`UNIT_DISCIPLE_THE_ORDER`)
 *Disciple, tier 2 · 60 hammers · HP 35, attack 30, defense 15, 1 move · Orders from Heaven, a Temple of the Order in a city with the Order · every civilization · Medic I free; upgrades to the Confessor or the Crusader*
 
-**What it does.** The Order's missionary: it can spread the Order to a city (a 40% base chance, halved in another team's city, plus a bonus the fewer religions the city has; the disciple is used up whether it succeeds or not), create a Great Work (+20 culture, used up) and heal the stack it travels with (Medic I, +10% healing on its plot). Like every disciple it cannot pillage.
+**What it does.** The Order's missionary: it can spread the Order to a city (a 40% base chance, halved in another team's city, plus a bonus the fewer religions the city has; the disciple is used up whether it succeeds or not), create a Great Work (+20 culture and the end of the city's occupation, used up) and heal the stack it travels with (Medic I, +10% healing on its plot). Like every disciple it cannot pillage. With the Order as your state religion, each city of yours it spreads to, however it does, has a 75% chance to give a free Acolyte, or a Crusader once you know Fanaticism (`ev_religion_spread`). An Infernal city loses the Order at its next turn.
 
 **Playing it well.** Spread the Order to your own cities early (temples, priests and the religion's happiness), and through open borders to neighbours to build its holy city's income and diplomatic ties. Keep one or two with stacks for healing, and let a surviving Acolyte grow into a Confessor or, with metal, a Crusader.
 
-**AI: Valued.** The missionary step of `production::decide` (step 10, after the buildings worth building) trains one disciple at a time, as `UNITAI_MISSIONARY`, while one of our cities lacks the state religion and no missionary of that religion is alive or in training (`production::missionaries_of`; one of another religion does not count): `production::best_missionary` takes the first unit that spreads it. The Missionary role (`units::missionary`) walks it, in safe territory, to the most populous of our cities without the religion within 10 turns and spreads there. Once the religion's holy city is ours and has its shrine (`units::abroad_religion`), missionaries also go abroad: with none of that religion alive and a foreign city to convert within 15 plots on the landmass (at peace, open borders, a city that lets the religion in: `units::abroad_city`), production trains one weighed like a building worth 60 (`MISSIONARY_ABROAD_VALUE`, the shrine's gold for a converted city at the odds of spreading), and when none of our cities lacks the religion the Missionary role walks it there, a city with no religion first. It never creates a Great Work (only great people pursue a culture goal, `victory::great_work`) and never travels with a stack for its Medic. It also passes the Defense role but loses it to the city's ordinary defenders (city defense 150 against a Warrior's 375 for 25 hammers). Missionary-AI disciples below level 2 cannot upgrade (the rules' AI-only gate in `unit_can_upgrade`), and they are spent on spreading, so the Order's priests rarely come this way.
+**AI: Valued.** The missionary step of `production::decide` (step 10, after the buildings worth building) trains one disciple at a time, as `UNITAI_MISSIONARY`, while one of our cities lacks the state religion and no missionary of that religion is alive or in training (`production::missionaries_of`; one of another religion does not count): `production::best_missionary` takes the first unit that spreads it. The Missionary role (`units::missionary`) walks it, in safe territory, to the most populous of our cities without the religion within 10 turns and spreads there. Once the religion's holy city is ours and has its shrine (`units::abroad_religion`), missionaries also go abroad: with none of that religion alive and a foreign city to convert within 15 plots on the landmass (at peace, open borders, a city that lets the religion in and whose civilization does not drop it, as the Infernals drop the Order: `units::abroad_city`), production trains one weighed like a building worth 60 (`MISSIONARY_ABROAD_VALUE`, the shrine's gold for a converted city at the odds of spreading), and when none of our cities lacks the religion the Missionary role walks it there, a city with no religion first. It never creates a Great Work (only great people pursue a culture goal, `victory::great_work`) and never travels with a stack for its Medic. It also passes the Defense role but loses it to the city's ordinary defenders (city defense 150 against a Warrior's 375 for 25 hammers). Missionary-AI disciples below level 2 cannot upgrade (the rules' AI-only gate in `unit_can_upgrade`), and they are spent on spreading, so the Order's priests rarely come this way.
 
 ### Confessor (`UNIT_PRIEST_OF_THE_ORDER`)
 *Disciple, tier 3 · 120 hammers · HP 35, attack 40 +10 holy, defense 20, 1 move · Priesthood, a Temple of the Order, the Order as state religion · every civilization · Channeling II, Divine, Medic I-II, Spirit Guide free; upgrades to the Prior, Paladin, Druid or Eidolon*
 
 **What it does.** The Order's priest. Its spells: Bless (the Blessed promotion on every living unit in its stack: +10 holy attack and defense, removed after its next battle), Cure Disease (Medic II: removes Diseased, Plagued and Withered from its plot) and Found Temple of the Order (it builds the temple and spreads the Order, sacrificing itself; `allow_ai` off). Spirit Guide passes half its experience to another of our units when it dies; its Medic promotions speed healing on its plot. It gains experience on its own up to the 30 its Channeling II gives, slowly enough that level 6 for the Prior takes about 190 turns from nothing.
 
-**Playing it well.** A support unit for an Order army: bless the attack stack before a war against demons or undead, heal the stack, and keep it out of the front line. Its upgrade choice depends on alignment: a Good civilization turns it into a Paladin (and keeps its spells), otherwise the Prior at level 6.
+**Playing it well.** A support unit for an Order army: bless the attack stack before a war against demons or undead, heal the stack, and keep it out of the front line. Its upgrade choice depends on alignment: a Good civilization turns it into a Paladin (and keeps its spells, but not Found Temple), otherwise the Prior at level 6.
 
 **AI: Valued.** At war a safe city trains it as a priest once the first army and the workers are there (`production::priest`: one, a second from ten attackers, while a unit is affordable), and it plays as a caster (`units::caster`): `magic::caster_target` takes it to the operation's front (a blessing makes it a combat caster, `magic::combat_caster`), else to stacks and garrisons without its blessing. It casts Bless on units that lack it and Cure Disease where a unit is diseased, both valued by `magic.rs` (`magic::ours_worth`, `reached_value`), never Found Temple. Nothing takes it to an army because that army is about to fight demons. Its upgrade goes to the strongest target by attack (`units::upkeep`: a Paladin or Eidolon before a Prior). Upgraded to a Paladin, Eidolon or Druid it fights in the army (`production::soldier_from_healer`).
 
@@ -1165,7 +1165,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Cultist (`UNIT_PRIEST_OF_THE_OVERLORDS`)
 *Disciple, tier 3 · 120 hammers · HP 35, attack 50, defense 25, 1 move · Priesthood, a Temple of the Overlords, the Octopus Overlords as state religion · every civilization · Channeling II, Divine, Medic I-II, Water Walking free; upgrades to the Speaker, Paladin, Druid or Eidolon*
 
-**What it does.** The Overlords' priest, walking on water (Water Walking: amphibious and crossing rivers freely). Its spells: Cure Disease, Found Temple of the Overlords (`allow_ai` off) and Tsunami (`allow_ai` off: range 2 damage to units and improvements on water and coast, and it can only be cast next to water). It gains experience on its own up to 30.
+**What it does.** The Overlords' priest, walking on water (Water Walking: amphibious and crossing rivers freely). Its spells: Cure Disease, Found Temple of the Overlords (`allow_ai` off) and Tsunami (`allow_ai` off: range 2: damages units and can destroy improvements on water and coast, and it can only be cast next to water). It gains experience on its own up to 30.
 
 **Playing it well.** Use its water walking to strike coastal cities and stacks from the sea, and Tsunami against units on coast plots before a landing. It levels by itself toward the Speaker.
 
@@ -1183,7 +1183,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Druid (`UNIT_DRUID`)
 *Disciple, tier 4 · 240 hammers · HP 35, attack 80, defense 40, 2 moves, -20% city attack, carries 1 bird · Commune with Nature, a Grove in the city, Neutral alignment · every civilization but the Luchuirp and the Khazad (Dwarven Druid), the Grigori (Luonnotar) and the Clan of Embers (Lizardman Druid) · national unit, 4 at most · Channeling I-III, Medic I, Nature I free*
 
-**What it does.** A strong, mobile nature priest: it moves through impassable terrain (peaks), gets better results from tribal villages, has +50% against animals and +1 Nature affinity, and starts with all three Channeling promotions and Nature I. Its career is a disciple's, so since 2026-12-20 it learns no further spell of Nature or any other sphere. Its own spells: Entangle (range 1, resistable: enemy units, not flying ones, cannot move on their next turn) and Treetop Defense (in a forest: our units on its plot get five turns of fortification). It gains experience on its own up to 90.
+**What it does.** A strong, mobile nature priest: it moves through impassable terrain (peaks), gets better results from tribal villages, has +50% against animals and an affinity for Nature mana (+10 per mana), and starts with all three Channeling promotions and Nature I. Its career is a disciple's, so since 2026-12-20 it learns no further spell of Nature or any other sphere. Its own spells: Entangle (range 1, resistable: enemy units, not flying ones, cannot move on their next turn) and Treetop Defense (in a forest: our units on its plot get five turns of fortification). With no SPELL rows, it casts Nature I's Thornlash (poison damage) once as its innate spell as a battle opens (docs/ENGAGEMENTS.md, "Battle spells"). It gains experience on its own up to 90.
 
 **Playing it well.** Neutral civilizations' elite: Entangle a stack before it reaches your lines or to pin defenders before a siege, fortify a forest line with Treetop Defense, and use the peaks to flank. Its -20% city attack makes it a poor city assaulter; use it to clear the field.
 
@@ -1192,7 +1192,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Druid (`UNIT_LIZARDMAN_DRUID`)
 *Disciple, tier 4 · 240 hammers · HP 35, attack 80, defense 40, 2 moves, -20% city attack · Feral Bond, Priesthood, a Grove, Neutral alignment · Clan of Embers (and the barbarians), replaces the Druid · national unit, 4 at most · Channeling I-III, Lizardman, Medic I, Nature I free*
 
-**What it does.** The Clan's Druid: the Druid's body and Nature magic with the Lizardman race (amphibious, crosses rivers freely, +10% attack and defense and double moves in marsh, 10% poison resistance), but without Entangle (which only `UNIT_DRUID` casts); Treetop Defense remains.
+**What it does.** The Clan's Druid: the Druid's body and Nature magic with the Lizardman race (amphibious, crosses rivers freely, +10% attack and defense and double moves in marsh, 10% poison resistance), but without Entangle (which only `UNIT_DRUID` casts); Treetop Defense and the innate Thornlash remain.
 
 **Playing it well.** As the Druid, minus the pinning spell: a mobile attack-80 fighter for the Clan's marsh-and-river fronts.
 
@@ -1201,7 +1201,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Dwarven Druid (`UNIT_DWARVEN_DRUID`)
 *Disciple, tier 4 · 240 hammers · HP 35, attack 80, defense 40, 2 moves, -20% city attack · Feral Bond, Priesthood, a Grove, Neutral alignment · Luchuirp and Khazad, replaces the Druid · national unit, 4 at most · Channeling I-III, Dwarven, Earth I, Medic I free*
 
-**What it does.** The dwarves' Druid commands earth instead of nature: Earth I instead of Nature I (+1 Earth affinity), the Dwarven race (double moves in hills, 25% poison resistance), and two spells of its own: Crush (the plot within 2 that holds the most enemy units and no one else takes 50 physical damage on each unit, to at most 75%) and Wall of Stone (a city building, +25% defense and 25 bombard defense, kept only while a caster who can cast it stays in the city).
+**What it does.** The dwarves' Druid commands earth instead of nature: Earth I instead of Nature I (Earth affinity +10 per mana), the Dwarven race (double moves in hills, 25% poison resistance), and two spells of its own: Crush (the plot within 2 that holds the most enemy units and no one else takes 50 physical damage on each unit, to at most 75%) and Wall of Stone (a city building, +25% defense and 25 bombard defense, kept only while a caster who can cast it stays in the city). With no SPELL rows, it casts Earth I's Tremor, a hex on the enemy front row, once as its innate spell as a battle opens (docs/ENGAGEMENTS.md, "Battle spells").
 
 **Playing it well.** Crush is a strong pre-assault strike on an enemy stack two plots away; Wall of Stone turns a threatened frontier city into a fortress as long as the Druid stays. It never learns more of Earth: its career is a disciple's.
 
@@ -1217,11 +1217,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** As the Acolyte: one at a time for the state religion, our own cities and, once our shrine stands, abroad (`units::missionary`); no Great Work, rarely an upgrade.
 
 ### Eidolon (`UNIT_EIDOLON`)
-*Disciple, tier 4 · 240 hammers · HP 60, attack 110 +40 unholy, defense 110, 1 move · Malevolent Designs, Evil alignment, Iron or Mithril · every civilization · national unit, 4 at most · Demon and March free; +1 to the Armageddon counter*
+*Disciple, tier 4 · 240 hammers · HP 60, attack 110 +40 unholy, defense 110, 1 move · Malevolent Designs, Evil alignment, Iron or Mithril · every civilization · national unit, 4 at the normal cost, then 500% each · Demon and March free; +1 to the Armageddon counter*
 
-**What it does.** The evil counterpart of the Paladin: a demon (immune to death, poison and unholy damage, fearless, weak to holy damage, +10% on hell terrain) of attack 110 +40 unholy that heals every turn wherever it is (March: +10% healing in friendly, neutral and enemy land, even after moving). Melee units and priests can upgrade into it and keep their promotions and spells, except a melee unit's Mauler, Berserker or Breacher archetype, which does not fit a disciple: it is lost and its slot is open again. An Eidolon made from a priest still casts.
+**What it does.** The evil counterpart of the Paladin: a demon (immune to death, poison and unholy damage, fearless, weak to holy damage, +10% on hell terrain) of attack 110 +40 unholy that heals every turn wherever it is (March: +10% healing in friendly, neutral and enemy land, even after moving). Melee units and priests can upgrade into it and keep their promotions and divine spells, except Bronze, Iron and Mithril Weapons (an Eidolon carries none), a priest's Found Temple, and a Mauler, Berserker, Breacher or Physician archetype, which does not fit an Eidolon: it is lost and its slot is open again.
 
-**Playing it well.** Upgrade experienced Champions or priests into Eidolons rather than building them: they keep their promotions (but not a Mauler, Berserker or Breacher archetype). March makes it an endless attacker that never needs to stop to heal. Paladins and Crusaders, with holy damage and Demon Slaying, are what kills it.
+**Playing it well.** Upgrade experienced Champions or priests into Eidolons rather than building them: they keep their promotions (but not their weapon promotions, nor a Mauler, Berserker, Breacher or Physician archetype). March makes it an endless attacker that never needs to stop to heal. Paladins and Crusaders, with holy damage and Demon Slaying, are what kills it.
 
 **AI: Valued.** Trained for the Defense and Attack roles by power per hammer, unholy damage included (`production::best_unit`), and fights as an army unit or garrison; it is also the strongest upgrade by power for an evil civilization's priests and champions (`units::upkeep`). March, the demon resistances and the Armageddon point are not counted.
 
@@ -1255,7 +1255,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Luonnotar (`UNIT_LUONNOTAR`)
 *Disciple, tier 4 · 240 hammers · HP 35, attack 100, defense 50, 1 move · Arcane Lore, level 4 (upgrade only) · Grigori, replaces the Druid · national unit, 4 at most · Channeling II-III, Inquisitor, Magic Immune, Medic I free*
 
-**What it does.** The Grigori's top disciple, upgraded from a Grigori Medic or a priest at level 4: attack 100, defense 50, +50% against disciple units, immune to spells cast on the map (and half resistant to cold, death, fire and lightning damage), a healer, and Inquisition (in a city of ours or of a civilization with our state religion: removes every non-state religion that is not a holy city there, with its buildings; takes 3 turns).
+**What it does.** The Grigori's top disciple, upgraded from a Grigori Medic or a priest at level 4: attack 100, defense 50, +50% against disciple units, immune to spells cast on the map and to auras (and half resistant to cold, death, fire and lightning damage), a healer, and Inquisition (in a city of ours or of a civilization with our state religion: removes every non-state religion that is not a holy city there, with its buildings; takes 3 turns).
 
 **Playing it well.** A strong, spell-proof field unit and the Grigori's religion cleaner: inquisition conquered cities to rid them of foreign temples and unrest, and use it against priest-heavy armies.
 
@@ -1280,9 +1280,9 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** Trained for the Defense and Attack roles by power per hammer, its second move counted (Attack 750 against the Champion's 600 for the same 120 hammers: `production::best_unit`), and used as an army unit or garrison. Demon Slaying and the Medic are not counted.
 
 ### Paladin (`UNIT_PALADIN`)
-*Disciple, tier 4 · 240 hammers · HP 60, attack 110 +30 holy, defense 110, 1 move · Righteousness, Good alignment, Iron or Mithril · every civilization · national unit, 4 at most · Courage, Demon Slaying I, Immune to Disease, Medic I free*
+*Disciple, tier 4 · 240 hammers · HP 60, attack 110 +30 holy, defense 110, 1 move · Righteousness, Good alignment, Iron or Mithril · every civilization · national unit, 4 at the normal cost, then 500% each · Courage, Demon Slaying I, Immune to Disease, Medic I free*
 
-**What it does.** The good civilizations' elite: attack and defense 110 with 30 holy attack and defense, +40% against demons, immune to disease, fearless (Courage, +10% healing on its plot), a healer. Many units upgrade into it (champions, crusaders, monks, priests), keeping their promotions and spells.
+**What it does.** The good civilizations' elite: attack and defense 110 with 30 holy attack and defense, +40% against demons, immune to disease, fearless (Courage, +10% healing on its plot), a healer. Many units upgrade into it (champions, crusaders, monks, priests), keeping their promotions and divine spells, except Bronze, Iron and Mithril Weapons (a Paladin carries none), Found Temple, and a Mauler, Berserker, Breacher or Physician archetype, whose slot is open again.
 
 **Playing it well.** Upgrade your best Champions, Crusaders and priests into Paladins rather than building them. They lead the army against evil civilizations and their demons and undead.
 
@@ -1300,7 +1300,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Priest of Leaves (`UNIT_PRIEST_OF_LEAVES`)
 *Disciple, tier 3 · 120 hammers · HP 35, attack 50, defense 25, 1 move · Priesthood, a Temple of Leaves, the Fellowship as state religion · every civilization · Channeling II, Divine, Medic I-II free; upgrades to the High Priest of Leaves, Paladin, Druid or Eidolon*
 
-**What it does.** The Fellowship's priest: Bloom (a forest on its plot in our borders, after 2 turns), Cure Disease, Summon Tiger (a permanent tiger, attack and defense 40, 2 moves, which cannot move for 2 turns after it appears) and Found Temple of Leaves (`allow_ai` off). It gains experience on its own up to 30.
+**What it does.** The Fellowship's priest: Bloom (a forest on its plot in our borders, after 2 turns), Cure Disease, Summon Tiger (a permanent tiger, attack and defense 40, 2 moves, which cannot move on the turn it is summoned) and Found Temple of Leaves (`allow_ai` off). It gains experience on its own up to 30.
 
 **Playing it well.** Plant forests where they help (Fellowship buildings and elves love them), keep one Tiger per caster in the field and summon another when one is lost, heal the army.
 
@@ -1318,7 +1318,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Profane (`UNIT_HIGH_PRIEST_OF_THE_VEIL`)
 *Disciple, tier 4 · 240 hammers · HP 35, attack 60 +20 unholy, defense 30, 1 move · Theology, Incense, the Ashen Veil as state religion, level 6 (upgrade only) · every civilization · national unit, 4 at most · Channeling II-III, Divine, Medic I-III free*
 
-**What it does.** The Ashen Veil's high priest: Ring of Flames (15 fire damage, to at most 40%, on every unit within 1, and it sets the forests and jungles around on fire; it declares war on a neutral it hurts), Hellfire (for an Infernal caster only: a Hellfire improvement on a land plot with no city or improvement and no other Hellfire within 2; an AI only outside its own land), Summon Balor (a bound summon: a Balor fights in each of its battles), Cure Disease and Heal.
+**What it does.** The Ashen Veil's high priest: Ring of Flames (15 fire damage, to at most 40%, on every unit within 1, and it sets the forests and jungles around on fire; it declares war on a neutral it hurts), Hellfire (for an Infernal caster only: a Hellfire improvement on a land plot with no city or improvement and no other Hellfire within 2; an AI only outside its own land), Summon Balor (a bound summon: a Balor fights in each of its battles), Cure Disease and Heal. With no SPELL rows, it also casts Ring of Flames once as its innate spell as a battle opens (docs/ENGAGEMENTS.md, "Battle spells").
 
 **Playing it well.** A front-line destroyer for the Veil: Ring of Flames on stacks adjacent to it, a Balor in every battle it fights, and heal the army. Mind the war it declares on anyone caught in the flames.
 
@@ -1327,7 +1327,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Ritualist (`UNIT_PRIEST_OF_THE_VEIL`)
 *Disciple, tier 3 · 120 hammers · HP 35, attack 40 +10 unholy, defense 20, 1 move · Priesthood, a Temple of the Veil, the Ashen Veil as state religion · every civilization · Channeling II, Divine, Medic I-II, Unholy Taint free; upgrades to the Profane, Paladin, Druid or Eidolon*
 
-**What it does.** The Veil's priest. Unholy Taint weakens it (-10 and -25% attack and defense, -25% magic defense, +10 unholy attack and defense, +10% magic and spell damage, 25% unholy resistance). Spells: Ring of Flames (15 fire damage, to at most 40%, on every unit within 1, burning the woods around), Cure Disease and Found Temple of the Veil (`allow_ai` off). It gains experience on its own up to 30.
+**What it does.** The Veil's priest. Unholy Taint weakens it (-10 and -25% attack and defense, -25% magic defense, +10 unholy attack and defense, +10% magic and spell damage, 25% unholy resistance). Spells: Ring of Flames (15 fire damage, to at most 40%, on every unit within 1, burning the woods around), Cure Disease and Found Temple of the Veil (`allow_ai` off). With no SPELL rows, it also casts Ring of Flames once as its innate spell as a battle opens (docs/ENGAGEMENTS.md, "Battle spells"). It gains experience on its own up to 30.
 
 **Playing it well.** Bring it next to an enemy stack and burn it before your attack; it is a poor fighter itself. Level it toward the Profane.
 
@@ -1401,7 +1401,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Airship (`UNIT_AIRSHIP`)
 *Naval combat type, land domain, tier 4 · 300 hammers · HP 40, attack 30, defense 54, 3 moves, Flying, carries 6 land units · Astronomy, Engineering and Iron or Mithril, no Shipyard · Kuriotates (replaces the Queen of the Line)*
 
-**What it does.** A flying transport: it moves over land and water, carries six land units, has a land unit's stat sheet (attack 30, defense 54), and can be built in any city, coastal or not. Frigates of the Kuriotates upgrade into it.
+**What it does.** A flying transport: it moves over land and water, carries six land units, has a land unit's stat sheet (attack 30, defense 54), and can be built in any city on a landmass of at least 20 tiles, coastal or not. Frigates of the Kuriotates upgrade into it. It levels through the ships' promotions (Combat, Drill, Flanking).
 
 **Playing it well.** It frees the Kuriotates from coasts: an inland city builds the fleet, and six units fly over mountains or straits to land next to an enemy city with no navy able to intercept. Escort it or keep it out of reach; at attack 30 it is no warship.
 
@@ -1410,7 +1410,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Arcane Barge (`UNIT_ARCANE_BARGE`)
 *Naval, tier 3 · 250 hammers · 8/8, 3 moves, carries 1 · Astronomy and Sorcery · every civilization*
 
-**What it does.** A floating fire mage: 8 strength, 3 moves, room for one unit, and Fire II from birth. It casts its own Fireball (`SPELL_FIREBALL_BARGE`) every turn: a temporary Fireball missile with collateral damage that bombards city defenses (since 2026-11-05 Fire II's Fireball is a land battle spell, which a ship never fights).
+**What it does.** A floating fire mage: 8 strength, 3 moves, room for one unit, and Fire II from birth. It casts its own Fireball (`SPELL_FIREBALL_BARGE`) every turn: a temporary Fireball missile with collateral damage that can bombard a city's guards and soldiers (since 2026-11-05 Fire II's Fireball is a land battle spell, which a ship never fights).
 
 **Playing it well.** Coastal fire support: sail next to an enemy coastal city or a stack on the shore and fireball it each turn before your landing, or burn enemy ships' escorts. It is expensive for its hull; one or two with an invasion fleet pay for themselves.
 
@@ -1498,7 +1498,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Directed.** The AI's first transport where a port has copper (`role_ok` Transport, 195 for 75 hammers, about tied per hammer with the Caravel and Privateer): it is built for a settler waiting in port and for assault fleets and run by `naval::transport`. `research::transport_step_tech` counts it only where a port has copper. It also passes SeaExplore but loses there to the Galley; the warship step picks it before the Frigate (attack power 700 for 75 hammers against the Galley's 500 for 50), and an idle one plays as a warship (`warships::free_transport`). It never bombards a city (its shore fire is the rules'). It upgrades to the Frigate by attack power (`units::upkeep`).
 
 ### Work Boat (`UNIT_WORKBOAT`)
-*Sea worker, tier 1 · 30 hammers · 2 moves, cannot enter ocean · Fishing · every civilization · consumed by its build*
+*Sea worker, tier 1 · 30 hammers · 2 moves, cannot enter ocean outside its own borders · Fishing · every civilization · consumed by its build*
 
 **What it does.** Builds Fishing Boats (Fishing) or Whaling Boats (Sailing) on a water resource in the city's radius, and is consumed. For the Lanun it can also turn an empty coast plot of theirs into a Pirate Cove (+2 commerce, growing into a Pirate Harbor and a Pirate Port), with no cove, harbor, or port within two plots.
 
@@ -1518,7 +1518,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Not an AI choice.** Only a barbarian city builds it: the barbarians' fixed list (`cf_barb_city_production`, ported FfH Python) puts it first while it has never existed, unless the No Acheron option is set. As a barbarian unit it is a garrison by its default AI (`units::role_of`), held by the rules anyway; its spells are cast by FfH's terms because `magic.rs` is off for the barbarians (`magic::enabled`): Breathe Fire when an enemy is within its Meteor's reach (`casting::summon_value`), whose Meteor attacks only what is next to it at 5% or better (`casting::summons_attack`), and Roar for its `ai_weight` of 30. No civilization's AI plans for it; an army attacks its city only when the barbarian-city operation or the hunt finds a force that covers its defenders (`campaign.rs`, `military::hunt`).
 
 ### Beast of Agares (`UNIT_BEAST_OF_AGARES`)
-*Beast, tier 4 · 120 hammers · HP 60, attack 110 +50 unholy, defense 110, 2 moves, +25% against Paladins · Malevolent Designs, a Temple of the Veil, the Ashen Veil as state religion and in the city · every civilization · national unit, 4 at most*
+*Beast, tier 4 · 120 hammers · HP 60, attack 110 +50 unholy, defense 110, 2 moves, +25% against Paladins · Malevolent Designs, a Temple of the Veil, the Ashen Veil as state religion and in the city · every civilization · national unit, 4 at the normal cost, then 500% each*
 
 **What it does.** The Veil's demon beast: attack and defense 110 with 50 unholy attack and defense and two moves for 120 hammers, a demon (immune to death, poison, unholy and fear), healed fully after it defeats a Paladin. Only a city of at least 6 population can train it (Infernal cities too). The price is outside the hammers: the city that builds it loses 4 population (to 1 at least) and falls into 4 turns of disorder, unless it is an Infernal city, and each Beast raises the Armageddon counter by 1.
 
@@ -1531,7 +1531,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Abashi the Black Dragon (`UNIT_ABASHI`)
 *Hero (beast), tier 4 · 480 hammers · HP 90, attack 210, defense 210, 3 moves, 1 first strike · Religious Law, Fanaticism · Sheaim · world unit · Dragon, Magic Immune, Sentry free*
 
-**What it does.** The Sheaim dragon: attack and defense 210, 90 HP, 3 moves that ignore terrain and impassable plots, a first strike, immune to spells cast on the map (and half resistant to cold, death, fire and lightning damage), +1 sight, but it cannot fortify. Dragon gives Fear (before a battle it fights in, enemies without fear immunity may sit it out). Two abilities: Breathe Fire summons a Meteor (60 fire attack and defense, flying, a suicide attacker with collateral damage 100 on up to 4 units, to at most 60%, and 15% bombard), and Roar is a fear attack on every enemy unit next to it (resistable; units that fail flee).
+**What it does.** The Sheaim dragon: attack and defense 210, 90 HP, 3 moves that ignore terrain and impassable plots, a first strike, immune to spells cast on the map and to auras (and half resistant to cold, death, fire and lightning damage), +1 sight, but it cannot fortify. Dragon gives Fear (before a battle it fights in, enemies without fear immunity may sit it out). Two abilities: Breathe Fire summons a Meteor (60 fire attack and defense, flying, a suicide attacker with collateral damage 100 on up to 4 units, to at most 60%, and 15% bombard), and Roar is a fear attack on every enemy unit next to it (resistable; units that fail flee).
 
 **Playing it well.** A one-unit army from the late game: breathe fire on a stack or a city before it attacks, then kill the weakened defender; roar to scatter what stands next to it. Spells cast on the map do nothing to it, but battle spells hit it (cold, death, fire and lightning at half damage); strong melee and Dragon Slayers are the main threat. Do not leave it alone on open ground where several attackers can reach it.
 
@@ -1558,7 +1558,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Arthendain (`UNIT_ARTHENDAIN`)
 *Hero (archery), tier 4 · 180 hammers · HP 40, attack 90, defense 54, 1 move, 1 first strike · Medicine, the Runes of Kilmorph as state religion · every civilization · world unit; leaves a civilization without the religion · Divine, Dwarven, Hero, Immune to Disease, Life II, Medic I-II free*
 
-**What it does.** Kilmorph's healer-archer: attack 90, defense 54, a first strike, a 40% chance of a defensive strike (+20% damage) on units attacking his stack, immune to disease, Medic II for his plot, and two spells: Cure Disease (his plot) and Destroy Undead (30 holy damage on every undead unit within 1, no limit; an AI casts it only on undead of a team it is at war with).
+**What it does.** Kilmorph's healer-archer: attack 90, defense 54, a first strike, a 40% chance of a defensive strike (+20% damage) on units attacking his stack, immune to disease, Medic II for his plot, Life II's Healing Light in a battle (with no SPELL rows he casts it once as his innate spell as the battle opens: heal 80 on the most hurt ally and part of it on the other hurt allies in that row (docs/ENGAGEMENTS.md, "Battle spells")), and two map spells: Cure Disease (his plot) and Destroy Undead (30 holy damage on every undead unit within 1, no limit; an AI casts it only on undead of a team it is at war with).
 
 **Playing it well.** The anchor of a Kilmorph defense and the counter to undead armies (Calabim skeletons, Sheaim and Ashen Veil necromancy): stand him on a hill with the army, let the defensive strikes and his first strike punish attackers, and burn undead stacks next to him.
 
@@ -1567,7 +1567,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Auric Ascended (`UNIT_AURIC_ASCENDED`)
 *Hero (avatar), tier 4 · not trainable · HP 60, attack 300 +300 cold, defense 300, 3 moves, flying · the Illians' Ascension ritual · world unit · Avatar, Flying, Sentry I-II free*
 
-**What it does.** The Illian god-king: attack 300 +300 cold, defense 300, magic 330 (Greater Snowfall is his damage spell in a formation battle, cast in place of his strikes), flying, sees invisible units, immune to spells cast on the map, fear and capture, and Snowfall (range 2: 80 cold damage, to 100%, on every non-team unit, and the land around turns to snow for a while). The Ascension ritual (Religious Law, 1200 hammers, after anyone's The Draw) creates him and hands the Godslayer to the strongest rival; if he loses a fight the Illians lose their leader traits, and fighting the Godslayer's bearer kills him even when he wins.
+**What it does.** The Illian god-king: attack 300 +300 cold, defense 300, magic 330 (Greater Snowfall is his damage spell in a formation battle, cast in place of his strikes), flying, sees invisible units, immune to spells cast on the map, auras, fear and capture, and Snowfall (range 2: 80 cold damage, to 100%, on every non-team unit, and the land around turns to snow for a while). The Ascension ritual (Religious Law, 1200 hammers, after anyone's The Draw) creates him and hands the Godslayer to the strongest rival; if he loses a fight the Illians lose their leader traits, and fighting the Godslayer's bearer kills him even when he wins.
 
 **Playing it well.** The Illians' victory weapon: Snowfall wipes stacks and the god-king takes cities alone. The one counter is the Godslayer; know where it went and kill its bearer first.
 
@@ -1587,7 +1587,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **What it does.** The Luchuirp's golem hero: every Combat I-V promotion he holds gives every golem of his owner the matching Empower I-V (`cf_do_turn_luchuirp`). Since the careers of 2026-12-20 he can no longer pick Combat as he levels, so his golems get no Empower from his experience: Empower I at most, and only while something else has given him Combat I. They lose it when he dies. As a golem he heals slowly (less in friendly and neutral land), is fearless and immune to death and poison. When he dies his pieces drop as equipment; a unit that carries them into a Luchuirp city can cast Rebuild Barnaxus there to raise him again (at 75% damage; a non-Luchuirp rebuilder earns the Luchuirp's gratitude).
 
-**Playing it well.** A sturdy front-row hero (90 HP): give him a tank's career (Bulwark, which the Luchuirp favor, or Juggernaut) and let his Hero experience level him. Recover his pieces at once if he falls.
+**Playing it well.** A sturdy front-row hero (90 HP): give him a tank's career (Bulwark, which the Luchuirp favor, or Juggernaut) and level him in battles. Recover his pieces at once if he falls.
 
 **AI: Partial.** The hero step trains him and research gets 1500 for Construction (`civs::unique_unit_tech_value`); he fights as an army unit like any other, attacking what he can beat. His career is the generic choice (`units::promotion_value`). If he dies he does not return by himself (he lacks the Hero promotion); a unit of ours that carries his pieces rebuilds him when it ends its turn in one of our cities (`civs/luchuirp.rs`), but nothing sends a unit to fetch the pieces or bring them home.
 
@@ -1603,7 +1603,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Basium (`UNIT_BASIUM`)
 *Hero (angel), tier 4 · 240 hammers · HP 90, attack 100 +40 holy, defense 100, 2 moves · Iron Working · Mercurians · world unit · Angel, Hero, Loyalty, Sentry free; +5 to the Armageddon counter*
 
-**What it does.** The Mercurian leader in person: an angel (immune to fear, holy damage and poison, half resistant to death) of attack 100 +40 holy, immune to capture (Loyalty), using bronze to mithril weapons. When a civilization completes the Mercurian Gate, the Mercurians appear on its team with Basium, six Angels, a Settler and two Workers in the gate city, and Basium's Convert City takes that city for the Mercurians (+300 culture). Divine Retribution (world spell) deals 50 holy damage to every demon and undead unit in the world. If he is killed in battle the Mercurians lose all their traits for good, although he returns to the capital as other heroes do; Sacrifice (on a Pyre of the Seraphic: research, `allow_ai` off).
+**What it does.** The Mercurian leader in person: an angel (immune to fear, holy damage and poison, half resistant to death) of attack 100 +40 holy, immune to capture (Loyalty), using bronze to mithril weapons. When a civilization completes the Mercurian Gate, the Mercurians appear on its team with Basium, six Angels, a Settler and two Workers in the gate city, and Basium's Convert City takes that city for the Mercurians (+300 culture). Divine Retribution (world spell) deals 50 holy damage to every demon and undead unit in the world. If he is killed in battle the Mercurians lose all their traits for good, although he returns to the capital as other heroes do; Sacrifice (on the Pyre of the Seraphic: Ring of Flames and seven Fire Elementals, and he dies for good; `allow_ai` off).
 
 **Playing it well.** As the Mercurians, take the gate city at once, then use Basium and his angels against the Infernals and the undead; complete Ritual: Divine Retribution when the enemy's demons and undead outnumber yours (it hits everyone, at the completion).
 
@@ -1612,7 +1612,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Brigit (`UNIT_BRIGIT`)
 *Hero (angel), tier 4 · not trainable · HP 60, attack 60 +30 holy, defense 60, 1 move · freed from the Ring of Carcer · world unit · Angel, Hero free; resurrected in the capital if killed*
 
-**What it does.** An angel hero held at the Ring of Carcer: whoever frees her (by taking Brigit Held there) gets her: attack 60 +30 holy, +1 Fire affinity, the angels' resistances, bronze to mithril weapons, and immortality (she comes back in her owner's capital when killed). Sacrifice is `allow_ai` off.
+**What it does.** An angel hero held at the Ring of Carcer: whoever frees her (by taking Brigit Held there) gets her: attack 60 +30 holy, Fire affinity +10 per mana, the angels' resistances, bronze to mithril weapons, and immortality (she comes back in her owner's capital when killed). Sacrifice is `allow_ai` off.
 
 **Playing it well.** Free her as soon as you have a unit of level 15 (the Ring admits no lower one): an immortal hero is a permanent front-line asset that can be thrown at the hardest defender every turn.
 
@@ -1628,7 +1628,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Not an AI choice.** The barbarians hold her; no AI unit is sent to the Ring, and the AI rarely has a level-15 unit.
 
 ### Chalid Astrakein (`UNIT_CHALID`)
-*Hero (disciple), tier 3 · 300 hammers · HP 35, attack 70, defense 35, 2 moves · Religious Law, the Empyrean as state religion · every civilization · world unit; leaves a civilization without the religion · Channeling I-III, Divine, Hero, Law I, Sentry, Sun I free; +2 Sun affinity, +1 Overcouncil vote*
+*Hero (disciple), tier 3 · 300 hammers · HP 35, attack 70, defense 35, 2 moves · Religious Law, the Empyrean as state religion · every civilization · world unit; leaves a civilization without the religion · Channeling I-III, Divine, Hero, Law I, Sentry, Sun I free; Sun affinity +20 per mana, +1 Overcouncil vote*
 
 **What it does.** The Empyrean's prophet, with the first rank of Sun and Law: Pillar of Fire (his own: 50 fire damage, to at most 75%, on every unit of the plot within 2 whose enemies have the highest total rating, among plots with no one else), Flare (Sun I: with no SPELL rows, he casts it once as his innate spell as the battle opens, at 15% of his attack as magic: docs/ENGAGEMENTS.md, "Battle spells"; so he never casts Crown of Brilliance or Law I's Hold the Line), Revelation (unmasks other teams' hidden units and destroys their illusions within 3), Loyalty (Law I: our units in his stack cannot be captured) and Scorch (Sun I: a plains plot to desert or a snow plot to tundra; an AI only scorches others' plains and its own snow). His career is a disciple's, so he learns no further spheres: Sun and Law stay at the first rank for all his Channeling III.
 
@@ -1684,9 +1684,9 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Gibbon Goetia (`UNIT_GIBBON`)
 *Hero (arcane), tier 3 · 180 hammers · HP 35, attack 50, defense 25, 1 move · Deception, the Council of Esus as state religion · every civilization · world unit; leaves a civilization without the religion · Channeling I-III, Hero, Illusionist free*
 
-**What it does.** The Esus hero: an archmage-level caster from the start whose summons are illusions (Illusionist: when attacking they cannot kill, and they heal fully after each fight), able to enter rival territory without open borders, and Impersonate Leader: in another (non-human) civilization's city he sacrifices himself and his owner takes control of that civilization for 5-14 turns (`allow_ai` off).
+**What it does.** The Esus hero: an archmage-level caster from the start whose summons are illusions (Illusionist: when attacking they cannot kill; defending, they can, and heal fully for each living unit they kill), able to enter rival territory without open borders, and Impersonate Leader: in another (non-human) civilization's city he sacrifices himself and his owner takes control of that civilization for 5-14 turns (`allow_ai` off).
 
-**Playing it well.** A spy-mage: use the rival-territory movement to scout and wear down enemies with illusory summons, and keep Impersonate Leader for a decisive moment (dismantling a rival's army or treasury while you hold it).
+**Playing it well.** A spy-mage: use the rival-territory movement to scout and wear down enemies with illusory summons, and keep Impersonate Leader for a decisive moment (throwing away a rival's army or spending its treasury while you hold it).
 
 **AI: Partial.** The hero step trains him once Esus is the state religion, in a city with the religion even outside the four that take empire orders (`governor::place_empire_orders`); with his caster's sheet (attack 50) and `UNITAI_HERO` he is an army unit, not a caster (`units::role_of`), so he fights and travels with stacks. His spheres are chosen by the spells they open and cast by `magic.rs`; the AI does not count that his summons cannot kill (`magic::summon_fight`). Impersonate Leader is refused to AIs, and his rival-territory movement is not used.
 
@@ -1747,7 +1747,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Kithra Kyriel (`UNIT_KITHRA`)
 *Hero (mounted), tier 3 · 180 hammers · HP 50, attack 88, defense 64, 3 moves, 1 first strike, 35% withdrawal · Feral Bond, the Fellowship of Leaves as state religion · every civilization · world unit; leaves a civilization without the religion · Elven, Hero free*
 
-**What it does.** The Fellowship's horse-archer hero: attack 88, defense 64, 3 moves, a first strike, immune to first strikes (which does nothing in a formation battle), a 35% withdrawal chance, sees stealthy units, the elves' forest movement, no fortifying.
+**What it does.** The Fellowship's mounted hero (melee: he charges and strikes, and does not shoot): attack 88, defense 64, 3 moves, a first strike, immune to first strikes (which does nothing in a formation battle), a 35% withdrawal chance, sees stealthy units, the elves' forest movement, no fortifying.
 
 **Playing it well.** A fast striker and hunter of hidden units (assassins, shadows); pick off wounded stragglers and withdraw.
 
@@ -1756,7 +1756,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Loki (`UNIT_LOKI`)
 *Hero, tier 1 · 180 hammers · HP 60, attack 20, defense 20, 2 moves, defends only, 100% defensive withdrawal · no tech · Balseraphs · world unit · Channeling I-II, Chaos I, Magic Immune, Mind I free*
 
-**What it does.** The Balseraph trickster: he enters rival territory, cannot attack, and escapes from almost any fight (he withdraws when attacked outside a city while an open plot remains, so he dies only when surrounded or in a city). His spells: Disrupt (in another team's city: two turns of hurry anger and 0-2 of its owner's culture there lost; a city left with none becomes his owner's without war, its owner's attitude -4; a stronghold never flips), Entertain (in a city: two turns of extra happiness, and in a foreign city he takes population / 2 + 1 gold from its owner), Create Puppet (a bound battle summon: an attack-20 puppet that copies his promotions and stands beside him in his battles) and Inspiration; Dance of Blades is Wonder only since 2026-12-08.
+**What it does.** The Balseraph trickster: he enters rival territory, cannot attack, and escapes from almost any fight (he withdraws when attacked outside a city while an open plot remains, so he dies only when surrounded or in a city). His spells: Disrupt (in another team's city: two turns of hurry anger and 0-2 of its owner's culture there lost; a city left with none becomes his owner's without war, its owner's attitude -4; a stronghold never flips), Entertain (in a city: two turns of extra happiness, and in a foreign city he takes population / 2 + 1 gold from its owner), Create Puppet (a bound battle summon: an attack-20 puppet that copies the promotions he holds outside his career and stands beside him in his battles) and Inspiration; Dance of Blades is Wonder only since 2026-12-08. With no SPELL rows, he casts Mind I's Daze (-10 accuracy on the enemy side) once as his innate spell as a battle opens (docs/ENGAGEMENTS.md, "Battle spells").
 
 **Playing it well.** Walk him into a neighbour's new or low-culture border city at peace and Disrupt every turn until it flips: cities for free, without a war. Entertain in rivals' big cities for gold. Keep him out of encirclement.
 
@@ -1765,20 +1765,20 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Losha Valas (`UNIT_LOSHA`)
 *Hero (melee), tier 3 · 300 hammers · HP 60, attack 70, defense 70, 1 move · Fanaticism · Calabim · world unit · Body I, Channeling I-II, Death I, Hero, Vampirism free*
 
-**What it does.** The Calabim's vampire hero: Vampirism (+10% attack and defense, +5% healing everywhere) and after each living unit she defeats she gains the Immortal promotion (she returns to the capital when killed). Spells: Feast (in our city: a citizen lost, experience for her), Feed (with a Bloodpet in the stack: it is sacrificed to heal her by 20%), Gift Vampirism (the Vampire promotion for every level-6+ unit on her plot), Raise Skeleton (Death I: a permanent skeleton, attack and defense 20 with 10 death attack and defense); Body I gives the units on her tile the Haste aura (since 2026-12-08 an aura, never cast).
+**What it does.** The Calabim's vampire hero: Vampirism (+10% attack and defense, +5% healing everywhere) and after each living unit she defeats she gains the Immortal promotion (she returns to the capital when killed). Spells: Feast (in our city: a citizen lost, experience for her), Feed (with a Bloodpet in the stack: it is sacrificed to heal her by 20%), Gift Vampirism (the Vampire promotion for every level-6+ unit, and level-4+ Moroi, on her plot), Raise Skeleton (Death I: a permanent skeleton, attack and defense 20 with 10 death attack and defense); Body I gives the units on her tile the Haste aura (since 2026-12-08 an aura, never cast). With no SPELL rows, she casts Body I's Quicken once as her innate spell as a battle opens (docs/ENGAGEMENTS.md, "Battle spells").
 
 **Playing it well.** Keep her killing living units so she is always immortal, feast in cities above their happiness cap to level her, gift vampirism to your veterans, and raise skeletons as siege fodder.
 
 **AI: Directed.** The hero step trains her and research gets 1500 for Fanaticism; she fights as an army unit. `civs/calabim.rs` values her Feast (in a city with a citizen above its happy cap, while she has under 30 experience) and Gift Vampirism (the Vampire promotion's worth for each level-6 unit on her plot), which FfH's terms never cast; Raise Skeleton is a lasting summon `magic.rs` casts at war, and Feed is cast by its weight of 10 when she is hurt 20 or more with a Bloodpet in the stack (the rules' AI gate). Nothing chooses living targets to renew her immortality.
 
 ### Lucian (`UNIT_LUCIAN`)
-*Hero (melee), tier 2 · 60 hammers · HP 60, attack 40, defense 40, 1 move, +10% city attack · no tech · Doviello · world unit · Winterborn free*
+*Hero (melee), tier 2 · not trainable · HP 60, attack 40, defense 40, 1 move, +10% city attack · the Doviello start with him · world unit · Winterborn free*
 
 **What it does.** A cheap early Doviello champion: an Axeman's attack and defense (40) with +10% city attack, Winterborn (+10% on snow and tundra), bronze to mithril weapons, and no Hero promotion.
 
-**Playing it well.** An early rush or escort unit; he is a world unit only in name, so spend him freely.
+**Playing it well.** An early rush or escort unit from turn 1. He cannot be trained again and, without the Hero promotion, does not return when killed.
 
-**AI: Valued.** His `UNITAI_HERO` makes him a hero for production (`production::is_hero`), so the hero step trains him for 60 hammers as soon as a city can, and he fights as an army unit.
+**AI: Incidental.** The Doviello start with him (`player_init_free_units`), which uses up the one the world allows, so production never trains him; he fights as an army unit.
 
 ### Magnadine (`UNIT_MAGNADINE`)
 *Hero (mounted), tier 3 · 360 hammers · HP 50, attack 121, defense 88, 4 moves, 50% withdrawal · Iron Working, Horseback Riding, Horse or Nightmare · Hippus · world unit · Commando, Courage, Hero free*
@@ -1819,7 +1819,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Orthus (`UNIT_ORTHUS`)
 *Hero (melee), tier 2 · not trainable · HP 60, attack 50, defense 50, 1 move, +25% city defense · appears for the barbarians at turn 75 (normal speed; not with the No Orthus option) · world unit · Hero, Loyalty, Orcish, Orthus's Axe free*
 
-**What it does.** The barbarians' first hero: an orc warlord placed on an empty plot (barbarian land preferred) at turn 75, with Orthus's Axe (equipment: Blitz and +10 fire attack and defense) and immunity to capture. When he dies, his axe falls to the victor as equipment.
+**What it does.** The barbarians' first hero: an orc warlord placed on an empty plot (barbarian land preferred) at turn 75, with Orthus's Axe (equipment: Blitz and +10 fire attack and defense) and immunity to capture. When he dies, his axe drops on his tile as equipment, and an enemy that moves there captures it.
 
 **Playing it well.** An early menace for whoever is nearest: meet him with two or three axemen on defensive terrain or behind walls, and take his axe for one of your heroes.
 
@@ -1873,7 +1873,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Sphener (`UNIT_SPHENER`)
 *Hero (angel, disciple), tier 4 · 300 hammers · HP 53, attack 150 +40 holy, defense 90, 2 moves · Righteousness, the Order as state religion · every civilization · world unit; leaves a civilization without the religion · Angel, Channeling I-III, Demon Slaying I, Divine, Hero, Life I, Medic I-III free; -3 to the Armageddon counter*
 
-**What it does.** The Order's archangel: attack 150 +40 holy, defense 90, 2 moves, +40% against demons, an angel's resistances, Medic III, and the Order's high-priest spells: Bless, Heal, Cure Disease, Unyielding Order (ends unrest in one of our cities while he stays), Sanctify (Life I: removes city ruins and graveyards, -1 Armageddon each, a graveyard yielding an Einherjar; with the No Plot Counter option it also restores hell terrain around), and Sacrifice (`allow_ai` off). Life stays at the first rank: his career is a disciple's.
+**What it does.** The Order's archangel: attack 150 +40 holy, defense 90, 2 moves, +40% against demons, an angel's resistances, Medic III, and the Order's high-priest spells: Bless, Heal, Cure Disease, Unyielding Order (ends unrest in one of our cities while he stays), Sanctify (Life I: removes city ruins and graveyards, -1 Armageddon each, a graveyard yielding an Einherjar; with the No Plot Counter option it also restores hell terrain around), and Sacrifice (`allow_ai` off). Life stays at the first rank: his career is a disciple's. With no SPELL rows, he casts Life I's Mend (heal 68) once as his innate spell as a battle opens (docs/ENGAGEMENTS.md, "Battle spells").
 
 **Playing it well.** The Order's best unit: lead the army against demons and the Veil, bless and heal the stack each turn, and sanctify ruins to pull the Armageddon counter back.
 
@@ -1918,7 +1918,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### TumTum (`UNIT_TUMTUM`)
 *Hero (mounted), tier 3 · 150 hammers · HP 50, attack 132, defense 80, 3 moves · Trade · the barbarians only · world unit · Hero, Orcish, Valor free*
 
-**What it does.** The barbarians' boar-riding ogre: attack 132, 3 moves, +25% against recon units, Valor (an extra experience point from each fight, 10% magic resistance).
+**What it does.** The barbarians' boar-riding ogre: attack 132, 3 moves, +25% against recon units, Valor (an extra experience point for each unit he kills, 10% magic resistance).
 
 **Playing it well.** When TumTum appears, guard workers and border towns with strong defenders; he hits hard but defends at 80 without terrain help, so attack him on open ground.
 
@@ -1943,9 +1943,9 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Valued.** The Hero promotion makes him a hero (`production::is_hero`; his attacker's default AI made him lose every comparison on cost before), so the hero step trains him: docs/AI.md, Wilboman trained in 5% -> 45% of Illian games after the rule. Research gets 1500 for Iron Working (`civs::unique_unit_tech_value`). He fights as an army unit.
 
 ### Yvain (`UNIT_YVAIN`)
-*Hero (disciple), tier 4 · 240 hammers · HP 35, attack 90, defense 45, 2 moves · Commune with Nature, the Fellowship of Leaves as state religion · every civilization · world unit; leaves a civilization without the religion · Channeling I-III, Divine, Elemental, Hero, Life I, Medic I-III, Nature I free; +2 Nature affinity*
+*Hero (disciple), tier 4 · 240 hammers · HP 35, attack 90, defense 45, 2 moves · Commune with Nature, the Fellowship of Leaves as state religion · every civilization · world unit; leaves a civilization without the religion · Channeling I-III, Divine, Elemental, Hero, Life I, Medic I-III, Nature I free; Nature affinity +20 per mana*
 
-**What it does.** The Fellowship's forest lord: attack 90, defense 45, +50% in forest and +100% in ancient forest, +50% against animals, moves through impassable terrain, an elemental (fearless, immune to death and poison), Medic III, and the Fellowship's spells: Summon Treant (in forest: a permanent treant, attack and defense 100), Summon Tiger, Bloom, Heal, Cure Disease, Treetop Defense (fortifies his stack in a forest) and Sanctify.
+**What it does.** The Fellowship's forest lord: attack 90, defense 45, +50% in forest and +100% in ancient forest, +50% against animals, moves through impassable terrain, an elemental (fearless, immune to death and poison), Medic III, and the Fellowship's spells: Summon Treant (in forest: a permanent treant, attack and defense 100), Summon Tiger, Bloom, Heal, Cure Disease, Treetop Defense (fortifies his stack in a forest) and Sanctify. With no SPELL rows, he casts Nature I's Thornlash (poison damage) once as his innate spell as a battle opens (docs/ENGAGEMENTS.md, "Battle spells").
 
 **Playing it well.** Defend the Fellowship's forests with him: in an ancient forest his attack and defense double, and there he can raise a permanent Treant (one per unit able to cast it) and replace it when it is lost. Heal the army between fights.
 
@@ -1965,7 +1965,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Great Bard (`UNIT_ARTIST`)
 *Great person · not trainable · 2 moves, defends only · from Bard points (Bards, Taverns, Freak Shows and cages, wonders) · every civilization*
 
-**What it does.** It can perform a Great Work (+4000 culture in a city), discover a technology (1000 research plus 2 per population), join a city as a Great Bard specialist, help start a golden age, or build the Song of Autumn, the shrine of the Fellowship of Leaves in its holy city.
+**What it does.** It can perform a Great Work (+4000 culture in a city, and the end of the city's occupation), add research to a technology (1000 plus 2 per population), join a city as a Great Bard specialist, help start a golden age, or build the Song of Autumn, the shrine of the Fellowship of Leaves in its holy city.
 
 **Playing it well.** A Great Work makes a border city's culture win flips, or lifts your city toward the culture lifeboat (the most cultured city when the counter reaches 100, Influential or better: docs/ARMAGEDDON_ENDING.md); early on, a lightbulb or a settled Bard (culture and commerce every turn) is usually worth more. With the Fellowship's holy city, the Song of Autumn shrine pays a gold a turn for every Fellowship city in the world.
 
@@ -1974,7 +1974,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Great Commander (`UNIT_COMMANDER`)
 *Great person · not trainable · 2 moves, defends only · from Commander points (Command Post, Heroic and National Epics, Basilica, several wonders) or freed from a lair · every civilization*
 
-**What it does.** A war leader with no research of its own: a unit on its plot (for an AI player, one of attack rating above 50) can take it as the Great Commander promotion (+10 attack and defense, +1 experience per fight; Join Commander), which can later be split off again. With Recruiter it can recruit in one of our cities (population / 3 + 1 random units, from scouts to champions and longbowmen as our techs allow, twice as many with a Temple of the Order; the Commander is spent). It can also build a Command Post or help start a golden age.
+**What it does.** A war leader with no research of its own: a unit on its plot (for an AI player, one of attack rating above 50) can take it as the Great Commander promotion (+10 attack and defense, +1 experience for each unit it kills; Join Commander), which can later be split off again. With Recruiter it can recruit in one of our cities (population / 3 + 1 random units, from scouts to champions and longbowmen as our techs allow, twice as many with a Temple of the Order; the Commander is spent). It can also build a Command Post or help start a golden age.
 
 **Playing it well.** Recruit in a big city at the start of a war for an instant army, or attach it to your best attacker so it levels faster; the Command Post (+20% military production, +2 experience) is worth it only in the city that trains your army.
 
@@ -1983,7 +1983,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Great Engineer (`UNIT_ENGINEER`)
 *Great person · not trainable · 2 moves, defends only · from Engineer points (Guild of Hammers, Mines of Galdur, Soul Forge, shrines) · every civilization*
 
-**What it does.** It can hurry production (500 hammers plus 20 per population), discover a technology (1000 research plus 2 per population), join a city as a Great Engineer specialist, or help start a golden age.
+**What it does.** It can hurry production (500 hammers plus 20 per population), add research to a technology (1000 plus 2 per population), join a city as a Great Engineer specialist, or help start a golden age.
 
 **Playing it well.** Its best use is a wonder: rush the Great Library, a Tower or a religion's wonder you would otherwise lose the race for. With no wonder in sight, a lightbulb or a settled engineer in the production city.
 
@@ -1992,7 +1992,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Great Merchant (`UNIT_MERCHANT`)
 *Great person · not trainable · 2 moves, defends only · from Merchant points (Bazaar of Mammon, Great Lighthouse, Nox Noctis) · every civilization*
 
-**What it does.** It can conduct a trade mission in a foreign city (500 gold plus 200 for every gold of the mission's trade: what one caravan of a route from that city to our capital would pay a turn, times `TRADE_MISSION_PERCENT` (25%), docs/TRADE.md; scaled by game speed), discover a technology, join a city as a Great Merchant, help start a golden age, or build Nox Noctis, the Council of Esus's shrine in its holy city. It may enter rival territory.
+**What it does.** It can conduct a trade mission in a foreign city (500 gold plus 200 for every gold of the mission's trade: what one caravan of a route from that city to our capital would pay a turn, times `TRADE_MISSION_PERCENT` (25%), docs/TRADE.md; scaled by game speed), add research to a technology (1000 plus 2 per population), join a city as a Great Merchant, help start a golden age, or build Nox Noctis, the Council of Esus's shrine in its holy city. It may enter rival territory.
 
 **Playing it well.** A trade mission to a big distant city funds a war or a round of upgrades at once; a lightbulb or a settled merchant pays over time. With the Esus holy city, the shrine.
 
@@ -2001,7 +2001,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Great Prophet (`UNIT_PROPHET`)
 *Great person · not trainable · 2 moves, defends only · from Prophet points (Priests, the Asylum, Dies Diei, The Necronomicon, other wonders and the Altar stages) · every civilization*
 
-**What it does.** It can discover a technology, join a city as a Great Prophet, help start a golden age, and build a religion's shrine in its holy city (Code of Junil, Dies Diei, Nox Noctis, Song of Autumn, Stigmata on the Unborn, Tablets of Bambur, The Necronomicon: a gold a turn for every city in the world with the religion, plus culture and more) or a stage of the Altar of the Luonnotar.
+**What it does.** It can add research to a technology (1000 plus 2 per population), join a city as a Great Prophet, help start a golden age, and build a religion's shrine in its holy city (Code of Junil, Dies Diei, Nox Noctis, Song of Autumn, Stigmata on the Unborn, Tablets of Bambur, The Necronomicon: a gold a turn for every city in the world with the religion, plus culture and more) or a stage of the Altar of the Luonnotar.
 
 **Playing it well.** The first Prophet of a religion you founded builds its shrine: that is the best gold source of the early game. Later Prophets go to the Altar of the Luonnotar if you aim at its lifeboat, or lightbulb religious and philosophical techs.
 
@@ -2010,7 +2010,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Great Sage (`UNIT_SCIENTIST`)
 *Great person · not trainable · 2 moves, defends only · from Sage points (Great Library, Catacomb Libralus, Inspiration, Sages) · every civilization*
 
-**What it does.** The research great person: it discovers a technology for more than the others (1500 research plus 3 per population), joins a city as a Great Sage, helps start a golden age, and can build an Academy (+50% research in its city) or the Ashen Veil's shrine, Stigmata on the Unborn, in its holy city.
+**What it does.** The research great person: it adds more research to a technology than the others (1500 plus 3 per population), joins a city as a Great Sage, helps start a golden age, and can build an Academy (+50% research in its city) or the Ashen Veil's shrine, Stigmata on the Unborn, in its holy city.
 
 **Playing it well.** The first Sage usually builds an Academy in the capital or the best research city: it pays every turn for the whole game, where a lightbulb pays once. Later Sages lightbulb key techs or settle.
 
@@ -2083,7 +2083,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Since Fire II's Fireball became a battle spell (2026-11-05), only the Arcane Barge and Wonder make this missile: send the Barge's Fireballs at a coastal city or shore stack right before your real attack.
 
-**AI: Partial.** Only the Arcane Barge's Fireball and Wonder make it now, and the AI never trains the Barge. `magic.rs` casts the Barge's Fireball before an attack (the summon's fight and collateral, `magic::summon_fight`) and at the end of the turn when a target at 5% or better is in reach; the Fireball attacks at once (`magic::summons_attack`, `casting::summons_attack`). The AI casts in the summon-suicide mode (`casting::end_turn`, `magic::cast_phases`), in which the rules leave the Fireball to attack rather than bombard (`unit_cast_create_unit`), so its Fireballs never bring walls down.
+**AI: Partial.** Only the Arcane Barge's Fireball and Wonder make it now, and the AI never trains the Barge. `magic.rs` casts the Barge's Fireball before an attack (the summon's fight and collateral, `magic::summon_fight`) and at the end of the turn when a target at 5% or better is in reach; the Fireball attacks at once (`magic::summons_attack`, `casting::summons_attack`). The AI casts in the summon-suicide mode (`casting::end_turn`, `magic::cast_phases`), in which the rules leave the Fireball to attack rather than bombard (`unit_cast_create_unit`), so its Fireballs never bombard.
 
 ### Flesh Golem (`UNIT_FLESH_GOLEM`)
 *Summon, tier 3 · HP 90, attack 60, defense 60, 1 move · Graft Flesh (Body III), for good*
@@ -2160,25 +2160,25 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Puppet (`UNIT_PUPPET`)
 *Summon, tier 2 · HP 60, attack 20, defense 20, 1 move · Create Puppet (Balseraph arcane units) (a bound battle summon)*
 
-**What it does.** A puppet of its maker: it copies the caster's promotions, so it casts the caster's battle spells, at -20% attack and defense and -10% spell damage (Puppet promotion), and it is not alive. It gives no military happiness.
+**What it does.** A puppet of its maker: it copies the promotions its caster holds outside its career (not race or equipment), so it knows the caster's spheres. On each command it casts their highest-tier battle spell if that is a damage spell, and strikes otherwise (in the same tier, a charm or hex goes before a damage spell); as a bound summon it has no innate opening cast (`engagement/training.rs`). It fights at -20% attack and defense and -10% magic (Puppet promotion), and it is not alive. It gives no military happiness.
 
-**Playing it well.** The Balseraph trick: every Balseraph caster brings a copy of itself into its battles, doubling its battle spells for the price of one place in the squad.
+**Playing it well.** The Balseraph trick: every Balseraph caster with Channeling I brings one more body into its battles, which repeats its damage spell weakly (or strikes, if its best battle spell is a charm, a hex or a heal), for the price of one place in the squad.
 
-**AI: Not an AI choice.** It is a bound summon; Create Puppet needs no promotion (a Balseraph arcane unit knows it), so there is nothing for the AI to choose. The `ai_weight` of 1000 that once made casters make one every turn no longer applies: the spell is never cast on the map.
+**AI: Not an AI choice.** It is a bound summon; Create Puppet needs only Channeling I, which every Balseraph arcane unit but the Mystic has, so there is nothing for the AI to choose. The `ai_weight` of 1000 that once made casters make one every turn no longer applies: the spell is never cast on the map.
 
 ### Puppet (`UNIT_PUPPET_LOKI`)
 *Summon, tier 2 · HP 60, attack 20, defense 20, 1 move · Create Puppet (Loki only) (a bound battle summon)*
 
-**What it does.** Loki's own puppet: it copies his promotions, may enter rival territory, and withdraws from 10% of the fights it loses on defense.
+**What it does.** Loki's own puppet: it copies the promotions he holds outside his career (not race or equipment), may enter rival territory, and withdraws from 10% of the fights it loses on defense.
 
 **Playing it well.** Loki's decoy: it stands beside him in his battles and takes hits meant for him.
 
 **AI: Not an AI choice.** As the Balseraph puppet, a bound summon; Loki knows it by himself, so the AI makes no choice about it.
 
 ### Sand Lion (`UNIT_SAND_LION`)
-*Summon, tier 3 · HP 60, attack 50 +10 fire, defense 50, 3 moves, +40% on desert · Summon Sand Lion (a Malakim arcane unit with Channeling II, on desert) (a bound battle summon)*
+*Summon, tier 3 · HP 60, attack 50 +10 fire, defense 50, 3 moves, +40% on desert · Summon Sand Lion (a Malakim arcane unit with Channeling II, on desert or Burning Sands) (a bound battle summon)*
 
-**What it does.** A fast desert beast (Nomad: double moves and +20% more on desert) that sees invisible units; the Malakim summon it only from desert plots.
+**What it does.** A fast desert beast (Nomad: double moves and +20% more on desert) that sees invisible units; the Malakim summon it only on desert or Burning Sands.
 
 **Playing it well.** The Malakim's desert ally: a caster with Channeling II fighting on desert calls one into the battle, at +40% there. Fight wars in the desert.
 
@@ -2196,7 +2196,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Skeleton (`UNIT_SKELETON`)
 *Summon, tier 1 · HP 60, attack 20 +10 death, defense 20, 1 move · Raise Skeleton (Death I and Channeling I), for good*
 
-**What it does.** A permanent undead soldier (immune to death, poison, disease and fear; holy hurts it more), which cannot move for two turns after it is raised. Barrows spawn them as barbarians, and barbarian skeletons that reach level 3 become Spectres. No military happiness.
+**What it does.** A permanent undead soldier (immune to death, poison, disease and fear; holy hurts it more), which cannot move on the turn it is summoned. Barrows spawn them as barbarians, and barbarian skeletons that reach level 3 become Spectres. No military happiness.
 
 **Playing it well.** Keep one per unit with Death I and Channeling I, raise another when one is lost, and use them as cheap front-row bodies (attack 20 +10 death, 60 HP): they cost no hammers and take the hits meant for the squad's better units.
 
@@ -2223,7 +2223,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Water Elemental (`UNIT_WATER_ELEMENTAL`)
 *Summon, tier 4 · HP 60, attack 80, defense 80, 1 move · Summon Water Elemental (Water III) (a bound battle summon) · Water affinity +10 per mana*
 
-**What it does.** A water-walking elemental that fights on land or across coast; when it loses, it splits into two smaller Water Elementals (25% damage each, Weak unless it was Strong) with the same remaining duration. A bound one (Summon Water Elemental) does not split: it is its battle's only.
+**What it does.** A water-walking elemental that fights on land or across coast; when it loses, it splits into two smaller Water Elementals (25% damage each, Weak unless it was Strong) with the same remaining duration. Weak ones do not split again. A bound one (Summon Water Elemental) does not split: it is its battle's only.
 
 **Playing it well.** Attack and defense 80 in every battle of its caster: a sturdy middle summon.
 
@@ -2243,7 +2243,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Athame (`EQUIPMENT_ATHAME`)
 *Item · not trainable · carried as the Athame promotion: +30 poison attack and defense, inflicts Plagued in combat · Yersinia's own item (drops when she dies)*
 
-**What it does.** Like every item, the Athame exists in two forms: an immobile unit of attack and defense 0 lying on a plot, and a promotion on the unit that carries it. A unit on the item's plot picks it up with Take Athame (`SPELL_TAKE_ATHAME_UNIT`, which kills the item unit and gives the promotion), or takes it from another unit of the same owner in its stack (`SPELL_TAKE_ATHAME_PROMOTION`); ships, siege engines, summons and illusions cannot (`spells_b.rs::take_equipment_checks`). When the carrier dies, the item drops on its plot as a unit of the carrier's owner (`unit/lifecycle.rs`, `unit_kill`), and any enemy that moves onto that plot captures it, even a unit that cannot capture (`unit/combat.rs`, "equipment is always captured"). The Athame itself adds 30 poison attack and defense and may afflict the living units its bearer fights with Plagued (-60% strength, 20 less healing a turn, until cured). Its only source is Yersinia, the fourth Horseman of the Apocalypse (barbarian).
+**What it does.** Like every item, the Athame exists in two forms: an immobile unit of attack and defense 0 lying on a plot, and a promotion on the unit that carries it. A unit on the item's plot picks it up with Take Athame (`SPELL_TAKE_ATHAME_UNIT`, which kills the item unit and gives the promotion), or takes it from another unit of the same owner in its stack (`SPELL_TAKE_ATHAME_PROMOTION`); ships, siege engines, spell units (Fireball, Meteor, Eye, Severed Soul), and Illusions cannot; other summons can (`spells_b.rs::take_equipment_checks`). When the carrier dies, the item drops on its plot as a unit of the carrier's owner (`unit/lifecycle.rs`, `unit_kill`), and any enemy that moves onto that plot captures it, even a unit that cannot capture (`unit/combat.rs`, "equipment is always captured"). The Athame itself adds 30 poison attack and defense and may afflict the living units its bearer fights with Plagued (-60% strength, 20 less healing a turn, until cured). Its only source is Yersinia, the third Horseman of the Apocalypse (barbarian).
 
 **Playing it well.** Kill Yersinia with a stack that can advance onto her plot in the same turn, so the Athame is yours at once; give it to a fast attacker, where the poison counts in every fight and a plagued survivor is nearly harmless afterwards. Poison-immune targets (undead, demons, elementals) ignore the extra attack.
 
@@ -2252,14 +2252,14 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Black Mirror (`EQUIPMENT_BLACK_MIRROR`)
 *Item (world limit 1) · not trainable · carried as the Black Mirror promotion, which casts Mirror · Alazkan's own item*
 
-**What it does.** An item (see Athame for how items are carried, dropped and captured). The promotion has no combat effect; it lets its bearer cast Mirror (`SPELL_MIRROR`, `spells_a.rs::spell_mirror`): a copy of the bearer with all its promotions (but no items), its damage, level and experience appears on its plot as an Illusion for one turn, already having cast (an attacking Illusion cannot take a unit below 10% health, and it heals fully when it wins). The bearer must not be immune to magic, and no visible enemy may stand on its plot. It comes into play when Alazkan the Assassin, the Svartalfar hero who starts with it, dies.
+**What it does.** An item (see Athame for how items are carried, dropped and captured). The promotion has no combat effect; it lets its bearer cast Mirror (`SPELL_MIRROR`, `spells_a.rs::spell_mirror`): a copy of the bearer with all its promotions (but no items), its damage, level and experience appears on its plot as an Illusion for one turn, already having cast (an attacking Illusion cannot take a unit below 10% health, and it heals fully for each living unit it kills, which only a defending one can do). The bearer must not be immune to magic, and no visible enemy may stand on its plot. It comes into play when Alazkan the Assassin, the Svartalfar hero who starts with it, dies.
 
 **Playing it well.** A second copy of a high-level hero for a turn: cast it before an attack so the illusion takes the first, worst fight, or next to a city to make an attack look stronger than it is. It is worth most on a strong, heavily promoted unit.
 
 **AI: Not an AI choice.** Picked up by a unit of ours that ends the turn on it (`casting::ffh_value`: the promotion is worth only the minimum 1 to `units::promotion_value`), never fetched; a unit rated more than 20 above its bearer on the same tile takes it (`ai_weight` 50). A bearer casts Mirror at the end of every turn it can for its flat `ai_weight` of 50 (`casting::ffh_value`; Mirror lives in Python, so `magic::understood` leaves it to FfH's terms), whatever the situation: the copy stands through the other players' turns and expires at the start of ours (`unit_do_turn`), so it never attacks.
 
 ### Crown of Akharien (`EQUIPMENT_CROWN_OF_AKHARIEN`)
-*Item · not trainable · carried as the Crown of Akharien promotion: immune to spells cast on the map · also the wonder of the same name (Arcane Lore, 900 hammers, world limit 1)*
+*Item · not trainable · carried as the Crown of Akharien promotion: immune to spells cast on the map and to auras · also the wonder of the same name (Arcane Lore, 900 hammers, world limit 1)*
 
 **What it does.** An item that is also a world wonder (see Athame for items). Built as the wonder `BUILDING_CROWN_OF_AKHARIEN` (+2 research, +2 culture, +100% research, 2 Great Sage points), it can be lifted out of its city by a unit there (Take Crown of Akharien (building), which removes the wonder and gives the promotion) and set down again in one of the owner's cities (Drop Crown of Akharien, which builds the wonder there). Carried, it makes the bearer immune to spells cast on the map, not to battle spells. Razing a city that holds the wonder leaves the item to the razer (`player/cities.rs`).
 
@@ -2295,9 +2295,9 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Not an AI choice.** Taken by a unit of ours ending the turn on it (`casting::ffh_value`: weight 50 + the promotion's own weight 100 + 20 unholy points x 4 in `units::promotion_value`), and passed to a stronger unit in the stack (Take (promotion), weight 50, AI gate), never taken from Hyborem. Never fetched.
 
 ### Godslayer (`EQUIPMENT_GODSLAYER`)
-*Item · not trainable, invisible · carried as the Godslayer promotion: +30 attack and defense, 100% magic and damage-type resistance, +1000% against the Avatar · given to a rival when the Illians complete Ascension*
+*Item · not trainable · carried as the Godslayer promotion: +30 attack and defense, 100% magic and damage-type resistance, +1000% against the Avatar · given to a rival when the Illians complete Ascension*
 
-**What it does.** An item (see Athame). When Auric Ascends (the Illian ritual Ascension), the rules give the Godslayer to the non-barbarian player of another team ranked best by a random draw (+2000 for a human, +50 per rank above 20th; `ffh/events.rs`, `ev_ascension`): a human gets it through an event that hides it on a remote plot (`random_events_a.rs::do_godslayer`, `cf_place_treasure`), an AI in its capital (docs/AI_ONLY_RULES.md, A4). Its bearer gets +30 attack and defense, full resistance to magic and to every damage type, and +1000% against units with the Avatar promotion (Auric Ascended, the only one); if Auric Ascended wins against its bearer he dies anyway (`spells_a.rs::post_combat_auric_ascended_won`).
+**What it does.** An item (see Athame). When Auric Ascends (the Illian ritual Ascension), the rules give the Godslayer to the player of another team (not the barbarians nor a crusade's Host) ranked best by a random draw (+2000 for a human, +50 per rank above 20th; `ffh/events.rs`, `ev_ascension`): a human gets it through an event that hides it on a remote plot (`random_events_a.rs::do_godslayer`, `cf_place_treasure`), an AI in its capital (docs/AI_ONLY_RULES.md, A4). Its bearer gets +30 attack and defense, full resistance to magic and to every damage type, and +1000% against units with the Avatar promotion (Auric Ascended, the only one); if Auric Ascended wins against its bearer he dies anyway (`spells_a.rs::post_combat_auric_ascended_won`).
 
 **Playing it well.** Hand it to a fast unit and go for Auric Ascended before the Illians use him: the +1000% makes the fight a formality, and killing him strips the Illians of their leader traits. Until then it makes any unit a strong, spell-proof defender.
 
@@ -2326,9 +2326,9 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **What it does.** An item that is also a world wonder (see Athame and Crown of Akharien). The wonder (1 free tech, 1 Great Sage point; a 21% chance on completion that a barbarian Balor appears beside the city) can be taken out of its city as the promotion, whose bearer can cast Read the Grimoire (`spells_b.rs::spell_read_the_grimoire`): a random result each time, 20% Summon Spectre, 20% Unholy Taint, 20% Wither, 10% Summon Pit Beast, 10% Burning Blood, 10% the Demon promotion, 10% the reader dies.
 
-**Playing it well.** As a wonder it is a free tech for 400 hammers; as an item it is a gamble that summons a Spectre or Pit Beast half the time and kills its bearer one time in ten, so read it with a cheap unit, never a hero.
+**Playing it well.** As a wonder it is a free tech for 400 hammers; as an item it is a gamble that summons a Spectre or Pit Beast three times in ten and kills its bearer one time in ten, so read it with a cheap unit, never a hero.
 
-**AI: Unused.** All three Take spells and Read the Grimoire are `allow_ai` off (docs/AI_ONLY_RULES.md, D), so an AI never takes it from the wonder, never picks the item up, never reads it. It can only build the wonder for its generic value (the Great Sage point; the free tech is invisible to it, buildings entry).
+**AI: Unused.** All three Take spells and Read the Grimoire are `allow_ai` off (docs/AI_ONLY_RULES.md, D), so an AI never takes it from the wonder, never picks the item up, never reads it. It can only build the wonder for its generic value (the Great Sage point, the free tech, and Hyborem's favourite, less the 21% Balor; buildings entry).
 
 ### Jade Torc (`EQUIPMENT_JADE_TORC`)
 *Item · not trainable · carried as the Jade Torc promotion: 20% magic resistance, immune to poison · from lairs and treasure chests*
@@ -2391,7 +2391,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Worth carrying for a civilization with several Air mana; with none it does nothing. Lightning damage is resisted by few units.
 
-**AI: Not an AI choice.** An AI gets one only by capturing it. A unit ending the turn on it picks it up (weight 50 + the minimum value: affinity is not valued by `units::promotion_value`), whoever it is, and a stronger unit in the stack takes it over (AI gate); the AI neither steers it to a caster nor looks for Air mana for it.
+**AI: Not an AI choice.** An AI gets one only by capturing it. A unit ending the turn on it picks it up (weight 50 + the minimum value: affinity is not valued by `units::promotion_value`), whoever it is, and a stronger unit in the stack takes it over (AI gate); the AI neither steers it to a fighter nor looks for Air mana for it.
 
 ### Scorched Staff (`EQUIPMENT_SCORCHED_STAFF`)
 *Item · not trainable · carried as the Scorched Staff promotion: +10 fire attack and defense per Fire mana its owner has · from nothing in a normal game*
@@ -2405,7 +2405,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Staff of Souls (`EQUIPMENT_STAFF_OF_SOULS`)
 *Item · not trainable · carried as the Staff of Souls promotion: +30 death attack and defense, +10 death per Death mana its owner has · Ars Moriendi's own item*
 
-**What it does.** An item (see Athame). Its bearer gets 30 death attack and defense and an affinity for Death mana (+10 death attack and defense per Death mana resource). It enters play when Ars Moriendi, the third Horseman of the Apocalypse (barbarian, counter 70), is killed.
+**What it does.** An item (see Athame). Its bearer gets 30 death attack and defense and an affinity for Death mana (+10 death attack and defense per Death mana resource). It enters play when Ars Moriendi, the fourth Horseman of the Apocalypse (barbarian, counter 70), is killed.
 
 **Playing it well.** One of the strongest items for an attacker of an evil civilization with Death mana; death damage is useless against undead and demons, which are common late in an Armageddon game.
 
@@ -2461,11 +2461,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Bear (`UNIT_BEAR`)
 *Animal · not trainable · HP 60, attack 50, defense 50, 1 move, -25% city attack · Create Den · native to forests · spawned by Bear Dens*
 
-**What it does.** A strong early animal of the forests (`game/world.rs::create_animals` picks among the barbarian animals native to the plot's feature or terrain, on unowned land no civilization sees). Alone on an unowned, unimproved plot with no other bear den within 4 plots and undamaged, it can cast Create Den (`spells_a.rs::spell_create_den`): the plot becomes a Bear Den, a lair that spawns new bears now and then (`plot/terrain.rs`, at the handicap's lair spawn rate, while the area has few barbarians). A captured bear can be turned into a Dancing Bear (+1 happiness, +3 culture in a city, `MISSION_CONSTRUCT`). The Nature's Revolt ritual turns barbarian workers, warriors, scouts, hunters and axemen into bears, lions, tigers and wolves.
+**What it does.** A strong early animal of the forests (`game/world.rs::create_animals` picks among the barbarian animals native to the plot's feature or terrain, on unowned land no civilization sees). Alone and undamaged on an unowned, unimproved flat tundra plot with no other Bear Den within 4 plots, it can cast Create Den (`spells_a.rs::spell_create_den`): the plot becomes a Bear Den, a lair that spawns new bears now and then (`plot/terrain.rs`, at the handicap's lair spawn rate, while the area has few barbarians). A captured bear can be turned into a Dancing Bear (+1 happiness, +3 culture in a city, `MISSION_CONSTRUCT`). The Nature's Revolt ritual turns barbarian workers, warriors, scouts, hunters and axemen into bears, lions, tigers and wolves.
 
 **Playing it well.** Early on a bear beats warriors and scouts: move around forests with care, clear dens before they multiply, and catch one with a Satyr for the Dancing Bear.
 
-**AI: Not an AI choice.** Played by `units::barbarian` (see Baby Spider); den-spawned bears get `UNITAI_ATTACK` and go through `military::army`, which for the barbarians is the same routine. The barbarians cast Create Den whenever they can (`ai_weight` 300, `casting::ffh_value`). A rules quirk the AI walks into: Create Den converts its caster into a new barbarian bear, so an AI's captured bear that ends a turn alone on unowned forest casts it too (FfH's weight 300) and is lost to the barbarians with a new lair. One that stands in a city that can spare it at peace becomes the Dancing Bear (`units::cage_beasts`).
+**AI: Not an AI choice.** Played by `units::barbarian` (see Baby Spider); den-spawned bears get `UNITAI_ATTACK` and go through `military::army`, which for the barbarians is the same routine. The barbarians cast Create Den whenever they can (`ai_weight` 300, `casting::ffh_value`). A civilization's bear never does (`casting::gives_itself_away`): the spell makes its caster a barbarian. One that stands in a city that can spare it at peace becomes the Dancing Bear (`units::cage_beasts`).
 
 ### Elephant (`UNIT_ELEPHANT`)
 *Animal · not trainable · HP 90, attack 80, defense 80, 1 move, -25% city attack, can only defend · native to grassland and plains · upgrades to War Elephant*
@@ -2513,9 +2513,9 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Not an AI choice.** Played by `units::barbarian` (see Baby Spider).
 
 ### Hill Giant (`UNIT_HILL_GIANT`)
-*Beast (animal) · not trainable · HP 90, attack 70, defense 70, 1 move, bombards city defenses 15% a turn, Sentry · native to desert · from the Pact of the Nilhorn*
+*Beast (animal) · not trainable · HP 90, attack 70, defense 70, 1 move, bombards 15% a turn, Sentry · native to desert · from the Pact of the Nilhorn*
 
-**What it does.** A beast that counts as an animal (it spawns with the animals in deserts and, as a barbarian, cannot enter owned land), strong for its time and able to bombard city walls. Only Subdue Beasts captures it, not Subdue Animal, and since 2026-12-20 nothing gives that promotion: a wild one cannot be captured. The Pact of the Nilhorn project (Cartography, 500 hammers) gives its builder three, Larry, Curly and Moe, with hidden nationality.
+**What it does.** A beast that counts as an animal (it spawns with the animals in deserts and, as a barbarian, cannot enter owned land), strong for its time and able to bombard a city's guards (15% of their HP a turn, less the walls' bombard defense) and soldiers (half that). Only Subdue Beasts captures it, not Subdue Animal, and since 2026-12-20 nothing gives that promotion: a wild one cannot be captured. The Pact of the Nilhorn project (Cartography, 500 hammers) gives its builder three, Larry, Curly and Moe, with hidden nationality.
 
 **Playing it well.** Three hidden-nationality giants are raiders that can hit anyone without a war declaration, and they also bombard.
 
@@ -2533,20 +2533,20 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Lion Pride (`UNIT_LION_PRIDE`)
 *Animal · not trainable · HP 60, attack 40, defense 40, 1 move, -25% city attack · Create Den (Lion Den) · from Lions' wins*
 
-**What it does.** A grown lion. Like the Bear, alone on unowned, unimproved land with no Lion Den within 4 plots, it can cast Create Den to make a Lion Den, a lair that spawns lions. A captured pride can also become a Lion Cage.
+**What it does.** A grown lion. Like the Bear, alone and undamaged, but on unowned, unimproved flat plains with no Lion Den within 4 plots, it can cast Create Den to make a Lion Den, a lair that spawns lions. A captured pride can also become a Lion Cage.
 
 **Playing it well.** A priority target near your borders: each pride left alone is a future lair.
 
-**AI: Not an AI choice.** Played by `units::barbarian` (see Baby Spider); the barbarians cast Create Den whenever they can (weight 300). An AI's captured pride has the Bear's quirk: alone on unowned land, it casts Create Den and turns barbarian.
+**AI: Not an AI choice.** Played by `units::barbarian` (see Baby Spider); the barbarians cast Create Den whenever they can (weight 300). A civilization's pride never does (see Bear).
 
 ### Polar Bear (`UNIT_POLAR_BEAR`)
 *Animal · not trainable · HP 60, attack 50, defense 50, 1 move, -25% city attack, Winterborn · Create Den (Bear Den) · native to snow and forests*
 
-**What it does.** The bear of the snow, with Winterborn (+10% attack and defense on snow and tundra, some cold resistance). It is in the Bear's class (so it can found Bear Dens, which spawn ordinary Bears) and enters play through its own class, `UNITCLASS_POLAR_BEAR`, whose default unit it is. Lair exploration on snow can call one as a henchman. It can become a Dancing Bear.
+**What it does.** The bear of the snow, with Winterborn (+10% attack and defense on snow and tundra, some cold resistance). It is in the Bear's class (so it can found Bear Dens, which spawn ordinary Bears, on flat tundra but not on snow) and enters play through its own class, `UNITCLASS_POLAR_BEAR`, whose default unit it is. Lair exploration on snow can call one as a henchman. It can become a Dancing Bear.
 
 **Playing it well.** As the Bear, in the north.
 
-**AI: Not an AI choice.** As the Bear (see Bear), including the Create Den quirk for a captured one.
+**AI: Not an AI choice.** As the Bear (see Bear): only the barbarians' cast Create Den.
 
 ### Scorpion (`UNIT_SCORPION`)
 *Animal · not trainable · HP 60, attack 40 +10 poison, defense 40, 1 move, 1 first strike, -25% city attack · native to desert*
@@ -2623,7 +2623,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Not an AI choice.** A barbarian unit. With its default `UNITAI_CITY_DEFENSE` it is a garrison (`units::garrison_unit`): it walks to the barbarian city that most needs a defender, or the nearest one, and holds the fort only when the barbarians have no city. The Hire spells are `allow_ai` off, so no AI civilization hires one.
 
 ### Ars Moriendi (`UNIT_ARS`)
-*Mounted, tier 4 · not trainable, world unit · HP 50, attack 143 +110 death +50 unholy, defense 104, 3 moves · Demon, Fear, Flying, Magic Immune, Vile Touch, Staff of Souls · Call of the Grave · the third Horseman (barbarian, Armageddon counter 70)*
+*Mounted, tier 4 · not trainable, world unit · HP 50, attack 143 +110 death +50 unholy, defense 104, 3 moves · Demon, Fear, Flying, Magic Immune, Vile Touch, Staff of Souls · Call of the Grave · the fourth Horseman (barbarian, Armageddon counter 70)*
 
 **What it does.** When the Armageddon counter reaches 70, Ars Moriendi appears for the barbarians on an empty land plot of a large area, preferably barbarian land (`random_events_a.rs::do_armageddon_ars`, `custom.rs::cf_add_unit`). Every win over a living unit raises a Wraith beside it, cities it takes are razed and each tile it enters loses its feature and, on the land of a civilization at war with the barbarians, its improvement unless permanent (all `auto_raze`), it ignores spells cast on the map (Magic Immune), causes Fear, flies over water, and carries the Staff of Souls, which it drops when killed. Call of the Grave deals 40% death damage to every enemy unit within 2 plots, heals damaged undead and turns graveyards into three Wraiths each.
 
@@ -2812,11 +2812,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Not an AI choice.** The rules create it, in a battle with no AI decision. On the map, since stat sheets, `UnitInfo::fights` counts typed attack (rating 30), so `units::role_of` makes it an army unit (`military::army`) where it used to be Other and hold; it is not a suicide summon, so `casting::summons_attack` leaves it alone, and its Blitz and short life are not part of any decision.
 
 ### Manes (`UNIT_MANES`)
-*Tier 1 · not trainable · HP 60, attack 20 +10 unholy, defense 20, 1 move · Demon · Add to City (+1 population) · upgrades to Warrior, Scout, Adept · Infernal only, given by the rules*
+*Tier 1 · not trainable · HP 60, attack 20 +10 unholy, defense 20, 1 move · Demon · Add to City (+1 population) · upgrades to Warrior, Scout, Imp · Infernal only, given by the rules*
 
 **What it does.** The Infernals' population and cannon fodder. The rules give Manes to the Infernals: three when Hyborem's Infernals appear; two, with no experience, when a unit of the Ashen Veil, Council of Esus or Octopus Overlords, or a Death I or Entropy I caster dies; and when an evil founder's city (not the Infernals' own) is razed (one try per citizen) or a neutral one (two per four citizens plus two). Each gift succeeds at the Angels' chance (100% - 3% per civilization alive), and for an AI Infernal a gifted Manes immediately joins its city as a citizen with a chance of 100% minus 5% per citizen (`custom.rs::cf_gift_unit`; docs/AI_ONLY_RULES.md, A3 k). Add to City sacrifices a Manes in its own city for +1 population, the Infernals' only growth, since their cities produce no food.
 
-**Playing it well.** Add Manes to the cities that can use the citizens (high-yield tiles, specialists), keep a few as a cheap upgrade path to Adepts once there is gold, and wage wars on religious civilizations: their dead feed the Infernals.
+**Playing it well.** Add Manes to the cities that can use the citizens (high-yield tiles, specialists), keep a few as a cheap upgrade path to Imps once there is gold, and wage wars on religious civilizations: their dead feed the Infernals.
 
 **AI: Directed.** `civs/infernal.rs` walks a lone Manes to the nearest of our cities and casts Add to City with every Manes there that the city's garrison does not need (`units::garrison_quota`, which rises with danger); FfH's own value of the spell was negative, so Manes used to stay weak army units (attack 20 +10 unholy) all game (docs/AI.md, "Infernals"). Manes left over are army units and are upgraded by `units::upkeep` when gold allows.
 
@@ -2866,9 +2866,9 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Incidental.** It comes when the AI has built a Planar Gate (see Chaos Marauder).
 
 ### Mobius Witch (`UNIT_MOBIUS_WITCH`)
-*Arcane, tier 3 · not trainable · HP 35, attack 40, defense 20, 1 move · Channeling I-II, level 4 with random sphere I promotions · from a Sheaim Planar Gate in a city with a Mage Guild · upgrades to Archmage*
+*Arcane, tier 3 · not trainable · HP 35, attack 40, defense 20, 1 move · Channeling I-II, level 4 with random sphere I promotions · from a Sheaim Planar Gate in a city with a Mage Guild · upgrades to the Eater of Dreams (Sheaim)*
 
-**What it does.** The Planar Gate's caster (see Chaos Marauder), called in a city with a Mage Guild: it arrives at level 4 with 14 experience, and each of the sixteen sphere I promotions with a 1-in-10 chance (`ffh/events.rs`, `ev_planar_gate`). It is an arcane unit with Channeling II, so it also chooses two spheres, which start at the second rank. It upgrades to the Archmage.
+**What it does.** The Planar Gate's caster (see Chaos Marauder), called in a city with a Mage Guild: it arrives at level 4 with 14 experience, and each of the sixteen sphere I promotions with a 1-in-10 chance (`ffh/events.rs`, `ev_planar_gate`). It is an arcane unit with Channeling II, so it also chooses two spheres, which start at the second rank. It upgrades to the Eater of Dreams, the Sheaim's Archmage (for another owner, that civilization's own unit of the class).
 
 **Playing it well.** A free mage with random spells for the Sheaim; keep the ones that rolled useful spheres (Fire, Death, Chaos) and upgrade them.
 
@@ -2935,7 +2935,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Escorts for the Illian army: medics that keep stacks healthy and blizzards to make the land Illian. Get Philosophy early enough for them to matter.
 
-**AI: Partial.** `civs/illians.rs` builds The White Hand in one of the two most productive cities (a Tolerant leader's in a captured Illian city) as soon as it can (not when broke or in danger of falling), but Philosophy comes late: in traced games the priests arrived at turns 325-372 and spent the game summoning Ice Elementals (docs/AI_LOG.md, "Ritual projects"). They keep their default `UNITAI_RESERVE`, so they move as army units (`military::army`), not as casters, and cast what `magic.rs` and FfH's terms pick.
+**AI: Partial.** `civs/illians.rs` builds The White Hand in one of the two most productive cities (a Tolerant leader's in a captured Illian city) as soon as it can (not when broke or in danger of falling), but Philosophy comes late: in traced games the priests arrived at turns 325-372 and spent the game summoning Ice Elementals (before careers, 2026-12-20: they no longer reach Ice II; docs/AI_LOG.md, "Ritual projects"). They keep their default `UNITAI_RESERVE`, so they move as army units (`military::army`), not as casters, and cast what `magic.rs` and FfH's terms pick.
 
 ### Ravenous Werewolf (`UNIT_RAVENOUS_WEREWOLF`)
 *Beast, tier 2 · not trainable · HP 60, attack 50, defense 50, 1 move, -25% city attack · Enraged, Werewolf · becomes a Blooded Werewolf on its first win (100%), 15% to create another*
@@ -2978,7 +2978,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **What it does.** A retired hero: a Sidar unit of level 5 or more can cast Wane (`SPELL_WANE`) to become a Shade (at most four), which then joins a city as a free great specialist of one of four kinds.
 
-**Playing it well.** Retire high-level units that have outlived their war (a level-5 axeman in a late game) into super specialists in your best cities; guard those cities, since the specialists are lost with them.
+**Playing it well.** Retire high-level units that have outlived their war (a level-5 axeman in a late game) into super specialists in your best cities; guard those cities, since a captor gets the specialists with the city (retaking it brings them back) and a razed city loses them.
 
 **AI: Directed.** `civs/sidar.rs::wane` retires one level 5+ unit a turn, only with no war on or prepared, in one of its cities whose garrison can spare it, and gives the Shade `UNITAI_SCIENTIST`, so it is played as a great person (`units::role_of`).
 
@@ -3073,7 +3073,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Not an AI choice.** A barbarian unit played by `units::barbarian` (see Ars Moriendi); the barbarians cast its upgrade as soon as they can. Hire Wolf Rider is `allow_ai` off.
 
 ### Yersinia (`UNIT_YERSINIA`)
-*Mounted, tier 4 · not trainable, world unit · HP 50, attack 165 +70 poison +50 unholy, defense 120, 3 moves · Athame, Cannibalize, Demon, Fear, Flying, Magic Immune, Plague Carrier · the fourth Horseman (barbarian, Armageddon counter 60)*
+*Mounted, tier 4 · not trainable, world unit · HP 50, attack 165 +70 poison +50 unholy, defense 120, 3 moves · Athame, Cannibalize, Demon, Fear, Flying, Magic Immune, Plague Carrier · the third Horseman (barbarian, Armageddon counter 60)*
 
 **What it does.** The Horseman of pestilence: appears for the barbarians at counter 60 (`random_events_a.rs::do_armageddon_yersinia`), plagues what she fights (twice over, with Plague Carrier and the Athame), heals on wins (Cannibalize), flies, causes Fear, ignores spells cast on the map, razes the cities she takes and strips the tiles she enters (`auto_raze`, see Ars Moriendi). She drops the Athame when killed.
 

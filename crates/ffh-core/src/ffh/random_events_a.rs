@@ -102,6 +102,7 @@ const TRIGGER_CAN_DO: &[(&str, TriggerCanDoFn)] = &[
     ("canTriggerAeronsChosen", can_trigger_aerons_chosen),
     ("canTriggerPlotEmpty", can_trigger_plot_empty),
     ("canTriggerParith", can_trigger_parith),
+    ("canTriggerMushrooms", can_trigger_mushrooms),
     ("canTriggerPenguins", can_trigger_penguins),
     ("canTriggerPickAlignment", can_trigger_pick_alignment),
     ("canTriggerPronCapria", can_trigger_pron_capria),
@@ -1549,6 +1550,11 @@ fn do_mistforms(g: &mut Game, data: &EventTriggeredData, _p: PlayerId) {
     }
 }
 
+/// This game's: no mushrooms under a city, whose plot has no improvement.
+fn can_trigger_mushrooms(g: &mut Game, data: &mut EventTriggeredData) -> bool {
+    data_plot(g, data).is_some_and(|plot| g.map.plots[plot].plot_city.is_none())
+}
+
 /// `doMushrooms(argsList)`.
 fn do_mushrooms(g: &mut Game, data: &EventTriggeredData, _p: PlayerId) {
     if let Some(plot) = data_plot(g, data) {
@@ -1675,17 +1681,14 @@ fn apply_parith_yes(g: &mut Game, _event: EventType, data: &EventTriggeredData) 
     g.set_trophy_value("TROPHY_WB_SPLINTERED_COURT_PARITH", value);
 }
 
-/// `canTriggerPenguins(argsList)`.
+/// `canTriggerPenguins(argsList)`. (This game's: not under a city, whose plot has no improvement.)
 fn can_trigger_penguins(g: &mut Game, data: &mut EventTriggeredData) -> bool {
     // NULL plot: isAdjacentToWater() is false.
     let Some(plot) = data_plot(g, data) else { return false };
     if !g.plot_is_adjacent_to_water(plot) {
         return false;
     }
-    if g.plot_is_peak(plot) {
-        return false;
-    }
-    true
+    !g.plot_is_peak(plot) && g.map.plots[plot].plot_city.is_none()
 }
 
 /// `doPenguins(argsList)`.
@@ -3355,6 +3358,12 @@ mod tests {
         assert!(can_trigger_plot_empty(&mut g, &mut ev));
         // Ocean all around: adjacent to water and not a peak.
         assert!(can_trigger_penguins(&mut g, &mut ev));
+        // No improvement comes under a city (the entity audit, F1715).
+        assert!(can_trigger_mushrooms(&mut g, &mut ev));
+        g.map.plots[plot].plot_city = Some(CityId(0));
+        assert!(!can_trigger_mushrooms(&mut g, &mut ev));
+        assert!(!can_trigger_penguins(&mut g, &mut ev));
+        g.map.plots[plot].plot_city = None;
         g.map.plots[plot].plot_type = PlotType::PLOT_PEAK;
         assert!(!can_trigger_penguins(&mut g, &mut ev));
         // Volcano: an improvement on a neighbour (not the volcano plot itself) counts.

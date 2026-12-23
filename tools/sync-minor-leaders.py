@@ -105,6 +105,9 @@ def definitions():
             elif civ["civilization"] == "CIVILIZATION_MERCURIANS":
                 # Every Mercurian faction still fights demons, whatever its alignment: never a Veil ally.
                 info.setdefault("religion_weight_modifiers", {})["RELIGION_THE_ASHEN_VEIL"] = -100
+            elif civ["civilization"] == "CIVILIZATION_INFERNAL":
+                # Every Infernal city purges The Order each turn, whoever leads it.
+                info.setdefault("religion_weight_modifiers", {})["RELIGION_THE_ORDER"] = -100
             if concept["alignment"] == "Good" and info.get("favorite_civic") == "CIVIC_SLAVERY":
                 info["favorite_civic"] = "CIVIC_LIBERTY"
             militant = bool(traits.intersection({"TRAIT_AGGRESSIVE", "TRAIT_RAIDERS"}))

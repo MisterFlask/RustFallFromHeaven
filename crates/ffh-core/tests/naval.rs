@@ -101,6 +101,27 @@ impl World {
     }
 }
 
+/// A ship's route goes round a Maelstrom its team knows, and enters it only as its destination (the
+/// entity audit, F1676).
+#[test]
+fn a_route_avoids_the_maelstrom() {
+    let mut w = world();
+    let maelstrom = w.g.d.t::<ImprovementType>("IMPROVEMENT_MAELSTROM");
+    let ship = w.unit(w.p0, "UNIT_GALLEY", 7, 0);
+    let group = w.g.units[ship].group.expect("a group");
+    let (from, to) = (w.at(7, 0), w.at(9, 0));
+    // The water is two tiles wide: every route of two steps crosses one of these.
+    let gates = [w.at(8, 0), w.at(8, 1)];
+    for (hazard, open) in [(gates[0], gates[1]), (gates[1], gates[0])] {
+        w.g.plot_set_improvement_type(open, None);
+        w.g.plot_set_improvement_type(hazard, Some(maelstrom));
+        let route = w.g.group_find_path(group, from, to, 0).expect("a way round");
+        assert_eq!(route.first_plot, Some(open));
+        let into = w.g.group_find_path(group, from, hazard, 0).expect("entered on purpose");
+        assert_eq!(into.first_plot, Some(hazard));
+    }
+}
+
 // ---- The range field (3.1) ----
 
 #[test]
@@ -555,4 +576,23 @@ fn an_upgrade_at_sea_keeps_the_wear() {
     w.g.unit_convert(trireme, galley);
     assert_eq!(w.g.units[trireme].sea_turns, 20, "only a port clears the wear");
     assert_eq!(w.g.unit_sea_wear_percent(trireme), 50);
+}
+
+/// Leviathan Harpoons capture the sea's beasts, not a land beast crossing in boats.
+#[test]
+fn a_harpoon_ship_captures_no_beast_in_boats() {
+    let mut w = world();
+    w.war();
+    let harpoons = w.g.d.t::<PromotionType>("PROMOTION_LEVIATHAN_HARPOONS");
+    let ship = w.unit(w.p1, "UNIT_TRIREME", 11, 0);
+    w.g.unit_set_has_promotion(ship, harpoons, true);
+    let held = |g: &Game, p: PlayerId, name: &str| g.players[p].units.iter().filter(|&&u| g.units[u].unit_type == g.d.t::<UnitType>(name)).count();
+    let wolf = w.unit(w.p0, "UNIT_WEREWOLF", 10, 2);
+    w.g.unit_move(wolf, w.at(10, 1));
+    assert!(w.g.unit_is_in_boats(wolf));
+    w.g.unit_combat_won(ship, wolf, true);
+    assert_eq!(held(&w.g, w.p1, "UNIT_WEREWOLF"), 0, "never captured in boats");
+    let kraken = w.unit(w.p0, "UNIT_KRAKEN", 12, 0);
+    w.g.unit_combat_won(ship, kraken, true);
+    assert_eq!(held(&w.g, w.p1, "UNIT_KRAKEN"), 1);
 }

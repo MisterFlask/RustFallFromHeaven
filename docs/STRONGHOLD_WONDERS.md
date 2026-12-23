@@ -70,7 +70,7 @@ and requirements as they were.
 | **Shrine of Whispers** | Train Whisperers who turn an enemy against its own side. | The Whisperer |
 | **Siege Engineers' Guild** | Workers can build Siege Lines where besieging units heal. | Siege Lines |
 | **Spellsword Academy** | Melee units can learn one of six spells to open combat. | Spellsword |
-| **Spire of the Archmagi** | Casters trained here gain a sphere promotion from available mana. | — |
+| **Spire of the Archmagi** | Casters with Channeling I trained here gain a sphere promotion from available mana. | — |
 | **Stairway to the Peaks** | Land units can cross peaks and gain defense and sight on them. | Mountaineering |
 | **Tower of Evocation** | Evokers trade support magic for more damaging spells. | Evoker |
 | **Wall of the Kings** | Enemy land units stop when they cross your border. | — |

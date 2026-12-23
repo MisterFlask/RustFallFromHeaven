@@ -465,10 +465,11 @@ impl Game {
     /// Card: the Font of Rebirth (`rebirth_range`, `rebirth_promotion`): the city of unit `u`'s
     /// owner whose Font saves `u` from dying in a battle on plot `battle` (within the Font's range,
     /// the nearest; ties: the lowest city id), and the promotion that marks it; `None` for a unit
-    /// a Font already saved, an immortal one, a ship (only a battle on land asks), or none in range.
+    /// a Font already saved, an immortal one, a city guard (docs/SIEGES.md: it never leaves its
+    /// city), a ship (only a battle on land asks), or none in range.
     pub fn unit_rebirth_font(&self, u: UnitId, battle: PlotIdx) -> Option<(CityId, PromotionType)> {
         let d = self.d;
-        if self.unit_is_immortal(u) || self.unit_get_domain_type(u) != DomainType::DOMAIN_LAND {
+        if self.unit_is_immortal(u) || self.unit_is_city_guard(u) || self.unit_get_domain_type(u) != DomainType::DOMAIN_LAND {
             return None;
         }
         let owner = self.units[u].owner;
@@ -511,16 +512,29 @@ impl Game {
 }
 
 /// Card: the Font of Rebirth: the victims of battle `r` on plot `to` (fighters `units`) that a
-/// Font saves: (fighter index, the Font's city, its mark), in kill
-/// order.
-pub(crate) fn font_saves(g: &Game, units: &[UnitId], to: PlotIdx, r: &crate::engagement::engage::Fought) -> Vec<(usize, CityId, PromotionType)> {
+/// Font saves: (fighter index, the Font's city, its mark), in kill order. Not a summon
+/// called into the battle, which leaves with it anyway and is lost for the turn when it falls
+/// (`engagement/summons.rs`), nor a unit such a summon's kill created; a unit that a map unit's
+/// kill created stays after the battle (`engage_keep_created`), so it is saved as any other.
+/// `spawner(i)`: the fighter whose kill creates fighter `i`.
+pub(crate) fn font_saves(g: &Game, units: &[UnitId], spawner: &dyn Fn(usize) -> Option<usize>, to: PlotIdx, r: &crate::engagement::engage::Fought) -> Vec<(usize, CityId, PromotionType)> {
     if g.d.rebirth_buildings.is_empty() {
         return Vec::new();
     }
+    let outlasts = |victim: usize| {
+        let mut i = victim;
+        while units.get(i).and_then(|&u| g.units.get(u)).is_some_and(|u| u.battle_summon) {
+            match spawner(i) {
+                Some(creator) => i = creator,
+                None => return false,
+            }
+        }
+        true
+    };
     let mut out = Vec::new();
     for k in &r.kills {
         let u = units[k.victim];
-        if !g.units.contains(u) || out.iter().any(|&(i, _, _)| i == k.victim) {
+        if !g.units.contains(u) || out.iter().any(|&(i, _, _)| i == k.victim) || !outlasts(k.victim) {
             continue;
         }
         if let Some((c, mark)) = g.unit_rebirth_font(u, to) {

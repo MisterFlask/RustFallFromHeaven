@@ -33,6 +33,20 @@ fn only_combats(d: &GameData, p: PromotionType) -> Option<String> {
     }
 }
 
+/// Who gains promotion `p` of a spell that adds it to many unit combats ([`only_combats`] is
+/// `None`): only units with a unit combat type (a Worker, a Settler and an Adventurer have none),
+/// except those of the combats the promotion leaves out (`Game::unit_cast_add_promotion`).
+fn wide_combats(d: &GameData, p: PromotionType) -> String {
+    let left_out: Vec<String> = d.promotions[p].unit_combat.iter_enumerated().filter(|&(_, &x)| !x).map(|(c, _)| display(d, c).into_owned()).collect();
+    let except = match left_out.as_slice() {
+        [] => String::new(),
+        [a] => format!(", except {a}"),
+        [a, b] => format!(", except {a} and {b}"),
+        [rest @ .., last] => format!(", except {}, and {last}", rest.join(", ")),
+    };
+    format!("[ICON_BULLET]Only units with a unit combat type gain it{except}")
+}
+
 /// What spell `s` does (Civ4 markup, lines joined by `[NEWLINE]`; empty when there is nothing to
 /// say). Static: no caster and no player. Every field of the spell is either described here or
 /// named as not shown, so that a new field cannot go unnoticed (the build fails until it is
@@ -190,7 +204,9 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
     } else if let Some(ritual) = ritual_charge.filter(|&r| d.projects[r].world_ritual) {
         b.push_str(NEWLINE);
         if target.is_some() {
-            b.push_str(&format!("[ICON_BULLET]Cast when its [KW=KEYWORD_WORLD_RITUAL]world ritual[\\KW], {}, completes, by any unit of yours", display(d, ritual)));
+            // (The caster of one cast from the selection matters: its own help says which can.)
+            let by = if *cast_from_selection { "" } else { ", by any unit of yours" };
+            b.push_str(&format!("[ICON_BULLET]Cast when its [KW=KEYWORD_WORLD_RITUAL]world ritual[\\KW], {}, completes{by}", display(d, ritual)));
         } else {
             b.push_str(&format!("[ICON_BULLET]Takes effect when its [KW=KEYWORD_WORLD_RITUAL]world ritual[\\KW], {}, completes", display(d, ritual)));
         }
@@ -360,7 +376,8 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
     if *battle_only {
         b.push_str(NEWLINE);
         b.push_str("[ICON_BULLET]Cannot be cast on the map");
-        // Its map fields (damage, range, war) do nothing outside a battle.
+        // Its map fields (damage, range, war) apply only where Read the Grimoire or Wonder casts it on
+        // the map; the Grimoire's own help says what they do.
         return finish(std::mem::take(b));
     }
     if let Some(u) = create_unit_type {
@@ -373,12 +390,14 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
         if *permanent_unit_create {
             // On the same line.
             b.push_str(&txt(d, "TXT_KEY_SPELL_SUMMON_UNIT_PERMANENT", &[]));
-            // Its limit (`Game::unit_create_unit_refusal`): as many of its class as units of the
-            // player with the spell's promotions and religion (every unit, when it asks for none).
+            // Its limit (`Game::unit_create_unit_refusal`), tested before the cast only: fewer of its
+            // class than units of the player with the spell's promotions and religion (every unit,
+            // when it asks for none). A cast that makes several (the Summoner trait, Twincast, a
+            // Graveyard) can end above that number.
             let with: Vec<String> = promotions.iter().cloned().chain(religion_prereq.map(|r| format!("{} religion", display(d, r)))).map(|x| the(&x)).collect();
             if !with.is_empty() {
                 b.push_str(NEWLINE);
-                b.push_str(&format!("[ICON_BULLET]Limit: one [LINK=literal]{unit}[\\LINK] for each of your units with {}", with.join(" and ")));
+                b.push_str(&format!("[ICON_BULLET]Can be cast only while you have fewer [LINK=literal]{unit}[\\LINK] units than units with {}", with.join(" and ")));
             }
         }
         if *copy_casters_promotions {
@@ -390,6 +409,9 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
     }
     if *damage != 0 {
         line(b, d, "TXT_KEY_SPELL_DAMAGE", &[Arg::N(*damage), Arg::N(*damage_limit)]);
+        // (`Game::unit_cast_damage` skips its tile.)
+        b.push_str(NEWLINE);
+        b.push_str("[ICON_BULLET]Does not damage units on the caster's tile");
     }
     // The promotions it adds and removes (the second and third only with the first), on the
     // caster alone, its stack, or the units in range.
@@ -402,10 +424,14 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
                 b.push_str(NEWLINE);
                 let place = if *range == 0 { format!("all {who} in the caster's stack") } else { format!("{who} within {} range", *range) };
                 b.push_str(&super::fill(&format!("[ICON_BULLET]Adds the [LINK=literal]%s1[\\LINK] promotion to {place}"), &[Arg::S(&name)]));
-            } else if *range == 0 {
-                line(b, d, "TXT_KEY_SPELL_ADD_PROMOTION", &[Arg::S(&name)]);
             } else {
-                line(b, d, "TXT_KEY_SPELL_ADD_PROMOTION_AT_RANGE", &[Arg::S(&name), Arg::N(*range)]);
+                if *range == 0 {
+                    line(b, d, "TXT_KEY_SPELL_ADD_PROMOTION", &[Arg::S(&name)]);
+                } else {
+                    line(b, d, "TXT_KEY_SPELL_ADD_PROMOTION_AT_RANGE", &[Arg::S(&name), Arg::N(*range)]);
+                }
+                b.push_str(NEWLINE);
+                b.push_str(&wide_combats(d, q));
             }
         }
     }
@@ -605,7 +631,7 @@ mod tests {
         assert!(maelstrom.contains("[ICON_BULLET]Battle spell: cast by the caster's spell actions in a battle; Lightning damage, power 100%, 50% splash on adjacent units"), "{maelstrom}");
         assert!(!maelstrom.contains("Damages units") && !maelstrom.contains("Range"), "{maelstrom}");
         let snowfall = of("SPELL_SNOWFALL");
-        assert!(snowfall.contains("[ICON_BULLET]Damages units about +40%, to a limit of +80% damage."), "{snowfall}");
+        assert!(snowfall.contains("[ICON_BULLET]Damages units about 40%, to a limit of 80% damage."), "{snowfall}");
         assert!(snowfall.contains("[ICON_BULLET]Range: +1"), "{snowfall}");
     }
 
@@ -703,15 +729,69 @@ mod tests {
             let t = of(spell);
             assert!(t.contains(&format!(" promotion to {who}")), "{spell}: {t}");
         }
-        // A permanent summon: one for each unit that could cast it.
+        // The wide ones: no unit without a unit combat type, and which types are left out.
+        for (spell, except) in [
+            ("SPELL_HASTE", ", except Siege Weapons and Naval Units"),
+            ("SPELL_COURAGE", ", except Siege Weapons, Naval Units, and Beast Units"),
+            ("SPELL_BLESS", ", except Siege Weapons, Animal Units, and Naval Units"),
+        ] {
+            let t = of(spell);
+            assert!(t.contains(&format!("all units in the caster's stack[NEWLINE][ICON_BULLET]Only units with a unit combat type gain it{except}[NEWLINE]")), "{spell}: {t}");
+        }
+        assert!(!of("SPELL_FAIR_WINDS").contains("unit combat type"));
+        // A permanent summon: the count the cast tests, which a doubled cast can pass.
         let tiger = of("SPELL_SUMMON_TIGER");
-        assert!(tiger.contains("(permanent)[NEWLINE][ICON_BULLET]Limit: one [LINK=literal]Tiger[\\LINK] for each of your units with the Channeling II and Divine promotions and the "), "{tiger}");
-        assert!(!of("SPELL_CREATE_BATTERING_RAM").contains("Limit: "), "every unit counts for it");
+        assert!(tiger.contains("(permanent)[NEWLINE][ICON_BULLET]Can be cast only while you have fewer [LINK=literal]Tiger[\\LINK] units than units with the Channeling II and Divine promotions and the "), "{tiger}");
+        assert!(!of("SPELL_CREATE_BATTERING_RAM").contains("while you have fewer"), "every unit counts for it");
         // The victim's own lost turns: the timer less the tick at the start of its turn.
         for (spell, text) in [("SPELL_ENTANGLE", "Units cannot move on their next turn"), ("SPELL_BLINDING_LIGHT", "Units cannot move on their next turn"), ("SPELL_SPORES", "Units cannot move on their next 2 turns")] {
             let t = of(spell);
             assert!(t.contains(&format!("[ICON_BULLET]{text}")), "{spell}: {t}");
         }
+    }
+
+    /// The Delve's caster is an end of its tunnel: its help says which unit casts it, and no line
+    /// says that any does.
+    #[test]
+    fn a_ritual_spell_cast_from_the_selection_names_its_caster_itself() {
+        let t = of("SPELL_THE_DELVE");
+        assert!(t.contains("Ritual: The Delve, completes[NEWLINE]") && !t.contains("any unit of yours"), "{t}");
+        assert!(t.contains("Cast by a land unit on a hill in your borders") && t.contains("Neither hill can already be a tunnel's end"), "{t}");
+    }
+
+    /// Area damage on the map passes over the caster's tile; Snowfall's snow and Tsunami's wave say
+    /// for themselves what they do there.
+    #[test]
+    fn area_damage_says_what_happens_on_the_casters_tile() {
+        let d = ffh_data::global();
+        for s in d.spells.keys().filter(|&s| d.spells[s].damage != 0 && !d.spells[s].battle_only) {
+            let t = effects(d, s);
+            assert!(t.contains("% damage.[NEWLINE][ICON_BULLET]Does not damage units on the caster's tile"), "{t}");
+        }
+        for spell in ["SPELL_SNOWFALL", "SPELL_SNOWFALL_GREATOR"] {
+            assert!(of(spell).contains("turns land tiles in range, including the caster's, to Snow"), "{}", of(spell));
+        }
+        let wave = of("SPELL_TSUNAMI");
+        for part in ["about 30% cold damage", "limit of 75% damage", "yours included", "26% chance to destroy each improvement", "Does not affect the caster's tile"] {
+            assert!(wave.contains(part), "{part}: {wave}");
+        }
+    }
+
+    /// Vitalize is refused outside its caster's borders (`req_vitalize`): its help says so. So does
+    /// that of the two other spells whose own requirement asks for them.
+    #[test]
+    fn vitalize_names_the_borders_it_needs() {
+        for spell in ["SPELL_PIRATE_COVE", "SPELL_REVEAL"] {
+            assert!(of(spell).contains("[NEWLINE][ICON_BULLET]Can only be cast in your borders"), "{}", of(spell));
+        }
+        assert!(of("SPELL_VITALIZE").contains(&txt(ffh_data::global(), "TXT_KEY_SPELL_IN_BORDERS_ONLY", &[])));
+    }
+
+    /// Bind is refused beside the caster the Familiar is bound to (`Game::familiar_bind_target`).
+    #[test]
+    fn bind_says_that_the_familiars_own_caster_must_be_away() {
+        let t = of("SPELL_BIND_FAMILIAR");
+        assert!(t.contains("[NEWLINE][ICON_BULLET]Cannot be used while the caster it is bound to is on its tile"), "{t}");
     }
 
     #[test]

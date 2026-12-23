@@ -33,7 +33,7 @@ all in play.
 - A True Wonder's technology is its team's: every member of the team of the city's owner has what it allows. A wonder building's effects are its owner's.
 
 - **Tier (`band`, 1 to 3):** sets the strength of the barbarian stronghold that houses the wonder at map generation (`Game::place_wonder_strongholds`, `crates/ffh-core/src/deck/mod.rs`).
-- **Direct National/World Wonder buildings (`wonder_building`):** any True Wonder that unlocks a National or World Wonder building (`max_player_instances == 1 || max_global_instances == 1` — e.g. *Wall of the Kings*, *Orrery of Ceridwen*, *Elemental Foundry*, *Dome of the Second Sky*, *Living Walls*, *Arcane Fortress*, *Junil's Hall of Mercy*, *Admiralty Prize Court*, *Spire of the Archmagi*, *Maponos's Cradle*, *Homunculus Vats*, *Gilded Legion Hall*) is **pre-built directly inside the barbarian stronghold** at mapgen, cannot be constructed elsewhere while placed, and is **always preserved on capture** (firing on-acquisition hooks such as *Dome of the Second Sky*'s site reveal and resetting *Gilded Legion Hall*'s chosen civ).
+- **Direct National/World Wonder buildings (`wonder_building`):** any True Wonder that unlocks a National or World Wonder building (`max_player_instances == 1 || max_global_instances == 1` — e.g. *Wall of the Kings*, *Orrery of Ceridwen*, *Elemental Foundry*, *Dome of the Second Sky*, *Living Walls*, *Arcane Fortress*, *Junil's Hall of Mercy*, *Admiralty Prize Court*, *Spire of the Archmagi*, *Maponos's Cradle*, *Homunculus Vats*, *Gilded Legion Hall*) is **pre-built directly inside the barbarian stronghold** at mapgen, cannot be constructed elsewhere while placed, and is **always preserved on capture** and spared by Earthquake and city fires (firing on-acquisition hooks such as *Dome of the Second Sky*'s site reveal and resetting *Gilded Legion Hall*'s chosen civ).
 - **Faith (`card_religion`):** claiming a wonder with a faith spreads that religion to three of the conqueror's cities without it, the most populous first.
 
 **Strongholds at map generation** (`Game::place_wonder_strongholds`, called from `set_initial_items`, skipped under `GAMEOPTION_NO_BARBARIANS`):
@@ -178,7 +178,7 @@ help):
 | units, promotions | `strike_spell` | Spellsword | in place of its first strike each round it casts this spell, with half its attack as its magic; one such promotion a unit |
 | units, promotions | `opening_cast` | Contingency | a defender: it casts its damage spell (else the bolt) before round 1; the promotion is then lost |
 | units, promotions | `death_recall` | Contingency | a killing hit takes it out of the battle (no roll, even in a city); it returns to its capital with 1 HP and the promotion is lost; only with a capital |
-| units | `battle_familiar` | Familiars | it binds to a caster (its `summoner`, `SPELL_BIND_FAMILIAR`); in a battle it takes the first spell or shot aimed at that caster, and the auto formation puts it in the caster's lane |
+| units | `battle_familiar` | Familiars | it binds to a caster (its `summoner`, `SPELL_BIND_FAMILIAR`); when both fight in the same squad, it takes the first spell or shot aimed at that caster, and the auto formation puts it in the caster's lane |
 | spells | `battle_illusions` `{count, hp}` | Illusory Host | illusory soldiers cast with the caster's first spell action (below) |
 | spells | `battle_charm` `"rows": "REAR"`, `"skip"` | Lullaby of Ceridwen | a charm or hex on the side's rearmost row in use; a hex that makes the fighters it lands on skip their next action; cast as the battle opens, as every charm and hex (docs/ENGAGEMENTS.md, "Battle spells") |
 | civilizations | `unit_promotion` | The Fey Court Awakens, Founding of the Dawn Knights | a promotion every land unit of the civilization gets when it is created (`unit_init`) |
@@ -188,7 +188,7 @@ help):
 | buildings | `train_units` `[{unit, cost, bonus, national}]` | Beast Market, Elemental Foundry | the city trains each unit (one without a cost of its own) at `cost`, where it has `bonus`; past `national` units of the class, each costs `NATIONAL_UNIT_OVER_LIMIT_COST_PERCENT` |
 | buildings | `free_bonus_choices` | Agares's Well | when it is built its owner chooses one of these resources (`Controller::choose_free_bonus`; kept in `City::free_bonus_choices` while the city has the building); the city has one of it |
 | buildings | `free_promotion_choices` | Spire of the Archmagi | a unit trained in the city takes one it can acquire, its owner's choice (`Controller::choose_free_promotion`) |
-| buildings | `rebirth_range`, `rebirth_promotion` | Font of Rebirth | the first time a land unit of the owner would die in a battle on land within the range, it is carried to the city at 10% of its HP and gains the promotion; a unit with it dies normally (`engagement/apply.rs`) |
+| buildings | `rebirth_range`, `rebirth_promotion` | Font of Rebirth | the first time a land unit of the owner would die in a battle on land within the range, it is carried to the city at 10% of its HP and gains the promotion; a unit with it dies normally; city guards and a battle's summons are not saved, a unit a map unit's kill created is (`engagement/apply.rs`) |
 | buildings | `free_unit_turns`, `free_unit_classes` | Maponos's Cradle | every N turns after it is built, a free unit of the first class that applies (a city founder only while a site on its landmass within 10 plots is free) |
 | civics | `unit_cost_modifier`, `unit_combat_cost_modifiers` | Magocracy | percent change to the cost of every unit, and of the units of each unit combat |
 | civics | `no_war_weariness` | Stoicism | war weariness causes no unhappiness |
@@ -409,7 +409,8 @@ sees a plot of, and the Khazad's tunnel ends (`Game::delves`, The Delve), from t
 (`plot_has_weather`, `unit_in_pillar_of_dawn`, `plot_fog_hides`): healing (`unit_heal_rate`), the
 moves a turn starts with (`unit_turn_moves_at`), a battle's set-up (`engage_arms_weather`: a
 fighter's `ranged_resist`, its `hold_shot_passes`: the Fog holds its shots in the first pass), invisibility (`unit_is_invisible`,
-`unit_is_invisible_in_plot`; not of units in their own cities), a unit's turn (`unit_do_turn`: the Pillar's heal).
+`unit_is_invisible_in_plot`; not of units in their own cities), a unit's turn (`unit_do_turn`: the Pillar's heal; no full heal under a Blizzard),
+a medic's heal after a battle (`engage_medic_heal`: none under a Blizzard).
 
 **Truces:** `Team::truce_until` (saved, the same on both teams): Judgment of Junil's. While
 `team_has_truce` holds there is no war between the two teams: `team_can_declare_war` refuses it
@@ -496,10 +497,10 @@ enemies of each other (`unit_is_enemy`, `unit_get_combat_owner`, `unit_is_enemy_
   civilization holding the most holy cities (`scorched_target`: ties by state-religion cities,
   total population, then lower id; `scorched_site`: best free site within 4 plots of its borders),
   founding a size-3 walled capital surrounded by `FEATURE_FLAMES` (+5 Armageddon counter) with
-  Sariel (its flying Fire-affinity hero), two Cinder Angels (replaces Champion, requires Iron
+  Sariel (its flying Fire-affinity hero; +5 more to the counter while he lives), two Cinder Angels (replaces Champion, requires Iron
   Working, no Iron; upgrades at level 4 to flying cleaving Ashen Seraphs replacing Berserker,
   national limit 4), two Longbowmen, a Settler, a Worker, and 200 gold. Its leader is Iconoclast
-  (`TRAIT_ICONOCLAST`: `agnostic`, `+100%` pillaging gold, `-50%` upgrade cost) and Charismatic;
+  (`TRAIT_ICONOCLAST`: `agnostic`, `+100%` gold from pillaging and from raiding cities, `-50%` upgrade cost) and Charismatic;
   every land unit bears Bhall's Brand (`PROMOTION_SCORCHED_WING`: Fire immune, `+15` Fire attack and defense,
   `+35%` vs. Demons). Its cities grow normally (no Fallow or Manes; the Infernals keep all
   evil-dead Manes). In the Armageddon ending it is on the demonic side only. **The Pyre:** any razed city spawns `max(1, pop / 3)` Cinder Angels in its
@@ -531,8 +532,10 @@ enemies of each other (`unit_is_enemy`, `unit_get_combat_owner`, `unit_is_enemy_
   before the split, `seceded` the faction's cities after it, and `remaining` the parent's
   `crusade_military_strength` after it (without the garrisons that went with the cities).
   **The candidates** are the parent's units that `crusade_unit_lendable` (land combat units, not
-  lent, temporary, aboard or carrying) and are not heroes, ordered by plot distance from the
-  unit to the faction's capital (ties: the lower unit id). **Each in turn** defects when all hold
+  lent, temporary, aboard or carrying), are not heroes and would stay (`unit_type_stays_with`,
+  2026-12-23: not one that needs a civic or state religion the faction lacks; nor does such a
+  garrison unit go with its city), ordered by plot distance from the unit to the faction's
+  capital (ties: the lower unit id). **Each in turn** defects when all hold
   at that moment: its strength `s` (`crusade_unit_force`) is above 0 and the strength defected
   so far plus `s` stays within the budget; the faction's strength plus `s` stays at most the
   parent's minus `s` (both measured anew after each defection); and it is not the only lendable
@@ -673,7 +676,7 @@ and removed: mana spheres are fixed). The faith is the one a Wonder spreads when
 | M09 Transmutation Charter (`merchant_transmutation_charter`) | II | once a game | `cards/world_spells.rs` |
 | B18 Anointed Champion (`bard_anointed_champion`) | II | once a game |  |
 | B06 Cultural Annexation (`bard_cultural_annexation`) | II | once a game | `cards/world_spells.rs` |
-| B13 Dragon's Oath (`bard_dragons_oath`) | III | once a game | Sylvarith in the capital, one in the world; Breath Fire is its own copy (no Dragon promotion, which gives Fear) |
+| B13 Dragon's Oath (`bard_dragons_oath`) | III | once a game | Sylvarith in the capital, one in the world; Breathe Fire is its own copy (no Dragon promotion, which gives Fear) |
 | B07 Legacy of Kings (`bard_legacy_of_kings`) | II | once a game |  |
 | B08 Masque of the Red Death (`bard_masque_of_the_red_death`) | III | once a game | `cards/world_spells.rs` |
 | B02 Sing the Stones (`bard_sing_the_stones`) | II | once a game | the City Ruins within 3 plots of the borders where a city may be founded |

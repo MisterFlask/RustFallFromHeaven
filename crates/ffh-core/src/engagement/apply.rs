@@ -116,7 +116,7 @@ impl Game {
 
         // Card: the Font of Rebirth (docs/CARDS.md): a victim a Font saves fights on as a
         // survivor at 10% of its HP, and is carried to the Font's city before the victims die.
-        let saved = crate::ffh::cards::economy::font_saves(self, &e.units, to, r);
+        let saved = crate::ffh::cards::economy::font_saves(self, &e.units, &|i| e.setup.fighters[i].spawner.map(|c| c as usize), to, r);
         let spared;
         let r = if saved.is_empty() {
             r
@@ -695,10 +695,10 @@ impl Game {
     /// The best battle heal for unit `u` (Q12): the best same-tile heal among its team's units on
     /// its plot, or the best adjacent heal among its team's units next to it (same area), as
     /// `healRate` takes them; `(heal, medic, adjacent)`.
-    fn engage_medic_heal(&self, u: UnitId) -> Option<(i32, UnitId, bool)> {
+    pub(crate) fn engage_medic_heal(&self, u: UnitId) -> Option<(i32, UnitId, bool)> {
         let plot = self.unit_plot_opt(u)?;
-        // Card: Automatons heal only at a Forge (more_cards.rs).
-        if !self.unit_heals_at(u, plot) {
+        // Card: Automatons heal only at a Forge (more_cards.rs); nobody under a Blizzard.
+        if !self.unit_heals_at(u, plot) || self.plot_has_weather(plot, crate::structs::AreaEffectKind::Blizzard) {
             return None;
         }
         let team = self.unit_get_team(u);

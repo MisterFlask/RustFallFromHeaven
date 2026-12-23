@@ -223,7 +223,7 @@ fn automated_explorers_reveal_the_map() {
 }
 
 /// FfH AI control (Sephi's block of `CvUnitAI::AI_update`): an enraged unit leaves its stack
-/// and acts on its own; a defensive-only one stays the human's.
+/// and acts on its own; one that cannot attack stays the human's.
 #[test]
 fn ai_controlled_units_leave_the_stack_and_act() {
     let mut s = session(44, true);
@@ -242,6 +242,11 @@ fn ai_controlled_units_leave_the_stack_and_act() {
         assert_ne!(group_of(&s.g, a), group_of(&s.g, b), "the AI-controlled unit left the stack");
         assert!(!s.g.group_is_ai_control(group_of(&s.g, a)), "the rest is the human's");
     }
+    // Nor is a unit of attack 0 ever AI-controlled.
+    let slave = unit(&mut s, "UNIT_SLAVE");
+    s.g.unit_set_has_promotion(slave, enraged, true);
+    assert!(s.g.units[slave].has_promotion[enraged] && !s.g.unit_can_attack(slave));
+    assert!(!s.g.unit_is_ai_control(slave), "a Slave stays the human's");
     // A defensive-only unit does not stay AI-controlled.
     let c = unit(&mut s, "UNIT_WARRIOR");
     s.g.units[c].only_defensive += 1;

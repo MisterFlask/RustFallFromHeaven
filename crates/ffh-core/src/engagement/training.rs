@@ -68,8 +68,10 @@ impl Game {
         }
     }
 
-    /// Only contextual percentages here. Class specialties already use damage_vs.
-    pub(super) fn specialty_bonus(&self, h: UnitId, t: UnitId, side: Side, ctx: &HitCtx) -> i32 {
+    /// Only contextual percentages here (`h` on `side`, `t` on `target_side`). Class specialties
+    /// already use damage_vs. Veteran Hunter and Bully are against enemies: not a maddened unit's
+    /// own side.
+    pub(super) fn specialty_bonus(&self, h: UnitId, t: UnitId, side: Side, target_side: Side, ctx: &HitCtx) -> i32 {
         use Specialty::*;
         let Some(p) = self.unit_career(h).secondary else { return 0 };
         let Some(Training::Specialty(skill)) = self.d.promotions[p].training else {
@@ -77,8 +79,8 @@ impl Game {
         };
         let terrain = || self.map.plots[ctx.to].terrain_type.map(|k| self.d.terrains[k].base.type_.as_str());
         match skill {
-            VeteranHunter if self.units[t].level > self.units[h].level => 30,
-            Bully if self.units[t].level < self.units[h].level => 20,
+            VeteranHunter if side != target_side && self.units[t].level > self.units[h].level => 30,
+            Bully if side != target_side && self.units[t].level < self.units[h].level => 20,
             HeroSlayer if self.unit_is_hero(t) => 45,
             Banishment
                 if self.units[t].battle_summon

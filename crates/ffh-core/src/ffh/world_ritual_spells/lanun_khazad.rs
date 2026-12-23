@@ -4,7 +4,7 @@
 //! | Spell | Cast | Effect |
 //! |---|---|---|
 //! | Raging Seas (Lanun, world spell) | at a water plot the caster's team has revealed | a storm over the plots within 2 plots of it for 15 turns |
-//! | Steer the Storm (Lanun, world action) | at a water plot within 2 plots of the storm's centre | the storm's centre moves there, once a turn |
+//! | Steer the Storm (Lanun, world action) | at a water plot the caster's team has revealed, within 2 plots of the storm's centre | the storm's centre moves there, once a turn |
 //! | The Delve (Khazad, world spell, from a selection) | by a land unit on a hill in its borders, at another within 10 plots | a tunnel joins the two hills for good |
 //! | Enter the Delve (any land unit) | on a tunnel's end, with all its moves | the unit moves to the other end and ends its turn |
 //!

@@ -2,12 +2,13 @@
 //! `ffh_core::ffh::world_ritual_spells::lanun_khazad`). A rules change, so the choices are ad hoc
 //! (CLAUDE.md, "AI changes"):
 //!
-//! - **Raging Seas:** with its cast pending and at war with a civilization (`world_spells::ready`), at the
-//!   water plot whose storm would cover the most enemy strength (units of teams at war with us on
-//!   plots we see that the storm strikes; ties: nearest an enemy coastal city); with no enemy unit
+//! - **Raging Seas:** with its cast pending and at war with a civilization
+//!   (`world_spells::ready_for_ritual`), at the
+//!   water plot whose storm would cover the most enemy strength (units of teams at war with us, the
+//!   barbarians aside, on plots we see that the storm strikes; ties: nearest an enemy coastal city); with no enemy unit
 //!   in reach, next to the enemy coastal city nearest a city of ours.
 //! - **Steer the Storm:** each turn, to the reachable centre covering the most enemy strength, when
-//!   it covers more than where the storm stands.
+//!   it covers more than where the storm stands (barbarians count here: the storm is paid for).
 //! - **The Delve:** with its cast pending, by a unit of ours already on a valid hill (a hill city's
 //!   garrison), to the valid hill nearest our city farthest from that unit; of the units that can,
 //!   the one whose tunnel is longest.
@@ -50,9 +51,11 @@ fn caster(g: &Game, p: PlayerId, spell: SpellType) -> Option<UnitId> {
 }
 
 /// Per plot: the strength of the units of teams at war with `p`'s that a storm would strike there,
-/// on the plots `p`'s team sees (`None`: no enemy in sight anywhere).
-fn enemy_strength(g: &Game, p: PlayerId) -> Option<Vec<i32>> {
+/// on the plots `p`'s team sees (`None`: no enemy in sight anywhere). The barbarians count only
+/// with `barbarians`.
+fn enemy_strength(g: &Game, p: PlayerId, barbarians: bool) -> Option<Vec<i32>> {
     let team = g.players[p].team;
+    let barb = g.barbarian_team();
     let mut out = vec![0; g.map.plots.len()];
     let mut any = false;
     for t in g.map.plot_ids() {
@@ -61,7 +64,7 @@ fn enemy_strength(g: &Game, p: PlayerId) -> Option<Vec<i32>> {
         }
         for &u in &g.map.plots[t].units {
             let other = g.unit_get_team(u);
-            if other != team && g.at_war(team, other) && !g.unit_is_invisible(u, team, false) {
+            if other != team && (barbarians || other != barb) && g.at_war(team, other) && !g.unit_is_invisible(u, team, false) {
                 out[t.idx()] += (g.unit_attack_rating(u) / 10).max(1);
                 any = true;
             }
@@ -94,7 +97,9 @@ fn enemy_coastal_cities(g: &Game, p: PlayerId) -> Vec<CityId> {
 
 fn raging_seas(g: &mut Game, p: PlayerId) {
     let Some(spell) = g.d.ty::<SpellType>("SPELL_RAGING_SEAS") else { return };
-    if !crate::world_spells::ready(g, p, spell) {
+    // Its moment, a war with a civilization: the ritual is started at peace too, and `ready` holds
+    // whenever a cast is pending. (Whether one is pending, `caster` asks the rules.)
+    if !crate::world_spells::ready_for_ritual(g, p, spell) {
         return;
     }
     let Some(u) = caster(g, p, spell) else { return };
@@ -105,7 +110,7 @@ fn raging_seas(g: &mut Game, p: PlayerId) {
     let enemy_cities = enemy_coastal_cities(g, p);
     let to_city = |q: PlotIdx| enemy_cities.iter().map(|&c| distance(g, q, g.city_plot(c))).min().unwrap_or(i32::MAX);
     let mut choice = None;
-    if let Some(strength) = enemy_strength(g, p) {
+    if let Some(strength) = enemy_strength(g, p, false) {
         // The most enemy strength, then nearest an enemy coastal city, then plot order.
         choice = targets.iter().copied().map(|q| (covered(g, &strength, q), q)).filter(|&(s, _)| s > 0).min_by_key(|&(s, q)| (std::cmp::Reverse(s), to_city(q), q)).map(|(_, q)| q);
     }
@@ -128,7 +133,7 @@ fn raging_seas(g: &mut Game, p: PlayerId) {
 fn steer(g: &mut Game, p: PlayerId) {
     let Some(i) = g.player_storm(p) else { return };
     let Some(spell) = g.d.ty::<SpellType>("SPELL_STEER_THE_STORM") else { return };
-    let Some(strength) = enemy_strength(g, p) else { return };
+    let Some(strength) = enemy_strength(g, p, true) else { return };
     let Some(u) = caster(g, p, spell) else { return };
     let here = covered(g, &strength, g.area_effects[i].plot);
     let best = g
@@ -239,9 +244,18 @@ mod tests {
         unit(&mut g, US, "UNIT_WARRIOR", 4, 4);
         g.player_found(THEM, 15, 3);
         g.player_grant_world_ritual_pending(US);
-        // At peace: no storm.
+        // At peace: no storm, not even over barbarians on the shore.
+        let (ours, barbarians) = (g.players[US].team, g.barbarian_team());
+        g.teams[ours].at_war[barbarians] = true;
+        g.teams[barbarians].at_war[ours] = true;
+        let barbarian = g.barbarian_player();
+        let raider = unit(&mut g, barbarian, "UNIT_WARRIOR", 6, 3);
+        unit(&mut g, US, "UNIT_SCOUT", 6, 4);
+        assert!(enemy_strength(&g, US, true).is_some(), "the fixture: a raider in sight of the shore");
+        assert!(enemy_strength(&g, US, false).is_none());
         play(&mut g);
         assert!(g.player_storm(US).is_none());
+        g.unit_kill(raider, false, None);
         let (t0, t1) = (g.players[US].team, g.players[THEM].team);
         g.team_meet(t0, t1, false);
         g.team_declare_war(t0, t1, false, None);

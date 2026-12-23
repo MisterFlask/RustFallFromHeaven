@@ -2,7 +2,7 @@
 // you are at peace with without a declaration; war follows the battle; in that first battle the
 // defenders get no defensive strikes and no fortification; principle 6: one battle). The Masker,
 // a national unit (2). Raise False Colours: the Masker's stack is under false colours for the
-// turn; its first battle declares the war and spends them. Rules: `false_colours`
+// turn; the battle that declares the war spends them. Rules: `false_colours`
 // (crates/ffh-core/src/ffh/cards/map_rules.rs, `group_attack_engage`).
 {
   "techs": [

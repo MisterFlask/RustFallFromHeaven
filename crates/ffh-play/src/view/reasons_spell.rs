@@ -57,7 +57,7 @@ pub fn spell_unmet_text(g: &Game, u: UnitId, _spell: SpellType, r: SpellUnmet) -
         SpellUnmet::CannotFight => format!("{name} cannot fight."),
         SpellUnmet::OnlyDefensive => format!("{name} can only defend."),
         SpellUnmet::HasAttacked => format!("{name} has attacked this turn."),
-        SpellUnmet::SeesHidden => format!("{name} sees hidden units already."),
+        SpellUnmet::Revealed => format!("{name} is no longer hidden by Nox Noctis."),
         SpellUnmet::HiddenNationality => format!("{name} has hidden nationality already."),
         SpellUnmet::HasCargo => format!("{name} carries units."),
         SpellUnmet::IsCargo => format!("{name} is carried by another unit."),
@@ -92,7 +92,7 @@ pub fn spell_unmet_text(g: &Game, u: UnitId, _spell: SpellType, r: SpellUnmet) -
         SpellUnmet::NotInSettlement => "Cast in a settlement.".to_string(),
         SpellUnmet::CannotPackUp => "Not for a capital, a holy city or an outpost.".to_string(),
         SpellUnmet::OnWater => "Not cast on water.".to_string(),
-        SpellUnmet::PlotOwned => "Cast outside every civilization's borders.".to_string(),
+        SpellUnmet::PlotOwned => "Cast outside all borders, barbarian borders included.".to_string(),
         SpellUnmet::PlotOwnedByOther => "Not cast in another civilization's borders.".to_string(),
         SpellUnmet::NotInOwnBorders => "Cast in your borders.".to_string(),
         SpellUnmet::FeatureHere(f) => format!("Not cast on {}.", display(d, f)),
@@ -181,12 +181,12 @@ fn sought_text(g: &Game, s: Sought) -> String {
         Sought::Equipment => "Requires equipment of another team on the plot.".to_string(),
         Sought::Holder(Some(p)) => format!("Requires a unit of yours with {} on the plot.", display(d, p)),
         Sought::Holder(None) => "Requires a unit of yours with the equipment on the plot.".to_string(),
-        Sought::TauntTarget(n) => format!("Requires a unit at war with you {} that can attack, of the same domain.", within(n)),
+        Sought::TauntTarget(n) => format!("Requires a living unit at war with you {}, of the same domain, that can attack this plot (a raid attacks no city).", within(n)),
         Sought::SphereToTeach => "Requires a sphere of the first rank to teach.".to_string(),
         Sought::Learner => "Requires a living unit of yours on the plot, not an animal or a bird, that lacks one of your spheres.".to_string(),
-        Sought::RepairTarget(c1, c2, p) => format!("Requires a damaged {} or {} unit, or a unit with {}, on the plot.", display(d, c1), display(d, c2), display(d, p)),
+        Sought::RepairTarget(c1, c2, p) => format!("Requires a damaged unit on the plot: {}, {}, or a unit with {}.", display(d, c1), display(d, c2), display(d, p)),
         Sought::ReligionCities(n, r, c) => format!("Requires {n} cities with {} that are not capitals or strongholds, outside the {}.", display(d, r), display(d, c)),
-        Sought::FamiliarCaster => "Requires a caster of yours with magic on the plot that no familiar is bound to.".to_string(),
+        Sought::FamiliarCaster => "Requires a caster of yours with magic on the plot that no Familiar is bound to, and this Familiar's own caster not on the plot.".to_string(),
         Sought::LegionCity => "Use in your city with Gilded Legion Hall before choosing a civilization.".to_string(),
         Sought::LegionCivilization => "Requires a living civilization you have met, not barbarian, other than yours.".to_string(),
         Sought::BuyOutTarget => "Requires an enemy land unit next to the caster that you see, at a price you can pay.".to_string(),
@@ -195,12 +195,12 @@ fn sought_text(g: &Game, s: Sought) -> String {
         Sought::UnpackSite(n) => format!("Requires a city site within {n} plots of where the city packed up."),
         Sought::PatrianSites => "Requires two free city sites for the Patrians.".to_string(),
         Sought::BorderSites(n) => format!("Requires two free city sites within {n} plots of your borders."),
-        Sought::FeySites(n) => format!("Requires an unclaimed forest region of {n} plots or more with two free city sites."),
-        Sought::UnclaimedSites => "Requires two free city sites on unclaimed land.".to_string(),
+        Sought::FeySites(n) => format!("Requires two free city sites in the largest unowned forest region, of {n} forest plots or more."),
+        Sought::UnclaimedSites => "Requires two free city sites on the largest unowned region.".to_string(),
         Sought::GateCity(b) => format!("Requires a land unit in a city of yours with {}.", display(d, b)),
         Sought::NecropolisSites(n) => format!("Requires a capital and {n} City Ruins where a city can stand."),
         Sought::HillSites(n, r) => format!("Requires two free hill sites with {n} unowned hills or peaks within {r} plots."),
-        Sought::CoastalSites => "Requires two free coastal city sites on unowned land.".to_string(),
+        Sought::CoastalSites => "Requires an unowned land region with two free coastal city sites.".to_string(),
         Sought::FaithfulHero => "Requires a state religion, a hero of it that is not alive or recovering, and a city.".to_string(),
         Sought::GrandOrderCity => "Requires a city of yours with a build that production can advance.".to_string(),
         Sought::RuinsToRefound => "Requires City Ruins that you can refound.".to_string(),
@@ -389,7 +389,7 @@ mod tests {
             SpellUnmet::CannotFight,
             SpellUnmet::OnlyDefensive,
             SpellUnmet::HasAttacked,
-            SpellUnmet::SeesHidden,
+            SpellUnmet::Revealed,
             SpellUnmet::HiddenNationality,
             SpellUnmet::HasCargo,
             SpellUnmet::IsCargo,
@@ -485,7 +485,7 @@ mod tests {
             | SpellUnmet::CannotFight
             | SpellUnmet::OnlyDefensive
             | SpellUnmet::HasAttacked
-            | SpellUnmet::SeesHidden
+            | SpellUnmet::Revealed
             | SpellUnmet::HiddenNationality
             | SpellUnmet::HasCargo
             | SpellUnmet::IsCargo
@@ -631,6 +631,30 @@ mod tests {
             let help = crate::names::text(g.d, key);
             assert!(help.contains("full war") && help.contains("not a [KW=KEYWORD_RAID_WAR]raid war"), "{key}: {help}");
         }
+    }
+
+    /// The reasons name every condition their rule tests, so that none is met while it shows.
+    #[test]
+    fn the_reasons_name_the_whole_condition() {
+        let g = game();
+        let d = g.d;
+        let taunt = sought_text(&g, Sought::TauntTarget(1));
+        assert!(taunt.contains("living unit at war with you within 1 plot") && taunt.contains("a raid attacks no city"), "{taunt}");
+        // The golem must be damaged too.
+        let (siege, naval) = (d.t::<UnitCombatType>("UNITCOMBAT_SIEGE"), d.t::<UnitCombatType>("UNITCOMBAT_NAVAL"));
+        let repair = sought_text(&g, Sought::RepairTarget(siege, naval, d.t::<PromotionType>("PROMOTION_GOLEM")));
+        assert_eq!(repair, "Requires a damaged unit on the plot: Siege Weapons, Naval Units, or a unit with Golem.");
+        // Only the largest region is tried.
+        for s in [Sought::FeySites(12), Sought::UnclaimedSites] {
+            let t = sought_text(&g, s);
+            assert!(t.contains("the largest unowned"), "{t}");
+        }
+        // Reveal ends the caster's own invisibility; it shows no hidden unit.
+        let u = g.players.iter().flat_map(|p| p.units.iter().copied()).next().expect("a unit");
+        let reveal = spell_unmet_text(&g, u, d.t::<SpellType>("SPELL_REVEAL"), SpellUnmet::Revealed);
+        assert!(reveal.ends_with(" is no longer hidden by Nox Noctis."), "{reveal}");
+        let bind = sought_text(&g, Sought::FamiliarCaster);
+        assert!(bind.contains("this Familiar's own caster not on the plot"), "{bind}");
     }
 
     #[test]

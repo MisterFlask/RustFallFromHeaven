@@ -103,7 +103,7 @@ pub fn castable_spells(g: &Game, u: UnitId) -> Vec<SpellType> {
         })
         .filter(|&(sp, _)| !crate::ext::own_spell(d, sp))
         .map(|(s, _)| s)
-        .filter(|&s| g.unit_can_cast(u, s, false) && !leaves_lying(g, u, s))
+        .filter(|&s| g.unit_can_cast(u, s, false) && !leaves_lying(g, u, s) && !gives_itself_away(g, u, s))
         .collect()
 }
 
@@ -112,6 +112,12 @@ pub fn castable_spells(g: &Game, u: UnitId) -> Vec<SpellType> {
 /// still pick up any other item.
 fn leaves_lying(g: &Game, u: UnitId, spell: SpellType) -> bool {
     g.player_is_barbarian(g.units[u].owner) && g.d.spells[spell].unit_in_stack_prereq.is_some_and(|t| g.d.ty::<UnitType>("EQUIPMENT_GODSLAYER") == Some(t))
+}
+
+/// Is `spell` a Create Den by an animal of anyone but the barbarians? It makes the caster a barbarian
+/// beside a new lair: how the barbarians' animals spread, and only a loss to another owner.
+fn gives_itself_away(g: &Game, u: UnitId, spell: SpellType) -> bool {
+    matches!(g.d.spells[spell].base.type_.as_str(), "SPELL_CREATE_DEN_BEAR" | "SPELL_CREATE_DEN_LION") && !g.player_is_barbarian(g.units[u].owner)
 }
 
 /// Cast (`value`: the cast's value, for `FFH_AI_TRACE_CAST`), then let the summons it made attack
@@ -966,6 +972,30 @@ mod tests {
         let looter = g.player_init_unit(b, d.t::<UnitType>("UNIT_WARRIOR"), 14, 5, Some(UnitAIType::UNITAI_ATTACK), None);
         g.player_init_unit(b, d.t::<UnitType>("EQUIPMENT_ORTHUSS_AXE"), 14, 5, None, None);
         assert!(castable_spells(&g, looter).contains(&d.t::<SpellType>("SPELL_TAKE_ORTHUSS_AXE_UNIT")));
+    }
+
+    /// A civilization's Bear or Lion Pride does not turn itself into a barbarian with a den; the
+    /// barbarians' own still does.
+    #[test]
+    fn only_a_barbarian_animal_makes_a_den() {
+        let mut g = one_landmass_game_of(23, 2);
+        g.setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = false;
+        g.setup.options[GameOptionType::GAMEOPTION_NO_LAIRS] = false;
+        let d = g.d;
+        let (us, wild) = (PlayerId(0), g.barbarian_player());
+        for (unit, spell, terrain, y) in [
+            ("UNIT_BEAR", "SPELL_CREATE_DEN_BEAR", "TERRAIN_TUNDRA", 4),
+            ("UNIT_LION_PRIDE", "SPELL_CREATE_DEN_LION", "TERRAIN_PLAINS", 7),
+        ] {
+            let spell = d.t::<SpellType>(spell);
+            for (owner, x) in [(us, 5), (wild, 14)] {
+                g.plot_set_terrain_type(g.map.plot_xy(x, y).unwrap(), d.t::<TerrainType>(terrain), false);
+                let u = g.player_init_unit(owner, d.t::<UnitType>(unit), x, y, Some(UnitAIType::UNITAI_ANIMAL), None);
+                assert!(g.unit_can_cast(u, spell, false), "the rules allow it: {unit}");
+                assert_eq!(castable_spells(&g, u).contains(&spell), owner == wild, "{unit}");
+                assert_eq!(choose_spell(&g, u) == Some(spell), owner == wild, "{unit}");
+            }
+        }
     }
 
     /// The decision log says of such a spell why it was not cast; its value is a mark, no amount.

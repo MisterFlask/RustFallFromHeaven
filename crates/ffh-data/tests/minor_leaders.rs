@@ -82,11 +82,16 @@ fn changed_alignments_keep_their_explicit_civilization_commitments() {
     let d = global();
     let veil = d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL");
     let mercurians = d.t::<CivilizationType>("CIVILIZATION_MERCURIANS");
+    let order = d.t::<ReligionType>("RELIGION_THE_ORDER");
+    let infernals = d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
     let agnostic = d.t::<TraitType>("TRAIT_AGNOSTIC");
     for info in d.leader_heads.iter().filter(|l| l.preferred_breakaway) {
         let civ = info.minor_leader_of.unwrap();
         if civ == mercurians {
             assert_eq!(info.religion_weight_modifier[veil], -100, "{} remains anti-demon", info.base.type_);
+        }
+        if civ == infernals {
+            assert_eq!(info.religion_weight_modifier[order], -100, "{}: Infernal cities purge The Order", info.base.type_);
         }
         if info.has_trait[agnostic] || d.civilizations[civ].civ_trait == Some(agnostic) {
             assert!(info.religion_weight_modifier.iter().all(|&w| w == -100), "{} remains agnostic", info.base.type_);
@@ -112,6 +117,25 @@ fn every_minor_leader_favours_the_civic_of_a_major_leader() {
             "{}: run tools/sync-minor-leaders.py",
             d.type_name(lt)
         );
+    }
+}
+
+/// Without these keys a leader refuses every war it is asked to join (a missing threshold is below
+/// Furious), joins one for whoever it is Furious with, and makes a human an offer every turn (a
+/// missing contact cadence is 1 turn): the seven card leaders of the audit's F1664 and F1665.
+#[test]
+fn every_leader_has_its_war_thresholds_and_a_contact_cadence() {
+    let d = global();
+    let barbarian = d.t::<LeaderHeadType>("LEADER_BARBARIAN");
+    for (l, info) in d.leader_heads.iter_enumerated().filter(|&(l, _)| l != barbarian) {
+        let name = d.type_name(l);
+        assert!(info.declare_war_refuse_attitude_threshold.is_some(), "{name}: declare_war_refuse_attitude_threshold");
+        assert!(info.declare_war_them_refuse_attitude_threshold.is_some(), "{name}: declare_war_them_refuse_attitude_threshold");
+        assert!(info.strategic_bonus_refuse_attitude_threshold.is_some(), "{name}: strategic_bonus_refuse_attitude_threshold");
+        for contact in ["CONTACT_PEACE_TREATY", "CONTACT_TRADE_BONUS", "CONTACT_PERMANENT_ALLIANCE"] {
+            let c = d.t::<ContactType>(contact);
+            assert!(info.contact_delay[c] + info.contact_rand[c] > 1, "{name}: {contact} every turn");
+        }
     }
 }
 

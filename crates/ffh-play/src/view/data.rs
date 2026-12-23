@@ -100,6 +100,11 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             j.set("defense", m.defense_modifier);
             j.set("upgrade", Json::opt_idx(m.improvement_upgrade));
             j.set("upgrade_time", m.upgrade_time);
+            j.set("water", m.water);
+            // The only civilization whose land grows into it (the Enclave).
+            if let Some(c) = m.prereq_civilization {
+                j.set("civ", Json::idx(c));
+            }
             j.set("permanent", m.permanent);
             j.set("unique", m.unique);
             let bonuses: Vec<Json> = m
@@ -124,16 +129,16 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
                 j.set("tech_yields", Json::Arr(tech_yields));
             }
             // (This game's cards' improvements too: what their rules do, docs/CARDS.md.)
-            let card = m.land_bridge || m.canal || m.enemy_city_adjacent || m.requires_route || m.city_heal_tech.is_some();
+            let card = m.land_bridge || m.canal || m.enemy_city_adjacent || m.requires_route || m.city_heal_tech.is_some() || m.claim_range > 0 || m.min_city_distance > 0;
             // What a lair spawns (a Band: docs/BARBARIANS.md); what clearing a den pays
             // (docs/MAPGEN.md, "Start dens").
             // A mana node (the Wellspring's; docs/PORTING.md, "Mana needs no node"): its mana counts
             // without the sphere's technology.
             let node = crate::view::improvement_help::connects_mana(d, ImprovementType::from_usize(i));
             // What no other field tells of the Fort's and the Pirate Cove's lines, a Tower, Penguins,
-            // the Cairn and the Trench.
+            // the Cairn, the Trench and the Enclave.
             let untold = m.range_defense_modifier != 0 || m.heal_rate_change != 0 || m.visibility_change != 0 || m.happiness != 0 || m.acts_as_city;
-            let untold = untold || m.engagement_defense != 0 || m.engagement_attacker_first_round_percent != 0;
+            let untold = untold || m.engagement_defense != 0 || m.engagement_attacker_first_round_percent != 0 || m.prereq_civilization.is_some();
             if m.unique || card || node || untold || m.clear_gold > 0 || m.spawn_unit_type.is_some() {
                 j.set("effects", crate::view::improvement_help::effects(d, ImprovementType::from_usize(i)));
             }
@@ -637,10 +642,10 @@ mod tests {
     fn improvements_send_the_effects_nothing_else_tells() {
         let d = ffh_data::global();
         let rows = super::data(d).get("tables").unwrap().get("ImprovementType").unwrap().as_arr().unwrap();
-        let told: [(&str, &[&str]); 10] = [
-            ("IMPROVEMENT_FORT", &["+5% defense to its owner's units and cities within"]),
-            ("IMPROVEMENT_CASTLE", &["+10% heal rate", "+10% defense to its owner's units and cities within 2 tiles"]),
-            ("IMPROVEMENT_CITADEL", &["+20% heal rate", "+15% defense to its owner's units and cities within 3 tiles", "+1 to unit visibility range"]),
+        let told: [(&str, &[&str]); 12] = [
+            ("IMPROVEMENT_FORT", &["+5% defense to its owner's cities and ships within"]),
+            ("IMPROVEMENT_CASTLE", &["+10% heal rate", "+10% defense to its owner's cities and ships within 2 tiles"]),
+            ("IMPROVEMENT_CITADEL", &["+20% heal rate", "+15% defense to its owner's cities and ships within 3 tiles", "+1 to unit visibility range"]),
             ("IMPROVEMENT_TOWER", &["+2 to unit visibility range"]),
             ("IMPROVEMENT_PENGUINS", &["+1[ICON_HAPPY] in nearby cities"]),
             ("IMPROVEMENT_PIRATE_COVE", &["Acts as a city for combat purposes"]),
@@ -648,6 +653,8 @@ mod tests {
             ("IMPROVEMENT_PIRATE_PORT", &["Acts as a city for combat purposes", "+20% heal rate"]),
             ("IMPROVEMENT_CAIRN", &["In battles on this plot: +75% defense for the defender's units", "+2 to unit visibility range"]),
             ("IMPROVEMENT_TRENCH", &["In battles on this plot: the attacker's hits", "deal 80%"]),
+            ("IMPROVEMENT_TRADING_POST", &["Built only outside all borders", "its builder's territory", "or more from every city"]),
+            ("IMPROVEMENT_ENCLAVE", &["Requires Kuriotates civilization"]),
         ];
         for (name, parts) in told {
             let effects = rows[d.t::<ImprovementType>(name).idx()].get("effects").and_then(|e| e.as_str()).unwrap_or("");

@@ -176,8 +176,7 @@ pub(crate) fn is_team_leader(g: &Game, p: PlayerId) -> bool {
 
 /// May `p` and `other` make a deal: both can contact the other (`CvPlayer::canContact`: met, not
 /// a war under a civic without diplomacy with enemies -- the Bannor's Crusade -- nor one too young to
-/// end). C++ `AI_doDiplo` asks only the proposer's side, so a Crusader's enemy could still offer it
-/// peace; the civic means no diplomacy with enemies either way, so both sides are asked. It also
+/// end). C++ `AI_doDiplo` asks only the proposer's side; both are asked here. It also
 /// refuses a player FfH has just created (its temporary-player timer), a vassal's own peace and a
 /// permanent war or peace, which the AI-to-AI deals ignored too.
 pub(crate) fn can_talk(g: &Game, p: PlayerId, other: PlayerId) -> bool {
@@ -2119,9 +2118,7 @@ mod tests {
         }
         let talked = can_talk(&g, us, them);
         g.players[them].no_diplomacy_with_enemies = 1;
-        assert!(!can_talk(&g, us, them) && !can_talk(&g, them, us), "no diplomacy with enemies either way");
-        // C++ asks only the proposer: we could still have offered the Crusader peace.
-        assert!(talked && g.player_can_contact(us, them), "the one-sided check lets us through");
+        assert!(talked && !can_talk(&g, us, them) && !can_talk(&g, them, us), "no diplomacy with enemies either way");
     }
 
     fn gold(n: i32) -> Vec<TradeData> {

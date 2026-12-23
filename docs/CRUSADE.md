@@ -88,7 +88,8 @@ handover, turn). Lendable: combat land units, not temporary (no summons), not a 
 carrying anything. A civ's first transfer declares war on the target through the normal path; a civ that
 could not legally declare that war cannot lend (`LendError::CannotDeclareWar`). Lending is allowed
 until dissolution, by called civs and **volunteers** alike (open question 5: yes). Units cannot be
-recalled, and a lender whose units serve against the target cannot trade a peace treaty with it
+recalled; one that needs a civic or a state religion (`abandon`) leaves only when its **lender** drops it,
+whatever the Host's (2026-12-23); and a lender whose units serve against the target cannot trade a peace treaty with it
 (open question 6, **separate peace: no**). Upkeep: none (Host units cost no one anything). The
 lender's armies are settled at once (the army sync, docs/ARMIES.md: a loan is agreed in the
 borrower's turn): an army that gave every unit is gone and its muster ended.

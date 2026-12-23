@@ -245,3 +245,54 @@ fn a_celebration_is_announced_once_by_its_name() {
     g.city_set_we_love_the_king_day(c, false);
     assert_eq!(said(&g).len(), 1, "its end is not a celebration");
 }
+
+/// A city's plot never holds an improvement: hell leaves the grain under it, and a pillar an older
+/// save has there goes when the land cools (F1715).
+#[test]
+fn hell_puts_no_improvement_under_a_city() {
+    let mut g = world();
+    let d = g.d;
+    let (pillar, corn) = (d.t::<ImprovementType>("IMPROVEMENT_SNAKE_PILLAR"), d.t::<BonusType>("BONUS_CORN"));
+    let c = city(&mut g, P0, 10, 3);
+    let (under, open) = (g.city_plot(c), g.map.plot_xy(30, 9).expect("a plot"));
+    for q in [under, open] {
+        g.plot_set_bonus_type(q, Some(corn));
+        g.plot_change_plot_counter(q, 50);
+    }
+    g.cf_do_hell_terrain();
+    assert_eq!((g.map.plots[open].improvement_type, g.map.plots[open].bonus_type), (Some(pillar), None));
+    assert_eq!((g.map.plots[under].improvement_type, g.map.plots[under].bonus_type), (None, Some(corn)));
+
+    g.plot_set_bonus_type(under, None);
+    g.plot_set_improvement_type(under, Some(pillar));
+    g.plot_change_plot_counter(under, -100);
+    g.cf_do_hell_terrain();
+    assert_eq!(g.map.plots[under].improvement_type, None, "no farm under the city");
+    assert!(g.map.plots[under].bonus_type.is_some(), "its grain is back");
+}
+
+/// An improvement that lets units see farther moves the sight of a unit already on it: what the
+/// unit takes off when it goes is what it put on (F1687).
+#[test]
+fn an_improvement_built_under_a_unit_moves_its_sight() {
+    let mut g = world();
+    let d = g.d;
+    let team = g.players[P0].team;
+    let sight = |g: &Game| g.map.plot_ids().map(|q| g.map.plots[q].visibility_count[team]).collect::<Vec<i32>>();
+    let plot = g.map.plot_xy(30, 9).expect("a plot");
+    for name in ["IMPROVEMENT_CAIRN", "IMPROVEMENT_TOWER"] {
+        let improvement = d.t::<ImprovementType>(name);
+        let alone = sight(&g);
+        let u = g.player_init_unit(P0, d.t::<UnitType>("UNIT_WARRIOR"), 30, 9, None, None);
+        let near = sight(&g);
+        g.plot_set_improvement_type(plot, Some(improvement));
+        let far = sight(&g);
+        assert!(far.iter().sum::<i32>() > near.iter().sum::<i32>(), "{name}: it sees farther at once");
+        g.plot_set_improvement_type(plot, None);
+        assert_eq!(sight(&g), near, "{name}: and no farther without it");
+        g.plot_set_improvement_type(plot, Some(improvement));
+        g.unit_kill(u, false, None);
+        assert_eq!(sight(&g), alone, "{name}: nothing is left of its sight, nor missing");
+        g.plot_set_improvement_type(plot, None);
+    }
+}

@@ -95,6 +95,9 @@ impl Game {
         if leader_unit.is_none() && d.promotions[promotion].magic.spell.is_none() && self.unit_awaits_homunculus_spell(u) {
             return Some(PromoteRefusal::Acquire(promotion, AcquireRefusal::NotPickable));
         }
+        if leader_unit.is_none() && self.wonder_promotion_closed(u, promotion) {
+            return Some(PromoteRefusal::Acquire(promotion, AcquireRefusal::NotPickable));
+        }
 
         if let Some(r) = self.unit_acquire_promotion_refusal(u, promotion) {
             return Some(PromoteRefusal::Acquire(promotion, r));
@@ -120,8 +123,17 @@ impl Game {
         None
     }
 
+    /// A Wonder's promotion needs both training choices (docs/CARDS.md, section 1), so whether it is
+    /// closed to `u` for good: a caster that makes none (the Homunculus, the Host Illusionist, the
+    /// Lich). A Homunculus's own spells are card promotions too and stay open. A unit with a career
+    /// is asked by `unit_promotion_options`; a ship picks its Wonder's promotion as any other.
+    fn wonder_promotion_closed(&self, u: UnitId, promotion: PromotionType) -> bool {
+        let d = self.d;
+        d.card_promotions.contains(&promotion) && d.promotions[promotion].magic.spell.is_none() && self.unit_is_training_caster(u) && !self.unit_uses_training(u)
+    }
+
     /// Whether `u` is a Homunculus that has not chosen its battle spell yet.
-    fn unit_awaits_homunculus_spell(&self, u: UnitId) -> bool {
+    pub(super) fn unit_awaits_homunculus_spell(&self, u: UnitId) -> bool {
         let d = self.d;
         let held = &self.units[u].has_promotion;
         held[d.t::<PromotionType>("PROMOTION_HOMUNCULUS")] && !d.magic_promotions.iter().any(|&p| held[p] && d.promotions[p].magic.spell.is_some())
@@ -1810,12 +1822,21 @@ impl Game {
         // Callers use this to award XP, including to veterans whose two slots are full.
         if self.unit_uses_training(u) { return true; }
         for promotion in self.d.promotions.keys() {
-            if self.unit_can_acquire_promotion(u, promotion) {
+            if self.unit_can_acquire_promotion(u, promotion) && !self.wonder_promotion_closed(u, promotion) {
                 return true;
             }
         }
 
         false
+    }
+
+    /// A promotion unit `u` holds makes it immune to `promotion`, which it then never gains.
+    pub fn unit_is_immune_to_promotion(&self, u: UnitId, promotion: PromotionType) -> bool {
+        let d = self.d;
+        d.promotions.keys().any(|other| {
+            let info = &d.promotions[other];
+            self.units[u].has_promotion[other] && [info.promotion_immune1, info.promotion_immune2, info.promotion_immune3].contains(&Some(promotion))
+        })
     }
 
     /// C++ `CvUnit::setHasPromotion` (CvUnit.cpp:13410-13620).
@@ -1825,21 +1846,8 @@ impl Game {
         let d = self.d;
 
         // FfH: Added by Kael 07/28/2008 (a promotion the unit is immune to is never gained)
-        if value {
-            for other in d.promotions.keys() {
-                if self.units[u].has_promotion[other] {
-                    let other_info = &d.promotions[other];
-                    if other_info.promotion_immune1 == Some(promotion) {
-                        return;
-                    }
-                    if other_info.promotion_immune2 == Some(promotion) {
-                        return;
-                    }
-                    if other_info.promotion_immune3 == Some(promotion) {
-                        return;
-                    }
-                }
-            }
+        if value && self.unit_is_immune_to_promotion(u, promotion) {
+            return;
         }
         // FfH: End Add
 

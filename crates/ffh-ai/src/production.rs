@@ -2025,8 +2025,10 @@ fn strongest_unit(g: &Game, c: CityId, role: Role) -> Option<UnitType> {
     d.units
         .keys()
         .filter(|&u| d.units[u].domain_type == Some(DomainType::DOMAIN_LAND) && role_ok(d, &d.units[u], role) && g.city_offers_unit(c, u) && g.city_can_train(c, u, false, false, false, false))
-        // Not a national unit past its limit (its price is several times the cost below).
+        // Not a national unit past its limit, nor an elemental past the Elemental Foundry's (its
+        // price is several times the cost below).
         .filter(|&u| !d.units[u].unit_class_type.is_some_and(|k| g.player_is_over_unit_class_limit(g.cities[c].owner, k)))
+        .filter(|&u| !g.player_is_over_train_unit_limit(g.cities[c].owner, u))
         .filter(|&u| !harms_its_city(g, c, u) || may_harm(g, c, role))
         .max_by_key(|&u| (type_attack_power(d, u), d.units[u].production_cost, std::cmp::Reverse(u)))
 }
@@ -3281,6 +3283,20 @@ mod tests {
         let weak = d.t::<UnitType>("UNIT_APPRENTICE");
         assert_eq!(defender_max_turns(d, &[(weak, 20), (arquebus, 121)]), 242);
         assert_eq!(defender_max_turns(d, &[(weak, 20)]), i64::MAX);
+    }
+
+    /// The strongest attacker is the Elemental Foundry's Earth Elemental once: with one alive the
+    /// next costs five times as much, and another unit is chosen.
+    #[test]
+    fn a_second_elemental_is_no_last_resort() {
+        let (mut g, c) = training_city(&["TECH_CARD_ELEMENTAL_FOUNDRY"], &["BUILDING_ELEMENTAL_FOUNDRY"]);
+        let earth = g.d.t::<UnitType>("UNIT_EARTH_ELEMENTAL");
+        g.city_change_free_bonus(c, g.d.t::<BonusType>("BONUS_MANA_EARTH"), 1);
+        assert_eq!(strongest_unit(&g, c, Role::Attack), Some(earth));
+        g.player_init_unit(PlayerId(0), earth, 4, 5, None, None);
+        assert!(g.city_can_train(c, earth, false, false, false, false), "at the higher price");
+        let next = strongest_unit(&g, c, Role::Attack);
+        assert!(next.is_some() && next != Some(earth), "{:?}", next.map(|u| g.d.type_name(u)));
     }
 
     /// A more productive inland city, which can never build the Great Lighthouse, does not keep it

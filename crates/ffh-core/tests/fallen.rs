@@ -1,6 +1,8 @@
 //! Heroes return after they die, Wounded; Resurrection brings back another dead unit (this game's
 //! rules, not FFH2's: `unit/fallen.rs`, docs/PORTING.md, "Changes from FFH2").
 
+mod military;
+
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::setup::GameSetup;
@@ -341,4 +343,159 @@ fn an_immortal_unit_whose_time_runs_out_is_not_reborn() {
         }
         assert!(!g.units.contains(u), "promoted {promoted}");
     }
+}
+
+/// A sacrifice and a disbanding are final, also for an immortal unit: it came back in the capital, to
+/// be sacrificed on the Demons' Altar again.
+#[test]
+fn an_immortal_unit_sacrificed_or_disbanded_is_not_reborn() {
+    let (mut g, p, c) = game();
+    let altar = g.d.t::<SpellType>("SPELL_SACRIFICE_ALTAR");
+    for sacrificed in [true, false] {
+        let u = add(&mut g, p, c, "UNIT_IMMORTAL");
+        assert!(g.unit_is_immortal(u) && g.player_get_capital_city(p) == Some(c));
+        if sacrificed {
+            g.unit_cast(u, altar);
+        } else {
+            g.unit_scrap(u);
+        }
+        assert!(g.units[u].death_delay);
+        g.unit_do_delayed_death(u);
+        assert!(!g.units.contains(u), "sacrificed: {sacrificed}");
+    }
+    // Recruit uses up a Great Commander for good too.
+    let u = add(&mut g, p, c, "UNIT_COMMANDER");
+    g.unit_set_has_promotion(u, g.d.t::<PromotionType>("PROMOTION_IMMORTAL"), true);
+    assert!(g.unit_is_immortal(u));
+    g.unit_cast(u, g.d.t::<SpellType>("SPELL_RECRUIT"));
+    assert!(g.units[u].death_delay);
+    g.unit_do_delayed_death(u);
+    assert!(!g.units.contains(u), "a Great Commander after Recruit");
+}
+
+/// The next turn on which player `p`'s first recovering hero is due.
+fn heroes_return(g: &mut Game, p: PlayerId) {
+    let back = g.players[p].recovering[0].returns;
+    g.set_game_turn(back);
+    g.player_do_fallen(p);
+}
+
+/// Recruit takes Donal's Recruiter, which only a demon or undead he defeats gives back: neither his
+/// return from death nor a change of owner does.
+#[test]
+fn a_hero_made_again_does_not_get_back_what_it_used_up() {
+    let (mut g, p, c) = game();
+    let recruiter = g.d.t::<PromotionType>("PROMOTION_RECRUITER");
+    for held in [false, true] {
+        let old = add(&mut g, p, c, "UNIT_DONAL");
+        let t = g.units[old].unit_type;
+        assert!(g.units[old].has_promotion[recruiter]);
+        g.unit_set_has_promotion(old, recruiter, held);
+        let donal = add(&mut g, p, c, "UNIT_DONAL");
+        g.unit_convert(donal, old);
+        g.unit_do_delayed_death(old);
+        assert_eq!(g.units[donal].has_promotion[recruiter], held, "another owner's");
+        kill_by_harm(&mut g, donal);
+        heroes_return(&mut g, p);
+        let back = heroes_of(&g, p, t)[0];
+        assert_eq!(g.units[back].has_promotion[recruiter], held, "back from death");
+        g.unit_kill(back, false, None);
+    }
+}
+
+/// A hero's Wounds stay when it is made again (an upgrade, a loan, another owner).
+#[test]
+fn a_converted_hero_keeps_its_wounds() {
+    let (mut g, p, c) = game();
+    let old = add(&mut g, p, c, "UNIT_DONAL");
+    g.unit_set_wounds(old, 3);
+    let pct = g.units[old].stat_pct;
+    let new = add(&mut g, p, c, "UNIT_DONAL");
+    g.unit_convert(new, old);
+    assert_eq!(g.units[new].wounds, 3);
+    assert_eq!(g.units[new].stat_pct, pct);
+    kill_by_harm(&mut g, new);
+    assert_eq!(g.players[p].recovering[0].wounds, 3);
+}
+
+/// A world unit counts once among the units ever made, however often it returns from death: once it
+/// abandons its civilization, it can be trained again.
+#[test]
+fn a_returned_hero_that_deserts_can_be_trained_again() {
+    let (mut g, p, c) = game();
+    let valin = add(&mut g, p, c, "UNIT_VALIN");
+    let t = g.units[valin].unit_type;
+    let class = g.d.units[t].unit_class_type.unwrap();
+    assert_eq!(g.unit_class_created_count[class], 1);
+    kill_by_harm(&mut g, valin);
+    heroes_return(&mut g, p);
+    let back = heroes_of(&g, p, t)[0];
+    assert_eq!((g.unit_class_created_count[class], g.unit_created_count[t]), (1, 1));
+    // Without the Order he leaves.
+    assert_eq!(g.player_get_state_religion(p), None);
+    g.unit_do_turn(back);
+    assert!(!g.units.contains(back) || g.units[back].death_delay);
+    assert_eq!((g.unit_class_created_count[class], g.unit_created_count[t]), (0, 0));
+}
+
+/// A Freak that changes owner keeps its mutations and rolls no new ones.
+#[test]
+fn a_mutated_unit_changes_owner_without_new_mutations() {
+    let (mut g, p, c) = game();
+    for _ in 0..8 {
+        let old = add(&mut g, p, c, "UNIT_FREAK");
+        let had = mutations(&g, old);
+        let new = add(&mut g, p, c, "UNIT_FREAK");
+        g.unit_convert(new, old);
+        assert!(mutations(&g, new).iter().all(|m| had.contains(m)), "no new mutation");
+    }
+}
+
+/// A city's guard is mustered anew by its city, never resurrected.
+#[test]
+fn a_fallen_city_guard_is_not_remembered() {
+    let (mut g, p, c) = game();
+    let guard = add(&mut g, p, c, "UNIT_TOWN_GUARD");
+    assert!(g.unit_is_city_guard(guard));
+    kill_by_harm(&mut g, guard);
+    assert!(g.players[p].fallen.is_empty());
+}
+
+/// A ship returns where it can sail: a hero to a coastal city, and not to an inland capital (it
+/// waits when no city is on the sea); one resurrected only by a caster in a coastal city.
+#[test]
+fn a_dead_ship_returns_to_the_coast() {
+    let mut w = military::world();
+    let p = military::P0;
+    let d = w.g.d;
+    let (home, port) = (w.home, w.port);
+    assert_eq!(w.g.player_get_capital_city(p), Some(home));
+    let (hero, ship) = (d.t::<UnitType>("UNIT_BLACK_WIND"), d.t::<UnitType>("UNIT_FRIGATE"));
+    assert_eq!(w.g.player_hero_return_city(p, d.t::<UnitType>("UNIT_DONAL")), Some(home));
+    let sunk = w.unit("UNIT_BLACK_WIND", 5, 1);
+    kill_by_harm(&mut w.g, sunk);
+    heroes_return(&mut w.g, p);
+    let back = heroes_of(&w.g, p, hero)[0];
+    assert_eq!((w.g.units[back].x, w.g.units[back].y), (5, 2), "in the port, not the inland capital");
+
+    let sunk = w.unit("UNIT_FRIGATE", 5, 1);
+    kill_by_harm(&mut w.g, sunk);
+    let id = sunk.0 as i32;
+    let inland = w.unit("UNIT_ADEPT", 3, 6);
+    assert!(w.g.resurrection_candidates(inland).is_empty());
+    assert!(!w.g.resurrect_fallen(inland, id));
+    assert_eq!(w.g.players[p].fallen.len(), 1, "it is not lost");
+    let coastal = w.unit("UNIT_ADEPT", 5, 2);
+    assert_eq!(w.g.resurrection_candidates(coastal).len(), 1);
+    assert!(w.g.resurrect_fallen(coastal, id));
+    let frigate = heroes_of(&w.g, p, ship)[0];
+    assert_eq!((w.g.units[frigate].x, w.g.units[frigate].y), (5, 2));
+
+    // No city on the sea: the hero waits.
+    kill_by_harm(&mut w.g, back);
+    w.g.city_kill(port, true);
+    assert_eq!(w.g.player_hero_return_city(p, hero), None);
+    heroes_return(&mut w.g, p);
+    assert_eq!(w.g.players[p].recovering.len(), 1);
+    assert!(heroes_of(&w.g, p, hero).is_empty());
 }

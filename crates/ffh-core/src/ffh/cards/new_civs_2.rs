@@ -944,8 +944,8 @@ pub fn valid_scorched_host(g: &Game) -> bool {
 /// cities ([`scorched_target`], [`scorched_site`]), without a founder (the AI plays it; it knows
 /// the world's techs and Iron Working): a size-3 walled capital surrounded by Flames, Sariel, two
 /// Cinder Angels, two Longbowmen, a Settler, a Worker, and [`SCORCHED_GOLD`] gold; +5 Armageddon
-/// counter; mutual grudges with the Infernals (-6) and Mercurians (-6), -4 toward Good, and +2
-/// with the Clan of Embers.
+/// counter, on top of the 5 Sariel himself adds while he lives; mutual grudges with the Infernals (-6)
+/// and Mercurians (-6), -4 toward Good, and +2 with the Clan of Embers.
 pub fn fire_scorched_host(g: &mut Game, _: usize) {
     let d = g.d;
     if !valid_scorched_host(g) {

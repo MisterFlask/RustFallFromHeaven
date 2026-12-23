@@ -125,6 +125,9 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   the owner's, so the city lost its Arena for a Training Yard and could then build an Arena too.
   Free buildings of a wonder (Guild of Hammers, Catacomb Libralus) are likewise the city's version,
   and all go when the wonder does. An event that needs a building picks the city's version.
+- **A building needed in the city is not asked of a civilization that has none of its class** (as in
+  FFH2; its help said otherwise until 2026-12-23). The Doviello and the Clan of Embers, who have no
+  Mage Guild or Library, build the Catacomb Libralus and the National Epic without one.
 - **A civilization's own content needs no late tech** (2026-12-22). AI games ended around turn
   220 (before the doom clock was slowed, below). Of the 254 civilizations that survived 47 of them, 11% knew Warhorses 20 turns before the
   end, 3% Blasting Powder, 2% Machinery and Mithril Weapons, under 1% Rage, Strength of Will and
@@ -201,7 +204,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     menu. Rules that read a unit's picks stop with them: Barnaxus can no longer train the Combat
     promotions that give golems Empower, and no recon unit can learn Subdue Animal (the two events
     that gave it went with the random events) or Subdue Beasts (nothing does), so no land unit
-    captures the animals and beasts it defeats (a ship with Leviathan Harpoons still can). A Satyr's
+    captures the animals and beasts it defeats (a ship with Leviathan Harpoons still takes the sea's). A Satyr's
     Mesmerize Animal still takes wild animals, and Domination any living enemy.
   - *Sphere spells:* Battle Hymn, Bramble Snare, Grave Touch, Nightfall and Quake are no longer
     known from their spheres (`taught_only` in `spells.jsonc`: a card's promotion can still teach
@@ -271,9 +274,10 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     the trait.
   - **Stack buffs are auras** (new spell key `aura`, keyword Aura): Haste, Courage, Loyalty,
     Regeneration, Fair Winds, Shadowwalk, Flaming Arrows and Poisoned Blade are never cast. At the
-    end of its owner's units' turn every caster that knows one gives its promotion to each unit of
-    its owner on its tile that the spell would affect (its immunities, the promotion's unit
-    combats), until the next turn (`Game::player_sync_auras`, `unit/auras.rs`; `Unit::aura_promotions`
+    start of its owner's turn, after its units heal and their promotions expire, every caster that
+    knows one gives its promotion to each unit of its owner on its tile that the spell would
+    affect (its immunities, the promotion's unit combats), until the next turn
+    (`Game::player_sync_auras`, `unit/auras.rs`; `Unit::aura_promotions`
     records what an aura gave, so a promotion from elsewhere is never taken back). An aura also
     removes what its spell removed (Haste: Slow; since 2026-12-23). The AI's
     `haste_march` is gone.
@@ -635,7 +639,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 - **Heroes return after they die; Resurrection brings back other units** (the owner's decision,
   2026-11-21; `crates/ffh-core/src/unit/fallen.rs`). A hero (a unit with the Hero promotion)
   killed by harm (its HP to 0: a battle, a spell's damage) returns to its owner's capital (its
-  first city without one; it waits while there is none) 15 turns later at normal speed, scaled to
+  first city without one; a ship, since 2026-12-23, to a coastal city; it waits while there is none) 15 turns later at normal speed, scaled to
   the game speed, with its promotions, experience and level, at 25% health and with one more Wound,
   without its equipment, which lies where it fell (2026-12-23: the item its type starts with came
   back with it, a second copy; nor does a hero that changes owner get back an item it has lost). A
@@ -648,9 +652,10 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   (to 100): its only purpose was levelling heroes without risking them. **Resurrection** (Life
   III, still 7 turns' delay) no longer brings back the civilization's dead hero: its caster
   chooses one of its civilization's units that died by harm in the last 20 turns (scaled to the
-  speed), not a hero, a summon, equipment or a unit with an instance limit, which returns on the
+  speed), not a hero, a temporary summon, a city guard, equipment or a unit with an instance limit, which returns on the
   caster's plot with its promotions and experience, even if the 20 turns run out during the delay
-  (2026-12-23); a captured unit is not remembered. The Shrine of
+  (2026-12-23); a captured unit is not remembered, and a ship is offered only on water or in a
+  coastal city (2026-12-23; it could come back in an inland city it never left). The Shrine of
   the Champion counts a recovering hero as alive. The AI risks
   heroes more: the group's attacker rule takes a hero at 60% odds (FfH: 85%), and the AI's
   precious-unit bar for heroes is 60% plus 1% a level and 5% a Wound, at most 90% (was 85% plus
@@ -899,7 +904,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   of it for 15 turns, one per player at a time; at the start of each Lanun turn each unit of
   another team in it, at sea or on land next to water, takes about 20 cold damage, less its resistance (`unit_do_damage`; land
   units at most to 75% damage, ships can sink). Steer the Storm (a world action of any Lanun unit)
-  moves its centre up to 2 plots, onto water, once a turn. Mother Lode (25 gold a mine, a 10% chance
+  moves its centre up to 2 plots, onto water the Lanun have seen, once a turn. Mother Lode (25 gold a mine, a 10% chance
   for each flat Khazad plot to become a hill) is gone; its ritual is Ritual: The Delve (cost 100,
   Mining), whose spell, cast by a Khazad land unit on a hill in Khazad borders, joins that hill to
   another within 10 plots by a permanent tunnel (`Game::delves`); Enter the Delve takes any
@@ -1437,7 +1442,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       Frontier Charter: workers build a Trading Post outside every border, 3 plots or more from
       every city; its plot and the land around it are the builder's territory whatever the culture,
       until it is pillaged. Dome of the Second Sky: its holder's team sees every mana plot, unique
-      feature, lair and goody hut; recon units trained there have +1 sight. Tower of Storms: the
+      feature, goody hut and lair that spawns units (not Dungeons or Ship Wrecks); recon units trained there have +1 sight. Tower of Storms: the
       Weather Engine ritual (300, repeatable) spends each completion on a Blizzard (no healing, a
       move less), a Storm (Shoot and Bombard deal half damage) or a Fog (no Shoot in a battle's
       first pass; units hidden from afar) over 5 plots around a plot within 10 of the city, for the
@@ -1454,13 +1459,13 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       Siege Ballista (tier 2, not national), whose Bombard pierces the lane and can kill. Junil's
       Hall of Mercy: the holder's conquests keep every capturable building and lose no population.
     - *Units.* Garden of Familiars: the Familiar (4) is bound to the highest-level caster in its
-      stack and takes the first spell or shot aimed at it in a battle; the caster gains 1 XP a turn
-      beside it. Homunculus Vats: its city trains the Homunculus (3), a caster with one
+      stack that no other Familiar holds (not while its own caster is there) and, when both fight in the same squad, takes the first spell or shot aimed at it; the
+      caster gains 1 XP a turn beside it. Homunculus Vats: its city trains the Homunculus (3), a caster with one
       battle spell of its owner's choice. Lantern of Lugus: the Dawnbringer (2), an archer whose
       shots deal holy damage and who sees invisible units within 2 plots. Drums of the Fearless: the
       War Drummer (2); while it fights, its side is immune to fear and has +1 speed in the first
       pass. Quarry of Walking Stones: the Cairn Golem (3) becomes a permanent Cairn on a hill: +75%
-      defence for the defender there, sight 3. Citadel of Runes: the Runeguard (4), immune in battle
+      defence for the defender there, +2 sight. Citadel of Runes: the Runeguard (4), immune in battle
       to spell damage, charms and hexes. Gryphon Eyrie: Gryphon Riders (4, with a Stable) fly,
       cannot end a turn over water, and charge any enemy on any ground. Hall of False Banners: the
       Masker (2) raises false colours over its stack for a turn: the stack may attack units of a
@@ -1486,7 +1491,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     - *Promotions* (a land unit learns them after its career, docs/PROMOTIONS.md). Court of Dancing
       Blades: Wardance (melee, level 5), whose first Strike or Charge cleaves. Hall of Shields:
       Shieldbearer (melee, level 3) takes the shots, stones and damage spells aimed down its lane, at 50% less.
-      Blade of Dispelling: Spellbreaker (melee, level 2), +100% damage to summons and illusions,
+      Blade of Dispelling: Spellbreaker (melee, level 2), +100% damage to temporary summons and illusions,
       whose hits end the target's charms and dispellable promotions for the battle. Spellsword
       Academy: Spellsword (melee, level 3; six spells, one each) casts its spell in place of its
       first strike, with half its attack as its magic. Halo of Resurrection: Halo (disciples that heal, level
@@ -1498,7 +1503,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       Strike (it casts its damage spell before the battle when its plot is attacked) or Recall (a
       killing hit sends it to the capital with 1 HP). College of Battle Magic: Battlemage (mages,
       level 5), whose damage spells hit the target's whole row, and who casts as many from the
-      front. Spire of the Archmagi: a caster trained in its city takes one sphere I promotion of a
+      front. Spire of the Archmagi: a caster with Channeling I trained in its city takes one sphere I promotion of a
       mana its owner has. Harpoon of the Deep: Leviathan Harpoons (ships), double naval damage
       against sea beasts and the largest ships; the ship captures the Kraken or Leviathan it
       defeats.
@@ -1562,10 +1567,11 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       Bhall's fallen seraphim (evil), descends on the best free site within 4 plots of the borders
       of the civilization holding the most holy cities (ties: most cities of its state religion,
       then largest population), without a founder: a size-3 walled capital surrounded by Flames
-      (+5 Armageddon counter), Sariel (flying Fire-affinity hero), two Cinder Angels (replaces
+      (+5 Armageddon counter), Sariel (flying Fire-affinity hero; +5 more to the counter while he
+      lives), two Cinder Angels (replaces
       Champion; requires Iron Working, no Iron; upgrades at level 4 to flying cleaving Ashen Seraphs
       replacing Berserker, national limit 4), two Longbowmen, a Settler, a Worker, and 200 gold. Its
-      leader is Iconoclast (agnostic, +100% pillaging gold, -50% upgrade cost) and Charismatic; its
+      leader is Iconoclast (agnostic, +100% gold from pillaging and from raiding cities, -50% upgrade cost) and Charismatic; its
       land units bear Bhall's Brand (Fire immune, +15 Fire attack and defense, +35% vs. Demons). Normal city
       growth (no Fallow or Manes; the Infernals keep all evil-dead Manes). The Pyre spawns
       `max(1, pop / 3)` Cinder Angels in its capital whenever any city is razed (+1 if razed by the
@@ -2207,18 +2213,44 @@ that no player chooses):
     gave it past the next turn; the unit it replaces is gone for good even when both its type and a
     promotion make it immortal (it came back beside its replacement); and an AI's missionary that
     becomes a priest, soldier or Mage is no missionary any more.
-  - *Any death meant as final* (a summon whose time is up, a destroyed civilization's units, the
-    Sacrifice of the Pyre) is so too, however many times the unit is immortal.
-  - *A mutated unit* that returns from death keeps its mutations and rolls no new ones.
-  - *An Enraged unit that cannot attack* stays its owner's to order. FFH2 took the control off a
+  - *Blood of the Phoenix* gives Immortal to no city guard: a guard is never reborn.
+  - *Any death meant as final* (a summon whose time is up, a destroyed civilization's units, a spell
+    that sacrifices its caster, a Great Commander's Recruit, Rantine at a stronghold, a disbanding) is
+    so too, however many times the unit is immortal. An
+    Immortal sacrificed on the Demons' Altar came back in the capital, for 46 research or more a turn.
+  - *The same unit made again* (a return from death, a change of owner) also counts once among the
+    units ever made, so a world unit that then deserts can be trained again; gets back no Recruiter
+    or immortality it has used up, and no second free pick; and keeps its Wounds, as it does through
+    an upgrade.
+  - *A mutated unit* that returns from death or changes owner keeps its mutations and rolls no new ones.
+  - *A unit that needs a civic or a state religion* (Valin, the high priests, the Royal Guard) leaves
+    a crusade's Host only when its lender drops it, and does not go with a faction or city of the
+    Sundering or a released city whose new owner lacks it: it deserted at once.
+  - *Leviathan Harpoons* capture the sea's beasts only, not a land beast in boats (docs/NAVAL.md, 3.2).
+  - *A Blizzard* also stops the full healing of Sanctuary and the Pillar of Dawn, and a medic's heal
+    after a battle: no healing under it, as its card says.
+  - *The Airship* levels through the ships' menu; as a land unit it had a career with no choices.
+  - *A Wonder's promotion* is closed to casters without a career (the Homunculus, the Host
+    Illusionist, the Lich): it needs both training choices (docs/CARDS.md).
+  - *An Enraged unit that cannot attack* (defensive only, or of attack 0) stays its owner's to order. FFH2 took the control off a
     count that the end of Enraged lowered again, so the unit went to the AI for good.
   - *Prize Courts* take ships only (the unit combat Boarding names), not sea animals and beasts.
   - *An Automaton without a Forge* is not healed by the Healing specialty, the Pillar of Dawn, or a
     healer in a battle either; nor does the Halo raise it there.
   - *Halo* is offered only to disciples that can heal in battle, since it acts on their heal.
+  - *A Familiar* stays bound to a caster that is upgraded or otherwise becomes another unit of its owner.
+  - *No route runs through the Maelstrom* once its tile is revealed, for ships and units in boats: it sinks
+    or scatters what enters it. It can still be entered on purpose.
   - *A Homunculus's first pick* is its spell; Combat I was offered beside it.
   - *Spellbreaker* takes from a Blessed or Flaming Arrows unit the 10 points the promotion gave, from
     attack and defence; it took 100 from attack alone.
+    From a city guard it no longer takes the magic defence its city's defence gives.
+  - *A Whisperer's maddened unit* hits its own side by the ordinary formula: its terrain, City Assault,
+    Hero Slayer and Banishment specialties, Entropy, and a summon's growth count (not Veteran Hunter
+    or Bully, which are against enemies).
+  - *The Font of Rebirth* saves no city guard (it was carried out of its city) and no bound summon (it
+    was neither carried nor lost for the turn).
+  - *Anointed Champion* is not cast at a city guard, nor gives experience to an Automaton.
   - *Witch Hunter and Pikeman* add to what their type attacks first (an Assassin's disciples)
     instead of replacing it.
   - *Sariel* has no magic of his own (45 before): he strikes with Cleave and casts one Fireball as the
@@ -2252,6 +2284,25 @@ that no player chooses):
   Armageddon Counter for the rest of that turn's hell spread.
 - **Fair Winds has no chance to wear off** (2026-12-23): it is an aura, given or taken back at each
   of the owner's turns, so its 5% roll changed nothing.
+- **Corrections of the entity audit to event hooks** (2026-12-23):
+  - *The Hall of Mirrors* copies the last enemy unit it sees next to the city, hidden nationality included,
+    never an unseen unit or an item lying there, and the copy has none of its type's items. FFH2's copy of
+    a hero left a real second item behind.
+  - *The fall of an illusion or a temporary unit* (Hyborem, Basium, Auric Ascended, and the monsters with a
+    trophy) costs its owner no trait and is no feat, nor does a Godslayer end Auric's illusion that beat
+    its bearer.
+  - *The Citadel of Light's* fire spares a permanent improvement on the tile it burns; the Python tested the
+    city's own tile.
+  - *Purge the Unfaithful* adds its disorder to an occupation that runs. It replaced it, and so ended a
+    conquered city's early.
+  - *The Godslayer* lying on the map is visible, as every other item is, so whoever reaches it takes it. FFH2
+    hid it from every enemy, and nobody could win it from The Blade Returns or a fallen bearer.
+  - *Ascension* never gives the Godslayer to a crusade's Host.
+  - *No improvement comes under a city*: hell leaves the grain there instead of a Snake Pillar (and later a
+    farm), and the Mushrooms and Penguins events choose no city's tile.
+  - *A lair's bad results* leave out an affliction the unit has already or is immune to.
+  - *An improvement with sight* (Citadel, Tower, Cairn, Mirror of Heaven) moves the sight of the units on it
+    at once when it is built or lost. They took off sight they had not put on, and tiles went dark.
 - **Corrections of the entity audit to cities and players** (2026-12-23):
   - *The disciple of a founded religion's tech* goes to the player that learns it. FFH2 gave one to every
     player of the learner's civilization.
@@ -2261,6 +2312,18 @@ that no player chooses):
     Deepening, Snowfall), which came back when its timer ended.
   - *The Gambling Ring* takes 75% off the Gambling House's cost, as it says; FFH2 took 50%.
   - *A council member with exactly the 25 gold* a Nightwatch or a Great Sage costs gets it; FFH2 wanted 26.
+  - *Voting down a Fund Dissidents* that passed earlier causes no unrest; FFH2 caused it again.
+  - *No diplomacy with enemies* (the Crusade civic, The Draw) holds both ways: FFH2 let the enemy
+    contact the Crusader and make peace. So a council cannot end a war on a Crusader, as it could not
+    end a Crusader's; an AI's declaration of war is still spoken to him.
+  - *An impersonated civilization that is destroyed* gives its player his own back at once; FFH2 ended
+    his game. Nor does the timer's end move a human who is home already (High to Low).
+  - *A specialist chosen by hand* does not lift the limit of its type: the governor filled any number.
+  - *The Shrine of the Champion* readies only units a promotion is open to: a Worker trained there
+    lost its automation and its rally order.
+  - *Hope's Courage* and *a mutation's Regeneration* are the unit's own also where it had them from an aura.
+  - *A Siege Colossus's siege* also holds back the city's muster from the pool: it ended before the pool
+    was spent.
   - *The golems lose Barnaxus's Empower* when he dies or is lost. They kept it for good.
   - *A Spirit Guide* that dies unwounded (Bane Divine, a sunk ship) never passes its experience to itself.
   - *A nation born of a City Split* is at war with the barbarians on both sides; they left it alone.
@@ -2268,6 +2331,8 @@ that no player chooses):
     the head of another civilization (Unrestricted Leaders).
   - *Vassals of the Infernals and the Mercurians* formed of their own cities get one of their ten minor
     leaders, as everyone's do.
+  - *The three neutral Infernal minor leaders* (Azhrul, Kaaras, Aethi) refuse The Order as state religion,
+    as the other seven do: every Infernal city purges it.
   - *The Shrine of the Champion* knows the heroes of the ten card civilizations that have one.
   - *The Free City and the Dawn Knights' fortress* have Walls. Their Wall of Stone had no caster to keep
     it and was gone at their first turn.
@@ -2283,7 +2348,9 @@ that no player chooses):
     It halves the Armageddon counter itself; FFH2 took half of its percentage off the raw points.
   - *A Goblin that beats a wolf* becomes one Wolf Rider after its battle, in its group and with its
     attack spent. Two wolves made two, each free to attack again.
-  - *Taunt* draws every unit of a stack; FFH2 skipped the one after each that died.
+  - *Taunt* draws every unit of a stack; FFH2 skipped the one after each that died. In a raid war it
+    needs a unit that may attack the caster's plot: raiders beside its city are no targets (the cast
+    was spent for nothing).
   - *Unyielding Order* ends the city's hurry anger; FFH2 took 9 turns off it, below 0 where there was
     less.
   - *A building its caster keeps* (Wall of Stone, Hope, Inspiration, Unyielding Order) stays while a
@@ -2293,7 +2360,28 @@ that no player chooses):
   - *Impersonate Leader* is not cast in a barbarian city, where the Gibbon died for nothing.
   - *Vitalize* is refused on every terrain it does not change: also on Shallows and Crater, where it
     was still offered.
-  - *Steal* leaves a living Barnaxus his Pieces, as taking equipment does: they built a second one.
+  - *Steal* leaves a living Barnaxus his Pieces, as taking equipment does: they built a second one. It
+    also leaves an item the thief has already, which it destroyed; and a failed theft from a city
+    starts the war with the city's owner. FFH2 took the owner of the last unit on the tile: a
+    bystander, or the thief himself (no war).
+  - *Call Blizzard's tundra* is for good, also on a tile under a temporary terrain, as the Temple of
+    the Hand's snow is.
+  - *A sea animal or ship* taken by Mesmerize Animal or Domination from the shore goes to the nearest
+    water. It stood on the caster's land tile.
+  - *Earthquake and city fires* spare a stronghold's Wonder building, as its capture does: nobody could
+    build it again. An Earthquake also spares an Infernal city's Demonic Citizens, as fires did already:
+    nothing restores them.
+  - *Taking an item from a unit* tries every bearer in the stack: with two Jade Torcs, FFH2 asked the last
+    one alone and refused if it had cast.
+  - *Wellspring* may be placed on a resource its player cannot see yet, which gives way to the mana, as for
+    the Starmetal Meteor: the refusal gave the resource away.
+  - *Sanctuary* keeps others out for 30 turns and *Revelry's* golden age lasts twice the normal length: the
+    end of the turn that cast them used up one.
+  - *Hellfire* needs a tile that can hold one: not an Oasis, mana, or a Crater (the cast was spent).
+  - *Entangle and Spores* need a unit they can hold: not on the caster's tile, nor one held already.
+  - *Sprint* is refused to a unit that is Hasted already: it was only Fatigued.
+  - *Feed and Open Chest* take a Bloodpet or chest that is not already spent this turn.
+  - *A Mimic and a Flesh Golem* do not copy Reborn, the mark of a unit a Font of Rebirth has saved.
   - *A loaded ship keeps its Skeleton Crew* until it has room without that crew's cargo space.
   - *Pillar of Fire* may set its target's forest or jungle on fire; the Python tested the corner of its
     range.

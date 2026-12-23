@@ -357,6 +357,29 @@ mod tests {
         assert!(g.city_specialist_citizen_value(c, &w, sage) > plain);
     }
 
+    /// A specialist chosen by hand does not lift its type's limit: the governor fills its slots
+    /// only (the entity audit, F1721).
+    #[test]
+    fn a_type_chosen_by_hand_keeps_to_its_slots() {
+        let d = ffh_data::global();
+        let mut g = Game::new(d, crate::setup::GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 7));
+        g.game_init();
+        let p = PlayerId(0);
+        let q = g.unit_plot(g.players[p].units[0]);
+        let (x, y) = g.map.xy(q);
+        let c = g.player_init_city(p, x, y, true, true);
+        g.city_set_population(c, 6);
+        let sage = d.t::<SpecialistType>("SPECIALIST_SCIENTIST");
+        assert!(!g.player_is_specialist_valid(p, sage), "no civic lifts the limit");
+        g.cities[c].max_specialist_count[sage] = 3;
+        g.cities[c].force_specialist_count[sage] = 1;
+        g.cities[c].specialist_count[sage] = 1;
+        let more = g.governor_specialists(c).iter().find(|o| o.specialist == sage).map(|o| o.max_more);
+        assert_eq!(more, Some(2), "the open slots");
+        g.city_assign_working_plots(c);
+        assert!(g.cities[c].specialist_count[sage] <= 3, "{}", g.cities[c].specialist_count[sage]);
+    }
+
     #[test]
     fn avoids_starvation_first() {
         // Two citizens eat 4; the centre gives 2.
@@ -542,9 +565,10 @@ impl Game {
             }
             let city = &self.cities[c];
             // (The default specialist needs no slot: citizens without a tile to work or a slot to
-            // fill become Citizens, as `city_is_specialist_valid` allows.)
+            // fill become Citizens, as `city_is_specialist_valid` allows. A type its owner has chosen
+            // by hand keeps to its slots.)
             let default = s.i() == self.d.defines.default_specialist;
-            let unlimited = default || self.player_is_specialist_valid(owner, s) || city.force_specialist_count[s] > 0;
+            let unlimited = default || self.player_is_specialist_valid(owner, s);
             let max_more = if unlimited { i32::MAX } else { (city.max_specialist_count[s] - city.specialist_count[s]).max(0) };
             if max_more == 0 {
                 continue;

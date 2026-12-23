@@ -419,15 +419,17 @@ fn unit_resources_unmet(g: &Game, c: CityId, unit: UnitType) -> Vec<String> {
     why
 }
 
-/// Whether unit `u`'s owner has the civic and state religion without which an `abandon` unit
-/// leaves (`unit_do_turn`; the barbarians are exempt, and anarchy excuses the civic).
+/// Whether unit `u`'s owner (a lent unit's lender) has the civic and state religion without which
+/// an `abandon` unit leaves (`unit_do_turn`; the barbarians are exempt, and anarchy excuses the
+/// civic).
 fn keeps_faith(g: &Game, u: UnitId) -> bool {
     let unit = &g.units[u];
     let info = &g.d.units[unit.unit_type];
     if !info.abandon || unit.death_delay || g.unit_is_barbarian(u) {
         return true;
     }
-    let owner = unit.owner;
+    // (A lent unit answers to its lender, docs/CRUSADE.md, "Lending".)
+    let owner = unit.lent.as_ref().map_or(unit.owner, |l| l.lender);
     let civic = info.prereq_civic.map_or(true, |v| g.player_is_anarchy(owner) || g.players[owner].civics.iter().any(|&have| have == Some(v)));
     let religion = info.state_religion.map_or(true, |r| g.player_get_state_religion(owner) == Some(r));
     civic && religion
@@ -795,9 +797,8 @@ fn ranges(g: &Game, f: &mut Found) {
 
 /// `world-unit`: a world unit is one at a time, the heroes recovering from their death counted.
 /// `world-unit-again`: one that was gone (not alive, not recovering at the look before) does not
-/// come back, but for the classes the rules make again and the dead of Resurrection. The class's
-/// created count is no evidence: a hero's return and a captured unit's change of hands count
-/// again.
+/// come back, but for the classes the rules make again and the dead of Resurrection. Not
+/// judged by the class's created count, which a unit that deserts leaves again.
 fn world_units(g: &Game, rules: &Rules, prev: &Snapshot, seen: &BTreeSet<UnitClassType>, f: &mut Found) {
     let d = g.d;
     let mut alive: BTreeMap<UnitClassType, Vec<String>> = BTreeMap::new();

@@ -13,7 +13,8 @@
 //!   innate damage spell or heal casts it once (a heal on the most hurt ally, nothing when no ally
 //!   is hurt), round 0, the faster first (ties: fighter order).
 //! - **The battle's second pass** ([`Run::magic_pass`]): as it starts, a side with an Abjurer on
-//!   the field ends the enemy side's charms (they are not cast again), and the madness ends.
+//!   the field ends the enemy side's charms (the opening ones are not cast again; a
+//!   Wonder's later outcome still lands), and the madness ends.
 //! - **An action** ([`Run::magic_skip`], [`Run::magic_kind`], [`Run::magic_summon`],
 //!   [`Run::magic_intercept`]): a fighter under the Lullaby skips its next actions; a grounded
 //!   charge is a strike; a Spellsword's first strike each round is its spell; a caster with

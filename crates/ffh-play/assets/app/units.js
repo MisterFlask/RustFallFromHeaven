@@ -1411,7 +1411,7 @@ function actionLabel(a) {
       if (m === "MISSION_JOIN") return `Join as ${dname("SpecialistType", a.data1)}`;
       if (m === "MISSION_CONSTRUCT") return `Build ${dname("BuildingType", a.data1)}`;
       if (m === "MISSION_LEAD") return `Lead ${dname("UnitType", S.units.get(a.data1)?.type)}`;
-      if (m === "MISSION_DISCOVER") return "Discover a technology";
+      if (m === "MISSION_DISCOVER") return "Add research to a technology";
       if (m === "MISSION_HURRY") return "Hurry production";
       if (m === "MISSION_TRADE") return "Trade mission";
       if (m === "MISSION_GREAT_WORK") return "Great work";

@@ -361,6 +361,61 @@ fn world_rituals(d: &GameData, c: CivilizationType) -> Vec<(ProjectType, Option<
         .collect()
 }
 
+/// The religions leader `l` refuses as state religion (`player_religion_refusal`: a weight of -100
+/// or less, humans too), as a line. None for a leader without such a bar and for an Agnostic one,
+/// whose trait says it.
+fn religion_bar(d: &GameData, l: LeaderHeadType, civ: Option<CivilizationType>, has: &dyn Fn(TraitType) -> bool) -> Option<String> {
+    let of_civ = civ.and_then(|c| d.civilizations[c].civ_trait);
+    if d.traits.keys().any(|t| d.traits[t].agnostic && (has(t) || of_civ == Some(t))) {
+        return None;
+    }
+    let (barred, open): (Vec<ReligionType>, Vec<ReligionType>) =
+        d.religions.keys().partition(|&r| d.leader_heads[l].religion_weight_modifier[r] <= -100);
+    let names: Vec<String> = barred.iter().map(|&r| format!("the {}", display(d, r))).collect();
+    let (last, rest) = names.split_last()?;
+    Some(match open[..] {
+        [] => "[ICON_BULLET]Cannot adopt a state religion".to_string(),
+        [only] => format!("[ICON_BULLET]Can adopt only the {} as state religion", display(d, only)),
+        _ if rest.is_empty() => format!("[ICON_BULLET]Cannot adopt {last} as state religion"),
+        _ => format!("[ICON_BULLET]Cannot adopt {} or {last} as state religion", rest.join(", ")),
+    })
+}
+
+/// What a civilization that only enters during a game knows as it arrives; its row's free techs
+/// are given at the start of a game alone. Empty for one a game can start with, and for the
+/// barbarians.
+fn late_techs(d: &GameData, c: CivilizationType) -> Vec<String> {
+    let is = |name: &str| d.ty::<CivilizationType>(name) == Some(c);
+    if d.civilizations[c].playable || is("CIVILIZATION_BARBARIAN") {
+        Vec::new()
+    } else if is("CIVILIZATION_INFERNAL") {
+        // `infernals_new_player`.
+        vec![
+            format!(
+                "The technologies (except cards) of the team that researched {}, or without one, those at least half of the teams know",
+                display(d, d.t::<TechType>("TECH_INFERNAL_PACT"))
+            ),
+            display(d, d.t::<TechType>("TECH_GUILDS")).into_owned(),
+        ]
+    } else if is("CIVILIZATION_MERCURIANS") {
+        // `ev_mercurian_gate`.
+        vec!["The technologies of the team they join".to_string()]
+    } else {
+        // The cards' civilizations (`cards::world::birth`).
+        let mut out = vec!["The technologies (except cards) of the civilization it comes from, or without one, those at least half of the teams know".to_string()];
+        // (`Birth::techs`: what its first units need.)
+        let extra = if is("CIVILIZATION_SCALED_KINGDOM") {
+            d.units[d.t::<UnitType>("UNIT_LIZARDMAN_RANGER")].prereq_and_tech
+        } else if is("CIVILIZATION_SCORCHED_HOST") {
+            d.ty::<TechType>("TECH_IRON_WORKING")
+        } else {
+            None
+        };
+        out.extend(extra.map(|t| format!("{} and the technologies leading to it", display(d, t))));
+        out
+    }
+}
+
 /// Leader `l`'s help with `alignment` and the traits `has` names; those `permanent` names are
 /// marked while the leader is Adaptive (nothing else replaces one trait and keeps another).
 fn leader_lines(
@@ -394,6 +449,10 @@ fn leader_lines(
             b.push_str(&txt(d, "TXT_KEY_GLOBAL_SPELL", &[Arg::S(&name)]));
         }
     }
+    if let Some(bar) = religion_bar(d, l, civ, has) {
+        b.push_str(NEWLINE);
+        b.push_str(&bar);
+    }
     let late = joins_late(d, l);
     let adaptive = d.traits.keys().any(|t| has(t) && d.traits[t].adaptive);
     for t in d.traits.keys().filter(|&t| has(t)) {
@@ -417,9 +476,10 @@ pub fn civ_help(d: &GameData, c: CivilizationType) -> String {
     let mut b = format!("[COLOR_HIGHLIGHT_TEXT]{}[COLOR_REVERT]", display(d, c));
 
     head(&mut b, "TXT_KEY_FREE_TECHS");
-    let techs: Vec<TechType> = d.techs.keys().filter(|&t| info.civilization_free_techs[t]).collect();
-    for &t in &techs {
-        item(&mut b, &display(d, t));
+    let mut techs: Vec<String> = d.techs.keys().filter(|&t| info.civilization_free_techs[t]).map(|t| display(d, t).into_owned()).collect();
+    techs.extend(late_techs(d, c));
+    for t in &techs {
+        item(&mut b, t);
     }
     if techs.is_empty() {
         none(&mut b, "TXT_KEY_FREE_TECHS_NO");
@@ -443,10 +503,18 @@ pub fn civ_help(d: &GameData, c: CivilizationType) -> String {
             b.push_str(&format!("{NEWLINE}[ICON_BULLET]{n:+}{} on each of its plots on hills", YIELD_ICONS[y]));
         }
     }
-    head(&mut b, "TXT_KEY_GLOBAL_SPELL_PEDIA");
+    if info.embarked_moves_change != 0 {
+        let n = info.embarked_moves_change;
+        let tiles = if n.abs() == 1 { "tile" } else { "tiles" };
+        b.push_str(&format!("{NEWLINE}[ICON_BULLET]{n:+} water {tiles} per turn for its land units in boats"));
+    }
+    let rituals = world_rituals(d, c);
+    if !rituals.is_empty() {
+        head(&mut b, "TXT_KEY_GLOBAL_SPELL_PEDIA");
+    }
     // This game's world rituals (docs/CARDS.md): the ritual whose charge the spell spends, with its
     // base cost (before the game speed and each completion's doubling); a ritual no spell spends.
-    for (r, spell) in world_rituals(d, c) {
+    for (r, spell) in rituals {
         let cost = d.projects[r].production_cost;
         match spell {
             Some(s) => item(&mut b, &format!("{} (charge: {}, base cost {cost})", display(d, s), display(d, r))),
@@ -757,6 +825,9 @@ mod tests {
         let techs = "Cannot research the technologies that found religions";
         assert!(help("TRAIT_AGNOSTIC").contains(techs), "{}", help("TRAIT_AGNOSTIC"));
         assert!(!help("TRAIT_ICONOCLAST").contains(techs), "{}", help("TRAIT_ICONOCLAST"));
+        let temples = "Cities cannot build the temples of religions";
+        assert!(help("TRAIT_AGNOSTIC").contains(temples), "{}", help("TRAIT_AGNOSTIC"));
+        assert!(!help("TRAIT_ICONOCLAST").contains(temples), "{}", help("TRAIT_ICONOCLAST"));
     }
 
     /// The Elohim's page says what only they have, and whose rule the captured cities are (the
@@ -774,6 +845,78 @@ mod tests {
         }
         let minor = leader_help(d, d.t::<LeaderHeadType>("LEADER_ORRICK_SOUNDER"), None);
         assert!(minor.contains("Minor leader: Lanun") && !minor.contains("Sundering"), "{minor}");
+    }
+
+    /// The Mercurians' and the Infernals' pages say the rules coded for them, the Lanun's their
+    /// boats (the entity audit, F1356, F1357, F1359, F1365, F1713).
+    #[test]
+    fn the_infernals_the_mercurians_and_the_lanun_say_their_rules() {
+        let d = ffh_data::global();
+        let page = |c: &str| civ_help(d, d.t::<CivilizationType>(c));
+        let mercurians = page("CIVILIZATION_MERCURIANS");
+        for part in ["Special Abilities", "Chance to gain an ", "[SPACE][SPACE][ICON_BULLET]The [LINK=RELIGION_THE_ASHEN_VEIL]Ashen Veil[\\LINK] is removed from your cities each turn"] {
+            assert!(mercurians.contains(part), "{part}: {mercurians}");
+        }
+        let infernal = page("CIVILIZATION_INFERNAL");
+        for part in [
+            "[ICON_BULLET]Cities you found start with 3 population",
+            "[ICON_BULLET]Cities you found or take get free buildings",
+            "[ICON_BULLET]The [LINK=RELIGION_THE_ORDER]Order[\\LINK] is removed from your cities each turn",
+        ] {
+            assert!(infernal.contains(part), "{part}: {infernal}");
+        }
+        for c in d.civilizations.keys() {
+            assert_eq!(civ_help(d, c).contains("for its land units in boats"), d.civilizations[c].embarked_moves_change != 0, "{}", crate::names::name(d, c));
+        }
+        assert!(page("CIVILIZATION_LANUN").contains("[ICON_BULLET]+1 water tile per turn for its land units in boats"));
+    }
+
+    /// A civilization that only enters during a game says whose technologies it knows, not that it
+    /// starts with Crafting or with none (the entity audit, F1364).
+    #[test]
+    fn a_late_civilization_says_whose_technologies_it_knows() {
+        let d = ffh_data::global();
+        let mut n = 0;
+        for c in d.civilizations.keys().filter(|&c| !d.civilizations[c].playable && crate::names::name(d, c) != "CIVILIZATION_BARBARIAN") {
+            let page = civ_help(d, c);
+            let techs = page.split("[COLOR_ALT_HIGHLIGHT_TEXT]").nth(1).unwrap();
+            assert!(techs.starts_with("Starting Technologies") && techs.contains("[ICON_BULLET]The technologies "), "{page}");
+            assert!(!techs.contains("Crafting") && !techs.contains(&txt(d, "TXT_KEY_FREE_TECHS_NO", &[])), "{page}");
+            n += 1;
+        }
+        assert!(n > 2, "{n}");
+        let infernal = civ_help(d, d.t::<CivilizationType>("CIVILIZATION_INFERNAL"));
+        let host = civ_help(d, d.t::<CivilizationType>("CIVILIZATION_SCORCHED_HOST"));
+        assert!(host.contains("[ICON_BULLET]Iron Working and the technologies leading to it"), "{host}");
+        assert!(infernal.contains("researched Infernal Pact") && infernal.contains("[SPACE][SPACE][ICON_BULLET]Guilds[NEWLINE]"), "{infernal}");
+    }
+
+    /// A civilization without a world ritual has no World Spell heading (the entity audit, F1367).
+    #[test]
+    fn only_a_civilization_with_a_world_ritual_has_the_heading() {
+        let d = ffh_data::global();
+        let heading = format!("[COLOR_ALT_HIGHLIGHT_TEXT]{}[COLOR_REVERT]", txt(d, "TXT_KEY_GLOBAL_SPELL_PEDIA", &[]));
+        for c in d.civilizations.keys() {
+            assert_eq!(civ_help(d, c).contains(&heading), !world_rituals(d, c).is_empty(), "{}", crate::names::name(d, c));
+        }
+        assert!(world_rituals(d, d.t::<CivilizationType>("CIVILIZATION_BROOD")).is_empty());
+    }
+
+    /// A leader's help says which religions the rules bar to its player; the Agnostic trait's text
+    /// says it for those who have it (the entity audit, F1662).
+    #[test]
+    fn a_leader_says_which_religions_are_barred() {
+        let d = ffh_data::global();
+        let help = |l: &str, c: &str| leader_help(d, d.t::<LeaderHeadType>(l), Some(d.t::<CivilizationType>(c)));
+        let hyborem = help("LEADER_HYBOREM", "CIVILIZATION_INFERNAL");
+        assert!(hyborem.contains("[ICON_BULLET]Can adopt only the Ashen Veil as state religion"), "{hyborem}");
+        let basium = help("LEADER_BASIUM", "CIVILIZATION_MERCURIANS");
+        assert!(basium.contains("[ICON_BULLET]Cannot adopt the Ashen Veil as state religion"), "{basium}");
+        // (Capria's dislikes bind only the AI.)
+        for (l, c) in [("LEADER_CASSIEL", "CIVILIZATION_GRIGORI"), ("LEADER_CAPRIA", "CIVILIZATION_BANNOR")] {
+            let h = help(l, c);
+            assert!(!h.contains("as state religion") && !h.contains("Cannot adopt a state religion"), "{h}");
+        }
     }
 
     /// The Falling of the Wings' Scorched Host (docs/CARDS.md): its help shows its rules.

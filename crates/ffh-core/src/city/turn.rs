@@ -374,8 +374,8 @@ impl Game {
         }
         // City guards (docs/SIEGES.md): a type change, then the muster.
         self.city_do_guards(c);
-        // Card: Siege Colossus (docs/CARDS.md): a besieging bombard lasts until the city's turn.
-        self.cities[c].besieged_by_bombard = false;
+        // (A besieging bombard, the Siege Colossus's, lasts through its owner's muster pool:
+        // `player_do_turn` ends it.)
 
         {
             let city = &mut self.cities[c];
@@ -443,7 +443,7 @@ impl Game {
                             }
                             if let Some(unit_combat) = self.unit_get_unit_combat_type(unit) {
                                 if d.promotions[free_promotion].unit_combat[unit_combat] {
-                                    self.unit_set_has_promotion(unit, free_promotion, true);
+                                    self.unit_give_own_promotion(unit, free_promotion);
                                 }
                             }
                         }
@@ -1917,7 +1917,8 @@ impl Game {
             let free_promotion_pick = d.buildings[building].free_promotion_pick;
             if self.city_num_building(c, building) > 0 && free_promotion_pick > 0 {
                 self.unit_change_free_promotion_pick(unit, free_promotion_pick);
-                self.unit_set_promotion_ready(unit, true);
+                // (Not a unit no promotion is open to: a Worker keeps its automation and rally.)
+                self.unit_test_promotion_ready(unit);
             }
         }
         self.unit_set_weapons(unit);
@@ -1979,6 +1980,25 @@ fn py_do_meltdown(_g: &Game, _c: CityId) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The Shrine of the Champion's free pick makes a unit ready only if a promotion is open to it:
+    /// not a Worker, whose automation and rally would stop (the entity audit, F1460).
+    #[test]
+    fn the_shrine_of_the_champion_readies_no_worker() {
+        let d = ffh_data::global();
+        let mut g = Game::new(d, crate::setup::GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 7));
+        g.game_init();
+        let p = PlayerId(0);
+        let (x, y) = g.map.xy(g.unit_plot(g.players[p].units[0]));
+        let c = g.player_init_city(p, x, y, true, true);
+        g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_SHRINE_OF_THE_CHAMPION"), 1);
+        for (name, ready) in [("UNIT_WORKER", false), ("UNIT_WARRIOR", true)] {
+            let u = g.player_init_unit(p, d.t::<UnitType>(name), x, y, None, None);
+            g.city_apply_build_effects(c, u);
+            assert_eq!(g.units[u].free_promotion_pick, 1, "{name}");
+            assert_eq!(g.units[u].promotion_ready, ready, "{name}");
+        }
+    }
     use crate::player::Player;
     use crate::setup::GameSetup;
 

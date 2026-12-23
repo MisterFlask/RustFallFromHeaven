@@ -553,6 +553,15 @@ impl Game {
     /// `cityGrowth` -> `onCityGrowth`: logging only.
     pub fn ev_city_growth(&mut self, _c: CityId, _p: PlayerId) {}
 
+    /// Whether `p`'s cities lose religion `r` at their next turn ([`Self::ev_city_do_turn`]): the
+    /// Order in the Infernals', the Ashen Veil in the Mercurians', every one in the Scorched Host's.
+    pub fn player_cities_drop_religion(&self, p: PlayerId, r: ReligionType) -> bool {
+        let d = self.d;
+        let civ = self.player_get_civilization_type(p);
+        let pair = |c: &str, religion: &str| civ == Some(d.t::<CivilizationType>(c)) && r == d.t::<ReligionType>(religion);
+        pair("CIVILIZATION_INFERNAL", "RELIGION_THE_ORDER") || pair("CIVILIZATION_MERCURIANS", "RELIGION_THE_ASHEN_VEIL") || new_civs_2::is_scorched_host(self, p)
+    }
+
     /// `cityDoTurn` -> `onCityDoTurn`: Citadel of Light, Hall of Mirrors, Eyes and Ears Network,
     /// Planar Gate, Infernal/Mercurian/Scorched Host religion purity, Shrine of Sirona, the Dragon's Horde.
     pub fn ev_city_do_turn(&mut self, c: CityId, _p: PlayerId) {
@@ -562,7 +571,7 @@ impl Game {
         let p = self.cities[c].owner;
 
         if self.cities[c].num_real_building[d.t::<BuildingType>("BUILDING_CITADEL_OF_LIGHT")] > 0 {
-            self.ev_citadel_of_light(c, p, plot);
+            self.ev_citadel_of_light(c, p);
         }
 
         if self.cities[c].num_real_building[d.t::<BuildingType>("BUILDING_HALL_OF_MIRRORS")] > 0 {
@@ -635,8 +644,8 @@ impl Game {
     pub fn ev_unit_set_xy(&mut self, _plot: PlotIdx, _u: UnitId) {}
 
     /// `unitCreated` -> `onUnitCreated` (USE_ON_UNIT_CREATED_CALLBACK is enabled in FFH2):
-    /// conquest mode for heroes, vampires feast, elementals and
-    /// undead are strong with their tower.
+    /// conquest mode for heroes, elementals and undead are strong with their tower. (FFH2 also put
+    /// every Vampire on `UNITAI_FEASTING`.)
     pub fn ev_unit_created(&mut self, u: UnitId) {
         let d = self.d;
         let p = self.units[u].owner;
@@ -651,9 +660,6 @@ impl Game {
         }
         if unit_class == d.t::<UnitClassType>("UNITCLASS_LOSHA") {
             self.units[u].ai_groupflag = GROUPFLAG_CONQUEST;
-        }
-        if self.units[u].unit_type == d.t::<UnitType>("UNIT_VAMPIRE") {
-            self.unit_ai_set_unit_ai_type(u, d.t::<UnitAIType>("UNITAI_FEASTING"));
         }
 
         // Conquest mode for religion heroes.
@@ -1159,7 +1165,8 @@ impl Game {
         if is("PROJECT_BLOOD_OF_THE_PHOENIX") {
             let immortal = d.t::<PromotionType>("PROMOTION_IMMORTAL");
             for unit in self.ev_unit_list(p) {
-                if self.unit_is_alive(unit) {
+                // (A city guard is never reborn: `unit_kill_as`.)
+                if self.unit_is_alive(unit) && !self.unit_is_city_guard(unit) {
                     self.unit_set_has_promotion(unit, immortal, true);
                 }
             }
@@ -1660,8 +1667,9 @@ impl Game {
         self.ev_offer_control(player, mercurian_player);
     }
 
-    /// onProjectBuilt, Nature's Revolt: barbarian workers, scouts, warriors, hunters and axemen
-    /// each turn into three animals; every animal gets the heroic promotions.
+    /// onProjectBuilt, Nature's Revolt: barbarian units of the Worker, Scout (Goblins), Warrior,
+    /// Hunter (Lizardmen) and Axeman classes each turn into three animals; every animal
+    /// gets the heroic promotions.
     fn ev_natures_revolt(&mut self) {
         let d = self.d;
         let barbarian = self.barbarian_player();
@@ -1746,8 +1754,9 @@ impl Game {
                     }
                 }
             }
+            // Added to an occupation that runs, as conquest and the events do, never in its place.
             if rnd > 0 {
-                self.city_set_occupation_timer(city, rnd);
+                self.city_change_occupation_timer(city, rnd);
             }
         }
     }
@@ -1849,6 +1858,7 @@ impl Game {
         for loop_player in self.player_ids() {
             if self.players[loop_player].alive
                 && !self.player_is_barbarian(loop_player)
+                && !self.player_is_crusade_host(loop_player)
                 && self.players[loop_player].team != self.players[p].team
             {
                 let mut value = self.soren_rand_num(500, "Ascension");
@@ -1880,9 +1890,9 @@ impl Game {
 
     /// onCityDoTurn, Citadel of Light: burns the strongest plot of enemy units (at war, no
     /// neutral units) within 2 plots; burning forest or jungle may catch fire.
-    fn ev_citadel_of_light(&mut self, c: CityId, p: PlayerId, city_plot: PlotIdx) {
+    fn ev_citadel_of_light(&mut self, c: CityId, p: PlayerId) {
         if let Some(best_plot) = self.ev_citadel_target(c, p) {
-            self.ev_citadel_burn(city_plot, best_plot, 20, 40);
+            self.ev_citadel_burn(best_plot, 20, 40);
         }
     }
 
@@ -1919,8 +1929,8 @@ impl Game {
     }
 
     /// The Citadel of Light burns `best_plot`: fire damage to every unit there, and burning
-    /// forest or jungle may catch fire.
-    fn ev_citadel_burn(&mut self, city_plot: PlotIdx, best_plot: PlotIdx, damage: i32, limit: i32) {
+    /// forest or jungle may catch fire, except under a permanent improvement.
+    fn ev_citadel_burn(&mut self, best_plot: PlotIdx, damage: i32, limit: i32) {
         let d = self.d;
         let fire = d.t::<DamageType>("DAMAGE_FIRE");
         let num_units = self.map.plots[best_plot].units.len();
@@ -1932,13 +1942,8 @@ impl Game {
         }
         let feature = self.map.plots[best_plot].feature_type;
         if feature == Some(d.t::<FeatureType>("FEATURE_FOREST")) || feature == Some(d.t::<FeatureType>("FEATURE_JUNGLE")) {
-            let mut valid = true;
-            // Python quirk: tests the improvement on the city's plot (`pPlot`), not `pBestPlot`.
-            if let Some(improvement) = self.map.plots[city_plot].improvement_type {
-                if d.improvements[improvement].permanent {
-                    valid = false;
-                }
-            }
+            // (The Python tested the city's own plot, which has no improvement.)
+            let valid = self.map.plots[best_plot].improvement_type.is_none_or(|i| !d.improvements[i].permanent);
             if valid && self.soren_rand_num(100, "Flames Spread") <= d.defines.flames_spread_chance {
                 self.plot_set_improvement_type(best_plot, Some(d.t::<ImprovementType>("IMPROVEMENT_SMOKE")));
             }
@@ -1946,24 +1951,28 @@ impl Game {
         // UI: EFFECT_PILLAR_OF_FIRE.
     }
 
-    /// onCityDoTurn, Hall of Mirrors: an illusion copy of the last enemy unit (at war) seen next
-    /// to the city appears in the city for 3 turns (FFH2: 5 with the Summoner trait; the
-    /// Summoner trait doubles a caster's summons instead).
+    /// onCityDoTurn, Hall of Mirrors: an illusion copy of the last visible enemy unit next to the
+    /// city (not an item lying there), without the items its type starts with, appears in the city
+    /// for 3 turns (FFH2: 5 with the Summoner trait; the Summoner trait doubles a caster's summons
+    /// instead).
     fn ev_hall_of_mirrors(&mut self, c: CityId, p: PlayerId) {
         let d = self.d;
         if self.soren_rand_num(100, "Hall of Mirrors") <= 100 {
             let mut copied = None;
             let (x, y) = (self.cities[c].x, self.cities[c].y);
             let team = self.players[p].team;
+            let treasure = d.t::<UnitType>("EQUIPMENT_TREASURE");
             for xx in x - 1..x + 2 {
                 for yy in y - 1..y + 2 {
                     let Some(loop_plot) = self.map.plot_xy(xx, yy) else { continue };
-                    if self.plot_is_visible_enemy_unit(loop_plot, p) {
-                        for i in 0..self.map.plots[loop_plot].units.len() {
-                            let unit = self.map.plots[loop_plot].units[i];
-                            if self.teams[team].at_war[self.unit_get_team(unit)] {
-                                copied = Some(unit);
-                            }
+                    for &unit in &self.map.plots[loop_plot].units {
+                        let unit_type = self.units[unit].unit_type;
+                        if d.units[unit_type].equipment_promotion.is_none()
+                            && unit_type != treasure
+                            && self.unit_is_enemy_of(unit, team, false)
+                            && self.unit_is_visible_to(unit, team)
+                        {
+                            copied = Some(unit);
                         }
                     }
                 }
@@ -1971,6 +1980,12 @@ impl Game {
             if let Some(copied) = copied {
                 let unit_type = self.units[copied].unit_type;
                 let new_unit = self.player_init_unit(p, unit_type, x, y, None, Some(DirectionType::DIRECTION_NORTH));
+                // An illusion carries no real item, as with the Black Mirror (`spell_mirror`).
+                for promotion in d.promotions.keys() {
+                    if d.promotions[promotion].equipment && self.units[new_unit].has_promotion[promotion] {
+                        self.unit_set_has_promotion(new_unit, promotion, false);
+                    }
+                }
                 self.unit_set_has_promotion(new_unit, d.t::<PromotionType>("PROMOTION_ILLUSION"), true);
                 // `setDuration`: field (docs/porting/unit.md).
                 // FFH2: 5 turns for a Summoner; this game's Summoner trait doubles a caster's
@@ -2332,6 +2347,26 @@ mod tests {
         (g, cities)
     }
 
+    /// `player_cities_drop_religion` tells which religions a city's turn removes (the entity audit,
+    /// F1713).
+    #[test]
+    fn a_citys_turn_removes_the_religions_its_civilization_drops() {
+        for (civ, dropped) in [("CIVILIZATION_INFERNAL", 1), ("CIVILIZATION_MERCURIANS", 1), ("CIVILIZATION_SCORCHED_HOST", usize::MAX), ("CIVILIZATION_BANNOR", 0)] {
+            let (mut g, cities) = game_with_cities(1);
+            let (d, p, c) = (g.d, PlayerId(0), cities[0]);
+            g.setup.players[0].civ = Some(d.t::<CivilizationType>(civ));
+            for r in d.religions.keys() {
+                g.city_set_has_religion(c, r, true, false, false);
+            }
+            g.ev_city_do_turn(c, p);
+            for r in d.religions.keys() {
+                assert_eq!(!g.cities[c].has_religion[r], g.player_cities_drop_religion(p, r), "{civ}");
+            }
+            let n = d.religions.keys().filter(|&r| g.player_cities_drop_religion(p, r)).count();
+            assert_eq!(n, dropped.min(d.religions.len()), "{civ}");
+        }
+    }
+
     /// A city given away loses the buildings that mark its old civilization: the Khazad's Dwarven
     /// Vault, the Infernals' Demonic Citizens (the entity audit, F550).
     #[test]
@@ -2473,6 +2508,23 @@ mod tests {
         g.players[p].alignment = Some(d.t::<AlignmentType>("ALIGNMENT_NEUTRAL"));
         g.ev_set_player_alive(p, false);
         assert_eq!(g.global_counter, 20);
+    }
+
+    /// Purge the Unfaithful adds its disorder to a conquered city's: it never ends an occupation
+    /// early (the entity audit, F1692).
+    #[test]
+    fn the_purge_adds_to_an_occupation() {
+        let (mut g, cities) = game_with_cities(1);
+        let (d, p, c) = (g.d, PlayerId(0), cities[0]);
+        let foreign = d.t::<ReligionType>("RELIGION_FELLOWSHIP_OF_LEAVES");
+        for r in d.religions.keys() {
+            g.city_set_has_religion(c, r, r == foreign, false, false);
+        }
+        assert_eq!(g.player_get_state_religion(p), None);
+        g.city_set_occupation_timer(c, 8);
+        g.ev_purge_the_unfaithful(p);
+        assert!(!g.cities[c].has_religion[foreign]);
+        assert!((9..=10).contains(&g.cities[c].occupation_timer), "{}", g.cities[c].occupation_timer);
     }
 
     #[test]

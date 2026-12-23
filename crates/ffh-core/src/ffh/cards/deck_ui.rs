@@ -6,7 +6,7 @@
 //!   improvement, no unit and no resource the team sees. Its feature is destroyed and it gains
 //!   Mithril (docs/DECKS_ROUND8.md C.4: it destroys the improvement or feature only).
 //! - **B18 Anointed Champion** (Bard, II, needs Arete): a unit. A combat unit of the caster's
-//!   owner that is not a hero or a summon gains the Hero promotion and two levels. A hero's extra
+//!   owner that is not a hero, a summon or a city guard gains the Hero promotion and two levels. A hero's extra
 //!   battle action does not stack with tier 4's (`GameData::engage_extra_actions` gives one either
 //!   way).
 //! - **B07 Legacy of Kings** (Bard, II, needs Philosophy): a choice. The leader gains one of
@@ -100,7 +100,8 @@ fn spell_starmetal_meteor(g: &mut Game, caster: UnitId, _call: &PyCall) {
 pub const CHAMPION_LEVELS: i32 = 2;
 
 /// The units player `p`'s Anointed Champion may make a hero, in unit order: its combat units on
-/// the map that are not heroes, summons (they last some turns) or dying.
+/// the map that are not heroes, summons (they last some turns), city guards (docs/SIEGES.md: no
+/// experience, and replaced with the walls) or dying.
 pub fn champion_candidates(g: &Game, p: PlayerId) -> Vec<UnitId> {
     g.players[p]
         .units
@@ -108,7 +109,7 @@ pub fn champion_candidates(g: &Game, p: PlayerId) -> Vec<UnitId> {
         .copied()
         .filter(|&u| {
             let unit = &g.units[u];
-            g.unit_plot_opt(u).is_some() && unit.duration == 0 && !unit.death_delay && !g.unit_is_hero(u) && g.unit_can_fight(u)
+            g.unit_plot_opt(u).is_some() && unit.duration == 0 && !unit.death_delay && !g.unit_is_hero(u) && !g.unit_is_city_guard(u) && g.unit_can_fight(u)
         })
         .collect()
 }
@@ -292,6 +293,15 @@ mod tests {
         // A hero is no target.
         assert!(!g.unit_spell_targets(caster, spell).contains(&target));
         assert!(!champion_candidates(&g, p).contains(&u));
+        // Nor is a city guard (the entity audit, F1525), and an Automaton gains no experience.
+        let guard = g.player_init_unit(p, d.t::<UnitType>("UNIT_PALACE_GUARD"), x, y, None, None);
+        assert!(g.unit_is_city_guard(guard) && g.unit_can_fight(guard));
+        assert!(!champion_candidates(&g, p).contains(&guard));
+        assert!(!g.unit_spell_targets(caster, spell).contains(&SpellTarget::Unit(guard)));
+        let automaton = g.player_init_unit(p, d.t::<UnitType>("UNIT_AUTOMATON"), x, y, None, None);
+        let before = g.units[automaton].experience;
+        crate::ffh::cards::world::unit_gain_levels(&mut g, automaton, 2);
+        assert_eq!(g.units[automaton].experience, before);
     }
 
     #[test]

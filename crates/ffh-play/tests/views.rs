@@ -865,10 +865,102 @@ fn land_mana_shows_whether_it_counts() {
         assert_eq!(layer(&s, fire), Some(0));
         assert_eq!(state(&s, fire).as_deref(), Some("requires Knowledge of the Ether"));
     }
+    // A mana a resolution bans gives a full member of the Overcouncil nothing: it neither counts nor
+    // is drawn as counting (the entity audit, F1674).
+    let air_mana = d.t::<BonusType>("BONUS_MANA_AIR");
+    let overcouncil = d.t::<VoteSourceType>("DIPLOVOTE_OVERCOUNCIL");
+    let civic = d.vote_sources[overcouncil].civic.expect("the council's civic");
+    s.g.no_bonus[air_mana] = true;
+    assert_eq!(state(&s, air).as_deref(), Some("counts"), "not a member");
+    s.g.player_set_civics(h, d.civics[civic].civic_option_type.unwrap(), Some(civic));
+    assert!(s.g.player_is_full_member(h, overcouncil));
+    assert_eq!(layer(&s, air), Some(0));
+    assert_eq!(state(&s, air).as_deref(), Some("banned by a resolution"));
+    s.g.no_bonus[air_mana] = false;
     // A rival's plot: no state.
     let rival = s.g.player_ids().find(|&p| p != h && s.g.players[p].alive).unwrap();
     s.g.plot_set_owner(fire, Some(rival), true, true);
     assert_eq!(state(&s, fire), None);
+}
+
+/// The plot query's `move_cost` with the human's cards (the entity audit, F1594): a peak costs the
+/// holder of Mountaineering 3, and forest in the borders of the holder of Forest Paths its
+/// terrain's cost.
+#[test]
+fn the_move_cost_follows_the_cards() {
+    let mut s = duel(5);
+    let h = s.human;
+    let d = s.g.d;
+    let team = s.g.players[h].team;
+    let c = s.g.players[h].cities[0];
+    let (cx, cy) = (s.g.cities[c].x, s.g.cities[c].y);
+    let mine: Vec<PlotIdx> = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)]
+        .into_iter()
+        .filter_map(|(dx, dy)| s.g.plot_xy(cx, cy, dx, dy))
+        .filter(|&p| !s.g.plot_is_water(p) && s.g.map.plots[p].owner == Some(h) && s.g.map.plots[p].units.is_empty())
+        .collect();
+    assert!(mine.len() >= 2, "two empty plots of the human's next to its capital");
+    let (peak, wood) = (mine[0], mine[1]);
+    let (grass, forest) = (d.t::<TerrainType>("TERRAIN_GRASS"), d.t::<FeatureType>("FEATURE_FOREST"));
+    for (q, plot_type, feature) in [(peak, PlotType::PLOT_PEAK, None), (wood, PlotType::PLOT_LAND, Some(forest))] {
+        let plot = &mut s.g.map.plots[q];
+        plot.plot_type = plot_type;
+        plot.terrain_type = Some(grass);
+        plot.feature_type = feature;
+        plot.improvement_type = None;
+        plot.bonus_type = None;
+    }
+    let cost = |s: &Session, q: PlotIdx| {
+        let (x, y) = s.g.map.xy(q);
+        s.query(&Query::Plot { x, y, units: vec![], squads: false }).unwrap().get("move_cost").and_then(Json::as_i64).unwrap() as i32
+    };
+    let (open, trees) = (d.terrains[grass].movement_cost, d.features[forest].movement_cost);
+    assert!(open < trees);
+    assert_eq!((cost(&s, peak), cost(&s, wood)), (open, trees));
+    s.g.team_set_has_tech(team, d.t::<TechType>("TECH_CARD_MOUNTAINEERING"), true, Some(h), false, false);
+    assert_eq!(cost(&s, peak), ffh_core::ffh::cards::map_rules::PEAK_MOVES);
+    s.g.team_set_has_tech(team, d.t::<TechType>("TECH_CARD_FOREST_PATHS"), true, Some(h), false, false);
+    assert_eq!(cost(&s, wood), open);
+}
+
+/// The inspector's numbers (`techs`, `now`) are this game's (the entity audit, F1680), and only a
+/// Town of the Kuriotates says when it grows (F1683).
+#[test]
+fn the_inspectors_numbers_follow_the_game_speed() {
+    let mut s = duel(5);
+    let h = s.human;
+    let d = s.g.d;
+    let (fort, castle) = (d.t::<BuildType>("BUILD_FORT"), d.t::<ImprovementType>("IMPROVEMENT_CASTLE"));
+    let warrior = d.t::<UnitType>("UNIT_WARRIOR");
+    s.g.players[h].improvement_upgrade_rate_modifier = 0;
+    for speed in d.game_speeds.keys() {
+        s.g.setup.game_speed = speed;
+        let techs = s.query(&Query::Techs).unwrap();
+        let now = |kind: &str, i: usize| techs.get("now").and_then(|n| n.get(kind)).and_then(Json::as_arr).unwrap()[i].as_i64().unwrap() as i32;
+        let info = &d.game_speeds[speed];
+        let work = d.builds[fort].time * info.build_percent / 100;
+        assert_eq!(now("BuildType", fort.idx()), (work + 99) / 100, "{}", info.base.type_);
+        assert_eq!(now("ImprovementType", castle.idx()), d.improvements[castle].upgrade_time * info.improvement_percent / 100, "{}", info.base.type_);
+        assert_eq!(now("UnitType", warrior.idx()), s.g.player_get_production_needed_unit(h, warrior), "{}", info.base.type_);
+    }
+
+    let c = s.g.players[h].cities[0];
+    let (cx, cy) = (s.g.cities[c].x, s.g.cities[c].y);
+    let q = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+        .into_iter()
+        .filter_map(|(dx, dy)| s.g.plot_xy(cx, cy, dx, dy))
+        .find(|&p| !s.g.plot_is_water(p) && s.g.map.plots[p].owner == Some(h))
+        .expect("a plot of the human's next to its capital");
+    let (x, y) = s.g.map.xy(q);
+    let town = d.t::<ImprovementType>("IMPROVEMENT_TOWN");
+    let own = d.improvements[d.improvements[town].improvement_upgrade.unwrap()].prereq_civilization;
+    assert!(own.is_some());
+    s.g.setup.players[h.idx()].civ = Some(d.t::<CivilizationType>("CIVILIZATION_BANNOR"));
+    for (name, grows) in [("IMPROVEMENT_TOWN", false), ("IMPROVEMENT_VILLAGE", true)] {
+        s.g.plot_set_improvement_type(q, Some(d.t::<ImprovementType>(name)));
+        let plot = s.query(&Query::Plot { x, y, units: vec![], squads: false }).unwrap();
+        assert_eq!(plot.get("upgrade_turns_left").is_some(), grows, "{name}");
+    }
 }
 
 /// The tech tree leaves out Seafaring (`disabled`) for every civilization but the Lanun, and

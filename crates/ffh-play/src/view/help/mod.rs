@@ -123,11 +123,14 @@ pub(crate) fn engagement_note_lines(d: &GameData, kind: &str, i: usize) -> Vec<(
         }
         _ => return Vec::new(),
     };
+    // A row's attack pattern takes the place of its collateral splash (`ffh_battle::spread`).
+    let patterned = kind == "UnitType" && d.engage_patterns(UnitType::from_usize(i)).iter().any(|&p| p != AttackPattern::Single);
+    let splash = if patterned { "TXT_KEY_ENGAGE_HELP_COLLATERAL_PATTERN" } else { "TXT_KEY_ENGAGE_HELP_COLLATERAL" };
     let mut lines = Vec::new();
     for (has, key, args) in [
         (first_strikes, "TXT_KEY_ENGAGE_HELP_FIRST_STRIKES", vec![Arg::N(d.defines.engagement_first_strike_speed)]),
         (withdrawal.is_some(), withdrawal.unwrap_or(BOTH), Vec::new()),
-        (collateral, "TXT_KEY_ENGAGE_HELP_COLLATERAL", Vec::new()),
+        (collateral, splash, Vec::new()),
         (blitz, "TXT_KEY_ENGAGE_HELP_BLITZ", Vec::new()),
         (limit, "TXT_KEY_ENGAGE_HELP_COMBAT_LIMIT", Vec::new()),
     ] {
@@ -225,9 +228,11 @@ fn takes_an(name: &str) -> bool {
     s.starts_with(['A', 'E', 'I', 'O', 'U', 'a', 'e', 'i', 'o', 'u']) && !you.iter().any(|y| s.starts_with(y))
 }
 
-/// `a Wolf`, `an Adept`: a name (which may begin with markup tags) with its article.
+/// `a Wolf`, `an Adept`, `a Dragon's Hoard`: a name (which may begin with markup tags) with its
+/// article, in place of its own "The".
 pub(crate) fn with_article(name: &str) -> String {
-    format!("{} {name}", if takes_an(name) { "an" } else { "a" })
+    let name = without_the(name);
+    format!("{} {name}", if takes_an(&name) { "an" } else { "a" })
 }
 
 /// Turns the article "a" that `out` ends with (markup tags after it passed over) into "an".
@@ -243,17 +248,22 @@ fn a_to_an(out: &mut String) {
     }
 }
 
-/// Name `s` as it follows `out`: without its own "The" after a "the" (the markup tags between them
-/// passed over): "Requires the [LINK=literal]" and "The Dragon's Hoard".
+/// Name `s` as it follows `out`: without its own "The" after a "the" or an "a" (the markup tags
+/// between them passed over): "Requires the [LINK=literal]" and "The Dragon's Hoard".
 fn after_article<'a>(out: &str, s: &'a str) -> Cow<'a, str> {
     let mut head = out;
     while let Some(open) = head.strip_suffix(']').and_then(|h| h.rfind('[')) {
         head = &head[..open];
     }
-    let article = head.strip_suffix("the ").or_else(|| head.strip_suffix("The "));
-    if !article.is_some_and(|h| !h.ends_with(|c: char| c.is_ascii_alphanumeric())) {
+    let article = ["the ", "The ", "a ", "A "].iter().find_map(|a| head.strip_suffix(*a));
+    if !article.is_some_and(|h| !h.ends_with(|c: char| c.is_alphanumeric() || c == '\'')) {
         return Cow::Borrowed(s);
     }
+    without_the(s)
+}
+
+/// Name `s` (markup tags before it passed over) without its own "The".
+fn without_the(s: &str) -> Cow<'_, str> {
     let mut at = 0;
     while s[at..].starts_with('[') {
         let Some(end) = s[at..].find(']') else { break };
@@ -310,6 +320,18 @@ pub(crate) fn color(name: &str, text: &str) -> String {
 pub(crate) fn list_help(buf: &mut String, start: &str, item: &str, sep: &str, first: bool) {
     buf.push_str(if first { start } else { sep });
     buf.push_str(item);
+}
+
+/// The unit combats that can have promotion `p` when a city gives it, as ` (Mounted Units only)`;
+/// empty when every one can. (A city gives its free promotion only to a unit of those, and never to
+/// one without a unit combat, as golems are: `city_add_production_experience`.)
+pub(crate) fn free_promotion_combats(d: &GameData, p: PromotionType) -> String {
+    let of = &d.promotions[p].unit_combat;
+    if of.iter().all(|&can| can) {
+        return String::new();
+    }
+    let names: Vec<String> = d.unit_combats.keys().filter(|&uc| of[uc]).map(|uc| crate::names::display(d, uc).into_owned()).collect();
+    format!(" ({} only)", names.join(", "))
 }
 
 /// The markup icon of each yield (C++ `getYieldInfo(i).getChar()`).
@@ -408,6 +430,11 @@ mod tests {
         assert_eq!(fill("Adds the %s1 promotion", &[Arg::S("[COLOR_X]The Draw[COLOR_REVERT]")]), "Adds the [COLOR_X]Draw[COLOR_REVERT] promotion");
         assert_eq!(fill("Can Construct %s1", &hoard()), "Can Construct The Dragon's Hoard");
         assert_eq!(fill("Bathe %s1", &hoard()), "Bathe The Dragon's Hoard");
+        // An "a" takes the place of the name's own article too (the audit's F1514).
+        assert_eq!(fill("Requires a [LINK=literal]%s1[\\LINK] building", &hoard()), "Requires a [LINK=literal]Dragon's Hoard[\\LINK] building");
+        assert_eq!(fill("A %s1 grows", &[Arg::S("The Orchard")]), "An Orchard grows");
+        assert_eq!(with_article("The Mithril Golem"), "a Mithril Golem");
+        assert_eq!(with_article("[COLOR_X]The Iron Orchard[COLOR_REVERT]"), "an [COLOR_X]Iron Orchard[COLOR_REVERT]");
         assert_eq!(the("The Fey Court"), "the Fey Court");
         assert_eq!(the("Bannor"), "the Bannor");
         // No help text of any table doubles it.
@@ -425,7 +452,7 @@ mod tests {
                         _ => {}
                     }
                 }
-                assert!(!plain.contains(" the The "), "{} {}: {t}", k.kind, (k.name)(d, i));
+                assert!(!plain.contains(" the The ") && !plain.contains(" a The "), "{} {}: {t}", k.kind, (k.name)(d, i));
             }
         }
     }

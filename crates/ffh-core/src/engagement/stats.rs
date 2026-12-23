@@ -393,8 +393,14 @@ impl Game {
     /// `hitter`, x100 (plan 4.2; the module comment's table), and the hitter's magic against the
     /// target's magic defence and resistance: the pair table's entry.
     pub fn engage_hit(&self, hitter: UnitId, target: UnitId, hitter_side: Side, ctx: &HitCtx) -> Pair {
+        self.engage_hit_on(hitter, target, hitter_side, hitter_side.other(), ctx)
+    }
+
+    /// [`Game::engage_hit`] on a `target` of side `target_side`: the hitter's own side for one a
+    /// Whisperer maddens (`battle_magic.rs`).
+    pub(super) fn engage_hit_on(&self, hitter: UnitId, target: UnitId, hitter_side: Side, target_side: Side, ctx: &HitCtx) -> Pair {
         let a = self.engage_combat_terms(hitter, Some(target), ctx, hitter_side, true, &mut TermLog::none());
-        let dv = self.engage_combat_terms(target, Some(hitter), ctx, hitter_side.other(), false, &mut TermLog::none());
+        let dv = self.engage_combat_terms(target, Some(hitter), ctx, target_side, false, &mut TermLog::none());
         let caller = self.units[hitter].summoner.filter(|&i| self.units[hitter].battle_summon && self.units.contains(i));
         let owner = caller.unwrap_or(hitter);
         let primary = self.unit_career(owner).archetype(self.d);
@@ -408,7 +414,7 @@ impl Game {
             magic = magic.max(attack);
         }
         let unmake = |value| super::formation::training::effective_defense(primary, value);
-        let bonus = self.specialty_bonus(hitter, target, hitter_side, ctx);
+        let bonus = self.specialty_bonus(hitter, target, hitter_side, target_side, ctx);
         Pair {
             a: attack,
             dv: unmake(dv.strength()),

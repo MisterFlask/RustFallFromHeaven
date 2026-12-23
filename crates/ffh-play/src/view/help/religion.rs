@@ -164,6 +164,40 @@ pub fn effects(d: &GameData, r: ReligionType) -> String {
     if *update_sight {
         line(&mut b, "[ICON_BULLET]The owner of its holy city, with it as state religion, sees around every city it has spread to".to_string());
     }
+    // The rules hung on a religion outside its row. `ev_religion_spread`: the Order's free unit.
+    if d.ty::<ReligionType>("RELIGION_THE_ORDER") == Some(r) && d.defines.order_spawn_chance > 0 {
+        let unit = |name: &str| super::with_article(&color("COLOR_UNIT_TEXT", &display(d, d.t::<UnitType>(name))));
+        line(
+            &mut b,
+            format!(
+                "[ICON_BULLET]With it as state religion: {}% chance of {} in each city of yours it spreads to ({} once you know {})",
+                d.defines.order_spawn_chance,
+                unit("UNIT_DISCIPLE_THE_ORDER"),
+                unit("UNIT_CRUSADER"),
+                color("COLOR_TECH_TEXT", &display(d, d.t::<TechType>("TECH_FANATICISM")))
+            ),
+        );
+    }
+    // `plot_do_feature`: a feature that another grows into only under it (Ancient Forest).
+    for f in d.features.keys() {
+        let Some(to) = d.features[f].feature_upgrade.filter(|&to| d.features[to].prereq_state_religion == Some(r)) else { continue };
+        line(
+            &mut b,
+            format!(
+                "[ICON_BULLET]With it as state religion: each {} in your borders has a {}% chance per turn (Normal speed) to become {}",
+                display(d, f),
+                d.defines.feature_upgrade_chance,
+                super::with_article(&display(d, to))
+            ),
+        );
+    }
+    // `ev_city_do_turn`: the civilizations whose cities do not keep it, or always have it.
+    if d.ty::<ReligionType>("RELIGION_THE_ASHEN_VEIL") == Some(r) {
+        line(&mut b, "[ICON_BULLET]Mercurian cities lose it each turn; Infernal cities always have it".to_string());
+    }
+    if d.ty::<ReligionType>("RELIGION_THE_ORDER") == Some(r) {
+        line(&mut b, "[ICON_BULLET]Infernal cities lose it each turn".to_string());
+    }
     let counter = |n: i32| txt(d, "TXT_KEY_MESSAGE_MODIFY_GLOBAL_COUNTER", &[Arg::N(n)]);
     if *global_counter_found != 0 {
         line(&mut b, counter(*global_counter_found) + " when founded");
@@ -274,6 +308,9 @@ mod tests {
             "[ICON_BULLET]With it as state religion: ",
             "[COLOR_HIGHLIGHT_TEXT]Social Order[COLOR_REVERT]",
             "[ICON_BULLET]For units of this religion: spells ",
+            // The rules outside its row (the entity audit, F1710, F1713).
+            "[ICON_BULLET]With it as state religion: 75% chance of an [COLOR_UNIT_TEXT]Acolyte[COLOR_REVERT] in each city of yours it spreads to (a [COLOR_UNIT_TEXT]Crusader[COLOR_REVERT] once you know [COLOR_TECH_TEXT]Fanaticism[COLOR_REVERT])",
+            "[ICON_BULLET]Infernal cities lose it each turn",
         ] {
             assert!(order.contains(part), "{part}: {order}");
         }
@@ -296,9 +333,13 @@ mod tests {
         assert!(veil.contains("[ICON_BULLET]+5 to the Armageddon Counter when founded"), "{veil}");
         assert!(veil.contains("[ICON_BULLET]+1 to the Armageddon Counter for each city it spreads to"), "{veil}");
         assert!(veil.contains("techs [COLOR_TECH_TEXT]Infernal Pact[COLOR_REVERT]"), "{veil}");
+        assert!(veil.contains("[ICON_BULLET]Mercurian cities lose it each turn; Infernal cities always have it"), "{veil}");
         // Fellowship: neutral, and adopting it changes no alignment.
         let leaves = religion("RELIGION_FELLOWSHIP_OF_LEAVES");
         assert!(leaves.contains("Alignment: Neutral") && !leaves.contains("leaders become"), "{leaves}");
+        // The forests that turn ancient under it (the entity audit, F1712).
+        assert!(leaves.contains("[ICON_BULLET]With it as state religion: each Forest in your borders has a 3% chance per turn (Normal speed) to become an Ancient Forest"), "{leaves}");
+        assert!(!order.contains("Ancient Forest") && !leaves.contains("chance of a"), "{order}{leaves}");
     }
 
     #[test]

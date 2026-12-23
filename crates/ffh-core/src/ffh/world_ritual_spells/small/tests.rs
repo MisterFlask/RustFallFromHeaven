@@ -380,6 +380,29 @@ fn wellspring_raises_a_mana_node_on_a_bare_plot_of_ours() {
     assert!(!g.player_place(US, s, SpellTarget::Choice(wellspring_choice(d, at(&g, 8, 5), fire))));
 }
 
+/// A resource its player cannot see yet does not refuse a Wellspring, which would give it away: it
+/// gives way to the mana. A known one refuses it (the entity audit, F1534).
+#[test]
+fn a_wellspring_does_not_give_away_a_hidden_resource() {
+    let mut g = wellspring_game();
+    let d = g.d;
+    let s = spell(&g, "SPELL_WELLSPRING");
+    let team = g.players[US].team;
+    let (mithril, fire) = (d.t::<BonusType>("BONUS_MITHRIL"), d.t::<BonusType>("BONUS_MANA_FIRE"));
+    let (hidden, known) = (g.map.plot_xy(7, 5).unwrap(), g.map.plot_xy(7, 4).unwrap());
+    for q in [hidden, known] {
+        g.plot_set_bonus_type(q, Some(mithril));
+        assert_eq!(g.plot_get_bonus_type(q, Some(team)), None, "not seen");
+        assert!(wellspring_plot_ok(&g, US, q));
+    }
+    let target = SpellTarget::Choice(wellspring_choice(d, hidden, fire));
+    assert!(g.player_place_targets(US, s).contains(&target));
+    assert!(g.player_place(US, s, target));
+    assert_eq!(g.map.plots[hidden].bonus_type, Some(fire));
+    g.team_set_has_tech(team, d.bonuses[mithril].tech_reveal.expect("a tech reveals it"), true, None, false, false);
+    assert!(!wellspring_plot_ok(&g, US, known), "seen");
+}
+
 /// Ritual: Wellspring needs Knowledge of the Ether (the tech that makes Fire and Death nodes
 /// count): no city starts it without; with it, the capital can.
 #[test]

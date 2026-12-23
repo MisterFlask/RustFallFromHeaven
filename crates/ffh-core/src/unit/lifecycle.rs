@@ -210,6 +210,38 @@ impl Game {
         }
     }
 
+    /// Whether promotion `promotion` is one unit `u` has from being made for its owner: its type's,
+    /// a trait's, or one its owner gives its unit combat or class ([`Game::unit_init`]).
+    fn unit_given_at_birth(&self, u: UnitId, promotion: PromotionType) -> bool {
+        let d = self.d;
+        let owner = self.units[u].owner;
+        let class = self.unit_get_unit_class_type(u);
+        d.units[self.units[u].unit_type].free_promotions[promotion]
+            || self.player_is_free_promotion_unit_class(owner, class, promotion)
+            || self.unit_get_unit_combat_type(u).is_some_and(|combat| {
+                self.player_is_free_promotion_unit_combat(owner, combat, promotion)
+                    || d.traits.keys().any(|t| {
+                        self.players[owner].traits[t] && d.traits[t].free_promotion[promotion] && d.traits[t].free_promotion_unit_combat[combat]
+                    })
+            })
+    }
+
+    /// Whether player `p` has what a unit of type `unit_type` needs to stay in its service: always,
+    /// but for the types that abandon a civilization without their civic (not asked in anarchy) or
+    /// their state religion (`UnitInfo::abandon`).
+    pub fn unit_type_stays_with(&self, unit_type: UnitType, p: PlayerId) -> bool {
+        let d = self.d;
+        let info = &d.units[unit_type];
+        if !info.abandon {
+            return true;
+        }
+        let civic = info.prereq_civic.is_none_or(|civic| {
+            self.player_is_anarchy(p)
+                || (0..d.defines.max_civic_options.max(0) as usize).any(|i| self.players[p].civics.get(CivicOptionType::from_usize(i)) == Some(&Some(civic)))
+        });
+        civic && info.state_religion.is_none_or(|religion| self.player_get_state_religion(p) == Some(religion))
+    }
+
     /// C++ `CvUnit::convert` (CvUnit.cpp:570-719).
     /// `from` is C++ `pUnit` (the unit being replaced; it is killed with delay at the end).
     pub fn unit_convert(&mut self, u: UnitId, from: UnitId) {
@@ -220,6 +252,13 @@ impl Game {
         if self.units[u].owner == self.units[from].owner {
             self.units[u].army = self.units[from].army;
             self.units[u].waypoint = self.units[from].waypoint;
+            // Card: Garden of Familiars (docs/CARDS.md): a familiar stays bound to its caster (the
+            // old unit's death would end the bond).
+            for f in self.players[self.units[u].owner].units.clone() {
+                if self.units[f].summoner == Some(from) && self.unit_is_familiar(f) {
+                    self.units[f].summoner = Some(u);
+                }
+            }
         }
         // This game's sea (docs/NAVAL.md, 3.1 and 3.4): an upgrade or conversion at sea keeps the
         // ship's wear (only a port clears it) and the out-of-range state of its message.
@@ -266,16 +305,34 @@ impl Game {
                 }
             }
         }
-        // This game's: a unit made again as the same type (a change of owner) brings no second copy
-        // of an item its type starts with and `from` has lost. Before the loop below, which takes
-        // the items off `from`.
-        if self.units[u].unit_type == self.units[from].unit_type {
+        // This game's: a unit made again as the same type (a change of owner) is the same unit. It
+        // brings no second copy of an item its type starts with and `from` has lost, no such
+        // promotion `from` has used up (`spent_when_used`), no new mutations (a type born mutated,
+        // the Freak, has just rolled some), and only the free pick `from` has left; and it counts
+        // once among the units ever made. Before the loop below, which takes the items off `from`.
+        let same_type = self.units[u].unit_type == self.units[from].unit_type;
+        if same_type {
+            let born_mutated = opt_from_i32::<PromotionType>(d.defines.mutated_promotion).is_some_and(|m| info.free_promotions[m]);
             for promotion in d.promotions.keys() {
-                if d.promotions[promotion].equipment && self.units[u].has_promotion[promotion] && !self.units[from].has_promotion[promotion] {
+                if !self.units[u].has_promotion[promotion] || self.units[from].has_promotion[promotion] {
+                    continue;
+                }
+                let p = &d.promotions[promotion];
+                if p.equipment
+                    || (info.free_promotions[promotion] && crate::unit::fallen::spent_when_used(d, promotion))
+                    || (born_mutated && p.mutation && !self.unit_given_at_birth(u, promotion))
+                {
                     self.unit_set_has_promotion(u, promotion, false);
                 }
             }
+            self.units[u].free_promotion_pick = self.units[from].free_promotion_pick;
+            let unit_type = self.units[u].unit_type;
+            self.unit_created_count[unit_type] -= 1;
+            self.unit_class_created_count[info_unit_class(info)] -= 1;
         }
+        // Its Wounds go with it (unit/fallen.rs): set first, as the Wounded promotion copied below
+        // applies once per Wound.
+        self.units[u].wounds = self.units[from].wounds;
         // This game's (unit/auras.rs): what an aura gave `from` the copy below gives `u`, for the
         // next sync to take back; not what `u` has of its own.
         let aura: Vec<PromotionType> = self.units[from].aura_promotions.iter().copied().filter(|&p| !self.units[u].has_promotion[p]).collect();
@@ -323,6 +380,9 @@ impl Game {
                 }
             }
         }
+        if crate::unit::fallen::wounded_promotion(d).is_none_or(|w| !self.units[u].has_promotion[w]) {
+            self.units[u].wounds = 0; // (immune to Wounded)
+        }
         let tier1 = d.defines.weapon_promotion_tier1;
         let tier2 = d.defines.weapon_promotion_tier2;
         let tier3 = d.defines.weapon_promotion_tier3;
@@ -343,7 +403,10 @@ impl Game {
                 self.unit_set_has_promotion(u, promotion, false);
             }
         }
-        if info.free_promotion_pick > 0 && self.units[u].game_turn_created == self.game_turn() {
+        if same_type {
+            // (As it was; the rest of the setter clears orders. A career's is tested at the end.)
+            self.units[u].promotion_ready = self.units[from].promotion_ready;
+        } else if info.free_promotion_pick > 0 && self.units[u].game_turn_created == self.game_turn() {
             self.unit_set_promotion_ready(u, true);
         }
         self.units[u].duration = self.units[from].duration;
@@ -688,8 +751,10 @@ impl Game {
         let info = &d.units[unit_type];
 
         // A hungry or starving invested city prevents healing (docs/SIEGES.md); nor does a unit in
-        // boats or at sea out of range (docs/NAVAL.md, 3.1 and 3.2).
-        let unsupplied = self.unit_is_siege_hungry(u) || self.unit_plot_opt(u).is_some_and(|p| self.unit_sea_no_heal_at(u, p));
+        // boats or at sea out of range (docs/NAVAL.md, 3.1 and 3.2), nor one under a Blizzard
+        // (docs/CARDS.md, "Area effects").
+        let unsupplied = self.unit_is_siege_hungry(u)
+            || self.unit_plot_opt(u).is_some_and(|p| self.unit_sea_no_heal_at(u, p) || self.plot_has_weather(p, crate::structs::AreaEffectKind::Blizzard));
 
         // Card: Pillar of Dawn (docs/CARDS.md): under its owner's Pillar a unit heals fully.
         // (An Automaton only where it heals at all.)
@@ -714,28 +779,10 @@ impl Game {
             }
         }
         if info.abandon && !self.unit_is_barbarian(u) {
-            let owner = self.units[u].owner;
-            let mut valid = true;
-            if let Some(prereq_civic) = info.prereq_civic {
-                valid = false;
-                for i in 0..d.defines.max_civic_options.max(0) as usize {
-                    if self.players[owner].civics.get(CivicOptionType::from_usize(i)) == Some(&Some(prereq_civic)) {
-                        valid = true;
-                    }
-                }
-                if self.player_is_anarchy(owner) {
-                    valid = true;
-                }
-            }
-            if valid {
-                if let Some(state_religion) = info.state_religion {
-                    valid = false;
-                    if self.player_get_state_religion(owner) == Some(state_religion) {
-                        valid = true;
-                    }
-                }
-            }
-            if !valid {
+            // This game's (docs/CRUSADE.md, "Lending"): a lent unit answers to its lender's civics
+            // and religion, not the Host's.
+            let owner = self.units[u].lent.as_ref().map_or(self.units[u].owner, |l| l.lender);
+            if !self.unit_type_stays_with(unit_type, owner) {
                 // UI: TXT_KEY_MESSAGE_UNIT_ABANDON.
                 let turn = self.game_turn();
                 self.log.msg(turn, Some(owner), || format!("{} abandoned", d.text.name(&info.base.description)));

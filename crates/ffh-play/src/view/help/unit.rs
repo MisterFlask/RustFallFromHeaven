@@ -15,7 +15,8 @@
 //!
 //! FfH2's unit help says nothing of a few things its rules check or its pedia's panels show; these
 //! lines are ffh-play's, marked as such below: the civilization of `PrereqCiv` when the help does
-//! not name it, the religion and state religion a unit needs, the spells it can cast as it is
+//! not name it, the religion and state religion a unit needs, the coast or landmass its city needs,
+//! the spells it can cast as it is
 //! created (through its free promotions, or its own with its civilization's or religion's
 //! prerequisite), the promotion an equipment is carried as, and the units it upgrades to (the pedia's
 //! "Upgrades To" panel).
@@ -338,13 +339,15 @@ fn build(d: &GameData, u: UnitType) -> Built {
         // AI.
         flavor_value: _,
         ai_weight: _,
-        // The cost line, which needs a player (`getProductionNeeded`): left out.
-        production_cost: _,
-        // Read by the rules only (hurrying, advanced start, the area a ship needs).
+        // The cost line, which needs a player (`getProductionNeeded`), is left out: read here for
+        // whether it can be trained at all (-1: never).
+        production_cost,
+        // Read by the rules only (hurrying, advanced start).
         hurry_cost_modifier: _,
         advanced_start_cost: _,
         advanced_start_cost_increase: _,
-        min_area_size: _,
+        // The landmass (a ship: the water) its city needs.
+        min_area_size,
         moves,
         air_range,
         // Read by the rules only; C++'s help leaves them out.
@@ -420,7 +423,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
         disable_upgrade_to,
         // Read by the rules only; FfH2's help leaves them out.
         explode_in_combat: _,
-        free_xp: _,
+        free_xp,
         immortal,
         immune_to_defensive_strike,
         // Read by the rules only; FfH2's help leaves it out.
@@ -701,7 +704,12 @@ fn build(d: &GameData, u: UnitType) -> Built {
         }
     }
     if *base_discover > 0 || *discover_multiplier > 0 {
-        add(d, &mut b, "TXT_KEY_UNIT_DISCOVER_TECH", &[]);
+        // `unit_get_discover_research`, as at Normal speed (`unit_discover_percent` 100).
+        if *discover_multiplier > 0 {
+            add(d, &mut b, "TXT_KEY_UNIT_DISCOVER_TECH_POPULATION", &[Arg::N(*base_discover), Arg::N(*discover_multiplier)]);
+        } else {
+            add(d, &mut b, "TXT_KEY_UNIT_DISCOVER_TECH", &[Arg::N(*base_discover)]);
+        }
     }
     if *base_hurry > 0 || *hurry_multiplier > 0 {
         add(d, &mut b, "TXT_KEY_UNIT_HURRY_PRODUCTION", &[]);
@@ -748,6 +756,10 @@ fn build(d: &GameData, u: UnitType) -> Built {
     // wrong tech): the feature's own `getFeaturePassableTech`.
     cannot_enter.extend(feature_impassable.iter_enumerated().filter(|(_, &x)| x).map(|(f, _)| until(&display(d, f), feature_passable_tech[f])));
     list(&mut b, &format!("{} ", start("TXT_KEY_UNIT_CANNOT_ENTER")), &cannot_enter, ", ");
+    // `unit_can_move_into`: a ship enters them in its own team's borders (the Work Boat, to the Whales).
+    if !cannot_enter.is_empty() && *domain_type == Some(DomainType::DOMAIN_SEA) {
+        b.push_str(" outside your borders");
+    }
     if *invisible {
         add(d, &mut b, "TXT_KEY_UNIT_INVISIBLE_ALL", &[]);
     } else if invisible_type.is_some() {
@@ -1044,7 +1056,9 @@ fn build(d: &GameData, u: UnitType) -> Built {
     if *disable_upgrade_to {
         add(d, &mut b, "TXT_KEY_UNIT_DISABLE_UPGRADE_TO", &[]);
     }
-    if *free_promotion_pick > 0 {
+    // A pick only opens a career slot before level 2 or 3 (`training_options`): nothing to a unit
+    // upgraded from a level past both.
+    if *free_promotion_pick > 0 && *min_level < 3 {
         add(d, &mut b, "TXT_KEY_UNIT_FREE_PROMOTION_PICK", &[Arg::N(*free_promotion_pick)]);
     }
     if *gold_from_combat != 0 {
@@ -1093,6 +1107,12 @@ fn build(d: &GameData, u: UnitType) -> Built {
     if *immortal {
         add(d, &mut b, "TXT_KEY_PROMOTION_IMMORTAL_PEDIA", &[]);
     }
+    // ffh-play's: whether it is one of the units its Channeling's experience is for
+    // (`unit_get_spell_caster_xp`; TXT_KEY_PROMOTION_SPELL_CASTER_XP says how much).
+    if *free_xp {
+        b.push_str(NEWLINE);
+        b.push_str("[ICON_BULLET]Gains experience over time while it has Channeling, Potency, or Unholy Taint");
+    }
     if *no_war_weariness {
         add(d, &mut b, "TXT_KEY_UNIT_NO_WAR_WEARINESS", &[]);
     }
@@ -1106,6 +1126,11 @@ fn build(d: &GameData, u: UnitType) -> Built {
     if *auto_raze {
         b.push_str(NEWLINE);
         b.push_str("[ICON_BULLET]Destroys the forest, jungle, or other feature of each tile it enters, your own included, and the improvement on the land of an enemy at war (not in a [KW=KEYWORD_RAID_WAR]raid war[\\KW])");
+        // `unit_do_turn`: only the barbarians' (the Horsemen, which nobody trains).
+        if *production_cost < 0 {
+            b.push_str(NEWLINE);
+            b.push_str("[ICON_BULLET]While barbarian, razes any barbarian city it starts its turn in, including one it has just captured");
+        }
     }
     // Its own spells: those of the unit or its class, without a civilization or religion
     // prerequisite (C++ checks the two independently; no FfH2 spell has both).
@@ -1269,6 +1294,19 @@ fn build(d: &GameData, u: UnitType) -> Built {
     let bonuses: Vec<String> = prereq_or_bonuses.iter().map(|&x| display(d, x).into_owned()).collect();
     requires_list(d, &mut b, &bonuses, "TXT_KEY_OR");
 
+    // ffh-play's: where its city must be (CvPlot::canTrain), as the building help says it. A unit
+    // nobody trains (a summoned ship) needs no city.
+    if *production_cost >= 0 {
+        if *domain_type == Some(DomainType::DOMAIN_SEA) {
+            b.push_str(&format!("{NEWLINE}Requires a coastal city"));
+            if *min_area_size > 0 {
+                b.push_str(&format!(" (water of at least {min_area_size} tiles)"));
+            }
+        } else if *min_area_size > 0 {
+            b.push_str(&format!("{NEWLINE}Requires a landmass of at least {min_area_size} tiles"));
+        }
+    }
+
     // The resources that speed it up, as the Civilopedia writes them (the tooltip puts them after
     // its cost line).
     mark!(production);
@@ -1354,7 +1392,7 @@ mod tests {
             &p,
             &[
                 "[ICON_BULLET]Can Start a Golden Age",
-                "[ICON_BULLET]Can Discover a Technology",
+                "[ICON_BULLET]Can add 1000 [ICON_RESEARCH], plus 2 per population of your team, to a technology at Normal speed (consumes the unit)",
                 "[ICON_BULLET]Can Join City as ",
                 "[ICON_BULLET]Can Construct ",
                 "[ICON_BULLET]Cannot attack",
@@ -1381,7 +1419,11 @@ mod tests {
         assert!(notes("UNIT_LOKI").contains("while defending outside a city") || notes("UNIT_LOKI").contains("or a defender"), "{}", notes("UNIT_LOKI"));
         assert!(notes("UNIT_HORSEMAN").contains("while attacking") && !notes("UNIT_HORSEMAN").contains("defender"), "{}", notes("UNIT_HORSEMAN"));
         assert_eq!(notes("UNIT_BLACK_WIND"), "", "a ship fights no formation battle");
-        assert!(notes("UNIT_CATAPULT").contains("splashes its hits"));
+        assert!(notes("UNIT_CATAPULT").contains("splashes its hits:"));
+        // A row's attack pattern takes the place of the splash (the audit's F1410).
+        for n in ["UNIT_BERSERKER", "UNIT_BRUJAH", "UNIT_CIRCLE_OF_URD", "UNIT_CLOCKWORK_GOLEM", "UNIT_SERAPH"] {
+            assert!(notes(n).contains("splashes its hits from rows without an attack pattern:"), "{n}: {}", notes(n));
+        }
         for n in ["UNIT_METEOR", "UNIT_FIREBALL"] {
             let t = help(n);
             assert!(t.contains("strikes one defender once, then deals collateral damage to up to 4 defenders on the tile, and is destroyed. Bombarding a city also destroys it"), "{t}");
@@ -1417,11 +1459,15 @@ mod tests {
         assert!(help("UNIT_SON_OF_THE_INFERNO").contains(&fireball), "{}", help("UNIT_SON_OF_THE_INFERNO"));
         let adept = help("UNIT_ADEPT");
         has(&adept, &["[ICON_BULLET]Unit starts with +1 free promotion(s)", "Upgrades To: Mage", "Requires Knowledge of the Ether"]);
+        // Its Channeling gives it experience each turn; a Vampire's does not (F1613).
+        has(&adept, &["[ICON_BULLET]Gains experience over time while it has Channeling, Potency, or Unholy Taint"]);
+        assert!(!help("UNIT_VAMPIRE").contains("experience over time"), "{}", help("UNIT_VAMPIRE"));
+        has(&help("UNIT_IMMORTAL"), &["[ICON_BULLET]When killed: returns to your capital at 25% HP, at most once per turn"]);
         // The Malakim's Summon Sand Lion is not every mage's.
         let sand_lion = format!("[LINK=literal]{}[\\LINK] ability", display(d, d.t::<SpellType>("SPELL_SUMMON_SAND_LION")));
         assert!(!help("UNIT_MAGE").contains(&sand_lion), "{}", help("UNIT_MAGE"));
         let archmage = help("UNIT_ARCHMAGE");
-        has(&archmage, &["[ICON_BULLET]Unit cannot be built", "[ICON_BULLET]Must be upgraded from a unit of level +6 or higher"]);
+        has(&archmage, &["[ICON_BULLET]Unit cannot be built", "[ICON_BULLET]Must be upgraded from a unit of level 6 or higher"]);
         // A priest: its religion's spells only, and what it requires.
         let priest = help("UNIT_PRIEST_OF_LEAVES");
         let leaves = display(d, d.t::<ReligionType>("RELIGION_FELLOWSHIP_OF_LEAVES"));
@@ -1525,6 +1571,58 @@ mod tests {
             assert_eq!(section_of(&card(d, u), Section::Traits).iter().any(|l| l.starts_with(LINE)), razes, "{name}");
         }
         assert!(d.units[d.t::<UnitType>("UNIT_WAR_MACHINE")].auto_raze);
+        // The barbarians' Horsemen also raze the barbarian city they start a turn in (F1431).
+        const CITY: &str = "While barbarian, razes any barbarian city it starts its turn in, including one it has just captured";
+        for (u, says) in [("UNIT_ARS", true), ("UNIT_BUBOES", true), ("UNIT_STEPHANOS", true), ("UNIT_YERSINIA", true), ("UNIT_WAR_MACHINE", false), ("UNIT_WARRIOR", false)] {
+            assert_eq!(help(u).contains(CITY), says, "{u}");
+        }
+    }
+
+    /// A unit with a small discovery (the Savant) says how much research it adds, not that it
+    /// discovers the tech (the audit's F1402).
+    #[test]
+    fn a_discovery_says_the_research_it_adds() {
+        has(&help("UNIT_DISCIPLE_THE_ASHEN_VEIL"), &["[ICON_BULLET]Can add 15 [ICON_RESEARCH] to a technology at Normal speed (consumes the unit)"]);
+        has(&help("UNIT_SCIENTIST"), &["[ICON_BULLET]Can add 1500 [ICON_RESEARCH], plus 3 per population of your team, to a technology at Normal speed (consumes the unit)"]);
+    }
+
+    /// Where a unit's city must be: a landmass for the Airship, the coast for a ship, nothing for
+    /// one nobody trains (the audit's F1446).
+    #[test]
+    fn units_say_where_their_city_must_be() {
+        let d = ffh_data::global();
+        let airship = help("UNIT_AIRSHIP");
+        assert!(airship.contains("Requires a landmass of at least 20 tiles") && !airship.contains("coastal"), "{airship}");
+        assert!(section_of(&card(d, d.t::<UnitType>("UNIT_AIRSHIP")), Section::Requires).iter().any(|l| l.contains("landmass of at least 20 tiles")));
+        has(&help("UNIT_GALLEY"), &["Requires a coastal city (water of at least 20 tiles)"]);
+        let boat = help("UNIT_WORKBOAT");
+        assert!(boat.contains("Requires a coastal city") && !boat.contains("water of at least"), "{boat}");
+        for u in ["UNIT_KRAKEN", "UNIT_WARRIOR"] {
+            let h = help(u);
+            assert!(!h.contains("Requires a coastal city") && !h.contains("Requires a landmass"), "{u}: {h}");
+        }
+    }
+
+    /// The terrain ban of a ship ends at its own borders, a land unit's does not (F1716).
+    #[test]
+    fn a_ships_terrain_ban_is_outside_its_borders() {
+        has(&help("UNIT_WORKBOAT"), &["[ICON_BULLET]Cannot Enter Ocean outside your borders"]);
+        let drown = help("UNIT_DROWN");
+        assert!(drown.contains("Cannot Enter Ocean") && !drown.contains("outside your borders"), "{drown}");
+    }
+
+    /// A free pick is promised only where it can open a career slot: not to a unit upgraded from
+    /// level 4 or 6 (the audit's F1453).
+    #[test]
+    fn a_free_pick_is_promised_only_where_it_opens_a_slot() {
+        let d = ffh_data::global();
+        for u in d.units.keys() {
+            let opens = d.units[u].free_promotion_pick > 0 && d.units[u].min_level < 3;
+            assert_eq!(effects(d, u).contains("Unit starts with +1 free promotion(s)"), opens, "{}", d.units[u].base.type_);
+        }
+        for u in ["UNIT_MAGE", "UNIT_ILLUSIONIST", "UNIT_ARCHMAGE", "UNIT_HIGH_PRIEST_OF_LEAVES"] {
+            assert!(!help(u).contains("free promotion(s)"), "{}", help(u));
+        }
     }
 
     /// There is no espionage, so no unit offers to investigate a city (the Shadow and Loki did).

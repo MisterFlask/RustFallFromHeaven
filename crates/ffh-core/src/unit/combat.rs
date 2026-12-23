@@ -2183,7 +2183,11 @@ impl Game {
                     }
                 }
                 if let Some(capture_unit_combat) = promotion_info.capture_unit_combat {
-                    if new_unit_type.is_none() && self.unit_get_unit_combat_type(loser) == Some(capture_unit_combat) {
+                    // This game's: a ship captures ships and what lives at sea (Leviathan Harpoons:
+                    // the Kraken and the Leviathan), never a land beast, in boats (docs/NAVAL.md,
+                    // 3.2) or attacking it in port.
+                    let out_of_reach = self.unit_is_ship(u) && !self.unit_is_ship(loser) && self.unit_get_domain_type(loser) != DomainType::DOMAIN_SEA;
+                    if new_unit_type.is_none() && self.unit_get_unit_combat_type(loser) == Some(capture_unit_combat) && !out_of_reach {
                         new_unit_type = Some(self.units[loser].unit_type);
                         convert = true;
                     }

@@ -85,6 +85,32 @@ fn an_aura_never_takes_back_what_another_source_gave() {
     assert!(g.units[axe].has_promotion[courage], "its own Courage stays");
 }
 
+/// The Courage of Hope is the unit's own, also where it had Courage from an aura when Hope gave it
+/// (the entity audit, F1571).
+#[test]
+fn hope_s_courage_outlasts_the_aura() {
+    let (mut g, p, here, there) = game();
+    let d = g.d;
+    let (x, y) = g.map.xy(here);
+    let c = g.player_init_city(p, x, y, true, true);
+    let adept = unit(&mut g, p, "UNIT_ADEPT", here);
+    for name in ["PROMOTION_CHANNELING1", "PROMOTION_SPIRIT1", "PROMOTION_SPIRIT2"] {
+        g.unit_set_has_promotion(adept, d.t::<PromotionType>(name), true);
+    }
+    let axe = unit(&mut g, p, "UNIT_AXEMAN", here);
+    let courage = d.t::<PromotionType>("PROMOTION_COURAGE");
+    g.player_sync_auras(p);
+    assert!(g.units[axe].aura_promotions.contains(&courage));
+    let hope = d.t::<BuildingType>("BUILDING_HOPE");
+    g.city_set_num_real_building(c, hope, 1);
+    g.city_do_turn(c);
+    assert_eq!(g.city_num_building(c, hope), 1, "its caster keeps it");
+    let (x, y) = g.map.xy(there);
+    g.unit_set_xy(axe, x, y, false);
+    g.player_sync_auras(p);
+    assert!(g.units[axe].has_promotion[courage], "Hope's Courage stays");
+}
+
 #[test]
 fn haste_s_aura_removes_slow_on_the_caster_s_tile() {
     let (mut g, p, here, there) = game();

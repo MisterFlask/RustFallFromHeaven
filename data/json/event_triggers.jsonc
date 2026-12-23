@@ -3734,6 +3734,7 @@
     "obsolete_techs": "",
     "recurring": true,
     "show_plot": true,
+    "python_can_do": "canTriggerMushrooms",
     "python_callback": "doMushrooms"
   },
   {

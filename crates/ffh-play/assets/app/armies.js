@@ -838,7 +838,7 @@ function fallenSections(r) {
             "li",
             h("b", x.name),
             h("span.dim", ` · level ${x.level}`),
-            ` · ${x.city ? `returns to ${x.city} in ${x.turns === 1 ? "1 turn" : `${x.turns} turns`}` : "returns when you have a city"}`,
+            ` · ${x.city ? `returns to ${x.city} in ${x.turns === 1 ? "1 turn" : `${x.turns} turns`}` : `returns when you have a ${x.ship ? "coastal " : ""}city`}`,
             h("span.warn", ` · Wounds after: ${x.wounds}`),
           ),
         ),

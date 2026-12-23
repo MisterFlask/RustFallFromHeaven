@@ -106,7 +106,8 @@ impl Game {
         result
     }
 
-    /// Ordinary land fighters including the arcane line. Keep the old naval and air menus.
+    /// Ordinary land fighters including the arcane line. Keep the old naval and air menus (the
+    /// Airship, a land unit of the ships' class, has the ships').
     pub fn unit_uses_training(&self, u: UnitId) -> bool {
         let unit = &self.units[u];
         let ty = &self.d.units[unit.unit_type];
@@ -114,6 +115,7 @@ impl Game {
             || ty.stats.is_none()
             || ty.unit_combat_type.is_none()
             || ty.no_experience
+            || self.unit_is_ship(u)
             || unit.battle_summon
             || self.unit_is_city_guard(u)
         {

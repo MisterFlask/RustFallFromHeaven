@@ -354,10 +354,10 @@ loses.
 Unit abilities: 36 unit types have 1 first strike: the archer line (Archer, Longbowman,
 Crossbowman, Marksman, Firebow, Dwarven Slinger, Javelin Thrower, Frostling Archer, Scorpion Clan
 Archer, Nightwatch, Flurry, Gilden, Arthendain), the horse archers (Horse Archer, Camel Archer,
-Centaur Archer, Fyrdwell, Nyxkin, Kithra), the assassins (Assassin, Shadow, Dwarven Shadow,
+Centaur Archer, Fyrdwell, Nyxkin), Kithra, the assassins (Assassin, Shadow, Dwarven Shadow,
 Courtesan, Ghost, Chanter, Lizardman Assassin, Alazkan, Angel of Death), the dragons Abashi,
 Acheron, Drifa and Eurabatres, the Horseman, Scorpion, Giant Spider and Spiderkin; Spiderkin also
-has 2 chance first strikes. 17 are immune: the assassins, the horse archers, Fireball and Meteor.
+has 2 chance first strikes. 17 are immune: the assassins, the horse archers, Kithra, Fireball and Meteor.
 
 **Under engagements.** The spec's remap table turns first strikes and Drill from free combat
 rounds into opening volleys: "Units with first strikes fire that many volleys before melee and take
@@ -397,7 +397,7 @@ Immune attackers (`bImmuneToDefensiveStrike`) skip it. Uncommitted archers in a 
 down each attacker before its duel.
 
 Unit abilities: 20 unit types strike (chance / damage): Archer, Scorpion Clan Archer, Dwarven
-Slinger, Javelin Thrower, Frostling Archer and the horse archers but Kithra 20% / 10; Longbowman,
+Slinger, Javelin Thrower, Frostling Archer and the horse archers 20% / 10; Longbowman,
 Firebow, Nightwatch, Arquebus, Gilden 30% / 15; Crossbowman, Flurry, Marksman, Arthendain 40% / 20;
 Teutorix 30% / 25. Immune: Assassin, Shadow, Dwarven Shadow,
 Courtesan, Ghost, Chanter, Lizardman Assassin, Alazkan, Devout, Taskmaster, Rathus, Shadowrider.
@@ -967,7 +967,7 @@ as a casualty in the battle report.
 **In FFH2.** An invisible unit is skipped as a defender and as a collateral target by a team that
 cannot see it; Hidden Nationality lets a unit attack without war (and causes no war weariness); See
 Invisible reveals invisible units. Unit types with their own invisibility type: Giant Spider
-(seen by animals), Severed Soul and the Godslayer item; the Invisible promotion is free on Shadow,
+(seen by animals), Severed Soul, and in FFH2 the Godslayer item (visible here since 2026-12-23); the Invisible promotion is free on Shadow,
 Dwarven Shadow, Courtesan, Mistform and the Angel of Death, Hidden on Ghost and Rathus.
 
 **Proposal.** KEEP (G5): an invisible unit on the defended plot is not committed, targeted,
@@ -1031,7 +1031,7 @@ summon fits in SUMMON_EXTRA_SLOTS.
 | `PROMOTION_METAMAGIC2` | iCasterResistModify -5; iSpellDamageModify +5 | KEEP: its targets resist -5%, spell damage +5 |
 | `PROMOTION_METAMAGIC3` | iCasterResistModify -5; iSpellDamageModify +5 | KEEP: its targets resist -5%, spell damage +5 |
 | `PROMOTION_POTENCY` | iCasterResistModify -10 | KEEP: its targets resist -10% |
-| `PROMOTION_PUPPET` | iCasterResistModify +20; iSpellDamageModify -10 | KEEP: its targets resist +20%, spell damage -10 |
+| `PROMOTION_PUPPET` | iCasterResistModify +20; iSpellDamageModify -10 | REMOVED 2026-12-23: a Puppet exists only in its caster's battles, where neither is read; there its magic is -10% |
 | `PROMOTION_TWINCAST` | bTwincast | KEEP: summons twice (second one within SUMMON_EXTRA_SLOTS) |
 | `PROMOTION_UNHOLY_TAINT` | iSpellDamageModify +10 | KEEP: spell damage +10 |
 | `PROMOTION_VALOR` | iResistMagic +10 | KEEP: resist +10% |
@@ -1057,7 +1057,7 @@ turn to become Enraged.
 | `PROMOTION_HIDDEN_NATIONALITY` | PromotionSummonPerk PROMOTION_HIDDEN_NATIONALITY | KEEP: the caster's summons get PROMOTION_HIDDEN_NATIONALITY, pre-battle summons included |
 | `PROMOTION_ILLUSION` | PromotionSummonPerk PROMOTION_ILLUSION | KEEP: the caster's summons get PROMOTION_ILLUSION, pre-battle summons included |
 | `PROMOTION_ILLUSIONIST` | PromotionSummonPerk PROMOTION_ILLUSION | KEEP: the caster's summons get PROMOTION_ILLUSION, pre-battle summons included |
-| `PROMOTION_PUPPET` | PromotionSummonPerk PROMOTION_PUPPET | KEEP: the caster's summons get PROMOTION_PUPPET, pre-battle summons included |
+| `PROMOTION_PUPPET` | PromotionSummonPerk PROMOTION_PUPPET | REMOVED 2026-12-23: a Puppet summons nothing |
 | `PROMOTION_SUMMONER` | PromotionSummonPerk PROMOTION_COMBAT1 | KEEP: the caster's summons get PROMOTION_COMBAT1, pre-battle summons included |
 | `PROMOTION_SUNDERED` | PromotionSummonPerk PROMOTION_STIGMATA | KEEP: the caster's summons get PROMOTION_STIGMATA, pre-battle summons included |
 

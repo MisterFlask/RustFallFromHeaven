@@ -1789,7 +1789,7 @@ mod tests {
         // PROMOTION_WOUNDED, which no unit combat allows, unit/fallen.rs; +1240 in all and no pair:
         // the Caravan and its three guard promotions, docs/TRADE.md; +1 pair and +795 in all: the
         // Worker, the Mud Golem and the Work Boat back, docs/EMPIRE.md section 5; +314 pairs and
-        // +795 in all: the Slinger, the Apprentice and the Novice, docs/EARLY_UNITS.md "Tier-1
+        // +795 in all: the Slinger, the Mystic and the Mender, docs/EARLY_UNITS.md "Tier-1
         // roots". The Colonist was removed; +310 pairs and +530 in all: the three city guard types
         // in, the Sentinel out, docs/SIEGES.md; +213 pairs and +530 in all: Palace Guard and
         // Militia, docs/SIEGES.md, docs/START.md.)

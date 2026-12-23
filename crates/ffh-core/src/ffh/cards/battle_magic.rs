@@ -126,4 +126,29 @@ mod tests {
         effect_familiar(&mut g, fam, &call());
         assert_eq!(g.units[mage].experience, xp + 1);
     }
+
+    /// An upgraded caster keeps its familiar (the entity audit, F1619).
+    #[test]
+    fn a_familiar_stays_bound_to_an_upgraded_caster() {
+        let d = ffh_data::global();
+        let mut g = Game::new(d, crate::setup::GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 5));
+        g.game_init();
+        let at = g.map.plot_ids().find(|&q| !g.plot_is_water(q) && !g.plot_is_peak(q) && g.map.plots[q].units.is_empty()).unwrap();
+        let p = PlayerId(0);
+        let (x, y) = g.map.xy(at);
+        let fam = g.player_init_unit(p, d.t::<UnitType>("UNIT_FAMILIAR"), x, y, None, None);
+        let adept = g.player_init_unit(p, d.t::<UnitType>("UNIT_ADEPT"), x, y, None, None);
+        spell_bind_familiar(&mut g, fam, &call());
+        assert_eq!(g.units[fam].summoner, Some(adept));
+        // As `unit_upgrade` does it.
+        let mage = g.player_init_unit(p, d.t::<UnitType>("UNIT_MAGE"), x, y, None, None);
+        g.unit_convert(mage, adept);
+        if g.units.contains(adept) {
+            g.unit_kill(adept, false, None);
+        }
+        assert_eq!(g.units[fam].summoner, Some(mage));
+        let xp = g.units[mage].experience;
+        effect_familiar(&mut g, fam, &call());
+        assert_eq!(g.units[mage].experience, xp + 1);
+    }
 }

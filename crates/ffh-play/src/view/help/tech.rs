@@ -15,8 +15,8 @@ use crate::names;
 
 /// What tech `t` gives player `p`, as the help lists it: the player's own
 /// units and buildings, and those of the civilizations whose cities it holds as a Tolerant leader
-/// ("Can Train", "Can Construct"), the worker's builds ("Can ..."), the civics
-/// ("Enables"), the religions the first to discover it founds (which the help leaves unnamed
+/// ("Can Train", "Can Construct"; the help adds the rituals of both, [`civ_projects`]), the
+/// worker's builds ("Can ..."), the civics ("Enables"), the religions the first to discover it founds (which the help leaves unnamed
 /// with "pick religion") and the mana spheres that count from it (`BonusInfo::tech_free`: "Mana
 /// that counts"). The research screens draw them as icons.
 pub struct Unlocks {
@@ -84,6 +84,24 @@ fn foreign_civs(g: &Game, p: PlayerId) -> Vec<CivilizationType> {
         }
     }
     out
+}
+
+/// Whether some city of `p` may create `project` as far as civilizations go: anyone's, `p`'s own,
+/// and, but for a world ritual, one of the `founders` ([`foreign_civs`]) of a Tolerant leader's
+/// captured cities (`city_project_civilization`); never one barred to `p`'s own civilization.
+fn creates_project(g: &Game, p: PlayerId, founders: &[CivilizationType], project: ProjectType) -> bool {
+    let info = &g.d.projects[project];
+    let own = g.player_get_civilization_type(p);
+    if own.is_some() && g.project_barred_civilization(project) == own {
+        return false;
+    }
+    info.prereq_civilization.map_or(true, |c| own == Some(c) || !info.world_ritual && founders.contains(&c))
+}
+
+/// The projects some city of `p` may create as far as civilizations go ([`creates_project`]).
+pub fn civ_projects(g: &Game, p: PlayerId) -> Vec<ProjectType> {
+    let founders = foreign_civs(g, p);
+    g.d.projects.keys().filter(|&pr| creates_project(g, p, &founders, pr)).collect()
 }
 
 /// [`Unlocks`] of tech `t` for player `p`.
@@ -480,6 +498,17 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
     }
     // This game's (docs/PORTING.md, "Mana needs no node"): the mana spheres that count from it.
     mana_line(d, &un.mana, &mut b);
+    // The spheres that wait for it beside their own technology (Fire and Death: `plot_land_mana`).
+    let waiting: Vec<String> = d
+        .bonuses
+        .keys()
+        .filter(|&x| d.bonuses[x].tech_city_trade == Some(t) && d.bonuses[x].tech_free.is_some_and(|own| own != t))
+        .map(|x| color("COLOR_HIGHLIGHT_TEXT", &names::display(d, x)))
+        .collect();
+    if !waiting.is_empty() {
+        b.push_str(NEWLINE);
+        b.push_str(&format!("[ICON_BULLET]Required for {} to count", waiting.join(" and ")));
+    }
     let ours = |c: Option<CivilizationType>| c.is_none() || c == g.player_get_civilization_type(p);
     let mut first = true;
     for &civic in &un.civics {
@@ -498,9 +527,8 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
         list_help(&mut b, &format!("{NEWLINE}{}", txt(d, "TXT_KEY_TECH_CAN_CONSTRUCT", &[])), &color("COLOR_BUILDING_TEXT", &names::display(d, bl)), ", ", i == 0);
     }
     let mut first = true;
-    for pr in d.projects.keys() {
-        let pi = &d.projects[pr];
-        if pi.tech_prereq == Some(t) && !g.player_is_production_maxed_project(p, pr) && (known || !g.player_can_create(p, pr, false, true)) && ours(pi.prereq_civilization) {
+    for pr in civ_projects(g, p) {
+        if d.projects[pr].tech_prereq == Some(t) && !g.player_is_production_maxed_project(p, pr) && (known || !g.player_can_create(p, pr, false, true)) {
             list_help(&mut b, &format!("{NEWLINE}{}", txt(d, "TXT_KEY_TECH_CAN_CREATE", &[])), &color("COLOR_PROJECT_TEXT", &names::display(d, pr)), ", ", first);
             first = false;
         }
@@ -527,6 +555,11 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
     if let Some((_, u)) = religion_tech_gift(d, t).filter(|&(r, _)| !known && g.is_religion_founded(r)) {
         b.push_str(NEWLINE);
         b.push_str(&format!("[ICON_BULLET]On learning: receive a free {} in one of your cities", color("COLOR_UNIT_TEXT", &names::display(d, u))));
+    }
+    // `ev_tech_acquired`: the Pact brings the Infernals once (never after the counter has).
+    if d.ty::<TechType>("TECH_INFERNAL_PACT") == Some(t) && !known && show_first && !g.infernals_ever() {
+        b.push_str(NEWLINE);
+        b.push_str("[ICON_BULLET]First to learn it: Hyborem and the Infernals enter the game, with your technologies and at war with your enemies. You may choose to play as them");
     }
     let mut first = true;
     for c in d.corporations.keys() {
@@ -578,7 +611,7 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
     }
 
     if g.player_can_research(p, t) {
-        // The great people who can discover it (the player's own).
+        // The units that can be used up to add research to it (the player's own).
         for u in d.units.keys() {
             let ui = &d.units[u];
             let own = ui.unit_class_type.and_then(|c| civ_unit(g, p, c)) == Some(u);
@@ -657,6 +690,69 @@ mod tests {
         assert!(tech_help(&g, p, law).contains(&*names::display(d, manor)));
         g.cities[c].outpost = true;
         assert!(!unlocks(&g, p, law).buildings.contains(&manor), "an outpost builds nothing");
+    }
+
+    /// A Tolerant leader's captured city also creates its founder's rituals, never its world
+    /// ritual (the entity audit, F1590).
+    #[test]
+    fn a_tolerant_leaders_captured_city_adds_its_founders_rituals() {
+        let (mut g, c) = elohim();
+        let (d, p) = (g.d, PlayerId(0));
+        let illians = d.t::<CivilizationType>("CIVILIZATION_ILLIANS");
+        let (hand, philosophy) = (d.t::<ProjectType>("PROJECT_THE_WHITE_HAND"), d.t::<TechType>("TECH_PHILOSOPHY"));
+        let listed = |g: &Game| tech_help(g, p, philosophy).contains(&*names::display(d, hand));
+        g.players[p].assimilation = true;
+        assert!(!listed(&g));
+        g.cities[c].civ = Some(illians);
+        assert!(listed(&g), "{}", tech_help(&g, p, philosophy));
+        let world = d.projects.keys().find(|&r| d.projects[r].world_ritual && d.projects[r].prereq_civilization == Some(illians)).expect("the Illian world ritual");
+        assert!(!civ_projects(&g, p).contains(&world), "a world ritual is its owner's");
+        g.cities[c].outpost = true;
+        assert!(!listed(&g), "an outpost creates nothing");
+    }
+
+    /// Commune with Nature promises Genesis to all but the Illians, whom the rules bar from it (the
+    /// entity audit, F1585).
+    #[test]
+    fn a_barred_ritual_is_not_promised() {
+        let (mut g, c) = elohim();
+        let (d, p) = (g.d, PlayerId(0));
+        let (genesis, commune) = (d.t::<ProjectType>("PROJECT_GENESIS"), d.t::<TechType>("TECH_COMMUNE_WITH_NATURE"));
+        let listed = |g: &Game| tech_help(g, p, commune).contains(&*names::display(d, genesis));
+        assert!(listed(&g), "{}", tech_help(&g, p, commune));
+        let illians = d.t::<CivilizationType>("CIVILIZATION_ILLIANS");
+        g.setup.players[0].civ = Some(illians);
+        assert_eq!(g.project_barred_civilization(genesis), Some(illians));
+        assert!(g.py_cannot_create(c, genesis, false, true));
+        assert!(!listed(&g), "{}", tech_help(&g, p, commune));
+    }
+
+    /// Infernal Pact says that its first learner brings the Infernals, until they have come (the
+    /// entity audit, F1589).
+    #[test]
+    fn infernal_pact_says_it_brings_the_infernals() {
+        let (mut g, _) = elohim();
+        let (d, p) = (g.d, PlayerId(0));
+        let line = |g: &Game, t: &str| tech_help(g, p, d.t::<TechType>(t)).contains("Hyborem and the Infernals enter the game");
+        assert!(line(&g, "TECH_INFERNAL_PACT") && !line(&g, "TECH_PHILOSOPHY"));
+        g.infernals_new_player(None, false);
+        assert!(!line(&g, "TECH_INFERNAL_PACT"), "they came already");
+    }
+
+    /// Knowledge of the Ether says that Fire and Death mana wait for it (the entity audit, F1588).
+    #[test]
+    fn a_tech_names_the_mana_that_waits_for_it() {
+        let (g, _) = elohim();
+        let d = g.d;
+        let ether = d.t::<TechType>("TECH_KNOWLEDGE_OF_THE_ETHER");
+        for t in d.techs.keys() {
+            let help = tech_help(&g, PlayerId(0), t);
+            let line = help.split(NEWLINE).find(|l| l.starts_with("[ICON_BULLET]Required for "));
+            assert_eq!(line.is_some(), t == ether, "{}: {help}", names::name(d, t));
+            if let Some(l) = line {
+                assert!(l.contains("Death Mana") && l.contains("Fire Mana") && l.ends_with(" to count"), "{l}");
+            }
+        }
     }
 
     /// Optics and Astronomy each add to the range at sea.

@@ -12,6 +12,8 @@ import {
   techUnlocksFromData,
   techMatchesSearch,
   entityRefs,
+  entityStats,
+  upgradeFor,
   pediaQuote,
 } from "../app/tech_inspector.js";
 import { S, ownUpgrades } from "../app/state.js";
@@ -333,6 +335,46 @@ test("entityRefs leaves out what nobody can have, and lists an aura as one", () 
   // A sphere needs no node; another resource names what connects it.
   assert.deepEqual(refs("BonusType", 1, "Connected by"), []);
   assert.equal(refs("BonusType", 0, "Connected by").length, 1);
+});
+
+test("the inspector's costs and turns are this game's, and a Town grows for the Kuriotates alone", () => {
+  const tables = {
+    UnitType: [{ name: "Warrior", cost: 25 }],
+    BuildType: [{ name: "Build a Fort", time: 800, improvement: 0 }],
+    ImprovementType: [
+      { name: "Fort", defense: 10, upgrade: null, upgrade_time: 0 },
+      { name: "Village", defense: 0, upgrade: 2, upgrade_time: 40 },
+      { name: "Town", defense: 0, upgrade: 3, upgrade_time: 60 },
+      { name: "Enclave", defense: 0, upgrade: null, upgrade_time: 0, civ: 1 },
+      { name: "Pirate Cove", defense: 10, water: true, upgrade: null, upgrade_time: 0 },
+    ],
+    CivicType: [{ name: "Despotism", anarchy: 1 }],
+  };
+  const live = { UnitType: [16], BuildType: [6], ImprovementType: [0, 26, 40, 0, 0], CivicType: [2] };
+  const before = { data: S.data, view: S.view };
+  try {
+    S.data = { tables };
+    S.view = { me: { civ: 0 } };
+    const stat = (kind, id, label, l = live) => entityStats(kind, id, null, l).find(([k]) => k === label)?.[1];
+    assert.equal(stat("UnitType", 0, "Cost"), "16");
+    assert.equal(stat("BuildType", 0, "Work"), "6t");
+    assert.equal(stat("BuildType", 0, "Work", null), "8t");
+    assert.equal(stat("ImprovementType", 1, "Grows"), "26t");
+    assert.equal(stat("CivicType", 0, "Anarchy"), "2t");
+    // A Fort's defense counts against missiles alone; a Pirate Cove's for ships.
+    assert.equal(stat("BuildType", 0, "Vs. missiles"), "+10%");
+    assert.equal(stat("ImprovementType", 4, "Defense"), "+10%");
+    // The Enclave is the Kuriotates' (civilization 1 here).
+    assert.equal(stat("ImprovementType", 2, "Grows"), undefined);
+    assert.equal(upgradeFor(tables, 1, 0), 2);
+    assert.equal(upgradeFor(tables, 2, 0), null);
+    assert.equal(entityRefs("ImprovementType", 2, tables, 0).some((g) => g.title === "Upgrades to"), false);
+    assert.deepEqual(entityRefs("ImprovementType", 2, tables, 1).find((g) => g.title === "Upgrades to")?.items, [{ kind: "ImprovementType", id: 3 }]);
+    S.view = { me: { civ: 1 } };
+    assert.equal(stat("ImprovementType", 2, "Grows"), "40t");
+  } finally {
+    Object.assign(S, before);
+  }
 });
 
 test("a placeholder pedia text is no lore quote", () => {

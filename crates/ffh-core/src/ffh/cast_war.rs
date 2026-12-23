@@ -114,13 +114,11 @@ impl Game {
                 let victim = self.map.plots[here].plot_city.map(|c| self.cities[c].owner);
                 self.add_declared_war(owner, victim, false, wars);
             }
-            // Each piece of equipment by a roll: a unit's with its owner, a city's with the owner
-            // of the last unit on the tile (`spell_steal`).
+            // Each piece of equipment by a roll: a unit's and a city's with its owner.
             "SPELL_STEAL" => {
                 let team = self.unit_get_team(u);
-                let units = &self.map.plots[here].units;
-                for &t in units {
-                    let carries = || d.promotions.keys().any(|pr| d.promotions[pr].equipment && self.units[t].has_promotion[pr]);
+                for &t in &self.map.plots[here].units {
+                    let carries = || d.promotions.keys().any(|pr| crate::ffh::spells_b::can_steal(self, u, t, pr));
                     if self.unit_get_team(t) != team && carries() {
                         self.add_declared_war(owner, Some(self.units[t].owner), false, wars);
                     }
@@ -128,7 +126,7 @@ impl Game {
                 if let Some(c) = self.map.plots[here].plot_city {
                     let holds = || d.buildings.keys().any(|b| d.buildings[b].equipment && self.cities[c].num_real_building[b] > 0);
                     if self.city_team(c) != team && holds() {
-                        self.add_declared_war(owner, units.last().map(|&t| self.units[t].owner), false, wars);
+                        self.add_declared_war(owner, Some(self.cities[c].owner), false, wars);
                     }
                 }
             }
@@ -317,6 +315,53 @@ mod tests {
         for (u, spell) in [(thief, "SPELL_STEAL"), (mage, "SPELL_WONDER"), (mage, "SPELL_SNOWFALL")] {
             assert_eq!(war(&g, u, spell), None);
         }
+    }
+
+    /// What Steal leaves alone risks no war: a living Barnaxus's Pieces, and an item the thief has.
+    #[test]
+    fn what_steal_leaves_alone_risks_no_war() {
+        let mut g = border();
+        let salve = g.d.t::<PromotionType>("PROMOTION_HEALING_SALVE");
+        let thief = unit(&mut g, US, "UNIT_SCOUT", 5);
+        unit(&mut g, THEM, "UNIT_BARNAXUS", 5);
+        assert_eq!(war(&g, thief, "SPELL_STEAL"), None, "his own Pieces");
+        let victim = unit(&mut g, THEM, "UNIT_WARRIOR", 5);
+        g.unit_set_has_promotion(victim, salve, true);
+        assert_eq!(war(&g, thief, "SPELL_STEAL"), Some(false));
+        g.unit_set_has_promotion(thief, salve, true);
+        assert_eq!(war(&g, thief, "SPELL_STEAL"), None, "he has one");
+    }
+
+    /// A failed theft from a city starts a war with the city's owner, whosever unit is the last on
+    /// the tile (the thief himself, of a later player).
+    #[test]
+    fn a_theft_from_a_city_risks_war_with_its_owner() {
+        let mut g = border();
+        let d = g.d;
+        let city = g.player_init_city(US, 5, 5, true, true);
+        let crown = d.t::<BuildingType>("BUILDING_CROWN_OF_AKHARIEN");
+        assert!(d.buildings[crown].equipment);
+        g.city_set_num_real_building(city, crown, 1);
+        let thief = unit(&mut g, THEM, "UNIT_SCOUT", 5);
+        let here = g.unit_plot(thief);
+        assert_eq!(g.map.plots[here].plot_city, Some(city));
+        assert_eq!(g.map.plots[here].units.last(), Some(&thief));
+        let steal = d.t::<SpellType>("SPELL_STEAL");
+        let wars = g.unit_cast_wars(thief, steal);
+        assert!(wars.len() == 1 && wars[0].team == g.players[US].team && !wars[0].certain, "{wars:?}");
+        // (Each cast fails with a 21% chance; the thief puts what he took back.)
+        for _ in 0..200 {
+            if at_war(&g) {
+                return;
+            }
+            g.unit_cast(thief, steal);
+            let carried = d.t::<PromotionType>("PROMOTION_CROWN_OF_AKHARIEN");
+            if !at_war(&g) {
+                g.unit_set_has_promotion(thief, carried, false);
+                g.city_set_num_real_building(city, crown, 1);
+            }
+        }
+        panic!("200 thefts and no war");
     }
 
     /// Wonder's Maelstrom strikes the units within 2 plots, whoever's, to 30% damage, and so may

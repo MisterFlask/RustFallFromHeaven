@@ -600,8 +600,8 @@ N at the normal cost, then 500% each; "hard" = a true limit.
 ### 3.1 Sage (13)
 
 **The Second Sky** · I · needs Calendar · wonder (national) · [new: map reveal]
-When built, shows every mana node, unique feature, lair and goody hut on the map, and keeps
-them shown (not the units on them). Recon units trained here get +1 sight.
+When built, shows every mana node, unique feature, goody hut, and lair that spawns units on the
+map, and keeps them shown (not the units on them). Recon units trained here get +1 sight.
 *Expert:* early, this is a settling map. A unique feature doubles a tech's research for whoever
 holds it, so the Second Sky tells you which border to push.
 
@@ -1513,7 +1513,7 @@ units over buildings.
 
 **Kuriotates**: squabbling tribes gathered under a boy-king; few cities, many Settlements.
 1. *The tribes.* Settlements gain Unrest by distance to the nearest full city. Falls with each
-   luxury available (the Tailor's Fine Clothes, the Jeweler's Jewels).
+   luxury available (the Tailor's Fine Clothes, the Jeweler's Jewelry).
 2. *The court.* Rises in a full city whose culture level is below the empire's average. Falls
    with Legends (the world spell) and each great artist.
 3. *Representation.* Rises in Settlements while none has been promoted for 30 turns. Falls in
@@ -3254,7 +3254,7 @@ per civ)
 
 **9. Spellbreaker** · Sage · II · needs Alteration · promotion for melee units of level 2+
 - **Effect:** each hit it lands removes the target's charms and spell-given promotions for the
-  battle. It deals double damage to summoned units.
+  battle. It deals double damage to temporary summoned units.
 - **Expert:** the answer to buffed and summoned armies (Keelyn's Bond, the Sheaim's gates).
 
 **10. Fire Arrows** · Engineer · I · needs Archery · promotion for archers
@@ -3464,7 +3464,7 @@ What the game already has and the decks have not touched:
 **Verdicts on batch 2:** all liked, except the Ritual Circle (out: summons are within-combat
 entities only in the current system, so there is nothing to make permanent). The same fact
 removes Unweaving (section 11.1), which destroyed summoned units on the map. Spellbreaker's
-double damage against summoned units still applies inside battles.
+double damage against temporary summoned units still applies inside battles.
 
 
 ---

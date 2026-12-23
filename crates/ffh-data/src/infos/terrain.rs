@@ -526,7 +526,7 @@ pub struct ImprovementInfo {
     // This game's (the Trading Post card, docs/CARDS.md)
     /// The plots within this distance of the improvement (its own included) are its builder's
     /// territory, whatever their culture (`claim_range`; 0: no claim). An improvement with a
-    /// claim is built only outside every civilization's borders.
+    /// claim is built only outside all borders, the barbarians' included.
     pub claim_range: i32,
     /// This game's (docs/RAIDS.md, section 2): fields, an improvement of the land a city works,
     /// which raids take through its city and which is not pillaged; so is what it grows into

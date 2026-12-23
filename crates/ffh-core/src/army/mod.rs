@@ -113,8 +113,9 @@ fn ordinal(n: i32) -> String {
     format!("{n}{suffix}")
 }
 
-/// "a Warrior", "an Axeman".
+/// "a Warrior", "an Axeman", "a Black Wind" (in place of the "The" of "The Black Wind").
 pub(crate) fn with_article(name: &str) -> String {
+    let name = name.strip_prefix("The ").unwrap_or(name);
     let vowel = name.chars().next().is_some_and(|c| "AEIOUaeiou".contains(c));
     format!("{} {name}", if vowel { "an" } else { "a" })
 }
@@ -839,5 +840,18 @@ impl Game {
         }
         // Its waypoint is not the new owner's (waypoint.rs).
         self.cities[c].waypoint = None;
+    }
+}
+
+#[cfg(test)]
+mod article_tests {
+    use super::with_article;
+
+    /// "a" takes the place of a name's own "The" (the audit's F1514).
+    #[test]
+    fn a_name_with_its_own_article_gets_no_second_one() {
+        assert_eq!(with_article("Warrior"), "a Warrior");
+        assert_eq!(with_article("Axeman"), "an Axeman");
+        assert_eq!(with_article("The Black Wind"), "a Black Wind");
     }
 }

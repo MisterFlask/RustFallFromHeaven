@@ -603,6 +603,7 @@ export async function openTechTree({ popup = false } = {}) {
       renderTechSidebar(sidebarEl, {
         tech: sel,
         byId,
+        live: t.now,
         rate: t.rate,
         laneName: sel ? laneNameFor(sel.tech) : "",
         onInspired: sel && !sel.has ? inspiredMarkText(inspiredFor(insp, sel.tech), (k) => dname("TechType", k)) : null,
@@ -619,6 +620,7 @@ export async function openTechTree({ popup = false } = {}) {
         stack: inspectorStack,
         rootTech: sel,
         byId,
+        live: t.now,
         onOpenRef: (ref, paneIdx) => openRef(ref, paneIdx),
         onCloseAt: closeInspectorAt,
         onTrimTo: trimInspectorTo,

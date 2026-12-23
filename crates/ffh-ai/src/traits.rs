@@ -543,7 +543,7 @@ pub fn wants_summon_mana(g: &Game, p: PlayerId) -> bool {
 /// What one more node of mana `bonus` is worth to `p` (`mana::node_value`; `value`: its generic
 /// worth): [`SUMMON_NODE`] more for a Summoner's first [`summon_mana`].
 pub fn node_value(g: &Game, p: PlayerId, bonus: BonusType, value: i32) -> i32 {
-    if summon_mana(g.d).contains(&bonus) && wants_summon_mana(g, p) {
+    if summon_mana(g.d).contains(&bonus) && wants_summon_mana(g, p) && !crate::mana::outlawed(g, p, bonus) {
         value + SUMMON_NODE
     } else {
         value
@@ -555,7 +555,7 @@ pub fn node_value(g: &Game, p: PlayerId, bonus: BonusType, value: i32) -> i32 {
 /// worth 20 more, two happy resources (`AI_baseBonusVal` gives 10 a point of happiness) -- not
 /// more: `trade::buy_resource_offer` pays our own valuation in gold.
 pub fn bonus_trade_value(g: &Game, p: PlayerId, bonus: BonusType, change: i32, value: i32) -> i32 {
-    if change > 0 && summon_mana(g.d).contains(&bonus) && wants_summon_mana(g, p) {
+    if change > 0 && summon_mana(g.d).contains(&bonus) && wants_summon_mana(g, p) && !crate::mana::outlawed(g, p, bonus) {
         value + 20
     } else {
         value

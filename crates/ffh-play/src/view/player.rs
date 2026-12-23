@@ -45,7 +45,8 @@ fn ids<I: Idx + Copy>(v: &[I]) -> Json {
 /// its prerequisites, its depth, its help (what it brings the human) and, unless the human has it,
 /// what it unlocks as type indices (`unlocks`: the help's units, buildings, builds, civics,
 /// religions and the mana that counts from it; the screens draw them as icons), and `reminders`
-/// when its help marks a keyword.
+/// when its help marks a keyword. With `now`, the inspector's costs and turns in this game
+/// ([`inspector_numbers`]).
 pub fn techs(v: &Viewer) -> Json {
     let g = v.g;
     let d = g.d;
@@ -114,6 +115,41 @@ pub fn techs(v: &Viewer) -> Json {
         "techs" => Json::Arr(out.collect()),
         "inspiration" => inspiration(v),
         "lanes" => tech_lanes(v),
+        "now" => inspector_numbers(v),
+    }
+}
+
+/// What the tech inspector's tiles show as this game has it (the `data` tables hold the rows, made
+/// for the Normal speed): by kind and index, the cost of a unit, a building and a project to the
+/// human now (the row's own where it is not built); a build's turns at 100 work a turn, on ground
+/// that adds none; an improvement's turns to its next stage, worked, at the human's rate; and a
+/// civic's anarchy when switched to alone.
+fn inspector_numbers(v: &Viewer) -> Json {
+    let g = v.g;
+    let d = g.d;
+    let h = v.h;
+    let list = |values: Vec<i32>| Json::Arr(values.into_iter().map(Json::from).collect());
+    fn cost(raw: i32, now: impl FnOnce() -> i32) -> i32 {
+        if raw > 0 { now() } else { raw }
+    }
+    let build_percent = d.game_speeds[g.game_speed_type()].build_percent;
+    let rate = g.player_get_improvement_upgrade_rate(h).max(1);
+    let civics = &g.players[h].civics;
+    let anarchy = |c: CivicType| match d.civics[c].civic_option_type {
+        Some(o) if civics[o] != Some(c) => {
+            let mut changed = civics.clone();
+            changed[o] = Some(c);
+            g.player_get_civic_anarchy_length(h, &changed)
+        }
+        _ => 0,
+    };
+    crate::jobj! {
+        "UnitType" => list(d.units.keys().map(|u| cost(d.units[u].production_cost, || g.player_get_production_needed_unit(h, u))).collect()),
+        "BuildingType" => list(d.buildings.keys().map(|b| cost(d.buildings[b].production_cost, || g.player_get_production_needed_building(h, b))).collect()),
+        "ProjectType" => list(d.projects.keys().map(|p| cost(d.projects[p].production_cost, || g.player_get_production_needed_project(h, p))).collect()),
+        "BuildType" => list(d.builds.keys().map(|b| ((d.builds[b].time * build_percent / 100 + 99) / 100).max(1)).collect()),
+        "ImprovementType" => list(d.improvements.keys().map(|i| (g.improvement_upgrade_time(i) + rate - 1) / rate).collect()),
+        "CivicType" => list(d.civics.keys().map(anarchy).collect()),
     }
 }
 

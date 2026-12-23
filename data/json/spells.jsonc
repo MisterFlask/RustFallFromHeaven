@@ -100,7 +100,7 @@
     "type": "SPELL_ADD_TO_FREAK_SHOW_HUMAN",
     "description": "TXT_KEY_SPELL_ADD_TO_FREAK_SHOW",
     "civilopedia": "TXT_KEY_SPELL_PLACEHOLDER_PEDIA",
-    "help": "TXT_KEY_SPELL_ADD_TO_FREAK_SHOW_HELP",
+    "help": "TXT_KEY_SPELL_ADD_TO_FREAK_SHOW_HUMAN_HELP",
     "unit_class_prereq": "UNITCLASS_SLAVE",
     "civilization_prereq": "CIVILIZATION_BALSERAPHS",
     "allow_ai": true,
@@ -4409,6 +4409,7 @@
     "ai_weight": 10,
     "display_when_disabled": true,
     "has_casted": true,
+    "in_borders_only": true,
     "py_result": "spellVitalize(pCaster)",
     "py_requirement": "reqVitalize(pCaster)",
     "button": "Art/Interface/Buttons/Spells/Vitalize.dds"

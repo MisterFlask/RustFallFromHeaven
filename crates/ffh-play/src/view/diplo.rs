@@ -230,6 +230,9 @@ fn contact_refusal(g: &Game, h: PlayerId, with: PlayerId) -> String {
         if g.player_is_no_diplomacy_with_enemies(h) {
             return "Your civilization has no diplomacy with its enemies.".to_string();
         }
+        if g.player_is_no_diplomacy_with_enemies(with) {
+            return format!("{name} has no diplomacy with its enemies.");
+        }
         if let Some(r) = g.team_war_peace_refusal(t, o, false) {
             return crate::view::reasons::war_refusal_text(g, t, o, r);
         }

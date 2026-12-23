@@ -13,7 +13,7 @@
 //! | Weather Engine | ritual, spells at a plot | a Blizzard, Storm or Fog over an area for 5 turns |
 //! | Tidecall of Danalin | ritual, spell at a plot | a flat land plot by the water becomes Coast |
 //! | P12 Pillar of Dawn | ritual | the owner's units near the city heal fully each turn for 10 turns |
-//! | The Second Sky | national wonder | its team sees every mana node, unique feature, lair and goody hut |
+//! | The Second Sky | national wonder | its team sees every mana node, unique feature, goody hut, and lair that spawns units |
 //!
 //! As in batch B3 (`world_spells.rs`), a spell cast at a distance has a predicate for one target
 //! (`*_ok`): its `targets*` callback lists what passes it, and its result checks the target again.
