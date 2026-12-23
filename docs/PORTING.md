@@ -2287,8 +2287,8 @@ that no player chooses):
   - *Roar* needs a unit beside the dragon that can flee: not city guards alone.
   - *False Colours* needs a land unit to take them: not a ship alone.
   - *Impersonate Leader* is not cast in a barbarian city, where the Gibbon died for nothing.
-  - *Vitalize* is refused on Shallows too, the one land terrain it changes nothing on where it was
-    still offered.
+  - *Vitalize* is refused on every terrain it does not change: also on Shallows and Crater, where it
+    was still offered.
   - *Steal* leaves a living Barnaxus his Pieces, as taking equipment does: they built a second one.
   - *A loaded ship keeps its Skeleton Crew* until it has room without that crew's cargo space.
   - *Pillar of Fire* may set its target's forest or jungle on fire; the Python tested the corner of its

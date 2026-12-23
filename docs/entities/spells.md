@@ -1197,8 +1197,8 @@ recon) that lacks it gains Valor until dispelled: one extra experience point fro
 ### Vitalize (`SPELL_VITALIZE`)
 *Sphere spell, Nature III · improves the terrain of the caster's tile · on our own land · archmages with Nature III*
 
-**What it does.** Python (`spellVitalize`): on our own land tile (not water, Sea Ice, grassland, marsh or the
-hell terrains), snow becomes tundra, tundra or desert become plains (scrub removed), and plains
+**What it does.** Python (`spellVitalize`): on our own land tile (not water or Sea Ice, and
+only on the four terrains it changes), snow becomes tundra, tundra or desert become plains (scrub removed), and plains
 become grassland.
 
 **Playing it well.** Late terraforming: turn the snow and tundra of a cold start into farmland over
