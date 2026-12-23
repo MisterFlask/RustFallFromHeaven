@@ -673,8 +673,8 @@ mod tests {
         }
         // The unlock card's (tech_inspector.js), sent only where there are any.
         let sent = |name: &str, key: &str| rows[d.t::<ImprovementType>(name).idx()].get(key).cloned();
-        assert_eq!(sent("IMPROVEMENT_LUMBERMILL", "river_yields"), Some(Json::from(vec![0i32, 0, 1])));
-        assert_eq!(sent("IMPROVEMENT_FARM", "irrigated_yields"), Some(Json::from(vec![1i32, 0, 0])));
+        assert_eq!(sent("IMPROVEMENT_LUMBERMILL", "river_yields"), Some(crate::json::Json::from(vec![0i32, 0, 1])));
+        assert_eq!(sent("IMPROVEMENT_FARM", "irrigated_yields"), Some(crate::json::Json::from(vec![1i32, 0, 0])));
         assert!(sent("IMPROVEMENT_FARM", "river_yields").is_none() && sent("IMPROVEMENT_MINE", "irrigated_yields").is_none());
     }
 
