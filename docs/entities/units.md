@@ -1738,7 +1738,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Hyborem (`UNIT_HYBOREM`)
 *Hero (demon), tier 4 · 100 hammers · HP 90, attack 100 +20 unholy, defense 100, 2 moves · the Infernals' founding · Infernal · world unit · Demon, Gela, Hero, Loyalty, Sentry free (and Immortal at the start); +5 to the Armageddon counter*
 
-**What it does.** The Infernal leader in person, created with the Infernals when the first team learns Infernal Pact (immortal once: he returns to the capital the first time he dies). Gela gives +20 unholy attack; Loyalty makes him immune to capture. Hyborem's Whisper (world spell, Malevolent Designs): an event offers the three most valuable Ashen Veil cities of other civilizations (not capitals or strongholds), and the chosen one becomes the Infernals'. If he dies for good the Infernals lose their leader traits except Fallow.
+**What it does.** The Infernal leader in person, created with the Infernals when the first team learns Infernal Pact, or at an Armageddon counter of 75 if none has (immortal once: he returns to the capital the first time he dies). Gela gives +20 unholy attack; Loyalty makes him immune to capture. Hyborem's Whisper (world spell, Malevolent Designs): an event offers the three most valuable Ashen Veil cities of other civilizations (not capitals or strongholds), and the chosen one becomes the Infernals'. If he dies for good the Infernals lose their leader traits except Fallow.
 
 **Playing it well.** Keep him alive (traits ride on him) and use the Whisper as soon as Malevolent Designs comes, on the richest Ashen Veil city in reach of your armies.
 

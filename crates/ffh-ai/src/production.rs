@@ -1012,6 +1012,8 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
         army_target = army_target * 2 + 2;
     } else if ctx.broke {
         army_target = min_army;
+    } else {
+        army_target = crate::grand_plan::army_target(g, p, army_target, min_army);
     }
     if !afford_army {
         army_target = army_target.min(attackers);
@@ -1840,6 +1842,9 @@ fn economy_value(g: &Game, c: CityId, b: BuildingType) -> i32 {
     v += slots * 15 * (pop - 4).clamp(0, 8);
     v += info.great_people_rate_change * 40 + info.great_people_rate_modifier * pop / 4;
     v += info.free_specialist * 120;
+    if info.free_techs > 0 {
+        v += info.free_techs * crate::valuation::free_tech_points(g, p);
+    }
     v += crate::caravans::building_value(g, c, info); // trade routes (docs/TRADE.md)
     v
 }
@@ -1937,6 +1942,10 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     log.at("great_people", v);
     v += info.free_specialist * 120;
     log.at("free_specialist", v);
+    if info.free_techs > 0 {
+        v += info.free_techs * crate::valuation::free_tech_points(g, p);
+        log.at("free_techs", v);
+    }
     v += info.defense_modifier * if threat > 0 { 6 } else { 1 } / 2;
     log.at("defense", v);
     // Guard upgrades (Palisade -> Palisade Guard, Walls -> Wall Guard, etc.; docs/SIEGES.md):

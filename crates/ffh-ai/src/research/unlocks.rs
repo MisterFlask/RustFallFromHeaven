@@ -2,6 +2,7 @@
 //! current game. `prior` is the set of other missing techs on the path to this step.
 
 use super::*;
+use ffh_core::city::production::Preview;
 
 pub(super) fn civics(ctx: &Ctx, t: TechType, prior: &[TechType]) -> i32 {
     let mut value = 0;
@@ -66,37 +67,100 @@ fn copies(g: &Game, p: PlayerId, class: BuildingClassType) -> usize {
     n.max(0) as usize
 }
 
+/// The chance (percent) that a civilization that learns world wonder `b`'s technology now builds
+/// it: 30 for the first to know it, 15 for the second, 10 for the third. Counted over 47 games: 27,
+/// 16, 10, 9, 5 and 1 for the first to the sixth (docs/AI_LOG.md).
+fn wonder_odds(g: &Game, p: PlayerId, b: BuildingType) -> i32 {
+    let (team, barbarians) = (g.players[p].team, g.barbarian_team());
+    let tech = g.d.buildings[b].prereq_and_tech;
+    30 / (1 + g.team_ids().into_iter().filter(|&t| t != team && t != barbarians && g.team_is_alive(t) && g.team_is_has_tech(t, tech)).count() as i32)
+}
+
 /// Value the same legal copies for the small lookahead estimate and the full score.
 /// Do not give the happiness term to cities unable to house the building.
 pub(super) fn buildings(g: &Game, p: PlayerId, t: TechType, extra: &[TechType], full: bool) -> i32 {
+    values(g.d).tech_unlocks[t].buildings.iter().map(|&b| building(g, p, b, Preview { techs: extra, faith: None }, full)).sum()
+}
+
+/// What building `b` is worth in the cities that could build it under `preview`.
+pub(super) fn building(g: &Game, p: PlayerId, b: BuildingType, preview: Preview<'_>, full: bool) -> i32 {
     let d = g.d;
-    let vals = values(d);
-    let mut value = 0;
-    for &b in &vals.tech_unlocks[t].buildings {
-        let info = &d.buildings[b];
-        let Some(class) = info.building_class_type else { continue };
-        let limit = copies(g, p, class);
-        if limit == 0 { continue; }
-        let mut gains = Vec::new();
-        for &c in &g.players[p].cities {
-            if d.civ_building(g.city_civilization_type(c), class) != Some(b)
-                || !crate::production::building_allowed(g, c, b) || !g.city_can_construct_after_research(c, b, extra) {
-                continue;
-            }
-            let mut gain = vals.building_value[b].max(0);
-            // World wonders are races. Keep their conservative static estimate.
-            if full && d.building_classes[class].max_global_instances < 0 {
-                gain += crate::production::building_value(g, c, b, 0).max(0);
-                if info.happiness > 0 && g.city_happy_level(c) <= g.city_unhappy_level(c, 0) {
-                    gain += info.happiness * 120 * 4;
-                }
-            }
-            gains.push(gain);
+    let info = &d.buildings[b];
+    let Some(class) = info.building_class_type else { return 0 };
+    let limit = copies(g, p, class);
+    if limit == 0 { return 0; }
+    let mut gains = Vec::new();
+    for &c in &g.players[p].cities {
+        if d.civ_building(g.city_civilization_type(c), class) != Some(b)
+            || !crate::production::building_allowed(g, c, b) || !g.city_can_construct_preview(c, b, preview) {
+            continue;
         }
-        gains.sort_unstable_by(|a, b| b.cmp(a));
-        value += gains.iter().take(limit).sum::<i32>() / 4;
+        let mut gain = values(d).building_value[b].max(0);
+        if full && crate::production::is_world_wonder(d, b) {
+            gain = gain.max(crate::production::building_value(g, c, b, 0)) * wonder_odds(g, p, b) / 100;
+        } else if full {
+            gain += crate::production::building_value(g, c, b, 0).max(0);
+            if info.happiness > 0 && g.city_happy_level(c) <= g.city_unhappy_level(c, 0) {
+                gain += info.happiness * 120 * 4;
+            }
+        }
+        gains.push(gain);
     }
-    value
+    gains.sort_unstable_by(|a, b| b.cmp(a));
+    gains.iter().take(limit).sum::<i32>() / 4
+}
+
+/// What `faith`'s followers alone may train and build, in building points: its best soldier or
+/// priest and each of its heroes over our troops of no religion, its buildings. A thing whose
+/// technology is missing at `faith_share` of its worth.
+///
+/// A unit is worth the hammers its attack, defense or magic is above our best
+/// (`code_effects::strength_hammers`), as the free units of a building are. Those we have or are
+/// training count too: a religion does not lose its worth by giving what it promised.
+pub(super) fn faith(g: &Game, p: PlayerId, ctx: &Ctx, faith: ReligionType) -> i32 {
+    use crate::code_effects::{strength_hammers, HAMMER, UNIT_LIFE};
+    let d = g.d;
+    let ratings = |unit: &UnitInfo| [unit.attack_rating(), unit.defense_rating(), unit.stats.map_or(0, |s| s[StatType::Magic.idx()])];
+    let mut have = [0; 3];
+    let ours = g.players[p].units.iter().map(|&id| g.units[id].unit_type);
+    for u in ours.chain(d.units.keys().filter(|&u| unit_available(g, p, ctx, u, &[]))) {
+        let info = &d.units[u];
+        if info.state_religion.is_some() || info.default_unit_ai_type == Some(UnitAIType::UNITAI_HERO) || info.production_cost <= 0 { continue; }
+        for (h, r) in have.iter_mut().zip(ratings(info)) {
+            *h = (*h).max(r);
+        }
+    }
+    let mut value = 0;
+    let mut best = 0;
+    for u in d.units.keys().filter(|&u| d.units[u].state_religion == Some(faith)) {
+        let info = &d.units[u];
+        let Some(class) = info.unit_class_type else { continue };
+        if info.domain_type != Some(DomainType::DOMAIN_LAND) || !info.fights() || info.production_cost <= 0
+            || ctx.civ.and_then(|civ| d.civ_unit(civ, class)) != Some(u) {
+            continue;
+        }
+        let gain = ratings(info).into_iter().zip(have).map(|(r, h)| strength_hammers(r) - strength_hammers(h)).max().unwrap_or(0);
+        if gain <= 0 { continue; }
+        let techs: Vec<TechType> = info.prereq_and_tech.into_iter().chain(info.prereq_and_techs.iter().copied()).collect();
+        let (share, need) = faith_share(g, p, faith, ctx.rate, &techs);
+        if share == 0 { continue; }
+        // In hundredths of a unit: those that wait for a facility count less.
+        let hero = info.default_unit_ai_type == Some(UnitAIType::UNITAI_HERO);
+        let held = g.player_get_unit_class_count_plus_making(p, class) * 100;
+        let more = capacity(g, p, u, Preview { techs: &need, faith: Some(faith) }).map_or(0, |(n, wait)| n * 400 / (4 + wait));
+        let copies = (held + more).min(if hero { 100 } else { 400 });
+        let v = gain * copies / 100 * share / 100 * HAMMER / UNIT_LIFE;
+        if hero { value += v } else { best = best.max(v) }
+    }
+    for b in d.buildings.keys().filter(|&b| d.buildings[b].state_religion == Some(faith)) {
+        let info = &d.buildings[b];
+        let techs: Vec<TechType> = info.prereq_and_tech.into_iter().chain(info.prereq_and_techs.iter().flatten().copied()).collect();
+        let (share, need) = faith_share(g, p, faith, ctx.rate, &techs);
+        if share > 0 {
+            value += 4 * building(g, p, b, Preview { techs: &need, faith: Some(faith) }, true) * share / 100;
+        }
+    }
+    value + best
 }
 
 /// The upgrade AI in units.rs takes direct upgrades. Movement, position and
@@ -115,12 +179,12 @@ fn veterans(g: &Game, p: PlayerId, u: UnitType, class: UnitClassType) -> i32 {
 
 /// Deployable copies and the shortest wait for a missing facility. Require one
 /// city to meet all the conditions, including resources and local religion.
-fn capacity(g: &Game, p: PlayerId, u: UnitType, extra: &[TechType]) -> Option<(i32, i32)> {
+fn capacity(g: &Game, p: PlayerId, u: UnitType, preview: Preview<'_>) -> Option<(i32, i32)> {
     let d = g.d;
     let info = &d.units[u];
     let class = info.unit_class_type?;
     let team = g.players[p].team;
-    if info.prereq_and_tech.is_some_and(|t| !extra.contains(&t) && !g.team_is_has_tech(team, Some(t))) {
+    if info.prereq_and_tech.is_some_and(|t| !preview.techs.contains(&t) && !g.team_is_has_tech(team, Some(t))) {
         return None;
     }
     let k = &d.unit_classes[class];
@@ -142,9 +206,9 @@ fn capacity(g: &Game, p: PlayerId, u: UnitType, extra: &[TechType]) -> Option<(i
     }
     let mut wait = None;
     for &c in &g.players[p].cities {
-        if g.city_can_field_after_research(c, u, extra, None) { return Some((n, 0)); }
+        if g.city_can_field_preview(c, u, preview, None) { return Some((n, 0)); }
         let Some(b) = crate::production::unit_building(d, g.city_civilization_type(c), info) else { continue };
-        if g.city_can_field_after_research(c, u, extra, Some(b)) {
+        if g.city_can_field_preview(c, u, preview, Some(b)) {
             let turns = g.city_production_turns_left_building(c, b, 0);
             wait = Some(wait.unwrap_or(i32::MAX).min(turns));
         }
@@ -153,7 +217,7 @@ fn capacity(g: &Game, p: PlayerId, u: UnitType, extra: &[TechType]) -> Option<(i
 }
 
 pub(crate) fn can_field(g: &Game, p: PlayerId, u: UnitType, extra: &[TechType]) -> bool {
-    capacity(g, p, u, extra).is_some()
+    capacity(g, p, u, Preview { techs: extra, faith: None }).is_some()
 }
 
 /// Keep one-off units out of the emergency defender and mass recruitment tests.
@@ -171,7 +235,7 @@ fn specialist(g: &Game, p: PlayerId, ctx: &Ctx, u: UnitType, extra: &[TechType])
     {
         return (0, false);
     }
-    let Some((n, wait)) = capacity(g, p, u, extra) else { return (0, false) };
+    let Some((n, wait)) = capacity(g, p, u, Preview { techs: extra, faith: None }) else { return (0, false) };
     let upgrades = if info.min_level > 0 { n } else { veterans(g, p, u, class).min(n) };
     let ratings = |unit: &UnitInfo| {
         let magic = unit.stats.map_or(0, |s| s[StatType::Magic.idx()]);

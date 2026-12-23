@@ -318,7 +318,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   and the final Altar each add 20 to the counter when built.
   The Infernals, the Sheaim and the Contract's civilization can raze their own cities. The turn
   limit is the doom clock plus the timer (700 turns at Normal, 469 Quick; FFH2: 690 and 480),
-  and at it the Elohim win if in the game, else the highest score. The AI plays the ending
+  and at it the Elohim win if in the game, and the highest score among the others with them (until
+  2026-12-23 only without the Elohim). The AI plays the ending
   since 2026-12-07 (`ffh-ai` `ending.rs`; docs/AI.md, "The Armageddon ending").
 - **The lifeboat wonders are within reach, and there is no cultural victory** (the owner's
   ruling, 2026-12-13; docs/ARMAGEDDON_ENDING.md, "The lifeboats within reach", with the
@@ -1574,10 +1575,13 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       military strength, not heroes, not a city's last unit, never leaving it stronger than its
       parent. Played only when a civilization splits.
     - **The Infernal Pact is FFH2's again** (2026-11-08): the first team to learn it brings the
-      Infernals whatever the Armageddon deck did. Whoever brings them, they do not learn their
-      patron's cards. Since 2026-12-23 it brings nobody if the Infernals have ever been in the
-      game: Hyborem comes by the Armageddon counter too, and a second Infernal civilization
-      followed in 8 of 40 games.
+      Infernals. Whoever brings them, they do not learn their patron's cards.
+    - **Hyborem comes once** (2026-12-23, the owner's decision): the Infernal Pact brings nobody if
+      the Infernals have ever been in the game (`infernals_ever`): the counter's at 75, a card's, or
+      an earlier Pact's. In 47 games the counter brought them first in 39 and the Pact in 6, and 23
+      of those 45 got a second Infernal civilization, in 12 because the Infernals
+      learned the Pact themselves. The one exception stands: with no Infernals alive at 100, new
+      ones are given Carcosa (docs/ARMAGEDDON_ENDING.md).
     - **The Infernals know Guilds** (2026-12-23): however they arrive, they know `TECH_GUILDS`
       beside their patron's or the world's techs, and Hyborem's favourite civic is Guilds (it was
       Apprenticeship). They need no food, so every citizen can be a specialist.
@@ -1787,8 +1791,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     the prerequisite building of a unit).
 - **No "No Hyborem or Basium" option** (the owner's decision, 2026-12-08: it added nothing;
   save format 89). `GAMEOPTION_NO_HYBOREM_OR_BASIUM` (FFH2's "Compact Enforced") is gone: the
-  Infernals and the Mercurians can always enter the game (the Infernal Pact, the Mercurian Gate,
-  Hyborem at 75 if the Infernals never were), and the Armageddon ending always has Infernals to
+  Infernals and the Mercurians can always enter the game (the Infernal Pact or, at 75, the counter,
+  whichever is first; the Mercurian Gate), and the Armageddon ending always has Infernals to
   hold Carcosa.
 - **No advanced start, no espionage** (the owner's request, 2026-11-10: no switch without a
   reason to exist; save format 32). A default game plays as before.

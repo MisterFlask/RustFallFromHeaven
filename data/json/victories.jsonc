@@ -4,8 +4,8 @@
 //
 // Victory Infos
 [
-  // The turn limit without Armageddon (docs/ARMAGEDDON_ENDING.md): the Elohim, or else the
-  // highest score.
+  // The turn limit without Armageddon (docs/ARMAGEDDON_ENDING.md): the Elohim, and the
+  // highest score beside them.
   {
     "type": "VICTORY_TIME",
     "description": "TXT_KEY_VICTORY_TIME",

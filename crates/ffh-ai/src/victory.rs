@@ -24,6 +24,7 @@ use std::sync::OnceLock;
 
 use ffh_core::game::Game;
 use ffh_core::ids::*;
+use ffh_core::player::grand_plan::Route;
 use ffh_data::*;
 
 /// A victory condition the AI can pursue.
@@ -159,7 +160,7 @@ pub fn turns_to_100(g: &Game) -> i32 {
 /// every twentieth turn from 140 to 220: the turns it really took were 0.26 to 0.36 of the
 /// clock's at the median, 0.44 to 0.49 from turn 60 to 100). It was half while the clock ran twice
 /// as fast (0.50 to 0.64); counted too long, a culture bid finds itself short at 100.
-fn turns_to_100_likely(g: &Game) -> i32 {
+pub fn turns_to_100_likely(g: &Game) -> i32 {
     turns_to_100(g) / 3
 }
 
@@ -188,6 +189,8 @@ pub fn can_prepare(g: &Game, p: PlayerId) -> bool {
         && g.player_sides(p).mortal
         && !g.team_is_a_vassal(pl.team)
         && !has_lifeboat(g, p)
+        // (Each raises the counter by 20, which the turn limit's winners hold down.)
+        && (g.armageddon_began() || !matches!(crate::grand_plan::route(g, p), Route::HoldBack | Route::Outlast))
 }
 
 // ----------------------------------------------------------------------------
@@ -411,7 +414,7 @@ pub fn tower_eta(g: &Game, p: PlayerId) -> Option<i32> {
 /// city of ours has put hammers into a tower we lack. (The estimate swings by a third from turn
 /// to turn with the research slider and the cities' production; without this the plan came and
 /// went with it, and the research between went elsewhere.)
-fn tower_begun(g: &Game, p: PlayerId) -> bool {
+pub fn tower_begun(g: &Game, p: PlayerId) -> bool {
     let Some(st) = tower_state(g, p) else { return false };
     g.player_get_current_research(p).is_some_and(|t| st.techs.contains(&t)) || st.missing.iter().any(|&b| g.players[p].cities.iter().any(|&c| g.cities[c].building_production[b] > 0))
 }
@@ -769,6 +772,10 @@ pub fn active(g: &Game, p: PlayerId) -> bool {
     if turn < start / 2 {
         return false;
     }
+    // A civilization on the way to a lifeboat of its own starts sooner.
+    if crate::grand_plan::route(g, p) == Route::BuildLifeboat && turn * 4 >= start * 3 {
+        return true;
+    }
     let (ours, other) = shares(g, g.players[p].team);
     ours * 2 >= other * 3
 }
@@ -791,7 +798,14 @@ pub fn plan_ours(g: &Game, p: PlayerId) -> Plan {
         return Plan { ours: Some(Race { goal: Goal::Lifeboat, eta: left }), rival: None };
     }
     // A victory in the turns left, or a lifeboat of our own in time: the nearest.
-    let ours = races(g, p).into_iter().filter(|r| r.eta <= left).chain(prep_races(g, p)).min_by_key(|r| (r.eta, r.goal));
+    // The route's kind first (`grand_plan.rs`).
+    let conquest = |r: &Race| matches!(r.goal, Goal::Domination | Goal::Conquest);
+    let off_route = |r: &Race| match crate::grand_plan::route(g, p) {
+        Route::Domination => !conquest(r),
+        Route::BuildLifeboat => conquest(r),
+        _ => false,
+    };
+    let ours = races(g, p).into_iter().filter(|r| r.eta <= left).chain(prep_races(g, p)).min_by_key(|r| (off_route(r), r.eta, r.goal));
     Plan { ours, rival: None }
 }
 

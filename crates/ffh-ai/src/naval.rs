@@ -821,7 +821,11 @@ fn assault_landed(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, amph: &Am
         let can_strike = if crate::military::forecast_on(g, v.p) {
             let rule = crate::military::Rule::Field { city: true, capture: true, fought: false, hurt: false };
             let attacks = crate::military::pool_attack(g, v.p, here, tp);
-            !attacks.is_empty() && crate::military::field_call(g, v, v.p, &attacks, tp, rule, Some("landing"), || crate::military::field_sim(g, grp, tp).map(|s| (crate::military::field_go(&s, true, true, false, false), s))).go
+            !attacks.is_empty() && {
+                let call = crate::military::field_call(g, v, v.p, &attacks, tp, rule, Some("landing"), || crate::military::field_sim(g, grp, tp).map(|s| (crate::military::field_go(&s, true, true, false, false), s)));
+                crate::trace!(g, v.p, "landed stack {:?} on {:?}: {:?}", grp, g.map.xy(tp), call);
+                call.go
+            }
         } else {
             crate::military::field_sim(g, grp, tp).is_some_and(|s| crate::military::field_go(&s, true, true, false, false))
         };
