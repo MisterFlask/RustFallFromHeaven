@@ -588,10 +588,11 @@ fn religion_hold(g: &Game, p: PlayerId, r: ReligionType) -> i32 {
 
 /// What religion `r` is worth to `p` as its state religion, in civic points (AI heuristic): its
 /// hold ([`religion_hold`]) and what only its followers may use: its civics, soldiers, priests,
-/// heroes and buildings (`research::faith_value`). Without the cost of leaving the current
+/// heroes and buildings (`research::faith_value`), and what the grand plan makes of it
+/// (`grand_plan::faith_bias`). Without the cost of leaving the current
 /// religion, which [`religion`] adds.
 pub(crate) fn religion_value(g: &Game, p: PlayerId, r: ReligionType) -> i32 {
-    religion_hold(g, p, r) + crate::research::faith_value(g, p, r)
+    religion_hold(g, p, r) + crate::research::faith_value(g, p, r) + crate::grand_plan::faith_bias(g, p, r)
 }
 
 /// What leaving the current state religion costs `p`, in civic points: `stick` (against

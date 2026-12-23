@@ -28,6 +28,9 @@ pub struct Writer {
     /// Write the pre-99 unit layout for migration fixtures.
     #[cfg(test)]
     pub(super) legacy_units: bool,
+    /// Write the pre-101 player layout (no grand plan) for migration fixtures.
+    #[cfg(test)]
+    pub(super) legacy_plans: bool,
 }
 
 impl Writer {

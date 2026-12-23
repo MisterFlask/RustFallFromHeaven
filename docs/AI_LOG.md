@@ -36,6 +36,50 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The grand plan: routes, steps and spike wars (2026-12-23, kept)
+
+- **What:** the AI decided everything by the board of the turn. It now keeps a plan
+  (`grand_plan.rs`, saved with the player; docs/AI.md, "The grand plan"): how it means to win, and
+  what it does for that in the next few dozen turns. The owner's request and decision, and
+  the owner's point too that a religion is part of it (the Ashen Veil for the demonic victory; the
+  elves' Fellowship is counted by "A state religion for what it gives", below). With it, a rules
+  change: at the turn limit the highest score wins *with* the Elohim.
+- **Games:** seeds 1-10, Quick, six civilizations, to the end, against the base (`a4e298d1`, before the two
+  entries below; the plan then gave a civilization's own faith 60 points as well):
+
+  | per game | base | with the plan |
+  |---|---|---|
+  | civilizations' cities captured | 18.6 | 19.9 |
+  | wars declared | 24.0 | 22.1 |
+  | cities / techs / soldiers at turn 200 | 35.8 / 280 / 270 | 38.0 / 302 / 295 |
+  | research a turn at turn 200 | 1983 | 1659 |
+  | cities lost to barbarians | 0.6 | 1.4 |
+  | game ends on turn | 294 | 283 |
+  | CPU a turn | 166 ms | 186 ms |
+
+  Nine mortal victories and one demonic (base: ten mortal; none demonic in the 47 games of the doom
+  clock's entry). Ten games settle none of the smaller differences.
+- **At the firings:** 178 spikes begun, 56 of its own choosing (Swordsmen, Axemen and Wood
+  Golems most), the others the territory rule's wars given an end; 130 ended, with 72 cities taken; 5 reached their
+  goal. Of 57 in four later games to turn 250: 22 ended because the victim became *another*
+  civilization's vassal, 9 in peace, 8 as our vassal, 7 with the edge gone, 6 dead, 1 at its goal.
+  Neither `HoldBack` nor `Outlast` was ever chosen: the counter always reaches 100 first.
+- **CPU:** +12% over whole games, over the 10% rule of the turn-time budget, but not the plan's:
+  its own functions take 0.4 ms a turn (0.2%; at most 2 ms for one player's turn), and four saved
+  games (turns 120 and 170) played on for 12 turns with `FFH_AI_GRAND_PLAN_OFF=ALL` and without
+  it differ by +1.6% (-4% to +10%). The rest is that the games go differently.
+- **With the two entries below merged** (seeds 1-4, to the end): the ways to Doom are taken by 1
+  to 2 mortal civilizations a game, and Hyborem's Contract, which no AI built before, is ordered
+  in one of the four. Cities captured 21 a game against 27 with the plan off, wars 25 against 24,
+  CPU 245 ms against 189: four games, not settled.
+- **First version's faults, fixed:** the route flapped between building and seizing a lifeboat as
+  its estimate crossed the deadline (a route is now kept 20 turns whatever the estimate); one
+  victim was dropped and picked again every five turns (the plan no longer asks its own gate again
+  of a war the territory rule chose); few spikes were its own (half the hammers and an even edge on
+  the best defender asked too much: three quarters and 90%).
+- **Open:** victims escape by swearing to a third party, so a spike should weigh who would take
+  them in; cities lost to barbarians while `Expand` keeps the smallest army; no war for a holy
+  city, and none of a spike's odds count a religion's soldiers.
 ## Every attack on a city on the pressing-on forecast (2026-12-23; kept)
 
 1. **Why it made sense.** The entry below changed a test's course: `amphibious.rs`'s invasion landed

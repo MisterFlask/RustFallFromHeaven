@@ -462,6 +462,9 @@ fn defense_goal(g: &Game, p: PlayerId, ctx: &Ctx) -> Option<TechType> {
 /// first), above ordinary economy techs. Half of [`DEFENSE_SCORE`].
 const SIEGE_SCORE: i64 = 1_500_000;
 
+/// The grand plan's techs (a spike's attacker, the peak's, its faith's): as siege.
+const SPIKE_SCORE: i64 = 1_500_000;
+
 /// A settler waits in port for a ship none of our ports can train: the nearest step toward one
 /// is researched next (below defense, as siege). It is a few hundred beakers (Optics for the
 /// Caravel), and without it the settler idled in port for up to 150 turns.
@@ -561,6 +564,15 @@ fn goal_bonus(g: &Game, p: PlayerId, ctx: &Ctx, defense: Option<TechType>, trace
             if trace {
                 crate::trace!(g, p, "  siege goal {} (want offense)", g.d.techs[t].base.type_);
             }
+        }
+    }
+    // The grand plan's techs: the cheapest step.
+    let step = crate::grand_plan::techs(g, p).into_iter().filter(|&t| g.player_can_research(p, t)).min_by_key(|&t| (crate::tech_plan::effective_left(g, p, t), t));
+    if let Some(t) = step {
+        let turns = crate::tech_plan::effective_left(g, p, t) / rate;
+        out.push((t, SPIKE_SCORE * (turns + 4) / 1000));
+        if trace {
+            crate::trace!(g, p, "  spike goal {}", g.d.techs[t].base.type_);
         }
     }
     // A settler waiting in port for a ship nobody can build: the nearest step toward a transport.

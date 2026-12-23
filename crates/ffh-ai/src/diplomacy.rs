@@ -45,6 +45,9 @@ pub fn relation_parts(g: &Game, p: PlayerId, other: PlayerId) -> Vec<(&'static s
     let a = &g.players[p];
     let b = &g.players[other];
     let mut out = Vec::new();
+    if crate::grand_plan::partners(g, p, other) {
+        out.push(("win together", 3));
+    }
     match (a.alignment, b.alignment) {
         (Some(x), Some(y)) if x != y => out.push(("different alignment", -(x.idx() as i32 - y.idx() as i32).abs() * 2)),
         (Some(_), Some(_)) => out.push(("same alignment", 1)),
@@ -346,7 +349,8 @@ pub fn manage(g: &mut Game, v: &View) {
         let Some(other) = team_leader(g, enemy).filter(|&q| !g.players[q].human) else { continue };
         let our_want = end_war_val_seen(g, team, enemy); // iOurValue: how much WE want peace
         let their_want = end_war_val_seen(g, enemy, team); // iTheirValue: how much THEY want peace
-        let victory_war = crate::victory::wants_conquest(&plan) || crate::victory::rival_team(g, &plan) == Some(enemy);
+        let spike = crate::grand_plan::wants_peace(g, p, enemy) == Some(false);
+        let victory_war = spike || crate::victory::wants_conquest(&plan) || crate::victory::rival_team(g, &plan) == Some(enemy);
         // Don't sell a conquest war we are winning: press on to take cities instead (see press_conquest).
         let winner_initiated = their_want > our_want && g.teams[team].ai_at_war_counter[enemy] > 10 && !victory_war && !press_conquest(g, team, enemy);
         // A probe's peace (probes.rs): the Turtle and the Expand seek it, the Rush fights on while
@@ -466,9 +470,10 @@ pub fn manage(g: &mut Game, v: &View) {
             || team_leader(g, target).is_some_and(|q| crate::naval::amphibious_city(g, p, q).is_some());
         if !reachable || !g.team_can_declare_war(team, target) {
             g.team_ai_set_war_plan(team, target, None, true);
+            crate::grand_plan::dropped(g, p, target);
             return;
         }
-        let ready = army_size(g, p) >= army_needed_for_war(g, p, target);
+        let ready = army_size(g, p) >= army_needed_for_war(g, p, target) && crate::grand_plan::mustered(g, p, target);
         let waited = g.teams[team].ai_war_plan_state_counter[target];
         // An expert declares with the army already at the border: the war's first turns are
         // spent fighting, not marching while the enemy mobilises (and the war's first ten turns,
@@ -483,6 +488,7 @@ pub fn manage(g: &mut Game, v: &View) {
                 g.tel_decision(p, "war_drop", why, "recheck_dropped", waited as i64, String::new);
                 predict_war(g, p, target, false, waited);
                 g.team_ai_set_war_plan(team, target, None, true);
+                crate::grand_plan::dropped(g, p, target);
                 return;
             }
             crate::trace!(g, p, "declares war on team {:?} (army {}, prepared {} turns)", target, army_size(g, p), waited);
@@ -491,6 +497,15 @@ pub fn manage(g: &mut Game, v: &View) {
             let plan = if g.teams[team].ai_war_plan[target] == Some(WarPlanType::WARPLAN_PREPARING_LIMITED) { WarPlanType::WARPLAN_LIMITED } else { WarPlanType::WARPLAN_TOTAL };
             g.team_declare_war(team, target, true, Some(plan));
         }
+        return;
+    }
+
+    // The plan's spike has its attacker: the army is massed as for any war.
+    if let Some(target) = crate::grand_plan::strike_target(g, p) {
+        crate::trace!(g, p, "prepares war on team {:?} for its spike", target);
+        g.tel_war_reason(team, target, || "spike".to_string());
+        g.tel_decision(p, "war_prep", &format!("team {}", target.0), "spike", 0, String::new);
+        g.team_ai_set_war_plan(team, target, Some(WarPlanType::WARPLAN_PREPARING_TOTAL), false);
         return;
     }
 
@@ -525,6 +540,9 @@ pub fn manage(g: &mut Game, v: &View) {
     for other in g.player_ids() {
         let Some(t) = territory_target(g, p, &bar, other, false) else { continue };
         let ot = g.players[other].team;
+        if !crate::grand_plan::may_expand_by_war(g, p, ot) {
+            continue;
+        }
         scored.push((ot, t.score));
         if best.as_ref().map_or(true, |(_, b)| t.score > b.score) {
             best = Some((ot, t));
@@ -547,6 +565,7 @@ pub fn manage(g: &mut Game, v: &View) {
             g.tel_decision(p, "war_prep", &format!("team {}", target.0), why, t.score, || ffh_core::telemetry::tel_alts(names.iter().map(|(n, s)| (n.as_str(), *s))));
         }
         g.team_ai_set_war_plan(team, target, Some(plan), false);
+        crate::grand_plan::adopt(g, p, target, plan == WarPlanType::WARPLAN_PREPARING_TOTAL);
     } else {
         // No war of expansion: a raider's leader raids (docs/RAIDS.md, section 13).
         declare_raid(g, p);
@@ -723,6 +742,9 @@ fn territory_check(g: &Game, p: PlayerId, bar: &WarBar, other: PlayerId, recheck
     let ot = op.team;
     if !g.teams[team].has_met[ot] || !g.team_can_declare_war(team, ot) {
         return Err("cannot_declare");
+    }
+    if crate::grand_plan::partners(g, p, other) {
+        return Err("partner");
     }
     // Peace treaties hold for a while (a raid war's enemy is at war with us).
     if !g.team_in_raid_war(team, ot) && g.teams[team].ai_at_peace_counter[ot] < 10 && g.teams[team].ai_has_met_counter[ot] > 10 {
@@ -1452,6 +1474,10 @@ pub(crate) fn want_peace(g: &Game, team: TeamId, enemy: TeamId, plan: &crate::vi
     // Losing: they hit harder and are not weaker.
     if their_success > success + 10 && ours * 10 < theirs * 12 {
         return true;
+    }
+    // The grand plan: a spike's war goes on until it is over, then ends.
+    if let Some(peace) = team_leader(g, team).and_then(|p| crate::grand_plan::wants_peace(g, p, enemy)) {
+        return peace;
     }
     // victory-pursuit: a war for our domination or conquest, or against a rival about to win,
     // goes on while it is not lost.

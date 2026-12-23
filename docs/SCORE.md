@@ -128,7 +128,7 @@ unit changes.
 
 | Consumer | Behaviour with v2 |
 |---|---|
-| Time victory (`armageddon_test_victory`, `turn_limit_winners`) | at the turn limit without Armageddon: the Elohim win if they are in the game and not a vassal, else the team with the largest share of the world's people, land and knowledge; tied teams win together. As measured, with a tie as no winner and no Elohim rule, it differs from FFH2's winner in 10 of the 26 time games of the dataset; the closest final margin was 3 bp, no exact ties. |
+| Time victory (`armageddon_test_victory`, `turn_limit_winners`) | at the turn limit without Armageddon: the Elohim win if they are in the game and not a vassal, and with them the other team with the largest share of the world's people, land and knowledge; tied teams win together. As measured, with a tie as no winner and no Elohim rule, it differs from FFH2's winner in 10 of the 26 time games of the dataset; the closest final margin was 3 bp, no exact ties. |
 | Score victory (`target_score`) | the target is in bp: 5000 = half the world; 0 = off. No victory in `data/json/victories.jsonc` uses it now, so a target ends no game. |
 | ffh-stress `victory` matrix (`target_score: 150`) | set, and without effect for the same reason. |
 | Ranks (`update_score`; ties to the higher index) | unchanged, computed from `world_scores()`. |

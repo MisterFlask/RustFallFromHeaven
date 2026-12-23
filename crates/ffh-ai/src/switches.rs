@@ -48,6 +48,8 @@ pub static TRAIT_CIVS: Switch = Switch::with_vars("TRAIT_CIVS", None, Some("FFH_
 
 // Behaviours under measurement (removed from here once kept or dropped).
 
+/// The grand plan (`grand_plan.rs`): routes, steps, spike wars.
+pub static GRAND_PLAN: Switch = Switch::new("GRAND_PLAN");
 /// Attacks decided on the rules' battle forecast (`forecast.rs`): the field rule
 /// (`military::field_decide`: assaults, adjacent targets, hunts, captures, landings,
 /// `units::attack_adjacent`) and the strike (`campaign::strike`, the strike phase); off, on

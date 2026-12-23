@@ -541,13 +541,15 @@ fn the_infernal_pact_brings_no_second_infernals() {
 }
 
 #[test]
-fn at_the_turn_limit_without_armageddon_the_elohim_win_or_else_the_highest_score() {
+fn at_the_turn_limit_without_armageddon_the_elohim_and_the_highest_score_win() {
     let mut g = game(&[BANNOR, ELVES, ELOHIM], 2);
     assert_eq!(g.max_turns(), g.armageddon_turn_limit(), "the doom clock's turns and the timer's");
     set_score(&mut g, 0, 500);
     set_score(&mut g, 1, 900);
     set_score(&mut g, 2, 100);
-    assert_eq!(g.turn_limit_winners(), vec![team(&g, 2)], "the Elohim, whatever the scores");
+    assert_eq!(g.turn_limit_winners(), vec![team(&g, 1), team(&g, 2)], "the highest score, and the Elohim whatever theirs");
+    set_score(&mut g, 2, 1000);
+    assert_eq!(g.turn_limit_winners(), vec![team(&g, 1), team(&g, 2)], "the Elohim's own score takes nobody's place");
 
     let mut no_elohim = game(&[BANNOR, ELVES, SHEAIM], 2);
     set_score(&mut no_elohim, 0, 500);

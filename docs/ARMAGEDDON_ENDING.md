@@ -59,8 +59,8 @@ each player needs, in place of everyone attacking whoever is ahead.
 - **Razing one's own cities.** Only the Infernals, the Scorched Host, the Sheaim, and the
   civilization of Hyborem's Contract can.
 - **Turn 700 without Armageddon.** If turn 700 comes and the counter has not reached 100: the
-  Elohim win, if the Elohim are in the game; otherwise the highest score wins (never a
-  vassal: see Vassals). If the counter reaches 100 on turn 700 itself, Armageddon resolves first.
+  Elohim win, if the Elohim are in the game, and so does the highest score among the others
+  (the owner, 2026-12-23; never a vassal: see Vassals). If the counter reaches 100 on turn 700 itself, Armageddon resolves first.
 
 ## When the counter reaches 100
 
@@ -257,12 +257,10 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
 
 ## Open
 
-0. **Who wins at turn 700 without Armageddon** (the owner's proposal, 2026-12-06, not yet
-   ruled): the Elohim and the non-Elohim player with the highest score, so that the Elohim
-   have a natural ally in whoever leads. A vassal is never that player. With the doom clock, this
-   result needs the counter lowered by more than the clock and every other source raise it, for
-   the whole game; what in the game lowers it today is a few single effects, so the result needs
-   a repeatable way to lower the counter.
+0. **Reaching the turn limit without Armageddon** (the Elohim's win, shared with the highest score
+   since 2026-12-23) needs the counter lowered by more than the clock and every other source raise
+   it, for the whole game; what in the game lowers it today is a few single effects, so the result
+   needs a repeatable way to lower the counter.
 1. **The AI** plays the ending after 100 (docs/AI.md, "The Armageddon ending") and, since
    2026-12-14, prepares a lifeboat of its own when one is within reach (docs/AI.md, "Victory
    pursuit": the towers and the Tower of Mastery, the Altar's stages with its Great Prophets and
@@ -311,7 +309,8 @@ The owner's ruling, 2026-12-06, after vassals became permanent and subordinate
   the counter switched off
   by its option there is no Armageddon, and the turn limit decides.
 - **The turn limit** without Armageddon: the Elohim win if they are in the game and not a
-  vassal; else the highest score (ties win together). Open, 0 is not built.
+  vassal, and the highest score among the others wins with them (ties win together; the owner,
+  2026-12-23).
 - **Razing one's own city** (the Infernals, the Scorched Host, the Sheaim, the Contract's
   civilization): not the last city, never Carcosa, not with city razing off.
 - **Both victories are tested when the timer runs out** (at the end of the game turn): the

@@ -4610,6 +4610,46 @@ merged:
   beelines a single expensive victory tech (e.g. a rare Tower run). (Since 2026-12-14 a civilization
   preparing a lifeboat researches only that lifeboat's path: "Victory pursuit".)
 
+## The grand plan (`grand_plan.rs`)
+
+Everything else in the AI decides by the board of the turn. The grand plan is what a civilization
+remembers from turn to turn (`Player::grand_plan`, saved; a human and a vassal have none): how it
+means to win, its **route**, and what it does about it for the next few dozen turns, its **step**.
+`review` runs once a turn, before `empire::manage`. Switch: `GRAND_PLAN`. Turn counts below are at
+Quick and scale with the speed.
+
+**Routes**, scored every 5 turns, kept at least 20 and left only for one that is 15 points better:
+
+| Route | Who, score | What follows |
+|---|---|---|
+| `Domination` | conquerors 38, others 10; + power over the mean; +40 when it is within reach before the counter is at 100; -40 when the counter is nearly there | its spikes want every city, and it takes no rest between them; the victory planner prefers it |
+| `BuildLifeboat` | 40 to 70 by how early `victory::prep_races` has one ready, +15 once begun | the planner starts at three quarters of its start turn and prefers it |
+| `SeizeLifeboat` | everyone, 30 to 45 by power | from 40 turns before the counter reaches 100 the army target is half again as large and research goes to the best attacker in reach |
+| `Doom` | 100 for those who win only the demonic way; an evil civilization with the Ashen Veil in reach 38, less for power, +8 with the Veil as its state religion, +8 for the Sheaim | the Ashen Veil, then Hyborem's Contract; the demonic side spares each other |
+| `HoldBack`, `Outlast` | 75: the Elohim, and the highest score beside them, when `counter_at_limit` is under 100 | no lifeboat of their own (+20 each), no religion that raises the counter, peace with each other; the Elohim repeat their Hallowing |
+
+**Religion.** What a religion gives its followers, and the leader's liking for it, are counted by
+"The state religion"; the route adds its part (`faith_bias`, 100 points, a leader's strongest
+liking). `Doom` is only had through the Ashen Veil, so it wants the Veil, researches the tech that
+founds it, then the Infernal Pact, which calls the Infernals the Contract needs. `HoldBack` and
+`Outlast` shun a religion that raises the counter. No plan goes to war for a holy city.
+
+**Steps**: `Survive` while a war is being lost (peace first), `Secure` with a lifeboat to hold (no
+wars of expansion), `Expand` while there is good land (the smallest army), `BuildUp`, and `Spike`.
+
+**A spike** is a war with a named victim, attacker, date and number of cities. `choose_spike` looks
+at every neighbour in reach and every attacker we train now, or a fifth stronger and at most 25
+turns of research away: the turns to research it and mass the war's army with three quarters of
+the hammers (45 at most), the best city defender the victim can have *by then* at its own research,
+and both powers on that day. It then goes through three phases: research of the attacker
+(`techs`), the preparation of any war (`strike_target`; `diplomacy::manage` declares it, once half
+the army is of the attacker's class: `mustered`), and the war. It ends with its cities taken (on to
+the rest at twice their strength), the victim gone, our power under 80% of theirs, no city in 30
+turns (each taken adds 15), or 15 turns late; then peace and 12 turns of rest. A war of expansion
+that the territory rule starts becomes a spike with the best attacker we have (`adopt`), so every
+such war has an end. Traces: `route:`, `step:`, `spike`; telemetry: the `plan` decisions and the
+`route` and `step` intents.
+
 ## Victory pursuit (`victory.rs`)
 
 **Status, 2026-12-14.** The planner prepares a lifeboat of the civilization's own (the owner's

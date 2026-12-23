@@ -10,7 +10,7 @@
 //!   live) and can never be razed.
 //! - **The end** ([`Game::armageddon_test_victory`]): when the timer runs out, the mortal victory
 //!   to every team that holds a lifeboat; if none does, the demonic victory to the demonic side;
-//!   at the turn limit without Armageddon, the Elohim, or else the highest score.
+//!   at the turn limit without Armageddon, the Elohim and the highest score beside them.
 //!
 //! A lifeboat is a plot: the city standing on it is the lifeboat, whoever owns it, until a city
 //! there is destroyed.
@@ -670,18 +670,14 @@ impl Game {
         self.civ_team_ids().filter(|&t| self.team_can_win(t) && self.team_sides(t).demonic).collect()
     }
 
-    /// The teams that win at the turn limit without Armageddon: the Elohim's, or else the
-    /// highest score's (every team tied for it).
+    /// The teams that win at the turn limit without Armageddon, in team order: the Elohim's, and
+    /// the highest score's among the others (every team tied for it).
     pub fn turn_limit_winners(&self) -> Vec<TeamId> {
         let elohim = civ(self.d, "CIVILIZATION_ELOHIM");
         let can: Vec<TeamId> = self.civ_team_ids().filter(|&t| self.team_can_win(t)).collect();
         let is_elohim = |t: TeamId| elohim.is_some() && self.civ_player_ids().any(|p| self.players[p].alive && self.players[p].team == t && self.player_get_civilization_type(p) == elohim);
-        let theirs: Vec<TeamId> = can.iter().copied().filter(|&t| is_elohim(t)).collect();
-        if !theirs.is_empty() {
-            return theirs;
-        }
-        let Some(best) = can.iter().map(|&t| self.team_score[t]).max() else { return Vec::new() };
-        can.into_iter().filter(|&t| self.team_score[t] == best).collect()
+        let best = can.iter().filter(|&&t| !is_elohim(t)).map(|&t| self.team_score[t]).max();
+        can.into_iter().filter(|&t| is_elohim(t) || Some(self.team_score[t]) == best).collect()
     }
 
     /// The unit of Carcosa's garrison: the best defender among the ordinary land units a living

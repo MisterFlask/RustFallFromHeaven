@@ -19,6 +19,7 @@ use ffh_data::*;
 
 pub mod armies;
 pub mod governor;
+pub mod grand_plan;
 pub mod automation;
 pub mod campaign;
 pub mod caravans;
@@ -211,6 +212,7 @@ impl Controller for Ai {
             if g.telemetry.on() {
                 telemetry_intents(g, p);
             }
+            grand_plan::review(self, g, p); // the route and the step the turn works toward
             ending::raze_own(g, p);
             empire::manage(g, p);
             production::emergency(self, g, p);
@@ -417,6 +419,8 @@ impl Controller for Ai {
 fn telemetry_intents(g: &Game, p: PlayerId) {
     let plan = victory::plan_ours(g, p);
     g.tel_intent(p, "goal", || plan.goal().map_or_else(|| "none".to_string(), |goal| format!("{goal:?}")));
+    g.tel_intent(p, "route", || grand_plan::route_name(grand_plan::route(g, p)).to_string());
+    g.tel_intent(p, "step", || grand_plan::step_name(grand_plan::step(g, p)).to_string());
     let f = finance::state(g, p);
     let finance = if f.structural() {
         "structural_deficit"

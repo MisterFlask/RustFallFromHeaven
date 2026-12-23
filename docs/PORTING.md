@@ -318,7 +318,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   and the final Altar each add 20 to the counter when built.
   The Infernals, the Sheaim and the Contract's civilization can raze their own cities. The turn
   limit is the doom clock plus the timer (700 turns at Normal, 469 Quick; FFH2: 690 and 480),
-  and at it the Elohim win if in the game, else the highest score. The AI plays the ending
+  and at it the Elohim win if in the game, and the highest score among the others with them (until
+  2026-12-23 only without the Elohim). The AI plays the ending
   since 2026-12-07 (`ffh-ai` `ending.rs`; docs/AI.md, "The Armageddon ending").
 - **The lifeboat wonders are within reach, and there is no cultural victory** (the owner's
   ruling, 2026-12-13; docs/ARMAGEDDON_ENDING.md, "The lifeboats within reach", with the

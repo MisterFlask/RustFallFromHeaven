@@ -1002,6 +1002,8 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
         army_target = army_target * 2 + 2;
     } else if ctx.broke {
         army_target = min_army;
+    } else {
+        army_target = crate::grand_plan::army_target(g, p, army_target, min_army);
     }
     if !afford_army {
         army_target = army_target.min(attackers);

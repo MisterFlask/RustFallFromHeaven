@@ -274,7 +274,8 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 99: unit sex in live, fallen and battle records. Give unnamed live troops identities on load.
 /// - 100: same layout as 99. The doom clock runs at half its rate: a game under the old turn
 ///   limit takes the new one, or it would end before Armageddon.
-pub const FORMAT_VERSION: u32 = 100;
+/// - 101: an AI player's grand plan. Older saves start without one, and the AI makes it.
+pub const FORMAT_VERSION: u32 = 101;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -1481,7 +1482,8 @@ mod tests {
 
     fn legacy_save(g: &Game, version: u32) -> Vec<u8> {
         let mut w = Writer::new();
-        w.legacy_units = true;
+        w.legacy_units = version < 99;
+        w.legacy_plans = version < 101;
         w.bytes(MAGIC);
         w.bytes(&version.to_le_bytes());
         data_fingerprint(g.d).write(&mut w);
@@ -1614,9 +1616,7 @@ mod tests {
     fn a_save_from_before_the_slower_clock_takes_the_new_turn_limit() {
         let mut g = small_game(6);
         let load_as = |g: &Game, version: u32| {
-            let mut v = g.save();
-            v[8..12].copy_from_slice(&version.to_le_bytes());
-            Game::load(g.d, &v).expect("loads").max_turns()
+            Game::load(g.d, &legacy_save(g, version)).expect("loads").max_turns()
         };
         // Quick's old limit: a clock of 201 turns and a timer of 67.
         assert_eq!(g.d.game_speeds[g.game_speed_type()].victory_delay_percent, 67);
