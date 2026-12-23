@@ -225,6 +225,26 @@ fn automatic_promotion() {
     assert!(!w.g.unit_promotion_is_automatic(u));
 }
 
+/// A Wonder's promotion can harm its unit: with no choice from the controller it is left open, not
+/// taken because it is the only offer.
+#[test]
+fn automatic_promotion_takes_no_card_promotion_by_itself() {
+    let mut w = world();
+    let a = w.army_of("UNIT_AXEMAN", 2, 10, 6);
+    let u = w.g.army_units(a)[0];
+    w.g.units[u].experience = 30;
+    w.g.unit_test_promotion_ready(u);
+    let shield = w.g.d.t::<PromotionType>("PROMOTION_SHIELDBEARER");
+    let team = w.g.players[P0].team;
+    w.g.team_set_has_tech(team, w.g.d.t("TECH_CARD_SHIELDBEARER"), true, Some(P0), false, false);
+    w.adopt();
+    assert!(w.g.unit_promotion_is_automatic(u));
+    let career = w.g.unit_career(u);
+    assert!(career.primary.is_some() && career.secondary.is_some());
+    assert_eq!(w.g.unit_promotion_options(u), [shield]);
+    assert!(!w.g.units[u].has_promotion[shield]);
+}
+
 #[test]
 fn grouping_preserves_commissioned_army() {
     let mut w = world();

@@ -122,3 +122,31 @@ fn a_buff_a_battle_charm_replaced_is_wonder_s_only() {
         assert!(d.spells[d.t::<SpellType>(name)].wonder_outcome, "{name}");
     }
 }
+
+/// A unit upgraded or converted under an aura loses the aura's promotion as it would have, and
+/// keeps one of its own.
+#[test]
+fn a_converted_unit_keeps_no_aura_promotion() {
+    let (mut g, p, here, there) = game();
+    let d = g.d;
+    let adept = unit(&mut g, p, "UNIT_ADEPT", here);
+    for name in ["PROMOTION_CHANNELING1", "PROMOTION_SPIRIT1"] {
+        g.unit_set_has_promotion(adept, d.t::<PromotionType>(name), true);
+    }
+    let courage = d.t::<PromotionType>("PROMOTION_COURAGE");
+    for own in [false, true] {
+        let axe = unit(&mut g, p, "UNIT_AXEMAN", here);
+        g.player_sync_auras(p);
+        assert!(g.units[axe].aura_promotions.contains(&courage));
+        let champion = unit(&mut g, p, "UNIT_CHAMPION", there);
+        assert!(!g.units[champion].has_promotion[courage]);
+        if own {
+            g.unit_set_has_promotion(champion, courage, true);
+        }
+        g.unit_convert(champion, axe);
+        g.unit_do_delayed_death(axe);
+        assert!(g.units[champion].has_promotion[courage], "until the next turn");
+        g.player_sync_auras(p);
+        assert_eq!(g.units[champion].has_promotion[courage], own);
+    }
+}

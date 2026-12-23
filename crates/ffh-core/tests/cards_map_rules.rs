@@ -258,6 +258,33 @@ fn prize_courts_capture_about_half_the_ships_defeated() {
     assert!((5..=35).contains(&captured), "{captured} of 40 captured at 50%");
 }
 
+/// Prize Courts take ships only: no sea animal or beast is captured, and none captures.
+#[test]
+fn prize_courts_capture_no_sea_beast() {
+    let mut w = world();
+    let (p0, p1) = (w.p0, w.p1);
+    let water = w.strait();
+    let home = w.city(p0, w.row[0]);
+    w.war();
+    w.build(home, "BUILDING_PRIZE_COURTS");
+    let next = w.water_below(water);
+    for (ours, theirs) in [("UNIT_TRIREME", "UNIT_SEA_SERPENT"), ("UNIT_KRAKEN", "UNIT_TRIREME")] {
+        let winner = w.unit(p0, ours, water);
+        assert_eq!(w.g.unit_is_ship(winner), ours == "UNIT_TRIREME");
+        let ty = w.g.d.t::<UnitType>(theirs);
+        for _ in 0..20 {
+            let loser = w.unit(p1, theirs, next);
+            w.g.unit_combat_won(winner, loser, true);
+            assert!(!w.g.players[p0].units.iter().any(|&u| u != winner && w.g.units[u].unit_type == ty), "{ours} captured {theirs}");
+            if w.g.units.contains(loser) && !w.g.units[loser].death_delay {
+                w.g.unit_kill(loser, false, None);
+            }
+            flush(&mut w.g);
+        }
+        w.g.unit_kill(winner, false, None);
+    }
+}
+
 #[test]
 fn the_hall_of_judgment_keeps_a_conquered_citys_buildings_and_population() {
     let d = ffh_data::global();
@@ -307,6 +334,7 @@ fn a_causeway_carries_land_units_and_stops_ships() {
     assert!(!w.g.unit_can_move_into(ship, water, false, false, false), "a dam: ships cannot enter it");
     let def = w.g.plot_defense_modifier(water, Some(w.g.players[p0].team), false);
     assert!(def >= 50, "its own defence: {def}");
+    assert!(matches!(w.g.plot_engagement_defense(water), Some((_, 50))), "in battles on it too");
 }
 
 #[test]
@@ -448,6 +476,27 @@ fn a_wheeled_city_packs_up_and_refounds_with_its_people_and_buildings() {
     assert_eq!(w.g.cities[c].population, 6);
     let granary = w.g.d.t::<BuildingType>("BUILDING_GRANARY");
     assert_eq!(w.g.city_num_building(c, granary), 1, "its buildings come with it");
+}
+
+/// A ship takes no false colours: alone with one, the Masker keeps its spell.
+#[test]
+fn false_colours_need_a_land_unit() {
+    let mut w = world();
+    let (p0, a) = (w.p0, w.row[0]);
+    w.water_below(a);
+    w.city(p0, a);
+    w.card(p0, "TECH_CARD_FALSE_COLOURS");
+    for u in w.g.map.plots[a].units.clone() {
+        w.g.unit_kill(u, false, None);
+    }
+    let masker = w.unit(p0, "UNIT_MASKER", a);
+    let galley = w.unit(p0, "UNIT_GALLEY", a);
+    assert_eq!(w.g.unit_plot(galley), a, "in port");
+    assert!(w.g.unit_can_attack(galley));
+    let spell = w.g.d.t::<SpellType>("SPELL_FALSE_COLOURS");
+    assert!(!w.g.unit_can_cast(masker, spell, false));
+    w.unit(p0, "UNIT_AXEMAN", a);
+    assert!(w.g.unit_can_cast(masker, spell, false));
 }
 
 #[test]

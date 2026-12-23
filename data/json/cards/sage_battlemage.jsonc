@@ -37,7 +37,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_BATTLEMAGE": "College of Battle Magic",
-    "TXT_KEY_TECH_CARD_BATTLEMAGE_HELP": "[ICON_BULLET]Promotion Battlemage, for Mages and Archmages (Channeling II) of level 5 or more.[NEWLINE][ICON_BULLET]In battle its damage spells and its magic bolt hit with the sweep pattern: the target and every other unit in the target's row.[NEWLINE][ICON_BULLET]From the front row it casts as many spells as from its best row.",
+    "TXT_KEY_TECH_CARD_BATTLEMAGE_HELP": "[ICON_BULLET]Promotion Battlemage, for Mages and Archmages (Channeling II) of level 5 or more.[NEWLINE][ICON_BULLET]In battle its damage spells and its magic bolt hit with the sweep pattern: the target and every other unit in the target's row.[NEWLINE][ICON_BULLET]From the front row it casts as many spells as from its best row.[NEWLINE][ICON_BULLET]Offered after both training choices. A unit can have only one Wonder promotion.",
     "TXT_KEY_TECH_CARD_BATTLEMAGE_PEDIA": "The college trains mages to stand in the shield wall and break the line in front of it.",
     "TXT_KEY_PROMOTION_BATTLEMAGE": "Battlemage"
   }

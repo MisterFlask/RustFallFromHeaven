@@ -6,6 +6,7 @@
 //! and the units, buildings, techs, promotions, civics and spells that require it, grouped by
 //! what they require (it as the state religion, in the city, its holy city, or a caster of it).
 
+use ffh_core::ffh::events::religion_tech_gift;
 use ffh_data::*;
 
 use super::{changes_help, color, finish, txt, Arg, COMMERCE_ICONS, NEWLINE};
@@ -116,6 +117,13 @@ pub fn effects(d: &GameData, r: ReligionType) -> String {
         } else if *num_free_units > 0 {
             line(&mut b, txt(d, "TXT_KEY_RELIGION_FOUNDER_RECEIVES", &[Arg::S(&display(d, u))]));
         }
+    }
+    // ffh-play's: the disciple of those who learn its tech once it is founded (`ev_tech_acquired`).
+    if let Some((t, u)) = tech_prereq.and_then(|t| religion_tech_gift(d, t).filter(|&(of, _)| of == r).map(|(_, u)| (t, u))) {
+        line(
+            &mut b,
+            format!("[ICON_BULLET]Each later civilization to learn {} receives a {}", color("COLOR_TECH_TEXT", &display(d, t)), color("COLOR_UNIT_TEXT", &display(d, u))),
+        );
     }
 
     // ffh-play's, from here on.
@@ -250,8 +258,8 @@ mod tests {
     fn known_religions_say_what_they_bring() {
         let order = religion("RELIGION_THE_ORDER");
         for part in [
-            "[ICON_BULLET]Holy City (if State [ICON_RELIGION]): +4[ICON_CULTURE]",
-            "[ICON_BULLET]All Cities (if State [ICON_RELIGION]): +1[ICON_CULTURE]",
+            "[ICON_BULLET]Holy City (if State [ICON_RELIGION], or with no State [ICON_RELIGION]): +4[ICON_CULTURE]",
+            "[ICON_BULLET]All Cities (if State [ICON_RELIGION], or with no State [ICON_RELIGION]): +1[ICON_CULTURE]",
             "Founded by First to Discover [COLOR_TECH_TEXT]Orders from Heaven[COLOR_REVERT]",
             "[ICON_BULLET]Founder Receives a ",
             "[ICON_BULLET]Alignment: Good",
@@ -296,6 +304,8 @@ mod tests {
             let t = effects(d, r);
             assert!(!t.contains("%s") && !t.contains("%d") && !t.contains("%D") && !t.contains("%F"), "{}: {t}", names::name(d, r));
             assert!(!t.starts_with(NEWLINE) && !t.contains("[NEWLINE][NEWLINE]"), "{t}");
+            // The rule gives a disciple to those who learn the tech later, for every religion.
+            assert!(t.contains("[ICON_BULLET]Each later civilization to learn "), "{t}");
             // Every FfH2 religion is founded by a tech and unlocks units.
             assert!(t.contains("Founded by First to Discover") && t.contains("units "), "{t}");
         }

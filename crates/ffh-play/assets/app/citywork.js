@@ -223,3 +223,12 @@ function roundRect(g, x, y, w, h, r) {
   g.arcTo(x, y, x + w, y, r);
   g.closePath();
 }
+
+/** What one specialist of type `s` gives city `c`: its row of the city query (the civics', wonders'
+ *  and city perk's extras included), else the type's own numbers in the data (`e`). Great people
+ *  points are the type's. Null for an unknown type. */
+export function specialistOutput(c, s, e) {
+  if (!e) return null;
+  const row = (c?.specialists ?? []).find((x) => x.specialist === s);
+  return { yields: row?.yields ?? e.yields ?? [], commerces: row?.commerces ?? e.commerces ?? [], great_people: e.great_people ?? 0 };
+}

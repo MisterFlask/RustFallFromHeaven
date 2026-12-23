@@ -132,7 +132,8 @@ impl Game {
 
     /// What Keep (or Return) costs city `c` when `p` conquers it: a citizen (not below 1), each
     /// building with its chance to be kept, the buildings no capture keeps, the occupation turns.
-    /// A recapture and the Hall of Judgment's holder lose nothing but the `never_capture` ones.
+    /// A recapture and the Hall of Judgment's holder lose nothing but the `never_capture` ones. A
+    /// stronghold's own Wonder building always survives (docs/CARDS.md), so it is never named.
     pub fn player_conquest_keep_losses(&self, p: PlayerId, c: CityId) -> KeepLosses {
         let d = self.d;
         let team = self.players[p].team;
@@ -140,9 +141,10 @@ impl Game {
         let recapture = self.city_find_highest_culture(c).is_some_and(|h| self.players[h].team == team);
         let intact = recapture || self.player_conquest_keeps_all(p);
         let population = if intact || city.population <= 1 { 0 } else { 1 };
+        let wonder = city.wonder.and_then(|w| crate::deck::wonder_building(d, w));
         let mut out = KeepLosses { population, ..KeepLosses::default() };
         for b in d.buildings.keys() {
-            if city.num_real_building[b] <= 0 {
+            if city.num_real_building[b] <= 0 || wonder == Some(b) {
                 continue;
             }
             if d.buildings[b].never_capture {

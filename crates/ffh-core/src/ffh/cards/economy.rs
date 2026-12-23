@@ -99,8 +99,8 @@ impl Game {
         Some(BUY_OUT_COST_TIMES * cost.max(1))
     }
 
-    /// The Paymaster: the units `caster` can buy out now: land units of civilizations its team is
-    /// at war with, next to it, that its team sees, at a price its owner can pay.
+    /// The Paymaster: the units `caster` can buy out now: land units its team is at war
+    /// with, barbarians included, next to it, that its team sees, at a price its owner can pay.
     pub fn unit_buy_out_targets(&self, caster: UnitId) -> Vec<UnitId> {
         let owner = self.units[caster].owner;
         let team = self.players[owner].team;
@@ -247,8 +247,8 @@ impl Game {
 impl Game {
     /// Card: Maponos's Cradle (`free_unit_turns`, `free_unit_classes`): every `free_unit_turns`
     /// turns after the building was built, city `c` makes a free unit of the first of its classes
-    /// it may (a unit that founds cities only while a site within [`FREE_UNIT_SITE_RANGE`] plots is
-    /// free). The city loses no population.
+    /// it may (a unit that founds cities only while a site on its landmass within
+    /// [`FREE_UNIT_SITE_RANGE`] plots is free). The city loses no population.
     pub fn city_do_free_units(&mut self, c: CityId) {
         let d = self.d;
         for b in d.buildings.keys() {
@@ -465,7 +465,7 @@ impl Game {
     /// Card: the Font of Rebirth (`rebirth_range`, `rebirth_promotion`): the city of unit `u`'s
     /// owner whose Font saves `u` from dying in a battle on plot `battle` (within the Font's range,
     /// the nearest; ties: the lowest city id), and the promotion that marks it; `None` for a unit
-    /// a Font already saved, an immortal one, or none in range.
+    /// a Font already saved, an immortal one, a ship (only a battle on land asks), or none in range.
     pub fn unit_rebirth_font(&self, u: UnitId, battle: PlotIdx) -> Option<(CityId, PromotionType)> {
         let d = self.d;
         if self.unit_is_immortal(u) || self.unit_get_domain_type(u) != DomainType::DOMAIN_LAND {

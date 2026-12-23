@@ -76,10 +76,10 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_GRYPHON_RIDERS": "Gryphon Eyrie",
-    "TXT_KEY_TECH_CARD_GRYPHON_RIDERS_HELP": "[ICON_BULLET]Can train the Gryphon Riders (national unit, 4) in a city with a Stable: tier 3, mounted, HP 50, attack 65, defence 45, speed 7, 3 moves.[NEWLINE][ICON_BULLET]Flies: crosses peaks and water at 1 move a plot, terrain costs ignored. It cannot end a turn over water.[NEWLINE][ICON_BULLET]In battle its charge reaches any enemy, the rear row included, on any ground, with the first round's bonus.",
+    "TXT_KEY_TECH_CARD_GRYPHON_RIDERS_HELP": "[ICON_BULLET]Can train the Gryphon Riders (national unit, 4) in a city with a Stable: tier 3, mounted, HP 50, attack 65, defence 45, speed 7, 3 moves.[NEWLINE][ICON_BULLET]Flies: crosses peaks and water at 1 move a plot, terrain costs ignored. It cannot end a turn over water.[NEWLINE][ICON_BULLET]In battle its Charge works on any ground as it does on open ground: it reaches any enemy, the rear row included.",
     "TXT_KEY_TECH_CARD_GRYPHON_RIDERS_PEDIA": "Riders climb to the eyrie for a chick and raise it on horse meat. The first flight down the mountain is their last test.",
     "TXT_KEY_UNIT_GRYPHON_RIDER": "Gryphon Riders",
     "TXT_KEY_UNIT_GRYPHON_RIDER_PEDIA": "They come over the walls and the trees, and find the archers and the mages first.",
-    "TXT_KEY_UNIT_GRYPHON_RIDER_STRATEGY": "The killer of casters, archers and siege engines, in cities and forests too; the only land unit that crosses mountains. Land it before the turn ends."
+    "TXT_KEY_UNIT_GRYPHON_RIDER_STRATEGY": "The killer of casters, archers and siege engines, in cities and forests too. It flies over mountains and water. Land it before the turn ends."
   }
 }

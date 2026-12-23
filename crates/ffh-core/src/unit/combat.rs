@@ -2206,8 +2206,8 @@ impl Game {
         let info = &d.units[self.units[u].unit_type];
 
         // Card: Prize Courts (docs/CARDS.md): the holder's ship captures the ship it defeats, with
-        // the building's chance (the Boarding promotion's capture).
-        if new_unit_type.is_none() && self.unit_get_domain_type(u) == DomainType::DOMAIN_SEA && self.unit_get_domain_type(loser) == DomainType::DOMAIN_SEA {
+        // the building's chance (the Boarding promotion's capture: no sea beast takes part).
+        if new_unit_type.is_none() && self.unit_is_ship(u) && self.unit_is_ship(loser) {
             let pct = self.player_naval_capture_percent(owner);
             if pct > 0 && self.soren_rand_num(100, "Prize Courts") < pct {
                 new_unit_type = Some(self.units[loser].unit_type);
@@ -2320,7 +2320,8 @@ impl Game {
         // dispatch tables skip types without one. Both units still exist here (combat deaths are
         // delayed and the FfH callbacks only kill with delay); the guards only keep a dangling
         // unit, which C++ would not survive either, from being touched.
-        if self.units.contains(u) && self.units.contains(loser) {
+        // (An engagement makes a Goblin's Wolf Rider itself, once, after its last kill.)
+        if self.units.contains(u) && self.units.contains(loser) && (duel || !crate::ffh::spells_a::wolf_rider_due(self, u, loser)) {
             self.py_post_combat_won(u, loser);
         }
         if self.units.contains(u) && self.units.contains(loser) {

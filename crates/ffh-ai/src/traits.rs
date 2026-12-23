@@ -497,6 +497,8 @@ pub fn promotion_value(g: &Game, u: UnitId, promo: PromotionType, value: i32) ->
         return value;
     }
     let d = g.d;
+    // A caster picks a sphere's choice row (Primary or Secondary): judge the first rank it teaches.
+    let promo = d.promotions[promo].training.and_then(|t| t.sphere()).unwrap_or(promo);
     // A sphere's first promotion that leads to a summon (Entropy I before Entropy II's Pit Beast)
     // counts as one.
     let toward = || d.promotions.keys().any(|next| d.promotions[next].prereq_promotion == Some(promo) && summoning_spheres(d).contains(&next));
@@ -816,6 +818,21 @@ mod tests {
         let mut names: Vec<&str> = super::summon_mana(d).iter().map(|&b| d.bonuses[b].base.type_.as_str()).collect();
         names.sort();
         assert_eq!(names, ["BONUS_MANA_DEATH", "BONUS_MANA_ENTROPY", "BONUS_MANA_ICE", "BONUS_MANA_LAW"]);
+    }
+
+    /// A Summoner's caster is offered the career's choice rows, not the ranks: the row of a sphere
+    /// that leads to a summon carries the bonus.
+    #[test]
+    fn a_summoner_values_the_choice_of_a_summoning_sphere() {
+        let mut g = crate::testkit::one_landmass_game(46);
+        let d = g.d;
+        let p = PlayerId(0);
+        g.player_set_has_trait(p, d.t("TRAIT_SUMMONER"), true);
+        let adept = g.player_init_unit(p, d.t::<UnitType>("UNIT_ADEPT"), 5, 5, Some(UnitAIType::UNITAI_MAGE), None);
+        let value = |name: &str| promotion_value(&g, adept, d.t(name), 100);
+        assert_eq!(value("PROMOTION_PRIMARY_ENTROPY"), 210);
+        assert_eq!(value("PROMOTION_SECONDARY_ENTROPY"), 210);
+        assert_eq!(value("PROMOTION_SECONDARY_SPIRIT"), 100);
     }
 
     #[test]

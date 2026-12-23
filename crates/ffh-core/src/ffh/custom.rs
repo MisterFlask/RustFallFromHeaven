@@ -204,6 +204,16 @@ impl Game {
         let new_player = self.add_player_advanced(team, leader, civ);
         // The new civilization is played by its creator's controller (one AI per side in head-to-head games; the same controller otherwise).
         self.controllers[new_player] = self.controllers[creator].clone();
+        if team.is_none() {
+            // Changed from FFH2 (docs/PORTING.md): at war with the barbarians on both sides, as every
+            // civilization is (`add_player_advanced` sets only the new team's), or, allied with them
+            // (the Barbarian trait), at peace on both.
+            let nt = self.players[new_player].team;
+            let barbarians = self.barbarian_team();
+            let war = !self.teams[nt].barbarian_ally;
+            self.teams[nt].at_war[barbarians] = war;
+            self.teams[barbarians].at_war[nt] = war;
+        }
         self.player_acquire_city(new_player, city, false, false, true);
         // `pPlot.getPlotCity()`: the acquired city has a new id (a NULL city would ignore the call).
         if let Some(new_city) = self.map.plots[plot].plot_city {
@@ -410,7 +420,8 @@ impl Game {
     }
 
     /// `doTurnLuchuirp(iPlayer)`: golems get the Empower promotions matching Barnaxus' Combat
-    /// promotions (the last Barnaxus found in the unit list counts; none: all removed).
+    /// promotions (the last Barnaxus found in the unit list counts). [`Self::cf_barnaxus_lost`]
+    /// takes them back when he is gone.
     pub fn cf_do_turn_luchuirp(&mut self, p: PlayerId) {
         let d = self.d;
         let barnaxus_class = d.t::<UnitClassType>("UNITCLASS_BARNAXUS");
@@ -422,39 +433,52 @@ impl Game {
                 d.t::<PromotionType>("PROMOTION_COMBAT4"),
                 d.t::<PromotionType>("PROMOTION_COMBAT5"),
             ];
-            let empower = [
-                d.t::<PromotionType>("PROMOTION_EMPOWER1"),
-                d.t::<PromotionType>("PROMOTION_EMPOWER2"),
-                d.t::<PromotionType>("PROMOTION_EMPOWER3"),
-                d.t::<PromotionType>("PROMOTION_EMPOWER4"),
-                d.t::<PromotionType>("PROMOTION_EMPOWER5"),
-            ];
-            let golem = d.t::<PromotionType>("PROMOTION_GOLEM");
-            let mut barnaxus = None;
             let mut emp = [false; 5];
-            let mut golems = Vec::new();
-            for unit in self.cf_unit_list(p) {
-                if self.unit_get_unit_class_type(unit) == barnaxus_class {
-                    barnaxus = Some(unit);
-                } else if self.units[unit].has_promotion[golem] {
-                    golems.push(unit);
-                }
-            }
+            let barnaxus = self.cf_unit_list(p).into_iter().filter(|&unit| self.unit_get_unit_class_type(unit) == barnaxus_class).last();
             if let Some(barnaxus) = barnaxus {
                 for i in 0..5 {
                     emp[i] = self.units[barnaxus].has_promotion[combat[i]];
                 }
             }
-            for unit in golems {
-                for promotion in empower {
-                    self.unit_set_has_promotion(unit, promotion, false);
-                }
-                for i in 0..5 {
-                    if emp[i] {
-                        self.unit_set_has_promotion(unit, empower[i], true);
-                    }
-                }
+            self.cf_set_golem_empower(p, emp);
+        }
+    }
+
+    /// Every golem of `p` but Barnaxus has exactly these Empower promotions (I to V).
+    fn cf_set_golem_empower(&mut self, p: PlayerId, emp: [bool; 5]) {
+        let d = self.d;
+        let barnaxus_class = d.t::<UnitClassType>("UNITCLASS_BARNAXUS");
+        let golem = d.t::<PromotionType>("PROMOTION_GOLEM");
+        let empower = [
+            d.t::<PromotionType>("PROMOTION_EMPOWER1"),
+            d.t::<PromotionType>("PROMOTION_EMPOWER2"),
+            d.t::<PromotionType>("PROMOTION_EMPOWER3"),
+            d.t::<PromotionType>("PROMOTION_EMPOWER4"),
+            d.t::<PromotionType>("PROMOTION_EMPOWER5"),
+        ];
+        for unit in self.cf_unit_list(p) {
+            if self.unit_get_unit_class_type(unit) == barnaxus_class || !self.units[unit].has_promotion[golem] {
+                continue;
             }
+            for i in 0..5 {
+                self.unit_set_has_promotion(unit, empower[i], emp[i]);
+            }
+        }
+    }
+
+    /// Unit `u` leaves the game (`ev_unit_lost`, its class count already lowered): the Luchuirp's
+    /// golems lose their Empower with their last Barnaxus. Changed from FFH2 (docs/PORTING.md),
+    /// where they kept it for good. Once, not every turn without him: a Flesh Golem's own Empower
+    /// (its caster's, a mutation's) is not Barnaxus's to take.
+    pub fn cf_barnaxus_lost(&mut self, u: UnitId) {
+        let d = self.d;
+        let p = self.units[u].owner;
+        let barnaxus_class = d.t::<UnitClassType>("UNITCLASS_BARNAXUS");
+        if self.unit_get_unit_class_type(u) == barnaxus_class
+            && self.players[p].unit_class_count[barnaxus_class] <= 0
+            && self.player_get_civilization_type(p) == Some(d.t::<CivilizationType>("CIVILIZATION_LUCHUIRP"))
+        {
+            self.cf_set_golem_empower(p, [false; 5]);
         }
     }
 
@@ -630,9 +654,10 @@ impl Game {
     }
 
     /// `getHero(pPlayer)`: the civilization's hero unit class (the one the Shrine of the Champion
-    /// requires), `None` (Python -1) for civilizations without one.
+    /// requires), `None` (Python -1) for civilizations without one. The civilizations born of cards
+    /// have theirs too.
     pub fn cf_get_hero(&self, p: PlayerId) -> Option<UnitClassType> {
-        const HEROES: [(&str, &str); 18] = [
+        const HEROES: [(&str, &str); 28] = [
             ("CIVILIZATION_BANNOR", "UNITCLASS_DONAL"),
             ("CIVILIZATION_MALAKIM", "UNITCLASS_TEUTORIX"),
             ("CIVILIZATION_ELOHIM", "UNITCLASS_CORLINDALE"),
@@ -651,6 +676,16 @@ impl Game {
             ("CIVILIZATION_SIDAR", "UNITCLASS_RATHUS"),
             ("CIVILIZATION_ILLIANS", "UNITCLASS_WILBOMAN"),
             ("CIVILIZATION_INFERNAL", "UNITCLASS_HYBOREM"),
+            ("CIVILIZATION_BROOD", "UNITCLASS_SPIDER_QUEEN"),
+            ("CIVILIZATION_SCALED_KINGDOM", "UNITCLASS_SLITHERKING"),
+            ("CIVILIZATION_SCORCHED_HOST", "UNITCLASS_SARIEL"),
+            ("CIVILIZATION_HILL_CLANS", "UNITCLASS_THRUMM"),
+            ("CIVILIZATION_AIFON", "UNITCLASS_DEEP_MOTHER"),
+            ("CIVILIZATION_FREE_COMPANIES", "UNITCLASS_CAPTAIN_GENERAL"),
+            ("CIVILIZATION_PATRIANS", "UNITCLASS_ARCHON"),
+            ("CIVILIZATION_DAWN_KNIGHTS", "UNITCLASS_GRAND_MASTER"),
+            ("CIVILIZATION_FEY_COURT", "UNITCLASS_ERLKING"),
+            ("CIVILIZATION_NECROPOLIS", "UNITCLASS_LICH_PRINCE"),
         ];
         let d = self.d;
         let civ = self.player_get_civilization_type(p);
@@ -770,8 +805,9 @@ impl Game {
 
     /// `placeTreasure(iPlayer, iUnit)`: the player gets the treasure unit on the best empty,
     /// passable land plot without a city: random 0..1000, +1000 on areas under 8 tiles, +1000
-    /// when unowned.
-    pub fn cf_place_treasure(&mut self, p: PlayerId, unit: UnitType) {
+    /// when unowned. The player is told with the text `message`: Python always spoke of a map found
+    /// in a lair, for the events that give the map elsewhere too.
+    pub fn cf_place_treasure(&mut self, p: PlayerId, unit: UnitType, message: &'static str) {
         let mut best_plot = None;
         let mut best_value = -1;
         for plot in self.map.plot_ids() {
@@ -797,7 +833,7 @@ impl Game {
         if let Some(plot) = best_plot {
             let (x, y) = self.map.xy(plot);
             self.player_init_unit(p, unit, x, y, None, Some(DirectionType::DIRECTION_SOUTH));
-            self.cf_msg(p, "TXT_KEY_MESSAGE_EXPLORE_LAIR_TREASURE");
+            self.cf_msg(p, message);
             // UI: CyCamera().JustLookAtPlot(pBestPlot).
         }
     }
@@ -1580,6 +1616,47 @@ mod tests {
         assert_eq!(g.cf_get_hero(PlayerId(0)), Some(d.t::<UnitClassType>("UNITCLASS_MAROS")));
         assert_eq!(g.cf_get_hero(PlayerId(1)), Some(d.t::<UnitClassType>("UNITCLASS_ABASHI")));
         assert_eq!(g.cf_get_hero(PlayerId(3)), None);
+    }
+
+    /// The Shrine of the Champion knows the hero of every civilization whose row names one, those
+    /// born of cards included, but the recorded exceptions (the entity audit, F514).
+    #[test]
+    fn every_civilizations_hero_counts_for_the_shrine() {
+        let d = ffh_data::global();
+        let mut g = Game::new(d, GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 7));
+        let exceptions = ["CIVILIZATION_DOVIELLO", "CIVILIZATION_LUCHUIRP", "CIVILIZATION_BARBARIAN"].map(|c| d.t::<CivilizationType>(c));
+        for civ in d.civilizations.keys() {
+            g.setup.players[0].civ = Some(civ);
+            let hero = d.civilizations[civ].hero.filter(|_| !exceptions.contains(&civ)).and_then(|u| d.units[u].unit_class_type);
+            assert_eq!(g.cf_get_hero(PlayerId(0)), hero, "{}", d.type_name(civ));
+        }
+    }
+
+    /// Golems lose the Empower Barnaxus gave them when he is gone (the entity audit, F1016).
+    #[test]
+    fn golems_lose_empower_with_barnaxus() {
+        let d = ffh_data::global();
+        let mut setup = GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 7);
+        setup.players[0].civ = Some(d.t::<CivilizationType>("CIVILIZATION_LUCHUIRP"));
+        setup.players[0].leader = Some(d.t::<LeaderHeadType>("LEADER_BEERI"));
+        let mut g = Game::new(d, setup);
+        g.game_init();
+        let p = PlayerId(0);
+        let first = g.players[p].units[0];
+        let (x, y) = (g.units[first].x, g.units[first].y);
+        let golem = g.player_init_unit(p, d.t::<UnitType>("UNIT_WOOD_GOLEM"), x, y, None, None);
+        let barnaxus = g.player_init_unit(p, d.t::<UnitType>("UNIT_BARNAXUS"), x, y, None, None);
+        let empower = d.t::<PromotionType>("PROMOTION_EMPOWER1");
+        g.unit_set_has_promotion(barnaxus, d.t::<PromotionType>("PROMOTION_COMBAT1"), true);
+        g.cf_do_turn_luchuirp(p);
+        assert!(g.units[golem].has_promotion[empower], "his Combat I is their Empower I");
+        g.unit_kill(barnaxus, false, None);
+        g.cf_do_turn_luchuirp(p);
+        assert!(!g.units[golem].has_promotion[empower]);
+        // A golem's own Empower, got after his death, stays.
+        g.unit_set_has_promotion(golem, empower, true);
+        g.cf_do_turn_luchuirp(p);
+        assert!(g.units[golem].has_promotion[empower]);
     }
 
     #[test]

@@ -159,7 +159,11 @@ pub fn promotion_value(g: &Game, u: UnitId, promo: PromotionType, v: i32) -> i32
     let damage = spells.attack.is_some();
     let mut value = v;
     if m.spell_power > 0 || m.damage_only {
-        value += if damage && spells.heal.is_none() { 150 } else { -1000 };
+        // Refused (`units::best_promotion` leaves a card promotion of no value).
+        if !damage || spells.heal.is_some() {
+            return -1000;
+        }
+        value += 150;
     }
     if m.hex_ward || m.end_charms {
         value += 100;

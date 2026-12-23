@@ -686,7 +686,9 @@ impl Game {
             (LairTier::Neutral, "PORTAL") => self.cf_lair_event(caster, "EVENTTRIGGER_EXPLORE_LAIR_PORTAL"),
             (LairTier::Neutral, "MUTATED") => grant(self, "PROMOTION_MUTATED", "TXT_KEY_MESSAGE_EXPLORE_LAIR_MUTATED"),
             (LairTier::Neutral, "NOTHING") => self.cf_msg(p, "TXT_KEY_MESSAGE_EXPLORE_LAIR_NOTHING"),
-            (LairTier::Good, "TREASURE") => self.cf_place_treasure(p, d.t::<UnitType>("EQUIPMENT_TREASURE")),
+            (LairTier::Good, "TREASURE") => {
+                self.cf_place_treasure(p, d.t::<UnitType>("EQUIPMENT_TREASURE"), "TXT_KEY_MESSAGE_EXPLORE_LAIR_TREASURE")
+            }
             (LairTier::Good, "SPIRIT_GUIDE") => grant(self, "PROMOTION_SPIRIT_GUIDE", "TXT_KEY_MESSAGE_EXPLORE_LAIR_SPIRIT_GUIDE"),
             (LairTier::Good, "ENCHANTED_BLADE") => grant(self, "PROMOTION_ENCHANTED_BLADE", "TXT_KEY_MESSAGE_EXPLORE_LAIR_ENCHANTED_BLADE"),
             (LairTier::Good, "SPELLSTAFF") => grant(self, "PROMOTION_SPELLSTAFF", "TXT_KEY_MESSAGE_EXPLORE_LAIR_SPELLSTAFF"),
@@ -720,6 +722,19 @@ impl Game {
             (LairTier::BigGood, "BONUS_CLAM" | "BONUS_COPPER" | "BONUS_CRAB" | "BONUS_FISH" | "BONUS_GOLD" | "BONUS_GEMS" | "BONUS_IRON" | "BONUS_MANA") => {
                 // These results are the bonus type names.
                 self.plot_set_bonus_type(plot, Some(d.t::<BonusType>(key)));
+                self.cf_msg(
+                    p,
+                    match key {
+                        "BONUS_CLAM" => "TXT_KEY_MESSAGE_EXPLORE_LAIR_BONUS_CLAM",
+                        "BONUS_COPPER" => "TXT_KEY_MESSAGE_EXPLORE_LAIR_BONUS_COPPER",
+                        "BONUS_CRAB" => "TXT_KEY_MESSAGE_EXPLORE_LAIR_BONUS_CRAB",
+                        "BONUS_FISH" => "TXT_KEY_MESSAGE_EXPLORE_LAIR_BONUS_FISH",
+                        "BONUS_GOLD" => "TXT_KEY_MESSAGE_EXPLORE_LAIR_BONUS_GOLD",
+                        "BONUS_GEMS" => "TXT_KEY_MESSAGE_EXPLORE_LAIR_BONUS_GEMS",
+                        "BONUS_IRON" => "TXT_KEY_MESSAGE_EXPLORE_LAIR_BONUS_IRON",
+                        _ => "TXT_KEY_MESSAGE_EXPLORE_LAIR_BONUS_MANA",
+                    },
+                );
             }
             (LairTier::BigGood, "GOLDEN_AGE") => {
                 let length = self.golden_age_length();
@@ -961,6 +976,23 @@ mod tests {
                 assert_eq!(actual.lair_explore_tier(u, tier), destroy);
                 assert_eq!(actual.save(), expected.save(), "{tier:?}, choice {choice}");
             }
+        }
+    }
+
+    /// A resource found in a lair is told to the player with its own text (the entity audit, F981).
+    #[test]
+    fn a_found_resource_is_told() {
+        let mut g = game();
+        let (u, plot) = on_lair(&mut g, "IMPROVEMENT_BARROW", "UNIT_WARRIOR");
+        let p = g.units[u].owner;
+        g.log.enabled = true;
+        for key in ["BONUS_CLAM", "BONUS_COPPER", "BONUS_CRAB", "BONUS_FISH", "BONUS_GOLD", "BONUS_GEMS", "BONUS_IRON", "BONUS_MANA"] {
+            g.log.entries.clear();
+            g.lair_apply(LairTier::BigGood, u, plot, key);
+            let text_key = format!("TXT_KEY_MESSAGE_EXPLORE_LAIR_{key}");
+            let text = g.d.text.get(&text_key);
+            assert!(!text.starts_with("TXT_KEY"), "{key} has no text");
+            assert!(g.log.entries.iter().any(|e| e.player == Some(p.0) && e.text == text), "{key} is not told");
         }
     }
 

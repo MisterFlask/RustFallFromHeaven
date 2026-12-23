@@ -319,6 +319,9 @@ pub enum PyCreateRefusal {
     StateReligion(ReligionType),
     /// Hyborem's Contract with no living Infernals.
     NoInfernals,
+    /// The Elegy or the Hallowing, whose only effect is the Armageddon counter, once Armageddon
+    /// has begun: nothing moves the counter then.
+    CounterFixed,
 }
 
 /// Why a city cannot create a project: [`crate::game::Game::city_create_refusal`] (C++

@@ -45,7 +45,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_THUNDERHEAD_TOWER": "Thunderhead Tower",
-    "TXT_KEY_TECH_CARD_THUNDERHEAD_TOWER_HELP": "[ICON_BULLET]Allows the Thunderhead Tower.[NEWLINE][ICON_BULLET]Thunderhead Tower: at the start of every battle at the city, each attacking unit in the rear row takes lightning damage of 30% of its max HP, less its lightning resistance, never below 1 HP.",
+    "TXT_KEY_TECH_CARD_THUNDERHEAD_TOWER_HELP": "[ICON_BULLET]Allows the Thunderhead Tower.[NEWLINE][ICON_BULLET]Thunderhead Tower: at the start of every battle at the city but a later battle of an assault, each attacking unit in the rear row takes lightning damage of 30% of its max HP, less its lightning resistance, never below 1 HP.",
     "TXT_KEY_TECH_CARD_THUNDERHEAD_TOWER_PEDIA": "A great sage's design: a spire of copper and glass that draws the storm down on whatever waits behind an army's lines.",
     "TXT_KEY_BUILDING_THUNDERHEAD_TOWER": "Thunderhead Tower",
     "TXT_KEY_BUILDING_THUNDERHEAD_TOWER_PEDIA": "The tower calls lightning from a clear sky. Siege engines and archers, who keep to the rear of an assault, are the first to burn."

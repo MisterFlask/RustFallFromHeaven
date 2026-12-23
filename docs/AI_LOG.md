@@ -36,6 +36,159 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Casts, trainings and builds that missed what the rules do (2026-12-23; the entity audit)
+
+**What for.** Read in the code, not counted in games. The AI chose by a rule the engine does not
+follow: an Earthquake two plots from the city, Domination of a city guard, Crush and Pillar of Fire
+valued on the attacked plot when the rules pick another, a Feast one experience too high, a Tidecall
+for a plot with a mana node, a card's world spell given to a city guard (which cannot cast, so the spell
+waited until another unit came first), and Powder Charges for a raid war, or a third one past the
+national limit. It took harm it did not see: a Beast of Agares in the capital (4 citizens, 4 turns of
+disorder), the Evoker for a healer because it was the only offer, a Canal or Causeway over a working
+improvement or one beside another, a Cairn on a hill with a resource. It let gains go: Supplies held
+for ever and were priced as a great person in events, and a Summoner's casters did not see the bonus of
+a summoning sphere, which they pick by its Primary or Secondary row.
+
+**What changed.** `magic::py_value` (range, guards, `spells_a::crush_target` and
+`pillar_of_fire_target`, which the rules use too), `civs/calabim.rs::feast_value`,
+`world_spells_2::tidecall_plot_ok` (shared with the rules), `caster` in `cards_new_civs.rs` and
+`cards_new_civs_2.rs` (`Game::unit_can_cast_untargeted`), `cards_map_rules.rs` (full wars,
+`production::national_full`, links), `production::harm_turns` and `may_harm` for the Beast,
+`units::best_promotion` (no card promotion worth 0 or less; the rules' automatic promotion no longer
+takes one either), `cards_battle_more.rs::cairn_sites`, `units::supplies`, `events::free_unit_value`, and
+`traits::promotion_value`.
+
+**Checked by** `an_earthquake_counts_only_next_to_the_city`, `domination_counts_no_city_guard`,
+`crush_and_pillar_of_fire_are_valued_where_the_rules_strike`,
+`a_feast_is_worth_the_experience_it_gives`, `the_tidecall_drowns_an_enemy_shore`,
+`a_city_guard_is_no_caster` (two files), `a_link_is_dug_once_and_over_nothing_that_works`,
+`powder_charges_are_trained_for_a_full_war_up_to_the_limit`,
+`a_beast_of_agares_is_priced_with_its_harm`, `a_healer_does_not_become_an_evoker`,
+`automatic_promotion_takes_no_card_promotion_by_itself`,
+`a_cairn_golem_raises_its_cairn_on_a_frontier_hill`, `supplies_put_up_a_building`,
+`supplies_are_worth_their_best_building`, and `a_summoner_values_the_choice_of_a_summoning_sphere`.
+No win rate was measured.
+
+## A specialist is worth what it gives in its city (2026-12-23; the entity audit)
+
+**What for.** Read in the code, not counted in games: the citizen governor (every AI city, and human
+cities with automated citizens), a civic's specialists (`empire::specialist_value`), and an event's
+free specialist did not see the +1 research a specialist gives in a city with the Sages perk
+("Each specialist in this city gives +1 research"), about 10 of the governor's points; the event also
+left out what civics and wonders add.
+
+**What changed.** `Game::city_specialist_commerce` (the owner's `player_specialist_commerce` and the
+perk) is what `governor.rs`, `empire::specialist_value`, and `events::value` read.
+
+**Checked by** `the_sages_perk_raises_the_worth_of_a_specialist`,
+`a_specialists_commerce_is_what_it_adds_to_its_city`, and
+`a_free_specialist_is_worth_its_output_in_the_city`. No win rate was measured.
+
+## Value the AI saw where there was none, or missed (2026-12-23; the entity audit)
+
+**What for.** Read in the code, not counted in games:
+- `council::value` judged the repeal of a mana ban by the ban in force: nobody held the mana, so
+  neither its owner nor his enemies cared.
+- Open routes were priced for a no-foreign-trade civic by our own routes only, not by the foreign ones
+  that end in our cities; and a building's route pay counted a commerce at 20 points against the 70 any
+  other lasting commerce counts there.
+- The golem workshops looked for golems among the units with a unit combat, and golems have none.
+- `bonus_trade_denial` read the favourite religion, which this AI never sets, so every two
+  civilizations shared "none" and each resource went out one attitude step too easily.
+- Research headed for, and paid 1500 for, a religion the leader's weights refuse.
+- A Plantation on Incense was worth the resource before Philosophy lets it be traded, and Philosophy
+  nothing for it.
+- The rituals of Hyborem's Whisper, Rally, and For the Horde were built while their spell could take no
+  effect.
+- `events::trait_value`: a held Organized, Expansive, Charismatic, or Philosophical was priced with its
+  own effect already in the numbers (a held Organized at half), a trait from Legacy of Kings in full,
+  though it stays through any choice, and Raiders exactly as Aggressive, which is listed first.
+- Capria's and Thessa's favourite wonders named buildings, read as unrelated building classes.
+
+**What changed.** `council.rs`: a ban costs a full member whose capital's network has the mana, in
+force or not. `caravans::civic_route_commerce_x100` counts the inbound foreign routes, and
+`building_value` uses `valuation::BUILDING_COMMERCE_POINTS` (70). `code_effects::share` counts every
+unit that attacks. The refusal eases for our alignment or our state religion.
+`empire::refuses_religion` (the rules' weights) keeps such a religion out of the early beeline and the
+founding bonus. A resource counts for a build only with its trade technology
+(half for a worker while that is being researched); in research the technology that comes last gets it
+(`traded_resources`). `world_rituals::civ_gate` asks what those three spells require. `trait_value`
+prices a held trait without itself, a card's at 0, and Raiders' pillage gold at a quarter of a gold a
+soldier while at war with a civilization (ad hoc). The favourite wonders name building classes.
+
+**Checked by** `a_mana_ban_is_judged_by_its_members`, `no_foreign_trade_costs_the_inbound_routes_too`,
+`a_harbors_route_pay_is_worth_its_commerce`, `a_golem_workshop_counts_the_golems`,
+`only_a_shared_alignment_or_religion_eases_the_refusal_of_a_resource`,
+`no_leader_heads_for_a_religion_he_refuses`, `a_refused_religion_is_no_reason_for_its_tech`,
+`a_resource_is_credited_to_the_tech_that_makes_it_count`, `a_resource_waits_for_its_trade_technology`,
+`a_ritual_waits_for_what_its_spell_requires`, `a_held_trait_is_priced_without_itself`,
+`a_cards_trait_is_worth_nothing_to_choose`, `raiders_is_worth_its_pillage_gold_at_war`, and
+`leader_favorite_wonders_name_their_own_class`. No win rate was measured.
+
+## Peace at the Seven Pines beside a crusade, and a caster-kept building (2026-12-23; the entity audit)
+
+**What for.** Read in the code, not counted in games:
+- `casting::seven_pines_peace` asked `want_peace` about every team at war with us, a crusade's Host
+  too, which makes no peace: it could hold back a peace with everyone else.
+- `magic::upkeep_value` took another caster in the city for one that keeps its building only if it
+  could cast this turn, so a second caster with an immobile timer counted for nothing. So did
+  `magic::claimed_city_spell`, which sends no second caster where one is already.
+
+**What changed.** Both ask the rules' own test: `Game::team_wars_peace_ends` (the teams the cast makes
+peace with) and `Game::unit_keeps_building` (a unit that knows the spell keeps the building, whether
+it can act this turn or not). The other rule changes of that pass (docs/PORTING.md, "Corrections of
+the entity audit to spells") reach the AI through `unit_can_cast`.
+
+**Checked by** `the_seven_pines_end_the_wars_we_want_to_end` (casting.rs),
+`peace_is_not_cast_against_a_host_alone` (crusade.rs) and
+`an_immobile_caster_keeps_his_wall_of_stone` (spells_a.rs). No win rate was measured.
+
+## No Elegy or Hallowing once the counter is fixed (2026-12-23; the entity audit)
+
+**What for.** The Sheaim's Elegy and the Elohim's Hallowing only move the Armageddon counter, and
+nothing moves it after 100 or without the counter (game option). In an earlier batch all 20 came
+after 100, and 2 of 19 with the slower clock: 600 hammers each for nothing.
+
+**What changed.** A rule: `py_create_refusal` refuses both then. `own::first_ritual` asks
+`city_can_create`, so the AI needed no change, and an Elohim AI still on the `HoldBack` route just
+after 100 does not repeat its Hallowing.
+
+**Checked by** `the_counter_rituals_are_refused_once_the_counter_is_fixed` (ffh-core
+tests/armageddon.rs). No win rate was measured.
+
+## Holding spells count the turns their victim loses (2026-12-23; the entity audit)
+
+**What for.** Entangle, Spores and Blinding Light were valued by `immobile_turns`, 2 or 3. The timer
+loses a turn as its victim's turn starts, before the victim can act, so Entangle takes one of its
+turns and Spores two.
+
+**What changed.** `magic::reached_value` (25 a lost turn), `magic::spell_worth` and
+`casting::ffh_value` (20 a lost turn) count `immobile_turns - 1`: Entangle falls from 50 to 25 for
+each enemy that can attack, Spores stays at 50. The spells' help says the same.
+
+**Checked by** `holding_units_counts_the_turns_they_lose` (magic.rs) and `effects_name_their_limits`
+(help/spell.rs). No win rate was measured.
+
+## An upgraded missionary is no missionary; prizes are ships (2026-12-23; the entity audit)
+
+**What for.** (F662, F568; read from the code, not counted in games.) The upgrade made a disciple's
+new unit a reserve unit, and `unit_convert` then copied the missionary's unit AI back over it. The new
+priest, soldier or Mage spreads nothing, so `units::missionary` held it in place for good, and it left
+the group it had just joined. The worth of a Prize Court counted sea beasts as ships.
+
+**What changed.** `unit_convert` gives the missionary's unit AI only to a type that spreads a religion.
+`Game::unit_upgraded_ai_type` picks the reserve's, or a caster's own: an Ashen Veil Disciple that
+becomes a Mage plays as one (`mana::is_caster` refuses a reserve unit). `cards_map_rules` counts the
+units the Prize Court's rule takes (`Game::unit_is_ship`). The rules now also keep the AI from two picks
+that did nothing for it: Halo on a disciple that cannot heal, and Combat I in place of a Homunculus's
+spell.
+
+**Checked by** `an_upgraded_missionary_is_no_missionary`,
+`the_halo_is_offered_only_to_a_disciple_that_heals_in_battle` (ffh-core `tests/training.rs`) and
+`prize_courts_capture_no_sea_beast` (`tests/cards_map_rules.rs`). No win rate was measured.
+
+**Left.** A priest made from a disciple marches with an army as a reserve unit, not as a healer.
+
 ## Casts that did nothing: Sea Ice, a second Bloom, healing in an invested city (2026-12-23; the entity audit)
 
 **What for.** The cast records of 12 games, against what each cast changed:

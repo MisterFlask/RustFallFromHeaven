@@ -18,7 +18,7 @@ import { run } from "./commands.js";
 import { YIELD_COLORS } from "./tiles.js";
 import { look, uiIcon, typeIcon, barEl, pix } from "./look.js";
 import { focusOn, isoSkin, hd2dSkin, isoIcon, queueIcon, refreshCityPanel } from "./isoui.js";
-import { plotState, removeWords } from "./citywork.js";
+import { plotState, removeWords, specialistOutput } from "./citywork.js";
 import { infoTip, moodTip, roomText } from "./infotips.js";
 import { garrisonView, waypointView } from "./armies.js";
 import { governanceView } from "./governors.js";
@@ -417,7 +417,7 @@ function citizensView(c, task) {
           "button.cperson",
           { disabled: !s.minus, tip: infoTip("SpecialistType", s.specialist, { hint: s.minus ? `Click: ${removeHint(c, s)}.` : null }), onclick: () => task("TASK_CHANGE_SPECIALIST", s.specialist, -1) },
           token("spec", typeIcon("specialist", s.specialist, 16)),
-          specialistGives(s.specialist),
+          specialistGives(c, s.specialist),
         ),
       );
     }
@@ -455,9 +455,10 @@ function yieldWords(y) {
   return (y ?? []).map((v, j) => (v ? `${signed(v)} ${dname("YieldType", j).toLowerCase()}` : null)).filter(Boolean).join(", ") || "nothing";
 }
 
-/** What one specialist of type `s` gives, as icons and numbers (`sign` -1: what leaving costs). */
-function specialistGives(s, sign = 1) {
-  const e = info("SpecialistType", s);
+/** What one specialist of type `s` gives city `c`, as icons and numbers (`sign` -1: what leaving
+ *  costs). */
+function specialistGives(c, s, sign = 1) {
+  const e = specialistOutput(c, s, info("SpecialistType", s));
   if (!e) return null;
   const bits = [];
   (e.yields ?? []).forEach((n, j) => n && bits.push(h("span.give", ic(["food", "production", "commerce"][j]), signed(sign * n))));
@@ -467,8 +468,8 @@ function specialistGives(s, sign = 1) {
 }
 
 /** The specialists by type: a filled slot per specialist (click: `removeWords`), an open slot per
- *  free place (click: a citizen takes it), the free specialists a building gives in their own
- *  colour; the types the city cannot employ yet in one line. */
+ *  free place (click: a citizen takes it), the free specialists (from buildings, settled Great
+ *  People, events, and spells) in their own colour; the types the city cannot employ yet in one line. */
 function specialistSlots(c, task) {
   const rows = [];
   const locked = [];
@@ -481,7 +482,7 @@ function specialistSlots(c, task) {
     }
     const name = dname("SpecialistType", s.specialist);
     const slots = [];
-    for (let k = 0; k < s.free; k++) slots.push(h("span.slot.free", { tip: `A free ${name}: a building gives them, not a citizen.` }, typeIcon("specialist", s.specialist, 16)));
+    for (let k = 0; k < s.free; k++) slots.push(h("span.slot.free", { tip: `A free ${name}: takes no citizen.` }, typeIcon("specialist", s.specialist, 16)));
     for (let k = 0; k < s.count; k++) slots.push(h("button.slot.full", { disabled: !s.minus, "aria-label": s.minus ? `${name}: ${removeHint(c, s)}` : name, title: s.minus ? `${name}: click to ${removeHint(c, s)}` : name, onclick: () => task("TASK_CHANGE_SPECIALIST", s.specialist, -1) }, typeIcon("specialist", s.specialist, 16)));
     const open = unlimited ? 1 : Math.max(0, s.max - s.count);
     for (let k = 0; k < open; k++) slots.push(h("button.slot.open", { disabled: !s.plus, "aria-label": `Make a citizen a ${name}`, title: s.plus ? `Click: a citizen becomes a ${name}` : `No citizen to spare`, onclick: () => task("TASK_CHANGE_SPECIALIST", s.specialist, 1) }, "+"));
@@ -490,7 +491,7 @@ function specialistSlots(c, task) {
         "div.spec",
         { "data-specialist": s.specialist },
         typeIcon("specialist", s.specialist, 16),
-        h("span.spec-name", { tip: infoTip("SpecialistType", s.specialist) }, name, specialistGives(s.specialist)),
+        h("span.spec-name", { tip: infoTip("SpecialistType", s.specialist) }, name, specialistGives(c, s.specialist)),
         h("span.slots", slots),
       ),
     );
@@ -769,7 +770,7 @@ function productionName(c) {
 
 /** Where the commerce goes: the city's commerce, split by the empire's rates into a bar, then each
  *  commerce's total with its parts (the split's share, specialists, buildings, religions, the
- *  empire's own, processes, the modifier). */
+ *  empire's own, processes, the modifier, the city perk's multiplier). */
 function commerceView(c) {
   const raw = (c.yields.find((v) => v.yield === 2) ?? { rate: 0 }).rate;
   // (Espionage only when it counts: with espionage off its parts are culture's, server side.)
@@ -797,6 +798,7 @@ function commerceView(c) {
     add(k.empire, ic("civics"), "From the empire (its traits and civics)");
     add(k.process, ic("production"), "Production turned to it");
     if (k.modifier) parts.push(h("span.part", { title: "Buildings, wonders and the empire's bonuses" }, ` ${k.modifier > 0 ? "+" : "−"}${Math.abs(k.modifier)}%`));
+    if (k.perk_percent && k.perk_percent !== 100) parts.push(h("span.part", { title: "The city perk multiplies the result" }, ` ×${k.perk_percent / 100}`));
     return h(
       `div.cs-out.${name}`,
       { tip: `${dname("CommerceType", k.commerce)}: ${k.rate} a turn` },
@@ -831,7 +833,7 @@ function plotTipNodes(p, mine, c) {
         h("b", "Worked"),
         line(gives(p.yields)),
         line(h("span.dim", "Click: take the citizen off it")),
-        dflt !== null ? line(token("spec", typeIcon("specialist", dflt, 16)), ` a ${dname("SpecialistType", dflt)}`, specialistGives(dflt)) : null,
+        dflt !== null ? line(token("spec", typeIcon("specialist", dflt, 16)), ` a ${dname("SpecialistType", dflt)}`, specialistGives(c, dflt)) : null,
       ];
     case "other":
       return [h("b", `Worked by ${S.cities.get(p.worked_by)?.name ?? "another city"}`), line(gives(p.yields)), p.owner === mine ? line(h("span.dim", "Click: take it for this city")) : null];
@@ -839,7 +841,7 @@ function plotTipNodes(p, mine, c) {
       const w = c.next_worker;
       let from = null;
       if (w?.idle) from = line(token("idle"), " a citizen without work takes it");
-      else if (w?.specialist !== undefined) from = line(token("spec", typeIcon("specialist", w.specialist, 16)), ` the ${dname("SpecialistType", w.specialist)} leaves`, specialistGives(w.specialist, -1));
+      else if (w?.specialist !== undefined) from = line(token("spec", typeIcon("specialist", w.specialist, 16)), ` the ${dname("SpecialistType", w.specialist)} leaves`, specialistGives(c, w.specialist, -1));
       else if (w?.plot !== undefined) {
         const q = c.plots.find((x) => x.i === w.plot);
         from = line(token(""), " moves off a plot:", gives(q?.yields, -1));

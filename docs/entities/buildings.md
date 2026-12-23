@@ -7,7 +7,7 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 | [City buildings](#city-buildings) | 68 | 4 | 51 | 10 | 2 | 1 |  |
 | [World wonders](#world-wonders) | 34 |  | 11 | 15 | 6 | 2 |  |
 | [National wonders and limited buildings](#national-wonders-and-limited-buildings) | 34 | 6 | 3 | 3 | 1 |  | 21 |
-| [Buildings no city can build (palaces, granted and spell-made)](#buildings-no-city-can-build-palaces-granted-and-spell-made) | 34 | 11 |  | 5 | 2 | 7 | 9 |
+| [Buildings no city can build (palaces, granted and spell-made)](#buildings-no-city-can-build-palaces-granted-and-spell-made) | 34 | 18 |  | 5 | 2 | 7 | 2 |
 | [Projects and rituals](#projects-and-rituals) | 18 | 2 |  |  | 4 | 12 |  |
 
 **Currency (2026-12-21, `06751890`).** The list of entries and every header (cost, technology) were
@@ -31,7 +31,7 @@ fighting in formation nothing (docs/SIEGES.md, docs/ENGAGEMENTS.md).
 
 **What it does.** Nothing for the city itself: every unit with the Golem promotion finished in the
 city gets the Hidden promotion (`ev_unit_built` in `crates/ffh-core/src/ffh/events.rs`): invisible
-to other teams, +1 first strike, lost as soon as the unit fights or casts. It never captures
+to other teams, +1 first strike, lost as soon as the unit fights, pillages or casts. It never captures
 (`never_capture`).
 
 **Playing it well.** Worth it only in the one city that trains the Luchuirp's golems, and only
@@ -87,8 +87,8 @@ citizens, so in a city with spare food it is one of the best mid-game buildings;
 healthy city it can wait.
 
 **AI: Valued.** The +2 health is read by the citizens it lets the city support over the coming turns
-(`valuation::health_points`), so it is built first where health binds. The AI never uses Supplies to
-construct it (`units::great_person_build` constructs only shrines).
+(`valuation::health_points`), so it is built first where health binds. Supplies construct it when it
+is the building with the most hammers they can put up (`units::supplies`).
 
 ### Archery Range (`BUILDING_ARCHERY_RANGE`)
 *City building · 100 hammers · Archery · every civilization · +10% defense, opens the archer line*
@@ -309,8 +309,7 @@ trains disciples).
 ### Dungeon (`BUILDING_DUNGEON`)
 *City building · 160 hammers · Masonry · -25% war weariness*
 
-**What it does.** -25% war weariness in the city. One choice of the Order-Veil
-religious strife event needs a dungeon.
+**What it does.** -25% war weariness in the city.
 
 **Playing it well.** Rarely worth it: build one in a big city that suffers war weariness in a long
 war.
@@ -442,8 +441,7 @@ turns or less, and research counts those units once the Grove's tech is in
 *Unique building, Balseraphs · 180 hammers · Alteration, a Carnival in the city · +1 happy, illusions*
 
 **What it does.** +1 happy. Every turn (`ev_hall_of_mirrors`) a copy of an enemy unit standing
-next to the city (one at war, the last found) appears in the city as an Illusion for 3 turns (5
-with the Summoner trait).
+next to the city (one at war, the last found) appears in the city as an Illusion for 3 turns.
 
 **Playing it well.** A defensive building for the frontier: each turn a besieger walks up, the
 city gets a free copy of it to strike back with, which costs nothing when it dies. The stronger the
@@ -639,9 +637,7 @@ Sheaim Planar Gate in the city can call a Minotaur.
 the border cities and the military core let one army answer two wars. The route alone is
 not worth 300 hammers.
 
-**AI: Partial.** Only the route key is read (`caravans::building_value`), plus, for Thessa, +400 as a favourite
-wonder through the C++ index quirk (her late wonder, a building, read as a class index lands on
-this class). The AI never airlifts.
+**AI: Partial.** Only the route key is read (`caravans::building_value`). The AI never airlifts.
 
 ### Pagan Temple (`BUILDING_PAGAN_TEMPLE`)
 *City building · 100 hammers · Mysticism · every civilization but the Malakim, Grigori and Illians · +10% culture, a Priest slot*
@@ -811,8 +807,7 @@ city that grows fast, otherwise later than everything else.
 *City building · 120 hammers · a coastal city and the Smuggling Ring resolution · +25% gold, +1 route from the city*
 
 **What it does.** +25% gold, a Merchant slot, 1 more route from the city. The rules allow it only
-while the player is under the Smuggling Ring (an Undercouncil resolution, `py_cannot_construct`);
-the Smugglers random event (a coastal city) can grant one.
+while the player is under the Smuggling Ring (an Undercouncil resolution, `py_cannot_construct`).
 
 **Playing it well.** A strong gold building for a coastal Undercouncil member: propose the Smuggling
 Ring when you have many ports.
@@ -820,8 +815,7 @@ Ring when you have many ports.
 **AI: Incidental.** The generic value reads it (gold %, slot, route), but it can be built only under
 the Smuggling Ring. AI members of the Undercouncil vote on resolutions and propose them since
 `e7e43789` (`council.rs`, which gives this one a small value of its own beside its trade route); how
-often it passes is not measured. The AI can also get a port from the Smugglers event, whose choice
-values a granted building at twice its hammers (`events::choose`).
+often it passes is not measured.
 
 ### Stable (`BUILDING_STABLE`)
 *City building · 100 hammers · Horseback Riding · every civilization but the Kuriotates and the Clan of Embers · opens the mounted line*
@@ -923,7 +917,8 @@ where its 10% stacks with the Library.
 *Unique building, Illians (replaces the Pagan Temple) · 100 hammers · Mysticism · turns the land around the city to snow*
 
 **What it does.** The Pagan Temple (+10% culture, a Priest slot, +1 happy from Incense), and when
-built (`ev_building_built`) every land plot within 2 tiles of the city becomes snow: smoke, flames,
+built (`ev_building_built`) every land plot within 2 tiles of the city becomes snow for good (also one
+under a temporary terrain, which no longer comes back): smoke, flames,
 flood plains and scrub are removed and jungle becomes forest. Snow gives the Illians 2 food (a
 civilization yield), so grassland loses nothing, tundra and desert gain, and plains trade their
 hammer for a food.
@@ -973,8 +968,7 @@ unit, -240 for the gold), so it is not cast.
 **What it does.** +2 research, +20% culture, a Priest and a Sage slot, +1 happy from Reagents, +1
 happy with Religion; trains the Savant (missionary), the Ritualist (Priesthood) and the Beast of
 Agares (Malevolent Designs), the last two with the Veil as state religion; needed for the Demons'
-Altar. A Sheaim Planar Gate in the city can call a Tar Demon; the Order-Veil strife events can tear
-it down.
+Altar. A Sheaim Planar Gate in the city can call a Tar Demon.
 
 **Playing it well.** As any temple, in the cities of a Veil empire, and first in the city where the
 Demons' Altar and the Beasts of Agares will come.
@@ -1036,8 +1030,8 @@ city whose forecast against the hostile stacks in sight improves enough with Wal
 *Unique building, Clan of Embers · 180 hammers · Masonry · doubles the units trained in the city*
 
 **What it does.** Every unit finished in the city that is not a world or national unit, siege or
-naval gets a free copy (`ev_unit_built`), with the city's production experience; settlers and
-workers too.
+naval gets a free copy (`ev_unit_built`), with the city's production experience; settlers, workers
+and Work Boats too.
 
 **Playing it well.** The Clan's war factory: build it early in the main military city and train
 everything there. Two Ogres for one, two settlers for one in the expansion phase. It makes the
@@ -1074,9 +1068,7 @@ target (`campaign.rs`, city value), and the AI never razes one that holds a stro
 favourite of Sabathiel and Capria (Bannor)*
 
 **What it does.** +2 health in the city and +1 in every city of its owner on the same continent;
-units in the city heal 30% more a turn, and any unit there loses the Diseased promotion at the start
-of the city's turn. (The FfH strategy text also promises cures for Withered and Plagued; the data
-removes only Diseased.)
+units in the city heal 30% more a turn, and any unit there loses the Diseased promotion each turn.
 
 **Playing it well.** A health wonder for a wide empire on one landmass: it lets every city grow
 one size further without Harbors or Aqueducts. The heal bonus makes the city a good staging and
@@ -1157,12 +1149,12 @@ Until 2026-12-23 it was worth 0 and never built.
 
 **What it does.** +100% research, +2 research, +2 culture and 2 Great Sage points in its city. It
 is equipment: a unit in the city can take it (Take Crown of Akharien), carrying it as a promotion
-that makes it immune to magic, and drop it into another of its cities (Drop Crown of Akharien),
+that makes it immune to spells cast on the map (not to battle spells), and drop it into another of its cities (Drop Crown of Akharien),
 where the wonder stands again. A carrier that dies leaves it on its plot as an equipment unit, which enemies capture by moving onto it.
 
 **Playing it well.** Build it in the best research city, usually the capital with a Library and
 the Great Library or a Sage specialist city. Leave it there: carrying it out is worth it only to
-save it from a city about to fall, or to hand magic immunity to a hero for a decisive fight.
+save it from a city about to fall: its immunity does nothing in a battle.
 
 **AI: Valued.** The generic value reads the +100% research on the city's rate, the flat research and
 culture, and the GPP, plus the favourite bonus of seven leaders, so a high-research city builds it.
@@ -1197,9 +1189,9 @@ culture and +20% culture in its city and a free Bard specialist.
 **Playing it well.** Cheap for what it gives, but the five animal buildings are the work: a wolf,
 bear, tiger, gorilla and lion each walk into a city that has a Carnival (the Dancing Bear does not
 need one) and turn into the cages. Animals are hard to come by since the career promotions of
-2026-12-20: no recon unit can pick Subdue Animal any more, so they come from the Hunter event (a
-wolf, lion, gorilla or tiger), from a Hunter that an event gives with Subdue Animal, which captures
-what it kills, or from the Beast Markets of the stronghold Wonder the Wild Menagerie (bears, lions
+2026-12-20: no recon unit can pick Subdue Animal any more, and the random events that sold animals
+or a Hunter with it are gone (docs/PORTING.md, "No random events"), so they come from a Satyr's
+Mesmerize Animal or from the Beast Markets of the stronghold Wonder the Wild Menagerie (bears, lions
 and tigers).
 
 **AI: Unused.** The AI never builds the cages: the only buildings its units construct are shrines
@@ -1587,7 +1579,7 @@ made by Great Prophets stand; it replaces the Consecrated altar. Since 2026-12-0
 (docs/ARMAGEDDON_ENDING.md): its completion raises the Armageddon counter by 20, and its city is a
 lifeboat once the counter reaches 100. Its own effects: a golden age, +3 happiness in all cities, +3
 hammers from every Priest and Great Prophet specialist, three Priest slots, +14 experience for new
-disciple units and Blessed (+10 holy attack, +20% against demons, lost in combat) for units trained
+disciple units and Blessed (+10 holy attack and defense, +20% against demons, lost in combat) for units trained
 in or entering the city; +8 culture.
 
 **Playing it well.** A good or neutral civilization's lifeboat: it needs two Great
@@ -1856,7 +1848,8 @@ Build it in the same city as the Heroic Epic.
 
 **AI: Partial.** Once the rules allow it, the generic value reads the culture and the GPP, so it is
 built; the free pick (`free_promotion_pick`), the point of it, is not read. The rules' hero table
-(`cf_get_hero`) lists no hero for the Doviello, Grigori and Luchuirp, so they can never build it.
+(`cf_get_hero`) lists no hero for the Doviello, Grigori and Luchuirp, so they can never build it; the
+civilizations born of cards have theirs (2026-12-23).
 
 ### Sidar Palace (`BUILDING_PALACE_SIDAR`)
 *Palace · as the Amurite Palace · Sidar*
@@ -1991,12 +1984,10 @@ Palace.
 ## Buildings no city can build (palaces, granted and spell-made)
 
 ### Academy (`BUILDING_ACADEMY`)
-*Granted building · no hammer cost · made by a Great Sage, or by the Controversial Philosopher
-event · every civilization*
+*Granted building · no hammer cost · made by a Great Sage · every civilization*
 
 **What it does.** +50% research and +4 culture in the city. A Great Sage in a city can spend
-itself to found one there (it is one of the Sage's forced buildings); the Controversial
-Philosopher event offers one for 100 gold.
+itself to found one there (it is one of the Sage's forced buildings).
 
 **Playing it well.** A Great Sage turned into an Academy in the capital or the Great Library city is
 a permanent +50% research; early in the game it is often worth more than the one technology a
@@ -2004,9 +1995,7 @@ lightbulb gives. Pair it with the Library, the Crown of Akharien and Sage specia
 
 **AI: Incidental.** The AI's Great Sages never found one: `units::great_person_build` constructs
 only shrines and rushes wonders, and a Sage otherwise lightbulbs, joins a city or starts a golden
-age. The AI gets an Academy only from the event, whose choice values any building without a hammer
-cost at a flat 300 gold (`events::building_value`, `SPECIAL_BUILDING_VALUE`), not by its research,
-or by conquest, which an Academy always survives.
+age. The AI gets an Academy only by conquest, which an Academy always survives.
 
 ### Altar of the Luonnotar (`BUILDING_ALTAR_OF_THE_LUONNOTAR`)
 *Altar stage 1 of 3 · made by a Great Prophet · good and neutral civilizations · one per player ·
@@ -2031,7 +2020,7 @@ docs/AI.md, "Victory pursuit"). In 24 Quick games 20 of 144 civilizations made i
 
 **What it does.** Replaces the first altar: +5 culture, +2 happiness in all cities, +1 hammer from
 Priests and Great Prophets in all cities, two Priest slots, +8 experience for new disciples, a Great
-Prophet point, and Blessed (+10 holy attack, +20% against demons, lost in combat) for units trained
+Prophet point, and Blessed (+10 holy attack and defense, +20% against demons, lost in combat) for units trained
 in or entering the city. It is what the final altar needs. (Until 2026-12-13 it was the fourth of
 seven stages; the Anointed, Blessed, Divine and Exalted stages are gone.) **Playing it well.** The
 second and last prophet: from here it is Righteousness and 1200 hammers, and the altar already pays
@@ -2066,7 +2055,7 @@ the shrine yields is not weighed. Missionaries spread the state religion in our 
 captures keep it*
 
 **What it does.** +1 happiness and +3 culture; one of the five buildings the Grand Menagerie
-needs. Unlike the other cages it needs no Carnival.
+needs. Unlike the other animal cages it needs no Carnival.
 
 **Playing it well.** Walk a bear home and settle it into a city: a cheap happiness, and a step to
 the Grand Menagerie, whose entry says where the animals come from.
@@ -2080,7 +2069,7 @@ are shrines and the Altar (`units::great_person`). A captured animal fights as a
 
 **What it does.** Every city the Infernals found or take gets it (with an Elder Council, Training
 Yard, Obsidian Gate, Forge and Mage Guild): no unhappiness, and population causes no
-unhealthiness. Fires never burn it.
+unhealthiness. Fires never burn it. A city that passes to another civilization loses it, in peace too.
 
 **Playing it well.** It is why Infernal cities ignore happiness and health: grow them as far as
 food allows.
@@ -2121,14 +2110,15 @@ it; nothing weighs the worker lost, and no code brings slaves to a city for it.
 **What it does.** Every turn each Khazad city gets the vault level matching the treasury's gold per
 city: under 50 Empty (-2 happiness), 50-99 Low (-1), 100-149 this plain Vault (no
 effect), 150-199 Stocked (+1), 200-299 Abundant (+2 and +10% hammers), 300-499 Full (+2 and +25%
-hammers), 500 or more Overflowing (+3, +40% hammers and +25% great people).
+hammers), 500 or more Overflowing (+3, +40% hammers and +25% great people). A city that passes to
+another civilization, in peace too, loses it.
 
 **Playing it well.** The Khazad want a fat treasury: keep the gold per city high (fewer, larger
 cities help), spend in bursts, and plan expansion knowing each new city dilutes it.
 
-**AI: Not an AI choice.** The rules set the level; the AI does not steer its gold toward the next
-level (saving for it was tried and dropped: docs/AI.md, the Khazad's vault target, score -5 +- 37
-over 40 games).
+**AI: Directed.** The rules set the level; the AI saves toward the highest level that repays the
+missing gold within 30 turns (15 at war), and its spending leaves the current level's gold
+(`civs/khazad.rs`; docs/AI.md, "Khazad").
 
 ### Dwarven Vault (Abundant) (`BUILDING_DWARVEN_VAULT_ABUNDANT`)
 *Khazad vault level · 200-299 gold per city*
@@ -2136,7 +2126,7 @@ over 40 games).
 **What it does.** As the Dwarven Vault: +2 happiness and +10% hammers in every Khazad city.
 **Playing it well.** A good level to hold in the mid-game.
 
-**AI: Not an AI choice.** As the Dwarven Vault.
+**AI: Directed.** As the Dwarven Vault.
 
 ### Dwarven Vault (Empty) (`BUILDING_DWARVEN_VAULT_EMPTY`)
 *Khazad vault level · under 50 gold per city*
@@ -2144,7 +2134,7 @@ over 40 games).
 **What it does.** As the Dwarven Vault: -2 happiness in every Khazad city. **Playing it well.**
 Avoid it: an empty treasury costs every city two citizens' worth of happiness.
 
-**AI: Not an AI choice.** As the Dwarven Vault.
+**AI: Directed.** As the Dwarven Vault.
 
 ### Dwarven Vault (Full) (`BUILDING_DWARVEN_VAULT_FULL`)
 *Khazad vault level · 300-499 gold per city*
@@ -2152,7 +2142,7 @@ Avoid it: an empty treasury costs every city two citizens' worth of happiness.
 **What it does.** As the Dwarven Vault: +2 happiness and +25% hammers in every Khazad city.
 **Playing it well.** A rich small empire lives here.
 
-**AI: Not an AI choice.** As the Dwarven Vault.
+**AI: Directed.** As the Dwarven Vault.
 
 ### Dwarven Vault (Low) (`BUILDING_DWARVEN_VAULT_LOW`)
 *Khazad vault level · 50-99 gold per city*
@@ -2160,7 +2150,7 @@ Avoid it: an empty treasury costs every city two citizens' worth of happiness.
 **What it does.** As the Dwarven Vault: -1 happiness in every Khazad city. **Playing it well.**
 Climb out of it before growing the cities.
 
-**AI: Not an AI choice.** As the Dwarven Vault.
+**AI: Directed.** As the Dwarven Vault.
 
 ### Dwarven Vault (Overflowing) (`BUILDING_DWARVEN_VAULT_OVERFLOWING`)
 *Khazad vault level · 500+ gold per city*
@@ -2169,7 +2159,7 @@ Climb out of it before growing the cities.
 Khazad city. **Playing it well.** The top level; worth reaching with a few cities and a big
 treasury.
 
-**AI: Not an AI choice.** As the Dwarven Vault.
+**AI: Directed.** As the Dwarven Vault.
 
 ### Dwarven Vault (Stocked) (`BUILDING_DWARVEN_VAULT_STOCKED`)
 *Khazad vault level · 150-199 gold per city*
@@ -2177,7 +2167,7 @@ treasury.
 **What it does.** As the Dwarven Vault: +1 happiness in every Khazad city. **Playing it well.**
 The first positive level.
 
-**AI: Not an AI choice.** As the Dwarven Vault.
+**AI: Directed.** As the Dwarven Vault.
 
 ### Elf Cage (`BUILDING_ELF_CAGE`)
 *Freak-show cage · made by a Balseraph slave with the Elf or Dark Elf race · Balseraphs*
@@ -2210,11 +2200,11 @@ happiness, +3 culture; part of the Grand Menagerie. **Playing it well.** As the 
 
 ### Hope (`BUILDING_HOPE`)
 *Spell-made building · cast by a Spirit II caster in the city (Hope) · lost when no caster there
-can cast it · never captured*
+knows it · never captured*
 
 **What it does.** +1 happiness and +4 culture, and Courage (immune to fear, faster healing on its
 plot) for units trained in or entering the city. The building disappears when no unit in the city
-can cast Hope.
+knows Hope.
 
 **Playing it well.** Park a Spirit caster in a city at its happiness cap or a new city that needs
 culture; it is a free temple for as long as the caster stays.
@@ -2235,9 +2225,9 @@ happiness, +1 culture, a Great Bard point. **Playing it well.** As the Dwarf Cag
 
 ### Inspiration (`BUILDING_INSPIRATION`)
 *Spell-made building · cast by a Mind I caster with Channeling I (Inspiration) · lost when no caster
-there can cast it · never captured*
+there knows it · never captured*
 
-**What it does.** +2 research and a Great Sage point while a caster able to cast Inspiration stays
+**What it does.** +2 research and a Great Sage point while a caster that knows Inspiration stays
 in the city.
 
 **Playing it well.** Cheap research from an early adept with Mind mana, best in the capital or a
@@ -2294,8 +2284,8 @@ lifeboat sends it to perform a great work first: `victory::great_work`).
 
 **What it does.** Provides one Silk (a happiness resource).
 
-**Playing it well.** A captured spider is a permanent luxury, but only a Hunter that an event gives
-with Subdue Animal can catch one (see the Grand Menagerie).
+**Playing it well.** A captured spider is a permanent luxury, but only a Satyr's Mesmerize Animal can
+catch one (see the Grand Menagerie).
 
 **AI: Unused.** As the Dancing Bear.
 
@@ -2365,10 +2355,10 @@ the Armageddon Counter is 3 higher.
 
 ### Unyielding Order (`BUILDING_UNYIELDING_ORDER`)
 *Spell-made building · cast by an Order caster with Channeling III and Divine (Unyielding Order) ·
-lost when no caster there can cast it · never captured*
+lost when no caster there knows it · never captured*
 
-**What it does.** The cast ends the city's resistance (occupation) at once and cuts its hurry anger
-by 9 turns; the building then gives no unhappiness at all, and -100% maintenance while
+**What it does.** The cast ends the city's resistance (occupation) and its hurry anger at once; the
+building then gives no unhappiness at all, and -100% maintenance while
 the caster stays.
 
 **Playing it well.** The Order's tool for a freshly conquered city: no resistance, no unhappiness,
@@ -2381,10 +2371,10 @@ caster is not brought to a city for it.
 
 ### Wall of Stone (`BUILDING_WALL_OF_STONE`)
 *Spell-made building · cast by an Earth I caster with Channeling I (Wall of Stone) · lost when no
-caster there can cast it · never captured*
+caster there knows it · never captured*
 
 **What it does.** +25% city defense, -25% damage from bombardment to the city's guards and soldiers,
-and Wall Guards for the city (docs/SIEGES.md), while a caster able to cast it stays in the city.
+and Wall Guards for the city (docs/SIEGES.md), while a caster that knows it stays in the city.
 
 **Playing it well.** An instant wall for a threatened city: send an Earth adept in before the
 siege and keep it there for as long as the wall should stand.
@@ -2467,7 +2457,7 @@ whenever a productive city runs out of buildings, not when the army is large.
 ### Hyborem's Contract (`PROJECT_HYBOREMS_CONTRACT`)
 *Ritual, one in the world · 800 hammers · the Ashen Veil as state religion, the Infernals alive · not for the Infernals*
 
-**What it does.** Its builder takes the demonic side of the Armageddon ending for good (2026-12-06, docs/ARMAGEDDON_ENDING.md): it can win only the demonic victory, never the mortal one, and it can raze its own cities. It cannot be captured or undone.
+**What it does.** Its builder takes the demonic side of the Armageddon ending for good (2026-12-06, docs/ARMAGEDDON_ENDING.md): when the timer runs out it can win only the demonic victory, never the mortal one (Conquest stays open to it), and it can raze its own cities. It cannot be captured or undone.
 
 **Playing it well.** For a Veil civilization that cannot hope to hold a lifeboat: it changes the ending from taking a lifeboat to razing the mortals' lifeboats alongside the Infernals.
 
@@ -2479,7 +2469,8 @@ as the demonic side.
 ### Elegy of the Sheaim (`PROJECT_ELEGY_OF_THE_SHEAIM`)
 *Sheaim ritual, repeatable · 600 hammers · Way of the Wicked · +5 to the Armageddon counter*
 
-**What it does.** Raises the Armageddon counter by 5, each time it is built.
+**What it does.** Raises the Armageddon counter by 5, each time it is built. Not once Armageddon has
+begun, nor in a game without the counter: nothing moves it then.
 
 **Playing it well.** The Sheaim gain from a high counter (their Planar Gates call more creatures, and
 the counter's events hurt others), so they build it repeatedly in a spare city, watching the
@@ -2519,7 +2510,8 @@ logic builds it.
 ### Hallowing of the Elohim (`PROJECT_HALLOWING_OF_THE_ELOHIM`)
 *Elohim ritual, repeatable · 600 hammers · Way of the Wise · -5 to the Armageddon counter*
 
-**What it does.** Lowers the Armageddon counter by 5 each time (it needs a counter of at least 1).
+**What it does.** Lowers the Armageddon counter by 5 each time (it needs a counter of at least 1, and
+cannot be built once Armageddon has begun, when nothing moves the counter).
 
 **Playing it well.** The Elohim's way to hold back the Armageddon: keep a spare city on it when the
 counter approaches a threshold you want to avoid.

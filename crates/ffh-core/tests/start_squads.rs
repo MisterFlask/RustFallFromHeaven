@@ -136,3 +136,23 @@ fn killed_starting_units_leave_no_army_names_taken() {
     assert_eq!(g.armies[a].name, "1st Group");
     assert_eq!(g.players[p].armies, vec![a]);
 }
+
+/// The Deity AI's multiplier of the free units makes no second world unit (the Doviello's Lucian).
+#[test]
+fn a_deity_ai_starts_with_one_lucian() {
+    let d = ffh_data::global();
+    let mut o = SetupOptions::new(d, 2, "WORLDSIZE_SMALL", 3);
+    o.handicap = d.t::<HandicapType>("HANDICAP_DEITY");
+    assert!(d.handicaps[o.handicap].ai_starting_unit_multiplier > 0);
+    let mut setup = GameSetup::from_options(d, &o);
+    setup.players[0].civ = Some(d.t::<CivilizationType>("CIVILIZATION_DOVIELLO"));
+    setup.players[0].leader = Some(d.t::<LeaderHeadType>("LEADER_MAHALA"));
+    let mut g = Game::new(d, setup);
+    g.game_init();
+    let count = |name: &str| {
+        let t = d.t::<UnitType>(name);
+        g.players[PlayerId(0)].units.iter().filter(|&&u| g.units[u].unit_type == t).count()
+    };
+    assert_eq!(count("UNIT_LUCIAN"), 1);
+    assert!(count("UNIT_SETTLER") >= 2, "the other free units are multiplied");
+}

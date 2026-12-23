@@ -371,6 +371,8 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
      capital and discover, join as specialists or start a golden age there, or do so where they
      stand when the rules find no way to it now (they join a lesser city only when danger is not
      the reason);
+   - **Supplies** (`units::supplies`) go to put up the building with the most hammers they can
+     construct in a city of ours within 20 turns, and wait when there is none;
    - **missionaries** go to our cities without the state religion, and, once the shrine of our
      state religion stands, to foreign cities whose borders are open to us (cities without a
      religion first; see Diplomacy, "Missionaries abroad"); **casters** go with the
@@ -560,11 +562,11 @@ AI had the same blind spot (`CvCityAI::AI_buildingValue` sees them only through 
 for all of them). A table now says what each such effect does, and the value adds it on the same
 scale (one hammer a turn = 150):
 - on units finished in the city: the Warrens' copies (half the city's production, as the Clan's
-  module valued them before); experience (Cave of Ancestors, one per mana resource, for adepts at
+  module valued them before); experience (Cave of Ancestors, one per type of mana, for adepts at
   double weight; Brewery for dwarves and Demon's Altar for demons, 2) as the XML's free
   experience is valued; promotions (Chancel of Guardians, 20% Defensive; the Luchuirp golem
-  workshops) as 15% of what the city puts into such units. These count the share of our units the
-  effect covers, concentrated in the cities that can train them (adepts come from Mage Guild
+  workshops) as 15% of what the city puts into such units. These count the share of our fighting
+  units (golems too, which have no unit combat) the effect covers, concentrated in the cities that can train them (adepts come from Mage Guild
   cities);
 - the Planar Gate's creatures: each creature of the city's buildings (half for the ones it can
   build now) worth its hammers over 50 turns, below the rules' cap per gate; with a gate, the
@@ -581,7 +583,7 @@ scale (one hammer a turn = 150):
   the Tower of the Elements' Strong promotion for elementals and its four guardians, the Tower of
   Necromancy's Strong promotion for undead, the Infernal Grimoire's 20% barbarian Balor
   (negative).
-Not covered: the Asylum (10% Crazed, which makes a unit Enraged: +20% attack, -20% defense, and it
+Not covered: the Asylum (11% Crazed, which makes a unit Enraged: +20% attack, -20% defense, and it
 fights on its own: a wash), buildings that only open a spell (Arena, Demon's Altar: the spells'
 own logic, "Spells FfH kept from its AI" below), the Dwarven Vaults (set by the rules; the Khazad's
 finance keeps their gold, "Civilization-specific"). Buildings that need a mana resource are also worth that much to the mana node
@@ -703,7 +705,8 @@ rules wherever the C++ asks the city AI): a greedy assignment plus a swap pass. 
 by what it does: a deficit is expensive; growth is worth more the more happy and healthy room
 the city has, the first two points of surplus count double (a city at +0 never grows), more
 than the growth target counts a third; at the happy cap a surplus is slightly unwelcome;
-food building a settler counts as production. Hammers below a minimum count double;
+food building a settler counts as production. A specialist is worth what it gives in that city
+(`city_specialist_commerce`: the Sages perk included). Hammers below a minimum count double;
 commerce follows the sliders and is worth up to twice as much when the research slider has
 been pushed down to pay the bills, or when the costs measured from the rules would leave
 less than 60% for research (3 points of weight per point of shortfall in percent of the
@@ -885,7 +888,8 @@ rivals under it cause us, which running it ends), free and newly valid
 specialists; a civic's food is worth at least a hammer a food (`civic_food_value`: at a happy cap
 the citizens trade the food for other yields). For the empire: upkeep and maintenance at the
 building scale's gold (strained as the finance state says), the trade routes a civic adds while
-the routes fill their limit (`caravans::civic_route_commerce_x100`), worker speed. The XML weight
+the routes fill their limit, less the foreign routes it closes, ours and those into our cities
+(`caravans::civic_route_commerce_x100`), worker speed. The XML weight
 stays where the rules cannot price the civic: the government (it decides who runs the cities:
 governed civics the AI's governors, Despotism and God King by hand; governing every city measured
 worse, docs/GOVERNORS.md) and a council's membership (Membership, not derived). Hurrying, the
@@ -977,7 +981,8 @@ cache): a tier-2 military tech until one of Bronze Working, Archery, Hunting or 
 Riding is known (the first we can ever research of the leader's favorite early military tech,
 the civ's default, Hunting for the elves and Construction for the Luchuirp, and Bronze
 Working); Exploration, Mining, Calendar, Ancient Chants, Education; an early religion nobody
-has founded yet, unless we know one of the three early religion techs or have a holy city
+has founded yet and the leader does not refuse (`empire::refuses_religion`: any negative weight),
+unless we know one of the three early religion techs or have a holy city
 (Sanitation for agnostics); Code of Laws once there are 4+ cities or maintenance takes a fifth
 of the commerce; Writing (not for `TRAIT_BARBARIAN`); Mysticism, Festivals, Cartography,
 Sailing for coastal empires; Trade, Sanitation, Currency, Construction, Taxation (once enough of
@@ -1017,7 +1022,8 @@ scaled down and still win when large (military pressure, transports, processes).
 
 **The land against the plan (2026-12-05).** A tech's improvements are its gain on the best six
 plots of our cities (yield change at 20 / 15 / 9 for food / production / commerce, a resource
-connection 60 plus half the resource's value) times `LAND_WEIGHT` (36; it was 3). At 3 a pasture
+connection 60 plus half the resource's value, for whichever of the improvement's tech and the
+resource's trade tech comes last) times `LAND_WEIGHT` (36; it was 3). At 3 a pasture
 on a pig was worth a few hundred against the plan's 6000, so the plan always won: at Normal speed
 Agriculture (the cheapest tech) was known by 19% of civs at turn 25, Animal Husbandry by 10% at
 turn 100 with pasture resources waiting in city radius, and 79% of the workers had nothing to
@@ -2107,7 +2113,7 @@ via the research-cost proxy since `AI_techTradeVal` is unported), gold valuation
 broke), the price of the gold it gives (below), and the give-refusal
 (`bonus_trade_denial`: never to our worst enemy, nor a resource they already have, nor a strategic /
 happiness / health resource to a civ we do not like enough -- one step more generous toward a civ
-of our alignment or favourite religion). `consider_offer` (`judge_offer`) values a deal of
+of our alignment or state religion). `consider_offer` (`judge_offer`) values a deal of
 technologies, resources, gold, gold per turn, a war on a third party and maps, the kinds `deal_val`
 prices (accept when what we receive is worth at least what we give, no gold-for-gold, never a
 resource the refusal blocks). What it gives of the kinds below costs their price, added to its side
@@ -2364,8 +2370,8 @@ inert. Now a member votes by what the resolution does to it (`council::value`): 
 our enemy, or on a civ our own gate would attack, is welcome, one on us or a neighbour we would
 not choose is not; a forced peace is judged like the peace it makes (`want_peace`, the war
 values), stopping a winning front-runner and sparing a losing friend; an embargo against an
-enemy or a disliked civ; a mana ban hurts those who hold the mana and helps against the
-enemies who do; a forced civic against our own civic values; trade routes (More Naval AI: a
+enemy or a disliked civ; a mana ban hurts a full member whose capital has the mana and helps
+against the enemies who are and do (its repeal the other way round); a forced civic against our own civic values; trade routes (More Naval AI: a
 large empire gains little), free trade, free units we can pay for, open borders and pacts by who
 they bind us to; Fund Dissidents against the Overcouncil members we fight or dislike. Positive: yes; negative: no; nothing at stake: abstain. A resolution worth -300
 or less (war on us, one of our cities given away) is defied (the rules' veto: unrest, and the
@@ -2635,7 +2641,8 @@ marching recruits").
   (the `muster` decision `walk`). Raid wars count a commissioned army as `ceil(places / 5)` squads
   (`raid_wars::army_squads`). Promotions: the rules' automatic promotion asks
   `Controller::choose_promotion`, which is `units::best_promotion`, the choice the AI's own pass
-  (`units::upkeep`) makes, so the two agree.
+  (`units::upkeep`) makes, so the two agree. Neither takes a card promotion worth 0 or less to the unit
+  (an Evoker for a healer).
 - **Gathering.** The new attackers stand in their cities as any unit; the campaign's movement
   (`campaign.rs`) commits the stacks near the war's target and gathers them, and an idle field
   stack with nothing else to do this turn on the main army's landmass walks to it
@@ -2942,7 +2949,8 @@ dropped. Python callback effects are 0 as in C++, except a short table of freque
 (hostile spawns, the Iron Orb's free tech, a seceding city) and the Adaptive trait choice, valued
 from the trait's data (`trait_value`: extra yield at the threshold on worked plots, civic upkeep,
 commerce per city, capped happiness and health, great people rate, wonder production, free
-promotions, no anarchy). An event that would declare a war we are not in is never chosen.
+promotions, pillage gold at war with a civilization, no anarchy; a held trait without its own effect in
+the numbers, a permanent or a card's trait 0). An event that would declare a war we are not in is never chosen.
 
 Measured (6 civs, standard map, 300 turns, seeds 801-944, 144 paired games against the first-option
 default; t is the paired t over seeds): at turn 300 legacy score +1.2% (t 1.0), techs +1.4% (t 1.0),
@@ -3015,7 +3023,7 @@ turn, to move casters and to promote them:
   our operation nearest its target (in the rally city while the force for a war gathers), so it
   stands next to the city when the strike comes; the others go where their lasting blessings, city
   spells or terraforming are worth most for the turns it takes. A city spell's building goes when no
-  unit in the city can cast it (`bRequiresCaster`, C++ `CvCity::doTurn`): the caster that keeps one
+  unit in the city knows it (`requires_caster`, `Game::unit_keeps_building`): the caster that keeps one
   stays unless twice as much waits elsewhere (without this rule casters recast Inspiration a hundred
   times a game). Adepts and better move by their role in the corps (below): the terraformer and
   the city mages to their work, the war wizards as above.
@@ -3741,7 +3749,8 @@ Lacuna are history. Their AI now:
   (4 or more) whose weaker half are all units of the lowest tier the Doviello can build or older,
   leaving 2 or more in a city; otherwise it waits.
 - **Upgrade** (Luchuirp, no spell): `world_rituals.rs` starts it only with 4 or more golems
-  (`world_rituals::civ_gate`).
+  (`world_rituals::civ_gate`). The same gate holds Hyborem's Whisper until three Ashen Veil cities
+  qualify, Rally until the Bannor run Crusade, and For the Horde while at war with the barbarians.
 - **Wellspring** (Amurites, `civs/amurites.rs::wellspring`; placed by the player with
   `Game::player_place`, no unit needed): with a charge, the valid plot nearest
   the capital, the mana type one more node of which is worth most to them (`mana::node_value`).

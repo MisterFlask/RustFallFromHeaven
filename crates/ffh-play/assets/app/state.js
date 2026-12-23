@@ -152,6 +152,29 @@ export function me() {
   return S.view?.me ?? null;
 }
 
+/** A spell's help with the gold it costs the caster's owner (`price`, sent for a conversion:
+ *  Ingenuity halves it) in place of the base cost; as it is without a price. */
+export function pricedHelp(text, price) {
+  return price === undefined || price === null ? text : text.replace(/\bCosts -?\d+ gold\b/, `Costs ${price} gold`);
+}
+
+/** Unit type `t`'s upgrade targets as the viewer's civilization's own units of those classes (the
+ *  Khazad's Archer is the Dwarven Slinger), without the classes it has none of; a type with an
+ *  `upgrade_civ` (the Centaur) upgrades to that civilization's units, whoever owns it. As they are
+ *  when the server sends no civilization units. */
+export function ownUpgrades(t) {
+  const list = t.upgrades_to ?? [];
+  const units = info("CivilizationType", t.upgrade_civ ?? me()?.civ)?.units;
+  if (!Array.isArray(units)) return list;
+  const own = new Map(units.map(([cls, u]) => [cls, u]));
+  return list
+    .map((u) => {
+      const cls = info("UnitType", u)?.class;
+      return own.has(cls) ? own.get(cls) : u;
+    })
+    .filter((u) => u != null && u >= 0);
+}
+
 /** An observed game (an AI-only game watched by a spectator; `status.observe`): nothing is
  *  ordered, only turns are played, and `me()` is the civilization the view follows. */
 export function observing(status = S.status) {

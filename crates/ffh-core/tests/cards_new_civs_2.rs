@@ -756,6 +756,10 @@ fn the_scorched_host_descends_beside_the_most_holy_civilization() {
     let hero = w.hero(np, "UNIT_SARIEL");
     assert_eq!(w.g.unit_plot(hero), site);
     assert!(w.has(hero, "PROMOTION_FLYING") && w.has(hero, "PROMOTION_DEMON") && w.has(hero, "PROMOTION_FIRE2"));
+    // A fighter: he cleaves with his attack, and casts his Fireball once, as the battle opens.
+    let rows = w.g.unit_engage_rows(hero);
+    assert!(rows.iter().all(|r| r.kind == ActionKind::Strike), "{rows:?}");
+    assert_eq!(w.g.unit_innate_spell(hero), Some(d.t::<SpellType>("SPELL_FIREBALL")));
     for (unit, n) in [("UNIT_CINDER_ANGEL", 2), ("UNIT_LONGBOWMAN", 2), ("UNIT_SETTLER", 1), ("UNIT_WORKER", 1)] {
         let units = w.units_of(np, unit);
         assert_eq!(units.len(), n, "{unit}");

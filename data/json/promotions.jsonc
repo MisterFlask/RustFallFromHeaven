@@ -791,17 +791,12 @@
     "immune_to_magic": true
   },
   {
+    // Nothing gives it: its spell is cast only in battles. The retired index stays for saved games.
     "type": "PROMOTION_CROWN_OF_BRILLANCE",
     "description": "TXT_KEY_PROMOTION_CROWN_OF_BRILLANCE",
-    "help": "TXT_KEY_PROMOTION_CROWN_OF_BRILLANCE_PEDIA",
     "tech_prereq": "TECH_NEVER",
     "button": "Art/Interface/Buttons/Promotions/CrownofBrillance.dds",
-    "dispellable": true,
-    "see_invisible": true,
-    "ai_weight": 150,
-    "expire_chance": 25,
-    "min_level": -1,
-    "py_per_turn": "effectCrownOfBrillance(pCaster)"
+    "min_level": -1
   },
   {
     "type": "PROMOTION_CROWN_OF_COMMAND",
@@ -1359,7 +1354,6 @@
     "button": "Art/Interface/Buttons/Promotions/Fairwinds.dds",
     "dispellable": true,
     "ai_weight": 50,
-    "expire_chance": 5,
     "min_level": -1
   },
   {
@@ -3327,7 +3321,6 @@
     "stat_changes": {"attack": {"flat": -10, "percent": -25}, "defense": {"flat": -10, "percent": -25}, "magic": {"percent": 10}, "magic_defense": {"percent": -25}},
     "spell_damage_modify": 10,
     "description": "TXT_KEY_PROMOTION_UNHOLY_TAINT",
-    "help": "TXT_KEY_PROMOTION_UNHOLY_TAINT_PEDIA",
     "tech_prereq": "TECH_NEVER",
     "button": "Art/Interface/Buttons/Promotions/Unholytaint.dds",
     "min_level": -1,
@@ -3485,6 +3478,7 @@
   {
     "type": "PROMOTION_WINTERBORN",
     "description": "TXT_KEY_PROMOTION_WINTERBORN",
+    "help": "TXT_KEY_PROMOTION_WINTERBORN_HELP",
     "tech_prereq": "TECH_NEVER",
     "terrain_attacks": {"TERRAIN_SNOW": 10, "TERRAIN_TUNDRA": 10},
     "terrain_defenses": {"TERRAIN_SNOW": 10, "TERRAIN_TUNDRA": 10},

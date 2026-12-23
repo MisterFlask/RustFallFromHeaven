@@ -306,6 +306,7 @@
   {
     "type": "TRAIT_PERK_HORSEMASTERS_1",
     "description": "TXT_KEY_TRAIT_PERK_HORSEMASTERS_1",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 1,
     "house_perk_family": "HORSEMASTERS",
@@ -314,6 +315,7 @@
   {
     "type": "TRAIT_PERK_HORSEMASTERS_2",
     "description": "TXT_KEY_TRAIT_PERK_HORSEMASTERS_2",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 2,
     "house_perk_family": "HORSEMASTERS",
@@ -322,6 +324,7 @@
   {
     "type": "TRAIT_PERK_HORSEMASTERS_3",
     "description": "TXT_KEY_TRAIT_PERK_HORSEMASTERS_3",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 3,
     "house_perk_family": "HORSEMASTERS",
@@ -331,6 +334,7 @@
   {
     "type": "TRAIT_PERK_SHIELDWALL_1",
     "description": "TXT_KEY_TRAIT_PERK_SHIELDWALL_1",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 1,
     "house_perk_family": "SHIELDWALL",
@@ -339,6 +343,7 @@
   {
     "type": "TRAIT_PERK_SHIELDWALL_2",
     "description": "TXT_KEY_TRAIT_PERK_SHIELDWALL_2",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 2,
     "house_perk_family": "SHIELDWALL",
@@ -347,6 +352,7 @@
   {
     "type": "TRAIT_PERK_SHIELDWALL_3",
     "description": "TXT_KEY_TRAIT_PERK_SHIELDWALL_3",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 3,
     "house_perk_family": "SHIELDWALL",
@@ -356,6 +362,7 @@
   {
     "type": "TRAIT_PERK_MARKSMEN_1",
     "description": "TXT_KEY_TRAIT_PERK_MARKSMEN_1",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 1,
     "house_perk_family": "MARKSMEN",
@@ -364,6 +371,7 @@
   {
     "type": "TRAIT_PERK_MARKSMEN_2",
     "description": "TXT_KEY_TRAIT_PERK_MARKSMEN_2",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 2,
     "house_perk_family": "MARKSMEN",
@@ -372,6 +380,7 @@
   {
     "type": "TRAIT_PERK_MARKSMEN_3",
     "description": "TXT_KEY_TRAIT_PERK_MARKSMEN_3",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 3,
     "house_perk_family": "MARKSMEN",
@@ -381,6 +390,7 @@
   {
     "type": "TRAIT_PERK_BATTLE_MAGES_1",
     "description": "TXT_KEY_TRAIT_PERK_BATTLE_MAGES_1",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 1,
     "house_perk_family": "BATTLE_MAGES",
@@ -389,6 +399,7 @@
   {
     "type": "TRAIT_PERK_BATTLE_MAGES_2",
     "description": "TXT_KEY_TRAIT_PERK_BATTLE_MAGES_2",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 2,
     "house_perk_family": "BATTLE_MAGES",
@@ -397,6 +408,7 @@
   {
     "type": "TRAIT_PERK_BATTLE_MAGES_3",
     "description": "TXT_KEY_TRAIT_PERK_BATTLE_MAGES_3",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 3,
     "house_perk_family": "BATTLE_MAGES",
@@ -405,6 +417,7 @@
   {
     "type": "TRAIT_PERK_DRILLMASTERS_1",
     "description": "TXT_KEY_TRAIT_PERK_DRILLMASTERS_1",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 1,
     "house_perk_family": "DRILLMASTERS",
@@ -413,6 +426,7 @@
   {
     "type": "TRAIT_PERK_DRILLMASTERS_2",
     "description": "TXT_KEY_TRAIT_PERK_DRILLMASTERS_2",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 2,
     "house_perk_family": "DRILLMASTERS",
@@ -421,6 +435,7 @@
   {
     "type": "TRAIT_PERK_DRILLMASTERS_3",
     "description": "TXT_KEY_TRAIT_PERK_DRILLMASTERS_3",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 3,
     "house_perk_family": "DRILLMASTERS",
@@ -429,6 +444,7 @@
   {
     "type": "TRAIT_PERK_SHIPWRIGHTS_1",
     "description": "TXT_KEY_TRAIT_PERK_SHIPWRIGHTS_1",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 1,
     "house_perk_family": "SHIPWRIGHTS",
@@ -439,6 +455,7 @@
   {
     "type": "TRAIT_PERK_SHIPWRIGHTS_2",
     "description": "TXT_KEY_TRAIT_PERK_SHIPWRIGHTS_2",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 2,
     "house_perk_family": "SHIPWRIGHTS",
@@ -449,6 +466,7 @@
   {
     "type": "TRAIT_PERK_SHIPWRIGHTS_3",
     "description": "TXT_KEY_TRAIT_PERK_SHIPWRIGHTS_3",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 3,
     "house_perk_family": "SHIPWRIGHTS",
@@ -459,6 +477,7 @@
   {
     "type": "TRAIT_PERK_FREEHOLDERS_1",
     "description": "TXT_KEY_TRAIT_PERK_FREEHOLDERS_1",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 1,
     "house_perk_family": "FREEHOLDERS",
@@ -467,6 +486,7 @@
   {
     "type": "TRAIT_PERK_FREEHOLDERS_2",
     "description": "TXT_KEY_TRAIT_PERK_FREEHOLDERS_2",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 2,
     "house_perk_family": "FREEHOLDERS",
@@ -475,6 +495,7 @@
   {
     "type": "TRAIT_PERK_FREEHOLDERS_3",
     "description": "TXT_KEY_TRAIT_PERK_FREEHOLDERS_3",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 3,
     "house_perk_family": "FREEHOLDERS",
@@ -484,6 +505,7 @@
   {
     "type": "TRAIT_PERK_PATRONS_1",
     "description": "TXT_KEY_TRAIT_PERK_PATRONS_1",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 1,
     "house_perk_family": "PATRONS",
@@ -492,6 +514,7 @@
   {
     "type": "TRAIT_PERK_PATRONS_2",
     "description": "TXT_KEY_TRAIT_PERK_PATRONS_2",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 2,
     "house_perk_family": "PATRONS",
@@ -500,6 +523,7 @@
   {
     "type": "TRAIT_PERK_PATRONS_3",
     "description": "TXT_KEY_TRAIT_PERK_PATRONS_3",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 3,
     "house_perk_family": "PATRONS",
@@ -508,6 +532,7 @@
   {
     "type": "TRAIT_PERK_SCHOLARS_1",
     "description": "TXT_KEY_TRAIT_PERK_SCHOLARS_1",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 1,
     "house_perk_family": "SCHOLARS",
@@ -516,6 +541,7 @@
   {
     "type": "TRAIT_PERK_SCHOLARS_2",
     "description": "TXT_KEY_TRAIT_PERK_SCHOLARS_2",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 2,
     "house_perk_family": "SCHOLARS",
@@ -524,6 +550,7 @@
   {
     "type": "TRAIT_PERK_SCHOLARS_3",
     "description": "TXT_KEY_TRAIT_PERK_SCHOLARS_3",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 3,
     "house_perk_family": "SCHOLARS",
@@ -532,6 +559,7 @@
   {
     "type": "TRAIT_PERK_MERCHANTS_1",
     "description": "TXT_KEY_TRAIT_PERK_MERCHANTS_1",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 1,
     "house_perk_family": "MERCHANTS",
@@ -540,6 +568,7 @@
   {
     "type": "TRAIT_PERK_MERCHANTS_2",
     "description": "TXT_KEY_TRAIT_PERK_MERCHANTS_2",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 2,
     "house_perk_family": "MERCHANTS",
@@ -548,6 +577,7 @@
   {
     "type": "TRAIT_PERK_MERCHANTS_3",
     "description": "TXT_KEY_TRAIT_PERK_MERCHANTS_3",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 3,
     "house_perk_family": "MERCHANTS",
@@ -556,6 +586,7 @@
   {
     "type": "TRAIT_PERK_SMITHS_1",
     "description": "TXT_KEY_TRAIT_PERK_SMITHS_1",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 1,
     "house_perk_family": "SMITHS",
@@ -564,6 +595,7 @@
   {
     "type": "TRAIT_PERK_SMITHS_2",
     "description": "TXT_KEY_TRAIT_PERK_SMITHS_2",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 2,
     "house_perk_family": "SMITHS",
@@ -572,6 +604,7 @@
   {
     "type": "TRAIT_PERK_SMITHS_3",
     "description": "TXT_KEY_TRAIT_PERK_SMITHS_3",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 3,
     "house_perk_family": "SMITHS",
@@ -580,6 +613,7 @@
   {
     "type": "TRAIT_PERK_MASTER_BUILDERS_1",
     "description": "TXT_KEY_TRAIT_PERK_MASTER_BUILDERS_1",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 1,
     "house_perk_family": "MASTER_BUILDERS",
@@ -588,6 +622,7 @@
   {
     "type": "TRAIT_PERK_MASTER_BUILDERS_2",
     "description": "TXT_KEY_TRAIT_PERK_MASTER_BUILDERS_2",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 2,
     "house_perk_family": "MASTER_BUILDERS",
@@ -596,6 +631,7 @@
   {
     "type": "TRAIT_PERK_MASTER_BUILDERS_3",
     "description": "TXT_KEY_TRAIT_PERK_MASTER_BUILDERS_3",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 3,
     "house_perk_family": "MASTER_BUILDERS",
@@ -604,6 +640,7 @@
   {
     "type": "TRAIT_PERK_RITUALISTS_1",
     "description": "TXT_KEY_TRAIT_PERK_RITUALISTS_1",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 1,
     "house_perk_family": "RITUALISTS",
@@ -612,6 +649,7 @@
   {
     "type": "TRAIT_PERK_RITUALISTS_2",
     "description": "TXT_KEY_TRAIT_PERK_RITUALISTS_2",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 2,
     "house_perk_family": "RITUALISTS",
@@ -620,6 +658,7 @@
   {
     "type": "TRAIT_PERK_RITUALISTS_3",
     "description": "TXT_KEY_TRAIT_PERK_RITUALISTS_3",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 3,
     "house_perk_family": "RITUALISTS",
@@ -628,6 +667,7 @@
   {
     "type": "TRAIT_PERK_LUMINARIES_1",
     "description": "TXT_KEY_TRAIT_PERK_LUMINARIES_1",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 1,
     "house_perk_family": "LUMINARIES",
@@ -636,6 +676,7 @@
   {
     "type": "TRAIT_PERK_LUMINARIES_2",
     "description": "TXT_KEY_TRAIT_PERK_LUMINARIES_2",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 2,
     "house_perk_family": "LUMINARIES",
@@ -644,6 +685,7 @@
   {
     "type": "TRAIT_PERK_LUMINARIES_3",
     "description": "TXT_KEY_TRAIT_PERK_LUMINARIES_3",
+    "max_anarchy": -1,
     "max_cities": -1,
     "house_perk_tier": 3,
     "house_perk_family": "LUMINARIES",

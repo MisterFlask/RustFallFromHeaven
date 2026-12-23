@@ -9,7 +9,7 @@
 //!
 //! An entry describes the rules' code, not a judgement of the building: when the code changes,
 //! change its entry. Not covered:
-//! the Asylum (10% Crazed: an Enraged unit, +20% attack and -20% defense, fights on its own; a
+//! the Asylum (11% Crazed: an Enraged unit, +20% attack and -20% defense, fights on its own; a
 //! wash), buildings that only open a spell (Arena, Demon's Altar sacrifice, Drown: the spell's
 //! logic decides when they are worth it), the Dwarven Vaults (set by the rules, never built: the
 //! Khazad's finance keeps the gold for them), the barbarians' Dragon's Horde and the Grand
@@ -35,14 +35,14 @@ enum Units {
 #[derive(Copy, Clone, Debug)]
 enum Xp {
     Fixed(i32),
-    /// One per mana resource the city has (Cave of Ancestors).
+    /// One per type of mana the city has (Cave of Ancestors).
     PerMana,
 }
 
 #[derive(Copy, Clone, Debug)]
 enum Effect {
     /// Every unit finished in the city gets a free copy (Warrens: not world, national, siege or
-    /// naval units; settlers and workers too).
+    /// naval combat units; settlers, workers and Work Boats too).
     Copy,
     /// Units finished in the city get experience, weighted in percent (a caster's levels open
     /// its spheres and its upgrade: twice a fighter's).
@@ -233,21 +233,22 @@ pub(crate) fn strength_hammers(rating: i32) -> i32 {
     rating * rating / 30
 }
 
-/// Does unit type `info` (of civilization `civ`'s line) come with what `units` covers?
+/// Does unit type `info` (of civilization `civ`'s line) come with what `units` covers? A race or a
+/// kind is asked of fighting units only: the Mud Golem, a worker, makes no city a trainer of golems.
 fn type_matches(d: &GameData, civ: CivilizationType, info: &UnitInfo, units: Units) -> bool {
     match units {
         Units::All => info.unit_combat_type.is_some(),
         Units::Combat(name) => d.ty::<UnitCombatType>(name).is_some_and(|c| info.unit_combat_type == Some(c)),
         // A race comes with the civilization (`CvUnit::init`'s default race) or the unit.
         Units::Promotion(name) => d.ty::<PromotionType>(name).is_some_and(|pr| {
-            info.free_promotions[pr] || (d.civilizations[civ].default_race == Some(pr) && info.domain_type == Some(DomainType::DOMAIN_LAND) && info.attack_rating() > 0)
+            info.attack_rating() > 0 && (info.free_promotions[pr] || (d.civilizations[civ].default_race == Some(pr) && info.domain_type == Some(DomainType::DOMAIN_LAND)))
         }),
     }
 }
 
 /// The share, in percent, of the units city `c` trains that `units` covers: the share of our
-/// units (those with a unit combat) it covers, and in a city that can train such units, that
-/// share times the cities over those that can (adepts come only from Mage Guild cities, so a guild
+/// units (those with a unit combat, or that attack without one, as the golems do) it covers, and in
+/// a city that can train such units, that share times the cities over those that can (adepts come only from Mage Guild cities, so a guild
 /// city trains most of them).
 fn share(g: &Game, c: CityId, units: Units) -> i32 {
     let d = g.d;
@@ -265,7 +266,7 @@ fn share(g: &Game, c: CityId, units: Units) -> i32 {
     };
     let (mut all, mut hit) = (0, 0);
     for &u in &g.players[p].units {
-        if g.unit_get_unit_combat_type(u).is_some() {
+        if g.unit_get_unit_combat_type(u).is_some() || d.units[g.units[u].unit_type].attack_rating() > 0 {
             all += 1;
             hit += i32::from(matches(u));
         }
@@ -472,6 +473,24 @@ mod tests {
         assert!(terrain_value(&g, c, snow, 1) < 0);
         g.players[PlayerId(0)].ignore_food = true;
         assert_eq!(terrain_value(&g, c, snow, 1), 0);
+    }
+
+    /// The Luchuirp's golems have no unit combat, and the golem workshops are for them: they count
+    /// among the units a city trains (the Mud Golem, a worker, does not).
+    #[test]
+    fn a_golem_workshop_counts_the_golems() {
+        let mut g = crate::testkit::one_landmass_game_with(41, &["CIVILIZATION_LUCHUIRP"]);
+        let (d, p) = (g.d, PlayerId(0));
+        let c = g.player_init_city(p, 6, 5, true, true);
+        g.city_set_population(c, 3);
+        crate::testkit::remove_guards(&mut g);
+        let mut unit = |name: &str| g.player_init_unit(p, d.t::<UnitType>(name), 6, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        for name in ["UNIT_WOOD_GOLEM", "UNIT_WOOD_GOLEM", "UNIT_WOOD_GOLEM", "UNIT_DWARVEN_SLINGER", "UNIT_MUD_GOLEM"] {
+            unit(name);
+        }
+        assert!(d.units[d.t::<UnitType>("UNIT_WOOD_GOLEM")].unit_combat_type.is_none());
+        assert_eq!(share(&g, c, Units::Promotion("PROMOTION_GOLEM")), 75, "three of the four that fight");
+        assert!(building_value(&g, c, d.t::<BuildingType>("BUILDING_BLASTING_WORKSHOP"), 0) > 0);
     }
 
     #[test]

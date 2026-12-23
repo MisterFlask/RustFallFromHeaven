@@ -240,6 +240,7 @@ fn an_abductor_seeks_the_rear_but_a_pikeman_can_intercept_the_charge() {
 fn witch_hunters_seek_arcane_targets_and_marksmen_bypass_evasion() {
     let mut witch = trained(strikes(frontline(Us, 0, 0), K::Strike, 1), WitchHunter);
     witch.prefer = 2;
+    witch.skills.hunt = 2;
     let mut mage = idle(Them, 0, 1);
     mage.class_bit = 2;
     let out = fight(vec![witch, idle(Them, 0, 0), mage, idle(Them, 0, 2)]);
@@ -253,6 +254,28 @@ fn witch_hunters_seek_arcane_targets_and_marksmen_bypass_evasion() {
         &mut rigged(|label, n| if label == "Engagement miss" { 50 } else { sure(label, n) }),
     );
     assert!(!out.events[0].hits[0].miss);
+}
+
+/// Its type's own prey (an Assassin's disciples) gives a Witch Hunter no reach: arcane units first,
+/// in any row, then the prey its action can reach.
+#[test]
+fn a_witch_hunter_goes_for_its_own_prey_only_in_reach() {
+    let mut witch = trained(strikes(frontline(Us, 0, 0), K::Strike, 1), WitchHunter);
+    witch.skills.hunt = 2;
+    witch.prefer = 2 | 4;
+    let priest = |lane, row| {
+        let mut x = idle(Them, lane, row);
+        x.class_bit = 4;
+        x
+    };
+    let mut mage = idle(Them, 1, 2);
+    mage.class_bit = 2;
+    let out = fight(vec![witch.clone(), priest(0, 0), mage]);
+    assert_eq!(out.events[0].target, Some(2), "the arcane unit in the rear");
+    let out = fight(vec![witch.clone(), idle(Them, 0, 0), priest(1, 0)]);
+    assert_eq!(out.events[0].target, Some(2), "the disciple in reach");
+    let out = fight(vec![witch, idle(Them, 0, 0), priest(0, 2)]);
+    assert_eq!(out.events[0].target, Some(1), "not the one behind the front");
 }
 
 #[test]

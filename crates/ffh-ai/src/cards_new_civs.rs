@@ -9,7 +9,7 @@
 //! - **The Free City Charter** releases the city an expert would: a city (not the capital) that an
 //!   enemy army is about to take, the enemy's land units within 2 plots at least
 //!   [`FREE_CITY_ODDS`] times its defenders. The Free City is at peace with that enemy, and keeps
-//!   the garrison behind a Wall of Stone; the empire must keep 3 cities.
+//!   the garrison behind its new Walls; the empire must keep 3 cities.
 //! - **The Mirror Gate**: a gate city with fewer than [`GATE_GARRISON`] defenders gets one from a
 //!   gate city that keeps more.
 
@@ -49,14 +49,15 @@ pub fn turn(g: &mut Game, v: &View) {
 }
 
 /// A unit of `p`'s that may cast its world spell `spell` (once a game, any unit): the first on the
-/// map that has not cast this turn, while `p`'s team knows the spell's card and has not cast it.
+/// map that the rules let cast it, its targets aside (no city guard, none in a boat), while `p`'s
+/// team knows the spell's card and has not cast it.
 fn caster(g: &Game, p: PlayerId, spell: SpellType) -> Option<UnitId> {
     let info = &g.d.spells[spell];
     let team = g.players[p].team;
     if info.tech_prereq.is_some_and(|t| !g.team_is_has_tech(team, Some(t))) || g.players[p].once_spells.contains(&spell) {
         return None;
     }
-    g.players[p].units.iter().copied().find(|&u| !g.units[u].has_casted && g.unit_plot_opt(u).is_some())
+    g.players[p].units.iter().copied().find(|&u| g.unit_plot_opt(u).is_some() && g.unit_can_cast_untargeted(u, spell, false))
 }
 
 /// Our land combat units on `plot`.
@@ -143,5 +144,24 @@ fn mirror_gate(g: &mut Game, p: PlayerId) {
                 break;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A city's guards come first among its owner's units, and cast nothing: the next unit does.
+    #[test]
+    fn a_city_guard_is_no_caster() {
+        let mut g = crate::testkit::one_landmass_game(61);
+        let d = g.d;
+        let p = PlayerId(0);
+        let c = g.player_init_city(p, 4, 5, true, true);
+        let warrior = g.player_init_unit(p, d.t::<UnitType>("UNIT_WARRIOR"), 4, 5, None, None);
+        let first = g.players[p].units[0];
+        assert!(g.city_guard_units(c).contains(&first));
+        g.team_set_has_tech(g.players[p].team, d.t::<TechType>("TECH_CARD_FREE_CITY_CHARTER"), true, Some(p), false, false);
+        assert_eq!(caster(&g, p, d.t::<SpellType>("SPELL_FREE_CITY_CHARTER")), Some(warrior));
     }
 }

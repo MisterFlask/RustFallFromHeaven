@@ -545,9 +545,13 @@ defenders (Q3; the resolver enforces it), and never from a hit of a unit with `p
 A veteran's primary promotion (a martial archetype, or a caster's first sphere) changes the rules
 above for that unit; `engagement/training.rs` prepares it and `ffh-battle/src/training.rs` resolves
 it, in battles and forecasts alike:
-- *Reach.* A Witch Hunter reaches arcane units in any row and goes for them first; a Marksman
-  reaches any row and ignores evasion; an Abductor goes for the rear until it has pulled someone. A
-  Breacher's attacks are CLEAVE when it attacks a city.
+- *Reach.* A Witch Hunter reaches arcane units in any row and goes for them first, then for its
+  type's own `target_preference` in its normal reach; a Marksman
+  reaches any row and ignores evasion; an Abductor goes for the rear until it has pulled someone, and
+  only a mounted one can be intercepted by anti-flank units. A Harpoonist or a Water caster prefers
+  the movable rear enemies in its reach until its pull. A Mauler's Bombards hit the front unit of a
+  lane until its shove has landed. A Breacher's attacks are CLEAVE when it attacks a city, in place
+  of any collateral splash.
 - *Displacement*, besides a crit's knock-back. The first direct hit of a Harpoonist, an Abductor or a
   Water caster on a rear enemy pulls it to the front of its lane, and a Mauler's first shoves its
   target to the rear, once a battle each. A unit of the same size in the way swaps rows with it. A

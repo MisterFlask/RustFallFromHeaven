@@ -1201,7 +1201,8 @@ impl Game {
         let mut leaders = Vec::new();
         let our_civ = self.player_get_civilization_type(p);
 
-        if let Some(civ) = our_civ.filter(|&c| civ_is_playable(self, c) && civ_is_ai_playable(self, c)) {
+        // (No playable test: the Infernals and the Mercurians have their ten minor leaders too.)
+        if let Some(civ) = our_civ {
             // A preferred minor leads another faction of our civilization even when a prior
             // colony already exists. A living or former personality is reserved as well as
             // the leader identity (the shared helper excludes leaders ever in play).
@@ -1659,6 +1660,23 @@ mod tests {
             assert!(d.leader_heads[leader].preferred_breakaway);
             assert_eq!(d.leader_heads[leader].minor_leader_of, Some(bannor));
             assert!(leader != former && leader != personality);
+        }
+    }
+
+    /// The Infernals and the Mercurians, no new-game choices, have their minor leaders too (the
+    /// entity audit, F1113 and F1162).
+    #[test]
+    fn infernal_and_mercurian_vassals_get_their_own_minor_leaders() {
+        let g = game(&[("CIVILIZATION_INFERNAL", "LEADER_HYBOREM"), ("CIVILIZATION_MERCURIANS", "LEADER_BASIUM")]);
+        let d = g.d;
+        for (p, name) in [(PlayerId(0), "CIVILIZATION_INFERNAL"), (PlayerId(1), "CIVILIZATION_MERCURIANS")] {
+            let own = d.t::<CivilizationType>(name);
+            let leaders = g.player_get_split_empire_leaders(p);
+            assert_eq!(leaders.len(), 10, "{name}");
+            for (civ, leader) in leaders {
+                assert_eq!(civ, own);
+                assert_eq!(d.leader_heads[leader].minor_leader_of, Some(own));
+            }
         }
     }
 

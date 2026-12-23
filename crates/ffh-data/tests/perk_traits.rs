@@ -37,6 +37,7 @@ fn fourteen_families_of_three_tiers_none_a_leader_trait() {
             assert_eq!(info.house_perk_tier, tier, "{name}");
             assert_eq!(info.house_perk_family, family, "{name}");
             assert!(!info.selectable, "{name}");
+            assert_eq!(info.max_anarchy, -1, "{name}: 0 would mean no anarchy");
             assert_ne!(d.text.get(&info.base.description), info.base.description, "{name} has a name");
         }
     }

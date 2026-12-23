@@ -173,8 +173,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   this branch ended in a handful of specialized rewards. Vampires remain the Calabim
   Champion replacement and require Bronze Working and a Governor's Manor (Code of Laws).
   Royal Guards require Stirrups, Aristocracy and either Horses or Nightmares. Drama unlocks
-  the Hall of Kings. Taxation adds two production at the Remnants of Patria. Honor permits
-  permanent alliances when enabled. Code of Laws gates the
+  the Hall of Kings. Taxation adds two production at the Remnants of Patria. Code of Laws gates the
   Fugitive event. Other research prices are unchanged.
   Format 96 keeps a disabled slot to preserve indices and accepts format 95 saves. Loading
   a format 95 save
@@ -195,8 +194,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     rest: their rows stay, given free by units, traits, buildings, spells and events), and the free
     spheres an adept started with for extra copies of a mana (`onUnitCreated`). Ships keep the old
     menu. Rules that read a unit's picks stop with them: Barnaxus can no longer train the Combat
-    promotions that give golems Empower, and no recon unit can learn Subdue Animal (two events still
-    give it) or Subdue Beasts (nothing does), so on land animals are rarely captured and
+    promotions that give golems Empower, and no recon unit can learn Subdue Animal (the two events
+    that gave it went with the random events) or Subdue Beasts (nothing does), so on land animals are rarely captured and
     beasts never (a ship with Leviathan Harpoons still can).
   - *Sphere spells:* Battle Hymn, Bramble Snare, Grave Touch, Nightfall and Quake are no longer
     known from their spheres (`taught_only` in `spells.jsonc`: a card's promotion can still teach
@@ -235,7 +234,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   units (`large`: two cells of a squad), their stat sheets raised to match (Hyborem 90 HP, attack
   and defence 100, armor 2; the Pit Beast 90 HP, attack 70, defence 60), with attack patterns of
   their own (Basium, the Seraph, Hyborem and the Pit Beast cleave, the Ophanim tramples, the Herald
-  volleys, the Sphener's heal sweeps); their `power` and `asset` values rose with them. The other
+  volleys, the Sphener's heal sweeps); their `power` and `asset` values rose with them. The Sphener and the
+  Repentant Angel cost 300 hammers (240 in FFH2). The other
   angels (the Angel, the Valkyrie, the Angel of Death, the Einherjar, Brigit) stay one cell.
 - **Bound summons** (the owner's decisions, 2026-12-08; docs/ENGAGEMENTS.md, "Summons"): a
   caster uses exactly one summon, bound to it: its strongest by default, the one its owner binds on
@@ -891,7 +891,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   non-Lanun unit next to water in the world, and a 26% chance to wreck each non-Lanun coastal
   improvement) is cast at a water plot the Lanun have seen: a storm over the plots within 2 plots
   of it for 15 turns, one per player at a time; at the start of each Lanun turn each unit of
-  another team in it, at sea or on land next to water, takes 20 cold damage (`unit_do_damage`; land
+  another team in it, at sea or on land next to water, takes about 20 cold damage, less its resistance (`unit_do_damage`; land
   units at most to 75% damage, ships can sink). Steer the Storm (a world action of any Lanun unit)
   moves its centre up to 2 plots, onto water, once a turn. Mother Lode (25 gold a mine, a 10% chance
   for each flat Khazad plot to become a hill) is gone; its ritual is Ritual: The Delve (cost 100,
@@ -975,7 +975,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 - **Automatic promotion** (docs/MUSTER.md, section 8; 2026-12-01): a soldier of a commissioned
   army takes its promotions as soon as they are ready, by its owner's controller's choice (the
   AI's `best_promotion`, for a human through the advisor), and cannot be promoted by hand. Arcane
-  casters and heroes keep hand-picked promotions.
+  casters and heroes keep hand-picked promotions. Since 2026-12-23 a card promotion its controller
+  leaves (one that would harm the unit) stays open; only a career choice is taken without one.
 - **Aristocracy** (2026-12-19, docs/EMPIRE.md 4.1). The owner's military alternative to City
   States. Governors and automated workers run the economy, so the civic no longer rewards
   choosing a particular tile improvement. Remove both farm changes (−1 food, +2 commerce) and
@@ -1448,7 +1449,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       Hall of Mercy: the holder's conquests keep every capturable building and lose no population.
     - *Units.* Garden of Familiars: the Familiar (4) is bound to the highest-level caster in its
       stack and takes the first spell or shot aimed at it in a battle; the caster gains 1 XP a turn
-      beside it. Homunculus Vats: its city trains the Homunculus (3), a caster with one sphere I
+      beside it. Homunculus Vats: its city trains the Homunculus (3), a caster with one
       battle spell of its owner's choice. Lantern of Lugus: the Dawnbringer (2), an archer whose
       shots deal holy damage and who sees invisible units within 2 plots. Drums of the Fearless: the
       War Drummer (2); while it fights, its side is immune to fear and has +1 speed in the first
@@ -1470,7 +1471,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       Workshop: the Bastion (one) cannot attack; its side's units have +50% defence when its plot is
       attacked (`battle_defender_defense`). Gate of Agares: the Herald of Agares (one, in a city
       with the Ashen Veil), a tier 4 demon with Fear. Mercenaries' Treasury: the Paymaster (1) buys
-      an adjacent enemy unit (not a hero or a world unit) for three times its hammer cost. Elemental
+      an adjacent enemy land unit, barbarians included (not a hero or a world unit), for three
+      times its hammer cost. Elemental
       Foundry: its city trains Air, Earth, Fire and Water Elementals at 300 with that mana, one of
       each, then at 500%. Gilded Legion Hall: its city chooses a civilization its owner has met and
       trains that civilization's units at 150% cost. The Wild Menagerie: Beast Markets train Bears
@@ -1481,7 +1483,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       Blade of Dispelling: Spellbreaker (melee, level 2), +100% damage to summons and illusions,
       whose hits end the target's charms and dispellable promotions for the battle. Spellsword
       Academy: Spellsword (melee, level 3; six spells, one each) casts its spell in place of its
-      first strike, with half its attack as its magic. Halo of Resurrection: Halo (disciples, level
+      first strike, with half its attack as its magic. Halo of Resurrection: Halo (disciples that heal, level
       3) brings back the first of its side to fall, once a battle, at 25% HP. Tower of Evocation:
       Evoker (casters, level 4), +50% spell damage, no charm, hex or heal. Sanctum of Abjuration:
       Abjurer (casters, level 4): enemy hexes do not reach its side, and the enemy's charms end at
@@ -1495,11 +1497,12 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       against sea beasts and the largest ships; the ship captures the Kraken or Leviathan it
       defeats.
     - *Cities and commerce.* Maponos's Cradle: +2 food, and a free Settler every 20 turns (a Worker
-      when no city site is free within 10 plots). Chalice of Rebirth: the Font of Rebirth, a
-      building: the first time a unit of its owner would die in a battle within 3 plots, it is
+      when no city site on its landmass is free within 10 plots). Chalice of Rebirth: the Font of Rebirth, a
+      building: the first time a land unit of its owner would die in a battle on land within 3 plots, it is
       carried to the city at 10% HP; a second death is final. Anvil of Fire and Storm: a Fire Forge
-      (Fire mana) or a Storm Forge (Air mana), one a city: units trained there deal fire or
-      lightning damage with their physical attack and are immune to it. Admiralty Prize Court: the
+      (Fire mana) or a Storm Forge (Air mana), one a city: units trained there (not ships, nor units
+      without a unit combat, as golems are) deal fire or lightning damage with their physical
+      attack and are immune to it. Admiralty Prize Court: the
       holder's ships capture half the ships they defeat. Orrery of Ceridwen: +2 research per 10
       points of the Armageddon counter, and its holder sees the next two Armageddon cards before
       they are revealed.
@@ -1544,8 +1547,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       yields; no improvement can be built on it (mines neither) and no city works it.
     - *The Long Night* (100, lasting): -1 food on every plot; units heal each turn only in cities.
     - *The Scaled Kingdom* (30): a new civilization of lizardmen rises in the largest unowned region
-      of jungle and marsh: three cities and the Slitherking; its units move through jungle and marsh
-      as open ground with +50% defence there; -2 toward the civilizations near its cities.
+      of jungle and marsh: three cities and the Slitherking; its land units have double movement in
+      jungle and marsh, and +50% defence in jungle, marsh, and shallows; -2 toward the civilizations near its cities.
     - *The Brood* (30, then 50): a Spider Nest, a lair of Baby Spiders, appears in each of the three
       largest unowned forest regions; at 50 each nest still standing becomes a city of the Brood,
       with Giant Spiders (60 hammers for it) and the Spider Queen.
@@ -1557,7 +1560,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       Champion; requires Iron Working, no Iron; upgrades at level 4 to flying cleaving Ashen Seraphs
       replacing Berserker, national limit 4), two Longbowmen, a Settler, a Worker, and 200 gold. Its
       leader is Iconoclast (agnostic, +100% pillaging gold, -50% upgrade cost) and Charismatic; its
-      land units bear Bhall's Brand (Fire immune, +15 Fire attack, +35% vs. Demons). Normal city
+      land units bear Bhall's Brand (Fire immune, +15 Fire attack and defense, +35% vs. Demons). Normal city
       growth (no Fallow or Manes; the Infernals keep all evil-dead Manes). The Pyre spawns
       `max(1, pop / 3)` Cinder Angels in its capital whenever any city is razed (+1 if razed by the
       Host, +1 per holy city) and 1 Cinder Angel whenever the Host kills a non-summoned Demon or
@@ -1743,7 +1746,9 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   at double rate (`player_calculate_research_modifier` multiplies its modifier by 2, so commerce
   research and overflow on it count double; lump grants such as a Great Sage's are not affected).
   The cost is unchanged. It is checked every turn, so the bonus follows the tile when it changes
-  hands, and progress is kept. Bonuses on one tech do not add up (the largest counts). Meant to
+  hands, and progress is kept. A great reward
+  from exploring an epic site (Maenalus, Bradeline's Well, Broken Sepulcher, Pyre of the Seraphic)
+  destroys it, and its bonus. Bonuses on one tech do not add up (the largest counts). Meant to
   make the features worth long-term planning and border fights; the techs are medium to large and
   form paths. Yggdrasil: Commune with Nature; Tomb of Sucellus: Divine Essence; Mirror of Heaven:
   Theology; Seven Pines: Religious Law; Standing Stones: Mithril Working; Guardian of Pristin
@@ -1810,6 +1815,9 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   - **AI rule exemptions:** AI No Building Requirements and AI No Minimum Levels: the AI plays by
     the rules a human does (a unit with a minimum level is never trained; barbarians still skip
     the prerequisite building of a unit).
+- **Permanent Alliances is not offered** (2026-12-23): no AI signs one (docs/AI.md, "Diplomacy"),
+  so the option changed nothing. `GAMEOPTION_PERMANENT_ALLIANCES` stays in the data with
+  `visible` false.
 - **No "No Hyborem or Basium" option** (the owner's decision, 2026-12-08: it added nothing;
   save format 89). `GAMEOPTION_NO_HYBOREM_OR_BASIUM` (FFH2's "Compact Enforced") is gone: the
   Infernals and the Mercurians can always enter the game (the Infernal Pact or, at 75, the counter,
@@ -1997,7 +2005,8 @@ Those the data does have no longer come up either ("No random events" above).
   bonuses on the map, Worldbreak at an Armageddon counter of 50. They are the old AI's timing for
   its once-a-game spell, not rules: the port drops them from the rules, and ffh-ai reads those that
   still have a spell as its default timing for starting the ritual
-  (`world_spells::ready_for_ritual`; a pending cast is made at once). Hyborem's Whisper had none.
+  (`world_spells::ready_for_ritual`; a pending cast is made at once). Hyborem's Whisper had none; its
+  ritual, like Rally's and For the Horde's, waits for what the spell requires (`world_rituals::civ_gate`).
 - **A spell's `bAllowAI` is the AIs' to apply** (user decision, 2026-10-27). C++ `CvUnit::canCast`
   refuses a spell without `bAllowAI` (57 of the 267) to every AI player. That is the old AI's
   policy -- spells it could not value -- not a rule, so `unit_can_cast` no longer checks it: the
@@ -2180,8 +2189,37 @@ that no player chooses):
   of Death, Wraiths, and Diseased Corpses are stronger for it.
 - **A Slave can be sold** (2026-12-23) for 10 gold under the Slave Trade resolution, as it promises:
   the cast check refused a spell whose only effect is its negative cost.
-- **Raise the Cairn needs a place for the Cairn** (2026-12-23): a hill with no improvement and no
-  city. Elsewhere it used up the golem and built nothing.
+- **Raise the Cairn needs a place for the Cairn** (2026-12-23): a hill with no improvement, no mana,
+  and no city. Elsewhere it used up the golem and built nothing.
+- **Corrections of the entity audit to units and battles** (2026-12-23):
+  - *A unit made again* (an upgrade, a gift, Domination: `unit_convert`) keeps no promotion an aura
+    gave it past the next turn; the unit it replaces is gone for good even when both its type and a
+    promotion make it immortal (it came back beside its replacement); and an AI's missionary that
+    becomes a priest, soldier or Mage is no missionary any more.
+  - *Any death meant as final* (a summon whose time is up, a destroyed civilization's units, the
+    Sacrifice of the Pyre) is so too, however many times the unit is immortal.
+  - *A mutated unit* that returns from death keeps its mutations and rolls no new ones.
+  - *An Enraged unit that cannot attack* stays its owner's to order. FFH2 took the control off a
+    count that the end of Enraged lowered again, so the unit went to the AI for good.
+  - *Prize Courts* take ships only (the unit combat Boarding names), not sea animals and beasts.
+  - *An Automaton without a Forge* is not healed by the Healing specialty, the Pillar of Dawn, or a
+    healer in a battle either; nor does the Halo raise it there.
+  - *Halo* is offered only to disciples that can heal in battle, since it acts on their heal.
+  - *A Homunculus's first pick* is its spell; Combat I was offered beside it.
+  - *Spellbreaker* takes from a Blessed or Flaming Arrows unit the 10 points the promotion gave, from
+    attack and defence; it took 100 from attack alone.
+  - *Witch Hunter and Pikeman* add to what their type attacks first (an Assassin's disciples)
+    instead of replacing it.
+  - *Sariel* has no magic of his own (45 before): he strikes with Cleave and casts one Fireball as the
+    battle opens. With it he cast in place of every strike, at half his attack.
+  - *A Deity AI's* extra free units make no second Lucian (a world unit).
+- **The Causeway's +50% defence counts in battles** (2026-12-23; `engagement_defense`), as its card
+  says: since formation battles it had counted against missiles alone.
+- **Adaptive does not offer a card's trait** (2026-12-23): a trait from Legacy of Kings is the leader's
+  for good, so choosing it gained nothing; it is refused as his permanent trait is.
+- **Capria's and Thessa's favourite wonders** (2026-12-23) name building classes (Aquae Sucellus; the
+  Catacomb Libralus and the Great Library). FFH2 named buildings there, whose indices were read as
+  other classes. The data check now warns about it.
 - **A councilor hero's vote is in its own council** (2026-12-23): Chalid and Teutorix add their vote
   in the Overcouncil, as their help says; FFH2 counted it in the Undercouncil too.
 - **The Celestial Compass speeds rituals** (2026-12-23): its +50% ritual production in all cities
@@ -2199,7 +2237,52 @@ that no player chooses):
   came from other cities, and the count could go below zero.
 - **A Snake Pillar turning back into a farm** (2026-12-23) no longer puts its roll in place of the
   Armageddon Counter for the rest of that turn's hell spread.
+- **Fair Winds has no chance to wear off** (2026-12-23): it is an aura, given or taken back at each
+  of the owner's turns, so its 5% roll changed nothing.
+- **Corrections of the entity audit to cities and players** (2026-12-23):
+  - *A city that passes to another civilization* loses its Dwarven Vault and Demonic Citizens in peace
+    too: given or sold, it kept them, and their happiness, for good.
+  - *The Temple of the Hand's snow is for good*, also on a tile under a temporary terrain (Thaw, The
+    Deepening, Snowfall), which came back when its timer ended.
+  - *The Gambling Ring* takes 75% off the Gambling House's cost, as it says; FFH2 took 50%.
+  - *A council member with exactly the 25 gold* a Nightwatch or a Great Sage costs gets it; FFH2 wanted 26.
+  - *The golems lose Barnaxus's Empower* when he dies or is lost. They kept it for good.
+  - *A Spirit Guide* that dies unwounded (Bane Divine, a sunk ship) never passes its experience to itself.
+  - *A nation born of a City Split* is at war with the barbarians on both sides; they left it alone.
+  - *Insane* keeps the civilization's own trait, as Adaptive does. It matters only to an AI Perpentach at
+    the head of another civilization (Unrestricted Leaders).
+  - *Vassals of the Infernals and the Mercurians* formed of their own cities get one of their ten minor
+    leaders, as everyone's do.
+  - *The Shrine of the Champion* knows the heroes of the ten card civilizations that have one.
+  - *The Free City and the Dawn Knights' fortress* have Walls. Their Wall of Stone had no caster to keep
+    it and was gone at their first turn.
 - **We Love the King Day** (2026-12-23) is announced when it starts, not when it ends too.
+- **A unit an event arms has one kind of weapons** (2026-12-23): a Champion or an Axeman hired by
+  Magnadine kept its city's weapons beside the event's (Bronze and Iron, +30 for +20); the best stays.
+- **The Elegy of the Sheaim and the Hallowing of the Elohim need a counter that can move**
+  (2026-12-23): neither can be made once Armageddon has begun or without the Armageddon counter (game
+  option). Each cost 600 hammers for nothing. One in progress then leaves the queue.
+- **Corrections of the entity audit to spells** (2026-12-23):
+  - *Peace* (Corlindale's and the Seven Pines') needs a war it can end: not one with a crusade's Host
+    alone, nor any under Permanent War or Peace, which stops Judgment of Junil's truce of a war too.
+    It halves the Armageddon counter itself; FFH2 took half of its percentage off the raw points.
+  - *A Goblin that beats a wolf* becomes one Wolf Rider after its battle, in its group and with its
+    attack spent. Two wolves made two, each free to attack again.
+  - *Taunt* draws every unit of a stack; FFH2 skipped the one after each that died.
+  - *Unyielding Order* ends the city's hurry anger; FFH2 took 9 turns off it, below 0 where there was
+    less.
+  - *A building its caster keeps* (Wall of Stone, Hope, Inspiration, Unyielding Order) stays while a
+    unit that knows the spell is in the city, also one that cannot act this turn.
+  - *Roar* needs a unit beside the dragon that can flee: not city guards alone.
+  - *False Colours* needs a land unit to take them: not a ship alone.
+  - *Impersonate Leader* is not cast in a barbarian city, where the Gibbon died for nothing.
+  - *Steal* leaves a living Barnaxus his Pieces, as taking equipment does: they built a second one.
+  - *A loaded ship keeps its Skeleton Crew* until it has room without that crew's cargo space.
+  - *Pillar of Fire* may set its target's forest or jungle on fire; the Python tested the corner of its
+    range.
+  - *Wonder* can draw Dance of Blades (67 draws), which only Wonder casts.
+  - *Crown of Brilliance*, cast only in battles, gives no promotion on the map;
+    `PROMOTION_CROWN_OF_BRILLANCE` stays as an empty slot for saved games.
 
 **Human play (ffh-play; docs/PLAY_DESIGN.md §10)**
 

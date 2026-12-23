@@ -915,7 +915,8 @@ fn req_roar(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
         for iy in y - 1..y + 2 {
             let Some(plot) = g.map.plot_xy(ix, iy) else { continue };
             for &u in &g.map.plots[plot].units {
-                if !g.unit_is_immune_to_fear(u) {
+                // City guards and other units that never move cannot flee.
+                if !g.unit_is_immune_to_fear(u) && g.unit_get_domain_type(u) != DomainType::DOMAIN_IMMOBILE {
                     let team2 = g.players[g.units[u].owner].team;
                     if g.teams[team].at_war[team2] {
                         return None;
@@ -1002,9 +1003,7 @@ fn spell_sacrifice_pyre(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let d = g.d;
     let p = g.units[caster].owner;
     g.unit_cast(caster, d.t::<SpellType>("SPELL_RING_OF_FLAMES"));
-    if g.unit_is_immortal(caster) {
-        g.unit_change_immortal(caster, -1);
-    }
+    g.units[caster].immortal = 0;
     let mut count = 1;
     if is_world_unit_class(d, g.unit_get_unit_class_type(caster)) {
         count = 7;
@@ -1415,6 +1414,13 @@ fn req_sprint(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     None
 }
 
+/// Is `p` a unit's own and never taken from it: Barnaxus's Pieces, which would rebuild him while
+/// he lives?
+fn unit_keeps(g: &Game, u: UnitId, p: PromotionType) -> bool {
+    let d = g.d;
+    g.units[u].unit_type == d.t::<UnitType>("UNIT_BARNAXUS") && p == d.t::<PromotionType>("PROMOTION_PIECES_OF_BARNAXUS")
+}
+
 /// `reqSteal(caster)`.
 fn req_steal(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     let d = g.d;
@@ -1423,7 +1429,7 @@ fn req_steal(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     for &u in &g.map.plots[plot].units {
         if g.unit_get_team(u) != team {
             for promotion in d.promotions.keys() {
-                if g.units[u].has_promotion[promotion] && d.promotions[promotion].equipment {
+                if g.units[u].has_promotion[promotion] && d.promotions[promotion].equipment && !unit_keeps(g, u, promotion) {
                     return None;
                 }
             }
@@ -1460,7 +1466,7 @@ fn spell_steal(g: &mut Game, caster: UnitId, _call: &PyCall) {
                 if !g.units.contains(u) || !g.units.contains(caster) {
                     break;
                 }
-                if g.units[u].has_promotion[promotion] && d.promotions[promotion].equipment {
+                if g.units[u].has_promotion[promotion] && d.promotions[promotion].equipment && !unit_keeps(g, u, promotion) {
                     if g.soren_rand_num(100, "Steal") <= 20 {
                         let (p, p2) = (g.units[caster].owner, g.units[u].owner);
                         g.cf_start_war(p, p2, WarPlanType::WARPLAN_TOTAL);
@@ -1572,10 +1578,8 @@ fn req_take_equipment_promotion(g: &Game, caster: UnitId, call: &PyCall) -> Opti
     if g.units[holder].has_casted {
         return Some(SpellUnmet::HolderHasCast);
     }
-    let barnaxus = d.t::<UnitType>("UNIT_BARNAXUS");
-    let pieces = d.t::<PromotionType>("PROMOTION_PIECES_OF_BARNAXUS");
-    if g.units[holder].unit_type == barnaxus && promotion == Some(pieces) {
-        return Some(SpellUnmet::UnitKeeps(barnaxus, pieces));
+    if let Some(own) = promotion.filter(|&pr| unit_keeps(g, holder, pr)) {
+        return Some(SpellUnmet::UnitKeeps(g.units[holder].unit_type, own));
     }
     if !g.players[p].human {
         // FfH: strength more than 2 above the holder's; rating more than 20 (docs/PORTING.md).
@@ -1674,9 +1678,12 @@ fn spell_taunt(g: &mut Game, caster: UnitId, _call: &PyCall) {
     for ix in x - 1..x + 2 {
         for iy in y - 1..y + 2 {
             let Some(loop_plot) = g.map.plot_xy(ix, iy) else { continue };
-            let n = g.map.plots[loop_plot].units.len();
-            for i in 0..n {
-                let Some(u) = plot_unit_at(g, loop_plot, i) else { continue };
+            // Deviation: the units as they stood before the first attack (Python read the live
+            // list, and skipped the unit after each one that died or advanced).
+            for u in g.map.plots[loop_plot].units.clone() {
+                if !g.units.contains(u) || g.units[u].death_delay || g.unit_plot_opt(u) != Some(loop_plot) {
+                    continue;
+                }
                 if g.teams[team].at_war[g.unit_get_team(u)] && g.unit_is_alive(u) && g.unit_can_attack(u) {
                     // Deviation: once an attack has killed the caster the C++ would read
                     // the deleted unit; the spell ends instead.
@@ -1861,10 +1868,12 @@ fn spell_tsunami(g: &mut Game, caster: UnitId, _call: &PyCall) {
 /// `spellUnyieldingOrder(caster)`.
 fn spell_unyielding_order(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let plot = g.unit_plot(caster);
-    // bInCityOnly: there is a city (a NULL CyCity would ignore both calls).
+    // bInCityOnly: there is a city (a NULL CyCity would ignore both calls). FFH2 took 9 turns off
+    // the hurry anger, below 0 where there was less.
     if let Some(city) = g.map.plots[plot].plot_city {
         g.city_set_occupation_timer(city, 0);
-        g.city_change_hurry_anger_timer(city, -9);
+        let timer = g.cities[city].hurry_anger_timer;
+        g.city_change_hurry_anger_timer(city, -timer);
     }
 }
 
@@ -2008,7 +2017,7 @@ fn spell_wonder(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let (px, py) = g.map.xy(plot);
     let cast = |g: &mut Game, name: &str| g.unit_cast(caster, d.t::<SpellType>(name));
     for _ in 0..count {
-        let rnd = g.soren_rand_num(66, "Wonder");
+        let rnd = g.soren_rand_num(67, "Wonder");
         let mut unit: Option<UnitType> = None;
         match rnd {
             0 => cast(g, "SPELL_BLAZE"),
@@ -2130,6 +2139,8 @@ fn spell_wonder(g: &mut Game, caster: UnitId, _call: &PyCall) {
             63 => cast(g, "SPELL_SLOW"),
             64 => cast(g, "SPELL_SUMMON_ICE_ELEMENTAL"),
             65 => cast(g, "SPELL_SNOWFALL"),
+            // Not in FFH2's: a buff only Wonder casts here (`wonder_only`).
+            66 => cast(g, "SPELL_DANCE_OF_BLADES"),
             _ => {}
         }
         if let Some(unit) = unit {
@@ -2455,6 +2466,104 @@ mod tests {
         g.setup.players[0].human = false;
         g.player_update_human(p);
         assert!(g.unit_can_cast(caster, take, false));
+    }
+
+    /// A started duel-size game at peace (players 0 and 1) and two empty land plots side by side,
+    /// with no unit next to the first.
+    fn staged() -> (Game, PlotIdx, PlotIdx) {
+        let d = ffh_data::global();
+        let mut g = Game::new(d, crate::setup::GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 5));
+        g.game_init();
+        let land = |p: PlotIdx| !g.plot_is_water(p) && !g.plot_is_peak(p) && g.map.plots[p].owner.is_none();
+        let (a, b) = g
+            .map
+            .plot_ids()
+            .find_map(|a| {
+                let (x, y) = g.map.xy(a);
+                let alone = (x - 1..x + 2).all(|ix| (y - 1..y + 2).all(|iy| g.map.plot_xy(ix, iy).is_none_or(|q| g.map.plots[q].units.is_empty())));
+                let b = g.map.plot_xy(x + 1, y)?;
+                (alone && land(a) && land(b)).then_some((a, b))
+            })
+            .expect("two land plots");
+        (g, a, b)
+    }
+
+    fn unit_on(g: &mut Game, p: PlayerId, name: &str, at: PlotIdx) -> UnitId {
+        let (x, y) = g.map.xy(at);
+        let ty = g.d.t::<UnitType>(name);
+        g.player_init_unit(p, ty, x, y, None, SOUTH)
+    }
+
+    /// The callback `name(pCaster)`.
+    fn call(name: &str) -> PyCall {
+        PyCall::parse(&format!("{name}(pCaster)")).expect("a call")
+    }
+
+    /// A city's guards never flee: Roar needs a unit beside the dragon that can.
+    #[test]
+    fn roar_is_not_wasted_on_city_guards() {
+        let (mut g, a, b) = staged();
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let (ours, theirs) = (g.players[us].team, g.players[them].team);
+        g.team_declare_war(ours, theirs, false, None);
+        let (x, y) = g.map.xy(b);
+        let city = g.player_init_city(them, x, y, true, true);
+        assert!(!g.city_guard_units(city).is_empty());
+        let dragon = unit_on(&mut g, us, "UNIT_WARRIOR", a);
+        assert_eq!(req_roar(&g, dragon, &call("reqRoar")), Some(SpellUnmet::Missing(Sought::FearableEnemy(1))));
+        unit_on(&mut g, them, "UNIT_WARRIOR", b);
+        assert_eq!(req_roar(&g, dragon, &call("reqRoar")), None);
+    }
+
+    /// The Pieces of Barnaxus are not stolen while he lives (they would build a second one); from
+    /// another unit they are.
+    #[test]
+    fn a_living_barnaxus_keeps_his_pieces() {
+        let (mut g, a, _) = staged();
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let pieces = g.d.t::<PromotionType>("PROMOTION_PIECES_OF_BARNAXUS");
+        let barnaxus = unit_on(&mut g, them, "UNIT_BARNAXUS", a);
+        let thief = unit_on(&mut g, us, "UNIT_SCOUT", a);
+        assert!(g.units[barnaxus].has_promotion[pieces]);
+        assert_eq!(req_steal(&g, thief, &call("reqSteal")), Some(SpellUnmet::Missing(Sought::Equipment)));
+        for _ in 0..10 {
+            spell_steal(&mut g, thief, &call("spellSteal"));
+        }
+        assert!(g.units[barnaxus].has_promotion[pieces] && !g.units[thief].has_promotion[pieces]);
+        let carrier = unit_on(&mut g, them, "UNIT_WARRIOR", a);
+        g.unit_set_has_promotion(carrier, pieces, true);
+        assert_eq!(req_steal(&g, thief, &call("reqSteal")), None);
+    }
+
+    /// Unyielding Order ends the city's hurry anger, however long, and leaves no credit.
+    #[test]
+    fn unyielding_order_ends_the_hurry_anger() {
+        let (mut g, a, _) = staged();
+        let us = PlayerId(0);
+        let (x, y) = g.map.xy(a);
+        let city = g.player_init_city(us, x, y, true, true);
+        let priest = unit_on(&mut g, us, "UNIT_WARRIOR", a);
+        for before in [20, 5, 0, -9] {
+            g.cities[city].hurry_anger_timer = before;
+            spell_unyielding_order(&mut g, priest, &call("spellUnyieldingOrder"));
+            assert_eq!(g.cities[city].hurry_anger_timer, 0, "from {before}");
+        }
+    }
+
+    /// Dance of Blades, which no unit casts, is among Wonder's draws, as its page says.
+    #[test]
+    fn wonder_casts_dance_of_blades() {
+        let (mut g, a, _) = staged();
+        let mage = unit_on(&mut g, PlayerId(0), "UNIT_ARCHMAGE", a);
+        let dance = g.d.t::<PromotionType>("PROMOTION_DANCE_OF_BLADES");
+        // (Each cast on a copy: Wonder can kill or move its caster. A cast draws 3 to 5 of 67.)
+        let danced = (0..600).any(|seed| {
+            let mut f = g.scratch_copy();
+            f.soren_rand = crate::rng::Rng::new(1 + seed * 7919);
+            spell_wonder(&mut f, mage, &call("spellWonder"));
+            f.units.contains(mage) && f.units[mage].has_promotion[dance]
+        });
+        assert!(danced, "600 Wonders never drew it");
     }
 
     #[test]

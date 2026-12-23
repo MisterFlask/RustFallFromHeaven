@@ -230,6 +230,8 @@ impl Game {
 
         // 3. Per kill, in kill order.
         let mut convert_ok = vec![false; n];
+        // Goblins that beat a wolf: the Wolf Rider takes the Goblin's place, its attack's cost with it.
+        let mut rides = vec![false; n];
         let mut last_kill = vec![usize::MAX; n];
         for (ki, k) in r.kills.iter().enumerate() {
             last_kill[k.killer] = ki;
@@ -266,6 +268,7 @@ impl Game {
                         None => KillCreate::Failed,
                     }
                 };
+                rides[kf] |= crate::ffh::spells_a::wolf_rider_due(self, ku, vu);
                 let ok = self.unit_combat_won_as(ku, vu, WonMode::Kill { roll_convert, create }, sink.is_some().then_some(&mut effects));
                 convert_ok[kf] |= ok;
                 if let Some(s) = sink.as_mut() {
@@ -290,8 +293,9 @@ impl Game {
             } else if self.units.contains(ku) && self.units.contains(vu) {
                 self.py_post_combat_lost(vu, ku);
             }
-            if last_kill[kf] == ki && convert_ok[kf] && self.units.contains(ku) {
-                if let Some(nu) = self.unit_convert_from_combat(ku) {
+            if last_kill[kf] == ki && (rides[kf] || convert_ok[kf]) && self.units.contains(ku) {
+                let converted = if rides[kf] { Some(crate::ffh::spells_a::make_wolf_rider(self, ku)) } else { self.unit_convert_from_combat(ku) };
+                if let Some(nu) = converted {
                     if let Some(s) = sink.as_mut() {
                         s.event(LogEvent::KillEffect { killer: kf as FighterIdx, victim: vi as FighterIdx, kind: KillKind::Convert(self.units[nu].unit_type) });
                     }

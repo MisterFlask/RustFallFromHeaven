@@ -24,7 +24,7 @@ those texts still speak of the great-person deck ("Drawn by evil civilizations o
 | Card | Tier | File | Notes / Future Home |
 |---|---|---|---|
 | Wake the Hill Clans | I | `engineer_wake_the_hill_clans.jsonc` | One-shot giant vassal on unowned hills; candidate for mountain lair / ritual |
-| Free City Charter | II | `engineer_free_city_charter.jsonc` | One of your cities becomes a friendly one-city civilization with a Wall of Stone; candidate for civic / diplomatic action |
+| Free City Charter | II | `engineer_free_city_charter.jsonc` | One of your cities becomes a friendly one-city civilization with Walls; candidate for civic / diplomatic action |
 | Call the Aifon | II | `merchant_call_the_aifon.jsonc` | One-shot sea-people vassal on an unowned coast; candidate for coastal relic / ritual |
 | The Condottieri Free State | III | `merchant_condottieri.jsonc` | One-shot mercenary vassal spawn; candidate for high-gold ritual |
 | Founding of the Dawn Knights | III | `prophet_dawn_knights.jsonc` | One-shot vassal knightly order of the Order; candidate for Order/Empyrean ritual |
@@ -36,7 +36,7 @@ those texts still speak of the great-person deck ("Drawn by evil civilizations o
 
 | Card | Tier | File | Notes / Future Home |
 |---|---|---|---|
-| Anointed Champion | II | `bard_anointed_champion.jsonc` | Grants Hero and the experience for two promotions once; candidate for epic lair reward |
+| Anointed Champion | II | `bard_anointed_champion.jsonc` | Grants Hero and the experience for two levels once; candidate for epic lair reward |
 | Cultural Annexation | II | `bard_cultural_annexation.jsonc` | Flips a city near your borders where you have 30% of the culture, without war; candidate for Great Bard ability |
 | Legacy of Kings | II | `bard_legacy_of_kings.jsonc` | Grants permanent leader trait once; candidate for palace/dynasty quest |
 | Masque of the Red Death | III | `bard_masque_of_the_red_death.jsonc` | Halves the population of one visible city of a civilization you are at war with; candidate for Armageddon / Undercouncil |
@@ -56,7 +56,7 @@ those texts still speak of the great-person deck ("Drawn by evil civilizations o
 | Astral Leap | III | `sage_astral_leap.jsonc` | Moves your units on one of your cities' plots to a land plot you see; candidate for Arcane Lore ritual / Tower perk |
 | Mirror Colony | III | `sage_mirror_colony.jsonc` | Founds two of your cities on the largest unowned region, with a Mirror Gate to your capital; candidate for arcane ritual |
 | The Plagiarist's Lens | III | `sage_plagiarists_lens.jsonc` | Learned a card another civilization knew; obsolete without great-person cards |
-| Seal of Binding | III | `sage_seal_of_binding.jsonc` | Holds a world unit/hero for 20 turns once; candidate for Arcane ritual |
+| Seal of Binding | III | `sage_seal_of_binding.jsonc` | Holds a world unit/hero on its next 19 turns once; candidate for Arcane ritual |
 | Starmetal Meteor | II | `sage_starmetal_meteor.jsonc` | Puts Mithril on an empty plot near your borders; candidate for Astronomy ritual / event |
 
 ## Trimmed Tier C persistent cards (20)

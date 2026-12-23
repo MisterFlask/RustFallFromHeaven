@@ -254,6 +254,7 @@ reader | food | workers.rs | food_weight | handled | - | 0 under ignore_food
 reader | food | workers.rs | new with improvement_value old_yields road_plan | handled | - | PlotYields drops food for ignore_food (`fallow`); the others pass its yields on
 reader | food | production.rs | generic_building_value economy_value | safe | - | food through valuation.rs food_points and food_kept_points (their rows), the food modifier on the city's food, 0 under ignore_food
 reader | food | production.rs | financial_trouble decide | safe | - | the field (after `financial_trouble`); a surplus of 1 or less only lets a city of one citizen train its first worker
+reader | food | production.rs | harm_turns | safe | - | what a Beast of Agares costs the city that trains it; an Infernal city loses nothing, and without food the citizens come back slower, not sooner
 reader | food | prices.rs | city_parts per_turn note | safe | - | a surplus below 0 counts 0
 reader | food | cards_world_spells_2.rs | tidecall_plots | safe | - | plot_calculate_yield applies ignore_food
 reader | food | probes.rs | military_effect | safe | - | it reads the hammers only
@@ -324,7 +325,7 @@ reader | core_value | expansion.rs | settler | handled | - | player_ai_found_val
 reader | core_value | cards_map_rules.rs | site_value | handled | - | a site's worth by player_ai_found_value (the row above)
 reader | core_value | trade.rs | bonus_trade_val | handled | - | player_ai_base_bonus_val counts no health under ignore_food, and happiness by the share of cities that know unhappiness
 reader | core_value | workers.rs | improvement_value | handled | - | player_ai_bonus_val (the row above), and no flat worth for a resource that is player_bonus_is_useless
-reader | core_value | research.rs | builds_value | handled | - | player_ai_bonus_val (the row above), and no flat worth for a resource that is player_bonus_is_useless
+reader | core_value | research.rs | resource_worth | handled | - | player_ai_bonus_val (the row above), and no flat worth for a resource that is player_bonus_is_useless
 reader | core_value | events.rs | value | handled | - | a resource gained or lost by player_ai_bonus_val (the row above)
 reader | core_value | cards_economy.rs | post_site_value trading_posts | handled | - | player_ai_bonus_val (the row above), and no flat worth for a resource that is player_bonus_is_useless
 reader | core_value | cards_world_spells.rs | transmutation_charter | handled | - | the resource to turn another into by player_ai_bonus_val (the row above)
@@ -358,12 +359,13 @@ hard | ffh/events.rs | ev_city_built ev_city_acquired | handled | Infernal citie
 hard | ffh/events.rs | ev_city_do_turn | safe | Infernal, Mercurian and Scorched Host cities lose or gain religions each turn; the AI reads the religions a city has
 hard | ffh/events.rs | ev_city_razed ev_unit_killed | handled | the dead rise as Manes and Angels: civs/infernal.rs and civs/mercurians.rs use the units
 hard | ffh/events.rs | ev_begin_player_turn | handled | the vaults and golems of the Khazad and the Luchuirp (civs/khazad.rs, civs/luchuirp.rs), the crusade (crusade.rs), trait events; war of the barbarians on their ally is for a human only
-hard | ffh/events.rs | ev_unit_built | safe | what a building does to the unit just built; the Beast of Agares costs an Infernal city no citizens
-hard | ffh/events.rs | ev_tech_acquired ev_religion_spread ev_purge_the_unfaithful | safe | what a religion's founder is given, once, by the rules
+hard | ffh/events.rs | ev_unit_built | safe | what a building does to the unit just built; the Beast of Agares costs an Infernal city no citizens (production.rs harms_its_city)
+hard | ffh/events.rs | religion_tech_gift ev_religion_spread ev_purge_the_unfaithful | safe | what a religion's founder is given, once, by the rules
 hard | ffh/events.rs | adept_mana_promotions ev_tech_conquest_mode | plain | tables: a civilization's palace mana, a hero's name for the log
 hard | ffh/events.rs | ev_game_start infernals_new_player ev_mercurian_gate | safe | the start of a civilization, given by the rules
 hard | ffh/game_utils.rs | py_construct_refusal py_cannot_research py_train_refusal py_create_refusal | safe | the refusals under Crusade, for agnostics, for Seafaring and for the rituals: applied by city_can_construct, player_can_research, city_can_train and city_can_create, which every choice asks
 hard | ffh/custom.rs | cf_do_hell_terrain | safe | hell terrain spreads first on Infernal land and the Veil's; the AI reads the terrain it finds
+hard | ffh/custom.rs | cf_barnaxus_lost | safe | the Luchuirp's golems lose the Empower a dead Barnaxus gave them; the AI reads the promotions a golem has
 hard | ffh/custom.rs | cf_get_ashen_veil_city cf_get_hero cf_marnok_name_generator | plain | a city to found in, a hero to name, a name to make
 hard | ffh/spells_a.rs | post_combat_hyborem | safe | the player that loses Hyborem loses its traits, but not Fallow; the AI reads the traits the player has
 hard | ffh/spells_a.rs | req_hellfire req_hyborems_whisper spell_inquisition | safe | who may cast it: asked of unit_can_cast

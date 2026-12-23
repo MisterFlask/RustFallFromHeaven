@@ -657,8 +657,44 @@ const LAND_PLOTS: usize = 6;
 /// workers waited (docs/AI.md, "Research"; measured 2026-12-05 at 36 against 3).
 const LAND_WEIGHT: i32 = 36;
 
-/// Improvements unlocked by `t`: value of building them on our land. The mana deposits `t` makes
-/// count are valued apart (`mana::tech_value`; no improvement can stand on them).
+/// What connecting `bonus` is worth to `p`, on the yields' scale of [`builds_value`].
+fn resource_worth(g: &Game, p: PlayerId, bonus: BonusType) -> i32 {
+    let any = if g.player_bonus_is_useless(p, bonus) { 0 } else { 60 };
+    any + g.player_ai_bonus_val(p, bonus, 1).min(400) / 2
+}
+
+/// The worth of the resources of ours that `t` makes count (a resource reaches the cities only
+/// with its `tech_city_trade`: Philosophy for Incense), one entry a plot: those an improvement or
+/// a city connects already, or that a build we know connects. The weapon metals are left to
+/// [`unlocks::weapons`], the mana deposits to `mana::tech_value`.
+fn traded_resources(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> Vec<i32> {
+    let d = g.d;
+    let known = |x: Option<TechType>| x.map_or(true, |x| g.team_is_has_tech(ctx.team, Some(x)));
+    let rules = &d.defines;
+    let metals = [rules.weapon_req_bonus_tier1, rules.weapon_req_bonus_tier2, rules.weapon_req_bonus_tier3];
+    let mut out = Vec::new();
+    for &q in &ctx.plots {
+        let plot = &g.map.plots[q];
+        let Some(bonus) = plot.bonus_type else { continue };
+        let info = &d.bonuses[bonus];
+        if plot.owner != Some(p) || info.tech_city_trade != Some(t) || info.tech_free.is_some() || !known(info.tech_reveal) || metals.iter().any(|&m| opt_from_i32::<BonusType>(m) == Some(bonus)) {
+            continue;
+        }
+        let connects = |imp: ImprovementType| d.improvements[imp].improvement_bonus[bonus].bonus_trade;
+        let connected = plot.plot_city.is_some()
+            || plot.improvement_type.is_some_and(connects)
+            || d.builds.iter().any(|b| b.improvement.is_some_and(|imp| connects(imp) && known(b.tech_prereq) && g.plot_can_have_improvement(q, imp, Some(ctx.team), false)));
+        if connected {
+            out.push(resource_worth(g, p, bonus));
+        }
+    }
+    out
+}
+
+/// Improvements unlocked by `t`: value of building them on our land, a resource's worth included
+/// where `t` is not too early for it (its `tech_city_trade`; the tech that comes last has it,
+/// [`traded_resources`]). The mana deposits `t` makes count are valued apart (`mana::tech_value`;
+/// no improvement can stand on them).
 fn builds_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
     let d = g.d;
     let mut total = crate::mana::tech_value(g, p, t);
@@ -725,9 +761,9 @@ fn builds_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
             if let Some(bonus) = plot.bonus_type {
                 let revealed = d.bonuses[bonus].tech_reveal.map_or(true, |rt| g.team_is_has_tech(ctx.team, Some(rt)));
                 let traded_now = plot.improvement_type.is_some_and(|o| d.improvements[o].improvement_bonus[bonus].bonus_trade);
-                if revealed && !traded_now && d.improvements[imp].improvement_bonus[bonus].bonus_trade {
-                    let any = if g.player_bonus_is_useless(p, bonus) { 0 } else { 60 };
-                    v += any + g.player_ai_bonus_val(p, bonus, 1).min(400) / 2;
+                let counts = d.bonuses[bonus].tech_city_trade.map_or(true, |ct| ct == t || g.team_is_has_tech(ctx.team, Some(ct)));
+                if revealed && counts && !traded_now && d.improvements[imp].improvement_bonus[bonus].bonus_trade {
+                    v += resource_worth(g, p, bonus);
                 }
             }
             if v > 0 {
@@ -739,6 +775,10 @@ fn builds_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
         total += gains.iter().take(LAND_PLOTS).sum::<i32>() * LAND_WEIGHT;
         log.at("improvements", total);
     }
+    let mut traded = traded_resources(g, p, t, ctx);
+    traded.sort_unstable_by(|a, b| b.cmp(a));
+    total += traded.iter().take(LAND_PLOTS).sum::<i32>() * LAND_WEIGHT;
+    log.at("traded_resources", total);
     total
 }
 
@@ -755,7 +795,7 @@ fn tech_value_static(g: &Game, p: PlayerId, t: TechType) -> i32 {
     let mut log = dlog::Steps::new("tech", 0);
     log.at("base_and_ai_weight", value);
     if let Some(r) = unlocks.religion {
-        if g.religion_can_be_founded(r) && !pl.agnostic {
+        if g.religion_can_be_founded(r) && !pl.agnostic && !crate::empire::refuses_religion(g, p, r) {
             // Founding it: the holy city, a free disciple, temples and the religion's civics.
             value += 1500;
             // The leader's favourite 1200 more, another by the leader's liking for it.
@@ -970,12 +1010,60 @@ pub(crate) mod tests {
         let mut g = two_cities();
         let p = PlayerId(0);
         g.players[p].agnostic = false;
+        g.players[p].personality_type = None; // (No leader's taste: Sabathiel refuses the Council of Esus.)
         for (tech, option) in [("TECH_HONOR", GameOptionType::GAMEOPTION_NO_RELIGION_5), ("TECH_DECEPTION", GameOptionType::GAMEOPTION_NO_RELIGION_6)] {
             let t = g.d.t::<TechType>(tech);
             let with = tech_value_static(&g, p, t);
             g.setup.options[option] = true;
             assert!(tech_value_static(&g, p, t) <= with - 1500, "{tech}");
         }
+    }
+
+    /// A religion the leader refuses is worth nothing to its tech: the tech is worth the same
+    /// whether the religion is still to be founded or not.
+    #[test]
+    fn a_refused_religion_is_no_reason_for_its_tech() {
+        let mut g = two_cities();
+        let (p, d) = (PlayerId(0), g.d);
+        g.players[p].human = false;
+        g.players[p].agnostic = false;
+        for (religion, tech, refused) in [("RELIGION_COUNCIL_OF_ESUS", "TECH_DECEPTION", true), ("RELIGION_THE_ORDER", "TECH_ORDERS_FROM_HEAVEN", false)] {
+            let (r, t) = (d.t::<ReligionType>(religion), d.t::<TechType>(tech));
+            assert_eq!(crate::empire::refuses_religion(&g, p, r), refused, "{religion}");
+            let open = tech_value_static(&g, p, t);
+            g.religion_game_turn_founded[r] = 1;
+            assert_eq!(open > tech_value_static(&g, p, t), !refused, "{religion}");
+        }
+    }
+
+    /// A resource counts only with its trade technology (Incense: Philosophy), so its worth goes
+    /// to whichever of Calendar (the Plantation) and Philosophy comes last.
+    #[test]
+    fn a_resource_is_credited_to_the_tech_that_makes_it_count() {
+        let p = PlayerId(0);
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        let d = g.d;
+        g.player_init_city(p, 6, 5, true, true);
+        let q = g.map.plot_xy(7, 5).unwrap();
+        let (calendar, philosophy) = (d.t::<TechType>("TECH_CALENDAR"), d.t::<TechType>("TECH_PHILOSOPHY"));
+        let incense = d.t::<BonusType>("BONUS_INCENSE");
+        assert_eq!(d.bonuses[incense].tech_city_trade, Some(philosophy));
+        let team = g.players[p].team;
+        for t in [calendar, philosophy] {
+            g.team_set_has_tech(team, t, false, Some(p), false, false);
+        }
+        let land = |g: &Game, t: TechType| builds_value(g, p, t, &make_ctx(g, p));
+        let bare = land(&g, philosophy);
+        g.plot_set_bonus_type(q, Some(incense));
+        assert_eq!(land(&g, philosophy), bare, "no Plantation yet: nothing to trade");
+        let early = land(&g, calendar);
+        g.team_set_has_tech(team, philosophy, true, Some(p), false, false);
+        assert!(land(&g, calendar) >= early + 60 * LAND_WEIGHT, "with Philosophy the Plantation brings the resource");
+        g.team_set_has_tech(team, philosophy, false, Some(p), false, false);
+        g.team_set_has_tech(team, calendar, true, Some(p), false, false);
+        assert!(land(&g, philosophy) >= bare + 60 * LAND_WEIGHT, "a Plantation can be built: Philosophy brings the resource");
+        g.map.plots[q].improvement_type = Some(d.t::<ImprovementType>("IMPROVEMENT_PLANTATION"));
+        assert!(land(&g, philosophy) >= bare + 60 * LAND_WEIGHT, "and so with the Plantation standing");
     }
 
     #[test]

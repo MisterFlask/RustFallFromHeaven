@@ -90,6 +90,11 @@ impl Game {
         if d.promotions[promotion].training.is_some() {
             return Some(PromoteRefusal::Acquire(promotion, AcquireRefusal::NotPickable));
         }
+        // Card: Homunculus Vats (docs/PROMOTIONS.md): a Homunculus's first choice is its spell.
+        // Holding one, it picks as the other units of the old menu do.
+        if leader_unit.is_none() && d.promotions[promotion].magic.spell.is_none() && self.unit_awaits_homunculus_spell(u) {
+            return Some(PromoteRefusal::Acquire(promotion, AcquireRefusal::NotPickable));
+        }
 
         if let Some(r) = self.unit_acquire_promotion_refusal(u, promotion) {
             return Some(PromoteRefusal::Acquire(promotion, r));
@@ -113,6 +118,13 @@ impl Game {
         }
 
         None
+    }
+
+    /// Whether `u` is a Homunculus that has not chosen its battle spell yet.
+    fn unit_awaits_homunculus_spell(&self, u: UnitId) -> bool {
+        let d = self.d;
+        let held = &self.units[u].has_promotion;
+        held[d.t::<PromotionType>("PROMOTION_HOMUNCULUS")] && !d.magic_promotions.iter().any(|&p| held[p] && d.promotions[p].magic.spell.is_some())
     }
 
     /// C++ `CvUnit::promote` (CvUnit.cpp:7778-7835).
@@ -751,13 +763,7 @@ impl Game {
 
         // FfH: Modified by Kael 04/18/2009 (missionaries that could not spread the state religion
         // any more become reserve units)
-        let mut unit_ai = self.units[u].ai_type;
-        if unit_ai == Some(UnitAIType::UNITAI_MISSIONARY) {
-            let religion = self.player_get_state_religion(owner);
-            if religion.map_or(true, |r| self.d.units[unit_type].religion_spreads[r] == 0) {
-                unit_ai = Some(UnitAIType::UNITAI_RESERVE);
-            }
-        }
+        let unit_ai = self.unit_upgraded_ai_type(u, unit_type);
         let (x, y) = (self.units[u].x, self.units[u].y);
         let upgrade_unit = self.player_init_unit(owner, unit_type, x, y, unit_ai, None);
         // FfH: End Modify
@@ -783,6 +789,23 @@ impl Game {
                 self.unit_set_experience(upgrade_unit, max_experience, -1);
             }
         }
+    }
+
+    /// The unit AI unit `u` has once upgraded to `unit_type`: its own; for a missionary that could
+    /// not spread the state religion any more the reserve's, or a caster's own (an Ashen Veil
+    /// Disciple become a Mage: this game's).
+    pub fn unit_upgraded_ai_type(&self, u: UnitId, unit_type: UnitType) -> Option<UnitAIType> {
+        let d = self.d;
+        let unit_ai = self.units[u].ai_type;
+        if unit_ai != Some(UnitAIType::UNITAI_MISSIONARY) {
+            return unit_ai;
+        }
+        let info = &d.units[unit_type];
+        if self.player_get_state_religion(self.units[u].owner).is_some_and(|r| info.religion_spreads[r] != 0) {
+            return unit_ai;
+        }
+        let caster = info.unit_combat_type.is_some_and(|c| d.unit_combats[c].base.type_ == "UNITCOMBAT_ADEPT");
+        info.default_unit_ai_type.filter(|_| caster).or(Some(UnitAIType::UNITAI_RESERVE))
     }
 
     /// C++ `CvUnit::getCivilizationType` (CvUnit.cpp:8479-8482).

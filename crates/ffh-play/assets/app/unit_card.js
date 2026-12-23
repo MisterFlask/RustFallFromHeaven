@@ -14,7 +14,7 @@
 // `rowPlan`, `battleHp`, `squadLine`, `keywordReminders`): the client does no rules arithmetic.
 
 import { h } from "./dom.js";
-import { S, info, dname, unitLabel, moves, me } from "./state.js";
+import { S, info, dname, unitLabel, moves, me, ownUpgrades } from "./state.js";
 import { render as markup } from "./markup.js";
 import { promotionIcon } from "./look.js";
 import { unitFigure } from "./isoui.js";
@@ -146,7 +146,7 @@ function attackTable(m) {
  *  against the reference defenses `refs`. Null without one. */
 function innateLine(x, refs) {
   if (!x) return null;
-  const parts = [h("span.kw", { "data-keyword": "KEYWORD_INNATE" }, "Innate"), `: ${x.spell}`];
+  const parts = [h("span.kw", { "data-keyword": "KEYWORD_INNATE" }, "Innate"), `${x.unbound ? " when not a bound summon" : ""}: ${x.spell}`];
   if (x.magic !== null) parts.push(" · ", withCalc(h("span.uc-innate-magic", `magic ${x.magic}`), x.calc));
   if (x.dmg) parts.push(` · ${x.dmg.join(" · ")}${refs.length ? ` vs MDEF ${refs.join(" · ")}` : ""}`);
   return h("div.uc-notes.uc-innate", parts);
@@ -242,21 +242,6 @@ export function unitCard(u, { chips = [], hint = null, figure = null, inDialog =
   ];
 }
 
-/** Upgrade targets `list` (each class's default unit) as the viewer's civilization's own units of
- *  those classes (the Khazad's Archer is the Dwarven Slinger), without the classes it has none of;
- *  as they are when the server sends no civilization units. */
-function ownUpgrades(list) {
-  const units = info("CivilizationType", me()?.civ)?.units;
-  if (!Array.isArray(units)) return list;
-  const own = new Map(units.map(([cls, u]) => [cls, u]));
-  return list
-    .map((u) => {
-      const cls = info("UnitType", u)?.class;
-      return own.has(cls) ? own.get(cls) : u;
-    })
-    .filter((u) => u != null && u >= 0);
-}
-
 /** The card of unit type `i` (every unit type's tooltip: infotips.js `infoTip`): `title` in place
  *  of its name, `extra` nodes after its chips (a city's numbers), `hint` what a click
  *  does, `effects` the markup shown when the data has no `sections` (an older server). Returns
@@ -268,7 +253,7 @@ export function unitTypeCard(i, { hint = null, extra = null, title = null, effec
   const name = title ?? dname("UnitType", i);
   const more = [
     namedChips("abilities", "Abilities", (t.abilities ?? []).map((s) => dname("SpellType", s))),
-    namedChips("upgrades_to", "Upgrades to", ownUpgrades(t.upgrades_to ?? []).map((u) => dname("UnitType", u))),
+    namedChips("upgrades_to", "Upgrades to", ownUpgrades(t).map((u) => dname("UnitType", u))),
     promotionBlock("starts_with", "Starts with", t.free_promotions),
   ];
   // An older server: its `effects` as one block.

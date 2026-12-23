@@ -302,7 +302,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
         prereq_bonuses: _,
         is_prereq_religion: _,
         mech_unit: _,
-        suicide: _,
+        suicide,
         line_of_sight: _,
         hidden_nationality,
         always_hostile,
@@ -379,8 +379,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
         withdrawal_probability,
         collateral_damage,
         collateral_damage_limit,
-        // Read by the rules only; C++'s help leaves it out.
-        collateral_damage_max_units: _,
+        collateral_damage_max_units,
         city_attack_modifier,
         city_defense_modifier,
         animal_combat_modifier,
@@ -456,11 +455,9 @@ fn build(d: &GameData, u: UnitType) -> Built {
         unit_convert_from_combat_chance,
         unit_create_from_combat,
         unit_create_from_combat_chance,
-        // Read by the rules only (which civilization's units may upgrade to it); FfH2's help leaves it out.
-        upgrade_civ: _,
+        upgrade_civ,
         weapon_tier,
-        // Read by the rules only; FfH2's help leaves it out.
-        withdrawl_prob_defensive: _,
+        withdrawl_prob_defensive,
         // Python callbacks: C++ shows only the XML help for them.
         py_post_combat_lost: _,
         py_post_combat_won: _,
@@ -645,11 +642,14 @@ fn build(d: &GameData, u: UnitType) -> Built {
     let random = opt_from_i32::<CivilizationType>(d.defines.random_civilization);
     let mut civs: Vec<CivilizationType> = Vec::new();
     if unique || default.is_some_and(|x| x != u) {
-        for c in d.civilizations.keys().filter(|&c| civ_unit(c) == Some(u) && Some(c) != random) {
+        // (Not those `PrereqCiv` keeps from training it: the Demagog's class is open to eleven others.)
+        let fields = |c: CivilizationType| civ_unit(c) == Some(u) && Some(c) != random && prereq_civ.is_none_or(|p| p == c);
+        for c in d.civilizations.keys().filter(|&c| fields(c)) {
             add(d, &mut b, "TXT_KEY_UNIQUE_UNIT", &[Arg::S(&display(d, c))]);
             civs.push(c);
         }
-        if let Some(x) = default.filter(|_| !unique) {
+        // (A unit no civilization fields, the Polar Bear, replaces nothing.)
+        if let Some(x) = default.filter(|_| !unique && !civs.is_empty()) {
             add(d, &mut b, "TXT_KEY_REPLACES_UNIT", &[Arg::S(&display(d, x))]);
         }
     }
@@ -668,7 +668,9 @@ fn build(d: &GameData, u: UnitType) -> Built {
         if ci.max_team_instances != -1 {
             add(d, &mut b, "TXT_KEY_UNIT_TEAM_UNIT_ALLOWED", &[Arg::N(ci.max_team_instances)]);
         }
-        if ffh_core::utils::is_soft_limited_unit_class(d, c) {
+        // (Of a class nobody trains or upgrades to, the Lich's, there is no price: its spell stops at the limit.)
+        let priced = || d.units.keys().any(|x| (d.units[x].unit_class_type == Some(c) && d.units[x].production_cost > 0) || d.units[x].upgrade_unit_class[c]);
+        if ffh_core::utils::is_soft_limited_unit_class(d, c) && priced() {
             // This game: the national limit is a price (docs/PORTING.md, "Changes from FFH2").
             add(d, &mut b, "TXT_KEY_UNIT_NATIONAL_UNIT_PRICED", &[Arg::N(ci.max_player_instances), Arg::N(d.defines.national_unit_over_limit_cost_percent)]);
         } else if ci.max_player_instances != -1 {
@@ -727,7 +729,9 @@ fn build(d: &GameData, u: UnitType) -> Built {
     list(&mut b, &start("TXT_KEY_UNIT_CAN_EXPAND"), &corporations, ", ");
     let specialists: Vec<String> = great_peoples.iter_enumerated().filter(|(_, &x)| x).map(|(s, _)| display(d, s).into_owned()).collect();
     list(&mut b, &start("TXT_KEY_UNIT_CAN_JOIN"), &specialists, ", ");
-    let constructs: Vec<String> = d.buildings.keys().filter(|&bl| buildings[bl] || force_buildings[bl]).map(|bl| display(d, bl).into_owned()).collect();
+    // (Not an equipment: the wonder it was taken from has used up its world limit, and the item is put
+    // back by its Drop spell.)
+    let constructs: Vec<String> = d.buildings.keys().filter(|&bl| equipment_promotion.is_none() && (buildings[bl] || force_buildings[bl])).map(|bl| display(d, bl).into_owned()).collect();
     list(&mut b, &start("TXT_KEY_UNIT_CAN_CONSTRUCT"), &constructs, ", ");
     if *cargo_space > 0 {
         add(d, &mut b, "TXT_KEY_UNIT_CARGO_SPACE", &[Arg::N(*cargo_space)]);
@@ -835,7 +839,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
         add(
             d,
             &mut b,
-            "TXT_KEY_PROMOTION_DEFENSIVE_STRIKE_PEDIA",
+            "TXT_KEY_UNIT_DEFENSIVE_STRIKE",
             &[Arg::N(*defensive_strike_chance), Arg::N(*defensive_strike_damage)],
         );
     }
@@ -855,7 +859,9 @@ fn build(d: &GameData, u: UnitType) -> Built {
     for (n, key, sec) in [
         (*interception_probability, "TXT_KEY_UNIT_INTERCEPT_AIRCRAFT", traits),
         (*evasion_probability, "TXT_KEY_UNIT_EVADE_INTERCEPTION", traits),
+        // Two chances: attacking and defending (`unit_get_withdrawl_prob_defensive`).
         (*withdrawal_probability, "TXT_KEY_UNIT_WITHDRAWL_PROBABILITY", battle),
+        (*withdrawl_prob_defensive, "TXT_KEY_UNIT_WITHDRAWL_PROBABILITY_DEFENSIVE", battle),
     ] {
         if n > 0 {
             mark!(sec);
@@ -869,6 +875,10 @@ fn build(d: &GameData, u: UnitType) -> Built {
     }
     if *collateral_damage > 0 {
         add(d, &mut b, "TXT_KEY_UNIT_COLLATERAL_DAMAGE", &[Arg::N(100 * collateral_damage_limit / hp)]);
+    }
+    // A missile (`engage_missile_strike`): one hit, its collateral damage, and it is gone.
+    if *suicide {
+        add(d, &mut b, "TXT_KEY_UNIT_MISSILE_STRIKE", &[Arg::N(*collateral_damage_max_units)]);
     }
     for (uc, &n) in unit_combat_collateral_immune.iter_enumerated() {
         if n != 0 {
@@ -983,7 +993,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
         );
     }
     if *bombard_rate > 0 {
-        add(d, &mut b, "TXT_KEY_UNIT_BOMBARD_RATE", &[Arg::N(bombard_rate * 100 / city_damage)]);
+        add(d, &mut b, "TXT_KEY_UNIT_BOMBARD_RATE", &[Arg::N(*bombard_rate), Arg::N(d.defines.siege_bombard_floor_percent)]);
     }
     mark!(None);
     let promotions: Vec<String> = free_promotions.iter_enumerated().filter(|(_, &x)| x).map(|(p, _)| display(d, p).into_owned()).collect();
@@ -1003,7 +1013,10 @@ fn build(d: &GameData, u: UnitType) -> Built {
     // FfH.
     mark!(bonuses);
     for (dt, &n) in damage_type_attack.iter_enumerated() {
-        if n != 0 {
+        if n != 0 && stats.is_none() {
+            // A ship's typed points add to its attack and defence: in strength, as the ship is shown.
+            b.push_str(&format!("{NEWLINE}[ICON_BULLET]{} Strength ({})", super::promotion::ship_strength(n), display(d, dt)));
+        } else if n != 0 {
             add(d, &mut b, "TXT_KEY_DAMAGE_TYPE_COMBAT", &[Arg::N(n), Arg::S(&display(d, dt))]);
         }
     }
@@ -1129,6 +1142,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
     let casts_in_battle = rows.iter().any(|r| r.kind == ActionKind::Spell);
     // A unit without spell actions casts its innate spell once (docs/ENGAGEMENTS.md, "Battle spells").
     let innate = ffh_core::engagement::stats::innate_spell_of(d, u, |p| free_promotions[p], *religion_type, &rows);
+    let mut auras: Vec<SpellType> = Vec::new();
     for s in d.spells.keys() {
         let si = &d.spells[s];
         let tied = si.promotion_prereq1.is_some_and(|p| free_promotions[p]) || si.unit_prereq == Some(u) || of_class(si);
@@ -1141,27 +1155,53 @@ fn build(d: &GameData, u: UnitType) -> Built {
             && si.religion_prereq.is_none_or(|r| Some(r) == *religion_type)
             // An equipment casts only the spells of its class.
             && (equipment_promotion.is_none() || of_class(si))
-            && (!si.battle_only || casts_in_battle || innate == Some(s));
+            && (!si.battle_only || casts_in_battle || innate == Some(s))
+            // No unit casts a Wonder-only spell (`SpellRefusal::WonderOnly`), and Barnaxus does not
+            // rebuild himself (`req_rebuild_barnaxus`), though he starts with his own pieces.
+            && !si.wonder_outcome
+            && !(si.base.type_ == "SPELL_REBUILD_BARNAXUS" && base.type_ == "UNIT_BARNAXUS");
         if tied && caster && !listed(si) {
-            ability(&mut b, &mut abilities, s);
+            // An aura is never cast: its own line below.
+            if si.aura {
+                auras.push(s);
+            } else {
+                ability(&mut b, &mut abilities, s);
+            }
         }
     }
-    // ffh-play's: what an equipment is when a unit carries it.
     mark!(traits);
+    for s in auras {
+        b.push_str(NEWLINE);
+        b.push_str(&super::promotion::aura_line(d, s));
+    }
+    // ffh-play's: what an equipment is when a unit carries it.
     if let Some(p) = equipment_promotion {
         b.push_str(NEWLINE);
         b.push_str(&super::fill("[ICON_BULLET]Equipment: carried as the [LINK=literal]%s1[\\LINK] promotion", &[Arg::S(&display(d, *p))]));
     }
-    // ffh-play's: the units it upgrades to (FfH2's pedia panel "Upgrades To": the classes' default
-    // units, none for a world unit, not those that cannot be upgraded to).
+    // ffh-play's: the units it upgrades to (FfH2's pedia panel "Upgrades To"), none for a world unit,
+    // not those that cannot be upgraded to. As `unit_get_upgrade_city` reads each class: its
+    // `upgrade_civ`'s own unit; else that of the civilizations it belongs to, when they agree (the
+    // Doviello's Champion, the Battlemaster, cannot be upgraded to); else the class's default unit.
     mark!(None);
     if !class.is_some_and(|c| d.unit_classes[c].max_global_instances != -1) {
-        upgrades_to = upgrade_unit_class
-            .iter_enumerated()
-            .filter(|(_, &x)| x)
-            .filter_map(|(c, _)| d.unit_classes[c].default_unit_index)
-            .filter(|&x| !d.units[x].disable_upgrade_to)
-            .collect();
+        let line_of = |civ: Option<CivilizationType>| -> Vec<UnitType> {
+            upgrade_unit_class
+                .iter_enumerated()
+                .filter(|(_, &x)| x)
+                .filter_map(|(c, _)| civ.map_or(d.unit_classes[c].default_unit_index, |v| d.civ_unit(v, c)))
+                .filter(|&x| !d.units[x].disable_upgrade_to)
+                .collect()
+        };
+        upgrades_to = if upgrade_civ.is_some() {
+            line_of(*upgrade_civ)
+        } else {
+            let lines: Vec<Vec<UnitType>> = civs.iter().map(|&c| line_of(Some(c))).collect();
+            match lines.first() {
+                Some(first) if lines.iter().all(|l| l == first) => first.clone(),
+                _ => line_of(None),
+            }
+        };
         let upgrades: Vec<String> = upgrades_to.iter().map(|&x| display(d, x).into_owned()).collect();
         list(&mut b, &format!("{NEWLINE}[ICON_BULLET]{}: ", txt(d, "TXT_KEY_PEDIA_UPGRADES_TO", &[])), &upgrades, ", ");
     }
@@ -1186,7 +1226,14 @@ fn build(d: &GameData, u: UnitType) -> Built {
     }
     // FfH.
     if let Some(bc) = prereq_building_class {
-        requires(d, &mut b, &display(d, *bc));
+        // The building of the civilizations it belongs to, when they agree (the Luchuirp's Training
+        // Yard is the Sculptor's Studio); else the class.
+        let own = civs.first().and_then(|&c| d.civ_building(c, *bc)).filter(|&x| civs.iter().all(|&c| d.civ_building(c, *bc) == Some(x)));
+        let name = match own {
+            Some(x) => display(d, x),
+            None => display(d, *bc),
+        };
+        requires(d, &mut b, &name);
     }
     if let Some(a) = prereq_alignment {
         add_req(d, &mut b, "TXT_KEY_UNIT_PREREQ_ALIGNMENT", &[Arg::S(&display(d, *a))]);
@@ -1317,6 +1364,36 @@ mod tests {
         has(&settler, &["[ICON_BULLET]Can Found a [LINK=CONCEPT_CITIES]New City[\\LINK]", "production speed for"]);
     }
 
+    /// The battle lines say this game's rules: a bombard wounds the guards and soldiers, a type's
+    /// withdrawal chance is one side's, a missile strikes once and is gone, and a defensive strike
+    /// is reduced by the attacker's defense and level.
+    #[test]
+    fn battle_lines_say_the_formation_rules() {
+        let d = ffh_data::global();
+        let notes = |n: &str| super::super::engagement_notes(d, "UnitType", d.t::<UnitType>(n).idx()).unwrap_or_default();
+        has(&help("UNIT_CATAPULT"), &["[ICON_BULLET]Can bombard a city: 15% damage to each guard, and half as much to each soldier (never below 50% HP)"]);
+        for n in ["UNIT_HORSEMAN", "UNIT_PRIVATEER"] {
+            let t = help(n);
+            assert!(t.contains("Can Withdraw from Combat when attacking (") && !t.contains("when attacked"), "{t}");
+        }
+        let loki = help("UNIT_LOKI");
+        assert!(loki.contains("Can Withdraw from Combat when attacked outside a city (100% Chance)"), "{loki}");
+        assert!(notes("UNIT_LOKI").contains("while defending outside a city") || notes("UNIT_LOKI").contains("or a defender"), "{}", notes("UNIT_LOKI"));
+        assert!(notes("UNIT_HORSEMAN").contains("while attacking") && !notes("UNIT_HORSEMAN").contains("defender"), "{}", notes("UNIT_HORSEMAN"));
+        assert_eq!(notes("UNIT_BLACK_WIND"), "", "a ship fights no formation battle");
+        assert!(notes("UNIT_CATAPULT").contains("splashes its hits"));
+        for n in ["UNIT_METEOR", "UNIT_FIREBALL"] {
+            let t = help(n);
+            assert!(t.contains("strikes one defender once, then deals collateral damage to up to 4 defenders on the tile, and is destroyed"), "{t}");
+            assert!(!notes(n).contains("splashes its hits"), "{}", notes(n));
+        }
+        let archer = &d.units[d.t::<UnitType>("UNIT_ARCHER")];
+        let strike = format!("Defensive Strike: {}% chance to deal about {}% damage to a unit attacking this stack, reduced by 1% per 5 Defense and 1% per level", archer.defensive_strike_chance, archer.defensive_strike_damage);
+        assert!(archer.defensive_strike_chance > 0 && help("UNIT_ARCHER").contains(&strike), "{}", help("UNIT_ARCHER"));
+        let drill = super::super::promotion::effects(d, d.t::<PromotionType>("PROMOTION_DRILL1"));
+        assert!(drill.contains("Defensive Strike chance, +") && drill.contains("% Defensive Strike damage"), "{drill}");
+    }
+
     #[test]
     fn heroes_ships_and_casters_say_their_ffh_abilities() {
         let d = ffh_data::global();
@@ -1324,6 +1401,10 @@ mod tests {
         has(&donal, &["Unique Unit for", "Bannor", "[ICON_BULLET]World Unit (", "[ICON_BULLET]Starts with ", "Hero", "Requires Fanaticism"]);
         // The spells of its free promotions (Spirit II: Hope; Recruiter: Recruit).
         has(&donal, &[&format!("[LINK=literal]{}[\\LINK] ability", display(d, d.t::<SpellType>("SPELL_HOPE")))]);
+        // A ship's typed attack is in strength, as the ship is; a land unit's in points.
+        let dirge = help("UNIT_SAILORS_DIRGE");
+        assert!(dirge.contains("8[ICON_STRENGTH]") && dirge.contains("[ICON_BULLET]+1 Strength (Death)") && !dirge.contains("Death attack"), "{dirge}");
+        assert!(help("UNIT_ASSASSIN").contains("[ICON_BULLET]+10 Poison attack and defense"), "{}", help("UNIT_ASSASSIN"));
         let galley = help("UNIT_GALLEY");
         assert!(galley.starts_with("5[ICON_STRENGTH], 3[ICON_MOVES] (Naval Units)"), "{galley}");
         // Range at sea replaces the Galley's ocean ban (docs/NAVAL.md, 3.1).
@@ -1355,6 +1436,81 @@ mod tests {
         assert_eq!(winter.matches("Unique Unit for").count(), 1, "{winter}");
         has(&winter, &[&format!("Unique Unit for [LINK=literal]{illians}[\\LINK]")]);
         has(&help("UNIT_PRIEST_OF_WINTER"), &[&format!("Unique Unit for [LINK=literal]{illians}[\\LINK]")]);
+    }
+
+    /// A unit's help lists nothing the rules refuse it: a wonder for an item to construct, a
+    /// Wonder-only spell, an aura as an ability, Barnaxus's own rebuilding.
+    #[test]
+    fn units_do_not_list_what_they_cannot_do() {
+        let d = ffh_data::global();
+        for u in d.units.keys().filter(|&u| d.units[u].equipment_promotion.is_some()) {
+            assert!(!effects(d, u).contains("Can Construct"), "{}", effects(d, u));
+        }
+        for u in d.units.keys() {
+            for s in card(d, u).abilities {
+                let si = &d.spells[s];
+                assert!(!si.wonder_outcome && !si.aura, "{}: {}", d.units[u].base.type_, si.base.type_);
+            }
+        }
+        let loki = help("UNIT_LOKI");
+        assert!(!loki.contains("Dance of Blades"), "{loki}");
+        let barnaxus = card(d, d.t::<UnitType>("UNIT_BARNAXUS"));
+        assert!(!barnaxus.abilities.contains(&d.t::<SpellType>("SPELL_REBUILD_BARNAXUS")), "{:?}", barnaxus.abilities);
+        // Losha's Haste is an aura, on her card among the traits.
+        let losha = card(d, d.t::<UnitType>("UNIT_LOSHA"));
+        let aura = "[KW=KEYWORD_AURA]Aura[\\KW]: Haste (gives Hasted)";
+        assert!(section_of(&losha, Section::Traits).iter().any(|l| l == aura), "{:?}", losha.sections);
+        assert!(losha.abilities.contains(&d.t::<SpellType>("SPELL_RAISE_SKELETON")), "{:?}", losha.abilities);
+    }
+
+    /// "Upgrades To" follows the unit's own civilization, as the rule does.
+    #[test]
+    fn upgrades_are_those_of_the_units_own_line() {
+        let d = ffh_data::global();
+        let cases: &[(&str, &[&str])] = &[
+            ("UNIT_SONS_OF_ASENA", &["UNIT_CHARIOT"]),
+            ("UNIT_BEASTMAN", &[]),
+            ("UNIT_GOBLIN", &["UNIT_WOLF_RIDER"]),
+            ("UNIT_LIZARDMAN", &["UNIT_LIZARDMAN_RANGER", "UNIT_LIZARDMAN_ASSASSIN"]),
+            ("UNIT_CENTAUR", &["UNIT_CENTAUR_ARCHER", "UNIT_CENTAUR_CHARGER"]),
+        ];
+        for &(u, want) in cases {
+            let mut got: Vec<&str> = card(d, d.t::<UnitType>(u)).upgrades_to.iter().map(|&x| d.units[x].base.type_.as_str()).collect();
+            let mut want = want.to_vec();
+            got.sort_unstable();
+            want.sort_unstable();
+            assert_eq!(got, want, "{u}");
+        }
+    }
+
+    /// The availability and building lines name what the unit's own civilizations have.
+    #[test]
+    fn availability_names_only_what_holds() {
+        for u in ["UNIT_LICH", "UNIT_SHADE", "UNIT_IRA"] {
+            let h = help(u);
+            assert!(h.contains("(4 Allowed)") && !h.contains("at the normal cost"), "{h}");
+        }
+        assert!(help("UNIT_BEASTMASTER").contains("National Unit: 4 at the normal cost"), "{}", help("UNIT_BEASTMASTER"));
+        for u in ["UNIT_POLAR_BEAR", "UNIT_DECIUS", "UNIT_SPIDERKIN", "UNIT_GOBLIN_SCORPION_CLAN"] {
+            assert!(!help(u).contains("Replaces ["), "{}", help(u));
+        }
+        assert!(help("UNIT_SONS_OF_ASENA").contains("Replaces ["), "{}", help("UNIT_SONS_OF_ASENA"));
+        for u in ["UNIT_DEMAGOG", "UNIT_FLAGBEARER"] {
+            let h = help(u);
+            assert_eq!(h.matches("Unique Unit for").count(), 1, "{h}");
+            has(&h, &["Unique Unit for [LINK=literal]Bannor"]);
+        }
+        for (u, building) in [
+            ("UNIT_CLOCKWORK_GOLEM", "BUILDING_SCULPTORS_STUDIO"),
+            ("UNIT_BONE_GOLEM", "BUILDING_SCULPTORS_STUDIO"),
+            ("UNIT_NULLSTONE_GOLEM", "BUILDING_SCULPTORS_STUDIO"),
+            ("UNIT_MIMIC", "BUILDING_ARENA"),
+            ("UNIT_BOARDING_PARTY", "BUILDING_HARBOR_LANUN"),
+            ("UNIT_SWORDSMAN", "BUILDING_TRAINING_YARD"),
+        ] {
+            let d = ffh_data::global();
+            has(&help(u), &[&format!("Requires {}", display(d, d.t::<BuildingType>(building)))]);
+        }
     }
 
     /// A unit that razes the tiles it enters says so, in its help and on its card; no other does.

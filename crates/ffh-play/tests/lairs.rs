@@ -64,6 +64,8 @@ fn event_triggered_exploration_uses_the_same_choice() {
     let answerer = Arc::new(FnAnswerer(move |_: &Game, decision: &Decision| {
         if matches!(decision.kind, DecisionKind::LairOutcome { .. }) {
             assert_eq!(decision.options.len(), 2);
+            // No lair on the plot (the Depths event's is gone by then): nothing is said of one.
+            assert!(decision.options.iter().all(|o| o.help.is_empty()), "{:?}", decision.options);
             *seen.lock().unwrap() += 1;
         }
         Answer::Option(1)
@@ -71,6 +73,7 @@ fn event_triggered_exploration_uses_the_same_choice() {
     let mut s = Session::new_game(&common::steady_duel(3), answerer, SessionOptions::default()).unwrap();
     assert_eq!(s.advance(&mut |_| {}), Stop::Human);
     let unit = s.g.players[s.human].units[0];
+    assert!(s.g.lair_explore_kind(s.g.unit_plot(unit)).is_none());
     assert_eq!(s.g.cf_explore_lair_big_bad(unit), 0);
     assert_eq!(*asked.lock().unwrap(), 1);
 }

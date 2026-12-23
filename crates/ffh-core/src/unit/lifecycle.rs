@@ -276,6 +276,10 @@ impl Game {
                 }
             }
         }
+        // This game's (unit/auras.rs): what an aura gave `from` the copy below gives `u`, for the
+        // next sync to take back; not what `u` has of its own.
+        let aura: Vec<PromotionType> = self.units[from].aura_promotions.iter().copied().filter(|&p| !self.units[u].has_promotion[p]).collect();
+        self.units[u].aura_promotions = aura;
         self.inherit_mutation(u, from);
         // The Ashen Veil Disciple can become a Mage. Keep its level and unrelated grants,
         // but leave both slots open when changing between martial and arcane careers.
@@ -346,9 +350,9 @@ impl Game {
         if self.units[from].religion.is_some() && self.units[u].religion.is_none() {
             self.units[u].religion = self.units[from].religion;
         }
-        if self.unit_is_immortal(from) {
-            self.unit_change_immortal(from, -1);
-        }
+        // (All of it: a type's own immortality and the promotion's count one each. The replaced
+        // unit is not reborn.)
+        self.units[from].immortal = 0;
         if self.units[from].has_casted {
             self.units[u].has_casted = true;
         }
@@ -380,8 +384,12 @@ impl Game {
         // BETTER AI (New UNITAI) Sephi
         self.units[u].ai_groupflag = self.units[from].ai_groupflag;
         // C++ `AI_setUnitAIType(pUnit->AI_getUnitAIType())` (never NO_UNITAI for an initialized unit).
+        // This game's: a unit that spreads no religion is no missionary: it keeps the unit AI it was
+        // made with (`unit_upgraded_ai_type`), and its place in its group.
         if let Some(unit_ai) = self.units[from].ai_type {
-            self.unit_ai_set_unit_ai_type(u, unit_ai);
+            if unit_ai != UnitAIType::UNITAI_MISSIONARY || d.religions.keys().any(|r| info.religion_spreads[r] != 0) {
+                self.unit_ai_set_unit_ai_type(u, unit_ai);
+            }
         }
 
         // FfH: Added by Kael 10/03/2008
@@ -684,7 +692,8 @@ impl Game {
         let unsupplied = self.unit_is_siege_hungry(u) || self.unit_plot_opt(u).is_some_and(|p| self.unit_sea_no_heal_at(u, p));
 
         // Card: Pillar of Dawn (docs/CARDS.md): under its owner's Pillar a unit heals fully.
-        if !unsupplied && self.units[u].damage > 0 && (self.unit_in_pillar_of_dawn(u) || self.unit_plot_opt(u).and_then(|p| self.map.plots[p].plot_city).is_some_and(|c| self.city_team(c) == self.unit_get_team(u) && self.city_has_specialty(c, HEALING))) {
+        // (An Automaton only where it heals at all.)
+        if !unsupplied && self.units[u].damage > 0 && self.unit_plot_opt(u).is_some_and(|p| self.unit_heals_at(u, p)) && (self.unit_in_pillar_of_dawn(u) || self.unit_plot_opt(u).and_then(|p| self.map.plots[p].plot_city).is_some_and(|c| self.city_team(c) == self.unit_get_team(u) && self.city_has_specialty(c, HEALING))) {
             let damage = self.units[u].damage;
             self.unit_change_damage(u, -damage, None);
         }
@@ -786,9 +795,8 @@ impl Game {
         if self.units[u].duration > 0 {
             self.unit_change_duration(u, -1);
             if self.units[u].duration == 0 {
-                if self.unit_is_immortal(u) {
-                    self.unit_change_immortal(u, -1);
-                }
+                // (Final, whatever makes it immortal.)
+                self.units[u].immortal = 0;
                 self.tel_ctx_push("expired");
                 self.unit_kill(u, true, None);
                 self.tel_ctx_pop();
@@ -809,7 +817,8 @@ impl Game {
                 }
             }
         }
-        if info.immortal && !self.unit_is_immortal(u) {
+        // (Not to a unit whose time has just run out: its death is final.)
+        if info.immortal && !self.unit_is_immortal(u) && !self.units[u].death_delay {
             self.unit_change_immortal(u, 1);
         }
         // FfH: End Add

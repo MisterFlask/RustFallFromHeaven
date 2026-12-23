@@ -62,6 +62,18 @@ pub(crate) fn unit_value(g: &Game, ut: UnitType) -> i64 {
     2 * cost * g.d.game_speeds[g.game_speed_type()].train_percent as i64 / 100
 }
 
+/// What a free unit of type `ut` is worth to `p`: [`unit_value`], but Supplies only the best building
+/// they can put up in a city of ours (`units::supplies`), nothing with none.
+fn free_unit_value(g: &Game, p: PlayerId, ut: UnitType) -> i64 {
+    let info = &g.d.units[ut];
+    if !crate::units::is_supplies(info) {
+        return unit_value(g, ut);
+    }
+    let cities = &g.players[p].cities;
+    let can = |c: CityId, b: BuildingType| g.cities.contains(c) && g.cities[c].num_real_building[b] == 0 && g.city_can_construct(c, b, false, false, true);
+    g.d.buildings.keys().filter(|&b| info.buildings[b] && cities.iter().any(|&c| can(c, b))).map(|b| building_value(g, b)).max().unwrap_or(0)
+}
+
 fn building_value(g: &Game, b: BuildingType) -> i64 {
     let cost = g.d.buildings[b].production_cost as i64;
     if cost < 0 {
@@ -82,20 +94,21 @@ fn cap_w(margin: i32, at_cap: i64) -> i64 {
     }
 }
 
-/// Nothing in a city that knows no unhappiness.
-fn happy_w(g: &Game, c: CityId) -> i64 {
+/// Nothing in a city that knows no unhappiness. `less`: happiness of the city not to count.
+fn happy_w(g: &Game, c: CityId, less: i32) -> i64 {
     if g.city_is_no_unhappiness(c) {
         return 0;
     }
-    cap_w(g.city_happy_level(c) - g.city_unhappy_level(c, 0), 3)
+    cap_w(g.city_happy_level(c) - g.city_unhappy_level(c, 0) - less, 3)
 }
 
-/// Nothing where the owner ignores food: a sick citizen only eats more.
-fn health_w(g: &Game, c: CityId) -> i64 {
+/// Nothing where the owner ignores food: a sick citizen only eats more. `less`: health of the
+/// city not to count.
+fn health_w(g: &Game, c: CityId, less: i32) -> i64 {
     if g.players[g.cities[c].owner].ignore_food {
         return 0;
     }
-    cap_w(g.city_good_health(c) - g.city_bad_health(c, false, 0), 2)
+    cap_w(g.city_good_health(c) - g.city_bad_health(c, false, 0) - less, 2)
 }
 
 /// Sum of `w` over the event's city, or over all our cities for an empire-wide effect.
@@ -160,12 +173,12 @@ fn value(g: &Game, p: PlayerId, t: &EventTriggeredData, e: EventType, depth: u32
 
     if let (Some(class), Some(civ)) = (ev.unit_class, civ) {
         if let Some(ut) = d.civilizations[civ].civilization_units(class, d.unit_classes[class].default_unit_index) {
-            v += ev.num_units as i64 * unit_value(g, ut);
+            v += ev.num_units as i64 * free_unit_value(g, p, ut);
         }
     }
     if ev.disband_unit {
         if let Some(u) = unit {
-            v -= unit_value(g, g.units[u].unit_type) + 10 * g.units[u].experience as i64;
+            v -= free_unit_value(g, p, g.units[u].unit_type) + 10 * g.units[u].experience as i64;
         }
     }
 
@@ -214,18 +227,18 @@ fn value(g: &Game, p: PlayerId, t: &EventTriggeredData, e: EventType, depth: u32
         (0, 0)
     };
     if cities > 0 {
-        if ev.city_effect && city.is_some() {
+        if let Some(c) = city.filter(|_| ev.city_effect) {
             for (s, &n) in ev.free_specialist_count.iter_enumerated() {
                 if n > 0 {
-                    let sp = &d.specialists[s];
-                    let yv: i64 = (0..YieldType::NUM).map(|y| sp.yield_change[y] as i64 * yw[y]).sum();
-                    let cv: i64 = (0..CommerceType::NUM).map(|k| sp.commerce_change[k] as i64 * COMMERCE_W[k]).sum();
+                    // (What it gives in this city, the civics', wonders' and city perk's extras included.)
+                    let yv: i64 = (0..YieldType::NUM).map(|y| g.player_specialist_yield(g.cities[c].owner, s, YieldType::from_usize(y)) as i64 * yw[y]).sum();
+                    let cv: i64 = (0..CommerceType::NUM).map(|k| g.city_specialist_commerce(c, s, CommerceType::from_usize(k)) as i64 * COMMERCE_W[k]).sum();
                     per_turn += n as i64 * (yv + cv).max(1);
                 }
             }
         }
-        let hw = cities_w(g, p, city, ev.city_effect, happy_w);
-        let lw = if eats { cities_w(g, p, city, ev.city_effect, health_w) } else { 0 };
+        let hw = cities_w(g, p, city, ev.city_effect, |g, c| happy_w(g, c, 0));
+        let lw = if eats { cities_w(g, p, city, ev.city_effect, |g, c| health_w(g, c, 0)) } else { 0 };
         per_turn += ev.happy as i64 * hw + ev.health as i64 * lw;
         if eats {
             v += cities * ev.food as i64;
@@ -366,13 +379,16 @@ fn adaptive_trait(d: &GameData, e: EventType) -> Option<TraitType> {
 /// Gold per turn a trait is worth to player `p` now, from the trait's data: extra yield on plots
 /// at the threshold (Financial), civic upkeep (Organized), commerce per city (Creative), health
 /// and happiness per city (Expansive, Charismatic), great people (Philosophical), wonders
-/// (Industrious), free promotions (Aggressive, Raiders, Arcane, Spiritual) and no anarchy
-/// (Spiritual). A trait the leader has for good adds nothing.
+/// (Industrious), free promotions (Aggressive, Raiders, Arcane, Spiritual), pillage gold while at
+/// war with a civilization (Raiders) and no anarchy (Spiritual). A trait the leader has for good
+/// (his permanent one, or a card's: `Player::card_traits`) adds nothing; one he holds now is priced
+/// without its own effect in the numbers, so that it compares with the others.
 pub fn trait_value(g: &Game, p: PlayerId, tr: TraitType) -> i64 {
     let d = g.d;
     let info = &d.traits[tr];
     let pl = &g.players[p];
-    if pl.traits[tr] && pl.personality_type.and_then(|l| d.leader_heads[l].permanent_trait) == Some(tr) {
+    let held = pl.traits[tr];
+    if pl.card_traits.contains(&tr) || held && pl.personality_type.and_then(|l| d.leader_heads[l].permanent_trait) == Some(tr) {
         return 0;
     }
     let cities: Vec<CityId> = pl.cities.iter().copied().filter(|&c| g.cities.contains(c)).collect();
@@ -395,7 +411,12 @@ pub fn trait_value(g: &Game, p: PlayerId, tr: TraitType) -> i64 {
         v += count * YIELD_W[y];
     }
     if info.upkeep_modifier != 0 {
-        v -= g.player_get_civic_upkeep(p, None, true) as i64 * info.upkeep_modifier as i64 / 100;
+        let mut upkeep = g.player_get_civic_upkeep(p, None, true) as i64;
+        if held {
+            let percent = 100 + pl.upkeep_modifier;
+            upkeep = upkeep * (percent - info.upkeep_modifier) as i64 / percent.max(1) as i64;
+        }
+        v -= upkeep * info.upkeep_modifier as i64 / 100;
     }
     for k in 0..CommerceType::NUM {
         v += n * info.commerce_change[k] as i64 * COMMERCE_W[k];
@@ -403,11 +424,23 @@ pub fn trait_value(g: &Game, p: PlayerId, tr: TraitType) -> i64 {
             v += g.player_get_commerce_rate(p, CommerceType(k as u16)) as i64 * info.commerce_modifier[k] as i64 / 100;
         }
     }
+    let (health, happiness) = if held { (info.health, info.happiness) } else { (0, 0) };
     for &c in &cities {
-        v += info.health as i64 * health_w(g, c) + info.happiness as i64 * happy_w(g, c);
+        v += info.health as i64 * health_w(g, c, health) + info.happiness as i64 * happy_w(g, c, happiness);
     }
     if info.great_people_rate_modifier != 0 {
-        let gpp: i64 = cities.iter().map(|&c| g.city_great_people_rate(c) as i64).sum();
+        let rate = |c: CityId| -> i64 {
+            if !held {
+                return g.city_great_people_rate(c) as i64;
+            }
+            if g.city_is_disorder(c) {
+                return 0;
+            }
+            // The Great People specialty doubles the whole modifier.
+            let own = info.great_people_rate_modifier * if g.city_has_specialty(c, ffh_core::city::specialties::GREAT_PEOPLE) { 2 } else { 1 };
+            g.cities[c].base_great_people_rate as i64 * (g.city_total_great_people_rate_modifier(c) - own).max(0) as i64 / 100
+        };
+        let gpp: i64 = cities.iter().map(|&c| rate(c)).sum();
         v += 2 * gpp * info.great_people_rate_modifier as i64 / 100;
     }
     let wonders = info.max_global_building_production_modifier.max(info.max_player_building_production_modifier) as i64;
@@ -429,6 +462,10 @@ pub fn trait_value(g: &Game, p: PlayerId, tr: TraitType) -> i64 {
     if info.max_anarchy == 0 {
         let out = g.player_calculate_total_yield(p, YieldType::YIELD_COMMERCE) + g.player_calculate_total_yield(p, YieldType::YIELD_PRODUCTION);
         v += out as i64 / 40;
+    }
+    if info.pillaging_gold != 0 && crate::mana::at_civ_war(g, p) {
+        let soldiers = (pl.units.len() as i64 - g.player_num_city_guards(p) as i64).max(0);
+        v += soldiers * info.pillaging_gold as i64 / 400;
     }
     v
 }
@@ -464,6 +501,24 @@ mod tests {
         }
     }
 
+    /// Supplies are worth the building they put up, not a great person: the Great Engineer comes first.
+    #[test]
+    fn supplies_are_worth_their_best_building() {
+        let mut g = crate::testkit::one_landmass_game_with(50, &["CIVILIZATION_BANNOR"]);
+        let d = g.d;
+        let p = PlayerId(0);
+        let wagon = d.t::<UnitType>("UNIT_SUPPLIES");
+        assert_eq!(free_unit_value(&g, p, wagon), 0, "no city");
+        g.player_init_city(p, 4, 5, true, true);
+        g.team_set_has_tech(g.players[p].team, d.t::<TechType>("TECH_SMELTING"), true, Some(p), false, false);
+        g.players[p].gold = 1000;
+        assert_eq!(free_unit_value(&g, p, wagon), building_value(&g, d.t("BUILDING_FORGE")));
+        let ev = |n: &str| d.t::<EventType>(n);
+        let t = triggered(&g, p, "EVENTTRIGGER_BAREKE", None);
+        let opts = [ev("EVENT_BAREKE_1"), ev("EVENT_BAREKE_2"), ev("EVENT_BAREKE_3")];
+        assert_eq!(choose(&g, p, &t, &opts), Some(ev("EVENT_BAREKE_2")));
+    }
+
     // The first option is not the default answer: FfH lists the costly one first in these.
     #[test]
     fn keeps_the_unit_and_takes_the_great_artist() {
@@ -494,12 +549,86 @@ mod tests {
         let food = g.d.events[boom].food as i64;
         let t = triggered(&g, p, "EVENTTRIGGER_WAR_GAMES", None);
         let eats = value(&g, p, &t, boom, 0);
-        assert!(food > 0 && health_w(&g, c) > 0 && happy_w(&g, c) > 0);
+        assert!(food > 0 && health_w(&g, c, 0) > 0 && happy_w(&g, c, 0) > 0);
         g.players[p].ignore_food = true;
-        assert_eq!(health_w(&g, c), 0);
+        assert_eq!(health_w(&g, c, 0), 0);
         assert_eq!(value(&g, p, &t, boom, 0), eats - food * g.players[p].num_cities() as i64);
         g.city_change_no_unhappiness_count(c, 1);
-        assert_eq!(happy_w(&g, c), 0);
+        assert_eq!(happy_w(&g, c, 0), 0);
+    }
+
+    /// An event's free specialist is worth what it gives in its city: the city perk's research too.
+    #[test]
+    fn a_free_specialist_is_worth_its_output_in_the_city() {
+        let (mut g, c) = crate::valuation::tests::city_with_room(5, 5);
+        let p = g.cities[c].owner;
+        let mut t = triggered(&g, p, "EVENTTRIGGER_WAR_GAMES", None);
+        t.city = Some(c);
+        let e = g.d.t::<EventType>("EVENT_HORTICULTURE_3");
+        g.cities[c].specialty = None;
+        let plain = value(&g, p, &t, e, 0);
+        g.cities[c].specialty = Some(ffh_core::city::specialties::SAGES);
+        assert!(value(&g, p, &t, e, 0) > plain);
+    }
+
+    /// A city of player 0 with 2 happiness and 1 health to spare, great people points, and
+    /// upkeep to pay, whose leader has no trait.
+    fn traitless() -> (Game, PlayerId) {
+        let (mut g, c) = crate::valuation::tests::city_with_room(2, 1);
+        let p = g.cities[c].owner;
+        for tr in g.d.traits.keys() {
+            g.player_set_has_trait(p, tr, false);
+        }
+        g.players[p].personality_type = None;
+        g.city_change_extra_happiness(c, 2 - (g.city_happy_level(c) - g.city_unhappy_level(c, 0)));
+        g.city_change_extra_health(c, 1 - (g.city_good_health(c) - g.city_bad_health(c, false, 0)));
+        g.cities[c].base_great_people_rate = 10;
+        g.players[p].total_population = 1000;
+        (g, p)
+    }
+
+    /// The trait an Adaptive leader holds is worth as much to him as if he did not hold it yet.
+    #[test]
+    fn a_held_trait_is_priced_without_itself() {
+        let (mut g, p) = traitless();
+        for name in ["TRAIT_ORGANIZED", "TRAIT_EXPANSIVE", "TRAIT_CHARISMATIC", "TRAIT_PHILOSOPHICAL"] {
+            let tr = g.d.t::<TraitType>(name);
+            let before = trait_value(&g, p, tr);
+            assert!(before > 0, "{name}");
+            g.player_set_has_trait(p, tr, true);
+            let held = trait_value(&g, p, tr);
+            // Upkeep is rounded down once per civic.
+            assert!((held - before).abs() <= if name == "TRAIT_ORGANIZED" { before / 10 } else { 0 }, "{name}: {held} held, {before} before");
+            g.player_set_has_trait(p, tr, false);
+        }
+    }
+
+    /// A trait a card gave stays through the swap: choosing it gains nothing.
+    #[test]
+    fn a_cards_trait_is_worth_nothing_to_choose() {
+        let (mut g, p) = traitless();
+        let tr = g.d.t::<TraitType>("TRAIT_PHILOSOPHICAL");
+        g.player_set_has_trait(p, tr, true);
+        assert!(trait_value(&g, p, tr) > 0);
+        g.players[p].card_traits.push(tr);
+        assert_eq!(trait_value(&g, p, tr), 0);
+    }
+
+    /// Raiders gives the same promotions' worth as Aggressive, and pillage gold in a war.
+    #[test]
+    fn raiders_is_worth_its_pillage_gold_at_war() {
+        let (mut g, p) = traitless();
+        let d = g.d;
+        for x in 3..11 {
+            g.player_init_unit(p, d.t("UNIT_WARRIOR"), x, 7, None, None);
+        }
+        let (raiders, aggressive) = (d.t::<TraitType>("TRAIT_RAIDERS"), d.t::<TraitType>("TRAIT_AGGRESSIVE"));
+        assert!(!crate::mana::at_civ_war(&g, p));
+        assert_eq!(trait_value(&g, p, raiders), trait_value(&g, p, aggressive));
+        let (us, them) = (g.players[p].team, g.players[PlayerId(1)].team);
+        g.teams[us].at_war[them] = true;
+        g.teams[them].at_war[us] = true;
+        assert_eq!(trait_value(&g, p, raiders), trait_value(&g, p, aggressive) + 2, "eight soldiers, a quarter of a gold each");
     }
 
     #[test]

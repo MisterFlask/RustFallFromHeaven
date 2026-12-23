@@ -84,7 +84,10 @@ pub fn turn(g: &mut Game, v: &View) {
 /// A civilization's own condition to start its ritual `pr`: Upgrade (the Luchuirp's: a stack of
 /// Reinforced on each golem) only with 4 or more golems; Frozen Passage (the Illians') only when
 /// it has a target worth casting at now (`civs::illians::frozen_passage_has_use`), looked for
-/// every [`FROZEN_PASSAGE_EVERY`] turns (staggered by player; on the other turns, no).
+/// every [`FROZEN_PASSAGE_EVERY`] turns (staggered by player; on the other turns, no). And the
+/// spells whose own requirement can fail for good, when the completed ritual would bring nothing:
+/// Hyborem's Whisper only with the third Ashen Veil city it needs, Rally only under Crusade, For
+/// the Horde only at peace with the barbarians.
 pub(crate) fn civ_gate(g: &Game, p: PlayerId, pr: ProjectType) -> bool {
     let d = g.d;
     match d.projects[pr].base.type_.as_str() {
@@ -93,6 +96,9 @@ pub(crate) fn civ_gate(g: &Game, p: PlayerId, pr: ProjectType) -> bool {
             g.players[p].units.iter().filter(|&&u| g.units.contains(u) && g.units[u].has_promotion[golem]).count() >= 4
         }
         "PROJECT_RITUAL_FROZEN_PASSAGE" => (g.game_turn() + p.0 as i32) % FROZEN_PASSAGE_EVERY == 0 && crate::civs::illians::frozen_passage_has_use(g, p),
+        "PROJECT_RITUAL_HYBOREMS_WHISPER" => g.cf_get_ashen_veil_city(3).is_some(),
+        "PROJECT_RITUAL_RALLY" => g.player_is_civic(p, d.t::<CivicType>("CIVIC_CRUSADE")),
+        "PROJECT_RITUAL_FOR_THE_HORDE" => !g.at_war(g.players[p].team, g.barbarian_team()),
         _ => true,
     }
 }
@@ -100,3 +106,39 @@ pub(crate) fn civ_gate(g: &Game, p: PlayerId, pr: ProjectType) -> bool {
 /// How often (turns) the AI looks for a use of Frozen Passage before starting its ritual
 /// ([`civ_gate`]): the search scores every water plot in range of our borders. Ad hoc.
 pub const FROZEN_PASSAGE_EVERY: i32 = 5;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A ritual whose spell could not take effect is not started: Hyborem's Whisper before a third
+    /// Ashen Veil city that is no capital, Rally without Crusade, For the Horde at war with the
+    /// barbarians.
+    #[test]
+    fn a_ritual_waits_for_what_its_spell_requires() {
+        let mut g = crate::testkit::one_landmass_game_with(31, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        let d = g.d;
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let gate = |g: &Game, name: &str| civ_gate(g, us, d.t::<ProjectType>(name));
+        let veil = d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL");
+        let cities: Vec<CityId> = [(3, 5), (7, 5), (11, 5), (15, 5)].iter().map(|&(x, y)| g.player_init_city(them, x, y, true, true)).collect();
+        for &c in &cities[..3] {
+            g.city_set_has_religion(c, veil, true, false, false);
+        }
+        assert!(!gate(&g, "PROJECT_RITUAL_HYBOREMS_WHISPER"), "two besides the capital");
+        g.city_set_has_religion(cities[3], veil, true, false, false);
+        assert!(gate(&g, "PROJECT_RITUAL_HYBOREMS_WHISPER"));
+
+        let crusade = d.t::<CivicType>("CIVIC_CRUSADE");
+        assert!(!gate(&g, "PROJECT_RITUAL_RALLY"));
+        g.players[us].civics[d.t::<CivicOptionType>("CIVICOPTION_CULTURAL_VALUES")] = Some(crusade);
+        assert!(gate(&g, "PROJECT_RITUAL_RALLY"));
+
+        let (team, barbarians) = (g.players[us].team, g.barbarian_team());
+        for war in [true, false] {
+            g.teams[team].at_war[barbarians] = war;
+            g.teams[barbarians].at_war[team] = war;
+            assert_eq!(gate(&g, "PROJECT_RITUAL_FOR_THE_HORDE"), !war);
+        }
+    }
+}

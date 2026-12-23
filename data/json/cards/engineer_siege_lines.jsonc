@@ -53,7 +53,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_SIEGE_LINES": "Siege Engineers' Guild",
-    "TXT_KEY_TECH_CARD_SIEGE_LINES_HELP": "[ICON_BULLET]Workers can build Siege Lines next to a city of a civ you are at war with, in that civ's land too.[NEWLINE][ICON_BULLET]Your units on Siege Lines heal as in a city of your own.",
+    "TXT_KEY_TECH_CARD_SIEGE_LINES_HELP": "[ICON_BULLET]Workers can build Siege Lines next to a city of a civ or the barbarians, if you are in a full war with them (not a [KW=KEYWORD_RAID_WAR]raid war[\\KW]), in their land too.[NEWLINE][ICON_BULLET]Your units on Siege Lines heal as in a city of your own.",
     "TXT_KEY_TECH_CARD_SIEGE_LINES_PEDIA": "Guild engineers lay out earthworks, palisades, and field kitchens around a besieged city.",
     "TXT_KEY_IMPROVEMENT_SIEGE_LINES": "Siege Lines",
     "TXT_KEY_IMPROVEMENT_SIEGE_LINES_PEDIA": "Earthworks and palisades around a besieged city, where the besiegers rest and heal.",

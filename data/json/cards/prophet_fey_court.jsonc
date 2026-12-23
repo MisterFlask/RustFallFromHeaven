@@ -216,6 +216,7 @@
       "type": "LEADER_AINE",
       "description": "TXT_KEY_LEADER_AINE",
       "civilopedia": "TXT_KEY_LEADER_AINE_PEDIA",
+      "female": true,
       "base_attitude": 1,
       "peace_weight_rand": 3,
       "warmonger_respect": 2,

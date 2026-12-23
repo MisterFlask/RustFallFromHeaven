@@ -128,8 +128,8 @@ pub struct BuildingInfo {
     pub global_counter_commerce: [i32; CommerceType::NUM],
     /// How many unrevealed Armageddon cards ahead its owner sees (`doom_sight`: the Orrery 2).
     pub doom_sight: i32,
-    /// This game's (`reveals_sites`, docs/CARDS.md: the Second Sky): when built, its owner's team
-    /// has every plot with a mana node, a unique feature, a lair or a goody hut revealed.
+    /// This game's (`reveals_sites`, docs/CARDS.md: the Second Sky): when built or when its city
+    /// is gained, its owner's team has every plot with a mana node, a unique feature, a lair or a goody hut revealed.
     pub reveals_sites: bool,
 
     // ---- the cards (this game's, docs/CARDS.md; not in FFH2) ----
@@ -142,14 +142,14 @@ pub struct BuildingInfo {
     /// A unit trained in its city gets one of these promotions that it can acquire, chosen by
     /// its owner, without experience (`free_promotion_choices`: the Spire of the Archmagi).
     pub free_promotion_choices: Vec<PromotionType>,
-    /// The first time a unit of its owner would die in a battle within this many plots of the
+    /// The first time a land unit of its owner would die in a battle on land within this many plots of the
     /// city, it is carried to the city at 10% of its HP instead, and gains `rebirth_promotion`;
     /// a unit with that promotion dies normally (`rebirth_range`: the Font of Rebirth; 0: none).
     pub rebirth_range: i32,
     pub rebirth_promotion: Option<PromotionType>,
     /// Every this many turns after it is built, the city makes a free unit of the first class of
-    /// `free_unit_classes` it may: a unit that founds cities only while a site within
-    /// `FREE_UNIT_SITE_RANGE` plots of the city is free (`free_unit_turns`: Maponos's Cradle).
+    /// `free_unit_classes` it may: a unit that founds cities only while a site on its
+    /// landmass within `FREE_UNIT_SITE_RANGE` plots of the city is free (`free_unit_turns`: Maponos's Cradle).
     pub free_unit_turns: i32,
     pub free_unit_classes: Vec<UnitClassType>,
 

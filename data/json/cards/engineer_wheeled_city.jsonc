@@ -1,5 +1,5 @@
-// Wheeled City (docs/DECKS.md section 3.3). Pack Up: the city becomes a City Caravan (population,
-// buildings and tiers kept; its culture lost), 1 move; it refounds on a valid site within 12 plots
+// Wheeled City (docs/DECKS.md section 3.3). Pack Up: the city becomes a City Caravan (population
+// and buildings kept; its culture lost), 1 move; it refounds on a valid site within 12 plots
 // of where it packed up. A caravan defends with its garrison; taken, it is destroyed. Not in the
 // capital or a holy city (their palace and holy city do not travel). Rules: `spellPackUp`,
 // `spellUnpack` (crates/ffh-core/src/ffh/cards/map_rules.rs).
@@ -111,17 +111,17 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_WHEELED_CITY": "Wheeled City",
-    "TXT_KEY_TECH_CARD_WHEELED_CITY_HELP": "[ICON_BULLET]Allows the Wheeled City (building).[NEWLINE][ICON_BULLET]Pack Up: a city with the Wheeled City (not the capital or a holy city) becomes a City Caravan that keeps its population, buildings and tiers; its culture is lost.[NEWLINE][ICON_BULLET]Unpack: the caravan refounds the city on a valid site within 12 plots of where it packed up. Taken, it is destroyed.",
+    "TXT_KEY_TECH_CARD_WHEELED_CITY_HELP": "[ICON_BULLET]Allows the Wheeled City (building).[NEWLINE][ICON_BULLET]Pack Up: a city with the Wheeled City (not the capital or a holy city) becomes a City Caravan that keeps its population and buildings; its culture is lost.[NEWLINE][ICON_BULLET]Unpack: the caravan refounds the city on a valid site within 12 tiles of where it packed up. Taken, it is destroyed.",
     "TXT_KEY_TECH_CARD_WHEELED_CITY_PEDIA": "Halls on mithril axles, granaries on runners, a temple drawn by forty oxen. When the war turns, the city goes with its people.",
     "TXT_KEY_BUILDING_WHEELED_CITY": "Wheeled City",
-    "TXT_KEY_BUILDING_WHEELED_CITY_HELP": "[ICON_BULLET]Pack Up: the city (not the capital or a holy city) becomes a City Caravan that keeps its population, buildings and tiers; its culture is lost.",
+    "TXT_KEY_BUILDING_WHEELED_CITY_HELP": "[ICON_BULLET]Pack Up: the city (not the capital or a holy city) becomes a City Caravan that keeps its population and buildings; its culture is lost.",
     "TXT_KEY_BUILDING_WHEELED_CITY_PEDIA": "Axles and runners under every hall of the city.",
     "TXT_KEY_UNIT_CITY_CARAVAN": "City Caravan",
-    "TXT_KEY_UNIT_CITY_CARAVAN_HELP": "[ICON_BULLET]Carries a city: its population, buildings and tiers.[NEWLINE][ICON_BULLET]Unpack: refounds the city on a valid site within 12 plots of where it packed up.[NEWLINE][ICON_BULLET]Cannot fight; taken, it is destroyed with the city it carries.",
+    "TXT_KEY_UNIT_CITY_CARAVAN_HELP": "[ICON_BULLET]Carries a city: its population and buildings.[NEWLINE][ICON_BULLET]Unpack: refounds the city on a valid site within 12 tiles of where it packed up.[NEWLINE][ICON_BULLET]Cannot fight; taken, it is destroyed with the city it carries.",
     "TXT_KEY_UNIT_CITY_CARAVAN_PEDIA": "A city on the road: its people, its halls and its stores.",
     "TXT_KEY_SPELL_PACK_UP": "Pack Up",
-    "TXT_KEY_SPELL_PACK_UP_HELP": "[ICON_BULLET]In a city of yours with the Wheeled City, not the capital or a holy city.[NEWLINE][ICON_BULLET]The city becomes a City Caravan on its plot (population, buildings and tiers kept; its culture lost).",
+    "TXT_KEY_SPELL_PACK_UP_HELP": "[ICON_BULLET]In a city of yours with the Wheeled City, not the capital or a holy city.[NEWLINE][ICON_BULLET]The city becomes a City Caravan on its tile (population and buildings kept; its culture lost).",
     "TXT_KEY_SPELL_UNPACK": "Unpack",
-    "TXT_KEY_SPELL_UNPACK_HELP": "[ICON_BULLET]On a valid city site within 12 plots of where the city packed up.[NEWLINE][ICON_BULLET]The city is refounded here with its population, buildings and tiers.[NEWLINE][ICON_BULLET]Uses up the caravan."
+    "TXT_KEY_SPELL_UNPACK_HELP": "[ICON_BULLET]On a valid city site within 12 tiles of where the city packed up.[NEWLINE][ICON_BULLET]The city is refounded here with its population and buildings.[NEWLINE][ICON_BULLET]Uses up the caravan."
   }
 }

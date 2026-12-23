@@ -166,6 +166,26 @@ fn a_cairn_gives_its_defenders_defence() {
     assert_eq!(back.a, back_plain.a, "not on the defender's A");
 }
 
+/// A Causeway's +50% defence, which its card promises, counts in battles on it, and once against a
+/// missile (the plot's own defence there).
+#[test]
+fn a_causeway_gives_its_defenders_defence() {
+    let mut w = world();
+    let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
+    let att = w.unit(p0, "UNIT_AXEMAN", from);
+    let def = w.unit(p1, "UNIT_AXEMAN", to);
+    let ctx = HitCtx::new(from, to);
+    let plain = w.g.engage_hit(att, def, Side::Attacker, &ctx);
+    let shot = w.g.engage_hit(att, def, Side::Attacker, &HitCtx::missile(from, to));
+    let causeway = w.g.d.t::<ImprovementType>("IMPROVEMENT_CAUSEWAY");
+    w.g.map.plots[to].improvement_type = Some(causeway);
+    let held = w.g.engage_hit(att, def, Side::Attacker, &ctx);
+    assert_eq!(held.dv, plain.dv * 150 / 100, "the defender's Dv +50%");
+    assert_eq!(held.a, plain.a, "the attacker's A as before");
+    let held_shot = w.g.engage_hit(att, def, Side::Attacker, &HitCtx::missile(from, to));
+    assert_eq!(held_shot.dv, shot.dv * 150 / 100, "against a missile +50% too, not twice");
+}
+
 /// Raise the Cairn: only where the Cairn can stand (a hill without an improvement), so the golem is
 /// never used up for nothing.
 #[test]
@@ -287,9 +307,20 @@ fn automatons_gain_no_xp_and_heal_at_a_forge() {
     let (x, y) = w.g.map.xy(from);
     let city = w.g.player_init_city(p0, x, y, true, true);
     assert_eq!(w.g.unit_heal_rate(auto, from), 0, "none in a city without a Forge");
+    // Nor by the city's Healing specialty, nor by a healer beside it in a battle.
+    let ctx = HitCtx::new(from, w.to);
+    let params = crate::engagement::formation::params_from_defines(&w.g.d.defines);
+    let blocked = |g: &Game| g.engage_fighter(auto, Side::Attacker, (0, 0), false, &ctx, &params).healing_blocked;
+    w.g.cities[city].specialty = Some(crate::city::specialties::HEALING);
+    w.g.unit_do_turn(auto);
+    assert_eq!(w.g.units[auto].damage, 50, "the Healing specialty heals no Automaton without a Forge");
+    assert!(blocked(&w.g));
     let forge = w.g.d.t::<BuildingType>("BUILDING_FORGE");
     w.g.city_set_num_real_building(city, forge, 1);
     assert!(w.g.unit_heal_rate(auto, from) > 0, "it heals at a Forge");
+    assert!(!blocked(&w.g));
+    w.g.unit_do_turn(auto);
+    assert_eq!(w.g.units[auto].damage, 0, "with one, the specialty heals it fully");
     let axe = w.unit(p0, "UNIT_AXEMAN", from);
     w.g.unit_change_experience(axe, 10, -1, true, false, false);
     assert!(w.g.units[axe].experience > 0, "other units do");

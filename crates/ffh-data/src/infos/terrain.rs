@@ -492,8 +492,8 @@ pub struct ImprovementInfo {
     /// Siege Lines, Wayside Shrines: units of a team that knows this tech heal on the plot as in
     /// a city of their own.
     pub city_heal_tech: Option<TechType>,
-    /// Siege Lines: built only next to a city of a civ the builder is at war with, and then also
-    /// in that civ's land.
+    /// Siege Lines: built only next to a city of a team the builder is at full war with (not a
+    /// raid war; the barbarians too), and then also in that team's land.
     pub enemy_city_adjacent: bool,
     /// Wayside Shrines: built only on a plot with a route.
     pub requires_route: bool,
@@ -535,7 +535,7 @@ pub struct ImprovementInfo {
     /// The improvement is built only this many plots or more from every city
     /// (`min_city_distance`; 0: anywhere).
     pub min_city_distance: i32,
-    /// This game's own (the Cairn Golem's Cairn, docs/CARDS.md section 2): `engagement_defense`,
+    /// This game's own (the Cairn Golem's Cairn and the Causeway, docs/CARDS.md section 2): `engagement_defense`,
     /// percent more defence (Dv) for the defender's units in battles on its plot.
     pub engagement_defense: i32,
     /// This game's own (docs/MAPGEN.md, "Start dens"): `den_guards`, the pack placed on this den

@@ -194,7 +194,7 @@ fn req_dawn_knights(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnm
 }
 
 /// `spellDawnKnights(caster)`: the Knights of the Dawn, the caster's vassal (+4 attitude toward
-/// good civilizations), of the Order, in two cities (the first with a Wall of Stone and a Temple
+/// good civilizations), of the Order, in two cities (the first with Walls and a Temple
 /// of the Order), with four Dawn Knights and the Grand Master.
 fn spell_dawn_knights(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let d = g.d;
@@ -202,7 +202,7 @@ fn spell_dawn_knights(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let Some(sites) = border_sites(g, p, DAWN_RANGE) else { return };
     let mut b = Birth::new(d.t("CIVILIZATION_DAWN_KNIGHTS"), d.t("LEADER_HALRIC"), p);
     b.found = vec![
-        city(d, sites[0], &["BUILDING_WALL_OF_STONE", "BUILDING_TEMPLE_OF_THE_ORDER"], &["UNIT_DAWN_KNIGHT", "UNIT_DAWN_KNIGHT"]),
+        city(d, sites[0], &["BUILDING_WALLS", "BUILDING_TEMPLE_OF_THE_ORDER"], &["UNIT_DAWN_KNIGHT", "UNIT_DAWN_KNIGHT"]),
         city(d, sites[1], &[], &["UNIT_DAWN_KNIGHT", "UNIT_DAWN_KNIGHT"]),
     ];
     b.hero = Some(unit(d, "UNIT_GRAND_MASTER"));
@@ -268,7 +268,7 @@ fn req_free_city_charter(_g: &Game, _caster: UnitId, _call: &PyCall) -> Option<S
 }
 
 /// `spellFreeCityCharter(caster)` at a city: it becomes the Free City, a civilization of its own
-/// (+4 attitude toward the caster) that keeps its buildings and garrison, with a Wall of Stone and
+/// (+4 attitude toward the caster) that keeps its buildings and garrison, with Walls and
 /// the Charter (Wall Guards, mustered faster, +50% defence for the units fighting in it); its
 /// guard squad is filled at once.
 fn spell_free_city_charter(g: &mut Game, caster: UnitId, _call: &PyCall) {
@@ -286,7 +286,8 @@ fn spell_free_city_charter(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let np = world::birth(g, &b);
     g.setup.players[np.idx()].civ_description = format!("Free City of {name}");
     let Some(&city) = g.players[np].cities.first() else { return };
-    for building in ["BUILDING_WALL_OF_STONE", "BUILDING_FREE_CITY_CHARTER"] {
+    // (Walls, not a Wall of Stone, which a city without its caster loses at its next turn.)
+    for building in ["BUILDING_WALLS", "BUILDING_FREE_CITY_CHARTER"] {
         let building = d.t::<BuildingType>(building);
         g.city_set_num_real_building(city, building, 1);
     }

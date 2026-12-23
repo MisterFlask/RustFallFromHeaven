@@ -34,9 +34,9 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_ANOINTED_CHAMPION": "Anointed Champion",
-    "TXT_KEY_TECH_CARD_ANOINTED_CHAMPION_HELP": "[ICON_BULLET]World spell, once a game: one combat unit of yours that is not a hero or a summon gains the Hero promotion and the experience for two more promotions.[NEWLINE][ICON_BULLET]In a battle a hero has one more action in its best row; a unit of tier 4 or above has it already and gains no second one.",
+    "TXT_KEY_TECH_CARD_ANOINTED_CHAMPION_HELP": "[ICON_BULLET]World spell, once a game: one combat unit of yours that is not a hero or a summon gains the Hero promotion and the experience for two more levels.[NEWLINE][ICON_BULLET]In a battle a hero has one more action in its best row; a unit of tier 4 or above has it already and gains no second one.",
     "TXT_KEY_TECH_CARD_ANOINTED_CHAMPION_PEDIA": "The bards sing one veteran into legend, and the army follows the legend.",
     "TXT_KEY_SPELL_ANOINTED_CHAMPION": "Anointed Champion",
-    "TXT_KEY_SPELL_ANOINTED_CHAMPION_HELP": "[ICON_BULLET]The target: a combat unit of yours that is not a hero or a summon.[NEWLINE][ICON_BULLET]It gains the Hero promotion and the experience for two more promotions."
+    "TXT_KEY_SPELL_ANOINTED_CHAMPION_HELP": "[ICON_BULLET]The target: a combat unit of yours that is not a hero or a summon.[NEWLINE][ICON_BULLET]It gains the Hero promotion and the experience for two more levels."
   }
 }

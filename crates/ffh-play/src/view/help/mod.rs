@@ -29,6 +29,8 @@ pub mod spell;
 pub mod tech;
 pub mod unit;
 
+use std::borrow::Cow;
+
 use ffh_data::*;
 
 use crate::names;
@@ -83,25 +85,40 @@ pub fn engagement_notes(d: &GameData, kind: &str, i: usize) -> Option<String> {
 }
 
 /// The lines of [`engagement_notes`] without its head, each with its text key (the unit card keeps
-/// the Blitz line only: its keywords say the rest).
+/// the Blitz line only: its keywords say the rest). A missile's strike splashes nothing (its unit
+/// help says what it does), and a ship fights no formation battle.
 pub(crate) fn engagement_note_lines(d: &GameData, kind: &str, i: usize) -> Vec<(&'static str, String)> {
+    const BOTH: &str = "TXT_KEY_ENGAGE_HELP_WITHDRAWAL";
     let (first_strikes, withdrawal, collateral, blitz, limit) = match kind {
         "UnitType" => {
             let u = &d.units[UnitType::from_usize(i)];
+            // Ships fight duels at sea, never a formation battle (docs/NAVAL.md).
+            if u.domain_type == Some(DomainType::DOMAIN_SEA) {
+                return Vec::new();
+            }
+            // The type's own chance is for one side (`unit_withdrawal_probability` attacking,
+            // `unit_get_withdrawl_prob_defensive` defending); a promotion's is for both.
+            let promoted: i32 = u.free_promotions.iter_enumerated().filter(|(_, &free)| free).map(|(p, _)| d.promotions[p].withdrawal_change).sum();
+            let withdrawal = match (u.withdrawal_probability + promoted > 0, u.withdrawl_prob_defensive + promoted > 0) {
+                (true, true) => Some(BOTH),
+                (true, false) => Some("TXT_KEY_ENGAGE_HELP_WITHDRAWAL_ATTACK"),
+                (false, true) => Some("TXT_KEY_ENGAGE_HELP_WITHDRAWAL_DEFENSE"),
+                (false, false) => None,
+            };
             let limited = u.combat_limit < d.defines.max_hit_points && u.attack_rating() > 0 && !u.only_defensive;
             let blitz = u.free_promotions.iter_enumerated().any(|(p, &free)| free && d.promotions[p].blitz);
-            (u.first_strikes + u.chance_first_strikes > 0, u.withdrawal_probability > 0, u.collateral_damage > 0, blitz, limited)
+            (u.first_strikes + u.chance_first_strikes > 0, withdrawal, u.collateral_damage > 0 && !u.suicide, blitz, limited)
         }
         "PromotionType" => {
             let p = &d.promotions[PromotionType::from_usize(i)];
-            (p.first_strikes_change + p.chance_first_strikes_change > 0, p.withdrawal_change > 0, p.collateral_damage_change > 0, p.blitz, p.combat_limit != 0)
+            (p.first_strikes_change + p.chance_first_strikes_change > 0, (p.withdrawal_change > 0).then_some(BOTH), p.collateral_damage_change > 0, p.blitz, p.combat_limit != 0)
         }
         _ => return Vec::new(),
     };
     let mut lines = Vec::new();
     for (has, key, args) in [
         (first_strikes, "TXT_KEY_ENGAGE_HELP_FIRST_STRIKES", vec![Arg::N(d.defines.engagement_first_strike_speed)]),
-        (withdrawal, "TXT_KEY_ENGAGE_HELP_WITHDRAWAL", Vec::new()),
+        (withdrawal.is_some(), withdrawal.unwrap_or(BOTH), Vec::new()),
         (collateral, "TXT_KEY_ENGAGE_HELP_COLLATERAL", Vec::new()),
         (blitz, "TXT_KEY_ENGAGE_HELP_BLITZ", Vec::new()),
         (limit, "TXT_KEY_ENGAGE_HELP_COMBAT_LIMIT", Vec::new()),
@@ -156,7 +173,10 @@ pub(crate) fn fill(t: &str, args: &[Arg]) -> String {
             match (b[0], args.get((b[1] - b'1') as usize)) {
                 (b'D', Some(Arg::N(n))) => out.push_str(&format!("{n:+}")),
                 (_, Some(Arg::N(n))) => out.push_str(&n.to_string()),
-                (_, Some(Arg::S(s))) => out.push_str(s),
+                (_, Some(Arg::S(s))) => {
+                    let s = after_article(&out, s);
+                    out.push_str(&s);
+                }
                 (_, None) => {}
             }
             // The suffix is a word that may hold underscores (`%s1_great_person`).
@@ -176,6 +196,34 @@ pub(crate) fn fill(t: &str, args: &[Arg]) -> String {
     }
     out.push_str(rest);
     out
+}
+
+/// `the <name>`, with one article for a name that has its own ("The Dragon's Hoard").
+pub(crate) fn the(name: &str) -> String {
+    format!("the {}", name.strip_prefix("The ").unwrap_or(name))
+}
+
+/// Name `s` as it follows `out`: without its own "The" after a "the" (the markup tags between them
+/// passed over): "Requires the [LINK=literal]" and "The Dragon's Hoard".
+fn after_article<'a>(out: &str, s: &'a str) -> Cow<'a, str> {
+    let mut head = out;
+    while let Some(open) = head.strip_suffix(']').and_then(|h| h.rfind('[')) {
+        head = &head[..open];
+    }
+    let article = head.strip_suffix("the ").or_else(|| head.strip_suffix("The "));
+    if !article.is_some_and(|h| !h.ends_with(|c: char| c.is_ascii_alphanumeric())) {
+        return Cow::Borrowed(s);
+    }
+    let mut at = 0;
+    while s[at..].starts_with('[') {
+        let Some(end) = s[at..].find(']') else { break };
+        at += end + 1;
+    }
+    match s[at..].strip_prefix("The ") {
+        Some(rest) if at == 0 => Cow::Borrowed(rest),
+        Some(rest) => Cow::Owned(format!("{}{rest}", &s[..at])),
+        None => Cow::Borrowed(s),
+    }
 }
 
 /// A text key filled with `args` (C++ `gDLL->getText(key, ..)`). Every key the help code names
@@ -279,6 +327,35 @@ mod tests {
         assert_eq!(fill("by 75%, then %s2", &[]), "by 75%, then ");
         assert_eq!(fill("by a [COLOR_UNIT_TEXT]%s1_great_person[COLOR_REVERT]", &[Arg::S("Great Sage")]), "by a [COLOR_UNIT_TEXT]Great Sage[COLOR_REVERT]");
         assert_eq!(fill("%s1_Name_ and", &[Arg::S("X")]), "X_ and");
+    }
+
+    #[test]
+    fn a_name_with_its_own_article_gets_no_second_one() {
+        let hoard = || [Arg::S("The Dragon's Hoard")];
+        assert_eq!(fill("Requires the [LINK=literal]%s1[\\LINK] promotion", &hoard()), "Requires the [LINK=literal]Dragon's Hoard[\\LINK] promotion");
+        assert_eq!(fill("Adds the %s1 promotion", &[Arg::S("[COLOR_X]The Draw[COLOR_REVERT]")]), "Adds the [COLOR_X]Draw[COLOR_REVERT] promotion");
+        assert_eq!(fill("Can Construct %s1", &hoard()), "Can Construct The Dragon's Hoard");
+        assert_eq!(fill("Bathe %s1", &hoard()), "Bathe The Dragon's Hoard");
+        assert_eq!(the("The Fey Court"), "the Fey Court");
+        assert_eq!(the("Bannor"), "the Bannor");
+        // No help text of any table doubles it.
+        let d = ffh_data::global();
+        for k in crate::names::KINDS {
+            for i in 0..(k.count)(d) {
+                let Some(t) = effects_of(d, k.kind, i) else { continue };
+                let mut plain = String::new();
+                let mut tag = false;
+                for c in t.replace(NEWLINE, " / ").chars() {
+                    match c {
+                        '[' => tag = true,
+                        ']' => tag = false,
+                        c if !tag => plain.push(c),
+                        _ => {}
+                    }
+                }
+                assert!(!plain.contains(" the The "), "{} {}: {t}", k.kind, (k.name)(d, i));
+            }
+        }
     }
 
     /// Every help text of every table reads as text: no unfilled placeholder (`%s1`, `%D2`, ...), no

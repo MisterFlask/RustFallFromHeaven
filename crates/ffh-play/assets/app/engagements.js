@@ -460,7 +460,8 @@ const titleCase = (s) => (s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : ""
  *  - `innate`: its innate spell (`engage_innate`: it casts nothing with its actions and casts this
  *    once as the battle opens), `{spell, magic, calc, dmg}`: the spell's name; for a damage spell
  *    its magic as a stat ("30") with its calculation's lines, and its hit against each reference
- *    (strings), else null for each; null without one.
+ *    (strings), else null for each; `unbound`: true (else absent) on the type of a creature that a
+ *    spell binds, which casts it so only when it is not a bound summon; null without one.
  *  A unit type's `battle` reads the same (`{type, ...battle}`). */
 export function cardRows(u, d = {}) {
   const src = u?.engage_rows;
@@ -518,6 +519,7 @@ export function cardRows(u, d = {}) {
           magic: has(u.engage_innate_magic) ? String(Math.round(u.engage_innate_magic / 10)) : null,
           calc: Array.isArray(u.engage_innate_calc) ? u.engage_innate_calc : [],
           dmg: Array.isArray(u.engage_innate_dmg) && u.engage_innate_dmg.length ? u.engage_innate_dmg.map(String) : null,
+          ...(u.engage_innate_unbound ? { unbound: true } : {}),
         }
       : null;
   return {

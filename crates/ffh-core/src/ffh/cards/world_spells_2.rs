@@ -285,6 +285,8 @@ pub fn junil_ok(g: &Game, caster: UnitId, o: PlayerId) -> bool {
         && !g.team_is_crusade_host(ot)
         && g.teams[team].has_met[ot]
         && !g.teams[team].permanent_war_peace[ot]
+        // (Its truce ends a war, which Permanent War or Peace does not allow.)
+        && !(g.is_option(GameOptionType::GAMEOPTION_NO_CHANGING_WAR_PEACE) && g.at_war(team, ot))
         && !g.team_has_truce(team, ot)
 }
 
@@ -663,12 +665,17 @@ impl Game {
 // ---------------------------------------------------------------------------------------------
 // Tidecall of Danalin: its spell is cast by a unit in a city of its owner holding the ritual's
 // charge, at a flat land plot its team sees within 3 plots of the city, next to water, with no
-// city and no unique feature. The plot becomes Coast for good.
+// city, unique feature or other permanent improvement (a mana node, a lair). The plot becomes
+// Coast for good, and every unit on it moves to the nearest plot it can enter.
 
 /// May `caster` drown plot `t`? The charge is checked by the spell (`ritual_charge`).
 pub fn tidecall_ok(g: &Game, caster: UnitId, t: PlotIdx) -> bool {
+    own_city_at(g, caster).is_some_and(|c| tidecall_plot_ok(g, c, g.unit_get_team(caster), t))
+}
+
+/// May the Tidecall of a caster of team `team` in city `c` drown plot `t`?
+pub fn tidecall_plot_ok(g: &Game, c: CityId, team: TeamId, t: PlotIdx) -> bool {
     let d = g.d;
-    let Some(c) = own_city_at(g, caster) else { return false };
     let plot = &g.map.plots[t];
     let (x, y) = g.map.xy(t);
     !g.plot_is_water(t)
@@ -676,7 +683,7 @@ pub fn tidecall_ok(g: &Game, caster: UnitId, t: PlotIdx) -> bool {
         && !g.plot_is_peak(t)
         && plot.plot_city.is_none()
         && plot.improvement_type.map_or(true, |i| !d.improvements[i].unique && !d.improvements[i].permanent)
-        && g.plot_is_visible(t, g.unit_get_team(caster))
+        && g.plot_is_visible(t, team)
         && g.plot_distance(g.cities[c].x, g.cities[c].y, x, y) <= TIDECALL_RANGE
         && g.plot_is_adjacent_to_water(t)
 }
@@ -739,7 +746,7 @@ fn spell_tidecall(g: &mut Game, caster: UnitId, _call: &PyCall) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The Second Sky (`reveals_sites`): when built, its owner's team has every plot with a mana node,
+// The Second Sky (`reveals_sites`): when built or when its city is gained, its owner's team has every plot with a mana node,
 // a unique feature, a lair or a goody hut revealed.
 
 /// Does plot `t` hold a site the Second Sky reveals: a mana resource, or a unique feature, a lair

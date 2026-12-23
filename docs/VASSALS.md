@@ -162,7 +162,8 @@ moves FFH2's question, asked after the citizen was taken and the buildings rolle
 - What the question carries for a screen: `can_raze`, `gift_to`, `form_vassal`
   (`CaptureVassalOffer`: offered, refused with its `CaptureVassalRefusal`, or hidden), `give_to`
   (the vassals), `keep_losses` (`KeepLosses`: the population lost, the buildings at risk with their
-  percent kept, the buildings no capture keeps, the occupation turns).
+  percent kept, the buildings no capture keeps, the occupation turns). A stronghold's own Wonder
+  building always survives, so it is in neither list.
 - ffh-play's `keep_city` decision lists, in this order, `keep`, `raze`, `gift`, `form`, then
   `give:<player>` per vassal; the new options follow FFH2's, so a journal's option index for keep,
   raze and gift is unchanged. Its labels and texts: 5.6.

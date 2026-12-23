@@ -82,7 +82,7 @@ pub(super) fn magic_lines(b: &mut String, d: &GameData, m: &BattleMagic) {
         say(format!("once per battle, its heal also brings back the first unit of its side that fell, at {revive}% HP, in its cell if free, else the rear cell of its lane"));
     }
     if *dispel {
-        say("each hit it lands ends the target's charms and its dispellable promotions' battle effects for the battle".to_string());
+        say("each hit it lands ends the target's charms and the attack, defense, magic defense, and first strikes from its dispellable promotions for the rest of the battle; damage resistances stay".to_string());
     }
     if *damage_vs_summons != 0 {
         say(format!("{damage_vs_summons:+}% damage to summoned units and illusions"));
@@ -121,7 +121,7 @@ pub(super) fn kit_lines(b: &mut String, k: &BattleKit) {
         say(format!("while it fights, its side is immune to fear and has +{drums} speed in the first pass"));
     }
     if *charge_anywhere {
-        say("its charge reaches any enemy on any ground, with the charge bonus".to_string());
+        say("its Charge works on any ground as it does on open ground: it reaches any enemy".to_string());
     }
     let immune: Vec<&str> = [(*immune_spells, "spell damage"), (*immune_charms, "charms"), (*immune_hexes, "hexes")].into_iter().filter(|x| x.0).map(|x| x.1).collect();
     if !immune.is_empty() {
@@ -132,7 +132,6 @@ pub(super) fn kit_lines(b: &mut String, k: &BattleKit) {
     }
 }
 
-/// The battle stats a promotion changes, a line each: "+20% Attack", "+10 Defense", "-1 Speed".
 /// The battle levers of a unit type or promotion (docs/UNIT_ROLES.md): damage against and
 /// resistance to unit combats, armor, armor piercing, pursuit; one line each.
 /// The unit combats of `per` with a value other than 0, grouped by value: each value with the names
@@ -193,24 +192,86 @@ pub(super) fn lever_lines(
     }
 }
 
-fn stat_lines(b: &mut String, changes: &[StatChange; StatType::NUM]) {
+/// Points of attack and defense as a ship's strength, ten points to one: "+1", "-0.5". Ships show
+/// strength, not the ratings (docs/UNIT_STATS.md, section 10).
+pub(super) fn ship_strength(points: i32) -> String {
+    let sign = if points < 0 { '-' } else { '+' };
+    let n = points.abs();
+    match n % 10 {
+        0 => format!("{sign}{}", n / 10),
+        tenths => format!("{sign}{}.{tenths}", n / 10),
+    }
+}
+
+/// The battle stats a promotion changes, a line each: "+20% Attack", "+10 Defense", "-1 Speed". The
+/// duel of ships reads attack and defense only (docs/NAVAL.md): the other lines of a promotion ships
+/// may have (`naval`) say so, and one only ships may have (`ships_only`) gives its points in strength.
+fn stat_lines(b: &mut String, changes: &[StatChange; StatType::NUM], naval: bool, ships_only: bool) {
+    let (attack, defense) = (changes[StatType::Attack.idx()].flat, changes[StatType::Defense.idx()].flat);
+    if ships_only && attack == defense && attack != 0 {
+        b.push_str(NEWLINE);
+        b.push_str(&format!("[ICON_BULLET]{} Strength", ship_strength(attack)));
+    }
     for s in StatType::ALL {
+        if ships_only && matches!(s, StatType::Attack | StatType::Defense) {
+            let c = changes[s.idx()];
+            if c.flat != 0 && attack != defense {
+                b.push_str(NEWLINE);
+                b.push_str(&format!("[ICON_BULLET]{} Strength ({})", ship_strength(c.flat), stat_name(s).to_lowercase()));
+            }
+            if c.percent != 0 {
+                b.push_str(NEWLINE);
+                b.push_str(&format!("[ICON_BULLET]{:+}% {}", c.percent, stat_name(s)));
+            }
+            continue;
+        }
+        let where_ = if naval && !matches!(s, StatType::Attack | StatType::Defense) { " (land battles only)" } else { "" };
         let c = changes[s.idx()];
         if c.flat != 0 {
             b.push_str(NEWLINE);
-            b.push_str(&format!("[ICON_BULLET]{:+} {}", c.flat, stat_name(s)));
+            b.push_str(&format!("[ICON_BULLET]{:+} {}{where_}", c.flat, stat_name(s)));
         }
         if c.percent != 0 {
             b.push_str(NEWLINE);
-            b.push_str(&format!("[ICON_BULLET]{:+}% {}", c.percent, stat_name(s)));
+            b.push_str(&format!("[ICON_BULLET]{:+}% {}{where_}", c.percent, stat_name(s)));
         }
     }
+}
+
+/// The sphere whose rank II or III promotion `p` is, and the Channeling rank it comes with: no unit
+/// chooses it, a caster of the sphere learns it (`Game::learn_sphere`). `None` for any other
+/// promotion, rank I included (the Spire of the Archmagi lets a new caster choose one).
+fn sphere_rank(d: &GameData, p: PromotionType) -> Option<(String, PromotionType)> {
+    let info = &d.promotions[p];
+    let channeling = [info.prereq_promotion, info.promotion_prereq_and]
+        .into_iter()
+        .flatten()
+        .find(|&q| d.promotions[q].base.type_.starts_with("PROMOTION_CHANNELING"))?;
+    for &t in &d.training_promotions {
+        let Some(first) = d.promotions[t].training.and_then(|x| x.sphere()) else { continue };
+        let second = d.promotions[first].promotion_next_level;
+        let third = second.and_then(|r| d.promotions[r].promotion_next_level);
+        if second == Some(p) || third == Some(p) {
+            // The choice's name is "Mind \u{b7} Mirror Image".
+            let name = display(d, t);
+            let sphere = name.split(" \u{b7} ").next().unwrap_or(&name).to_owned();
+            return Some((sphere, channeling));
+        }
+    }
+    None
 }
 
 /// A requirement line: `line` without the warning colour (`super::unwarned`).
 fn line_req(b: &mut String, d: &GameData, key: &str, args: &[Arg]) {
     b.push_str(NEWLINE);
     b.push_str(&req(d, key, args));
+}
+
+/// The line of an aura spell (never cast): "Aura: Haste (gives Hasted)".
+pub(super) fn aura_line(d: &GameData, a: SpellType) -> String {
+    let spell = &d.spells[a];
+    let gives: Vec<String> = [spell.add_promotion_type1, spell.add_promotion_type2, spell.add_promotion_type3].into_iter().flatten().map(|q| display(d, q).into_owned()).collect();
+    format!("[ICON_BULLET][KW=KEYWORD_AURA]Aura[\\KW]: {} (gives {})", display(d, a), gives.join(", "))
 }
 
 /// What promotion `p` does (Civ4 markup, lines joined by `[NEWLINE]`; empty when there is nothing to
@@ -360,7 +421,7 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         // UI: the unit panel shows only the highest of a line of promotions (Python
         // `CvMainInterface`).
         promotion_next_level: _,
-        // A Python callback (Crown of Brilliance): its XML help says what it does.
+        // A callback each turn (a familiar): its help says what it does.
         py_per_turn: _,
         promotion_combat_type,
         promotion_combat_mod,
@@ -396,7 +457,14 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
                 let mut spells: Vec<_> = d.spells.keys().filter(|&s| {
                     let spell = &d.spells[s];
                     spell.promotion_prereq1 == Some(rank) && !spell.wonder_outcome
-                }).map(|s| display(d, s).into_owned()).collect();
+                }).map(|s| {
+                    // Channeling comes with the sphere's rank; any other second promotion is a
+                    // condition of its own (Repair: Dwarven).
+                    match d.spells[s].promotion_prereq2.filter(|&q| !d.promotions[q].base.type_.starts_with("PROMOTION_CHANNELING")) {
+                        Some(q) => format!("{} ({} only)", display(d, s), display(d, q)),
+                        None => display(d, s).into_owned(),
+                    }
+                }).collect();
                 if d.promotions[rank].base.type_ == "PROMOTION_CHAOS2" {
                     spells.push("Mutation (one permanent random attack)".into());
                 }
@@ -416,11 +484,17 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         (*enemy_route, "TXT_KEY_PROMOTION_ENEMY_ROADS_TEXT"),
         (*always_heal, "TXT_KEY_PROMOTION_ALWAYS_HEAL_TEXT"),
         (*hills_double_move, "TXT_KEY_PROMOTION_HILLS_MOVE_TEXT"),
-        (*immune_to_first_strikes, "TXT_KEY_PROMOTION_IMMUNE_FIRST_STRIKES_TEXT"),
     ] {
         if has {
             line(b, d, key, &[]);
         }
+    }
+    // Ships fight a duel, land units a formation battle (docs/NAVAL.md), and each reads its own
+    // stats. In a land battle a first strike is speed, and immunity to them does nothing.
+    let for_ships = unit_combat[d.t::<UnitCombatType>("UNITCOMBAT_NAVAL")];
+    let ships_only = for_ships && unit_combat.iter().filter(|&&c| c).count() == 1;
+    if *immune_to_first_strikes && for_ships {
+        line(b, d, "TXT_KEY_PROMOTION_IMMUNE_FIRST_STRIKES_TEXT", &[]);
     }
     for t in d.terrains.keys().filter(|&t| terrain_double_move[t]) {
         line(b, d, "TXT_KEY_PROMOTION_DOUBLE_MOVE_TEXT", &[Arg::S(&display(d, t))]);
@@ -477,16 +551,13 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
             heals(b, *friendly_heal_change, "TXT_KEY_PROMOTION_FRIENDLY_LANDS_TEXT");
         }
     }
-    let per_turn = txt(d, "TXT_KEY_PROMOTION_DAMAGE_TURN_TEXT", &[]);
     if *same_tile_heal_change != 0 {
         line(b, d, "TXT_KEY_PROMOTION_HEALS_SAME_TEXT", &[Arg::N(*same_tile_heal_change)]);
-        b.push_str(&per_turn);
     }
     if *adjacent_tile_heal_change != 0 {
         line(b, d, "TXT_KEY_PROMOTION_HEALS_ADJACENT_TEXT", &[Arg::N(*adjacent_tile_heal_change)]);
-        b.push_str(&per_turn);
     }
-    stat_lines(b, stat_changes);
+    stat_lines(b, stat_changes, for_ships, ships_only);
     lever_lines(b, d, damage_vs, resist_vs, *armor, *armor_piercing, *pursuit);
     magic_lines(b, d, magic);
     kit_lines(b, kit);
@@ -719,6 +790,13 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
     // This game's (ffh_core::unit::fallen): a hero returns after it dies; Wounds stack.
     if base.type_ == "PROMOTION_HERO" {
         use ffh_core::unit::fallen::{HERO_RECOVERY_TURNS, HERO_RETURN_DAMAGE};
+        // (`GameData::engage_extra_actions`: a tier 4 hero gets them once.)
+        let (n, tier) = (d.defines.engagement_extra_actions, d.defines.engagement_extra_action_tier);
+        if n > 0 {
+            let actions = if n == 1 { "action" } else { "actions" };
+            b.push_str(NEWLINE);
+            b.push_str(&format!("[ICON_BULLET]In battle: +{n} {actions} in its best row (units of tier {tier} or above already have it)"));
+        }
         b.push_str(NEWLINE);
         b.push_str(&format!(
             "[ICON_BULLET]Killed: returns to its capital after {HERO_RECOVERY_TURNS} turns (normal speed), with its promotions and experience, at {}% health, with one more Wound",
@@ -799,9 +877,14 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         if spell.promotion_prereq1 != Some(p) {
             continue;
         }
-        let gives: Vec<String> = [spell.add_promotion_type1, spell.add_promotion_type2, spell.add_promotion_type3].into_iter().flatten().map(|q| display(d, q).into_owned()).collect();
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET][KW=KEYWORD_AURA]Aura[\\KW]: {} (gives {})", display(d, a), gives.join(", ")));
+        b.push_str(&aura_line(d, a));
+    }
+    // A sphere's ranks II and III come with Channeling.
+    if let Some((sphere, channeling)) = sphere_rank(d, p) {
+        b.push_str(NEWLINE);
+        b.push_str(&format!("[ICON_BULLET]Learned with the {sphere} sphere at {}", display(d, channeling)));
+        return finish(std::mem::take(b));
     }
     // The careers replaced the old tree on land: its rows are for the ships and the casters that
     // do not channel, if for any unit.
@@ -854,6 +937,15 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         b.push_str(NEWLINE);
         b.push_str("Requires a living unit");
     }
+    // A card's promotion (`Game::unit_promotion_options`): a career offers it last, and one only.
+    // Ships and the Homunculus have no career.
+    let homunculus = prereq_promotion.is_some_and(|q| d.promotions[q].base.type_ == "PROMOTION_HOMUNCULUS");
+    if d.card_promotions.contains(&p) && !for_ships && !homunculus {
+        b.push_str(NEWLINE);
+        b.push_str("Requires both training choices");
+        b.push_str(NEWLINE);
+        b.push_str("A unit can have only one Wonder promotion");
+    }
     let combats: Vec<String> = pick_combats.iter().map(|&uc| display(d, uc).into_owned()).collect();
     if !combats.is_empty() {
         b.push_str(NEWLINE);
@@ -878,7 +970,7 @@ mod tests {
     #[test]
     fn known_promotions_say_what_they_do() {
         let combat1 = of("PROMOTION_COMBAT1");
-        for part in ["[ICON_BULLET]+20% Attack", "[ICON_BULLET]+20% Defense", "[ICON_BULLET]+10% Magic", "[ICON_BULLET]+20% Magic defense", "[ICON_BULLET]+5 spell damage outside battles", "Grants the Empower I promotion to summoned units", "Available To: ", "Arcane Units", "Naval Units"] {
+        for part in ["[ICON_BULLET]+20% Attack", "[ICON_BULLET]+20% Defense", "[ICON_BULLET]+10% Magic (land battles only)", "[ICON_BULLET]+20% Magic defense (land battles only)", "[ICON_BULLET]+5 spell damage outside battles", "Grants the Empower I promotion to summoned units", "Available To: ", "Arcane Units", "Naval Units"] {
             assert!(combat1.contains(part), "{part}: {combat1}");
         }
         // The land fighters have careers instead.
@@ -901,10 +993,11 @@ mod tests {
         assert!(!hero.contains("XP per turn"), "{hero}");
         assert!(hero.contains("[ICON_BULLET]Killed: returns to its capital after 15 turns"), "{hero}");
         assert!(hero.contains("[ICON_BULLET]+20% to resist spells"), "{hero}");
+        assert!(hero.contains("[ICON_BULLET]In battle: +1 action in its best row (units of tier 4 or above already have it)"), "{hero}");
         assert!(!hero.contains("Requires") && !hero.contains("Available To"), "{hero}");
         // For no unit combat: no unit chooses it either.
         let medic3 = of("PROMOTION_MEDIC3");
-        assert!(medic3.contains("[ICON_BULLET]Heals Units in Adjacent Tiles Extra 20% Damage/Turn"), "{medic3}");
+        assert!(medic3.contains("[ICON_BULLET]Heals units in adjacent tiles an extra 20% damage per turn, and once per turn right after a battle"), "{medic3}");
         assert!(medic3.contains("[ICON_BULLET]Allows: Heal") && !medic3.contains("Requires"), "{medic3}");
 
         // A sphere: its spells, its channeling, its mana.
@@ -913,12 +1006,13 @@ mod tests {
             assert!(fire1.contains(part), "{part}: {fire1}");
         }
         let fire2 = of("PROMOTION_FIRE2");
-        assert!(fire2.contains("Requires Fire I and Channeling II"), "{fire2}");
+        assert!(fire2.contains("[ICON_BULLET]Learned with the Fire sphere at Channeling II"), "{fire2}");
+        assert!(!fire2.contains("Requires") && !fire2.contains("Available To"), "{fire2}");
         assert!(fire2.contains("Allows: Fireball"), "{fire2}");
 
         // A race.
         let elf = of("PROMOTION_ELF");
-        for part in ["Race: Elven", "Double Movement in Forest", "+10% Forest Attack", "-25% Resistance to Cold damage", "-20% to work rate"] {
+        for part in ["Race: Elven", "Double Movement in Forest", "+10% Forest Attack", "-25% Resistance to Cold damage", "-20 work rate (a Worker has 100)"] {
             assert!(elf.contains(part), "{part}: {elf}");
         }
         let undead = of("PROMOTION_UNDEAD");
@@ -936,6 +1030,94 @@ mod tests {
         assert!(!command4.contains("Requires") && !command4.contains("Available To"), "{command4}");
     }
 
+    /// A sphere's ranks II and III are learned with Channeling: no class picks them.
+    #[test]
+    fn a_sphere_rank_says_how_it_is_learned() {
+        let d = ffh_data::global();
+        let mut ranks = 0;
+        for &t in d.training_promotions.iter() {
+            let Some(first) = d.promotions[t].training.and_then(|x| x.sphere()) else { continue };
+            assert!(sphere_rank(d, first).is_none(), "{}", names::name(d, first));
+            let mut next = d.promotions[first].promotion_next_level;
+            for channeling in ["Channeling II", "Channeling III"] {
+                let r = next.expect("a sphere has three ranks");
+                let e = effects(d, r);
+                assert!(e.ends_with(&format!(" sphere at {channeling}")), "{e}");
+                assert!(!e.contains("Requires") && !e.contains("Available To"), "{e}");
+                next = d.promotions[r].promotion_next_level;
+                ranks += 1;
+            }
+        }
+        assert!(ranks > 0);
+        assert!(of("PROMOTION_MIND3").contains("Learned with the Mind sphere at Channeling III"));
+        // No unit gains it any more.
+        let keen = of("PROMOTION_KEEN_SIGHT");
+        assert!(!keen.contains("Requires") && !keen.contains("Available To"), "{keen}");
+    }
+
+    /// Ships fight a duel and land units a formation battle: a line only one of them reads says so,
+    /// and a crew's bonus is in the ship's strength.
+    #[test]
+    fn a_stat_only_land_or_ship_battles_read_says_so() {
+        for (name, line) in [
+            ("PROMOTION_FLANKING1", "[ICON_BULLET]+8 Evasion (land battles only)"),
+            ("PROMOTION_FLANKING3", "[ICON_BULLET]+8 Evasion (land battles only)"),
+            ("PROMOTION_DRILL1", "[ICON_BULLET]+5 Accuracy (land battles only)"),
+            ("PROMOTION_DRILL2", "[ICON_BULLET]+10 Crit (land battles only)"),
+            ("PROMOTION_FLANKING3", "[ICON_BULLET]Immune to First Strikes (ship battles only)"),
+            ("PROMOTION_BLUR", "[ICON_BULLET]Immune to First Strikes (ship battles only)"),
+            ("PROMOTION_BUCCANEERS", "[ICON_BULLET]+1 Strength"),
+            ("PROMOTION_SKELETON_CREW", "[ICON_BULLET]-1 Strength"),
+        ] {
+            let t = of(name);
+            assert!(t.split(NEWLINE).any(|l| l == line), "{line}: {t}");
+        }
+        for name in ["PROMOTION_BUCCANEERS", "PROMOTION_SKELETON_CREW"] {
+            let t = of(name);
+            assert!(!t.contains("Attack") && !t.contains("Defense"), "{t}");
+        }
+        // Only an Assassin, a land unit, gets it.
+        assert!(!of("PROMOTION_AERONS_CHOSEN").contains("First Strikes"));
+        // A land unit's stats have no mark.
+        assert!(!of("PROMOTION_HERO").contains("battles only"));
+        assert_eq!([ship_strength(10), ship_strength(-10), ship_strength(-5), ship_strength(25)], ["+1", "-1", "-0.5", "+2.5"]);
+    }
+
+    /// A land unit takes one card promotion, after its two training choices; ships and the
+    /// Homunculus have no career.
+    #[test]
+    fn a_card_promotion_says_when_it_is_offered() {
+        let d = ffh_data::global();
+        for name in ["PROMOTION_ABJURER", "PROMOTION_BATTLEMAGE", "PROMOTION_SPELLBREAKER", "PROMOTION_TEMPLAR"] {
+            assert!(d.card_promotions.contains(&d.t::<PromotionType>(name)));
+            let t = of(name);
+            assert!(t.contains("Requires both training choices[NEWLINE]A unit can have only one Wonder promotion"), "{t}");
+        }
+        for name in ["PROMOTION_LEVIATHAN_HARPOONS", "PROMOTION_HOMUNCULUS_WARD", "PROMOTION_COMBAT1"] {
+            let t = of(name);
+            assert!(!t.contains("training choices") && !t.contains("Wonder promotion"), "{t}");
+        }
+    }
+
+    /// The lines that said more, or less, than the rule.
+    #[test]
+    fn lines_say_no_more_than_the_rule() {
+        let d = ffh_data::global();
+        // A second promotion a sphere's spell needs, its Channeling aside.
+        for name in ["PROMOTION_PRIMARY_ENCHANTMENT", "PROMOTION_SECONDARY_ENCHANTMENT"] {
+            let t = of(name);
+            assert!(t.contains("Repair (Dwarven only)") && !t.contains("(Channeling"), "{t}");
+        }
+        // The aura takes it back at the owner's next turn: no chance decides it.
+        assert!(!of("PROMOTION_FAIR_WINDS").contains("wearing off"));
+        // One effect, one line.
+        assert_eq!(of("PROMOTION_UNHOLY_TAINT").matches("casters gain xp").count(), 1);
+        assert!(of("PROMOTION_SPELLBREAKER").contains("first strikes from its dispellable promotions for the rest of the battle; damage resistances stay"));
+        let mut kit = String::new();
+        kit_lines(&mut kit, &d.units[d.t::<UnitType>("UNIT_GRYPHON_RIDER")].kit);
+        assert!(kit.contains("its Charge works on any ground") && !kit.contains("bonus"), "{kit}");
+    }
+
     #[test]
     fn every_promotion_reads_without_placeholders_and_says_something() {
         let d = ffh_data::global();
@@ -945,10 +1127,11 @@ mod tests {
             assert!(!has_placeholder(&e), "{name}: {e}");
             assert!(!e.starts_with(NEWLINE) && !e.contains("TXT_KEY_"), "{name}: {e}");
             // Every promotion says what it does, but for pieces of equipment that do nothing in
-            // the data (their buildings and Python do it: the Dragon's Hoard, Syliven's Lyre).
+            // the data (their buildings and Python do it: the Dragon's Hoard, Syliven's Lyre), and
+            // the slot Crown of Brilliance's promotion left, which no unit has.
             let info = &d.promotions[p];
             if e.is_empty() {
-                assert!(info.equipment && info.base.help.is_empty(), "{name} says nothing");
+                assert!((info.equipment || p == d.t::<PromotionType>("PROMOTION_CROWN_OF_BRILLANCE")) && info.base.help.is_empty(), "{name} says nothing");
             }
         }
     }

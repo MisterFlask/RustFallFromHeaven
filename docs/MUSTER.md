@@ -351,7 +351,8 @@ after a battle), `raid.rs`, `raid_war.rs` (`team_raid_squads_abroad`). Tests:
 
 A soldier of a commissioned army is promoted by the rules as soon as it has a promotion to take:
 the promotion its owner's controller chooses (`Controller::choose_promotion`, for the AI and for
-a human's advisor the AI's `best_promotion`), else the first offer of its own draft. Since 2026-12-20
+a human's advisor the AI's `best_promotion`), else the first career choice of its own draft (never a
+card promotion, which its controller may have left on purpose: 2026-12-23). Since 2026-12-20
 that is a career (docs/PROMOTIONS.md): the soldier takes its primary and its specialty this way.
 
 - Not an arcane caster (`UNITCOMBAT_ADEPT`, the Mystic, `UNIT_APPRENTICE`, included **(default)**) and not a

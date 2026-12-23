@@ -75,7 +75,7 @@ Firebolt (80) and a share of what Fire II opens (`magic::promotion_value`).
 *Sphere spell (divine), Channeling II and Divine, caster of the Order · blesses the caster's stack · Confessor, Sphener*
 
 **What it does.** Every living unit in the caster's tile of an adept, archer, beast, disciple,
-melee, mounted or recon type that lacks it gains Blessed: +10 holy attack and +20% against
+melee, mounted or recon type that lacks it gains Blessed: +10 holy attack and defense and +20% against
 demons. Blessed is dispellable and is removed after the unit's next battle.
 
 **Playing it well.** A free strike buff from the Order's priests: cast it on the attack stack the
@@ -92,10 +92,11 @@ lacks it. The +20% against demons is not counted (`promo_pct` reads no combat-ty
 `spell_worth` 70.
 
 ### Blinding Light (`SPELL_BLINDING_LIGHT`)
-*Sphere spell, Sun II · Wonder's only, no unit casts it · range 1 · enemy units immobile for 2 turns · resistable, +30% · mages with Sun II; the Radiant Guard and Ratha have Sun II from birth*
+*Sphere spell, Sun II · Wonder's only, no unit casts it · range 1 · enemy units lose their next turn's move · resistable, +30% · mages with Sun II; the Radiant Guard and Ratha have Sun II from birth*
 
 **What it does.** Since 2026-12-08 Wonder's only (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): no unit casts it (`wonder_only`; `unit_can_cast` refuses it), and the map's Wonder still does when its roll draws it. The effect: Every enemy unit within one tile (team and neutral units are immune) that fails
-its resist roll cannot move or attack for 2 turns; it still defends. Resistance is 20% plus 5 per
+its resist roll cannot move or attack on its next turn; it still defends (`immobile_turns` 2, less the
+one its timer loses as that turn starts). Resistance is 20% plus 5 per
 level plus this spell's 30, less the caster's Channeling II and III (10 each) and Metamagic
 (5 each), +10 in a city: about half of a fresh enemy stack resists a mage.
 
@@ -140,8 +141,7 @@ chance to wear off.
 
 **What it does.** Since 2026-12-08 Wonder's only (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): a battle charm or hex replaced it (Daze and Confusion, "Battle spells" below), so no unit casts it (`wonder_only`; `unit_can_cast` refuses it), and the map's Wonder still does when its roll draws it. The effect: Every living enemy unit within one tile that fails its resist roll gains
 Charmed: it cannot attack (it still defends and moves). Charmed wears off with a 21% chance each
-turn and is dispellable. (Loyalty's help promises 20% more resistance to it; nothing in the
-rules applies that.)
+turn and is dispellable.
 
 **Playing it well.** Nothing to plan: it comes only from a Wonder cast on the map. Its sphere's battle spell, Daze and Confusion, does its job in a battle.
 
@@ -235,8 +235,8 @@ failure costs the promotion, so it is a gamble with a high-level caster.
 
 **AI: Valued.** One of the Python spells `magic.rs` models (`Py::Domination`): the unit the Python
 would pick, its hit points plus a tenth of its attack power, times the chance it does not resist,
-plus the spell's `ai_weight` 50 at the end of the turn (it does not skip city guards, which the
-rules never take). Because that weight raises its end-of-turn value above its value before a strike,
+plus the spell's `ai_weight` 50 at the end of the turn (city guards skipped, as the rules do).
+Because that weight raises its end-of-turn value above its value before a strike,
 `magic::cast_phases` never casts it before an attack (a caster casts there only what beats its own
 end-of-turn best); it is cast at the end of the turn. The lost Mind III on a failure is not counted
 as a cost. `spell_worth` 150, the highest of Mind III. (A lost Mind III does not come back by
@@ -258,12 +258,10 @@ lifts, docs/SIEGES.md). It also wrecks the towns and mines around it. Keep it aw
 with, since it declares war on them.
 
 **AI: Partial.** One of the Python spells `magic.rs` models (`Py::Earthquake`), but only as a
-strike opener: before an attack on a city it is worth 15 hit points per enemy unit there
+strike opener: before an attack on a city next to the caster it is worth 15 hit points per enemy unit there
 (fortification lost), in the Soften phase; at the end of the turn it is worth 0, and FfH's filler
 has no term for it, so it is never cast then. The buildings and improvements it destroys are not
-valued, and `magic::py_value` does not check that the target city is within the caster's one-tile
-range (casters up to two plots from the target cast in `magic::cast_phases`), so a caster two
-tiles away may spend it on nothing. Its high priests come only by upgrade. `spell_worth` 40.
+valued. Its high priests come only by upgrade. `spell_worth` 40.
 
 ### Enchant Spellstaff (`SPELL_ENCHANT_SPELLSTAFF`)
 *Sphere spell, Enchantment III · the caster gains a Spellstaff · archmages with Enchantment III*
@@ -294,13 +292,12 @@ attack, defense and magic defense, until dispelled; it also removes Rusted.
 **AI: Not an AI choice.** No unit of any player can cast it; `magic::spell_worth` values it at 0 (`wonder_outcome`, the field the data's `wonder_only` sets), so it adds nothing to its sphere promotion. A Chaos III caster's Wonder may cast it.
 
 ### Fair Winds (`SPELL_FAIR_WINDS`)
-*Sphere spell, Air I (with Channeling I) · aura, never cast · ships in the caster's tile: +1 move, +25% withdrawal · 6% a turn to wear off · adepts with Air I*
+*Sphere spell, Air I (with Channeling I) · aura, never cast · ships in the caster's tile: +1 move · adepts with Air I*
 
 **What it does.** Since 2026-12-08 an aura (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): it is never cast. At the end of its owner's units' turn every caster that knows it gives its promotion to each unit of its owner on its tile that the spell would affect, until the next turn (`Game::player_sync_auras`, `unit/auras.rs`); a promotion from elsewhere is never taken back. The effect, as the spell gave it: Every naval unit in the caster's tile that lacks it gains Fair Winds: one more
-move and +25% withdrawal chance, with a 6% chance each turn to wear off. It does nothing for land
-units.
+move. It does nothing for land units.
 
-**Playing it well.** Nothing to cast: keep the caster in the stack that needs it, since every unit of yours on its tile at the end of your turn has it until your next turn. Put an Air adept aboard the fleet: its ships get the extra move and withdrawal on every turn it sails with them.
+**Playing it well.** Nothing to cast: keep the caster in the stack that needs it, since every unit of yours on its tile at the end of your turn has it until your next turn. Put an Air adept aboard the fleet: its ships get the extra move on every turn it sails with them.
 
 **AI: Incidental.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; `magic::support_target` walks no caster to the units it would help, as it skips promotions that wear off or end when healed). The AI gets it through the sphere promotion, valued by `magic::spell_worth` only at its promotion's `ai_weight` / 10, since it adds no attack or defense.
 
@@ -325,12 +322,12 @@ counts in the AI's choice of Fire at `magic::spell_worth`'s flat 80 for a battle
 caster step).
 
 ### Flaming Arrows (`SPELL_FLAMING_ARROWS`)
-*Sphere spell, Enchantment II · aura, never cast · +10 fire attack to the archers of the caster's stack · lasting · mages with Enchantment II*
+*Sphere spell, Enchantment II · aura, never cast · +10 fire attack and defense to the archers of the caster's stack · lasting · mages with Enchantment II*
 
 **What it does.** Since 2026-12-08 an aura (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): it is never cast. At the end of its owner's units' turn every caster that knows it gives its promotion to each unit of its owner on its tile that the spell would affect, until the next turn (`Game::player_sync_auras`, `unit/auras.rs`); a promotion from elsewhere is never taken back. The effect, as the spell gave it: Every archer unit in the caster's tile that lacks it gains Flaming Arrows: +10
 fire attack, until dispelled.
 
-**Playing it well.** Nothing to cast: keep the caster in the stack that needs it, since every unit of yours on its tile at the end of your turn has it until your next turn. An Enchantment II caster with the archers gives each 10 fire attack.
+**Playing it well.** Nothing to cast: keep the caster in the stack that needs it, since every unit of yours on its tile at the end of your turn has it until your next turn. An Enchantment II caster with the archers gives each 10 fire attack and defense.
 
 **AI: Partial.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; a caster with no strike to join and no city to keep may walk to our units that lack the promotion, `magic::support_target`, when they are worth 15 or more by `magic::ours_worth`). The AI gets it through the sphere promotion, valued by `magic::spell_worth` by the 10 fire attack it adds (a blessing on a stack, lasting: 100).
 
@@ -407,7 +404,7 @@ cities. Nothing chooses where to plant it. `spell_worth` 0.
 
 **What it does.** Creates the Hope building in the caster's city: +1 happiness, +4 culture, and
 Courage for units built there (and units in the city). Like every caster-kept building it is
-removed at the city's turn when no unit there can cast the spell (`requires_caster`).
+removed at the city's turn when no unit there knows the spell (`requires_caster`).
 
 **Playing it well.** Park a Spirit mage in a new or unhappy city: the culture pushes borders out
 and the happy face is worth a citizen at the cap. A Royal Guard garrison in the capital keeps one
@@ -425,7 +422,7 @@ free Courage is not valued. `spell_worth` 40.
 *Sphere spell, Mind I (with Channeling I) · creates Inspiration in the city · lost when the caster leaves · adepts with Mind I, Corlindale*
 
 **What it does.** Creates the Inspiration building in the caster's city: +2 research and +1 Great
-Sage point a turn, removed when no unit in the city can cast it.
+Sage point a turn, removed when no unit in the city knows it.
 
 **Playing it well.** A modest research bump for an adept with nothing better to do: park a Mind
 adept in the capital or a Great Library city, where the Great Sage points join others. In war
@@ -447,7 +444,7 @@ and fewer than 4 Liches. Undead are immune to death and poison damage and to fea
 50%, but take 50% extra holy damage, have +10% hit points and -20% magic defense, and are no
 longer alive.
 
-**Playing it well.** An archmage's last upgrade: +20 death attack and immunity to death damage
+**Playing it well.** An archmage's last upgrade: +20 death attack and defense and immunity to death damage
 (Death Grip, Finger of Death) and fear. The price is weakness to holy damage (Destroy Undead, Crown
 of Brilliance, Sun's battle spells, holy units) and the loss of every living-only aura (Haste,
 Regeneration, Courage). Worth it for an evil caster in the field; risky against the Order or the
@@ -496,12 +493,12 @@ Withered, Vulnerable to Fire) and trade-offs (Heavy, Light).
 **AI: Not an AI choice.** No unit of any player can cast it; `magic::spell_worth` values it at 0 (`wonder_outcome`, the field the data's `wonder_only` sets), so it adds nothing to its sphere promotion. A Chaos III caster's Wonder may cast it.
 
 ### Poisoned Blade (`SPELL_POISONED_BLADE`)
-*Sphere spell, Nature II · aura, never cast · +10 poison attack to the recon units of the caster's stack · lasting · mages with Nature II*
+*Sphere spell, Nature II · aura, never cast · +10 poison attack and defense to the recon units of the caster's stack · lasting · mages with Nature II*
 
 **What it does.** Since 2026-12-08 an aura (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): it is never cast. At the end of its owner's units' turn every caster that knows it gives its promotion to each unit of its owner on its tile that the spell would affect, until the next turn (`Game::player_sync_auras`, `unit/auras.rs`); a promotion from elsewhere is never taken back. The effect, as the spell gave it: Every recon unit in the caster's tile that lacks it (not neutral units) gains
-Poisoned Blade: +10 poison attack, for good (it is not dispellable).
+Poisoned Blade: +10 poison attack and defense, for good (it is not dispellable).
 
-**Playing it well.** Nothing to cast: keep the caster in the stack that needs it, since every unit of yours on its tile at the end of your turn has it until your next turn. A Nature II caster with recon units gives each 10 poison attack.
+**Playing it well.** Nothing to cast: keep the caster in the stack that needs it, since every unit of yours on its tile at the end of your turn has it until your next turn. A Nature II caster with recon units gives each 10 poison attack and defense.
 
 **AI: Partial.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; a caster with no strike to join and no city to keep may walk to our units that lack the promotion, `magic::support_target`, when they are worth 15 or more by `magic::ours_worth`). The AI gets it through the sphere promotion, valued by `magic::spell_worth` by the 10 poison attack it adds (a blessing on a stack, lasting: 100).
 
@@ -564,10 +561,9 @@ catapults and ships between sieges.
 *Sphere spell, Life III · raises a Champion from a Graveyard on the caster's tile · archmages with Life III*
 
 **What it does.** Python (`spellRessurectionGraveyard`): creates the civilization's Champion with
-0 to 29 experience and removes the Graveyard; no delay. (Its help text repeats the other
-Resurrection's line, a dead unit returned; the Python makes a Champion.)
+0 to 29 experience and removes the Graveyard; no delay.
 
-**Playing it well.** Graveyards are rare (a random event places them); a Life archmage turns one
+**Playing it well.** Graveyards are rare (map generation places a few); a Life archmage turns one
 into a free tier-3 unit with some experience. The alternatives on the same tile: Sanctify makes a
 Host of the Einherjar and lowers the Armageddon counter, Raise Skeleton makes three Skeletons.
 
@@ -1046,7 +1042,7 @@ costs one of the squad's places: release it when the place is worth more to a tr
 *Sphere spell (divine), Channeling II and Divine, caster of the Fellowship of Leaves · a Tiger for good · one per such caster · Priest of Leaves, Yvain*
 
 **What it does.** Creates a permanent Tiger (`UNIT_TIGER`): an animal of attack and defense 40 with 2 moves, -25% city
-attack and no defensive bonuses; it cannot move for 2 turns. As many Tigers as units able to cast it.
+attack and no fortifying; it cannot move for 2 turns. As many Tigers as units able to cast it.
 
 **Playing it well.** A free early fast unit for every Leaves priest: escort and picket duty,
 barbarian hunting, finishing wounded units. Weak in cities and against walls.
@@ -1173,8 +1169,8 @@ random casts). `spell_worth` 0.
 
 **What it does.** Creates the Unyielding Order building in the caster's city (our own, inside our
 borders): no unhappiness, -100% maintenance. Python
-(`spellUnyieldingOrder`): it also ends the city's revolt timer and takes 9 turns off its hurry
-anger. Removed when no unit there can cast it.
+(`spellUnyieldingOrder`): it also ends the city's revolt timer and its hurry
+anger. Removed when no unit there knows it; a caster that cannot act for a while keeps it.
 
 **Playing it well.** The fix for a conquered, rioting or overgrown city: park a Prior there and its
 unhappiness and upkeep vanish, so it can grow past its happy cap and work every tile. Best in the
@@ -1217,7 +1213,7 @@ that gain 15 or more (snow, tundra, desert); plains to grassland (food for produ
 *Sphere spell, Earth I (with Channeling I) · creates a Wall of Stone in the city · lost when the caster leaves · adepts with Earth I, Corlindale*
 
 **What it does.** Creates the Wall of Stone building in the caster's city, removed when no unit in
-the city can cast it: +25% city defense, which grows the city's guards and counts against a
+the city knows it (a caster that cannot act for a while keeps it): +25% city defense, which grows the city's guards and counts against a
 missile's strike in a formation battle, -25% damage to its defenses from bombardment, and Wall
 Guards (rank 4) for the city's squad, a type that changes only while the city is not besieged
 (docs/SIEGES.md).
@@ -1264,7 +1260,7 @@ casts it.
 ### Wonder (`SPELL_WONDER`)
 *Sphere spell, Chaos III · 3 to 5 random effects · archmages with Chaos III*
 
-**What it does.** On the map, Python (`spellWonder`): 3 to 5 draws from 66 effects, most of them another spell cast on the spot without its requirements (Blaze, Bless, Blinding Light, Charm Person, Maelstrom, Earthquake, Fireball, every elemental summon, Tsunami, Snowfall...), some unique: a Kraken, Tiger, Treant or Spiderkin for a turn, Penguins or Mushrooms on the tile, hell terrain spread or cleansed around, the caster losing its race. Its damage spells hit our own and neutral units, and Earthquake, Scorch or a neutral hurt on its land can declare war. Since 2026-12-08 the sphere buffs a battle charm replaced (Enchanted Blade, Rust, Blur, Slow and the rest) are Wonder's only: no unit casts them, the map's Wonder still does. In a formation battle (since 2026-11-06, the owner's request) it is its caster's damage spell, before any other: each SPELL action rolls one of ten outcomes by weight ("Battle spells" below, the `SPELL_WONDER_*` entries): damage (Starfall, Thunderclap, Smite), a heal (Renewal), a charm or hex (Blessing, Sanctuary, Doom, Time Warp), Backfire or nothing (Butterflies).
+**What it does.** On the map, Python (`spellWonder`): 3 to 5 draws from 67 effects, most of them another spell cast on the spot without its requirements (Blaze, Bless, Blinding Light, Charm Person, Maelstrom, Earthquake, Fireball, every elemental summon, Tsunami, Snowfall...), some unique: a Kraken, Tiger, Treant or Spiderkin for a turn, Penguins or Mushrooms on the tile, hell terrain spread or cleansed around, the caster losing its race. Its damage spells hit our own and neutral units, and Earthquake, Scorch or a neutral hurt on its land can declare war. Since 2026-12-08 the sphere buffs a battle charm replaced (Enchanted Blade, Rust, Blur, Slow and the rest) are Wonder's only: no unit casts them, the map's Wonder still does. In a formation battle (since 2026-11-06, the owner's request) it is its caster's damage spell, before any other: each SPELL action rolls one of ten outcomes by weight ("Battle spells" below, the `SPELL_WONDER_*` entries): damage (Starfall, Thunderclap, Smite), a heal (Renewal), a charm or hex (Blessing, Sanctuary, Doom, Time Warp), Backfire or nothing (Butterflies).
 
 **Playing it well.** A gamble for a Chaos archmage in the middle of an enemy army, where most
 outcomes hurt them: cast it inside enemy territory, away from your own units and from neighbours at
@@ -1903,7 +1899,8 @@ idle settler).
 **Playing it well.** The Clan's Barbarian trait keeps them at peace with the barbarians, so orc lairs and barbarian cities fill the map with warbands that harass the Clan's rivals for free. Let the horde grow, and cast when it stands in or next to the enemy you are about to fight: the converts arrive inside the war, already in position. Cast early, it yields a handful of orcs you pay support for, and it ends the barbarians' pressure on your rivals.
 
 **AI: Directed.** The ritual is started once the barbarian player has 60 units of any kind, its city
-guards left out (`world_spells::ready_for_ritual`, FfH's condition).
+guards left out (`world_spells::ready_for_ritual`, FfH's condition), and not while at war with the
+barbarians.
 `civs/clan_of_embers.rs::spell_value` still gives the spell 0 outside a war or its preparation, but
 only the end-of-turn choice reads that, and the spell now takes effect when the ritual completes, so
 the war no longer decides the moment. While it did, the hold moved the cast from about turn 218 to
@@ -1931,9 +1928,8 @@ exists anywhere in the world. A city whose stronghold holds a True Wonder is not
 
 **Playing it well.** Prepare the ground: spread the Ashen Veil into rivals' big cities with Veil missionaries, and research Way of the Wicked. Then take the best city on offer, a developed city with its wonders, without a fight. If the rivals purge the Veil, or it reaches only their capitals, the spell has nothing to offer.
 
-**AI: Partial.** It has no timing: `world_spells` leaves it out because FfH never timed it for the
-AI. The ritual is therefore started as soon as the Infernals have Way of the Wicked, whether or not
-a third city qualifies, and the spell takes effect when one does. The event's answers carry
+**AI: Partial.** FfH never timed it for the AI. The ritual is started once the Infernals have Way of
+the Wicked and a third city qualifies (`world_rituals::civ_gate`), whatever the cities are worth. The event's answers carry
 `ai_value` 1000, 900 and 800, so `events::choose` takes the first, the best city. Research goes
 toward the ritual's tech (`civs::own::own_tech`), but nothing in the AI works toward the three
 cities: missionaries spread the state religion only in our own.
@@ -2023,16 +2019,16 @@ the enemy coastal city nearest a Lanun city (`lanun_khazad::raging_seas`).
 
 **Playing it well.** An instant army, one unit of attack and defense 50 per city and per Town, for a Crusade war, which the civic needs anyway. The price is the Towns' commerce, which takes years to grow back. Cast it when your cottages are still hamlets and villages, so you lose little, or when a war hangs in the balance. Demagogs need support like any unit.
 
-**AI: Directed.** The ritual is started once FfH's condition holds: 5 cities
-(`world_spells::ready`). The rules add Crusade, which the generic civic choice adopts in any war
-through its `ai_weight` (`civs/bannor.rs`'s comment), so Rally falls early in such a war; a ritual
+**AI: Directed.** The ritual is started once FfH's condition holds, 5 cities
+(`world_spells::ready`), and the Bannor run Crusade (`world_rituals::civ_gate`), which the generic civic
+choice adopts in any war through its `ai_weight` (`civs/bannor.rs`'s comment), so Rally falls early in such a war; a ritual
 completed under another civic takes effect only once Crusade is adopted. The Towns it costs are not
 weighed. The Demagogs (default AI `UNITAI_ATTACK`) join the army.
 
 ### Religious Fervor (`SPELL_RELIGIOUS_FERVOR`)
 *World spell, Malakim · with each completion of Ritual: Religious Fervor (cost 100) · Priesthood · any Malakim unit, with a state religion · AI weight 300*
 
-**What it does.** A priest of the state religion appears in every Malakim city: a Priest of Leaves, of Kilmorph, of the Empyrean, of the Order, of the Overlords or of the Veil, or an Assassin for the Council of Esus. Each has that religion, and as many experience points as the Malakim have cities with the state religion. The port's Python puts a priest in every city, whether or not the city has the religion; the help says only cities with the religion.
+**What it does.** A priest of the state religion appears in every Malakim city: a Priest of Leaves, of Kilmorph, of the Empyrean, of the Order, of the Overlords or of the Veil, or an Assassin for the Council of Esus. Each has that religion, and as many experience points as the Malakim have cities with the state religion. A city without the religion gets its priest too.
 
 **Playing it well.** Spread the religion first, since every city holding it adds a point of experience to every priest. Then cast before a war: a priest per city, with healing, Bless and the religion's spells, gives every stack a medic and caster. A large Malakim empire of one faith gets a corps of veteran priests that can later become High Priests.
 
@@ -2084,9 +2080,12 @@ is actually invading.
 **Playing it well.** A bridge for an army: freeze a strait to walk onto another landmass, or a bay to land beside an enemy city its navy guarded. Ice cast from ice reaches farther, so two casts cross a wider sea. It also shuts harbours: a coastal city whose water freezes loses its sea. Any ship can break it again (the Break ice order of ships, not a spell: docs/HUMAN.md, "Sea Ice"), so freeze where the enemy has no ships near, and cross before they come.
 
 **AI: Directed.** The ritual is started only when the cast has a use
-(`civs::illians::frozen_passage_has_use`, looked for every 5 turns), and cast the turn it is pending
-(`civs/illians.rs`): at the valid target closest to the nearest city of another civilization on
-another landmass than the Illian capital's, else at the one nearest the capital.
+(`civs::illians::frozen_passage_has_use`, looked for every 5 turns), and a pending
+cast goes (`civs/illians.rs`) to the target of the highest worth (`frozen_passage_worth`: a bridge
+from our land to an enemy's or, when we are alone on our land, to a civilization no stronger than
+us, plus the water an enemy's cities can work, less the water our own side's cities can work and
+less a bridge that only opens our land to others), if it is worth at least `MIN_WORTH` (40);
+otherwise the cast waits (docs/AI.md).
 
 ### Veil of Night (`SPELL_VEIL_OF_NIGHT`)
 *World spell, Svartalfar · with each completion of Ritual: Veil of Night (cost 100) · any Svartalfar unit · AI weight 300*
@@ -2108,9 +2107,9 @@ while the veil lasts.
 ### Warcry (`SPELL_WARCRY`)
 *World spell, Hippus · with each completion of Ritual: Warcry (cost 100) · any Hippus unit · AI weight 300*
 
-**What it does.** Every Hippus unit with a unit combat type gets Warcry: +10 attack and defense, +1 move and Blitz (it can attack several times a turn). The promotion has a 5% chance a turn to wear off, so it lasts about 20 turns on average.
+**What it does.** Every Hippus unit with a unit combat type gets Warcry: +10 attack and defense, +1 move and Blitz (it can attack twice a turn). The promotion has a 5% chance a turn to wear off, so it lasts about 20 turns on average.
 
-**Playing it well.** Cast it on the turn the big offensive starts. Horsemen and horse archers with an extra move and Blitz can each win two or three fights a turn and reach cities before defenders arrive. Cast it at peace, or for a war with no army ready, and it wears off for nothing.
+**Playing it well.** Cast it on the turn the big offensive starts. Horsemen and horse archers with an extra move and Blitz can each win two fights a turn and reach cities before defenders arrive. Cast it at peace, or for a war with no army ready, and it wears off for nothing.
 
 **AI: Directed.** The ritual is started once FfH's condition holds: 25 units and at war with a
 civilization (`world_spells::ready`). So the horsemen get it when the ritual completes, up to 20
@@ -2166,7 +2165,7 @@ with the unit's type, a trait, a building or a lasting blessing.
 
 **What it does.** The Moroi gains Burning Blood: +20% attack, defense and magic defense, +1 move, Blitz and immunity to fear. Each turn it has a 10% chance to wear off and a 20% chance to make the unit a barbarian.
 
-**Playing it well.** Use it for a decisive turn of attacks, a Moroi with Blitz taking two or three fights against a weakened stack. Do not keep a blooded Moroi around after the fight, or it may turn barbarian inside your stack.
+**Playing it well.** Use it for a decisive turn of attacks, a Moroi with Blitz taking two fights against a weakened stack. Do not keep a blooded Moroi around after the fight, or it may turn barbarian inside your stack.
 
 **AI: Unused.** No `allow_ai`: ffh-ai never casts it (since 2026-10-27 the rules no longer refuse it to AI players; `casting::castable_spells` keeps such spells out, docs/PORTING.md, "A spell's `bAllowAI` is the AIs' to apply").
 
@@ -2217,13 +2216,13 @@ not of your capital.
 **AI: Unused.** No `allow_ai`: ffh-ai never casts it (since 2026-10-27 the rules no longer refuse it to AI players; `casting::castable_spells` keeps such spells out, docs/PORTING.md, "A spell's `bAllowAI` is the AIs' to apply").
 
 ### Contagion (`SPELL_CONTAGION`)
-*Hero spell · Mary Morbus (an event unit) · battle spell: death damage, power 100, splash · cast only in a formation battle*
+*Hero spell · Mary Morbus (never appears) · battle spell: death damage, power 100, splash · cast only in a formation battle*
 
-**What it does.** Since 2026-11-06 (the owner's decision) a battle spell ("Battle spells" above; docs/ENGAGEMENTS.md, "Battle spells"): Mary's damage spell in a formation battle, death damage at 100% of a hit on the backmost unit of an enemy lane with a 50% splash on its neighbours, cast with each of her SPELL actions in place of her strikes (she is given a caster's magic: 110% of her attack). It is never cast on the map, so FFH2's area damage and Plagued no longer apply. Mary Morbus comes from the alchemy-lab event, when the experiments are continued.
+**What it does.** Since 2026-11-06 (the owner's decision) a battle spell ("Battle spells" above; docs/ENGAGEMENTS.md, "Battle spells"): Mary's damage spell in a formation battle, death damage at 100% of a hit on the backmost unit of an enemy lane with a 50% splash on its neighbours, cast with each of her SPELL actions in place of her strikes (she is given a caster's magic: 110% of her attack). It is never cast on the map, so FFH2's area damage and Plagued no longer apply. Nothing in a normal game creates Mary Morbus: her event was a random event, and those are gone (docs/PORTING.md, "No random events").
 
 **Playing it well.** Mary fights from the back of a squad and hits a back-row unit and its neighbours with every action; death damage, so undead and golems resist it.
 
-**AI: Valued.** No AI decision: the rules cast it in Mary's battles; she plays as an army unit. Choosing the event answer that creates her is left to `events::choose`.
+**AI: Valued.** No AI decision: the rules cast it in Mary's battles; moot, since she never appears.
 
 ### Create Puppet (`SPELL_CREATE_PUPPET`)
 *Arcane spell, Balseraphs · Balseraph arcane units with Channeling I · bound summon: one Puppet in each of the caster's battles · AI weight 1000*
@@ -2265,7 +2264,7 @@ places, and Loki is worth more in an enemy city (Disrupt, Entertain) than in a b
 
 **Playing it well.** A siege tool: crush the stack in an enemy city or the doomstack next to your border before the attack, so the defenders fight hurt, at a quarter of their health at worst. It ignores neutral-occupied plots, so it is safe to cast in mixed crowds. Physical damage is not raised by spell-damage promotions.
 
-**AI: Valued.** `magic.rs` models its Python (`magic::py_kind`, `Py::Crush`): the plot with the most enemies and no one else, 50 damage on each unit there. It is cast before attacks, and at the end of the turn on enemies that can reach us. The limit is having Dwarven Druids. They need a Grove, Commune with Nature and a Neutral alignment, and production trains them only for the Attack role, where their attack of 80 must win on attack power squared per turn of production against cheaper units (`production::best_unit`); otherwise they come by upgrade.
+**AI: Valued.** `magic.rs` models its Python (`magic::py_kind`, `Py::Crush`): 50 damage on each unit of the plot the rule picks (`spells_a::crush_target`), at 40% before an attack on another plot. It is cast before attacks, and at the end of the turn on enemies that can reach us. The limit is having Dwarven Druids. They need a Grove, Commune with Nature and a Neutral alignment, and production trains them only for the Attack role, where their attack of 80 must win on attack power squared per turn of production against cheaper units (`production::best_unit`); otherwise they come by upgrade.
 
 ### Cure Disease (`SPELL_CURE_DISEASE`)
 *Medic spell · any unit with Medic II · the caster's plot · AI weight 0*
@@ -2301,13 +2300,13 @@ anger and culture loss stay (a change from FFH2). Loki may enter any territory.
 **AI: Unused.** It is not modelled by `magic.rs` (a conversion, `magic::understood`), so it keeps FfH's terms (`casting::ffh_value`). The conversion is worth the Drown's power less the Warrior's (600 - 450 = 150), and the gold costs 4 a gold (-240), so its value is always negative and it is never cast.
 
 ### Entangle (`SPELL_ENTANGLE`)
-*Druid spell · Druid · range 1 · resistable · enemy units only, not flying · immobile 2 turns*
+*Druid spell · Druid · range 1 · resistable · enemy units only, not flying · held on their next turn*
 
-**What it does.** Every enemy unit within one plot (not the caster's own plot, not flying units, not neutrals) that fails to resist cannot move for 2 turns.
+**What it does.** Every enemy unit within one plot (not the caster's own plot, not flying units, not neutrals) that fails to resist cannot move on its next turn (`immobile_turns` 2: the timer loses one as that turn starts, before the unit can act).
 
-**Playing it well.** Root an attacking stack next to your city so it cannot strike this turn or the next while your archers and mages wear it down. Or root fleeing wounded units so your army can finish them. It does not stop the units from defending, and resistant targets (heroes, high-level units) often shrug it off.
+**Playing it well.** Root an attacking stack next to your city so it cannot strike on its next turn while your archers and mages wear it down. Or root fleeing wounded units so your army can finish them. It does not stop the units from defending, and resistant targets (heroes, high-level units) often shrug it off.
 
-**AI: Valued.** `magic.rs` models the immobility (`magic::reached_value`: 25 per turn, up to 2 turns, on each enemy that can attack, times its chance to fail to resist). It is cast at the end of the turn on enemies that can reach us, and before an attack on enemies around the target. The Druid comes only through the Attack role (Grove, Commune with Nature, Neutral alignment; `production::best_unit`) or an upgrade.
+**AI: Valued.** `magic.rs` models the immobility (`magic::reached_value`: 25 for each of its own turns it loses, one here, on each enemy that can attack, times its chance to fail to resist). It is cast at the end of the turn on enemies that can reach us, and before an attack on enemies around the target. The Druid comes only through the Attack role (Grove, Commune with Nature, Neutral alignment; `production::best_unit`) or an upgrade.
 
 ### Enter Portal (`SPELL_ENTER_PORTAL`)
 *Unit spell · any unit on a Portal · not for the AI (no `allow_ai`)*
@@ -2339,7 +2338,7 @@ anger and culture loss stay (a change from FFH2). Loki may enter any territory.
 ### Feast (`SPELL_FEAST`)
 *Vampire spell, Calabim · a unit with Vampirism, in our city of size 3 or more · costs one population*
 
-**What it does.** The city loses a citizen and gets 3 turns of hurry anger. The vampire gains experience equal to the city's population less 2.
+**What it does.** The city loses a citizen and gets 3 turns of hurry anger. The vampire gains experience equal to the city's population after that less 2 (its size before the cast less 3).
 
 **Playing it well.** Grow vampires into high-level killers on surplus citizens. Feed in big cities
 above their happy cap, where the eaten citizen would only riot, and in cities that regrow fast. It
@@ -2351,9 +2350,9 @@ feast in a small city or in your best producer.
 ### Feed (`SPELL_FEED`)
 *Vampire spell · a unit with Vampirism, with our Bloodpet in its stack · AI weight 10*
 
-**What it does.** The vampire heals 20 damage, and the lowest-level Bloodpet in the stack is killed. It does not let the vampire attack again. Not cast in an invested city.
+**What it does.** The vampire heals by 20%, and the lowest-level Bloodpet in the stack is killed. It does not let the vampire attack again. Not cast in an invested city.
 
-**Playing it well.** Bring a cheap Bloodpet (the Calabim Warrior) along with a vampire stack as a healing ration: after a hard fight, feed and fight on.
+**Playing it well.** Bring a cheap Bloodpet (the Calabim Warrior) along with a vampire stack as a healing ration: after a hard fight, feed, then attack again next turn.
 
 **AI: Incidental.** FfH's terms give it its flat `ai_weight` of 10. The rules' AI-only gate allows it only at 20 damage or more (docs/AI_ONLY_RULES.md, A2). It is cast at the end of the turn when a wounded vampire happens to share a plot with a Bloodpet and nothing is worth more. Nothing brings Bloodpets to vampires.
 
@@ -2396,7 +2395,7 @@ feast in a small city or in your best producer.
 ### Herald's Call (`SPELL_HERALDS_CALL`)
 *Angel spell · Herald (Mercurians, from an Angel at level 4) · not for the AI (no `allow_ai`)*
 
-**What it does.** Every living unit of ours on the Herald's plot gains Valor, Blessed, Courage and Loyalty, but its duration is set to 1, so it dies at the start of our next turn. The help names Burning Blood where the port's Python gives Blessed.
+**What it does.** Every living unit of ours on the Herald's plot gains Valor, Blessed, Courage and Loyalty, but its duration is set to 1, so it dies at the start of our next turn.
 
 **Playing it well.** A last charge: use it on units that are doomed anyway, or on cheap fodder, for one turn of all-out attacks.
 
@@ -2405,7 +2404,7 @@ feast in a small city or in your best producer.
 ### Impersonate Leader (`SPELL_IMPERSONATE_LEADER`)
 *Hero spell · Gibbon Goetia (Council of Esus hero) · in a city of a civilization run by the AI · the caster dies · not for the AI (no `allow_ai`)*
 
-**What it does.** The caster's player takes control of the city owner's whole civilization for 5-14 turns (`reassign_player_advanced`). The Gibbon dies. It cannot target a human's city.
+**What it does.** The caster's player takes control of the city owner's whole civilization for 5-14 turns (`reassign_player_advanced`). The Gibbon dies. It cannot target a human's or a barbarian city.
 
 **Playing it well.** For a human against AI rivals: take over a rival for a few turns to make peace, gift cities and units, trade away its gold and techs, or wreck its production queues.
 
@@ -2468,7 +2467,7 @@ feast in a small city or in your best producer.
 ### Peace (`SPELL_PEACE`)
 *Hero spell · Corlindale (Elohim) · while at war with a civilization · the caster dies · AI weight 0*
 
-**What it does.** The player makes peace with every civilization it is at war with (not the barbarians), and the Armageddon counter is halved. Corlindale dies. It is not possible under the option that forbids changing war and peace.
+**What it does.** The player makes peace with every civilization it is at war with (not the barbarians, nor a crusade's Host, which makes none), and the Armageddon counter is halved. Corlindale dies. It needs one war it can end, and is not possible under the option that forbids changing war and peace.
 
 **Playing it well.** An emergency exit from a war you are losing on several fronts, and a way to push back Armageddon. It costs a 300-hammer hero, so use it when the war would cost more. A lost war ended this way still leaves the enemy free to declare again later.
 
@@ -2477,7 +2476,7 @@ feast in a small city or in your best producer.
 ### Peace (`SPELL_PEACE_SEVEN_PINES`)
 *Improvement spell · any unit on the Seven Pines, in our borders · while at war with a civilization · once · AI weight 0*
 
-**What it does.** As Peace (`SPELL_PEACE`): peace with every civilization we are at war with, and the Armageddon counter halved. The caster survives, and the Seven Pines lose this power after one cast.
+**What it does.** As Peace (`SPELL_PEACE`), with the same conditions: peace with every civilization we are at war with, and the Armageddon counter halved. The caster survives, and the Seven Pines lose this power after one cast.
 
 **Playing it well.** If the Seven Pines lie in your land, keep a unit there and use it when a war turns bad, or to slow Armageddon.
 
@@ -2486,11 +2485,11 @@ feast in a small city or in your best producer.
 ### Pillar of Fire (`SPELL_PILLAR_OF_FIRE`)
 *Hero spell · Chalid Astrakein (Empyrean hero) · range 2 · AI weight 0*
 
-**What it does.** Of the plots within two that hold only units at war with the caster, it picks the one where half their ratings add up highest (FfH: 5 x strength, docs/PORTING.md). Every unit there takes fire damage: two draws of up to 50, raised by the caster's spell damage, less its resistance, to at most 75%. By a Python quirk, it may also set fire to the forest or jungle of the last plot scanned (the corner plot at x + 2, y + 2), not of the target.
+**What it does.** Of the plots within two that hold only units at war with the caster, it picks the one where half their ratings add up highest (FfH: 5 x strength, docs/PORTING.md). Every unit there takes fire damage: two draws of up to 50, raised by the caster's spell damage, less its resistance, to at most 75%. It may also set fire to the forest or jungle of the target plot.
 
 **Playing it well.** Chalid's siege strike: burn the strongest stack, the city garrison or the doomstack in reach, by up to three-quarters, before your army attacks. Fire resistance and neutral units on the plot make it pick another target.
 
-**AI: Valued.** `magic.rs` models its Python (`Py::PillarOfFire`, valued like Crush on the best enemy-only plot). It is cast before attacks and at the end of the turn on enemies that can reach us. Chalid is trained as a hero (`production::role_ok`, Hero role) and, with attack 70, plays as an army unit (`units::role_of`), so he is often within two plots of a strike's target.
+**AI: Valued.** `magic.rs` models its Python (`Py::PillarOfFire`, valued like Crush, on the plot the rule picks: `spells_a::pillar_of_fire_target`). It is cast before attacks and at the end of the turn on enemies that can reach us. Chalid is trained as a hero (`production::role_ok`, Hero role) and, with attack 70, plays as an army unit (`units::role_of`), so he is often within two plots of a strike's target.
 
 ### Rage (`SPELL_RAGE`)
 *Horseman spell · Buboes (an Armageddon unit of the barbarians) · range 1 · resistable · living units*
@@ -2556,7 +2555,7 @@ Demon, and 10% it dies.
 
 **Playing it well.** The god of winter's area strike: in a single cast it shatters a city's garrison or a field army within two plots, before Auric Ascended (attack 300 +300 cold) walks in. Keep neutral units out of the blast, since damaging them can start a war.
 
-**AI: Valued.** `magic.rs` models the damage (`magic::understood`), and rules the cast out when it would damage a neutral (`magic::reached_value`; so does the fallback, `casting::ffh_value`, since 2026-12-23). Before an attack and at the end of the turn it is valued by the hit points it takes from the enemies in reach. The Auric comes from the Ascension project, which production reaches only through `production::best_project` when no building is worth building.
+**AI: Valued.** `magic.rs` models the damage (`magic::understood`), and rules the cast out when it would damage a neutral (`magic::reached_value`; so does the fallback, `casting::ffh_value`, since 2026-12-23). Before an attack and at the end of the turn it is valued by the hit points it takes from the enemies in reach. Auric comes from the Ascension project, which the Illian AI builds after The Draw, itself built only when one city can finish both in time (`civs/illians.rs`, `ritual` and `draw_pays`).
 
 ### Spellstaff (`SPELL_SPELLSTAFF`)
 *Equipment spell · a unit with the Spellstaff (the Amurite Wizard has it from birth) · after it has cast this turn · does not use the cast*
@@ -2570,18 +2569,18 @@ summons take no cast. Spending it on a quiet turn wastes it.
 **AI: Unused.** `magic.rs` understands it (a removed promotion), but its removal is on the caster only (`buff_caster_only`), which `magic::reached_value` skips, so it is worth 0. FfH's terms count the lost Spellstaff (`ai_weight` 150) against it. It is never cast, so a Wizard casts once a turn like any other caster.
 
 ### Spores (`SPELL_SPORES`)
-*Beast spell · Myconid (the Khazad Beastmaster) · range 1 · resistable · living units not on our team · immobile 3 turns*
+*Beast spell · Myconid (the Khazad Beastmaster) · range 1 · resistable · living units not on our team · held on their next 2 turns*
 
-**What it does.** Every living unit not on our team within one plot (not on the caster's own plot) that fails to resist cannot move for 3 turns. It works on neutral units too.
+**What it does.** Every living unit not on our team within one plot (not on the caster's own plot) that fails to resist cannot move on its next 2 turns (`immobile_turns` 3: the timer loses one as each turn of the unit's owner starts). It works on neutral units too.
 
-**Playing it well.** Pin an invading stack in place for three turns while your cannons and attackers grind it down, or hold the defenders of a city in place. Undead, golems and other units that are not alive ignore it.
+**Playing it well.** Pin an invading stack in place for two of its turns while your cannons and attackers grind it down, or hold the defenders of a city in place. Undead, golems and other units that are not alive ignore it.
 
-**AI: Valued.** `magic.rs` models the immobility (`magic::reached_value`): 25 a turn (two counted) for each enemy that can attack, before attacks for the enemies around the target, and at the end of the turn on enemies that can reach us. The census saw Myconids cast it 16 times each (docs/AI.md, "Unique units in play"). Immobilizing neutral units costs nothing in the valuation (only neutral damage rules a cast out).
+**AI: Valued.** `magic.rs` models the immobility (`magic::reached_value`): 25 for each of its own turns it loses (two) for each enemy that can attack, before attacks for the enemies around the target, and at the end of the turn on enemies that can reach us. The census saw Myconids cast it 16 times each (docs/AI.md, "Unique units in play"). Immobilizing neutral units costs nothing in the valuation (only neutral damage rules a cast out).
 
 ### Steal (`SPELL_STEAL`)
 *Recon spell · a recon unit of the Council of Esus, Esus as state religion · AI weight 50*
 
-**What it does.** The caster tries to take every piece of equipment held by units of other teams on its plot, and every equipment building in a foreign city it stands in. Each item has a 21% chance to start a war with the victim instead (a Python quirk: for a building, with the owner of the last unit on the plot), and otherwise passes to the caster as its promotion.
+**What it does.** The caster tries to take every piece of equipment held by units of other teams on its plot, and every equipment building in a foreign city it stands in. Each item has a 21% chance to start a war with the victim instead (a Python quirk: for a building, with the owner of the last unit on the plot), and otherwise passes to the caster as its promotion. A living Barnaxus keeps his Pieces.
 
 **Playing it well.** An Esus thief's tool for the world's artifacts: Orthus's Axe, the Godslayer,
 the Crown of Akharien, the Dragon's Hoard or Sylivan's Perfect Lyre kept in a city. Get onto the
@@ -2690,7 +2689,7 @@ Enchantment (Keen Edge), Death (a Skeleton for each unit). Then stack him with a
 ### Arena Battle (`SPELL_ARENA_BATTLE`)
 *Ability · caster: a melee or recon unit, or a Slave · in a city with an Arena (the Balseraphs' Training Yard) · 50% death · AI weight 10, no `allow_ai`*
 
-**What it does.** The city gets +1 happiness for 3 more turns (the happiness timer) whatever happens. Then a coin flip (`spellArenaBattle`): the unit survives with 1-6 experience and 25 damage, a surviving Slave becoming a Warrior, or it dies.
+**What it does.** The city gets +1 happiness for 3 more turns (the happiness timer) whatever happens. Then a coin flip (`spellArenaBattle`): the unit survives with 1-6 experience and its damage set to 25 (a unit hurt worse is healed to that), a surviving Slave becoming a Warrior, or it dies.
 
 **Playing it well.** Feed the arena with slaves: a slave that wins becomes a Warrior with experience, one that loses was a 60-hammer worker, and the happiness comes either way. Use it in a city one face short, and to promote a melee unit only when losing it costs little.
 
@@ -2706,9 +2705,9 @@ Enchantment (Keen Edge), Death (a Skeleton for each unit). Then stack him with a
 **AI: Valued.** By the hit points the Meteor's fight takes, collateral damage included, as any summon that attacks at once (`magic::summon_value`; the one ability `magic::understood` takes). Before a strike the dragon next to the target breathes first (`magic::cast_phases`); at the end of the turn, and in the barrage before the units move, the same fight counts four fifths, and the Meteor attacks at once the target where its odds are best, at 5% or better (`casting::summons_attack`). The barbarians' Acheron, a garrison held in his city, still goes by FfH's terms: 600 (the Meteor's attack rating 60 / 10 x 100) when an enemy is within the Meteor's moves (`casting::summon_value`). The dragons are trained as heroes (`production::role_ok`, Hero).
 
 ### Buccaneer Crew (`SPELL_CREW_BUCCANEERS`)
-*Ability · caster: a naval unit with strength 1+ · in a city · swaps the crew: Buccaneers (+10 attack and defense, -1 move) · no `allow_ai`*
+*Ability · caster: a naval unit with strength 1+ · in a city · swaps the crew: Buccaneers (+1 strength, -1 move) · no `allow_ai`*
 
-**What it does.** The ship takes the Buccaneers promotion (+10 attack, +10 defense, -1 move) and loses Longshoremen or Skeleton Crew if it had one (`reqCrewBuccaneers`: not already Buccaneers, strength 1+). Crews change only in a city, and Crew Normally removes them.
+**What it does.** The ship takes the Buccaneers promotion (+1 strength: +10 attack and defense in the data; -1 move) and loses Longshoremen or Skeleton Crew if it had one (`reqCrewBuccaneers`: not already Buccaneers, strength 1+, and one free cargo space if a loaded ship gives up a Skeleton Crew). Crews change only in a city, and Crew Normally removes them.
 
 **Playing it well.** For warships that fight rather than travel: a Frigate or Man-o'-War hunting pirates or holding a strait gains a sixth of its strength for one move. Change back in port before a long voyage.
 
@@ -2768,8 +2767,7 @@ one); he goes to a stronghold only when no plain city he can convert is in that 
 **What it does.** The plot gets a Bear Den (a lair that spawns bears), and the caster is replaced by a barbarian Bear standing on it (`spellCreateDenBear`): its owner loses the unit. It needs the lairs option on (`reqCreateDenBear`).
 
 **Playing it well.** For the barbarians this is how animals spread lairs. A player who has a bear
-(captured by a unit with Subdue Animal, which since 2026-12-20 only an event gives, or bought
-through a Beast Market) should almost never cast it: it gives away a unit of attack and defense 50
+(tamed by a Satyr's Mesmerize Animal, or trained through a Beast Market) should almost never cast it: it gives away a unit of attack and defense 50
 and puts a bear spawner on the map; keep the bear as a fighter or have it build its Dancing Bear in
 a city (the bear's build list) instead.
 
@@ -2792,7 +2790,7 @@ longer pick Subdue Animal.
 ### Crew Normally (`SPELL_CREW_NORMAL_CREW`)
 *Ability · caster: a naval unit with a special crew · in a city · removes Buccaneers, Longshoremen and Skeleton Crew · no `allow_ai`*
 
-**What it does.** Returns a ship with any of the three crews to its normal crew (`reqCrewNormalCrew`: it must have one), removing the crew's bonus and its drawback.
+**What it does.** Returns a ship with any of the three crews to its normal crew (`reqCrewNormalCrew`: it must have one, and a loaded ship with a Skeleton Crew one free cargo space), removing the crew's bonus and its drawback.
 
 **Playing it well.** The reset between jobs: a transport back from an invasion drops Skeleton Crew to fight at full strength again, a warship leaving patrol drops Buccaneers to regain its move. Crews change only in a city, so plan the swap at the last port.
 
@@ -2801,7 +2799,7 @@ longer pick Subdue Animal.
 ### Declare Nationality (`SPELL_DECLARE_NATIONALITY`)
 *Ability · caster: a unit with Hidden Nationality · removes it for good · AI weight 50*
 
-**What it does.** The unit loses Hidden Nationality and becomes an ordinary unit of its owner. While hidden, a unit looks barbarian to others outside its owner's cities, enters any territory, is always hostile (it may attack, and be attacked by, anyone without a war), and never captures cities or units (`unit/movement.rs`, `unit/lifecycle.rs`, `unit/promotions.rs::unit_is_no_capture`). Hidden from birth: Nightwatch and Shadowrider (Council of Esus), Alazkan, the Black Wind, Mistform, Pirates and Privateers; the Mercenaries of Magnadine's hire and of a Guild of the Nine event get it, and the Mask spell gives it.
+**What it does.** The unit loses Hidden Nationality and becomes an ordinary unit of its owner. While hidden, a unit looks barbarian to others outside its owner's cities, enters any territory, is always hostile (it may attack, and be attacked by, anyone without a war), and never captures cities or units (`unit/movement.rs`, `unit/lifecycle.rs`, `unit/promotions.rs::unit_is_no_capture`). Hidden from birth: Nightwatch and Shadowrider (Council of Esus), Alazkan, the Black Wind, Mistform, Pirates and Privateers; the Mercenary of Magnadine's hire gets it, and the Mask spell gives it.
 
 **Playing it well.** Hidden nationality is the point of these units: raid, pillage and kill a rival's workers and settlers while at peace, without diplomatic cost. Declare only when the unit must take a city or capture, or when a garrison should stop drawing attacks from every passer-by. There is no way back.
 
@@ -2810,13 +2808,13 @@ longer pick Subdue Animal.
 ### Drop Crown of Akharien (`SPELL_DROP_CROWN_OF_AKHARIEN`)
 *Ability · caster: a unit carrying the Crown of Akharien · in a city of its own without it · rebuilds the wonder there*
 
-**What it does.** The Crown of Akharien is a world wonder (Arcane Lore, 900 hammers: +2 research, +100% research, +2 culture, +2 Great Scientist points) that a unit can pick up from its city (Take Crown of Akharien, building) and carry as equipment, immune to magic while it holds it; a carrier that dies leaves it on its plot as an equipment unit, which an enemy moving in always captures (`unit/lifecycle.rs`), and the Take spells (unit, promotion) pick it up again. Dropping it in a city of its own that lacks it rebuilds the wonder there, without freeing the class for anyone else (`ffh/spells_b.rs` test).
+**What it does.** The Crown of Akharien is a world wonder (Arcane Lore, 900 hammers: +2 research, +100% research, +2 culture, +2 Great Scientist points) that a unit can pick up from its city (Take Crown of Akharien, building) and carry as equipment, immune to spells cast on the map (not to battle spells) while it holds it; a carrier that dies leaves it on its plot as an equipment unit, which an enemy moving in always captures (`unit/lifecycle.rs`), and the Take spells (unit, promotion) pick it up again. Dropping it in a city of its own that lacks it rebuilds the wonder there, without freeing the class for anyone else (`ffh/spells_b.rs` test).
 
 **Playing it well.** Move the Crown to the city with the most research, where +100% is worth most (usually the capital or the Great Library city). Carry it with an escort and never near a front, since the carrier's death gives it to the enemy; capturing a carrier is the cheap way to take a rival's wonder.
 
 **AI: Incidental.** The AI never takes the wonder out of a city (the building Take spells are no `allow_ai`), so it holds the Crown only after a unit of ours picked up a dropped one (Take ... unit or promotion, AI-castable). Then FfH's terms drop it in the first city of ours where the carrier ends a turn: the wonder's building value (`production::building_value`: research, the 100% on the city's rate, culture, Great Scientist points, and +300/+400 for the leaders whose favourite it is) minus the promotion's minimum value (`casting::ffh_value`). No logic carries it to the best city.
 
-### Drop Dragons Horde (`SPELL_DROP_DRAGONS_HORDE`)
+### Drop The Dragon's Hoard (`SPELL_DROP_DRAGONS_HORDE`)
 *Ability · caster: a unit carrying the Dragon's Hoard · in a city of its own without it · creates The Dragon's Hoard there*
 
 **What it does.** As Drop Crown of Akharien, for The Dragon's Hoard (`BUILDING_THE_DRAGONS_HORDE`): +4 gold, +8 culture, free Gems and Gold, and Enchanted Blade (+20%) for the units in the city. A barbarian city that trains Acheron gets it, Acheron stays there (Held), and while the city is barbarian it now and then spawns Disciples of Acheron (`ffh/events.rs`); taking the city (conquest keeps it) or carrying the hoard away ends that.
@@ -2838,7 +2836,7 @@ a neighbour.
 ### Explore Lair (`SPELL_EXPLORE_LAIR_AIFON_ISLE`)
 *Ability · caster: a ship on Aifon Isle (shown as "Maenalus"), a unique ocean site · an epic lair: 54% a monster, 46% a great reward · no `allow_ai`*
 
-**What it does.** Rolls d100 plus the caster's level (`spellExploreLairEpic`): below 54 a named barbarian monster with a random promotion and up to four henchmen appears next to the caster (`cf_explore_lair_big_bad`); 54 or more a great reward (`cf_explore_lair_big_good`: at sea a treasure vault, a golden age, a tech, a clam, crab or fish resource, or a captive that joins: a Sea Serpent, or an Angel, Monk, Assassin, Champion or Mage). The caster's moves end and it gains 1 experience. Epic lairs stay (unique, permanent). Summons, spell and bird units, siege units, defensive-only units and barbarians cannot explore (`reqExploreLair`); on water no war with the barbarians is needed.
+**What it does.** Rolls d100 plus the caster's level (`spellExploreLairEpic`): below 54 a named barbarian monster with a random promotion and up to four henchmen appears next to the caster (`cf_explore_lair_big_bad`); 54 or more a great reward (`cf_explore_lair_big_good`: at sea a treasure vault, a golden age, a tech, a clam, crab or fish resource, or a captive that joins: a Sea Serpent, or an Angel, Monk, Assassin, Champion or Mage). The caster's moves end and it gains 1 experience. A great reward destroys the site, and its research bonus with it; a monster leaves it. Summons, spell and bird units, siege units, defensive-only units and barbarians cannot explore (`reqExploreLair`); on water no war with the barbarians is needed.
 
 **Playing it well.** Each level is a point off the monster's share, so send a high-level unit that can win the fight that may follow, with support next to it; at sea a strong warship. The reward is often worth an early tech; the monster can sink a lone ship.
 
@@ -2944,7 +2942,7 @@ a neighbour.
 **AI: Unused.** No `allow_ai`.
 
 ### Found Temple of the Empyrean (`SPELL_FOUND_TEMPLE_OF_THE_EMPYREAN`)
-*Ability · caster: a Vicar (Priest of the Empyrean class, whose name reads "Luridus"; 120 hammers) · in any city · sacrifices the caster · creates a Temple of the Empyrean and spreads the Empyrean · no `allow_ai`*
+*Ability · caster: a Vicar (Priest of the Empyrean class; 120 hammers) · in any city · sacrifices the caster · creates a Temple of the Empyrean and spreads the Empyrean · no `allow_ai`*
 
 **What it does.** As Found Temple of Kilmorph, for the Temple of the Empyrean (+10% research, +20% culture, +1 happiness with Incense, two Priest slots) and the Empyrean.
 
@@ -2998,11 +2996,11 @@ Hammer at 0 for units in our own cities, so the garrisons left the hammers to be
 ### Healing Salve (`SPELL_HEALING_SALVE`)
 *Ability · caster: a unit carrying a Healing Salve · consumed · heals the unit fully and cures disease, plague, poison and withering · AI weight 100*
 
-**What it does.** The salve is used up; the unit's damage goes to 0 and Diseased, Plagued, Poisoned and Withered are removed (`spellHealingSalve`). It needs some damage; in an invested city, where nothing heals, also one of the four ailments. Salves come from lairs (a good Explore Lair result), the Alchemist event, and a dropped salve can be picked up (Take Healing Salve).
+**What it does.** The salve is used up; the unit's damage goes to 0 and Diseased, Plagued, Poisoned and Withered are removed (`spellHealingSalve`). It needs some damage; in an invested city, where nothing heals, also one of the four ailments. Salves come from lairs (a good Explore Lair result) and treasure chests, and a dropped salve can be picked up (Take Healing Salve).
 
 **Playing it well.** A one-shot full heal: keep it for a hero or a high-level unit in the middle of a campaign, right after a costly win so it faces the counterattack at full health, or to cure a plague that would spread through the stack. Do not spend it on damage a city would heal in two turns.
 
-**AI: Valued.** FfH's terms (`casting::ffh_value`): the weight 100 less the promotion's minimum value, so 99, gated by the rules' AI-only condition of 25 or more damage (`reqHealingSalve`, docs/AI_ONLY_RULES.md A2). So an AI holder with 25+ damage heals at the end of its turn, after its fights. It does not keep the salve for a better moment or a better unit, and the AI rarely has one: it cannot explore lairs (no `allow_ai`), so salves come from the Alchemist event or a pickup.
+**AI: Valued.** FfH's terms (`casting::ffh_value`): the weight 100 less the promotion's minimum value, so 99, gated by the rules' AI-only condition of 25 or more damage (`reqHealingSalve`, docs/AI_ONLY_RULES.md A2). So an AI holder with 25+ damage heals at the end of its turn, after its fights. It does not keep the salve for a better moment or a better unit, and the AI rarely has one: it cannot explore lairs (no `allow_ai`), so its salves come only from a pickup.
 
 ### Hide (`SPELL_HIDE`)
 *Ability · caster: a unit with Stealth (the Sidar's Ghost, Rathus, the Kraken) · not after attacking this turn · the Hidden promotion · no `allow_ai`*
@@ -3043,7 +3041,7 @@ Hammer at 0 for units in our own cities, so the garrisons left the hammers to be
 ### Hire Units (`SPELL_HIRE_UNITS`)
 *Ability · caster: Magnadine (Hippus hero) · in a city of its own · offers one unit for gold · no `allow_ai`*
 
-**What it does.** Opens the Magnadine event (`spellHireUnits`, `EVENTTRIGGER_MAGNADINE_HIRE_UNITS`): pick one unit for gold, each needing its tech, among an Axeman (40 gold, with bronze weapons), a Champion (100, iron weapons), an Archer, a Longbowman, a Horseman, a Horse Archer, a Catapult and a Mercenary (80, with Hidden Nationality), or none.
+**What it does.** Opens the Magnadine event (`spellHireUnits`, `EVENTTRIGGER_MAGNADINE_HIRE_UNITS`): pick one unit for gold, each needing its tech, among an Axeman (40 gold, with bronze weapons), a Champion (100, iron weapons), an Archer, a Longbowman, a Horseman, a Horse Archer, a Catapult and a Mercenary (80, with Hidden Nationality; the Hippus get the Mounted Mercenary), or none. A unit keeps only the best weapons, its city's or the event's.
 
 **Playing it well.** Gold into soldiers in the city that needs them, with weapons already on: buy Champions or Mercenaries the turn a war starts. The Mercenary's hidden nationality lets it raid at peace.
 
@@ -3094,7 +3092,7 @@ it is never cast; no hook names it.
 ### Longshoremen Crew (`SPELL_CREW_LONGSHOREMEN`)
 *Ability · caster: a naval unit with cargo space and strength 1+ · in a city · swaps the crew: Longshoremen (+1 move, -1 cargo) · no `allow_ai`*
 
-**What it does.** The ship takes Longshoremen (+1 move, -1 cargo) and loses Buccaneers or Skeleton Crew (`reqCrewLongshoremen`: it must have cargo space for land units and not have it already).
+**What it does.** The ship takes Longshoremen (+1 move, -1 cargo) and loses Buccaneers or Skeleton Crew (`reqCrewLongshoremen`: it must have free cargo space for land units, two if a loaded ship gives up a Skeleton Crew, and not have it already).
 
 **Playing it well.** For transports and explorers that need speed more than room: a faster galley or caravel lands a small strike force a turn earlier or scouts coasts. Swap to Skeleton Crew for a full invasion load.
 
@@ -3105,9 +3103,9 @@ it is never cast; no hook names it.
 
 **What it does.** Opens a Treasure Chest (`EQUIPMENT_TREASURE`), an invisible, immobile item the
 rules place for a player on an empty land plot, preferably unowned or on a small island (the
-Treasure and Sailor's Dirge events, and the Treasure result of exploring a lair). A quarter of the
+Treasure result of exploring a lair). A quarter of the
 time the chest is trapped: poison (Poisoned and 25 poison damage), fire (50 fire damage), both up
-to 90%, or spores (the opener cannot move for 3 turns). Then one of seven results, equally likely:
+to 90%, or spores (the opener cannot move this turn or on its next 2 turns). Then one of seven results, equally likely:
 nothing, 20-120 gold, a Healing Salve, a Jade Torc, a Rod of Winds or a Timor Mask (an item unit on
 the plot, for Take X (unit)), or a free tech (`spellOpenChest`, `ffh/spells_b.rs`).
 
@@ -3176,7 +3174,7 @@ castable only after a cast, when `casting::end_turn` has finished with the unit 
 no `allow_ai`, `ai_weight` 300*
 
 **What it does.** Makes a settlement a full city: radius 3 and no longer a settlement (which has
-radius 2, -75% yields and builds nothing), allowed only while the Kuriotates' full cities number
+radius 1 and no other penalty), allowed only while the Kuriotates' full cities number
 fewer than their Sprawling limit (`reqPromoteSettlement`).
 
 **Playing it well.** When a full city is lost or razed, promote the best-placed settlement at once:
@@ -3207,11 +3205,11 @@ carrier home. Other civilizations never cast it: FfH's terms count only the remo
 *Ability · any unit on a Cage · frees non-enemy units · `allow_ai`, `ai_weight` 0*
 
 **What it does.** Removes Held from every non-enemy unit on the plot and removes the Cage
-(`spellReleaseFromCage`). A Cage comes only from a bad result of exploring a lair: the lair plot
-becomes a Cage and every unit there is Held, unable to move (`ffh/custom.rs`).
+(`spellReleaseFromCage`). A Cage comes only from a neutral result of exploring a lair: the lair plot
+becomes a Cage and every unit there is Held, unable to move (`ffh/lairs.rs`).
 
-**Playing it well.** The trapped unit casts it on itself the next turn; the cage costs that turn,
-nothing more.
+**Playing it well.** A Held unit cannot cast, so the trapped units cannot free themselves: move
+another unit onto the tile and cast it with that one.
 
 **AI: Unused.** Held has `ai_weight` -100, but `units::promotion_value` floors it at 1, so removing it
 counts -1 and the end-of-turn choice never casts it. Moot: the AI never explores lairs (its units
@@ -3235,7 +3233,8 @@ unit you want others to see, such as a border garrison meant to discourage an at
 
 **What it does.** Every enemy unit at war within one plot that is not immune to fear and fails a
 resist roll flees to a random adjacent plot not next to the dragon (`spellRoar`, `cf_do_fear`),
-defenders of a city included. It needs one such unit next to the dragon.
+defenders of a city included. It needs one such unit next to the dragon that can move: a city's
+guards never flee.
 
 **Playing it well.** Roar next to a city or a stack just before the attack: the units that fail to
 resist leave the walls and the fortification behind and can be caught in the open, and the stack you
@@ -3250,8 +3249,8 @@ most often more than 30, so Roar comes mainly where the Meteor has no fight wort
 ### Rob Graveyard (`SPELL_ROB_GRAVE`)
 *Ability · any unit on a Graveyard · +1 Armageddon counter · `allow_ai`, `ai_weight` 5*
 
-**What it does.** Removes the Graveyard (an improvement the Graveyard event puts on one of your
-plots), raises the Armageddon counter by 1, and gives one result, equally likely: 20-60 gold,
+**What it does.** Removes the Graveyard (a rare improvement that map generation places),
+raises the Armageddon counter by 1, and gives one result, equally likely: 20-60 gold,
 20-120 gold, hostile skeletons, a hostile spectre, or a tech when one can be received
 (`spellRobGrave`).
 
@@ -3314,7 +3313,7 @@ kept for the port).
 ### Skeleton Crew (`SPELL_CREW_SKELETON_CREW`)
 *Ability · a ship, in a city · no `allow_ai`*
 
-**What it does.** The ship takes the Skeleton Crew promotion (+1 cargo, -10 attack and defense) and
+**What it does.** The ship takes the Skeleton Crew promotion (+1 cargo, -1 strength: -10 attack and defense in the data) and
 loses Buccaneers and Longshoremen.
 
 **Playing it well.** On a transport for an amphibious war, where an extra slot matters more than a
@@ -3381,7 +3380,7 @@ Illusion and lacks that item; workers, settlers and summons qualify. When a carr
 (`unit_kill`); an enemy entering the plot captures them, as items are always captured, and at war an
 enemy's item counts as a goody (`plot_is_revealed_goody`). Items move to the new unit when their
 carrier upgrades or converts. The Athame itself is Yersinia's: the Horseman of the Apocalypse that
-Armageddon spawns drops it when killed, +30 poison attack and Plagued passed to its victims.
+Armageddon spawns drops it when killed, +30 poison attack and defense and Plagued passed to its victims.
 
 **Playing it well.** Hand items to the unit that fights most and survives: a hero or a high-level
 attacker, kept in a stack with a good defender; reshuffle them when a stronger unit arrives.
@@ -3417,7 +3416,7 @@ its own picks it up unless it has a better cast. Nothing brings a unit to an Ath
 damage and level.
 
 **Playing it well.** Give it to the strongest unit you have, since Mirror copies the carrier: an
-Illusion cannot kill (it deals at most 90% damage) but a copy of a strong hero softens a defender
+attacking Illusion cannot kill (it deals at most 90% damage) but a copy of a strong hero softens a defender
 for the real attack every turn.
 
 **AI: Valued.** Its weight of 50: a unit rated more than 20 above the holder on the same tile takes it (the
@@ -3441,7 +3440,7 @@ there takes it, whatever its strength.
 
 **What it does.** Takes the Crown of Akharien, a portable world wonder (900 hammers, Arcane Lore: +2
 research, +100% research and 2 Great Scientist points in its city), out of the city: the city loses
-it and the caster gets the Crown, which makes it immune to magic. Drop Crown of Akharien puts the
+it and the caster gets the Crown, which makes it immune to spells cast on the map. Drop Crown of Akharien puts the
 wonder in another own city.
 
 **Playing it well.** Build it anywhere, then carry it to the city with the most research, or out of a
@@ -3453,7 +3452,7 @@ its research).
 ### Take Crown of Akharien (`SPELL_TAKE_CROWN_OF_AKHARIEN_PROMOTION`)
 *Equipment ability (from a unit) · `allow_ai`, `ai_weight` 0*
 
-**What it does.** As Take Athame (promotion), for the Crown of Akharien (immune to magic).
+**What it does.** As Take Athame (promotion), for the Crown of Akharien (immune to spells cast on the map).
 
 **Playing it well.** Pass it to whoever carries the wonder to its new city.
 
@@ -3492,7 +3491,7 @@ rules' AI-only gate), as with the other items.
 
 **AI: Partial.** Value 1 (the conversion chance is not counted); the first unit there takes it.
 
-### Take Dragons Hoard (`SPELL_TAKE_DRAGONS_HORDE_BUILDING`)
+### Take The Dragon's Hoard (`SPELL_TAKE_DRAGONS_HORDE_BUILDING`)
 *Equipment ability (from a building) · in an own city with the Dragon's Hoard · no `allow_ai`*
 
 **What it does.** Takes the Dragon's Hoard (+4 gold, +8 culture, free Gems and Gold, Enchanted Blade
@@ -3504,7 +3503,7 @@ city that can use the culture and is safe from recapture.
 
 **AI: Unused.** No `allow_ai`: it stays in the captured city.
 
-### Take Dragons Hoard (`SPELL_TAKE_DRAGONS_HORDE_PROMOTION`)
+### Take The Dragon's Hoard (`SPELL_TAKE_DRAGONS_HORDE_PROMOTION`)
 *Equipment ability (from a unit) · `allow_ai`, `ai_weight` 0*
 
 **What it does.** As Take Athame (promotion), for the Hoard (the promotion itself does nothing; it is
@@ -3514,7 +3513,7 @@ the wonder in transit).
 
 **AI: Unused.** Value 0; never cast.
 
-### Take Dragons Hoard (`SPELL_TAKE_DRAGONS_HORDE_UNIT`)
+### Take The Dragon's Hoard (`SPELL_TAKE_DRAGONS_HORDE_UNIT`)
 *Equipment ability (pick up) · `allow_ai`, `ai_weight` 0*
 
 **What it does.** Picks up a dropped Hoard.
@@ -3552,7 +3551,7 @@ counted.
 *Equipment ability (from a unit) · `allow_ai`, `ai_weight` 50*
 
 **What it does.** As Take Athame (promotion), for Gela, Hyborem's (the Infernal's hero): +20 unholy
-attack.
+attack and defense.
 
 **Playing it well.** On a fast attacker; wasted on demons (immune to unholy), half wasted on undead.
 
@@ -3620,7 +3619,7 @@ percentage of the unit's own.
 *Equipment ability (from a unit) · `allow_ai`, `ai_weight` 50*
 
 **What it does.** As Take Athame (promotion), for a Healing Salve (allows Healing Salve, a one-use
-heal; from lairs, Treasure Chests and an event).
+heal; from lairs and Treasure Chests).
 
 **Playing it well.** Give it to the unit most likely to be hurt in the next fight.
 
@@ -3643,7 +3642,7 @@ never explored or opened by the AI.
 
 **What it does.** Takes the Infernal Grimoire (a 400-hammer world wonder, Infernal Pact: a free tech
 when built, 1 Great Scientist point, about one chance in five of a barbarian Balor when completed)
-out of the city; its carrier can then Read the Grimoire.
+out of the city for good (it has no Drop spell); its carrier can then Read the Grimoire.
 
 **Playing it well.** Only to read it: the wonder's lasting effect in the city is one great person
 point, so carrying it costs little.
@@ -3710,10 +3709,10 @@ death attack, +80% against heroes.
 *Equipment ability (from a unit) · `allow_ai`, `ai_weight` 50*
 
 **What it does.** As Take Athame (promotion), for Orthus's Axe, the barbarian hero Orthus's: blitz
-(several attacks a turn) and +10 fire attack.
+(two attacks a turn) and +10 fire attack and defense.
 
 **Playing it well.** Blitz is worth most on a strong attacker with high withdrawal or first strikes,
-which can attack two or three times a turn.
+which can attack twice a turn.
 
 **AI: Incidental.** Value 50, under the rules' gate.
 
@@ -3811,8 +3810,8 @@ one.
 ### Take Scorched Staff (`SPELL_TAKE_SCORCHED_STAFF_PROMOTION`)
 *Equipment ability (from a unit) · `allow_ai`, `ai_weight` 50*
 
-**What it does.** As Take Athame (promotion), for the Scorched Staff (+1 affinity for Fire mana; from
-an outcome of the Meteor event).
+**What it does.** As Take Athame (promotion), for the Scorched Staff (+1 affinity for Fire mana;
+nothing in a normal game creates one).
 
 **Playing it well.** On a Fire caster.
 
@@ -3831,7 +3830,7 @@ an outcome of the Meteor event).
 *Equipment ability (from a unit) · `allow_ai`, `ai_weight` 50*
 
 **What it does.** As Take Athame (promotion), for the Staff of Souls, Ars Moriendi's (the Horseman of
-the Apocalypse): +30 death attack and +1 affinity for Death mana.
+the Apocalypse): +30 death attack and defense and +1 affinity for Death mana.
 
 **Playing it well.** On a Death caster that also fights, or on a strong attacker.
 
@@ -3882,8 +3881,8 @@ our cities (Drop is worth the building's value); nothing takes it to one.
 ### Take Timor Mask (`SPELL_TAKE_TIMOR_MASK_PROMOTION`)
 *Equipment ability (from a unit) · `allow_ai`, `ai_weight` 50*
 
-**What it does.** As Take Athame (promotion), for the Timor Mask (fear: units on a plot it attacks
-scatter; immune to fear; from lairs and Treasure Chests).
+**What it does.** As Take Athame (promotion), for the Timor Mask (Fear: before a battle,
+enemies not immune to fear may sit it out; immune to fear; from lairs and Treasure Chests).
 
 **Playing it well.** On the attacker that opens assaults on stacks.
 
@@ -3914,7 +3913,7 @@ should leave it or keep it out of combat.
 
 **What it does.** Picks up War.
 
-**Playing it well.** See above: a good civilization gains 30 unholy attack and speeds Armageddon.
+**Playing it well.** See above: a good civilization gains 30 unholy attack and defense and speeds Armageddon.
 
 **AI: Partial.** Value 170 (30 unholy points x 4, the spell's 50), taken whatever the AI's alignment; the
 Armageddon counter is not considered.
@@ -4008,7 +4007,7 @@ Beastman becomes a veteran of attack and defense 60 for 120 gold.
 so it is cast for every Beastman the treasury allows at the end of the turn, with no reserve and
 whatever the unit's level.
 
-### Upgrade to Warrior (`SPELL_UPGRADE_DOVIELLO_WARRIOR`)
+### Upgrade to Beastman (`SPELL_UPGRADE_DOVIELLO_WARRIOR`)
 *Doviello ability · a Worker becomes a Beastman · 20 gold · the rules' AI gate: at war, with at least
 as many workers as cities · `allow_ai`, `ai_weight` 25*
 
@@ -4026,7 +4025,7 @@ since the cast keeps the worker's AI). The ungated cast had made 558 Beastmen fr
 games, idle and counted as workers; with both fixes, workers +1.3 and research +8-13% from turn 300,
 share at the end flat (-17, t -0.20; docs/AI.md, "Unique units").
 
-### Upgrade to Warrior (`SPELL_UPGRADE_DOVIELLO_WARRIOR_SLAVE`)
+### Upgrade to Beastman (`SPELL_UPGRADE_DOVIELLO_WARRIOR_SLAVE`)
 *Doviello ability · a Slave becomes a Beastman · 20 gold · the rules' AI gate as for the worker ·
 `allow_ai`, `ai_weight` 25*
 

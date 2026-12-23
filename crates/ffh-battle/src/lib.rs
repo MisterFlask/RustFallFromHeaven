@@ -587,7 +587,7 @@ pub struct Fighter {
     pub pursuit: bool,
     /// Its heal, in percent of a hit (`None`: the params').
     pub heal_pct: Option<i32>,
-    /// Siege Hunger: this fighter cannot receive healing of any kind.
+    /// This fighter cannot receive healing of any kind (Siege Hunger; an Automaton away from a Forge).
     pub healing_blocked: bool,
     /// Its hits' damage in rounds 1, 2 and 3 and later, in percent (the game sets
     /// `pass_pct`).

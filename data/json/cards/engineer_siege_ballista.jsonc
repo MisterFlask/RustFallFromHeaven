@@ -1,6 +1,6 @@
 // E04 Siege Ballista (docs/DECKS_ROUND8.md; C.4: tier 2 siege, 100 hammers, BOMBARD with PIERCE:
 // each shot also hits every other unit in the target's lane). Its sheet follows the Catapult's;
-// it trades the Catapult's collateral damage and double damage to walls for the pierce, a higher
+// it trades the Catapult's collateral damage and double damage to city guards for the pierce, a higher
 // attack and accuracy, and no combat limit (its bolts kill): in the lab (`ffh battles`) it deals
 // about a Catapult's damage to deep formations and kills more of them.
 {
@@ -78,10 +78,10 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_SIEGE_BALLISTA": "Great Ballista Works",
-    "TXT_KEY_TECH_CARD_SIEGE_BALLISTA_HELP": "[ICON_BULLET]Allows the Siege Ballista: a tier 2 siege unit (100 [ICON_PRODUCTION]).[NEWLINE][ICON_BULLET]Its Bombard actions pierce: each also hits every other unit in the target's lane for 50% of the hit. Unlike other siege units, its hits can kill.",
+    "TXT_KEY_TECH_CARD_SIEGE_BALLISTA_HELP": "[ICON_BULLET]Allows the Siege Ballista: a tier 2 siege unit (100 [ICON_PRODUCTION]).[NEWLINE][ICON_BULLET]Its Bombard actions pierce: each also hits every other unit in the target's lane for 50% of the hit. Unlike a Catapult's or a Trebuchet's, its hits can kill.",
     "TXT_KEY_TECH_CARD_SIEGE_BALLISTA_PEDIA": "The engineers wind the great bows here. Their bolts pass through the first rank and into the second.",
     "TXT_KEY_UNIT_SIEGE_BALLISTA": "Siege Ballista",
     "TXT_KEY_UNIT_SIEGE_BALLISTA_PEDIA": "A great crossbow on a frame of oak, wound by four men. One bolt can pin a whole file of soldiers.",
-    "TXT_KEY_UNIT_SIEGE_BALLISTA_STRATEGY": "Bring it against deep formations: each bolt hits the whole lane. A Catapult breaks walls better."
+    "TXT_KEY_UNIT_SIEGE_BALLISTA_STRATEGY": "Bring it against deep formations: each bolt hits the whole lane. A Catapult deals more damage to city guards in battle, but cannot kill them."
   }
 }

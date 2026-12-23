@@ -1129,8 +1129,9 @@ impl Game {
     #[inline]
     pub fn at_war(&self, a: TeamId, b: TeamId) -> bool {
         // C++ quirk: the C++ FAssert of symmetry fails for teams FfH creates mid-game
-        // (`addPlayerAdvanced`: Infernals, `formEmpire`), which are at war with the barbarians
-        // one-sidedly; checked here for every other pair.
+        // (`addPlayerAdvanced`), which are at war with the barbarians one-sidedly until their maker
+        // sets the other side (`world::birth`, `cf_form_empire`, the Infernals' peace); checked
+        // here for every other pair.
         debug_assert!(
             self.teams[a].at_war[b] == self.teams[b].at_war[a] || self.team_is_barbarian(a) || self.team_is_barbarian(b),
             "at_war({a:?}, {b:?}) is not symmetric"

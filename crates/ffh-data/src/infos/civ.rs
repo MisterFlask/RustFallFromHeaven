@@ -7,7 +7,7 @@
 //! and the four diplomacy music lists.
 
 use crate::enums::*;
-use crate::idx::{opt_from_i32, Idx, IdxVec};
+use crate::idx::IdxVec;
 use crate::infos::{BuildingClassInfo, InfoBase};
 use crate::registry::{InfoId, Rd};
 
@@ -526,13 +526,9 @@ pub struct LeaderHeadInfo {
     pub favorite_early_tech1: Option<TechType>,
     pub favorite_early_tech2: Option<TechType>,
     pub favorite_early_tech3: Option<TechType>,
-    /// Used as a building class (Python `CvGameUtils`). C++ quirk: the class-agnostic
-    /// `FindInInfoClass` stores the index of whatever type the XML names, so an entry
-    /// naming a `BUILDING_*` (LEADER_THESSA: `BUILDING_CATACOMB_LIBRALUS`) yields that
-    /// building's index read as an unrelated building class. Kept as in C++.
+    /// A building class (Python `CvGameUtils`). FfH's data named a building for two leaders, whose
+    /// index C++ then read as an unrelated class; any other type warns here.
     pub favorite_early_wonder: Option<BuildingClassType>,
-    /// Same C++ quirk as [`Self::favorite_early_wonder`] (LEADER_CAPRIA:
-    /// `BUILDING_AQUAE_SUCELLUS`, LEADER_THESSA: `BUILDING_GREAT_LIBRARY`).
     pub favorite_late_wonder: Option<BuildingClassType>,
 }
 
@@ -652,17 +648,10 @@ pub fn read_leader_head(rd: &Rd) -> LeaderHeadInfo {
         favorite_early_tech1: rd.rf("favorite_early_tech1"),
         favorite_early_tech2: rd.rf("favorite_early_tech2"),
         favorite_early_tech3: rd.rf("favorite_early_tech3"),
-        favorite_early_wonder: find_in_info_class(rd, "favorite_early_wonder"),
-        favorite_late_wonder: find_in_info_class(rd, "favorite_late_wonder"),
+        favorite_early_wonder: rd.rf("favorite_early_wonder"),
+        favorite_late_wonder: rd.rf("favorite_late_wonder"),
         religion_weight_modifier: rd.pairs_int("religion_weight_modifiers", 0),
     }
-}
-
-/// C++ `FindInInfoClass(<tag>)` kept class-agnostic: the index of the name within
-/// whatever info class registers it, reinterpreted as `T` (see `favorite_early_wonder`).
-/// Warns only for unknown names, like the C++ assert.
-fn find_in_info_class<T: Idx>(rd: &Rd, tag: &str) -> Option<T> {
-    rd.child(tag).and_then(|c| opt_from_i32(rd.find_in_info_class(c.text())))
 }
 
 #[cfg(test)]
@@ -788,17 +777,17 @@ mod tests {
     }
 
     #[test]
-    fn leader_favorite_wonders_are_class_agnostic() {
+    fn leader_favorite_wonders_are_building_classes() {
         let json = r#"{
             "favorite_early_wonder": "BUILDINGCLASS_B",
             "favorite_late_wonder": "BUILDING_B2",
             "tech_refuse_attitude_threshold": "ATTITUDE_ANNOYED"
         }"#;
         let (l, w) = read(json, read_leader_head);
-        // BUILDING_B2 is BuildingInfo index 1, kept as building class 1 like C++ (no warning).
-        assert!(w.is_empty(), "{w:?}");
+        // A building is no building class: it warns, and names none.
+        assert_eq!(w.len(), 1, "{w:?}");
         assert_eq!(l.favorite_early_wonder, Some(BuildingClassType(1)));
-        assert_eq!(l.favorite_late_wonder, Some(BuildingClassType(1)));
+        assert_eq!(l.favorite_late_wonder, None);
         assert_eq!(l.tech_refuse_attitude_threshold, Some(AttitudeType(1)));
         let (l, w) = read(r#"{"favorite_late_wonder": "BUILDING_NOPE"}"#, read_leader_head);
         assert_eq!(l.favorite_late_wonder, None);

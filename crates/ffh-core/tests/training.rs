@@ -29,6 +29,19 @@ fn pick(g: &mut Game, u: UnitId, p: PromotionType) {
     assert!(g.units[u].has_promotion[p]);
 }
 
+/// A ship keeps the old menu, but learns no rank of Channeling: no sphere's higher ranks are open to
+/// it (the help's "Available To").
+#[test]
+fn a_ship_can_pick_no_rank_of_a_sphere() {
+    let d = ffh_data::global();
+    let naval = d.t::<UnitCombatType>("UNITCOMBAT_NAVAL");
+    let open = |name: &str| ffh_core::unit::training::promotion_pick_combats(d, d.t::<PromotionType>(name)).contains(&naval);
+    for name in ["PROMOTION_LAW2", "PROMOTION_LAW3", "PROMOTION_LIFE2", "PROMOTION_FIRE3"] {
+        assert!(!open(name), "{name}");
+    }
+    assert!(open("PROMOTION_COMBAT1") && open("PROMOTION_FLANKING1"));
+}
+
 #[test]
 fn two_choices_are_stable_authoritative_and_grant_growth_retroactively() {
     let mut w = world();
@@ -411,7 +424,15 @@ fn explicit_card_unlocks_preserve_two_career_slots_and_do_not_grant_levels() {
     assert_eq!(w.g.units[u].level, 4);
     w.g.team_set_has_tech(team, d.t("TECH_CARD_HOMUNCULUS_VATS"), true, Some(P0), false, false);
     let homunculus = w.unit("UNIT_HOMUNCULUS", 10, 6);
-    assert!(w.g.unit_can_promote(homunculus, Some(d.t("PROMOTION_HOMUNCULUS_CHILL")), None));
+    let chill = Some(d.t::<PromotionType>("PROMOTION_HOMUNCULUS_CHILL"));
+    let combat = Some(d.t::<PromotionType>("PROMOTION_COMBAT1"));
+    assert!(w.g.unit_can_promote(homunculus, chill, None));
+    // Its first choice is its spell; holding it, it levels through the old menu.
+    assert!(!w.g.unit_can_promote(homunculus, combat, None), "its spell first");
+    w.g.unit_promote(homunculus, chill, None);
+    assert!(w.g.units[homunculus].has_promotion[chill.unwrap()]);
+    w.g.unit_set_promotion_ready(homunculus, true);
+    assert!(w.g.unit_can_promote(homunculus, combat, None));
 }
 
 #[test]
@@ -426,4 +447,53 @@ fn summons_cap_at_two_even_if_twincast_and_summoner_coincide() {
     assert_eq!(w.g.unit_summon_count(u), 4);
     assert_eq!(w.g.unit_battle_summons(u).len(), 2);
     assert_eq!(w.g.unit_summon_places(u), 2);
+}
+
+/// The Halo's revival follows a heal, so only a disciple that heals in battle is offered it.
+#[test]
+fn the_halo_is_offered_only_to_a_disciple_that_heals_in_battle() {
+    let mut w = world();
+    let d = w.g.d;
+    let halo = d.t::<PromotionType>("PROMOTION_HALO");
+    let team = w.g.players[P0].team;
+    w.g.team_set_has_tech(team, d.t("TECH_CARD_HALO"), true, Some(P0), false, false);
+    for (name, heals) in [("UNIT_CRUSADER", false), ("UNIT_PRIEST_OF_THE_ORDER", true)] {
+        let u = w.unit(name, 10, 6);
+        level(&mut w.g, u, 4);
+        for _ in 0..2 {
+            let choice = w.g.unit_training_options(u)[0];
+            pick(&mut w.g, u, choice);
+        }
+        assert_eq!(w.g.unit_promotion_options(u).contains(&halo), heals, "{name}");
+        assert_eq!(w.g.unit_can_promote(u, Some(halo), None), heals, "{name}");
+    }
+}
+
+/// A missionary that upgrades into a unit that spreads no religion takes the reserve's unit AI (a
+/// caster its own), and keeps it and its group through the conversion.
+#[test]
+fn an_upgraded_missionary_is_no_missionary() {
+    let mut w = world();
+    let missionary = Some(UnitAIType::UNITAI_MISSIONARY);
+    for (from, to, want) in [
+        ("UNIT_DISCIPLE_THE_ORDER", "UNIT_PRIEST_OF_THE_ORDER", UnitAIType::UNITAI_RESERVE),
+        ("UNIT_DISCIPLE_THE_ASHEN_VEIL", "UNIT_MAGE", UnitAIType::UNITAI_MAGE),
+    ] {
+        let (from, to) = (w.ty(from), w.ty(to));
+        let old = w.g.player_init_unit(P0, from, 10, 6, missionary, None);
+        assert_eq!(w.g.units[old].ai_type, missionary);
+        let ai = w.g.unit_upgraded_ai_type(old, to);
+        assert_eq!(ai, Some(want));
+        let new = w.g.player_init_unit(P0, to, 10, 6, ai, None);
+        let group = w.g.units[old].group;
+        w.g.unit_join_group(new, group, true);
+        w.g.unit_convert(new, old);
+        assert_eq!(w.g.units[new].ai_type, Some(want));
+        assert_eq!(w.g.units[new].group, group);
+        // One made again as the same type stays a missionary.
+        let old = w.g.player_init_unit(P0, from, 10, 6, missionary, None);
+        let same = w.g.player_init_unit(P0, from, 10, 6, Some(UnitAIType::UNITAI_RESERVE), None);
+        w.g.unit_convert(same, old);
+        assert_eq!(w.g.units[same].ai_type, missionary);
+    }
 }

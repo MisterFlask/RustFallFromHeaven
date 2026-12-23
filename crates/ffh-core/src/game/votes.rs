@@ -651,7 +651,7 @@ impl Game {
         }
         if info.free_units > 0 && b_change {
             for p in self.civ_player_ids() {
-                if self.players[p].alive && self.player_is_full_member(p, data.vote_source) && info.cost < self.players[p].gold {
+                if self.players[p].alive && self.player_is_full_member(p, data.vote_source) && info.cost <= self.players[p].gold {
                     let civ = self
                         .player_get_civilization_type(p)
                         .expect("CvPlayer::getCivilizationType() is NO_CIVILIZATION");
@@ -814,7 +814,7 @@ impl Game {
                                 } else if info.force_no_trade {
                                     "Stop trading with"
                                 } else {
-                                    "Declare war on"
+                                    "Call a crusade against"
                                 };
                                 data.text = format!("{} {}{}", what, self.team_get_name(t1), votes_needed_text(self, vote, vote_source));
                                 vote_options.push(data.clone());
@@ -1291,6 +1291,53 @@ mod tests {
         assert!(g.no_bonus[death_mana]);
         g.set_vote_outcome(&no_death_mana, PlayerVote::PLAYER_VOTE_NO);
         assert!(!g.no_bonus[death_mana]);
+    }
+
+    /// A begun game whose player 0 has a capital and is a full member of the Undercouncil.
+    fn undercouncil_member() -> (Game, CityId, VoteSourceType) {
+        let d = ffh_data::global();
+        let mut g = Game::new(d, GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 7));
+        g.game_init();
+        let p = PlayerId(0);
+        let land: Vec<PlotIdx> = g.map.plot_ids().filter(|&q| !g.plot_is_water(q) && !g.plot_is_peak(q)).collect();
+        let site = crate::ffh::cards::world::best_sites(&g, &land, 1, None, &[])[0];
+        let (x, y) = g.map.xy(site);
+        let city = g.player_init_city(p, x, y, true, true);
+        let under = d.t::<VoteSourceType>("DIPLOVOTE_UNDERCOUNCIL");
+        let civic = d.vote_sources[under].civic.expect("the Undercouncil has a civic");
+        let option = d.civics[civic].civic_option_type.unwrap();
+        g.player_set_civics(p, option, Some(civic));
+        g.players[p].loyal_member[under] = true;
+        assert!(g.player_is_full_member(p, under));
+        (g, city, under)
+    }
+
+    /// Exactly the price of a resolution's unit pays for it (the entity audit, F656).
+    #[test]
+    fn a_member_with_exactly_the_price_gets_the_unit() {
+        let (mut g, _, under) = undercouncil_member();
+        let d = g.d;
+        let p = PlayerId(0);
+        let vote = d.t::<VoteType>("VOTE_ENLIST_THE_NIGHTWATCH");
+        let class = d.votes[vote].free_unit_class.expect("the vote gives a unit");
+        let data = triggered(8192, under, vote);
+        let before = g.players[p].unit_class_count[class];
+        g.players[p].gold = d.votes[vote].cost - 1;
+        g.process_vote(&data, 1);
+        assert_eq!((g.players[p].unit_class_count[class], g.players[p].gold), (before, d.votes[vote].cost - 1), "one gold short");
+        g.players[p].gold = d.votes[vote].cost;
+        g.process_vote(&data, 1);
+        assert_eq!((g.players[p].unit_class_count[class], g.players[p].gold), (before + d.votes[vote].free_units, 0));
+    }
+
+    /// The Gambling Ring takes 75% off the Gambling House's cost, as it says (the entity audit, F587).
+    #[test]
+    fn the_gambling_ring_quarters_the_gambling_houses_cost() {
+        let (mut g, city, under) = undercouncil_member();
+        let house = g.d.t::<BuildingType>("BUILDING_GAMBLING_HOUSE");
+        let full = g.city_production_needed_building(city, house);
+        g.gambling_ring[under] = true;
+        assert_eq!(g.city_production_needed_building(city, house), full * 25 / 100);
     }
 
     #[test]

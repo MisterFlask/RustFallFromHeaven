@@ -33,7 +33,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_SHIELDBEARER": "Hall of Shields",
-    "TXT_KEY_TECH_CARD_SHIELDBEARER_HELP": "[ICON_BULLET]Allows the Shieldbearer promotion (melee units of level 3 or more).[NEWLINE][ICON_BULLET]Shieldbearer: in the front row, it takes the shots, stones and damage spells aimed at the units in its lane, and takes 50% less damage from shots, stones and spells.",
+    "TXT_KEY_TECH_CARD_SHIELDBEARER_HELP": "[ICON_BULLET]Allows the Shieldbearer promotion (melee units of level 3 or more).[NEWLINE][ICON_BULLET]Shieldbearer: in the front row, it takes the shots, stones and damage spells aimed at the units in its lane, and takes 50% less damage from shots, stones and spells.[NEWLINE][ICON_BULLET]Offered after both training choices. A unit can have only one Wonder promotion.",
     "TXT_KEY_TECH_CARD_SHIELDBEARER_PEDIA": "The hall takes its name from the tower shields that line its walls, each scarred by a blow meant for someone else.",
     "TXT_KEY_PROMOTION_SHIELDBEARER": "Shieldbearer",
     "TXT_KEY_PROMOTION_SHIELDBEARER_PEDIA": "One per lane, and the men behind fight without looking up."

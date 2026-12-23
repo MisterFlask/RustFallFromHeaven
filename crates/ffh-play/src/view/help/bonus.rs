@@ -229,9 +229,9 @@ pub fn effects(d: &GameData, bonus: BonusType) -> String {
     }
     // Affinity (C++ `CvUnit::updateBonusAffinity`): each one the player has adds the affinity to
     // the strength of the units (and of the holders of the promotions) with one, or to their
-    // combat of its damage type.
+    // points of its damage type, which count in attack and defense (`engage_base_x100`).
     let strength = match damage_type {
-        Some(t) => format!(" {} attack", display(d, *t)),
+        Some(t) => format!(" {} attack and defense", display(d, *t)),
         None => " attack and defense".to_string(),
     };
     // One line, without the units' names: the least and the most a unit or a promotion has.
@@ -254,13 +254,17 @@ pub fn effects(d: &GameData, bonus: BonusType) -> String {
         }
     }
 
-    // The buildings' happiness and health with it (C++; without a civilization, the classes'
-    // defaults), the buildings of one amount on one line.
+    // The buildings' happiness and health with it: every building's, except a unique building that
+    // only repeats its class's default (C++ reads the defaults alone, and so missed the Tailor and
+    // the Jeweler, whose classes have none). The buildings of one amount are on one line.
     let mut moods: Vec<(String, Vec<String>)> = Vec::new();
-    for class in d.building_classes.keys() {
-        let Some(bl) = d.building_classes[class].default_building_index else { continue };
-        let bi = &d.buildings[bl];
-        let (h, s) = (bi.bonus_happiness_changes[bonus], bi.bonus_health_changes[bonus]);
+    let mood = |bl: BuildingType| (d.buildings[bl].bonus_happiness_changes[bonus], d.buildings[bl].bonus_health_changes[bonus]);
+    for bl in d.buildings.keys() {
+        let (h, s) = mood(bl);
+        let default = d.buildings[bl].building_class_type.and_then(|class| d.building_classes[class].default_building_index);
+        if default.is_some_and(|def| def != bl && mood(def) == (h, s)) {
+            continue;
+        }
         for text in [(h != 0).then(|| happy(h)), (s != 0).then(|| healthy(s))].into_iter().flatten() {
             let name = display(d, bl).into_owned();
             match moods.iter_mut().find(|(t, _)| *t == text) {
@@ -353,6 +357,16 @@ mod tests {
         // Wheat: health with a farm, and the granary's.
         let wheat = bonus("BONUS_WHEAT");
         assert!(wheat.contains("[ICON_BULLET]Healthy: +1[ICON_HEALTHY] (with Farm)") && wheat.contains("(with Granary)"), "{wheat}");
+        // The Tailor and the Jeweler, in classes without a default building; a unique building that
+        // only repeats its class's default is not named beside it.
+        for (resource, building) in [("BONUS_SILK", "Tailor"), ("BONUS_DYE", "Tailor"), ("BONUS_COTTON", "Tailor"), ("BONUS_GEMS", "Jeweler"), ("BONUS_GOLD", "Jeweler"), ("BONUS_PEARL", "Jeweler")] {
+            let t = bonus(resource);
+            assert!(t.split(NEWLINE).any(|l| l.contains("Happy: +1") && l.contains("(with ") && l.contains(building)), "{resource}: {t}");
+        }
+        for bn in d.bonuses.keys() {
+            let t = effects(d, bn);
+            assert!(!t.split(NEWLINE).any(|l| l.contains("(with ") && l.contains("Desert Shrine")), "{t}");
+        }
         // Marble speeds up wonders (counted) and the gargoyles (named).
         let marble = bonus("BONUS_MARBLE");
         assert!(marble.contains("[ICON_BULLET]Double Production Speed of 10 buildings, units or rituals") && marble.contains("[ICON_BULLET]+25% Production of [COLOR_UNIT_TEXT]"), "{marble}");
@@ -363,7 +377,7 @@ mod tests {
         // too): nothing is said of connecting it.
         let fire = bonus("BONUS_MANA_FIRE");
         for part in [
-            "[ICON_BULLET]Units with an affinity for it: +10 Fire attack for each one you have",
+            "[ICON_BULLET]Units with an affinity for it: +10 Fire attack and defense for each one you have",
             "[ICON_BULLET][KW=KEYWORD_MANA]Mana[\\KW]: counts once you know [COLOR_TECH_TEXT]Elementalism[COLOR_REVERT] and [COLOR_TECH_TEXT]Knowledge of the Ether[COLOR_REVERT]",
         ] {
             assert!(fire.contains(part), "{part}: {fire}");
@@ -375,7 +389,7 @@ mod tests {
             assert!(t.contains("[KW=KEYWORD_MANA]") && !t.contains("Connected by") && !t.contains("Can be connected") && !t.contains("node") && !t.contains("Node"), "{}: {t}", names::name(d, bn));
         }
         assert!(!wine.contains("KEYWORD_MANA"), "{wine}");
-        assert!(bonus("BONUS_MANA_SUN").contains("Units with an affinity for it: +10 to +20 Fire attack for each one you have"));
+        assert!(bonus("BONUS_MANA_SUN").contains("Units with an affinity for it: +10 to +20 Fire attack and defense for each one you have"));
         assert!(bonus("BONUS_MANA_NATURE").contains("Double Production Speed of [COLOR_PROJECT_TEXT]Genesis[COLOR_REVERT]"));
         let body = bonus("BONUS_MANA_BODY");
         assert!(body.contains("[ICON_BULLET]+5% to heal rate of friendly units within your borders") && body.contains("Benefits of this resource are cumulative"), "{body}");

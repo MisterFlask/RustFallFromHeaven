@@ -362,7 +362,6 @@
       },
       "improvement_weight_modifiers": {"IMPROVEMENT_MANA_FIRE": 20, "IMPROVEMENT_MANA_ENCHANTMENT": 20},
       "arcane_tower_victory": true,
-      "female": true,
       "religion_opportunist": true,
       "ai_patrol_group_mage": 200,
       "economy_tech_value": 130,

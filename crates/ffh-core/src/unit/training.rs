@@ -28,6 +28,12 @@ pub fn promotion_pick_combats(d: &GameData, p: PromotionType) -> Vec<UnitCombatT
     let channeling = d.t::<PromotionType>("PROMOTION_CHANNELING1");
     // Nobody learns a race: a unit type has a required one from the start or never.
     let races: Vec<PromotionType> = [info.prereq_promotion, info.promotion_prereq_and].into_iter().flatten().filter(|&q| d.promotions[q].race).collect();
+    // Nor does a ship learn a rank of Channeling.
+    let channels: Vec<PromotionType> = [info.prereq_promotion, info.promotion_prereq_and]
+        .into_iter()
+        .flatten()
+        .filter(|&q| d.promotions[q].base.type_.starts_with("PROMOTION_CHANNELING"))
+        .collect();
     let old_menu = |u: UnitType, c: UnitCombatType| {
         c == naval || (c == adept && !d.units[u].free_promotions[channeling] && !crate::ffh::events::is_apprentice_type(d, u))
     };
@@ -39,6 +45,7 @@ pub fn promotion_pick_combats(d: &GameData, p: PromotionType) -> Vec<UnitCombatT
                     && old_menu(u, c)
                     && crate::utils::is_promotion_valid(d, p, u, true)
                     && races.iter().all(|&r| d.units[u].free_promotions[r])
+                    && (c != naval || channels.iter().all(|&q| d.units[u].free_promotions[q]))
             })
         })
         .collect()
@@ -226,10 +233,17 @@ impl Game {
             .filter(|&p| {
                 let info = &d.promotions[p];
                 info.unit_combat[class]
+                    && (info.magic.revive <= 0 || self.unit_heals_in_battle(u))
                     && self.team_is_has_tech(self.unit_get_team(u), info.tech_prereq)
                     && self.unit_can_acquire_promotion(u, p)
             })
             .collect()
+    }
+
+    /// Whether unit `u` heals others in a battle (what the Halo's revival follows): by a HEAL action
+    /// of its rows or a healing battle spell it knows.
+    fn unit_heals_in_battle(&self, u: UnitId) -> bool {
+        self.d.engage_rows(self.units[u].unit_type).iter().any(|r| r.kind == ActionKind::Heal) || self.unit_battle_spells(u).heal.is_some()
     }
 
     pub(crate) fn training_refusal(&self, u: UnitId, p: PromotionType) -> Option<PromoteRefusal> {

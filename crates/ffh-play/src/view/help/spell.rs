@@ -5,13 +5,32 @@
 
 use ffh_data::*;
 
-use super::{finish, txt, Arg, NEWLINE};
+use super::{finish, the, txt, Arg, NEWLINE};
 use crate::names::{self, display};
 
 /// One line of the help: C++ `szBuffer.append(pcNewline); szBuffer.append(gDLL->getText(..))`.
 fn line(b: &mut String, d: &GameData, key: &str, args: &[Arg]) {
     b.push_str(NEWLINE);
     b.push_str(&txt(d, key, args));
+}
+
+/// Whether spell `s` is the attack of a creature that some spell binds in battle (Firestorm: the
+/// Fire Elemental's). A bound creature casts it on each command of its caster, not once as an
+/// innate spell (docs/ENGAGEMENTS.md, "Summons").
+pub(crate) fn commanded(d: &GameData, s: SpellType) -> bool {
+    d.spells[s].unit_prereq.is_some_and(|u| d.battle_summon_spells.iter().any(|&x| d.spells[x].create_unit_type == Some(u)))
+}
+
+/// The unit combats promotion `p` is limited to, as a list (`Naval Units`), when they are three at
+/// most: a spell gives it to no other unit.
+fn only_combats(d: &GameData, p: PromotionType) -> Option<String> {
+    let names: Vec<String> = d.promotions[p].unit_combat.iter_enumerated().filter(|&(_, &x)| x).map(|(c, _)| display(d, c).into_owned()).collect();
+    match names.as_slice() {
+        [a] => Some(a.clone()),
+        [a, b] => Some(format!("{a} and {b}")),
+        [a, b, c] => Some(format!("{a}, {b}, and {c}")),
+        _ => None,
+    }
 }
 
 /// What spell `s` does (Civ4 markup, lines joined by `[NEWLINE]`; empty when there is nothing to
@@ -50,11 +69,11 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
         display_when_disabled: _,
         causes_war: _,
         adjacent_to_water_only,
-        // Read by the rules only, never described by FFH2: a living caster, a caster that is not
-        // a temporary summon, the caster's one cast per turn (and the spells that ignore it), the
+        caster_must_be_alive,
+        // Read by the rules only, never described by FFH2: a caster that is not a temporary
+        // summon, the caster's one cast per turn (and the spells that ignore it), the
         // kind of its damage (resistances), an ability (cast even while spellcasting is
         // disabled), the units it pushes away, the population it adds (its XML help says so).
-        caster_must_be_alive: _,
         caster_no_duration: _,
         has_casted: _,
         ignore_has_casted: _,
@@ -128,17 +147,16 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
     let b = &mut String::new();
 
     // ffh-play's: the promotions the caster needs (C++ `canCast` checks each one that is set).
-    // C++ names the spells a promotion allows in that promotion's help instead.
-    match (promotion_prereq1, promotion_prereq2) {
-        (Some(a), Some(c)) => {
-            b.push_str(NEWLINE);
-            b.push_str(&format!("[ICON_BULLET]Requires the {} and {} promotions", display(d, *a), display(d, *c)));
-        }
-        (Some(a), None) | (None, Some(a)) => {
-            b.push_str(NEWLINE);
-            b.push_str(&format!("[ICON_BULLET]Requires the {} promotion", display(d, *a)));
-        }
-        (None, None) => {}
+    // C++ names the spells a promotion allows in that promotion's help instead. A Wonder's outcome
+    // is cast without its requirements.
+    let promotions: Option<String> = match (promotion_prereq1, promotion_prereq2) {
+        (Some(a), Some(c)) => Some(format!("{} and {} promotions", display(d, *a), display(d, *c))),
+        (Some(a), None) | (None, Some(a)) => Some(format!("{} promotion", display(d, *a))),
+        (None, None) => None,
+    };
+    if let Some(p) = promotions.as_ref().filter(|_| !*wonder_outcome) {
+        b.push_str(NEWLINE);
+        b.push_str(&format!("[ICON_BULLET]Requires {}", the(p)));
     }
 
     // (A world spell spends a charge of its world ritual, docs/CARDS.md: no longer once a game.)
@@ -178,13 +196,17 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
         }
     } else if let Some(ritual) = ritual_charge {
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]Cast by a unit in a city of yours that has completed the {} ritual; it spends that completion", display(d, *ritual)));
+        b.push_str(&format!("[ICON_BULLET]Cast by a unit in a city of yours that has completed {} ritual; it spends that completion", the(&display(d, *ritual))));
     }
     if *prereq_slave_trade {
         line(b, d, "TXT_KEY_SPELL_PREREQ_SLAVE_TRADE", &[]);
     }
     if *caster_min_level != 0 {
         line(b, d, "TXT_KEY_SPELL_CASTER_MIN_LEVEL", &[Arg::N(*caster_min_level)]);
+    }
+    if *caster_must_be_alive {
+        b.push_str(NEWLINE);
+        b.push_str("[ICON_BULLET]Caster must be a living unit");
     }
     if let Some(x) = building_prereq {
         line(b, d, "TXT_KEY_SPELL_BUILDING_PREREQ", &[Arg::S(&display(d, *x))]);
@@ -195,7 +217,7 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
     if let Some(x) = civilization_prereq.filter(|_| *place_on_charge) {
         // Placed by the player: no unit "uses" it.
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]World spell of the {}.", display(d, x)));
+        b.push_str(&format!("[ICON_BULLET]World spell of {}.", the(&display(d, x))));
     } else if let Some(x) = civilization_prereq {
         line(b, d, "TXT_KEY_SPELL_CIVILIZATION_PREREQ", &[Arg::S(&display(d, *x))]);
     }
@@ -229,12 +251,22 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
         line(b, d, "TXT_KEY_SPELL_STATE_RELIGION_PREREQ", &[Arg::S(&display(d, *x))]);
     }
     if let Some(x) = tech_prereq {
-        line(b, d, "TXT_KEY_SPELL_TECH_PREREQ", &[Arg::S(&display(d, *x))]);
+        if d.techs[*x].card.is_some() {
+            // A stronghold's Wonder (docs/CARDS.md, section 1): held, never researched.
+            b.push_str(NEWLINE);
+            b.push_str(&super::fill("[ICON_BULLET]Requires the [LINK=literal]%s1[\\LINK] Wonder", &[Arg::S(&display(d, *x))]));
+        } else {
+            line(b, d, "TXT_KEY_SPELL_TECH_PREREQ", &[Arg::S(&display(d, *x))]);
+        }
     }
     // The unit, unit combat or unit class that casts it: C++ says all three in the unit's words
     // ("Can only be used by a Naval Units.").
+    // (A unit type that is taught the spell, `battle_spell`, casts it whatever its prerequisites.)
+    let taught: Vec<UnitType> = if unit_prereq.is_some() { d.units.keys().filter(|&u| d.units[u].magic.spell == Some(s)).collect() } else { Vec::new() };
     if let Some(x) = unit_prereq {
-        line(b, d, "TXT_KEY_SPELL_UNIT_PREREQ", &[Arg::S(&display(d, *x))]);
+        let users: Vec<String> = std::iter::once(*x).chain(taught.iter().copied().filter(|u| u != x)).map(|u| format!("a [LINK=literal]{}[\\LINK]", display(d, u))).collect();
+        b.push_str(NEWLINE);
+        b.push_str(&format!("[ICON_BULLET]Can only be used by {}.", users.join(" or ")));
     }
     if let Some(x) = unit_combat_prereq {
         // C++ reuses the unit's key ("by a Naval Units."): a unit combat is plural.
@@ -242,7 +274,10 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
         b.push_str(&format!("[ICON_BULLET]Can only be used by [LINK=literal]{}[\\LINK].", display(d, *x)));
     }
     if let Some(x) = unit_class_prereq {
-        line(b, d, "TXT_KEY_SPELL_UNIT_PREREQ", &[Arg::S(&display(d, *x))]);
+        // One civilization's spell: its own unit of the class (the Doviello's Beastman, no Warrior).
+        let own = civilization_prereq.and_then(|c| d.civ_unit(c, *x));
+        let name = own.map_or_else(|| display(d, *x), |u| display(d, u));
+        line(b, d, "TXT_KEY_SPELL_UNIT_PREREQ", &[Arg::S(&name)]);
     }
     if let Some(x) = unit_in_stack_prereq {
         line(b, d, "TXT_KEY_SPELL_UNIT_IN_STACK_PREREQ", &[Arg::S(&display(d, *x))]);
@@ -250,7 +285,7 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
 
     // What it does.
     // ffh-play's (this game's rules: docs/ENGAGEMENTS.md, "Battle spells").
-    let battle = (*battle_only || *battle_power > 0 || *battle_heal > 0 || battle_charm.is_some()) && battle_wonder.is_empty() && battle_illusions.is_none();
+    let battle = (*battle_only || *damage > 0 || *battle_power > 0 || *battle_heal > 0 || battle_charm.is_some()) && battle_wonder.is_empty() && battle_illusions.is_none();
     if let Some(i) = battle_illusions {
         b.push_str(NEWLINE);
         b.push_str(&format!(
@@ -260,7 +295,16 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
     }
     if battle {
         b.push_str(NEWLINE);
-        b.push_str(&battle_line(d, damage_type, *battle_power, *battle_pattern, *battle_heal, battle_charm.as_ref()));
+        let cast = if commanded(d, s) {
+            let mut cast = "as a bound summon, cast each time its caster commands it, with its full Attack as Magic".to_string();
+            for &u in &taught {
+                cast.push_str(&format!("; cast by the spell actions of a {}", display(d, u)));
+            }
+            cast
+        } else {
+            "cast by the caster's spell actions in a battle".to_string()
+        };
+        b.push_str(&battle_line(d, *wonder_outcome, &cast, damage_type, *battle_power, *battle_pattern, *battle_heal, battle_charm.as_ref()));
     }
     if !battle_wonder.is_empty() {
         let total: i32 = battle_wonder.iter().map(|&(_, w)| w.max(0)).sum();
@@ -270,10 +314,16 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
     }
     // A unit that knows it but has no spell action casts it as its innate spell (docs/ENGAGEMENTS.md,
     // "Battle spells"; `GameData::engage_innate_spell`).
-    let innate = !*wonder_outcome && battle_illusions.is_none() && (battle || !battle_wonder.is_empty() || *damage > 0);
+    let innate = !*wonder_outcome && battle_illusions.is_none() && (battle || !battle_wonder.is_empty());
     if innate {
         b.push_str(NEWLINE);
-        b.push_str("[ICON_BULLET][KW=KEYWORD_INNATE]Innate[\\KW] for a unit without spell actions (one spell: its highest tier's)");
+        b.push_str(if !commanded(d, s) {
+            "[ICON_BULLET][KW=KEYWORD_INNATE]Innate[\\KW] for a unit without spell actions (one spell: its highest tier's)"
+        } else if taught.is_empty() {
+            "[ICON_BULLET][KW=KEYWORD_INNATE]Innate[\\KW] when not a bound summon"
+        } else {
+            "[ICON_BULLET][KW=KEYWORD_INNATE]Innate[\\KW] for a unit without spell actions that is not a bound summon"
+        });
     }
     if *wonder_outcome {
         b.push_str(NEWLINE);
@@ -303,6 +353,13 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
         if *permanent_unit_create {
             // On the same line.
             b.push_str(&txt(d, "TXT_KEY_SPELL_SUMMON_UNIT_PERMANENT", &[]));
+            // Its limit (`Game::unit_create_unit_refusal`): as many of its class as units of the
+            // player with the spell's promotions and religion (every unit, when it asks for none).
+            let with: Vec<String> = promotions.iter().cloned().chain(religion_prereq.map(|r| format!("{} religion", display(d, r)))).map(|x| the(&x)).collect();
+            if !with.is_empty() {
+                b.push_str(NEWLINE);
+                b.push_str(&format!("[ICON_BULLET]Limit: one [LINK=literal]{unit}[\\LINK] for each of your units with {}", with.join(" and ")));
+            }
         }
         if *copy_casters_promotions {
             line(b, d, "TXT_KEY_SPELL_COPY_CASTERS_PROMOTIONS", &[]);
@@ -321,6 +378,10 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
             let name = display(d, q);
             if *buff_caster_only {
                 line(b, d, "TXT_KEY_SPELL_ADD_PROMOTION_CASTER", &[Arg::S(&name)]);
+            } else if let Some(who) = only_combats(d, q) {
+                b.push_str(NEWLINE);
+                let place = if *range == 0 { format!("all {who} in the caster's stack") } else { format!("{who} within {} range", *range) };
+                b.push_str(&super::fill(&format!("[ICON_BULLET]Adds the [LINK=literal]%s1[\\LINK] promotion to {place}"), &[Arg::S(&name)]));
             } else if *range == 0 {
                 line(b, d, "TXT_KEY_SPELL_ADD_PROMOTION", &[Arg::S(&name)]);
             } else {
@@ -422,8 +483,15 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
     if *miscast_chance != 0 {
         line(b, d, "TXT_KEY_SPELL_MISCAST_CHANCE", &[Arg::N(*miscast_chance)]);
     }
-    if *immobile_turns != 0 {
-        line(b, d, "TXT_KEY_SPELL_IMMOBILE_TURNS", &[Arg::N(*immobile_turns)]);
+    // The timer loses a turn as its victim's turn starts, before it can act: it holds the victim for
+    // one of its own turns less.
+    match *immobile_turns - 1 {
+        n if n < 1 => {}
+        1 => {
+            b.push_str(NEWLINE);
+            b.push_str("[ICON_BULLET]Units cannot move on their next turn");
+        }
+        n => line(b, d, "TXT_KEY_SPELL_IMMOBILE_TURNS", &[Arg::N(n)]),
     }
     if *sacrifice_caster {
         line(b, d, "TXT_KEY_SPELL_SACRIFICE_CASTER", &[]);
@@ -465,8 +533,8 @@ mod tests {
         // The sphere spells in battle: a damage spell's power and pattern, a charm, a heal.
         for (spell, line) in [
             ("SPELL_FIREBOLT", "[ICON_BULLET]Battle spell: cast by the caster's spell actions in a battle; Fire damage, power 120%, one target"),
-            ("SPELL_KEEN_EDGE", "[ICON_BULLET]Battle spell: own front row, for the battle: +20% damage dealt; cast as the battle opens, at no action (a unit casts one charm or hex at most: its highest tier's)"),
-            ("SPELL_CHILL", "[ICON_BULLET]Battle spell: enemy front row, for the battle: +5% damage taken, -15 evasion, -3 speed; cast as the battle opens, at no action (a unit casts one charm or hex at most: its highest tier's)"),
+            ("SPELL_KEEN_EDGE", "[ICON_BULLET]Battle spell: own front row, for the battle: +20% damage dealt; cast as the battle opens, at no action (a unit casts one charm or hex at most: its highest tier's; a caster casts none of a lower tier than its damage spell)"),
+            ("SPELL_CHILL", "[ICON_BULLET]Battle spell: enemy front row, for the battle: +5% damage taken, -15 evasion, -3 speed; cast as the battle opens, at no action (a unit casts one charm or hex at most: its highest tier's; a caster casts none of a lower tier than its damage spell)"),
             ("SPELL_HEALING_LIGHT", "[ICON_BULLET]Battle spell: [KW=KEYWORD_HEAL]heals[\\KW] 80% of a hit with [KW=KEYWORD_SWEEP]Sweep[\\KW]; cast in place of the caster's damage spell when an ally lacks half of it or more"),
         ] {
             let text = of(spell);
@@ -521,6 +589,110 @@ mod tests {
         assert!(snowfall.contains("[ICON_BULLET]Range: +1"), "{snowfall}");
     }
 
+    /// A Wonder's outcome comes when the Wonder rolls it, without its own requirements.
+    #[test]
+    fn a_wonders_outcomes_ask_no_promotion_and_are_not_opening_charms() {
+        assert!(of("SPELL_WONDER_BACKFIRE").contains("[ICON_BULLET]Battle spell: own side, for the battle: -15 accuracy[NEWLINE][ICON_BULLET]Cast only as an outcome of Wonder"));
+        assert!(of("SPELL_WONDER_RENEWAL").contains("120% of a hit with [KW=KEYWORD_SWEEP]Sweep[\\KW][NEWLINE][ICON_BULLET]Cast only as an outcome of Wonder"));
+        assert!(of("SPELL_WONDER_BUTTERFLIES").contains("[ICON_BULLET]Battle spell: no effect[NEWLINE]"));
+        let d = ffh_data::global();
+        for s in d.spells.keys().filter(|&s| d.spells[s].wonder_outcome) {
+            let t = effects(d, s);
+            assert!(!t.contains("cast as the battle opens") && !t.contains("in place of the caster's damage spell"), "{t}");
+            assert!(!t.contains("[ICON_BULLET]Requires the "), "{t}");
+        }
+    }
+
+    /// A spell that damages on the map is its caster's damage spell in a battle too.
+    #[test]
+    fn a_map_damage_spell_says_what_it_does_in_battle() {
+        for (spell, kind) in [("SPELL_SNOWFALL_GREATOR", "Cold"), ("SPELL_RING_OF_FLAMES", "Fire")] {
+            let t = of(spell);
+            assert!(t.contains(&format!("[ICON_BULLET]Battle spell: cast by the caster's spell actions in a battle; {kind} damage, power 100%, 50% splash on adjacent units")), "{t}");
+        }
+    }
+
+    /// An item taken out of its city's wonder: the city loses the building, and gets it back only
+    /// where a Drop spell builds it (the Infernal Grimoire has none).
+    #[test]
+    fn taking_an_item_from_its_wonder_says_whether_it_can_return() {
+        let d = ffh_data::global();
+        let mut taken = 0;
+        for s in d.spells.keys().filter(|&s| d.spells[s].py_result.starts_with("spellTakeEquipmentBuilding(")) {
+            let t = effects(d, s);
+            let returns = d.spells.keys().any(|x| d.spells[x].create_building_type.is_some() && d.spells[x].create_building_type == d.spells[s].building_prereq);
+            assert!(t.contains("the city loses the building"), "{t}");
+            assert_eq!(t.contains("until the item is dropped in a city again"), returns, "{t}");
+            assert_eq!(t.contains("the item cannot be dropped in a city again"), !returns, "{t}");
+            taken += 1;
+        }
+        assert_eq!(taken, 4);
+    }
+
+    /// The Vicar founds the Temple of the Empyrean, not the Luridus.
+    #[test]
+    fn the_empyrean_temple_names_its_caster() {
+        let t = of("SPELL_FOUND_TEMPLE_OF_THE_EMPYREAN");
+        assert!(t.contains("Vicar") && !t.contains("Luridus"), "{t}");
+    }
+
+    /// The attack of a bound creature: cast on command at full attack, innate only when unbound.
+    #[test]
+    fn a_creatures_attack_is_cast_on_command() {
+        for spell in ["SPELL_CHAIN_LIGHTNING", "SPELL_DELUGE", "SPELL_FINGER_OF_DEATH", "SPELL_FIRESTORM", "SPELL_FROST_LANCE", "SPELL_SOLAR_WRATH"] {
+            let t = of(spell);
+            assert!(t.contains("[ICON_BULLET]Battle spell: as a bound summon, cast each time its caster commands it, with its full Attack as Magic; "), "{spell}: {t}");
+            assert!(t.contains("Innate[\\KW] when not a bound summon"), "{spell}: {t}");
+            assert!(!t.contains("the caster's spell actions"), "{spell}: {t}");
+        }
+        // The Lich-Prince is taught the Spectre's, and casts it with its own spell actions.
+        let grip = of("SPELL_DEATH_GRIP");
+        assert!(grip.contains("Can only be used by a [LINK=literal]Spectre[\\LINK] or a [LINK=literal]Lich-Prince[\\LINK]."), "{grip}");
+        assert!(grip.contains("with its full Attack as Magic; cast by the spell actions of a Lich-Prince; "), "{grip}");
+    }
+
+    #[test]
+    fn requirements_name_what_the_player_can_have() {
+        // A stronghold's Wonder is no technology.
+        for spell in ["SPELL_BUY_OUT", "SPELL_GILDED_LEGION"] {
+            let t = of(spell);
+            assert!(t.contains("[\\LINK] Wonder") && !t.contains(" technology"), "{t}");
+        }
+        // The Doviello's own units of the class.
+        assert!(of("SPELL_UPGRADE_DOVIELLO_AXEMAN").contains("used by a [LINK=literal]Beastman[\\LINK]."));
+        assert!(of("SPELL_UPGRADE_DOVIELLO_CHAMPION").contains("used by a [LINK=literal]Sons of Asena[\\LINK]."));
+        // Who cannot Wane, and how many Shades there may be; a living caster for every spell that asks it.
+        let wane = of("SPELL_WANE");
+        assert!(wane.contains("[ICON_BULLET]Cannot be used by Animals, Beasts, or immortal units") && wane.contains("at most 4 "), "{wane}");
+        let d = ffh_data::global();
+        for s in d.spells.keys() {
+            assert_eq!(effects(d, s).contains("[ICON_BULLET]Caster must be a living unit"), d.spells[s].caster_must_be_alive, "{}", names::name(d, s));
+        }
+    }
+
+    #[test]
+    fn effects_name_their_limits() {
+        // Only the unit combats the promotion allows gain it.
+        for (spell, who) in [
+            ("SPELL_FAIR_WINDS", "all Naval Units in the caster's stack"),
+            ("SPELL_FLAMING_ARROWS", "all Archery Units in the caster's stack"),
+            ("SPELL_POISONED_BLADE", "all Recon Units in the caster's stack"),
+            ("SPELL_RUST", "Melee Units within 1 range"),
+        ] {
+            let t = of(spell);
+            assert!(t.contains(&format!(" promotion to {who}")), "{spell}: {t}");
+        }
+        // A permanent summon: one for each unit that could cast it.
+        let tiger = of("SPELL_SUMMON_TIGER");
+        assert!(tiger.contains("(permanent)[NEWLINE][ICON_BULLET]Limit: one [LINK=literal]Tiger[\\LINK] for each of your units with the Channeling II and Divine promotions and the "), "{tiger}");
+        assert!(!of("SPELL_CREATE_BATTERING_RAM").contains("Limit: "), "every unit counts for it");
+        // The victim's own lost turns: the timer less the tick at the start of its turn.
+        for (spell, text) in [("SPELL_ENTANGLE", "Units cannot move on their next turn"), ("SPELL_BLINDING_LIGHT", "Units cannot move on their next turn"), ("SPELL_SPORES", "Units cannot move on their next 2 turns")] {
+            let t = of(spell);
+            assert!(t.contains(&format!("[ICON_BULLET]{text}")), "{spell}: {t}");
+        }
+    }
+
     #[test]
     fn every_spell_reads_without_placeholders_and_says_something() {
         let d = ffh_data::global();
@@ -543,8 +715,11 @@ mod tests {
     }
 }
 
-/// The battle line of a spell (bare rule text): its damage, pattern, heal or charm.
-fn battle_line(d: &GameData, damage_type: &Option<DamageType>, power: i32, pattern: Option<AttackPattern>, heal: i32, charm: Option<&BattleCharm>) -> String {
+/// The battle line of a spell (bare rule text): its damage, pattern, heal or charm. `cast`: when
+/// and by whom a damage spell is cast. `outcome`: a Wonder's outcome, whose charm or heal is cast
+/// as the Wonder rolls it (the help's next line says so), not at an ordinary charm's or heal's time.
+#[allow(clippy::too_many_arguments)]
+fn battle_line(d: &GameData, outcome: bool, cast: &str, damage_type: &Option<DamageType>, power: i32, pattern: Option<AttackPattern>, heal: i32, charm: Option<&BattleCharm>) -> String {
     let what = |p: Option<AttackPattern>| match p {
         None => format!("{}% splash on adjacent units", d.defines.engagement_splash_percent),
         Some(AttackPattern::Single) => "one target".to_string(),
@@ -565,6 +740,10 @@ fn battle_line(d: &GameData, damage_type: &Option<DamageType>, power: i32, patte
         if c.skip > 0 {
             parts.push(format!("each skips its next {} action{}", c.skip, if c.skip == 1 { "" } else { "s" }));
         }
+        if parts.is_empty() {
+            return "[ICON_BULLET]Battle spell: no effect".to_string();
+        }
+        let when = if outcome { "" } else { "; cast as the battle opens, at no action (a unit casts one charm or hex at most: its highest tier's; a caster casts none of a lower tier than its damage spell)" };
         let side = if c.enemy { "enemy" } else { "own" };
         let rows = if c.whole_side {
             "side"
@@ -573,16 +752,17 @@ fn battle_line(d: &GameData, damage_type: &Option<DamageType>, power: i32, patte
         } else {
             "front row"
         };
-        return format!("[ICON_BULLET]Battle spell: {} {rows}, for the battle: {}; cast as the battle opens, at no action (a unit casts one charm or hex at most: its highest tier's)", side, parts.join(", "));
+        return format!("[ICON_BULLET]Battle spell: {side} {rows}, for the battle: {}{when}", parts.join(", "));
     }
     if heal > 0 {
         // Whom it heals is the Heal keyword's reminder (and a sweep's, Sweep's): marked, not restated.
         let sweep = if pattern == Some(AttackPattern::Sweep) { " with [KW=KEYWORD_SWEEP]Sweep[\\KW]" } else { "" };
-        return format!("[ICON_BULLET]Battle spell: [KW=KEYWORD_HEAL]heals[\\KW] {heal}% of a hit{sweep}; cast in place of the caster's damage spell when an ally lacks half of it or more");
+        let when = if outcome { "" } else { "; cast in place of the caster's damage spell when an ally lacks half of it or more" };
+        return format!("[ICON_BULLET]Battle spell: [KW=KEYWORD_HEAL]heals[\\KW] {heal}% of a hit{sweep}{when}");
     }
     let power = if power > 0 { power } else { 100 };
     match damage_type {
-        Some(t) => format!("[ICON_BULLET]Battle spell: cast by the caster's spell actions in a battle; {} damage, power {power}%, {}", display(d, *t), what(pattern)),
-        None => format!("[ICON_BULLET]Battle spell: cast by the caster's spell actions in a battle; power {power}%, {}", what(pattern)),
+        Some(t) => format!("[ICON_BULLET]Battle spell: {cast}; {} damage, power {power}%, {}", display(d, *t), what(pattern)),
+        None => format!("[ICON_BULLET]Battle spell: {cast}; power {power}%, {}", what(pattern)),
     }
 }

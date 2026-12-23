@@ -703,6 +703,39 @@ fn a_werewolf_converts_once_after_its_last_kill() {
     assert!(both > 0, "never two kills");
 }
 
+/// A Goblin that beats a Wolf becomes one Wolf Rider, which has made the Goblin's attack: it is
+/// where the Goblin would be, and does not attack again this turn.
+#[test]
+fn a_goblin_that_beats_a_wolf_becomes_a_wolf_rider_that_has_attacked() {
+    let mut w = world();
+    let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
+    let wolf = w.unit(p1, "UNIT_WOLF", to);
+    w.g.units[wolf].damage = 97;
+    w.g.units[wolf].stat_pct[StatType::Attack.idx()] = -90;
+    let goblin = w.unit(p0, "UNIT_GOBLIN", from);
+    w.g.unit_change_extra_combat_percent(goblin, 400);
+    w.g.units[goblin].stat_pct[StatType::Defense.idx()] = 1_000;
+    let rider = w.g.d.t::<UnitType>("UNIT_WOLF_RIDER");
+    let mut won = 0;
+    for seed in 0..12 {
+        let mut f = w.fork(seed);
+        let (_, reports) = f.attack(goblin);
+        let r = &reports[0];
+        let riders: Vec<UnitId> = f.g.players[p0].units.iter().copied().filter(|&u| f.g.units[u].unit_type == rider && !f.g.units[u].death_delay).collect();
+        if f.alive(wolf) {
+            assert!(riders.is_empty(), "seed {seed}: no kill, no rider");
+            continue;
+        }
+        assert_eq!(riders.len(), 1, "seed {seed}: one rider");
+        assert!(f.g.units[riders[0]].made_attack && f.g.units[riders[0]].moves > 0, "seed {seed}: the attack is spent");
+        if r.outcome.plot_taken {
+            assert_eq!(f.g.unit_plot(riders[0]), to, "seed {seed}: it advanced");
+        }
+        won += 1;
+    }
+    assert!(won > 0, "the Goblin never won");
+}
+
 /// Blitz: a second engagement in the turn, not a third. At a city the assault's battles
 /// (docs/ENGAGEMENTS.md) cost no attack: three battles there, the Blitz attack kept, no fourth.
 #[test]
@@ -1035,6 +1068,31 @@ fn taunt_stops_when_the_caster_dies() {
         assert_eq!(f.g.battle_reports.len(), 1, "seed {seed}: one engagement, then the spell ends");
         assert_eq!(f.g.battle_reports[0].sides[0].committed, 1);
     }
+}
+
+/// Every adjacent enemy that fails its roll attacks, also when those before it died of it.
+#[test]
+fn taunt_draws_every_unit_of_a_stack() {
+    let mut w = world();
+    let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
+    let caster = w.unit(p0, "UNIT_HARLEQUIN", from);
+    w.g.units[caster].stat_pct[StatType::Defense.idx()] = 100_000;
+    w.g.unit_change_extra_combat_percent(caster, 900);
+    let taunted = w.units(p1, "UNIT_AXEMAN", to, 3);
+    for &u in &taunted {
+        w.g.units[u].resist = -1000;
+        w.g.units[u].damage = 97;
+        w.g.unit_change_extra_withdrawal(u, -1000);
+    }
+    let taunt = w.g.d.t::<SpellType>("SPELL_TAUNT");
+    let mut fell = 0;
+    for seed in 0..8 {
+        let mut f = w.fork(seed);
+        f.g.unit_cast(caster, taunt);
+        assert_eq!(f.g.battle_reports.len(), 3, "seed {seed}: one engagement each");
+        fell += taunted.iter().filter(|&&u| !f.alive(u)).count();
+    }
+    assert!(fell > 0, "none fell, so the test shows nothing");
 }
 
 /// Records the AI's pre-attack casting hook.

@@ -44,14 +44,15 @@ pub fn turn(g: &mut Game, v: &View) {
 }
 
 /// A unit of `p`'s that may cast its world spell `spell` (once a game, any unit): the first on the
-/// map that has not cast this turn, while `p`'s team knows the spell's card and has not cast it.
+/// map that the rules let cast it, its targets aside (no city guard, none in a boat), while `p`'s
+/// team knows the spell's card and has not cast it.
 fn caster(g: &Game, p: PlayerId, spell: SpellType) -> Option<UnitId> {
     let info = &g.d.spells[spell];
     let team = g.players[p].team;
     if info.tech_prereq.is_some_and(|t| !g.team_is_has_tech(team, Some(t))) || g.player_cast_once(p, spell) {
         return None;
     }
-    g.players[p].units.iter().copied().find(|&u| !g.units[u].has_casted && g.unit_plot_opt(u).is_some())
+    g.players[p].units.iter().copied().find(|&u| g.unit_plot_opt(u).is_some() && g.unit_can_cast_untargeted(u, spell, false))
 }
 
 /// Casts `spell` with `u` at `target` (the trace line and the telemetry reason `value`).
@@ -68,9 +69,6 @@ fn cast_at(g: &mut Game, u: UnitId, spell: SpellType, target: SpellTarget, what:
 fn usurpers_crown(g: &mut Game, p: PlayerId) {
     let Some(spell) = g.d.ty::<SpellType>("SPELL_USURPERS_CROWN") else { return };
     let Some(u) = caster(g, p, spell) else { return };
-    if !g.unit_can_cast_untargeted(u, spell, false) {
-        return;
-    }
     let team = g.players[p].team;
     let mut best: Option<((bool, bool, i32), PlayerId)> = None;
     for target in g.unit_spell_targets(u, spell) {
@@ -110,4 +108,23 @@ fn oath_of_fealty(g: &mut Game, p: PlayerId) {
     let Some(q) = best else { return };
     let what = format!("takes the fealty of {}", g.player_get_civilization_description(q));
     cast_at(g, u, spell, SpellTarget::Player(q), &what, g.players[q].cities.len() as i64);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A city's guards come first among its owner's units, and cast nothing: the next unit does.
+    #[test]
+    fn a_city_guard_is_no_caster() {
+        let mut g = crate::testkit::one_landmass_game(62);
+        let d = g.d;
+        let p = PlayerId(0);
+        let c = g.player_init_city(p, 4, 5, true, true);
+        let warrior = g.player_init_unit(p, d.t::<UnitType>("UNIT_WARRIOR"), 4, 5, None, None);
+        let first = g.players[p].units[0];
+        assert!(g.city_guard_units(c).contains(&first));
+        g.team_set_has_tech(g.players[p].team, d.t::<TechType>("TECH_CARD_OATH_OF_FEALTY"), true, Some(p), false, false);
+        assert_eq!(caster(&g, p, d.t::<SpellType>("SPELL_OATH_OF_FEALTY")), Some(warrior));
+    }
 }

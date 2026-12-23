@@ -369,6 +369,11 @@ pub fn actions(v: &Viewer, units: &[UnitId]) -> Vec<Json> {
         let info = &d.spells[s];
         let help = crate::names::text(d, &info.base.help);
         let mut extra = crate::jobj! { "spell" => Json::idx(s), "global" => info.global, "once" => info.once, "causes_war" => info.causes_war, "help" => if help == info.base.help { "" } else { help } };
+        // A conversion's price for its owner, who may pay less than the help's base cost
+        // (Ingenuity): the client shows it in the cost line's place.
+        if info.cost != 0 && info.convert_unit_type.is_some() {
+            extra.set("price", g.player_spell_gold_cost(v.h, s));
+        }
         // The selected units for which the spell is relevant here ([`spell_relevant_here`]): the
         // spell is listed only for a selection with one, and its reason is one of theirs.
         let relevant: Vec<UnitId> = units.iter().copied().filter(|&u| spell_relevant_here(g, u, s)).collect();

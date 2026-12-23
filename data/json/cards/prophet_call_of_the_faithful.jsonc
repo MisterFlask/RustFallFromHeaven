@@ -1,5 +1,5 @@
 // P16 Call of the Faithful (docs/DECKS_ROUND8.md; C.4: "its heroes (one or two)"; dead ones
-// return; their techs are not required). Any religion: it uses the caster's state religion. Rules:
+// return, but one recovering from its death counts as alive; their techs are not required). Any religion: it uses the caster's state religion. Rules:
 // crates/ffh-core/src/ffh/cards/world_spells.rs.
 {
   "techs": [
@@ -34,9 +34,9 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_CALL_OF_THE_FAITHFUL": "Call of the Faithful",
-    "TXT_KEY_TECH_CARD_CALL_OF_THE_FAITHFUL_HELP": "[ICON_BULLET]World spell, once a game: Call of the Faithful.[NEWLINE][ICON_BULLET]Your state religion's heroes that no player has alive join you, in its holy city if you own it, else in your capital.[NEWLINE][ICON_BULLET]Dead heroes return. Their techs are not required.",
+    "TXT_KEY_TECH_CARD_CALL_OF_THE_FAITHFUL_HELP": "[ICON_BULLET]World spell, once a game: Call of the Faithful.[NEWLINE][ICON_BULLET]Your state religion's heroes that no player has alive join you, in its holy city if you own it, else in your capital.[NEWLINE][ICON_BULLET]A hero recovering from its death counts as alive. Their techs are not required.",
     "TXT_KEY_TECH_CARD_CALL_OF_THE_FAITHFUL_PEDIA": "The faith's champions, all at once.",
     "TXT_KEY_SPELL_CALL_OF_THE_FAITHFUL": "Call of the Faithful",
-    "TXT_KEY_SPELL_CALL_OF_THE_FAITHFUL_HELP": "[ICON_BULLET]Your state religion's heroes that no player has alive join you, in its holy city if you own it, else in your capital.[NEWLINE][ICON_BULLET]Dead heroes return. Their techs are not required.[NEWLINE][ICON_BULLET]Needs a state religion with a hero missing."
+    "TXT_KEY_SPELL_CALL_OF_THE_FAITHFUL_HELP": "[ICON_BULLET]Your state religion's heroes that no player has alive join you, in its holy city if you own it, else in your capital.[NEWLINE][ICON_BULLET]A hero recovering from its death counts as alive. Their techs are not required.[NEWLINE][ICON_BULLET]Needs a state religion with a hero missing."
   }
 }

@@ -6,6 +6,7 @@
 use std::borrow::Cow;
 
 use crate::names::display;
+use crate::view::help::the;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::unit::{
@@ -112,7 +113,7 @@ pub fn plot_build_refusal_text(g: &Game, plot: PlotIdx, build: BuildType, r: Plo
             Some(i) => improvement_refusal_text(g, plot, i, r),
             None => "Not allowed on this plot.".to_string(),
         },
-        PlotBuildRefusal::EnemyCityAdjacent => format!("{} goes next to a city of a civilization at war with you.", imp()),
+        PlotBuildRefusal::EnemyCityAdjacent => format!("{} goes next to a city of a civilization or the barbarians, if you are in a full war with them (not a raid war).", imp()),
         PlotBuildRefusal::NeedsRoute => format!("{} goes on a route.", imp()),
         PlotBuildRefusal::CanalNotConnected => format!("{} goes next to water or another canal.", imp()),
         PlotBuildRefusal::CausewayNeedsLand => format!("{} goes next to land.", imp()),
@@ -182,7 +183,7 @@ pub fn mission_refusal_text(g: &Game, u: UnitId, plot: PlotIdx, target: Option<U
         MissionRefusal::NoAttackLeft => format!("{name} has no attack left this turn."),
         MissionRefusal::Attacked => format!("{name} has attacked this turn."),
         MissionRefusal::Cargo => format!("{name} is loaded on a transport."),
-        MissionRefusal::NoBombardTarget => "No city with defenses in reach.".to_string(),
+        MissionRefusal::NoBombardTarget => "No city with a guard or a soldier to bombard in reach.".to_string(),
         MissionRefusal::Air => "Air units make no range attack.".to_string(),
         MissionRefusal::NoRange => format!("{name} has no range."),
         MissionRefusal::NoStrength => format!("{name} has no ranged strength."),
@@ -257,7 +258,7 @@ pub fn acquire_refusal_text(g: &Game, u: UnitId, p: PromotionType, r: AcquireRef
     let d = g.d;
     let name = unit_label(g, u);
     let pn = display(d, p);
-    let promo = |q: PromotionType| format!("the {} promotion", display(d, q));
+    let promo = |q: PromotionType| format!("{} promotion", the(&display(d, q)));
     match r {
         AcquireRefusal::Has => format!("{name} has {pn} already."),
         AcquireRefusal::Prereq(q) | AcquireRefusal::PrereqAnd(q) => format!("Requires {}.", promo(q)),
@@ -267,7 +268,7 @@ pub fn acquire_refusal_text(g: &Game, u: UnitId, p: PromotionType, r: AcquireRef
         AcquireRefusal::Level(n) => format!("Requires level {n}: {name} is level {}.", g.units[u].level),
         AcquireRefusal::PrereqOr(a, b, c, e) => {
             let names: Vec<String> = [Some(a), b, c, e].into_iter().flatten().map(|q| display(d, q).into_owned()).collect();
-            format!("Requires the {} promotion.", or_list(&names))
+            format!("Requires {} promotion.", the(&or_list(&names)))
         }
         AcquireRefusal::Bonus(b) => format!("Requires {}.", display(d, b)),
         AcquireRefusal::Immune(q) => format!("{} makes {name} immune to {pn}.", display(d, q)),
@@ -412,6 +413,20 @@ mod tests {
 
     fn check(s: String) {
         assert!(plain(&s) && s.ends_with('.'), "{s}");
+    }
+
+    /// Siege Lines are refused in a raid war (`plot_next_to_enemy_city`): the reason says so, as
+    /// the card does.
+    #[test]
+    fn siege_lines_reason_names_the_war_they_need() {
+        let g = game();
+        let build = g.d.t::<BuildType>("BUILD_SIEGE_LINES");
+        let plot = g.map.plot_ids().next().expect("a plot");
+        let s = plot_build_refusal_text(&g, plot, build, PlotBuildRefusal::EnemyCityAdjacent);
+        assert!(s.contains("full war") && s.contains("not a raid war") && s.contains("barbarians"), "{s}");
+        check(s);
+        let help = crate::names::text(g.d, "TXT_KEY_TECH_CARD_SIEGE_LINES_HELP");
+        assert!(help.contains("full war") && help.contains("not a [KW=KEYWORD_RAID_WAR]raid war") && help.contains("barbarians"), "{help}");
     }
 
     /// Every variant's sentence passes the client's `plainDetail` and ends with a full stop.

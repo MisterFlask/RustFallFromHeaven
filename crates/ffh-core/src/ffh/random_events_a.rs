@@ -418,13 +418,14 @@ fn square(g: &Game, x: i32, y: i32, r: i32) -> Vec<Option<PlotIdx>> {
 
 /// The plots of the 3x3 square around the trigger plot (the center excluded) that have an
 /// improvement: `for iDX in range(-1, 2): for iDY in range(-1, 2): loopPlot =
-/// plotXY(kTriggeredData.iPlotX, kTriggeredData.iPlotY, iDX, iDY) ...` (Volcano).
+/// plotXY(kTriggeredData.iPlotX, kTriggeredData.iPlotY, iDX, iDY) ...` (Volcano). This game's: a
+/// permanent improvement (a mana node, a unique feature) does not count, as nothing destroys it.
 fn volcano_plots(g: &Game, data: &EventTriggeredData) -> Vec<PlotIdx> {
     let mut plots = Vec::new();
     for dx in -1..2 {
         for dy in -1..2 {
             if let Some(plot) = g.plot_xy(data.plot_x, data.plot_y, dx, dy) {
-                if (dx != 0 || dy != 0) && g.map.plots[plot].improvement_type.is_some() {
+                if (dx != 0 || dy != 0) && g.map.plots[plot].improvement_type.is_some_and(|i| !g.d.improvements[i].permanent) {
                     plots.push(plot);
                 }
             }
@@ -531,9 +532,12 @@ fn permanent_trait(g: &Game, p: PlayerId) -> Option<TraitType> {
     g.player_get_leader_type(p).and_then(|leader| g.d.leader_heads[leader].permanent_trait)
 }
 
-/// `canApplyTraitX`: the leader's permanent trait is not `trait_type`.
-fn can_apply_trait(g: &Game, data: &EventTriggeredData, trait_type: TraitType) -> Option<EventUnmet> {
-    if permanent_trait(g, data.player) != Some(trait_type) { None } else { Some(EventUnmet::PermanentTrait(trait_type)) }
+/// `canApplyTraitX`: the leader does not have `trait_type` for good: his permanent trait, or
+/// (this game's) one a card gave (`Player::card_traits`, Legacy of Kings), which [`do_trait`]
+/// keeps too.
+pub(crate) fn can_apply_trait(g: &Game, data: &EventTriggeredData, trait_type: TraitType) -> Option<EventUnmet> {
+    let kept = permanent_trait(g, data.player) == Some(trait_type) || g.players[data.player].card_traits.contains(&trait_type);
+    kept.then_some(EventUnmet::PermanentTrait(trait_type))
 }
 
 /// `doTraitX`: drop every selectable trait but the leader's permanent one, then gain `trait_type`.
@@ -1153,7 +1157,9 @@ fn apply_explore_lair_portal1(g: &mut Game, _event: EventType, data: &EventTrigg
         // NULL unit: setXY is a no-op.
         if let Some(u) = unit {
             let (x, y) = g.map.xy(plot);
+            let owner = g.units[u].owner;
             g.unit_set_xy(u, x, y, false);
+            g.cf_msg(owner, "TXT_KEY_MESSAGE_EXPLORE_LAIR_PORTAL");
         }
     }
 }
@@ -1261,7 +1267,7 @@ fn do_frostling(g: &mut Game, data: &EventTriggeredData, _p: PlayerId) {
 /// `doGodslayer(argsList)`.
 fn do_godslayer(g: &mut Game, data: &EventTriggeredData, _p: PlayerId) {
     let godslayer = g.d.t::<UnitType>("EQUIPMENT_GODSLAYER");
-    g.cf_place_treasure(data.player, godslayer);
+    g.cf_place_treasure(data.player, godslayer, "TXT_KEY_MESSAGE_TREASURE_MAP");
 }
 
 /// `doGovernorAssassination(argsList)`: the people approve (3 turns happy) if the chosen
@@ -1949,7 +1955,7 @@ fn do_sailors_dirge(g: &mut Game, _data: &EventTriggeredData, _p: PlayerId) {
 /// `doSailorsDirgeDefeated(argsList)`.
 fn do_sailors_dirge_defeated(g: &mut Game, data: &EventTriggeredData, _p: PlayerId) {
     let treasure = g.d.t::<UnitType>("EQUIPMENT_TREASURE");
-    g.cf_place_treasure(data.player, treasure);
+    g.cf_place_treasure(data.player, treasure, "TXT_KEY_MESSAGE_TREASURE_MAP");
 }
 
 /// `applyShrineCamulos2(argsList)`: 10% that a barbarian Pit Beast appears and attacks the city.
@@ -2082,7 +2088,7 @@ fn do_spider_mine3(g: &mut Game, _event: EventType, data: &EventTriggeredData) {
 /// `applyTreasure1(argsList)`.
 fn apply_treasure1(g: &mut Game, _event: EventType, data: &EventTriggeredData) {
     let treasure = g.d.t::<UnitType>("EQUIPMENT_TREASURE");
-    g.cf_place_treasure(data.player, treasure);
+    g.cf_place_treasure(data.player, treasure, "TXT_KEY_MESSAGE_TREASURE_MAP");
 }
 
 /// `canTriggerSwitchCivs(argsList)`: a human leading the score, from turn 20, offered a
@@ -2267,8 +2273,9 @@ fn do_trait_industrious(g: &mut Game, _event: EventType, data: &EventTriggeredDa
     do_trait(g, data, t);
 }
 
-/// `doTraitInsane(argsList)`: every trait but Insane is lost, then three different random
-/// traits of the eleven selectable ones are gained. This game's: the traits a card gave
+/// `doTraitInsane(argsList)`: every selectable trait is lost, then three different random traits
+/// of the eleven selectable ones are gained. Changed from FFH2 (docs/PORTING.md): the
+/// civilization's own trait is kept, as Adaptive keeps it. This game's: the traits a card gave
 /// (`Player::card_traits`, Legacy of Kings) are kept.
 fn do_trait_insane(g: &mut Game, _event: EventType, data: &EventTriggeredData) {
     const TRAITS: [&str; 11] = [
@@ -2286,13 +2293,12 @@ fn do_trait_insane(g: &mut Game, _event: EventType, data: &EventTriggeredData) {
     ];
     let d = g.d;
     let p = data.player;
-    let insane = d.t::<TraitType>("TRAIT_INSANE");
     for t in d.traits.keys() {
         // Card: Legacy of Kings (docs/CARDS.md): its trait is permanent.
         if g.players[p].card_traits.contains(&t) {
             continue;
         }
-        if g.players[p].traits[t] && t != insane {
+        if g.players[p].traits[t] && d.traits[t].selectable {
             g.player_set_has_trait(p, t, false);
         }
     }
@@ -3035,13 +3041,30 @@ mod tests {
         g.log.enabled = true;
         g.log.entries.clear();
         do_trait_insane(&mut g, EventType(0), &data(p));
-        let new: Vec<TraitType> = d.traits.keys().filter(|&t| g.players[p].traits[t] && t != insane).collect();
+        let new: Vec<TraitType> = d.traits.keys().filter(|&t| g.players[p].traits[t] && d.traits[t].selectable).collect();
         assert_eq!(new.len(), 3);
         let line = g.log.entries.iter().find(|e| e.player == Some(p.0) && e.text.starts_with("Your new traits: ")).expect("the swap is logged");
         for t in new {
             let name = d.text.name(&d.traits[t].base.description);
             assert!(line.text.contains(name), "{name}: {}", line.text);
         }
+    }
+
+    /// The Insane swap leaves the civilization's own trait (the entity audit, F1185).
+    #[test]
+    fn the_insane_swap_keeps_the_civilizations_trait() {
+        let d = ffh_data::global();
+        let mut setup = GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 7);
+        setup.players[0].civ = Some(d.t::<CivilizationType>("CIVILIZATION_KURIOTATES"));
+        setup.players[0].leader = Some(d.t::<LeaderHeadType>("LEADER_PERPENTACH"));
+        let mut g = Game::new(d, setup);
+        g.game_init();
+        let p = PlayerId(0);
+        let (sprawling, insane) = (d.t::<TraitType>("TRAIT_SPRAWLING"), d.t::<TraitType>("TRAIT_INSANE"));
+        assert!(g.players[p].traits[sprawling] && g.players[p].traits[insane]);
+        do_trait_insane(&mut g, EventType(0), &data(p));
+        assert!(g.players[p].traits[sprawling] && g.players[p].traits[insane]);
+        assert_eq!(d.traits.keys().filter(|&t| g.players[p].traits[t] && d.traits[t].selectable).count(), 3);
     }
 
     /// A small map (all ocean plots, x wraps) on `g`.
@@ -3151,6 +3174,9 @@ mod tests {
         assert_eq!(g.player_get_leader_type(np), Some(chosen));
         assert_eq!(g.player_get_civilization_type(np), g.player_get_civilization_type(parent));
         assert_ne!(g.players[np].team, g.players[parent].team);
+        // At war with the barbarians on both sides (the entity audit, F1126).
+        let (nt, barbarians) = (g.players[np].team, g.barbarian_team());
+        assert!(g.teams[nt].at_war[barbarians] && g.teams[barbarians].at_war[nt]);
         assert_eq!(g.cities[g.map.plots[plot].plot_city.unwrap()].owner, np);
         assert_eq!(g.cities[capital].owner, parent);
         assert_breakaway_traits(&g, np, chosen);
@@ -3336,6 +3362,11 @@ mod tests {
         g.map.plots[neighbour].improvement_type = Some(mushrooms);
         assert!(can_apply_volcano1(&g, event, &ev).is_none());
         assert_eq!(volcano_plots(&g, &ev), vec![neighbour]);
+        // A permanent one does not: nothing could rebuild it (the entity audit, F961).
+        for permanent in ["IMPROVEMENT_MANA_SUN", "IMPROVEMENT_MIRROR_OF_HEAVEN"] {
+            g.map.plots[neighbour].improvement_type = Some(g.d.t::<ImprovementType>(permanent));
+            assert!(can_apply_volcano1(&g, event, &ev).is_some(), "{permanent}");
+        }
     }
 
     #[test]

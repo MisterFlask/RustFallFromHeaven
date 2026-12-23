@@ -24,7 +24,7 @@
 //!   get +50% defence and sight 3 there.
 //! - **Ferries** (tech `strait_crossing`): the holder's land units enter a one-plot strait as land.
 //! - **Wheeled City** (building, spells): Pack Up turns the city into a City Caravan that keeps its
-//!   population, buildings and tiers ([`PackedCity`]); Unpack refounds it within 12 plots.
+//!   population and buildings ([`PackedCity`]); Unpack refounds it within 12 plots.
 //! - **Forest Paths** (tech `forest_paths`): in the holder's borders its units move through forest
 //!   and jungle as through open ground; units at war with it that start their turn there have one
 //!   move fewer (`unit_do_turn`, the path finder's turn starts).
@@ -90,6 +90,7 @@ pub struct MapRules {
     pub naval_capture: Vec<(BuildingClassType, i32)>,
     pub false_colours: Vec<PromotionType>,
     pub peak_terrain: Option<TerrainType>,
+    pub naval_combat: Option<UnitCombatType>,
 }
 
 static RULES: OnceLock<(usize, MapRules)> = OnceLock::new();
@@ -136,6 +137,7 @@ impl MapRules {
             naval_capture: d.buildings.iter().filter(|b| b.naval_capture_percent > 0).filter_map(|b| b.building_class_type.map(|c| (c, b.naval_capture_percent))).collect(),
             false_colours: d.promotions.keys().filter(|&p| d.promotions[p].false_colours).collect(),
             peak_terrain: d.ty::<TerrainType>("TERRAIN_PEAK"),
+            naval_combat: d.ty::<UnitCombatType>("UNITCOMBAT_NAVAL"),
         }
     }
 }
@@ -301,6 +303,13 @@ impl Game {
 
     // ---------------------------------------------------------------------------------------
     // Units.
+
+    /// Prize Courts: whether unit `u` is a ship, as Boarding means it (`UNITCOMBAT_NAVAL`): not a sea
+    /// animal or beast, nor a Work Boat.
+    pub fn unit_is_ship(&self, u: UnitId) -> bool {
+        let naval = rules(self.d).naval_combat;
+        naval.is_some() && self.unit_get_unit_combat_type(u) == naval
+    }
 
     /// Mountaineering: whether land unit `u` can climb onto peak `p`.
     pub fn unit_can_climb(&self, u: UnitId, p: PlotIdx) -> bool {
@@ -492,7 +501,7 @@ impl Game {
     }
 
     /// Wheeled City, Pack Up: city `c` becomes a unit of type `caravan` on its plot carrying its
-    /// population, buildings, tiers and name; its culture is lost. Returns the caravan.
+    /// population, buildings and name; its culture is lost. Returns the caravan.
     pub fn city_pack_up(&mut self, c: CityId, caravan: UnitType) -> Option<UnitId> {
         if !self.city_can_pack_up(c) {
             return None;
@@ -593,13 +602,14 @@ fn spell_powder_charge(g: &mut Game, caster: UnitId, _call: &PyCall) {
     g.log.msg_at(turn, Some(owner), at, || format!("Powder Charge: {n} guards of {} killed", d.text.name(&name)));
 }
 
-/// `reqFalseColours(caster)`: a unit of its owner on its plot that can attack and is not under
-/// false colours yet.
+/// `reqFalseColours(caster)`: a unit of its owner on its plot that can attack, is not under false
+/// colours yet and can take them (its combat type: no ship).
 fn req_false_colours(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     let Some(plot) = g.unit_plot_opt(caster) else { return Some(SpellUnmet::Missing(Sought::FalseColoursUnit)) };
     let owner = g.units[caster].owner;
+    let takes = |u: UnitId| g.unit_get_unit_combat_type(u).is_some_and(|c| rules(g.d).false_colours.iter().any(|&p| g.d.promotions[p].unit_combat[c]));
     need(
-        g.map.plots[plot].units.iter().any(|&u| u != caster && g.units[u].owner == owner && g.unit_can_attack(u) && !g.unit_has_false_colours(u)),
+        g.map.plots[plot].units.iter().any(|&u| u != caster && g.units[u].owner == owner && g.unit_can_attack(u) && !g.unit_has_false_colours(u) && takes(u)),
         SpellUnmet::Missing(Sought::FalseColoursUnit),
     )
 }

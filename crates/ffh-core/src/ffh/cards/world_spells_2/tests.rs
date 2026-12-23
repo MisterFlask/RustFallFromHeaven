@@ -207,6 +207,11 @@ fn judgment_of_junil_ends_the_war_and_holds_the_peace_twenty_turns() {
     war(&mut g, US, THEM);
     let (t0, t1) = (g.players[US].team, g.players[THEM].team);
     let target = SpellTarget::Player(THEM);
+    // A game of permanent war or peace: the war cannot end.
+    let fixed = GameOptionType::GAMEOPTION_NO_CHANGING_WAR_PEACE;
+    g.setup.options[fixed] = true;
+    assert!(g.unit_spell_targets(caster, spell).is_empty());
+    g.setup.options[fixed] = false;
     assert_eq!(g.unit_spell_targets(caster, spell), vec![target]);
     assert!(g.spell_target_label(caster, spell, target).ends_with(": at war: the war ends"));
     g.unit_cast_at(caster, spell, target);

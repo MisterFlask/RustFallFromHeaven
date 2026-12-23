@@ -3,16 +3,19 @@
 //! list what the player cannot do yet. Once known, retain the effects for the discovery
 //! dialog and later reference. The screens add the name, cost and tips themselves.
 
+use ffh_core::ffh::events::religion_tech_gift;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::unit::training::promotion_pick_combats;
+use ffh_core::utils::{is_world_unit_class, is_world_wonder_class};
 use ffh_data::*;
 
 use super::{changes_help, color, finish, list_help, txt, Arg, COMMERCE_ICONS, NEWLINE, YIELD_ICONS};
 use crate::names;
 
 /// What tech `t` gives player `p`, as the help lists it: the player's own
-/// units and buildings ("Can Train", "Can Construct"), the worker's builds ("Can ..."), the civics
+/// units and buildings, and those of the civilizations whose cities it holds as a Tolerant leader
+/// ("Can Train", "Can Construct"), the worker's builds ("Can ..."), the civics
 /// ("Enables"), the religions the first to discover it founds (which the help leaves unnamed
 /// with "pick religion") and the mana spheres that count from it (`BonusInfo::tech_free`: "Mana
 /// that counts"). The research screens draw them as icons.
@@ -33,6 +36,24 @@ pub fn mana_of(d: &GameData, t: TechType) -> Vec<BonusType> {
     out
 }
 
+/// The resources tech `t` lets a team connect (`tech_city_trade`) that nothing else in its help
+/// names: not those it reveals, nor those whose improvement it gives, nor the mana spheres.
+fn connected_by(d: &GameData, t: TechType) -> Vec<BonusType> {
+    if d.techs[t].disable {
+        return Vec::new();
+    }
+    let built_with_it = |x: BonusType| {
+        d.builds.keys().any(|bd| d.builds[bd].tech_prereq == Some(t) && d.builds[bd].improvement.is_some_and(|i| d.improvements[i].improvement_bonus[x].bonus_trade))
+    };
+    d.bonuses
+        .keys()
+        .filter(|&x| {
+            let info = &d.bonuses[x];
+            info.tech_city_trade == Some(t) && info.tech_free.is_none() && info.tech_reveal != Some(t) && !built_with_it(x)
+        })
+        .collect()
+}
+
 /// The player's unit of a class (C++ `getCivilizationUnits` of the active civ).
 fn civ_unit(g: &Game, p: PlayerId, class: UnitClassType) -> Option<UnitType> {
     let d = g.d;
@@ -51,16 +72,51 @@ fn civ_building(g: &Game, p: PlayerId, class: BuildingClassType) -> Option<Build
     }
 }
 
+/// The civilizations other than `p`'s own whose units and buildings some city of `p` makes: the
+/// founders of a Tolerant leader's captured cities (`city_civilization_type`).
+fn foreign_civs(g: &Game, p: PlayerId) -> Vec<CivilizationType> {
+    let own = g.player_get_civilization_type(p);
+    let mut out: Vec<CivilizationType> = Vec::new();
+    for &c in g.players[p].cities.iter().filter(|&&c| !g.cities[c].outpost) {
+        let civ = g.city_civilization_type(c);
+        if Some(civ) != own && !out.contains(&civ) {
+            out.push(civ);
+        }
+    }
+    out
+}
+
 /// [`Unlocks`] of tech `t` for player `p`.
 pub fn unlocks(g: &Game, p: PlayerId, t: TechType) -> Unlocks {
     let d = g.d;
     let ours = |c: Option<CivilizationType>| c.is_none() || c == g.player_get_civilization_type(p);
     let known = g.teams[g.players[p].team].has_tech[t];
+    // Of each class the player's own, then the founders' (never their heroes and world wonders,
+    // which stay their civilization's).
+    let founders = foreign_civs(g, p);
+    let class_units = |class: UnitClassType| -> Vec<UnitType> {
+        let mut out: Vec<UnitType> = civ_unit(g, p, class).into_iter().collect();
+        for &civ in founders.iter().filter(|_| !is_world_unit_class(d, class)) {
+            if let Some(u) = d.civ_unit(civ, class).filter(|&u| !out.contains(&u) && d.units[u].prereq_civ.map_or(true, |x| x == civ)) {
+                out.push(u);
+            }
+        }
+        out
+    };
+    let class_buildings = |class: BuildingClassType| -> Vec<BuildingType> {
+        let mut out: Vec<BuildingType> = civ_building(g, p, class).into_iter().collect();
+        for &civ in founders.iter().filter(|_| !is_world_wonder_class(d, class)) {
+            if let Some(b) = d.civ_building(civ, class).filter(|&b| !out.contains(&b) && d.buildings[b].prereq_civ.map_or(true, |x| x == civ)) {
+                out.push(b);
+            }
+        }
+        out
+    };
     let units = d
         .unit_classes
         .keys()
         .filter(|&class| !g.player_is_production_maxed_unit_class(p, class))
-        .filter_map(|class| civ_unit(g, p, class))
+        .flat_map(class_units)
         .filter(|&u| {
             let ui = &d.units[u];
             (ui.prereq_and_tech == Some(t) || ui.prereq_and_techs.contains(&t)) && (known || !g.player_can_train(p, u, false, false, false))
@@ -70,7 +126,7 @@ pub fn unlocks(g: &Game, p: PlayerId, t: TechType) -> Unlocks {
         .building_classes
         .keys()
         .filter(|&class| !g.player_is_production_maxed_building_class(p, class, false))
-        .filter_map(|class| civ_building(g, p, class))
+        .flat_map(class_buildings)
         .filter(|&bl| {
             let bi = &d.buildings[bl];
             (bi.prereq_and_tech == Some(t) || bi.prereq_and_techs.contains(&Some(t))) && (known || !g.player_can_construct(p, bl, false, true, false))
@@ -225,13 +281,11 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
         b.push_str(&format!("[ICON_BULLET]{:+}% [ICON_RESEARCH] with {} inside your borders{}", pct, names::display(d, imp), held));
     }
 
-    // Obsolete buildings (of the classes the player has), resources, special buildings.
-    for class in d.building_classes.keys() {
-        if pl.building_class_count[class] > 0 {
-            if let Some(bl) = civ_building(g, p, class).filter(|&bl| d.buildings[bl].obsolete_tech == Some(t)) {
-                b.push_str(NEWLINE);
-                b.push_str(&txt(d, "TXT_KEY_TECH_OBSOLETES", &[Arg::S(&names::display(d, bl))]));
-            }
+    // Obsolete buildings (those some city of the player's has), resources, special buildings.
+    for bl in d.buildings.keys().filter(|&bl| d.buildings[bl].obsolete_tech == Some(t)) {
+        if pl.cities.iter().any(|&c| g.city_num_building(c, bl) > 0) {
+            b.push_str(NEWLINE);
+            b.push_str(&txt(d, "TXT_KEY_TECH_OBSOLETES", &[Arg::S(&names::display(d, bl))]));
         }
     }
     for bonus in d.bonuses.keys().filter(|&x| d.bonuses[x].tech_obsolete == Some(t)) {
@@ -289,6 +343,10 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
         let n = info.squad_places_change;
         b.push_str(NEWLINE);
         b.push_str(&format!("[ICON_BULLET]{:+} squad {}", n, if n.abs() == 1 { "place" } else { "places" }));
+    }
+    if info.sea_range_change != 0 {
+        b.push_str(NEWLINE);
+        b.push_str(&format!("[ICON_BULLET]{:+} range at sea for your ships and units in boats", info.sea_range_change));
     }
     if info.first_free_techs > 0 && show_first {
         b.push_str(NEWLINE);
@@ -414,6 +472,12 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
         list_help(&mut b, &txt(d, "TXT_KEY_MISC_REVEALS", &[]), &color("COLOR_HIGHLIGHT_TEXT", &names::display(d, bonus)), ", ", first);
         first = false;
     }
+    let connects = connected_by(d, t);
+    if !connects.is_empty() {
+        let list: Vec<String> = connects.iter().map(|&x| color("COLOR_HIGHLIGHT_TEXT", &names::display(d, x))).collect();
+        b.push_str(NEWLINE);
+        b.push_str(&format!("[ICON_BULLET]Can connect: {}", list.join(", ")));
+    }
     // This game's (docs/PORTING.md, "Mana needs no node"): the mana spheres that count from it.
     mana_line(d, &un.mana, &mut b);
     let ours = |c: Option<CivilizationType>| c.is_none() || c == g.player_get_civilization_type(p);
@@ -458,6 +522,11 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
         let item = color("COLOR_HIGHLIGHT_TEXT", &names::display(d, r));
         list_help(&mut b, &txt(d, "TXT_KEY_MISC_FIRST_DISCOVER_FOUNDS", &[]), &item, ", ", first);
         first = false;
+    }
+    // Founded by another already: the disciple every later learner gets (`ev_tech_acquired`).
+    if let Some((_, u)) = religion_tech_gift(d, t).filter(|&(r, _)| !known && g.is_religion_founded(r)) {
+        b.push_str(NEWLINE);
+        b.push_str(&format!("[ICON_BULLET]On learning: receive a free {} in one of your cities", color("COLOR_UNIT_TEXT", &names::display(d, u))));
     }
     let mut first = true;
     for c in d.corporations.keys() {
@@ -548,6 +617,99 @@ mod tests {
             g.setup.options[option] = true;
             assert!(unlocks(&g, p, t).religions.is_empty(), "{tech}");
         }
+    }
+
+    /// A game of the Elohim (Tolerant) and the Calabim, player 0 with a city of its own.
+    fn elohim() -> (Game, CityId) {
+        let d = ffh_data::global();
+        let mut setup = GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 7);
+        for (slot, name) in ["CIVILIZATION_ELOHIM", "CIVILIZATION_CALABIM"].into_iter().enumerate() {
+            let civ = d.t::<CivilizationType>(name);
+            setup.players[slot].civ = Some(civ);
+            setup.players[slot].leader = d.leader_heads.keys().find(|&l| d.civilizations[civ].leaders[l]);
+        }
+        let mut g = Game::new(d, setup);
+        g.game_init();
+        let q = g.unit_plot(g.players[PlayerId(0)].units[0]);
+        let (x, y) = g.map.xy(q);
+        let c = g.player_init_city(PlayerId(0), x, y, true, true);
+        (g, c)
+    }
+
+    /// A tech lists what a Tolerant leader's captured city can make with it, and the building of
+    /// its founder that it makes obsolete; never the founder's hero.
+    #[test]
+    fn a_tolerant_leaders_captured_city_adds_its_founders_unlocks() {
+        let (mut g, c) = elohim();
+        let (d, p) = (g.d, PlayerId(0));
+        let (law, manor) = (d.t::<TechType>("TECH_CODE_OF_LAWS"), d.t::<BuildingType>("BUILDING_GOVERNORS_MANOR"));
+        let (vampire, losha) = (d.t::<UnitType>("UNIT_VAMPIRE"), d.t::<UnitType>("UNIT_LOSHA"));
+        let tech_of = |u: UnitType| d.units[u].prereq_and_tech.expect("a tech");
+        g.players[p].assimilation = true;
+        assert!(!unlocks(&g, p, law).buildings.contains(&manor));
+        assert!(!unlocks(&g, p, tech_of(vampire)).units.contains(&vampire));
+        let courthouse = unlocks(&g, p, law).buildings;
+        g.cities[c].civ = Some(d.t::<CivilizationType>("CIVILIZATION_CALABIM"));
+        let after = unlocks(&g, p, law).buildings;
+        assert!(after.contains(&manor) && courthouse.iter().all(|b| after.contains(b)), "{after:?}");
+        assert!(unlocks(&g, p, tech_of(vampire)).units.contains(&vampire));
+        assert!(!unlocks(&g, p, tech_of(losha)).units.contains(&losha), "a hero stays its civilization's");
+        assert!(tech_help(&g, p, law).contains(&*names::display(d, manor)));
+        g.cities[c].outpost = true;
+        assert!(!unlocks(&g, p, law).buildings.contains(&manor), "an outpost builds nothing");
+    }
+
+    /// Optics and Astronomy each add to the range at sea.
+    #[test]
+    fn the_techs_of_the_range_at_sea_say_so() {
+        let (g, _) = elohim();
+        let d = g.d;
+        for t in d.techs.keys() {
+            let n = d.techs[t].sea_range_change;
+            assert_eq!(tech_help(&g, PlayerId(0), t).contains(&format!("{n:+} range at sea for your ships and units in boats")), n != 0, "{}", names::name(d, t));
+        }
+        assert!(["TECH_OPTICS", "TECH_ASTRONOMY"].iter().all(|t| d.techs[d.t::<TechType>(t)].sea_range_change != 0));
+    }
+
+    /// A tech names the resources it alone lets be connected (Incense: the Plantation is Calendar's).
+    #[test]
+    fn a_tech_names_the_resources_it_lets_be_connected() {
+        let (g, _) = elohim();
+        let d = g.d;
+        for (tech, bonus) in [
+            ("TECH_PHILOSOPHY", "BONUS_INCENSE"),
+            ("TECH_BRONZE_WORKING", "BONUS_COPPER"),
+            ("TECH_IRON_WORKING", "BONUS_IRON"),
+            ("TECH_KNOWLEDGE_OF_THE_ETHER", "BONUS_REAGENTS"),
+        ] {
+            let help = tech_help(&g, PlayerId(0), d.t::<TechType>(tech));
+            let name = names::display(d, d.t::<BonusType>(bonus));
+            assert!(help.split(NEWLINE).any(|l| l.contains("Can connect: ") && l.contains(&*name)), "{tech}: {help}");
+        }
+        // Calendar's own plantations and the mana spheres are not listed.
+        for t in d.techs.keys() {
+            assert!(connected_by(d, t).iter().all(|&x| d.bonuses[x].tech_free.is_none() && d.bonuses[x].tech_reveal != Some(t)), "{}", names::name(d, t));
+        }
+    }
+
+    /// Once a religion is founded, its tech tells a later learner of the disciple the rule gives,
+    /// and learning it gives that unit.
+    #[test]
+    fn a_later_learner_is_told_of_the_free_disciple() {
+        let (mut g, _) = elohim();
+        let (d, p) = (g.d, PlayerId(0));
+        let t = d.t::<TechType>("TECH_CORRUPTION_OF_SPIRIT");
+        let (r, disciple) = religion_tech_gift(d, t).expect("a religion's tech");
+        let line = |g: &Game| tech_help(g, p, t).contains("On learning: receive a free ");
+        assert!(!line(&g), "not founded yet: the founder's line says it");
+        g.religion_game_turn_founded[r] = 0;
+        assert!(g.is_religion_founded(r) && line(&g), "{}", tech_help(&g, p, t));
+        let count = |g: &Game| g.players[p].units.iter().filter(|&&u| g.units[u].unit_type == disciple).count();
+        let before = count(&g);
+        let team = g.players[p].team;
+        g.team_set_has_tech(team, t, true, Some(p), false, false);
+        assert_eq!(count(&g), before + 1);
+        assert!(!line(&g), "learned: nothing more to come");
     }
 
     /// A tech does not promise a promotion of the old tree that no unit can choose any more.

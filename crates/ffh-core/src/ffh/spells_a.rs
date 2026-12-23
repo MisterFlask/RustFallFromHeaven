@@ -117,7 +117,6 @@ pub fn find_req(name: &str) -> Option<ReqFn> {
         "reqCrewLongshoremen" => req_crew_longshoremen,
         "reqCrewNormalCrew" => req_crew_normal_crew,
         "reqCrewSkeletonCrew" => req_crew_skeleton_crew,
-        "reqCrownOfBrillance" => req_crown_of_brillance,
         "reqCrush" => req_crush,
         "reqDeclareNationality" => req_declare_nationality,
         "reqDestroyUndead" => req_destroy_undead,
@@ -160,12 +159,11 @@ pub fn find_req(name: &str) -> Option<ReqFn> {
 }
 
 /// Unit-only effects: promotion PyPerTurn (`effectX`), spell PyMiscast (`miscastX`).
+/// None are left in this part of the module.
 pub fn find_unit_fn(name: &str) -> Option<UnitFn> {
-    let f: UnitFn = match name {
-        "effectCrownOfBrillance" => effect_crown_of_brillance,
-        _ => return None,
-    };
-    Some(f)
+    match name {
+        _ => None,
+    }
 }
 
 /// Plot callbacks: improvement/feature PythonOnMove (`onMoveX`), improvement PythonAtRange
@@ -654,16 +652,41 @@ fn post_combat_split(g: &mut Game, caster: UnitId, _opponent: UnitId, _call: &Py
     }
 }
 
-/// `postCombatWolfRider(pCaster, pOpponent)`.
+/// `postCombatWolfRider(pCaster, pOpponent)`: a duel's. An engagement makes the rider itself,
+/// once, after the Goblin's last kill (`engagement/apply.rs`, step 3).
 fn post_combat_wolf_rider(g: &mut Game, caster: UnitId, opponent: UnitId, _call: &PyCall) {
-    let d = g.d;
-    let opp_type = g.units[opponent].unit_type;
-    if opp_type == d.t::<UnitType>("UNIT_WOLF") || opp_type == d.t::<UnitType>("UNIT_WOLF_PACK") {
-        let p = g.units[caster].owner;
-        let (x, y) = xy(g, caster);
-        let new_unit = init_unit(g, p, d.t::<UnitType>("UNIT_WOLF_RIDER"), x, y);
-        g.unit_convert(new_unit, caster);
+    if wolf_rider_due(g, caster, opponent) {
+        make_wolf_rider(g, caster);
     }
+}
+
+/// Does its victory over `loser` make `u` a Wolf Rider: a Goblin (`postCombatWolfRider`) that beat
+/// a Wolf or a Wolf Pack? Not one that became a rider already and is only waiting to be removed.
+pub(crate) fn wolf_rider_due(g: &Game, u: UnitId, loser: UnitId) -> bool {
+    let d = g.d;
+    let beaten = g.units[loser].unit_type;
+    d.units[g.units[u].unit_type].py_post_combat_won.starts_with("postCombatWolfRider")
+        && !g.units[u].death_delay
+        && (beaten == d.t::<UnitType>("UNIT_WOLF") || beaten == d.t::<UnitType>("UNIT_WOLF_PACK"))
+}
+
+/// The Wolf Rider that takes `u`'s place, in its group. No order of the player's: the group keeps its
+/// waypoints.
+pub(crate) fn make_wolf_rider(g: &mut Game, u: UnitId) -> UnitId {
+    let p = g.units[u].owner;
+    let (x, y) = xy(g, u);
+    let rider_type = g.d.t::<UnitType>("UNIT_WOLF_RIDER");
+    let rider = init_unit(g, p, rider_type, x, y);
+    if let Some(group) = g.units[u].group {
+        // (Joining a group ends its units' waypoints: they are put back.)
+        let ways: Vec<_> = g.groups[group].units.clone().into_iter().map(|o| (o, g.units[o].waypoint.take())).collect();
+        g.unit_join_group(rider, Some(group), true);
+        for (o, way) in ways {
+            g.units[o].waypoint = way;
+        }
+    }
+    g.unit_convert(rider, u);
+    rider
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1191,6 +1214,16 @@ fn spell_create_den_lion(g: &mut Game, caster: UnitId, _call: &PyCall) {
     spell_create_den(g, caster, "IMPROVEMENT_LION_DEN", "UNIT_LION");
 }
 
+/// Would ship `caster`, giving up its Skeleton Crew (+1 cargo space) for a crew with `less` space
+/// than a normal one, carry more than it has room for? FFH2 asked only that Longshoremen have one
+/// free space.
+fn crew_strands_cargo(g: &Game, caster: UnitId, less: i32) -> bool {
+    let skeleton_crew = g.d.t::<PromotionType>("PROMOTION_SKELETON_CREW");
+    g.units[caster].has_promotion[skeleton_crew]
+        && g.unit_has_cargo(caster)
+        && g.unit_cargo_space_available(caster, None, Some(DomainType::DOMAIN_LAND)) < 1 + less
+}
+
 /// `reqCrewBuccaneers(caster)`.
 fn req_crew_buccaneers(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     let d = g.d;
@@ -1204,6 +1237,9 @@ fn req_crew_buccaneers(g: &Game, caster: UnitId, _call: &PyCall) -> Option<Spell
     }
     if !g.unit_can_fight(caster) {
         return Some(SpellUnmet::CannotFight);
+    }
+    if crew_strands_cargo(g, caster, 0) {
+        return Some(SpellUnmet::NoCargoSpace);
     }
     if !g.players[g.units[caster].owner].human {
         let unit = g.units[caster].unit_type;
@@ -1221,7 +1257,7 @@ fn req_crew_longshoremen(g: &Game, caster: UnitId, _call: &PyCall) -> Option<Spe
     if g.units[caster].has_promotion[longshoremen] {
         return Some(SpellUnmet::CasterHas(longshoremen));
     }
-    if g.unit_cargo_space_available(caster, None, Some(DomainType::DOMAIN_LAND)) == 0 {
+    if g.unit_cargo_space_available(caster, None, Some(DomainType::DOMAIN_LAND)) == 0 || crew_strands_cargo(g, caster, 1) {
         return Some(SpellUnmet::NoCargoSpace);
     }
     if !g.unit_can_fight(caster) {
@@ -1245,6 +1281,9 @@ fn req_crew_normal_crew(g: &Game, caster: UnitId, _call: &PyCall) -> Option<Spel
     let has = |p: PromotionType| g.units[caster].has_promotion[p];
     if !has(buccaneers) && !has(skeleton_crew) && !has(longshoremen) {
         return Some(SpellUnmet::CasterLacksAny(buccaneers, skeleton_crew, longshoremen));
+    }
+    if crew_strands_cargo(g, caster, 0) {
+        return Some(SpellUnmet::NoCargoSpace);
     }
     if !g.players[g.units[caster].owner].human {
         return Some(SpellUnmet::AiOnly);
@@ -1274,18 +1313,6 @@ fn req_crew_skeleton_crew(g: &Game, caster: UnitId, _call: &PyCall) -> Option<Sp
     None
 }
 
-/// `effectCrownOfBrillance(caster)` (promotion PyPerTurn).
-fn effect_crown_of_brillance(g: &mut Game, caster: UnitId, _call: &PyCall) {
-    let spell = g.d.t::<SpellType>("SPELL_CROWN_OF_BRILLANCE");
-    g.unit_cast(caster, spell);
-}
-
-/// `reqCrownOfBrillance(caster)`.
-fn req_crown_of_brillance(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
-    let crown = g.d.t::<PromotionType>("PROMOTION_CROWN_OF_BRILLANCE");
-    need(!g.units[caster].has_promotion[crown], SpellUnmet::CasterHas(crown))
-}
-
 /// Body of `reqCrush` / `reqPillarofFire` (identical): some plot within 2 has units, all of
 /// them at war with the caster's team.
 fn req_enemy_only_plot_within_2(g: &Game, caster: UnitId) -> Option<SpellUnmet> {
@@ -1313,9 +1340,21 @@ fn req_crush(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     req_enemy_only_plot_within_2(g, caster)
 }
 
-/// `spellCrush(caster)`.
-fn spell_crush(g: &mut Game, caster: UnitId, _call: &PyCall) {
-    let physical = g.d.t::<DamageType>("DAMAGE_PHYSICAL");
+/// The plot `caster`'s Crush strikes: within 2, holding only units at war with it, the most of them
+/// (the first in scan order on a tie). The AI values the cast there (ffh-ai `magic.rs`).
+pub fn crush_target(g: &Game, caster: UnitId) -> Option<PlotIdx> {
+    best_enemy_only_plot(g, caster, |_| 10)
+}
+
+/// The plot `caster`'s Pillar of Fire strikes: as [`crush_target`], but the highest sum of half their
+/// ratings (FfH: 5 x strength, docs/PORTING.md).
+pub fn pillar_of_fire_target(g: &Game, caster: UnitId) -> Option<PlotIdx> {
+    best_enemy_only_plot(g, caster, |u| g.unit_rating(u) / 2)
+}
+
+/// Of the plots within 2 of `caster` whose units are all at war with it, the one whose units' `worth`
+/// adds up highest, above 0 (the first in scan order on a tie).
+fn best_enemy_only_plot(g: &Game, caster: UnitId, worth: impl Fn(UnitId) -> i32) -> Option<PlotIdx> {
     let (x, y) = xy(g, caster);
     let mut best_value = 0;
     let mut best_plot = None;
@@ -1326,7 +1365,7 @@ fn spell_crush(g: &mut Game, caster: UnitId, _call: &PyCall) {
         let mut value = 0;
         for &u in &g.map.plots[pl].units {
             if caster_at_war(g, caster, g.unit_get_team(u)) {
-                value += 10;
+                value += worth(u);
             } else {
                 neutral = true;
             }
@@ -1336,6 +1375,13 @@ fn spell_crush(g: &mut Game, caster: UnitId, _call: &PyCall) {
             best_plot = Some(pl);
         }
     }
+    best_plot
+}
+
+/// `spellCrush(caster)`.
+fn spell_crush(g: &mut Game, caster: UnitId, _call: &PyCall) {
+    let physical = g.d.t::<DamageType>("DAMAGE_PHYSICAL");
+    let best_plot = crush_target(g, caster);
     if let Some(pl) = best_plot {
         for i in 0..num_units(g, pl) {
             // NULL unit: doDamage is a no-op.
@@ -2140,6 +2186,10 @@ fn req_impersonate_leader(g: &Game, caster: UnitId, _call: &PyCall) -> Option<Sp
     if owner == g.units[caster].owner {
         return Some(SpellUnmet::InOwnCity);
     }
+    // Nobody can take the barbarians' place (`reassign_player_advanced`).
+    if !g.is_civ_player_slot(owner) {
+        return Some(SpellUnmet::BarbarianCity);
+    }
     if g.players[owner].human {
         return Some(SpellUnmet::CityOwnerHuman);
     }
@@ -2460,17 +2510,30 @@ fn spell_mirror(g: &mut Game, caster: UnitId, _call: &PyCall) {
     g.units[new_unit].duration = 1;
 }
 
-/// `reqPeace(caster)`.
-fn req_peace(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
+impl Game {
+    /// The teams at war with `team` that a Peace spell makes peace with, in id order: not the
+    /// barbarians, nor the Host of a crusade, which makes none (docs/CRUSADE.md, "The Host").
+    pub fn team_wars_peace_ends(&self, team: TeamId) -> Vec<TeamId> {
+        self.civ_team_ids().filter(|&t| self.teams[team].at_war[t] && self.team_is_alive(t) && !self.team_is_crusade_host(t)).collect()
+    }
+}
+
+/// Shared by both Peace spells: a war they can end, in a game whose wars can end.
+fn req_war_to_end(g: &Game, caster: UnitId) -> Option<SpellUnmet> {
     if g.is_option(GameOptionType::GAMEOPTION_NO_CHANGING_WAR_PEACE) {
         return Some(SpellUnmet::GameOption(GameOptionType::GAMEOPTION_NO_CHANGING_WAR_PEACE));
     }
-    let team = g.players[g.units[caster].owner].team;
-    need(g.team_get_at_war_count(team, true) != 0, SpellUnmet::NotAtWar)
+    let team = g.unit_get_team(caster);
+    need(!g.team_wars_peace_ends(team).is_empty(), SpellUnmet::NotAtWar)
+}
+
+/// `reqPeace(caster)`.
+fn req_peace(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
+    req_war_to_end(g, caster)
 }
 
 /// Body shared by `spellPeace` / `spellPeaceSevenPines`: peace with every alive non-barbarian
-/// player at war, then the Armageddon counter loses half of its percentage.
+/// player at war, then the Armageddon counter is halved.
 fn make_peace_with_all(g: &mut Game, caster: UnitId) {
     let owner = g.units[caster].owner;
     let team = g.players[owner].team;
@@ -2483,9 +2546,13 @@ fn make_peace_with_all(g: &mut Game, caster: UnitId) {
             }
         }
     }
-    // getGlobalCounter() is a percentage; changeGlobalCounter adds raw points.
-    let counter = g.get_global_counter();
-    g.change_global_counter(-py_div(counter, 2));
+    // Half of the raw counter (FFH2 took half of its percentage off the raw points). The Last Days
+    // option doubles every change, so there half as much is asked for.
+    let mut change = g.global_counter / 2;
+    if g.is_option(GameOptionType::GAMEOPTION_DOUBLE_GLOBAL_COUNTER) {
+        change /= 2;
+    }
+    g.change_global_counter(-change);
 }
 
 /// `spellPeace(caster)`.
@@ -2499,8 +2566,7 @@ fn req_peace_seven_pines(g: &Game, caster: UnitId, _call: &PyCall) -> Option<Spe
     if !g.map.plots[pl].python_active {
         return Some(SpellUnmet::PlotSpent);
     }
-    let team = g.players[g.units[caster].owner].team;
-    need(g.team_get_at_war_count(team, true) != 0, SpellUnmet::NotAtWar)
+    req_war_to_end(g, caster)
 }
 
 /// `spellPeaceSevenPines(caster)`.
@@ -2519,30 +2585,7 @@ fn req_pillar_of_fire(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellU
 fn spell_pillar_of_fire(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let d = g.d;
     let fire = d.t::<DamageType>("DAMAGE_FIRE");
-    let (x, y) = xy(g, caster);
-    let mut best_value = 0;
-    let mut best_plot = None;
-    // Python's loop variable `pPlot` after the scan: the last plot visited, (x + 2, y + 2).
-    let mut last_plot = None;
-    for (_, _, pl) in square(g, x, y, 2) {
-        last_plot = pl;
-        // NULL plot: no units, value 0.
-        let Some(pl) = pl else { continue };
-        let mut neutral = false;
-        let mut value = 0;
-        for &u in &g.map.plots[pl].units {
-            if caster_at_war(g, caster, g.unit_get_team(u)) {
-                // FfH: 5 x strength; half its rating (docs/PORTING.md).
-                value += g.unit_rating(u) / 2;
-            } else {
-                neutral = true;
-            }
-        }
-        if value > best_value && !neutral {
-            best_value = value;
-            best_plot = Some(pl);
-        }
-    }
+    let best_plot = pillar_of_fire_target(g, caster);
     let Some(best) = best_plot else { return };
     for i in 0..num_units(g, best) {
         // NULL unit: doDamage is a no-op.
@@ -2550,19 +2593,13 @@ fn spell_pillar_of_fire(g: &mut Game, caster: UnitId, _call: &PyCall) {
             g.unit_do_damage(u, 50, 75, Some(caster), Some(fire), true);
         }
     }
-    // Python quirk: the forest/jungle test uses `pPlot` (the last plot scanned), not pBestPlot.
-    if let Some(pl) = last_plot {
-        let feature = g.map.plots[pl].feature_type;
-        if feature == Some(d.t::<FeatureType>("FEATURE_FOREST")) || feature == Some(d.t::<FeatureType>("FEATURE_JUNGLE")) {
-            let mut valid = true;
-            if let Some(imp) = g.map.plots[pl].improvement_type {
-                if d.improvements[imp].permanent {
-                    valid = false;
-                }
-            }
-            if valid && g.soren_rand_num(100, "Flames Spread") <= d.defines.flames_spread_chance {
-                g.plot_set_improvement_type(pl, Some(d.t::<ImprovementType>("IMPROVEMENT_SMOKE")));
-            }
+    // The target's own forest or jungle may catch fire. (The Python tested `pPlot`, the last plot
+    // scanned, (x + 2, y + 2): docs/PORTING.md, "Changes from FFH2".)
+    let feature = g.map.plots[best].feature_type;
+    if feature == Some(d.t::<FeatureType>("FEATURE_FOREST")) || feature == Some(d.t::<FeatureType>("FEATURE_JUNGLE")) {
+        let valid = g.map.plots[best].improvement_type.map_or(true, |imp| !d.improvements[imp].permanent);
+        if valid && g.soren_rand_num(100, "Flames Spread") <= d.defines.flames_spread_chance {
+            g.plot_set_improvement_type(best, Some(d.t::<ImprovementType>("IMPROVEMENT_SMOKE")));
         }
     }
     // CyEngine().triggerEffect(EFFECT_PILLAR_OF_FIRE) is graphics only.
@@ -2582,7 +2619,6 @@ mod tests {
         for name in ["reqPillarofFire", "reqAddToFreakShowHuman", "reqHyboremsWhisper"] {
             assert!(find_req(name).is_some(), "{name}");
         }
-        assert!(find_unit_fn("effectCrownOfBrillance").is_some());
         assert!(find_combat_fn("postCombatWolfRider").is_some());
         assert!(find_spell("reqPirateCove").is_none() && find_req("reqPirateCove").is_none());
         assert!(find_plot_fn("spellHeal").is_none() && find_vote_fn("spellHeal").is_none());
@@ -2650,6 +2686,171 @@ mod tests {
         g.unit_cast(slave, sell);
         assert_eq!(g.players[p].gold, gold + 10);
         assert!(!g.units.contains(slave) || g.units[slave].death_delay, "the slave is sold");
+    }
+
+    /// The callback `name(pCaster)`.
+    fn call(name: &str) -> PyCall {
+        PyCall::parse(&format!("{name}(pCaster)")).expect("a call")
+    }
+
+    /// A Goblin that beats two wolves is one Wolf Rider: the converted Goblin, still there until
+    /// its delayed death, is not converted again.
+    #[test]
+    fn a_goblin_that_beats_two_wolves_is_one_wolf_rider() {
+        let (mut g, at) = started_game();
+        let d = g.d;
+        let (us, barbarian) = (PlayerId(0), g.barbarian_player());
+        let (x, y) = g.map.xy(at);
+        let goblin = init_unit(&mut g, us, d.t::<UnitType>("UNIT_GOBLIN"), x, y);
+        let den = g
+            .map
+            .plot_ids()
+            .find(|&p| p != at && !g.plot_is_water(p) && !g.plot_is_peak(p) && g.map.plots[p].units.is_empty() && g.map.plots[p].owner.is_none())
+            .expect("another empty land plot");
+        let (wx, wy) = g.map.xy(den);
+        let wolf = d.t::<UnitType>("UNIT_WOLF");
+        let first = init_unit(&mut g, barbarian, wolf, wx, wy);
+        let second = init_unit(&mut g, barbarian, wolf, wx, wy);
+        g.py_post_combat_won(goblin, first);
+        g.py_post_combat_won(goblin, second);
+        let rider = d.t::<UnitType>("UNIT_WOLF_RIDER");
+        assert_eq!(g.players[us].units.iter().filter(|&&u| g.units[u].unit_type == rider).count(), 1);
+    }
+
+    /// A ship full with a Skeleton Crew's extra space keeps that crew until it has room: one free
+    /// space for a normal crew or Buccaneers, two for Longshoremen.
+    #[test]
+    fn a_loaded_ship_keeps_its_skeleton_crew() {
+        let (mut g, _) = started_game();
+        let d = g.d;
+        let us = PlayerId(0);
+        g.players[us].human = true;
+        let sea = g.map.plot_ids().find(|&p| g.plot_is_water(p) && g.map.plots[p].units.is_empty()).expect("water");
+        let (x, y) = g.map.xy(sea);
+        let ship = init_unit(&mut g, us, d.t::<UnitType>("UNIT_GALLEON"), x, y);
+        g.unit_set_has_promotion(ship, d.t::<PromotionType>("PROMOTION_SKELETON_CREW"), true);
+        let space = g.units[ship].cargo_capacity;
+        assert!(space >= 3);
+        for (free, normal, longshoremen) in [(0, false, false), (1, true, false), (2, true, true)] {
+            g.units[ship].cargo = space - free;
+            let want = |ok: bool| if ok { None } else { Some(SpellUnmet::NoCargoSpace) };
+            assert_eq!(req_crew_normal_crew(&g, ship, &call("reqCrewNormalCrew")), want(normal), "{free} free");
+            assert_eq!(req_crew_buccaneers(&g, ship, &call("reqCrewBuccaneers")), want(normal), "{free} free");
+            assert_eq!(req_crew_longshoremen(&g, ship, &call("reqCrewLongshoremen")), want(longshoremen), "{free} free");
+        }
+        g.units[ship].cargo = 0;
+    }
+
+    /// Nobody can be the barbarians: in their city the Gibbon would die for nothing.
+    #[test]
+    fn a_barbarian_leader_is_not_impersonated() {
+        let (mut g, at) = started_game();
+        let (us, barbarian) = (PlayerId(0), g.barbarian_player());
+        let (ours, theirs) = (g.players[us].team, g.barbarian_team());
+        g.teams[ours].at_war[theirs] = false;
+        g.teams[theirs].at_war[ours] = false;
+        let (x, y) = g.map.xy(at);
+        g.player_init_city(barbarian, x, y, true, true);
+        let gibbon_type = g.d.t::<UnitType>("UNIT_GIBBON");
+        let gibbon = init_unit(&mut g, us, gibbon_type, x, y);
+        assert_eq!(g.unit_plot(gibbon), at);
+        assert_eq!(req_impersonate_leader(&g, gibbon, &call("reqImpersonateLeader")), Some(SpellUnmet::BarbarianCity));
+    }
+
+    /// Peace halves the counter itself, whatever its limit, and with the Last Days option too.
+    #[test]
+    fn peace_halves_the_armageddon_counter() {
+        for double in [false, true] {
+            let (mut g, at) = started_game();
+            g.setup.options[GameOptionType::GAMEOPTION_DOUBLE_GLOBAL_COUNTER] = double;
+            let (x, y) = g.map.xy(at);
+            let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");
+            let caster = init_unit(&mut g, PlayerId(0), warrior, x, y);
+            (g.global_counter_limit, g.global_counter) = (200, 40);
+            make_peace_with_all(&mut g, caster);
+            assert_eq!(g.global_counter, 20, "double: {double}");
+        }
+    }
+
+    /// Both Peace spells need a war that can end: neither is cast in a game of permanent war or peace.
+    #[test]
+    fn neither_peace_ends_a_permanent_war() {
+        let (mut g, at) = started_game();
+        let us = PlayerId(0);
+        let (ours, theirs) = (g.players[us].team, g.players[PlayerId(1)].team);
+        let (x, y) = g.map.xy(at);
+        let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");
+        let caster = init_unit(&mut g, us, warrior, x, y);
+        g.map.plots[at].python_active = true;
+        let both = |g: &Game| [req_peace(g, caster, &call("reqPeace")), req_peace_seven_pines(g, caster, &call("reqPeaceSevenPines"))];
+        assert_eq!(both(&g), [Some(SpellUnmet::NotAtWar); 2]);
+        g.team_declare_war(ours, theirs, false, None);
+        assert_eq!(both(&g), [None; 2]);
+        let fixed = GameOptionType::GAMEOPTION_NO_CHANGING_WAR_PEACE;
+        g.setup.options[fixed] = true;
+        assert_eq!(both(&g), [Some(SpellUnmet::GameOption(fixed)); 2]);
+    }
+
+    /// Pillar of Fire may set the forest of its target on fire, never the one two plots off.
+    #[test]
+    fn pillar_of_fire_burns_its_targets_forest() {
+        let (mut g, _) = started_game();
+        let d = g.d;
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let (ours, theirs) = (g.players[us].team, g.players[them].team);
+        g.team_declare_war(ours, theirs, false, None);
+        // Chalid's plot, the target west of him and the last corner of the scan, on land, with
+        // nobody within 2 plots.
+        let land = |p: Option<PlotIdx>| p.filter(|&p| !g.plot_is_water(p) && !g.plot_is_peak(p) && g.map.plots[p].improvement_type.is_none());
+        let (x, y, target, corner) = g
+            .map
+            .plot_ids()
+            .find_map(|p| {
+                let (x, y) = g.map.xy(p);
+                let empty = square(&g, x, y, 2).into_iter().all(|(_, _, q)| q.is_some_and(|q| g.map.plots[q].units.is_empty()));
+                land(Some(p)).filter(|_| empty)?;
+                Some((x, y, land(g.map.plot_xy(x - 1, y))?, land(g.map.plot_xy(x + 2, y + 2))?))
+            })
+            .expect("room for the spell");
+        let forest = d.t::<FeatureType>("FEATURE_FOREST");
+        for p in [target, corner] {
+            g.map.plots[p].feature_type = Some(forest);
+        }
+        let chalid = init_unit(&mut g, us, d.t::<UnitType>("UNIT_CHALID"), x, y);
+        let victim = init_unit(&mut g, them, d.t::<UnitType>("UNIT_WARRIOR"), x - 1, y);
+        let smoke = d.t::<ImprovementType>("IMPROVEMENT_SMOKE");
+        for _ in 0..200 {
+            g.unit_set_damage(victim, 0, None);
+            spell_pillar_of_fire(&mut g, chalid, &call("spellPillarofFire"));
+            assert_eq!(g.map.plots[corner].improvement_type, None, "no fire where nobody fights");
+            if g.map.plots[target].improvement_type == Some(smoke) {
+                return;
+            }
+        }
+        panic!("the target's forest never caught fire");
+    }
+
+    /// A caster that stays in the city keeps his Wall of Stone while he cannot act (a spell with a
+    /// delay, Lichdom, held); without him it falls.
+    #[test]
+    fn an_immobile_caster_keeps_his_wall_of_stone() {
+        let (mut g, at) = started_game();
+        let d = g.d;
+        let us = PlayerId(0);
+        let (x, y) = g.map.xy(at);
+        let c = g.player_init_city(us, x, y, true, true);
+        let adept = init_unit(&mut g, us, d.t::<UnitType>("UNIT_ADEPT"), x, y);
+        for p in ["PROMOTION_CHANNELING1", "PROMOTION_EARTH1"] {
+            g.unit_set_has_promotion(adept, d.t::<PromotionType>(p), true);
+        }
+        let wall = d.t::<BuildingType>("BUILDING_WALL_OF_STONE");
+        g.city_set_num_real_building(c, wall, 1);
+        g.unit_change_immobile_timer(adept, 2);
+        g.city_do_turn(c);
+        assert_eq!(g.cities[c].num_real_building[wall], 1, "he has not left");
+        g.unit_kill(adept, false, None);
+        g.city_do_turn(c);
+        assert_eq!(g.cities[c].num_real_building[wall], 0, "nobody keeps it");
     }
 
     #[test]

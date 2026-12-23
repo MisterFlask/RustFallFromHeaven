@@ -106,7 +106,8 @@
 //!   open question 6).
 //! - `events.rs`: the random events' gold scale (`YIELD_W`, `COMMERCE_W`, `PERMANENT_TURNS`), a
 //!   port of `AI_eventValue` in one unit.
-//! - `caravans.rs`: a trade route's pay, at 20 a commerce in building points and 4 in civic points.
+//! - `caravans.rs`: a trade route's pay, at 70 a commerce in building points ([`BUILDING_COMMERCE_POINTS`]) and 4
+//!   in civic points.
 //! - The per-field terms of `production::building_value` and `empire::civic_value` (specialists,
 //!   great people, experience, ...), and the military's own scales.
 
@@ -139,6 +140,9 @@ pub fn horizon(g: &Game) -> i32 {
 /// Read by `production::generic_building_value`, `production::economy_value`,
 /// `magic::terraform_value` and `code_effects::terrain_value`.
 pub const BUILDING_YIELD_WEIGHTS: [i32; YieldType::NUM] = [20, 15, 7];
+
+/// Building points for a lasting commerce a turn (70): its yield weight, ten times.
+pub const BUILDING_COMMERCE_POINTS: i32 = BUILDING_YIELD_WEIGHTS[2] * 10;
 
 /// Yield weights `w` for what player `p` gets: none for food when it ignores food (Fallow), as its
 /// plots give none and its cities eat none.

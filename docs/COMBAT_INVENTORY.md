@@ -926,7 +926,8 @@ enemy that took damage from a poison-typed unit rolls once after the engagement.
 Stoneskin breaks, Blessed fades, Enraged calms). A unit that withdraws keeps them.
 
 **Proposal.** REMAP: removed after any engagement the unit was committed to, won, withdrawn or
-drawn. One engagement is "one fight" for these one-fight effects.
+drawn. One engagement is "one fight" for these one-fight effects. A successful pillage removes them too,
+as in FFH2 (`unit_pillage`).
 
 | Promotion | XML values | Under engagements |
 |---|---|---|
@@ -975,7 +976,6 @@ splashed or hit by area spells unless the attacker sees it; Hidden is removed af
 
 | Promotion | XML values | Under engagements |
 |---|---|---|
-| `PROMOTION_CROWN_OF_BRILLANCE` | bSeeInvisible | KEEP: its side may commit against, target and splash invisible enemies it sees |
 | `PROMOTION_HIDDEN` | bInvisible | KEEP: not committed, targeted or splashed by a side that cannot see it |
 | `PROMOTION_HIDDEN_NATIONALITY` | bHiddenNationality | KEEP: attacks without war, no war weariness |
 | `PROMOTION_INVISIBLE` | bInvisible | KEEP: not committed, targeted or splashed by a side that cannot see it |
@@ -1006,7 +1006,7 @@ others).
 **In FFH2.** These change spells cast on the map: resistance chance (`iResistMagic`, the caster's
 `iCasterResistModify` on its targets), immunity (`bImmuneToMagic`), extra damage on damage spells
 (`iSpellDamageModify`, added to the spell's damage before the two damage draws), Twincast (twice the
-summons). Crown of Brilliance recasts its own damage spell every turn (`PyPerTurn`).
+summons).
 
 **Proposal.** KEEP: the same rules apply to spells cast in a combat phase. A twincaster's second
 summon fits in SUMMON_EXTRA_SLOTS.
@@ -1022,7 +1022,6 @@ summon fits in SUMMON_EXTRA_SLOTS.
 | `PROMOTION_COMBAT4` | iSpellDamageModify +5 | KEEP: spell damage +5 |
 | `PROMOTION_COMBAT5` | iSpellDamageModify +5 | KEEP: spell damage +5 |
 | `PROMOTION_CROWN_OF_AKHARIEN` | bImmuneToMagic | KEEP: immune to magic |
-| `PROMOTION_CROWN_OF_BRILLANCE` | PyPerTurn effectCrownOfBrillance(pCaster) | KEEP: recasts Crown of Brilliance (30 holy, range 1) every turn on the map |
 | `PROMOTION_GODSLAYER` | iResistMagic +100 | KEEP: resist +100% |
 | `PROMOTION_HERO` | iResistMagic +20 | KEEP: resist +20% |
 | `PROMOTION_JADE_TORC` | iResistMagic +20 | KEEP: resist +20% |
@@ -1122,7 +1121,7 @@ engagement.
 | Angel of Death | won: `postCombatReducePopulation` | a city on the victim's plot loses 1 population |
 | Auric Ascended | won: `postCombatAuricAscendedWon` | dies anyway if the victim carried the Godslayer |
 | Beast of Agares | won: `postCombatConsumePaladin` | heals fully after killing a Paladin |
-| Mimic | won: `postCombatMimic` | copies one random promotion of the victim |
+| Mimic | won: `postCombatMimic` | copies one random promotion of the victim, except careers (nor races, equipment, weapons, Channeling III, Divine or Great Commander) |
 | Donal | won: `postCombatDonal` | gains Recruiter after killing a demon or undead |
 | Ira | won: `postCombatIra` | +1 strength per living kill (base set to base + typed - 3) while below 32 |
 | Lightning Elemental | won: `postCombatHeal50` | halves its damage |
@@ -1200,7 +1199,7 @@ strike, which matches opening / pre-battle summons / pre-battle buffs below.
 | `SPELL_SNOWFALL_GREATOR` | Auric Ascended | 80 cold, to 100%, range 2 |
 | `SPELL_WITHER` | Entropy III | 10 death, to 40%, plus Withered |
 | `SPELL_CONTAGION` | Mary Morbus | 10 death, to 40%, plus Plagued |
-| `SPELL_CROWN_OF_BRILLANCE` | Empyrean divine | 30 holy, to 60%, range 1 (also recast each turn by its promotion) |
+| `SPELL_CROWN_OF_BRILLANCE` | Empyrean divine | 30 holy, to 60%, range 1 |
 | `SPELL_DESTROY_UNDEAD` | Life II | 30 holy to undead, can kill |
 | `SPELL_PILLAR_OF_FIRE` | Chalid | fire to 75% on the strongest enemy-only plot within 2 |
 | `SPELL_CRUSH` | Dwarven Druid | physical to 75% on the most crowded enemy-only plot within 2 |

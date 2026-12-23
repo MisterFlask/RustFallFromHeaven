@@ -42,9 +42,9 @@ among the building values; nor the caster corps. Read those entries' AI from the
 | File | Entries | Directed | Valued | Partial | Incidental | Unused | Not an AI choice |
 |---|---|---|---|---|---|---|---|
 | [units](entities/units.md) | 334 | 30 | 104 | 55 | 48 | 13 | 84 |
-| [buildings and projects](entities/buildings.md) | 188 | 23 | 65 | 33 | 15 | 22 | 30 |
+| [buildings and projects](entities/buildings.md) | 188 | 30 | 65 | 33 | 15 | 22 | 23 |
 | [spells](entities/spells.md) | 320 | 37 | 87 | 53 | 37 | 75 | 31 |
-| all | 842 | 90 | 256 | 141 | 100 | 110 | 145 |
+| all | 842 | 97 | 256 | 141 | 100 | 110 | 138 |
 
 Each file opens with the same table by section. Read the grades as how much of an entity the code
 can use, not as how often it shows up in games: a Valued unit behind a tech the AI rarely
@@ -56,7 +56,7 @@ uses them.
 
 This inventory is the coverage report of docs/AI_ARCHITECTURE.md's R7: a report of the entities the
 AI's classifiers do not reach, not a failing test. Read from the summary above: 110 entities are
-Unused and 100 Incidental (210 of 842), and 141 Partial; the 90 Directed ones have
+Unused and 100 Incidental (210 of 842), and 141 Partial; the 97 Directed ones have
 logic that names them or their kind.
 
 Since Phase 8 (2026-12-07; docs/AI_ARCHITECTURE.md, section 8) the content modules' logic enters the
@@ -95,8 +95,8 @@ Strength of Will, and Reagents together make an Archmage, which nothing plans fo
 lacks, what the unit's stats gain, and for a sphere the spell of the first rank with a share of the
 second's (`units::promotion_value`, `magic::promotion_value`); the third rank's spells and summons
 count for nothing in the choice. Consequences for the entries: priests, Druids, vampires, and heroes
-of other unit combats stay at the sphere rank they are born with, and Subdue Animal comes from two
-events only.
+of other unit combats stay at the sphere rank they are born with, and nothing gives Subdue
+Animal.
 
 **Valuations blind to the main effect.**
 - The generic building value reads yields, commerce, culture, happiness, health, specialists,
@@ -142,15 +142,16 @@ almost no items or lair rewards), the Found Temple spells, the Scorpion Clan hir
 Sing, Taunt, Sprint, Hide, Split Commander, Promote Settlement, Open Chest, the Take X (building)
 spells, the crews, Flesh Golem growth, and the Khazad's Battering Ram.
 
-**Missions the AI never issues.** Its construct orders are a great person's shrine and the first
-two stages of the Altar of the Luonnotar (`units::great_person`, `victory::altar_work`): the Academy
-(Great Sage), the Command Post, the animal cages and pens (so the Grand Menagerie), and the Freak
-Show are never built. No trade missions. A Great Bard gives a Great Work only for a culture lifeboat
+**Missions the AI never issues.** Its construct orders are a great person's shrine, the first
+two stages of the Altar of the Luonnotar, and a building of Supplies (`units::great_person`,
+`victory::altar_work`, `units::supplies`): the Academy
+(Great Sage), the Command Post, and the animal cages and pens (so the Grand Menagerie) are never
+built; the Balseraphs' Freaks do build Freak Shows (`civs/balseraphs.rs`). No trade missions. A Great Bard gives a Great Work only for a culture lifeboat
 (`victory::great_work`). It pillages only under a Raiders leader (`traits.rs`), in a crusade
 (`crusade.rs`), and with barbarian ships (`warships::barbarian`).
 
 **Units the AI owns but does not command.** Units keep the AI type they were created with. Captured
-animals, an event's animals, and the Pact of the Nilhorn's giants keep `UNITAI_ANIMAL` and roam like
+animals and the Pact of the Nilhorn's giants keep `UNITAI_ANIMAL` and roam like
 barbarian animals (an AI's captured Bear or Lion Pride alone on unowned land casts Create Den and
 becomes a barbarian with a new lair). Production trains 15 of the 23 recon units only as attackers
 (their default `UNITAI_EXPLORE` bars the Defense role and their AI types lack `EXPLORE`), and the
@@ -166,8 +167,8 @@ places or a unique site counts at once (default), so the mana-gated wonders and 
 the land, a palace, a trade or the Wellspring.
 
 **Unique content.** Under the owner's rule that civilizations use their own mechanics, the gaps that
-remain are mostly buildings whose distinctive effect is not seen and rituals: of the Illians' six
-rituals two are built on purpose. Heroes are trained reliably but play as army units: only Loki and
+remain are mostly buildings whose distinctive effect is not seen; the Illians build all six of their
+rituals on purpose (`civs/illians.rs`). Heroes are trained reliably but play as army units: only Loki and
 Corlindale move as casters, Govannon walks to those he can teach (`casters::govannon`), and the other
 caster heroes fight in the stacks.
 
@@ -189,8 +190,7 @@ attempts):
 6. **Lairs**: an explore decision (Explore Lair has `allow_ai` off, which is the AI's to apply).
 7. **Equipment**: give items to the unit they suit and fetch them (the Pieces of Barnaxus too).
 8. **Rituals** valued by their effect (Samhain, The Deepening).
-9. **Earthquake** next to the target only.
-10. **Great people**: the Academy, trade missions, lightbulbing where they stand.
+9. **Great people**: the Academy, trade missions, lightbulbing where they stand.
 
 Built since the list was made: sea experience and sea production in the building value (the
 Shipyard, 2026-12-23), the culture of a new city's buildings (`valuation::border_points`),
@@ -204,10 +204,9 @@ Found while writing; the entries follow the code:
 - docs/AI_LOG.md, "Manes added to cities": FfH's value of Add to City is now -400 at level 1, not
   -250 (same conclusion).
 - Help and strategy texts that disagree with the rules' Python: Sacrifice at the Pyre (summons Fire
-  Elementals, no research), Bane Divine (kills disciples), Glory Everlasting (also undead), The
-  Deepening (temporary terrain), Citadel of Light (fire damage, no Fireball), Herald's Call,
-  Feed, Call of the Grave, Religious Fervor, Aquae Sucellus (cures only Diseased), and Tower
-  of Necromancy.
+  Elementals, no research), Bane Divine (kills disciples), Citadel of Light (fire
+  damage, no Fireball), Herald's Call, Feed, Call of the Grave, and Tower of
+  Necromancy.
 - `data/text/en.tsv`: several texts hold a U+0092 character for an apostrophe.
 
 ## How to read an entry
@@ -235,7 +234,7 @@ it both count, and the weaker of the two decides):
 | **Partial** | The AI gets or uses it, but its valuation misses a main part of what it does (a building whose effect is a free promotion or lives in Python; a unit trained for its strength whose abilities go unused; a spell cast for a flat weight whatever the situation). |
 | **Incidental** | The AI has it only as a by-product: an upgrade, an early fallback build, a flat AI weight with no reason behind it, a unit the rules hand it. Nothing in the AI decides to get it for its effect. |
 | **Unused** | A player could use it; the AI never does: ffh-ai keeps spells with `allow_ai` off out (`casting::castable_spells`), its value is always 0, no production role takes it, it is excluded on purpose, or it needs something the AI never does. |
-| **Not an AI choice** | There is no decision for the AI to make about getting it: the rules give it, place it or swap it themselves (palaces in the first city, the Dwarven Vault stages by the treasury, items dropped when their holder dies, animals and barbarian units, heroes and units an event, ritual or other civilization's arrival creates). Unlike Unused, nothing is being left on the table; the entry says how the AI handles the unit or building once it has one. |
+| **Not an AI choice** | There is no decision for the AI to make about getting it: the rules give it, place it or swap it themselves (palaces in the first city, items dropped when their holder dies, animals and barbarian units, heroes and units an event, ritual or other civilization's arrival creates). Unlike Unused, nothing is being left on the table; the entry says how the AI handles the unit or building once it has one. |
 
 ## How the AI gets and uses entities
 
@@ -367,7 +366,7 @@ A building is built through these paths:
    | city defense | /2, x3 under threat |
    | a better guard type | (ranks gained) x guard cap x 35, doubled in an exposed city; guard muster x2 |
    | experience (all, unit combats up to 4, land units), military production, what unlocked units get | by the city's production |
-   | trade routes and their pay (`caravans::building_value`) | a route at what one of our routes pays now (20 a commerce); the pay percent of the routes from the city |
+   | trade routes and their pay (`caravans::building_value`) | a route at what one of our routes pays now (70 a commerce); the pay percent of the routes from the city |
    | worker speed, maintenance, healing, `ai_weight` | maintenance saved as gold (`valuation::gold_points`), more as the reserve runs out |
    | leader favourites | +300 for the leader's favorite wonder, +400 for the class of its early or late one |
 

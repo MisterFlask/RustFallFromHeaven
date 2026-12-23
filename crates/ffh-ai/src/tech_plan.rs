@@ -277,13 +277,14 @@ const EARLY_RELIGION_TECHS: [&str; 3] = ["TECH_WAY_OF_THE_EARTHMOTHER", "TECH_WA
 
 /// AI_chooseTech "Early Religion Beeline": the religion tech we head for, if we know none of the
 /// three early ones and have no holy city: the first of [`religion_preferences`] whose religion
-/// nobody has founded yet and that we can ever research.
+/// nobody has founded yet, our leader does not refuse (`empire::refuses_religion`) and that we can
+/// ever research.
 fn early_religion_tech(g: &Game, p: PlayerId, n: &Names) -> Option<TechType> {
     if EARLY_RELIGION_TECHS.iter().any(|t| n.has(t)) || g.d.religions.keys().any(|r| g.player_has_holy_city(p, r)) {
         return None;
     }
     let d = g.d;
-    let unfounded = |t: TechType| d.religions.keys().any(|r| d.religions[r].tech_prereq == Some(t) && g.religion_can_be_founded(r));
+    let unfounded = |t: TechType| d.religions.keys().any(|r| d.religions[r].tech_prereq == Some(t) && g.religion_can_be_founded(r) && !crate::empire::refuses_religion(g, p, r));
     religion_preferences(g, p, n).into_iter().find(|&t| unfounded(t) && g.player_can_ever_research(p, t))
 }
 
@@ -537,6 +538,32 @@ mod tests {
             g.religion_game_turn_founded[religion_of(t)] = 1;
         }
         assert_eq!(pick(&g), None, "with every religion founded there is nothing to head for");
+    }
+
+    /// With the Runes of Kilmorph founded by another, a leader heads for the next religion he
+    /// would adopt, past the ones his weights refuse (the Octopus Overlords for Kane, the
+    /// Fellowship of Leaves for Garrim).
+    #[test]
+    fn no_leader_heads_for_a_religion_he_refuses() {
+        let d = ffh_data::global();
+        let mut g = Game::new(d, GameSetup::standard(d, 6, "WORLDSIZE_SMALL", 5));
+        g.map_script = std::sync::Arc::new(ffh_core::mapscript::FractalMapScript::default());
+        g.game_init();
+        let p = plain_player(&g);
+        let team = g.players[p].team;
+        g.players[p].human = false;
+        g.players[p].favorite_religion = None;
+        g.religion_game_turn_founded[d.t::<ReligionType>("RELIGION_RUNES_OF_KILMORPH")] = 1;
+        for (leader, refused, want) in [
+            ("LEADER_KANE", "RELIGION_OCTOPUS_OVERLORDS", "TECH_WAY_OF_THE_FORESTS"),
+            ("LEADER_GARRIM", "RELIGION_FELLOWSHIP_OF_LEAVES", "TECH_HONOR"),
+        ] {
+            let l = d.t::<LeaderHeadType>(leader);
+            g.players[p].personality_type = Some(l);
+            g.players[p].alignment = d.leader_heads[l].alignment;
+            assert!(crate::empire::refuses_religion(&g, p, d.t(refused)));
+            assert_eq!(early_religion_tech(&g, p, &Names { g: &g, team }), Some(d.t::<TechType>(want)), "{leader}");
+        }
     }
 
     #[test]

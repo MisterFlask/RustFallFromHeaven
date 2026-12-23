@@ -104,12 +104,12 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_DRAGONS_OATH": "Dragon's Oath",
-    "TXT_KEY_TECH_CARD_DRAGONS_OATH_HELP": "[ICON_BULLET]World spell, once a game: Dragon's Oath.[NEWLINE][ICON_BULLET]Sylvarith, the Singing Wyrm, joins you in your capital: a large dragon, HP 90, attack 150, defence 120, 3 moves over any terrain, Breath Fire. It has no Fear.[NEWLINE][ICON_BULLET]One Sylvarith in the world: not while another lives.",
+    "TXT_KEY_TECH_CARD_DRAGONS_OATH_HELP": "[ICON_BULLET]World spell, once a game: Dragon's Oath.[NEWLINE][ICON_BULLET]Sylvarith, the Singing Wyrm, joins you in your capital: a large dragon, HP 90, attack 150, defence 120, 3 moves over any land, peaks included, Breath Fire. It has no Fear.[NEWLINE][ICON_BULLET]One Sylvarith in the world: not while another lives.",
     "TXT_KEY_TECH_CARD_DRAGONS_OATH_PEDIA": "A song older than the elves calls a wyrm out of the high places, and it swears itself to the singer's people.",
     "TXT_KEY_SPELL_DRAGONS_OATH": "Dragon's Oath",
     "TXT_KEY_SPELL_DRAGONS_OATH_HELP": "[ICON_BULLET]Sylvarith, the Singing Wyrm, joins you in your capital.[NEWLINE][ICON_BULLET]Not while a Sylvarith lives.",
     "TXT_KEY_UNIT_SYLVARITH": "Sylvarith, the Singing Wyrm",
     "TXT_KEY_UNIT_SYLVARITH_PEDIA": "Its song carries over the mountains before its shadow does. It is no servant: it keeps an oath, and the oath is to the people whose bards remembered its name.",
-    "TXT_KEY_UNIT_SYLVARITH_STRATEGY": "3 moves; enters peaks and other impassable land, each plot at the cost of open ground. Breath Fire. Immune to magic. No Fear."
+    "TXT_KEY_UNIT_SYLVARITH_STRATEGY": "3 moves; enters peaks and other impassable land, each plot at the cost of open ground. Breath Fire. Immune to spells cast on the map. No Fear."
   }
 }

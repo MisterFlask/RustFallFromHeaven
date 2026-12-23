@@ -14,6 +14,12 @@ test("the city list distinguishes turns to grow from food left when growth has s
   assert.equal(St.cityGrowthText({ ...city, outpost: { lane: "open" } }), "—");
 });
 
+test("a conversion's help shows its owner's price", () => {
+  const help = "[ICON_BULLET]Costs 40 gold[NEWLINE][ICON_BULLET]Another line";
+  assert.equal(St.pricedHelp(help, 20), "[ICON_BULLET]Costs 20 gold[NEWLINE][ICON_BULLET]Another line");
+  assert.equal(St.pricedHelp(help, undefined), help);
+});
+
 const data = {
   kinds: ["UnitType", "TechType", "OrderType", "BuildingType"],
   tables: {

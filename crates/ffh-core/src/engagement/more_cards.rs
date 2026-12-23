@@ -13,13 +13,13 @@
 //! | Runeguard, Witch-Hunter, Automatons | `battle_immune` | the fighter's `kit.immune_*` |
 //! | Lantern of Lugus | `attack_damage_type` (unit type) | [`Game::unit_attack_damage_type`] (`arms.rs`) |
 //! | Bastion | `battle_defender_defense` (unit type) | [`Game::engage_defender_defense`] |
-//! | Cairn Golem | `engagement_defense` (improvement) | [`Game::engage_defender_defense`] |
+//! | Cairn Golem, Causeway | `engagement_defense` (improvement) | [`Game::engage_defender_defense`] |
 //! | Leviathan Harpoons | `naval_damage_vs` | [`Game::unit_naval_damage_pct`] (the naval duel) |
 //!
 //! **The plot's defence.** In a battle on a plot, the defender's units have the larger of the
-//! plot's improvement's `engagement_defense` (the Cairn's 75) and the most `battle_defender_defense`
-//! of a unit of their team on the plot (the Bastion's 50) as more defence (Dv): one term, not the
-//! sum.
+//! plot's improvement's `engagement_defense` (the Cairn's 75, the Causeway's 50) and the most
+//! `battle_defender_defense` of a unit of their team on the plot (the Bastion's 50) as more defence
+//! (Dv): one term, not the sum.
 
 use ffh_data::*;
 
@@ -65,7 +65,7 @@ impl Game {
         range.into_iter().any(|i| !sat_out[i] && self.unit_battle_kit(units[i]).drums > 0)
     }
 
-    /// The defended plot's improvement's `engagement_defense` (the Cairn), if any.
+    /// The defended plot's improvement's `engagement_defense` (the Cairn, the Causeway), if any.
     pub fn plot_engagement_defense(&self, p: PlotIdx) -> Option<(ImprovementType, i32)> {
         let i = self.map.plots[p].improvement_type?;
         let pct = self.d.improvements[i].engagement_defense;

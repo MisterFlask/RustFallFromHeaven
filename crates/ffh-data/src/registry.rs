@@ -354,15 +354,6 @@ impl<'a> Rd<'a> {
 
     // ---- type references ----
 
-    /// Class-agnostic index or -1 (C++ `FindInInfoClass`). Warns on unknown non-empty names.
-    pub fn find_in_info_class(&self, s: &str) -> i32 {
-        let idx = self.cx.reg.info_type_for_string(s);
-        if idx < 0 && !s.is_empty() && s != "NONE" {
-            self.cx.warn(format!("unknown type {:?}", s));
-        }
-        idx
-    }
-
     /// Resolves a type name to a typed index; warns if unknown or of another class.
     pub fn resolve<T: InfoId>(&self, s: &str) -> Option<T> {
         let s = s.trim();

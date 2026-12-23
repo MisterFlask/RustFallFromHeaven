@@ -143,7 +143,7 @@ culture garrison, power, asset, XP values, upgrade or weapon tier.
   2026-12-19; docs/CARDS.md, section 1). It never revolts to culture, and Disrupt, Hyborem's
   Whisper and Cultural Annexation do not take it **(default)**.
 
-  The Free City Charter keeps its rule (docs/CARDS.md): once its Wall of Stone and Charter stand,
+  The Free City Charter keeps its rule (docs/CARDS.md): once its Walls and Charter stand,
   the new Free City's squad is made again, whole, of Wall Guards at once, besieged or not
   **(default)**. A razed or destroyed city's guards are removed the same way, and none are made.
 

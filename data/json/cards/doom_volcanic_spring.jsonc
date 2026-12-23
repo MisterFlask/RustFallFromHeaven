@@ -3,6 +3,6 @@
 {
   "text": {
     "TXT_KEY_DOOM_VOLCANIC_SPRING": "Volcanic Spring",
-    "TXT_KEY_DOOM_VOLCANIC_SPRING_HELP": "Named at the reveal: a hill within 3 plots of each of the six largest cities (a city without one gives its place to the next largest). When it plays, each becomes flat land with a Volcano. Within 1 plot of it: units take damage equal to 50% of their hit points, improvements are destroyed, cities lose 2 population. The plots next to each Volcano give +1 food from then on."
+    "TXT_KEY_DOOM_VOLCANIC_SPRING_HELP": "Named at the reveal: a hill within 3 tiles of each of the six largest cities, never one that holds a city or a permanent improvement (a city without such a hill gives its place to the next largest). When it plays, each becomes flat land with a Volcano. Within 1 tile of it: units take damage equal to 50% of their hit points, improvements (not permanent ones) are destroyed, and cities lose 2 population. The tiles next to each Volcano give +1 food from then on."
   }
 }

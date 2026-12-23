@@ -130,7 +130,11 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             // A mana node (the Wellspring's; docs/PORTING.md, "Mana needs no node"): its mana counts
             // without the sphere's technology.
             let node = crate::view::improvement_help::connects_mana(d, ImprovementType::from_usize(i));
-            if m.unique || card || node || m.clear_gold > 0 || m.spawn_unit_type.is_some() {
+            // What no other field tells of the Fort's and the Pirate Cove's lines, a Tower, Penguins,
+            // the Cairn and the Trench.
+            let untold = m.range_defense_modifier != 0 || m.heal_rate_change != 0 || m.visibility_change != 0 || m.happiness != 0 || m.acts_as_city;
+            let untold = untold || m.engagement_defense != 0 || m.engagement_attacker_first_round_percent != 0;
+            if m.unique || card || node || untold || m.clear_gold > 0 || m.spawn_unit_type.is_some() {
                 j.set("effects", crate::view::improvement_help::effects(d, ImprovementType::from_usize(i)));
             }
         }
@@ -219,6 +223,10 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             let card = crate::view::help::unit::card(d, t);
             j.set("abilities", Json::Arr(card.abilities.iter().map(|&s| Json::idx(s)).collect()));
             j.set("upgrades_to", Json::Arr(card.upgrades_to.iter().map(|&x| Json::idx(x)).collect()));
+            // The civilization whose units it upgrades to, whoever owns it (the Centaur's Kuriotates).
+            if let Some(c) = u.upgrade_civ {
+                j.set("upgrade_civ", Json::idx(c));
+            }
             j.set(
                 "sections",
                 Json::Arr(
@@ -374,7 +382,8 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
                 j.set("civ", Json::idx(civ));
             }
             let prereq_promos: Vec<Json> = [s.promotion_prereq1, s.promotion_prereq2].into_iter().flatten().map(Json::idx).collect();
-            if !prereq_promos.is_empty() {
+            // (A Wonder's outcome is cast without its requirements, and by no promotion's holder.)
+            if !prereq_promos.is_empty() && !s.wonder_outcome {
                 j.set("prereq_promotions", Json::Arr(prereq_promos));
             }
             if let Some(r) = s.religion_prereq.or(s.state_religion_prereq) {
@@ -549,6 +558,36 @@ mod tests {
         }
         for (name, listed) in [("PROMOTION_CITY_RAIDER1", false), ("PROMOTION_SUBDUE_ANIMAL", false), ("PROMOTION_MOBILITY1", true), ("PROMOTION_SPELLBREAKER", true)] {
             assert_eq!(int("PromotionType", d.t::<PromotionType>(name).idx(), "tech").is_some(), listed, "{name}");
+        }
+        // No promotion opens a spell that only Wonder casts.
+        for (name, listed) in [("SPELL_STONESKIN", false), ("SPELL_RUST", false), ("SPELL_FIREBALL", true)] {
+            assert_eq!(row("SpellType", d.t::<SpellType>(name).idx()).get("prereq_promotions").is_some(), listed, "{name}");
+        }
+    }
+
+    /// An improvement whose healing, defense around it, sight, happiness, standing as a city, or
+    /// effect in battles no other field tells sends its generated effects.
+    #[test]
+    fn improvements_send_the_effects_nothing_else_tells() {
+        let d = ffh_data::global();
+        let rows = super::data(d).get("tables").unwrap().get("ImprovementType").unwrap().as_arr().unwrap();
+        let told: [(&str, &[&str]); 10] = [
+            ("IMPROVEMENT_FORT", &["+5% defense to its owner's units and cities within"]),
+            ("IMPROVEMENT_CASTLE", &["+10% heal rate", "+10% defense to its owner's units and cities within 2 tiles"]),
+            ("IMPROVEMENT_CITADEL", &["+20% heal rate", "+15% defense to its owner's units and cities within 3 tiles", "+1 to unit visibility range"]),
+            ("IMPROVEMENT_TOWER", &["+2 to unit visibility range"]),
+            ("IMPROVEMENT_PENGUINS", &["+1[ICON_HAPPY] in nearby cities"]),
+            ("IMPROVEMENT_PIRATE_COVE", &["Acts as a city for combat purposes"]),
+            ("IMPROVEMENT_PIRATE_HARBOR", &["Acts as a city for combat purposes", "+10% heal rate"]),
+            ("IMPROVEMENT_PIRATE_PORT", &["Acts as a city for combat purposes", "+20% heal rate"]),
+            ("IMPROVEMENT_CAIRN", &["In battles on this plot: +75% defense for the defender's units", "+2 to unit visibility range"]),
+            ("IMPROVEMENT_TRENCH", &["In battles on this plot: the attacker's hits", "deal 80%"]),
+        ];
+        for (name, parts) in told {
+            let effects = rows[d.t::<ImprovementType>(name).idx()].get("effects").and_then(|e| e.as_str()).unwrap_or("");
+            for part in parts {
+                assert!(effects.contains(part), "{name}: {part}: {effects}");
+            }
         }
     }
 

@@ -1867,7 +1867,10 @@ pub(crate) fn best_unit_where(g: &Game, c: CityId, role: Role, keep: impl Fn(Uni
         if !g.city_offers_unit(c, u) || !g.city_can_train(c, u, false, false, false, false) {
             continue;
         }
-        let turns = national_turns(g, c, u, g.city_production_turns_left_unit(c, u, 0).max(1) as i64);
+        if harms_its_city(g, c, u) && !may_harm(g, c, role) {
+            continue;
+        }
+        let turns = national_turns(g, c, u, g.city_production_turns_left_unit(c, u, 0).max(1) as i64) + harm_turns(g, c, u);
         dlog::open("unit");
         let mut log = dlog::Steps::new("unit", 0);
         let power = match role {
@@ -1919,6 +1922,35 @@ pub(crate) fn best_unit_where(g: &Game, c: CityId, role: Role, keep: impl Fn(Uni
     best.map(|(u, _)| u)
 }
 
+/// Does training `u` harm city `c`: a Beast of Agares, which costs the city that trains it, unless it
+/// is an Infernal one, [`BEAST_CITIZENS`] citizens and [`BEAST_DISORDER`] turns of disorder
+/// (`Game::ev_unit_built`)?
+fn harms_its_city(g: &Game, c: CityId, u: UnitType) -> bool {
+    static BEAST: OnceLock<(Option<UnitType>, Option<CivilizationType>)> = OnceLock::new();
+    let (beast, infernal) = *BEAST.get_or_init(|| (g.d.ty::<UnitType>("UNIT_BEAST_OF_AGARES"), g.d.ty::<CivilizationType>("CIVILIZATION_INFERNAL")));
+    beast == Some(u) && infernal != Some(g.city_civilization_type(c))
+}
+
+const BEAST_CITIZENS: i32 = 4;
+const BEAST_DISORDER: i64 = 4;
+
+/// May city `c` train a unit that harms it ([`harms_its_city`]) for `role`: no capital, and no
+/// defender (the city would be weaker for it).
+fn may_harm(g: &Game, c: CityId, role: Role) -> bool {
+    role != Role::Defense && !g.city_is_capital(c)
+}
+
+/// What the harm of [`harms_its_city`] costs city `c`, in turns of its production: the disorder, and
+/// the food to grow its citizens back at a hammer each. 0 for the other units. Ad hoc.
+fn harm_turns(g: &Game, c: CityId, u: UnitType) -> i64 {
+    if !harms_its_city(g, c, u) {
+        return 0;
+    }
+    let (p, population) = (g.cities[c].owner, g.cities[c].population);
+    let food: i32 = ((population - BEAST_CITIZENS).max(1)..population).map(|n| g.player_get_growth_threshold(p, n)).sum();
+    BEAST_DISORDER + (food / g.city_yield_rate(c, YieldType::YIELD_PRODUCTION).max(1)) as i64
+}
+
 /// `turns` (city `c`'s turns to train `u`) at the over-limit price when `u` is a national unit
 /// whose units alive and in production elsewhere already fill its limit. The rules price a
 /// national unit past its limit by the units alive only (docs/PORTING.md, "Changes from FFH2"),
@@ -1954,6 +1986,7 @@ fn strongest_unit(g: &Game, c: CityId, role: Role) -> Option<UnitType> {
         .filter(|&u| d.units[u].domain_type == Some(DomainType::DOMAIN_LAND) && role_ok(d, &d.units[u], role) && g.city_offers_unit(c, u) && g.city_can_train(c, u, false, false, false, false))
         // Not a national unit past its limit (its price is several times the cost below).
         .filter(|&u| !d.units[u].unit_class_type.is_some_and(|k| g.player_is_over_unit_class_limit(g.cities[c].owner, k)))
+        .filter(|&u| !harms_its_city(g, c, u) || may_harm(g, c, role))
         .max_by_key(|&u| (type_attack_power(d, u), d.units[u].production_cost, std::cmp::Reverse(u)))
 }
 
@@ -2309,6 +2342,38 @@ mod tests {
             }
         }
         assert!(!role_ok(d, &d.units[d.t::<UnitType>("UNIT_WARRIOR")], Role::Worker));
+    }
+
+    /// A Beast of Agares eats 4 citizens and stops its city for 4 turns: never in the capital nor for
+    /// a garrison, and its price counts the harm, except in an Infernal city.
+    #[test]
+    fn a_beast_of_agares_is_priced_with_its_harm() {
+        let mut g = crate::testkit::one_landmass_game_with(46, &["CIVILIZATION_SHEAIM"]);
+        let d = g.d;
+        let p = PlayerId(0);
+        let beast = d.t::<UnitType>("UNIT_BEAST_OF_AGARES");
+        let veil = d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL");
+        g.team_set_has_tech(g.players[p].team, d.t::<TechType>("TECH_MALEVOLENT_DESIGNS"), true, Some(p), false, false);
+        let capital = g.player_init_city(p, 4, 5, true, true);
+        let other = g.player_init_city(p, 12, 5, true, true);
+        g.players[p].last_state_religion = Some(veil);
+        for c in [capital, other] {
+            g.city_set_population(c, 8);
+            g.city_set_has_religion(c, veil, true, false, false);
+            g.city_set_num_real_building(c, d.t("BUILDING_TEMPLE_OF_THE_VEIL"), 1);
+            assert!(g.city_can_train(c, beast, false, false, false, false));
+        }
+        let picks = |g: &Game, c: CityId, role: Role| best_unit_where(g, c, role, |u| u == beast) == Some(beast);
+        assert!(g.city_is_capital(capital) && !picks(&g, capital, Role::Attack));
+        assert_ne!(strongest_unit(&g, capital, Role::Attack), Some(beast));
+        assert!(picks(&g, other, Role::Attack));
+        assert!(!picks(&g, other, Role::Defense));
+        assert!(harm_turns(&g, other, beast) > BEAST_DISORDER);
+        assert_eq!(harm_turns(&g, other, d.t("UNIT_WARRIOR")), 0);
+        // An Infernal city (a Tolerant owner's) loses nothing.
+        g.players[p].assimilation = true;
+        g.cities[capital].civ = Some(d.t::<CivilizationType>("CIVILIZATION_INFERNAL"));
+        assert!(!harms_its_city(&g, capital, beast));
     }
 
     /// The garrison quota counts the guards (the owner's rule, docs/SIEGES.md): a city whose five

@@ -881,3 +881,36 @@ fn the_tower_of_mastery_gives_one_of_every_mana_sphere() {
     g.city_set_num_real_building(c, tower, 0);
     assert_eq!(spheres.iter().map(|&s| g.city_num_bonuses(c, s)).collect::<Vec<_>>(), before);
 }
+
+/// The Elegy and the Hallowing only move the counter: neither is made while nothing can move it
+/// (the entity audit, F894).
+#[test]
+fn the_counter_rituals_are_refused_once_the_counter_is_fixed() {
+    use ffh_core::city::refusal::{CreateRefusal, PyCreateRefusal};
+    let mut g = game(&[SHEAIM, ELOHIM], 2);
+    let d = g.d;
+    let rituals = [(0, "PROJECT_ELEGY_OF_THE_SHEAIM"), (1, "PROJECT_HALLOWING_OF_THE_ELOHIM")];
+    g.global_counter = g.global_counter_limit / 2;
+    for (p, name) in rituals {
+        let t = team(&g, p);
+        let project = d.t::<ProjectType>(name);
+        let tech = d.projects[project].tech_prereq.expect("a tech");
+        g.team_set_has_tech(t, tech, true, Some(PlayerId(p)), false, false);
+        let c = g.players[PlayerId(p)].cities[0];
+        assert_eq!(g.city_create_refusal(c, project, false, false), None, "{name}");
+    }
+
+    let mut without = fork(&g);
+    without.setup.options[GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER] = true;
+    let c = without.players[PlayerId(0)].cities[0];
+    let elegy = d.t::<ProjectType>(rituals[0].1);
+    let option = PyCreateRefusal::GameOption(GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER);
+    assert_eq!(without.city_create_refusal(c, elegy, false, false), Some(CreateRefusal::Py(option)));
+
+    begin(&mut g);
+    for (p, name) in rituals {
+        let c = g.players[PlayerId(p)].cities[0];
+        let project = d.t::<ProjectType>(name);
+        assert_eq!(g.city_create_refusal(c, project, false, false), Some(CreateRefusal::Py(PyCreateRefusal::CounterFixed)), "{name}");
+    }
+}

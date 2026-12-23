@@ -118,6 +118,50 @@ fn a_spell_bound_to_a_place_is_listed_only_there() {
     assert!(spell_entry(&s, &[worker], ram).is_none());
 }
 
+/// A Held unit's spells say so, without the timer's sentinel (999), and Release from Cage says who
+/// can cast it.
+#[test]
+fn a_held_unit_is_told_another_must_free_it() {
+    let mut s = duel_as(61, "CIVILIZATION_KHAZAD");
+    let d = s.g.d;
+    let release = d.t::<SpellType>("SPELL_RELEASE_FROM_CAGE");
+    let p = free_land_by_capital(&s);
+    let axe = unit_at(&mut s, "UNIT_AXEMAN", p);
+    s.g.plot_set_improvement_type(p, Some(d.t::<ImprovementType>("IMPROVEMENT_CAGE")));
+    s.g.unit_set_has_promotion(axe, d.t::<PromotionType>("PROMOTION_HELD"), true);
+    assert!(s.g.unit_is_held(axe));
+    let a = spell_entry(&s, &[axe], release).expect("listed on the cage");
+    assert!(!enabled(&a), "{a}");
+    assert!(why(&a).ends_with("is Held: it cannot move or cast. Another unit on this tile must cast it."), "{a}");
+}
+
+/// The Doviello's conversions cost their owner the upgrade cost modifier's price (Mahala's
+/// Ingenuity: half), and the button carries what the rules charge.
+#[test]
+fn a_conversion_carries_its_owners_price() {
+    let mut s = duel_as(61, "CIVILIZATION_DOVIELLO");
+    let d = s.g.d;
+    let h = s.human;
+    let team = s.g.players[h].team;
+    let spell = d.t::<SpellType>("SPELL_UPGRADE_DOVIELLO_AXEMAN");
+    s.g.team_set_has_tech(team, d.spells[spell].tech_prereq.expect("a tech"), true, Some(h), false, false);
+    let p = free_land_by_capital(&s);
+    let class = d.spells[spell].unit_class_prereq.expect("a class");
+    let own = d.civ_unit(d.t::<CivilizationType>("CIVILIZATION_DOVIELLO"), class).expect("the Doviello's own unit");
+    let (x, y) = s.g.map.xy(p);
+    let u = s.g.player_init_unit(h, own, x, y, None, None);
+    let price = |s: &Session| spell_entry(s, &[u], spell).expect("listed").get("price").and_then(Json::as_i64);
+    s.g.players[h].gold = 1000;
+    s.g.players[h].upgrade_cost_modifier = 0;
+    assert_eq!(price(&s), Some(d.spells[spell].cost as i64));
+    s.g.players[h].upgrade_cost_modifier = -50;
+    let half = d.spells[spell].cost / 2;
+    assert_eq!(price(&s), Some(half as i64));
+    // What the rules charge.
+    s.g.unit_cast(u, spell);
+    assert_eq!(s.g.players[h].gold, 1000 - half);
+}
+
 /// Resurrection (a Life III caster, a targeted spell that stays): hidden with no one to bring
 /// back, listed and enabled with one, listed disabled once the caster has cast.
 #[test]

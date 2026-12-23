@@ -554,16 +554,15 @@ fn leader_read_defaults() {
 }
 
 #[test]
-fn leader_favorite_wonder_class_index_cxx_quirk() {
-    // FindInInfoClass is class-agnostic: a BUILDING_* name in a building-class field
-    // stores the building's index, which C++/Python then use as a building class.
-    let as_class = |b: BuildingType| BuildingClassType(b.0);
+fn leader_favorite_wonders_name_their_own_class() {
+    // FfH's data named a building here, whose index was read as another building's class (the
+    // Great Library's as the Obsidian Gate's).
     let capria = leader("LEADER_CAPRIA");
     assert_eq!(capria.favorite_early_wonder, Some(bct("BUILDINGCLASS_FORM_OF_THE_TITAN")));
-    assert_eq!(capria.favorite_late_wonder, Some(as_class(bt("BUILDING_AQUAE_SUCELLUS"))));
+    assert_eq!(capria.favorite_late_wonder, Some(bct("BUILDINGCLASS_AQUAE_SUCELLUS")));
     let thessa = leader("LEADER_THESSA");
-    assert_eq!(thessa.favorite_early_wonder, Some(as_class(bt("BUILDING_CATACOMB_LIBRALUS"))));
-    assert_eq!(thessa.favorite_late_wonder, Some(as_class(bt("BUILDING_GREAT_LIBRARY"))));
+    assert_eq!(thessa.favorite_early_wonder, Some(bct("BUILDINGCLASS_CATACOMB_LIBRALUS")));
+    assert_eq!(thessa.favorite_late_wonder, Some(bct("BUILDINGCLASS_GREAT_LIBRARY")));
 }
 
 #[test]

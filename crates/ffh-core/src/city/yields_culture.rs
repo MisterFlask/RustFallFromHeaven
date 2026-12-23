@@ -1267,6 +1267,13 @@ impl Game {
         let city = &self.cities[c];
         (city.specialist_count[specialist] + city.free_specialist_count[specialist]) * self.players[city.owner].specialist_type_extra_commerce[specialist][commerce.idx()]
     }
+
+    /// What one specialist of type `specialist` gives city `c` of `commerce`, before the city's
+    /// modifiers: the owner's ([`Game::player_specialist_commerce`]) and the city perk's +1
+    /// research (as [`Game::city_base_commerce_rate_times100`] counts it).
+    pub fn city_specialist_commerce(&self, c: CityId, specialist: SpecialistType, commerce: CommerceType) -> i32 {
+        self.player_specialist_commerce(self.cities[c].owner, specialist, commerce) + i32::from(commerce == CommerceType::COMMERCE_RESEARCH && self.city_has_specialty(c, SAGES))
+    }
 }
 
 #[cfg(test)]

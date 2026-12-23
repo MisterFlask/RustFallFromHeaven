@@ -269,3 +269,76 @@ fn a_unit_chosen_in_time_returns_though_its_turns_run_out_during_the_spell() {
     assert_eq!(heroes_of(&g, p, t).len(), 1, "it is back");
     assert!(g.players[p].fallen.is_empty());
 }
+
+/// The mutations unit `u` holds.
+fn mutations(g: &Game, u: UnitId) -> Vec<PromotionType> {
+    g.d.promotions.keys().filter(|&p| g.d.promotions[p].mutation && g.units[u].has_promotion[p]).collect()
+}
+
+/// A mutated unit made again has the mutations it had, not new ones: a hero that was mutated in its
+/// life, a Freak that is born so.
+#[test]
+fn a_mutated_unit_returns_without_new_mutations() {
+    let (mut g, p, c) = game();
+    let d = g.d;
+    let mutated = d.t::<PromotionType>("PROMOTION_MUTATED");
+    let mut donal = add(&mut g, p, c, "UNIT_DONAL");
+    let t = g.units[donal].unit_type;
+    g.units[donal].has_promotion[mutated] = true;
+    let had = mutations(&g, donal);
+    for _ in 0..4 {
+        kill_by_harm(&mut g, donal);
+        let back = g.players[p].recovering[0].returns;
+        g.set_game_turn(back);
+        g.player_do_fallen(p);
+        donal = heroes_of(&g, p, t)[0];
+        assert!(g.units[donal].has_promotion[mutated]);
+        assert_eq!(mutations(&g, donal), had);
+    }
+    for _ in 0..4 {
+        let freak = add(&mut g, p, c, "UNIT_FREAK");
+        let t = g.units[freak].unit_type;
+        let had = mutations(&g, freak);
+        kill_by_harm(&mut g, freak);
+        let caster = add(&mut g, p, c, "UNIT_ADEPT");
+        assert!(g.resurrect_fallen(caster, freak.0 as i32));
+        let back = heroes_of(&g, p, t)[0];
+        assert!(g.units[back].has_promotion[mutated]);
+        assert!(mutations(&g, back).iter().all(|m| had.contains(m)), "no new mutation");
+        g.unit_kill(back, false, None);
+    }
+}
+
+/// A unit immortal by its type and by the promotion is replaced, not doubled, when it is made
+/// again.
+#[test]
+fn a_twice_immortal_unit_is_not_reborn_beside_its_replacement() {
+    let (mut g, p, c) = game();
+    let old = add(&mut g, p, c, "UNIT_IMMORTAL");
+    g.unit_set_has_promotion(old, g.d.t::<PromotionType>("PROMOTION_IMMORTAL"), true);
+    assert_eq!(g.units[old].immortal, 2);
+    let new = add(&mut g, p, c, "UNIT_IMMORTAL");
+    g.unit_convert(new, old);
+    g.unit_do_delayed_death(old);
+    assert!(!g.units.contains(old), "the replaced unit is gone");
+    assert!(g.units.contains(new) && g.unit_is_immortal(new));
+}
+
+/// A unit made for a number of turns is gone when they run out, though its type (and a promotion)
+/// makes it immortal.
+#[test]
+fn an_immortal_unit_whose_time_runs_out_is_not_reborn() {
+    let (mut g, p, c) = game();
+    for promoted in [false, true] {
+        let u = add(&mut g, p, c, "UNIT_IMMORTAL");
+        if promoted {
+            g.unit_set_has_promotion(u, g.d.t::<PromotionType>("PROMOTION_IMMORTAL"), true);
+        }
+        g.units[u].duration = 1;
+        g.unit_do_turn(u);
+        if g.units.contains(u) {
+            g.unit_do_delayed_death(u);
+        }
+        assert!(!g.units.contains(u), "promoted {promoted}");
+    }
+}

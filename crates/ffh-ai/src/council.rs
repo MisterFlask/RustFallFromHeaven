@@ -10,7 +10,8 @@
 //!
 //! A member votes by what the resolution does to it ([`value`]): a war declared on its enemy is
 //! welcome and one on itself is defied, a forced peace is judged like the peace it would make, a
-//! banned mana is a loss for those who hold it and a blow to the rivals who do, a forced civic is
+//! banned mana is a loss for the full members who hold it and a blow to the rivals among them who
+//! do (it binds nobody outside the council), a forced civic is
 //! weighed against our own choice, trade routes, free units, embargoes, pacts and open borders by
 //! who they bind us to. Positive: yes, negative: no, nothing at stake: abstain. A resolution that
 //! would cost us dearly (a war on us, one of our cities given away) is defied: the rules let a
@@ -293,12 +294,18 @@ pub(crate) fn value(g: &Game, s: &Seen, data: &VoteSelectionSubData, vs: VoteSou
         v += if closed { 20 } else { 0 };
     }
     if let Some(b) = info.no_bonus {
-        if g.player_get_num_available_bonuses(p, b) > 0 {
+        // The ban takes the mana from the council's full members only, in force or not: a member that
+        // lost its own by it wants the repeal, and an enemy outside the council loses nothing.
+        let loses = |q: PlayerId| {
+            g.player_is_full_member(q, vs)
+                && g.player_get_capital_city(q).and_then(|c| g.plot_get_owner_plot_group(g.city_plot(c))).is_some_and(|pg| g.plot_groups[pg].num_bonuses[b] > 0)
+        };
+        if loses(p) {
             v -= 60;
         } else {
             let foe_has = g.civ_player_ids().any(|q| {
                 let qt = g.players[q].team;
-                g.players[q].alive && qt != team && (g.at_war(team, qt) || s.preparing == Some(qt) || s.front_runner(qt)) && g.player_get_num_available_bonuses(q, b) > 0
+                g.players[q].alive && qt != team && (g.at_war(team, qt) || s.preparing == Some(qt) || s.front_runner(qt)) && loses(q)
             });
             v += if foe_has { 30 } else { 5 };
         }
@@ -452,4 +459,50 @@ pub fn choose_election(g: &Game, p: PlayerId, sel: &VoteSelectionData) -> Option
     crate::trace!(g, p, "proposes {} (gain {})", data.text, gain);
     g.tel_decision(p, "election", vote_name(g, data.vote), if g.is_vote_passed(data.vote) { "repeal" } else { "pass" }, gain as i64, String::new);
     Some(i)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A mana ban is worth what the rules make of it: it hurts an enemy only as a full member of
+    /// the council, and costs us our own mana whether it is proposed or already in force.
+    #[test]
+    fn a_mana_ban_is_judged_by_its_members() {
+        let mut g = crate::testkit::one_landmass_game(37);
+        let d = g.d;
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let ours = g.player_init_city(us, 4, 5, true, true);
+        let theirs = g.player_init_city(them, 14, 5, true, true);
+        let vs = d.t::<VoteSourceType>("DIPLOVOTE_OVERCOUNCIL");
+        let civic = d.vote_sources[vs].civic.expect("the council's civic");
+        let option = d.civics[civic].civic_option_type.expect("its option");
+        let outside = g.players[them].civics[option];
+        g.player_set_civics(us, option, Some(civic));
+        let (t0, t1) = (g.players[us].team, g.players[them].team);
+        g.team_meet(t0, t1, false);
+        g.teams[t0].at_war[t1] = true;
+        g.teams[t1].at_war[t0] = true;
+        let vote = d.t::<VoteType>("VOTE_NO_SHADOW_MANA");
+        let shadow = d.votes[vote].no_bonus.expect("the banned mana");
+        let data = VoteSelectionSubData { vote, player: None, city: None, other_player: None, text: String::new() };
+        let worth = |g: &Game| value(g, &seen(g, us), &data, vs);
+        g.city_change_free_bonus(theirs, shadow, 1);
+        assert!(g.player_get_num_available_bonuses(them, shadow) > 0);
+        assert!(g.player_is_full_member(us, vs) && !g.player_is_full_member(them, vs));
+        assert_eq!(worth(&g), 5, "the enemy is no member: the ban does not touch it");
+        g.player_set_civics(them, option, Some(civic));
+        assert!(g.player_is_full_member(them, vs));
+        assert_eq!(worth(&g), 30, "an enemy among the members loses its mana");
+        g.player_set_civics(them, option, outside);
+        // Our own mana: a loss to us before the vote and while the ban holds.
+        g.city_change_free_bonus(ours, shadow, 1);
+        assert_eq!(worth(&g), -60);
+        g.no_bonus[shadow] = true;
+        assert_eq!(g.player_get_num_available_bonuses(us, shadow), 0);
+        assert_eq!(worth(&g), -60, "in force: its repeal gives the mana back");
+        // Out of favour (a defied resolution), the ban does not bind us.
+        g.player_set_loyal_member(us, vs, false);
+        assert_eq!(worth(&g), 5);
+    }
 }

@@ -184,6 +184,7 @@
       "type": "LEADER_DEEP_MOTHER",
       "description": "TXT_KEY_LEADER_DEEP_MOTHER",
       "civilopedia": "TXT_KEY_LEADER_DEEP_MOTHER_PEDIA",
+      "female": true,
       "base_attitude": 0,
       "peace_weight_rand": 3,
       "warmonger_respect": 2,

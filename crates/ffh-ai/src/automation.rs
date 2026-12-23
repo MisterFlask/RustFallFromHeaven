@@ -11,9 +11,9 @@
 //!   plot as it is (C++ `AI_bestPlotBuild`). FfH's `AUTOMATE_TERRAFORMING` (Python
 //!   `AI_MageTurn`) is not ported: such a group skips its turn.
 //! * **FfH AI-controlled** (a unit with an `bAIControl` promotion, e.g. enraged): Sephi's block
-//!   of `CvUnitAI::AI_update` -- a stack lets the unit go (`joinGroup(NULL)`), a defensive-only
-//!   unit gets its control back (`changeAIControl(-1)`), any other attacks what it can reach
-//!   (`AI_anyAttack`, `AI_barbAttackMove`: the AI's barbarian routine).
+//!   of `CvUnitAI::AI_update` -- a stack lets the unit go (`joinGroup(NULL)`), and it attacks
+//!   what it can reach (`AI_anyAttack`, `AI_barbAttackMove`: the AI's barbarian routine). A
+//!   defensive-only unit is never AI-controlled (`Game::unit_is_ai_control`).
 //!
 //! As the C++ loop does (`while (readyToMove())`), the group gets decisions until it has orders,
 //! and it never leaves ready: `MISSION_SKIP` is the fallback. The return value is C++'s: the group
@@ -112,12 +112,6 @@ fn act(g: &mut Game, v: &mut View, grp: GroupId, head: UnitId) -> bool {
         if g.groups[grp].units.len() > 1 {
             g.unit_join_group(head, None, false);
             return true;
-        }
-        if g.unit_is_only_defensive(head) {
-            // Defensive-only units do not stay AI-controlled.
-            g.unit_change_ai_control(head, -1);
-            skip(g, grp);
-            return false;
         }
         // AI_anyAttack(3, 0), AI_anyAttack(10, 0), AI_barbAttackMove.
         crate::units::barbarian(g, v, grp, head);

@@ -114,3 +114,23 @@ fn every_minor_leader_favours_the_civic_of_a_major_leader() {
         );
     }
 }
+
+/// Values left from the leader row a card's leader was copied from (the audit's F1116, F1118 and
+/// F1120): `female` as the leader's history has it, and a permanent trait only among its own.
+#[test]
+fn a_leaders_sex_and_permanent_trait_are_its_own() {
+    let d = global();
+    for (leader, female) in [
+        ("LEADER_AINE", true),
+        ("LEADER_SPIDER_QUEEN", true),
+        ("LEADER_DEEP_MOTHER", true),
+        ("LEADER_NAEVIEL_LASTHYMN", true),
+        ("LEADER_AURELIAN", false),
+        ("LEADER_VESK", false),
+    ] {
+        assert_eq!(d.leader_heads[d.t::<LeaderHeadType>(leader)].female, female, "{leader}");
+    }
+    for (l, info) in d.leader_heads.iter_enumerated() {
+        assert!(info.permanent_trait.map_or(true, |t| info.has_trait[t]), "{}", d.type_name(l));
+    }
+}

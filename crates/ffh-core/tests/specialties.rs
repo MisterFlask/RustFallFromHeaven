@@ -162,6 +162,29 @@ fn specialist_religion_wonder_and_class_bonuses_have_the_documented_amounts() {
     assert_eq!(g.city_production_experience(c, Some(warrior)), xp + 3);
 }
 
+/// What one more specialist adds to the city's commerce before its modifiers is what
+/// `city_specialist_commerce` says, whatever the owner's extras and the city's perk.
+#[test]
+fn a_specialists_commerce_is_what_it_adds_to_its_city() {
+    let (mut g, cs) = game(1);
+    let (c, d) = (cs[0], g.d);
+    let p = g.cities[c].owner;
+    let sage = d.t::<SpecialistType>("SPECIALIST_SCIENTIST");
+    g.players[p].specialist_extra_commerce[CommerceType::COMMERCE_CULTURE.idx()] += 2;
+    g.players[p].specialist_type_extra_commerce[sage][CommerceType::COMMERCE_RESEARCH.idx()] += 1;
+    for perk in [None, Some(SAGES)] {
+        g.cities[c].specialty = perk;
+        for i in 0..CommerceType::NUM {
+            let k = CommerceType::from_usize(i);
+            let before = g.city_base_commerce_rate_times100(c, k);
+            g.city_change_free_specialist_count(c, sage, 1);
+            let after = g.city_base_commerce_rate_times100(c, k);
+            g.city_change_free_specialist_count(c, sage, -1);
+            assert_eq!(after - before, 100 * g.city_specialist_commerce(c, sage, k), "{perk:?}, commerce {i}");
+        }
+    }
+}
+
 #[test]
 fn revised_pool_rejects_all_seven_removed_specialties() {
     let (mut g, cs) = game(1);

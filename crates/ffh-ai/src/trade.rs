@@ -83,7 +83,7 @@ fn is_strategic(g: &Game, bonus: BonusType) -> bool {
 /// C++ `AI_bonusTrade`: may player `p` give `bonus` to `other`? `None` is NO_DENIAL (yes). The AI
 /// never gives a resource to its worst enemy, nor a strategic/happiness/health resource to a civ it
 /// does not like well enough (the leader's per-category refuse thresholds, eased by one step toward
-/// a civ of our alignment or favourite religion -- the FfH "better diplomacy" tweak). A resource
+/// a civ of our alignment or state religion -- the FfH "better diplomacy" tweak). A resource
 /// the recipient already has earns no thanks (NO_GAIN), so it is not offered. (Corporations are
 /// absent in FfH 0.41, so `player_ai_corporation_bonus_val` is always 0 and those C++ branches are
 /// dead -- transcribed literally, the zeros collapse them.)
@@ -106,9 +106,10 @@ pub fn bonus_trade_denial(g: &Game, p: PlayerId, bonus: BonusType, other: Player
         return Some(DenialType::DENIAL_JOKING); // dead without corporations
     }
     let att = attitude(g, p, other).i();
-    // FfH: one step more generous toward a civ of our alignment or favourite religion.
-    let same = g.players[other].alignment == g.players[p].alignment
-        || g.players[other].favorite_religion == g.players[p].favorite_religion;
+    // FfH: one step more generous toward a civ of our alignment or our religion (it read the
+    // favourite religion, which this AI never sets: the state religion stands for it).
+    let faith = g.player_get_state_religion(p);
+    let same = g.players[other].alignment == g.players[p].alignment || (faith.is_some() && g.player_get_state_religion(other) == faith);
     let i_mod = i32::from(same);
     let leader = g.players[p].personality_type.map(|l| &g.d.leader_heads[l]);
     let refuse = |thr: Option<AttitudeType>| att + i_mod <= opt_to_i32(thr);
@@ -477,6 +478,48 @@ mod tests {
 
     fn cost(gold: i32, floor: i32, need: i32, pct: i32, amount: i32) -> Option<i64> {
         gold_give_parts(gold, floor, need, pct, amount).map(|x| x.cost())
+    }
+
+    /// A leader merely Cautious towards a civilization keeps its strategic resources from it, unless
+    /// they share their alignment or a state religion (having none is not sharing one).
+    #[test]
+    fn only_a_shared_alignment_or_religion_eases_the_refusal_of_a_resource() {
+        let mut g = crate::testkit::one_landmass_game(35);
+        let d = g.d;
+        let (p, other) = (PlayerId(0), PlayerId(1));
+        g.player_init_city(p, 4, 5, true, true);
+        g.player_init_city(other, 14, 5, true, true);
+        g.team_meet(g.players[p].team, g.players[other].team, false);
+        let leader = d.t::<LeaderHeadType>("LEADER_CASSIEL");
+        assert_eq!(d.leader_heads[leader].strategic_bonus_refuse_attitude_threshold, Some(AttitudeType::ATTITUDE_CAUTIOUS));
+        g.players[p].human = false;
+        g.players[p].personality_type = Some(leader);
+        g.players[p].alignment = Some(AlignmentType::ALIGNMENT_NEUTRAL);
+        g.players[other].alignment = Some(AlignmentType::ALIGNMENT_EVIL);
+        for q in [p, other] {
+            g.players[q].last_state_religion = None;
+        }
+        let bonus = d.t::<BonusType>("BONUS_IRON");
+        assert!(is_strategic(&g, bonus) && g.player_get_num_available_bonuses(other, bonus) == 0);
+        // The relation brought to 0 by the attitude modifier (counted half).
+        let cautious = |g: &mut Game| {
+            g.players[p].ai_attitude_extra[other] = 0;
+            g.players[p].ai_attitude_extra[other] = -2 * crate::diplomacy::relation(g, p, other);
+            assert_eq!(attitude(g, p, other), AttitudeType::ATTITUDE_CAUTIOUS);
+        };
+        cautious(&mut g);
+        assert_eq!(bonus_trade_denial(&g, p, bonus, other), Some(DenialType::DENIAL_ATTITUDE));
+        let faith = d.t::<ReligionType>("RELIGION_THE_ORDER");
+        for q in [p, other] {
+            g.players[q].state_religion_count = 1;
+            g.players[q].last_state_religion = Some(faith);
+        }
+        cautious(&mut g);
+        assert_eq!(bonus_trade_denial(&g, p, bonus, other), None, "our religion");
+        g.players[other].last_state_religion = None;
+        g.players[other].alignment = g.players[p].alignment;
+        cautious(&mut g);
+        assert_eq!(bonus_trade_denial(&g, p, bonus, other), None, "our alignment");
     }
 
     /// Spare gold costs its flat price; gold of the need band costs more, the deeper the dearer,

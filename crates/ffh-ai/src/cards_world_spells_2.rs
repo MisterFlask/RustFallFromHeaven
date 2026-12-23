@@ -427,12 +427,8 @@ fn tidecall_plots(g: &Game, v: &View, c: CityId) -> Vec<PlotIdx> {
         for dx in -ws::TIDECALL_RANGE..=ws::TIDECALL_RANGE {
             let Some(t) = g.plot_xy(cx, cy, dx, dy) else { continue };
             let plot = &g.map.plots[t];
-            let (x, y) = g.map.xy(t);
             let enemy = plot.owner.is_some_and(|o| o != p && v.civ_enemies.contains(&g.players[o].team));
-            if !enemy || plot.improvement_type.is_none() || plot.plot_city.is_some() || g.plot_is_water(t) || g.plot_is_hills(t) || g.plot_is_peak(t) {
-                continue;
-            }
-            if g.plot_distance(cx, cy, x, y) > ws::TIDECALL_RANGE || !g.plot_is_adjacent_to_water(t) || !g.plot_is_visible(t, v.team) {
+            if !enemy || plot.improvement_type.is_none() || !ws::tidecall_plot_ok(g, c, v.team, t) {
                 continue;
             }
             let yields: i32 = (0..YieldType::NUM).map(|i| g.plot_calculate_yield(t, YieldType::from_usize(i))).sum();
@@ -585,6 +581,10 @@ mod tests {
         g.plot_set_improvement_type(shore, Some(g.d.t::<ImprovementType>("IMPROVEMENT_COTTAGE")));
         unit(&mut g, US, "UNIT_SCOUT", 5, 3);
         g.cities[c].base_yield_rate[YieldType::YIELD_PRODUCTION.idx()] = 200;
+        // A mana node is permanent: no Tidecall drowns it, and none is started for it.
+        g.map.plots[shore].improvement_type = Some(g.d.t::<ImprovementType>("IMPROVEMENT_MANA_FIRE"));
+        assert!(tidecall_plots(&g, &View::new(&g, US), c).is_empty());
+        g.map.plots[shore].improvement_type = Some(g.d.t::<ImprovementType>("IMPROVEMENT_COTTAGE"));
         play(&mut g);
         let pr = g.d.t::<ProjectType>("PROJECT_TIDECALL_OF_DANALIN");
         assert!(g.cities[c].order_queue.iter().any(|o| o.order_type == OrderType::ORDER_CREATE && o.data1 == pr.i()), "the ritual is started");

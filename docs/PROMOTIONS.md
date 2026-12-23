@@ -39,7 +39,7 @@ in the squad. Units trained automatically have no manual promotion button.
   choices, as when an Ashen Veil Disciple becomes a Mage.
 - The normal level menu ends after those choices. Learning a card can unlock a separate,
   one-time ability for a trained veteran that meets that card’s prerequisites. The
-  Homunculus keeps its special starting spell choice. Hero gifts, equipment, event awards,
+  Homunculus chooses its spell first. Hero gifts, equipment, event awards,
   races and conditions retain their own rules.
 - The unit card shows the primary, secondary and total growth. A commissioned army handles
   its regular soldiers’ choices automatically. Heroes and arcane units remain under manual
@@ -59,11 +59,13 @@ unit with a career can no longer pick them.
 - **Who keeps the old menu:** units without a career that can still earn experience
   (`Game::unit_uses_training`). Those are the ships, which level through Combat, Drill, Flanking,
   Barrage, Navigation and their other `UNITCOMBAT_NAVAL` promotions, one level a pick as in FFH2,
-  and the casters that do not channel: the Homunculus, the Host Illusionist, the Lich and the
-  Lich Prince.
+  and the casters that do not channel: the Homunculus (whose first choice is its spell), the
+  Host Illusionist, the Lich and the Lich Prince.
 - **What the help says:** a tech lists only the promotions some unit can choose, and a promotion's
   "Available To" names only the unit combats that can choose it
-  (`unit::training::promotion_pick_combats`, 2026-12-23).
+  (`unit::training::promotion_pick_combats`, 2026-12-23). A sphere's ranks II and III say the
+  Channeling rank they are learned at, and a card's promotion that it needs both training choices
+  and is the only one a unit takes.
 - **Out of reach today for a land unit with a career:** promotions with no source but a level
   pick, among them Combat III to V, Twincast and Formation II. Rules that read a hero's picks stop
   with them: Barnaxus can no longer train the Combat promotions that give his owner's golems
@@ -168,15 +170,15 @@ change which of these is most useful.
 | Juggernaut | +20% maximum HP. A single hit can take at most 30% of maximum HP. | +14% HP, +9% ATK, +7% DEF, +6% MAG, +8% MDEF |
 | Bulwark | Reduces each physical hit by 5 HP. Cannot be displaced. | +6% HP, +8% ATK, +19% DEF, +6% MAG, +9% MDEF |
 | Duelist | +15 evasion. The first physical attack against this unit must pass two accuracy checks. | +6% HP, +12% ATK, +8% DEF, +8% MAG, +8% MDEF, +1 ACC, +2 EVA |
-| Mauler | Drives the first movable enemy hit directly to the back of its lane. | +9% HP, +15% ATK, +9% DEF, +6% MAG, +7% MDEF, +1 CRIT |
-| Harpoonist | The first direct hit on a rear enemy pulls it to the front of its lane. | +7% HP, +14% ATK, +8% DEF, +6% MAG, +9% MDEF, +2 ACC |
-| Abductor | Seeks the rear until a hit pulls an enemy to the front of its lane. Anti-flank units can intercept. | +7% HP, +13% ATK, +9% DEF, +6% MAG, +8% MDEF, +1 ACC, +1 EVA |
+| Mauler | Drives the first movable enemy hit directly to the back of its lane. Until then, its Bombards hit the front unit of a lane. | +9% HP, +15% ATK, +9% DEF, +6% MAG, +7% MDEF, +1 CRIT |
+| Harpoonist | The first direct hit on a rear enemy pulls it to the front of its lane. Until then, it targets movable rear enemies in its reach first. | +7% HP, +14% ATK, +8% DEF, +6% MAG, +9% MDEF, +2 ACC |
+| Abductor | Seeks the rear until a hit pulls an enemy to the front of its lane. Anti-flank units can intercept a mounted Abductor. | +7% HP, +13% ATK, +9% DEF, +6% MAG, +8% MDEF, +1 ACC, +1 EVA |
 | Witch Hunter | Can reach arcane units in any row and prioritizes them. +25% damage against them. | +7% HP, +13% ATK, +8% DEF, +7% MAG, +17% MDEF, +3 ACC |
 | Pikeman | Intercepts flankers. Prioritizes mounted enemies and deals 30% more damage to them. | +8% HP, +11% ATK, +13% DEF, +7% MAG, +8% MDEF, +1 ACC |
 | Berserker | Each 2% of missing HP grants +1% damage. | +10% HP, +16% ATK, +7% DEF, +6% MAG, +6% MDEF, +1 CRIT |
 | Marksman | Ignores the target’s evasion and can hit enemies in any row. | +6% HP, +16% ATK, +7% DEF, +6% MAG, +8% MDEF, +2 ACC, +1 CRIT |
 | Skirmisher | Gains 25 evasion after landing a hit, until the end of battle. | +6% HP, +11% ATK, +8% DEF, +6% MAG, +8% MDEF, +1 ACC, +1 EVA |
-| Breacher | Ignores physical armour. In a city assault its attacks also hit the enemy front in adjacent lanes. | +8% HP, +15% ATK, +11% DEF, +6% MAG, +7% MDEF, +1 ACC |
+| Breacher | Ignores physical armour. In a city assault its attacks also hit the enemy front in adjacent lanes, in place of any collateral damage. | +8% HP, +15% ATK, +11% DEF, +6% MAG, +7% MDEF, +1 ACC |
 | Reaper | Attacks deal +50% damage to enemies below half HP. | +7% HP, +16% ATK, +9% DEF, +6% MAG, +7% MDEF, +2 CRIT |
 | Fusillade | One extra attack in the best row. Each hit deals 20% less damage. | +7% HP, +12% ATK, +8% DEF, +6% MAG, +8% MDEF, +1 ACC |
 | Physician | Heals are 50% stronger. Restores 10% of own maximum HP after each healing action. | +8% HP, +9% ATK, +10% DEF, +13% MAG, +13% MDEF |
@@ -279,7 +281,7 @@ speed when sorting its actions.
 | Shadow · Incorporeal | +25 evasion. | +6% HP, +7% ATK, +7% DEF, +14% MAG, +9% MDEF, +2 EVA |
 | Spirit · Conviction | Damage and healing rolls cannot fall below the base amount. | +7% HP, +8% ATK, +9% DEF, +13% MAG, +12% MDEF, +1 ACC |
 | Sun · Revelation | +1% damage per point of enemy evasion, up to +30%. | +7% HP, +7% ATK, +8% DEF, +16% MAG, +11% MDEF |
-| Water · Undertow | The first direct hit on a rear enemy pulls it to the front of its lane. | +8% HP, +7% ATK, +10% DEF, +14% MAG, +10% MDEF |
+| Water · Undertow | The first direct hit on a rear enemy pulls it to the front of its lane. Until then, it targets movable rear enemies in its reach first. | +8% HP, +7% ATK, +10% DEF, +14% MAG, +10% MDEF |
 
 ### Summons
 

@@ -765,18 +765,19 @@ pub const OPEN_BORDERS_STEP: i32 = 2;
 // ----------------------------------------------------------------------------
 
 /// What building `info` is worth in city `c` for routes, on `production::building_value`'s scale
-/// (20 a commerce): the routes its `trade_routes` open ([`opened_routes`]) and its
-/// `coastal_trade_routes` (more routes of the player from its coastal cities) at what one of our
+/// (70 a commerce, as any lasting commerce there): the routes its `trade_routes` open
+/// ([`opened_routes`]) and its `coastal_trade_routes` (more routes of the player from its coastal cities) at what one of our
 /// routes pays ([`route_worth_x100`]); `trade_route_modifier` as its percent of the pay of the routes from
 /// this city (one such route when it has none).
 pub fn building_value(g: &Game, c: CityId, info: &BuildingInfo) -> i32 {
     let p = g.cities[c].owner;
     let worth = route_worth_x100(g, p);
-    let mut v = (opened_routes(g, c, info.trade_routes) + info.coastal_trade_routes) * worth * 20 / 100;
+    let commerce = crate::valuation::BUILDING_COMMERCE_POINTS;
+    let mut v = (opened_routes(g, c, info.trade_routes) + info.coastal_trade_routes) * worth * commerce / 100;
     if info.trade_route_modifier != 0 {
         let from: i32 = g.city_routes_from(c).into_iter().map(|r| g.routes[r].owner_pay_x100()).sum();
         let base = if from > 0 { from } else { worth };
-        v += info.trade_route_modifier * base / 100 * 20 / 100;
+        v += info.trade_route_modifier * base / 100 * commerce / 100;
     }
     v
 }
@@ -847,7 +848,9 @@ pub fn route_fill_turns(g: &Game, p: PlayerId) -> Option<(i32, i32)> {
 /// only those of them still free (the rules read the limit only when a route is established,
 /// docs/TRADE.md 3.1: the routes past the limit without it stay). Only as many slots as `p` has
 /// cities that may still be an origin. A no-foreign-trade civic: less the foreign routes it closes,
-/// at what they pay (held, those it keeps closed, which reopen when it is dropped).
+/// `p`'s own at what they pay and those of others into `p`'s cities at what they pay the city
+/// (held, those it keeps closed, which reopen when it is dropped). A route with a teammate, a
+/// vassal or a master stays open (`player_can_have_trade_routes_with`).
 pub fn civic_route_commerce_x100(g: &Game, p: PlayerId, info: &CivicInfo, held: bool) -> i32 {
     let mut v = 0;
     let has_coast = g.players[p].cities.iter().any(|&c| g.cities.contains(c) && g.city_is_route_coastal(c));
@@ -868,8 +871,23 @@ pub fn civic_route_commerce_x100(g: &Game, p: PlayerId, info: &CivicInfo, held: 
         }
     }
     if info.no_foreign_trade {
-        let foreign: i32 = g.player_routes(p).into_iter().filter(|&r| g.cities.contains(g.routes[r].destination) && g.cities[g.routes[r].destination].owner != p).map(|r| route_pays(g, r)).sum();
-        v -= foreign;
+        let team = g.players[p].team;
+        let closes = |q: PlayerId| {
+            let t = g.players[q].team;
+            t != team && !g.teams[team].vassal[t] && !g.teams[t].vassal[team]
+        };
+        for (r, route) in g.routes.iter() {
+            if !g.cities.contains(route.destination) {
+                continue;
+            }
+            let to = g.cities[route.destination].owner;
+            if route.owner == p && closes(to) {
+                v -= route_pays(g, r);
+            } else if to == p && closes(route.owner) {
+                // The destination's share, which `route_pays` leaves out of a foreign route's pay.
+                v -= if route.is_open() && route.arrived { route.dest_pay_x100 } else { route_pays(g, r) * g.d.defines.trade_dest_percent / 100 };
+            }
+        }
     }
     v
 }
@@ -983,7 +1001,7 @@ mod tests {
         let percent = worth(0);
         assert_eq!(worth(2), percent, "two routes free, three cities to start them");
         assert_eq!(worth(3), percent);
-        assert_eq!(worth(4), percent + DEFAULT_ROUTE_X100 * 20 / 100, "the fourth route needs one more origin");
+        assert_eq!(worth(4), percent + DEFAULT_ROUTE_X100 * crate::valuation::BUILDING_COMMERCE_POINTS / 100, "the fourth route needs one more origin");
         assert_eq!(worth(6), worth(4), "one origin, one route");
         // Routes only a coastal city can start: this one is inland.
         g.players[p].trade_routes = 3 - g.trade_routes;
@@ -1201,6 +1219,51 @@ mod tests {
         g.routes[r].closed = Some(RouteRefusal::AtWar(PlayerId(1)));
         g.routes[r].closed_since = turn;
         assert_eq!(route_pays(&g, r), 0, "war: nothing at once");
+    }
+
+    /// A civic without foreign trade closes the routes of others into our cities too: their pay to
+    /// our cities is part of its cost, held or not; a vassal's route stays open.
+    #[test]
+    fn no_foreign_trade_costs_the_inbound_routes_too() {
+        let (mut g, p0, p1, [a, _b, f]) = foreign_world();
+        let civic = g.d.t::<CivicType>("CIVIC_MERCANTILISM");
+        let info = &g.d.civics[civic];
+        assert!(info.no_foreign_trade);
+        let none = civic_route_commerce_x100(&g, p0, info, false);
+        let (t0, t1) = (g.players[p0].team, g.players[p1].team);
+        let u = caravan_at(&mut g, p1, f);
+        let r = g.unit_establish_route(u, a, [None, None]).unwrap();
+        let ours = route_pays(&g, r) * g.d.defines.trade_dest_percent / 100;
+        assert!(ours > 0 && g.player_routes(p0).is_empty());
+        assert_eq!(civic_route_commerce_x100(&g, p0, info, false), none - ours, "their route into our city closes");
+        // Arrived: what our city gets of it now.
+        g.routes[r].arrived = true;
+        g.routes[r].dest_pay_x100 = 123;
+        assert_eq!(civic_route_commerce_x100(&g, p0, info, false), none - 123);
+        // Closed by the civic we hold: what it would pay again.
+        let turn = g.game_turn();
+        g.routes[r].closed = Some(RouteRefusal::NoForeignTrade(p0));
+        g.routes[r].closed_since = turn;
+        let held = |g: &Game| civic_route_commerce_x100(g, p0, info, true);
+        let shut = held(&g);
+        g.routes[r].closed_since = turn - CLOSED_TURNS;
+        let forgotten = held(&g);
+        assert!(shut < forgotten, "{shut} {forgotten}");
+        // Our vassal's route stays open.
+        g.routes[r].closed = None;
+        g.routes[r].closed_since = -1;
+        g.teams[t1].vassal[t0] = true;
+        assert_eq!(civic_route_commerce_x100(&g, p0, info, false), none);
+    }
+
+    /// The Harbor's percent of a route's pay is priced as any commerce of a building.
+    #[test]
+    fn a_harbors_route_pay_is_worth_its_commerce() {
+        let (g, _p, cities) = three_cities();
+        let harbor = &g.d.buildings[g.d.t::<BuildingType>("BUILDING_HARBOR")];
+        assert!(harbor.trade_route_modifier > 0 && harbor.trade_routes == 0 && harbor.coastal_trade_routes == 0);
+        let pay_x100 = harbor.trade_route_modifier * DEFAULT_ROUTE_X100 / 100;
+        assert_eq!(building_value(&g, cities[0], harbor), pay_x100 * crate::valuation::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_COMMERCE.idx()] * 10 / 100);
     }
 
     #[test]

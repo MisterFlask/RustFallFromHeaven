@@ -918,9 +918,7 @@ impl Game {
         if self.d.defines.use_get_building_cost_mod_callback != 0 {
             let result = self.py_get_building_cost_mod(owner, c, building);
 
-            // C++ quirk: the result is applied as a percentage, but FFH2's Python returns a
-            // cost (Gambling House with a gambling ring: iCost / 4), so the house costs
-            // iCost / 4 percent of its normal cost.
+            // (A percentage of the normal cost.)
             if result > 1 {
                 production_needed *= result;
                 production_needed /= 100;

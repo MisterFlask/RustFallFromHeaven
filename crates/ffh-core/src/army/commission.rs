@@ -23,8 +23,9 @@
 //!   sync, when a commission is given and after the pool delivers): a soldier of a commissioned
 //!   army that is not an arcane caster (`UNITCOMBAT_ADEPT`) nor a hero takes, while it is
 //!   promotion-ready, its owner's controller's choice (`Controller::choose_promotion`) if it can,
-//!   else the first promotion it can take in id order. A promotion that becomes ready does not
-//!   stop its group's automation, clear its missions or wake it.
+//!   else the first career choice of its draft, or for a unit of the old menu the first promotion it
+//!   can take in id order (a card promotion is only its controller's choice). A promotion that
+//!   becomes ready does not stop its group's automation, clear its missions or wake it.
 
 use std::sync::OnceLock;
 
@@ -265,7 +266,8 @@ impl Game {
 
     /// The soldiers of player `p`'s commissioned armies whose promotions are automatic take their
     /// pending promotions: while promotion-ready (at most 20 times), its controller's choice if
-    /// the unit can take it, else the first offer in the unit's deterministic draft.
+    /// the unit can take it, else the first career choice in the unit's deterministic draft (never a
+    /// card promotion, which can do a unit harm: an Evoker loses its heal).
     pub fn player_commission_promotions(&mut self, p: PlayerId) {
         if !self.players[p].armies.iter().any(|&a| self.armies.get(a).is_some_and(|ar| ar.commissioned)) {
             return;
@@ -281,7 +283,8 @@ impl Game {
                 let chosen = self.controller(p).choose_promotion(self, u).filter(|&pr| self.unit_can_promote(u, Some(pr), None));
                 let Some(promotion) = chosen.or_else(|| {
                     if self.unit_uses_training(u) {
-                        self.unit_promotion_options(u).first().copied()
+                        // (A card promotion its controller leaves is not taken for it.)
+                        self.unit_promotion_options(u).into_iter().find(|&pr| self.d.promotions[pr].training.is_some())
                     } else {
                         self.d.promotions.keys().find(|&pr| self.unit_can_promote(u, Some(pr), None))
                     }

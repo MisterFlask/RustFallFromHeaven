@@ -247,7 +247,8 @@ fn legion_choices(g: &mut Game, p: PlayerId) {
 }
 
 /// The free hills where `p` would raise a Cairn: a hill of its own or nobody's that can take one,
-/// within [`CAIRN_FRONTIER`] plots of a foreign city (not a teammate's, not the barbarians'), two
+/// without a resource it knows of (a Cairn is permanent: the resource could never be worked), within
+/// [`CAIRN_FRONTIER`] plots of a foreign city (not a teammate's, not the barbarians'), two
 /// plots or more from another Cairn; in plot order.
 fn cairn_sites(g: &Game, p: PlayerId) -> Vec<PlotIdx> {
     let d = g.d;
@@ -267,7 +268,7 @@ fn cairn_sites(g: &Game, p: PlayerId) -> Vec<PlotIdx> {
         .plot_ids()
         .filter(|&q| {
             let pl = &g.map.plots[q];
-            if !g.plot_is_hills(q) || !pl.revealed[team] || pl.plot_city.is_some() || pl.improvement_type.is_some() || pl.owner.is_some_and(|o| o != p) {
+            if !g.plot_is_hills(q) || !pl.revealed[team] || pl.plot_city.is_some() || pl.improvement_type.is_some() || pl.owner.is_some_and(|o| o != p) || g.plot_get_bonus_type(q, Some(team)).is_some() {
                 return false;
             }
             let (x, y) = g.map.xy(q);
@@ -437,6 +438,9 @@ mod tests {
         }
         g.map.plots[hill].revealed[g.players[p0].team] = true;
         assert!(cairn_sites(&g, p0).contains(&hill), "a frontier hill is a site");
+        g.map.plots[hill].bonus_type = Some(g.d.t::<BonusType>("BONUS_COW"));
+        assert!(!cairn_sites(&g, p0).contains(&hill), "a Cairn would lock its resource for good");
+        g.map.plots[hill].bonus_type = None;
         let golem = g.d.t::<UnitType>("UNIT_CAIRN_GOLEM");
         let u = g.player_init_unit(p0, golem, x, y, None, None);
         cairn_golems(&mut g, p0);

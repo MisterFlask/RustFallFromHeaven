@@ -7,7 +7,8 @@
 //!   forces and the attacker count. [`Calabim::turn`] puts them back on `UNITAI_ATTACK` (AI
 //!   bookkeeping, as production does for garrisons).
 //! - **Feast** (a unit with the Vampire promotion in our city of size 3+): the city loses a
-//!   citizen and gets 3 turns of hurry anger, the unit gains population - 2 experience. FfH's
+//!   citizen and gets 3 turns of hurry anger, the unit gains experience equal to its size before the
+//!   Feast less 3 (the citizen is gone when the rules count). FfH's
 //!   estimate is negative (-50 for the population), so it was never cast. Cast in a city with an
 //!   unhappy citizen to spare (above its happy cap), by units below 30 experience (FfH's own
 //!   rule in `AI_feastingmove`).
@@ -113,7 +114,7 @@ pub(super) fn first_manor(g: &Game, c: CityId) -> Option<BuildingType> {
 /// nothing but the hurry anger, which falls on a citizen that is unhappy anyway).
 fn feast_value(g: &Game, u: UnitId) -> i32 {
     let Some(c) = g.map.plots[g.unit_plot(u)].plot_city else { return 0 };
-    let xp = g.cities[c].population - 2;
+    let xp = g.cities[c].population - 3; // (the cast takes the citizen before it counts)
     if g.units[u].experience >= 30 || xp < 3 || g.city_happy_level(c) - g.city_unhappy_level(c, 0) >= 0 {
         return 0;
     }
@@ -158,6 +159,26 @@ fn tithe(g: &mut Game, p: PlayerId) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A Feast is valued at the experience it gives, and not cast for less than 3.
+    #[test]
+    fn a_feast_is_worth_the_experience_it_gives() {
+        let mut g = crate::testkit::one_landmass_game_with(47, &["CIVILIZATION_CALABIM"]);
+        let d = g.d;
+        let p = PlayerId(0);
+        let c = g.player_init_city(p, 4, 5, true, true);
+        let u = g.player_init_unit(p, d.t::<UnitType>("UNIT_VAMPIRE"), 4, 5, None, None);
+        g.city_change_extra_happiness(c, -50);
+        g.city_set_population(c, 5);
+        assert_eq!(feast_value(&g, u), 0, "2 experience");
+        g.city_set_population(c, 6);
+        assert_eq!(feast_value(&g, u), 3 * 50);
+        let feast = d.t::<SpellType>("SPELL_FEAST");
+        assert!(g.unit_can_cast(u, feast, false));
+        let before = g.units[u].experience;
+        g.unit_cast(u, feast);
+        assert_eq!(g.units[u].experience - before, 3);
+    }
 
     #[test]
     fn first_manor_and_vampire_use_one_safe_site() {

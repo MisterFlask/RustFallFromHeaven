@@ -1805,6 +1805,8 @@ impl Game {
                             if let Some(promotion) = k_event.unit_promotion {
                                 if self.units.contains(new_unit) {
                                     self.unit_set_has_promotion(new_unit, promotion, true);
+                                    // Its city may have armed it already.
+                                    self.unit_keep_best_weapons(new_unit);
                                 }
                             }
                             if k_event.unit_experience != 0 && self.units.contains(new_unit) {

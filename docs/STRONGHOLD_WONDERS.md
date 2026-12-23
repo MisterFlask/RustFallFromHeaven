@@ -61,7 +61,7 @@ and requirements as they were.
 | **Gryphon Eyrie** | Train Gryphon Riders in cities with a Stable. Their charge can reach the rear row. | Gryphon Riders |
 | **Hall of False Banners** | Train Maskers to surprise defenders at the start of a war. | False Colours |
 | **Hall of Shields** | Shieldbearers intercept attacks aimed down their lane. | Shieldbearer |
-| **Halo of Resurrection** | Disciples can learn Halo to revive a fallen ally in battle. | Halo |
+| **Halo of Resurrection** | Disciples that heal in battle can learn Halo to revive a fallen ally in battle. | Halo |
 | **Harpoon of the Deep** | Ships can learn Leviathan Harpoons to hunt and capture sea monsters. | Leviathan Harpoons |
 | **Junil's Hall of Mercy** | Captured cities retain their population and all capturable buildings. | Hall of Judgment |
 | **Living Walls** | Treant Guards defend this city. | — |

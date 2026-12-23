@@ -474,6 +474,16 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
     if *hidden {
         line(&mut b, "[ICON_BULLET]Hidden: only those who follow it see that you do".to_string());
     }
+    // `cf_do_crusade`, each turn of a player under Crusade.
+    if d.ty::<CivicType>("CIVIC_CRUSADE") == Some(c) {
+        line(
+            &mut b,
+            format!(
+                "[ICON_BULLET]Each turn, each of your Towns with no visible enemy unit on it has a {}% chance to become a Village and create a Demagog",
+                d.defines.crusade_spawn_chance
+            ),
+        );
+    }
     let mut first = true;
     for u in d.units.keys().filter(|&u| d.units[u].prereq_civic == Some(c)) {
         let start = format!("{NEWLINE}{}", txt(d, "TXT_KEY_TECH_CAN_TRAIN", &[]));
@@ -544,7 +554,7 @@ mod tests {
         assert!(civic("CIVIC_UNDERCOUNCIL").contains("Hidden"));
 
         let crusade = civic("CIVIC_CRUSADE");
-        for part in ["Must be at War", "Reqs [LINK=literal]Bannor", "No diplomacy with enemies", "Lower Unit Support Costs", "Train Units +25% Faster", "Can Train[SPACE][COLOR_UNIT_TEXT]"] {
+        for part in ["Must be at War", "Reqs [LINK=literal]Bannor", "No diplomacy with enemies", "Lower Unit Support Costs", "Train Units +25% Faster", "has a 20% chance to become a Village and create a Demagog", "Can Train[SPACE][COLOR_UNIT_TEXT]"] {
             assert!(crusade.contains(part), "{part}: {crusade}");
         }
         // The civics screen's: the same without the requirements (the screen says those unmet).

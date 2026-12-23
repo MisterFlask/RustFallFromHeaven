@@ -220,7 +220,9 @@ fn the_dawn_knights_found_a_fortress_near_the_casters_borders() {
     for &c in &cities {
         assert!(near.contains(&w.plot_of(c)), "within 6 plots of the caster's borders");
     }
-    assert!(w.has_class(cities[0], "BUILDINGCLASS_WALL_OF_STONE"), "the fortress city's Wall of Stone");
+    // (No caster keeps them: the entity audit, F851.)
+    w.g.city_do_turn(cities[0]);
+    assert!(w.has_class(cities[0], "BUILDINGCLASS_WALLS"), "the fortress city's Walls");
     assert!(w.has_class(cities[0], "BUILDINGCLASS_TEMPLE_OF_THE_ORDER"), "its temple of the Order");
     let order = d.t::<ReligionType>("RELIGION_THE_ORDER");
     assert_eq!(w.g.player_get_state_religion(np), Some(order));
@@ -390,7 +392,8 @@ fn a_city_released_by_the_charter_keeps_its_garrison_behind_stronger_walls() {
     assert_eq!(w.g.cities[free].guard_muster, 0);
     assert_eq!(w.g.city_guard_muster_change(free), 50);
     assert!(w.g.players[w.p0].units.iter().all(|&v| !w.g.unit_is_city_guard(v) || w.g.unit_guard_city(v).is_some()), "no guard of the old owner left there");
-    assert!(w.has_class(free, "BUILDINGCLASS_WALL_OF_STONE"));
+    w.g.city_do_turn(free);
+    assert!(w.has_class(free, "BUILDINGCLASS_WALLS"), "they stay, with no caster in the city");
     assert_eq!(w.g.city_defender_defense(free), 50);
     assert_eq!(w.g.players[np].ai_attitude_extra[w.p0], new_civs::ATTITUDE);
     assert!(!w.vassal(np), "a Free City is no vassal");

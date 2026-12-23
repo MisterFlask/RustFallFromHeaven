@@ -441,13 +441,7 @@ pub fn seven_pines_peace(g: &mut Game, p: PlayerId) {
     let caster = g.players[p].units.iter().copied().find(|&u| !g.units[u].death_delay && !cast_costs_promotion(g, u) && g.unit_can_cast(u, spell, false));
     let Some(u) = caster else { return };
     let team = g.players[p].team;
-    let mut enemies: Vec<TeamId> = Vec::new();
-    for q in g.player_ids() {
-        let other = g.players[q].team;
-        if g.players[q].alive && !g.player_is_barbarian(q) && g.at_war(team, other) && !enemies.contains(&other) {
-            enemies.push(other);
-        }
-    }
+    let enemies = g.team_wars_peace_ends(team);
     let plan = crate::victory::plan_ours(g, p);
     if !enemies.is_empty() && enemies.iter().all(|&enemy| crate::diplomacy::want_peace(g, team, enemy, &plan)) {
         crate::magic::cast(g, u, spell, "seven_pines", enemies.len() as i32);
@@ -552,8 +546,9 @@ pub fn ffh_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
         value -= 4 * info.cost;
     }
     log.at("gold_cost", value);
-    if info.immobile_turns != 0 {
-        value += 20 * info.immobile_turns * (range + 1) * (range + 1);
+    if info.immobile_turns > 1 {
+        // (The timer loses a turn before its victim acts.)
+        value += 20 * (info.immobile_turns - 1) * (range + 1) * (range + 1);
     }
     log.at("immobilize", value);
     if info.sacrifice_caster {

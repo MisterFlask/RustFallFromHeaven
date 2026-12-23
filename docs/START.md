@@ -33,7 +33,7 @@ squad from its founding (docs/SIEGES.md), so the capital's guards take the home 
 - **The handicap's units** as before: the starting defense, worker and explore units of the
   handicap and, for an AI, its AI extras (`ai_starting_defense_units` and the like). The Deity AI
   multiplier (`ai_starting_unit_multiplier`) multiplies the civilization's free units, not the
-  squad.
+  squad, nor a world unit (Lucian).
 
 - **A map with strongholds.** The barbarian strongholds that hold the Wonders are founded and
   staffed after the players' units, at least 8 plots from every starting plot (docs/MAPGEN.md,

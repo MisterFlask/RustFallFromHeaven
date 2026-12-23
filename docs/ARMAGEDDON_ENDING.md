@@ -130,8 +130,8 @@ Defaults, by the owner's leave (2026-12-06), open to change when they play badly
 
 - **Hyborem's Contract** (the owner's ruling, 2026-12-06) is a ritual, not a wonder: it
   belongs to the civilization that completed it, cannot be captured, and cannot be undone. That
-  civilization wins the demonic victory only, never the mortal one, and can raze its own
-  cities. As built: one in the world, 800 production, requires the Ashen Veil as state religion
+  civilization wins the demonic victory only, never the mortal one, when the timer runs out
+  (Conquest stays open to it), and can raze its own cities. As built: one in the world, 800 production, requires the Ashen Veil as state religion
   and the Infernals in the game, not for the Infernals themselves.
 - **Conquest** (every other civilization eliminated or a vassal) wins at any time, during the
   timer too. Domination is off once the counter reaches 100.

@@ -18,7 +18,9 @@
 //! `engage_charms` and `engage_heal_spell` (spell indices; absent when none); `engage_innate` (the
 //! spell index of its innate spell: docs/ENGAGEMENTS.md, "Battle spells"; absent when none) and, for
 //! an innate damage spell that is no Wonder, `engage_innate_magic` (x100), `engage_innate_calc`
-//! (its calculation's lines) and `engage_innate_dmg` (as a row's `dmg`).
+//! (its calculation's lines) and `engage_innate_dmg` (as a row's `dmg`). A type's `battle` also has
+//! `engage_innate_unbound`, true when its innate spell is a bound creature's attack: bound, it casts
+//! it on each command of its caster instead (docs/ENGAGEMENTS.md, "Summons").
 //!
 //! `dmg` is the expected HP of one hit against each of the reference defences
 //! ([`CARD_REF_DEFENSES`], on the stat sheet's scale), before the 80-120% roll, a crit, the
@@ -107,7 +109,8 @@ impl Sheet {
             innate: g.unit_innate_spell(u),
             innate_magic: g.engage_innate_magic_x100(u),
             innate_calc: g.unit_innate_magic_calc(u),
-            collateral: g.unit_collateral_damage(u) > 0,
+            // (A missile's strike does not splash: `engage_missile_strike`.)
+            collateral: g.unit_collateral_damage(u) > 0 && !g.unit_is_suicide(u),
             heal_pct: g.d.units[t].heal_percent,
             first_strike: g.unit_first_strikes(u) + g.unit_chance_first_strikes(u) > 0,
             withdrawal: g.unit_withdrawal_probability(u) > 0 || g.unit_get_withdrawl_prob_defensive(u) > 0,
@@ -176,7 +179,7 @@ impl Sheet {
             innate,
             innate_magic: stats::innate_magic_terms_of(d, t, &flat, &pct).strength(),
             innate_calc: stats::innate_magic_calc(d, t, &flat, &pct),
-            collateral: info.collateral_damage > 0,
+            collateral: info.collateral_damage > 0 && !info.suicide,
             heal_pct: info.heal_percent,
             first_strike: first_strikes > 0,
             withdrawal: info.withdrawal_probability + extra_withdrawal > 0 || info.withdrawl_prob_defensive + extra_withdrawal > 0,
@@ -426,6 +429,9 @@ pub fn type_battle(d: &GameData, t: UnitType) -> Option<Json> {
     let s = Sheet::of_type(d, t)?;
     let mut j = Json::obj();
     write(d, &s, &mut j);
+    if s.innate.is_some_and(|x| crate::view::help::spell::commanded(d, x)) {
+        j.set("engage_innate_unbound", true);
+    }
     Some(j)
 }
 
@@ -454,6 +460,16 @@ mod tests {
     fn hp(a: f64, dv: f64) -> i64 {
         let base = ffh_data::global().defines.engagement_base_damage as f64;
         (base * a / (a + dv)).round() as i64
+    }
+
+    /// A creature that a spell binds makes its innate cast only when it is not bound.
+    #[test]
+    fn a_bindable_creatures_innate_spell_is_marked() {
+        for (name, marked) in [("UNIT_WRAITH", true), ("UNIT_FIRE_ELEMENTAL", true), ("UNIT_RADIANT_GUARD", false)] {
+            let b = battle(name);
+            assert!(b.get("engage_innate").is_some(), "{name}: no innate spell");
+            assert_eq!(b.get("engage_innate_unbound").is_some(), marked, "{name}");
+        }
     }
 
     #[test]
@@ -517,6 +533,17 @@ mod tests {
         assert_eq!(rear.get("splash").and_then(Json::as_bool), Some(true), "{rear:?}");
         let kw: Vec<&str> = b.get("engage_keywords").and_then(Json::as_arr).unwrap().iter().filter_map(Json::as_str).collect();
         assert_eq!(kw, ["KEYWORD_BOMBARD", "KEYWORD_SPLASH", "KEYWORD_WITHDRAWAL", "KEYWORD_COMBAT_LIMIT"]);
+    }
+
+    /// A missile strikes outside a formation battle (`engage_missile_strike`): no splash.
+    #[test]
+    fn a_missiles_strike_has_no_splash() {
+        let d = ffh_data::global();
+        for n in ["UNIT_METEOR", "UNIT_FIREBALL"] {
+            let t = d.t::<UnitType>(n);
+            assert!(d.units[t].suicide && d.units[t].collateral_damage > 0, "{n}");
+            assert!(!type_keywords(d, t).contains(&d.t::<KeywordType>("KEYWORD_SPLASH")), "{n}");
+        }
     }
 
     #[test]

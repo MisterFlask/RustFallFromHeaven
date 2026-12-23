@@ -26,7 +26,8 @@ pub struct BattleKit {
     /// immune to fear (the morale check) and have this much more speed in round 1.
     pub drums: i32,
     /// `charge_anywhere`: its CHARGE is a charge where flanking works whatever the ground: it reaches
-    /// any enemy, takes the highest threat for its HP left, and deals the first round's bonus.
+    /// any enemy, takes the highest threat for its HP left, and deals the first round's bonus (none for an
+    /// attacker uphill).
     pub charge_anywhere: bool,
     /// `battle_immune`: `SPELLS`: spell damage does not hurt it.
     pub immune_spells: bool,

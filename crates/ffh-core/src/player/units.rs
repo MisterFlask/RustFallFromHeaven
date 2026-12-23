@@ -259,9 +259,7 @@ impl Game {
                     self.unit_set_has_promotion(loop_unit, promotion, false);
                 }
             }
-            if self.unit_is_immortal(loop_unit) {
-                self.unit_change_immortal(loop_unit, -1);
-            }
+            self.units[loop_unit].immortal = 0;
             if self.unit_can_scrap(loop_unit) {
                 self.unit_kill(loop_unit, false, None);
             } else {

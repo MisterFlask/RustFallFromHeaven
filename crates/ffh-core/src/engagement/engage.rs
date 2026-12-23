@@ -575,7 +575,8 @@ impl Game {
         f.pierce = self.unit_engage_piercing(u);
         f.pursuit = self.unit_engage_pursuit(u);
         f.heal_pct = ty.heal_percent;
-        f.healing_blocked = self.unit_plot_opt(u).is_some_and(|p| self.plot_siege_turns(p) > 0);
+        // An invested city; an Automaton away from a Forge (docs/CARDS.md).
+        f.healing_blocked = self.unit_plot_opt(u).is_some_and(|p| self.plot_siege_turns(p) > 0 || !self.unit_heals_at(u, p));
         f.pass_pct = ty.pass_percent;
         f.class_bit = self.unit_get_unit_combat_type(u).map_or(0, |c| 1u64 << (c.idx() % 64));
         f.prefer = ty.target_preference.iter().fold(0u64, |m, c| m | 1u64 << (c.idx() % 64));

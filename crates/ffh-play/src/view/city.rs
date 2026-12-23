@@ -4,6 +4,7 @@
 //! Building a city screen leaves the save bytes as they were (tests/purity.rs): ffh-core's
 //! `&self` functions, the happiness reads included, write nothing.
 
+use ffh_core::city::specialties::{CULTURE, RELIGIONS};
 use ffh_core::ids::*;
 use ffh_data::*;
 
@@ -285,15 +286,23 @@ fn commerce_parts(g: &ffh_core::game::Game, c: CityId, k: CommerceType) -> [i32;
     let i = k.idx();
     let city = &g.cities[c];
     let player = &g.players[city.owner];
-    let mut specialists = 100 * city.specialist_commerce[i];
-    for s in g.d.specialists.keys() {
-        specialists += 100 * (city.specialist_count[s] + city.free_specialist_count[s]) * (player.specialist_extra_commerce[i] + player.specialist_type_extra_commerce[s][i]);
-    }
+    let specialists: i32 = g.d.specialists.keys().map(|s| 100 * (city.specialist_count[s] + city.free_specialist_count[s]) * g.city_specialist_commerce(c, s, k)).sum();
+    // The city perk of the religions.
+    let perk = if g.city_has_specialty(c, RELIGIONS) {
+        g.city_religion_count(c)
+            * match k {
+                CommerceType::COMMERCE_CULTURE => 2,
+                CommerceType::COMMERCE_GOLD => 1,
+                _ => 0,
+            }
+    } else {
+        0
+    };
     [
         g.city_commerce_from_percent(c, k, g.city_yield_rate(c, YieldType::YIELD_COMMERCE) * 100),
         specialists,
         100 * city.building_commerce[i],
-        100 * (city.religion_commerce[i] + city.corporation_commerce[i]),
+        100 * (city.religion_commerce[i] + city.corporation_commerce[i] + perk),
         100 * player.free_city_commerce[i],
         g.city_yield_rate(c, YieldType::YIELD_PRODUCTION) * city.production_to_commerce_modifier[i],
     ]
@@ -342,6 +351,9 @@ pub fn city(v: &Viewer, c: CityId) -> Result<Json, QueryErr> {
             "count" => city.specialist_count[s],
             "forced" => city.force_specialist_count[s],
             "free" => city.free_specialist_count[s],
+            // What one gives here, the civics', wonders' and city perk's extras included.
+            "yields" => all::<YieldType>(YieldType::NUM).map(|y| g.player_specialist_yield(city.owner, s, y)).collect::<Vec<i32>>(),
+            "commerces" => all::<CommerceType>(CommerceType::NUM).map(|k| g.city_specialist_commerce(c, s, k)).collect::<Vec<i32>>(),
             "max" => city.max_specialist_count[s],
             "can_add" => g.city_is_specialist_valid(c, s, 1),
             "plus" => plus,
@@ -377,6 +389,8 @@ pub fn city(v: &Viewer, c: CityId) -> Result<Json, QueryErr> {
             "empire" => parts[4] / 100,
             "process" => parts[5] / 100,
             "modifier" => g.city_total_commerce_rate_modifier(c, k) - 100,
+            // The city perk multiplies the whole (`city_update_commerce`).
+            "perk_percent" => if k == CommerceType::COMMERCE_CULTURE && g.city_has_specialty(c, CULTURE) { 150 } else { 100 },
         }
     });
     // What a click on a plot the city does not work takes (`alterWorkingPlot`): a citizen without

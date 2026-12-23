@@ -43,7 +43,7 @@ pub enum SpellUnmet {
     InGroup,
     /// Other units stand on the caster's plot.
     NotAloneOnPlot,
-    /// The caster has no free cargo space for land units.
+    /// The caster has too little free cargo space for land units (the new crew takes some).
     NoCargoSpace,
     /// The caster has a duration (a summon).
     Summoned,
@@ -83,6 +83,8 @@ pub enum SpellUnmet {
     NotInOwnCity,
     /// Cast in a barbarian city.
     NotBarbarianCity,
+    /// Not cast in a barbarian city.
+    BarbarianCity,
     /// Not cast in a city of a human player.
     CityOwnerHuman,
     /// A barbarian unit on the plot has a higher rating than the caster.
@@ -153,7 +155,7 @@ pub enum SpellUnmet {
     AtWarWithBarbarians,
     /// Requires war with the barbarians.
     NotAtWarWithBarbarians,
-    /// Requires a war with a civilization.
+    /// Requires a war with a civilization (one the spell can end: not a crusade's Host).
     NotAtWar,
     /// The barbarians have no units.
     NoBarbarianUnits,
@@ -231,7 +233,8 @@ pub enum Sought {
     EnemyOfCombat(UnitCombatType, i32),
     /// A unit of another team within this many plots with one of these promotions.
     HiddenUnit(i32, [PromotionType; 4]),
-    /// A unit at war with the caster within this many plots, not immune to fear.
+    /// A unit at war with the caster within this many plots that can flee: it moves (no city
+    /// guard) and is not immune to fear.
     FearableEnemy(i32),
     /// One of these two improvements on the plot, or a plot within 1 touched by Hell: one of
     /// these terrains (without plot counters), else a plot counter above 0.
@@ -263,7 +266,7 @@ pub enum Sought {
     BuyOutTarget,
     /// A walled enemy city next to the caster.
     WalledCity,
-    /// Another unit of the caster's owner on the plot that can attack, without false colours.
+    /// Another land unit of the caster's owner on the plot that can attack, without false colours.
     FalseColoursUnit,
     /// A packed city, and a city site within this many plots of where it packed up.
     UnpackSite(i32),
@@ -283,7 +286,7 @@ pub enum Sought {
     HillSites(i32, i32),
     /// Two free coastal city sites on unowned land.
     CoastalSites,
-    /// A state religion, a hero of it not in play, and a city.
+    /// A state religion, a hero of it that no player has alive or recovering, and a city.
     FaithfulHero,
     /// A city of the player whose build Grand Order can advance.
     GrandOrderCity,

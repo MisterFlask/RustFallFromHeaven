@@ -37,6 +37,7 @@
 use std::sync::OnceLock;
 
 use ffh_core::defs::*;
+use ffh_core::ffh::spells_a;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::utils::{combat_odds, CombatOddsInput};
@@ -135,8 +136,8 @@ pub fn trace_strike(g: &Game, p: PlayerId, tp: PlotIdx) {
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
 enum Py {
     None,
-    /// `spellCrush` / `spellPillarofFire`: 50 damage (limit 75) on every unit of the plot within
-    /// two that holds most enemies and no one else.
+    /// `spellCrush` / `spellPillarofFire`: 50 damage (limit 75) on every unit of a plot within
+    /// two that holds only enemies: the most units (Crush), or the highest total rating (Pillar of Fire).
     Crush,
     PillarOfFire,
     /// `spellDestroyUndead`: 30 holy damage (no limit) on every undead unit within one.
@@ -493,9 +494,10 @@ fn reached_value(g: &Game, caster: UnitId, spell: SpellType, ctx: Ctx) -> Option
                     _ => {}
                 }
             }
+            // The timer loses a turn before its victim acts: one of the victim's turns less.
             if info.immobile_turns > 0 && !own_plot && g.units[t].immobile_timer == 0 {
                 match (s, ctx) {
-                    (Side::Enemy, Ctx::Turn { .. }) if attack_power(g, t) > 0 => tv += 25 * info.immobile_turns.min(2),
+                    (Side::Enemy, Ctx::Turn { .. }) if attack_power(g, t) > 0 => tv += 25 * (info.immobile_turns - 1).min(2),
                     (Side::Enemy, Ctx::Attack { tp, .. }) if q != tp && attack_power(g, t) > 0 => tv += 10,
                     (Side::Ours, _) => tv -= 30,
                     _ => {}
@@ -535,20 +537,16 @@ fn py_value(g: &Game, caster: UnitId, spell: SpellType, ctx: Ctx) -> Option<i32>
     };
     match py_kind(d, spell) {
         Py::None => Some(0),
-        Py::Crush | Py::PillarOfFire => {
-            // The plot within two with most enemies and no one else takes 50 (limit 75).
-            let dt = if py_kind(d, spell) == Py::Crush { Some(DamageType::DAMAGE_PHYSICAL) } else { d.ty::<DamageType>("DAMAGE_FIRE") };
-            let mut best = 0;
-            for q in square(g, x, y, 2) {
-                let units = &g.map.plots[q].units;
-                if units.is_empty() || units.iter().any(|&t| side(g, t, team) != Side::Enemy) {
-                    continue;
-                }
-                let w = if Some(q) == target || target.is_none() { 100 } else { 40 };
-                let v: i32 = units.iter().map(|&t| expected_damage(g, caster, t, 50, 75, dt) * w / 100).sum();
-                best = best.max(v);
-            }
-            Some(best)
+        kind @ (Py::Crush | Py::PillarOfFire) => {
+            // The rules pick the plot (no target is given): 50 damage (limit 75) to each unit there.
+            let (dt, hit) = if kind == Py::Crush {
+                (Some(DamageType::DAMAGE_PHYSICAL), spells_a::crush_target(g, caster))
+            } else {
+                (d.ty::<DamageType>("DAMAGE_FIRE"), spells_a::pillar_of_fire_target(g, caster))
+            };
+            let Some(q) = hit else { return Some(0) };
+            let w = if Some(q) == target || target.is_none() { 100 } else { 40 };
+            Some(g.map.plots[q].units.iter().map(|&t| expected_damage(g, caster, t, 50, 75, dt) * w / 100).sum())
         }
         Py::DestroyUndead => {
             let undead = d.t::<PromotionType>("PROMOTION_UNDEAD");
@@ -575,7 +573,7 @@ fn py_value(g: &Game, caster: UnitId, spell: SpellType, ctx: Ctx) -> Option<i32>
             let mut best: Option<(i32, UnitId)> = None;
             for q in square(g, x, y, 1) {
                 for &t in &g.map.plots[q].units {
-                    if !g.unit_is_alive(t) || g.units[t].death_delay || side(g, t, team) != Side::Enemy {
+                    if !g.unit_is_alive(t) || g.units[t].death_delay || g.unit_is_city_guard(t) || side(g, t, team) != Side::Enemy {
                         continue;
                     }
                     let resist = g.unit_get_resist_chance(t, caster, spell);
@@ -629,8 +627,8 @@ fn py_value(g: &Game, caster: UnitId, spell: SpellType, ctx: Ctx) -> Option<i32>
         }),
         Py::HastursRazor => hasturs_razor_value(g, caster),
         Py::Earthquake => match target {
-            // Walls and fortification of the city we strike.
-            Some(tp) if g.map.plots[tp].plot_city.is_some() => {
+            // Walls and fortification of the city we strike, when the caster stands next to it.
+            Some(tp) if g.map.plots[tp].plot_city.is_some() && g.plot_distance(x, y, g.map.plots[tp].x, g.map.plots[tp].y) <= 1 => {
                 let n = g.map.plots[tp].units.iter().filter(|&&t| side(g, t, team) == Side::Enemy).count() as i32;
                 Some(15 * n)
             }
@@ -1462,8 +1460,8 @@ pub fn support_target(g: &Game, v: &mut View, u: UnitId) -> Option<(PlotIdx, &'s
 }
 
 /// What the buildings `u` alone keeps in our city it stands in are worth: those that need a
-/// caster (C++ `CvCity::doTurn` removes a `bRequiresCaster` building when no unit in the city can
-/// cast the spell that makes it) made by one of `spells` and that no other unit there could cast.
+/// caster (`Game::city_do_turn` removes a `requires_caster` building when no unit in the city knows
+/// the spell that makes it) made by one of `spells` and that no other unit there knows.
 fn upkeep_value(g: &Game, u: UnitId, spells: &[SpellType]) -> i32 {
     let d = g.d;
     let here = g.unit_plot(u);
@@ -1471,7 +1469,7 @@ fn upkeep_value(g: &Game, u: UnitId, spells: &[SpellType]) -> i32 {
     let mut value = 0;
     for &s in spells {
         let Some(b) = d.spells[s].create_building_type.filter(|&b| d.buildings[b].requires_caster && g.city_num_building(c, b) > 0) else { continue };
-        if !g.map.plots[here].units.iter().any(|&o| o != u && g.unit_can_cast(o, s, true)) {
+        if !g.map.plots[here].units.iter().any(|&o| o != u && g.unit_keeps_building(o, s)) {
             // What it saves shows only without it: maintenance, unhappiness.
             let threat = city_spell_threat(g, c);
             let info = &d.buildings[b];
@@ -1488,11 +1486,11 @@ fn upkeep_value(g: &Game, u: UnitId, spells: &[SpellType]) -> i32 {
     value
 }
 
-/// Is another caster of ours already in city `c` able to cast `s` (it will make the building,
-/// or keeps it)?
+/// Does another caster of ours already in city `c` know `s` (it will make the building, or keeps
+/// it)?
 fn claimed_city_spell(g: &Game, u: UnitId, c: CityId, s: SpellType) -> bool {
     let cp = g.city_plot(c);
-    g.map.plots[cp].units.iter().any(|&o| o != u && g.units[o].owner == g.units[u].owner && g.unit_can_cast(o, s, true))
+    g.map.plots[cp].units.iter().any(|&o| o != u && g.units[o].owner == g.units[u].owner && g.unit_keeps_building(o, s))
 }
 
 // ----------------------------------------------------------------------------
@@ -1849,7 +1847,7 @@ pub fn spell_worth(d: &GameData, s: SpellType) -> i32 {
         let taken = removes(info).map(|pr| (d.promotions[pr].stat_changes[StatType::Defense.idx()].flat * 2 + d.promotions[pr].combat_percent_defense()).max(0)).max().unwrap_or(0);
         w += taken * reach / 2;
     }
-    w += info.immobile_turns * 20 * reach;
+    w += (info.immobile_turns - 1).max(0) * 20 * reach;
     if info.create_building_type.is_some() {
         w += 40;
     }
@@ -2111,6 +2109,15 @@ mod tests {
         spell_worth(d, d.t::<SpellType>(name))
     }
 
+    /// A spell that holds units is worth the turns they lose: the timer loses one before they act.
+    #[test]
+    fn holding_units_counts_the_turns_they_lose() {
+        let d = ffh_data::global();
+        let (entangle, spores) = (worth(d, "SPELL_ENTANGLE"), worth(d, "SPELL_SPORES"));
+        assert!(entangle > 0);
+        assert_eq!(spores, 2 * entangle, "two of the victim's turns against one");
+    }
+
     /// The caster that alone keeps Unyielding Order stays for the anger and the upkeep the city would
     /// have without it, not for what is left while the building stands.
     #[test]
@@ -2291,6 +2298,68 @@ mod tests {
         assert_ne!(g.map.plots[here].improvement_type, Some(graveyard));
         let einherjar = d.t::<UnitType>("UNIT_EINHERJAR");
         assert!(g.players[us].units.iter().any(|&u| g.units[u].unit_type == einherjar));
+    }
+
+    /// A caster of ours at (8, 5) at war with player 1, whose city, held by its guards alone, stands
+    /// on `city`.
+    fn siege_caster(unit: &str, city: (i32, i32)) -> (Game, UnitId, PlotIdx) {
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_KHAZAD", "CIVILIZATION_BANNOR"]);
+        let d = g.d;
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let (a, b) = (g.players[us].team, g.players[them].team);
+        g.team_declare_war(a, b, false, None);
+        let c = g.player_init_city(them, city.0, city.1, true, true);
+        assert!(!g.city_guard_units(c).is_empty());
+        let caster = g.player_init_unit(us, d.t::<UnitType>(unit), 8, 5, None, None);
+        let tp = g.city_plot(c);
+        (g, caster, tp)
+    }
+
+    /// An Earthquake reaches the plots next to its caster only: worth nothing two plots from the city.
+    #[test]
+    fn an_earthquake_counts_only_next_to_the_city() {
+        for (x, worth) in [(9, true), (10, false)] {
+            let (g, caster, tp) = siege_caster("UNIT_HIGH_PRIEST_OF_KILMORPH", (x, 5));
+            let value = py_value(&g, caster, g.d.t("SPELL_EARTHQUAKE"), Ctx::Attack { tp, attackers: &[] });
+            assert_eq!(value.unwrap() > 0, worth, "city at x {x}");
+        }
+    }
+
+    /// Domination never takes a city guard, however little it resists.
+    #[test]
+    fn domination_counts_no_city_guard() {
+        let (mut g, caster, tp) = siege_caster("UNIT_ARCHMAGE", (9, 5));
+        g.units[caster].resist_modify = -100;
+        let spell = g.d.t::<SpellType>("SPELL_DOMINATION");
+        assert_eq!(py_value(&g, caster, spell, Ctx::Attack { tp, attackers: &[] }), Some(0));
+        g.player_init_unit(PlayerId(1), g.d.t::<UnitType>("UNIT_WARRIOR"), 9, 5, None, None);
+        assert!(py_value(&g, caster, spell, Ctx::Attack { tp, attackers: &[] }).unwrap() > 0);
+    }
+
+    /// Crush and Pillar of Fire take no target: before an attack on one plot they are worth what they
+    /// do to the plot the rules pick.
+    #[test]
+    fn crush_and_pillar_of_fire_are_valued_where_the_rules_strike() {
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_KHAZAD", "CIVILIZATION_BANNOR"]);
+        let d = g.d;
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let (a, b) = (g.players[us].team, g.players[them].team);
+        g.team_declare_war(a, b, false, None);
+        let caster = g.player_init_unit(us, d.t::<UnitType>("UNIT_ADEPT"), 8, 5, None, None);
+        let warrior = d.t::<UnitType>("UNIT_WARRIOR");
+        g.player_init_unit(them, warrior, 9, 5, None, None);
+        for _ in 0..2 {
+            g.player_init_unit(them, warrior, 8, 7, None, None);
+        }
+        let (one, two) = (g.map.plot_xy(9, 5).unwrap(), g.map.plot_xy(8, 7).unwrap());
+        assert_eq!(spells_a::crush_target(&g, caster), Some(two));
+        assert_eq!(spells_a::pillar_of_fire_target(&g, caster), Some(two));
+        for spell in ["SPELL_CRUSH", "SPELL_PILLAR_OF_FIRE"] {
+            let value = |tp: PlotIdx| py_value(&g, caster, d.t(spell), Ctx::Attack { tp, attackers: &[] }).unwrap();
+            assert!(value(one) > 0);
+            // (Two units at 40%, not the one attacked at 100%, half of what the two are worth.)
+            assert!(2 * value(one) < value(two), "{spell}");
+        }
     }
 
     /// A dragon's breath is in hit points at the end of the turn too, so it is no longer held back

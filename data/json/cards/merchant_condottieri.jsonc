@@ -371,7 +371,6 @@
       "improvement_weight_modifiers": {"IMPROVEMENT_MANA_WATER": 20, "IMPROVEMENT_MANA_CHAOS": 20},
       "altar_victory": true,
       "culture_victory": true,
-      "female": true,
       "economy_tech_value": 120,
       "favorite_early_mil_tech": "TECH_SAILING",
       "favorite_early_religion": "RELIGION_OCTOPUS_OVERLORDS",

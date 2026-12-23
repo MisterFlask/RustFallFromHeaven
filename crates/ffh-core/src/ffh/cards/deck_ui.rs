@@ -357,6 +357,10 @@ mod tests {
             text: String::new(),
             global_text: String::new(),
         };
+        // The Adaptive choice does not offer what the leader keeps anyway.
+        use crate::ffh::event_unmet::EventUnmet;
+        assert!(matches!(crate::ffh::random_events_a::can_apply_trait(&g, &data, t), Some(EventUnmet::PermanentTrait(x)) if x == t));
+        assert!(crate::ffh::random_events_a::can_apply_trait(&g, &data, other).is_none());
         crate::ffh::random_events_a::do_trait(&mut g, &data, other);
         assert!(g.players[p].traits[other]);
         assert!(g.players[p].traits[t], "the card's trait survives the swap");

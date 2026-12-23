@@ -387,7 +387,12 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
                 }
             }
             Role::Transport | Role::SeaExplore => hold(g, grp),
-            Role::Naval | Role::Other => hold(g, grp),
+            Role::Other => {
+                if !supplies(g, v, grp, head) {
+                    hold(g, grp)
+                }
+            }
+            Role::Naval => hold(g, grp),
         }
         if role == Role::Army && !v.barbarian {
             crate::ext::after_army(g, v, grp); // trait-play
@@ -561,6 +566,8 @@ fn stat_changes_value(g: &Game, u: UnitId, changes: &[StatChange; StatType::NUM]
     v
 }
 
+/// The promotion `u` takes: the one worth most; none when all it may take are card promotions that
+/// would do it harm or no good (they stay open to it).
 pub fn best_promotion(g: &Game, u: UnitId) -> Option<PromotionType> {
     let mut best: Option<(PromotionType, i32)> = None;
     let options = if g.unit_uses_training(u) { g.unit_promotion_options(u) } else { g.d.promotions.keys().collect() };
@@ -572,7 +579,12 @@ pub fn best_promotion(g: &Game, u: UnitId) -> Option<PromotionType> {
         }
         dlog::open("promotion");
         let v = crate::ext::promotion_value(g, u, promo, promotion_value(g, u, promo)); // civ-mechanics, trait-play, the battle cards (docs/CARDS.md)
-        dlog::option("promotion", "", &g.d.promotions[promo].base.type_, v, dlog::Rate::ONE, "");
+        // A career choice is always made; anything else may be left (an Evoker for a healer).
+        let refused = v <= 0 && g.d.promotions[promo].training.is_none();
+        dlog::option("promotion", "", &g.d.promotions[promo].base.type_, v, dlog::Rate::ONE, if refused { "no value for the unit" } else { "" });
+        if refused {
+            continue;
+        }
         if best.map_or(true, |(_, b)| v > b) {
             best = Some((promo, v));
         }
@@ -1221,8 +1233,42 @@ fn great_person_build(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bo
     great_person_goes(g, grp, u, c, mission, data)
 }
 
-/// Great person `u` does `mission` in city `c` of ours: now when it stands there, else on
-/// arriving. False when the rules find no path there (its orders cleared).
+/// Whether a unit type is a wagon of materials (Supplies): it does nothing but put up one of its
+/// buildings in a city and is used up. (Equipment and animals with buildings are not: they have
+/// other uses.)
+pub(crate) fn is_supplies(info: &UnitInfo) -> bool {
+    info.default_unit_ai_type == Some(UnitAIType::UNITAI_RESERVE) && !info.fights() && info.buildings.iter().any(|&b| b)
+}
+
+/// Supplies: the building with the most hammers it can put up in a city of ours within 20 turns, in
+/// the nearest such city (then the lowest city id). False when there is none.
+fn supplies(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
+    let d = g.d;
+    let p = v.p;
+    let info = &d.units[g.units[u].unit_type];
+    if v.barbarian || !is_supplies(info) {
+        return false;
+    }
+    let here = g.unit_plot(u);
+    let reach = v.flood.run(g, u, 20, false);
+    let mut best: Option<((i32, i32, std::cmp::Reverse<CityId>), CityId, BuildingType)> = None;
+    for &c in &g.players[p].cities {
+        let cp = g.city_plot(c);
+        let Some(turns) = (if cp == here { Some(0) } else { reach.iter().find(|r| r.plot == cp).map(|r| r.turns) }) else { continue };
+        for b in d.buildings.keys().filter(|&b| info.buildings[b] && g.unit_can_construct(u, cp, Some(b), false)) {
+            let key = (d.buildings[b].production_cost, -turns, std::cmp::Reverse(c));
+            if best.map_or(true, |(k, ..)| key > k) {
+                best = Some((key, c, b));
+            }
+        }
+    }
+    let Some((_, c, b)) = best else { return false };
+    crate::trace!(g, p, "{} go to {} for {}", info.base.type_, g.cities[c].name, d.buildings[b].base.type_);
+    great_person_goes(g, grp, u, c, MissionType::MISSION_CONSTRUCT, b.i())
+}
+
+/// Unit `u` (a great person, Supplies) does `mission` in city `c` of ours: now when it stands there,
+/// else on arriving. False when the rules find no path there (its orders cleared).
 fn great_person_goes(g: &mut Game, grp: GroupId, u: UnitId, c: CityId, mission: MissionType, data: i32) -> bool {
     let here = g.unit_plot(u);
     let target = g.city_plot(c);
@@ -1470,6 +1516,55 @@ mod tests {
         orders(&mut g, sage);
         assert!(g.units.contains(sage) && !g.units[sage].death_delay);
         assert!(g.units[sage].x < 14, "on his way to the capital, at {}", g.units[sage].x);
+    }
+
+    /// Supplies put up the costliest building they can where they stand, and walk to a city when they
+    /// stand outside.
+    #[test]
+    fn supplies_put_up_a_building() {
+        let d = ffh_data::global();
+        let mut g = crate::testkit::one_landmass_game_with(44, &["CIVILIZATION_BANNOR"]);
+        let us = PlayerId(0);
+        let c = g.player_init_city(us, 4, 5, true, true);
+        g.players[us].turn_active = true;
+        g.team_set_has_tech(g.players[us].team, d.t::<TechType>("TECH_SMELTING"), true, Some(us), false, false);
+        let forge = d.t::<BuildingType>("BUILDING_FORGE");
+        let wagon = d.t::<UnitType>("UNIT_SUPPLIES");
+        let away = g.player_init_unit(us, wagon, 7, 5, None, None);
+        let home = g.player_init_unit(us, wagon, 4, 5, None, None);
+        assert!(g.unit_can_construct(home, g.city_plot(c), Some(forge), false));
+        for u in [away, home] {
+            assert_eq!(role_of(&g, u), Role::Other);
+            let grp = g.units[u].group.unwrap();
+            let mut v = View::new(&g, us);
+            assert!(supplies(&mut g, &mut v, grp, u));
+        }
+        assert!(g.units[away].x < 7, "on its way");
+        assert_eq!(g.cities[c].num_real_building[forge], 1);
+        assert!(!g.units.contains(home) || g.units[home].death_delay, "used up");
+    }
+
+    /// The Tower of Evocation offers the Evoker to every veteran caster: one with a heal, which it
+    /// would lose, leaves it; one with a damage spell and no heal takes it.
+    #[test]
+    fn a_healer_does_not_become_an_evoker() {
+        let d = ffh_data::global();
+        let us = PlayerId(0);
+        let evoker = d.t::<PromotionType>("PROMOTION_EVOKER");
+        let promo = |name: &str| d.t::<PromotionType>(name);
+        for (second, rank, pick) in [("PROMOTION_SECONDARY_LIFE", "PROMOTION_LIFE1", None), ("PROMOTION_SECONDARY_ENCHANTMENT", "PROMOTION_ENCHANTMENT1", Some(evoker))] {
+            let mut g = one_landmass_game(45);
+            g.team_set_has_tech(g.players[us].team, d.t::<TechType>("TECH_CARD_EVOKER"), true, Some(us), false, false);
+            let u = g.player_init_unit(us, d.t::<UnitType>("UNIT_ADEPT"), 5, 5, Some(UnitAIType::UNITAI_MAGE), None);
+            for name in ["PROMOTION_PRIMARY_FIRE", "PROMOTION_FIRE1", second, rank] {
+                g.unit_set_has_promotion(u, promo(name), true);
+            }
+            g.units[u].level = 4;
+            assert_eq!(g.unit_promotion_options(u), [evoker], "{second}");
+            assert!(g.unit_battle_spells(u).attack.is_some());
+            assert_eq!(g.unit_battle_spells(u).heal.is_none(), pick.is_some());
+            assert_eq!(best_promotion(&g, u), pick, "{second}");
+        }
     }
 
     /// `CvUnit::convert` keeps the old unit's AI type: a Doviello Worker cast into a Beastman is

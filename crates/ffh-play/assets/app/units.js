@@ -3,7 +3,7 @@
 // modes (go-to, route-to, range attack: pick a plot), grouping, and cycling over the ready groups.
 
 import * as api from "./api.js";
-import { S, emit, on, dname, unitLabel, tname, tidx, me, unitsAt, ownUnitsAt, cityAt, plotClickStep, immobileUnits, playerName, readyGroups, selectableGroups, nextSelectableGroup, cycleGroups, selectableGroupsOnPlot, option, moves, turns, info, observing, eventKind } from "./state.js";
+import { S, emit, on, dname, unitLabel, tname, tidx, me, unitsAt, ownUnitsAt, cityAt, plotClickStep, immobileUnits, playerName, readyGroups, selectableGroups, nextSelectableGroup, cycleGroups, selectableGroupsOnPlot, option, moves, turns, info, observing, eventKind, pricedHelp } from "./state.js";
 import * as K from "./hotkeys.js";
 import { h, fill, toast, toastNode, coarse, errorText } from "./dom.js";
 import { ask, openModal } from "./modals.js";
@@ -1515,7 +1515,7 @@ function ownHelp(a) {
     // Explore Lair: the odds for the selected units (view/explore.rs).
     const explore = a.explore ? exploreFull(a.explore, dname) : "";
     // Bind or Release a bound summon (docs/ENGAGEMENTS.md, "Summons"): its line first.
-    return [a.bind ?? "", card, effectsOf("SpellType", a.spell) || a.help || "", explore].filter(Boolean).join("[NEWLINE]");
+    return [a.bind ?? "", card, pricedHelp(effectsOf("SpellType", a.spell) || a.help || "", a.price), explore].filter(Boolean).join("[NEWLINE]");
   }
   if (a.kind === "promotion") return effectsOf("PromotionType", a.promotion);
   if (a.kind === "upgrade") return effectsOf("UnitType", a.unit);

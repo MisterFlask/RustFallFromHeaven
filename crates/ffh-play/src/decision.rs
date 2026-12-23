@@ -548,6 +548,8 @@ pub fn lair_outcome(g: &Game, p: PlayerId, u: UnitId, tier: ffh_core::ffh::lairs
         LairTier::BigGood => "Big good",
     };
     let unit = &g.units[u];
+    // The Depths event explores a lair that was destroyed when the depths were found.
+    let lair_here = g.lair_explore_kind(g.unit_plot(u)).is_some();
     Decision {
         id: 0,
         player: p,
@@ -564,7 +566,9 @@ pub fn lair_outcome(g: &Game, p: PlayerId, u: UnitId, tier: ffh_core::ffh::lairs
             };
             let mut o = DecisionOption::new(format!("result_{i}"), label);
             let chance = lair_destroy_chance(tier, outcome.key());
-            o.help = if lair_outcome_replaces_lair(tier, outcome.key()) {
+            o.help = if !lair_here {
+                String::new()
+            } else if lair_outcome_replaces_lair(tier, outcome.key()) {
                 "Lair replaced by a cage.".into()
             } else {
                 match chance {
@@ -648,18 +652,34 @@ pub fn event_effects(g: &Game, p: PlayerId, event: EventType, data: &EventTrigge
         let tech = g.player_get_best_event_tech(p, event, data.other_player).map_or_else(|| "a tech".to_string(), |t| names::display(d, t).into_owned());
         out.push(format!("{}% of {tech}", e.tech_percent));
     }
+    // The unit and the building of a class are those of the civilization whose city gets them.
+    let receiver = if e.other_player_city_effect && !e.city_effect { data.other_player } else { Some(p) };
+    let civ = receiver.and_then(|q| g.player_get_civilization_type(q));
     if let (Some(class), n) = (e.unit_class, e.num_units) {
         if n != 0 {
-            out.push(format!("{n} x {}", names::display(d, class)));
+            let name = civ.and_then(|c| d.civ_unit(c, class)).map_or_else(|| names::display(d, class), |unit| names::display(d, unit));
+            out.push(format!("{n} x {name}"));
         }
     }
     if let Some(class) = e.building_class {
         if e.building_change != 0 {
-            out.push(format!("{} {}", if e.building_change > 0 { "build" } else { "lose" }, names::display(d, class)));
+            let name = civ.and_then(|c| d.civ_building(c, class)).map_or_else(|| names::display(d, class), |building| names::display(d, building));
+            out.push(format!("{} {name}", if e.building_change > 0 { "build" } else { "lose" }));
         }
     }
     if let Some(promo) = e.unit_promotion {
         out.push(format!("promotion {}", names::display(d, promo)));
+    }
+    // The player's units of a class or a unit combat, those it has and those it gets later.
+    for (class, promo) in e.unit_class_promotion.iter_enumerated() {
+        if let Some(promo) = *promo {
+            out.push(format!("promotion {} for every {}, present and future", names::display(d, promo), names::display(d, class)));
+        }
+    }
+    for (combat, promo) in e.unit_combat_promotion.iter_enumerated() {
+        if let Some(promo) = *promo {
+            out.push(format!("promotion {} for all {}, present and future", names::display(d, promo), names::display(d, combat)));
+        }
     }
     if e.unit_experience != 0 {
         out.push(format!("{} experience", signed(e.unit_experience)));
@@ -732,11 +752,66 @@ pub fn event_effects(g: &Game, p: PlayerId, event: EventType, data: &EventTrigge
             out.push(help.to_string());
         }
     }
-    if !e.python_callback.is_empty() {
-        // FfH implements many events in Python (ported to `ffh::events`): not summarized.
-        out.push(format!("scripted effect ({})", e.python_callback));
-    }
+    out.extend(scripted_effects(g, p, &e.python_callback));
     out
+}
+
+/// What the event callback `callback` (FfH's Python, ported to `ffh::random_events_a`) does for `p`.
+/// The callbacks of the events the rules still fire (docs/PORTING.md, "No random events"); nothing
+/// for another one, never its name.
+fn scripted_effects(g: &Game, p: PlayerId, callback: &str) -> Vec<String> {
+    let d = g.d;
+    let whisper = |n: i32| -> Vec<String> {
+        // The city the callback takes.
+        let Some(c) = g.cf_get_ashen_veil_city(n) else { return Vec::new() };
+        let city = crate::view::city_name(g, c);
+        vec![match g.player_get_civilization_type(g.cities[c].owner) {
+            Some(civ) => format!("Take control of {city} ({})", names::display(d, civ)),
+            None => format!("Take control of {city}"),
+        }]
+    };
+    let one = |s: &str| vec![s.to_string()];
+    match callback {
+        "applyExploreLairDepths1" => one("50%: Big bad lair result; 50%: Big good lair result (choose one of two)"),
+        "applyExploreLairDwarfVsLizardmen1" => one("Gain 2 Axemen (Dwarven); 3 barbarian Lizardmen appear on an adjacent tile"),
+        "applyExploreLairDwarfVsLizardmen2" => one("Gain 2 Lizardmen; 3 barbarian Axemen (Dwarven) appear on an adjacent tile"),
+        "applyExploreLairPortal1" => one("The unit moves to a random empty land tile (an unowned one if any)"),
+        "applyHyboremsWhisper1" => whisper(1),
+        "applyHyboremsWhisper2" => whisper(2),
+        "applyHyboremsWhisper3" => whisper(3),
+        "doPickAlignment1" => one("Your alignment becomes Good"),
+        "doPickAlignment2" => one("Your alignment becomes Neutral"),
+        "doPickAlignment3" => one("Your alignment becomes Evil"),
+        "doLetumFrigus3" => one("Gain the Aggressive trait"),
+        "doTraitInsane" => {
+            // The civilization's own trait (none that cannot be chosen is lost) and those a card gave
+            // (Legacy of Kings) stay too.
+            let insane = d.t::<TraitType>("TRAIT_INSANE");
+            let player = &g.players[p];
+            let stays = |t: TraitType| player.card_traits.contains(&t) || (player.traits[t] && !d.traits[t].selectable);
+            let others = d.traits.keys().filter(|&t| t != insane && stays(t));
+            let kept: Vec<String> = std::iter::once(insane).chain(others).map(|t| names::display(d, t).into_owned()).collect();
+            vec![format!("Lose your traits except {}; gain 3 random traits", kept.join(", "))]
+        }
+        _ => {
+            // The Adaptive swap (`do_trait`): the trait gained, and those it replaces.
+            let Some(name) = callback.strip_prefix("doTrait") else { return Vec::new() };
+            let Some(gained) = d.ty::<TraitType>(&format!("TRAIT_{}", name.to_uppercase())) else { return Vec::new() };
+            let mut out = vec![format!("Gain the {} trait", names::display(d, gained))];
+            let permanent = g.player_get_leader_type(p).and_then(|l| d.leader_heads[l].permanent_trait);
+            let player = &g.players[p];
+            let lost: Vec<String> = d
+                .traits
+                .keys()
+                .filter(|&t| t != gained && player.traits[t] && d.traits[t].selectable && permanent != Some(t) && !player.card_traits.contains(&t))
+                .map(|t| names::display(d, t).into_owned())
+                .collect();
+            if !lost.is_empty() {
+                out.push(format!("Lose: {}", lost.join(", ")));
+            }
+            out
+        }
+    }
 }
 
 /// A diplomatic vote waiting for the human (C++ BUTTONPOPUP_DIPLOVOTE).

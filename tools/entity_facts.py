@@ -666,8 +666,6 @@ UNVALUED = {
     "UnitCombatProductionModifiers": "production % by unit combat",
 }
 FAV = defaultdict(list)
-BCLS_LIST = list(bclasses.keys())
-BLD_LIST = list(buildings.keys())
 for l, e in leaders.items():
     fw = txt(e, "favorite_wonder")
     if fw not in ("", "NONE"):
@@ -676,17 +674,9 @@ for l, e in leaders.items():
         v = txt(e, tag)
         if v in ("", "NONE"):
             continue
-        if v in bclasses:
-            cls = v
-        elif v in buildings:
-            idx = BLD_LIST.index(v)  # C++ quirk: the building's index read as a class index
-            cls = BCLS_LIST[idx] if idx < len(BCLS_LIST) else None
-        else:
-            cls = None
-        if cls:
-            for b, be in buildings.items():
-                if txt(be, "building_class") == cls:
-                    FAV[b].append(nm(l) + " (+400, class" + (" via the index quirk" if v not in bclasses else "") + ")")
+        for b, be in buildings.items():
+            if txt(be, "building_class") == v:
+                FAV[b].append(nm(l) + " (+400, class)")
 
 
 def nonzero(e, key):

@@ -86,6 +86,9 @@ pub struct Skills {
     pub magic: i32,
     pub fire_resist: i32,
     pub poison_resist: i32,
+    /// A Witch Hunter's prey, as class bits: it reaches them in any row. (`Fighter::prefer` only
+    /// ranks the targets in reach.)
+    pub hunt: u64,
 }
 
 #[derive(Clone, Default)]
@@ -140,7 +143,7 @@ impl Formation {
         (0..self.len())
             .filter(|&t| {
                 let y = &self.fighters[t];
-                t != h && y.side == enemy && s.on_field(t) && s.hp[t] > self.floor(h, t) && x.prefer & y.class_bit != 0
+                t != h && y.side == enemy && s.on_field(t) && s.hp[t] > self.floor(h, t) && x.skills.hunt & y.class_bit != 0
             })
             .collect()
     }

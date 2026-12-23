@@ -519,7 +519,7 @@
   },
   {
     "type": "UNITCLASS_PRIEST_OF_THE_EMPYREAN",
-    "description": "TXT_KEY_UNIT_HIGH_PRIEST_OF_THE_EMPYREAN",
+    "description": "TXT_KEY_UNIT_PRIEST_OF_THE_EMPYREAN",
     "max_global_instances": -1,
     "max_team_instances": -1,
     "max_player_instances": -1,

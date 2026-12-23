@@ -337,6 +337,26 @@ mod tests {
         }
     }
 
+    /// The Sages city perk's +1 research counts in the worth of every specialist of its city.
+    #[test]
+    fn the_sages_perk_raises_the_worth_of_a_specialist() {
+        let d = ffh_data::global();
+        let mut g = Game::new(d, crate::setup::GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 7));
+        g.game_init();
+        let q = g.unit_plot(g.players[PlayerId(0)].units[0]);
+        let (x, y) = g.map.xy(q);
+        let c = g.player_init_city(PlayerId(0), x, y, true, true);
+        let sage = d.t::<SpecialistType>("SPECIALIST_SCIENTIST");
+        g.cities[c].max_specialist_count[sage] = 1;
+        let w = Weights::default();
+        let research = |g: &Game| g.governor_specialists(c).iter().find(|o| o.specialist == sage).expect("a slot").commerce[CommerceType::COMMERCE_RESEARCH.idx()];
+        g.cities[c].specialty = None;
+        let (plain, one) = (g.city_specialist_citizen_value(c, &w, sage), research(&g));
+        g.cities[c].specialty = Some(crate::city::specialties::SAGES);
+        assert_eq!(research(&g), one + 1);
+        assert!(g.city_specialist_citizen_value(c, &w, sage) > plain);
+    }
+
     #[test]
     fn avoids_starvation_first() {
         // Two citizens eat 4; the centre gives 2.
@@ -530,7 +550,7 @@ impl Game {
                 continue;
             }
             let yields = std::array::from_fn(|i| self.player_specialist_yield(owner, s, YieldType::from_usize(i)));
-            let commerce = std::array::from_fn(|i| self.player_specialist_commerce(owner, s, CommerceType::from_usize(i)));
+            let commerce = std::array::from_fn(|i| self.city_specialist_commerce(c, s, CommerceType::from_usize(i)));
             out.push(SpecialistOption { specialist: s, yields, commerce, great_people: self.d.specialists[s].great_people_rate_change, max_more });
         }
         out
@@ -700,7 +720,7 @@ impl Game {
             let city = &self.cities[c];
             if city.specialist_count[s] > city.force_specialist_count[s] {
                 let y: [i32; 3] = std::array::from_fn(|i| self.player_specialist_yield(owner, s, YieldType::from_usize(i)));
-                let cm: [i32; 4] = std::array::from_fn(|i| self.player_specialist_commerce(owner, s, CommerceType::from_usize(i)));
+                let cm: [i32; 4] = std::array::from_fn(|i| self.city_specialist_commerce(c, s, CommerceType::from_usize(i)));
                 let v = self.governor_item_value(&w, &f, surplus, &y, &cm, self.d.specialists[s].great_people_rate_change);
                 if worst.map_or(true, |(_, b)| v < b) {
                     worst = Some((s, v));
@@ -895,7 +915,7 @@ impl Game {
         let owner = self.cities[c].owner;
         let yields: [i32; YieldType::NUM] = std::array::from_fn(|i| self.player_specialist_yield(owner, specialist, YieldType::from_usize(i)));
         let commerce: [i32; CommerceType::NUM] =
-            std::array::from_fn(|i| self.player_specialist_commerce(owner, specialist, CommerceType::from_usize(i)));
+            std::array::from_fn(|i| self.city_specialist_commerce(c, specialist, CommerceType::from_usize(i)));
         citizen_value(w, &yields, &commerce, self.d.specialists[specialist].great_people_rate_change)
     }
 }

@@ -410,17 +410,16 @@ impl Game {
             if self.city_num_building(c, building) > 0 {
                 let info = &d.buildings[building];
                 if info.requires_caster {
-                    // The building stays only while a unit in the city can cast the spell that
-                    // creates it.
+                    // The building stays only while a unit in the city knows the spell that creates
+                    // it (C++: can cast it, which an immobile caster cannot).
                     let mut valid = false;
                     for unit in self.map.plots[plot].units.clone() {
                         if !self.units.contains(unit) {
                             continue;
                         }
                         for spell in d.spells.keys() {
-                            // C++ tests `canCast` first; it is a pure query, so the cheap type
-                            // test is done first here.
-                            if d.spells[spell].create_building_type.is_some_and(|b| b == building) && self.unit_can_cast(unit, spell, true) {
+                            // (The cheap type test first.)
+                            if d.spells[spell].create_building_type.is_some_and(|b| b == building) && self.unit_keeps_building(unit, spell) {
                                 valid = true;
                             }
                         }
@@ -1618,6 +1617,8 @@ impl Game {
                     let new_unit = self.player_init_unit(owner, unit, x, y, None, None);
                     if let Some(promotion) = k_event.unit_promotion {
                         self.unit_set_has_promotion(new_unit, promotion, true);
+                        // The city may have armed it already.
+                        self.unit_keep_best_weapons(new_unit);
                     }
                     // FfH: End Modify
                 }

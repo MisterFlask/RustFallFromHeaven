@@ -278,7 +278,7 @@ exists. **(new)** marks a lever the engine does not have yet.
   Octopus Overlords founding, razing, rituals, certain units and buildings, a player's death by
   alignment), and what reads it (Planar Gate limits, units and rituals that need it, Stigmata).
 - Mid-game players added (`addPlayer`: Hyborem, Basium, the crusade Hosts).
-- Barbarians: animals, lairs, barbarian heroes (Orthus, the Sailor's Dirge), world units
+- Barbarians: animals, lairs, barbarian heroes (Orthus), world units
   (Acheron, the Horsemen).
 - World wonders; world spells; the Tower of Mastery and the Altar (lifeboats
   since 2026-12-06: docs/ARMAGEDDON_ENDING.md).
@@ -613,8 +613,8 @@ The bound caster gains +1 XP a turn.
 round is worth more than a second caster.
 
 **Homunculus Vats** · I · needs Alteration · building + national unit, 3 · [new: chosen spell]
-The Homunculus is a frail caster that picks one sphere I battle spell when trained and knows it
-without the mana.
+The Homunculus is a frail caster that picks one battle spell when trained and knows it without a
+sphere or mana.
 *Expert:* buy the sphere you lack (Life's Mend for healing, Body's Quicken) instead of
 reshaping your mana for it.
 
@@ -683,7 +683,7 @@ Alignment in brackets where the card is filtered by it.
 
 **Maponos's Cradle** · I · needs Agriculture · building (national) · [new]
 +2 food. Every 20 turns the city makes a free Settler without losing population. With no free
-site within 10 plots it makes a Worker instead.
+site on its landmass within 10 plots it makes a Worker instead.
 *Expert:* worth a great person only while land is open. Drawn late, it is a worker mill; settle
 the great person instead.
 
@@ -815,7 +815,7 @@ Once every 15 turns, set a weather for 5 turns over a 5-plot radius within 10 pl
 city:
 - Blizzard: no healing, -1 move.
 - Storm: shots and stones -50% in battles there.
-- Fog: no shots in round 1; units are hidden beyond 1 plot.
+- Fog: no shots in round 1; units, except in their own cities, are hidden beyond 1 plot.
 
 *Expert:* Storm over your walls before the archer army arrives; Fog over your own advance.
 
@@ -827,7 +827,7 @@ two Sentinels on its side.
 first.
 
 **Wheeled City** · III · needs Mithril Working · building · [new, large]
-*Pack Up*: the city becomes a City Caravan (population, buildings and tiers kept; its culture
+*Pack Up*: the city becomes a City Caravan (population and buildings kept; its culture
 lost), 1 move. It refounds on a valid site within 12 plots. A caravan defends with its garrison;
 taken, it is destroyed.
 *Expert:* pull a doomed border city out of a lost war, or move a city onto a newly found unique
@@ -896,8 +896,8 @@ trade with you; their own copies give nothing. Once every 50 turns.
 *Expert:* corner Horses before the Hippus' war, or Wine before a rival's golden age.
 
 **Paymaster** · III · needs Guilds · national unit, 1 · [new]
-*Buy Out*: an adjacent enemy unit (not a hero or world unit) joins you for 3 times its hammer
-cost in gold.
+*Buy Out*: an adjacent enemy land unit, barbarians included (not a hero or world unit), joins you
+for 3 times its hammer cost in gold.
 *Expert:* buy the enemy's strongest unit on the eve of battle; you pay full price and he loses
 a piece.
 
@@ -2307,7 +2307,7 @@ docs/CARDS.md section 5.
 **Sage (20)**
 - *The Second Sky* (I): reveals every mana node, unique feature, lair and goody hut, for good.
 - *Familiars* (I): a unit bound to a caster takes the first spell or shot aimed at it.
-- *Homunculus Vats* (I): a frail caster that knows one chosen sphere I battle spell without the
+- *Homunculus Vats* (I): a frail caster that knows one chosen battle spell without a sphere or
   mana.
 - *The Index of Unwritten Books* (I): order the deck's top three. Every later great person
   draws two, and you keep one.
@@ -2415,7 +2415,7 @@ docs/CARDS.md section 5.
 - *Spymasters* (II): Incite Unrest, Poison the Wells, Steal Plans, Turn a Governor.
 - *Informers* (II, specialist): espionage; see foreign Unrest within 6 plots.
 - *Blood Money* (II): pay to end a Vengeance against you.
-- *Paymaster* (III): buy an adjacent enemy unit.
+- *Paymaster* (III): buy an adjacent enemy land unit.
 - *Merchant Princes* (III): governors that turn surplus into gold and pay requisitions in gold.
 - *Company Towns* (III): an overseas colony whose governor settles the landmass for you.
 - *Confederation* (III, civic): restless cities go autonomous instead of revolting.
@@ -3129,8 +3129,8 @@ city with a Stable
 - **Flies:** crosses peaks and water at 1 move a plot, ignoring terrain costs. It cannot end a
   turn over water.
 - **In battle:** its charge reaches any enemy unit, the rear row included, in every round.
-- **Expert:** the killer of casters, archers and siege engines, and the only land unit that
-  crosses mountains.
+- **Expert:** the killer of casters, archers and siege engines; it flies over mountains and
+  water.
 
 **4. Shieldbearer** · Engineer · II · needs Bronze Working · promotion for melee units of
 level 3+
@@ -3168,8 +3168,8 @@ level 5+
   city.
 
 **9. Font of Rebirth** [good or neutral] · Prophet · II · needs Priesthood · building
-- **Effect:** the first time a unit of yours would die in a battle within 3 plots of the city,
-  it is carried to the city at 10% HP instead. It gains the promotion *Reborn*, which marks the
+- **Effect:** the first time a land unit of yours would die in a battle on land within 3 plots of
+  the city, it is carried to the city at 10% HP instead. It gains the promotion *Reborn*, which marks the
   Font as used for that unit: a Reborn unit dies normally.
 - **Expert:** the fortress city's garrison survives its first lost battle; fight near the Font.
 
@@ -3212,7 +3212,7 @@ Academy of War, Call the Aifon.
 
 **3. Runeguard** · Engineer · II · needs Construction · national unit, 4
 - **Stats:** tier 3 frontline. HP 140, attack 55, defence 70.
-- **Effect:** immune to spell damage, charms and hexes in battle (`immune_to_magic`).
+- **Effect:** immune to spell damage, charms and hexes in battle (`battle_immune`).
 - **Expert:** the front row against a caster army; useless against plain steel.
 
 **4. Witch-Hunter** · Prophet · II · needs Priesthood · national unit, 3
@@ -3369,7 +3369,7 @@ attacking it costly instead). Engineer · II · needs Construction · world spel
 - **Its defences:** it gains a Wall of Stone, three Sentinels instead of two, and +50% defence
   for units fighting in the city.
   (2026-11-30: built with Wall Guards mustered at once and one more each turn, no Sentinels;
-  docs/CARDS.md.)
+  docs/CARDS.md. 2026-12-23: Walls; no caster kept the Wall of Stone past its first turn.)
 - **Expert:** turn the border city you cannot hold into a hard, friendly buffer between you and
   the rival.
 

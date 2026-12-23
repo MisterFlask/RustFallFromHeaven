@@ -823,7 +823,7 @@ Rank: **A** strong, **B** solid, **C** marginal (keep only if the deck needs vol
 | G07 | Astral Leap | keep | A | all your units on one of your city plots move to a visible land plot with no foreign unit or city; they arrive with no moves left; not an attack |
 | G08 | Null Zone | cut | | the pool's Wardstone |
 | G09 | Elemental Attunement | keep | C | national; three buildings (fire, cold, lightning); the Immune promotions get unit combats |
-| G10 | Seal of Binding | keep | B | cannot move for 20 turns (the immobile timer); still defends |
+| G10 | Seal of Binding | keep | B | cannot move on its next 19 turns (an immobile timer of 20); still defends |
 | G11 | Spell Thief | cut | | rare trigger, small gain |
 | G12 | The Patrian Awakening | keep | A | founded next to the Remnants, else on the largest unowned region; an Expert line |
 | G13 | The Great Conjunction | cut | | the XP half of the Amurites' Arcane Lacuna; a small Great Epic |

@@ -12,7 +12,9 @@ import {
   techUnlocksFromData,
   techMatchesSearch,
   entityRefs,
+  pediaQuote,
 } from "../app/tech_inspector.js";
+import { S, ownUpgrades } from "../app/state.js";
 
 const tech = (id, depth, and = [], or = []) => ({ tech: id, depth, and, or });
 const lane = (id, techs, capstones = []) => ({ lane: id, techs, capstones });
@@ -262,6 +264,25 @@ test("the inspector lists a civic, ritual or spell of one civilization only for 
   assert.equal(techMatchesSearch({ tech: 2 }, "upgrade archer", tables, 1), true);
 });
 
+test("the inspector lists the resources only this tech lets a team connect", () => {
+  const tables = {
+    ...INSPECTOR_TABLES,
+    BonusType: [
+      ...INSPECTOR_TABLES.BonusType,
+      { name: "Incense", tech_reveal: null, tech_trade: 1, tech_free: null },
+      { name: "Silk", tech_reveal: null, tech_trade: 2, tech_free: null },
+      { name: "Fire Mana", tech_reveal: null, tech_trade: 1, tech_free: 0 },
+    ],
+    ImprovementType: [{ name: "Plantation", bonuses: [1, 2] }],
+  };
+  assert.deepEqual(techUnlocksFromData(1, tables, 0).connects, [1]);
+  // Tech 2 has the build that connects Silk, and reveals Mana.
+  assert.deepEqual(techUnlocksFromData(2, tables, 0).connects, []);
+  assert.equal(techMatchesSearch({ tech: 1 }, "incense", tables, 0), true);
+  const group = entityRefs("TechType", 1, tables, 0).find((g) => g.title === "Lets you connect");
+  assert.deepEqual(group?.items, [{ kind: "BonusType", id: 1 }]);
+});
+
 test("entityRefs produces recursive forward and reverse cross-references across entity kinds", () => {
   const unitRefs = entityRefs("UnitType", 1, INSPECTOR_TABLES, 1);
   const flat = (groups) => groups.flatMap((g) => g.items.map((it) => `${it.kind}:${it.id}`));
@@ -290,3 +311,38 @@ test("entityRefs produces recursive forward and reverse cross-references across 
   assert.ok(flat(spellRefs).includes("PromotionType:1"));
 });
 
+test("a placeholder pedia text is no lore quote", () => {
+  for (const pedia of ["Needs text.", "No entry yet.", "No Pedia entry yet.", "No history yet.", "", null]) assert.equal(pediaQuote({ pedia }), null, String(pedia));
+  assert.equal(pediaQuote({ pedia: "No entry yet speaks of the Nightmare." }), "No entry yet speaks of the Nightmare.");
+});
+
+test("a unit with an upgrade_civ upgrades along that civilization's line, whoever looks at it", () => {
+  // Class 0: Horseman, class 1: Horse Archer (the Kuriotates' own is the Centaur Archer).
+  const tables = {
+    CivilizationType: [
+      { name: "Bannor", units: [], buildings: [] },
+      { name: "Kuriotates", units: [[0, 2], [1, 3]], buildings: [] },
+    ],
+    UnitClassType: [{ default_unit: 0 }, { default_unit: 1 }],
+    UnitType: [
+      { name: "Horseman", class: 0, upgrades_to: [1] },
+      { name: "Horse Archer", class: 1, upgrades_to: [] },
+      { name: "Centaur", class: 0, upgrades_to: [3], upgrade_civ: 1 },
+      { name: "Centaur Archer", class: 1, upgrades_to: [] },
+    ],
+  };
+  const refs = (id, civ, title) => (entityRefs("UnitType", id, tables, civ).find((g) => g.title === title)?.items ?? []).map((i) => i.id);
+  assert.deepEqual(refs(2, 0, "Upgrades to"), [3]);
+  assert.deepEqual(refs(0, 0, "Upgrades to"), [1]);
+  assert.deepEqual(refs(3, 1, "Upgrades from"), [2]);
+  // The unit card's chips.
+  const before = { data: S.data, view: S.view };
+  try {
+    S.data = { tables };
+    S.view = { me: { civ: 0 } };
+    assert.deepEqual(ownUpgrades(tables.UnitType[2]), [3]);
+    assert.deepEqual(ownUpgrades(tables.UnitType[0]), [1]);
+  } finally {
+    Object.assign(S, before);
+  }
+});

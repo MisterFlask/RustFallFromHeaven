@@ -412,6 +412,15 @@ impl Game {
         self.unit_cast_refusal_with(u, spell, CastCheck { test_visible, with_targets: false, fresh: false }).is_none()
     }
 
+    /// What casting `spell` costs player `p` in gold: its cost, and for a spell that converts its
+    /// caster (the Doviello's upgrades, Drown) with the player's upgrade cost modifier, as an
+    /// upgrade's price.
+    pub fn player_spell_gold_cost(&self, p: PlayerId, spell: SpellType) -> i32 {
+        let info = &self.d.spells[spell];
+        let modifier = if info.convert_unit_type.is_some() { self.players[p].upgrade_cost_modifier } else { 0 };
+        info.cost + info.cost * modifier / 100
+    }
+
     /// Why unit `u` cannot cast `spell` ([`Self::unit_can_cast`]): the first check of C++
     /// `CvUnit::canCast` that fails, in its order; `None` when it can.
     pub fn unit_cast_refusal(&self, u: UnitId, spell: SpellType, test_visible: bool) -> Option<SpellRefusal> {
@@ -428,6 +437,13 @@ impl Game {
     /// same, and none gives [`SpellRefusal::NoTarget`].
     pub fn unit_cast_refusal_fresh(&self, u: UnitId, spell: SpellType) -> Option<SpellRefusal> {
         self.unit_cast_refusal_with(u, spell, CastCheck { test_visible: false, with_targets: true, fresh: true })
+    }
+
+    /// This game's: does unit `u`, in the city, keep the building `spell` creates (`requires_caster`:
+    /// Wall of Stone, Hope, Inspiration, Unyielding Order)? It knows the spell, whatever keeps it
+    /// from casting this turn (an immobile timer, its owner's spellcasting disabled).
+    pub fn unit_keeps_building(&self, u: UnitId, spell: SpellType) -> bool {
+        self.unit_cast_refusal_with(u, spell, CastCheck { test_visible: true, with_targets: true, fresh: true }).is_none()
     }
 
     fn unit_cast_refusal_with(&self, u: UnitId, spell: SpellType, check: CastCheck) -> Option<SpellRefusal> {
@@ -656,14 +672,9 @@ impl Game {
                 }
             }
         }
-        let mut cost = info.cost;
-        if cost != 0 {
-            if info.convert_unit_type.is_some() {
-                cost += (cost * self.players[owner].upgrade_cost_modifier) / 100;
-            }
-            if !fresh && self.players[owner].gold < cost {
-                return Some(SpellRefusal::Gold(cost));
-            }
+        let cost = self.player_spell_gold_cost(owner, spell);
+        if cost != 0 && !fresh && self.players[owner].gold < cost {
+            return Some(SpellRefusal::Gold(cost));
         }
         if info.remove_has_casted {
             if !unit.has_casted {
@@ -1291,15 +1302,10 @@ impl Game {
         if info.remove_has_casted && self.units[u].duration == 0 {
             self.units[u].has_casted = false;
         }
-        let mut cost = info.cost;
-        if cost != 0 {
-            let owner = self.units[u].owner;
-            if info.convert_unit_type.is_some() {
-                cost += (cost * self.players[owner].upgrade_cost_modifier) / 100;
-            }
-            // `changeGold(-1 * iCost)`
-            self.players[owner].gold += -cost;
-        }
+        // `changeGold(-1 * iCost)`
+        let owner = self.units[u].owner;
+        let cost = self.player_spell_gold_cost(owner, spell);
+        self.players[owner].gold -= cost;
         if info.change_population != 0 {
             // C++ dereferences `plot()->getPlotCity()` unchecked (canCast requires a city for
             // these spells); without a city nothing happens here.
@@ -1768,8 +1774,10 @@ impl Game {
     }
 
     /// C++ `CvUnit::isAIControl` (CvUnit.cpp:15295-15298).
+    /// This game's: never a unit that cannot attack (the AI's block does nothing with one). Asked
+    /// here, not taken off the count, which goes down with the promotion.
     pub fn unit_is_ai_control(&self, u: UnitId) -> bool {
-        self.units[u].ai_control != 0
+        self.units[u].ai_control > 0 && !self.unit_is_only_defensive(u)
     }
 
     /// C++ `CvUnit::changeAIControl` (CvUnit.cpp:15300-15306).
@@ -2509,6 +2517,24 @@ impl Game {
                     set_promotion(self, tier1, true);
                 }
             }
+        }
+    }
+
+    /// Not in C++: takes the lower weapon promotions of a unit that holds a better one (a unit has
+    /// one weapon type). For what gives a weapon promotion to a unit that may have its city's.
+    pub fn unit_keep_best_weapons(&mut self, u: UnitId) {
+        let df = &self.d.defines;
+        let mut better = false;
+        for tier in [df.weapon_promotion_tier3, df.weapon_promotion_tier2, df.weapon_promotion_tier1] {
+            if !has_promotion_define(self, u, tier) {
+                continue;
+            }
+            if better {
+                if let Some(promotion) = opt_from_i32::<PromotionType>(tier) {
+                    self.unit_set_has_promotion(u, promotion, false);
+                }
+            }
+            better = true;
         }
     }
 

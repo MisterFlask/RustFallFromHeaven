@@ -9,7 +9,7 @@
 //! | Card | Target | Effect |
 //! |---|---|---|
 //! | G07 Astral Leap | plot | the units in the caster's city move to a visible land plot |
-//! | G10 Seal of Binding | unit | an enemy world unit or hero cannot move for 20 turns |
+//! | G10 Seal of Binding | unit | an enemy world unit or hero cannot move on its next 19 turns |
 //! | B08 Masque of the Red Death | city | an enemy city loses half its population |
 //! | M08 Purchase Charter | city | a small city of a civilization at peace is bought |
 //! | B06 Cultural Annexation | city | a foreign city where our culture is strong joins us |
@@ -107,7 +107,8 @@ pub fn find_targets(name: &str) -> Option<TargetsFn> {
 // ---------------------------------------------------------------------------------------------
 // Shared
 
-/// Seal of Binding: the turns its target cannot move.
+/// Seal of Binding: its target's immobile timer. It loses one as the target's turn starts, before
+/// it can act: the target is held on one of its own turns fewer.
 pub const SEAL_TURNS: i32 = 20;
 /// Purchase Charter: the largest city it buys.
 pub const PURCHASE_MAX_POPULATION: i32 = 5;
@@ -250,8 +251,8 @@ fn spell_astral_leap(g: &mut Game, caster: UnitId, _call: &PyCall) {
 
 // ---------------------------------------------------------------------------------------------
 // G10 Seal of Binding: a world unit or a hero of a team at war with the caster's (the barbarians
-// included), which its team sees, cannot move for 20 turns: its immobile timer, which also keeps
-// it from attacking and casting but not from defending.
+// included), which its team sees, cannot move on its next 19 turns: its immobile timer (20), which
+// also keeps it from attacking and casting but not from defending.
 
 /// May `caster` cast Seal of Binding at unit `u`?
 pub fn seal_ok(g: &Game, caster: UnitId, u: UnitId) -> bool {
@@ -282,7 +283,7 @@ fn targets_seal_of_binding(g: &Game, caster: UnitId, _call: &PyCall) -> Vec<Spel
     out
 }
 
-/// `spellSealOfBinding(caster)`: the target cannot move for `SEAL_TURNS` turns.
+/// `spellSealOfBinding(caster)`: the target's immobile timer is set to `SEAL_TURNS`.
 fn spell_seal_of_binding(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let Some(SpellTarget::Unit(u)) = g.spell_target else { return };
     if !seal_ok(g, caster, u) {
@@ -292,7 +293,7 @@ fn spell_seal_of_binding(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let turn = g.game_turn();
     let owner = g.units[caster].owner;
     let name = g.d.text.name(&g.d.units[g.units[u].unit_type].base.description).to_string();
-    g.log.msg(turn, Some(owner), || format!("Seal of Binding: {name} cannot move for {SEAL_TURNS} turns"));
+    g.log.msg(turn, Some(owner), || format!("Seal of Binding: {name} cannot move on its next {} turns", SEAL_TURNS - 1));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -625,7 +626,7 @@ fn spell_bazaar_of_wonders(g: &mut Game, caster: UnitId, _call: &PyCall) {
 
 // ---------------------------------------------------------------------------------------------
 // P16 Call of the Faithful: the heroes of the caster's owner's state religion (`religion_hero1`,
-// `religion_hero2`: one or two) that no player has alive join it -- dead ones too, whatever the
+// `religion_hero2`: one or two) that no player has alive or recovering join it, whatever the
 // world-unit limit and their techs -- in the religion's holy city if the owner holds it, else in
 // its capital.
 

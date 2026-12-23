@@ -227,8 +227,9 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
         no_unhappiness,
         no_unhealthy_population,
         building_only_healthy,
-        // Not described by C++: destroyed when the city is captured; safe from nukes.
-        never_capture: _,
+        // Destroyed when the city is captured (not said; read with the culture a captor loses).
+        never_capture,
+        // Not described by C++: safe from nukes.
         nuke_immune: _,
         is_prereq_religion,
         // Art: drawn in the city's centre.
@@ -300,8 +301,7 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
         flavor_value: _,
         improvement_free_specialist,
         commerce_flexible,
-        // Not described by C++: whether the commerce stays with the builder.
-        commerce_change_original_owner: _,
+        commerce_change_original_owner,
         building_class_needed_in_city,
         specialist_yield_change,
         bonus_yield_modifier,
@@ -361,6 +361,10 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
         h.push_str(NEWLINE);
         h.push_str("[ICON_BULLET]");
         h.push_str(s);
+    }
+    // ffh-play's: the commerce only the player who built it gets (`building_original_owner`).
+    for k in (0..CommerceType::NUM).filter(|&k| commerce_change_original_owner[k] && commerces[k] != 0 && !*never_capture) {
+        add(&mut h, "TXT_KEY_BUILDING_COMMERCE_LOST_IF_CAPTURED", &[Arg::S(COMMERCE_ICONS[k])]);
     }
 
     // A unique building: the civilizations that have it in place of the class's default.
@@ -474,18 +478,30 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     if let Some(fb) = free_building_class.and_then(civ_building) {
         add(&mut h, "TXT_KEY_BUILDING_FREE_IN_CITY", &[Arg::S(&display(d, fb))]);
     }
+    // ffh-play's: the unit combats that can have it, where not every one can (a city gives its
+    // promotion only to a unit of those, and never to one without a unit combat, as golems are).
+    let combats = |p: PromotionType| {
+        let of = &d.promotions[p].unit_combat;
+        if of.iter().all(|&can| can) {
+            return String::new();
+        }
+        let names: Vec<String> = d.unit_combats.keys().filter(|&uc| of[uc]).map(|uc| display(d, uc).into_owned()).collect();
+        format!(" ({} only)", names.join(", "))
+    };
     if let Some(p) = *free_promotion {
         add(
             &mut h,
             "TXT_KEY_BUILDING_FREE_PROMOTION",
             &[Arg::S(&display(d, p))],
         );
+        h.push_str(&combats(p));
         if *apply_free_promotion_on_move {
             h.push_str(&txt(d, "TXT_KEY_BUILDING_APPLY_FREE_PROMOTION_ON_MOVE", &[]));
         }
     }
     if let Some(p) = *extra_free_promotion {
         add(&mut h, "TXT_KEY_BUILDING_FREE_PROMOTION", &[Arg::S(&display(d, p))]);
+        h.push_str(&combats(p));
     }
     // The units it unlocks, trained in its city.
     if *unlocked_unit_experience != 0 {
@@ -570,7 +586,7 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     if *rebirth_range > 0 {
         h.push_str(NEWLINE);
         h.push_str(&format!(
-            "[ICON_BULLET]The first time a unit of yours would die in a battle within {} plots of the city, it is carried to the city at 10% of its HP instead",
+            "[ICON_BULLET]The first time a land unit of yours would die in a battle on land within {} plots of the city, it is carried to the city at 10% of its HP instead",
             rebirth_range
         ));
         if let Some(mark) = *rebirth_promotion {
@@ -582,12 +598,12 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
         h.push_str(NEWLINE);
         h.push_str(&format!("[ICON_BULLET]Every {free_unit_turns} turns after it is built, a free unit, the first that applies: {}", names.join(", ")));
         if free_unit_classes.iter().any(|&k| d.unit_classes[k].default_unit_index.is_some_and(|u| d.units[u].found)) {
-            h.push_str(&format!(" (a unit that founds cities only while a city site is free within {} plots)", ffh_core::ffh::cards::economy::FREE_UNIT_SITE_RANGE));
+            h.push_str(&format!(" (a unit that founds cities only while a city site is free on this landmass within {} plots)", ffh_core::ffh::cards::economy::FREE_UNIT_SITE_RANGE));
         }
     }
     if *reveals_sites {
         h.push_str(NEWLINE);
-        h.push_str("[ICON_BULLET]When built: you see every mana node, unique feature, lair and goody hut on the map");
+        h.push_str("[ICON_BULLET]When you gain its city, you see every mana node, unique feature, lair and goody hut on the map, for good (not the units on them)");
     }
     if let Some(o) = *civic_option {
         add(&mut h, "TXT_KEY_BUILDING_ENABLES_CIVICS", &[Arg::S(&display(d, o))]);
@@ -904,7 +920,9 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     }
     let built_by = format!("{NEWLINE}{}", txt(d, "TXT_KEY_UNIT_REQUIRED_TO_BUILD", &[]));
     let mut first = true;
-    for u in d.units.keys().filter(|&u| d.units[u].buildings[b] || d.units[u].force_buildings[b]) {
+    // (Not the item a wonder is carried as: the wonder's world limit is used up when it exists.)
+    let builds = |u: UnitType| d.units[u].equipment_promotion.is_none() && (d.units[u].buildings[b] || d.units[u].force_buildings[b]);
+    for u in d.units.keys().filter(|&u| builds(u)) {
         list_help(&mut h, &built_by, &color("COLOR_UNIT_TEXT", &display(d, u)), ", ", first);
         first = false;
     }
@@ -940,7 +958,8 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     // The Civilopedia's: the traits that build it faster or make it happier, the great person it
     // makes likelier (when the first line did not name it).
     for t in d.traits.keys() {
-        let n = production_traits[t];
+        // (Its own and its special building's, as `player_get_production_modifier_building` adds.)
+        let n = production_traits[t] + special_building_type.map_or(0, |sb| d.special_buildings[sb].production_traits[t]);
         if n == 100 {
             add(&mut h, "TXT_KEY_DOUBLE_SPEED_TRAIT", &[Arg::S(&display(d, t))]);
         } else if n != 0 {
@@ -1216,6 +1235,20 @@ mod tests {
         // A lesser tower: two of its four manas (the Tower of Divination three).
         says("BUILDING_TOWER_OF_NECROMANCY", &["Requires 2 of Chaos Mana, Death Mana, Entropy Mana, and Shadow Mana"]);
         says("BUILDING_TOWER_OF_DIVINATION", &["Requires 3 of "]);
+        // The item a wonder is carried as does not build it.
+        for b in ["BUILDING_CROWN_OF_AKHARIEN", "BUILDING_THE_DRAGONS_HORDE", "BUILDING_SYLIVENS_PERFECT_LYRE"] {
+            assert!(!says(b, &[]).contains("Can be built by"), "{b}");
+        }
+        // The special building's trait: every temple of that kind.
+        for b in ["BUILDING_TEMPLE_OF_TEMPORENCE", "BUILDING_TEMPLE_OF_KILMORPH", "BUILDING_TEMPLE_OF_THE_ORDER"] {
+            says(b, &["Double production speed for Spiritual leaders"]);
+        }
+        // Its coded rule (`ev_unit_built`).
+        says("BUILDING_DEMONS_ALTAR", &["Demons trained in this city start with +2 experience"]);
+        // A Wonder is never built by a player: he gains its city.
+        assert!(!says("BUILDING_SECOND_SKY", &["When you gain its city, you see every mana node"]).contains("When built"));
+        says("BUILDING_MAPONOS_CRADLE", &["only while a city site is free on this landmass within 10 plots"]);
+        says("BUILDING_FONT_OF_REBIRTH", &["a land unit of yours would die in a battle on land within 3 plots"]);
         says("BUILDING_ADVENTURERS_GUILD", &["Unique Building for Grigori"]);
         says("BUILDING_HARBOR_LANUN", &["Unique Building for Lanun", "Replaces Harbor"]);
         // A unique building's units are its civilization's: the Luchuirp's Training Yard trains
@@ -1252,6 +1285,41 @@ mod tests {
         let d = data();
         for b in d.buildings.keys() {
             check_markup(names::name(d, b), &effects(d, b));
+        }
+    }
+
+    /// The culture of a building that only its builder gets (`commerce_change_original_owners`) is
+    /// said to be lost with the city; another's, or one that no captor can have, is not.
+    #[test]
+    fn a_builders_culture_is_said_to_be_lost_when_captured() {
+        let d = data();
+        let line = "No [ICON_CULTURE] from this building if captured";
+        for b in ["BUILDING_TABLETS_OF_BAMBUR", "BUILDING_THE_NECRONOMICON", "BUILDING_HALL_OF_KINGS", "BUILDING_PILLAR_OF_CHAINS", "BUILDING_PATRIAN_KILN"] {
+            says(b, &[line]);
+        }
+        let mut n = 0;
+        for b in d.buildings.keys() {
+            let info = &d.buildings[b];
+            let k = CommerceType::COMMERCE_CULTURE.idx();
+            let lost = info.commerce_change_original_owner[k] && info.commerce_change[k] + info.obsolete_safe_commerce_change[k] != 0 && !info.never_capture;
+            assert_eq!(effects(d, b).contains(line), lost, "{}", names::name(d, b));
+            n += i32::from(lost);
+        }
+        assert!(n > 20, "{n}");
+    }
+
+    /// A free promotion that not every unit combat can have names those that can.
+    #[test]
+    fn a_free_promotion_names_the_units_that_can_have_it() {
+        for b in ["BUILDING_FIRE_FORGE", "BUILDING_STORM_FORGE"] {
+            let h = says(b, &["Promotion for Units Built in this City (", "Melee Units", " only)"]);
+            assert!(!h.contains("Naval Units"), "{h}");
+        }
+        let d = data();
+        for b in d.buildings.keys() {
+            let Some(p) = d.buildings[b].free_promotion else { continue };
+            let all = d.promotions[p].unit_combat.iter().all(|&can| can);
+            assert_eq!(!effects(d, b).contains(" only)"), all && d.buildings[b].extra_free_promotion.is_none(), "{}", names::name(d, b));
         }
     }
 
@@ -1376,7 +1444,6 @@ mod tests {
             "prereq_civ",
             "victory_building",
             "commerce_change_double_times",
-            "commerce_change_original_owners",
             // A pair's key: its value is the number or the flag beside it.
             "bonus_type",
             "building_class_type",

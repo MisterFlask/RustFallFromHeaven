@@ -8,8 +8,9 @@
 //!   with rivals near (more at war), the Harbor Chain in a coastal city near a rival, the Prize
 //!   Courts by the warships we have, the Wheeled City in a city near a rival.
 //! - **Improvements** ([`build_value`]): a Canal on an isthmus between two waters, a Causeway
-//!   between two landmasses, a Wayside Shrine on an unworked road plot.
-//! - **Units** ([`production`]): two Powder Charges while at war with a guarded neighbour, a Work
+//!   between two landmasses (each on a plot without an improvement or a resource, none near another),
+//!   a Wayside Shrine on an unworked road plot.
+//! - **Units** ([`production`]): two Powder Charges while at full war (no raid war) with a guarded neighbour, a Work
 //!   Boat for a Causeway between two landmasses, a Masker for an evil holder that prepares a war.
 //! - **Each turn** ([`turn`]): a Powder Charge next to a guarded enemy city our stack besieges
 //!   kills its guards; a worker builds Siege Lines under a stack that besieges a city; a Masker
@@ -84,7 +85,7 @@ pub fn building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> i32 
         v += if war { 500 } else { 100 } + 20 * n.min(10);
     }
     if info.naval_capture_percent > 0 {
-        let warships = g.players[p].units.iter().filter(|&&u| g.unit_get_domain_type(u) == DomainType::DOMAIN_SEA && g.unit_can_attack(u)).count() as i32;
+        let warships = g.players[p].units.iter().filter(|&&u| g.unit_is_ship(u) && g.unit_can_attack(u)).count() as i32;
         v += 40 * warships.min(12) * info.naval_capture_percent / 50;
     }
     if wheels && !g.city_is_capital(c) && g.cities[c].population >= 4 && rival_near(g, p, plot, 6) {
@@ -101,12 +102,13 @@ pub fn production(g: &Game, c: CityId, threat: i32) -> Option<Choice> {
     }
     let team = g.players[p].team;
     let count = |u: UnitType| g.players[p].units.iter().filter(|&&o| g.units[o].unit_type == u).count();
-    // Powder Charges while at war with a civilization whose cities have guards.
+    // Powder Charges while at full war with a civilization whose cities have guards (a raid war
+    // attacks no city), up to the national limit with those in production.
     if let Some(charge) = ty::<UnitType>(g, "UNIT_POWDER_CHARGE").filter(|&u| g.city_can_train(c, u, false, false, false, false)) {
         let walled_enemy = || {
-            g.cities.iter().any(|(oc, o)| g.teams[team].at_war[g.players[o.owner].team] && !g.player_is_barbarian(o.owner) && !g.city_guard_units(oc).is_empty())
+            g.cities.iter().any(|(oc, o)| g.team_at_full_war(team, g.players[o.owner].team) && !g.player_is_barbarian(o.owner) && !g.city_guard_units(oc).is_empty())
         };
-        if count(charge) < 2 && walled_enemy() {
+        if !crate::production::national_full(g, c, charge) && walled_enemy() {
             return Some(Choice::Train(charge, UnitAIType::UNITAI_ATTACK_CITY));
         }
     }
@@ -138,6 +140,18 @@ pub fn production(g: &Game, c: CityId, threat: i32) -> Option<Choice> {
 /// `None` for an improvement of no card of this batch.
 pub fn build_value(g: &Game, p: PlayerId, plot: PlotIdx, imp: ImprovementType) -> Option<i32> {
     let info = &g.d.improvements[imp];
+    // Whether one stands within 3 plots already.
+    let near_another = || {
+        let (x, y) = g.map.xy(plot);
+        (-3..=3).any(|dx| (-3..=3).any(|dy| g.plot_xy(x, y, dx, dy).is_some_and(|q| g.map.plots[q].improvement_type == Some(imp))))
+    };
+    if info.canal || info.land_bridge {
+        // One makes the link, and it yields nothing: not over a working improvement or a resource.
+        let known = g.plot_get_bonus_type(plot, Some(g.players[p].team));
+        if g.map.plots[plot].improvement_type.is_some() || known.is_some() || near_another() {
+            return Some(0);
+        }
+    }
     if info.canal {
         // An isthmus: two different waters next to the plot, one of them with a city of ours.
         let (x, y) = g.map.xy(plot);
@@ -173,13 +187,8 @@ pub fn build_value(g: &Game, p: PlayerId, plot: PlotIdx, imp: ImprovementType) -
         if pl.route_type.is_none() || pl.improvement_type.is_some() || g.plot_is_being_worked(plot) || pl.bonus_type.is_some() {
             return Some(0);
         }
-        let (x, y) = g.map.xy(plot);
-        for dx in -3..=3 {
-            for dy in -3..=3 {
-                if g.plot_xy(x, y, dx, dy).is_some_and(|q| g.map.plots[q].improvement_type == Some(imp)) {
-                    return Some(0);
-                }
-            }
+        if near_another() {
+            return Some(0);
         }
         return Some(if rival_near(g, p, plot, 8) { 120 } else { 60 });
     }
@@ -257,12 +266,12 @@ fn nearest_stack(g: &Game, p: PlayerId, from: PlotIdx, min: usize, near: impl Fn
     best.map(|b| b.2)
 }
 
-/// A city of a civ at war with `team`, next to `plot`, with guards.
+/// A city of a civ at full war with `team` (no raid war), next to `plot`, with guards.
 fn walled_enemy_next_to(g: &Game, team: TeamId, plot: PlotIdx) -> bool {
     let (x, y) = g.map.xy(plot);
     (0..DirectionType::NUM).any(|i| {
         g.plot_direction(x, y, DirectionType::from_usize(i)).is_some_and(|q| {
-            g.map.plots[q].plot_city.is_some_and(|c| g.cities.contains(c) && g.teams[team].at_war[g.city_team(c)] && !g.city_guard_units(c).is_empty())
+            g.map.plots[q].plot_city.is_some_and(|c| g.cities.contains(c) && g.team_at_full_war(team, g.city_team(c)) && !g.city_guard_units(c).is_empty())
         })
     })
 }
@@ -494,4 +503,78 @@ fn wheeled_cities(g: &mut Game, v: &View) {
 fn site_value(g: &Game, p: PlayerId, plot: PlotIdx) -> i32 {
     let (x, y) = g.map.xy(plot);
     g.player_ai_found_value(p, x, y, -1, false, &[])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const US: PlayerId = PlayerId(0);
+    const THEM: PlayerId = PlayerId(1);
+
+    /// One Canal or Causeway makes the link: the plots near it, a plot with an improvement, and one
+    /// with a resource are worth none.
+    #[test]
+    fn a_link_is_dug_once_and_over_nothing_that_works() {
+        let mut g = crate::testkit::one_landmass_game(48);
+        let d = g.d;
+        g.player_init_city(US, 4, 3, true, true);
+        // A lake one plot inland: (6, 3) lies between it and the ocean.
+        let lake = g.map.plot_xy(6, 4).unwrap();
+        g.plot_set_plot_type(lake, PlotType::PLOT_OCEAN, false);
+        g.plot_set_terrain_type(lake, d.t("TERRAIN_COAST"), false);
+        g.map_recalculate_areas();
+        let isthmus = g.map.plot_xy(6, 3).unwrap();
+        let next = g.map.plot_xy(7, 3).unwrap();
+        links(&mut g, "IMPROVEMENT_CANAL", isthmus, next);
+
+        let mut g = crate::testkit::two_landmass_game_with(48, &[]);
+        let strait = g.map.plot_xy(10, 5).unwrap();
+        let next = g.map.plot_xy(10, 6).unwrap();
+        links(&mut g, "IMPROVEMENT_CAUSEWAY", strait, next);
+    }
+
+    fn links(g: &mut Game, name: &str, plot: PlotIdx, next: PlotIdx) {
+        let d = g.d;
+        let imp = d.t::<ImprovementType>(name);
+        let value = |g: &Game| build_value(g, US, plot, imp).unwrap();
+        assert!(value(g) > 0, "{name}: a link to make");
+        g.map.plots[plot].improvement_type = Some(d.t("IMPROVEMENT_PASTURE"));
+        assert_eq!(value(g), 0, "{name}: over an improvement");
+        g.map.plots[plot].improvement_type = None;
+        g.map.plots[plot].bonus_type = Some(d.t("BONUS_COW"));
+        assert_eq!(value(g), 0, "{name}: over a resource");
+        g.map.plots[plot].bonus_type = None;
+        g.map.plots[next].improvement_type = Some(imp);
+        assert_eq!(value(g), 0, "{name}: the link is made");
+    }
+
+    /// Powder Charges are for a war of conquest, and no more than two with those in production.
+    #[test]
+    fn powder_charges_are_trained_for_a_full_war_up_to_the_limit() {
+        let mut g = crate::testkit::one_landmass_game(49);
+        let d = g.d;
+        let c = g.player_init_city(US, 4, 5, true, true);
+        let theirs = g.player_init_city(THEM, 14, 5, true, true);
+        assert!(!g.city_guard_units(theirs).is_empty());
+        let (t0, t1) = (g.players[US].team, g.players[THEM].team);
+        g.team_set_has_tech(t0, d.t::<TechType>("TECH_CARD_POWDER_CHARGE"), true, Some(US), false, false);
+        g.team_meet(t0, t1, false);
+        let charge = d.t::<UnitType>("UNIT_POWDER_CHARGE");
+        assert!(g.city_can_train(c, charge, false, false, false, false));
+        let trains = |g: &Game| production(g, c, 0) == Some(Choice::Train(charge, UnitAIType::UNITAI_ATTACK_CITY));
+
+        g.team_declare_raid(t0, t1, false);
+        let next_to_theirs = g.map.plot_xy(13, 5).unwrap();
+        assert!(!trains(&g), "a raid attacks no city");
+        assert!(!walled_enemy_next_to(&g, t0, next_to_theirs));
+        g.team_make_peace(t0, t1, false);
+        g.team_declare_war(t0, t1, false, None);
+        assert!(g.team_at_full_war(t0, t1));
+        assert!(walled_enemy_next_to(&g, t0, next_to_theirs));
+        assert!(trains(&g));
+        // Two others in production fill the limit.
+        g.players[US].unit_class_making[d.units[charge].unit_class_type.unwrap()] = 2;
+        assert!(!trains(&g));
+    }
 }

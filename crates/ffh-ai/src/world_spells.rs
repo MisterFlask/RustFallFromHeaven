@@ -110,8 +110,8 @@ pub fn ready_for_ritual(g: &Game, p: PlayerId, spell: SpellType) -> bool {
 /// - March of the Trees (the Ljosalfar's forests rise as Treants), Sanctuary (no enemy enters the
 ///   Elohim's land) and Divine Retribution (the Mercurians'): at war with a civilization. FfH
 ///   waited for two wars at once: 2 casts in 30 Ljosalfar games and 2 in 22 Elohim games.
-/// - Religious Fervor (a priest in every city of our state religion, with experience by their
-///   number): FfH's five cities of the religion, or three that are two thirds of ours (a small
+/// - Religious Fervor (a priest in each of our cities, with experience by the number that have
+///   our state religion): FfH's five cities of the religion, or three that are two thirds of ours (a small
 ///   Malakim empire never had five).
 fn expert_moment(g: &Game, p: PlayerId, w: World) -> Option<bool> {
     let pl = &g.players[p];

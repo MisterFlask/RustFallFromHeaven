@@ -1,8 +1,8 @@
 //! Clan of Embers.
 //!
 //! - **Warrens** (`BUILDING_WARRENS`, Masonry, 180 hammers): every unit finished in the city that
-//!   is not a world, national, siege or naval unit gets a free copy (`ev_unit_built`; settlers and
-//!   workers too). Its effect is in the rules' code, not the data, so the data's estimate is 0 and
+//!   is not a world, national, siege or naval combat unit gets a free copy (`ev_unit_built`;
+//!   settlers, workers and Work Boats too). Its effect is in the rules' code, not the data, so the data's estimate is 0 and
 //!   it was never built; `code_effects` values it (the copies are worth the share of the city's
 //!   production that goes into units). It was this module's until the table took it, so
 //!   `FFH_AI_CIV_OFF` does not turn it off.

@@ -27,6 +27,7 @@
       "land_bridge": true,
       "advanced_start_cost": -1,
       "defense_modifier": 50,
+      "engagement_defense": 50,
       "pillage_gold": 5,
       "outside_borders": true,
       "terrain_makes_valids": {"TERRAIN_COAST": true}

@@ -100,7 +100,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_CAIRN_GOLEM": "Quarry of Walking Stones",
-    "TXT_KEY_TECH_CARD_CAIRN_GOLEM_HELP": "[ICON_BULLET]Can train the Cairn Golem (national unit, 3): large, armor 4, 1 move.[NEWLINE][ICON_BULLET]Raise the Cairn: on a hill of yours or of nobody's, the golem becomes a Cairn. In battles on the Cairn, the defender's units have +75% defence. Units on it see 3 tiles.",
+    "TXT_KEY_TECH_CARD_CAIRN_GOLEM_HELP": "[ICON_BULLET]Can train the Cairn Golem (national unit, 3): large, armor 4, 1 move.[NEWLINE][ICON_BULLET]Raise the Cairn: on a hill of yours or of nobody's with no improvement and no mana, the golem becomes a permanent Cairn. In battles on the Cairn, the defender's units have +75% defence. Units on it see 3 tiles.",
     "TXT_KEY_TECH_CARD_CAIRN_GOLEM_PEDIA": "The stones of this quarry walk to the pass and lie down there for good.",
     "TXT_KEY_UNIT_CAIRN_GOLEM": "Cairn Golem",
     "TXT_KEY_UNIT_CAIRN_GOLEM_PEDIA": "A golem of piled stones, made to become a hill fort where it stands.",
@@ -108,6 +108,6 @@
     "TXT_KEY_IMPROVEMENT_CAIRN": "Cairn",
     "TXT_KEY_IMPROVEMENT_CAIRN_PEDIA": "A ring of standing stones on a hilltop, wide enough for a company to hold.",
     "TXT_KEY_SPELL_RAISE_THE_CAIRN": "Raise the Cairn",
-    "TXT_KEY_SPELL_RAISE_THE_CAIRN_HELP": "On a hill of yours or of nobody's, without an improvement: the golem becomes a Cairn (the golem is used up)."
+    "TXT_KEY_SPELL_RAISE_THE_CAIRN_HELP": "On a hill of yours or of nobody's with no improvement and no mana: the golem becomes a permanent Cairn (the golem is used up). No other improvement and no city can be built there."
   }
 }

@@ -8,6 +8,7 @@ use std::borrow::Cow;
 
 use crate::names::display;
 use crate::selection;
+use crate::view::help::the;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::player::cities::{FoundRefusal, GoodyRefusal};
@@ -63,7 +64,7 @@ pub fn civic_refusal_text(g: &Game, r: CivicRefusal) -> String {
         CivicRefusal::War => "Only while at war".to_string(),
         CivicRefusal::BlockedAlignment(a) => format!("Not for {} civilizations", display(d, a)),
         CivicRefusal::Alignment(a) => format!("Only for {} civilizations", display(d, a)),
-        CivicRefusal::Civilization(c) => format!("Only for the {}", display(d, c)),
+        CivicRefusal::Civilization(c) => format!("Only for {}", the(&display(d, c))),
         CivicRefusal::Religion(r) => format!("Requires {} as state religion", display(d, r)),
         CivicRefusal::Script => "Refused by the rules' civic script".to_string(),
     }
@@ -176,7 +177,7 @@ pub fn ever_research_text(g: &Game, p: PlayerId, tech: TechType, r: EverResearch
     let t = display(d, tech);
     match r {
         EverResearchRefusal::Disabled => format!("{t} is disabled."),
-        EverResearchRefusal::Civilization(c) => format!("{t}: not for the {}.", display(d, c)),
+        EverResearchRefusal::Civilization(c) => format!("{t}: not for {}.", the(&display(d, c))),
         EverResearchRefusal::StateReligion(r) => format!("{t} requires {} as state religion.", display(d, r)),
         // The checks of the rules' `cannotResearch` (ffh-core's `py_cannot_research`).
         EverResearchRefusal::Script => {
@@ -220,7 +221,7 @@ pub fn event_refusal_text(g: &Game, p: PlayerId, r: EventRefusal) -> String {
         EventRefusal::QuestDone => "The quest is done already.".to_string(),
         EventRefusal::Alignment(a) => format!("Only for {} civilizations.", display(d, a)),
         EventRefusal::Bonus(b) => format!("Requires {}.", display(d, b)),
-        EventRefusal::Civilization(c) => format!("Only for the {}.", display(d, c)),
+        EventRefusal::Civilization(c) => format!("Only for {}.", the(&display(d, c))),
         EventRefusal::Corporation(c) => format!("The city must have {}.", display(d, c)),
         EventRefusal::Religion(r) => format!("The city must have {}.", display(d, r)),
         EventRefusal::StateReligion(r) => format!("Requires {} as state religion.", display(d, r)),
@@ -236,19 +237,28 @@ pub fn spell_refusal_text(g: &Game, u: UnitId, spell: SpellType, r: SpellRefusal
     let unit = &g.units[u];
     let name = unit_label(g, u);
     match r {
+        // (Held has no end of its own: `unit_get_immobile_timer`'s 999 is no count of turns.)
+        SpellRefusal::Immobile(_) if g.unit_is_held(u) => {
+            let release = if d.ty::<SpellType>("SPELL_RELEASE_FROM_CAGE") == Some(spell) { " Another unit on this tile must cast it." } else { "" };
+            format!("{name} is Held: it cannot move or cast.{release}")
+        }
         SpellRefusal::Immobile(n) => format!("{name} is held in place: {}.", turns(n)),
         SpellRefusal::InBoats => "No casting in boats.".to_string(),
         SpellRefusal::CityGuard => "City guards cast no spells.".to_string(),
         SpellRefusal::BattleOnly => "Cast in battle only.".to_string(),
         SpellRefusal::Aura => "An aura: never cast; its effect starts each turn.".to_string(),
         SpellRefusal::WonderOnly => "Cast only as an outcome of Wonder.".to_string(),
-        SpellRefusal::Promotion(p) => format!("Requires the {} promotion.", display(d, p)),
-        SpellRefusal::UnitClass(c) => format!("Only a {} casts it.", display(d, c)),
+        SpellRefusal::Promotion(p) => format!("Requires {} promotion.", the(&display(d, p))),
+        SpellRefusal::UnitClass(c) => {
+            // The owner's own unit of the class (the Doviello's Beastman for the Warrior).
+            let own = g.player_get_civilization_type(unit.owner).and_then(|civ| d.civ_unit(civ, c));
+            format!("Only a {} casts it.", own.map_or_else(|| display(d, c), |t| display(d, t)))
+        }
         SpellRefusal::Unit(t) => format!("Only a {} casts it.", display(d, t)),
         SpellRefusal::UnitCombat(c) => format!("Only a {} unit casts it.", display(d, c)),
         SpellRefusal::Building(b) => format!("Cast in a city with {}.", display(d, b)),
         SpellRefusal::BuildingOwned(c) => format!("Requires {}.", display(d, c)),
-        SpellRefusal::Civilization(c) => format!("Only the {} cast it.", display(d, c)),
+        SpellRefusal::Civilization(c) => format!("Only {} cast it.", the(&display(d, c))),
         SpellRefusal::Corporation(c) => format!("Cast in a city with {}.", display(d, c)),
         SpellRefusal::Improvement(i) => format!("Cast on {}.", display(d, i)),
         SpellRefusal::UnitReligion(r) => format!("The caster must follow {}.", display(d, r)),
@@ -794,7 +804,7 @@ pub(crate) mod tests {
             let q = d.spells[s].promotion_prereq1.unwrap();
             assert_eq!(g.unit_cast_refusal(u, s, false), Some(SpellRefusal::Promotion(q)));
             let t = command_refusal(&g, &[u], CommandType::COMMAND_CAST, s.idx() as i32, -1);
-            assert_eq!(t, format!("Requires the {} promotion.", display(d, q)));
+            assert_eq!(t, format!("Requires {} promotion.", the(&display(d, q))));
             assert_eq!(cast_refusal(&g, u, s), t);
         }
         // Every spell's refusal exists exactly when the gate refuses, and reads as a sentence.

@@ -1,9 +1,11 @@
 //! What a unique improvement does, as Civ4 markup for the page (`effects` on the unique
-//! `ImprovementType` entries of `data`, and on the mana nodes; the map tooltip shows it).
+//! `ImprovementType` entries of `data`, on the mana nodes, and on the others whose rules no other
+//! field tells, as the Fort's: `view/data.rs`; the map tooltip shows it).
 //!
 //! First the lines of C++ `CvGameTextMgr::setImprovementHelp` that describe a placed improvement
-//! (its yields, defence, happiness, heal rate, the strength it gives around it, visibility, the
-//! barbarians it spawns and its XML help; not what concerns building it or its upgrade), then
+//! (its yields and those techs add, defence, happiness, heal rate, the strength it gives around
+//! it, visibility, the barbarians it spawns and its XML help; not what concerns building it or its
+//! upgrade), then
 //! what FFH2 does in Python and never describes: the resource it puts on its plot, the spells cast
 //! on it and its on-move and at-range callbacks. Those descriptions are written here from the
 //! ports in `ffh-core/src/ffh/`; a test checks that every callback a unique improvement's XML
@@ -22,13 +24,14 @@ fn python_effect(name: &str) -> Option<&'static str> {
         // `at_range_guardian`: once, while the plot is empty, for a non-barbarian unit.
         "atRangeGuardian" => "[ICON_BULLET]Three Gargoyles awaken when a unit first comes next to it (not in the game's first 20 turns)",
         // `on_move_letum_frigus`: human players only, then the plot's Python is off.
-        "onMoveLetumFrigus" => "[ICON_BULLET]Your first unit to enter it brings the Letum Frigus event, once per game (one choice grants the Aggressive trait)",
+        "onMoveLetumFrigus" => "[ICON_BULLET]Your first unit to enter it brings the Letum Frigus event, once per game (Illians: may gain the Aggressive trait; Amurites: may start a Golden Age; others: no effect)",
         // `on_move_maelstrom`: `rand(100) <= 25` sinks; else an ocean plot, unowned first, damage 25.
         "onMoveMaelstrom" => "[ICON_BULLET]A ship that enters it sinks (26%) or is flung to a random ocean tile at 75% health",
         // The improvement's help names the other three cures.
         "onMovePoolOfTears" => "[ICON_BULLET]Cures Withered",
-        // `spell_explore_lair_epic`: `rand(100) + level < 54` is a big bad result, else a big good one.
-        "spellExploreLairEpic" => "a unit here may explore it, for a great reward or a great danger (54% danger, 1% less per level of the unit)",
+        // `spell_explore_lair_epic`: `rand(100) + level < 54` is a big bad result, else a big good one
+        // (`lair_destroy_chance` 100).
+        "spellExploreLairEpic" => "a unit here may explore it: a great danger, or a great reward that destroys the site (54% danger, 1% less per level of the unit)",
         // `spellSacrificePyre`: `TXT_KEY_SPELL_SACRIFICE_PYRE_HELP` in one sentence.
         "spellSacrificePyre" => "the unit gives its life for a Ring of Flames and a Fire Elemental (seven for a world unit)",
         "onMoveMirrorOfHeaven" => "",
@@ -54,9 +57,20 @@ pub fn effects(d: &GameData, i: ImprovementType) -> String {
     let info = &d.improvements[i];
     let mut lines: Vec<String> = Vec::new();
     // `setYieldChangeHelp` on the title line ("Mirror of Heaven, +3⚒"): a line of its own here.
-    let yields: Vec<String> = (0..YieldType::NUM).filter(|&y| info.yield_change[y] != 0).map(|y| format!("{:+}{}", info.yield_change[y], YIELD_ICONS[y])).collect();
-    if !yields.is_empty() {
-        lines.push(format!("[ICON_BULLET]{}", yields.join(", ")));
+    let yields = |change: &[i32; YieldType::NUM]| -> String {
+        let parts: Vec<String> = (0..YieldType::NUM).filter(|&y| change[y] != 0).map(|y| format!("{:+}{}", change[y], YIELD_ICONS[y])).collect();
+        parts.join(", ")
+    };
+    let base = yields(&info.yield_change);
+    if !base.is_empty() {
+        lines.push(format!("[ICON_BULLET]{base}"));
+    }
+    // What techs add to it, one line a tech.
+    for (t, change) in info.tech_yield_changes.iter_enumerated() {
+        let more = yields(change);
+        if !more.is_empty() {
+            lines.push(format!("[ICON_BULLET]{more} with {}", names::display(d, t)));
+        }
     }
     if info.defense_modifier != 0 {
         lines.push(txt(d, "TXT_KEY_IMPROVEMENT_DEFENSE_MODIFIER", &[Arg::N(info.defense_modifier)]));
@@ -98,7 +112,7 @@ pub fn effects(d: &GameData, i: ImprovementType) -> String {
         let when = if d.defines.engagement_rounds > 1 { " in round 1" } else { "" };
         lines.push(format!("[ICON_BULLET]In battles on this plot: the attacker's hits{when} deal {}%", info.engagement_attacker_first_round_percent));
     }
-    // A great-person card's keys (docs/CARDS.md): the Cairn.
+    // A great-person card's keys (docs/CARDS.md): the Cairn, the Causeway.
     if info.engagement_defense != 0 {
         lines.push(format!("[ICON_BULLET]In battles on this plot: {:+}% defense for the defender's units", info.engagement_defense));
     }
@@ -127,7 +141,7 @@ pub fn effects(d: &GameData, i: ImprovementType) -> String {
         lines.push("[ICON_BULLET]Built next to water or another canal. Ships can enter it, unless it is in the land of a civ at war with them; ships in it cannot defend it".to_string());
     }
     if info.enemy_city_adjacent {
-        lines.push("[ICON_BULLET]Built only next to a city of a civ you are at war with, and then also in that civ's land".to_string());
+        lines.push("[ICON_BULLET]Built only next to a city of a civ or the barbarians, if you are in a full war with them (not a [KW=KEYWORD_RAID_WAR]raid war[\\KW]), and then also in their land".to_string());
     }
     if info.requires_route {
         lines.push("[ICON_BULLET]Built only on a plot with a road".to_string());
@@ -246,6 +260,44 @@ mod tests {
         assert!(pyre.contains("Explore Lair: a unit here may explore it") && pyre.contains("Fire Elemental"), "{pyre}");
         assert!(effects_of("IMPROVEMENT_SEVEN_PINES").contains("Halves the Armageddon Counter"));
         assert!(effects_of("IMPROVEMENT_RING_OF_CARCER").contains("Brigit"));
+    }
+
+    /// The yields techs add to a unique improvement are told, tech by tech.
+    #[test]
+    fn unique_improvements_tell_the_yields_techs_add() {
+        let d = data();
+        for (name, lines) in [
+            ("IMPROVEMENT_YGGDRASIL", ["+2[ICON_FOOD] with Way of the Forests", "+2[ICON_FOOD] with Commune with Nature"]),
+            ("IMPROVEMENT_DRAGON_BONES", ["+2[ICON_COMMERCE] with Trade", "+2[ICON_COMMERCE] with Construction"]),
+            ("IMPROVEMENT_REMNANTS_OF_PATRIA", ["+2[ICON_PRODUCTION] with Education", "+2[ICON_PRODUCTION] with Taxation"]),
+        ] {
+            let e = effects_of(name);
+            for line in lines {
+                assert!(e.split("[NEWLINE]").any(|l| l == format!("[ICON_BULLET]{line}")), "{name}: {line}: {e}");
+            }
+        }
+        for i in d.improvements.keys().filter(|&i| d.improvements[i].unique) {
+            let techs = d.improvements[i].tech_yield_changes.iter().filter(|y| y.iter().any(|&v| v != 0)).count();
+            assert_eq!(effects(d, i).matches("] with ").count(), techs, "{}", names::name(d, i));
+        }
+    }
+
+    /// The epic sites say that their reward destroys them, Letum Frigus whom its choices are for,
+    /// and Siege Lines which war they need.
+    #[test]
+    fn improvements_tell_their_conditions_and_costs() {
+        for name in ["IMPROVEMENT_AIFON_ISLE", "IMPROVEMENT_BRADELINES_WELL", "IMPROVEMENT_BROKEN_SEPULCHER", "IMPROVEMENT_PYRE_OF_THE_SERAPHIC"] {
+            let e = effects_of(name);
+            assert!(e.contains("a great reward that destroys the site"), "{name}: {e}");
+        }
+        let letum = effects_of("IMPROVEMENT_LETUM_FRIGUS");
+        for part in ["Illians: may gain the Aggressive trait", "Amurites: may start a Golden Age", "others: no effect"] {
+            assert!(letum.contains(part), "{part}: {letum}");
+        }
+        let lines = effects_of("IMPROVEMENT_SIEGE_LINES");
+        assert!(lines.contains("full war") && lines.contains("not a [KW=KEYWORD_RAID_WAR]raid war") && lines.contains("barbarians"), "{lines}");
+        // In battles too, not against missiles alone.
+        assert!(effects_of("IMPROVEMENT_CAUSEWAY").contains("In battles on this plot: +50% defense"));
     }
 
     /// A mana node (the Wellspring places one; no unit builds it) says that its mana counts

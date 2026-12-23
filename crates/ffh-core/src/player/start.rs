@@ -72,7 +72,8 @@ impl Game {
             if let Some(unit) = d.civ_unit(civ, class) {
                 let mut free_count = d.civilizations[civ].civilization_free_units_class[class];
 
-                let ai_multiplier = if !self.players[p].human { d.handicaps[game_handicap].ai_starting_unit_multiplier } else { 0 };
+                // (Never a second of a world unit: the Doviello's Lucian.)
+                let ai_multiplier = if !self.players[p].human && !is_world_unit_class(d, class) { d.handicaps[game_handicap].ai_starting_unit_multiplier } else { 0 };
                 free_count *= 1 + ai_multiplier;
 
                 for _ in 0..free_count {

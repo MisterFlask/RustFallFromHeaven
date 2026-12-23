@@ -92,7 +92,7 @@
     "type": "GAMEOPTION_PERMANENT_ALLIANCES",
     "description": "TXT_KEY_GAME_OPTION_PERMANENT_ALLIANCES",
     "help": "TXT_KEY_GAME_OPTION_PERMANENT_ALLIANCES_HELP",
-    "visible": true
+    "visible": false
   },
   {
     "type": "GAMEOPTION_ALWAYS_WAR",

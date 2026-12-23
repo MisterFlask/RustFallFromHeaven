@@ -558,7 +558,7 @@ fn specialist_value(g: &Game, c: CityId, info: &CivicInfo, held: bool) -> i32 {
     // A specialist's points, with the civic's extra commerce (`extra`) or without it.
     let points_with = |s: SpecialistType, extra: bool| -> i32 {
         let y: i32 = (0..YieldType::NUM).map(|i| g.player_specialist_yield(p, s, YieldType::from_usize(i)) * val::BUILDING_YIELD_WEIGHTS[i]).sum();
-        let cm: i32 = (0..CommerceType::NUM).map(|k| (g.player_specialist_commerce(p, s, CommerceType::from_usize(k)) + if extra { info.specialist_extra_commerce[k] } else { 0 }) * val::BUILDING_COMMERCE_WEIGHTS[k]).sum();
+        let cm: i32 = (0..CommerceType::NUM).map(|k| (g.city_specialist_commerce(c, s, CommerceType::from_usize(k)) + if extra { info.specialist_extra_commerce[k] } else { 0 }) * val::BUILDING_COMMERCE_WEIGHTS[k]).sum();
         y + cm
     };
     let points = |s: SpecialistType| points_with(s, true);
@@ -683,6 +683,13 @@ fn log_civics(g: &Game, p: PlayerId, current: &IdxVec<CivicOptionType, Option<Ci
 /// weights; a negative one bars the religion (`player_religion_refusal`).
 pub(crate) fn religion_liking(g: &Game, p: PlayerId, r: ReligionType) -> i32 {
     g.players[p].personality_type.map_or(0, |l| g.d.leader_heads[l].religion_weight_modifier[r].clamp(0, 100))
+}
+
+/// Does `p`'s leader refuse religion `r` for good (`player_religion_refusal`'s weights: a computer
+/// player any negative one, a human -100)? Then founding it brings `p` no state religion.
+pub(crate) fn refuses_religion(g: &Game, p: PlayerId, r: ReligionType) -> bool {
+    let bar = if g.players[p].human { -100 } else { -1 };
+    g.players[p].personality_type.is_some_and(|l| g.d.leader_heads[l].religion_weight_modifier[r] <= bar)
 }
 
 /// Religion `r`'s hold on `p`, in civic points: 10 a city it has spread to (about the commerce

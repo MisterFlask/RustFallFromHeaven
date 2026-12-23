@@ -229,8 +229,9 @@ pub trait Controller: Send + Sync {
     }
 
     /// This game's commissions (docs/MUSTER.md, section 8): the promotion unit `u`, a soldier of
-    /// a commissioned army whose promotions are automatic, takes now. Default: `None`, the first
-    /// it can take in id order (a choice it cannot take counts as none).
+    /// a commissioned army whose promotions are automatic, takes now. Default: `None`, its first
+    /// career choice (`Game::player_commission_promotions`; a choice it cannot take counts as none).
+    /// A card promotion is taken only when chosen here.
     fn choose_promotion(&self, _g: &Game, _u: UnitId) -> Option<PromotionType> {
         None
     }

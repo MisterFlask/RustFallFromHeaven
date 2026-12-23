@@ -1,5 +1,5 @@
 // The Second Sky (docs/DECKS.md 3.1 and 9.1: Sage, band I, needs Calendar, a national wonder).
-// When built, its owner's team sees every mana node, unique feature, lair and goody hut on the
+// When its city is gained, its owner's team sees every mana node, unique feature, lair and goody hut on the
 // map, for good (`reveals_sites`: the plots are revealed, not the units on them). Recon units
 // trained in its city get +1 sight (its free promotion).
 {

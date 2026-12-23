@@ -209,6 +209,7 @@ test("the attack table: a non-caster's innate spell, a damage spell with its mag
     assert.deepEqual(archer.notes, []);
     const blessed = cardRows({ engage_rows: rows, engage_innate: 2 }, d);
     assert.deepEqual(blessed.innate, { spell: "Bless", magic: null, calc: [], dmg: null });
+    assert.equal(cardRows({ engage_rows: rows, engage_innate: 0, engage_innate_unbound: true }, d).innate.unbound, true);
     assert.equal(cardRows({ engage_rows: rows }, d).innate, null);
   } finally {
     setData(saved);

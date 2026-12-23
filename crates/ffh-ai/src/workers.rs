@@ -397,8 +397,8 @@ fn build_value(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build: BuildType,
 /// each growth before the city's caps); read on the worker scale at a hammer's rate
 /// (`valuation::building_to_worker_points`). Nothing for a plot no citizen of ours would work
 /// within the horizon. A resource it connects adds its value (a judgment: the resource's worth to
-/// the empire); an improvement that connects a resource is never replaced by one that does not,
-/// nor any improvement for less than 60.
+/// the empire) once its trade technology makes it count; an improvement that connects a resource is
+/// never replaced by one that does not, nor any improvement for less than 60.
 #[allow(clippy::too_many_arguments)]
 fn improvement_value(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build: BuildType, imp: ImprovementType, start: i32, cx: &mut ValueCx) -> i32 {
     let d = g.d;
@@ -433,7 +433,13 @@ fn improvement_value(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build: Buil
         if revealed && d.improvements[imp].improvement_bonus[b].bonus_trade && !traded_now {
             // Any resource is worth connecting but one the player has no use for.
             let any = if g.player_bonus_is_useless(p, b) { 0 } else { 100 };
-            value += any + g.player_ai_bonus_val(p, b, 1).min(400) / 2;
+            let worth = any + g.player_ai_bonus_val(p, b, 1).min(400) / 2;
+            // It reaches the cities only with its trade technology (Incense: Philosophy): half
+            // while that is being researched, nothing before.
+            value += match d.bonuses[b].tech_city_trade {
+                Some(t) if !g.team_is_has_tech(v.team, Some(t)) => if g.player_get_current_research(p) == Some(t) { worth / 2 } else { 0 },
+                _ => worth,
+            };
             log.at("resource", value);
         } else if revealed && traded_now {
             // Never replace the improvement that connects a resource with one that does not.
@@ -955,6 +961,26 @@ mod tests {
         g.teams[them].open_borders[us] = true;
         assert_eq!(prod::sea_resources_unimproved_reachable(&g, c), 1, "through open borders");
         assert_eq!(boat_goes(&mut g, boat, fish), (true, true), "through open borders");
+    }
+
+    /// A Plantation on Incense brings the resource only with Philosophy, its trade technology.
+    #[test]
+    fn a_resource_waits_for_its_trade_technology() {
+        let (mut g, _) = game();
+        let d = g.d;
+        let team = g.players[P0].team;
+        g.team_set_has_tech(team, d.t::<TechType>("TECH_CALENDAR"), true, Some(P0), false, false);
+        let philosophy = d.t::<TechType>("TECH_PHILOSOPHY");
+        g.team_set_has_tech(team, philosophy, false, Some(P0), false, false);
+        let q = g.map.plot_xy(6, 5).unwrap();
+        g.plot_set_bonus_type(q, Some(d.t::<BonusType>("BONUS_INCENSE")));
+        let worth = |g: &Game| {
+            let v = crate::view::View::new(g, P0);
+            improvement_value(g, &v, P0, q, d.t("BUILD_PLANTATION"), d.t("IMPROVEMENT_PLANTATION"), 0, &mut ValueCx::new(g, P0))
+        };
+        let before = worth(&g);
+        g.team_set_has_tech(team, philosophy, true, Some(P0), false, false);
+        assert!(worth(&g) >= before + 100, "{} after {before}", worth(&g));
     }
 
     /// An improvement's yields as the rules give them: a Farm on grassland at the plot's yields

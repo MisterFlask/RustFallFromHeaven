@@ -6,6 +6,7 @@
 use std::borrow::Cow;
 
 use crate::names::display;
+use crate::view::help::the;
 use ffh_core::ffh::spell_unmet::{Sought, SpellUnmet};
 use ffh_core::game::Game;
 use ffh_core::ids::*;
@@ -71,7 +72,7 @@ pub fn spell_unmet_text(g: &Game, u: UnitId, _spell: SpellType, r: SpellUnmet) -
         SpellUnmet::IsCargo => format!("{name} is carried by another unit."),
         SpellUnmet::InGroup => format!("{name} must be alone in its group."),
         SpellUnmet::NotAloneOnPlot => format!("{name} must be the only unit on the plot."),
-        SpellUnmet::NoCargoSpace => format!("{name} has no free cargo space for land units."),
+        SpellUnmet::NoCargoSpace => format!("{name} needs more free cargo space for this crew."),
         SpellUnmet::Summoned => "Not cast by a unit with a duration.".to_string(),
         SpellUnmet::Barbarian => "Not cast by barbarians.".to_string(),
         SpellUnmet::UnitCombat(c) => format!("Not cast by {} unit.", a(&display(d, c))),
@@ -91,11 +92,12 @@ pub fn spell_unmet_text(g: &Game, u: UnitId, _spell: SpellType, r: SpellUnmet) -
         SpellUnmet::InTeamCity => "Not cast in a city of your team.".to_string(),
         SpellUnmet::NotInOwnCity => "Cast in a city of yours.".to_string(),
         SpellUnmet::NotBarbarianCity => "Cast in a barbarian city.".to_string(),
+        SpellUnmet::BarbarianCity => "Not cast in a barbarian city.".to_string(),
         SpellUnmet::CityOwnerHuman => "Not cast in a city of a human player.".to_string(),
         SpellUnmet::StrongerBarbarianOnPlot => format!("A barbarian unit on the plot is stronger than {name}."),
         SpellUnmet::CityPopulationBelow(n) => format!("The city's population must be at least {n}."),
         SpellUnmet::CityHasReligion(r) => format!("The city has {} already.", display(d, r)),
-        SpellUnmet::CityCivilization(c) => format!("Cast in a city of the {}.", display(d, c)),
+        SpellUnmet::CityCivilization(c) => format!("Cast in a city of {}.", the(&display(d, c))),
         SpellUnmet::NotInSettlement => "Cast in a settlement.".to_string(),
         SpellUnmet::CannotPackUp => "Not for a capital, a holy city or an outpost.".to_string(),
         SpellUnmet::OnWater => "Not cast on water.".to_string(),
@@ -118,7 +120,7 @@ pub fn spell_unmet_text(g: &Game, u: UnitId, _spell: SpellType, r: SpellUnmet) -
         SpellUnmet::VisibleEnemyOnPlot => "An enemy unit is in view on the plot.".to_string(),
         SpellUnmet::PlotSpent => "Cast on this plot already.".to_string(),
 
-        SpellUnmet::Civilization(c) => format!("Only the {} cast it.", display(d, c)),
+        SpellUnmet::Civilization(c) => format!("Only {} cast it.", the(&display(d, c))),
         SpellUnmet::Civic(c) => format!("Requires {}.", display(d, c)),
         SpellUnmet::NoStateReligion => "Requires a state religion.".to_string(),
         SpellUnmet::NoStateReligionAbroad => "Requires a state religion in a city not yours.".to_string(),
@@ -178,7 +180,7 @@ fn sought_text(g: &Game, s: Sought) -> String {
             let names: Vec<Cow<'_, str>> = ps.iter().map(|&p| display(d, p)).collect();
             format!("Requires a unit of another team {} with {}.", within(n), or_names(&names))
         }
-        Sought::FearableEnemy(n) => format!("Requires a unit at war with you {} that is not immune to fear.", within(n)),
+        Sought::FearableEnemy(n) => format!("Requires a unit at war with you {} that can flee: not a city guard, and not immune to fear.", within(n)),
         Sought::Sanctify(i1, i2, Some(ts)) => {
             let names: Vec<Cow<'_, str>> = ts.iter().map(|&t| display(d, t)).collect();
             format!("Requires {} or {} on the plot, or {} within 1 plot.", display(d, i1), display(d, i2), or_names(&names))
@@ -197,8 +199,8 @@ fn sought_text(g: &Game, s: Sought) -> String {
         Sought::LegionCity => "Use in your city with Gilded Legion Hall before choosing a civilization.".to_string(),
         Sought::LegionCivilization => "Requires a living civilization you have met, not barbarian, other than yours.".to_string(),
         Sought::BuyOutTarget => "Requires an enemy land unit next to the caster that you see, at a price you can pay.".to_string(),
-        Sought::WalledCity => "Requires a city at war with you next to the caster, with guards.".to_string(),
-        Sought::FalseColoursUnit => "Requires another unit of yours on the plot that can attack, without false colours.".to_string(),
+        Sought::WalledCity => "Requires a city with guards next to the caster, of a civilization or the barbarians, if you are in a full war with them (not a raid war).".to_string(),
+        Sought::FalseColoursUnit => "Requires another land unit of yours on the plot that can attack, without false colours.".to_string(),
         Sought::UnpackSite(n) => format!("Requires a city site within {n} plots of where the city packed up."),
         Sought::PatrianSites => "Requires two free city sites for the Patrians.".to_string(),
         Sought::BorderSites(n) => format!("Requires two free city sites within {n} plots of your borders."),
@@ -208,7 +210,7 @@ fn sought_text(g: &Game, s: Sought) -> String {
         Sought::NecropolisSites(n) => format!("Requires a capital and {n} City Ruins where a city can stand."),
         Sought::HillSites(n, r) => format!("Requires two free hill sites with {n} unowned hills or peaks within {r} plots."),
         Sought::CoastalSites => "Requires two free coastal city sites on unowned land.".to_string(),
-        Sought::FaithfulHero => "Requires a state religion, a hero of it not in play, and a city.".to_string(),
+        Sought::FaithfulHero => "Requires a state religion, a hero of it that is not alive or recovering, and a city.".to_string(),
         Sought::GrandOrderCity => "Requires a city of yours with a build that production can advance.".to_string(),
         Sought::RuinsToRefound => "Requires City Ruins that you can refound.".to_string(),
         Sought::DragonsOathCapital => "Requires a capital, and no Sylvarith alive.".to_string(),
@@ -421,6 +423,7 @@ mod tests {
             SpellUnmet::InTeamCity,
             SpellUnmet::NotInOwnCity,
             SpellUnmet::NotBarbarianCity,
+            SpellUnmet::BarbarianCity,
             SpellUnmet::CityOwnerHuman,
             SpellUnmet::StrongerBarbarianOnPlot,
             SpellUnmet::CityPopulationBelow(3),
@@ -516,6 +519,7 @@ mod tests {
             | SpellUnmet::InTeamCity
             | SpellUnmet::NotInOwnCity
             | SpellUnmet::NotBarbarianCity
+            | SpellUnmet::BarbarianCity
             | SpellUnmet::CityOwnerHuman
             | SpellUnmet::StrongerBarbarianOnPlot
             | SpellUnmet::CityPopulationBelow(_)
@@ -624,6 +628,18 @@ mod tests {
         assert!(plain(t), "not plain: {t}");
         assert!(t.ends_with('.'), "no full stop: {t}");
         assert!(t.starts_with(|c: char| c.is_uppercase() || c.is_ascii_digit()), "lower case: {t}");
+    }
+
+    /// Detonate is refused at a city in a raid war (`unit_powder_charge_city`): the reason says so.
+    #[test]
+    fn the_powder_charges_reason_names_the_war_it_needs() {
+        let g = game();
+        let t = sought_text(&g, Sought::WalledCity);
+        assert!(t.contains("full war") && t.contains("not a raid war"), "{t}");
+        for key in ["TXT_KEY_SPELL_POWDER_CHARGE_HELP", "TXT_KEY_UNIT_POWDER_CHARGE_HELP", "TXT_KEY_TECH_CARD_POWDER_CHARGE_HELP"] {
+            let help = crate::names::text(g.d, key);
+            assert!(help.contains("full war") && help.contains("not a [KW=KEYWORD_RAID_WAR]raid war"), "{key}: {help}");
+        }
     }
 
     #[test]

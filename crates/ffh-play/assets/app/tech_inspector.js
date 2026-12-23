@@ -114,10 +114,16 @@ export function techUnlocksFromData(techId, tables, civId, liveUnlocks = null) {
     ? [...(liveUnlocks.religions ?? [])]
     : (tables?.ReligionType ?? []).map((r, i) => (r && r.tech === techId ? i : -1)).filter((i) => i >= 0);
   const bonuses = (tables?.BonusType ?? []).map((b, i) => (b && b.tech_reveal === techId ? i : -1)).filter((i) => i >= 0);
+  // Those it alone lets a team connect (as the help's "Can connect"): not revealed by it, nor
+  // improved with it, nor a mana sphere.
+  const improvedWithIt = (i) => (tables?.BuildType ?? []).some((b) => b?.tech === techId && has(b.improvement) && (tables.ImprovementType?.[b.improvement]?.bonuses ?? []).includes(i));
+  const connects = (tables?.BonusType ?? [])
+    .map((b, i) => (b && b.tech_trade === techId && b.tech_reveal !== techId && !has(b.tech_free) && !improvedWithIt(i) ? i : -1))
+    .filter((i) => i >= 0);
   const projects = (tables?.ProjectType ?? []).map((p, i) => (p && p.tech === techId && ours(p) ? i : -1)).filter((i) => i >= 0);
   const promotions = (tables?.PromotionType ?? []).map((p, i) => (p && p.tech === techId ? i : -1)).filter((i) => i >= 0);
   const spells = (tables?.SpellType ?? []).map((s, i) => (s && s.tech === techId && ours(s) ? i : -1)).filter((i) => i >= 0);
-  return { religions, units, buildings, builds, civics, bonuses, projects, promotions, spells };
+  return { religions, units, buildings, builds, civics, bonuses, connects, projects, promotions, spells };
 }
 
 /** Whether tech query entry `x` matches search string `query` (by name, unlocked entities, or help text). Pure (tested). */
@@ -134,6 +140,7 @@ export function techMatchesSearch(x, query, tables, civId) {
     ["BuildType", un.builds],
     ["CivicType", un.civics],
     ["BonusType", un.bonuses],
+    ["BonusType", un.connects],
     ["ProjectType", un.projects],
     ["PromotionType", un.promotions],
     ["SpellType", un.spells],
@@ -182,6 +189,7 @@ export function entityRefs(kind, id, tables, civId, techById = null) {
     push("Worker builds", un.builds.map((i) => ({ kind: "BuildType", id: i })));
     push("Enables civics", un.civics.map((i) => ({ kind: "CivicType", id: i })));
     push("Reveals resources", un.bonuses.map((i) => ({ kind: "BonusType", id: i })));
+    push("Lets you connect", un.connects.map((i) => ({ kind: "BonusType", id: i })));
     push("Rituals & projects", un.projects.map((i) => ({ kind: "ProjectType", id: i })));
     push("Enables promotions", un.promotions.map((i) => ({ kind: "PromotionType", id: i })));
     push("Enables spells", un.spells.map((i) => ({ kind: "SpellType", id: i })));
@@ -215,7 +223,7 @@ export function entityRefs(kind, id, tables, civId, techById = null) {
     push("Abilities & spells", (e.abilities ?? []).map((i) => ({ kind: "SpellType", id: i })));
     const ups = (e.upgrades_to ?? []).map((u) => {
       const uc = tables.UnitType?.[u]?.class;
-      const own = has(uc) ? civUnitOf(tables, civId, uc) : u;
+      const own = has(uc) ? civUnitOf(tables, e.upgrade_civ ?? civId, uc) : u;
       return { kind: "UnitType", id: own ?? u };
     });
     push("Upgrades to", ups);
@@ -226,7 +234,7 @@ export function entityRefs(kind, id, tables, civId, techById = null) {
       const u = allUnits[i];
       const uUps = (u?.upgrades_to ?? []).map((t) => {
         const uc = allUnits[t]?.class;
-        return has(uc) ? civUnitOf(tables, civId, uc) ?? t : t;
+        return has(uc) ? civUnitOf(tables, u.upgrade_civ ?? civId, uc) ?? t : t;
       });
       if (uUps.includes(id)) from.push({ kind: "UnitType", id: i });
     }
@@ -509,12 +517,12 @@ function unlockMeta(kind, id) {
   return "";
 }
 
-/** Cleans placeholder Civ4 pedia text so we only render real lore quotes. */
-function pediaQuote(e) {
+/** Cleans placeholder Civ4 pedia text so we only render real lore quotes. Pure (tested). */
+export function pediaQuote(e) {
   const p = e?.pedia;
   if (!p || /placeholder/i.test(p)) return null;
   const clean = String(p).replace(/\[NEWLINE\]/g, " ").replace(/\[[^\]]+\]/g, "").replace(/\s+/g, " ").trim();
-  if (!clean || /^no history yet\.?$/i.test(clean) || clean.startsWith("Chapter 1:")) return null;
+  if (!clean || /^(needs text|no (history|(pedia )?entry) yet)\.?$/i.test(clean) || clean.startsWith("Chapter 1:")) return null;
   if (clean.length <= 240) return clean;
   const cut = clean.slice(0, 240);
   const dot = cut.lastIndexOf(".");
@@ -689,6 +697,7 @@ export function renderTechSidebar(
 
   const extraChips = [
     ...un.bonuses.map((id) => ({ kind: "BonusType", id })),
+    ...un.connects.map((id) => ({ kind: "BonusType", id })),
     ...un.projects.map((id) => ({ kind: "ProjectType", id })),
     ...un.promotions.map((id) => ({ kind: "PromotionType", id })),
     ...un.spells.map((id) => ({ kind: "SpellType", id })),

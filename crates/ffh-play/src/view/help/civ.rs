@@ -40,12 +40,13 @@ fn civ_building(d: &GameData, civ: Option<CivilizationType>, class: BuildingClas
 /// the trait is either described here or named as not shown, so that a new field cannot go
 /// unnoticed (the build fails until it is listed).
 pub fn trait_help(d: &GameData, t: TraitType, civ: Option<CivilizationType>) -> String {
-    trait_lines(d, t, civ, false)
+    trait_lines(d, t, civ, false, false)
 }
 
 /// [`trait_help`], its name marked `(permanent)` when `permanent` (an Adaptive leader's trait that
-/// the choice of a new one does not replace).
-fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, permanent: bool) -> String {
+/// the choice of a new one does not replace), and without what it gives at the start of the game when
+/// `joins_late` (a leader who only enters during a game is never paid it: `player_init_free_state`).
+fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, permanent: bool, joins_late: bool) -> String {
     let TraitInfo {
         base,
         short_description: _,
@@ -241,10 +242,19 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
             last = n;
         }
     }
+    // The buildings only its cities can build (the Command Post).
+    let mut first = true;
+    for class in d.building_classes.keys() {
+        let Some(bl) = civ_building(d, civ, class).filter(|&bl| d.buildings[bl].prereq_trait == Some(t)) else { continue };
+        list_help(&mut b, &txt(d, "TXT_KEY_TRAIT_CAN_BUILD", &[]), &display(d, bl), ", ", first);
+        first = false;
+    }
     // FfH.
     for (has, key) in [
         (*adaptive, "TXT_KEY_TRAIT_ADAPTIVE_HELP"),
         (*agnostic, "TXT_KEY_TRAIT_AGNOSTIC_HELP"),
+        // `py_cannot_research` asks for the trait by name: not Iconoclast's, which is agnostic too.
+        (d.ty::<TraitType>("TRAIT_AGNOSTIC") == Some(t), "TXT_KEY_TRAIT_AGNOSTIC_TECHS_HELP"),
         (*assimilation, "TXT_KEY_TRAIT_ASSIMILATION_HELP"),
         (*barbarian_ally, "TXT_KEY_TRAIT_BARBARIAN_ALLY_HELP"),
         (*ignore_food, "TXT_KEY_TRAIT_IGNORE_FOOD_HELP"),
@@ -263,7 +273,7 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
     for (n, key) in [
         (*free_xp_from_combat, "TXT_KEY_TRAIT_FREE_XP_FROM_COMBAT_HELP"),
         (*pillaging_gold, "TXT_KEY_TRAIT_PILLAGING_GOLD_HELP"),
-        (*starting_gold, "TXT_KEY_TRAIT_STARTING_GOLD_HELP"),
+        (if joins_late { 0 } else { *starting_gold }, "TXT_KEY_TRAIT_STARTING_GOLD_HELP"),
         (*summon_duration, "TXT_KEY_TRAIT_SUMMON_DURATION_HELP"),
         (*upgrade_cost_modifier, "TXT_KEY_TRAIT_UPGRADE_COST_MODIFIER_HELP"),
     ] {
@@ -306,6 +316,23 @@ pub fn player_leader_help(g: &Game, p: PlayerId) -> Option<String> {
     Some(leader_lines(g.d, l, g.player_get_civilization_type(p), pl.alignment, &|t| pl.traits[t], &kept))
 }
 
+/// Whether leader `l` can only enter during a game: a minor leader, or one no playable civilization
+/// lists (Basium, the leaders of the cards' civilizations).
+fn joins_late(d: &GameData, l: LeaderHeadType) -> bool {
+    let info = &d.leader_heads[l];
+    info.preferred_breakaway || info.minor_leader_of.is_some() || !d.civilizations.iter().any(|c| c.playable && c.leaders[l])
+}
+
+/// Civilization `c`'s world rituals, each with the world spell that spends its charge (none for a
+/// ritual that acts at its completion). Every world spell has such a ritual.
+fn world_rituals(d: &GameData, c: CivilizationType) -> Vec<(ProjectType, Option<SpellType>)> {
+    d.projects
+        .keys()
+        .filter(|&r| d.projects[r].world_ritual && d.projects[r].prereq_civilization == Some(c))
+        .map(|r| (r, d.spells.keys().find(|&s| d.spells[s].global && d.spells[s].ritual_charge == Some(r))))
+        .collect()
+}
+
 /// Leader `l`'s help with `alignment` and the traits `has` names; those `permanent` names are
 /// marked while the leader is Adaptive (nothing else replaces one trait and keeps another).
 fn leader_lines(
@@ -322,7 +349,7 @@ fn leader_lines(
         b.push_str(NEWLINE);
         b.push_str(&txt(d, "TXT_KEY_ALIGNMENT", &[Arg::S(&display(d, a))]));
     }
-    // The Sundering's minor leaders (`minor_leader_of`, docs/CARDS.md section 4).
+    // The minor leaders of breakaway factions and vassals (`minor_leader_of`, docs/CARDS.md section 4).
     if let Some(c) = info.minor_leader_of {
         b.push_str(NEWLINE);
         b.push_str(&txt(d, "TXT_KEY_MINOR_LEADER_OF", &[Arg::S(&display(d, c))]));
@@ -333,15 +360,17 @@ fn leader_lines(
             b.push_str(NEWLINE);
             b.push_str(&txt(d, "TXT_KEY_HERO", &[Arg::S(&display(d, hero))]));
         }
-        for s in d.spells.keys().filter(|&s| d.spells[s].global && d.spells[s].civilization_prereq == Some(c)) {
+        for (ritual, spell) in world_rituals(d, c) {
+            let name = spell.map_or_else(|| display(d, ritual), |s| display(d, s));
             b.push_str(NEWLINE);
-            b.push_str(&txt(d, "TXT_KEY_GLOBAL_SPELL", &[Arg::S(&display(d, s))]));
+            b.push_str(&txt(d, "TXT_KEY_GLOBAL_SPELL", &[Arg::S(&name)]));
         }
     }
+    let late = joins_late(d, l);
     let adaptive = d.traits.keys().any(|t| has(t) && d.traits[t].adaptive);
     for t in d.traits.keys().filter(|&t| has(t)) {
         b.push_str(NEWLINE);
-        b.push_str(&trait_lines(d, t, civ, adaptive && permanent(t)));
+        b.push_str(&trait_lines(d, t, civ, adaptive && permanent(t), late));
     }
     b
 }
@@ -389,15 +418,12 @@ pub fn civ_help(d: &GameData, c: CivilizationType) -> String {
     head(&mut b, "TXT_KEY_GLOBAL_SPELL_PEDIA");
     // This game's world rituals (docs/CARDS.md): the ritual whose charge the spell spends, with its
     // base cost (before the game speed and each completion's doubling); a ritual no spell spends.
-    let rituals: Vec<ProjectType> = d.projects.keys().filter(|&p| d.projects[p].world_ritual && d.projects[p].prereq_civilization == Some(c)).collect();
-    for s in d.spells.keys().filter(|&s| d.spells[s].global && d.spells[s].civilization_prereq == Some(c)) {
-        match d.spells[s].ritual_charge.filter(|r| rituals.contains(r)) {
-            Some(r) => item(&mut b, &format!("{} (charge: {}, base cost {})", display(d, s), display(d, r), d.projects[r].production_cost)),
-            None => item(&mut b, &display(d, s)),
+    for (r, spell) in world_rituals(d, c) {
+        let cost = d.projects[r].production_cost;
+        match spell {
+            Some(s) => item(&mut b, &format!("{} (charge: {}, base cost {cost})", display(d, s), display(d, r))),
+            None => item(&mut b, &format!("{} (acts at completion, base cost {cost})", display(d, r))),
         }
-    }
-    for &r in rituals.iter().filter(|&&r| !d.spells.keys().any(|s| d.spells[s].ritual_charge == Some(r))) {
-        item(&mut b, &format!("{} (acts at completion, base cost {})", display(d, r), d.projects[r].production_cost));
     }
     let mut first = true;
     for terrain in d.terrains.keys().filter(|&t| d.terrains[t].civilization_yield_type == Some(c)) {
@@ -417,13 +443,18 @@ pub fn civ_help(d: &GameData, c: CivilizationType) -> String {
     head(&mut b, "TXT_KEY_FREE_UNITS");
     let mut found = false;
     for class in d.unit_classes.keys() {
-        let (Some(ours), Some(default)) = (civ_unit(d, Some(c), class), d.unit_classes[class].default_unit_index) else { continue };
-        if ours != default {
-            item(&mut b, &format!("{} - ({})", display(d, ours), display(d, default)));
-            found = true;
-        } else if !world_unit_class(d, class) && d.units[default].prereq_civ == Some(c) {
-            item(&mut b, &display(d, ours));
-            found = true;
+        let Some(ours) = civ_unit(d, Some(c), class) else { continue };
+        match d.unit_classes[class].default_unit_index {
+            Some(default) if ours != default => {
+                item(&mut b, &format!("{} - ({})", display(d, ours), display(d, default)));
+                found = true;
+            }
+            Some(default) if world_unit_class(d, class) || d.units[default].prereq_civ != Some(c) => {}
+            // A class only it has (the Dawn Knight), or a unit of its own in a class all have.
+            _ => {
+                item(&mut b, &display(d, ours));
+                found = true;
+            }
         }
     }
     if !found {
@@ -446,8 +477,10 @@ pub fn civ_help(d: &GameData, c: CivilizationType) -> String {
     for class in d.building_classes.keys() {
         let Some(ours) = civ_building(d, Some(c), class) else { continue };
         let default = d.building_classes[class].default_building_index;
-        if (default.is_some() || d.buildings[ours].prereq_civ == Some(c)) && Some(ours) != default {
-            match default.filter(|_| d.buildings[ours].prereq_civ != Some(c)) {
+        // (`prereq_civ_xml`: the rules' `prereq_civ` is never set.)
+        let only_ours = d.buildings[ours].prereq_civ_xml == Some(c);
+        if (default.is_some() || only_ours) && Some(ours) != default {
+            match default.filter(|_| !only_ours) {
                 Some(def) => item(&mut b, &format!("{} - ({})", display(d, ours), display(d, def))),
                 None => item(&mut b, &display(d, ours)),
             }
@@ -471,7 +504,11 @@ pub fn civ_help(d: &GameData, c: CivilizationType) -> String {
     let help = crate::names::text(d, &info.base.help);
     if !info.base.help.is_empty() && help != info.base.help {
         head(&mut b, "TXT_KEY_MISC_CIV_SPECIAL_ABILITIES");
-        item(&mut b, help);
+        // Some texts bring their own bullets.
+        for l in help.split(NEWLINE) {
+            let l = l.trim_start_matches("[SPACE]").trim_start();
+            item(&mut b, l.strip_prefix("[ICON_BULLET]").unwrap_or(l));
+        }
     }
     b
 }
@@ -552,6 +589,109 @@ mod tests {
         let d = ffh_data::global();
         let civ = civ_help(d, d.t::<CivilizationType>("CIVILIZATION_HIPPUS"));
         assert!(civ.contains("[ICON_BULLET]Warcry (charge: Ritual: Warcry, base cost 100)"), "{civ}");
+    }
+
+    /// Every civilization with a world ritual names its world spell, or the ritual where no spell
+    /// spends it, on its own page and on its leaders' (the audit's F1115).
+    #[test]
+    fn every_world_ritual_is_on_the_civilizations_and_the_leaders_page() {
+        let d = ffh_data::global();
+        let mut n = 0;
+        for c in d.civilizations.keys() {
+            for (r, spell) in world_rituals(d, c) {
+                n += 1;
+                let name = spell.map_or_else(|| display(d, r), |s| display(d, s));
+                let page = civ_help(d, c);
+                assert!(page.contains(&format!("[ICON_BULLET]{name} (")), "{name}: {page}");
+                for l in d.leader_heads.keys().filter(|&l| d.civilizations[c].leaders[l] || d.leader_heads[l].minor_leader_of == Some(c)) {
+                    let help = leader_help(d, l, Some(c));
+                    assert!(help.contains(&txt(d, "TXT_KEY_GLOBAL_SPELL", &[Arg::S(&name)])), "{name}: {help}");
+                }
+            }
+        }
+        assert_eq!(n, d.projects.iter().filter(|p| p.world_ritual).count());
+        let garrim = leader_help(d, d.t::<LeaderHeadType>("LEADER_GARRIM"), Some(d.t::<CivilizationType>("CIVILIZATION_LUCHUIRP")));
+        assert!(garrim.contains("World Spell: Ritual: Upgrade"), "{garrim}");
+    }
+
+    /// The units and buildings only one civilization has are among its unique ones, also in a
+    /// class without a default (the audit's F512 and F516).
+    #[test]
+    fn a_civilizations_page_lists_what_only_it_has() {
+        let d = ffh_data::global();
+        let mut n = 0;
+        for b in d.buildings.keys() {
+            let Some(c) = d.buildings[b].prereq_civ_xml else { continue };
+            n += 1;
+            let page = civ_help(d, c);
+            assert!(page.contains(&format!("[ICON_BULLET]{}", display(d, b))), "{}: {page}", crate::names::name(d, b));
+        }
+        assert_eq!(n, 15);
+        let knights = civ_help(d, d.t::<CivilizationType>("CIVILIZATION_DAWN_KNIGHTS"));
+        let unit = display(d, d.t::<UnitType>("UNIT_DAWN_KNIGHT"));
+        assert!(knights.contains(&format!("[SPACE][SPACE][ICON_BULLET]{unit}{NEWLINE}")), "{knights}");
+        assert!(!knights.contains(&txt(d, "TXT_KEY_FREE_UNITS_NO", &[])), "{knights}");
+    }
+
+    /// One bullet a line, whether or not the civilization's text brings its own (the audit's F515).
+    #[test]
+    fn special_abilities_have_one_bullet_a_line() {
+        let d = ffh_data::global();
+        for c in d.civilizations.keys() {
+            let page = civ_help(d, c);
+            assert!(!page.contains("[ICON_BULLET][ICON_BULLET]") && !page.contains("[ICON_BULLET][SPACE]"), "{page}");
+        }
+        let brood = civ_help(d, d.t::<CivilizationType>("CIVILIZATION_BROOD"));
+        assert!(brood.contains("[SPACE][SPACE][ICON_BULLET]It trains Giant Spiders"), "{brood}");
+        assert!(brood.contains("[SPACE][SPACE][ICON_BULLET]Hero: the Spider Queen."), "{brood}");
+    }
+
+    /// The starting gold is paid only at the start of a game: the help of a leader who can only
+    /// join later leaves it out (the audit's F396 and its ten copies).
+    #[test]
+    fn only_a_leader_who_can_start_a_game_shows_starting_gold() {
+        let d = ffh_data::global();
+        let line = txt(d, "TXT_KEY_TRAIT_STARTING_GOLD_HELP", &[Arg::N(50)]);
+        assert!(line.contains("+50 gold at the start of the game"), "{line}");
+        let ingenuity = d.t::<TraitType>("TRAIT_INGENUITY");
+        assert!(trait_help(d, ingenuity, None).contains(&line));
+        for (leader, shown) in [("LEADER_ARTURUS", true), ("LEADER_MAHALA", true), ("LEADER_BASIUM", false), ("LEADER_TOVIN_CINDERWRIGHT", false), ("LEADER_ENNA_BRAMBLEHOOK", false)] {
+            let l = d.t::<LeaderHeadType>(leader);
+            assert!(d.leader_heads[l].has_trait[ingenuity], "{leader}");
+            let help = leader_help(d, l, None);
+            assert_eq!(help.contains(&line), shown, "{leader}: {help}");
+            assert!(help.contains(&txt(d, "TXT_KEY_TRAIT_UPGRADE_COST_MODIFIER_HELP", &[Arg::N(-50)])), "{leader}: {help}");
+        }
+    }
+
+    /// What a trait allows and forbids by a rule: the Command Post (F1122), the techs of the
+    /// religions for Agnostic but not for Iconoclast, which shares its flag (F205).
+    #[test]
+    fn a_trait_says_what_it_allows_and_forbids() {
+        let d = ffh_data::global();
+        let help = |t: &str| trait_help(d, d.t::<TraitType>(t), None);
+        assert!(help("TRAIT_ORGANIZED").contains("[ICON_BULLET]Can build[SPACE]Command Post"), "{}", help("TRAIT_ORGANIZED"));
+        assert!(!help("TRAIT_FINANCIAL").contains("Can build"));
+        let techs = "Cannot research the technologies that found religions";
+        assert!(help("TRAIT_AGNOSTIC").contains(techs), "{}", help("TRAIT_AGNOSTIC"));
+        assert!(!help("TRAIT_ICONOCLAST").contains(techs), "{}", help("TRAIT_ICONOCLAST"));
+    }
+
+    /// The Elohim's page says what only they have, and whose rule the captured cities are (the
+    /// audit's F504 and F505); a minor leader's names no card (F1124).
+    #[test]
+    fn the_elohim_and_the_minor_leaders_say_their_rules() {
+        let d = ffh_data::global();
+        let elohim = civ_help(d, d.t::<CivilizationType>("CIVILIZATION_ELOHIM"));
+        for part in ["Under a Tolerant leader (Ethne, Einion)", "[SPACE][SPACE][ICON_BULLET]Unique Features are revealed", "[SPACE][SPACE][ICON_BULLET]Wins at the turn limit"] {
+            assert!(elohim.contains(part), "{part}: {elohim}");
+        }
+        let tolerant = d.t::<TraitType>("TRAIT_TOLERANT");
+        for l in ["LEADER_ETHNE", "LEADER_EINION"] {
+            assert!(d.leader_heads[d.t::<LeaderHeadType>(l)].has_trait[tolerant], "{l}");
+        }
+        let minor = leader_help(d, d.t::<LeaderHeadType>("LEADER_ORRICK_SOUNDER"), None);
+        assert!(minor.contains("Minor leader: Lanun") && !minor.contains("Sundering"), "{minor}");
     }
 
     /// The Falling of the Wings' Scorched Host (docs/CARDS.md): its help shows its rules.

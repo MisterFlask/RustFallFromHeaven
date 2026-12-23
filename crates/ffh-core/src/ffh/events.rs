@@ -502,13 +502,22 @@ impl Game {
     }
 
     /// `cityAcquired` -> `onCityAcquired` (`c` is the new city): Infernal cities lose the
-    /// Obsidian Gate when taken; Infernal conquerors convert the city (Ashen Veil, buildings).
+    /// Obsidian Gate and their Demonic Citizens when taken, given or sold, and a city whose new
+    /// owner is not the Khazad its Dwarven Vault (changed from FFH2, docs/PORTING.md: a city that
+    /// changed hands in peace kept both for good); Infernal conquerors convert the city (Ashen
+    /// Veil, buildings).
     pub fn ev_city_acquired(&mut self, old_owner: PlayerId, p: PlayerId, c: CityId, _conquest: bool, trade: bool) {
         let d = self.d;
         let infernal = d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
 
         if self.player_get_civilization_type(old_owner) == Some(infernal) {
             self.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_OBSIDIAN_GATE"), 0);
+            self.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_DEMONIC_CITIZENS"), 0);
+        }
+        if self.player_get_civilization_type(p) != Some(d.t::<CivilizationType>("CIVILIZATION_KHAZAD")) {
+            for (_, vault) in crate::ffh::custom::DWARVEN_VAULT_LEVELS {
+                self.city_set_num_real_building(c, d.t::<BuildingType>(vault), 0);
+            }
         }
 
         if self.player_get_civilization_type(p) == Some(infernal) {
@@ -832,7 +841,10 @@ impl Game {
                             self.unit_set_has_promotion(new_unit, d.t::<PromotionType>("PROMOTION_DEMON"), true);
                             self.unit_set_damage(new_unit, 50, None);
                             self.unit_finish_moves(new_unit);
-                            self.ev_msg(p, "TXT_KEY_MESSAGE_MOKKAS_CAULDRON");
+                            let turn = self.game_turn();
+                            self.log.msg(turn, Some(p), || {
+                                d.text.get("TXT_KEY_MESSAGE_MOKKAS_CAULDRON").replace("%s1_unit", d.text.name(&d.units[unholy].base.description))
+                            });
                         }
                     }
                 }
@@ -870,7 +882,10 @@ impl Game {
             if self.units[u].has_promotion[d.t::<PromotionType>("PROMOTION_SPIRIT_GUIDE")] && self.units[u].experience > 0 {
                 let mut candidates = Vec::new();
                 for loop_unit in self.ev_unit_list(p) {
-                    if self.unit_is_alive(loop_unit)
+                    // (Changed from FFH2, docs/PORTING.md: never the dying unit itself, which a
+                    // death without damage leaves in the list.)
+                    if loop_unit != u
+                        && self.unit_is_alive(loop_unit)
                         && !self.unit_is_only_defensive(loop_unit)
                         && !self.units[loop_unit].death_delay
                     {
@@ -895,8 +910,11 @@ impl Game {
         // Scenario: sf.onUnitKilled(unit, iAttacker). `CvUtil.pyPrint` of the kill (logging).
     }
 
-    /// `unitLost` -> `onUnitLost`: logging only.
-    pub fn ev_unit_lost(&mut self, _u: UnitId) {}
+    /// `unitLost` -> `onUnitLost`: logging only in the Python. This game's: golems lose the
+    /// Empower a Barnaxus who is gone gave them.
+    pub fn ev_unit_lost(&mut self, u: UnitId) {
+        self.cf_barnaxus_lost(u);
+    }
 
     /// `unitPromoted` -> `onUnitPromoted`: logging only.
     pub fn ev_unit_promoted(&mut self, _u: UnitId, _promotion: PromotionType) {}
@@ -1011,6 +1029,10 @@ impl Game {
                 for yy in y - 2..y + 3 {
                     let Some(loop_plot) = self.map.plot_xy(xx, yy) else { continue };
                     if !self.plot_is_water(loop_plot) {
+                        // Changed from FFH2 (docs/PORTING.md): the snow is for good. A temporary
+                        // terrain would come back when its timer ends.
+                        self.map.plots[loop_plot].real_terrain_type = None;
+                        self.map.plots[loop_plot].temp_terrain_timer = 0;
                         self.plot_set_terrain_type(loop_plot, snow, true);
                         if self.map.plots[loop_plot].improvement_type == Some(smoke) {
                             self.plot_set_improvement_type(loop_plot, None);
@@ -1211,22 +1233,7 @@ impl Game {
         if let Some(player) = p.filter(|&player| player != self.barbarian_player()) {
             self.ev_tech_conquest_mode(player, tech);
 
-            const RELIGION_TECHS: [(&str, &str, &str); 7] = [
-                ("TECH_CORRUPTION_OF_SPIRIT", "UNIT_DISCIPLE_THE_ASHEN_VEIL", "RELIGION_THE_ASHEN_VEIL"),
-                ("TECH_ORDERS_FROM_HEAVEN", "UNIT_DISCIPLE_THE_ORDER", "RELIGION_THE_ORDER"),
-                ("TECH_WAY_OF_THE_FORESTS", "UNIT_DISCIPLE_FELLOWSHIP_OF_LEAVES", "RELIGION_FELLOWSHIP_OF_LEAVES"),
-                ("TECH_WAY_OF_THE_EARTHMOTHER", "UNIT_DISCIPLE_RUNES_OF_KILMORPH", "RELIGION_RUNES_OF_KILMORPH"),
-                ("TECH_MESSAGE_FROM_THE_DEEP", "UNIT_DISCIPLE_OCTOPUS_OVERLORDS", "RELIGION_OCTOPUS_OVERLORDS"),
-                ("TECH_HONOR", "UNIT_DISCIPLE_EMPYREAN", "RELIGION_THE_EMPYREAN"),
-                ("TECH_DECEPTION", "UNIT_NIGHTWATCH", "RELIGION_COUNCIL_OF_ESUS"),
-            ];
-            let mut religion_unit = None;
-            for (religion_tech, unit, religion) in RELIGION_TECHS {
-                if tech == d.t::<TechType>(religion_tech) {
-                    religion_unit = Some((d.t::<ReligionType>(religion), d.t::<UnitType>(unit)));
-                }
-            }
-            if let Some((religion, unit)) = religion_unit {
+            if let Some((religion, unit)) = religion_tech_gift(d, tech) {
                 if Some(religion) == self.players[player].favorite_religion {
                     // A NULL capital (CyCity) ignores `setHasReligion`.
                     if let Some(capital) = self.player_get_capital_city(player) {
@@ -2298,6 +2305,89 @@ mod tests {
         assert_eq!(told(&g), 1, "told once");
     }
 
+    /// A game begun on its generated map, player 0 with `n` cities, the capital first.
+    fn game_with_cities(n: usize) -> (Game, Vec<CityId>) {
+        let d = ffh_data::global();
+        let mut g = Game::new(d, GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 7));
+        g.game_init();
+        let land: Vec<PlotIdx> = g.map.plot_ids().filter(|&q| !g.plot_is_water(q) && !g.plot_is_peak(q)).collect();
+        let mut cities: Vec<CityId> = Vec::new();
+        for _ in 0..n {
+            let taken: Vec<PlotIdx> = cities.iter().map(|&c| g.city_plot(c)).collect();
+            let site = crate::ffh::cards::world::best_sites(&g, &land, 1, None, &taken)[0];
+            let (x, y) = g.map.xy(site);
+            cities.push(g.player_init_city(PlayerId(0), x, y, true, true));
+        }
+        (g, cities)
+    }
+
+    /// A city given away loses the buildings that mark its old civilization: the Khazad's Dwarven
+    /// Vault, the Infernals' Demonic Citizens (the entity audit, F550).
+    #[test]
+    fn a_traded_city_loses_its_civilizations_marker() {
+        for (civ, marker) in [("CIVILIZATION_KHAZAD", "BUILDING_DWARVEN_VAULT_OVERFLOWING"), ("CIVILIZATION_INFERNAL", "BUILDING_DEMONIC_CITIZENS")] {
+            let (mut g, cities) = game_with_cities(2);
+            let d = g.d;
+            let marker = d.t::<BuildingType>(marker);
+            let monument = d.t::<BuildingType>("BUILDING_MONUMENT");
+            g.setup.players[0].civ = Some(d.t::<CivilizationType>(civ));
+            g.setup.players[1].civ = Some(d.t::<CivilizationType>("CIVILIZATION_BANNOR"));
+            let plot = g.city_plot(cities[1]);
+            g.city_set_num_real_building(cities[1], marker, 1);
+            g.city_set_num_real_building(cities[1], monument, 1);
+            g.player_acquire_city(PlayerId(1), cities[1], false, true, true);
+            let city = g.map.plots[plot].plot_city.expect("the city stands");
+            assert_eq!(g.cities[city].owner, PlayerId(1));
+            assert_eq!(g.cities[city].num_real_building[marker], 0, "{civ}");
+            assert_eq!(g.cities[city].num_real_building[monument], 1, "its other buildings stay");
+        }
+    }
+
+    /// The Temple of the Hand's snow ends a temporary terrain, also a temporary snow (the entity
+    /// audit, F604).
+    #[test]
+    fn the_temple_of_the_hands_snow_is_for_good() {
+        let (mut g, cities) = game_with_cities(1);
+        let d = g.d;
+        let plot = g.city_plot(cities[0]);
+        let snow = d.t::<TerrainType>("TERRAIN_SNOW");
+        for temporary in ["TERRAIN_TUNDRA", "TERRAIN_SNOW"] {
+            g.plot_set_terrain_type(plot, d.t::<TerrainType>("TERRAIN_GRASS"), true);
+            g.plot_set_temp_terrain_type(plot, d.t::<TerrainType>(temporary), 5);
+            assert_eq!(g.map.plots[plot].temp_terrain_timer, 5);
+            g.ev_building_built(cities[0], d.t::<BuildingType>("BUILDING_TEMPLE_OF_THE_HAND"));
+            let tile = &g.map.plots[plot];
+            assert_eq!((tile.terrain_type, tile.real_terrain_type, tile.temp_terrain_timer), (Some(snow), None, 0), "over {temporary}");
+        }
+    }
+
+    /// A Spirit Guide that dies unwounded passes its experience to another unit, never to itself
+    /// (the entity audit, F1074).
+    #[test]
+    fn a_spirit_guide_never_guides_itself() {
+        let (mut g, _) = game_with_cities(0);
+        let d = g.d;
+        let p = PlayerId(0);
+        let first = g.players[p].units[0];
+        let (x, y) = (g.units[first].x, g.units[first].y);
+        let warrior = d.t::<UnitType>("UNIT_WARRIOR");
+        let guide = g.player_init_unit(p, warrior, x, y, None, None);
+        let heir = g.player_init_unit(p, warrior, x, y, None, None);
+        for unit in g.players[p].units.clone() {
+            if unit != guide && unit != heir && g.units.contains(unit) {
+                g.unit_kill(unit, false, None);
+            }
+        }
+        g.unit_set_has_promotion(guide, d.t::<PromotionType>("PROMOTION_SPIRIT_GUIDE"), true);
+        // (The recipient is drawn: before the fix each round was even odds.)
+        for _ in 0..16 {
+            g.units[guide].experience = 20;
+            g.units[heir].experience = 0;
+            g.ev_unit_killed(guide, Some(PlayerId(1)));
+            assert!(g.units[heir].experience > 0, "the other unit has it");
+        }
+    }
+
     #[test]
     fn python_list_index_wraps_roll_zero_to_last() {
         assert_eq!(py_list_index(0, 4), 3);
@@ -2397,7 +2487,24 @@ mod tests {
 
 }
 
-/// The Warrens copy a unit of this type (not world, national, siege or naval units).
+/// The religion whose tech `tech` is, and the disciple a civilization that learns it receives once
+/// that religion is founded (`ev_tech_acquired`; the founder's own comes with the founding). The
+/// help of the tech and of the religion say it.
+pub fn religion_tech_gift(d: &GameData, tech: TechType) -> Option<(ReligionType, UnitType)> {
+    const RELIGION_TECHS: [(&str, &str, &str); 7] = [
+        ("TECH_CORRUPTION_OF_SPIRIT", "UNIT_DISCIPLE_THE_ASHEN_VEIL", "RELIGION_THE_ASHEN_VEIL"),
+        ("TECH_ORDERS_FROM_HEAVEN", "UNIT_DISCIPLE_THE_ORDER", "RELIGION_THE_ORDER"),
+        ("TECH_WAY_OF_THE_FORESTS", "UNIT_DISCIPLE_FELLOWSHIP_OF_LEAVES", "RELIGION_FELLOWSHIP_OF_LEAVES"),
+        ("TECH_WAY_OF_THE_EARTHMOTHER", "UNIT_DISCIPLE_RUNES_OF_KILMORPH", "RELIGION_RUNES_OF_KILMORPH"),
+        ("TECH_MESSAGE_FROM_THE_DEEP", "UNIT_DISCIPLE_OCTOPUS_OVERLORDS", "RELIGION_OCTOPUS_OVERLORDS"),
+        ("TECH_HONOR", "UNIT_DISCIPLE_EMPYREAN", "RELIGION_THE_EMPYREAN"),
+        ("TECH_DECEPTION", "UNIT_NIGHTWATCH", "RELIGION_COUNCIL_OF_ESUS"),
+    ];
+    RELIGION_TECHS.iter().find(|(t, _, _)| d.t::<TechType>(t) == tech).map(|&(_, unit, religion)| (d.t::<ReligionType>(religion), d.t::<UnitType>(unit)))
+}
+
+/// The Warrens copy a unit of this type: not world, national, siege or naval combat units (a Work
+/// Boat has no unit combat, so it is copied, as settlers and workers are).
 pub(crate) fn warrens_copies(d: &GameData, unit_type: UnitType) -> bool {
     let info = &d.units[unit_type];
     let Some(unit_class) = info.unit_class_type else { return false };

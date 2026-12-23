@@ -166,10 +166,12 @@ impl Game {
         false
     }
 
-    /// `getBuildingCostMod(ePlayer, iCityID, eBuilding)`: -1 = no override.
+    /// `getBuildingCostMod(ePlayer, iCityID, eBuilding)`: percent of the building's normal cost, -1 =
+    /// no override. Changed from FFH2 (docs/PORTING.md): its Python returned a quarter of the
+    /// Gambling House's cost, 50, which the caller read as a percentage too.
     pub fn py_get_building_cost_mod(&self, p: PlayerId, _c: CityId, building: BuildingType) -> i32 {
         if self.d.ty::<BuildingType>("BUILDING_GAMBLING_HOUSE") == Some(building) && self.player_is_gambling_ring(p) {
-            return py_div(self.d.buildings[building].production_cost, 4);
+            return 25;
         }
         -1
     }
@@ -289,6 +291,15 @@ impl Game {
             }
             if !self.civ_player_ids().any(|q| self.players[q].alive && infernal.is_some() && self.player_get_civilization_type(q) == infernal) {
                 return Some(PyCreateRefusal::NoInfernals);
+            }
+        }
+        // This game's: the two rituals that only move the Armageddon counter, while nothing can.
+        if is("PROJECT_ELEGY_OF_THE_SHEAIM") || is("PROJECT_HALLOWING_OF_THE_ELOHIM") {
+            if self.is_option(GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER) {
+                return Some(PyCreateRefusal::GameOption(GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER));
+            }
+            if self.armageddon_began() {
+                return Some(PyCreateRefusal::CounterFixed);
             }
         }
         // Cards: the Weather Engine, the Tidecall of Danalin (docs/CARDS.md): not while the city

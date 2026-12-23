@@ -115,7 +115,8 @@ pub fn near_borders(g: &Game, p: PlayerId, range: i32) -> Vec<bool> {
 }
 
 /// Unit `u` gains `n` levels (docs/DECKS_ROUND8.md C.3, rule 10: a level is the XP for its next
-/// level): its experience rises to what it needs for `n` more promotions than it can take now.
+/// level): its experience rises to what it needs for `n` more levels than it can reach now (a level is
+/// a promotion only for a unit outside training).
 pub fn unit_gain_levels(g: &mut Game, u: UnitId, n: i32) {
     if n <= 0 {
         return;

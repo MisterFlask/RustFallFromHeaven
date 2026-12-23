@@ -22,11 +22,16 @@ impl Game {
             magic: self.unit_stat(u, StatType::Magic),
             poison_resist: resist("DAMAGE_POISON"),
             fire_resist: resist("DAMAGE_FIRE"),
+            hunt: 0,
         };
         let mask = |key| 1u64 << (d.t::<UnitCombatType>(key).idx() % 64);
+        // A career adds to what the unit's type goes for first (`target_preference`).
         match f.skills.primary {
-            Some(Archetype::WitchHunter) => f.prefer = mask("UNITCOMBAT_ADEPT"),
-            Some(Archetype::Pikeman) => f.prefer = mask("UNITCOMBAT_MOUNTED"),
+            Some(Archetype::WitchHunter) => {
+                f.skills.hunt = mask("UNITCOMBAT_ADEPT");
+                f.prefer |= f.skills.hunt;
+            }
+            Some(Archetype::Pikeman) => f.prefer |= mask("UNITCOMBAT_MOUNTED"),
             Some(Archetype::Breacher) if f.side == Side::Attacker && !ctx.fields && self.plot_is_city(ctx.to, false, None) => {
                 f.patterns = [AttackPattern::Cleave; ROWS];
             }

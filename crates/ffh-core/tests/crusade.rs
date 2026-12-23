@@ -165,6 +165,23 @@ fn lending_transfers_ownership_records_the_lender_removes_upkeep_and_declares_wa
     assert!(!g.player_can_trade_item(A, T, &peace, false), "no separate peace while units serve");
 }
 
+/// A Host makes no peace: a war with it alone is none the Peace spell ends.
+#[test]
+fn peace_is_not_cast_against_a_host_alone() {
+    let mut g = game(Arc::new(Script::default()));
+    let corlindale = unit(&mut g, T, "UNIT_CORLINDALE", 24, 4);
+    let spell = g.d.t::<SpellType>("SPELL_PEACE");
+    let id = call(&mut g, &[A, B]);
+    let (host, target) = (g.players[host_of(&g, id)].team, g.players[T].team);
+    assert!(g.at_war(target, host));
+    assert!(g.team_wars_peace_ends(target).is_empty());
+    assert!(!g.unit_can_cast(corlindale, spell, false), "it would die for nothing");
+    let c = g.players[C].team;
+    g.team_declare_war(c, target, false, None);
+    assert_eq!(g.team_wars_peace_ends(target), vec![c]);
+    assert!(g.unit_can_cast(corlindale, spell, false));
+}
+
 /// Lending settles the lender's armies at once (a loan is agreed in the borrower's turn, so
 /// nothing else would before the lender's next turn): an army that gave every unit is gone, its
 /// muster ended and its picks withdrawn; an army that gave some musters on with the rest.
@@ -796,6 +813,30 @@ fn a_passed_council_war_resolution_calls_members_to_dedicate_instead_of_declarin
     assert!(c.calls.iter().all(|c| c.obligation > 0 || g.crusade_military_strength(c.player) == 0));
     let tt = g.players[T].team;
     assert!(!g.at_war(g.players[A].team, tt) && !g.at_war(g.players[B].team, tt), "nobody declared: they dedicate forces or defy");
+}
+
+/// The council's ballot names what its war resolution does (the entity audit, F535).
+#[test]
+fn the_councils_war_resolution_is_offered_as_a_crusade() {
+    let mut g = game(Arc::new(Script::default()));
+    let d = g.d;
+    let over = d.t::<VoteSourceType>("DIPLOVOTE_OVERCOUNCIL");
+    let civic = d.vote_sources[over].civic.expect("the Overcouncil has a civic");
+    let option = d.civics[civic].civic_option_type.unwrap();
+    for p in [A, B] {
+        g.player_set_civics(p, option, Some(civic));
+        g.players[p].loyal_member[over] = true;
+        assert!(g.player_is_full_member(p, over));
+    }
+    // A non-member can be named once it is at war with a member.
+    let (ta, tt) = (g.players[A].team, g.players[T].team);
+    g.teams[ta].at_war[tt] = true;
+    g.teams[tt].at_war[ta] = true;
+    let id = g.add_vote_selection(over).expect("there are resolutions to choose");
+    let war = d.t::<VoteType>("VOTE_FORCE_WAR");
+    let options = &g.vote_selection(id).unwrap().vote_options;
+    let named = options.iter().find(|o| o.vote == war && o.player == Some(T)).expect("the war resolution against T");
+    assert!(named.text.starts_with("Call a crusade against "), "{}", named.text);
 }
 
 #[test]

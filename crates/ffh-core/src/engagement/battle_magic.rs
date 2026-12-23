@@ -105,14 +105,15 @@ impl Game {
         let sum = |f: &dyn Fn(&PromotionInfo) -> i32| held.iter().map(|&p| f(&d.promotions[p])).sum::<i32>();
         let stat = |s: StatType| (sum(&|i| i.stat_changes[s.idx()].flat), sum(&|i| i.stat_changes[s.idx()].percent));
         let typed = sum(&|i| i.damage_type_attack.iter().sum::<i32>());
+        // (Points, typed ones too, are x10 in a base x100: `engage_base_x100`.)
         let pct = |with: i32, without: i32| (without.max(1) as i64 * 100 / with.max(1) as i64) as i32;
         let (fa, pa) = stat(StatType::Attack);
         let (fd, pd) = stat(StatType::Defense);
         let (fm, pm) = stat(StatType::MagicDefense);
         let a = self.engage_combat_terms(u, None, ctx, side, true, &mut crate::unit::TermLog::none());
         let dv = self.engage_combat_terms(u, None, ctx, side, false, &mut crate::unit::TermLog::none());
-        let a_bare = crate::unit::CombatTerms { base: a.base - fa * 10 - typed * 100, modifier: a.modifier - pa }.strength();
-        let dv_bare = crate::unit::CombatTerms { base: dv.base - fd * 10, modifier: dv.modifier - pd }.strength();
+        let a_bare = crate::unit::CombatTerms { base: a.base - (fa + typed) * 10, modifier: a.modifier - pa }.strength();
+        let dv_bare = crate::unit::CombatTerms { base: dv.base - (fd + typed) * 10, modifier: dv.modifier - pd }.strength();
         let md_with = self.engage_magic_x100(u, false);
         let md_base = d.units[unit.unit_type].stats.map_or(0, |sheet| sheet[StatType::MagicDefense.idx()]) + unit.stat_flat[StatType::MagicDefense.idx()] - fm;
         let md_bare = 1.max(apply_combat_modifier(md_base * 10, unit.stat_pct[StatType::MagicDefense.idx()] - pm));
@@ -361,6 +362,37 @@ mod tests {
             let p = g.d.t::<PromotionType>(n);
             g.unit_set_has_promotion(u, p, true);
         }
+    }
+
+    /// Dispelled, a Blessed unit loses the 10 holy points Bless added to its attack and defence.
+    #[test]
+    fn a_dispelled_blessing_takes_its_own_points_only() {
+        let (mut g, from, to, att, _) = world(&["UNIT_AXEMAN"], &["UNIT_WARRIOR"]);
+        let axe = att[0];
+        give(&mut g, axe, &["PROMOTION_BLESSED"]);
+        let ctx = HitCtx::new(from, to);
+        let params = crate::engagement::formation::params_from_defines(&g.d.defines);
+        let bare = g.engage_bare(axe, Side::Attacker, &ctx, &params).expect("Bless can be dispelled");
+        let sheet = g.d.units[g.units[axe].unit_type].stats.unwrap();
+        for (s, got) in [(StatType::Attack, bare.a_pct), (StatType::Defense, bare.dv_pct)] {
+            let own = sheet[s.idx()] + g.units[axe].stat_flat[s.idx()];
+            let want = own * 100 / (own + 10);
+            assert!((got - want).abs() <= 1, "{s:?}: {got}%, want {want}%");
+        }
+    }
+
+    /// A Witch Hunter goes for arcane units first and keeps its own type's prey (an Assassin's
+    /// disciples); it reaches only the arcane ones in any row.
+    #[test]
+    fn a_witch_hunter_keeps_its_types_own_prey() {
+        let (mut g, from, to, att, _) = world(&["UNIT_ASSASSIN"], &["UNIT_WARRIOR"]);
+        let u = att[0];
+        give(&mut g, u, &["PROMOTION_ARCHETYPE_WITCH_HUNTER"]);
+        let params = crate::engagement::formation::params_from_defines(&g.d.defines);
+        let f = g.engage_fighter(u, Side::Attacker, (0, 1), false, &HitCtx::new(from, to), &params);
+        let bit = |name: &str| 1u64 << (g.d.t::<UnitCombatType>(name).idx() % 64);
+        assert_eq!(f.prefer, bit("UNITCOMBAT_ADEPT") | bit("UNITCOMBAT_DISCIPLE"));
+        assert_eq!(f.skills.hunt, bit("UNITCOMBAT_ADEPT"));
     }
 
     /// An Evoker's damage spell deals +50% and it casts no charm; a Battlemage's sweeps and casts

@@ -96,7 +96,7 @@ fn buildings_value(g: &Game, p: PlayerId, bonus: BonusType) -> i32 {
 }
 
 /// At war with another civilization.
-fn at_civ_war(g: &Game, p: PlayerId) -> bool {
+pub(crate) fn at_civ_war(g: &Game, p: PlayerId) -> bool {
     let team = g.players[p].team;
     let barb = g.barbarian_team();
     g.teams.keys().any(|t| t != team && t != barb && g.teams[t].alive_count > 0 && g.at_war(team, t))

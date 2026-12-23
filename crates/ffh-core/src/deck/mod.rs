@@ -757,6 +757,11 @@ mod tests {
         g.staff_wonder_stronghold(barb_city, 1);
         assert_eq!(g.city_num_building(barb_city, sky_bldg), 1, "pre-built in stronghold");
 
+        // The conqueror is not told he loses it (the entity audit, F570).
+        let losses = g.player_conquest_keep_losses(p0, barb_city);
+        assert!(!losses.never_capture.contains(&sky_bldg));
+        assert!(losses.at_risk.iter().all(|&(b, _)| b != sky_bldg));
+
         // Capturing the stronghold preserves BUILDING_SECOND_SKY (despite never_capture: true),
         // blocks constructing a second copy elsewhere, and reveals all sites to the conqueror.
         g.player_acquire_city(p0, barb_city, true, false, true);

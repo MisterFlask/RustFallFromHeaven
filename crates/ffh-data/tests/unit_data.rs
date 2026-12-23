@@ -452,10 +452,12 @@ fn promotions() {
     assert_eq!(promo("PROMOTION_FIRE2").promotion_prereq_and, Some(d.t::<PromotionType>("PROMOTION_CHANNELING2")));
     assert_eq!(promo("PROMOTION_BOARDING").capture_unit_combat, Some(d.t::<UnitCombatType>("UNITCOMBAT_NAVAL")));
 
+    // Crown of Brilliance is a battle spell: nothing gives its promotion, which only keeps its
+    // index for saved games.
     let crown = promo("PROMOTION_CROWN_OF_BRILLANCE");
-    assert_eq!(crown.py_per_turn, "effectCrownOfBrillance(pCaster)");
-    assert_eq!(crown.expire_chance, 25);
-    assert!(crown.dispellable && crown.see_invisible);
+    assert!(crown.py_per_turn.is_empty() && crown.expire_chance == 0 && !crown.dispellable && !crown.see_invisible);
+    let spell_crown = spell("SPELL_CROWN_OF_BRILLANCE");
+    assert!(spell_crown.battle_only && spell_crown.add_promotion_type1.is_none() && spell_crown.py_requirement.is_empty());
 
     // No FFH2 promotion sets bLeader, so no promotion is forced graphical-only by it.
     assert!(d.promotions.iter().all(|p| !p.leader));

@@ -135,12 +135,12 @@ help):
 | improvements | `land_bridge` | Causeway | land units move onto and over the water plot as over land; ships cannot enter it; built next to land |
 | improvements | `canal` | Canal Locks | ships enter the land plot unless it is in the land of a civ at war with them; built next to water or another canal |
 | improvements | `city_heal_tech` (tech) | Siege Lines, Wayside Shrines | units of a team that knows the tech heal on the plot as in a city of their own |
-| improvements | `enemy_city_adjacent` | Siege Lines | built only next to a city of a civ the builder is at war with, then also in that civ's land |
+| improvements | `enemy_city_adjacent` | Siege Lines | built only next to a city of a team the builder is at full war with (not a raid war; the barbarians too), then also in its land |
 | improvements | `requires_route` | Wayside Shrines | built only on a plot with a route |
 | buildings | `border_stops_enemies` | Wall of the Kings | land units at war with the owner, and barbarians, that enter its borders end their move there |
 | buildings | `blocks_enemy_ships` | Harbor Chain | ships at war with the city's owner cannot enter the water plots next to the city |
 | buildings | `conquest_keeps_all` | Hall of Judgment | the owner's conquests keep every building that can be captured, and lose no population |
-| buildings | `naval_capture_percent` | Prize Courts | the owner's ships capture the ships they defeat with this chance |
+| buildings | `naval_capture_percent` | Prize Courts | the owner's ships capture the ships they defeat with this chance (`UNITCOMBAT_NAVAL` both: no sea animal or beast) |
 | promotions | `false_colours` | False Colours | the unit may attack units of a civ at peace without a declaration; the war is declared at the battle, whose defenders get no defensive strikes and no fortification |
 | buildings | `pre_battle_damage` `{row, percent, damage_type}` | Thunderhead Tower | at the start of every battle at its city but a later battle of an assault (docs/ENGAGEMENTS.md, "Pressing on at a city"), each attacking unit in `row` (`FRONT`, `MIDDLE`, `REAR`) loses `percent` of its max HP, cut by its resistance to `damage_type`, never below 1 HP; after the morale check and the defensive strikes, not on units that sat out; logged as `LogEvent::BuildingStrike` |
 | buildings | `guard_ranged_resist` | Arcane Fortress | percent less damage its city's guards take from bombards on the map and from BOMBARD and SHOOT in battle (`sentinel_ranged_resist`, of its Sentinels, until 2026-11-30) |
@@ -171,7 +171,7 @@ help):
 | units, promotions | `battle_hex_ward` | Abjurer | while on the field, the enemy's hexes have no effect on its side, the pre-battle hexes included |
 | units, promotions | `battle_end_charms` | Abjurer | while on the field, the enemy side's charms end at the start of the battle's second pass (of each round after the first until 2026-11-29) |
 | units, promotions | `battle_presence` | Gravity Well, The Whisperer | a pre-battle hex of its presence in the line at the start: `GROUNDING` (the enemy's charges are strikes for the battle), `MADNESS` (in the battle's first pass the enemy's fighter with the highest A, a guard as any unit, hits its own side) |
-| units, promotions | `battle_revive` | Halo | once per battle its heal also brings back the first fighter of its side that fell, at this percent of its HP, in its cell if free, else the rear cell of its lanes (a guard as any unit); the kill is undone |
+| units, promotions | `battle_revive` | Halo | once per battle its heal also brings back the first fighter of its side that fell, at this percent of its HP, in its cell if free, else the rear cell of its lanes (a guard as any unit); the kill is undone; offered only to a unit that heals in battle |
 | units, promotions | `battle_dispel` | Spellbreaker | each hit it lands ends the target's charms and its dispellable promotions' attack, defence, magic defence and first strikes for the battle |
 | units, promotions | `battle_damage_vs_summons` | Spellbreaker | percent more damage to units with a duration and to illusions |
 | units, promotions | `battle_spell` | Homunculus Vats | it knows this battle spell, whatever the spell's prerequisites; one such promotion a unit |
@@ -188,8 +188,8 @@ help):
 | buildings | `train_units` `[{unit, cost, bonus, national}]` | Beast Market, Elemental Foundry | the city trains each unit (one without a cost of its own) at `cost`, where it has `bonus`; past `national` units of the class, each costs `NATIONAL_UNIT_OVER_LIMIT_COST_PERCENT` |
 | buildings | `free_bonus_choices` | Agares's Well | when it is built its owner chooses one of these resources (`Controller::choose_free_bonus`; kept in `City::free_bonus_choices` while the city has the building); the city has one of it |
 | buildings | `free_promotion_choices` | Spire of the Archmagi | a unit trained in the city takes one it can acquire, its owner's choice (`Controller::choose_free_promotion`) |
-| buildings | `rebirth_range`, `rebirth_promotion` | Font of Rebirth | the first time a unit of the owner would die in a battle within the range, it is carried to the city at 10% of its HP and gains the promotion; a unit with it dies normally (`engagement/apply.rs`) |
-| buildings | `free_unit_turns`, `free_unit_classes` | Maponos's Cradle | every N turns after it is built, a free unit of the first class that applies (a city founder only while a site within 10 plots is free) |
+| buildings | `rebirth_range`, `rebirth_promotion` | Font of Rebirth | the first time a land unit of the owner would die in a battle on land within the range, it is carried to the city at 10% of its HP and gains the promotion; a unit with it dies normally (`engagement/apply.rs`) |
+| buildings | `free_unit_turns`, `free_unit_classes` | Maponos's Cradle | every N turns after it is built, a free unit of the first class that applies (a city founder only while a site on its landmass within 10 plots is free) |
 | civics | `unit_cost_modifier`, `unit_combat_cost_modifiers` | Magocracy | percent change to the cost of every unit, and of the units of each unit combat |
 | civics | `no_war_weariness` | Stoicism | war weariness causes no unhappiness |
 | processes | `production_to_experience` | Muster | hammers per point of experience to the units in the city |
@@ -197,19 +197,19 @@ help):
 | builds | `same_builders_as` | Trading Post (the Fort's builders: workers); Siege Lines, Canal Locks, Wayside Shrines, Trench (the Road's: workers, docs/WORKS.md); Causeway (the Work Boat's) | every unit that can do that build can do this one (set in the units' `builds` at load; a card's file cannot edit the units') |
 | spells | `ritual_charge` (a project) | Weather Engine, Tidecall of Danalin | each completion of the ritual leaves its city a charge (`City::ritual_charges`); the spell is cast only by a unit in a city of its owner holding one, and spends it; a city holding a charge does not build the ritual again (section 3, "Rituals") |
 | projects | `repeat_cost_percent` | Pillar of Dawn | each completion by a team makes the ritual's next cost this percent of the last (200: twice; at most 16 times) |
-| buildings | `reveals_sites` | The Second Sky | when built, its owner's team has every plot with a mana resource, a unique feature, a lair (an improvement that spawns) or a goody hut revealed |
+| buildings | `reveals_sites` | The Second Sky | when built or when its city is gained, its owner's team has every plot with a mana resource, a unique feature, a lair (an improvement that spawns) or a goody hut revealed |
 | civilizations | `hills_yield_change` (yields) | Wake the Hill Clans | the yields each plot on hills it owns gives more (`plot_calculate_nature_yield`) |
 | units, promotions | `battle_shield` | Shieldbearer | in the front row, the SHOOT, BOMBARD and SPELL aimed at a unit in its lanes hit it instead; it takes this percent less damage from SHOOT, BOMBARD and SPELL hits |
 | promotions | `damage_vs_guards` (the unit key, on a promotion too) | Fire Arrows (100), Siege Colossus (100, on the unit) | percent more damage of its hits to city guards, added to its unit type's (`damage_vs_walls` until 2026-11-30; Fire Arrows' `shots_at_walls`, its SHOOT taking the Sentinels first, went with the Sentinels) |
 | units, promotions | `battle_drums` | War Drums | while it is committed (and does not sit out), its side is immune to fear at the morale check, and has this much more speed in the battle's first pass (the most of its side's drums; round 1 until 2026-11-29) |
-| units, promotions | `charge_anywhere` | Gryphon Riders | its CHARGE is a charge where flanking works, whatever the ground: any enemy, the highest threat for its HP, the charge's bonus |
+| units, promotions | `charge_anywhere` | Gryphon Riders | its CHARGE is a charge where flanking works, whatever the ground: any enemy, the highest threat for its HP, the charge's bonus (none for an attacker uphill) |
 | units | `no_rest_on_water` | Gryphon Riders | a path ends none of its turns over water, and at the end of its owner's turn it lands on the nearest land plot it could enter (`player_do_turn`) |
 | units, promotions | `battle_immune` `["SPELLS", "CHARMS", "HEXES"]` | Runeguard, Witch-Hunter, Automatons | spell damage does nothing to it (its expected damage is 0, so casters aim elsewhere); its side's charms, the enemy's hexes (a presence's too: not maddened, not grounded) do not land on it |
 | units | `attack_damage_type` (the promotion key, on a unit type too) | Lantern of Lugus | its physical attack deals this damage type (the Dawnbringer: holy) |
 | units | `no_experience` | Automatons | it gains no experience |
-| units | `heal_building_class` | Automatons | it heals only in a city of its team with a building of this class (a Forge) |
+| units | `heal_building_class` | Automatons | it heals only in a city of its team with a building of this class (a Forge); elsewhere no specialty, Pillar of Dawn, or healer in a battle heals it, nor does the Halo raise it |
 | units, promotions | `battle_defender_defense` | Bastion (50) | when its plot is attacked, the defender's units have this percent more defence: the same term and place as an improvement's `engagement_defense`, the larger of the two, not the sum **(default)** (until 2026-11-30: `battle_sentinels` 2 and `battle_sentinel_defense` 100, two more Sentinels; below, "Field Sentinels") |
-| improvements | `engagement_defense` | Cairn Golem (75) | in battles on its plot the defender's units have this percent more Dv (not A) (until 2026-11-30: 50, and `battle_sentinels` 1, a Sentinel) **(default)** |
+| improvements | `engagement_defense` | Cairn Golem (75), Causeway (50) | in battles on its plot the defender's units have this percent more Dv (not A) (until 2026-11-30: 50, and `battle_sentinels` 1, a Sentinel) **(default)** |
 | promotions | `naval_damage_vs` (unit classes) | Leviathan Harpoons | percent more damage its ship deals in the rounds it wins of a naval battle against units of these classes |
 | leader_heads | `minor_leader_of` (a civilization), `preferred_breakaway` (bool, default false) | Breakaway factions | a minor leader of the civilization, absent from starting leader lists; preferred leaders are chosen before major or legacy minor leaders (section 4); the leader's help names the civilization |
 | buildings | `legion_cost_percent` | The Gilded Legion | once built, the city chooses a civilization it has met (`SPELL_GILDED_LEGION`, at a player: `City::legion_civ`); it then trains that civilization's unit of each class (not world units) as that civilization's city would, at this percent of its cost (`city_legion_unit_civ`) |
@@ -406,7 +406,7 @@ sees a plot of, and the Khazad's tunnel ends (`Game::delves`, The Delve), from t
 (`plot_has_weather`, `unit_in_pillar_of_dawn`, `plot_fog_hides`): healing (`unit_heal_rate`), the
 moves a turn starts with (`unit_turn_moves_at`), a battle's set-up (`engage_arms_weather`: a
 fighter's `ranged_resist`, its `hold_shot_passes`: the Fog holds its shots in the first pass), invisibility (`unit_is_invisible`,
-`unit_is_invisible_in_plot`), a unit's turn (`unit_do_turn`: the Pillar's heal).
+`unit_is_invisible_in_plot`; not of units in their own cities), a unit's turn (`unit_do_turn`: the Pillar's heal).
 
 **Truces:** `Team::truce_until` (saved, the same on both teams): Judgment of Junil's. While
 `team_has_truce` holds there is no war between the two teams: `team_can_declare_war` refuses it
@@ -444,7 +444,9 @@ enemies of each other (`unit_is_enemy`, `unit_get_combat_owner`, `unit_is_enemy_
   `KEYWORD_ARMAGEDDON_COUNTER` and `KEYWORD_ARMAGEDDON_CARD`, sent as `me.doom.reminders`), shown
   as chips on the screen, never in its body.
 - **The cards** are code: `doom::CARDS` holds FFH2's events (Blight, the Four Horsemen as one
-  chain, Hellfire, Wrath, Apocalypse), and `doom_cards::CARDS` the new ones. Each card has a key
+  chain, Hellfire, Wrath, Apocalypse), and `doom_cards::CARDS` the new ones. Blight, Wrath, and
+  Apocalypse affect the civilizations' cities and units only: not the barbarians, minor
+  civilizations, or crusade Hosts (`ffh2_event_all`). Each card has a key
   `DOOM_<NAME>`, its thresholds, what each stage does, and an optional condition. Its text is
   `TXT_KEY_DOOM_<NAME>` (the name) and `TXT_KEY_DOOM_<NAME>_HELP` (the effect), in a card file's
   `text`.
@@ -495,7 +497,7 @@ enemies of each other (`unit_is_enemy`, `unit_get_combat_owner`, `unit_is_enemy_
   Working, no Iron; upgrades at level 4 to flying cleaving Ashen Seraphs replacing Berserker,
   national limit 4), two Longbowmen, a Settler, a Worker, and 200 gold. Its leader is Iconoclast
   (`TRAIT_ICONOCLAST`: `agnostic`, `+100%` pillaging gold, `-50%` upgrade cost) and Charismatic;
-  every land unit bears Bhall's Brand (`PROMOTION_SCORCHED_WING`: Fire immune, `+15` Fire attack,
+  every land unit bears Bhall's Brand (`PROMOTION_SCORCHED_WING`: Fire immune, `+15` Fire attack and defense,
   `+35%` vs. Demons). Its cities grow normally (no Fallow or Manes; the Infernals keep all
   evil-dead Manes). In the Armageddon ending it is on the demonic side only. **The Pyre:** any razed city spawns `max(1, pop / 3)` Cinder Angels in its
   capital (`+1` extra if razed by the Host, `+1` per destroyed holy city; `+2` counter per holy
@@ -615,7 +617,7 @@ and removed: mana spheres are fixed). The faith is the one a Wonder spreads when
 | Bastion (`engineer_bastion`) | Bastion Workshop | III | `battle_defender_defense` 50 when its plot is attacked, not in its stack's attacks |
 | Cairn Golem (`engineer_cairn_golem`) | Quarry of Walking Stones | I | Raise the Cairn; the Cairn's `engagement_defense` 75 **(default)** |
 | Canal Locks (`engineer_canal_locks`) | The Great Locks | II |  |
-| Causeway (`engineer_causeway`) | Giant's Causeway | I | a dam: ships cannot enter it; built by Work Boats |
+| Causeway (`engineer_causeway`) | Giant's Causeway | I | a dam: ships cannot enter it; built by Work Boats; `engagement_defense` 50 beside its `defense_modifier` 50, which counts against missiles only |
 | Ferries (`engineer_ferries`) | The Ferryman's Bell | I |  |
 | Fire Arrows (`engineer_fire_arrows`) | Brazier of the Archers | I |  |
 | Mountaineering (`engineer_mountaineering`) | Stairway to the Peaks | II |  |

@@ -16,9 +16,9 @@ export const PORTRAIT = { large: 192, medium: 80, small: 40 };
 /** The leaders of the civilizations born from the great-person cards (docs/CARDS.md), shown with
  *  another leader's portrait until they have their own. */
 const PORTRAIT_ALIASES = {
-  LEADER_AURELIAN: "valledia", LEADER_HALRIC: "sabathiel", LEADER_AINE: "amelanchier", LEADER_VESK: "hannah",
+  LEADER_AURELIAN: "dain", LEADER_HALRIC: "sabathiel", LEADER_AINE: "arendel", LEADER_VESK: "falamar",
   LEADER_BURGOMASTER: "cardith", LEADER_LICH_PRINCE: "tebryn", LEADER_THRUMM: "charadon", LEADER_USURPER: "decius",
-  LEADER_DEEP_MOTHER: "falamar", LEADER_SLITHERKING: "sheelba", LEADER_SPIDER_QUEEN: "faeryl", LEADER_SARIEL: "basium",
+  LEADER_DEEP_MOTHER: "hannah", LEADER_SLITHERKING: "sheelba", LEADER_SPIDER_QUEEN: "faeryl", LEADER_SARIEL: "basium",
   // The Sundering's minor leaders (docs/CARDS.md section 4): the random portrait for now.
   ...Object.fromEntries([
     "TETHIRA", "KANE", "THESSALONICA", "SHEKINAH", "KOUN", "OSTANES", "ULDANOR", "TYA", "DUIN", "FURIA", "MELISANDRE",
