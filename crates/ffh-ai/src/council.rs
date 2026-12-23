@@ -480,20 +480,22 @@ mod tests {
     /// vote again to be rid of it (the entity audit, F1582).
     #[test]
     fn a_resolution_that_happened_is_not_repealed() {
-        let mut g = crate::testkit::one_landmass_game(37);
+        let mut g = crate::testkit::one_landmass_game_of(37, 3);
         let d = g.d;
-        let (us, them) = (PlayerId(0), PlayerId(1));
+        let (us, them, other) = (PlayerId(0), PlayerId(1), PlayerId(2));
         g.player_init_city(us, 4, 5, true, true);
         let theirs = g.player_init_city(them, 14, 5, true, true);
         g.city_set_population(theirs, 10);
+        g.player_init_city(other, 9, 5, true, true);
         let [over, under] = ["DIPLOVOTE_OVERCOUNCIL", "DIPLOVOTE_UNDERCOUNCIL"].map(|v| d.t::<VoteSourceType>(v));
-        for (p, vs) in [(us, over), (them, under)] {
+        for (p, vs) in [(us, over), (them, under), (other, under)] {
             let civic = d.vote_sources[vs].civic.expect("the council's civic");
             g.player_set_civics(p, d.civics[civic].civic_option_type.expect("its option"), Some(civic));
             assert!(g.player_is_full_member(p, vs));
         }
         // (A human's vote is not foreseen: it abstains, so nothing would pass.)
         g.players[them].human = true;
+        g.players[other].human = true;
         let vote = d.t::<VoteType>("VOTE_FUND_DISSIDENTS");
         g.vote_outcome[vote] = PlayerVote::PLAYER_VOTE_YES;
         let data = VoteSelectionSubData { vote, player: None, city: None, other_player: None, text: String::new() };

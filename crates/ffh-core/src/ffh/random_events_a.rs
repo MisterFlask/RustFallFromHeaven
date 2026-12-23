@@ -2971,12 +2971,12 @@ mod tests {
         names
     }
 
-    /// 213 callbacks (every function of Python lines 1-3303 that the FFH2 XML names), each
-    /// registered once.
+    /// 214 callbacks (every function of Python lines 1-3303 that the FFH2 XML names, and this
+    /// game's `canTriggerMushrooms`), each registered once.
     #[test]
     fn every_callback_is_registered_once() {
         let names = all_names();
-        assert_eq!(names.len(), 213);
+        assert_eq!(names.len(), 214);
         let unique: BTreeSet<&str> = names.iter().copied().collect();
         assert_eq!(unique.len(), names.len(), "a name is registered twice");
         for name in names {
@@ -3012,7 +3012,7 @@ mod tests {
             check("EventInfo.PythonCallback", &info.python_callback);
             check("EventInfo.PythonExpireCheck", &info.python_expire_check);
         }
-        assert_eq!(referenced.len(), 213);
+        assert_eq!(referenced.len(), 214);
     }
 
     /// A game whose first slots hold freshly reset players (C++ `reset`), alive on their own

@@ -2520,6 +2520,8 @@ mod tests {
         for r in d.religions.keys() {
             g.city_set_has_religion(c, r, r == foreign, false, false);
         }
+        // (The first city of a religion is its holy city, which the Purge spares.)
+        g.set_holy_city(foreign, None, false);
         assert_eq!(g.player_get_state_religion(p), None);
         g.city_set_occupation_timer(c, 8);
         g.ev_purge_the_unfaithful(p);

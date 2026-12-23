@@ -164,7 +164,8 @@ fn the_guard_reminder_holds_the_defines_numbers() {
     assert!(r.contains(&format!("A conquered city gets a full squad at {}% HP.", df.guard_conquest_hp_percent)), "{r}");
     assert!(r.contains("A city that revolts or changes sides by a spell, card, vote, or event gets a full squad at full HP."), "{r}");
     assert!(r.contains("A city given, traded, liberated, or passed to a vassal keeps its guards as they are."), "{r}");
-    assert_eq!(r.lines().count(), 8, "one rule a line: {r}");
+    assert!(r.contains("Killing a guard gives no battle experience and creates no unit."), "{r}");
+    assert_eq!(r.lines().count(), 9, "one rule a line: {r}");
     assert_eq!(ffh_play::view::keywords::name(d, k), "Guard");
 }
 

@@ -11763,7 +11763,7 @@ TXT_KEY_SPELL_RALLY	Rally
 TXT_KEY_SPELL_RALLY_HELP	[ICON_BULLET]Creates a Demagog in each of your cities and on each of your Towns that has no visible enemy unit[NEWLINE][ICON_BULLET]Those Towns become Villages[NEWLINE][ICON_BULLET]Requires the Crusade civic
 TXT_KEY_SPELL_RANGE	[ICON_BULLET]Range: %D1
 TXT_KEY_SPELL_READ_THE_GRIMOIRE	Read the Grimoire
-TXT_KEY_SPELL_READ_THE_GRIMOIRE_HELP	[ICON_BULLET]One at random:[NEWLINE][ICON_BULLET]20%: summons a [LINK=UNIT_SPECTRE]Spectre[\LINK] on the caster's tile until your next turn[NEWLINE][ICON_BULLET]20%: each living enemy unit within 1 tile can resist or gain [LINK=PROMOTION_WITHERED]Withered[\LINK], and can resist or take about 10% death damage, to a limit of 40% damage[NEWLINE][ICON_BULLET]10%: summons a [LINK=UNIT_PIT_BEAST]Pit Beast[\LINK] on the caster's tile until your next turn[NEWLINE][ICON_BULLET]10%: casts Burning Blood[NEWLINE][ICON_BULLET]20%: the caster gains [LINK=PROMOTION_UNHOLY_TAINT]Unholy Taint[\LINK][NEWLINE][ICON_BULLET]10%: the caster gains [LINK=PROMOTION_DEMON]Demon[\LINK][NEWLINE][ICON_BULLET]10%: the caster dies
+TXT_KEY_SPELL_READ_THE_GRIMOIRE_HELP	[ICON_BULLET]One at random:[NEWLINE][ICON_BULLET]20%: summons a [LINK=UNIT_SPECTRE]Spectre[\LINK] on the caster's tile for 1 turn[NEWLINE][ICON_BULLET]20%: each living enemy unit within 1 tile can resist or gain [LINK=PROMOTION_WITHERED]Withered[\LINK], and can resist or take about 10% death damage, to a limit of 40% damage[NEWLINE][ICON_BULLET]10%: summons a [LINK=UNIT_PIT_BEAST]Pit Beast[\LINK] on the caster's tile for 1 turn[NEWLINE][ICON_BULLET]10%: casts Burning Blood[NEWLINE][ICON_BULLET]20%: the caster gains [LINK=PROMOTION_UNHOLY_TAINT]Unholy Taint[\LINK][NEWLINE][ICON_BULLET]10%: the caster gains [LINK=PROMOTION_DEMON]Demon[\LINK][NEWLINE][ICON_BULLET]10%: the caster dies
 TXT_KEY_SPELL_REBUILD_BARNAXUS	Rebuild Barnaxus
 TXT_KEY_SPELL_REBUILD_BARNAXUS_HELP	[ICON_BULLET]Rebuilds Barnaxus in a Luchuirp city, for the city's owner, at 25% health[NEWLINE][ICON_BULLET]If you are not the Luchuirp: +1 relations with the city's owner
 TXT_KEY_SPELL_RECRUIT	Recruit
@@ -11931,7 +11931,7 @@ TXT_KEY_SPELL_TSUNAMI_HELP	[ICON_BULLET]Does about 30% cold damage to all units 
 TXT_KEY_SPELL_UNIT_IN_STACK_PREREQ	[ICON_BULLET]Can only be used if there is a [LINK=literal]%s1_unit[\LINK] unit in the stack.
 TXT_KEY_SPELL_UNIT_PREREQ	[ICON_BULLET]Can only be used by a [LINK=literal]%s1_unit[\LINK].
 TXT_KEY_SPELL_UNYIELDING_ORDER	Unyielding Order
-TXT_KEY_SPELL_UNYIELDING_ORDER_HELP	[ICON_BULLET]When cast: ends the city's occupation and its anger from hurried production[NEWLINE][ICON_BULLET]While the caster stays in the city: no [ICON_UNHAPPY] and -100% [LINK=CONCEPT_MAINTENANCE]Maintenance[\LINK]
+TXT_KEY_SPELL_UNYIELDING_ORDER_HELP	[ICON_BULLET]When cast: ends the city's occupation and its anger from hurried production[NEWLINE][ICON_BULLET]While the caster stays in the city: no [ICON_UNHAPPY] and -100% Maintenance
 TXT_KEY_SPELL_UNYIELDING_ORDER_PEDIA	[TAB]"Order-Perfect, pristine, untouched and unquestioned. Every individual a part of the whole, performing like gears in a Heavenly machine. What could be more beautiful?"[PARAGRAPH:2]- Archmagess Sivayn ar Falas-Fana
 TXT_KEY_SPELL_UPGRADE_DOVIELLO_AXEMAN	Upgrade to Son of Asena
 TXT_KEY_SPELL_UPGRADE_DOVIELLO_CHAMPION	Upgrade to Battlemaster
