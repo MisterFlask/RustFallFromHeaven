@@ -388,7 +388,7 @@ impl Game {
     }
 
     /// Has a civilization of the Infernals ever been in this game?
-    fn infernals_ever(&self) -> bool {
+    pub(crate) fn infernals_ever(&self) -> bool {
         let infernal = civ(self.d, "CIVILIZATION_INFERNAL");
         infernal.is_some() && self.player_ids().any(|p| self.players[p].ever_alive && self.player_get_civilization_type(p) == infernal)
     }

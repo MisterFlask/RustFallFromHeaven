@@ -1464,7 +1464,13 @@ impl Game {
     /// onTechAcquired, first Infernal Pact: Hyborem's Infernals appear on the best empty land
     /// plot (random 0..500, plus area size, unowned area tiles, unowned plot and the founder's
     /// territory), share the founder's techs and wars, make peace with the barbarians.
+    ///
+    /// Nobody comes if the Infernals have ever been in this game: Hyborem may have arrived by the
+    /// Armageddon counter (docs/ARMAGEDDON_ENDING.md) before anyone learns the Pact.
     fn ev_infernal_pact(&mut self, p: PlayerId) {
+        if self.infernals_ever() {
+            return;
+        }
         let mut best_plot = None;
         let mut best_value = -1;
         for plot in self.map.plot_ids() {
@@ -1568,6 +1574,9 @@ impl Game {
                 self.team_set_has_tech(infernal_team, tech, true, Some(infernal_player), true, false);
             }
         }
+        // Not in FFH2: whoever brings them, they know Guilds, whose unlimited specialists suit a
+        // civilization that needs no food.
+        self.team_set_has_tech(infernal_team, d.t::<TechType>("TECH_GUILDS"), true, Some(infernal_player), true, false);
         // Python quirk: `eFounderTeam.signOpenBorders(iFounderTeam)` and
         // `eInfernalTeam.signOpenBorders(iInfernalTeam)` sign with their own team, which
         // `CvTeam::signOpenBorders` ignores (`getID() != eTeam` test), so nothing is signed.

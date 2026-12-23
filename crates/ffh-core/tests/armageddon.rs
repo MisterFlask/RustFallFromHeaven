@@ -505,10 +505,15 @@ fn hyborem_is_summoned_at_75_if_nobody_summoned_him() {
     let sides = g.player_sides(h);
     assert!(!sides.mortal && sides.demonic);
     assert!(!g.players[h].units.is_empty());
+    assert!(g.team_is_has_tech(g.players[h].team, Some(d.t::<TechType>("TECH_GUILDS"))), "they know Guilds");
     // Once.
     g.armageddon_do_turn();
     assert_eq!(infernals(&g), 1);
     assert!(!g.armageddon_began());
+    // The first to learn the Infernal Pact brings no second Infernals.
+    let first = team(&g, 0);
+    g.team_set_has_tech(first, d.t::<TechType>("TECH_INFERNAL_PACT"), true, Some(PlayerId(0)), true, false);
+    assert_eq!(infernals(&g), 1);
 }
 
 #[test]

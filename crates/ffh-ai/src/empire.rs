@@ -427,9 +427,9 @@ fn plot_change(g: &Game, q: PlotIdx, i: YieldType, ch: i32, held: bool, team: Te
 /// the growth it brings over the horizon (`valuation::civic_food`), and at least a hammer a food.
 /// At a happy or health cap the growth is nothing, but the citizens trade a food for about a hammer
 /// there (the citizen governor works a tile with a food less and more of the rest), and a civic is
-/// held for longer than the cap binds.
+/// held for longer than the cap binds. Nothing to a player that ignores food.
 fn civic_food_value(g: &Game, c: CityId, n: i32, held: bool) -> i32 {
-    if n == 0 {
+    if n == 0 || g.players[g.cities[c].owner].ignore_food {
         return 0;
     }
     let grow = crate::valuation::civic_food(g, c, n, held);
@@ -440,7 +440,8 @@ fn civic_food_value(g: &Game, c: CityId, n: i32, held: bool) -> i32 {
 /// What a civic's specialists are worth in city `c`, in civic points (a specialist's yields and
 /// commerce at the building scale's weights): its free specialists, each the best specialist the
 /// city may run with it; and the specialists it makes valid, where the city's citizens work jobs
-/// worth less, worst first, while the city's food holds. For a civic `held`, what dropping it
+/// worth less, worst first, while the city's food holds (a player that ignores food has no such
+/// limit: its citizens neither eat nor starve). For a civic `held`, what dropping it
 /// would cost: the specialists of those kinds the city runs past its own slots, each at what it
 /// gives over the best job left (the best plot no one works, or the default specialist).
 fn specialist_value(g: &Game, c: CityId, info: &CivicInfo, held: bool) -> i32 {
@@ -481,9 +482,10 @@ fn specialist_value(g: &Game, c: CityId, info: &CivicInfo, held: bool) -> i32 {
         jobs.extend(std::iter::repeat((points(s), food)).take(city.specialist_count[s].max(0) as usize));
     }
     jobs.sort_unstable();
+    let ignores_food = g.players[p].ignore_food;
     let mut food = g.city_food_difference(c, true);
     for (pts, f) in jobs {
-        if pts >= best || food - f < 0 {
+        if pts >= best || (!ignores_food && food - f < 0) {
             break;
         }
         food -= f;
@@ -670,6 +672,23 @@ mod tests {
         assert_eq!(civic_food_value(&g, c, 2, false), 2 * hammer);
         assert_eq!(civic_food_value(&g, c, -2, false), -2 * hammer);
         assert_eq!(civic_food_value(&g, c, 0, false), 0);
+    }
+
+    /// Unlimited specialists are worth their jobs to a player that ignores food (the Infernals),
+    /// whose citizens' food is never enough by the usual count; a civic's food is worth nothing
+    /// to it.
+    #[test]
+    fn unlimited_specialists_are_worth_something_without_food() {
+        let (mut g, c) = crate::valuation::tests::city_with_room(8, 4);
+        let owner = g.cities[c].owner;
+        g.players[owner].ignore_food = true;
+        g.city_set_population(c, 6);
+        g.player_update_yield(owner);
+        g.city_assign_working_plots(c);
+        let info = &g.d.civics[g.d.t::<CivicType>("CIVIC_GUILDS")];
+        assert!(g.city_food_difference(c, true) < 0, "no food, and mouths to feed");
+        assert!(specialist_value(&g, c, info, false) > 0);
+        assert_eq!(civic_food_value(&g, c, 2, false), 0);
     }
 
     /// A civic's change to an improvement's yield stops at 0, as the rules keep the yield: a plot

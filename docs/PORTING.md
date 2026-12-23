@@ -1575,7 +1575,12 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       parent. Played only when a civilization splits.
     - **The Infernal Pact is FFH2's again** (2026-11-08): the first team to learn it brings the
       Infernals whatever the Armageddon deck did. Whoever brings them, they do not learn their
-      patron's cards.
+      patron's cards. Since 2026-12-23 it brings nobody if the Infernals have ever been in the
+      game: Hyborem comes by the Armageddon counter too, and a second Infernal civilization
+      followed in 8 of 40 games.
+    - **The Infernals know Guilds** (2026-12-23): however they arrive, they know `TECH_GUILDS`
+      beside their patron's or the world's techs, and Hyborem's favourite civic is Guilds (it was
+      Apprenticeship). They need no food, so every citizen can be a specialist.
 
 **Balance** (after `classic-1`, each the owner's decision)
 
