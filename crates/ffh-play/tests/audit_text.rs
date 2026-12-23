@@ -166,7 +166,10 @@ const ABILITIES: &[&[&str]] = &[
 const FLOORS: &[(&str, usize)] = &[
     ("link", 60),
     ("stat", 35),
-    ("value", 25),
+    // (The civics' strategies no longer repeat their help, F1354: they were most of these, and all of
+    // the specialists and rushing a civic allows, whose reading `a_civic_that_lifts_no_limit_is_caught`
+    // and `a_civic_that_rushes_nothing_is_caught` test.)
+    ("value", 8),
     ("state religion gives", 18),
     ("requires", 15),
     ("allows", 13),
@@ -179,10 +182,8 @@ const FLOORS: &[(&str, usize)] = &[
     ("immune", 4),
     ("level", 4),
     ("joins only", 3),
-    ("unlimited specialists", 3),
     ("replaces", 2),
     ("affinity", 1),
-    ("hurry", 1),
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -1811,6 +1812,15 @@ fn a_civic_that_lifts_no_limit_is_caught() {
     Page::new(world(), "TXT_KEY_CONCEPT_SPECIALISTS_PEDIA", &[(("specialists", "SPECIALIST_ARTIST".to_string()), "civilopedia")]).read(page, &mut found);
     let claims: Vec<&str> = found.claims.iter().map(|c| c.claim.as_str()).collect();
     assert_eq!(claims, ["merchant", "scientist", "artist"].map(|s| format!("CIVIC_CASTE_SYSTEM: unlimited {s}")));
+}
+
+/// "Can spend gold to finish production": the civic's `hurrys`.
+#[test]
+fn a_civic_that_rushes_nothing_is_caught() {
+    for (c, holds) in [("CIVIC_GUILDS", true), ("CIVIC_PACIFISM", false)] {
+        let claims = read_as(civic(c), "strategy", "Can spend gold to finish production");
+        assert!(claims.contains(&(format!("{c}: HURRY_GOLD"), holds)), "{claims:?}");
+    }
 }
 
 /// The Planar Gate rolls for its creatures (`ev_planar_gate`): no strategy promises one outright.

@@ -123,7 +123,7 @@ pub fn effects(d: &GameData, r: ReligionType) -> String {
     if let Some((t, u)) = tech_prereq.and_then(|t| religion_tech_gift(d, t).filter(|&(of, _)| of == r).map(|(_, u)| (t, u))) {
         line(
             &mut b,
-            format!("[ICON_BULLET]Each later civilization to learn {} receives a {}", color("COLOR_TECH_TEXT", &display(d, t)), color("COLOR_UNIT_TEXT", &display(d, u))),
+            format!("[ICON_BULLET]Each later civilization to learn {} receives {}", color("COLOR_TECH_TEXT", &display(d, t)), super::with_article(&color("COLOR_UNIT_TEXT", &display(d, u)))),
         );
     }
 

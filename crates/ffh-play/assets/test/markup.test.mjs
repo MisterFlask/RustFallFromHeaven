@@ -94,3 +94,31 @@ test("render builds nodes, never HTML", () => {
   const i = render("[ICON_PRODUCTION]", doc);
   assert.equal(i.childNodes[0].textContent, ICONS.ICON_PRODUCTION);
 });
+
+// The nodes of a fragment as text: BR, a text, or an item as `level:text`.
+const shape = (f) => f.childNodes.map((n) => (/^mk-item/.test(n.className ?? "") ? `${/mk-l(\d)/.exec(n.className)?.[1] ?? 0}:${n.childNodes[1].textContent}` : n.tagName === "BR" ? "BR" : n.textContent));
+
+test("a bulleted line is an item of its own, a list under a bullet one level deeper", () => {
+  const doc = fakeDocument();
+  // The Raiders trait (view/help/civ.rs): the unit types are the free promotion's.
+  const f = render("[COLOR_ALT_HIGHLIGHT_TEXT]Raiders[COLOR_REVERT][NEWLINE][SPACE][SPACE][ICON_BULLET]Free Promotion (Commando)[NEWLINE][SPACE][SPACE][SPACE][SPACE][ICON_BULLET]Recon Units[NEWLINE][SPACE][SPACE][ICON_BULLET]+100% gold", doc);
+  assert.deepEqual(shape(f), ["Raiders", "0:Free Promotion (Commando)", "1:Recon Units", "0:+100% gold"]);
+  assert.equal(f.childNodes[1].childNodes[0].textContent, ICONS.ICON_BULLET);
+  // Three spaces (a leader's promotion on a unit) and a tab are a level too; the deepest is 2.
+  assert.deepEqual(shape(render("[SPACE][SPACE][SPACE][ICON_BULLET]a[NEWLINE][TAB][ICON_BULLET]b[NEWLINE][TAB][TAB][TAB][ICON_BULLET]c", doc)), ["1:a", "1:b", "2:c"]);
+  // Plain lines keep their breaks, and an empty line between them and a list stays.
+  assert.deepEqual(shape(render("a[NEWLINE]b[NEWLINE][NEWLINE][ICON_BULLET]c[NEWLINE]d[NEWLINE][ICON_BULLET]e[NEWLINE][NEWLINE][ICON_BULLET]f", doc)), ["a", "BR", "b", "BR", "BR", "0:c", "d", "0:e", "BR", "0:f"]);
+  // A bullet within a line is an icon.
+  assert.deepEqual(shape(render("a [ICON_BULLET]b", doc)), ["a ", ICONS.ICON_BULLET, "b"]);
+});
+
+test("a tag open across a bulleted line goes on beyond it", () => {
+  const doc = fakeDocument();
+  const f = render("[COLOR_WARNING_TEXT]x[NEWLINE][ICON_BULLET]y[NEWLINE]z[COLOR_REVERT]w", doc);
+  assert.deepEqual(shape(f), ["x", "0:y", "z", "w"]);
+  const colour = colorOf("COLOR_WARNING_TEXT");
+  assert.equal(f.childNodes[0].style.color, colour);
+  assert.equal(f.childNodes[1].childNodes[1].childNodes[0].style.color, colour);
+  assert.equal(f.childNodes[2].style.color, colour);
+  assert.equal(f.childNodes[3].tagName, "#text");
+});

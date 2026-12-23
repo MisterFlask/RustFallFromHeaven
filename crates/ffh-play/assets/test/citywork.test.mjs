@@ -1,7 +1,7 @@
 // node --test: the city screen's words for a click on a filled specialist slot (app/citywork.js).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { removeWords, specialistOutput } from "../app/citywork.js";
+import { removeWords, specialistOutput, withArticle } from "../app/citywork.js";
 
 const CITIZEN = 0;
 const SAGE = 3;
@@ -10,6 +10,8 @@ test("a click on a filled slot says where the citizen goes", () => {
   // The governor off: a Sage becomes a Citizen, and only a Citizen goes to a plot.
   assert.equal(removeWords({ specialist: SAGE, forced: 0 }, false, CITIZEN, "Citizen"), "make them a Citizen");
   assert.equal(removeWords({ specialist: SAGE, forced: 1 }, false, CITIZEN, "Citizen"), "make them a Citizen");
+  assert.equal(removeWords({ specialist: SAGE, forced: 0 }, false, CITIZEN, "Engineer"), "make them an Engineer");
+  assert.equal(withArticle("Bard"), "a Bard");
   assert.equal(removeWords({ specialist: CITIZEN, forced: 0 }, false, CITIZEN, "Citizen"), "send back to a plot");
   // The governor on: the player's own choice goes back to it; its choice is taken away as above.
   assert.equal(removeWords({ specialist: SAGE, forced: 1 }, true, CITIZEN, "Citizen"), "let the governor decide");

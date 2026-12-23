@@ -159,7 +159,7 @@ function setupFacts(help, name) {
     lines.length ? h("div.ng-profile", markup(lines.join("[NEWLINE]"))) : null,
     sections.map((s) => {
       const [label, ...items] = s.split("[NEWLINE]");
-      return h("div.ng-fact", h("strong", markup(label)), markup(items.map((line) => line.replace(/^(?:\[SPACE\]\[SPACE\])+/, "")).join("[NEWLINE]")));
+      return h("div.ng-fact", h("strong", markup(label)), markup(items.join("[NEWLINE]")));
     }),
   ];
 }

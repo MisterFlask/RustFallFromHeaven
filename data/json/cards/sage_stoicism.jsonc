@@ -22,7 +22,6 @@
       "civic_option_type": "CIVICOPTION_CULTURAL_VALUES",
       "description": "TXT_KEY_CIVIC_STOICISM",
       "civilopedia": "TXT_KEY_CIVIC_STOICISM_PEDIA",
-      "strategy": "TXT_KEY_CIVIC_STOICISM_STRATEGY",
       "button": ",Art/Interface/Buttons/Civics/Nationhood.dds,Art/Interface/Buttons/Civics_Civilizations_Religions_Atlas.dds,1,2",
       "tech_prereq": "TECH_CARD_STOICISM",
       "anarchy_length": 1,
@@ -36,7 +35,6 @@
     "TXT_KEY_TECH_CARD_STOICISM_HELP": "[ICON_BULLET]Allows the civic Stoicism (Cultural Values): war weariness causes no unhappiness; -15% culture.",
     "TXT_KEY_TECH_CARD_STOICISM_PEDIA": "A great sage teaches that what cannot be changed must be endured.",
     "TXT_KEY_CIVIC_STOICISM": "Stoicism",
-    "TXT_KEY_CIVIC_STOICISM_PEDIA": "The people bear the long war without complaint.",
-    "TXT_KEY_CIVIC_STOICISM_STRATEGY": "No unhappiness from war weariness. -15% culture."
+    "TXT_KEY_CIVIC_STOICISM_PEDIA": "The people bear the long war without complaint."
   }
 }

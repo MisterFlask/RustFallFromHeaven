@@ -151,82 +151,105 @@ export function colorOf(name) {
   return "#b3a28c";
 }
 
-/** The text as DOM nodes (a DocumentFragment of `doc`). */
+/** The tokens' lines ([PARAGRAPH] ends one and leaves an empty one), each `{toks, level, empty}`:
+ *  `level` null for a plain line; for one that begins with a bullet its depth, 0 for a line of
+ *  the text and 1 or 2 for one under another bullet. The help indents a list below a heading by
+ *  two spaces and a list below a bullet by three, four or a [TAB]. The indent and the bullet are
+ *  left out of a bulleted line's `toks`. */
+export function lines(tokens) {
+  const out = [[]];
+  for (const t of tokens) {
+    if (t.t === "br") out.push([]);
+    else if (t.t === "para") out.push([], []);
+    else out[out.length - 1].push(t);
+  }
+  return out.map((toks) => {
+    const before = [];
+    let indent = 0;
+    for (let i = 0; i < toks.length; i++) {
+      const t = toks[i];
+      if (t.t === "tab") indent += 4;
+      else if (t.t === "text" && !t.s.trim()) indent += t.s.length;
+      else if (t.t === "icon" && t.name === "ICON_BULLET") {
+        return { toks: [...before, ...toks.slice(i + 1)], level: Math.min(2, Math.floor((indent + 1) / 4)), empty: false };
+      } else if (t.t === "text" || t.t === "icon") return { toks, level: null, empty: false };
+      else before.push(t);
+    }
+    return { toks, level: null, empty: true };
+  });
+}
+
+/** The text as DOM nodes (a DocumentFragment of `doc`). A bulleted line is a block of its own
+ *  (`.mk-item`: the bullet, then the line's text), so that its second line starts under its first
+ *  and a list under another bullet is indented (`.mk-l1`, `.mk-l2`). */
 export function render(text, doc = globalThis.document) {
   const frag = doc.createDocumentFragment();
-  const stack = [frag];
+  // The open elements, innermost last, and how each was made: a tag still open where a bulleted
+  // line begins or ends is opened again beyond it.
+  let stack = [frag];
+  const made = [];
   const top = () => stack[stack.length - 1];
-  const open = (el) => {
+  const open = (make) => {
+    const el = make();
     top().appendChild(el);
     stack.push(el);
+    made.push(make);
   };
   const close = (tag) => {
     for (let i = stack.length - 1; i > 0; i--) {
       if (stack[i].dataset?.tag === tag) {
         stack.length = i;
+        made.length = i - 1;
         return;
       }
     }
   };
-  for (const t of tokenize(text)) {
+  const moveTo = (host) => {
+    stack = [host];
+    for (const make of made.splice(0)) open(make);
+  };
+  const bullet = (level) => {
+    const item = doc.createElement("span");
+    item.className = level ? `mk-item mk-l${level}` : "mk-item";
+    const mark = doc.createElement("span");
+    mark.className = "mk-bullet";
+    mark.appendChild(iconNode("ICON_BULLET", doc));
+    const body = doc.createElement("span");
+    body.className = "mk-body";
+    item.appendChild(mark);
+    item.appendChild(body);
+    frag.appendChild(item);
+    return body;
+  };
+  let last = null;
+  for (const line of lines(tokenize(text))) {
+    // A bulleted line breaks the line before and after it by itself; an empty line stays.
+    if (last && last.level === null && (line.level === null || last.empty)) top().appendChild(doc.createElement("br"));
+    if (line.level !== null) moveTo(bullet(line.level));
+    else if (last && last.level !== null) moveTo(frag);
+    for (const t of line.toks) add(t);
+    last = line;
+  }
+  return frag;
+
+  function add(t) {
     switch (t.t) {
       case "text":
         top().appendChild(doc.createTextNode(t.s));
         break;
-      case "br":
-        top().appendChild(doc.createElement("br"));
-        break;
-      case "para":
-        top().appendChild(doc.createElement("br"));
-        top().appendChild(doc.createElement("br"));
-        break;
       case "tab":
         top().appendChild(doc.createTextNode("    "));
         break;
-      case "icon": {
-        const art = iconHook?.(t.name);
-        if (art) {
-          top().appendChild(art);
-          break;
-        }
-        const el = doc.createElement("span");
-        el.className = "icon";
-        el.title = t.name;
-        el.textContent = iconText(t.name);
-        top().appendChild(el);
+      case "icon":
+        top().appendChild(iconNode(t.name, doc));
         break;
-      }
-      case "link": {
-        const el = doc.createElement("span");
-        el.className = "link";
-        el.dataset.tag = "link";
-        el.dataset.target = t.target;
-        open(el);
-        break;
-      }
-      case "kw": {
-        const el = doc.createElement("span");
-        el.className = "kw";
-        el.dataset.tag = "kw";
-        el.dataset.keyword = t.key;
-        open(el);
-        break;
-      }
-      case "color": {
-        const el = doc.createElement("span");
-        el.dataset.tag = "color";
-        el.style.color = colorOf(t.name);
-        open(el);
-        break;
-      }
+      case "link":
+      case "kw":
+      case "color":
       case "bold":
-      case "h1": {
-        const el = doc.createElement(t.t === "bold" ? "b" : "strong");
-        el.dataset.tag = t.t;
-        if (t.t === "h1") el.className = "h1";
-        open(el);
+      case "h1":
+        open(() => tagNode(t, doc));
         break;
-      }
       case "/link":
       case "/kw":
       case "/color":
@@ -236,5 +259,30 @@ export function render(text, doc = globalThis.document) {
         break;
     }
   }
-  return frag;
+}
+
+/** The node of [ICON_X]: its art (`setIconHook`), else its glyph with its name as the title. */
+function iconNode(name, doc) {
+  const art = iconHook?.(name);
+  if (art) return art;
+  const el = doc.createElement("span");
+  el.className = "icon";
+  el.title = name;
+  el.textContent = iconText(name);
+  return el;
+}
+
+/** The element an opening tag's token makes. */
+function tagNode(t, doc) {
+  const el = doc.createElement(t.t === "bold" ? "b" : t.t === "h1" ? "strong" : "span");
+  el.dataset.tag = t.t;
+  if (t.t === "link") {
+    el.className = "link";
+    el.dataset.target = t.target;
+  } else if (t.t === "kw") {
+    el.className = "kw";
+    el.dataset.keyword = t.key;
+  } else if (t.t === "h1") el.className = "h1";
+  else if (t.t === "color") el.style.color = colorOf(t.name);
+  return el;
 }

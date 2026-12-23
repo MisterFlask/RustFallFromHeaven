@@ -1596,7 +1596,7 @@ Once the counter reaches 100, its city is a lifeboat like any other for `ending.
 
 ### Amurite Palace (`BUILDING_PALACE_AMURITES`)
 *Palace (national wonder) · given free to the first city; 160 hammers to build elsewhere with 4+
-cities · Amurites (replaces the Bannor Palace) · never captured*
+cities · Amurites (each civilization has its own) · never captured*
 
 **What it does.** Every civilization's first city gets its palace free. It makes the city the
 capital: distance maintenance counts from it (as from any government centre), +3 hammers, +8
@@ -1628,7 +1628,7 @@ illusionists and enchanters.
 **AI: Not an AI choice.** As the Amurite Palace.
 
 ### Bannor Palace (`BUILDING_PALACE_BANNOR`)
-*Palace · the default palace (the others replace it) · Bannor*
+*Palace · as the Amurite Palace; the class's default in the data · Bannor*
 
 **What it does.** As the Amurite Palace, with Law, Spirit and Earth mana, and -10% war weariness
 in every city. **Playing it well.** Spirit (Courage, Hope) and Law (Loyalty, Valor) fit a

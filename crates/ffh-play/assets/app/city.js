@@ -18,7 +18,7 @@ import { run } from "./commands.js";
 import { YIELD_COLORS } from "./tiles.js";
 import { look, uiIcon, typeIcon, barEl, pix } from "./look.js";
 import { focusOn, isoSkin, hd2dSkin, isoIcon, queueIcon, refreshCityPanel } from "./isoui.js";
-import { plotState, removeWords, specialistOutput } from "./citywork.js";
+import { plotState, removeWords, specialistOutput, withArticle } from "./citywork.js";
 import { infoTip, moodTip, roomText } from "./infotips.js";
 import { garrisonView, waypointView } from "./armies.js";
 import { governanceView } from "./governors.js";
@@ -398,7 +398,7 @@ function citizensView(c, task) {
       h(
         "button.cperson",
         {
-          tip: `Works a plot: ${yieldWords(p.yields)}. Click: take them off it${dflt !== null ? ` (they become a ${dname("SpecialistType", dflt)})` : ""}.`,
+          tip: `Works a plot: ${yieldWords(p.yields)}. Click: take them off it${dflt !== null ? ` (they become ${withArticle(dname("SpecialistType", dflt))})` : ""}.`,
           onmouseenter: () => emit("city-hover", { x: p.x, y: p.y }),
           onmouseleave: () => emit("city-hover", null),
           onclick: () => task("TASK_CHANGE_WORKING_PLOT", p.i),
@@ -485,7 +485,7 @@ function specialistSlots(c, task) {
     for (let k = 0; k < s.free; k++) slots.push(h("span.slot.free", { tip: `A free ${name}: takes no citizen.` }, typeIcon("specialist", s.specialist, 16)));
     for (let k = 0; k < s.count; k++) slots.push(h("button.slot.full", { disabled: !s.minus, "aria-label": s.minus ? `${name}: ${removeHint(c, s)}` : name, title: s.minus ? `${name}: click to ${removeHint(c, s)}` : name, onclick: () => task("TASK_CHANGE_SPECIALIST", s.specialist, -1) }, typeIcon("specialist", s.specialist, 16)));
     const open = unlimited ? 1 : Math.max(0, s.max - s.count);
-    for (let k = 0; k < open; k++) slots.push(h("button.slot.open", { disabled: !s.plus, "aria-label": `Make a citizen a ${name}`, title: s.plus ? `Click: a citizen becomes a ${name}` : `No citizen to spare`, onclick: () => task("TASK_CHANGE_SPECIALIST", s.specialist, 1) }, "+"));
+    for (let k = 0; k < open; k++) slots.push(h("button.slot.open", { disabled: !s.plus, "aria-label": `Make a citizen ${withArticle(name)}`, title: s.plus ? `Click: a citizen becomes ${withArticle(name)}` : `No citizen to spare`, onclick: () => task("TASK_CHANGE_SPECIALIST", s.specialist, 1) }, "+"));
     rows.push(
       h(
         "div.spec",
@@ -833,7 +833,7 @@ function plotTipNodes(p, mine, c) {
         h("b", "Worked"),
         line(gives(p.yields)),
         line(h("span.dim", "Click: take the citizen off it")),
-        dflt !== null ? line(token("spec", typeIcon("specialist", dflt, 16)), ` a ${dname("SpecialistType", dflt)}`, specialistGives(c, dflt)) : null,
+        dflt !== null ? line(token("spec", typeIcon("specialist", dflt, 16)), ` ${withArticle(dname("SpecialistType", dflt))}`, specialistGives(c, dflt)) : null,
       ];
     case "other":
       return [h("b", `Worked by ${S.cities.get(p.worked_by)?.name ?? "another city"}`), line(gives(p.yields)), p.owner === mine ? line(h("span.dim", "Click: take it for this city")) : null];

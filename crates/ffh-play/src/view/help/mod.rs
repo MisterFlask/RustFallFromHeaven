@@ -183,6 +183,9 @@ pub(crate) fn fill(t: &str, args: &[Arg]) -> String {
                 (_, Some(Arg::N(n))) => out.push_str(&n.to_string()),
                 (_, Some(Arg::S(s))) => {
                     let s = after_article(&out, s);
+                    if takes_an(&s) {
+                        a_to_an(&mut out);
+                    }
                     out.push_str(&s);
                 }
                 (_, None) => {}
@@ -209,6 +212,35 @@ pub(crate) fn fill(t: &str, args: &[Arg]) -> String {
 /// `the <name>`, with one article for a name that has its own ("The Dragon's Hoard").
 pub(crate) fn the(name: &str) -> String {
     format!("the {}", name.strip_prefix("The ").unwrap_or(name))
+}
+
+/// Whether `name` (markup tags before it passed over) takes "an": it begins with a vowel, but not
+/// with the sound of "University" or "Eurabatres".
+fn takes_an(name: &str) -> bool {
+    let mut s = name;
+    while let Some((_, rest)) = s.strip_prefix('[').and_then(|t| t.split_once(']')) {
+        s = rest;
+    }
+    let you = ["Eu", "Unic", "Uniq", "Unit", "Univ"];
+    s.starts_with(['A', 'E', 'I', 'O', 'U', 'a', 'e', 'i', 'o', 'u']) && !you.iter().any(|y| s.starts_with(y))
+}
+
+/// `a Wolf`, `an Adept`: a name (which may begin with markup tags) with its article.
+pub(crate) fn with_article(name: &str) -> String {
+    format!("{} {name}", if takes_an(name) { "an" } else { "a" })
+}
+
+/// Turns the article "a" that `out` ends with (markup tags after it passed over) into "an".
+fn a_to_an(out: &mut String) {
+    let mut head = out.as_str();
+    while let Some(open) = head.strip_suffix(']').and_then(|h| h.rfind('[')) {
+        head = &head[..open];
+    }
+    let Some(before) = head.strip_suffix("a ").or_else(|| head.strip_suffix("A ")) else { return };
+    if !before.ends_with(|c: char| c.is_alphanumeric() || c == '\'') {
+        let at = before.len() + 1;
+        out.insert(at, 'n');
+    }
 }
 
 /// Name `s` as it follows `out`: without its own "The" after a "the" (the markup tags between them
@@ -335,6 +367,38 @@ mod tests {
         assert_eq!(fill("by 75%, then %s2", &[]), "by 75%, then ");
         assert_eq!(fill("by a [COLOR_UNIT_TEXT]%s1_great_person[COLOR_REVERT]", &[Arg::S("Great Sage")]), "by a [COLOR_UNIT_TEXT]Great Sage[COLOR_REVERT]");
         assert_eq!(fill("%s1_Name_ and", &[Arg::S("X")]), "X_ and");
+    }
+
+    /// "a" before a name is "an" where the name begins with a vowel sound (the audit's F1352), in
+    /// every help text of every table.
+    #[test]
+    fn the_article_fits_the_name() {
+        let by = "Can only be used by a [LINK=literal]%s1_unit[\\LINK].";
+        assert_eq!(fill(by, &[Arg::S("Air Elemental")]), "Can only be used by an [LINK=literal]Air Elemental[\\LINK].");
+        assert_eq!(fill(by, &[Arg::S("Wraith")]), "Can only be used by a [LINK=literal]Wraith[\\LINK].");
+        assert_eq!(fill("A %s1 grows", &[Arg::S("[COLOR_X]Ancient Forest[COLOR_REVERT]")]), "An [COLOR_X]Ancient Forest[COLOR_REVERT] grows");
+        assert_eq!(fill("Requires a %s1", &[Arg::S("University")]), "Requires a University");
+        assert_eq!(fill("Pagoda %s1", &[Arg::S("Inn")]), "Pagoda Inn");
+        assert_eq!(with_article("Undead"), "an Undead");
+        assert_eq!(with_article("[LINK=literal]Ice Elemental[\\LINK]"), "an [LINK=literal]Ice Elemental[\\LINK]");
+        assert_eq!(with_article("Unicorn"), "a Unicorn");
+        let d = ffh_data::global();
+        let spell = |s: &str| effects_of(d, "SpellType", d.t::<SpellType>(s).idx()).unwrap();
+        for (s, user) in [("SPELL_CHAIN_LIGHTNING", "an [LINK=literal]Air Elemental"), ("SPELL_FROST_LANCE", "an [LINK=literal]Ice Elemental"), ("SPELL_SOLAR_WRATH", "an [LINK=literal]Aurealis")] {
+            let t = spell(s);
+            assert!(t.contains(&format!("Can only be used by {user}")), "{t}");
+        }
+        for k in crate::names::KINDS {
+            for i in 0..(k.count)(d) {
+                let Some(t) = effects_of(d, k.kind, i) else { continue };
+                // The lines built here: "a" then a linked or coloured name.
+                for tag in [" a [LINK=literal]", " a [COLOR_UNIT_TEXT]", " a [COLOR_BUILDING_TEXT]"] {
+                    for (at, _) in t.match_indices(tag) {
+                        assert!(!takes_an(&t[at + tag.len()..]), "{} {}: {t}", k.kind, (k.name)(d, i));
+                    }
+                }
+            }
+        }
     }
 
     #[test]

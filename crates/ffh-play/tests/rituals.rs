@@ -420,6 +420,11 @@ fn wellspring_menu_lists_each_mana_type_compactly() {
         assert_eq!(s_of(row, "count_tip"), Some(format!("You own {owned} {name}. After placing: {}.", owned + 1).as_str()));
         let passive: Vec<&str> = arr(row, "passive").iter().filter_map(Json::as_str).collect();
         assert_eq!(passive, ffh_play::view::place::passive_lines(&v, b), "{name}");
+        // An affinity's points of a damage type count in defense too (the audit's F1351).
+        for l in passive.iter().filter(|l| l.starts_with("Affinity: ")) {
+            assert!(l.contains(&format!(" attack and defense per {name} you own, for ")), "{l}");
+        }
+        assert!(name != "Fire Mana" || passive.iter().any(|l| l.contains(" Fire attack and defense per Fire Mana ")), "{passive:?}");
         assert!(!passive.iter().any(|l| l.contains("Knowledge of the Ether")), "no tech line: the ritual needs the tech: {passive:?}");
         assert!(passive.contains(&ffh_play::view::place::sphere_line(d, b).unwrap().as_str()), "{name}");
         // The sphere promotions in tier order, each with its spells from the data.

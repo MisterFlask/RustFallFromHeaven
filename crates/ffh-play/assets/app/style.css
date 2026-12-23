@@ -85,6 +85,14 @@ body.picking #mapwrap canvas.map { cursor: crosshair; }
 .ui-px { image-rendering: pixelated; image-rendering: crisp-edges; display: inline-block; vertical-align: middle; flex: none; }
 .inline-icon { vertical-align: -2px; margin: 0 1px; }
 
+/* A bulleted line of a game text (markup.js `render`): its long text hangs beside the bullet, and
+   a line under another bullet is indented by its level. */
+.mk-item { display: flex; align-items: baseline; text-indent: 0; }
+.mk-item > .mk-bullet { flex: none; }
+.mk-item > .mk-body { flex: 0 1 auto; min-width: 0; }
+.mk-item.mk-l1 { margin-left: 1.25em; }
+.mk-item.mk-l2 { margin-left: 2.5em; }
+
 /* Controls: coal buttons with an ash rule (docs/ART.md 11.4). */
 button, input, select, textarea {
   font: inherit;
