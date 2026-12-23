@@ -364,6 +364,7 @@ reader | civ_table | civs/own.rs | unique_buildings | safe | - | the civilizatio
 reader | civ_table | civs/own.rs | shared_caster | safe | - | the caster of the civilization's own spell, from its own table on purpose
 
 # --- Civilizations, traits, civics, leaders and religions named in the rules' code ---------------
+hard | deck/mod.rs | wonder_barred_by_options | plain | Wonders the game's options leave without effect, for the placing of strongholds only
 hard | armageddon.rs | player_sides infernal_player infernals_ever armageddon_summon_hyborem carcosa_rise turn_limit_winners | handled | the ending's sides and Hyborem: ending.rs and victory.rs ask these functions (whether each reader of infernals_ever is right is check 5)
 hard | ffh/events.rs | ev_city_built ev_city_acquired ev_infernal_city_buildings | handled | Infernal cities get the Veil, three citizens and the demonic buildings (an outpost: when raised): civs/infernal.rs
 hard | ffh/events.rs | player_cities_drop_religion | handled | which religions a civilization's cities lose each turn: no missionary goes there (units.rs abroad_city)
@@ -374,6 +375,7 @@ hard | ffh/events.rs | ev_unit_built | safe | what a building does to the unit j
 hard | ffh/events.rs | religion_tech_gift ev_religion_spread ev_purge_the_unfaithful | safe | what a religion's founder is given, once, by the rules
 hard | ffh/events.rs | adept_mana_promotions ev_tech_conquest_mode | plain | tables: a civilization's palace mana, a hero's name for the log
 hard | ffh/events.rs | ev_game_start infernals_new_player ev_mercurian_gate | safe | the start of a civilization, given by the rules
+hard | ffh/game_utils.rs | building_barring_trait | safe | the temples closed to agnostics: part of py_construct_refusal, which city_can_construct and the preview the tech values ask apply; the tech help asks it by itself
 hard | ffh/game_utils.rs | project_barred_civilization | safe | the two rituals barred to one civilization, for its refusal (city_can_create) and the tech help
 hard | ffh/game_utils.rs | py_construct_refusal py_cannot_research py_train_refusal py_create_refusal | safe | the refusals under Crusade, for agnostics, for Seafaring and for the rituals: applied by city_can_construct, player_can_research, city_can_train and city_can_create, which every choice asks
 hard | ffh/custom.rs | cf_do_hell_terrain | safe | hell terrain spreads first on Infernal land and the Veil's; the AI reads the terrain it finds
