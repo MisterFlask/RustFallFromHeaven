@@ -290,7 +290,7 @@ pub(crate) fn value(g: &Game, s: &Seen, data: &VoteSelectionSubData, vs: VoteSou
         v += if g.players[p].cities.len() as i32 > fair { -10 } else { 20 * info.trade_routes * crate::caravans::route_worth_x100(g, p) / crate::caravans::DEFAULT_ROUTE_X100 };
     }
     if info.free_trade {
-        let closed = g.civ_team_ids().any(|t| t != team && g.team_is_alive(t) && g.teams[team].has_met[t] && !g.team_is_open_borders(team, t) && g.teams[t].num_cities > 0);
+        let closed = g.civ_team_ids().any(|t| t != team && g.team_is_alive(t) && !g.team_is_crusade_host(t) && g.teams[team].has_met[t] && !g.team_is_open_borders(team, t) && g.teams[t].num_cities > 0);
         v += if closed { 20 } else { 0 };
     }
     if let Some(b) = info.no_bonus {

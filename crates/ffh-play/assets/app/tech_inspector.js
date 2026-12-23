@@ -232,7 +232,9 @@ export function entityRefs(kind, id, tables, civId, techById = null) {
     }
     if (has(e.prereq_building)) reqBldgs.push({ kind: "BuildingType", id: e.prereq_building });
     push("Requires building", reqBldgs);
-    push("Requires resource", (e.prereq_bonuses ?? []).map((i) => ({ kind: "BonusType", id: i })));
+    // Any one is enough: no unit's row has a resource it always needs beside its alternatives.
+    const res = e.prereq_bonuses ?? [];
+    push(res.length > 1 ? "Requires resource (any one of)" : "Requires resource", res.map((i) => ({ kind: "BonusType", id: i })));
     if (has(e.religion)) push("Religion", [{ kind: "ReligionType", id: e.religion }]);
     push("Free promotions", (e.free_promotions ?? []).map((i) => ({ kind: "PromotionType", id: i })));
     push("Abilities & spells", (e.abilities ?? []).map((i) => ({ kind: "SpellType", id: i })));

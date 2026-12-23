@@ -317,7 +317,8 @@ pub(crate) fn empire_cities(g: &Game, p: PlayerId) -> Vec<CityId> {
 /// ([`empire_order`]): a settler, a worker, a work boat, a wonder, a ritual, a hero, a field unit,
 /// a ship... Whatever the
 /// governor does itself (the garrison, an ordinary building, a process) is left to it. Beside them,
-/// what only another city can make: a Work Boat in any port, a religion's hero in a city with the
+/// what only another city can make: a Work Boat in any port, the first worker of a landmass with none
+/// of those cities, a religion's hero in a city with the
 /// religion (or its holy city), the civilization's own army unit in the city with its building (the
 /// Grigori Medic, `civs::wanted_army_unit`), a caster for the corps in the city with the Mage Guild
 /// ([`other_city`]), and last, so that it does not hold up those units, a wonder ([`other_wonder`]).
@@ -361,6 +362,32 @@ fn place_empire_orders(ai: &Ai, g: &mut Game, p: PlayerId) {
             dlog::production_starts();
             if let Some(u) = prod::best_unit(g, c, Role::SeaWorker) {
                 place(g, c, Choice::Train(u, UnitAIType::UNITAI_WORKER_SEA), "work_boat", Writer::Governor);
+            }
+        }
+    }
+    // The first worker of a landmass where the ladder was asked in no city: no worker crosses the sea
+    // (`production::Land`). In its most productive safe city of size 2 or more.
+    let lands = if prod::has_worker_builds(g, p) { prod::Land::all(g, p) } else { Vec::new() };
+    if lands.len() > 1 {
+        for land in &lands {
+            if asked.iter().any(|&c| land.holds(g, g.city_plot(c))) || prod::count_workers(g, p, land) > 0 || prod::unimproved_worked_plots(g, p, land) == 0 {
+                continue;
+            }
+            let safe = |c: CityId| {
+                let plot = g.city_plot(c);
+                prod::local_threat(g, p, plot, 3) * 2 <= prod::garrison(g, p, plot).1 && !defender_first(g, c)
+            };
+            let city = g.players[p]
+                .cities
+                .iter()
+                .copied()
+                .filter(|&c| g.city_is_governed(c) && g.cities[c].population >= 2 && land.holds(g, g.city_plot(c)))
+                .filter(|&c| !g.cities[c].order_queue.iter().any(|o| o.empire) && g.city_ritual_in_progress(c).is_none() && safe(c))
+                .max_by_key(|&c| (g.city_yield_rate(c, YieldType::YIELD_PRODUCTION), std::cmp::Reverse(c)));
+            let Some(c) = city else { continue };
+            dlog::production_starts();
+            if let Some(u) = prod::best_unit(g, c, Role::Worker) {
+                place(g, c, Choice::Train(u, UnitAIType::UNITAI_WORKER), "first_worker", Writer::Governor);
             }
         }
     }
@@ -1189,6 +1216,46 @@ mod tests {
             "coastal city should order a Work Boat: {:?}",
             q.iter().map(|o| (o.order_type, o.data1, o.empire)).collect::<Vec<_>>()
         );
+    }
+
+    /// A governed city overseas, outside the four that place empire orders, orders the first worker of
+    /// its landmass, however many work at home; not a second one, and none in one landmass's empire.
+    #[test]
+    fn a_landmass_without_an_empire_city_orders_its_first_worker() {
+        for (sea, there) in [(true, 0), (true, 1), (false, 0)] {
+            let mut g = if sea { crate::testkit::two_landmass_game(4) } else { crate::testkit::one_landmass_game(4) };
+            let cities: Vec<CityId> = [(3, 4), (3, 7), (7, 4), (7, 7), (14, 5)].iter().map(|&(x, y)| g.player_init_city(P0, x, y, true, true)).collect();
+            crate::testkit::remove_guards(&mut g);
+            let civic = g.d.t::<CivicType>("CIVIC_ARISTOCRACY");
+            let option = g.d.civics[civic].civic_option_type.expect("a civic option");
+            g.player_set_civics(P0, option, Some(civic));
+            let team = g.players[P0].team;
+            for t in ["TECH_EXPLORATION", "TECH_AGRICULTURE", "TECH_MINING"] {
+                g.team_set_has_tech(team, g.d.t::<TechType>(t), true, Some(P0), false, false);
+            }
+            for (i, &c) in cities.iter().enumerate() {
+                g.city_set_population(c, 3);
+                g.city_change_base_yield_rate(c, YieldType::YIELD_PRODUCTION, if i == 4 { 0 } else { 100 });
+                g.city_assign_working_plots(c);
+                g.city_clear_order_queue(c);
+                defenders(&mut g, c, 2);
+            }
+            let colony = cities[4];
+            let worker = g.d.t::<UnitType>("UNIT_WORKER");
+            for (x, y, n) in [(3, 4, 12), (14, 5, there)] {
+                for _ in 0..n {
+                    g.player_init_unit(P0, worker, x, y, Some(UnitAIType::UNITAI_WORKER), None);
+                }
+            }
+            assert!(!empire_cities(&g, P0).contains(&colony));
+            assert!(prod::unimproved_worked_plots(&g, P0, &prod::Land::at(&g, P0, g.city_plot(colony))) > 0);
+            turn(&crate::Ai::new(), &mut g, P0);
+            let trains = g.cities[colony]
+                .order_queue
+                .iter()
+                .any(|o| o.empire && o.order_type == OrderType::ORDER_TRAIN && g.d.units[UnitType::from_usize(o.data1 as usize)].worker);
+            assert_eq!(trains, sea && there == 0, "two landmasses: {sea}, workers there: {there}");
+        }
     }
 
     /// The Meshabber of Dis is trained in the Ashen Veil's holy city alone: a governed holy city

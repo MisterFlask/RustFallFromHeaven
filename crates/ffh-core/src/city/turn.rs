@@ -1780,7 +1780,7 @@ impl Game {
         let city_team = self.players[owner].team;
 
         for p in self.civ_player_ids() {
-            if self.players[p].alive && self.player_can_receive_trade_city(p) {
+            if self.players[p].alive && !self.player_is_crusade_host(p) && self.player_can_receive_trade_city(p) {
                 if let Some(capital) = self.player_get_capital_city(p) {
                     let mut capital_distance = self.plot_distance(city.x, city.y, self.cities[capital].x, self.cities[capital].y);
                     if area != self.city_area(capital) {

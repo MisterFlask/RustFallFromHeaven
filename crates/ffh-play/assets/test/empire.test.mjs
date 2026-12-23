@@ -300,6 +300,18 @@ test("a resource's pane tells the buildings that provide it from those that need
   assert.deepEqual(refs("BuildingType", 2, "Requires resources (any 2 of)"), [0, 1]);
 });
 
+test("a unit's pane says that any one of its alternative resources is enough", () => {
+  const tables = {
+    ...INSPECTOR_TABLES,
+    UnitType: [{ name: "Crusader", prereq_bonuses: [0, 1] }, { name: "Cannon", prereq_bonuses: [1] }],
+    BonusType: [{ name: "Copper" }, { name: "Iron" }],
+  };
+  const groups = (id) =>
+    entityRefs("UnitType", id, tables, 0).filter((g) => g.title.startsWith("Requires resource")).map((g) => [g.title, g.items.map((i) => i.id)]);
+  assert.deepEqual(groups(0), [["Requires resource (any one of)", [0, 1]]]);
+  assert.deepEqual(groups(1), [["Requires resource", [1]]]);
+});
+
 test("only a world ritual is called one, and only its spell a world spell", () => {
   const before = S.data;
   try {

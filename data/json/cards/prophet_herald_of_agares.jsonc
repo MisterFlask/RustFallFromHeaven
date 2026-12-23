@@ -78,7 +78,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_HERALD_OF_AGARES": "Gate of Agares",
-    "TXT_KEY_TECH_CARD_HERALD_OF_AGARES_HELP": "[ICON_BULLET]Allows the Herald of Agares (one per player, 300 [ICON_PRODUCTION], in a city with the Ashen Veil): a tier 4 demon, HP 80, attack 120, defence 90.[NEWLINE][ICON_BULLET]Fear: in every battle it fights, enemy units not immune to fear roll against it before the battle, and those that fail sit out.",
+    "TXT_KEY_TECH_CARD_HERALD_OF_AGARES_HELP": "[ICON_BULLET]Allows the Herald of Agares (one per player, 300 [ICON_PRODUCTION] at Normal speed, in a city with the Ashen Veil): a tier 4 demon, HP 80, attack 120, defence 90.[NEWLINE][ICON_BULLET]Fear: in every battle it fights, enemy units not immune to fear roll against it before the battle, and those that fail sit out.",
     "TXT_KEY_TECH_CARD_HERALD_OF_AGARES_PEDIA": "When the Ashen Veil opens the gate, the Herald of the Pit steps through.",
     "TXT_KEY_UNIT_HERALD_OF_AGARES": "Herald of Agares",
     "TXT_KEY_UNIT_HERALD_OF_AGARES_PEDIA": "It speaks for Agares on the fields of the living. Soldiers who hear it drop their spears and run.",

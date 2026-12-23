@@ -31,7 +31,7 @@ use ffh_core::structs::SpellTarget;
 use ffh_data::*;
 
 use super::CivPlay;
-use crate::production::{count_ai, worker_target, Choice};
+use crate::production::{count_workers, worker_target, Choice, Land};
 use crate::view::View;
 use crate::Ai;
 
@@ -51,11 +51,12 @@ impl CivPlay for Doviello {
         cull(g, v.p);
     }
 
-    /// Workers made Beastmen only beyond what our land needs (see the module doc).
+    /// Workers made Beastmen only beyond what the land they are on needs (see the module doc).
     fn spell_value(&self, g: &Game, u: UnitId, spell: SpellType, value: i32) -> i32 {
         if matches!(g.d.spells[spell].base.type_.as_str(), "SPELL_UPGRADE_DOVIELLO_WARRIOR" | "SPELL_UPGRADE_DOVIELLO_WARRIOR_SLAVE") {
             let p = g.units[u].owner;
-            if count_ai(g, p, UnitAIType::UNITAI_WORKER) <= worker_target(g, p) {
+            let land = Land::at(g, p, g.unit_plot(u));
+            if count_workers(g, p, &land) <= worker_target(g, p, &land) {
                 return 0;
             }
         }
@@ -123,6 +124,22 @@ fn cull(g: &mut Game, p: PlayerId) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The only worker overseas is not to spare, however many there are at home.
+    #[test]
+    fn the_only_worker_overseas_stays_a_worker() {
+        let mut g = crate::testkit::two_landmass_game_with(34, &["CIVILIZATION_DOVIELLO", "CIVILIZATION_BANNOR"]);
+        let d = g.d;
+        let us = PlayerId(0);
+        g.player_init_city(us, 5, 5, true, true);
+        g.player_init_city(us, 14, 5, true, true);
+        let mut put = |x: i32| g.player_init_unit(us, d.t::<UnitType>("UNIT_WORKER"), x, 5, Some(UnitAIType::UNITAI_WORKER), None);
+        let at_home: Vec<UnitId> = (0..5).map(|_| put(5)).collect();
+        let overseas = put(14);
+        let spell = d.t::<SpellType>("SPELL_UPGRADE_DOVIELLO_WARRIOR");
+        assert_eq!(Doviello.spell_value(&g, at_home[0], spell, 100), 100);
+        assert_eq!(Doviello.spell_value(&g, overseas, spell, 100), 0);
+    }
 
     /// The Cull's ritual waits for a plot its spell would be cast on: four Beastmen together, not
     /// three, nor four units of a higher tier.

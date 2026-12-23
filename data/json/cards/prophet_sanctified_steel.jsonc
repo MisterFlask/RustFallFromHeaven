@@ -48,7 +48,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_SANCTIFIED_STEEL": "Sanctified Steel",
-    "TXT_KEY_TECH_CARD_SANCTIFIED_STEEL_HELP": "[ICON_BULLET]Allows Sanctified Steel (a building, 120 [ICON_PRODUCTION]).[NEWLINE][ICON_BULLET]Sanctified Steel: melee, beast and disciple units trained in the city get Demon Slaying and Undead Slaying.",
+    "TXT_KEY_TECH_CARD_SANCTIFIED_STEEL_HELP": "[ICON_BULLET]Allows Sanctified Steel (a building, 120 [ICON_PRODUCTION] at Normal speed).[NEWLINE][ICON_BULLET]Sanctified Steel: melee, beast and disciple units trained in the city get Demon Slaying and Undead Slaying.",
     "TXT_KEY_TECH_CARD_SANCTIFIED_STEEL_PEDIA": "Blades quenched in blessed water and named before an altar. They bite what should not walk.",
     "TXT_KEY_BUILDING_SANCTIFIED_STEEL": "Sanctified Steel",
     "TXT_KEY_BUILDING_SANCTIFIED_STEEL_PEDIA": "A forge beside a shrine, where every blade is blessed before it leaves."

@@ -1036,7 +1036,8 @@ impl Game {
     /// C++ `CvPlayer::canTrigger(eTrigger, ePlayer, eReligion)`: can `p` be the "other
     /// player" of `other`'s trigger.
     pub fn player_can_trigger(&self, p: PlayerId, trigger: EventTriggerType, other: PlayerId, religion: Option<ReligionType>) -> bool {
-        if !self.players[p].alive {
+        // (Not in FFH2: a crusade's Host is no civilization of its own, so no event names it.)
+        if !self.players[p].alive || self.player_is_crusade_host(p) {
             return false;
         }
 

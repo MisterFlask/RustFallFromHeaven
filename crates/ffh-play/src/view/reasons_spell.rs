@@ -449,6 +449,7 @@ mod tests {
             SpellUnmet::BuildingOncePerTurn(shrine),
             SpellUnmet::GameOption(GameOptionType::GAMEOPTION_NO_LAIRS),
             SpellUnmet::GameOption(GameOptionType::GAMEOPTION_NO_CHANGING_WAR_PEACE),
+            SpellUnmet::GameOption(GameOptionType::GAMEOPTION_ONE_CITY_CHALLENGE),
             SpellUnmet::NetworkGame,
             SpellUnmet::ArmageddonCounterZero,
             SpellUnmet::StormActive,

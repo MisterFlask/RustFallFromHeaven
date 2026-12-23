@@ -39,6 +39,7 @@ all in play.
 **Strongholds at map generation** (`Game::place_wonder_strongholds`, called from `set_initial_items`, skipped under `GAMEOPTION_NO_BARBARIANS`):
 - Places `(alive_civs + 2).clamp(3, 12)` strongholds. A quarter (rounded down, at least 1) are tier III, half of the rest (rounded down, at least 1) tier II, and what remains tier I.
 - Distance (`find_wonder_stronghold_plot`): at least 8 plots from every starting plot for tier I, 9 for II and 11 for III, and at least 6 from any city; where no plot fits, 8 and 4. Tiers I and II favour contested ground between civilizations, tier III remote land.
+- A True Wonder the game options make useless is not drawn (`Game::wonder_barred_by_options`): the Orrery of Ceridwen with No Armageddon Counter, False Colours with Always Peace or Permanent War or Peace, the Herald of Agares with No Ashen Veil.
 - Each stronghold houses one unique True Wonder (`City::wonder`, plus its National/World Wonder building if any) and is staffed with garrison-locked defenders (`UNITAI_CITY_DEFENSE`, held in the city by `ffh-ai/src/units.rs`):
   - **Tier I:** pop 2, Palisade, 2 Warriors + 1 Archer (City Garrison I).
   - **Tier II:** pop 4, Walls, 2 Axemen + 2 Archers + 1 Adept (Combat I, City Garrison I).

@@ -315,7 +315,8 @@ fn fallback(g: &Game, c: CityId) -> Option<Choice> {
     }
     // Nothing left to build: workers (they pay for themselves) before more soldiers.
     let p = g.cities[c].owner;
-    if count_ai(g, p, UnitAIType::UNITAI_WORKER) < 2 * g.players[p].cities.len() as i32 {
+    let land = Land::at(g, p, g.city_plot(c));
+    if count_workers(g, p, &land) < 2 * land.num_cities(g, p) {
         if let Some(u) = best_unit(g, c, Role::Worker) {
             return Some(Choice::Train(u, UnitAIType::UNITAI_WORKER));
         }
@@ -540,12 +541,105 @@ pub(crate) fn soldier_from_healer(d: &GameData, from: Option<UnitAIType>, to: Un
     (from == Some(UnitAIType::UNITAI_MEDIC) && !divine(d, info) && role_ok(d, info, Role::Attack)).then_some(UnitAIType::UNITAI_ATTACK)
 }
 
-/// The workers our land needs (step 6 of `decide`): up to one per city (capped at two early),
+/// Land our workers walk without a ship: one landmass, with those a Causeway or (for a team with
+/// Ferries) a strait joins to it. No worker of the AI crosses the sea, so workers and the need for
+/// them are counted on each apart. `None`: all our cities stand on one, and everything counts.
+pub(crate) struct Land(Option<Vec<AreaId>>);
+
+impl Land {
+    /// The land of `p` that plot `at` lies on.
+    pub(crate) fn at(g: &Game, p: PlayerId, at: PlotIdx) -> Land {
+        let cities = &g.players[p].cities;
+        let area = |c: CityId| g.map.plots[g.city_plot(c)].area;
+        if cities.windows(2).all(|w| area(w[0]) == area(w[1])) {
+            return Land(None);
+        }
+        let mut areas: Vec<AreaId> = Vec::new();
+        if !g.plot_is_water(at) {
+            areas.extend(g.map.plots[at].area);
+        }
+        let ferries = g.team_strait_crossing(g.players[p].team);
+        if ferries || g.map_has_land_bridges() {
+            let mut seen = vec![false; g.map.num_plots()];
+            seen[at.idx()] = true;
+            let mut next = vec![at];
+            while let Some(q) = next.pop() {
+                if !g.plot_is_water(q) {
+                    if let Some(a) = g.map.plots[q].area.filter(|a| !areas.contains(a)) {
+                        areas.push(a);
+                    }
+                }
+                let (x, y) = g.map.xy(q);
+                for dir in 0..DirectionType::NUM {
+                    let Some(r) = g.plot_direction(x, y, DirectionType::from_usize(dir)) else { continue };
+                    if !seen[r.idx()] && (!g.plot_is_water(r) || g.plot_is_land_bridge(r) || ferries && g.plot_is_strait(r)) {
+                        seen[r.idx()] = true;
+                        next.push(r);
+                    }
+                }
+            }
+            if cities.iter().all(|&c| area(c).is_some_and(|a| areas.contains(&a))) {
+                return Land(None);
+            }
+        }
+        Land(Some(areas))
+    }
+
+    /// Each land with a city of `p`, in the order of its cities (one, holding everything, for a
+    /// player without cities).
+    pub(crate) fn all(g: &Game, p: PlayerId) -> Vec<Land> {
+        let mut lands: Vec<Land> = Vec::new();
+        for &c in &g.players[p].cities {
+            let q = g.city_plot(c);
+            if !lands.iter().any(|l| l.holds(g, q)) {
+                lands.push(Land::at(g, p, q));
+            }
+        }
+        if lands.is_empty() {
+            lands.push(Land(None));
+        }
+        lands
+    }
+
+    /// Whether plot `q` is on it: of the water, what lies next to it (a worker on a Causeway).
+    pub(crate) fn holds(&self, g: &Game, q: PlotIdx) -> bool {
+        let Some(areas) = &self.0 else { return true };
+        if g.plot_is_water(q) {
+            return areas.iter().any(|&a| g.plot_is_adjacent_to_area(q, a));
+        }
+        g.map.plots[q].area.is_some_and(|a| areas.contains(&a))
+    }
+
+    /// The cities of `p` on it.
+    pub(crate) fn num_cities(&self, g: &Game, p: PlayerId) -> i32 {
+        g.players[p].cities.iter().filter(|&&c| self.holds(g, g.city_plot(c))).count() as i32
+    }
+}
+
+/// Our workers on `land`, with those in training in its cities.
+pub(crate) fn count_workers(g: &Game, p: PlayerId, land: &Land) -> i32 {
+    let worker = UnitAIType::UNITAI_WORKER;
+    if land.0.is_none() {
+        return count_ai(g, p, worker);
+    }
+    let pl = &g.players[p];
+    let alive = pl.units.iter().filter(|&&u| g.units[u].ai_type == Some(worker) && g.unit_plot_opt(u).is_some_and(|q| land.holds(g, q))).count();
+    let training = pl
+        .cities
+        .iter()
+        .filter(|&&c| land.holds(g, g.city_plot(c)))
+        .flat_map(|&c| g.cities[c].order_queue.iter())
+        .filter(|o| o.order_type == OrderType::ORDER_TRAIN && o.data2 == worker.i())
+        .count();
+    (alive + training) as i32
+}
+
+/// The workers `land` needs (step 6 of `decide`): up to one per city there (capped at two early),
 /// plus one for every four unimproved worked plots, capped at `n_cities + 2` so workers do not
 /// starve the early field army.
-pub(crate) fn worker_target(g: &Game, p: PlayerId) -> i32 {
-    let n_cities = g.players[p].cities.len() as i32;
-    (n_cities.min(2) + (unimproved_worked_plots(g, p) + 2) / 4).min(n_cities + 2).max(1)
+pub(crate) fn worker_target(g: &Game, p: PlayerId, land: &Land) -> i32 {
+    let n_cities = land.num_cities(g, p);
+    (n_cities.min(2) + (unimproved_worked_plots(g, p, land) + 2) / 4).min(n_cities + 2).max(1)
 }
 
 /// Can our workers build anything useful yet (an improvement or route whose tech we have)?
@@ -674,10 +768,10 @@ pub fn sea_resources_unimproved_reachable(g: &Game, c: CityId) -> i32 {
     resources.iter().filter(|q| waters[q.idx()]).count() as i32
 }
 
-/// Plots worked by our cities that have no improvement (a measure of worker demand). Plots no
+/// Plots of `land` worked by our cities that have no improvement (a measure of worker demand). Plots no
 /// known build improves yet count too: the worker that waits for the tech is the one ready the
 /// turn it comes (docs/AI_LOG.md, "Worker demand only where a build is possible now").
-pub fn unimproved_worked_plots(g: &Game, p: PlayerId) -> i32 {
+pub(crate) fn unimproved_worked_plots(g: &Game, p: PlayerId, land: &Land) -> i32 {
     let mut n = 0;
     for &c in &g.players[p].cities {
         for i in 0..NUM_CITY_PLOTS {
@@ -688,7 +782,7 @@ pub fn unimproved_worked_plots(g: &Game, p: PlayerId) -> i32 {
                 let plot = &g.map.plots[q];
                 // A plot with mana takes no improvement (`ffh_core::mana`).
                 let mana = plot.bonus_type.is_some_and(|b| crate::mana::is_mana(g.d, b));
-                if plot.improvement_type.is_none() && plot.plot_type != PlotType::PLOT_OCEAN && !mana {
+                if plot.improvement_type.is_none() && plot.plot_type != PlotType::PLOT_OCEAN && !mana && land.holds(g, q) {
                     n += 1;
                 }
             }
@@ -913,7 +1007,9 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
         return best_unit(g, c, Role::Attack).map(|u| (Choice::Train(u, UnitAIType::UNITAI_ATTACK), "barbarian"));
     }
 
-    let workers = count_ai(g, p, UnitAIType::UNITAI_WORKER);
+    // (Counted on this city's land: no worker crosses the sea.)
+    let land = Land::at(g, p, plot);
+    let workers = count_workers(g, p, &land);
     let can_improve = has_worker_builds(g, p);
 
     // Threats the garrison can hold (lair guards next door, say) do not stop expansion.
@@ -1071,7 +1167,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
 
     // 6. More workers, as the land we work needs improving.
     if can_improve && safe {
-        let target = worker_target(g, p);
+        let target = worker_target(g, p, &land);
         if workers < target && ctx.pop >= 2 {
             if let Some(u) = best_unit(g, c, Role::Worker) {
                 return Some((Choice::Train(u, UnitAIType::UNITAI_WORKER), "workers"));
@@ -2501,6 +2597,47 @@ mod tests {
 
     fn trains_garrison(g: &Game, c: CityId) -> bool {
         matches!(decide(&crate::Ai::new(), g, c), Some((Choice::Train(_, UnitAIType::UNITAI_CITY_DEFENSE), _)))
+    }
+
+    /// Workers are counted on each landmass apart, for none crosses the sea: a city overseas trains
+    /// its first one whatever stands at home, and one overseas is none for the cities at home. A
+    /// strait our team crosses joins the two; on one landmass every worker counts wherever it is.
+    #[test]
+    fn a_city_overseas_trains_its_own_worker() {
+        let p = PlayerId(0);
+        let worker_unit = UnitAIType::UNITAI_WORKER;
+        for (sea, there) in [(true, true), (true, false), (false, true)] {
+            let mut g = if sea { crate::testkit::two_landmass_game(4) } else { crate::testkit::one_landmass_game(4) };
+            let d = g.d;
+            let (home, colony) = (g.player_init_city(p, 5, 5, true, true), g.player_init_city(p, 14, 5, true, true));
+            let team = g.players[p].team;
+            for t in ["TECH_EXPLORATION", "TECH_AGRICULTURE", "TECH_MINING"] {
+                g.team_set_has_tech(team, d.t::<TechType>(t), true, Some(p), false, false);
+            }
+            for (c, x) in [(home, 5), (colony, 14)] {
+                g.city_change_population(c, 2);
+                for _ in 0..2 {
+                    g.player_init_unit(p, d.t("UNIT_WARRIOR"), x, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+                }
+            }
+            // The workers stand on one side, the city asked is on the other.
+            let (asked, x) = if there { (colony, 5) } else { (home, 14) };
+            for _ in 0..5 {
+                g.player_init_unit(p, d.t("UNIT_WORKER"), x, 5, Some(worker_unit), None);
+            }
+            let first = |g: &Game| matches!(decide(&crate::Ai::new(), g, asked), Some((Choice::Train(_, UnitAIType::UNITAI_WORKER), "first_worker")));
+            assert_eq!(Land::all(&g, p).len(), if sea { 2 } else { 1 });
+            assert_eq!(first(&g), sea, "two landmasses: {sea}, the colony asked: {there}");
+            let land = Land::at(&g, p, g.city_plot(asked));
+            assert_eq!(count_workers(&g, p, &land), if sea { 0 } else { 5 });
+            if sea {
+                let ferries = d.techs.keys().find(|&t| d.techs[t].strait_crossing).expect("a tech that crosses straits");
+                g.teams[team].has_tech[ferries] = true;
+                assert_eq!(Land::all(&g, p).len(), 1, "the strait at x = 10 joins them");
+                assert_eq!(count_workers(&g, p, &Land::at(&g, p, g.city_plot(asked))), 5);
+                assert!(!first(&g));
+            }
+        }
     }
 
     /// Every civilization's worker is trained as one: the Mud Golem too, though it has a defense.

@@ -1134,11 +1134,17 @@ fn spell_commander_split(g: &mut Game, caster: UnitId, _call: &PyCall) {
     init_unit(g, p, commander, x, y);
 }
 
+/// Why a human with a city takes no other under One City Challenge (`player_barred_from_cities`;
+/// not in FFH2, whose spells did not ask the option).
+const ONE_CITY: SpellUnmet = SpellUnmet::GameOption(GameOptionType::GAMEOPTION_ONE_CITY_CHALLENGE);
+
 /// `reqConvertCityBasium(caster)`.
 fn req_convert_city_basium(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     // NULL city: getOwner() is -1, never the caster's owner.
+    let p = g.units[caster].owner;
     match caster_city(g, caster) {
-        Some(c) => need(g.cities[c].owner != g.units[caster].owner, SpellUnmet::InOwnCity),
+        Some(c) if g.cities[c].owner == p => Some(SpellUnmet::InOwnCity),
+        Some(_) => need(!g.player_barred_from_cities(p), ONE_CITY),
         None => None,
     }
 }
@@ -1164,6 +1170,9 @@ fn req_convert_city_rantine(g: &Game, caster: UnitId, _call: &PyCall) -> Option<
     }
     if g.cities[c].owner != barbarian {
         return Some(SpellUnmet::NotBarbarianCity);
+    }
+    if g.player_barred_from_cities(g.units[caster].owner) {
+        return Some(ONE_CITY);
     }
     let pl = g.unit_plot(caster);
     for &u in &g.map.plots[pl].units {
@@ -1541,7 +1550,12 @@ fn spell_disrupt(g: &mut Game, caster: UnitId, _call: &PyCall) {
     // Change from FFH2: the conversion is a flip from culture, so "No City Flipping From
     // Culture" stops it too (the culture loss and the anger stay; docs/PORTING.md). A True
     // Wonder stronghold never flips: it changes hands only by capture (docs/CARDS.md, section 1).
-    if g.city_culture(c, p2) < 1 && !g.is_option(GameOptionType::GAMEOPTION_NO_CITY_FLIPPING) && !g.city_is_stronghold(c) {
+    // Nor does any city to a human with a city under One City Challenge.
+    if g.city_culture(c, p2) < 1
+        && !g.is_option(GameOptionType::GAMEOPTION_NO_CITY_FLIPPING)
+        && !g.city_is_stronghold(c)
+        && !g.player_barred_from_cities(p)
+    {
         g.player_acquire_city(p, c, false, false, true);
         g.players[p2].ai_attitude_extra[p] -= 4;
     }
@@ -1855,6 +1869,8 @@ fn spell_feed(g: &mut Game, caster: UnitId, _call: &PyCall) {
         }
     }
     if let Some(v) = victim {
+        // Change from FFH2: used up, so it is final, also for an immortal one (docs/PORTING.md).
+        g.units[v].immortal = 0;
         // Python passes player 0 as the killer.
         g.unit_kill(v, true, Some(PlayerId(0)));
     }
@@ -2240,9 +2256,12 @@ fn spell_hire_wolf_rider(g: &mut Game, caster: UnitId, _call: &PyCall) {
 }
 
 /// `reqHyboremsWhisper(caster)`.
-fn req_hyborems_whisper(g: &Game, _caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
+fn req_hyborems_whisper(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     if g.is_network_multi_player() {
         return Some(SpellUnmet::NetworkGame);
+    }
+    if g.player_barred_from_cities(g.units[caster].owner) {
+        return Some(ONE_CITY);
     }
     let d = g.d;
     need(
@@ -3016,6 +3035,79 @@ mod tests {
             assert_eq!(g.units[v].damage, 20);
         }
         assert!(pets.iter().all(|&p| !g.units.contains(p) || g.units[p].death_delay));
+    }
+
+    /// A Bloodpet fed on is used up, also an immortal one: it is not reborn in the capital (the entity
+    /// audit, F1909).
+    #[test]
+    fn an_immortal_bloodpet_fed_on_is_gone() {
+        let (mut g, at) = started_game();
+        let d = g.d;
+        let us = PlayerId(0);
+        let (x, y) = g.map.xy(at);
+        let pet = init_unit(&mut g, us, d.t::<UnitType>("UNIT_BLOODPET"), x, y);
+        g.unit_set_has_promotion(pet, d.t::<PromotionType>("PROMOTION_IMMORTAL"), true);
+        assert!(g.unit_is_immortal(pet));
+        let vampire = init_unit(&mut g, us, d.t::<UnitType>("UNIT_VAMPIRE"), x, y);
+        g.unit_set_damage(vampire, 40, None);
+        spell_feed(&mut g, vampire, &call("spellFeed"));
+        assert!(!g.units.contains(pet) || (g.units[pet].death_delay && !g.unit_is_immortal(pet)), "a final death");
+    }
+
+    /// Under One City Challenge a human with a city takes no other: Rantine's Convert City refuses,
+    /// and so do Basium's and Hyborem's Whisper, whose ritual cannot be built. An AI takes one, and so does a human without the
+    /// option (the entity audit, F1906).
+    #[test]
+    fn one_city_challenge_bars_a_human_from_converted_cities() {
+        let (mut g, _) = started_game();
+        let d = g.d;
+        let (us, barbarian) = (PlayerId(0), g.barbarian_player());
+        let found = |g: &mut Game, p: PlayerId| -> CityId {
+            let at = g
+                .map
+                .plot_ids()
+                .find(|&q| {
+                    let (x, y) = g.map.xy(q);
+                    !g.plot_is_water(q) && !g.plot_is_peak(q) && g.map.plots[q].units.is_empty() && g.player_can_found(p, x, y, false)
+                })
+                .expect("a plot for a city");
+            let (x, y) = g.map.xy(at);
+            g.player_init_city(p, x, y, true, true)
+        };
+        let taken = found(&mut g, barbarian);
+        let (x, y) = (g.cities[taken].x, g.cities[taken].y);
+        // At peace with the barbarians, as the Clan is.
+        let (ours, theirs) = (g.players[us].team, g.players[barbarian].team);
+        g.teams[ours].at_war[theirs] = false;
+        g.teams[theirs].at_war[ours] = false;
+        let rantine = init_unit(&mut g, us, d.t::<UnitType>("UNIT_RANTINE"), x, y);
+        let one_city = SpellUnmet::GameOption(GameOptionType::GAMEOPTION_ONE_CITY_CHALLENGE);
+        let refusals = |g: &Game| {
+            [
+                req_convert_city_rantine(g, rantine, &call("reqConvertCityRantine")),
+                req_convert_city_basium(g, rantine, &call("reqConvertCityBasium")),
+                req_hyborems_whisper(g, rantine, &call("reqHyboremsWhisper")),
+            ]
+        };
+        g.setup.options[GameOptionType::GAMEOPTION_ONE_CITY_CHALLENGE] = true;
+        g.players[us].human = true;
+        // Without a city, the first is theirs to take.
+        let none = refusals(&g);
+        assert!(none.iter().all(|r| r.as_ref() != Some(&one_city)), "{none:?}");
+        let home = found(&mut g, us);
+        let ritual = d.t::<ProjectType>("PROJECT_RITUAL_HYBOREMS_WHISPER");
+        let no_ritual = Some(crate::city::refusal::PyCreateRefusal::GameOption(GameOptionType::GAMEOPTION_ONE_CITY_CHALLENGE));
+        assert_eq!(g.py_create_refusal(home, ritual, false, false), no_ritual);
+        let barred = refusals(&g);
+        assert!(barred.iter().all(|r| r.as_ref() == Some(&one_city)), "{barred:?}");
+        g.players[us].human = false;
+        assert_ne!(g.py_create_refusal(home, ritual, false, false), no_ritual);
+        let ai = refusals(&g);
+        assert!(ai.iter().all(|r| r.as_ref() != Some(&one_city)), "{ai:?}");
+        g.players[us].human = true;
+        g.setup.options[GameOptionType::GAMEOPTION_ONE_CITY_CHALLENGE] = false;
+        let open = refusals(&g);
+        assert!(open.iter().all(|r| r.as_ref() != Some(&one_city)), "{open:?}");
     }
 
     /// A Goblin that beats two wolves is one Wolf Rider: the converted Goblin, still there until

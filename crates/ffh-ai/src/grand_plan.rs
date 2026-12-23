@@ -138,7 +138,7 @@ fn routes(g: &Game, p: PlayerId) -> Vec<(Route, i64)> {
         return if sides.demonic { vec![(Route::Doom, 100)] } else { Vec::new() };
     }
     let team = g.players[p].team;
-    let others: Vec<i64> = g.civ_player_ids().filter(|&q| g.players[q].alive && g.players[q].team != team && !g.player_is_barbarian(q)).map(|q| g.team_get_power(g.players[q].team, true) as i64).collect();
+    let others: Vec<i64> = g.civ_player_ids().filter(|&q| g.players[q].alive && g.players[q].team != team && !g.player_is_barbarian(q) && !g.player_is_crusade_host(q)).map(|q| g.team_get_power(g.players[q].team, true) as i64).collect();
     let mean = (others.iter().sum::<i64>() / others.len().max(1) as i64).max(1);
     // Our power over the others' mean, in percent over par.
     let strength = (g.team_get_power(team, true) as i64 * 100 / mean - 100).max(0);

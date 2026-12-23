@@ -52,7 +52,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_TIDECALL_OF_DANALIN": "Tidecall of Danalin",
-    "TXT_KEY_TECH_CARD_TIDECALL_OF_DANALIN_HELP": "[ICON_BULLET]Allows the Tidecall of Danalin ritual in coastal cities (150 [ICON_PRODUCTION], repeatable).[NEWLINE][ICON_BULLET]Each completion: a unit in its city turns a flat land tile within 3 tiles of the city, next to water, into Coast for good. Not a tile with a city, unique feature, mana node, or other permanent improvement. Its improvement, feature, route, and land resource are lost; units on it move to the nearest tile they can enter.",
+    "TXT_KEY_TECH_CARD_TIDECALL_OF_DANALIN_HELP": "[ICON_BULLET]Allows the Tidecall of Danalin ritual in coastal cities (150 [ICON_PRODUCTION] at Normal speed, repeatable).[NEWLINE][ICON_BULLET]Each completion: a unit in its city turns a flat land tile within 3 tiles of the city, next to water, into Coast for good. Not a tile with a city, unique feature, mana node, or other permanent improvement. Its improvement, feature, route, and land resource are lost; units on it move to the nearest tile they can enter.",
     "TXT_KEY_TECH_CARD_TIDECALL_OF_DANALIN_PEDIA": "The prophet calls the tide by Danalin's name, and the sea comes in and does not go out again.",
     "TXT_KEY_PROJECT_TIDECALL_OF_DANALIN": "Tidecall of Danalin",
     "TXT_KEY_PROJECT_TIDECALL_OF_DANALIN_STRATEGY": "[ICON_BULLET]Coastal cities only.[NEWLINE][ICON_BULLET]Each completion: a unit in this city turns a flat land tile within 3 tiles of it, next to water, into Coast for good.[NEWLINE][ICON_BULLET]Not while the city holds a Tidecall not yet cast.",

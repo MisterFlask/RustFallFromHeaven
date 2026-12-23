@@ -1629,12 +1629,14 @@ impl Game {
 
     /// C++ `CvTeamAI::AI_updateWorstEnemy` (called from `CvTeam::addTeam` and the
     /// `AI_doTurnPost` part of `CvTeam::doTurn`; the result is read by CvPlayer events/trades).
+    /// Never a crusade's Host, which is no civilization to trade with or befriend.
     pub fn team_ai_update_worst_enemy(&mut self, t: TeamId) {
         let mut best_team = None;
         let mut best_value = MAX_INT;
 
         for o in civ_team_ids(self) {
             if self.team_is_alive(o)
+                && !self.team_is_crusade_host(o)
                 && o != t && !self.teams[o].vassal[t] && self.teams[t].has_met[o] && self.team_ai_get_attitude(t, o, true) < AttitudeType::ATTITUDE_CAUTIOUS
             {
                 let value = self.team_ai_get_attitude_val(t, o, true);

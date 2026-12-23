@@ -74,7 +74,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_BASTION": "Bastion Workshop",
-    "TXT_KEY_TECH_CARD_BASTION_HELP": "[ICON_BULLET]Can train the Bastion (one per player, 300 [ICON_PRODUCTION]): large, tier 4, HP 120, defence 130, armor 5; it cannot attack.[NEWLINE][ICON_BULLET]When its plot is attacked, the defender's units have +50% defence.",
+    "TXT_KEY_TECH_CARD_BASTION_HELP": "[ICON_BULLET]Can train the Bastion (one per player, 300 [ICON_PRODUCTION] at Normal speed): large, tier 4, HP 120, defence 130, armor 5; it cannot attack.[NEWLINE][ICON_BULLET]When its plot is attacked, the defender's units have +50% defence.",
     "TXT_KEY_TECH_CARD_BASTION_PEDIA": "The workshop gates open wide enough for a gatehouse on rollers. A hundred hands push it to the front.",
     "TXT_KEY_UNIT_BASTION": "Bastion",
     "TXT_KEY_UNIT_BASTION_PEDIA": "A walking fortress: two wall sections and a tower, with the army camped in their lee.",

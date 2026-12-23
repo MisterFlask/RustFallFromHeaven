@@ -230,3 +230,28 @@ fn duel(seed: u32, attacker: &str, defender: &str, ratio: i32, baseline: bool) -
     }
     false
 }
+
+/// A crusade against a neighbour does not make it warlike, and its Host is no neighbour to fear: it
+/// fights only its target, and nobody can declare war on it (the entity audit, F1899).
+#[test]
+fn a_crusades_host_is_no_threat_to_seek_a_pact_against() {
+    let (a, b, t) = (PlayerId(0), PlayerId(1), PlayerId(2));
+    let mut g = scenario(5, Arc::new(Sit));
+    let id = call(&mut g);
+    let host = g.crusade(id).unwrap().host;
+    let (ta, tb, tt, th) = (g.players[a].team, g.players[b].team, g.players[t].team, g.players[host].team);
+    g.team_meet(ta, th, false);
+    assert!(g.teams[tt].at_war[th]);
+    g.players[t].power = 1_000_000;
+    assert_eq!(ffh_ai::pacts::threat(&g, a), None, "the target fights only its crusaders");
+    // (The same neighbour at war with a civilization is one.)
+    g.teams[tt].at_war[tb] = true;
+    assert!(ffh_ai::pacts::threat(&g, a).is_some_and(|(team, _)| team == tt));
+    g.teams[tt].at_war[tb] = false;
+    // The Host holds the target's city, with an army as large.
+    let city = g.map.plots[target_city(&g)].plot_city.unwrap();
+    g.player_acquire_city(host, city, false, true, true);
+    assert_eq!(g.players[host].cities.len(), 1);
+    g.players[host].power = 1_000_000;
+    assert_eq!(ffh_ai::pacts::threat(&g, a), None, "nor is the Host");
+}

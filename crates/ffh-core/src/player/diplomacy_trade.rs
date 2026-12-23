@@ -317,6 +317,12 @@ impl Game {
         true
     }
 
+    /// One City Challenge bars human player `p`, who has a city, from another one: no spell or event
+    /// gives them one.
+    pub fn player_barred_from_cities(&self, p: PlayerId) -> bool {
+        self.is_option(GameOptionType::GAMEOPTION_ONE_CITY_CHALLENGE) && self.players[p].human && self.players[p].num_cities() > 0
+    }
+
     /// C++ `CvPlayer::canTradeItem(eWhoTo, item, bTestDenial = false)`.
     pub fn player_can_trade_item(&self, p: PlayerId, who_to: PlayerId, item: &TradeData, test_denial: bool) -> bool {
         if test_denial && self.player_get_trade_denial(p, who_to, item).is_some() {

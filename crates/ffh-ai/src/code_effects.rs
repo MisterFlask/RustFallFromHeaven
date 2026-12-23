@@ -365,7 +365,7 @@ fn civ_war(g: &Game, p: PlayerId) -> bool {
 fn open_borders_techs_value(g: &Game, p: PlayerId) -> i32 {
     let d = g.d;
     let team = g.players[p].team;
-    let partners: Vec<TeamId> = g.player_ids().filter(|&o| o != p && g.players[o].alive && g.team_is_open_borders(team, g.players[o].team)).map(|o| g.players[o].team).collect();
+    let partners: Vec<TeamId> = g.player_ids().filter(|&o| o != p && g.players[o].alive && !g.player_is_crusade_host(o) && g.team_is_open_borders(team, g.players[o].team)).map(|o| g.players[o].team).collect();
     // One beaker a turn on the generic scale: commerce weight 9 x 10.
     let research = g.player_get_commerce_rate(p, CommerceType::COMMERCE_RESEARCH).max(0);
     let n = (partners.len() as i32).min(3);

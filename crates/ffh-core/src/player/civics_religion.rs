@@ -516,6 +516,10 @@ impl Game {
         let mut possible_count = 0;
 
         for other in self.civ_player_ids() {
+            // (A crusade's Host chooses no civics: its cities say nothing about them.)
+            if self.player_is_crusade_host(other) {
+                continue;
+            }
             let other = &self.players[other];
             if other.alive && other.team != team {
                 if other.civics[civic_option] == Some(civic) {

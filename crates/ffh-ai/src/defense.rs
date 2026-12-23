@@ -150,7 +150,11 @@ pub fn deterrence(g: &Game, p: PlayerId) -> Option<Deterrence> {
         if r == p || !pl.alive || pl.cities.is_empty() || rt == team || g.player_is_barbarian(r) || !g.teams[team].has_met[rt] {
             continue;
         }
-        // One player per team (its leader), vassals and masters, enemies already at war: not here.
+        // One player per team (its leader), vassals and masters, enemies already at war, a crusade's
+        // Host (it declares no war): not here.
+        if g.team_is_crusade_host(rt) {
+            continue;
+        }
         if crate::diplomacy::team_leader(g, rt) != Some(r) || g.team_is_a_vassal(rt) || g.teams[team].vassal[rt] || g.at_war(team, rt) {
             continue;
         }

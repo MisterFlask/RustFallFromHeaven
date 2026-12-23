@@ -32,25 +32,28 @@ fn pact_item() -> TradeData {
     TradeData { item_type: TradeableItem::TRADE_DEFENSIVE_PACT, data: 0, offering: false, hidden: false }
 }
 
-/// Is team `t` at war with a civ now, or did it fight one in the last `WARLIKE_TURNS` turns?
+/// Is team `t` at war with a civ now, or did it fight one in the last `WARLIKE_TURNS` turns? (A
+/// crusade against it does not make it warlike.)
 fn warlike(g: &Game, t: TeamId) -> bool {
     let k = &g.teams[t];
     g.team_ids().into_iter().any(|o| {
         o != t
             && g.team_is_alive(o)
             && !g.team_is_barbarian(o)
+            && !g.team_is_crusade_host(o)
             && (k.at_war[o] || (k.has_met[o] && k.ai_at_peace_counter[o] < WARLIKE_TURNS && k.ai_has_met_counter[o] > k.ai_at_peace_counter[o] + 5))
     })
 }
 
 /// The stronger, warlike neighbour that could make us its next target (the strongest of them),
-/// with its power as a share of our defensive power.
+/// with its power as a share of our defensive power. A crusade's Host is none: it fights only its
+/// target, and nobody can declare war on it.
 pub fn threat(g: &Game, p: PlayerId) -> Option<(TeamId, i64)> {
     let team = g.players[p].team;
     let ours = crate::diplomacy::defensive_power(g, team).max(1);
     let mut best: Option<(TeamId, i64)> = None;
     for t in g.team_ids() {
-        if t == team || !g.team_is_alive(t) || g.team_is_barbarian(t) || !g.teams[team].has_met[t] || g.teams[t].num_cities == 0 {
+        if t == team || !g.team_is_alive(t) || g.team_is_barbarian(t) || g.team_is_crusade_host(t) || !g.teams[team].has_met[t] || g.teams[t].num_cities == 0 {
             continue;
         }
         let ratio = g.team_get_power(t, true) as i64 * 100 / ours;

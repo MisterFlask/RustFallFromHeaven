@@ -295,11 +295,13 @@ impl Game {
             self.cf_do_crusade(p);
         }
 
-        if self.player_get_civilization_type(p) == Some(d.t::<CivilizationType>("CIVILIZATION_KHAZAD")) {
+        // (Not the Host of a crusade against them, which has their civilization type.)
+        let civ = self.player_get_civilization_type(p).filter(|_| !self.player_is_crusade_host(p));
+        if civ == Some(d.t::<CivilizationType>("CIVILIZATION_KHAZAD")) {
             self.cf_do_turn_khazad(p);
         }
 
-        if self.player_get_civilization_type(p) == Some(d.t::<CivilizationType>("CIVILIZATION_LUCHUIRP")) {
+        if civ == Some(d.t::<CivilizationType>("CIVILIZATION_LUCHUIRP")) {
             self.cf_do_turn_luchuirp(p);
         }
 
@@ -410,11 +412,15 @@ impl Game {
     pub fn ev_plot_feature_removed(&mut self, _plot: PlotIdx, _feature: FeatureType, _city: Option<CityId>) {}
 
     /// The buildings of an Infernal city ([`INFERNAL_CITY_BUILDINGS`]), if `c` is one: founded,
-    /// taken or raised from an outpost (`player_raise_outpost`). An outpost has no buildings.
+    /// taken or raised from an outpost (`player_raise_outpost`). An outpost has no buildings, nor
+    /// does a city the Host of a crusade against them holds.
     pub(crate) fn ev_infernal_city_buildings(&mut self, c: CityId) {
         let d = self.d;
         let owner = self.cities[c].owner;
-        if self.cities[c].outpost || self.player_get_civilization_type(owner) != Some(d.t::<CivilizationType>("CIVILIZATION_INFERNAL")) {
+        if self.cities[c].outpost
+            || self.player_is_crusade_host(owner)
+            || self.player_get_civilization_type(owner) != Some(d.t::<CivilizationType>("CIVILIZATION_INFERNAL"))
+        {
             return;
         }
         for building in INFERNAL_CITY_BUILDINGS {
@@ -529,13 +535,14 @@ impl Game {
             self.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_OBSIDIAN_GATE"), 0);
             self.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_DEMONIC_CITIZENS"), 0);
         }
-        if self.player_get_civilization_type(p) != Some(d.t::<CivilizationType>("CIVILIZATION_KHAZAD")) {
+        if self.player_get_civilization_type(p) != Some(d.t::<CivilizationType>("CIVILIZATION_KHAZAD")) || self.player_is_crusade_host(p) {
             for (_, vault) in crate::ffh::custom::DWARVEN_VAULT_LEVELS {
                 self.city_set_num_real_building(c, d.t::<BuildingType>(vault), 0);
             }
         }
 
-        if self.player_get_civilization_type(p) == Some(infernal) {
+        // (Not the Host of a crusade against the Infernals, which has their civilization type.)
+        if self.player_get_civilization_type(p) == Some(infernal) && !self.player_is_crusade_host(p) {
             self.city_set_has_religion(c, d.t::<ReligionType>("RELIGION_THE_ORDER"), false, true, true);
             self.city_set_has_religion(c, d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL"), true, true, true);
             self.ev_infernal_city_buildings(c);
@@ -564,7 +571,11 @@ impl Game {
 
     /// Whether `p`'s cities lose religion `r` at their next turn ([`Self::ev_city_do_turn`]): the
     /// Order in the Infernals', the Ashen Veil in the Mercurians', every one in the Scorched Host's.
+    /// None in the cities of the Host of a crusade against one of them.
     pub fn player_cities_drop_religion(&self, p: PlayerId, r: ReligionType) -> bool {
+        if self.player_is_crusade_host(p) {
+            return false;
+        }
         let d = self.d;
         let civ = self.player_get_civilization_type(p);
         let pair = |c: &str, religion: &str| civ == Some(d.t::<CivilizationType>(c)) && r == d.t::<ReligionType>(religion);
@@ -597,7 +608,9 @@ impl Game {
 
         let order = d.t::<ReligionType>("RELIGION_THE_ORDER");
         let veil = d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL");
-        if self.player_get_civilization_type(self.cities[c].owner) == Some(d.t::<CivilizationType>("CIVILIZATION_INFERNAL")) {
+        // (A crusade's Host has its target's civilization type, not its faith.)
+        let civ = self.player_get_civilization_type(p).filter(|_| !self.player_is_crusade_host(p));
+        if civ == Some(d.t::<CivilizationType>("CIVILIZATION_INFERNAL")) {
             if self.cities[c].has_religion[order] {
                 self.city_set_has_religion(c, order, false, true, true);
             }
@@ -606,9 +619,7 @@ impl Game {
             }
         }
 
-        if self.player_get_civilization_type(self.cities[c].owner) == Some(d.t::<CivilizationType>("CIVILIZATION_MERCURIANS"))
-            && self.cities[c].has_religion[veil]
-        {
+        if civ == Some(d.t::<CivilizationType>("CIVILIZATION_MERCURIANS")) && self.cities[c].has_religion[veil] {
             self.city_set_has_religion(c, veil, false, true, true);
         }
 
@@ -891,6 +902,7 @@ impl Game {
                 || is_religion("RELIGION_THE_ORDER")
                 || is_religion("RELIGION_RUNES_OF_KILMORPH")
                 || (self.player_get_civilization_type(p) == Some(mercurians)
+                    && !self.player_is_crusade_host(p)
                     && self.unit_get_unit_combat_type(u) != Some(d.t::<UnitCombatType>("UNITCOMBAT_ANIMAL")))
             {
                 let angel = d.t::<UnitType>("UNIT_ANGEL");

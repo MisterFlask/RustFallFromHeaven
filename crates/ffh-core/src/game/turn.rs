@@ -1096,9 +1096,9 @@ impl Game {
         }
         let rank = rank as usize;
         // Score v2 gives every alive civ at least 1 basis point, so "score > 0" still means
-        // "a real player" here.
+        // "a real player" here. (A crusade's Host is not scored.)
         debug_assert!(
-            self.civ_player_ids().all(|p| !self.players[p].alive || self.player_score[p] > 0 || self.score_dirty),
+            self.civ_player_ids().all(|p| !self.players[p].alive || self.player_is_crusade_host(p) || self.player_score[p] > 0 || self.score_dirty),
             "an alive civ player with score 0"
         );
         let num_scored = self.civ_player_ids().filter(|&p| self.player_score[p] > 0).count();

@@ -68,10 +68,10 @@ fn race_row(v: &Viewer, p: PlayerId, text: String, city: Option<CityId>, announc
     }
 }
 
-/// The living civilizations, the human first, then in player order.
+/// The living civilizations (no crusade's Host), the human first, then in player order.
 fn race_players(v: &Viewer) -> Vec<PlayerId> {
     let g = v.g;
-    let mut out: Vec<PlayerId> = g.civ_player_ids().filter(|&p| g.players[p].alive).collect();
+    let mut out: Vec<PlayerId> = g.civ_player_ids().filter(|&p| g.players[p].alive && !g.player_is_crusade_host(p)).collect();
     out.sort_by_key(|&p| (p != v.h, p));
     out
 }

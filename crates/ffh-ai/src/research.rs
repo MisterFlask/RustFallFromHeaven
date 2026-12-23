@@ -922,7 +922,7 @@ const SEA_TARGETS_MAX: i32 = 1500;
 /// How far at sea (`Game::plot_sea_range`, by the nearest water we have seen next to it) each thing
 /// overseas lies that our range keeps us from or not: the city sites (`sites::overseas_sites`), and
 /// the coastal cities we have seen of those we are at war with or prepare one against, on
-/// landmasses where we have no city. None without a port.
+/// landmasses where we have no city (a raid war takes no city). None without a port.
 fn sea_targets(g: &Game, p: PlayerId) -> Vec<i32> {
     let team = g.players[p].team;
     if !g.players[p].cities.iter().any(|&c| g.city_is_port(c)) {
@@ -933,7 +933,7 @@ fn sea_targets(g: &Game, p: PlayerId) -> Vec<i32> {
     let preparing = crate::diplomacy::preparing_target(g, team);
     for o in g.player_ids() {
         let theirs = g.players[o].team;
-        if theirs == team || !(g.at_war(team, theirs) || preparing == Some(theirs)) {
+        if theirs == team || !(g.team_at_full_war(team, theirs) || preparing == Some(theirs)) {
             continue;
         }
         targets.extend(g.players[o].cities.iter().map(|&c| g.city_plot(c)).filter(|&q| g.map.plots[q].revealed[team] && !home.contains(&g.map.plots[q].area)));
@@ -1000,7 +1000,7 @@ fn tech_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx, path: &[TechType]) 
     let mut log = dlog::Steps::new("tech", value); // (the two above name their own terms)
 
     // Open borders with the civs we know.
-    let met = g.team_ids().into_iter().filter(|&o| o != ctx.team && o != g.barbarian_team() && g.team_is_alive(o) && g.teams[ctx.team].has_met[o]).count() as i32;
+    let met = g.team_ids().into_iter().filter(|&o| o != ctx.team && o != g.barbarian_team() && g.team_is_alive(o) && !g.team_is_crusade_host(o) && g.teams[ctx.team].has_met[o]).count() as i32;
     if d.techs[t].open_borders_trading {
         value += 60 * met.min(5);
     }
@@ -1313,8 +1313,9 @@ pub(crate) mod tests {
     /// across the water, for a player with a port.
     #[test]
     fn range_at_sea_counts_what_it_brings_into_reach() {
+        use ffh_core::raid_war::WarKind;
         let (us, them) = (PlayerId(0), PlayerId(1));
-        let worth = |home: (i32, i32), theirs: (i32, i32), war: bool| {
+        let worth = |home: (i32, i32), theirs: (i32, i32), war: WarKind| {
             let mut g = crate::testkit::two_landmass_game_with(47, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
             let d = g.d;
             g.player_init_city(us, home.0, home.1, true, true);
@@ -1326,19 +1327,23 @@ pub(crate) mod tests {
                 g.team_set_has_tech(ours, t, false, Some(us), false, false);
             }
             g.team_meet(ours, enemy, false);
-            if war {
-                g.team_declare_war(ours, enemy, false, None);
+            match war {
+                WarKind::Raid => g.team_declare_raid(ours, enemy, false),
+                WarKind::War => g.team_declare_war(ours, enemy, false, None),
+                WarKind::Peace => {}
             }
+            assert_eq!(g.at_war(ours, enemy), war != WarKind::Peace);
             assert_eq!(g.team_sea_range(ours), d.defines.sea_range);
             let ctx = make_ctx(&g, us);
             let beyond = sea_targets(&g, us).iter().filter(|&&s| s > d.defines.sea_range).count();
             (beyond, sea_range_value(&g, us, astronomy, &ctx, &[astronomy]), sea_range_value(&g, us, astronomy, &ctx, &[optics, astronomy]))
         };
         // From the port at (2, 3), 7 steps along the north coast, then 2 down the strait.
-        assert_eq!(worth((2, 3), (11, 5), true), (1, SEA_TARGET, 0), "9 steps: in range with Optics already");
-        assert_eq!(worth((2, 3), (11, 5), false), (0, 0, 0), "at peace");
-        assert_eq!(worth((9, 5), (11, 5), true), (0, 0, 0), "in range today");
-        assert_eq!(worth((5, 5), (11, 5), true), (0, 0, 0), "no port");
+        assert_eq!(worth((2, 3), (11, 5), WarKind::War), (1, SEA_TARGET, 0), "9 steps: in range with Optics already");
+        assert_eq!(worth((2, 3), (11, 5), WarKind::Raid), (0, 0, 0), "a raid war takes no city");
+        assert_eq!(worth((2, 3), (11, 5), WarKind::Peace), (0, 0, 0), "at peace");
+        assert_eq!(worth((9, 5), (11, 5), WarKind::War), (0, 0, 0), "in range today");
+        assert_eq!(worth((5, 5), (11, 5), WarKind::War), (0, 0, 0), "no port");
     }
 
     /// On a full landmass the first transport counts for its tech only with something overseas to go

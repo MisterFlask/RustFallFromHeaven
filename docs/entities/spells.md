@@ -1930,7 +1930,8 @@ about turn 320, and in the development leave-one-out it was worth +141 share at 
 other players that hold the Ashen Veil and are not capitals. The cities are ranked by population
 x100, a third of their culture, buildings x10, world wonders x100 and improved plots. The chosen
 city becomes the Infernals' (acquired, not conquered). The requirement is that a third such city
-exists anywhere in the world. A city whose stronghold holds a True Wonder is not offered.
+exists anywhere in the world. A city whose stronghold holds a True Wonder is not offered. Under One
+City Challenge a human with a city can neither cast it nor build its ritual.
 
 **Playing it well.** Prepare the ground: spread the Ashen Veil into rivals' big cities with Veil missionaries, and research Way of the Wicked. Then take the best city on offer, a developed city with its wonders, without a fight. If the rivals purge the Veil, or it reaches only their capitals, the spell has nothing to offer.
 
@@ -2290,8 +2291,9 @@ before it attacks. Cast it before healing, since the curses also slow healing.
 **What it does.** The city gets 2 turns of hurry anger, and its owner loses 0-2 of its culture
 there (never below 0). If the owner's culture in the city falls below 1, the city becomes the Balseraphs' without
 war (acquired), and its owner's attitude toward them drops by 4. A True Wonder stronghold never
-flips this way (docs/CARDS.md). With No City Flipping From Culture the city never changes hands; the
-anger and culture loss stay (a change from FFH2). Loki may enter any territory.
+flips this way (docs/CARDS.md). With No City Flipping From Culture the city never changes hands, nor
+does it under One City Challenge when the caster is a human with a city; the anger and culture loss
+stay (changes from FFH2). Loki may enter any territory.
 
 **Playing it well.** Loki steals cities without war: pick new or low-culture cities of rivals that produce no culture, especially newly founded or captured ones, and cast every turn until they flip. A city that produces any culture practically never falls, since its culture grows about as fast as Disrupt drains it (one point a turn on average). Each flip costs attitude with a civilization that is still at peace with you.
 
@@ -2357,7 +2359,7 @@ feast in a small city or in your best producer.
 ### Feed (`SPELL_FEED`)
 *Vampire spell · a unit with Vampirism, with our Bloodpet in its stack · AI weight 10*
 
-**What it does.** The vampire heals by 20%, and the lowest-level Bloodpet in the stack is killed. It does not let the vampire attack again. Not cast in an invested city.
+**What it does.** The vampire heals by 20%, and the lowest-level Bloodpet in the stack is killed for good, also an immortal one. It does not let the vampire attack again. Not cast in an invested city.
 
 **Playing it well.** Bring a cheap Bloodpet (the Calabim Warrior) along with a vampire stack as a healing ration: after a hard fight, feed, then attack again next turn.
 
@@ -2732,7 +2734,7 @@ Enchantment (Keen Edge), Death (a Skeleton for each unit). Then stack him with a
 ### Convert City (`SPELL_CONVERT_CITY_BASIUM`)
 *Ability · caster: Basium (Mercurian hero) · in a city with the Mercurian Gate that is not his owner's · the city becomes his, +300 culture · AI weight 1000*
 
-**What it does.** The city with the Mercurian Gate passes to Basium's owner (`player_acquire_city`) and gains 300 of his culture (`spellConvertCityBasium`). When a player completes the Mercurian Gate, the Mercurians join its team and Basium appears in the gate city with six Angels, a Settler and two Workers (`ffh/events.rs::ev_mercurian_gate`); this spell then hands them that city, their first.
+**What it does.** The city with the Mercurian Gate passes to Basium's owner (`player_acquire_city`) and gains 300 of his culture (`spellConvertCityBasium`). When a player completes the Mercurian Gate, the Mercurians join its team and Basium appears in the gate city with six Angels, a Settler and two Workers (`ffh/events.rs::ev_mercurian_gate`); this spell then hands them that city, their first. Under One City Challenge a human with a city cannot cast it.
 
 **Playing it well.** The builder gives the gate city to its new teammate, so build the gate in a city you can spare that sits where an angelic ally helps, not in your capital. A human builder is offered control of the Mercurians at once.
 
@@ -2744,7 +2746,8 @@ Enchantment (Keen Edge), Death (a Skeleton for each unit). Then stack him with a
 **What it does.** A barbarian city where no barbarian unit on the plot has a rating above Rantine's
 becomes his owner's (`reqConvertCityRantine`, `player_acquire_city`), without a fight. In a True
 Wonder stronghold it works too, but consumes him (the owner's rule, 2026-12-19; docs/CARDS.md). The
-Clan is at peace with the barbarians (Barbarian trait), so Rantine walks in.
+Clan is at peace with the barbarians (Barbarian trait), so Rantine walks in. Under One City Challenge
+a human with a city cannot cast it.
 
 **Playing it well.** The Clan's cheapest expansion: watch the barbarian towns near you and walk
 Rantine in while they hold warriors, archers and axemen, before they get stronger units; each level
@@ -4026,7 +4029,7 @@ spot (20 gold instead of 25 hammers and a turn), and in peace keep them working;
 hammers, three times a Beastman.
 
 **AI: Directed.** FfH's value is 395 (450 for the conversion, -80 for the gold, the weight 25), but
-`civs/doviello.rs` sets it to 0 unless our workers outnumber production's target
+`civs/doviello.rs` sets it to 0 unless our workers on its landmass outnumber production's target there
 (`production::worker_target`), and the rules' AI-only gate allows it only at war with as many workers
 as cities (docs/AI_ONLY_RULES.md A2); the Beastmen it makes fight (`units::fighters_off_worker_ai`,
 since the cast keeps the worker's AI). The ungated cast had made 558 Beastmen from workers in 190

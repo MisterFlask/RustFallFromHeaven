@@ -241,35 +241,37 @@ pub fn civics_due(g: &Game, p: PlayerId) -> bool {
 /// While unit support keeps research below its target share
 /// ([`Finance::support_heavy`]) and we are not at war, disband idle workers (no job this turn)
 /// beyond twice what the worked plots need, as production counts them (that need moves as cities
-/// grow and switch tiles); up to two a turn, one when the deficit is a single gold. Military units
+/// grow and switch tiles), on each land apart (`production::Land`; one where we have no city needs
+/// none); up to two a turn, one when the deficit is a single gold. Military units
 /// go by [`disband_military`].
 pub fn disband_workers(g: &mut Game, p: PlayerId) {
     let f = state(g, p);
     if !f.support_heavy() || f.at_war || g.player_calculate_unit_cost(p) == 0 {
         return;
     }
-    let n = g.players[p].cities.len() as i32;
-    let unimproved = crate::production::unimproved_worked_plots(g, p);
-    let need = 2 * (n.min(3) + (unimproved + 1) / 3).min(n * 2).max(1);
     let workers: Vec<UnitId> = g.players[p]
         .units
         .iter()
         .copied()
         .filter(|&u| g.units[u].ai_type == Some(UnitAIType::UNITAI_WORKER) && g.unit_get_domain_type(u) == DomainType::DOMAIN_LAND)
         .collect();
-    if workers.len() as i32 <= need {
-        return;
+    let is_idle = |u: UnitId| {
+        let betrays = g.d.promotions.keys().any(|pr| g.units[u].has_promotion[pr] && g.d.promotions[pr].betrayal_chance != 0);
+        !betrays && g.units[u].duration == 0 && g.unit_can_scrap(u) && g.units[u].group.is_some_and(|grp| g.groups[grp].mission_queue.is_empty())
+    };
+    let on = |land: &crate::production::Land, u: UnitId| g.unit_plot_opt(u).is_some_and(|q| land.holds(g, q));
+    let lands = crate::production::Land::all(g, p);
+    let mut idle: Vec<UnitId> = Vec::new();
+    for land in &lands {
+        let n = land.num_cities(g, p);
+        let unimproved = crate::production::unimproved_worked_plots(g, p, land);
+        let need = 2 * (n.min(3) + (unimproved + 1) / 3).min(n * 2).max(1);
+        let here: Vec<UnitId> = workers.iter().copied().filter(|&u| on(land, u)).collect();
+        idle.extend(here.iter().copied().filter(|&u| is_idle(u)).take((here.len() as i32 - need).max(0) as usize));
     }
-    let mut idle: Vec<UnitId> = workers
-        .iter()
-        .copied()
-        .filter(|&u| {
-            let betrays = g.d.promotions.keys().any(|pr| g.units[u].has_promotion[pr] && g.d.promotions[pr].betrayal_chance != 0);
-            !betrays && g.units[u].duration == 0 && g.unit_can_scrap(u) && g.units[u].group.is_some_and(|grp| g.groups[grp].mission_queue.is_empty())
-        })
-        .take((workers.len() as i32 - need) as usize)
-        .collect();
+    idle.extend(workers.iter().copied().filter(|&u| !lands.iter().any(|land| on(land, u)) && is_idle(u)));
     idle.sort();
+    idle.dedup();
     let max = if f.deficit() > 1 { 2 } else { 1 };
     for &u in idle.iter().take(max) {
         if !g.units.contains(u) {

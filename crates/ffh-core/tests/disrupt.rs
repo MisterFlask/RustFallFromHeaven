@@ -54,6 +54,36 @@ fn no_city_flipping_keeps_a_disrupted_city_with_its_owner() {
     assert!(g.cities[c].hurry_anger_timer > anger, "the unrest stays");
 }
 
+/// One City Challenge: a human with a city gets no second one; the unrest stays (the entity audit,
+/// F1906).
+#[test]
+fn one_city_challenge_keeps_a_disrupted_city_from_a_human() {
+    for human in [true, false] {
+        let (mut g, c, u) = loki_in_a_city_without_culture(false);
+        let p0 = PlayerId(0);
+        g.setup.options[GameOptionType::GAMEOPTION_ONE_CITY_CHALLENGE] = true;
+        g.players[p0].human = false;
+        let at = g
+            .map
+            .plot_ids()
+            .find(|&p| {
+                let (x, y) = g.map.xy(p);
+                !g.plot_is_water(p) && !g.plot_is_peak(p) && g.map.plots[p].units.is_empty() && g.player_can_found(p0, x, y, false)
+            })
+            .expect("a plot player 0 can found a city on");
+        let (x, y) = g.map.xy(at);
+        g.player_init_city(p0, x, y, true, true);
+        g.players[p0].human = human;
+        let (plot, anger) = (g.city_plot(c), g.cities[c].hurry_anger_timer);
+        g.unit_cast(u, g.d.t::<SpellType>("SPELL_DISRUPT"));
+        let now = g.map.plots[plot].plot_city.expect("the city stands");
+        assert_eq!(g.cities[now].owner, if human { PlayerId(1) } else { p0 }, "human {human}");
+        if human {
+            assert!(g.cities[now].hurry_anger_timer > anger, "the unrest stays");
+        }
+    }
+}
+
 #[test]
 fn disrupt_takes_no_more_culture_than_is_left() {
     // Ten casts (each loses 0 to 2) on a city that stays its owner's.

@@ -944,7 +944,7 @@ first transport when our landmass is full or a settler waits in port, no port of
 train one, and there is something overseas for it: a settler or an army waiting for a ship, a city
 site, a coastal city of another team but our vassals and master, or over a fifth of the map unknown
 (`naval::anything_overseas`; and the tech before it; a settler waiting for a ship makes it a goal, see Naval);
-range at sea (Optics, Astronomy), 300 for each city site overseas and each coastal city of an enemy on
+range at sea (Optics, Astronomy), 300 for each city site overseas and each coastal city of an enemy (not of a raid war) on
 another landmass that it brings into range, at most 1500 (`sea_range_value`; ad hoc);
 processes (Writing, Mathematics) when cities have nothing left to build. `FFH_AI_TRACE_TECH=1`
 with `FFH_AI_TRACE` lists every candidate's value and score, and the goals below.
@@ -1310,20 +1310,24 @@ before the crews, restored:
   nobody improves (at most one a city); more workers up to `worker_target` (one a city up to
   two, one more for every four worked plots without an improvement, at most two more than there are
   cities, so workers do not starve the early field army);
+  both counted on the city's own landmass (`production::Land`, since 2026-12-23: no worker of the AI
+  crosses the sea; a Causeway, or a strait for a team with Ferries, joins two), so a colony overseas
+  trains its own;
   workers before soldiers when nothing is left to build (`fallback`). In a city run by hand the
   ladder trains them. **In a governed city** the governor never trains one (docs/GOVERNORS.md,
   "Empire orders"): the same ladder, asked by `governor::turn` in the capital and the three most
   productive governed cities, places the worker as an empire order (`place_empire_orders`,
-  `empire_order`); a work boat comes from any safe governed coastal city. Slaves work as workers
+  `empire_order`); a work boat comes from any safe governed coastal city, and the first worker of a landmass with none
+  of those four cities from its most productive safe one of size 2 or more. Slaves work as workers
   (half a Worker's rate) and are not trained.
 - **Moving** (`workers::worker`, below), for the AI's workers and Slaves; work boats improve
   their resources and are used up; the Lanun's boats cast the Pirate Cove (`civs/lanun.rs`); the
-  Doviello turn into Beastmen only the workers beyond `worker_target` (`civs/doviello.rs`); a
+  Doviello turn into Beastmen only the workers beyond the `worker_target` of the land they are on (`civs/doviello.rs`); a
   Trading Post is a worker's job while we own the Frontier Charter (`cards_economy.rs`; for the land
   and the resources around it, not the one under it, and no worker builds over a post), and, with
   the Siege Engineers' Guild, Siege Lines the job of the nearest
   worker of ours within 6 turns of a stack of four besieging an enemy city (`cards_map_rules.rs`;
-  no soldier builds). Idle workers beyond twice the need are disbanded while unit support keeps
+  no soldier builds). Idle workers beyond twice their landmass's need are disbanded while unit support keeps
   research down (`finance::disband_workers`).
 - **Automation** (`automation.rs`): a human's worker automated by choice (`AUTOMATE_BUILD`, `NETWORK`:
   routes and resource connections only, `CITY`: its city's plots), and every worker a governed
@@ -2060,7 +2064,8 @@ removes a True Wonder from the game, since 2026-12-19), or its leader keeps ever
 
 **Defensive pacts (`pacts.rs`).** A weaker civ's check against a stronger, warlike neighbour.
 A civ is threatened when a team within 16 plots by land has at least 120% of its defensive power
-and is warlike (at war with a civ now, or fought one in the last 50 turns) -- only what a human
+and is warlike (at war with a civ now, or fought one in the last 50 turns; a crusade's Host is
+neither a neighbour nor a civ here) -- only what a human
 could see. On the trade cadence, at peace, a threatened civ that is not preparing a war of its own
 offers a pact to the AI leader it does not dislike that the same neighbour threatens, else the
 one it likes best, else the strongest (at most 2 pacts a team). `consider_offer` accepts from a
@@ -2464,6 +2469,8 @@ city to attack counts wars of conquest only (`team_at_full_war`):
 - the hunt's targets (`military::find_targets`: nothing on a raid enemy's land);
 - the invasion's target overseas (`naval::amphibious_target`) and what keeps a stranded army there
   (`stranded::war_target_on`), since 2026-12-23;
+- the cities overseas that make a sea-range technology worth more (`research::sea_targets`), since
+  2026-12-23;
 - the Raiders' raidable cities (`raids::raidable`).
 
 **No stack crosses the cap by accident.** A raid enemy's land is closed to every group of ours
@@ -2924,6 +2931,8 @@ priorities, and the AI's empire orders.
   field unit stands in its city when trained and the campaign's movement takes it to the main
   army ("Armies"). A Work Boat is ordered in any governed coastal city that is not in danger, for
   the unimproved resources a boat can sail to from it (`production::sea_resources_unimproved_reachable`).
+  A landmass with none of the four, no worker, and unimproved worked plots orders its first worker in its most
+  productive safe governed city of size 2 or more (since 2026-12-23).
   Four more orders go to the most productive governed and safe city that can make the item when none of
   the four can (`other_city`, `other_wonder`): a religion's hero (only a city with the religion trains the Gibbon, only
   the holy city the Meshabber of Dis or the Mithril Golem; also when of the four only a slower capital

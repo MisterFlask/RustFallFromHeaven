@@ -36,6 +36,42 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## A crusade's Host is no civilization to the AI (2026-12-23; the entity audit)
+
+- **What for:** the code (F1899, F1902, F1907 and their siblings); nothing was counted in games. A Host
+  is a temporary player that fights only its target and that nobody can declare war on, but these loops
+  over the living civilizations took it for one.
+- **What changed:** it is skipped as the neighbour a defensive pact is sought against, and its war does not make
+  its target warlike (`pacts::threat`); as an attacker to deter (`defense::deterrence`); as a team whose
+  cities conquest needs or that races for a victory (`victory::rivals`, `victory::plan`); in the mean power
+  that weighs the routes to an ending (`grand_plan::routes`); as a master or a crusher (`vassals::free_civ`);
+  and as a partner for open borders (`research::tech_value`, the council's free trade, Eyes and Ears Network).
+- **Left:** the loops that ask who is at war with us or who stands near: a Host is a real enemy there.
+- **What checks it:** `a_crusades_host_is_no_threat_to_seek_a_pact_against` (tests/crusade.rs); the other skips have
+  no test of their own. No win rate was measured.
+
+## Workers for every landmass, and no sea range for a raid war (2026-12-23; the entity audit)
+
+- **What for:** the code; nothing was counted in games.
+  - F1897: production counted workers and the need for them over the whole empire, but no worker of the
+    AI crosses the sea. Once home had enough, a colony or a captured city overseas got none, and its bare
+    land asked for more at home.
+  - F1898: `research::sea_targets` counted the overseas cities of a raid war's enemy, which no army of
+    ours may take, so Optics and Astronomy could gain up to 1500 for them.
+- **What changed:** `production::Land` is a landmass of ours, with those a Causeway or (with Ferries) a
+  strait joins to it. The first worker, `worker_target`, the fallback's two a city, the Doviello's spare
+  workers, and `finance::disband_workers` count on it. A governed landmass with none of the four cities
+  that place empire orders, no worker, and bare worked land orders one worker in its most productive safe
+  city of size 2. An empire on one landmass counts as before. `sea_targets` reads `team_at_full_war`.
+- **Left:** such a landmass gets one worker by that order, more only from a city among the four. Work
+  Boats are still counted over all seas (each is used up by its build). An idle worker on a landmass
+  where we have no city counts as beyond the need.
+- **What checks it:** `a_city_overseas_trains_its_own_worker` (production.rs),
+  `a_landmass_without_an_empire_city_orders_its_first_worker` (governor.rs),
+  `the_only_worker_overseas_stays_a_worker` (civs/doviello.rs), and
+  `range_at_sea_counts_what_it_brings_into_reach` (research.rs). No games were played for it and no win
+  rate was measured.
+
 ## Raid enemies overseas, ships for waiting armies, and walks without a way (2026-12-23; the entity audit)
 
 - **What for:** the code; nothing was counted in games.

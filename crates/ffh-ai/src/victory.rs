@@ -564,11 +564,12 @@ pub fn culture_city(g: &Game, c: CityId) -> bool {
 /// operations take about one city per war of 20-40 turns).
 const TURNS_PER_CITY: i32 = 30;
 
-/// Alive civ teams other than ours and our vassals that hold cities: (team, cities, power).
+/// Alive civ teams other than ours and our vassals that hold cities: (team, cities, power). Not a
+/// crusade's Host, whose cities go to its crusaders.
 fn rivals(g: &Game, team: TeamId) -> Vec<(TeamId, i32, i64)> {
     let barb = g.barbarian_team();
     g.civ_team_ids()
-        .filter(|&t| t != team && t != barb && g.team_is_alive(t) && !g.teams[t].vassal[team] && g.teams[t].num_cities > 0)
+        .filter(|&t| t != team && t != barb && g.team_is_alive(t) && !g.team_is_crusade_host(t) && !g.teams[t].vassal[team] && g.teams[t].num_cities > 0)
         .map(|t| (t, g.teams[t].num_cities, g.team_get_power(t, true) as i64))
         .collect()
 }
@@ -831,7 +832,7 @@ pub fn plan(g: &Game, p: PlayerId) -> Plan {
     let mut rival: Option<(PlayerId, Race)> = None;
     for q in g.civ_player_ids() {
         let ql = &g.players[q];
-        if q == p || !ql.alive || ql.team == team || g.player_is_barbarian(q) || ql.cities.is_empty() || g.teams[ql.team].vassal[team] {
+        if q == p || !ql.alive || ql.team == team || g.player_is_barbarian(q) || g.player_is_crusade_host(q) || ql.cities.is_empty() || g.teams[ql.team].vassal[team] {
             continue;
         }
         let Some(r) = best_race(g, q) else { continue };

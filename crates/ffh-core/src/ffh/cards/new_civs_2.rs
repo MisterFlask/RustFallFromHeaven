@@ -259,7 +259,7 @@ fn spell_rite_of_the_necropolis(g: &mut Game, caster: UnitId, _call: &PyCall) {
 pub fn necropolis_risers(g: &Game, to: PlotIdx, victims: impl Iterator<Item = UnitId>) -> Option<(PlayerId, usize)> {
     let necropolis = necropolis_civ(g.d)?;
     let owner = g.map.plots[to].owner?;
-    if g.player_get_civilization_type(owner) != Some(necropolis) {
+    if g.player_get_civilization_type(owner) != Some(necropolis) || g.player_is_crusade_host(owner) {
         return None;
     }
     let n = victims.filter(|&u| g.units.contains(u) && g.unit_is_alive(u) && !g.unit_is_immortal(u) && g.units[u].duration == 0).count();
@@ -685,17 +685,15 @@ fn clan_civ(d: &GameData) -> Option<CivilizationType> {
     civ_named(d, &C, "CIVILIZATION_CLAN_OF_EMBERS")
 }
 
-/// Is `p` a living Scorched Host player?
+/// Is `p` a living Scorched Host player? (Not the Host of a crusade against them, which has its
+/// target's civilization type.)
 pub fn is_scorched_host(g: &Game, p: PlayerId) -> bool {
-    g.players[p].alive && scorched_civ(g.d).is_some_and(|c| g.player_get_civilization_type(p) == Some(c))
+    g.players[p].alive && !g.player_is_crusade_host(p) && scorched_civ(g.d).is_some_and(|c| g.player_get_civilization_type(p) == Some(c))
 }
 
 /// Every living Scorched Host player with at least one city (player id order).
 fn living_scorched_hosts(g: &Game) -> Vec<PlayerId> {
-    let Some(scorched) = scorched_civ(g.d) else { return Vec::new() };
-    g.player_ids()
-        .filter(|&p| g.players[p].alive && g.player_get_civilization_type(p) == Some(scorched) && !g.players[p].cities.is_empty())
-        .collect()
+    g.player_ids().filter(|&p| is_scorched_host(g, p) && !g.players[p].cities.is_empty()).collect()
 }
 
 /// Card: The Falling of the Wings. After `p` arrives (the Scorched Host by the card, the Infernals
@@ -714,7 +712,7 @@ pub fn scorched_diplomacy(g: &mut Game, p: PlayerId) {
     ];
     if civ == Some(scorched) {
         for q in g.player_ids() {
-            if q == p || !g.players[q].alive {
+            if q == p || !g.players[q].alive || g.player_is_crusade_host(q) {
                 continue;
             }
             let qciv = g.player_get_civilization_type(q);
@@ -725,7 +723,7 @@ pub fn scorched_diplomacy(g: &mut Game, p: PlayerId) {
         }
     } else if let Some(&(_, delta)) = pairs.iter().find(|&&(other, _)| other.is_some() && civ == other) {
         for q in g.player_ids() {
-            if q != p && g.players[q].alive && g.player_get_civilization_type(q) == Some(scorched) {
+            if q != p && is_scorched_host(g, q) {
                 g.players[p].ai_attitude_extra[q] += delta;
                 g.players[q].ai_attitude_extra[p] += delta;
             }
@@ -861,7 +859,6 @@ pub fn scorched_purge_city_religions(g: &mut Game, c: CityId) {
 /// (`engagement/apply.rs`): counts per Scorched Host killer how many non-summoned enemy Demons or
 /// Angels it killed. Returns `(host, count)` pairs in player id order.
 pub fn scorched_battle_pyre(g: &Game, kills: impl Iterator<Item = (UnitId, UnitId)>) -> Vec<(PlayerId, usize)> {
-    let Some(scorched) = scorched_civ(g.d) else { return Vec::new() };
     let (Some(demon), Some(angel)) = (g.d.ty::<PromotionType>("PROMOTION_DEMON"), g.d.ty::<PromotionType>("PROMOTION_ANGEL")) else {
         return Vec::new();
     };
@@ -871,7 +868,7 @@ pub fn scorched_battle_pyre(g: &Game, kills: impl Iterator<Item = (UnitId, UnitI
             continue;
         }
         let kp = g.units[ku].owner;
-        if !g.players[kp].alive || g.player_get_civilization_type(kp) != Some(scorched) || g.units[vu].owner == kp {
+        if !is_scorched_host(g, kp) || g.units[vu].owner == kp {
             continue;
         }
         if g.units[vu].duration != 0 {

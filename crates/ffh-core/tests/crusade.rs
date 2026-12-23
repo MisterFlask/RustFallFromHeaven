@@ -1043,4 +1043,114 @@ fn what_is_the_infernals_is_not_their_crusaders() {
     assert!(g.players[host].alive);
     assert_eq!(g.infernal_player(), None);
     assert_eq!(g.cf_get_civilization(infernal), None);
+    // So Hyborem's Contract has nobody to make it with.
+    g.player_set_last_state_religion(A, Some(d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL")));
+    let (home, contract) = (g.players[A].cities[0], g.contract_project().expect("Hyborem's Contract"));
+    assert_eq!(g.py_create_refusal(home, contract, false, false), Some(ffh_core::city::refusal::PyCreateRefusal::NoInfernals));
+}
+
+/// No event names a crusade's Host, and it is counted among no civilizations: not in the share that
+/// knows a technology, nor among the cities that shame a civilization out of its civic (the entity
+/// audit, F1899, F1907).
+#[test]
+fn events_and_shares_of_the_civilizations_pass_over_a_host() {
+    let mut g = game(Arc::new(Script::default()));
+    let d = g.d;
+    let (ta, tb) = (g.players[A].team, g.players[B].team);
+    let tech = d.t::<TechType>("TECH_SORCERY");
+    for p in [B, C] {
+        g.teams[g.players[p].team].has_tech[tech] = true;
+    }
+    let republic = d.t::<CivicType>("CIVIC_REPUBLIC");
+    let government = d.civics[republic].civic_option_type.unwrap();
+    g.players[B].civics[government] = Some(republic);
+    let known = g.player_research_modifier_parts(A, tech).known_by_others;
+    assert_eq!(known, d.defines.tech_cost_total_known_team_modifier * 2 / 4, "two of four know it");
+    let id = call(&mut g, &[A, B]);
+    let host = host_of(&g, id);
+    let th = g.players[host].team;
+    g.team_meet(ta, th, false);
+    g.team_meet(tb, th, false);
+    assert_eq!(g.player_research_modifier_parts(A, tech).known_by_others, known, "the Host is not a fifth");
+
+    // Switch Civilizations wants an AI player at peace, Great Mediator one at war.
+    let switch = d.t::<EventTriggerType>("EVENTTRIGGER_SWITCH_CIVS");
+    g.players[C].human = false;
+    assert!(g.player_can_trigger(C, switch, A, None), "a civilization");
+    assert!(!g.player_can_trigger(host, switch, A, None), "its crusaders");
+    let mediator = d.t::<EventTriggerType>("EVENTTRIGGER_GREAT_MEDIATOR");
+    assert!(g.teams[th].at_war[g.players[T].team]);
+    assert!(!g.player_can_trigger(host, mediator, T, None));
+
+    // The Host takes the target's two cities: B's city, a republic, is one of the two that others hold.
+    host_takes_target_cities(&mut g, host);
+    let anger = d.civics[republic].civic_percent_anger;
+    assert!(anger > 0);
+    assert_eq!(g.player_get_civic_percent_anger(A, republic, false), anger / 2, "half of the others' cities");
+}
+
+/// The Host of a crusade against the Scorched Host, the Infernals or the Mercurians has their
+/// civilization type and none of their powers: the cities it takes keep their religions and gain no
+/// demonic building, and its kills raise no Cinder Angel (the entity audit, F1902).
+#[test]
+fn a_host_has_none_of_its_targets_powers() {
+    use ffh_core::ffh::cards::new_civs_2 as nc;
+    let d = ffh_data::global();
+    let (order, veil) = (d.t::<ReligionType>("RELIGION_THE_ORDER"), d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL"));
+    for (civ, faith) in [("CIVILIZATION_SCORCHED_HOST", order), ("CIVILIZATION_INFERNAL", order), ("CIVILIZATION_MERCURIANS", veil)] {
+        let mut g = game(Arc::new(Script::default()));
+        for p in [A, B, C] {
+            g.setup.players[p.idx()].civ = Some(d.t::<CivilizationType>("CIVILIZATION_BANNOR"));
+        }
+        g.setup.players[T.idx()].civ = Some(d.t::<CivilizationType>(civ));
+        let id = call(&mut g, &[A, B]);
+        let host = host_of(&g, id);
+        assert_eq!(g.player_get_civilization_type(host), g.player_get_civilization_type(T));
+        assert_eq!(nc::is_scorched_host(&g, T), civ == "CIVILIZATION_SCORCHED_HOST");
+        assert!(!nc::is_scorched_host(&g, host), "{civ}");
+        assert!(g.player_cities_drop_religion(T, faith), "{civ}");
+        assert!(!g.player_cities_drop_religion(host, faith), "{civ}");
+        for c in g.players[T].cities.clone() {
+            g.city_set_has_religion(c, faith, true, false, false);
+        }
+        host_takes_target_cities(&mut g, host);
+        for c in g.players[host].cities.clone() {
+            g.ev_city_do_turn(c, host);
+            assert!(g.cities[c].has_religion[faith], "{civ}: the city keeps its faith");
+            assert_eq!(g.cities[c].has_religion[veil], faith == veil, "{civ}: and gains none");
+            assert_eq!(g.cities[c].num_real_building[d.t::<BuildingType>("BUILDING_DEMONIC_CITIZENS")], 0, "{civ}");
+        }
+        if civ == "CIVILIZATION_SCORCHED_HOST" {
+            let demon = unit(&mut g, C, "UNIT_WARRIOR", 12, 12);
+            g.unit_set_has_promotion(demon, d.t::<PromotionType>("PROMOTION_DEMON"), true);
+            let (theirs, crusader) = (unit(&mut g, T, "UNIT_WARRIOR", 20, 7), unit(&mut g, host, "UNIT_WARRIOR", 18, 7));
+            assert_eq!(nc::scorched_battle_pyre(&g, [(theirs, demon)].into_iter()), [(T, 1)]);
+            assert!(nc::scorched_battle_pyre(&g, [(crusader, demon)].into_iter()).is_empty(), "no Pyre for the crusaders");
+        }
+    }
+}
+
+/// The Host of a crusade against the Khazad keeps no Dwarven Vault: the cities it takes lose
+/// theirs, and its turn brings none (the entity audit, F1902).
+#[test]
+fn a_host_keeps_no_dwarven_vault() {
+    let mut g = game(Arc::new(Script::default()));
+    let d = g.d;
+    for p in [A, B, C] {
+        g.setup.players[p.idx()].civ = Some(d.t::<CivilizationType>("CIVILIZATION_BANNOR"));
+    }
+    g.setup.players[T.idx()].civ = Some(d.t::<CivilizationType>("CIVILIZATION_KHAZAD"));
+    let vaults = |g: &Game, p: PlayerId| -> i32 {
+        let levels = ffh_core::ffh::custom::DWARVEN_VAULT_LEVELS;
+        g.players[p].cities.iter().map(|&c| levels.iter().map(|&(_, name)| g.cities[c].num_real_building[d.t::<BuildingType>(name)]).sum::<i32>()).sum()
+    };
+    let id = call(&mut g, &[A, B]);
+    let host = host_of(&g, id);
+    let turn = g.game_turn();
+    g.ev_begin_player_turn(turn, T);
+    assert_eq!(vaults(&g, T), 2, "one in each city of the Khazad");
+    host_takes_target_cities(&mut g, host);
+    assert_eq!(vaults(&g, host), 0);
+    g.ev_begin_player_turn(turn, host);
+    assert_eq!(vaults(&g, host), 0);
 }

@@ -2175,7 +2175,8 @@ that no player chooses):
 - **Stoicism and war weariness** (the civic is out of play: "Cards out of play" above): a war
   weariness ended while Stoicism hid it is cleared, instead of coming back when Stoicism ends.
 - **Crusade Hosts are not counted as civilizations** in the domination land threshold, the
-  domination population runner-up and the barbarians' free-tech rate (docs/CRUSADE.md said so).
+  domination population runner-up, the barbarians' free-tech rate (docs/CRUSADE.md said so), and, since
+  2026-12-23, the share of the civilizations that know a technology, which cheapens it.
 - **A player added to an existing team counts once** in its member count (Mercurians,
   `formEmpire` with a team): C++ counted it twice. The count feeds the trade rules'
   one-member test (it also divided the vassal cities in maintenance, removed below).
@@ -2219,7 +2220,7 @@ that no player chooses):
   - *Any death meant as final* (a summon whose time is up, a destroyed civilization's units, a spell
     that sacrifices its caster, a Great Commander's Recruit, Rantine at a stronghold, a disbanding,
     also for want of gold or by an event, a desertion, a slave that escapes or revolts, or a unit used up by its own order: a city or outpost founded, a
-    religion spread, a Great Person's or Caravan's use, a Great Commander's Join, two Wolves forming a pack) is
+    religion spread, a Great Person's or Caravan's use, a Great Commander's Join, two Wolves forming a pack, a Bloodpet fed on) is
     so too, however many times the unit is immortal. An
     Immortal sacrificed on the Demons' Altar came back in the capital, for 46 research or more a turn, and
     after Blood of the Phoenix a Settler or Great Person could be used twice.
@@ -2385,6 +2386,16 @@ that no player chooses):
   rituals, The Gilded Legion does not choose it, Name the Tithe does not name it, and Hellfire's
   Champions, Manes, Angels, and Carcosa never go to it though it has its target's civilization type.
   Nor does it win the demonic victory beside the Infernals, or the turn limit's beside the Elohim.
+  No event names it. It has none of its target's powers: the cities it holds keep their religions
+  (against the Scorched Host, the Infernals, or the Mercurians) and gain no demonic building, Dwarven
+  Vault, or hell terrain, and its battles raise no Cinder Angels, Pyre Zombies, or Angels. It is not the Infernals of
+  Hyborem's Contract, a team's worst enemy, or a city's liberator, and its cities cause no civic anger.
+- **One City Challenge holds for spells and events** (2026-12-23): a human with a city gets no other by
+  Rantine's or Basium's Convert City, Hyborem's Whisper (nor can it build the ritual), or Disrupt (its unrest and culture
+  loss stay).
+- **No stronghold holds a Wonder that the game options make useless** (2026-12-23): the Orrery of
+  Ceridwen without the Armageddon counter, False Colours under Always Peace or Permanent War or Peace,
+  the Herald of Agares without the Ashen Veil. Another Wonder of the tier takes its place.
 - **What a new vassal gets** (2026-12-23): not the stronghold Wonders its founder (or, at a capture, the
   old owner) keeps, which went with the techs for good; and High Priests, Royal Guards, Shadowriders,
   Demagogs, and Mithril Golems it cannot keep stay with the founder, as heroes do (they deserted at its first turn).

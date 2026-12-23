@@ -86,9 +86,9 @@ fn opposed(g: &Game, a: PlayerId, b: PlayerId) -> bool {
     (x == good && y == evil) || (x == evil && y == good)
 }
 
-/// A civ team that can take part: alive, not the barbarians, not a vassal.
+/// A civ team that can take part: alive, not the barbarians, not a crusade's Host, not a vassal.
 fn free_civ(g: &Game, t: TeamId) -> bool {
-    t != g.barbarian_team() && g.team_is_alive(t) && !g.team_is_a_vassal(t) && g.teams[t].num_cities > 0
+    t != g.barbarian_team() && g.team_is_alive(t) && !g.team_is_crusade_host(t) && !g.team_is_a_vassal(t) && g.teams[t].num_cities > 0
 }
 
 /// Why player `p` (leading its team) would become `master`'s vassal in peace, or `None`.

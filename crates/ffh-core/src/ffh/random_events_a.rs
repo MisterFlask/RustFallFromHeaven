@@ -612,7 +612,7 @@ fn splintered_court_sides(g: &mut Game, civ: CivilizationType, peace_civ: Civili
     let svartalfar = d.t::<CivilizationType>("CIVILIZATION_SVARTALFAR");
     let (mut civ_team, mut ljosalfar_team, mut svartalfar_team) = (None, None, None);
     for p in g.player_ids() {
-        if g.players[p].alive {
+        if g.players[p].alive && !g.player_is_crusade_host(p) {
             let loop_civ = g.player_get_civilization_type(p);
             let team = g.players[p].team;
             if loop_civ == Some(civ) {
@@ -1439,6 +1439,10 @@ fn do_great_beast_margalard(g: &mut Game, _data: &EventTriggeredData, _p: Player
 /// `applyHyboremsWhisper1/2/3`: the player takes the `num`-th best Ashen Veil city.
 fn hyborems_whisper(g: &mut Game, data: &EventTriggeredData, num: i32) {
     // No such city: getAshenVeilCity returns -1 and acquireCity(-1, ..) raises.
+    // (One City Challenge: a human with a city takes none, as `req_hyborems_whisper` says.)
+    if g.player_barred_from_cities(data.player) {
+        return;
+    }
     if let Some(city) = g.cf_get_ashen_veil_city(num) {
         g.player_acquire_city(data.player, city, false, false, true);
     }
@@ -2754,7 +2758,7 @@ fn can_trigger_baby_boom(g: &mut Game, data: &mut EventTriggeredData) -> bool {
     if g.team_get_at_war_count(team, true) > 0 {
         return false;
     }
-    g.civ_team_ids().any(|t| t != team && g.teams[team].ai_at_peace_counter[t] == 1)
+    g.civ_team_ids().any(|t| t != team && !g.team_is_crusade_host(t) && g.teams[team].ai_at_peace_counter[t] == 1)
 }
 
 /// `canApplyLooters3(argsList)`: the other player's city has a cheap building to loot.

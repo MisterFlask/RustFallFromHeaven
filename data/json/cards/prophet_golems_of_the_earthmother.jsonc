@@ -20,7 +20,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_GOLEMS_OF_THE_EARTHMOTHER": "Golems of the Earthmother",
-    "TXT_KEY_TECH_CARD_GOLEMS_OF_THE_EARTHMOTHER_HELP": "[ICON_BULLET]The Mithril Golem needs no Armageddon counter for you, and costs you 600[ICON_PRODUCTION] (half).[NEWLINE][ICON_BULLET]Its other requirements remain: the Runes of Kilmorph as state religion, the Runes' holy city, Mithril Working and Mithril. One in the world.",
+    "TXT_KEY_TECH_CARD_GOLEMS_OF_THE_EARTHMOTHER_HELP": "[ICON_BULLET]The Mithril Golem needs no Armageddon counter for you, and costs you 600[ICON_PRODUCTION] at Normal speed (half).[NEWLINE][ICON_BULLET]Its other requirements remain: the Runes of Kilmorph as state religion, the Runes' holy city, Mithril Working and Mithril. One in the world.",
     "TXT_KEY_TECH_CARD_GOLEMS_OF_THE_EARTHMOTHER_PEDIA": "A great prophet of Kilmorph learns the rite that wakes the mithril giant before the world's last days."
   }
 }

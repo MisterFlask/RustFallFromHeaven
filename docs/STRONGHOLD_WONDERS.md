@@ -8,7 +8,7 @@ docs/EXILED_CARDS.md. In short:
   nothing discovers, researches or trades a Wonder's technology.
 - A new game founds `civilizations + 2` strongholds (3 to 12), each with a different Wonder drawn
   from its tier's list below, so most of the roster is absent from any one game. The No Barbarians
-  option places none.
+  option places none, and a Wonder the game options make useless is not drawn (docs/CARDS.md).
 - Whoever holds the city has the Wonder and loses it with the city. Razing the city removes the
   Wonder from the game.
 - A stronghold changes hands only by capture, or by Rantine's Convert City, which consumes him (the

@@ -308,6 +308,10 @@ impl Game {
         if let Some(option) = self.project_barring_option(project) {
             return Some(PyCreateRefusal::GameOption(option));
         }
+        // One City Challenge: a human with a city may not cast its spell (`req_hyborems_whisper`).
+        if is("PROJECT_RITUAL_HYBOREMS_WHISPER") && self.player_barred_from_cities(owner) {
+            return Some(PyCreateRefusal::GameOption(GameOptionType::GAMEOPTION_ONE_CITY_CHALLENGE));
+        }
         // Hyborem's Contract (docs/ARMAGEDDON_ENDING.md): the Ashen Veil as state religion, the
         // Infernals alive (not for the Infernals themselves: `project_barred_civilization`).
         if is("PROJECT_HYBOREMS_CONTRACT") {
@@ -317,7 +321,10 @@ impl Game {
                     return Some(PyCreateRefusal::StateReligion(veil));
                 }
             }
-            if !self.civ_player_ids().any(|q| self.players[q].alive && infernal.is_some() && self.player_get_civilization_type(q) == infernal) {
+            // (A crusade's Host has its target's civilization type, but is not the Infernals.)
+            if !self.civ_player_ids().any(|q| {
+                self.players[q].alive && !self.player_is_crusade_host(q) && infernal.is_some() && self.player_get_civilization_type(q) == infernal
+            }) {
                 return Some(PyCreateRefusal::NoInfernals);
             }
         }

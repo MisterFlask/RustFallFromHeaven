@@ -50,7 +50,7 @@
   ],
   "text": {
     "TXT_KEY_TECH_CARD_ELEMENTAL_FOUNDRY": "Elemental Foundry",
-    "TXT_KEY_TECH_CARD_ELEMENTAL_FOUNDRY_HELP": "[ICON_BULLET]Its city can train the Air, Earth, Fire and Water Elementals, 300[ICON_PRODUCTION] each, each while the city has the mana of its element.[NEWLINE][ICON_BULLET]One of each element at that cost, then 500% each.",
+    "TXT_KEY_TECH_CARD_ELEMENTAL_FOUNDRY_HELP": "[ICON_BULLET]Its city can train the Air, Earth, Fire, and Water Elementals, 300[ICON_PRODUCTION] each at Normal speed, each while the city has the mana of its element.[NEWLINE][ICON_BULLET]One of each element at that cost, then 500% each.",
     "TXT_KEY_TECH_CARD_ELEMENTAL_FOUNDRY_PEDIA": "A great sage learns to bind the elementals in vessels of brass, without the summoner's spell.",
     "TXT_KEY_BUILDING_ELEMENTAL_FOUNDRY": "Elemental Foundry",
     "TXT_KEY_BUILDING_ELEMENTAL_FOUNDRY_PEDIA": "Furnaces, cisterns and wind-chambers where the elementals are bound."

@@ -246,13 +246,34 @@ impl Game {
         }
     }
 
+    /// Do this game's options leave the True Wonder `t` without any effect, so that no stronghold
+    /// holds it: the Orrery of Ceridwen without the Armageddon counter, False Colours where war and
+    /// peace never change, the Herald of Agares without the Ashen Veil.
+    pub fn wonder_barred_by_options(&self, t: TechType) -> bool {
+        let d = self.d;
+        match d.techs[t].base.type_.as_str() {
+            "TECH_CARD_ORRERY_OF_CERIDWEN" => self.is_option(GameOptionType::GAMEOPTION_NO_GLOBAL_COUNTER),
+            "TECH_CARD_FALSE_COLOURS" => {
+                self.is_option(GameOptionType::GAMEOPTION_ALWAYS_PEACE) || self.is_option(GameOptionType::GAMEOPTION_NO_CHANGING_WAR_PEACE)
+            }
+            "TECH_CARD_HERALD_OF_AGARES" => self.is_religion_disabled(d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL")),
+            _ => false,
+        }
+    }
+
+    /// The True Wonders a new stronghold of tier `band` may hold: not placed yet, and of some use in
+    /// this game.
+    fn wonder_stronghold_pool(&self, band: i32) -> Vec<TechType> {
+        let d = self.d;
+        d.techs.keys().filter(|&t| is_true_wonder(d, t) && wonder_band(d, t) == band && !self.wonder_placed(t) && !self.wonder_barred_by_options(t)).collect()
+    }
+
     /// Places fully-staffed barbarian strongholds housing True Wonders across the map during
     /// `set_initial_items` (skipped under `GAMEOPTION_NO_BARBARIANS`).
     pub fn place_wonder_strongholds(&mut self) {
         if self.is_option(GameOptionType::GAMEOPTION_NO_BARBARIANS) {
             return;
         }
-        let d = self.d;
         let barbarian = self.barbarian_player();
         let civs = self.civ_player_ids().filter(|&p| self.players[p].alive).count();
         if civs == 0 {
@@ -265,7 +286,7 @@ impl Game {
 
         for (band, count) in [(1, t1), (2, t2), (3, t3)] {
             for _ in 0..count {
-                let pool: Vec<TechType> = d.techs.keys().filter(|&t| is_true_wonder(d, t) && wonder_band(d, t) == band && !self.wonder_placed(t)).collect();
+                let pool = self.wonder_stronghold_pool(band);
                 if pool.is_empty() {
                     break;
                 }
@@ -601,6 +622,31 @@ mod tests {
         let (x, y) = g.map.xy(plot);
         g.player_found(barbarian, x, y);
         g.map.plots[plot].plot_city.expect("founded")
+    }
+
+    /// No stronghold holds a Wonder the game's options leave without any effect; the others stay in
+    /// the draw (the entity audit, F1904).
+    #[test]
+    fn a_wonder_the_options_make_useless_is_not_placed() {
+        use GameOptionType as O;
+        let d = ffh_data::global();
+        let mut g = Game::new(d, GameSetup::standard(d, 2, "WORLDSIZE_SMALL", 5));
+        let pool = |g: &Game| -> Vec<TechType> { (1..=3).flat_map(|band| g.wonder_stronghold_pool(band)).collect() };
+        let all = pool(&g);
+        assert_eq!(all.len(), 53);
+        for (option, name) in [
+            (O::GAMEOPTION_NO_GLOBAL_COUNTER, "TECH_CARD_ORRERY_OF_CERIDWEN"),
+            (O::GAMEOPTION_ALWAYS_PEACE, "TECH_CARD_FALSE_COLOURS"),
+            (O::GAMEOPTION_NO_CHANGING_WAR_PEACE, "TECH_CARD_FALSE_COLOURS"),
+            (O::GAMEOPTION_NO_RELIGION_4, "TECH_CARD_HERALD_OF_AGARES"),
+        ] {
+            let wonder = d.t::<TechType>(name);
+            assert!(all.contains(&wonder), "{name}");
+            g.setup.options[option] = true;
+            let expected: Vec<TechType> = all.iter().copied().filter(|&t| t != wonder).collect();
+            assert_eq!(pool(&g), expected, "{name}");
+            g.setup.options[option] = false;
+        }
     }
 
     /// A barbarian True Wonder stronghold founded and staffed by hand (band 1).

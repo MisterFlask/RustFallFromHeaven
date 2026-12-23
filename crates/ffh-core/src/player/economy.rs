@@ -795,7 +795,8 @@ impl Game {
         let mut possible_known_count = 0;
 
         for t in self.civ_team_ids() {
-            if self.team_is_alive(t) {
+            // (Not a crusade's Host: it is no civilization, and it knows no technology.)
+            if self.team_is_alive(t) && !self.team_is_crusade_host(t) {
                 if self.teams[team].has_met[t] && self.team_is_has_tech(t, Some(tech)) {
                     known_count += 1;
                 }

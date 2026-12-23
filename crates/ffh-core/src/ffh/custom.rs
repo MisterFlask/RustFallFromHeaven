@@ -315,7 +315,7 @@ impl Game {
             let mut untouched = true;
             if let Some(owner) = self.map.plots[plot].owner {
                 let alignment = self.players[owner].alignment;
-                if self.player_get_civilization_type(owner) == Some(infernal) {
+                if self.player_get_civilization_type(owner) == Some(infernal) && !self.player_is_crusade_host(owner) {
                     self.plot_change_plot_counter(plot, 100);
                     untouched = false;
                 }

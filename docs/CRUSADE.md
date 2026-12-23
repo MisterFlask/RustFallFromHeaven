@@ -63,7 +63,8 @@ makes peace before dissolution. It has open borders with its lenders and the vic
 with its master and so with the master's every vassal: open borders belong to the bloc,
 docs/VASSALS.md 6.1), heals there as at home, and learns each lender's map when it lends. At
 dissolution the slot dies, its culture is wiped from the map, and the slot is free for the next
-crusade. Hosts are not scored and not counted as civilizations.
+crusade. Hosts are not scored and not counted as civilizations: no event names one, and one has its
+target's civilization type but none of its powers (docs/PORTING.md, "Changes from FFH2").
 
 **Calling.** `crusade_call(kind, target, victim, objective, term, deadline, called)`. Objectives:
 `Term`, `Capture(plots)`, `Recover` (the victim's cities the target took). Obligation:
