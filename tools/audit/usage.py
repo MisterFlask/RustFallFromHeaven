@@ -1173,6 +1173,10 @@ def report(a):
     odd = {g["sample"] for g in games}
     if len(odd) > 1:
         print(f"WARNING: games with different --sample {sorted(odd)}: 'turns legal' is wrong for some.")
+    dead = [g["name"] for g in games if "0" not in g["players"]]
+    if dead:
+        print(f"WARNING: player 0 was never sampled (dead from the start: does its civilization get a Settler?) in "
+              f"{len(dead)} games, so what only it could get is missing: {', '.join(dead)}")
     only = a.civ.upper() if a.civ else ""
     if a.check in (0, 6):
         check6(T, C, games, seats, out)

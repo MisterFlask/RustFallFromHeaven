@@ -86,6 +86,11 @@ fn who_has_none() {
     for name in ["CIVILIZATION_MERCURIANS", "CIVILIZATION_INFERNAL", "CIVILIZATION_BARBARIAN", "CIVILIZATION_RANDOM"] {
         assert!(civ(name).start_squads.is_empty(), "{name}");
     }
+    // The two that arrive during a game can also be seated at its start (`ffh stats --civ`, the
+    // audit's games): without a Settler they are dead from turn 1.
+    for name in ["CIVILIZATION_MERCURIANS", "CIVILIZATION_INFERNAL"] {
+        assert_eq!(civ(name).civilization_free_units_class[uct("UNITCLASS_SETTLER")], 1, "{name}");
+    }
     // No civilization that is not playable (the cards' civilizations among them) has any.
     for c in d().civilizations.keys() {
         let info = &d().civilizations[c];

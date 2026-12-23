@@ -425,6 +425,8 @@
       ["UNITCLASS_WAR_MACHINE", "NONE"],
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
+    // Only for a game started with them (`ffh stats --civ`, tools/audit/usage.py): their arrival during a game does not read it.
+    "free_unit_classes": {"UNITCLASS_SETTLER": 1},
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "initial_civics": [
       "CIVIC_DESPOTISM",
@@ -2347,6 +2349,8 @@
       ["UNITCLASS_WAR_MACHINE", "NONE"],
       ["UNITCLASS_WILBOMAN", "NONE"]
     ],
+    // Only for a game started with them (`ffh stats --civ`, tools/audit/usage.py): their arrival during a game does not read it.
+    "free_unit_classes": {"UNITCLASS_SETTLER": 1, "UNITCLASS_WARRIOR": 1, "UNITCLASS_SCOUT": 1},
     "free_building_classes": {"BUILDINGCLASS_PALACE": true},
     "initial_civics": [
       "CIVIC_DESPOTISM",
