@@ -144,6 +144,11 @@ A `none` is a question, not a verdict: confirm it in the code.
 - `control` lists answers that differ between two replays of the same data. None are expected; if there are any, the rules are not deterministic there, and those answers are ignored for that entity.
 - When a new stored field holds the game's own state and not a modifier, add it to `STATE` in `crates/ffh-cli/src/effects.rs`, or changing it is reported as `stored`.
 
+**Spells its scene cannot cast.** `ffh effects` counts a spell that nobody can cast in its scene as
+"not cast", which is no verdict on the spell. `crates/ffh-core/tests/audit_cast` casts those in scenes
+of their own and compares the state before and after with the text. When a new spell shows up as "not
+cast", add its scene there. The 10 battle spells that only Wonders give have none.
+
 ## Check 4: the original (`tools/audit/xml_diff.py`)
 
 **What it compares.** Every row of `data/json` (cards included) with the row of the same type in FFH2 0.41's XML, key by key, the defines, and `data/text/en.tsv` with the original texts. Values are normalised first: a key left out is its reader's default (`crates/ffh-data/src/infos`), order and the form of booleans do not count, renamed keys (docs/DATA.md, "Keys from the old XML") and converted scales are mapped. Each difference is then explained, in this order:
