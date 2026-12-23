@@ -535,7 +535,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **What it does.** The dwarven Archer: the same numbers, plus the Dwarven race (double moves on hills, 25% poison resistance). It upgrades to the Crossbowman (the dwarves have no Longbowman).
 
-**Playing it well.** As the Archer: the early garrison of dwarven cities, best on hills where it moves freely between hill cities and forts. Since the dwarven line jumps straight from Slinger to Crossbowman, keep the veterans alive and upgrade the best four.
+**Playing it well.** As the Archer: the early garrison of dwarven cities, best on hills where it moves freely between hill cities and forts. Since the dwarven line jumps straight from Slinger to Crossbowman, keep the veterans alive and upgrade the best four. With four Crossbowmen (the next at 500%) the city offers Slingers again.
 
 **AI: Valued.** As the Archer (`role_ok` Defense only, power 687; garrison). Its Archery Range is the case `production::enabler_building` was written for: by strength alone the Luchuirp built Sculptor's Studios for Wood Golems and never the Range (docs/AI.md, "Unique units"); the rule compares per hammer as well, and at 687 against a Warrior's 375, or a Wood Golem's 600 for 90 hammers, the Range clears its third. It counts as a unique unit for research (`civs::unique_unit_tech_value`: Archery). Its only upgrade is the Crossbowman, so a garrison upgrades when the gold allows, at a price that follows the 500% cost while four are alive.
 

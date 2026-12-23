@@ -905,11 +905,14 @@ the citizens trade the food for other yields). For the empire: upkeep and mainte
 building scale's gold (strained as the finance state says), the trade routes a civic adds while
 the routes fill their limit, less the foreign routes it closes, ours and those into our cities
 (`caravans::civic_route_commerce_x100`), worker speed. The XML weight
-stays where the rules cannot price the civic: the government (it decides who runs the cities:
-governed civics the AI's governors, Despotism and God King by hand; governing every city measured
-worse, docs/GOVERNORS.md) and a council's membership (Membership, not derived). Hurrying, the
+stays where the rules cannot price the civic: the government (it decides who runs the cities;
+governing every city measured worse, docs/GOVERNORS.md: since 2026-12-23 every government run
+through governors has the option's highest weight, Theocracy only with a state religion, and
+Despotism and God King, run by hand, keep their negative ones: `government_weight`) and a council's membership (Membership, not derived). Hurrying, the
 great-people rate and enslavement are not priced; Slavery and Arete lost their XML weight too.
-The leader's favourite, a civic's free experience and war weariness keep their old constants.
+A civic's free experience and war weariness keep their old constants; the leader's favourite adds
+`valuation::CIVIC_SWITCH_GAIN`, the gain a review asks before a change (until 2026-12-23 300 + 50 a
+city, which kept favourites the rules price as a loss).
 Ordinary soldier support counts as gold (Aristocracy's two free soldiers a city,
 `finance::civic_expenses_x100`). Nationhood and Crusade keep the old value (their point is military
 power; Nationhood's happiness from Training Yards counts as a derived civic's does), and Military
@@ -2017,7 +2020,8 @@ alignment` +1; `same state religion` +2 or `different state religion` -1; `war b
 (`MEMORY_TERMS`), each `count x` the leader's `memory_attitude_percent / 100` halved (2 a step
 here, 4 on FfH's scale; rounded half away from zero), capped at -3 (a declared war -2, two -3; a
 city taken -1, two -2, four -3), fading as the rules decay the memories (1 in 50 a turn); `open
-borders` +1; `the Trust spell` +2; `attitude modifier` (the rules' `ai_attitude_extra`, halved);
+borders` +1; `fellow council member` +3 while both are in the Overcouncil and +1 in the
+Undercouncil (`shared_civic_part`: the civic's `attitude_share_mod`, halved; since 2026-12-23); `the Trust spell` +2; `attitude modifier` (the rules' `ai_attitude_extra`, halved);
 `alignment leaning`; `gifts` and `demands paid`; and in the attitude, `at war` -2 while the war
 lasts. FFH2's other memories are recorded by the rules but
 not read. `memory_part` and `memory_added` are what the screens use to say what an act will

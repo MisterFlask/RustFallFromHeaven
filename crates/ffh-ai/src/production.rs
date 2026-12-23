@@ -2551,6 +2551,17 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
         v += info.population_commerce[i] * pop * cw[i] / 10;
     }
     log.at("population_commerce", v);
+    // The resources it gives, the golden age it starts, the spell resistance it moves.
+    for bonus in [info.free_bonus, info.free_bonus2, info.free_bonus3].into_iter().flatten() {
+        v += crate::mana::free_bonus_value(g, p, bonus, g.num_free_bonuses(b));
+    }
+    log.at("free_bonuses", v);
+    if info.golden_age {
+        v += crate::valuation::golden_age_points(g, p);
+        log.at("golden_age", v);
+    }
+    v += crate::code_effects::spell_resistance_value(g, p, info);
+    log.at("spell_resistance", v);
     v += info.guard_muster_change * 2;
     log.at("guard_muster", v);
     v += info.military_production_modifier * prod / 4;
@@ -2610,6 +2621,39 @@ mod tests {
 
     fn trains_garrison(g: &Game, c: CityId) -> bool {
         matches!(decide(&crate::Ai::new(), g, c), Some((Choice::Train(_, UnitAIType::UNITAI_CITY_DEFENSE), _)))
+    }
+
+    /// A building is worth the golden age it starts, the resources it gives (happiness, mana, metal)
+    /// and, against casters, the spell resistance it moves.
+    #[test]
+    fn golden_ages_resources_and_spell_resistance_are_worth_something() {
+        let mut g = crate::research::tests::cities_of([("CIVILIZATION_KHAZAD", "LEADER_KANDROS"), ("CIVILIZATION_AMURITES", "LEADER_VALLEDIA")]);
+        let d = g.d;
+        let (p, foe) = (PlayerId(0), PlayerId(1));
+        let c = g.players[p].cities[0];
+        g.city_set_population(c, 12);
+        let b = |n: &str| d.t::<BuildingType>(n);
+        let age = crate::valuation::golden_age_points(&g, p);
+        assert!(age > 0);
+        assert!(generic_building_value(&g, c, b("BUILDING_BONE_PALACE"), 0) >= age);
+        let gift = |g: &Game, n: &str, k| crate::mana::free_bonus_value(g, p, d.t::<BonusType>(n), k);
+        assert!(gift(&g, "BONUS_IRON", 3) > 0 && gift(&g, "BONUS_IRON", 3) <= 200);
+        let ale = d.buildings[b("BUILDING_BREWERY")].free_bonus.unwrap();
+        assert_eq!(crate::mana::free_bonus_value(&g, p, ale, 0), 0);
+        let first = crate::mana::free_bonus_value(&g, p, ale, 2);
+        assert!(first > 0, "a large city is short of happiness");
+        g.city_change_free_bonus(c, ale, 1);
+        assert_eq!(crate::mana::free_bonus_value(&g, p, ale, 2), 0, "more of a luxury makes nobody happier");
+        let resist = |g: &Game| crate::code_effects::spell_resistance_value(g, p, &d.buildings[b("BUILDING_TOWER_OF_ALTERATION")]);
+        let (x, y) = (g.cities[c].x, g.cities[c].y);
+        g.player_init_unit(p, d.t("UNIT_AXEMAN"), x, y, None, None);
+        assert_eq!(resist(&g), 0, "no caster met");
+        let home = g.players[foe].cities[0];
+        let (x, y) = (g.cities[home].x, g.cities[home].y);
+        g.player_init_unit(foe, d.t("UNIT_ADEPT"), x, y, Some(UnitAIType::UNITAI_MAGE), None);
+        let (ours, theirs) = (g.players[p].team, g.players[foe].team);
+        g.team_meet(ours, theirs, false);
+        assert!(resist(&g) > 0);
     }
 
     /// Workers are counted on each landmass apart, for none crosses the sea: a city overseas trains

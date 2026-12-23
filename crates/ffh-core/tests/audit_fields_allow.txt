@@ -13,10 +13,10 @@
 
 # ---- findings ----
 
-because: UNTRIAGED: +6 / +2 attitude between members of the Overcouncil / Undercouncil; the pedia promises "a significant diplomacy bonus with other members", only the frozen benchmark reads it
+because: read by ffh-ai's relation score (`diplomacy::shared_civic_part`), no rule: +6 / +2 attitude between members of the Overcouncil / Undercouncil
 CivicInfo.attitude_share_mod
 
-because: UNTRIAGED: difficulty numbers set per handicap that only the frozen benchmark reads; no rule and not ffh-ai
+because: the C++ AI's advice, read by the frozen benchmark only; ffh-ai's diplomacy and animals do not change with the difficulty, and the difficulty texts no longer say so
 HandicapInfo.ai_declare_war_prob
 HandicapInfo.animal_attack_prob
 HandicapInfo.attitude_change

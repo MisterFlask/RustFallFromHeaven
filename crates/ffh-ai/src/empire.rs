@@ -145,6 +145,13 @@ pub fn civic_value(g: &Game, p: PlayerId, civic: CivicType) -> i32 {
     let derived = is_derived(d, civic);
     let gold_w = civic_gold_weight(g, p, derived);
     let v = if derived { derived_value(g, p, civic, gold_w) } else { old_value(g, p, civic, gold_w) };
+    // The leader's favourite wins what is close: the gain a review asks before it changes a civic.
+    let favourite = g.players[p].personality_type.is_some_and(|l| d.leader_heads[l].favorite_civic == Some(civic));
+    let taste = if favourite { crate::valuation::CIVIC_SWITCH_GAIN } else { 0 };
+    if favourite {
+        dlog::term("civic", "favourite_civic", taste);
+    }
+    let v = v + taste;
     let v = crate::ext::civic_value(g, p, civic, v); // the cards (docs/CARDS.md), civ-mechanics
     // The military civic (docs/MUSTER.md, section 9): while the soldiers' upkeep curve costs gold
     // its commissions would lift (or lift now, held), it wins its category outright; otherwise it
@@ -270,10 +277,6 @@ fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     let mut v = if info.military_food_production { 0 } else { info.ai_weight * n.max(1) };
     let mut log = dlog::Steps::new("civic", 0);
     log.at("ai_weight", v);
-    if pl.personality_type.is_some_and(|l| d.leader_heads[l].favorite_civic == Some(civic)) {
-        v += 300 + 50 * n;
-    }
-    log.at("favourite_civic", v);
     let yw = crate::valuation::eaten_weights(g, p, crate::valuation::CIVIC_YIELD_MODIFIER_WEIGHTS);
     let points = crate::valuation::eaten_weights(g, p, crate::valuation::CIVIC_YIELD_WEIGHTS);
     for i in 0..YieldType::NUM {
@@ -353,7 +356,7 @@ fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
 /// civic changes in each city ([`city_value`]), its gold (upkeep, city maintenance), its trade
 /// routes, its worker speed. Kept from the old value: the XML weight where the rules cannot price
 /// the civic (a council's membership is diplomacy; a government decides who runs the cities,
-/// docs/GOVERNORS.md), the leader's favourite, and the military's own judgments (experience, war
+/// docs/GOVERNORS.md: [`government_weight`]) and the military's own judgments (experience, war
 /// weariness: section 5.3 leaves military power out). Not priced: hurrying (gold under Arete,
 /// Caste System, Guilds and Military State, population under Slavery; against Tribalism and
 /// Apprenticeship only), the great people rate, enslavement.
@@ -367,13 +370,6 @@ fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     let held = pl.civics.iter().any(|&c| c == Some(civic));
     let council = d.vote_sources.iter().any(|vs| vs.civic == Some(civic));
     let government = d.civics.iter().any(|o| o.governed && o.civic_option_type == info.civic_option_type);
-    let mut v = if council || government { info.ai_weight * n.max(1) } else { 0 };
-    let mut log = dlog::Steps::new("civic", 0);
-    log.at("ai_weight", v);
-    if pl.personality_type.is_some_and(|l| d.leader_heads[l].favorite_civic == Some(civic)) {
-        v += 300 + 50 * n;
-    }
-    log.at("favourite_civic", v);
     let wc = val::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_COMMERCE.idx()];
     let wp = val::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_PRODUCTION.idx()];
     let mut cw = val::BUILDING_COMMERCE_WEIGHTS;
@@ -383,6 +379,10 @@ fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     let state = g.player_get_state_religion(p).or_else(|| {
         (info.state_religion || pl.state_religion_count > 0).then(|| d.religions.keys().filter(|&r| pl.has_religion_count[r] > 0 && g.player_can_do_religion(p, r)).max_by_key(|&r| (religion_hold(g, p, r), std::cmp::Reverse(r)))).flatten()
     });
+    let weight = if government { government_weight(d, civic, state) } else if council { info.ai_weight } else { 0 };
+    let mut v = weight * n.max(1);
+    let mut log = dlog::Steps::new("civic", 0);
+    log.at("ai_weight", v);
     for &c in &pl.cities {
         v += city_value(g, c, civic, state, held, &cw); // (names its own terms)
     }
@@ -404,6 +404,19 @@ fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     dlog::term("civic", "free_experience", info.free_experience * 15);
     dlog::term("civic", "war_weariness", -(info.war_weariness_modifier / 4));
     v + info.free_experience * 15 - info.war_weariness_modifier / 4
+}
+
+/// The weight a city of government `civic`: the governments whose cities the AI hands to governors
+/// all start equal, at the highest XML weight of the option, and their rules decide between them;
+/// one the AI runs by hand keeps its own (negative) weight, and so does one whose terms need a
+/// state religion (Theocracy) while the player has none to adopt (`state`).
+fn government_weight(d: &GameData, civic: CivicType, state: Option<ReligionType>) -> i32 {
+    let info = &d.civics[civic];
+    let needs_religion = info.state_religion_happiness != 0 || info.state_religion_free_experience != 0;
+    if crate::governor::hand_run(d, civic) || needs_religion && state.is_none() {
+        return info.ai_weight;
+    }
+    d.civics.iter().filter(|o| o.civic_option_type == info.civic_option_type).map(|o| o.ai_weight).max().unwrap_or(0)
 }
 
 /// The decision log's names of a civic's commerce, by commerce type.
@@ -889,6 +902,27 @@ mod tests {
         };
         assert_eq!(gains(&[]), [30, 20], "compare against the best available rival, count a tie once");
         assert_eq!(gains(&[now, next]), [20], "a better prerequisite civic removes the benefit");
+    }
+
+    /// The governments run through governors start equal (Theocracy with a state religion only), the
+    /// hand-run ones keep their negative weights, and a favourite adds what a switch asks, no more.
+    #[test]
+    fn governed_governments_start_equal_and_a_favourite_only_tips_the_scale() {
+        let mut g = crate::research::tests::cities_of([("CIVILIZATION_BANNOR", "LEADER_SABATHIEL"), ("CIVILIZATION_ELOHIM", "LEADER_EINION")]);
+        let d = g.d;
+        let faith = d.t::<ReligionType>("RELIGION_THE_ORDER");
+        let civic = |n: &str| d.t::<CivicType>(n);
+        for n in ["CIVIC_CITY_STATES", "CIVIC_ARISTOCRACY", "CIVIC_REPUBLIC"] {
+            assert_eq!(government_weight(d, civic(n), None), 300, "{n}");
+        }
+        assert_eq!([None, Some(faith)].map(|s| government_weight(d, civic("CIVIC_THEOCRACY"), s)), [0, 300]);
+        assert_eq!(["CIVIC_DESPOTISM", "CIVIC_GOD_KING"].map(|n| government_weight(d, civic(n), Some(faith))), [-1000, -300]);
+        // (The same leader's favourite and not: another leader's personality on the same empire.)
+        let p = PlayerId(0);
+        let favourite = d.leader_heads[g.players[p].personality_type.unwrap()].favorite_civic.unwrap();
+        let liked = civic_value(&g, p, favourite);
+        g.players[p].personality_type = None;
+        assert_eq!(liked - civic_value(&g, p, favourite), crate::valuation::CIVIC_SWITCH_GAIN);
     }
 
     /// The choice of a state religion counts what each religion alone allows (the Ashen Veil's

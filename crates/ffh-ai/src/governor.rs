@@ -278,13 +278,18 @@ pub fn turn(ai: &Ai, g: &mut Game, p: PlayerId) {
     place_empire_orders(ai, g, p);
 }
 
+/// Whether an AI runs its cities by hand under government `civic` (Despotism, God King).
+pub fn hand_run(d: &GameData, civic: CivicType) -> bool {
+    matches!(d.civics[civic].base.type_.as_str(), "CIVIC_DESPOTISM" | "CIVIC_GOD_KING")
+}
+
 /// Whether AI player `p` wants its cities governed: unless its government civic is Despotism or
 /// God King. This is what the rules made every player do until 2026-11-21 (the civics' old
 /// `direct_rule`), so the AI governs exactly where it did; whether it should govern from the first
 /// turn (or run some cities by hand) is not measured.
 pub fn wants_governors(g: &Game, p: PlayerId) -> bool {
     let d = g.d;
-    !g.player_is_barbarian(p) && !g.players[p].civics.iter().flatten().any(|&c| matches!(d.civics[c].base.type_.as_str(), "CIVIC_DESPOTISM" | "CIVIC_GOD_KING"))
+    !g.player_is_barbarian(p) && !g.players[p].civics.iter().flatten().any(|&c| hand_run(d, c))
 }
 
 /// AI player `p` hands every city to a governor, or takes every city back, as

@@ -102,8 +102,7 @@ Animal.
 - The generic building value reads yields, commerce, culture, happiness, health, specialists,
   experience, guards, and a few more fields, and `code_effects.rs` the code effects of 19 buildings
   (the golem workshops, the Chancel of Guardians, the Cave of Ancestors, the Planar Gate, the
-  Warrens, ...). What neither reads decides many buildings: free resources (palaces' mana, the Mines of
-  Gal-Dur's iron, the Brewing House's ale), free promotions, and golden ages. (Free techs, sea yields,
+  Warrens, ...). What neither reads decides some buildings: free promotions. (Free resources, golden ages, free techs, sea yields,
   free buildings in every city, bonuses to specialists, and experience in every city are read since
   December 2026: docs/AI_LOG.md.)
 - Summons are valued by their type's attack rating, typed attack included (`casting::summon_value`,
@@ -182,7 +181,7 @@ attempts):
 1. **Hidden nationality**: value Declare Nationality at 0 unless a reason holds (Veil of Night,
    Nightwatch, Shadowrider, the Black Wind), then use the deniable raids.
 2. **Owned animals**: put them on an army AI type.
-3. **Free promotions and golden ages** in the building value (Ride of the Nine Kings, Tower of
+3. **Free promotions** in the building value (Ride of the Nine Kings, Tower of
    Eyes, the Wayfarer's Cairn), and the casters a free Mage Guild allows (Catacomb Libralus).
 4. **The pre-strike reserve**: compare strike values with a reserve on the same scale (Wonder,
    Domination, Resurrection), and value Wonder by the enemies around.
@@ -371,10 +370,8 @@ A building is built through these paths:
    | worker speed, maintenance, healing, `ai_weight` | maintenance saved as gold (`valuation::gold_points`), more as the reserve runs out |
    | leader favourites | +300 for the leader's favorite wonder, +400 for the class of its early or late one |
 
-   Everything else a building does is invisible to it: free resources (including the mana of the
-   palaces and many wonders), free promotions, religion spread, shrine commerce, specialist yields and
-   commerce, resource-based modifiers, golden ages, spell resistance,
-   war weariness, and every effect that lives in the rules' code, except those of the 19 buildings
+   Everything else a building does is invisible to it: free promotions, religion spread, shrine commerce, specialist yields and
+   commerce, and every effect that lives in the rules' code, except those of the 19 buildings
    `code_effects.rs` values on the same scale (copies, experience, promotions, summons, siege effects,
    terrain, free units) and of the strongholds' buildings (`ext::building_terms`). A building whose
    value is 0 or less is never chosen by this path; after Writing a city always has a process to

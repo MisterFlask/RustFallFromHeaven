@@ -1092,7 +1092,7 @@ moment when your cities are working big tiles or when you are swapping civics (t
 covered). With Marble it costs half. The 10 culture makes it a decent early border-pusher, and the
 magic resistance protects a capital from enemy curses and Domination.
 
-**AI: Partial.** The generic value reads the 10 culture and the GPP (and +700 for Auric
+**AI: Partial.** Since 2026-12-23 the golden age counts (`valuation::golden_age_points`). The generic value reads the 10 culture and the GPP (and +700 for Auric
 Ulvin), so it gets built as a culture building; the golden age, its main effect,
 and the magic resistance are invisible to it, and nothing times the completion.
 
@@ -1308,7 +1308,7 @@ the city.
 iron units for a civilization without an iron mine, and two spare Iron to trade. Build it in a big
 production city that can use the Engineer slots; mind the health.
 
-**AI: Partial.** The generic value reads the Engineer slots (from size 5), the GPP and the -2
+**AI: Valued.** Since 2026-12-23 the iron counts (`mana::free_bonus_value`). The generic value reads the Engineer slots (from size 5), the GPP and the -2
 health, so a large Kilmorph city builds it; the Iron is invisible (free resources are not read,
 and the AI's unit power ignores weapon promotions).
 
@@ -1400,7 +1400,7 @@ Engineer points.
 feeds production, and the Death mana opens Death spells and Mokka's Cauldron. Good for evil
 civilizations that fight at home.
 
-**AI: Valued.** The generic value reads the GPP and the -2 health (which can make it negative in a city at its health cap); the mana is not read. Since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: the production from kills is worth 300 while the city is threatened, less near a rival or at war, a tenth elsewhere at peace. Its two favouring leaders add +300.
+**AI: Valued.** The generic value reads the GPP and the -2 health (which can make it negative in a city at its health cap); the mana counts since 2026-12-23 (`mana::free_bonus_value`). Since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: the production from kills is worth 300 while the city is threatened, less near a rival or at war, a tenth elsewhere at peace. Its two favouring leaders add +300.
 
 ### Syliven's Perfect Lyre (`BUILDING_SYLIVENS_PERFECT_LYRE`)
 *World wonder, equipment · 900 hammers · Drama · every civilization · favourite of Keelyn,
@@ -1688,7 +1688,7 @@ experience.
 Build it in a river city with grain; a civilization with dwarven units also makes it their
 training city.
 
-**AI: Partial.** The free Ale is not read; the 10% commerce for each grain the city has is. Since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: +2 experience for the dwarves trained there, on the generic scale; before, its value was 0.
+**AI: Valued.** The free Ale counts since 2026-12-23 (`mana::free_bonus_value`); the 10% commerce for each grain the city has is. Since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: +2 experience for the dwarves trained there, on the generic scale; before, its value was 0.
 
 ### Doviello Palace (`BUILDING_PALACE_DOVIELLO`)
 *Palace · as the Amurite Palace · Doviello*
@@ -1907,7 +1907,7 @@ reach").
 Tower of Mastery. The Clan of Embers', Ljosalfar's and Luchuirp's palaces give its two manas; the
 others take a deposit, a trade or a conquest.
 
-**AI: Directed.** Nothing the generic value reads is on it (value 0); it is built as a piece of
+**AI: Directed.** Since 2026-12-23 its spell resistance is worth a little against rivals with casters (`code_effects::spell_resistance_value`); it is also built as a piece of
 the Tower of Mastery by a civilization that has the Tower for its goal and counts it among the
 two lesser towers nearest to it (docs/AI.md, "Victory pursuit": `victory::tower_state`,
 `victory::production`), in one of its best production cities, its technology researched first.

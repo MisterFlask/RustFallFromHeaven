@@ -74,6 +74,12 @@ pub fn relation_parts(g: &Game, p: PlayerId, other: PlayerId) -> Vec<(&'static s
     if g.team_is_open_borders(ta, tb) {
         out.push(("open borders", 1));
     }
+    // Members of one council (C++ `AI_getCivicShareAttitude`; the Overcouncil +6, the
+    // Undercouncil +2 on FfH's scale, halved like the modifiers below).
+    let share: i32 = a.civics.iter().flatten().filter(|&&c| b.civics.iter().any(|&x| x == Some(c))).map(|&c| shared_civic_part(g.d, c)).sum();
+    if share != 0 {
+        out.push(("fellow council member", share));
+    }
     // The Trust spell (Spirit III, once a game: "Raises other leaders' attitudes towards you")
     // only sets the feat; its effect is the AI's attitude, as in FfH (C++
     // `CvPlayerAI::AI_getTrustAttitude`: +4, about one attitude step on that scale). Here 2 is a
@@ -104,6 +110,11 @@ pub fn relation_parts(g: &Game, p: PlayerId, other: PlayerId) -> Vec<(&'static s
         out.push(("demands paid", demands));
     }
     out
+}
+
+/// What two players that both hold `civic` add to their relation for it ([`relation_parts`]).
+pub fn shared_civic_part(d: &GameData, civic: CivicType) -> i32 {
+    d.civics[civic].attitude_share_mod / 2
 }
 
 /// The memories [`relation_parts`] weighs, with their labels: the wrongs of the owner's decision
@@ -2146,6 +2157,27 @@ mod tests {
             g.cities[far].wonder = Some(wonder);
             assert!(!raze_conquered_city(&g, p, far), "player {} keeps it (without the wonder: raze = {plain})", p.0);
             g.cities[far].wonder = None;
+        }
+    }
+
+    /// Two members of one council like each other for it: +3 in the Overcouncil, +1 in the
+    /// Undercouncil, nothing for one member alone.
+    #[test]
+    fn fellow_council_members_like_each_other() {
+        let mut g = one_landmass_game(19);
+        let d = g.d;
+        let (a, b) = (PlayerId(0), PlayerId(1));
+        for (name, worth) in [("CIVIC_OVERCOUNCIL", 3), ("CIVIC_UNDERCOUNCIL", 1)] {
+            let civic = d.t::<CivicType>(name);
+            let option = d.civics[civic].civic_option_type.unwrap();
+            let before = relation(&g, a, b);
+            g.players[a].civics[option] = Some(civic);
+            assert_eq!(relation(&g, a, b), before, "{name}: one member");
+            g.players[b].civics[option] = Some(civic);
+            assert_eq!(relation(&g, a, b), before + worth, "{name}: both");
+            assert!(relation_parts(&g, b, a).contains(&("fellow council member", worth)));
+            g.players[a].civics[option] = None;
+            g.players[b].civics[option] = None;
         }
     }
 

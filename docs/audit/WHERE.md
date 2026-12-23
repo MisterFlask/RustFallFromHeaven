@@ -28,9 +28,10 @@ Baseline (before any fix): `a4e298d1`.
 
 ## Stopped here (2026-12-23, about 17:40 UTC, at the owner's word)
 
-Everything written is on master (`c66f8817a`); no confirmed finding waits for a fix. If the work goes on:
+Everything written is on master (rounds 1 to 23); no confirmed finding waits for a fix. If the work goes on:
 
-- Read the 24 games of seeds 48-71 on the round 22 build (idle ships 266, idle Settlers 248, casts without effect 46 on the round 14 build). They lie in the container's scratch folder and are lost with it: `tools/audit/usage.py run --first 48 --games 24` plays them again.
+- The 24 games of seeds 48-71 on the round 22 build are read (check 12): Settlers idle for 20 turns or more 195 (248 on the round 14 build), casts without effect 31 (46). All 24 sound.
+- Round 23 did five of the owner's decisions (F736; F214, F215, F330; F149; F143; F204, F335, F337 and the rest of that line). `docs/AI_LOG.md` has the counts of 12 games.
 - Not played: the 4 largest stress maps (31 and more players).
 - Not searched: siblings of round 22's causes. No full round has come up empty yet (the last search found 4).
 - Not photographed: the refused Disband button, the Causeway, the unit cards of Evoker and Battlemage, the city defense chip.

@@ -100,8 +100,7 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
         hidden,
         no_diplomacy_with_enemies,
         prereq_war,
-        // Read only by the C++ AI's attitude (`AI_getCivicShareAttitude`: "You are a fellow
-        // council member"); ffh-ai's relation score does not use it.
+        // (Shown as ffh-ai's relation score counts it: `shared_civic_part` below.)
         attitude_share_mod: _,
         coastal_trade_routes,
         enslavement_chance,
@@ -426,6 +425,10 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
     }
     if let Some(r) = prereq_religion.filter(|_| requirements) {
         line(&mut b, requires(&display(d, r)));
+    }
+    let share = ffh_ai::diplomacy::shared_civic_part(d, c);
+    if share != 0 {
+        line(&mut b, txt(d, "TXT_KEY_CIVIC_SHARED_RELATIONS", &[Arg::N(share)]));
     }
     if *no_diplomacy_with_enemies {
         line(&mut b, txt(d, "TXT_KEY_CIVIC_NO_DIPLOMACY_WITH_ENEMIES", &[]));

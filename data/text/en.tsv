@@ -5129,6 +5129,7 @@ TXT_KEY_CIVIC_NON_STATE_REL_HAPPINESS_NO_STATE	[ICON_BULLET]%D1_Change%F2_HappyO
 TXT_KEY_CIVIC_NON_STATE_REL_HAPPINESS_WITH_STATE	[ICON_BULLET]%D1_Change%F2_HappyOrUn per Non-State [ICON_RELIGION] in a City
 TXT_KEY_CIVIC_NO_BUILDING_UNHEALTHY	[ICON_BULLET]No [ICON_UNHEALTHY] from Buildings
 TXT_KEY_CIVIC_NO_CORPORATIONS	[ICON_BULLET]Corporations have no effect
+TXT_KEY_CIVIC_SHARED_RELATIONS	[ICON_BULLET]+%d1 relations with each rival that has this civic
 TXT_KEY_CIVIC_NO_DIPLOMACY_WITH_ENEMIES	[ICON_BULLET]No diplomacy with enemies
 TXT_KEY_CIVIC_NO_FOREIGN_CORPORATIONS	[ICON_BULLET]Foreign Corporations have no effect
 TXT_KEY_CIVIC_NO_FOREIGN_TRADE	[ICON_BULLET]No foreign routes, from or to your cities, except with teammates, your vassals, and your master
@@ -8286,24 +8287,24 @@ TXT_KEY_HALL_OF_FAME_SORT_BY_DATE	Finish Date
 TXT_KEY_HALL_OF_FAME_SORT_BY_GAME_SCORE	In-game Score
 TXT_KEY_HALL_OF_FAME_SORT_BY_NORMALIZED_SCORE	Normalized Score
 TXT_KEY_HANDICAP_CHIEFTAIN	Chieftain
-TXT_KEY_HANDICAP_CHIEFTAIN_HELP	A relatively easy difficulty level - good for when you want to try a new strategy.  Barbarians and wild animals are stronger and more aggressive and you don't get as many bonuses.
+TXT_KEY_HANDICAP_CHIEFTAIN_HELP	A relatively easy difficulty level, for trying a new strategy. Barbarians and wild animals are weaker, and your bonuses are smaller than on Settler.
 TXT_KEY_HANDICAP_DEITY	Deity
 TXT_KEY_HANDICAP_DEITY_HELP	Muuuhahaha!  Good luck, sucker!
 TXT_KEY_HANDICAP_DIETY_HELP	The ultimate test for only the best Civ players. Can it be beat?
 TXT_KEY_HANDICAP_EMPEROR	Emperor
-TXT_KEY_HANDICAP_EMPEROR_HELP	Are you ready to be an Emperor?  If so, you will need to prove your mettle by overcoming opponents that are both fast and aggressive while dealing with a population that is harder to motivate and please. This is a true test for Civ experts.
+TXT_KEY_HANDICAP_EMPEROR_HELP	A difficulty level for experts. Opponents build and grow much faster than you, and their units start with more experience.
 TXT_KEY_HANDICAP_IMMORTAL	Immortal
 TXT_KEY_HANDICAP_IMMORTAL_HELP	Only a few can claim memberships among the ranks of the Immortals.  This is a bruising test for all but the most experienced.
 TXT_KEY_HANDICAP_MONARCH	Monarch
-TXT_KEY_HANDICAP_MONARCH_HELP	For Monarchs, the challenges definitely start to ramp up on this level.  Upkeep is higher, research is slower, your people are harder to please, and your computer opponents are just plain smarter.
+TXT_KEY_HANDICAP_MONARCH_HELP	A challenging difficulty level. Your upkeep is higher, your research is slower, and opponents build and grow faster than you.
 TXT_KEY_HANDICAP_NOBLE	Noble
 TXT_KEY_HANDICAP_NOBLE_HELP	Nobles need to balance their many responsibilities so this is the most balanced level.  Civ veterans will find this level to be a great place to start.
 TXT_KEY_HANDICAP_PRINCE	Prince
 TXT_KEY_HANDICAP_PRINCE_HELP	As a Prince you will need to truly prove you are of royal stock.  The AI can produce and research slightly faster than you so you will have to play a much better game to be victorious.
 TXT_KEY_HANDICAP_SETTLER	Settler
-TXT_KEY_HANDICAP_SETTLER_HELP	The easiest difficulty level and a great way to start your very first game or when you want to try a new strategy.  As a Settler leader, you will notice that: barbarians and wild animals are less aggressive, your citizens stay happy and healthy longer, and there are many production bonuses to help you.
+TXT_KEY_HANDICAP_SETTLER_HELP	The easiest difficulty level, for your first game or for trying a new strategy. Barbarians and wild animals are weaker, your citizens stay happy and healthy longer, your research is faster, and your upkeep is lower.
 TXT_KEY_HANDICAP_WARLORD	Warlord
-TXT_KEY_HANDICAP_WARLORD_HELP	Warlords have a slightly tougher time of it.  Your opponents are less forgiving and more aggressive - watch your back!
+TXT_KEY_HANDICAP_WARLORD_HELP	A slightly easier than normal difficulty level. Barbarians and wild animals are a little weaker, and your research and upkeep are a little better than on Noble.
 TXT_KEY_HAPPY_BIG_CITY	+%d1_Change[ICON_HAPPY]: "We love this great city of ours!"
 TXT_KEY_HAPPY_BONUS	+%d1_Change[ICON_HAPPY]: "We enjoy our luxurious resources!"
 TXT_KEY_HAPPY_BUILDINGS	+%d1_Change[ICON_HAPPY]: "Some buildings are making us happy!"

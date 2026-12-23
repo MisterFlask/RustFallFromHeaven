@@ -3,8 +3,8 @@
 # that matches nothing fails the test, so remove it with the fix. Mark what nobody has judged yet
 # with `UNTRIAGED:`; `FFH_SANITY_PRINT=1` with `--nocapture` shows where each finding shows.
 
-# `empire::derived_value` and `old_value` add 300 + 50 a city for the leader's favourite.
-P1 civics * favourite | a leader's preference, not an effect (docs/AI.md, "Civics"): its favourite civic is worth 300 + 50 a city whatever it does
+# `empire::civic_value` adds `CIVIC_SWITCH_GAIN` for the leader's favourite.
+P1 civics * favourite | a leader's preference, not an effect (docs/AI.md, "Civics"): its favourite civic is worth `CIVIC_SWITCH_GAIN` whatever it does
 
 # `production::generic_building_value` adds 300 or 400 for the leader's favourite wonders.
 P1 buildings * favourite | a leader's preference, not an effect: its favourite wonder is worth 300 to 700 whatever it does

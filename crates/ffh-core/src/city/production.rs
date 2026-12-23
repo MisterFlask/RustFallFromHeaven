@@ -73,9 +73,16 @@ impl Game {
         // (The classes `unit` upgrades to, listed at load: `GameData::upgrade_classes`.)
         for &unit_class in &d.upgrade_classes[unit] {
             if let Some(loop_unit) = d.civ_unit(self.city_civilization_type(c), unit_class) {
+                let available = self.city_available_upgrade(c, loop_unit, upgrade_count + 1, shared);
+                // This game: a national class at its limit costs 500%, so it replaces nothing (in
+                // FFH2 it could not be trained at all, and the lower unit came back).
+                let over_limit = |u: UnitType| d.units[u].unit_class_type.is_some_and(|k| self.player_is_over_unit_class_limit(self.cities[c].owner, k));
+                if available.is_some_and(over_limit) {
+                    continue;
+                }
                 upgrade_found = true;
 
-                match self.city_available_upgrade(c, loop_unit, upgrade_count + 1, shared) {
+                match available {
                     Some(temp_unit) => {
                         upgrade_unit = Some(temp_unit);
                         upgrade_available = true;

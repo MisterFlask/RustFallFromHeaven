@@ -5,14 +5,10 @@ Most important first; the ids are in `findings.jsonl`, with the evidence.
 
 ## Felt in most games
 
-- **Once you can train Knights or Crossbowmen, Chariots or Dwarven Slingers can never be trained again, although only the first four Knights come at the normal price and each further one costs five times as much. Should the cheaper unit come back?** Recommended: Yes, offer the older unit again while you are at the limit of the better one. (F736)
-- **Nearly every AI ends in City States or Aristocracy, whatever its leader likes, while its other favourite civics are kept even when they clearly hurt it. Should leaders choose more sensibly?** Recommended: Yes: give all governments run by governors an equal start and make the favourite a small bonus, so that Theocracy, Republic and Magocracy appear and harmful favourites are dropped. (F214, F215, F330)
+Nothing left: the owner decided these on 2026-12-23 (round 23).
 
 ## Felt in many games
 
-- **The difficulty descriptions promise tamer or more aggressive animals and rivals, but only costs and speed change with difficulty. Should aggression really change with it, or should the descriptions be corrected?** Recommended: Correct the descriptions now; a real change in aggression would alter every difficulty level and needs its own tuning. (F149)
-- **Texts say that fellow members of the Overcouncil like each other much more, and fellow Undercouncil members a little more. No AI leader takes it into account. Should they?** Recommended: Yes: +3 relations between Overcouncil members and +1 between Undercouncil members, shown in the civic's help. (F143)
-- **The AI sees no value in several building effects, so it rarely or never builds them for what they do: golden age wonders, Brewery, Soul Forge, Shipyard, Dungeon, City of a Thousand Slums, Gambling House, Tower of Alteration. Should it learn their worth?** Recommended: Yes, with modest values so that they do not crowd out soldiers; rivals will then compete with you for these wonders. (F204, F335, F337, F577, F579, F585, F590)
 - **When an AI mage chooses a sphere of magic, it treats every battle spell as equally good, from a weak bolt to a mighty area spell. Should it judge the spells by strength?** Recommended: Yes, rate them by damage, healing and number of targets; enemy casters become somewhat stronger. (F212)
 - **AI pirates, Shadowriders and the Svartalfar's Veil of Night give units a hidden nationality, but the AI reveals it on the first turn, so it never raids your caravans in peacetime. Should it stay hidden and raid?** Recommended: Yes, keep raiders and pirate ships hidden while their owner is at peace; ships needed as transports may still reveal themselves. (F367, F368, F909)
 - **Body Mana speeds up healing in your lands, but not inside your cities, where most units rest. The text does not say so. Should it work in cities too?** Recommended: Yes, in your own cities that are not under siege. (F402, F984)

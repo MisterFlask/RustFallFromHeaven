@@ -36,6 +36,33 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Governments start equal, favourites tip the scale, council members are friends, and more building effects count (2026-12-23; the entity audit, owner's decisions)
+
+- **What for:** F214, F215, F330, F143, F204, F335, F337. Nearly every AI ended in City States or
+  Aristocracy: their XML weight, 300 a city, was kept because a government decides who runs the cities, but
+  the AI governs under Theocracy, Republic, and Magocracy too. A leader's favourite civic was worth 300 + 50 a
+  city, more than any civic's effects, so Conquest and Slavery were held at a clear loss. The bonus between
+  members of a council was read by nothing. Golden ages, granted resources, and spell resistance were worth 0.
+- **What changed:**
+  - `empire::government_weight`: every governed government has the option's highest weight (Theocracy with a
+    state religion to use), so their effects decide. Despotism and God King keep their negative weights.
+  - The favourite adds `CIVIC_SWITCH_GAIN` (100) once, in `civic_value`, on both scales.
+  - `relation_parts`: `fellow council member`, +3 (Overcouncil) or +1 (Undercouncil).
+  - `production::generic_building_value`: `valuation::golden_age_points`, `mana::free_bonus_value` (without the
+    buildings the mana allows, whose value would ask for this one again), and
+    `code_effects::spell_resistance_value`. All at half of a plain reading or less, as an earlier version that
+    valued the Brewing House, the Tailor, and the Jeweler took production from the army (docs/AI.md, "Looked
+    promising on development seeds").
+- **What the games showed** (seeds 48-59, the same 12 games before and after; share of the players' turns):
+  Aristocracy 56% to 33%, City States 16% to 12%, Republic 0% to 23%, Magocracy 0% to 5%, Despotism and God
+  King unchanged (19%, 8%). Theocracy stays rare (0.3%): its happiness and experience are seldom worth more
+  than the others' gold and commerce. Conquest 12% to 10%, Slavery 3.0% to 2.3%. Players that had a Brewing
+  House 22 to 41, a Soul Forge 3 to 8, a Tower of Alteration 9 to 18, a Bone Palace 14 to 17. Units alive at
+  the end 8,467 to 8,176, cities 581 to 574: the buildings did not push out the armies. No win rate was looked at.
+- **What checks it:** `governed_governments_start_equal_and_a_favourite_only_tips_the_scale` (empire.rs),
+  `fellow_council_members_like_each_other` (diplomacy.rs),
+  `golden_ages_resources_and_spell_resistance_are_worth_something` (production.rs).
+
 ## Supplies and great people go to the best city they have a way to (2026-12-23; the entity audit)
 
 - **What for:** F1968, found in the code. Supplies, a Great Prophet with a shrine or a stage of the Altar to

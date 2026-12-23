@@ -132,3 +132,29 @@ fn the_mirror_of_a_thousand_faces_opens_the_host_illusionist() {
     g.team_set_has_tech(team, tech, true, Some(p), false, false);
     assert_eq!(g.city_train_refusal(c, unit, false, false, false, false), None);
 }
+
+/// A national class at its limit replaces nothing: the unit below it, whose only upgrade it is,
+/// can be trained again until one of the class dies; a unit with another upgrade still at its
+/// normal cost (the Archer: the Longbowman) stays replaced.
+#[test]
+fn the_unit_below_a_full_national_class_can_be_trained_again() {
+    let (mut g, p, c) = game();
+    let d = g.d;
+    let (chariot, knight) = (d.t::<UnitType>("UNIT_CHARIOT"), d.t::<UnitType>("UNIT_KNIGHT"));
+    let (archer, crossbowman) = (d.t::<UnitType>("UNIT_ARCHER"), d.t::<UnitType>("UNIT_CROSSBOWMAN"));
+    for b in d.buildings.keys().filter(|&b| [chariot, knight, archer, crossbowman].iter().any(|&u| d.units[u].prereq_building == Some(b) || d.units[u].prereq_building_class.is_some_and(|k| d.buildings[b].building_class_type == Some(k)))) {
+        g.city_set_num_real_building(c, b, 1);
+    }
+    for b in d.bonuses.keys() {
+        g.city_change_free_bonus(c, b, 1);
+    }
+    let replaced = |g: &Game, u| g.city_all_upgrades_available(c, u, 0);
+    assert_eq!(replaced(&g, chariot), Some(knight));
+    let knights = add(&mut g, p, c, knight, 4);
+    assert_eq!(replaced(&g, chariot), None, "4 of 4 Knights: Chariots again");
+    assert!(g.city_can_train(c, chariot, false, false, false, false));
+    g.unit_kill(knights[0], false, None);
+    assert_eq!(replaced(&g, chariot), Some(knight), "3 of 4: a Knight at the normal cost");
+    add(&mut g, p, c, crossbowman, 4);
+    assert!(replaced(&g, archer).is_some(), "the Longbowman still replaces the Archer");
+}

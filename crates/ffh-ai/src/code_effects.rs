@@ -147,6 +147,33 @@ pub fn building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> i32 
     v
 }
 
+/// What a building that moves spell resistance (the Tower of Alteration: +20% for our units, -20%
+/// for our enemies') is worth to `p`: half of a promotion for each fighting unit of ours while a
+/// rival we have met has a caster, and for each caster of ours while we are at war with a
+/// civilization. Half, as it counts only against spells.
+pub(crate) fn spell_resistance_value(g: &Game, p: PlayerId, info: &BuildingInfo) -> i32 {
+    let d = g.d;
+    if info.global_resist_modify == 0 && info.global_resist_enemy_modify == 0 {
+        return 0;
+    }
+    let worth = |u: UnitId| unit_hammers(d, &d.units[g.units[u].unit_type]) * HAMMER / UNIT_LIFE * PROMOTION_WORTH / 200;
+    let team = g.players[p].team;
+    let mut v = 0;
+    let faces_casters = g.players.keys().any(|o| {
+        let pl = &g.players[o];
+        pl.alive && pl.team != team && !g.player_is_barbarian(o) && g.teams[team].has_met[pl.team] && pl.units.iter().any(|&u| crate::mana::is_caster(g, u))
+    });
+    if faces_casters {
+        let ours: i32 = g.players[p].units.iter().filter(|&&u| d.units[g.units[u].unit_type].attack_rating() > 0).map(|&u| worth(u)).sum();
+        v += ours * info.global_resist_modify / 20;
+    }
+    if crate::mana::at_civ_war(g, p) {
+        let casters: i32 = g.players[p].units.iter().filter(|&&u| crate::mana::is_caster(g, u)).map(|&u| worth(u)).sum();
+        v += casters * -info.global_resist_enemy_modify / 20;
+    }
+    v
+}
+
 fn effect_value(g: &Game, c: CityId, b: BuildingType, e: Effect, threat: i32) -> i32 {
     let d = g.d;
     let p = g.cities[c].owner;

@@ -603,6 +603,26 @@ pub fn free_tech_points(g: &Game, p: PlayerId) -> i32 {
     (mean * gold_beaker_points() as i64 / horizon(g) as i64) as i32
 }
 
+/// A golden age in building points: the yields it adds on the tiles the player's citizens work now
+/// (a hammer and a commerce where the tile has one), for its turns, spread over two
+/// [`horizon`]s: half of what a free technology's beakers count, so that it stays behind soldiers.
+pub fn golden_age_points(g: &Game, p: PlayerId) -> i32 {
+    let d = g.d;
+    let mut per_turn = 0;
+    for &c in &g.players[p].cities {
+        for k in 0..ffh_core::defs::NUM_CITY_PLOTS {
+            let Some(q) = g.cities[c].working_plot[k].then(|| g.city_index_plot(c, k)).flatten() else { continue };
+            for (y, info) in d.yields.iter_enumerated() {
+                if info.golden_age_yield != 0 && g.map.plots[q].yields[y.idx()] >= info.golden_age_yield_threshold {
+                    per_turn += info.golden_age_yield * BUILDING_YIELD_WEIGHTS[y.idx()] * 10;
+                }
+            }
+        }
+    }
+    // (The rules start it with one turn more: `city/buildings.rs`.)
+    per_turn * (g.player_get_golden_age_length(p) + 1) / (2 * horizon(g))
+}
+
 /// What a gold a turn is worth to `p` in building points, from its finances (Phase 4b, gold's
 /// function; docs/AI_LOG.md, "Gold by the finance state"). Where the research slider can move
 /// up, a gold more a turn moves it: the beakers it makes at the empire's research modifiers over

@@ -45,7 +45,11 @@ pub fn node_value(g: &Game, p: PlayerId, bonus: BonusType) -> i32 {
     if outlawed(g, p, bonus) {
         return 0;
     }
-    let v = copy_value(g, p, bonus, g.player_has_bonus(p, bonus));
+    let have = g.player_has_bonus(p, bonus);
+    let mut v = copy_value(g, p, bonus, have);
+    if !have {
+        v += buildings_value(g, p, bonus);
+    }
     crate::ext::node_value(g, p, bonus, v) // trait-play
 }
 
@@ -76,15 +80,36 @@ fn copy_value(g: &Game, p: PlayerId, bonus: BonusType, have: bool) -> i32 {
         v += info.discover_rand_modifier;
         v += info.mutate_chance * 5;
     }
-    // The first node opens the sphere to our casters, and the buildings that need the mana.
+    // The first node opens the sphere to our casters (and the buildings that need the mana:
+    // `node_value`).
     if !have {
         v += SPELL_SCALE * spells_value(g, p, bonus);
-        v += buildings_value(g, p, bonus);
     }
     // Affinities (a unit's attack and defence grow with the mana of its type: Fire Elementals,
     // ...; ten points a resource).
     let affinity: i32 = pl.units.iter().map(|&u| g.units[u].bonus_affinity[bonus].max(0)).sum();
     v += affinity * 4;
+    v
+}
+
+/// `n` of `bonus` from a building (`<FreeBonus>`: the Soul Forge's Death mana, the Brewing House's
+/// Ale, the Mines of Gal-Dur's iron), on the same scale: its effects and spells as a node's, but not
+/// the buildings that need it, whose value may be this very building's. A first resource with no
+/// happiness or health (metal, horses) is worth what units and buildings make of it, by the rules'
+/// own estimate (`player_ai_bonus_val`), at half and at most 200.
+pub fn free_bonus_value(g: &Game, p: PlayerId, bonus: BonusType, n: i32) -> i32 {
+    if n <= 0 {
+        return 0;
+    }
+    let info = &g.d.bonuses[bonus];
+    let have = g.player_has_bonus(p, bonus);
+    let mut v = copy_value(g, p, bonus, have).max(0);
+    if n > 1 && info.modifier_per_bonus {
+        v += (n - 1) * copy_value(g, p, bonus, true).max(0);
+    }
+    if !have && !is_mana(g.d, bonus) && info.happiness == 0 && info.health == 0 {
+        v += g.player_ai_bonus_val(p, bonus, 1).clamp(0, 400) / 2;
+    }
     v
 }
 

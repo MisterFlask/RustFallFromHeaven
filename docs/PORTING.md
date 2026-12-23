@@ -1720,6 +1720,10 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   500 turns): on master no civilization held more than 4 of a national class; with the price, a
   civ held 1-10 national units past the old limit at the end of every game (the Bannor of seed 7
   11 Paladins and 7 Berserkers), all after turn 400, when tier 4 arrives in these games.
+  Since 2026-12-23 (owner) a class at its limit replaces no lower unit: while you have four
+  Knights the Chariot can be trained again (`city_available_upgrade`), as in FFH2, where a full
+  class could not be trained. With another replacement still at its normal cost (the Longbowman,
+  for the Archer) the lower unit stays replaced.
 
 - **The Summoner trait** no longer does what FFH2's did (its summons a turn longer,
   `iSummonDuration` 1, and its adepts the Summoner promotion; more turns for its Wonder creatures
