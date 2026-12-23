@@ -667,6 +667,18 @@ fn carcosas_garrison_is_an_ordinary_trainable_unit() {
     assert!(info.production_cost > 0 && info.defense_rating() > 0, "{}", info.base.type_);
     assert!(!ffh_core::utils::is_limited_unit_class(d, info.unit_class_type.unwrap()), "{}", info.base.type_);
     assert!(g.civ_player_ids().any(|p| g.player_can_train(p, unit, false, false, false)), "{}", info.base.type_);
+
+    // With every tech known, still nothing of a civilization that is not in the game (the Dawn Knights' knight).
+    let mut all = game(&[BANNOR, ELVES], 2);
+    for p in all.civ_player_ids().collect::<Vec<_>>() {
+        let team = all.players[p].team;
+        for t in d.techs.keys().filter(|&t| d.techs[t].research_cost > 0) {
+            all.team_set_has_tech(team, t, true, Some(p), false, false);
+        }
+    }
+    let best = all.carcosa_garrison_unit().expect("a garrison unit");
+    assert!(all.civ_player_ids().any(|p| all.players[p].alive && all.player_offers_unit(p, best)), "{} belongs to nobody here", d.units[best].base.type_);
+
     let c = carcosa(&g);
     let garrison: Vec<UnitType> = g.map.plots[g.city_plot(c)].units.iter().map(|&u| g.units[u].unit_type).collect();
     assert!(garrison.iter().filter(|&&u| u == unit).count() >= ffh_core::armageddon::CARCOSA_GARRISON, "{garrison:?}");

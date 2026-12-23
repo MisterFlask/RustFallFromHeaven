@@ -28,6 +28,14 @@ export function effectsOf(kind, i) {
   return battle ? (base ? `${base}[NEWLINE]${battle}` : battle) : base;
 }
 
+/** What entry `[kind, i]` (`info`; null for none) does, as markup, for a choice labelled `label`:
+ *  without a first line that only repeats the label. "" for nothing. */
+export function choiceHelp(info, label) {
+  const lines = info ? effectsOf(info[0], info[1]).split("[NEWLINE]") : [];
+  if (lines.length && lines[0].replace(/\[[^\]]*\]/g, "").trim() === label) lines.shift();
+  return lines.join("[NEWLINE]");
+}
+
 /** The rich tooltip (tips.js) of entry `i` of table `kind`: a function making the content when
  *  the tip shows. `hint`: what a click does; `extra`: nodes after the effects (a city's numbers,
  *  a reason it cannot be had); `effects` and `reminders`: in place of the static data's (a

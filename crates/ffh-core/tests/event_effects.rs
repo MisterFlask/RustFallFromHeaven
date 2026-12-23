@@ -96,7 +96,9 @@ fn an_events_treasure_map_was_not_found_in_a_lair() {
     let godslayer = d.t::<UnitType>("EQUIPMENT_GODSLAYER");
     assert!(g.players[US].units.iter().any(|&u| g.units[u].unit_type == godslayer), "the Godslayer is placed");
     let lines = told(&g);
-    assert!(lines.contains(&d.text.get("TXT_KEY_MESSAGE_TREASURE_MAP")), "{lines:?}");
+    // The map names what it leads to (F1286).
+    let map = d.text.get("TXT_KEY_MESSAGE_GODSLAYER_MAP");
+    assert!(map.contains("Godslayer") && lines.contains(&map), "{lines:?}");
     assert!(!lines.contains(&d.text.get("TXT_KEY_MESSAGE_EXPLORE_LAIR_TREASURE")), "{lines:?}");
 }
 

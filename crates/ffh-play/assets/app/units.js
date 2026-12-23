@@ -12,7 +12,7 @@ import { plotDistance, plotIndex, humanize } from "./tiles.js";
 import { render as markup } from "./markup.js";
 import { look, iconEl, unitIcon, barEl, pix, typeIcon, promotionIcon, uiIcon } from "./look.js";
 import { isoSkin, hd2dSkin, isoIcon, spellIconName, actionIcon, portrait, isoBar, focusOn, unitFigure, updateInsets } from "./isoui.js";
-import { effectsOf, infoTip, partsList } from "./infotips.js";
+import { choiceHelp, effectsOf, infoTip, partsList } from "./infotips.js";
 import { exploreShort, exploreFull } from "./explore.js";
 import { battleTerrain, openPlan, preferredRow, flashBattle, engageBrief, keywordReminders } from "./engagements.js";
 import { unitCard } from "./unit_card.js";
@@ -798,10 +798,7 @@ export function chooseTarget(a, targets, title = null) {
       h(
         "div.options",
         targets.map((t) => {
-          // The entry's help, without a first line that only repeats its name (a trait's).
-          const lines = t.info ? effectsOf(t.info[0], t.info[1]).split("[NEWLINE]") : [];
-          if (lines.length && lines[0].replace(/\[[^\]]*\]/g, "").trim() === t.label) lines.shift();
-          const help = lines.join("[NEWLINE]");
+          const help = choiceHelp(t.info, t.label);
           return h(
             "button.option",
             { "data-target": JSON.stringify(t.target), tip: t.info ? infoTip(t.info[0], t.info[1]) : null, onclick: () => m.close(t) },

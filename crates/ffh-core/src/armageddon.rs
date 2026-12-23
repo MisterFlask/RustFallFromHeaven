@@ -694,7 +694,8 @@ impl Game {
                     && info.defense_rating() > 0
                     && info.unit_class_type.is_some_and(|uc| !crate::utils::is_limited_unit_class(d, uc))
                     && info.production_cost > 0
-                    && players.iter().any(|&p| self.player_can_train(p, u, false, false, false))
+                    // (Its own civilization's unit too: `player_can_train` does not ask whose it is.)
+                    && players.iter().any(|&p| self.player_offers_unit(p, u) && self.player_can_train(p, u, false, false, false))
             })
             .max_by_key(|&u| (d.units[u].defense_rating(), d.units[u].rating(), std::cmp::Reverse(u)))
             .or_else(|| d.ty::<UnitType>("UNIT_WARRIOR"))

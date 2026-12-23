@@ -633,8 +633,11 @@ pub struct EventOption {
     /// Why it cannot be chosen (the check of `canDoEvent` that fails), as a sentence.
     pub why: Option<String>,
     /// What it does, from the `EventInfo` fields (the help text `CvGameTextMgr::setEventHelp`
-    /// would show is not ported).
+    /// would show is not ported) and the trigger's callback.
     pub effects: Vec<String>,
+    /// The trait it names in `effects` (gained, or kept when the player has it): the client shows
+    /// the trait's help with the option.
+    pub gains: Option<TraitType>,
 }
 
 /// A summary of an event's effects for player `p` (gold with inflation and tech cost, techs,
@@ -773,8 +776,14 @@ fn scripted_effects(g: &Game, p: PlayerId, callback: &str) -> Vec<String> {
     let one = |s: &str| vec![s.to_string()];
     match callback {
         "applyExploreLairDepths1" => one("50%: Big bad lair result; 50%: Big good lair result (choose one of two)"),
-        "applyExploreLairDwarfVsLizardmen1" => one("Gain 2 Axemen (Dwarven); 3 barbarian Lizardmen appear on an adjacent tile"),
-        "applyExploreLairDwarfVsLizardmen2" => one("Gain 2 Lizardmen; 3 barbarian Axemen (Dwarven) appear on an adjacent tile"),
+        "applyExploreLairDwarfVsLizardmen1" => {
+            let (axemen, lizardmen) = dwarves_and_lizardmen(g);
+            vec![format!("Gain 2 {axemen}; 3 barbarian {lizardmen} appear on an adjacent tile")]
+        }
+        "applyExploreLairDwarfVsLizardmen2" => {
+            let (axemen, lizardmen) = dwarves_and_lizardmen(g);
+            vec![format!("Gain 2 {lizardmen}; 3 barbarian {axemen} appear on an adjacent tile")]
+        }
         "applyExploreLairPortal1" => one("The unit moves to a random empty land tile (an unowned one if any)"),
         "applyHyboremsWhisper1" => whisper(1),
         "applyHyboremsWhisper2" => whisper(2),
@@ -782,7 +791,6 @@ fn scripted_effects(g: &Game, p: PlayerId, callback: &str) -> Vec<String> {
         "doPickAlignment1" => one("Your alignment becomes Good"),
         "doPickAlignment2" => one("Your alignment becomes Neutral"),
         "doPickAlignment3" => one("Your alignment becomes Evil"),
-        "doLetumFrigus3" => one("Gain the Aggressive trait"),
         "doTraitInsane" => {
             // The civilization's own trait (none that cannot be chosen is lost) and those a card gave
             // (Legacy of Kings) stay too.
@@ -794,12 +802,16 @@ fn scripted_effects(g: &Game, p: PlayerId, callback: &str) -> Vec<String> {
             vec![format!("Lose your traits except {}; gain 3 random traits", kept.join(", "))]
         }
         _ => {
-            // The Adaptive swap (`do_trait`): the trait gained, and those it replaces.
-            let Some(name) = callback.strip_prefix("doTrait") else { return Vec::new() };
-            let Some(gained) = d.ty::<TraitType>(&format!("TRAIT_{}", name.to_uppercase())) else { return Vec::new() };
-            let mut out = vec![format!("Gain the {} trait", names::display(d, gained))];
-            let permanent = g.player_get_leader_type(p).and_then(|l| d.leader_heads[l].permanent_trait);
+            let Some(gained) = scripted_trait(d, callback) else { return Vec::new() };
             let player = &g.players[p];
+            // The trait the player holds now can be chosen too: the choice that changes nothing.
+            let verb = if player.traits[gained] { "Keep" } else { "Gain" };
+            let mut out = vec![format!("{verb} the {} trait", names::display(d, gained))];
+            if !callback.starts_with("doTrait") {
+                return out;
+            }
+            // The Adaptive swap (`do_trait`): the traits it replaces.
+            let permanent = g.player_get_leader_type(p).and_then(|l| d.leader_heads[l].permanent_trait);
             let lost: Vec<String> = d
                 .traits
                 .keys()
@@ -811,6 +823,50 @@ fn scripted_effects(g: &Game, p: PlayerId, callback: &str) -> Vec<String> {
             }
             out
         }
+    }
+}
+
+/// The one trait the event callback `callback` gives: an Adaptive choice's (`doTraitX`; Insane's are
+/// random) or Letum Frigus's.
+fn scripted_trait(d: &GameData, callback: &str) -> Option<TraitType> {
+    match callback {
+        "doTraitInsane" => None,
+        "doLetumFrigus3" => d.ty::<TraitType>("TRAIT_AGGRESSIVE"),
+        _ => d.ty::<TraitType>(&format!("TRAIT_{}", callback.strip_prefix("doTrait")?.to_uppercase())),
+    }
+}
+
+/// The Axemen and the Lizardmen of the lair's event with their promotions: both sides' have the
+/// weapons of the barbarians' techs (`explore_lair_dwarf_vs_lizardmen`).
+fn dwarves_and_lizardmen(g: &Game) -> (String, String) {
+    let d = g.d;
+    let armed = |tech: &str, promotion: &str| {
+        let known = g.player_is_has_tech(g.barbarian_player(), d.t::<TechType>(tech));
+        known.then(|| names::display(d, d.t::<PromotionType>(promotion)).into_owned())
+    };
+    let dwarven = names::display(d, d.t::<PromotionType>("PROMOTION_DWARF"));
+    let axemen = match armed("TECH_BRONZE_WORKING", "PROMOTION_BRONZE_WEAPONS") {
+        Some(weapons) => format!("Axemen ({dwarven}, {weapons})"),
+        None => format!("Axemen ({dwarven})"),
+    };
+    let lizardmen = match armed("TECH_HUNTING", "PROMOTION_POISONED_BLADE") {
+        Some(blade) => format!("Lizardmen ({blade})"),
+        None => "Lizardmen".to_string(),
+    };
+    (axemen, lizardmen)
+}
+
+/// What an event trigger's own callback does once the player answers, whichever option it takes
+/// (`player_set_trigger_fired`). The Godslayer's is the only one the rules still fire; nothing for
+/// another one.
+fn trigger_effects(callback: &str) -> Vec<String> {
+    match callback {
+        "doGodslayer" => vec![
+            "Gain the Godslayer; it appears on a random empty land tile (unowned, and on an island under 8 tiles, if possible)".to_string(),
+            // A forced end turn drops the popup unanswered (`Action::EndTurn`).
+            "If you end the turn without an answer, you do not get it".to_string(),
+        ],
+        _ => Vec::new(),
     }
 }
 
@@ -965,6 +1021,8 @@ impl Pending {
                     "enabled" => o.enabled,
                     "why" => o.why.as_deref(),
                     "effects" => Json::Arr(o.effects.iter().map(Json::from).collect()),
+                    // Whose help the client shows, as a spell's target carries it.
+                    "info" => o.gains.map(|t| crate::jarr!["TraitType", Json::idx(t)]),
                 }).collect()),
                 "city" => e.city,
                 "plot" => e.plot.map(|(x, y)| crate::jarr![x, y]),
@@ -1022,7 +1080,10 @@ pub fn pending_event(g: &Game, p: PlayerId, id: TriggeredId) -> Option<PendingEv
         .iter()
         .map(|&event| {
             let why = g.player_event_refusal(p, event, data).map(|r| crate::view::reasons::event_refusal_text(g, p, r));
-            EventOption { event, enabled: why.is_none(), why, effects: event_effects(g, p, event, data) }
+            let mut effects = event_effects(g, p, event, data);
+            effects.extend(trigger_effects(&trigger.python_callback));
+            let gains = scripted_trait(g.d, &g.d.events[event].python_callback);
+            EventOption { event, enabled: why.is_none(), why, effects, gains }
         })
         .collect();
     let plot = (data.plot_x != ffh_core::defs::INVALID_PLOT_COORD && data.plot_y != ffh_core::defs::INVALID_PLOT_COORD).then_some((data.plot_x, data.plot_y));

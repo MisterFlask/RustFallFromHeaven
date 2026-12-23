@@ -233,7 +233,7 @@ pub fn chips(v: &Viewer, b: BonusType, owned: i32, after: i32) -> Vec<Json> {
             None => have.push((name, 1)),
         }
     }
-    let can: Vec<String> = d.units.keys().filter(|&u| d.units[u].bonus_affinity[b] != 0 && g.player_can_train(v.h, u, false, false, false)).map(|u| display(d, u).into_owned()).collect();
+    let can: Vec<String> = d.units.keys().filter(|&u| d.units[u].bonus_affinity[b] != 0 && g.player_offers_unit(v.h, u) && g.player_can_train(v.h, u, false, false, false)).map(|u| display(d, u).into_owned()).collect();
     if per == 0 {
         per = d.units.keys().filter(|&u| can.contains(&display(d, u).into_owned())).map(|u| d.units[u].bonus_affinity[b]).max().unwrap_or(0);
     }

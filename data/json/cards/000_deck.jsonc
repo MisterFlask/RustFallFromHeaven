@@ -2,14 +2,14 @@
 {
   "text": {
     "TXT_KEY_DOOM_BLIGHT": "Blight",
-    "TXT_KEY_DOOM_BLIGHT_HELP": "Every civilization's cities, except the Infernals', gain unhealthiness (10 plus population, less good health from buildings). Every civilization's living units take about 25% death damage, which can kill. Barbarians and crusade Hosts are not affected.",
+    "TXT_KEY_DOOM_BLIGHT_HELP": "Every civilization's cities, except the Infernals', gain unhealthiness (10 plus population, less good health from buildings), which falls by 1 per turn. Every civilization's living units take about 25% death damage, which can kill. Barbarians and crusade Hosts are not affected.",
     "TXT_KEY_DOOM_FOUR_HORSEMEN": "The Four Horsemen",
-    "TXT_KEY_DOOM_FOUR_HORSEMEN_HELP": "40: Stephanos appears. 50: Buboes appears. 60: Yersinia appears. 70: Ars Moriendi appears.",
+    "TXT_KEY_DOOM_FOUR_HORSEMEN_HELP": "One barbarian unit appears at each threshold. 40: Stephanos. 50: Buboes. 60: Yersinia. 70: Ars Moriendi.",
     "TXT_KEY_DOOM_HELLFIRE": "Hellfire",
-    "TXT_KEY_DOOM_HELLFIRE_HELP": "Empty flat land plots without a bonus may become Hellfire, each with a demon Champion of the Infernals (else of the barbarians).",
+    "TXT_KEY_DOOM_HELLFIRE_HELP": "Each flat land tile without a city, unit, resource, or permanent improvement has a 2% chance to become Hellfire, which destroys any improvement there. A demon Champion of the Infernals (of the barbarians if the Infernals are not in play) appears on each.",
     "TXT_KEY_DOOM_WRATH": "Wrath",
-    "TXT_KEY_DOOM_WRATH_HELP": "Wrath appears. Each civilization's living land units, except world units, may become Enraged. Barbarians and crusade Hosts are not affected.",
+    "TXT_KEY_DOOM_WRATH_HELP": "The Avatar of Wrath appears as a barbarian unit. Each civilization's living land units, except world units, each have a 50% chance to become Enraged. Barbarians and crusade Hosts are not affected.",
     "TXT_KEY_DOOM_APOCALYPSE": "Apocalypse",
-    "TXT_KEY_DOOM_APOCALYPSE_HELP": "Every civilization's cities, except those of Fallow leaders, lose half their population. Each civilization's living units may die. Barbarians and crusade Hosts are not affected."
+    "TXT_KEY_DOOM_APOCALYPSE_HELP": "Every civilization's cities, except those of Fallow leaders, lose half their population. Each civilization's living units each have a 60% chance to die. Barbarians and crusade Hosts are not affected."
   }
 }

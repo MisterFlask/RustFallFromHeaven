@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { setData } from "../app/state.js";
-import { leaderTip, traitsText } from "../app/infotips.js";
+import { choiceHelp, leaderTip, traitsText } from "../app/infotips.js";
 
 /** As much of a DOM as `h` and `markup` use: elements and texts with a `textContent`. */
 class Node {
@@ -37,7 +37,7 @@ globalThis.document = {
   createDocumentFragment: () => new Node("#fragment"),
 };
 
-setData({ tables: { LeaderHeadType: [{ type: "LEADER_PERPENTACH", name: "Perpentach", effects: "Creative" }] } });
+setData({ tables: { LeaderHeadType: [{ type: "LEADER_PERPENTACH", name: "Perpentach", effects: "Creative" }], TraitType: [{ type: "TRAIT_EXPANSIVE", name: "Expansive", effects: "+3 Health[NEWLINE]+100% Settler" }, { type: "TRAIT_RAIDERS", name: "Raiders", effects: "[COLOR_HIGHLIGHT_TEXT]Raiders[COLOR_REVERT][NEWLINE]+100% gold" }] } });
 const shown = (tip) => [tip()].flat(Infinity).filter(Boolean).map((n) => n.textContent).join("\n");
 
 test("a leader's tooltip shows its current traits, not those it started with", () => {
@@ -49,6 +49,13 @@ test("a leader's tooltip shows its current traits, not those it started with", (
 
 test("without the current traits the tooltip falls back on the static help", () => {
   assert.match(shown(leaderTip(0, null, "Perpentach")), /Creative/);
+});
+
+test("a choice that is a trait shows the trait's help, its name once", () => {
+  assert.equal(choiceHelp(["TraitType", 0], "Expansive"), "+3 Health[NEWLINE]+100% Settler");
+  assert.equal(choiceHelp(["TraitType", 1], "Raiders"), "+100% gold");
+  assert.equal(choiceHelp(null, "Continue"), "");
+  assert.equal(choiceHelp(undefined, "Continue"), "");
 });
 
 test("your traits in a line", () => {
