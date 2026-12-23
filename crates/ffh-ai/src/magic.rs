@@ -1791,7 +1791,8 @@ const BATTLE_SPELL_WORTH: i32 = 80;
 /// Rough worth of spell `s` to a caster, on the scale of `units::promotion_value` (Combat I is
 /// about 40): a summon by its strength (lasting ones less a bit, more with collateral damage),
 /// damage by its size and reach, curses and blessings by the strength they change on the units
-/// they reach (blessings on a stack, lasting ones more), Python spells by what they do, a city
+/// they reach (blessings on a stack, lasting ones more, the healing they add as [`ours_worth`]
+/// counts it), Python spells by what they do, a city
 /// spell like a good building.
 pub fn spell_worth(d: &GameData, s: SpellType) -> i32 {
     let info = &d.spells[s];
@@ -1836,7 +1837,8 @@ pub fn spell_worth(d: &GameData, s: SpellType) -> i32 {
         } else {
             let gain = p.combat_percent().max(p.combat_percent_defense())
                 + (p.stat_changes[StatType::Attack.idx()].flat.max(p.stat_changes[StatType::Defense.idx()].flat) + p.damage_type_attack.iter().sum::<i32>()) * 2
-                + p.first_strikes_change * 10;
+                + p.first_strikes_change * 10
+                + p.friendly_heal_change.max(p.neutral_heal_change).max(p.enemy_heal_change).max(p.same_tile_heal_change).max(0);
             let stack = if info.buff_caster_only { 1 } else { 3 };
             let lasting = if p.expire_chance == 0 && !p.removed_by_combat { 3 } else { 2 };
             w += gain * stack * lasting / 2 + p.ai_weight / 10;
@@ -2448,6 +2450,10 @@ mod tests {
         // blessing that lasts beats one that does not; a curse that takes weapons is worth a
         // caster.
         assert!(worth(d, "SPELL_FIREBALL") > worth(d, "SPELL_HASTE"));
+        // An aura that heals counts by its healing, below a battle spell.
+        for aura in ["SPELL_COURAGE", "SPELL_REGENERATION"] {
+            assert!(worth(d, aura) >= 40 && worth(d, aura) < worth(d, "SPELL_FIREBALL"), "{aura}: {}", worth(d, aura));
+        }
         // A sphere buff a battle charm replaced is the map Wonder's only: no caster's.
         assert_eq!(worth(d, "SPELL_ENCHANTED_BLADE"), 0);
         assert_eq!(worth(d, "SPELL_RUST"), 0);

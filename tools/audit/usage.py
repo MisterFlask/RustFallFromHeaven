@@ -628,11 +628,38 @@ def made(seat, table):
 
 
 def chose(seat, table, name, row):
-    """Whether the player took it. What it makes counts when made: a building that came with a
-    captured city is no choice, unless the player could never have made it."""
+    """Whether the player took it, for a civilization's own content. What it makes counts when made:
+    a building that came with a captured city is no choice, unless the player could never have made
+    it (the Infernals' Manes are only ever given)."""
+    return took_itself(seat, table, name, row) or had(row) and not row.get("legal")
+
+
+def took_itself(seat, table, name, row):
+    """Whether the player took it by its own choice: what it makes only when made. A gift (the free
+    disciple of a religion's tech) is no choice of a seat that could not make it."""
     if table in MADE and "counts" in seat.tel:
-        return name in made(seat, table) or had(row) and not row.get("legal")
+        return name in made(seat, table)
     return had(row)
+
+
+def bound_summon(r, units):
+    """Whether spell row `r` is a bound summon, called into its caster's battles and never cast on
+    the map: `spell_summons_in_battle` (crates/ffh-data/src/lib.rs) on the data rows."""
+    u = units.get(r.get("create_unit_type"))
+    if not u or r.get("permanent_unit_create") or u.get("suicide") or not u.get("stats"):
+        return False
+    might = max(u["stats"].get("attack", 0), u["stats"].get("defense", 0)) + sum((u.get("damage_type_attacks") or {}).values())
+    return u.get("domain") in ("DOMAIN_LAND", "DOMAIN_IMMOBILE") and might > 0
+
+
+def bound_unit(C, name):
+    """Whether bound summons are the only way to unit `name`: it is then only ever in battles. One
+    that the rules' code names can also be given on the map (Sanctify's Einherjar, a lair's)."""
+    if name in C.code:
+        return False
+    ways = {label for w in C.W.values() for label, _ in w.get(name, [])}
+    spells = [C.by["spells"].get(label[5:]) if label.startswith("cast ") else None for label in ways]
+    return bool(spells) and all(s and bound_summon(s, C.by["units"]) for s in spells)
 
 
 def reasons(row, samples):
@@ -728,7 +755,9 @@ def check6(T, C, games, seats, out):
                 scenario.append(n)
             elif C.retired(n) and kind in ("none", "code") and n not in C.code:
                 retired.append(n)
-            elif t == "spells" and (r.get("battle_only") or r.get("aura") or r.get("wonder_only") or r.get("graphical_only")) and kind != "none":
+            elif t == "spells" and (r.get("battle_only") or r.get("aura") or r.get("wonder_only") or r.get("graphical_only") or bound_summon(r, C.by["units"])) and kind != "none":
+                battle.append(n)
+            elif t == "units" and kind != "none" and bound_unit(C, n):
                 battle.append(n)
             elif kind == "none":
                 none.append((t, n, how))
@@ -766,7 +795,7 @@ def check6(T, C, games, seats, out):
     out.rows("Path only for civilizations not in the batch", ["table", "entity", "civs"], unseen_civ, "Not judged: play more games.")
     out.rows("Had, though the closure finds no path", ["table", "entity", "seats", "what the closure says"], gaps, "Gaps of this check's own model, not of the game.")
     print(f"\nNot listed: {len(retired)} events and triggers the rules no longer fire (random events and the counter's: docs/PORTING.md); "
-          f"{len(scenario)} of scenarios; {len(battle)} battle, aura and outcome spells (cast inside battles: the telemetry does not count them); "
+          f"{len(scenario)} of scenarios; {len(battle)} battle, aura and outcome spells, bound summons and their units (only inside battles: the telemetry does not count them); "
           f"{len(exiled)} entries of the {len(C.exiled)} cards taken out of the game (docs/EXILED_CARDS.md); "
           f"{len(barb)} units only barbarians, lairs and animals have ({', '.join(short(u) for u in barb)}).")
     out.all["Check 6 / not listed"] = {"retired": retired, "scenario": scenario, "barbarian": barb, "battle spells": battle, "exiled cards": exiled}
@@ -871,6 +900,9 @@ def check9(T, C, games, seats, out, only):
         for t, n, tag in own_content(T, C, c):
             ss = by_civ[c]
             if t == "spells":
+                # (Cast inside battles only, which the telemetry does not count.)
+                if C.by["spells"][n].get("battle_only") or bound_summon(C.by["spells"][n], C.by["units"]):
+                    continue
                 tel = [s.tel.get("spells", {}).get(n, {}) for s in ss]
                 k = {f: sum(x.get(f, 0) or 0 for x in tel) for f in ("casts", "turns_castable", "turns_known")}
                 state = "" if k["casts"] else "castable, never cast" if k["turns_castable"] else "known, never castable" if k["turns_known"] else "never known"
@@ -891,11 +923,12 @@ def check9(T, C, games, seats, out, only):
 
     single, nobody, classes = [], [], collections.Counter()
     for (t, n), cs in rows.items():
-        takers = {c: (sum(chose(s, t, n, r) for s, r in rs), sum(bool(r.get("legal") or chose(s, t, n, r)) for s, r in rs)) for c, rs in cs.items()}
+        takers = {c: (sum(took_itself(s, t, n, r) for s, r in rs), sum(bool(r.get("legal") or took_itself(s, t, n, r)) for s, r in rs)) for c, rs in cs.items()}
         taken = sum(a for a, _ in takers.values())
         legal_all = sum(r.get("legal", [0])[0] for rs in cs.values() for _, r in rs)
         if taken == 0:
-            if legal_all >= MIN_SAMPLES:
+            # (A palace comes free with the first city.)
+            if legal_all >= MIN_SAMPLES and not n.startswith("BUILDING_PALACE"):
                 every = [x for rs in cs.values() for x in rs]
                 state, detail = judge(t, every)
                 nobody.append((t, n, sum(b for _, b in takers.values()), legal_all * seats[0].sample, state, detail))

@@ -109,6 +109,27 @@ fn seeing_through_hidden_lands_is_seen() {
 }
 
 #[test]
+fn cleaning_the_hell_counter_is_seen() {
+    // Tundra has no hell form: Sanctify changes its counter alone.
+    let (mut g, events, at) = game();
+    let tundra = g.d.t::<TerrainType>("TERRAIN_TUNDRA");
+    g.plot_set_terrain_type(at, tundra, true);
+    g.plot_set_improvement_type(at, None);
+    g.plot_set_owner(at, Some(US), false, false);
+    let caster = unit(&mut g, at, "UNIT_ADEPT");
+    for name in ["PROMOTION_CHANNELING1", "PROMOTION_LIFE1"] {
+        let promotion = g.d.t::<PromotionType>(name);
+        g.unit_set_has_promotion(caster, promotion, true);
+    }
+    g.plot_change_plot_counter(at, 20);
+    assert_eq!((g.map.plots[at].plot_counter, g.map.plots[at].terrain_type), (20, Some(tundra)));
+    let spell = g.d.t::<SpellType>("SPELL_SANCTIFY");
+    g.unit_cast(caster, spell);
+    assert_eq!((g.map.plots[at].plot_counter, g.map.plots[at].terrain_type), (0, Some(tundra)));
+    assert_eq!(events.cast_states("SPELL_SANCTIFY"), 1);
+}
+
+#[test]
 fn a_trained_unit_names_its_city_and_its_resources() {
     let (mut g, events, at) = game();
     let (x, y) = g.map.xy(at);

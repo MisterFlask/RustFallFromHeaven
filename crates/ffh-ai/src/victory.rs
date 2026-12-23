@@ -410,12 +410,17 @@ pub fn tower_eta(g: &Game, p: PlayerId) -> Option<i32> {
     Some((research.max(lesser) + mastery).min(FAR as i64) as i32)
 }
 
-/// Has `p` begun the Tower of Mastery: it researches a technology of the Tower's path, or a
-/// city of ours has put hammers into a tower we lack. (The estimate swings by a third from turn
-/// to turn with the research slider and the cities' production; without this the plan came and
-/// went with it, and the research between went elsewhere.)
+/// Has `p` begun the Tower of Mastery: it researches a technology of the Tower's path, a city of
+/// ours has put hammers into a tower we lack, or the lesser towers it needs all stand. (The
+/// estimate swings by a third from turn to turn with the research slider and the cities'
+/// production; without this the plan came and went with it, and the research between went
+/// elsewhere.)
 pub fn tower_begun(g: &Game, p: PlayerId) -> bool {
     let Some(st) = tower_state(g, p) else { return false };
+    // The lesser towers it needs all stand: only the Tower of Mastery (the last entry) is left.
+    if st.missing.len() == 1 {
+        return true;
+    }
     g.player_get_current_research(p).is_some_and(|t| st.techs.contains(&t)) || st.missing.iter().any(|&b| g.players[p].cities.iter().any(|&c| g.cities[c].building_production[b] > 0))
 }
 

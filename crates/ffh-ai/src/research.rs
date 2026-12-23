@@ -42,8 +42,11 @@ struct Ctx {
     pressure: i64,
     civics: crate::empire::CivicChoices,
     rate: i32,
-    /// Our landmass is full (see `naval::home_is_full`).
+    /// Our landmass is full (see `naval::home_is_full`), or a settler waits in port for a ship.
     home_full: bool,
+    /// A first transport would have something to go to (`naval::anything_overseas`): worked out at
+    /// the first tech that asks.
+    overseas: std::cell::OnceCell<bool>,
     /// One of our ports can already train a ship that carries land units (or we have no port).
     has_transport: bool,
     /// Cities with no building left to build.
@@ -201,6 +204,7 @@ fn field_ctx(g: &Game, p: PlayerId) -> Ctx {
         civics: Default::default(),
         rate: g.player_calculate_research_rate(p, None).max(1),
         home_full: false,
+        overseas: Default::default(),
         has_transport: false,
         idle_cities: 0,
         has_process: false,
@@ -954,6 +958,31 @@ fn sea_range_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx, path: &[TechTy
     (reached * SEA_TARGET).min(SEA_TARGETS_MAX)
 }
 
+/// What the first transport is worth to tech `t` (with the other techs of `path`), or to the tech
+/// before it: when our landmass is full, no port of ours can train one, and there is something
+/// overseas for it to go to (production trains none otherwise).
+fn transport_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx, path: &[TechType]) -> i32 {
+    if !ctx.home_full || ctx.has_transport {
+        return 0;
+    }
+    let d = g.d;
+    let vals = values(d);
+    let transport_tech = |step: TechType, extra: &[TechType]| {
+        vals.tech_unlocks[step].units.iter().any(|&u| {
+            crate::naval::is_transport_type(&d.units[u]) && g.player_offers_unit(p, u)
+                && can_field(g, p, u, extra)
+        })
+    };
+    let worth = if transport_tech(t, path) {
+        1500 + 200 * ctx.num_cities.min(8)
+    } else if vals.tech_children[t].iter().any(|&ch| !g.team_is_has_tech(ctx.team, Some(ch)) && g.player_can_ever_research(p, ch) && transport_tech(ch, &[t, ch])) {
+        600
+    } else {
+        return 0;
+    };
+    if *ctx.overseas.get_or_init(|| crate::naval::anything_overseas(g, p)) { worth } else { 0 }
+}
+
 /// What tech `t` is worth to player `p` now, before cost.
 fn tech_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx, path: &[TechType]) -> i32 {
     let d = g.d;
@@ -983,20 +1012,8 @@ fn tech_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx, path: &[TechType]) 
     value += unlocks::specialists(g, p, ctx, t, path, false);
     log.at("unit_upgrades", value);
 
-    // Ships: when our landmass is full, the first transport (and the tech before it).
-    if ctx.home_full && !ctx.has_transport {
-        let transport_tech = |step: TechType, extra: &[TechType]| {
-            vals.tech_unlocks[step].units.iter().any(|&u| {
-                crate::naval::is_transport_type(&d.units[u]) && g.player_offers_unit(p, u)
-                    && can_field(g, p, u, extra)
-            })
-        };
-        if transport_tech(t, path) {
-            value += 1500 + 200 * ctx.num_cities.min(8);
-        } else if vals.tech_children[t].iter().any(|&ch| !g.team_is_has_tech(ctx.team, Some(ch)) && g.player_can_ever_research(p, ch) && transport_tech(ch, &[t, ch])) {
-            value += 600;
-        }
-    }
+    // Ships: the first transport (and the tech before it).
+    value += transport_value(g, p, t, ctx, path);
     log.at("transport", value);
     value += sea_range_value(g, p, t, ctx, path);
     log.at("sea_range", value);
@@ -1319,6 +1336,59 @@ pub(crate) mod tests {
         assert_eq!(worth((2, 3), (11, 5), false), (0, 0, 0), "at peace");
         assert_eq!(worth((9, 5), (11, 5), true), (0, 0, 0), "in range today");
         assert_eq!(worth((5, 5), (11, 5), true), (0, 0, 0), "no port");
+    }
+
+    /// On a full landmass the first transport counts for its tech only with something overseas to go
+    /// to: unknown map, a city site, or another team's coastal city (at peace too), not a vassal's.
+    #[test]
+    fn a_first_transport_counts_with_something_to_go_to() {
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let mut g = crate::testkit::two_landmass_game_with(47, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        let d = g.d;
+        crate::testkit::plains_are_sites(&mut g, us);
+        g.player_found(us, 9, 5);
+        crate::testkit::cities_only_where(&mut g, |_, _| false);
+        let (ours, theirs) = (g.players[us].team, g.players[them].team);
+        let (sailing, optics) = (d.t::<TechType>("TECH_SAILING"), d.t::<TechType>("TECH_OPTICS"));
+        for t in [sailing, optics] {
+            g.team_set_has_tech(ours, t, false, Some(us), false, false);
+        }
+        let plots: Vec<PlotIdx> = g.map.plot_ids().collect();
+        for &q in &plots {
+            if !g.plot_is_water(q) && g.map.xy(q).0 <= 9 {
+                g.plot_set_owner(q, Some(us), false, false);
+            }
+        }
+        let worth = |g: &Game| {
+            let ctx = make_ctx(g, us);
+            assert!(ctx.home_full && !ctx.has_transport);
+            transport_value(g, us, optics, &ctx, &[optics])
+        };
+        assert_eq!(worth(&g), 0, "nothing overseas");
+        // The east unknown.
+        let east: Vec<PlotIdx> = plots.iter().copied().filter(|&q| g.map.xy(q).0 >= 12).collect();
+        for &q in &east {
+            g.plot_set_revealed(q, ours, false, false, None, false);
+        }
+        assert_eq!(worth(&g), 1700, "an unknown map");
+        for &q in &east {
+            g.plot_set_revealed(q, ours, true, false, None, false);
+        }
+        assert_eq!(worth(&g), 0);
+        // A site there.
+        crate::testkit::cities_only_where(&mut g, |x, _| x >= 12);
+        assert_eq!(worth(&g), 1700, "a city site");
+        crate::testkit::cities_only_where(&mut g, |_, _| false);
+        assert_eq!(worth(&g), 0);
+        // Another team's port, at peace.
+        crate::testkit::cities_only_where(&mut g, |x, y| (x, y) == (14, 3));
+        g.player_found(them, 14, 3);
+        assert_eq!(g.players[them].cities.len(), 1);
+        crate::testkit::cities_only_where(&mut g, |_, _| false);
+        assert!(!g.at_war(ours, theirs));
+        assert_eq!(worth(&g), 1700, "a foreign city");
+        g.teams[theirs].vassal[ours] = true;
+        assert_eq!(worth(&g), 0, "our vassal's");
     }
 
     /// Farms, granaries and health are worth nothing to a player that ignores food.

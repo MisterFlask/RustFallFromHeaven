@@ -36,6 +36,195 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The Grigori's Infirmary under governors, one Assassin for Whiteout (2026-12-23; the entity audit)
+
+**What for.** The logs of 24 games.
+- (F1318.) No Grigori AI fielded a Medic in 7 seats, 6 of which knew Medicine. The civilization's step
+  asked for an Infirmary, but in a governed city an ordinary building is the governor's to choose, and
+  the governor never asked for this one; Medicine comes after Despotism, so every city was governed. An
+  Infirmary in any city also ended the search, though units are ordered in four cities only.
+- (F1319.) Both Illian seats that lasted learned Poisons for the Assassin, their only caster of Whiteout.
+  At war attackers are chosen by their power against cities, where it has 385 and a Champion 600: legal
+  in 7 such decisions of one game, never trained.
+
+**What changed.**
+- `grigori::infirmary`, read by governed and hand-run cities alike through `civs::unit_facility`: of the
+  cities that are asked for units, if none has one, the most productive that can finish it in 50 turns.
+- `own::own_caster`, asked after the civilization's own module and the captured city's rituals: a safe
+  city trains one shared unit that casts an own spell when the empire has none and can afford it, within
+  20 turns. Attackers only, and not for a spell that converts its caster: the Doviello would train a
+  Warrior after every cast. The powers of the roles are unchanged.
+
+**Left.** Whiteout is still cast only when the Assassin happens to end its turn on snow.
+
+**Checked by** `a_grigori_governor_builds_the_medics_infirmary` (governor.rs) and
+`one_caster_of_an_own_spell_is_trained` (civs/own.rs). No games were played for it and no win rate was
+measured.
+
+## Held guardians out of the field stacks (2026-12-23; the entity audit)
+
+**What for.** (F1338.) In 24 games, all 28 stretches of stacks standing under a march order (1,154
+unit-turns, up to 83 turns) belonged to the 8 players with a Tower of the Elements. Its four guardians
+are Held and play as attack units: they never spend a move, so `military::merge_here` took them for
+fresh units, and a group moves only when all its units can. A settler that took one as its escort (the
+strongest field unit in the city) stood still the same way. The cause is read from the code; the logs
+do not list the members of a group.
+
+**What changed.**
+- `military::is_army_unit`: never a Held unit. The army's coming units, operations, landings, and stacks no
+  longer count on one.
+- `merge_here`, the barbarians' `units::muster`, and the Host's `crusade::merge_stacks` take in no unit
+  that cannot move, held for good or for a few turns; `expansion::escort_on_plot` picks none.
+- `units::free_from_held`, before the groups' roles are read: a Held unit leaves a group that can
+  otherwise move, which takes new orders that turn. This frees the stacks of saved games. A stack with a
+  unit held for a few turns (Entangle) waits for it, as before.
+- `military_alloc` sends none to a city in danger. (A Bastion and the card units that march with a stack
+  needed no change: the fighters they join are units that can attack, and a Held one cannot.)
+
+**Checked by** `a_stack_takes_in_no_unit_that_cannot_move` (military.rs), `a_stack_is_freed_of_its_held_unit`
+and `a_held_raider_joins_no_band` (units.rs), `a_held_unit_escorts_no_settler` (expansion.rs),
+`a_held_unit_is_in_no_stack_of_the_host` (crusade.rs), and `held_soldiers_are_not_sent_to_a_city`
+(military_alloc.rs). No win rate was measured.
+
+**Left.** The rules let a Held unit be lent to a crusade (`Game::crusade_unit_lendable`), where it stands
+still.
+
+## A captured Illian city's rituals (2026-12-23; the entity audit)
+
+**What for.** The rules let a Tolerant leader's captured city create its founder's projects, but
+`civs::production` asks the owner's civilization's module, and `production::best_project` leaves Stir
+from Slumber to the Illians'. In one of 24 games Ethne of the Elohim held an Illian city that could
+wake Drifa from turn 175 and never chose it; Auric did at turn 340.
+
+**What changed.** `illians::captured_ritual`, asked after the owner's own module: such a city builds
+The White Hand, then Stir from Slumber, if it is in the most productive third of the cities that can
+(`production::top_production_city`: the best one, of fewer than six), within 60 turns, not while broke or in danger of falling. Not Samhain, The Deepening, The Draw or the Ascension:
+they harm the world or their builder. **Left:** a governed captured city outside the four asked for
+empire orders (`governor::empire_cities`) is still not asked.
+
+**Checked by** `a_tolerant_leaders_captured_city_builds_the_rituals_that_give_units` (illians.rs). No
+games were played for it and no win rate was measured.
+
+## The Tower begun, wonders for the port that can build them, and what only a fifth city trains (2026-12-23; the entity audit)
+
+**What for.** The decision and usage logs of 24 games, and the code.
+- Ten civilizations with two lesser towers standing had the Tower of Mastery legal and never chose it.
+  `victory::tower_begun` asked for a technology of the path under research or hammers in a tower still
+  missing, so the plan stopped counting as begun when the second lesser tower was finished, and lost the
+  half again it may run over the turns left. (The logs hold no estimate: ten is the most this explains.)
+- The Great Lighthouse was barred as "wonder too slow here" in 34 of 67 comparisons: a port was
+  ranked behind inland cities that can never build it.
+- The Gibbon, Mardero, Hemah, and Bambur stayed legal and untrained in empires of 11 to 21 cities, and two
+  empires with a Mage Guild trained no mage: only four cities are asked for empire orders, and none of
+  them had the religion or the guild.
+- All 5 Bastions ordered were a slow city's garrison (up to 202 turns), none was finished, and the
+  order filled the limit of one, so the army's was never ordered.
+- 52 of 591 sampled defender picks took more than 40 turns; in 28 another defender took at most half as
+  long.
+
+**What changed.**
+- `tower_begun`: also true once only the Tower of Mastery is missing.
+- `production::top_wonder_city` ranks a city among those that can build the wonder now. A fast city that
+  only lacks the needed building at the moment no longer counts either, as for heroes.
+- `governor::place_empire_orders`: a religion's hero, not only a holy city's, and a caster for the corps
+  are ordered in the best safe governed city that can train them when none of the four can (`other_city`);
+  the hero also when of the four only the capital can and it is slower, since the ladder's hero step
+  refuses it there.
+- The Bastion is no defender for `best_unit`; `cards_battle_more::train` orders it for the army.
+- `best_unit` for a defender passes over one that takes more than 40 turns (`DEFENDER_MAX_TURNS`, ad hoc)
+  and more than twice the quickest that defends at least as well as a Warrior. Field units keep the old
+  choice: no city waits for them.
+
+**Checked by** `a_tower_with_its_lesser_towers_built_is_begun` (lifeboat_prep.rs),
+`a_wonder_is_ranked_among_the_cities_that_can_build_it`, `a_slow_city_trains_the_defender_it_can_finish`
+(production.rs), `a_religions_hero_is_ordered_where_the_religion_is`,
+`the_corps_is_trained_where_the_only_mage_guild_stands` (governor.rs), and
+`the_bastion_is_the_armys_not_a_garrison` (cards_battle_more.rs). No games were played for it and no win
+rate was measured.
+
+## Which sites a settler can reach (2026-12-23; the entity audit)
+
+**What for.** The decision logs of 24 games (F1334, F1335, F1339-F1341). Cities counted every site of
+their landmass and trained one settler after another where the last stood shut in: 068 Elohim made four
+between turns 252 and 335 that never left. A settler chose the same site every turn though the rules
+gave it no path there, up to 46 turns running (054 Infernal, site 13,5): the flood that offers the sites
+walks over unrevealed land. One site left at home without a way to it hid every site across the water
+(read in the code, not counted). And 1,043 settler turns had no recorded decision.
+
+**What changed.** A settler's own search answers for its city as well.
+- `expansion::drop_sites_without_a_way`: the best site must have a path by the rules, danger aside, or the
+  next one is taken; with none left the settler goes overseas or holds. The walk to a port asks the
+  same (`units::route_flags`), so it now also goes through open borders and unrevealed land.
+- `expansion::shut_in`: a city where a settler of an earlier turn holds, or waits for a ship, trains none for the
+  landmass's sites. An order under way there is dropped once that settler is over 10 turns old and the
+  order has more than 3 turns to go. Other cities are not stopped: they may lie on the sites' side.
+  A settler that holds has no escort trained.
+- `sites::sites_by_ship`: the sites across the water also while one is left at home, for the settler with no
+  way to that one, its ship, and itself once ashore. Training for sites overseas still starts only when none is left at home.
+- Telemetry: `wait` with `ship` or `no_path_to_port`, `hold` with `path_refused` or `cannot_found`, and `drop_order` with `out_of_reach`.
+
+**Not a defect.** F1336 (settlers trained for inland sites overseas): `player_ai_found_value` gives an inland
+plot of a landmass without a city of ours 0, so none is a site. A test now holds that.
+
+**What checks it.** `expansion.rs`: `a_city_that_no_settler_can_leave_trains_no_more`,
+`a_settler_ordered_where_none_can_leave_is_dropped`, `a_settler_passes_over_a_site_without_a_way`;
+`naval.rs`: `a_site_at_home_without_a_way_does_not_hide_those_overseas`; `sites.rs`:
+`a_site_across_the_water_is_on_the_coast`. No win rate was measured.
+
+**Left.** Orders placed in the 10 turns before a settler is seen to be stuck are finished if nearly done.
+A settler boards for a site overseas without asking whether the ship can reach its coast. Its site
+value rises with costs and war plans after it was trained (F1333, the owner's call).
+
+## Sphere technologies for the mana we have, a first transport for something overseas (2026-12-23; the entity audit)
+
+**What for.** The decision logs of 24 games. The plan's magic step asked for all four sphere
+technologies, which do nothing by themselves since no unit builds mana nodes: 326 of 449 picks were by a
+seat that never had a deposit for the one it took, 299 of them with the plan's bonus (up to 6000; some
+from the beelines and the magic leaders' path). And research paid 1500 and more for a first transport
+whenever the home landmass was owned, while production trains one only for a settler, an army or an
+assault: 59 of the 103 seats that picked Optics with that term never had a settler or assault ship. The
+logs do not say how many of them had something overseas.
+
+**What changed.** `tech_plan`'s magic step takes the sphere technologies that make a deposit of ours
+count (`mana::tech_value`), and one of the four while neither one nor Sorcery is known. The
+transport term (`research::transport_value`) also needs something overseas (`naval::anything_overseas`): a
+settler or an army waiting for a ship, a city site, a coastal city of another team but our vassals and
+master (at peace too: a war for it is considered only once a port can train a transport), or over a
+fifth of the map unknown, the sea explorer's own test. `naval::home_is_full` is unchanged.
+
+**Checked by** `the_magic_step_takes_the_spheres_we_have_mana_for` (tech_plan.rs) and
+`a_first_transport_counts_with_something_to_go_to` (research.rs). No win rate was measured.
+
+## A settlement's wide work area, free promotions, healing auras, empty Treetop casts, the Lich (2026-12-23; the entity audit)
+
+**What for.** The decision and usage logs of 24 games. The City of a Thousand Slums was worth 0 in a
+Kuriotates settlement in all 77 samples, though it adds two rings of plots there. The Tower of Eyes'
+Sentry, the Cairn's Mobility and the other `free_promotion`s of buildings had no value; a second one
+had. Primary Spirit was legal 249 times and never picked: its "spells" term was 5, the other spheres'
+21 to 41, since `magic::spell_worth` did not count healing, which the AI's other two valuations do.
+Treetop Defense was cast 594 times, 278 of them on units fully fortified already. Lichdom was worth
+exactly 0 to an Archmage (its `ai_weight` of 300 equalled the Lich's death damage), so it was cast only
+by the fallback, when nothing else was worth casting (14 of 17 chances).
+
+**What changed.**
+- `valuation::radius_points` starts at the first plot past the city's present radius.
+- `production::free_promotion_points`: 6 a hammer up to 15 (ad hoc, as a second free promotion), for the
+  share of the units that may have it; 3 for Scourge. The elements, Blessed and Demon Slaying stay
+  with the cards' values, and the Prophecy Mark counts nothing.
+- `magic::spell_worth` counts a blessing's healing: Courage and Regeneration are worth 50 (were 5),
+  below a battle spell's 80. Primary Spirit's term becomes about 20, against a mean gap to the pick of
+  64 points, so it should be an occasional pick. Spirit and Body mana gain a little by it.
+- `casting::treetop_wasted`: 0 when no unit of ours on the tile is left to fortify.
+- UNIT_LICH has the Archmage's `ai_weight` (data only; the Lich is never trained).
+
+**Left out.** Haste's and Fair Winds' move, Loyalty and Shadowwalk still count only their weight in
+`spell_worth`.
+
+**Checked by** `a_wider_work_area_is_worth_the_second_ring_to_a_settlement` (valuation.rs),
+`a_buildings_free_promotion_counts_for_the_units_that_take_it` (production.rs),
+`spell_worth_ranks_combat_spells` (magic.rs), `treetop_defence_waits_for_someone_to_fortify` and
+`an_archmage_becomes_a_lich` (casting.rs). No games were played after it and no win rate was measured.
+
 ## The disciple of a founded religion's tech (2026-12-23; the entity audit)
 
 **What for.** Every civilization that learns a religion's tech after its founding receives a disciple,
@@ -7065,7 +7254,8 @@ detail are in docs/AI.md, "Civilization-specific".
   worker count (untested).
 - **Grigori Medics at war**: 0.9 a game, no effect (too few to matter; not traced). Not tried:
   keeping the Adventurers (the Grigori's first great people) as casters; they become ordinary
-  army units upgraded by the generic code.
+  army units upgraded by the generic code. **Since:** 2026-12-23, governed cities build the
+  Infirmary too ("The Grigori's Infirmary under governors").
 - **Malakim Citadel of Light** valued at 250 in frontier cities at war: every game
   byte-identical to the base -- the Malakim AI never researches Sorcery, so it is never
   buildable (the research plan's gap, not the building's).

@@ -461,6 +461,9 @@ pub fn seven_pines_peace(g: &mut Game, p: PlayerId) {
 
 /// `chooseSpell`'s value of one castable spell (before the civilization's say).
 pub fn ffh_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
+    if treetop_wasted(g, u, spell) {
+        return 0;
+    }
     let d = g.d;
     let here = g.unit_plot(u);
     let team = g.unit_get_team(u);
@@ -625,6 +628,20 @@ fn repair_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
         .map(|&t| g.units[t].damage.min(REPAIR_AMOUNT))
         .sum();
     restored / 2
+}
+
+/// Is `spell` Treetop Defense with nobody of our team on the caster's plot left to fortify (all at
+/// the most turns already, or units that cannot)? It does nothing else.
+fn treetop_wasted(g: &Game, u: UnitId, spell: SpellType) -> bool {
+    static TREETOP: OnceLock<Option<SpellType>> = OnceLock::new();
+    if *TREETOP.get_or_init(|| g.d.ty::<SpellType>("SPELL_TREETOP_DEFENCE")) != Some(spell) {
+        return false;
+    }
+    let team = g.unit_get_team(u);
+    !g.map.plots[g.unit_plot(u)]
+        .units
+        .iter()
+        .any(|&t| g.unit_get_team(t) == team && g.unit_is_fortifyable(t) && g.units[t].fortify_turns < g.d.defines.max_fortify_turns)
 }
 
 /// Is another unit on `u`'s plot casting a spell with a delay that puts a feature there (Bloom)? The
@@ -818,6 +835,45 @@ mod tests {
         g.cities[c].siege_turns = 1;
         assert_eq!(ffh_value(&g, caster, repair), 0);
         assert!(!g.unit_can_cast(caster, repair, false));
+    }
+
+    /// Treetop Defense fortifies the units on its tile: once all are fortified it is worth nothing.
+    #[test]
+    fn treetop_defence_waits_for_someone_to_fortify() {
+        let mut g = one_landmass_game_with(23, &["CIVILIZATION_BANNOR"]);
+        let d = g.d;
+        let us = PlayerId(0);
+        let q = g.map.plot_xy(8, 5).unwrap();
+        g.plot_set_feature_type(q, Some(d.t::<FeatureType>("FEATURE_FOREST")));
+        let adept = g.player_init_unit(us, d.t::<UnitType>("UNIT_ADEPT"), 8, 5, Some(UnitAIType::UNITAI_MAGE), None);
+        for name in ["PROMOTION_CHANNELING1", "PROMOTION_NATURE1"] {
+            g.unit_set_has_promotion(adept, d.t::<PromotionType>(name), true);
+        }
+        let warrior = g.player_init_unit(us, d.t::<UnitType>("UNIT_WARRIOR"), 8, 5, None, None);
+        let treetop = d.t::<SpellType>("SPELL_TREETOP_DEFENCE");
+        let most = d.defines.max_fortify_turns;
+        g.unit_set_fortify_turns(adept, most);
+        g.unit_set_fortify_turns(warrior, 0);
+        assert!(g.unit_can_cast(adept, treetop, false));
+        assert_eq!(ffh_value(&g, adept, treetop), 10);
+        g.unit_set_fortify_turns(warrior, most);
+        assert!(g.unit_can_cast(adept, treetop, false), "the rules still allow it");
+        assert_eq!(ffh_value(&g, adept, treetop), 0);
+        assert_eq!(would_cast(&g, adept, treetop), [false; 2]);
+    }
+
+    /// An Archmage with Death III is worth turning into a Lich: its training weight does not cancel
+    /// the Lich's death damage.
+    #[test]
+    fn an_archmage_becomes_a_lich() {
+        let mut g = one_landmass_game_with(23, &["CIVILIZATION_BANNOR"]);
+        let d = g.d;
+        let mage = g.player_init_unit(PlayerId(0), d.t::<UnitType>("UNIT_ARCHMAGE"), 8, 5, Some(UnitAIType::UNITAI_MAGE), None);
+        g.unit_set_has_promotion(mage, d.t::<PromotionType>("PROMOTION_DEATH3"), true);
+        let lichdom = d.t::<SpellType>("SPELL_LICHDOM");
+        assert!(g.unit_can_cast(mage, lichdom, false));
+        assert_eq!(ffh_misc_value(&g, mage, lichdom), 300);
+        assert_eq!(would_cast(&g, mage, lichdom), [true; 2]);
     }
 
     /// Bloom grows one forest on a tile: while one priest casts it, it is worth nothing to the next.

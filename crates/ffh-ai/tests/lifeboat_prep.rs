@@ -8,6 +8,7 @@ use ffh_ai::victory::{self, Goal};
 use ffh_core::ffh::cards::world;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
+use ffh_core::player::grand_plan::Route;
 use ffh_core::setup::GameSetup;
 use ffh_data::*;
 
@@ -135,6 +136,39 @@ fn the_tower_is_built_with_the_two_lesser_towers_whose_spheres_we_have() {
     assert!(victory::has_lifeboat(&g, BANNOR));
     assert!(victory::prep_races(&g, BANNOR).is_empty());
     assert_eq!(victory::guard(&g, capital), 2);
+}
+
+/// The two lesser towers stand and nothing is in the Tower of Mastery yet: it is begun, so an
+/// estimate of up to half again the turns left keeps it the goal, and one city builds it.
+#[test]
+fn a_tower_with_its_lesser_towers_built_is_begun() {
+    let mut g = game();
+    let capital = g.player_get_capital_city(BANNOR).unwrap();
+    give_techs(&mut g, BANNOR, &TOWER_TECHS);
+    let mastery = building(&g, "BUILDING_TOWER_OF_MASTERY");
+    for name in ["BUILDING_TOWER_OF_DIVINATION", "BUILDING_TOWER_OF_THE_ELEMENTS"] {
+        let b = building(&g, name);
+        g.city_set_num_real_building(capital, b, 1);
+    }
+    assert_eq!(victory::tower_state(&g, BANNOR).unwrap().missing, [mastery]);
+    assert!(g.players[BANNOR].cities.iter().all(|&c| g.cities[c].building_production[mastery] == 0));
+    assert!(victory::tower_begun(&g, BANNOR));
+
+    // (A route that goes for a lifeboat first, and a counter halfway: some 100 turns left.)
+    g.players[BANNOR].grand_plan.route = Route::BuildLifeboat;
+    g.global_counter = g.global_counter_limit / 2;
+    let left = victory::prep_turns(&g);
+    // The capital's production at which the estimate lies between the turns left and half again as
+    // many (less the margin of 5 the planner keeps).
+    let found = (1..=400).rev().any(|hammers| {
+        let now = g.city_yield_rate(capital, YieldType::YIELD_PRODUCTION);
+        g.city_change_base_yield_rate(capital, YieldType::YIELD_PRODUCTION, hammers - now);
+        victory::tower_eta(&g, BANNOR).is_some_and(|eta| eta > left && eta * 2 <= (left - 5) * 3)
+    });
+    assert!(found, "no production gives an estimate a little over the {left} turns left");
+    assert_eq!(victory::plan_ours(&g, BANNOR).goal(), Some(Goal::Tower));
+    let builds: Vec<Choice> = g.players[BANNOR].cities.iter().filter_map(|&c| victory::production(&g, c, false)).collect();
+    assert!(matches!(builds[..], [Choice::Construct(b)] if b == mastery), "{builds:?}");
 }
 
 #[test]

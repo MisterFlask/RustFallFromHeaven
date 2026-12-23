@@ -119,7 +119,10 @@ experience modifiers, there is no bench, and nothing is assigned.
    cities have that building (Training Yard, Archery Range, Stable, Hunting Lodge...); else the
    building that trains casters while no city has one (Mage Guild), in a city with at least half
    the best city's production; else, at war with a civilization or preparing one, the building that trains siege
-   engines while no city can train one (Siege Workshop), in the most productive city;
+   engines while no city can train one (Siege Workshop), in the most productive city. In a city with
+   no threat in sight, a building for a civilization's own unit comes before these
+   (`civs::unit_facility`): the Calabim's first Governor's Manor, and the Grigori's Infirmary at war
+   with 4 or more attackers, each within 50 turns;
 3. the best building by the city AI's value per turn of production, weighted by the role (up to
    +50% for a building whose flavors are all ones the role weighs 5); in that value a happiness or
    health is worth the citizen it lets work, from the growth at which the city's cap binds, within

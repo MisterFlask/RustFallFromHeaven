@@ -291,7 +291,7 @@ for a war against a religious enemy (Scourge is +40% against every religion's di
 use the sacrifice for veterans too damaged or obsolete to keep. Its unhappiness makes it a poor pick
 anywhere else.
 
-**AI: Partial.** The generic value reads its -1 happiness; since 2026-10-27 `code_effects.rs` values the effect the rules give it in code (+2 experience for demons trained there), which outweighs it only in a city that trains demons. A unit the AI disbands in its city is sacrificed on it (`unflagged::sacrifice`).
+**AI: Partial.** The generic value reads its -1 happiness and Scourge (`production::free_promotion_points`: 3 a hammer up to 15, for the share of the units that may have it); since 2026-10-27 `code_effects.rs` values the effect the rules give it in code (+2 experience for demons trained there), which outweighs it only in a city that trains demons. A unit the AI disbands in its city is sacrificed on it (`unflagged::sacrifice`).
 
 ### Desert Shrine (`BUILDING_DESERT_SHRINE`)
 *Unique building, Malakim (replaces the Pagan Temple) · 100 hammers · Mysticism*
@@ -505,8 +505,8 @@ one Infirmary in a production city is enough.
 
 **AI: Valued.** Health (by the citizens it supports) and healing are read
 (`production::generic_building_value`). The Grigori also build one on purpose: at war with 4+
-attackers, if no city has one, the most productive city builds it to train Medics
-(`civs/grigori.rs`, `medic`).
+attackers, if no city that places empire orders has one, the most productive of them builds it to
+train Medics, under a governor or by hand (`civs/grigori.rs`, `infirmary`).
 
 ### Inn (`BUILDING_INN`)
 *City building · 250 hammers · Trade · +1 route from the city, faster healing*
@@ -718,9 +718,9 @@ Spirit Guide promotion: when such a unit dies it passes part of its experience t
 experience behind, which keeps a defensive army strong through a long war. The culture and
 prophet point make it cheap to justify.
 
-**AI: Partial.** Culture, the prophet point and the health cost are read; Spirit Guide, its
-distinctive effect, is not (`free_promotion` is invisible to `production::generic_building_value`);
-an own building is worth at least its cost back in 30 turns to an AI player
+**AI: Valued.** Culture, the prophet point, the health cost and Spirit Guide
+(`production::free_promotion_points`: a flat 6 a hammer up to 15, for the share of the units that may
+have it) are read; an own building is worth at least its cost back in 30 turns to an AI player
 (`civs::own::building_floor`).
 
 ### Sculptor's Studio (`BUILDING_SCULPTORS_STUDIO`)
@@ -1057,8 +1057,8 @@ the wonder of most value a turn that it finishes within 2 x cities + 1 turns (fo
 city of size 6+ making more than three hammers a citizen; `production::wonder_slot`), and emphasizes
 production while it does (`production::wonder_emphasis`). Elsewhere a wonder competes with the
 ordinary buildings (score = value x 100 / (turns + 3), within 50 turns, 12 while the city grows
-toward a settler), but a city outside the top third starts one only if it finishes within 2 x cities
-+ 1 turns. Once one is under way, workers chop forests into it (`workers.rs`: chops go only to
+toward a settler), but a city outside the top third of those that can build it starts one only if it
+finishes within 2 x cities + 1 turns. Once one is under way, workers chop forests into it (`workers.rs`: chops go only to
 settlers, workers and world wonders) and a Great Engineer rushes it when two thirds of the rush goes
 in (`units::great_person_build`). A city holding world wonders is worth +300 each as a conquest
 target (`campaign.rs`, city value), and the AI never razes one that holds a stronghold's Wonder.
@@ -1140,8 +1140,9 @@ normal reach, especially under civics that reward huge cities; it effectively me
 worth of extra tiles into one city's multipliers. Check happiness and health first: the extra
 tiles only pay if the city can grow into them.
 
-**AI: Valued.** `valuation::radius_points`: the plots of the third ring we own, where they beat what the
-city's citizens work without them; 0 where the inner plots are enough or no plot of the ring is ours.
+**AI: Valued.** `valuation::radius_points`: the plots past the city's present radius that we own (the third
+ring; for a Kuriotates settlement the second and third), where they beat what the city's citizens work
+without them; 0 where the inner plots are enough or none of the others is ours.
 Until 2026-12-23 it was worth 0 and never built.
 
 ### Crown of Akharien (`BUILDING_CROWN_OF_AKHARIEN`)
@@ -1365,7 +1366,7 @@ level 4 (10 experience), with both its promotions and three levels of growth. St
 through pick up Morale on the way to a war.
 
 **AI: Partial.** The generic value reads the culture, the GPP and the mounted experience, all 10 of it
-for the share of our units that are mounted; Morale (a free promotion) is invisible. No
+for the share of our units that are mounted, and Morale (`production::free_promotion_points`). No
 code makes the city train the mounted units.
 
 ### Shrine of Sirona (`BUILDING_SHRINE_OF_SIRONA`)
@@ -1524,8 +1525,8 @@ first and chooses its fights, for the whole game. Recon units also leave it at l
 
 **AI: Partial.** The generic value reads the recon experience (by the share of our units that are
 scouts), the second free promotion (Sentry,
-`extra_free_promotion`, by the city's production), the culture and the GPP; Mobility, its main
-effect (`free_promotion`), is not read, and no code makes the city train the army.
+`extra_free_promotion`, by the city's production), Mobility at the same price
+(`production::free_promotion_points`), the culture and the GPP; no code makes the city train the army.
 
 ### Theatre of Dreams (`BUILDING_THEATRE_OF_DREAMS`)
 *World wonder · 500 hammers · Drama, 3 Theatres and one in the city · every civilization ·
@@ -1566,7 +1567,9 @@ trained in its city get Sentry (+1 sight), +3 culture and a Great Commander poin
 the units of its city. Usually a low priority.
 
 **AI: Partial.** The generic value reads the 3 culture, the GPP and the free Dungeons (the citizens
-each city's lower war weariness calms: nothing at peace); Sentry is invisible. Its five favouring leaders build it for the bonus.
+each city's lower war weariness calms: nothing at peace); Sentry
+counts 6 a hammer up to 15, for the share of the units that may have it
+(`production::free_promotion_points`). Its five favouring leaders build it for the bonus.
 
 ## National wonders and limited buildings
 
@@ -1968,7 +1971,7 @@ to take: build it in the city that will hold the Tower of Mastery, or in the one
 wants. The guardians are not replaced when killed. For an elementalist, stronger summoned
 elementals besides.
 
-**AI: Directed.** Value 0 from the generic fields; since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: Strong for our elementals (now and later) and its four free elementals (`Effect::FreeUnits`; one until 2026-12-14). Also built as a piece of the Tower of Mastery (as the Tower of Alteration).
+**AI: Directed.** Value 0 from the generic fields; since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: Strong for our elementals (now and later) and its four free elementals (`Effect::FreeUnits`; one until 2026-12-14). The guardians join no stack, escort, or operation (2026-12-23). Also built as a piece of the Tower of Mastery (as the Tower of Alteration).
 
 ### Winter Palace (`BUILDING_WINTER_PALACE`)
 *National wonder · 800 hammers (double speed with Marble) · Code of Laws, 12 cities · every
@@ -2210,8 +2213,8 @@ knows Hope.
 culture; it is a free temple for as long as the caster stays.
 
 **AI: Directed.** `magic.rs` has a rule for city spells: a caster in our city casts it at the end of
-the turn for a quarter of its building value (`magic::turn_value`: here the happiness and culture;
-Courage is not read), casters are sent to our cities lacking it when that quarter is worth 15 or
+the turn for a quarter of its building value (`magic::turn_value`: here the happiness, the culture
+and Courage for the units trained there), casters are sent to our cities lacking it when that quarter is worth 15 or
 more (`magic::caster_target`), and a caster that alone keeps it stays unless twice as much waits
 elsewhere (`magic::upkeep_value`).
 
@@ -2301,8 +2304,9 @@ Armageddon Counter is 5 higher.
 **Playing it well.** For the Veil's evil empire: research from every Veil city and units that grow
 stronger as the world ends.
 
-**AI: Directed.** As the Code of Junil (a Great Sage may found it too); the Stigmata promotion and
-the counter are not weighed.
+**AI: Directed.** As the Code of Junil (a Great Sage may found it too); the Stigmata
+promotion counts only in the building's generic value (`production::free_promotion_points`), and the
+counter is not weighed.
 
 ### Tablets of Bambur (`BUILDING_TABLETS_OF_BAMBUR`)
 *Shrine of the Runes of Kilmorph (world wonder) · made by a Great Prophet in the Runes' holy city*
@@ -2600,7 +2604,8 @@ the best production city and open the first war with her.
 
 **AI: Directed.** `civs/illians.rs` (`ritual`) builds it in one of the two most productive cities as
 soon as the rules allow, when not broke or in danger of falling, and research heads for Fanaticism; it is
-excluded from `best_project`. Drifa plays as an army unit.
+excluded from `best_project`. A Tolerant leader's captured Illian city builds it too
+(`captured_ritual`), within 60 turns. Drifa plays as an army unit.
 
 ### The Deepening (`PROJECT_THE_DEEPENING`)
 *Illian ritual, one per game · 600 hammers · Priesthood*
@@ -2642,4 +2647,5 @@ heal the stacks. Build it as soon as Philosophy comes, and march them with the a
 **AI: Directed.** `civs/illians.rs` (`ritual`) builds it in one of the two most productive cities as
 soon as it can (not when broke or in danger of falling), and research heads for Philosophy first. Measured
 before that beeline: built 0.6 a game, but late, at turns 325-372, and the priests then mostly summoned Ice Elementals (docs/AI_LOG.md, "Ritual
-projects"); it is back under the owner's rule that civilizations use their own mechanics.
+projects"); it is back under the owner's rule that civilizations use their own mechanics. A Tolerant
+leader's captured Illian city builds it too (`captured_ritual`).

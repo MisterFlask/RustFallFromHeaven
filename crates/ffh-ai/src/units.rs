@@ -198,6 +198,37 @@ pub(crate) fn fighters_off_worker_ai(g: &mut Game, p: PlayerId) {
 // Turn driver
 // ----------------------------------------------------------------------------
 
+/// Takes `p`'s Held units (the Tower of the Elements' guardians) out of the groups they share with
+/// units that can move: a group moves only when all its units can, so such a stack stood where it was
+/// for the rest of the game. The others are free for orders this turn. A unit held for a few turns
+/// (Entangle) stays in its stack.
+fn free_from_held(g: &mut Game, p: PlayerId) {
+    let mut freed = false;
+    for grp in g.players[p].groups.clone() {
+        if !alive(g, grp) {
+            continue;
+        }
+        let (held, free): (Vec<UnitId>, Vec<UnitId>) = g.groups[grp].units.iter().copied().partition(|&u| g.unit_is_held(u));
+        if held.is_empty() || free.is_empty() {
+            continue;
+        }
+        let separate = g.groups[grp].ai_force_separate;
+        for u in held {
+            g.unit_join_group(u, None, true);
+            // (The army goes on with the others.)
+            g.units[u].army = None;
+        }
+        // (A head leaving its group marks the group for separation, and it would take no more units.)
+        g.groups[grp].ai_force_separate = separate;
+        g.group_clear_mission_queue(grp);
+        g.group_set_activity_type(grp, ActivityType::ACTIVITY_AWAKE);
+        freed = true;
+    }
+    if freed {
+        g.player_army_sync(p);
+    }
+}
+
 /// Decide for every group of `v.p` that needs orders, in role priority order.
 pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
     let p = v.p;
@@ -218,6 +249,8 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View) {
     if !v.barbarian {
         crate::magic::split_caster_heads(g, p);
     }
+    // (Before the roles are read: the Held unit may lead the group.)
+    free_from_held(g, p);
     let mut order: Vec<(Role, GroupId)> = Vec::new();
     for &grp in &g.players[p].groups {
         if let Some(head) = g.group_get_head_unit(grp) {
@@ -1076,8 +1109,8 @@ fn muster(g: &mut Game, grp: GroupId, here: PlotIdx) {
         let us = g.groups[o].units.clone();
         let n = places(g, &us);
         // (Only fresh units join: a group whose members have different moves left would keep
-        // the turn from ending.)
-        if have + n > cap || !us.iter().all(|&m| g.unit_moves_left(m) == g.unit_max_moves(m) && g.unit_can_join_group(m, here, grp)) {
+        // the turn from ending; and none that cannot move, which would keep the band there.)
+        if have + n > cap || !us.iter().all(|&m| g.unit_moves_left(m) == g.unit_max_moves(m) && g.unit_get_immobile_timer(m) == 0 && g.unit_can_join_group(m, here, grp)) {
             continue;
         }
         for m in us {
@@ -1798,6 +1831,74 @@ mod tests {
         assert_eq!(groups_of(&g, &c).len(), 1);
         assert_eq!(groups_of(&g, &e).len(), 1);
         assert_ne!(groups_of(&g, &c), groups_of(&g, &e), "not merged");
+    }
+
+    /// A Held raider joins no band: the band could not leave.
+    #[test]
+    fn a_held_raider_joins_no_band() {
+        let mut g = one_landmass_game(23);
+        g.setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = false;
+        let b = g.barbarian_player();
+        let raiders: Vec<UnitId> = (0..3).map(|_| g.player_init_unit(b, g.d.t::<UnitType>("UNIT_WARRIOR"), 14, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+        for &u in &raiders {
+            g.units[u].moves = 0;
+        }
+        g.unit_set_has_promotion(raiders[2], g.d.t::<PromotionType>("PROMOTION_HELD"), true);
+        let (grp, here) = (g.units[raiders[0]].group.unwrap(), g.unit_plot(raiders[0]));
+        super::muster(&mut g, grp, here);
+        assert_eq!(g.units[raiders[1]].group, Some(grp), "a free raider joins");
+        assert_ne!(g.units[raiders[2]].group, Some(grp), "the Held one does not");
+        assert!(g.group_can_all_move(grp));
+    }
+
+    /// Player 0's city with a Held elemental in one group with an Axeman and a Catapult ordered to
+    /// march, the elemental its first unit when `leads`: (game, group, elemental, the others).
+    fn frozen_stack(leads: bool) -> (Game, GroupId, UnitId, Vec<UnitId>) {
+        let mut g = one_landmass_game(24);
+        let d = g.d;
+        let us = PlayerId(0);
+        g.player_init_city(us, 4, 5, true, true);
+        g.players[us].turn_active = true;
+        let elemental = g.player_init_unit(us, d.t::<UnitType>("UNIT_AIR_ELEMENTAL"), 4, 5, None, None);
+        g.unit_set_has_promotion(elemental, d.t::<PromotionType>("PROMOTION_HELD"), true);
+        let axeman = g.player_init_unit(us, d.t::<UnitType>("UNIT_AXEMAN"), 4, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        let catapult = g.player_init_unit(us, d.t::<UnitType>("UNIT_CATAPULT"), 4, 5, Some(UnitAIType::UNITAI_ATTACK_CITY), None);
+        for u in [elemental, axeman, catapult] {
+            g.units[u].moves = 0;
+        }
+        let grp = g.units[axeman].group.unwrap();
+        g.unit_join_group(catapult, Some(grp), true);
+        g.unit_join_group(elemental, Some(grp), true);
+        // (The group's order comes from the units' values: set here to test both.)
+        g.groups[grp].units = if leads { vec![elemental, catapult, axeman] } else { vec![catapult, axeman, elemental] };
+        g.player_army_sync(us);
+        g.group_push_mission(grp, MissionType::MISSION_MOVE_TO, 12, 5, 0, false, false, None, None, None);
+        assert_eq!(g.units[axeman].x, 4, "frozen");
+        assert!(!g.group_ready_to_move(grp, false));
+        (g, grp, elemental, vec![axeman, catapult])
+    }
+
+    /// A stack that shares its group with a Held unit is freed of it, whichever unit leads it, and can
+    /// take orders and more units.
+    #[test]
+    fn a_stack_is_freed_of_its_held_unit() {
+        let us = PlayerId(0);
+        for leads in [false, true] {
+            let (mut g, grp, elemental, others) = frozen_stack(leads);
+            free_from_held(&mut g, us);
+            assert_ne!(g.units[elemental].group, Some(grp));
+            assert!(others.iter().all(|&u| g.units[u].group == Some(grp)), "the others stay together");
+            assert!(g.group_ready_to_move(grp, false), "they take orders again");
+            assert!(!g.groups[grp].ai_force_separate, "and more units");
+
+            // The turn driver does it.
+            let (mut g, _, elemental, _) = frozen_stack(leads);
+            let ai = crate::Ai::new();
+            let mut v = View::new(&g, us);
+            play(&ai, &mut g, &mut v);
+            let own = g.units[elemental].group.unwrap();
+            assert_eq!(g.groups[own].units, vec![elemental], "alone after the turn");
+        }
     }
 
     /// Raiders muster in a barbarian city (docs/BARBARIANS.md): with bands of three, two raiders

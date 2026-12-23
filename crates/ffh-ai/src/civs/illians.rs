@@ -16,6 +16,8 @@
 //!   [`SAMHAIN_CITIES`]. The Draw is worth its price only for the Ascension, so it waits until both can be finished well
 //!   before the game's end with the cities it halves ([`draw_pays`]). Once The Draw is paid, the
 //!   Ascension is built while broke too, and at a slower pace than another ritual ([`ritual`]).
+//!   A Tolerant leader's captured Illian city builds The White Hand and Stir from Slumber for its
+//!   owner ([`captured_ritual`]).
 //! - **Frozen Passage** (world spell, replacing FFH2's Stasis: the water within 2 plots of a
 //!   target becomes Sea Ice, `ffh_core::ffh::world_ritual_spells::illians`) is cast only where
 //!   it is worth [`MIN_WORTH`] ([`frozen_passage_worth`]): a bridge from our land to an enemy's
@@ -253,6 +255,32 @@ fn ritual(g: &Game, c: CityId) -> Option<Choice> {
     (!crate::world_rituals::in_danger(g, c)).then_some(Choice::Create(pr))
 }
 
+/// The [`RITUALS`] a captured city builds for its new owner: they give units and harm nobody of
+/// ours, while the others loose barbarians, cool our land or start a war with everyone.
+const CAPTURED_RITUALS: [&str; 2] = ["PROJECT_THE_WHITE_HAND", "PROJECT_STIR_FROM_SLUMBER"];
+
+/// The next of [`CAPTURED_RITUALS`] for city `c`, an Illian city whose owner is of another
+/// civilization (a Tolerant leader's, `Game::city_civilization_type`): in the most productive third
+/// of the owner's cities that can build it (one at least), within [`RITUAL_TURNS`], not while broke
+/// or in danger of falling. The owner's own module never asks for it.
+pub(super) fn captured_ritual(g: &Game, c: CityId) -> Option<Choice> {
+    let p = g.cities[c].owner;
+    let illians = g.d.ty::<CivilizationType>("CIVILIZATION_ILLIANS")?;
+    if g.city_civilization_type(c) != illians || g.player_get_civilization_type(p) == Some(illians) || !super::enabled(g, p) {
+        return None;
+    }
+    if crate::production::financial_trouble(g, p) {
+        return None;
+    }
+    let pr = CAPTURED_RITUALS
+        .iter()
+        .filter_map(|&name| g.d.ty::<ProjectType>(name))
+        .find(|&pr| g.city_can_create(c, pr, false, false) && g.city_production_turns_left_project(c, pr, 0) <= RITUAL_TURNS)?;
+    let top = crate::production::top_production_city(g, c, |o| g.city_can_create(o, pr, false, false));
+    // (Last: the forecast is the dearest test.)
+    (top && !crate::world_rituals::in_danger(g, c)).then_some(Choice::Create(pr))
+}
+
 /// The Draw's use is the Ascension: we know its tech, and city `c` could finish both
 /// [`ASCENSION_MARGIN`] turns before the end we count on (`victory::prep_turns`), the Ascension at
 /// half the pace: The Draw halves every city as it completes (`ev_the_draw`).
@@ -328,6 +356,39 @@ mod tests {
         assert_eq!(ritual(&g, c), Some(Choice::Create(project("PROJECT_THE_DRAW"))));
         done(&mut g, "PROJECT_THE_DRAW");
         assert_eq!(ritual(&g, c), Some(Choice::Create(project("PROJECT_ASCENSION"))));
+    }
+
+    /// A Tolerant leader's captured Illian city builds the two rituals that give units, though its
+    /// owner's own module knows neither, and a more productive city that cannot build them does not
+    /// keep it from them. Not the others, and not while broke.
+    #[test]
+    fn a_tolerant_leaders_captured_city_builds_the_rituals_that_give_units() {
+        let (mut g, home, captured) = crate::testkit::tolerant_game(37, "CIVILIZATION_ILLIANS");
+        let d = g.d;
+        let ai = Ai::new();
+        let team = g.players[US].team;
+        g.city_change_base_yield_rate(home, YieldType::YIELD_PRODUCTION, 100);
+        g.players[US].gold = 1000;
+        g.players[US].commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()] = 100;
+        let project = |name: &str| d.t::<ProjectType>(name);
+        let (hand, stir) = (project("PROJECT_THE_WHITE_HAND"), project("PROJECT_STIR_FROM_SLUMBER"));
+        for (name, _) in RITUALS {
+            let pr = project(name);
+            g.cities[captured].project_production[pr] = g.city_production_needed_project(captured, pr) - 1;
+        }
+        assert!(g.city_can_create(captured, project("PROJECT_SAMHAIN"), false, false), "the fixture: Samhain needs no tech");
+        assert_eq!(super::super::production(&ai, &g, captured, 0), None, "barbarians loosed on the world are not for us");
+        g.team_set_has_tech(team, d.t::<TechType>("TECH_FANATICISM"), true, Some(US), false, false);
+        assert!(g.city_can_create(captured, stir, false, false) && !g.city_can_create(home, stir, false, false));
+        assert_eq!(super::super::production(&ai, &g, captured, 0), Some(Choice::Create(stir)), "Drifa");
+        assert_ne!(super::super::production(&ai, &g, home, 0), Some(Choice::Create(stir)), "no Illian city");
+        g.team_set_has_tech(team, d.t::<TechType>("TECH_PHILOSOPHY"), true, Some(US), false, false);
+        assert_eq!(super::super::production(&ai, &g, captured, 0), Some(Choice::Create(hand)), "the cheaper first");
+        // Broke: research under 40%.
+        g.players[US].commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()] = 20;
+        g.players[US].commerce_percent[CommerceType::COMMERCE_CULTURE.idx()] = 0;
+        assert!(crate::production::financial_trouble(&g, US));
+        assert_eq!(super::super::production(&ai, &g, captured, 0), None, "broke");
     }
 
     /// Leaves project `pr` exactly `turns` turns of city `c`'s production from done.

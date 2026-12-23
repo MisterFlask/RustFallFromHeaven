@@ -269,7 +269,7 @@ Barbarian in `tech_plan.rs`, Adaptive in `events.rs`, `ignore_food` (Fallow) whe
 food or health is weighed, the civilizations
 and Aggressive in `campaign.rs`, among the 142 names docs/ENTITIES.md ("Coverage") counts; and
 `production::enabler_building` asks `civs::unit_facility` directly (the Calabim's Governor's Manor,
-the Vampire's building). The
+the Vampire's building, and the Grigori's Infirmary, the Medic's). The
 "only through `ext.rs`" above holds for the content modules' own logic, not yet for these.
 
 ## A turn (`play_turn`)
@@ -479,7 +479,7 @@ a True Wonder trains only its garrison back to its founding staff (`production::
     and culture by what they grow"), maintenance savings (for a
     government center, what the rules take off all our cities), specialists, experience (a ship's by
     the share of our units that are ships), war weariness by the citizens it leaves content, a third
-    ring of plots by what the citizens would work there, ...; a world wonder outside the top third of our cities by production only if it is done
+    ring of plots by what the citizens would work there, ...; a world wonder outside the top third by production of our cities that can build it only if it is done
     within the wonder slot's 2 x cities + 1 turns, once switch `TOP_CITIES`); casters; missionaries;
     projects that do not need dedicated logic (Samhain, The Draw, Stir From Slumber, Bane Divine,
     Glory Everlasting and Purge the Unfaithful are left to it; the Illians' rituals, the Elegy and
@@ -519,7 +519,9 @@ Units are chosen by power squared per production turn, so stronger units win unl
 dearer. A national unit whose class's units alive and in production in other cities already fill
 its limit is weighed at the over-limit price (`production::national_turns`): the rules price it
 by the units alive only, so before this several cities each started one at the normal cost and
-paid 500% when the others finished (early Skirmishers by fives, at 250 hammers each).
+paid 500% when the others finished (early Skirmishers by fives, at 250 hammers each). A defender
+that takes more than 40 turns (`DEFENDER_MAX_TURNS`, ad hoc), and more than twice as long as the
+quickest one that defends a city at least as well as a Warrior, is passed over.
 The tier-1 back-row units (the Slinger and the Mystic, `UNIT_APPRENTICE`: docs/EARLY_UNITS.md,
 "Tier-1 roots") never win that weighing against the Warrior, so the attacker
 steps (the barbarian force, the army interleave, `campaign::army_choice`) go through
@@ -934,8 +936,10 @@ pressure we see (barbarians near our cities, war, time), with an early "get past
 bonus, also through the next tech (Mining -> Bronze Working); the first arcane unit; happiness
 buildings when cities are capped, improvements over the best civic available in each category,
 technology and open-borders trading with the civs we know, the
-first transport when our landmass is full or a settler waits in port and no port of ours can
-train one (and the tech before it; a settler waiting for a ship makes it a goal, see Naval);
+first transport when our landmass is full or a settler waits in port, no port of ours can
+train one, and there is something overseas for it: a settler or an army waiting for a ship, a city
+site, a coastal city of another team but our vassals and master, or over a fifth of the map unknown
+(`naval::anything_overseas`; and the tech before it; a settler waiting for a ship makes it a goal, see Naval);
 range at sea (Optics, Astronomy), 300 for each city site overseas and each coastal city of an enemy on
 another landmass that it brings into range, at most 1500 (`sea_range_value`; ad hoc);
 processes (Writing, Mathematics) when cities have nothing left to build. `FFH_AI_TRACE_TECH=1`
@@ -1007,7 +1011,8 @@ and Balseraphs, then Medicine for the Grigori, Philosophy, Priesthood, Fanaticis
 Iron Working for the Illians' rituals; each civilization's in its module,
 `CivPlay::tech_goals`, with its default military tech and lore religion, so `FFH_AI_CIV_OFF` covers
 them); the nearest tech of the civilization's own units, buildings and rituals, up to 40 turns of research
-away (`civs::own::own_tech`, "Own content"; after the rest of the economy's while a beeline is open); the magic spheres once tier 3 and economy tier 2 are reached (for the magic leaders,
+away (`civs::own::own_tech`, "Own content"; after the rest of the economy's while a beeline is open); once tier 3 and economy tier 2 are reached, the sphere technologies that make a mana deposit of
+ours count (`mana::tech_value`), and one of the four for Sorcery (for the magic leaders,
 `traits::arcane_path`, a sphere tech and Sorcery straight after economy tier 2). The religion is the
 first unfounded one of the player's preferences, most preferred first: the civ's own (Runes of
 Kilmorph for the Khazad, Fellowship of Leaves for the elves), the leader's favorite early and
@@ -1230,7 +1235,7 @@ two hammers a turn, and the barbarians took such cities within a few turns of fo
 - **Escort**: the settler takes a fighter from its plot (field units first, else a garrison
   unit the city can spare: two defenders stay in the capital, one elsewhere, and the rest
   must still hold the visible threat), a second one when the best site needs more; never one out
-  of another settler's group. Once per
+  of another settler's group, nor one that cannot move (Held, entangled). Once per
   turn (`prepare_escorts`), while a site is left, a city 3 turns or less from a settler, or holding
   one that waits, with no fighter to spare queues the cheapest unit that defends at least 70% as well as its
   best one (by the ratings alone, `city_defense_rating`: a Warrior will do where Archers can be trained), so both leave together; the escort becomes the new city's first garrison. Not a
@@ -1243,6 +1248,11 @@ two hammers a turn, and the barbarians took such cities within a few turns of fo
   settlers, alive and in production, than sites, the orders furthest from done are taken off and
   their cities choose again. One with 3 turns or less to go is finished. The sites are counted at
   the standard lowest value (600), not the one costs and war plans raise for a while.
+- **A city no settler can leave**: the sites are counted for the whole landmass, though a border or
+  mountains may lie between. A settler of an earlier turn that holds in a city with nowhere to go, or
+  waits there for a ship, shows that the next one would have no way either: that city trains none
+  for the landmass (`shut_in`), and an order under way there goes once that settler is over 10 turns
+  old. Other cities go on. A settler that holds calls for no escort.
 - **Risk**: each reachable site's risk is the worst danger on the straight line there, or
   twice the danger at the site (the new city has to hold it). A settler goes only where its
   escort's defense covers the risk; with none it waits in the city (up to 10 turns, then it
@@ -1251,7 +1261,10 @@ two hammers a turn, and the barbarians took such cities within a few turns of fo
 - **Target**: sites within 10 turns, or within 30 when there is none and one is left on the
   settler's landmass, are scored value / (turns + 3) and re-planned every turn; the site the
   settler was walking to (kept as the group's `MISSIONAI_FOUND` plot, saved with the game)
-  scores 1.5x, so settlers no longer flip between sites of similar value.
+  scores 1.5x, so settlers no longer flip between sites of similar value. The best site must have a
+  way by the rules' path finder, danger aside (`drop_sites_without_a_way`): the flood walks over
+  unrevealed land, where a mountain or a closed border may lie. A site without one is passed over for the next; with
+  none left the settler goes overseas or holds.
 - **First city**: when the "clearly better" site the first settler (or the last settler of a civ
   without cities) heads for turns out unreachable -- the rules give an AI group that cannot fight
   no path into or through danger (`path_dest_valid`, `pathValid`), a wider danger than this AI's
@@ -1388,7 +1401,9 @@ docs/AI_ARCHITECTURE.md, "Build status", 3a):
 
 1. follow through a group attack the rules queued (`ai_group_attack`);
 2. become the garrison of an undefended city of ours it stands in;
-3. merge the army units on its plot (up to 8; only units with full moves);
+3. merge the army units on its plot (up to 8; only units with full moves, and none that cannot move:
+   the Tower of the Elements' Held guardians serve in no army, and `units::play` takes a Held unit out
+   of a group that can otherwise move);
 4. take an enemy city at war, plan or not, that it reaches this turn and finds empty, or that is
    next to it and that it clearly takes: the siege estimate with the march reserve and odds the
    assault goes on with (`opportune`, once switch `CAPTURE`; More Naval AI's `AI_stackAttackCity(1,
@@ -1666,9 +1681,11 @@ odds turn bad, and moves in.
   fleets out. It places no ship orders for a fleet and sets no waypoints.
 
 - **Overseas sites**: when no site is left on a landmass where we have cities, `sites.rs` also
-  scores the coastal plots of other landmasses within 14 plots of our coastal cities.
+  scores the coastal plots of other landmasses within 14 plots of our coastal cities. While a site is
+  left at home that a settler has no way to, the settler, the ship that carries it, and the settler
+  once ashore still know them (`sites::sites_by_ship`); training settlers does not.
 - **Settling by sea**: a settler with no site it can walk to, while there is one on the coast of
-  another landmass (also one where we have cities), goes to the nearest coastal city and boards a transport there (`loadUnit`, its escort too when there is room); production
+  another landmass (also one where we have cities), goes to the nearest coastal city it has a way to and boards a transport there (`loadUnit`, its escort too when there is room); production
   builds the transport (`UNITAI_SETTLER_SEA`; Trireme, Caravel, Galleon...) in that port.
   The transport floods the sea (25 turns), sails next to the best site it can reach and
   moves the cargo onto it (what C++ `groupAmphibMove` orders); the settler founds on its next
@@ -2888,8 +2905,10 @@ priorities, and the AI's empire orders.
   field unit stands in its city when trained and the campaign's movement takes it to the main
   army ("Armies"). A Work Boat is ordered in any governed coastal city that is not in danger, for
   the unimproved resources a boat can sail to from it (`production::sea_resources_unimproved_reachable`).
-  A hero only a religion's holy city can train (the Meshabber of Dis, the Mithril Golem) is ordered there
-  too when that city is governed, safe, not among the four, and needs at most 60 turns (`HOLY_HERO_TURNS`, ad hoc).
+  Two more orders go to the most productive governed and safe city that can train the unit when none of
+  the four can (`other_city`): a religion's hero (only a city with the religion trains the Gibbon, only
+  the holy city the Meshabber of Dis or the Mithril Golem; also when of the four only a slower capital
+  can), if it takes at most 60 turns (`CITY_HERO_TURNS`, ad hoc), and a caster for the corps, where the only Mage Guild stands elsewhere.
   Workers come only as empire orders: no governor trains one. A governed city without a defender, or
   whose garrison the threat around it overwhelms, drops its empire orders (their progress kept with
   each item) and its governor chooses again (`yield_to_defense`), which puts the defender first;
@@ -3369,7 +3388,8 @@ without a line of code per item. Research heads for the nearest of its own units
 rituals, one at a time, when it is within 40 turns at its rate (`own_tech`; religious units under
 their religion only, upgrades only with a veteran to upgrade, attackers only if they hit harder than
 what its cities can train, by a third if they need a building it has not). A shared unit that casts
-one of its own spells counts too, with the techs of its building and the spell (the Illians' Assassin: Whiteout). The plan counts two
+one of its own spells counts too, with the techs of its building and the spell (the Illians' Assassin: Whiteout), and one such unit is kept: a safe city that can train it within 20 turns does
+when there is none (`own_caster`; not for a spell that converts its caster, as the Doviello's do). The plan counts two
 goals, so while a hand-written beeline is open the economy's techs come before it. An own building is
 worth at least its cost back in 30 turns in a city that builds it within 20, or 40 for the empire's
 first of a kind (`building_floor`), unless the estimate finds it harmful (a loss of more than a
@@ -3999,7 +4019,7 @@ and Tolerant's kept conquests are decision overrides there):
 | Industrious (limited wonders +50% production) | Capria, Tethira, Beeri, Arturus, Sandalphon, Cassiel, Os-Gabella, Statius | limited wonders (world, team and national) are worth 1.5x |
 | Aggressive (Combat I) | Basium, Kandros, Tasunke, Charadon, Duin, Weevil, Sheelba, Hafgan, Volanna, Alexis, Mahon, Averax, Ouzza | once its home landmass is full (`naval::home_is_full`), the war bar counts the free Combat I: the power edge it needs over a target is divided by 1.2 and its best trainable attacker counts 20% stronger against a city's defenders (the power rating and a unit type's strength leave the promotion out) |
 | Ingenuity (upgrades at half price) | Basium, Arturus, Kandros, Mahala | upgrades keep half the gold reserve |
-| Tolerant (Assimilation) | Ethne, Einion | never razes a conquered city; research, facilities, siege and casters count what each captured city's founder trains and builds (`Game::player_offers_unit`, `city_civilization_type`) |
+| Tolerant (Assimilation) | Ethne, Einion | never razes a conquered city; research, facilities, siege and casters count what each captured city's founder trains and builds (`Game::player_offers_unit`, `city_civilization_type`); a captured Illian city builds The White Hand and Stir from Slumber (`civs::illians::captured_ritual`) |
 | Expansive (+3 health a city) | Cardith, Thessa, Falamar, Rhoanna, Melisandre, Jonas, Meresin | one more settler at a time |
 
 Passive (nothing to decide; their effect reaches every decision that reads the game):
@@ -4771,8 +4791,8 @@ less 5 (`prep_turns`, `PREP_MARGIN`); the most cultured city is locked at 100.
 from half of it when the team holds 1.5x the next team's share of the world) the nearest of:
 domination or conquest within the turns left; the Tower or the final Altar when its estimate
 fits the turns it has; the culture lifeboat when there is a bid. A Tower begun (a technology of
-its path is being researched, or a city has put hammers into a tower we lack: `tower_begun`) is
-kept while its estimate is within half again the turns it has: the estimate swings by a third
+its path is being researched, a city has put hammers into a tower we lack, or the lesser towers it
+needs all stand: `tower_begun`) is kept while its estimate is within half again the turns it has: the estimate swings by a third
 with the research slider and the cities' production, and without this the plan came and went
 with it. A *rival* is another civ whose domination or conquest is within 60 turns and nearer
 than our goal; nobody is a rival for preparing a lifeboat (from 100 on a lifeboat's holder is,

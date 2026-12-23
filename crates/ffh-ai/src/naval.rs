@@ -300,8 +300,8 @@ pub fn settler_waits_for_ship(g: &Game, p: PlayerId) -> bool {
     settler_waiting(g, p).is_some()
 }
 
-/// Is our home land full while there is unknown or unsettled land across the water?
-/// (Research and production use it to want ships.)
+/// Is our home landmass nearly all owned (under a quarter, or under 20 tiles, of the capital's
+/// landmass is nobody's)? It says nothing of what lies across the water: [`anything_overseas`].
 pub fn home_is_full(g: &Game, p: PlayerId) -> bool {
     let pl = &g.players[p];
     let Some(cap) = pl.capital_city.filter(|&c| g.cities.contains(c)) else { return false };
@@ -311,15 +311,49 @@ pub fn home_is_full(g: &Game, p: PlayerId) -> bool {
     unowned * 100 < a.num_tiles * 25 || unowned < 20
 }
 
+/// Is more than a fifth of the map unrevealed to `team`?
+pub(crate) fn map_unknown(g: &Game, team: TeamId) -> bool {
+    let plots = g.map.num_plots() as i32;
+    let unknown = plots - g.map.areas.iter().map(|(_, a)| a.num_revealed_tiles[team]).sum::<i32>();
+    unknown * 5 > plots
+}
+
+/// Is there anything a first transport could go to or bring home: a settler or an army of ours
+/// waiting for a ship, a map still unknown ([`map_unknown`]), a coastal city we have seen of another
+/// team (not our vassal or master) on a landmass where we have no city, or a city site on one? The
+/// cities count at peace too: a war for one is considered only once we can train a transport
+/// ([`amphibious_city_in`]). Slow (the sites): research asks once a choice.
+pub(crate) fn anything_overseas(g: &Game, p: PlayerId) -> bool {
+    let team = g.players[p].team;
+    if settler_waits_for_ship(g, p) || !armies_waiting(g, p).is_empty() || map_unknown(g, team) {
+        return true;
+    }
+    let home: Vec<Option<AreaId>> = g.players[p].cities.iter().map(|&c| g.map.plots[g.city_plot(c)].area).collect();
+    let foreign_city = g.player_ids().any(|o| {
+        let theirs = g.players[o].team;
+        theirs != team
+            && !g.teams[theirs].vassal[team]
+            && !g.teams[team].vassal[theirs]
+            && g.players[o].cities.iter().any(|&c| {
+                let plot = &g.map.plots[g.city_plot(c)];
+                plot.revealed[team] && !home.contains(&plot.area) && is_coastal_city(g, c)
+            })
+    });
+    foreign_city || !sites::overseas_sites_uncached(g, p).is_empty()
+}
+
 /// A settler with no site it can walk to, while a site lies on the coast of another landmass (one
-/// with cities of ours too: the ship lands it beside any site of `sites::sites`): walk to a coastal
-/// city and board a ship there. False if there is no such site, or no port in reach.
+/// with cities of ours too: the ship lands it beside any site of `sites::sites_by_ship`): walk to a
+/// coastal city and board a ship there. False if there is no such site, or no port it has a way to.
 pub fn settler_overseas(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     let p = v.p;
     let here = g.unit_plot(u);
     let landmass = g.map.plots[here].area;
     let min_water = g.d.defines.min_water_size_for_ocean;
-    if !sites::sites(ai, g, p).iter().any(|&(q, _)| g.map.plots[q].area != landmass && g.plot_is_coastal_land(q, min_water)) {
+    let lands = |all: Vec<(PlotIdx, i32)>| all.iter().any(|&(q, _)| g.map.plots[q].area != landmass && g.plot_is_coastal_land(q, min_water));
+    // (The second search only when the first finds none: a site left at home that it has no way to
+    // keeps those across the water out of `sites::sites`.)
+    if !lands(sites::sites(ai, g, p)) && !lands(sites::sites_by_ship(ai, g, p)) {
         return false;
     }
     let in_port = g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p && is_coastal_city(g, c));
@@ -343,23 +377,33 @@ pub fn settler_overseas(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: Un
         crate::trace!(g, p, "settler {:?} waits for a ship at {:?}", u, g.map.xy(here));
         // The turn is skipped as a settler waiting for a ship (C++ `MISSIONAI_LOAD_SETTLER`,
         // which production, research and the ships read: `settler_waiting`).
+        g.tel_decision(p, "settler", "wait", "ship", 0, String::new);
         let load = Some(MissionAIType::MISSIONAI_LOAD_SETTLER);
         g.group_push_mission(grp, MissionType::MISSION_SKIP, -1, -1, 0, false, false, load, Some(here), None);
         return true;
     }
-    // Walk to the nearest coastal city.
+    // Walk to the nearest coastal city the rules give it a way to.
     let reach = v.flood.run(g, u, 12, false);
-    let port = g.players[p]
+    let mut ports: Vec<(i32, CityId)> = g.players[p]
         .cities
         .iter()
         .copied()
         .filter(|&c| is_coastal_city(g, c))
         .filter_map(|c| reach.iter().find(|r| r.plot == g.city_plot(c)).map(|r| (r.turns, c)))
-        .min();
+        .collect();
+    ports.sort();
+    let port = ports.into_iter().find_map(|(_, c)| {
+        let q = g.city_plot(c);
+        crate::units::route_flags(g, grp, q).map(|flags| (q, flags))
+    });
     match port {
-        Some((_, c)) => {
-            move_to(g, grp, g.city_plot(c), MOVE_SAFE_TERRITORY);
+        Some((q, flags)) => {
+            move_to(g, grp, q, flags);
             if alive(g, grp) && g.group_ready_to_move(grp, false) {
+                // (Danger on the way: it tries again next turn.)
+                if g.unit_plot(u) == here && g.unit_moves_left(u) > 0 {
+                    g.tel_decision(p, "settler", "wait", "no_path_to_port", 0, String::new);
+                }
                 skip(g, grp);
             }
         }
@@ -1027,10 +1071,10 @@ pub fn transport(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
         // The target is gone: carry the army back to port and unload (below).
     }
     if carries_settler {
-        // The best overseas site we can sail next to.
+        // The best site we can sail next to, of those the settler boarded for.
         let reach = v.flood.run(g, u, 25, false);
         let mut best: Option<(PlotIdx, PlotIdx, i64)> = None;
-        for (site, value) in sites::sites(ai, g, p) {
+        for (site, value) in sites::sites_by_ship(ai, g, p) {
             if v.is_claimed(site) {
                 continue;
             }
@@ -1552,5 +1596,54 @@ mod tests {
         assert!(sites::overseas_sites(&ai, &g, p).is_empty(), "we have a city there");
         assert!(settler_overseas(&ai, &mut g, &mut v, grp, u));
         assert_eq!(settler_waiting(&g, p), Some(here), "it waits in port for a ship");
+    }
+
+    /// A settler shut in at home by mountains, with a site left behind them, goes by ship to a coast
+    /// across the water; the ship and, once ashore, the settler know that site too.
+    #[test]
+    fn a_site_at_home_without_a_way_does_not_hide_those_overseas() {
+        let p = PlayerId(0);
+        let mut g = two_landmass_game_with(5, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        plains_are_sites(&mut g, p);
+        let team = g.players[p].team;
+        for tech in ["TECH_SAILING", "TECH_OPTICS"] {
+            g.team_set_has_tech(team, g.d.t::<TechType>(tech), true, Some(p), false, false);
+        }
+        g.player_init_city(p, 4, 3, true, true);
+        for y in 3..=8 {
+            let q = g.map.plot_xy(5, y).unwrap();
+            g.plot_set_plot_type(q, PlotType::PLOT_PEAK, false);
+        }
+        // At home only inland (no ship lands there), overseas farther than 7 plots from the city.
+        let overseas = |x: i32| (13..=15).contains(&x);
+        cities_only_where(&mut g, |x, y| overseas(x) || x == 8 && (5..=6).contains(&y));
+        g.players[p].turn_active = true;
+        g.telemetry = ffh_core::telemetry::Telemetry::new(None);
+        let u = g.player_init_unit(p, g.d.t("UNIT_SETTLER"), 4, 3, Some(UnitAIType::UNITAI_SETTLE), None);
+        let (here, grp) = (g.unit_plot(u), g.units[u].group.unwrap());
+        let ai = Ai::new();
+        let found = sites::sites(&ai, &g, p);
+        assert!(!found.is_empty() && found.iter().all(|&(q, _)| g.map.xy(q).0 == 8), "the site at home alone: {found:?}");
+
+        let mut v = View::new(&g, p);
+        crate::expansion::settler(&ai, &mut g, &mut v, grp, u);
+        assert_eq!(settler_waiting(&g, p), Some(here), "it waits in port for a ship");
+        let told = g.telemetry_json().unwrap();
+        assert!(told.contains("\"settler\":{\"ship\":1}"), "and says so: {told}");
+
+        let ship = g.player_init_unit(p, g.d.t("UNIT_TRIREME"), 4, 3, Some(UnitAIType::UNITAI_SETTLER_SEA), None);
+        assert!(g.unit_can_load_unit(u, ship, here));
+        g.unit_load_unit(u, ship);
+        let mut v = View::new(&g, p);
+        let fleet = g.units[ship].group.unwrap();
+        transport(&ai, &mut g, &mut v, fleet, ship);
+        assert!(!v.claimed.is_empty() && v.claimed.iter().all(|&q| overseas(g.map.xy(q).0)), "the ship sails for {:?}", v.claimed);
+
+        let (x, y) = g.map.xy(v.claimed[0]);
+        let ashore = g.player_init_unit(p, g.d.t("UNIT_SETTLER"), x, y, Some(UnitAIType::UNITAI_SETTLE), None);
+        let mut v = View::new(&g, p);
+        let grp = g.units[ashore].group.unwrap();
+        crate::expansion::settler(&ai, &mut g, &mut v, grp, ashore);
+        assert!(!v.claimed.is_empty() && v.claimed.iter().all(|&q| overseas(g.map.xy(q).0)), "ashore: {:?}", v.claimed);
     }
 }

@@ -90,6 +90,12 @@ pub fn settler_choice(ai: &Ai, g: &Game, c: CityId, p: PlayerId, threat: i32, de
     let sites = sites::sites(ai, g, p);
     let area_sites = sites.iter().filter(|(q, _)| g.map.plots[*q].area == area).count() as i32;
     let pop = ctx.pop;
+    // The sites are the landmass's, not this city's: a settler that found no way to them from here
+    // tells that the next one would not either. (Another city may lie on their side of a border or a
+    // mountain range.)
+    if area_sites > 0 && shut_in(g, p, c, 0) {
+        return No;
+    }
     if area_sites == 0 {
         // Overseas: one settler at a time, from a coastal city that has (or can build) a ship.
         let overseas = sites::overseas_sites(ai, g, p);
@@ -149,6 +155,28 @@ pub fn settler_choice(ai: &Ai, g: &Game, c: CityId, p: PlayerId, threat: i32, de
     SettlerPlan::Now(Choice::Train(u, UnitAIType::UNITAI_SETTLE))
 }
 
+/// Has settler `u` no way by land to any site, by its last decision ([`settler`]): it holds asleep
+/// where it stands, or waits in port for a ship? Not one that waits for an escort (its group is
+/// marked `MISSIONAI_FOUND`), nor one that skipped a turn or has had no orders yet (awake).
+fn no_way_by_land(g: &Game, u: UnitId) -> bool {
+    let Some(grp) = g.units[u].group.filter(|_| !g.unit_is_cargo(u)) else { return false };
+    let group = &g.groups[grp];
+    match group.ai_mission_ai_type {
+        Some(MissionAIType::MISSIONAI_LOAD_SETTLER) => true,
+        None => group.activity_type == ActivityType::ACTIVITY_SLEEP,
+        _ => false,
+    }
+}
+
+/// Does a settler of `p`, more than `turns` turns old, stand in city `c` with no way by land to any
+/// site ([`no_way_by_land`])?
+fn shut_in(g: &Game, p: PlayerId, c: CityId, turns: i32) -> bool {
+    g.map.plots[g.city_plot(c)].units.iter().any(|&u| {
+        let unit = &g.units[u];
+        unit.owner == p && g.d.units[unit.unit_type].found && g.game_turn() - unit.game_turn_created > turns && no_way_by_land(g, u)
+    })
+}
+
 /// Turns left at which a settler in production is finished whatever becomes of its site, and at
 /// which its escort is ordered ([`prepare_escorts`]).
 const NEARLY_DONE: i32 = 3;
@@ -165,34 +193,37 @@ fn settler_order(g: &Game, c: CityId) -> Option<(usize, UnitType)> {
 /// alive and in production, than sites, the orders with the most turns left go, and their cities
 /// choose again (what was put into the settler stays with it). The sites are counted at the value
 /// that costs and war plans raise for a while (`sites::lasting_sites`): a passing plan stops no
-/// settler under way.
+/// settler under way. Whatever their number, the order of a city goes too where a settler has stood
+/// more than ESCORT_PATIENCE turns with no way to a site ([`shut_in`]).
 pub fn drop_settlers_without_a_site(ai: &Ai, g: &mut Game, p: PlayerId) {
     let settlers = count_ai(g, p, UnitAIType::UNITAI_SETTLE);
     let sites_now = sites::num_sites(ai, g, p);
-    if g.players[p].cities.is_empty() || settlers <= sites_now {
-        return;
-    }
     let mut ordered: Vec<(i32, CityId)> = Vec::new();
+    let mut shut: Vec<(i32, CityId)> = Vec::new();
     for &c in &g.players[p].cities {
         if crate::ext::city_locked(g, c) {
             continue;
         }
         let Some((i, u)) = settler_order(g, c) else { continue };
         let turns = g.city_production_turns_left_unit(c, u, i as i32);
-        if turns > NEARLY_DONE {
+        if turns <= NEARLY_DONE {
+            continue;
+        }
+        if shut_in(g, p, c, ESCORT_PATIENCE) {
+            shut.push((turns, c));
+        } else {
             ordered.push((turns, c));
         }
     }
-    if ordered.is_empty() {
-        return;
-    }
-    let over = settlers - sites_now.max(sites::lasting_sites(g, p).len() as i32);
+    let left = settlers - shut.len() as i32;
+    let over = if ordered.is_empty() || left <= sites_now { 0 } else { left - sites_now.max(sites::lasting_sites(g, p).len() as i32) };
     ordered.sort_by(|a, b| b.cmp(a));
     let w = crate::production_alloc::Writer::Expansion;
-    for (turns, c) in ordered.into_iter().take(over.max(0) as usize) {
+    let gone = shut.into_iter().map(|(turns, c)| (turns, c, "out_of_reach"));
+    for (turns, c, why) in gone.chain(ordered.into_iter().take(over.max(0) as usize).map(|(turns, c)| (turns, c, "no_site"))) {
         let Some((i, _)) = settler_order(g, c) else { continue };
-        crate::trace!(g, p, "{}: no site left for its settler ({} turns to go)", g.cities[c].name, turns);
-        g.tel_decision(p, "settler", "drop_order", "no_site", turns as i64, String::new);
+        crate::trace!(g, p, "{}: no site for its settler ({}, {} turns to go)", g.cities[c].name, why, turns);
+        g.tel_decision(p, "settler", "drop_order", why, turns as i64, String::new);
         if g.cities[c].order_queue[i].empire {
             // (Its governor chooses, and may get another empire order this turn, `governor::turn`.)
             let _ = crate::production_alloc::remove_empire(g, w, p, c, i);
@@ -234,6 +265,10 @@ pub fn prepare_escorts(ai: &Ai, g: &mut Game, p: PlayerId) {
                 return false;
             }
             let Some(grp) = unit.group else { return true };
+            // (One that holds with no way to a site takes no escort.)
+            if g.groups[grp].activity_type == ActivityType::ACTIVITY_SLEEP {
+                return false;
+            }
             let fighters = g.groups[grp].units.iter().filter(|&&o| fights(g, o)).count();
             let too_weak = g.groups[grp].ai_mission_ai_type == Some(MissionAIType::MISSIONAI_FOUND) && g.group_ai_get_mission_ai_plot(grp) == Some(plot);
             fighters == 0 || fighters == 1 && too_weak
@@ -302,7 +337,8 @@ fn escorted(g: &Game, grp: GroupId) -> bool {
 /// A fighter on `plot` that can leave with a settler: a field unit, or a garrison unit the
 /// city can spare (two defenders stay in the capital, one elsewhere, and they still hold the
 /// threat). Field units first; of the garrison, the weakest that will do. Never one in a settler's
-/// group: it has its settler.
+/// group: it has its settler. Nor one that cannot move (Held, entangled): the settler could not
+/// leave with it.
 fn escort_on_plot(g: &Game, p: PlayerId, plot: PlotIdx) -> Option<UnitId> {
     let escorts = |grp: GroupId| g.groups[grp].units.iter().any(|&o| g.d.units[g.units[o].unit_type].found);
     let city = g.map.plots[plot].plot_city.filter(|&c| g.cities[c].owner == p);
@@ -315,7 +351,7 @@ fn escort_on_plot(g: &Game, p: PlayerId, plot: PlotIdx) -> Option<UnitId> {
         if unit.owner != p || unit.group.is_some_and(escorts) || g.unit_get_domain_type(o) != DomainType::DOMAIN_LAND {
             continue;
         }
-        if !fights(g, o) || g.unit_moves_left(o) <= 0 || g.unit_is_cargo(o) {
+        if !fights(g, o) || g.unit_moves_left(o) <= 0 || g.unit_get_immobile_timer(o) > 0 || g.unit_is_cargo(o) {
             continue;
         }
         let def = defense_power(g, o);
@@ -391,29 +427,60 @@ fn score_sites(g: &Game, v: &View, candidates: &[(PlotIdx, i32)], reach: &[crate
     scored
 }
 
+/// The best of `scored` whose risk `tolerance` covers (the first of equals).
+fn best_site(scored: &[(PlotIdx, i64, i32)], tolerance: i32) -> Option<(PlotIdx, i64, i32)> {
+    let mut best: Option<(PlotIdx, i64, i32)> = None;
+    for &s in scored {
+        if s.2 <= tolerance && best.map_or(true, |b| s.1 > b.1) {
+            best = Some(s);
+        }
+    }
+    best
+}
+
+/// Takes out of `scored` the sites the rules give the group no way to, until the best one that
+/// `tolerance` covers has a way (or is `here`). The flood that offered them is an estimate: it walks
+/// over unrevealed land that may be a mountain or closed. A site is not dropped for danger on the
+/// way, which passes. (One path search a site, and a player has few: `sites::MAX_SITES`.)
+fn drop_sites_without_a_way(g: &Game, grp: GroupId, here: PlotIdx, scored: &mut Vec<(PlotIdx, i64, i32)>, tolerance: i32) {
+    while let Some((site, _, _)) = best_site(scored, tolerance) {
+        if site == here || g.group_find_path(grp, here, site, MOVE_IGNORE_DANGER).is_some() {
+            return;
+        }
+        scored.retain(|&(q, _, _)| q != site);
+    }
+}
+
 /// One decision for a settler group: pick up an escort, choose the best site whose risk the
 /// escort covers, and go (or found); wait in a city when no site is safe enough.
 pub fn settler(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     let p = v.p;
     let here = g.unit_plot(u);
     let first_city = g.players[p].cities.is_empty();
-    let candidates = sites::sites(ai, g, p);
+    // On a landmass without a city of ours (a ship brought it), the sites the ship chose from.
+    let area = g.map.plots[here].area;
+    let ashore = !first_city && g.players[p].cities.iter().all(|&c| g.map.plots[g.city_plot(c)].area != area);
+    let candidates = if ashore { sites::sites_by_ship(ai, g, p) } else { sites::sites(ai, g, p) };
     // (A first city that can stand here waits for no site farther than 3 turns.)
     let mut reach = v.flood.run(g, u, if first_city && g.unit_can_found(u, here, false) { 3 } else { 10 }, false);
     let in_city = g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p);
     let previous = if g.groups[grp].ai_mission_ai_type == Some(MissionAIType::MISSIONAI_FOUND) { g.group_ai_get_mission_ai_plot(grp) } else { None };
     let mut scored = score_sites(g, v, &candidates, &reach, here, first_city, previous);
+    if !first_city {
+        drop_sites_without_a_way(g, grp, here, &mut scored, i32::MAX);
+    }
     // None within 10 turns, but one on this landmass: farther out. The cities train a settler for any
     // site of their landmass (`settler_choice`), and one that looks no farther holds for good.
-    if scored.is_empty() && !first_city && candidates.iter().any(|&(q, _)| !v.is_claimed(q) && g.map.plots[q].area == g.map.plots[here].area) {
+    if scored.is_empty() && !first_city && candidates.iter().any(|&(q, _)| !v.is_claimed(q) && g.map.plots[q].area == area) {
         reach = v.flood.run(g, u, FAR_SITE_TURNS, false);
         scored = score_sites(g, v, &candidates, &reach, here, first_city, previous);
+        drop_sites_without_a_way(g, grp, here, &mut scored, i32::MAX);
     }
     // An escort from this plot, and a second one when the best site needs more than the first.
     if !first_city {
         for _ in 0..2 {
             let power = escort_power(g, grp);
-            let need = scored.iter().max_by_key(|&&(q, s, _)| (s, std::cmp::Reverse(q))).map_or(0, |&(_, _, r)| r);
+            let need = best_site(&scored, i32::MAX).map_or(0, |(_, _, r)| r);
             if (power > 0 && need <= power) || scored.is_empty() {
                 break;
             }
@@ -428,15 +495,14 @@ pub fn settler(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     // A new city needs a defender from its first turn: an unescorted settler leaves a city only
     // after waiting long.
     let must_wait = power == 0 && in_city && waited <= ESCORT_PATIENCE && !first_city;
-    let mut best: Option<(PlotIdx, i64)> = None;
-    for &(site, score, risk) in &scored {
-        if risk > tolerance || must_wait && site != here {
-            continue;
+    let mut best: Option<(PlotIdx, i64)> = if must_wait {
+        scored.iter().find(|&&(site, _, risk)| site == here && risk <= tolerance).map(|&(site, score, _)| (site, score))
+    } else {
+        if !first_city {
+            drop_sites_without_a_way(g, grp, here, &mut scored, tolerance);
         }
-        if best.map_or(true, |(_, s)| score > s) {
-            best = Some((site, score));
-        }
-    }
+        best_site(&scored, tolerance).map(|(site, score, _)| (site, score))
+    };
     // The first city: found in place unless a clearly better site is a step away.
     if first_city && g.unit_can_found(u, here, false) {
         let (x, y) = g.map.xy(here);
@@ -510,6 +576,7 @@ pub fn settler(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
         if can_start(g, grp, MissionType::MISSION_FOUND, -1, -1) {
             push(g, grp, MissionType::MISSION_FOUND, -1, -1, 0, false);
         } else {
+            g.tel_decision(p, "settler", "hold", "cannot_found", 0, String::new);
             skip(g, grp);
         }
         return;
@@ -525,7 +592,10 @@ pub fn settler(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
         crate::trace!(g, p, "settler {:?} cannot reach {:?}: founds in place", u, g.map.xy(site));
         push(g, grp, MissionType::MISSION_FOUND, -1, -1, 0, false);
     } else if alive(g, grp) && g.group_ready_to_move(grp, false) {
-        // Path failed (or no moves left): try again next turn.
+        // Path failed (danger on the way, or no moves left): try again next turn.
+        if g.unit_plot(u) == here && g.unit_moves_left(u) > 0 {
+            g.tel_decision(p, "settler", "hold", "path_refused", 0, String::new);
+        }
         skip(g, grp);
     } else if alive(g, grp) && g.unit_plot(u) == site && can_start(g, grp, MissionType::MISSION_FOUND, -1, -1) {
         push(g, grp, MissionType::MISSION_FOUND, -1, -1, 0, true);
@@ -582,6 +652,25 @@ mod tests {
         let mut v = View::new(&g, p);
         settler(&ai, &mut g, &mut v, grp, u);
         assert!(g.units[u].x > 2, "on its way, at {}", g.units[u].x);
+    }
+
+    /// The Tower of the Elements' Held guardian, the strongest field unit in the city, escorts no
+    /// settler: the settler could not leave with it.
+    #[test]
+    fn a_held_unit_escorts_no_settler() {
+        let p = PlayerId(0);
+        let (mut g, _, c) = settler_game(6, 5, Some((6, 5)));
+        let d = g.d;
+        let here = g.city_plot(c.unwrap());
+        crate::testkit::remove_guards(&mut g);
+        let elemental = g.player_init_unit(p, d.t::<UnitType>("UNIT_EARTH_ELEMENTAL"), 6, 5, None, None);
+        g.units[elemental].moves = 0;
+        assert_eq!(escort_on_plot(&g, p, here), Some(elemental), "free to move, it goes");
+        g.unit_set_has_promotion(elemental, d.t::<PromotionType>("PROMOTION_HELD"), true);
+        assert_eq!(escort_on_plot(&g, p, here), None);
+        let warrior = g.player_init_unit(p, d.t::<UnitType>("UNIT_WARRIOR"), 6, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        g.units[warrior].moves = 0;
+        assert_eq!(escort_on_plot(&g, p, here), Some(warrior));
     }
 
     /// A settler waiting in a city gets an escort trained while there is a site to go to, and none
@@ -689,5 +778,107 @@ mod tests {
         let target = g.group_ai_get_mission_ai_plot(grp);
         assert!(target.is_some_and(|t| found.iter().any(|&(q, _)| q == t)), "{target:?}");
         assert!(g.units[u].x > 2, "on its way");
+    }
+
+    /// Three cities west of a mountain range (x 6 and 7), one east of it, and city sites only east of
+    /// it (x 13 and more): the first and the last city, and a settler in the first, `age` turns old.
+    /// Each city makes 10 hammers.
+    fn walled_game(age: i32) -> (Game, CityId, CityId, UnitId) {
+        let p = PlayerId(0);
+        let (mut g, u, c) = settler_game(3, 5, Some((3, 5)));
+        let near = c.unwrap();
+        g.player_init_city(p, 3, 3, true, true);
+        g.player_init_city(p, 3, 8, true, true);
+        let far = g.player_init_city(p, 10, 5, true, true);
+        crate::testkit::remove_guards(&mut g);
+        for y in 3..=8 {
+            for x in [6, 7] {
+                let q = g.map.plot_xy(x, y).unwrap();
+                g.plot_set_plot_type(q, PlotType::PLOT_PEAK, false);
+            }
+        }
+        crate::testkit::cities_only_where(&mut g, |x, _| x >= 13);
+        for c in g.players[p].cities.clone() {
+            g.city_set_population(c, 2);
+            let now = g.city_yield_rate(c, YieldType::YIELD_PRODUCTION);
+            g.city_change_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 10 - now);
+            g.city_clear_order_queue(c);
+        }
+        g.players[p].commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()] = 100;
+        g.units[u].game_turn_created = g.game_turn() - age;
+        g.players[p].turn_active = true;
+        (g, near, far, u)
+    }
+
+    /// A city where a settler stands with no way to the sites left trains no further one for them, and
+    /// no escort for it; a city on their side of the mountains trains one.
+    #[test]
+    fn a_city_that_no_settler_can_leave_trains_no_more() {
+        let p = PlayerId(0);
+        let (mut g, near, far, u) = walled_game(1);
+        let choice = |g: &Game, c: CityId| matches!(settler_choice(&Ai::new(), g, c, p, 0, 0), SettlerPlan::Now(_));
+        assert!(sites::sites(&Ai::new(), &g, p).len() >= 2, "more sites than settlers");
+        assert!(choice(&g, near), "before the settler has looked for a way");
+        let grp = g.units[u].group.unwrap();
+        let mut v = View::new(&g, p);
+        settler(&Ai::new(), &mut g, &mut v, grp, u);
+        assert_eq!((g.units[u].x, g.units[u].y), (3, 5), "no way out");
+        assert!(!choice(&g, near));
+        assert!(choice(&g, far));
+
+        // Nor does it train an escort for the one that holds there.
+        let worker = g.d.t::<UnitType>("UNIT_WORKER");
+        g.city_push_order(near, OrderType::ORDER_TRAIN, worker.i(), UnitAIType::UNITAI_WORKER.i(), false, false, true, true);
+        prepare_escorts(&Ai::new(), &mut g, p);
+        assert_eq!(g.city_production_unit(near), Some(worker));
+        assert_eq!(g.cities[near].order_queue.len(), 1);
+    }
+
+    /// The order for one more settler goes from a city where one has long stood with no way out,
+    /// though there are sites for both; not where the first has only just looked.
+    #[test]
+    fn a_settler_ordered_where_none_can_leave_is_dropped() {
+        let p = PlayerId(0);
+        for age in [1, ESCORT_PATIENCE + 1] {
+            let (mut g, near, _, u) = walled_game(age);
+            let kind = g.d.t::<UnitType>("UNIT_SETTLER");
+            g.city_push_order(near, OrderType::ORDER_TRAIN, kind.i(), UnitAIType::UNITAI_SETTLE.i(), false, false, true, true);
+            assert!(g.city_production_turns_left(near) > NEARLY_DONE);
+            assert!(count_ai(&g, p, UnitAIType::UNITAI_SETTLE) <= sites::num_sites(&Ai::new(), &g, p));
+            let grp = g.units[u].group.unwrap();
+            let mut v = View::new(&g, p);
+            settler(&Ai::new(), &mut g, &mut v, grp, u);
+            drop_settlers_without_a_site(&Ai::new(), &mut g, p);
+            assert_eq!(settler_order(&g, near).is_some(), age <= ESCORT_PATIENCE, "a settler {age} turns old");
+        }
+    }
+
+    /// A site behind mountains nobody has seen looks near to the flood, but the rules give no way to
+    /// it: a settler does not take it, and goes to a site it can reach if there is one.
+    #[test]
+    fn a_settler_passes_over_a_site_without_a_way() {
+        let p = PlayerId(0);
+        for west in [false, true] {
+            let (mut g, u, _) = settler_game(6, 5, Some((6, 5)));
+            crate::testkit::cities_only_where(&mut g, |x, _| x >= 11 || west && x <= 3);
+            g.player_init_unit(p, g.d.t::<UnitType>("UNIT_WARRIOR"), 6, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            let team = g.players[p].team;
+            for y in 3..=8 {
+                let q = g.map.plot_xy(9, y).unwrap();
+                g.plot_set_plot_type(q, PlotType::PLOT_PEAK, false);
+                g.plot_set_revealed(q, team, false, false, None, false);
+            }
+            g.players[p].turn_active = true;
+            let (here, grp) = (g.unit_plot(u), g.units[u].group.unwrap());
+            let ai = Ai::new();
+            let mut v = View::new(&g, p);
+            let east: Vec<PlotIdx> = sites::sites(&ai, &g, p).into_iter().map(|(q, _)| q).filter(|&q| g.map.xy(q).0 >= 11).collect();
+            let reach = v.flood.run(&g, u, 10, false);
+            assert!(east.iter().any(|&q| reach.iter().any(|r| r.plot == q)), "the flood reaches one");
+            assert!(east.iter().all(|&q| g.group_find_path(grp, here, q, MOVE_IGNORE_DANGER).is_none()), "the rules do not");
+            settler(&ai, &mut g, &mut v, grp, u);
+            assert!(east.iter().all(|&q| !v.is_claimed(q)), "{:?}", v.claimed);
+            assert_eq!(g.units[u].x < 6, west, "at {}", g.units[u].x);
+        }
     }
 }

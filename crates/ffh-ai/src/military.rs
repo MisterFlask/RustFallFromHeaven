@@ -32,12 +32,14 @@ pub struct Target {
 }
 
 /// A field unit of ours the AI's stacks command (attack, city attack, collateral, counter, reserve
-/// and pillage roles, on land).
+/// and pillage roles, on land). Never a Held one (the Tower of the Elements' guardians): it cannot
+/// leave its plot, so no stack, operation or landing can count on it.
 pub fn is_army_unit(g: &Game, u: UnitId) -> bool {
     let unit = &g.units[u];
     let info = &g.d.units[unit.unit_type];
     info.attack_rating() > 0
         && !info.found
+        && !g.unit_is_held(u)
         && g.unit_get_domain_type(u) == DomainType::DOMAIN_LAND
         && matches!(
             unit.ai_type,
@@ -582,8 +584,9 @@ fn merge_here(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) {
             break;
         }
         // Only fresh units join (a group whose members have different moves left would keep
-        // the turn from ending).
-        if g.unit_plot(o) == here && g.unit_moves_left(o) == g.unit_max_moves(o) && g.unit_can_join_group(o, here, grp) {
+        // the turn from ending), and none that cannot move (its moves stay full: it would keep the
+        // whole stack where it is).
+        if g.unit_plot(o) == here && g.unit_moves_left(o) == g.unit_max_moves(o) && g.unit_get_immobile_timer(o) == 0 && g.unit_can_join_group(o, here, grp) {
             g.unit_join_group(o, Some(grp), true);
         }
     }
@@ -1652,6 +1655,35 @@ pub fn find_targets(g: &Game, v: &View) -> Vec<Target> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Two Axemen in the Tower's city take a third into their stack, not the Held elemental nor an
+    /// entangled Axeman: with either the stack could not move.
+    #[test]
+    fn a_stack_takes_in_no_unit_that_cannot_move() {
+        let mut g = crate::testkit::one_landmass_game(21);
+        let d = g.d;
+        let p = PlayerId(0);
+        let city = g.player_init_city(p, 4, 5, true, true);
+        let here = g.city_plot(city);
+        let elemental = g.player_init_unit(p, d.t::<UnitType>("UNIT_AIR_ELEMENTAL"), 4, 5, None, None);
+        g.unit_set_has_promotion(elemental, d.t::<PromotionType>("PROMOTION_HELD"), true);
+        let axe = d.t::<UnitType>("UNIT_AXEMAN");
+        let axemen: Vec<UnitId> = (0..4).map(|_| g.player_init_unit(p, axe, 4, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+        let entangled = axemen[3];
+        g.unit_set_immobile_timer(entangled, 3);
+        for &u in axemen.iter().chain([&elemental]) {
+            g.units[u].moves = 0;
+        }
+        let grp = g.units[axemen[0]].group.unwrap();
+        g.unit_join_group(axemen[1], Some(grp), true);
+        let v = View::new(&g, p);
+        merge_here(&mut g, &v, grp, here);
+        assert_eq!(g.units[axemen[2]].group, Some(grp), "a fresh Axeman joins");
+        assert_ne!(g.units[elemental].group, Some(grp), "the Held elemental does not");
+        assert_ne!(g.units[entangled].group, Some(grp), "nor the entangled Axeman");
+        assert!(g.group_can_all_move(grp));
+        assert!(!is_army_unit(&g, elemental) && is_army_unit(&g, entangled), "a Held unit serves in no army, an entangled one does");
+    }
 
     #[test]
     fn a_hungry_city_does_not_split_wounded_troops_off_to_heal() {

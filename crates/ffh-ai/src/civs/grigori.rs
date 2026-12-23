@@ -5,8 +5,9 @@
 //! the plots around it; upgrades to the Luonnotar): the generic unit choice rates it by strength
 //! per hammer and never trains it, so the siege stacks heal at the normal rate. At war with a
 //! civ, with an army of 4 attackers or more, one medic per 4 attackers (at most 3) is trained as
-//! an army unit (it joins the stacks); the most productive city builds an Infirmary for it if
-//! none of our cities has one.
+//! an army unit (it joins the stacks). If no city that places empire orders has an Infirmary, the
+//! most productive of them that can finish one within [`INFIRMARY_TURNS`] builds it ([`infirmary`];
+//! in a governed city the governor does, `civs::unit_facility`).
 //!
 //! First tried in round 5 (development seeds 1-40: 0.9 medics a game, share at the end +31, t 0.3;
 //! docs/AI_LOG.md); back since 2026-10-20 under the owner's rule. Ardor (the great-person
@@ -37,29 +38,50 @@ impl CivPlay for Grigori {
     }
 }
 
-fn medic(g: &Game, c: CityId) -> Option<Choice> {
+/// The most turns a city spends on the Medics' Infirmary, as the governor's on any building.
+const INFIRMARY_TURNS: i32 = 50;
+
+/// The Medic, if player `p` wants one more: its tech known, at war with a civilization, one for
+/// every 4 attackers (at most 3), and affordable.
+fn wanted_medic(g: &Game, p: PlayerId) -> Option<UnitType> {
     let d = g.d;
-    let p = g.cities[c].owner;
     let team = g.players[p].team;
     let unit = d.ty::<UnitType>("UNIT_GRIGORI_MEDIC")?;
     if !g.team_is_has_tech(team, d.units[unit].prereq_and_tech) || g.team_get_at_war_count(team, true) == 0 {
         return None;
     }
     let attackers = count_ai(g, p, UnitAIType::UNITAI_ATTACK) + count_ai(g, p, UnitAIType::UNITAI_ATTACK_CITY) + count_ai(g, p, UnitAIType::UNITAI_COLLATERAL);
-    let class = d.units[unit].unit_class_type?;
-    let medics = g.player_get_unit_class_count_plus_making(p, class);
-    if attackers < 4 || medics >= (attackers / 4).min(3) || !crate::economy::can_afford_unit(g, p, true, true) {
-        return None;
-    }
+    let medics = g.player_get_unit_class_count_plus_making(p, d.units[unit].unit_class_type?);
+    (attackers >= 4 && medics < (attackers / 4).min(3) && crate::economy::can_afford_unit(g, p, true, true)).then_some(unit)
+}
+
+fn medic(g: &Game, c: CityId) -> Option<Choice> {
+    let unit = wanted_medic(g, g.cities[c].owner)?;
     if g.city_can_train(c, unit, false, false, false, false) {
         return Some(Choice::Train(unit, UnitAIType::UNITAI_ATTACK));
     }
-    // No Infirmary anywhere: the most productive city builds one.
-    let inf = d.units[unit].prereq_building?;
-    let inf_class = d.buildings[inf].building_class_type?;
-    let best = g.players[p].cities.iter().copied().max_by_key(|&o| (g.city_yield_rate(o, YieldType::YIELD_PRODUCTION), std::cmp::Reverse(o)));
-    if best != Some(c) || g.player_get_building_class_count_plus_making(p, inf_class) > 0 || !g.city_can_construct(c, inf, false, false, false) {
+    infirmary(g, c).map(Choice::Construct)
+}
+
+/// The Infirmary city `c` builds for a wanted Medic. Only the cities whose production is asked for
+/// units count (an AI's under governors: `governor::empire_cities`): an Infirmary elsewhere trains
+/// none. A human trains in any city, so all of a human's count. None if one of them has it or any
+/// city is building it; else the most productive that can finish it within [`INFIRMARY_TURNS`]
+/// (ties: the older city).
+pub(super) fn infirmary(g: &Game, c: CityId) -> Option<BuildingType> {
+    let d = g.d;
+    let p = g.cities[c].owner;
+    let inf = d.units[wanted_medic(g, p)?].prereq_building?;
+    let class = d.buildings[inf].building_class_type?;
+    let pl = &g.players[p];
+    let governed = !pl.human && pl.cities.iter().any(|&o| g.city_is_governed(o));
+    let sites = if governed { crate::governor::empire_cities(g, p) } else { pl.cities.clone() };
+    if pl.building_class_making[class] > 0 || sites.iter().any(|&o| g.city_is_has_building_class(o, class)) {
         return None;
     }
-    Some(Choice::Construct(inf))
+    let best = sites
+        .into_iter()
+        .filter(|&o| g.cities[o].population >= 2 && g.city_can_construct(o, inf, false, false, false) && g.city_production_turns_left_building(o, inf, 0) <= INFIRMARY_TURNS)
+        .max_by_key(|&o| (g.city_yield_rate(o, YieldType::YIELD_PRODUCTION), std::cmp::Reverse(o)));
+    (best == Some(c)).then_some(inf)
 }

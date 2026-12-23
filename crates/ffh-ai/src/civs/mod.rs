@@ -253,13 +253,21 @@ fn of(g: &Game, p: PlayerId) -> &'static dyn CivPlay {
 // Hooks (called by the generic AI)
 // ----------------------------------------------------------------------------
 
+/// The owner's civilization's choice, else what a captured city builds as its founder's
+/// ([`illians::captured_ritual`]), else the caster of one of the owner's own spells
+/// ([`own::own_caster`]).
 pub fn production(ai: &Ai, g: &Game, c: CityId, threat: i32) -> Option<Choice> {
-    of(g, g.cities[c].owner).production(ai, g, c, threat)
+    let p = g.cities[c].owner;
+    of(g, p)
+        .production(ai, g, c, threat)
+        .or_else(|| illians::captured_ritual(g, c))
+        .or_else(|| if enabled(g, p) { own::own_caster(g, c, threat) } else { None })
 }
 
 pub(crate) fn unit_facility(g: &Game, c: CityId) -> Option<BuildingType> {
     match civ(g, g.cities[c].owner) {
         Civ::Calabim => calabim::first_manor(g, c),
+        Civ::Grigori => grigori::infirmary(g, c),
         _ => None,
     }
 }

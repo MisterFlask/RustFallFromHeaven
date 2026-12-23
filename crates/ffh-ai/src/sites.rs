@@ -28,6 +28,8 @@ pub struct SiteCache {
     /// recomputes them from the same state and decides identically.
     pub slice: i32,
     pub sites: Vec<(PlotIdx, i32)>,
+    /// [`sites_by_sea`], worked out when first asked for.
+    pub by_sea: Option<Vec<(PlotIdx, i32)>>,
 }
 
 pub type SiteCaches = BTreeMap<PlayerId, SiteCache>;
@@ -40,8 +42,39 @@ pub fn sites(ai: &Ai, g: &Game, p: PlayerId) -> Vec<(PlotIdx, i32)> {
         }
     }
     let s = compute(g, p);
-    ai.sites.lock().unwrap().insert(p, SiteCache { slice, sites: s.clone() });
+    ai.sites.lock().unwrap().insert(p, SiteCache { slice, sites: s.clone(), by_sea: None });
     s
+}
+
+/// The sites on the coasts of landmasses without a city of ours, whether or not one is left on ours:
+/// [`sites`] holds them only while none is. For a Settler that has no way to the ones left at home.
+fn sites_by_sea(ai: &Ai, g: &Game, p: PlayerId) -> Vec<(PlotIdx, i32)> {
+    sites(ai, g, p); // (the cache of this slice)
+    let cached = ai.sites.lock().unwrap().get(&p).and_then(|c| c.by_sea.clone());
+    if let Some(s) = cached {
+        return s;
+    }
+    let mut seen = vec![false; g.map.num_plots()];
+    let mut scored = Vec::new();
+    score_across_water(g, p, &mut seen, &mut scored);
+    let s = spaced(g, scored, crate::ext::site_min_value(g, p, g.player_ai_min_found_value(p)));
+    if let Some(c) = ai.sites.lock().unwrap().get_mut(&p) {
+        c.by_sea = Some(s.clone());
+    }
+    s
+}
+
+/// The sites a Settler that goes by ship may have: [`sites`], and those across the water that a site
+/// left at home keeps out of that list. The Settler that boards, the ship that carries it, and the
+/// Settler once ashore all choose from it.
+pub(crate) fn sites_by_ship(ai: &Ai, g: &Game, p: PlayerId) -> Vec<(PlotIdx, i32)> {
+    let mut all = sites(ai, g, p);
+    for (q, v) in sites_by_sea(ai, g, p) {
+        if all.iter().all(|&(o, _)| o != q) {
+            all.push((q, v));
+        }
+    }
+    all
 }
 
 pub fn num_sites(ai: &Ai, g: &Game, p: PlayerId) -> i32 {
@@ -158,34 +191,50 @@ fn compute_above(g: &Game, p: PlayerId, standard: i32) -> Vec<(PlotIdx, i32)> {
     // landmasses within OVERSEAS_RANGE of our coastal cities), for settlers carried by ship.
     let home_areas: Vec<Option<AreaId>> = pl.cities.iter().map(|&c| g.map.plots[g.city_plot(c)].area).collect();
     let home_left = scored.iter().any(|&(q, v)| v >= min_value && home_areas.contains(&g.map.plots[q].area));
-    if !home_left && !pl.cities.is_empty() {
-        let min_water = g.d.defines.min_water_size_for_ocean;
-        for &c in &pl.cities {
-            if !g.city_is_coastal(c, min_water) {
-                continue;
-            }
-            let (cx, cy) = (g.cities[c].x, g.cities[c].y);
-            for dx in -OVERSEAS_RANGE..=OVERSEAS_RANGE {
-                for dy in -OVERSEAS_RANGE..=OVERSEAS_RANGE {
-                    let Some(q) = g.plot_xy(cx, cy, dx, dy) else { continue };
-                    if seen[q.idx()] {
-                        continue;
-                    }
-                    seen[q.idx()] = true;
-                    let plot = &g.map.plots[q];
-                    if !plot.revealed[team] || plot.owner.is_some() || home_areas.contains(&plot.area) || !g.plot_is_coastal_land(q, min_water) {
-                        continue;
-                    }
-                    let (x, y) = g.map.xy(q);
-                    let v = crate::ext::site_value(g, p, q, g.player_ai_found_value(p, x, y, -1, false, &[])); // civ-mechanics
+    if !home_left {
+        score_across_water(g, p, &mut seen, &mut scored);
+    }
+    spaced(g, scored, min_value)
+}
+
+/// Adds to `scored` the coastal plots of landmasses without a city of ours, within OVERSEAS_RANGE of
+/// our coastal cities, that are not `seen` yet. None without a city. (The plots `seen` nearer to our
+/// cities need no such test: `player_ai_found_value` gives an inland plot of a landmass without a
+/// city of ours 0.)
+fn score_across_water(g: &Game, p: PlayerId, seen: &mut [bool], scored: &mut Vec<(PlotIdx, i32)>) {
+    let pl = &g.players[p];
+    let team = pl.team;
+    let home_areas: Vec<Option<AreaId>> = pl.cities.iter().map(|&c| g.map.plots[g.city_plot(c)].area).collect();
+    let min_water = g.d.defines.min_water_size_for_ocean;
+    for &c in &pl.cities {
+        if !g.city_is_coastal(c, min_water) {
+            continue;
+        }
+        let (cx, cy) = (g.cities[c].x, g.cities[c].y);
+        for dx in -OVERSEAS_RANGE..=OVERSEAS_RANGE {
+            for dy in -OVERSEAS_RANGE..=OVERSEAS_RANGE {
+                let Some(q) = g.plot_xy(cx, cy, dx, dy) else { continue };
+                if seen[q.idx()] {
+                    continue;
+                }
+                seen[q.idx()] = true;
+                let plot = &g.map.plots[q];
+                if !plot.revealed[team] || plot.owner.is_some() || home_areas.contains(&plot.area) || !g.plot_is_coastal_land(q, min_water) {
+                    continue;
+                }
+                let (x, y) = g.map.xy(q);
+                let v = crate::ext::site_value(g, p, q, g.player_ai_found_value(p, x, y, -1, false, &[])); // civ-mechanics
                 let v = research_feature_bonus(g, p, q, v);
-                    if v > 0 {
-                        scored.push((q, v));
-                    }
+                if v > 0 {
+                    scored.push((q, v));
                 }
             }
         }
     }
+}
+
+/// The best of `scored` worth `min_value` or more, a city's distance apart, at most MAX_SITES.
+fn spaced(g: &Game, mut scored: Vec<(PlotIdx, i32)>, min_value: i32) -> Vec<(PlotIdx, i32)> {
     // Best first; ties by plot index for determinism.
     scored.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
     let min_spacing = g.d.defines.min_city_range.max(2) + 1;
@@ -207,4 +256,25 @@ fn compute_above(g: &Game, p: PlayerId, standard: i32) -> Vec<(PlotIdx, i32)> {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testkit::{cities_only_where, plains_are_sites, two_landmass_game_with};
+
+    /// No inland plot across the water is a site, however near: no ship could land a Settler there.
+    #[test]
+    fn a_site_across_the_water_is_on_the_coast() {
+        let p = PlayerId(0);
+        let mut g = two_landmass_game_with(5, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        plains_are_sites(&mut g, p);
+        g.player_init_city(p, 9, 5, true, true);
+        cities_only_where(&mut g, |x, y| (12..=15).contains(&x) && (5..=6).contains(&y));
+        assert!(sites(&Ai::new(), &g, p).is_empty(), "inland only");
+        cities_only_where(&mut g, |x, _| (12..=15).contains(&x));
+        let found = sites(&Ai::new(), &g, p);
+        let min_water = g.d.defines.min_water_size_for_ocean;
+        assert!(!found.is_empty() && found.iter().all(|&(q, _)| g.plot_is_coastal_land(q, min_water)), "{found:?}");
+    }
 }

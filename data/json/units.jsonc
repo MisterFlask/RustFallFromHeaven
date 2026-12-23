@@ -7721,6 +7721,8 @@
     "pillage": true,
     "unit_ais": {"UNITAI_RESERVE": true},
     "not_unit_ais": {"UNITAI_WORKER": true},
+    // As the Archmage it is made from, or the AI sees no gain in Lichdom (casting::ffh_misc_value).
+    "ai_weight": 300,
     "cost": -1,
     "advanced_start_cost": -1,
     "min_area_size": -1,

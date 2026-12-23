@@ -397,18 +397,25 @@ pub fn border_points(g: &Game, c: CityId, added: i32) -> i32 {
 }
 
 /// What a work area of `radius` adds to city `c`, in building points (the City of a Thousand Slums'
-/// `plot_radius`): the plots of the third ring we own and no other city works, now, priced as the
-/// plots of a border level are ([`border_points`]). Nothing for a city that has them already or for
-/// an outpost. Read by `production::generic_building_value`.
+/// `plot_radius`): the plots past its present radius that we own and no other city works (the third
+/// ring; for a Kuriotates settlement the second and third), now, priced as the plots of a border
+/// level are ([`border_points`]). Nothing for a city that has them already or for an outpost. Read
+/// by `production::generic_building_value`.
 pub fn radius_points(g: &Game, c: CityId, radius: i32) -> i32 {
     use ffh_core::utils::{CITY_PLOT_X, CITY_PLOT_Y, NUM_CITY_PLOTS_RADIUS_2};
     let city = &g.cities[c];
-    if radius < 3 || city.plot_radius != 2 {
+    if radius < 3 || city.outpost {
         return 0;
     }
+    // The first plot past the present radius: a settlement has the 8 plots around it only.
+    let from = match city.plot_radius {
+        1 => 9,
+        2 => NUM_CITY_PLOTS_RADIUS_2 as usize,
+        _ => return 0,
+    };
     let team = g.city_team(c);
     // (`city_index_plot` knows no plot past the present radius.)
-    let ring: Vec<i32> = (NUM_CITY_PLOTS_RADIUS_2 as usize..ffh_core::defs::NUM_CITY_PLOTS)
+    let ring: Vec<i32> = (from..ffh_core::defs::NUM_CITY_PLOTS)
         .filter_map(|i| g.plot_xy(city.x, city.y, CITY_PLOT_X[i], CITY_PLOT_Y[i]))
         .filter(|&q| {
             let plot = &g.map.plots[q];
@@ -1150,6 +1157,39 @@ pub(crate) mod tests {
         assert_eq!(crate::production::building_value(&g, c, slums, 0) - without, points);
         g.city_set_plot_radius(c, 3);
         assert_eq!(radius_points(&g, c, 3), 0, "the city works them already");
+    }
+
+    /// A Kuriotates settlement (radius 1) gains the second ring too, whether or not the third is
+    /// ours; an outpost, which can build nothing, gains none.
+    #[test]
+    fn a_wider_work_area_is_worth_the_second_ring_to_a_settlement() {
+        use ffh_core::utils::{CITY_PLOT_X, CITY_PLOT_Y, NUM_CITY_PLOTS_RADIUS_2};
+        let (mut g, c) = city_with_room(40, 40);
+        let (d, p) = (g.d, PlayerId(0));
+        g.city_set_population(c, 12);
+        assert_eq!(g.city_angry_population(c, 0), 0);
+        g.cities[c].settlement = true;
+        g.city_set_plot_radius(c, 1);
+        assert_eq!(g.city_num_city_plots(c), 9);
+        let desert = d.t::<TerrainType>("TERRAIN_DESERT");
+        let (x, y) = (g.cities[c].x, g.cities[c].y);
+        for i in 1..ffh_core::defs::NUM_CITY_PLOTS {
+            let Some(q) = g.plot_xy(x, y, CITY_PLOT_X[i], CITY_PLOT_Y[i]) else { continue };
+            if i < 9 {
+                g.plot_set_terrain_type(q, desert, false);
+            } else {
+                g.plot_set_owner(q, None, false, false);
+            }
+        }
+        assert_eq!(radius_points(&g, c, 3), 0, "no plot past the first ring is ours");
+        for i in 9..NUM_CITY_PLOTS_RADIUS_2 as usize {
+            if let Some(q) = g.plot_xy(x, y, CITY_PLOT_X[i], CITY_PLOT_Y[i]).filter(|&q| !g.plot_is_water(q)) {
+                g.plot_set_owner(q, Some(p), false, false);
+            }
+        }
+        assert!(radius_points(&g, c, 3) > 0, "citizens without good land work the second ring");
+        g.cities[c].outpost = true;
+        assert_eq!(radius_points(&g, c, 3), 0, "an outpost builds nothing");
     }
 
     /// A changed plot is worth what the city's citizens work with it over what they work without

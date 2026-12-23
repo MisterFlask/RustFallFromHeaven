@@ -22,8 +22,10 @@
 //! 8. the nearest tech of the civilization's own units, buildings and rituals, a piece at a time, up
 //!    to 40 turns of research away (`civs::own`); after the rest of economy tier 2 while a beeline
 //!    of step 7 is open;
-//! 9. the magic spheres (Necromancy, Elementalism, Divination, Alteration) once tier 3 military
-//!    and economy tier 2 are reached.
+//! 9. once tier 3 military and economy tier 2 are reached: one of the four sphere technologies
+//!    (Necromancy, Elementalism, Divination, Alteration), which opens Sorcery, and those that make
+//!    a mana deposit of ours count (`mana::tech_value`). (Towers, a civilization's own content and
+//!    cards bring their own goals for the others.)
 //!
 //! The civilization-specific parts (the early military tech, the lore religion, the beelines) are
 //! the civilizations' own (`CivPlay::tech_goals`), so `FFH_AI_CIV_OFF` turns them off with the rest
@@ -108,7 +110,8 @@ enum Step {
     Economy2Rest,
     /// That nearest tech while a beeline is open.
     OwnRest,
-    /// The magic techs, once tier 3 military and economy tier 2 are reached.
+    /// The sphere technologies that make a mana deposit of ours count, and one of the four for
+    /// Sorcery, once tier 3 military and economy tier 2 are reached.
     Magic,
     /// A magic leader's Mages: Sorcery with a sphere tech on the way, after the economy's tier 2
     /// (`traits::arcane_path`).
@@ -244,8 +247,16 @@ pub fn goals(g: &Game, p: PlayerId) -> Vec<Goal> {
             }
             Step::Magic => {
                 if tier3 && econ2 {
-                    for t in ["TECH_NECROMANCY", "TECH_ELEMENTALISM", "TECH_DIVINATION", "TECH_ALTERATION"] {
-                        push(t, "magic");
+                    // One of the four opens Sorcery (`None` once we know one).
+                    if !n.has("TECH_SORCERY") {
+                        if let Some(t) = sphere_tech(g, p, &n) {
+                            push(&d.techs[t].base.type_, "magic");
+                        }
+                    }
+                    for name in ["TECH_NECROMANCY", "TECH_ELEMENTALISM", "TECH_DIVINATION", "TECH_ALTERATION"] {
+                        if n.tech(name).is_some_and(|t| crate::mana::tech_value(g, p, t) > 0) {
+                            push(name, "magic");
+                        }
                     }
                 }
             }
@@ -254,8 +265,8 @@ pub fn goals(g: &Game, p: PlayerId) -> Vec<Goal> {
     out
 }
 
-/// The sphere tech a magic leader takes on its way to Sorcery (any of the four opens it): one it
-/// knows already, else the one whose mana nodes are worth most on our raw mana
+/// The sphere tech to take on the way to Sorcery (any of the four opens it): none if we know one
+/// already, else the one whose mana nodes are worth most on our raw mana
 /// (`mana::tech_value`), Necromancy first among equals for a Summoner (Death: Raise Skeleton,
 /// the Spectre), then the listed order.
 fn sphere_tech(g: &Game, p: PlayerId, n: &Names) -> Option<TechType> {
@@ -564,6 +575,44 @@ mod tests {
             assert!(crate::empire::refuses_religion(&g, p, d.t(refused)));
             assert_eq!(early_religion_tech(&g, p, &Names { g: &g, team }), Some(d.t::<TechType>(want)), "{leader}");
         }
+    }
+
+    /// The plan's magic step takes one sphere technology for Sorcery, and besides it only those that
+    /// make a mana deposit of ours count.
+    #[test]
+    fn the_magic_step_takes_the_spheres_we_have_mana_for() {
+        let p = PlayerId(0);
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        let d = g.d;
+        g.player_found(p, 6, 5);
+        let c = g.players[p].cities[0];
+        g.city_set_population(c, 8);
+        let team = g.players[p].team;
+        let t = |name: &str| d.t::<TechType>(name);
+        let (necromancy, divination, sorcery) = (t("TECH_NECROMANCY"), t("TECH_DIVINATION"), t("TECH_SORCERY"));
+        for name in ECONOMY2.into_iter().chain(["TECH_IRON_WORKING"]) {
+            g.team_set_has_tech(team, t(name), true, Some(p), false, false);
+        }
+        for x in [necromancy, divination, t("TECH_ELEMENTALISM"), t("TECH_ALTERATION"), sorcery] {
+            g.team_set_has_tech(team, x, false, Some(p), false, false);
+        }
+        for q in g.map.plot_ids().collect::<Vec<_>>() {
+            g.plot_set_bonus_type(q, None);
+        }
+        let magic = |g: &Game| goals(g, p).into_iter().filter(|gl| gl.stage == "magic").map(|gl| gl.tech).collect::<Vec<_>>();
+        assert_eq!(magic(&g), [necromancy], "one for Sorcery");
+        g.team_set_has_tech(team, necromancy, true, Some(p), false, false);
+        assert!(magic(&g).is_empty(), "Sorcery is open, and no deposit waits");
+        // Spirit mana in our borders: Divination makes it count.
+        let q = g.map.plot_xy(7, 5).unwrap();
+        g.plot_set_owner(q, Some(p), false, false);
+        g.plot_set_bonus_type(q, Some(d.t::<BonusType>("BONUS_MANA_SPIRIT")));
+        assert_eq!(magic(&g), [divination]);
+        g.team_set_has_tech(team, sorcery, true, Some(p), false, false);
+        assert_eq!(magic(&g), [divination], "for the mana, with Sorcery known too");
+        g.team_set_has_tech(team, sorcery, false, Some(p), false, false);
+        g.team_set_has_tech(team, necromancy, false, Some(p), false, false);
+        assert_eq!(magic(&g), [divination], "the sphere with a deposit is the one for Sorcery");
     }
 
     #[test]

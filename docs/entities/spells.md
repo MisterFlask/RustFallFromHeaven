@@ -159,7 +159,7 @@ of yours on its tile at the end of your turn has it until your next turn. A Spir
 army makes it immune to fear and heals the units on its tile faster. Spirit I and II have no battle
 spell: until Exaltation a pure Spirit caster fights with the magic bolt.
 
-**AI: Partial.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; a caster with no strike to join and no city to keep may walk to our units that lack the promotion, `magic::support_target`, when they are worth 15 or more by `magic::ours_worth`). The AI gets it through the sphere promotion, valued by `magic::spell_worth` only at its promotion's `ai_weight` / 10, since it adds no attack or defense.
+**AI: Partial.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; a caster with no strike to join and no city to keep may walk to our units that lack the promotion, `magic::support_target`, when they are worth 15 or more by `magic::ours_worth`). The AI gets it through the sphere promotion, valued by `magic::spell_worth` by its healing (`spell_worth` 50).
 
 ### Crown of Brilliance (`SPELL_CROWN_OF_BRILLANCE`)
 *Sphere spell (divine), Channeling III and Divine, caster of the Empyrean · battle spell: holy damage, power 100, splash · cast only in a formation battle · held by Luridus and Chalid Astrakein, both of magic 0: Luridus's innate spell*
@@ -416,7 +416,7 @@ and the border plots it brings, `valuation::border_points`; its happy face by th
 work where the city's cap binds, `valuation::happiness_points`), so 40 or more hit-point
 equivalents, a strong cast. `magic::caster_target` walks Spirit casters to our cities that lack
 it, and `magic::upkeep_value` keeps the caster there unless twice as much waits elsewhere. The
-free Courage is not valued. `spell_worth` 40.
+free Courage counts by the city's hammers (`production::free_promotion_points`). `spell_worth` 40.
 
 ### Inspiration (`SPELL_INSPIRATION`)
 *Sphere spell, Mind I (with Channeling I) · creates Inspiration in the city · lost when the caster leaves · adepts with Mind I, Corlindale*
@@ -452,7 +452,7 @@ Empyrean.
 
 **AI: Valued.** `magic::understood` (it adds a promotion and converts). The Undead promotion adds no
 attack or defense, but the conversion counts by FfH's term (`casting::ffh_misc_value`: the Lich's
-power less the caster's, +300 for an Archmage), so a Death III archmage turns into a Lich at its
+power less the caster's, +300 for an Archmage: both have an `ai_weight` of 300), so a Death III archmage turns into a Lich at its
 first end of turn with nothing worth more. The immunities and the holy weakness are not weighed. Its
 `spell_worth` is 0, so it adds nothing to the choice of Death, which the AI makes for the Spectre
 and the Wraith.
@@ -534,7 +534,7 @@ promotion once fully healed.
 
 **Playing it well.** Nothing to cast: keep the caster in the stack that needs it, since every unit of yours on its tile at the end of your turn has it until your next turn. A Body II caster with a wounded stack heals it faster, even in enemy land.
 
-**AI: Partial.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; `magic::support_target` walks no caster to the units it would help, as it skips promotions that wear off or end when healed). The AI gets it through the sphere promotion, valued by `magic::spell_worth` only at its promotion's `ai_weight` / 10, since it adds no attack or defense.
+**AI: Partial.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; `magic::support_target` walks no caster to the units it would help, as it skips promotions that wear off or end when healed). The AI gets it through the sphere promotion, valued by `magic::spell_worth` by its healing (`spell_worth` 50).
 
 ### Repair (`SPELL_REPAIR`)
 *Ability (sphere-gated), Enchantment I and Dwarven · heals golems, ships and siege engines in the tile by 20 · Bambur, Khazad and Luchuirp casters with Enchantment I*
@@ -1127,8 +1127,8 @@ its full fortify bonus on top of the forest's defense the same turn, instead of 
 it the turn you take a forest position in the enemy's path.
 
 **AI: Partial.** Not modelled by `magic.rs` (Python only); FfH's terms are its `ai_weight` 10, so a
-Nature caster in a forest casts it whenever nothing scores more than 10, enemy near or not, and
-nothing leads stacks into forests for it. `spell_worth` 0; the AI values Nature I by Thornlash, its
+Nature caster in a forest casts it whenever a unit of ours there is not fully fortified
+(`casting::treetop_wasted`) and nothing scores more than 10, enemy near or not, and nothing leads stacks into forests for it. `spell_worth` 0; the AI values Nature I by Thornlash, its
 battle spell (80).
 
 ### Trust (`SPELL_TRUST`)
@@ -2622,7 +2622,7 @@ Enchantment (Keen Edge), Death (a Skeleton for each unit). Then stack him with a
 
 **Playing it well.** The Illians' stealth: hide assassins in the snow around your lands, then strike wounded units or scouts with the extra first strike, or slip through enemy lines unseen.
 
-**AI: Partial.** `magic.rs` models the promotion on the caster, and the turn value adds its flat `ai_weight` of 50 (`magic::turn_value`). So an Illian Assassin standing on snow casts it at the end of the turn, for that weight more than for the small first-strike gain. Research heads for the Assassin's tech as the Illians' own content (`civs/own.rs`). Nothing uses the invisibility: assassins are not sent to snow, and hidden units are played like any other.
+**AI: Partial.** `magic.rs` models the promotion on the caster, and the turn value adds its flat `ai_weight` of 50 (`magic::turn_value`). So an Illian Assassin standing on snow casts it at the end of the turn, for that weight more than for the small first-strike gain. Research heads for the Assassin's tech as the Illians' own content, and a city with a Hunting Lodge trains one when they have none (`civs/own.rs`, `own_caster`). Nothing uses the invisibility: assassins are not sent to snow, and hidden units are played like any other.
 
 ## Abilities
 

@@ -11,6 +11,8 @@
 //!   tech in hand: Tailor, Jeweler, Cave of Ancestors, Chancel of Guardians... (docs/AI_LOG.md,
 //!   2026-12-22).
 //! - **Rituals** ([`first_ritual`]): the Sheaim's Elegy and the Elohim's Hallowing, once a game.
+//! - **Casters** ([`own_caster`]): one unit of a shared type that casts an own spell (the Illians'
+//!   Assassin: Whiteout).
 
 use std::sync::OnceLock;
 
@@ -24,8 +26,8 @@ const RESEARCH_TURNS: i64 = 40;
 
 /// Turns in which an own building is taken to pay its cost back, at least. Ad hoc.
 const PAYBACK_TURNS: i32 = 30;
-/// The most turns a city spends on one (as on a building that trains better soldiers,
-/// `production::enabler_building`); twice as long on the empire's first of a kind.
+/// The most turns a city spends on one, or on an [`own_caster`] (as on a building that trains better
+/// soldiers, `production::enabler_building`); twice as long on the empire's first of a kind.
 const BUILD_TURNS: i32 = 20;
 /// One hammer a turn on `production::building_value`'s scale.
 const HAMMER: i32 = 150;
@@ -96,6 +98,39 @@ fn best_attack(g: &Game, p: PlayerId) -> [i64; 2] {
     best
 }
 
+/// The unit type that casts `spell`, if the spell is `civ`'s own and the unit is trainable and none
+/// of its unique units.
+fn shared_caster(d: &GameData, civ: CivilizationType, spell: &SpellInfo) -> Option<UnitType> {
+    if !spell.allow_ai || spell.civilization_prereq != Some(civ) {
+        return None;
+    }
+    let u = d.civ_unit(civ, spell.unit_class_prereq?)?;
+    (d.units[u].production_cost > 0 && !super::unique_units(d, civ).contains(&u)).then_some(u)
+}
+
+/// The [`shared_caster`] city `c` trains, as an army unit, when its owner has none and trains none:
+/// by its power alone it is not chosen (the Assassin's -50% against cities, at war). Attackers only,
+/// and no spell that converts its caster (the Doviello's upgrades: each cast would ask for another).
+/// None under threat, while broke, or if it takes more than [`BUILD_TURNS`].
+pub fn own_caster(g: &Game, c: CityId, threat: i32) -> Option<crate::production::Choice> {
+    let d = g.d;
+    let p = g.cities[c].owner;
+    let civ = g.player_get_civilization_type(p)?;
+    if threat > 0 {
+        return None;
+    }
+    let u = d.spells.iter().filter(|s| s.convert_unit_type.is_none()).filter_map(|s| shared_caster(d, civ, s).map(|u| (s, u))).find_map(|(s, u)| {
+        let info = &d.units[u];
+        let wanted = attacker(d, info)
+            && s.tech_prereq.is_none_or(|t| g.team_is_has_tech(g.players[p].team, Some(t)))
+            && info.unit_class_type.is_some_and(|class| g.player_get_unit_class_count_plus_making(p, class) == 0);
+        let can = wanted && g.city_offers_unit(c, u) && g.city_can_train(c, u, false, false, false, false) && g.city_production_turns_left_unit(c, u, 0) <= BUILD_TURNS;
+        can.then_some(u)
+    })?;
+    let afford = !crate::production::financial_trouble(g, p) && crate::economy::can_afford_unit(g, p, true, crate::production::civ_enemies_at_war(g, p));
+    afford.then_some(crate::production::Choice::Train(u, UnitAIType::UNITAI_ATTACK))
+}
+
 /// What each piece of `p`'s own content that it could use needs: its techs, a unit's with its
 /// building's. Religious units count under their religion only, upgrades only with a veteran to
 /// upgrade (`research::can_field`), and attackers only if they hit harder than what we can train, in
@@ -126,13 +161,11 @@ fn needs(g: &Game, p: PlayerId) -> Vec<Vec<TechType>> {
     };
     let own = super::unique_units(d, civ);
     out.extend(own.iter().filter_map(|&u| piece(u, Vec::new())));
-    for spell in d.spells.iter().filter(|s| s.allow_ai && s.civilization_prereq == Some(civ)) {
-        let Some(u) = spell.unit_class_prereq.and_then(|class| d.civ_unit(civ, class)) else { continue };
-        if d.units[u].production_cost > 0 && !own.contains(&u) {
-            // (Its building's techs too, also of a building asked for by class: the Hunting Lodge's.)
-            let facility = crate::production::unit_building(d, civ, &d.units[u]).and_then(|b| d.buildings[b].prereq_and_tech);
-            out.extend(piece(u, spell.tech_prereq.into_iter().chain(facility).collect()));
-        }
+    for spell in d.spells.iter() {
+        let Some(u) = shared_caster(d, civ, spell) else { continue };
+        // (Its building's techs too, also of a building asked for by class: the Hunting Lodge's.)
+        let facility = crate::production::unit_building(d, civ, &d.units[u]).and_then(|b| d.buildings[b].prereq_and_tech);
+        out.extend(piece(u, spell.tech_prereq.into_iter().chain(facility).collect()));
     }
     for &b in unique_buildings(d, civ) {
         out.push(d.buildings[b].prereq_and_tech.into_iter().chain(d.buildings[b].prereq_and_techs.iter().flatten().copied()).collect());
@@ -282,6 +315,47 @@ mod tests {
             g.player_found(p, x, 5);
             assert!(!g.team_is_has_tech(g.players[p].team, Some(poisons)));
             assert_eq!(needs(&g, p).iter().any(|techs| techs.contains(&poisons)), own, "{p:?}");
+        }
+    }
+
+    /// At war an Illian city trains one Assassin for Whiteout, though its power against cities
+    /// is low; one at a time, never under threat. No other civilization does, nor do the Doviello for
+    /// the spells that convert their Warriors.
+    #[test]
+    fn one_caster_of_an_own_spell_is_trained() {
+        use crate::production::Choice;
+        let d = ffh_data::global();
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let assassin = d.t::<UnitType>("UNIT_ASSASSIN");
+        for (civ, own) in [("CIVILIZATION_ILLIANS", true), ("CIVILIZATION_BANNOR", false), ("CIVILIZATION_DOVIELLO", false)] {
+            let mut g = one_landmass_game_with(5, &[civ, "CIVILIZATION_MALAKIM"]);
+            let c = g.player_init_city(us, 4, 5, true, true);
+            g.player_init_city(them, 14, 5, true, true);
+            let (t0, t1) = (g.players[us].team, g.players[them].team);
+            for name in ["TECH_BRONZE_WORKING", "TECH_HUNTING", "TECH_POISONS"] {
+                g.team_set_has_tech(t0, d.t::<TechType>(name), true, Some(us), false, false);
+            }
+            g.team_meet(t0, t1, false);
+            g.team_declare_war(t0, t1, false, None);
+            g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_HUNTING_LODGE"), 1);
+            g.city_set_population(c, 3);
+            g.city_change_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 30);
+            g.players[us].gold_per_turn = 1000;
+            assert!(crate::production::civ_enemies_at_war(&g, us));
+            assert!(g.city_can_train(c, assassin, false, false, false, false), "{civ}: the fixture");
+            let train = own.then_some(Choice::Train(assassin, UnitAIType::UNITAI_ATTACK));
+            assert_eq!(own_caster(&g, c, 0), train, "{civ}");
+            if !own {
+                continue;
+            }
+            assert_eq!(super::super::production(&crate::Ai::new(), &g, c, 0), train, "the hook asks for it");
+            assert_eq!(own_caster(&g, c, 1), None, "under threat");
+            let class = d.units[assassin].unit_class_type.unwrap();
+            g.players[us].unit_class_making[class] = 1;
+            assert_eq!(own_caster(&g, c, 0), None, "one in production");
+            g.players[us].unit_class_making[class] = 0;
+            g.player_init_unit(us, assassin, 4, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            assert_eq!(own_caster(&g, c, 0), None, "one alive");
         }
     }
 

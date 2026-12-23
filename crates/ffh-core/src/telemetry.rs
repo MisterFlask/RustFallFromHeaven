@@ -1168,7 +1168,7 @@ impl Game {
         }
         for &pi in plots {
             let pl = &self.map.plots[pi];
-            let _ = write!(out, "{:?}", (pl.terrain_type, pl.plot_type, pl.feature_type, pl.improvement_type, pl.bonus_type, pl.route_type, pl.owner, &pl.units));
+            let _ = write!(out, "{:?}", (pl.terrain_type, pl.plot_type, pl.feature_type, pl.improvement_type, pl.bonus_type, pl.route_type, pl.owner, pl.plot_counter, &pl.units));
             for &v in &pl.units {
                 if let Some(unit) = self.units.get(v) {
                     let _ = write!(out, "{:?}", (unit.owner, unit.unit_type, unit.damage, unit.held, unit.immobile_timer, &unit.has_promotion));

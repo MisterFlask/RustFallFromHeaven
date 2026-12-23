@@ -315,7 +315,9 @@ pub(crate) fn empire_cities(g: &Game, p: PlayerId) -> Vec<CityId> {
 /// ([`empire_order`]): a settler, a worker, a work boat, a wonder, a ritual, a hero, a field unit,
 /// a ship... Whatever the
 /// governor does itself (the garrison, an ordinary building, a process) is left to it. Beside them,
-/// what only another city can train: a Work Boat in any port, a holy city's hero there.
+/// what only another city can train: a Work Boat in any port, a religion's hero in a city with the
+/// religion (or its holy city), a caster for the corps in the city with the Mage Guild
+/// ([`other_city`]).
 fn place_empire_orders(ai: &Ai, g: &mut Game, p: PlayerId) {
     let asked = empire_cities(g, p);
     for &c in &asked {
@@ -359,28 +361,66 @@ fn place_empire_orders(ai: &Ai, g: &mut Game, p: PlayerId) {
             }
         }
     }
-    // The hero of a religion's holy city (the Meshabber of Dis, the Mithril Golem), which no other
-    // city can train, where the ladder did not ask that city.
+    // The hero of a religion, which only a city with the religion can train (the Gibbon, Mardero),
+    // or only its holy city (the Meshabber of Dis, the Mithril Golem), where the ladder was asked in
+    // no such city, or only in one it finds too slow for a hero (a capital with a faster city of the
+    // religion outside the four).
     let d = g.d;
     for u in d.units.keys() {
-        let Some(c) = d.units[u].holy_city.and_then(|r| g.get_holy_city(r)) else { continue };
-        if g.cities[c].owner != p || !g.city_is_governed(c) || asked.contains(&c) || g.cities[c].order_queue.iter().any(|o| o.empire) || g.city_ritual_in_progress(c).is_some() || !at_choice_point(g, c) {
+        let info = &d.units[u];
+        if info.holy_city.is_none() && info.prereq_religion.is_none() || !prod::is_hero(d, info) || !g.player_can_train(p, u, false, false, false) {
             continue;
         }
-        let plot = g.city_plot(c);
-        if prod::local_threat(g, p, plot, 3) * 2 > prod::garrison(g, p, plot).1 || defender_first(g, c) {
+        let trains = |g: &Game, c: CityId| g.city_offers_unit(c, u) && g.city_can_train(c, u, false, false, false, false);
+        if asked.iter().any(|&o| trains(g, o) && prod::top_production_city(g, o, |x| trains(g, x))) {
             continue;
         }
+        let Some(c) = other_city(g, p, &asked, |c| trains(g, c)) else { continue };
         dlog::production_starts();
-        if prod::best_unit(g, c, Role::Hero) == Some(u) && g.city_production_turns_left_unit(c, u, 0) <= HOLY_HERO_TURNS {
+        // (This hero alone: one without a religion that the city could train too is the ladder's.)
+        if prod::best_unit_where(g, c, Role::Hero, |x| x == u).is_some() && g.city_production_turns_left_unit(c, u, 0) <= CITY_HERO_TURNS {
             place(g, c, Choice::Train(u, UnitAIType::UNITAI_HERO), "hero", Writer::Governor);
         }
     }
+    // A caster for the corps (`casters::production`), where none of the cities the ladder was asked
+    // in can train one: the empire's only Mage Guild stands in another, which also keeps those four
+    // from building their own (`casters::caster_building`).
+    let at_war = prod::war_footing(g, p);
+    if !crate::economy::can_afford_unit(g, p, true, at_war) || prod::financial_trouble(g, p) {
+        return;
+    }
+    let caster = |g: &Game, c: CityId| prod::best_unit(g, c, Role::Mage).is_some_and(|u| crate::mana::is_arcane(d, u));
+    if asked.iter().any(|&o| caster(g, o)) {
+        return;
+    }
+    let Some(c) = other_city(g, p, &asked, |c| caster(g, c)) else { return };
+    dlog::production_starts();
+    if let Some(choice @ Choice::Train(..)) = crate::casters::production(g, c, at_war, prod::field_army(g, p)) {
+        place(g, c, choice, "caster_corps", Writer::Governor);
+    }
 }
 
-/// The most turns a holy city the ladder does not ask spends on its hero, whose order goes ahead of
-/// all its governor builds. Ad hoc.
-const HOLY_HERO_TURNS: i32 = 60;
+/// The most productive governed city of `p` outside `asked` (the cities the ladder was asked in) that
+/// `can` train the unit wanted, and may take the order now: no empire order queued, no ritual under way,
+/// its governor at its next choice ([`at_choice_point`]), and safe (the threat around it at most half
+/// its defense, no defender due first). Ties: the older city.
+fn other_city(g: &Game, p: PlayerId, asked: &[CityId], can: impl Fn(CityId) -> bool) -> Option<CityId> {
+    let free = |c: CityId| !g.cities[c].order_queue.iter().any(|o| o.empire) && g.city_ritual_in_progress(c).is_none() && at_choice_point(g, c);
+    let safe = |c: CityId| {
+        let plot = g.city_plot(c);
+        prod::local_threat(g, p, plot, 3) * 2 <= prod::garrison(g, p, plot).1 && !defender_first(g, c)
+    };
+    g.players[p]
+        .cities
+        .iter()
+        .copied()
+        .filter(|&c| !asked.contains(&c) && g.city_is_governed(c) && free(c) && can(c) && safe(c))
+        .max_by_key(|&c| (g.city_yield_rate(c, YieldType::YIELD_PRODUCTION), std::cmp::Reverse(c)))
+}
+
+/// The most turns a city the ladder does not ask spends on a religion's hero, whose order goes ahead
+/// of all its governor builds. Ad hoc.
+const CITY_HERO_TURNS: i32 = 60;
 
 /// When the AI's ladder names an ordinary building `best` for governed city `c` at its governor's
 /// choice point ([`at_choice_point`]): the wonder (world, team or national; not a palace) it would
@@ -415,7 +455,7 @@ fn wonder_beside(g: &Game, c: CityId, best: BuildingType) -> Option<BuildingType
         if turns > 50 || s <= 0 || s < bar {
             continue;
         }
-        if turns > quick && prod::is_world_wonder(d, b) && !prod::top_wonder_city(g, c) {
+        if turns > quick && prod::is_world_wonder(d, b) && !prod::top_wonder_city(g, c, b) {
             continue;
         }
         if found.map_or(true, |(_, f)| s > f) {
@@ -626,6 +666,50 @@ mod tests {
         for _ in 0..n {
             g.player_init_unit(P0, w, g.cities[c].x, g.cities[c].y, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
         }
+    }
+
+    /// At war with 4 attackers, the governor of the best city that places empire orders builds the
+    /// Infirmary the Grigori train their Medics in; an Infirmary in a city that is never asked for a
+    /// unit does not stand in for it, and a city too small for it gives way to the next.
+    #[test]
+    fn a_grigori_governor_builds_the_medics_infirmary() {
+        let (mut g, cities) = governed_with(&["CIVILIZATION_GRIGORI"], &[(3, 4), (6, 4), (9, 4), (3, 7), (6, 7), (9, 7)]);
+        let d = g.d;
+        g.player_init_city(P1, 16, 5, true, true);
+        crate::testkit::remove_guards(&mut g);
+        let (t0, t1) = (g.players[P0].team, g.players[P1].team);
+        g.team_set_has_tech(t0, d.t::<TechType>("TECH_MEDICINE"), true, Some(P0), false, false);
+        g.team_meet(t0, t1, false);
+        g.team_declare_war(t0, t1, false, None);
+        for (&c, hammers) in cities.iter().zip([60, 50, 40, 30, 20, 0]) {
+            g.city_set_population(c, 3);
+            g.city_change_base_yield_rate(c, YieldType::YIELD_PRODUCTION, hammers);
+        }
+        g.players[P0].gold_per_turn = 1000;
+        let (best, next, far) = (cities[0], cities[1], cities[5]);
+        let asked = empire_cities(&g, P0);
+        assert!(asked.contains(&best) && asked.contains(&next) && !asked.contains(&far), "the fixture: {asked:?}");
+        defenders(&mut g, best, 6);
+        let inf = d.t::<BuildingType>("BUILDING_INFIRMARY");
+        let medic = d.t::<UnitType>("UNIT_GRIGORI_MEDIC");
+        let build = Some((Choice::Construct(inf), "governor_unit_building"));
+        assert_eq!(crate::civs::unit_facility(&g, best), None, "no army to heal");
+        for _ in 0..4 {
+            g.player_init_unit(P0, warrior(&g), g.cities[best].x, g.cities[best].y, Some(UnitAIType::UNITAI_ATTACK), None);
+        }
+        assert_eq!(decide(&g, best), build);
+        assert_eq!(crate::civs::unit_facility(&g, next), None, "one city builds it");
+        g.city_set_num_real_building(far, inf, 1);
+        assert_eq!(decide(&g, best), build, "no Medic is ever ordered in the far city");
+
+        g.city_set_population(best, 1);
+        assert_eq!(crate::civs::unit_facility(&g, best), None);
+        assert_eq!(crate::civs::unit_facility(&g, next), Some(inf));
+        g.city_set_population(best, 3);
+
+        g.city_set_num_real_building(best, inf, 1);
+        assert_eq!(crate::civs::unit_facility(&g, next), None);
+        assert_eq!(crate::civs::production(&Ai::new(), &g, best, 0), Some(Choice::Train(medic, UnitAIType::UNITAI_ATTACK)));
     }
 
     /// What the governor builds itself is never an empire order: a city defender, an ordinary
@@ -1069,10 +1153,77 @@ mod tests {
             let meshabber = d.t::<UnitType>("UNIT_MESHABBER");
             assert!(!empire_cities(&g, P0).contains(&holy));
             assert!(g.city_can_train(holy, meshabber, false, false, false, false));
-            assert_eq!(g.city_production_turns_left_unit(holy, meshabber, 0) <= HOLY_HERO_TURNS, trains);
+            assert_eq!(g.city_production_turns_left_unit(holy, meshabber, 0) <= CITY_HERO_TURNS, trains);
             turn(&crate::Ai::new(), &mut g, P0);
             let ordered = g.cities[holy].order_queue.iter().any(|o| o.empire && o.order_type == OrderType::ORDER_TRAIN && o.data1 == meshabber.i());
             assert_eq!(ordered, trains, "{hammers} hammers");
         }
+    }
+
+    /// Whether an empire order for unit `u` waits in city `c`.
+    fn ordered(g: &Game, c: CityId, u: UnitType) -> bool {
+        g.cities[c].order_queue.iter().any(|o| o.empire && o.order_type == OrderType::ORDER_TRAIN && o.data1 == u.i())
+    }
+
+    /// Five governed cities of `civ` with two defenders each: the first four make 100 more hammers,
+    /// the last, outside the top-4 `empire_cities`, 60.
+    fn five_cities(civ: &str) -> (Game, Vec<CityId>) {
+        let (mut g, cities) = governed_with(&[civ], &[(3, 5), (7, 5), (11, 5), (15, 5), (7, 8)]);
+        for (i, &c) in cities.iter().enumerate() {
+            g.city_change_base_yield_rate(c, YieldType::YIELD_PRODUCTION, if i == 4 { 60 } else { 100 });
+            defenders(&mut g, c, 2);
+        }
+        assert!(!empire_cities(&g, P0).contains(&cities[4]));
+        (g, cities)
+    }
+
+    /// The Gibbon is trained only in a city with the Council of Esus: a governed city outside the
+    /// top-4 `empire_cities` gets the order when it alone has the religion, not when the capital has
+    /// it too (the ladder decides there), unless the capital is the slower of the two.
+    #[test]
+    fn a_religions_hero_is_ordered_where_the_religion_is() {
+        for (in_the_capital_too, slow_capital) in [(false, false), (true, false), (true, true)] {
+            let (mut g, cities) = five_cities("CIVILIZATION_SHEAIM");
+            if slow_capital {
+                g.city_change_base_yield_rate(cities[0], YieldType::YIELD_PRODUCTION, -80);
+                assert!(g.city_yield_rate(cities[0], YieldType::YIELD_PRODUCTION) < g.city_yield_rate(cities[4], YieldType::YIELD_PRODUCTION));
+            }
+            let d = g.d;
+            let esus = d.t::<ReligionType>("RELIGION_COUNCIL_OF_ESUS");
+            g.city_set_has_religion(cities[4], esus, true, false, false);
+            if in_the_capital_too {
+                g.city_set_has_religion(cities[0], esus, true, false, false);
+            }
+            g.player_set_last_state_religion(P0, Some(esus));
+            assert_eq!(g.player_get_state_religion(P0), Some(esus));
+            // (Set by hand: learning it would found the religion.)
+            let team = g.players[P0].team;
+            g.teams[team].has_tech[d.t::<TechType>("TECH_DECEPTION")] = true;
+            let gibbon = d.t::<UnitType>("UNIT_GIBBON");
+            assert!(g.city_can_train(cities[4], gibbon, false, false, false, false));
+            assert_eq!(g.city_can_train(cities[0], gibbon, false, false, false, false), in_the_capital_too);
+            turn(&crate::Ai::new(), &mut g, P0);
+            assert_eq!(ordered(&g, cities[4], gibbon), !in_the_capital_too || slow_capital);
+        }
+    }
+
+    /// The caster corps is trained in the city with the empire's only Mage Guild, though the ladder
+    /// is not asked there.
+    #[test]
+    fn the_corps_is_trained_where_the_only_mage_guild_stands() {
+        let (mut g, cities) = five_cities("CIVILIZATION_ILLIANS");
+        let d = g.d;
+        let team = g.players[P0].team;
+        g.teams[team].has_tech[d.t::<TechType>("TECH_KNOWLEDGE_OF_THE_ETHER")] = true;
+        g.city_set_num_real_building(cities[4], d.t::<BuildingType>("BUILDING_MAGE_GUILD"), 1);
+        g.city_change_free_bonus(cities[0], d.t::<BonusType>("BONUS_MANA_LAW"), 1);
+        g.players[P0].gold_per_turn = 1000;
+        g.players[P0].commerce_percent = [0; CommerceType::NUM];
+        g.players[P0].commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()] = 100;
+        let adept = d.t::<UnitType>("UNIT_ADEPT");
+        assert!(cities[..4].iter().all(|&c| !g.city_can_train(c, adept, false, false, false, false)));
+        assert!(matches!(crate::casters::production(&g, cities[4], false, 0), Some(Choice::Train(u, _)) if u == adept), "sphere value {}", crate::casters::best_sphere(&g, P0));
+        turn(&crate::Ai::new(), &mut g, P0);
+        assert!(ordered(&g, cities[4], adept), "{:?}", g.cities[cities[4]].order_queue.iter().map(|o| (o.order_type, o.data1, o.empire)).collect::<Vec<_>>());
     }
 }

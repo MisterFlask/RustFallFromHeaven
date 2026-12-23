@@ -1,7 +1,7 @@
 //! The AI of the batch "battle more" (docs/CARDS.md). Ad hoc, as CLAUDE.md asks of a card's
 //! content. The generic AI trains the batch's fighting units by their stats (the Runeguard, the
-//! Witch-Hunter, the Gryphon Riders and the Automatons as attackers; the Bastion and the Cairn Golem
-//! as defenders too) and takes its promotions by their `ai_weight`. Here:
+//! Witch-Hunter, the Gryphon Riders and the Automatons as attackers; the Cairn Golem as a defender
+//! too) and takes its promotions by their `ai_weight`. Here:
 //!
 //! - **Training** ([`turn`]): at war or planning one, one order a turn for the unit that answers
 //!   the enemy: War Drummers against an enemy with Fear units, Witch-Hunters and Runeguards against
@@ -190,6 +190,12 @@ fn best_city(g: &Game, p: PlayerId, ok: impl Fn(CityId) -> bool) -> Option<CityI
     g.players[p].cities.iter().copied().filter(|&c| ok(c)).max_by_key(|&c| (g.city_yield_rate(c, YieldType::YIELD_PRODUCTION), std::cmp::Reverse(c)))
 }
 
+/// Is promotion `pr` one against demons or the undead (Sanctified Steel's two, the Altars'
+/// Blessed)? [`building_value`] prices those a building gives.
+pub(crate) fn slays(d: &GameData, pr: PromotionType) -> bool {
+    d.promotions[pr].promotion_combat_type.is_some_and(|k| Some(k) == types(d).demon || Some(k) == types(d).undead)
+}
+
 /// What building `b`'s keys of the batch are worth in city `c` (module comment); 0 for another.
 pub fn building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> i32 {
     let d = g.d;
@@ -198,7 +204,7 @@ pub fn building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> i32 
     let prod = g.city_yield_rate(c, YieldType::YIELD_PRODUCTION).max(0);
     let mut v = 0;
     // Sanctified Steel: its two promotions for the units the city trains.
-    let slaying = [info.free_promotion, info.extra_free_promotion].into_iter().flatten().filter(|&pr| d.promotions[pr].promotion_combat_type.is_some_and(|k| Some(k) == types(d).demon || Some(k) == types(d).undead)).count() as i32;
+    let slaying = [info.free_promotion, info.extra_free_promotion].into_iter().flatten().filter(|&pr| slays(d, pr)).count() as i32;
     if slaying > 0 {
         let foes = foe_units(g, p, |u| unholy(g, u)) as i32;
         let weight = if foes >= 3 { 10 } else if foes > 0 { 6 } else { 2 };
@@ -421,6 +427,30 @@ mod tests {
             }
         }
         (g, ours, theirs)
+    }
+
+    /// The one Bastion is for the main army: a city without a garrison trains another defender, and
+    /// the most productive city is ordered the Bastion.
+    #[test]
+    fn the_bastion_is_the_armys_not_a_garrison() {
+        let (mut g, slow, _) = front();
+        let p0 = PlayerId(0);
+        let d = g.d;
+        g.team_set_has_tech(g.players[p0].team, d.t::<TechType>("TECH_CARD_BASTION"), true, None, false, false);
+        let best = g.player_init_city(p0, 4, 5, true, true);
+        for (c, hammers) in [(slow, 10), (best, 30)] {
+            let now = g.city_yield_rate(c, YieldType::YIELD_PRODUCTION);
+            g.city_change_base_yield_rate(c, YieldType::YIELD_PRODUCTION, hammers - now);
+            g.city_clear_order_queue(c);
+        }
+        let bastion = d.t::<UnitType>("UNIT_BASTION");
+        assert!(g.city_can_train(slow, bastion, false, false, false, false));
+        let defender = crate::production::best_unit(&g, slow, crate::production::Role::Defense);
+        assert!(defender.is_some() && defender != Some(bastion), "{:?}", defender.map(|u| d.type_name(u)));
+        let v = View::new(&g, p0);
+        turn(&mut g, &v);
+        let ordered = |g: &Game, c: CityId| g.cities[c].order_queue.iter().any(|o| o.order_type == OrderType::ORDER_TRAIN && o.data1 == bastion.i());
+        assert!(ordered(&g, best) && !ordered(&g, slow));
     }
 
     /// A Cairn Golem on a free hill near a foreign city raises its Cairn there.

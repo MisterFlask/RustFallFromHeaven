@@ -715,15 +715,28 @@ pub(crate) fn top_production_city(g: &Game, c: CityId, eligible: impl Fn(CityId)
     ahead < (n / 3).max(1)
 }
 
-/// [`top_production_city`] for a wonder, among all the owner's cities (a negative production
-/// counted as 0), so the wonder goes where it is finished soonest.
-pub(crate) fn top_wonder_city(g: &Game, c: CityId) -> bool {
+/// [`top_production_city`] for wonder `b`, among `c` and the owner's other cities that can build it
+/// now (a negative production counted as 0), so the wonder goes where it is finished soonest: an
+/// inland city does not keep the Great Lighthouse from the only port with a Lighthouse.
+pub(crate) fn top_wonder_city(g: &Game, c: CityId, b: BuildingType) -> bool {
     let p = g.cities[c].owner;
     let pace = |o: CityId| g.city_yield_rate(o, YieldType::YIELD_PRODUCTION).max(0);
     let mine = pace(c);
-    let n = g.players[p].cities.len() as i32;
-    let ahead = g.players[p].cities.iter().filter(|&&o| o != c && (pace(o) > mine || pace(o) == mine && o < c)).count() as i32;
+    let rivals: Vec<CityId> = g.players[p].cities.iter().copied().filter(|&o| o != c && g.city_can_construct(o, b, false, false, false)).collect();
+    let n = rivals.len() as i32 + 1;
+    let ahead = rivals.iter().filter(|&&o| pace(o) > mine || pace(o) == mine && o < c).count() as i32;
     ahead < (n / 3).max(1)
+}
+
+/// Is `p` on a war footing: at war with a civilization, preparing one, or with a lifeboat to take
+/// in the ending (`ending.rs`)?
+pub(crate) fn war_footing(g: &Game, p: PlayerId) -> bool {
+    civ_enemies_at_war(g, p) || crate::diplomacy::preparing_target(g, g.players[p].team).is_some() || crate::ending::musters(g, p)
+}
+
+/// The field army of `p`, alive and in training: attackers, city attackers and siege engines.
+pub(crate) fn field_army(g: &Game, p: PlayerId) -> i32 {
+    count_ai(g, p, UnitAIType::UNITAI_ATTACK) + count_ai(g, p, UnitAIType::UNITAI_ATTACK_CITY) + count_ai(g, p, UnitAIType::UNITAI_COLLATERAL)
 }
 
 /// A world wonder (one in the world, `isWorldWonderClass`).
@@ -795,8 +808,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
         food_surplus: g.city_yield_rate(c, YieldType::YIELD_FOOD) - g.city_food_consumption(c, false, 0),
         production: g.city_yield_rate(c, YieldType::YIELD_PRODUCTION),
         happy_room: g.city_happy_level(c) - g.city_unhappy_level(c, 0),
-        // (The ending: a lifeboat to take puts production on a war footing, `ending.rs`.)
-        at_war: civ_enemies_at_war(g, p) || crate::diplomacy::preparing_target(g, pl.team).is_some() || crate::ending::musters(g, p),
+        at_war: war_footing(g, p),
         broke: financial_trouble(g, p),
         afford: false,
     };
@@ -957,12 +969,10 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
             && sites::overseas_sites(ai, g, p).is_empty()
             && g.game_turn() % 20 < 10
             && ctx.afford
+            && crate::naval::map_unknown(g, pl.team)
         {
-            let unknown = g.map.num_plots() as i32 - g.map.areas.iter().map(|(_, a)| a.num_revealed_tiles[pl.team]).sum::<i32>();
-            if unknown * 5 > g.map.num_plots() as i32 {
-                if let Some(u) = best_unit(g, c, Role::SeaExplore) {
-                    return Some((Choice::Train(u, UnitAIType::UNITAI_EXPLORE_SEA), "sea_explorer"));
-                }
+            if let Some(u) = best_unit(g, c, Role::SeaExplore) {
+                return Some((Choice::Train(u, UnitAIType::UNITAI_EXPLORE_SEA), "sea_explorer"));
             }
         }
     }
@@ -1023,7 +1033,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
 
     // 5. A mobile force to clear barbarian bands and animals near our lands (at least one full
     // squad so bands can be met on equal footing rather than trickled into).
-    let attackers = count_ai(g, p, UnitAIType::UNITAI_ATTACK) + count_ai(g, p, UnitAIType::UNITAI_ATTACK_CITY) + count_ai(g, p, UnitAIType::UNITAI_COLLATERAL);
+    let attackers = field_army(g, p);
     let squad = g.player_squad_places(p).max(1);
     let min_army = if ctx.broke { (squad - 1).max(1) + ctx.n_cities / 4 } else { squad + ctx.n_cities / 2 };
     if attackers < min_army && (ctx.production >= 3 || settler == SettlerPlan::Soon) && (ctx.afford || attackers == 0) {
@@ -1151,7 +1161,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     // deferred -- a few turns per city, until the economy buildings are up.
     let mut best_building: Option<(BuildingType, i32)> = None;
     let mut best_economy: Option<(BuildingType, i32)> = None;
-    // A city outside the top third of ours by production takes a world wonder
+    // A city outside the top third, by production, of ours that can build it takes a world wonder
     // only if it finishes it as quickly as the wonder slot asks (2 x cities + 1 turns): the rules
     // let one city at a time build it, and a slow city that starts one first locks it away from
     // the cities that would finish it sooner.
@@ -1178,7 +1188,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
             dlog::option("building", "", name, value, rate, "takes too long");
             continue;
         }
-        if turns > quick_wonder && is_world_wonder(d, b) && !top_wonder_city(g, c) {
+        if turns > quick_wonder && is_world_wonder(d, b) && !top_wonder_city(g, c, b) {
             dlog::option("building", "", name, value, rate, "wonder too slow here");
             continue;
         }
@@ -1466,7 +1476,8 @@ fn best_project(g: &Game, c: CityId) -> Option<ProjectType> {
         // Skipped because a flat weight cannot judge them: The Draw (war with every team, every
         // city halved), Samhain (barbarian Frostlings loosed on the world), Purge the Unfaithful
         // (religions stripped from our cities); Bane Divine and Glory Everlasting cost 10000. The
-        // Illians' module builds their rituals (`civs::illians`); nothing builds Purge the
+        // Illians' module builds their rituals (`civs::illians`), Stir from Slumber also in a
+        // Tolerant leader's captured Illian city (`captured_ritual`); nothing builds Purge the
         // Unfaithful.
         if matches!(name, "PROJECT_SAMHAIN" | "PROJECT_THE_DRAW" | "PROJECT_STIR_FROM_SLUMBER" | "PROJECT_BANE_DIVINE" | "PROJECT_GLORY_EVERLASTING" | "PROJECT_PURGE_THE_UNFAITHFUL") {
             dlog::refused("project", "", name, "on the skip list");
@@ -1594,8 +1605,10 @@ fn role_ok(d: &GameData, info: &UnitInfo, role: Role) -> bool {
     let has = |a: UnitAIType| info.unit_ai_type[a];
     let fighter = info.attack_rating() > 0 && !info.found && !is_hero(d, info) && info.default_unit_ai_type != Some(UnitAIType::UNITAI_MAGE);
     match role {
+        // (Not the Bastion: its bonus is for the army whose plot is attacked, so it marches with the
+        // army, and `cards_battle_more::train` orders the one a player may have.)
         Role::Defense => {
-            fighter && (has(UnitAIType::UNITAI_CITY_DEFENSE) || has(UnitAIType::UNITAI_CITY_COUNTER) || has(UnitAIType::UNITAI_ATTACK) || has(UnitAIType::UNITAI_COUNTER))
+            fighter && info.kit.defender_defense == 0 && (has(UnitAIType::UNITAI_CITY_DEFENSE) || has(UnitAIType::UNITAI_CITY_COUNTER) || has(UnitAIType::UNITAI_ATTACK) || has(UnitAIType::UNITAI_COUNTER))
                 && info.default_unit_ai_type != Some(UnitAIType::UNITAI_EXPLORE)
         }
         // (An animal is trained only where a building trains it: the Beast Market's, docs/CARDS.md.)
@@ -1853,24 +1866,45 @@ fn back_row_unit(g: &Game, c: CityId) -> Option<UnitType> {
     cands.into_iter().min_by_key(|&u| (have(u), d.units[u].production_cost))
 }
 
+/// A defender that takes longer than this many turns, and than twice as long as the quickest real
+/// defender the city trains, is not chosen ([`defender_max_turns`]). Ad hoc.
+const DEFENDER_MAX_TURNS: i64 = 40;
+
+/// The most turns a defender may take in a city that can train `cands` (each with its turns): a city
+/// that asks for a garrison does not wait 100 turns or more for a stronger unit while a Warrior takes
+/// 17. The quickest is taken among the units that defend a city at least as well as a Warrior (an
+/// Apprentice or a Novice is no garrison); without one there is no limit.
+fn defender_max_turns(d: &GameData, cands: &[(UnitType, i64)]) -> i64 {
+    static WARRIOR: OnceLock<Option<UnitType>> = OnceLock::new();
+    let Some(warrior) = *WARRIOR.get_or_init(|| d.ty::<UnitType>("UNIT_WARRIOR")) else { return i64::MAX };
+    let real = type_city_defense(d, &d.units[warrior]);
+    let quickest = cands.iter().filter(|&&(u, _)| type_city_defense(d, &d.units[u]) >= real).map(|&(_, turns)| turns).min();
+    quickest.map_or(i64::MAX, |turns| DEFENDER_MAX_TURNS.max(turns * 2))
+}
+
 /// `best_unit` among the unit types `keep` accepts.
 pub(crate) fn best_unit_where(g: &Game, c: CityId, role: Role, keep: impl Fn(UnitType) -> bool) -> Option<UnitType> {
     let d = g.d;
     let mut best: Option<(UnitType, i64)> = None;
     dlog::begin(g, g.cities[c].owner, "unit", role.name());
-    for u in d.units.keys() {
+    let domain = if role.sea() { DomainType::DOMAIN_SEA } else { DomainType::DOMAIN_LAND };
+    let cands: Vec<(UnitType, i64)> = d
+        .units
+        .keys()
+        .filter(|&u| {
+            let info = &d.units[u];
+            info.domain_type == Some(domain)
+                && role_ok(d, info, role)
+                && keep(u)
+                && g.city_offers_unit(c, u)
+                && g.city_can_train(c, u, false, false, false, false)
+                && (!harms_its_city(g, c, u) || may_harm(g, c, role))
+        })
+        .map(|u| (u, national_turns(g, c, u, g.city_production_turns_left_unit(c, u, 0).max(1) as i64) + harm_turns(g, c, u)))
+        .collect();
+    let max_turns = if role == Role::Defense { defender_max_turns(d, &cands) } else { i64::MAX };
+    for (u, turns) in cands {
         let info = &d.units[u];
-        let domain = if role.sea() { DomainType::DOMAIN_SEA } else { DomainType::DOMAIN_LAND };
-        if info.domain_type != Some(domain) || !role_ok(d, info, role) || !keep(u) {
-            continue;
-        }
-        if !g.city_offers_unit(c, u) || !g.city_can_train(c, u, false, false, false, false) {
-            continue;
-        }
-        if harms_its_city(g, c, u) && !may_harm(g, c, role) {
-            continue;
-        }
-        let turns = national_turns(g, c, u, g.city_production_turns_left_unit(c, u, 0).max(1) as i64) + harm_turns(g, c, u);
         dlog::open("unit");
         let mut log = dlog::Steps::new("unit", 0);
         let power = match role {
@@ -1906,8 +1940,15 @@ pub(crate) fn best_unit_where(g: &Game, c: CityId, role: Role, keep: impl Fn(Uni
             Role::Worker | Role::Settler | Role::SeaWorker | Role::Transport | Role::SeaExplore => dlog::Rate::per(1000, turns),
             _ => dlog::Rate::square(1000, turns + 4),
         };
-        dlog::option("unit", role.name(), &info.base.type_, power, rate, if power <= 0 { "no value for the role" } else { "" });
-        if power <= 0 {
+        let barred = if power <= 0 {
+            "no value for the role"
+        } else if turns > max_turns {
+            "takes too long"
+        } else {
+            ""
+        };
+        dlog::option("unit", role.name(), &info.base.type_, power, rate, barred);
+        if !barred.is_empty() {
             continue;
         }
         // Strength matters more than cost: weaker but cheaper units only win by a margin.
@@ -2146,6 +2187,23 @@ pub fn building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> i32 
     crate::ext::building_value(g, c, b, generic_building_value(g, c, b, threat)) // civ-mechanics, the cards (docs/CARDS.md), trait-play
 }
 
+/// What `free_promotion` of a building (the Tower of Eyes' Sentry) is worth in city `c` of `prod`
+/// hammers: 6 a hammer up to 15, as a second free promotion counts, for the share of the city's units
+/// whose unit combat may have it; 3 for one that helps against some unit combats only (the Demons'
+/// Altar's Scourge). Nothing for what the cards price (an element: `cards_battle_arms`; Blessed and
+/// Demon Slaying: `cards_battle_more`) and for the Prophecy Mark, which only moves the counter.
+fn free_promotion_points(g: &Game, c: CityId, info: &BuildingInfo, prod: i32) -> i32 {
+    let d = g.d;
+    let Some(pr) = info.free_promotion.filter(|_| prod > 0) else { return 0 };
+    let promo = &d.promotions[pr];
+    if promo.attack_damage_type.is_some() || crate::cards_battle_more::slays(d, pr) || promo.modify_global_counter != 0 {
+        return 0;
+    }
+    let weight = if promo.unit_combat_modifier_percent.iter().any(|&m| m != 0) { 3 } else { 6 };
+    let share: i32 = d.unit_combats.keys().filter(|&k| promo.unit_combat[k]).map(|k| crate::code_effects::combat_share(g, c, k)).sum();
+    weight * prod.min(15) * share.min(100) / 100
+}
+
 /// The generic part of [`building_value`].
 fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> i32 {
     let d = g.d;
@@ -2327,11 +2385,12 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     }
     log.at("ship_effects", v);
     // This game's own building effects: what the building gives the units it unlocks (about half
-    // the units a training city makes), a second free promotion, a promotion of the owner's choice
-    // (the Shrine of the Champion), yields from bonuses, commerce per citizen, a faster guard muster.
+    // the units a training city makes), the free promotion and a second one, a promotion of the
+    // owner's choice (the Shrine of the Champion), yields from bonuses, commerce per citizen, a faster guard muster.
     v += info.unlocked_unit_experience * prod.min(15) * 2;
     v += info.unlocked_unit_production_modifier.max(0) * prod / 8;
     v += (i32::from(info.unlocked_unit_promotion.is_some()) * 3 + i32::from(info.extra_free_promotion.is_some()) * 6 + info.free_promotion_pick * 6) * prod.min(15);
+    v += free_promotion_points(g, c, info, prod);
     log.at("unlocked_units", v);
     for bonus in d.bonuses.keys() {
         let (flat, percent) = (info.bonus_yield_change[bonus], info.bonus_yield_modifier[bonus]);
@@ -2891,7 +2950,37 @@ mod tests {
             }
         }
         g.city_set_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 5);
-        assert_eq!(generic_building_value(&g, c, ride, 0), none);
+        let fewer = 15 - g.city_yield_rate(c, YieldType::YIELD_PRODUCTION).clamp(0, 15);
+        assert_eq!(generic_building_value(&g, c, ride, 0), none - 6 * fewer, "only Morale, for every unit, counts by the hammers");
+    }
+
+    /// The promotion a building gives the units trained there counts by the hammers, for the units
+    /// that may have it: Sentry in full for Warriors, Scourge at half, none for casters. What the
+    /// cards price (the Altar's Blessed) and the Prophecy Mark are not counted here.
+    #[test]
+    fn a_buildings_free_promotion_counts_for_the_units_that_take_it() {
+        let (mut g, c, _) = two_busy_cities();
+        let (d, p) = (g.d, PlayerId(0));
+        let b = |name: &str| d.t::<BuildingType>(name);
+        let tower = b("BUILDING_TOWER_OF_EYES");
+        let points = |g: &Game, name: &str| free_promotion_points(g, c, &d.buildings[b(name)], 20);
+        // (A city's guards are units of its owner too.)
+        crate::testkit::remove_guards(&mut g);
+        assert!(g.players[p].units.is_empty());
+        assert!(g.city_yield_rate(c, YieldType::YIELD_PRODUCTION) >= 15);
+        let none = generic_building_value(&g, c, tower, 0);
+        let warrior = g.player_init_unit(p, d.t("UNIT_WARRIOR"), 6, 5, None, None);
+        assert_eq!(generic_building_value(&g, c, tower, 0) - none, 6 * 15);
+        assert_eq!(points(&g, "BUILDING_TOWER_OF_EYES"), 6 * 15);
+        assert_eq!(points(&g, "BUILDING_WAYFARERS_CAIRN"), 6 * 15);
+        assert_eq!(points(&g, "BUILDING_DEMONS_ALTAR"), 3 * 15);
+        assert_eq!(points(&g, "BUILDING_ALTAR_OF_THE_LUONNOTAR_FINAL"), 0, "cards_battle_more prices it");
+        assert_eq!(points(&g, "BUILDING_PROPHECY_OF_RAGNAROK"), 0);
+        assert_eq!(points(&g, "BUILDING_SECOND_SKY"), 0, "for scouts only");
+        g.unit_kill(warrior, false, None);
+        g.player_init_unit(p, d.t("UNIT_ADEPT"), 6, 5, None, None);
+        assert_eq!(points(&g, "BUILDING_TOWER_OF_EYES"), 0, "no caster takes Sentry");
+        assert_eq!(points(&g, "BUILDING_RELIQUARY"), 6 * 15);
     }
 
     /// The Heron Throne is worth a hammer for each water plot the city's citizens work.
@@ -3166,6 +3255,58 @@ mod tests {
         assert!(city_defense_rating(archer) < type_city_defense(d, archer));
         let warrior = &d.units[d.t::<UnitType>("UNIT_WARRIOR")];
         assert_eq!(city_defense_rating(warrior), type_city_defense(d, warrior));
+    }
+
+    /// A city that makes a hammer a turn trains the Warrior it can finish, not an Arquebus that
+    /// takes several times as long; one that makes 20 trains the Arquebus.
+    #[test]
+    fn a_slow_city_trains_the_defender_it_can_finish() {
+        let (mut g, c) = training_city(&["TECH_BLASTING_POWDER"], &[]);
+        let d = g.d;
+        g.city_change_num_bonuses(c, d.t::<BonusType>("BONUS_GUNPOWDER"), 1);
+        let (warrior, arquebus) = (d.t::<UnitType>("UNIT_WARRIOR"), d.t::<UnitType>("UNIT_ARQUEBUS"));
+        assert!(g.city_can_train(c, arquebus, false, false, false, false));
+        let make = |g: &mut Game, hammers: i32| {
+            let now = g.city_yield_rate(c, YieldType::YIELD_PRODUCTION);
+            g.city_change_base_yield_rate(c, YieldType::YIELD_PRODUCTION, hammers - now);
+        };
+        make(&mut g, 1);
+        let turns = |g: &Game, u: UnitType| g.city_production_turns_left_unit(c, u, 0) as i64;
+        assert!(turns(&g, arquebus) > DEFENDER_MAX_TURNS.max(turns(&g, warrior) * 2));
+        assert_eq!(best_unit(&g, c, Role::Defense), Some(warrior));
+        make(&mut g, 20);
+        assert!(turns(&g, arquebus) <= DEFENDER_MAX_TURNS);
+        assert_eq!(best_unit(&g, c, Role::Defense), Some(arquebus));
+        // Where every real defender is slow the limit follows the quickest; an Apprentice sets none.
+        let weak = d.t::<UnitType>("UNIT_APPRENTICE");
+        assert_eq!(defender_max_turns(d, &[(weak, 20), (arquebus, 121)]), 242);
+        assert_eq!(defender_max_turns(d, &[(weak, 20)]), i64::MAX);
+    }
+
+    /// A more productive inland city, which can never build the Great Lighthouse, does not keep it
+    /// from the port with a Lighthouse; it still comes first for a wonder both can build.
+    #[test]
+    fn a_wonder_is_ranked_among_the_cities_that_can_build_it() {
+        let mut g = crate::testkit::two_landmass_game_with(48, &["CIVILIZATION_BANNOR"]);
+        let d = g.d;
+        let p = PlayerId(0);
+        let inland = g.player_init_city(p, 5, 5, true, true);
+        let coastal = g.player_init_city(p, 9, 5, true, true);
+        g.city_change_base_yield_rate(inland, YieldType::YIELD_PRODUCTION, 20);
+        let team = g.players[p].team;
+        for t in ["TECH_SAILING", "TECH_CURRENCY"] {
+            g.team_set_has_tech(team, d.t::<TechType>(t), true, Some(p), false, false);
+        }
+        g.city_set_num_real_building(coastal, d.t::<BuildingType>("BUILDING_LIGHTHOUSE"), 1);
+        for c in [inland, coastal] {
+            g.city_clear_order_queue(c);
+        }
+        let (great, guild) = (d.t::<BuildingType>("BUILDING_GREAT_LIGHTHOUSE"), d.t::<BuildingType>("BUILDING_GUILD_OF_THE_NINE"));
+        let can = |c: CityId, b: BuildingType| g.city_can_construct(c, b, false, false, false);
+        assert!(can(coastal, great) && !can(inland, great));
+        assert!(can(coastal, guild) && can(inland, guild));
+        assert!(top_wonder_city(&g, coastal, great), "the only city that can build it");
+        assert!(!top_wonder_city(&g, coastal, guild) && top_wonder_city(&g, inland, guild));
     }
 
     /// A Horseman's attack is 10% above an Axeman's, but with its moves, first strike and withdrawal,

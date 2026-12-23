@@ -511,6 +511,10 @@ fn candidates(g: &Game, p: PlayerId, ops: &crate::campaign::Plan, flood: &mut cr
         if g.unit_is_cargo(head) || g.group_has_route_caravan(grp) {
             continue;
         }
+        // A Held unit (the Tower of the Elements' guardians) goes nowhere, nor does its group.
+        if g.groups[grp].units.iter().any(|&u| g.unit_is_held(u)) {
+            continue;
+        }
         let Some(at) = g.unit_plot_opt(head) else { continue };
         if at == cp && !with_here || g.map.plots[at].area != area {
             continue;
@@ -672,6 +676,21 @@ mod tests {
         let mut again = crate::view::View::new(&g, PlayerId(0));
         plan(&g, &mut again);
         assert_eq!(again.alloc.of_unit, v.alloc.of_unit);
+    }
+
+    /// Held soldiers in the field are not sent to the city in danger: they cannot leave.
+    #[test]
+    fn held_soldiers_are_not_sent_to_a_city() {
+        let (mut g, a, ours, _lone) = game();
+        let held = g.d.t::<PromotionType>("PROMOTION_HELD");
+        for &u in &ours[..2] {
+            g.unit_set_has_promotion(u, held, true);
+        }
+        let mut v = crate::view::View::new(&g, PlayerId(0));
+        let cp = g.city_plot(a);
+        let sent: Vec<UnitId> = candidates(&g, PlayerId(0), &v.campaign, &mut v.flood, cp, &[a], false, crate::forecast::HOLD_STRIKE_TURNS, false).into_iter().flat_map(|x| x.units).collect();
+        assert!(sent.contains(&ours[2]), "the free soldier: {sent:?}");
+        assert!(ours[..2].iter().all(|u| !sent.contains(u)), "not the Held ones: {sent:?}");
     }
 
     /// An empty city (no guard, no soldier) next to an enemy stack is lost: Layer 1 reads it at

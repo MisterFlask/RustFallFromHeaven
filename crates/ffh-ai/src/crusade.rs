@@ -657,7 +657,8 @@ fn siege_camp(g: &Game, idx: usize, goal: PlotIdx, from: PlotIdx) -> Option<Plot
     best.map(|(_, _, q)| q)
 }
 
-/// Merge the Host's fresh units on each plot into stacks of up to `MAX_STACK`.
+/// Merge the Host's fresh units on each plot into stacks of up to `MAX_STACK` (none that cannot move:
+/// it would keep the stack there).
 fn merge_stacks(g: &mut Game, p: PlayerId) {
     let mut by_plot: std::collections::BTreeMap<PlotIdx, Vec<UnitId>> = std::collections::BTreeMap::new();
     for u in army(g, p) {
@@ -666,6 +667,9 @@ fn merge_stacks(g: &mut Game, p: PlayerId) {
     for (plot, units) in by_plot {
         let mut lead: Option<GroupId> = None;
         for u in units {
+            if g.unit_get_immobile_timer(u) != 0 {
+                continue;
+            }
             let Some(grp) = g.units[u].group else { continue };
             let fresh = g.unit_moves_left(u) == g.unit_max_moves(u);
             match lead {
@@ -1009,4 +1013,27 @@ fn best_adjacent(g: &Game, idx: usize, grp: GroupId, here: PlotIdx, goal: Option
         }
     }
     best.map(|(_, q)| q)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The Host's units on a plot merge into one stack without a Held one, whichever comes first.
+    #[test]
+    fn a_held_unit_is_in_no_stack_of_the_host() {
+        let mut g = crate::testkit::one_landmass_game(25);
+        let p = PlayerId(0);
+        let axe = g.d.t::<UnitType>("UNIT_AXEMAN");
+        let us: Vec<UnitId> = (0..3).map(|_| g.player_init_unit(p, axe, 6, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+        for &u in &us {
+            g.units[u].moves = 0;
+        }
+        g.unit_set_has_promotion(us[0], g.d.t::<PromotionType>("PROMOTION_HELD"), true);
+        merge_stacks(&mut g, p);
+        let grp = g.units[us[1]].group.unwrap();
+        assert_eq!(g.units[us[2]].group, Some(grp), "one stack");
+        assert_ne!(g.units[us[0]].group, Some(grp), "without the Held unit");
+        assert!(g.group_can_all_move(grp));
+    }
 }
