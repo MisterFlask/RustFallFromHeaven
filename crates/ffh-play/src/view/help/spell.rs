@@ -296,7 +296,7 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
     if battle {
         b.push_str(NEWLINE);
         let cast = if commanded(d, s) {
-            let mut cast = "as a bound summon, cast each time its caster commands it, with its full Attack as Magic".to_string();
+            let mut cast = "as a bound summon, cast each time its caster commands it, at full strength".to_string();
             for &u in &taught {
                 cast.push_str(&format!("; cast by the spell actions of a {}", display(d, u)));
             }
@@ -641,14 +641,14 @@ mod tests {
     fn a_creatures_attack_is_cast_on_command() {
         for spell in ["SPELL_CHAIN_LIGHTNING", "SPELL_DELUGE", "SPELL_FINGER_OF_DEATH", "SPELL_FIRESTORM", "SPELL_FROST_LANCE", "SPELL_SOLAR_WRATH"] {
             let t = of(spell);
-            assert!(t.contains("[ICON_BULLET]Battle spell: as a bound summon, cast each time its caster commands it, with its full Attack as Magic; "), "{spell}: {t}");
+            assert!(t.contains("[ICON_BULLET]Battle spell: as a bound summon, cast each time its caster commands it, at full strength; "), "{spell}: {t}");
             assert!(t.contains("Innate[\\KW] when not a bound summon"), "{spell}: {t}");
             assert!(!t.contains("the caster's spell actions"), "{spell}: {t}");
         }
         // The Lich-Prince is taught the Spectre's, and casts it with its own spell actions.
         let grip = of("SPELL_DEATH_GRIP");
         assert!(grip.contains("Can only be used by a [LINK=literal]Spectre[\\LINK] or a [LINK=literal]Lich-Prince[\\LINK]."), "{grip}");
-        assert!(grip.contains("with its full Attack as Magic; cast by the spell actions of a Lich-Prince; "), "{grip}");
+        assert!(grip.contains("at full strength; cast by the spell actions of a Lich-Prince; "), "{grip}");
     }
 
     #[test]

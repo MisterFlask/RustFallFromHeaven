@@ -1078,7 +1078,8 @@ impl<'a> Sentence<'a> {
             while a > 0 && self.toks[a - 1].capital() {
                 a -= 1;
             }
-            if a < j && j <= self.gone && !(a..j).any(|b| known.contains(&self.ws[b..j].join(" "))) {
+            // ("Wonder promotion": a kind of promotion, one a unit; docs/PROMOTIONS.md.)
+            if a < j && self.ws[j - 1] != "wonder" && j <= self.gone && !(a..j).any(|b| known.contains(&self.ws[b..j].join(" "))) {
                 found.add("no such entry", self.ws[a..=j].join(" "), false, format!("no {word} of that name"));
             }
         }

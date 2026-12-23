@@ -8,3 +8,6 @@ value	TXT_KEY_BUILDING_BREWERY_PEDIA	BUILDING_BREWERY: +2 experience	right: the 
 value	TXT_KEY_CIVIC_OVERCOUNCIL_PEDIA	CIVIC_OVERCOUNCIL: +1 route	right: the route is what the resolution gives (VOTE_SINGLE_CURRENCY, trade_routes 1), not the civic
 cost	TXT_KEY_TECH_CARD_GOLEMS_OF_THE_EARTHMOTHER_HELP	UNIT_MITHRIL_GOLEM: costs 600	right: the card halves the 1200 hammers of the row for its owner, and the text says "(half)"
 ability	TXT_KEY_UNIT_ERLKING_STRATEGY	UNIT_ERLKING: first strike	right: the first strikes are those of Fey Glamour in a forest (PROMOTION_FEY_GLAMOUR), not of the row
+value	TXT_KEY_BUILDING_DEMONS_ALTAR_HELP	BUILDING_DEMONS_ALTAR: +2 experience	right: the code gives it (unit-built hook in crates/ffh-core/src/ffh/events.rs, PROMOTION_DEMON); the row does not say so
+value	TXT_KEY_CIVIC_UNDERCOUNCIL_PEDIA	CIVIC_UNDERCOUNCIL: +1 route	right: the route is what the Smuggling Ring resolution gives, not the civic
+value	TXT_KEY_UNIT_ANGEL_STRATEGY	UNIT_ANGEL: 1% experience	right: the chance's formula, in code (crates/ffh-core/src/ffh), not a stat of the unit

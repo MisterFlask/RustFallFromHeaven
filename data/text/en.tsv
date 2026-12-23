@@ -13038,7 +13038,7 @@ TXT_KEY_UNIT_BLOODPET_PEDIA	Bloodpets fit into the Calabim human social ladder s
 TXT_KEY_UNIT_BLOODPET_STRATEGY	As good as any Warrior at early defense and exploration. A damaged unit with Vampirism in the same tile can use Feed to sacrifice the Bloodpet and heal by 20%.
 TXT_KEY_UNIT_BOARDING_PARTY	Boarding Party
 TXT_KEY_UNIT_BOARDING_PARTY_PEDIA	Most of the Lanun army is conscripted to serve as deckhands at one time or another. Those that show aptitude at sea are trained to be boarding parties, fearless (after enough grog) and deadly (at least on sea) these sea monkeys are ever eager to swing to an enemy vessel and dispatch the crew, claiming the prize for themselves.
-TXT_KEY_UNIT_BOARDING_PARTY_STRATEGY	Although capable fighters on their own, Boarding parties are also able to attack naval units. And if they win, the naval unit comes under their control. They require a harbor to train and gain strength from metal resources as with other melee units.
+TXT_KEY_UNIT_BOARDING_PARTY_STRATEGY	Although capable fighters on their own, Boarding parties are also able to attack naval units. And if they win, the naval unit comes under their control. They require a Sea Haven to train and gain strength from metal resources as with other melee units.
 TXT_KEY_UNIT_BOAR_RIDER	Boar Rider
 TXT_KEY_UNIT_BOAR_RIDER_STRATEGY	Boar Riders are the worst Horseman in the game. But its a dwarf on a pig, what do you expect?
 TXT_KEY_UNIT_BOMBARD_RATE	[ICON_BULLET]Can bombard a city: %d1%% damage to each guard, and half as much to each soldier (never below %d2%% HP)

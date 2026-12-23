@@ -1231,6 +1231,8 @@ mod tests {
         assert!(info.no_foreign_trade);
         let none = civic_route_commerce_x100(&g, p0, info, false);
         let (t0, t1) = (g.players[p0].team, g.players[p1].team);
+        g.teams[t0].has_met[t1] = true;
+        g.teams[t1].has_met[t0] = true;
         let u = caravan_at(&mut g, p1, f);
         let r = g.unit_establish_route(u, a, [None, None]).unwrap();
         let ours = route_pays(&g, r) * g.d.defines.trade_dest_percent / 100;
