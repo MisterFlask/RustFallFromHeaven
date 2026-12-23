@@ -2,6 +2,7 @@
 //! civilization does, keeps its founder's version of its buildings, gets that version of the free
 //! ones, and widens what its owner can field; on situations built by hand.
 
+use ffh_core::city::refusal::CreateRefusal;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::map::{Map, MapInitData};
@@ -130,4 +131,22 @@ fn a_player_offers_its_captured_cities_units_but_not_their_heroes() {
     g.cities[c].outpost = false;
     g.players[P0].assimilation = false;
     assert!(!g.player_offers_unit(P0, unit("UNIT_VAMPIRE")), "only a Tolerant leader");
+}
+
+/// A world ritual is its player's, who casts the spell it brings: a captured city builds its
+/// owner's, never its founder's. Every other project of a civilization follows the city.
+#[test]
+fn a_captured_city_builds_its_owners_world_ritual() {
+    let (mut g, cities) = world("CIVILIZATION_ELOHIM", "CIVILIZATION_KHAZAD");
+    let d = g.d;
+    let c = hand_over(&mut g, cities[1]);
+    let khazad = d.t::<CivilizationType>("CIVILIZATION_KHAZAD");
+    assert_eq!(g.city_civilization_type(c), khazad);
+    let (delve, sanctuary) = (d.t::<ProjectType>("PROJECT_RITUAL_THE_DELVE"), d.t::<ProjectType>("PROJECT_RITUAL_SANCTUARY"));
+    let team = g.players[P0].team;
+    g.team_set_has_tech(team, d.projects[delve].tech_prereq.expect("a tech"), true, Some(P0), false, false);
+    assert_eq!(g.city_create_refusal(c, delve, false, false), Some(CreateRefusal::PrereqCiv(khazad)));
+    assert_eq!(g.city_create_refusal(c, sanctuary, false, false), None);
+    let other = d.projects.keys().find(|&pr| d.projects[pr].prereq_civilization.is_some() && !d.projects[pr].world_ritual).expect("a civilization's own project");
+    assert_eq!(g.city_project_civilization(c, other), khazad);
 }

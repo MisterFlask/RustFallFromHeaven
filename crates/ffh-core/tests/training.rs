@@ -30,13 +30,13 @@ fn pick(g: &mut Game, u: UnitId, p: PromotionType) {
 }
 
 /// A ship keeps the old menu, but learns no rank of Channeling: no sphere's higher ranks are open to
-/// it (the help's "Available To").
+/// it (the help's "Available To"). Nor Barrage, which needs collateral damage.
 #[test]
 fn a_ship_can_pick_no_rank_of_a_sphere() {
     let d = ffh_data::global();
     let naval = d.t::<UnitCombatType>("UNITCOMBAT_NAVAL");
     let open = |name: &str| ffh_core::unit::training::promotion_pick_combats(d, d.t::<PromotionType>(name)).contains(&naval);
-    for name in ["PROMOTION_LAW2", "PROMOTION_LAW3", "PROMOTION_LIFE2", "PROMOTION_FIRE3"] {
+    for name in ["PROMOTION_LAW2", "PROMOTION_LAW3", "PROMOTION_LIFE2", "PROMOTION_FIRE3", "PROMOTION_BARRAGE1"] {
         assert!(!open(name), "{name}");
     }
     assert!(open("PROMOTION_COMBAT1") && open("PROMOTION_FLANKING1"));
@@ -429,8 +429,15 @@ fn explicit_card_unlocks_preserve_two_career_slots_and_do_not_grant_levels() {
     assert!(w.g.unit_can_promote(homunculus, chill, None));
     // Its first choice is its spell; holding it, it levels through the old menu.
     assert!(!w.g.unit_can_promote(homunculus, combat, None), "its spell first");
+    // The turn's test leaves the free pick open, with too little experience for a level.
+    assert!(w.g.units[homunculus].experience < w.g.unit_experience_needed(homunculus));
+    w.g.unit_test_promotion_ready(homunculus);
+    assert!(w.g.units[homunculus].promotion_ready);
+    let level = w.g.units[homunculus].level;
     w.g.unit_promote(homunculus, chill, None);
     assert!(w.g.units[homunculus].has_promotion[chill.unwrap()]);
+    let h = &w.g.units[homunculus];
+    assert_eq!((h.free_promotion_pick, h.level, h.promotion_ready), (0, level, false));
     w.g.unit_set_promotion_ready(homunculus, true);
     assert!(w.g.unit_can_promote(homunculus, combat, None));
 }

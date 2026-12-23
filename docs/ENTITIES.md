@@ -102,10 +102,10 @@ Animal.
 - The generic building value reads yields, commerce, culture, happiness, health, specialists,
   experience, guards, and a few more fields, and `code_effects.rs` the code effects of 19 buildings
   (the golem workshops, the Chancel of Guardians, the Cave of Ancestors, the Planar Gate, the
-  Warrens, ...). What neither reads decides many buildings: free buildings in every city (the Guild
-  of Hammers' Forges, the Catacomb Libralus' guilds, The Nexus, the Tower of Eyes, the Grand
-  Menagerie), free resources (palaces' mana, the Mines of Gal-Dur's iron, the Brewing House's ale),
-  free promotions, golden ages, free techs, global experience, and sea yields.
+  Warrens, ...). What neither reads decides many buildings: free resources (palaces' mana, the Mines of
+  Gal-Dur's iron, the Brewing House's ale), free promotions, and golden ages. (Free techs, sea yields,
+  free buildings in every city, bonuses to specialists, and experience in every city are read since
+  December 2026: docs/AI_LOG.md.)
 - Summons are valued by their type's attack rating, typed attack included (`casting::summon_value`,
   `magic::summon_value`): mana affinity (10 of the 24 summons), the Tower of the Elements' Strong,
   and copied promotions are not seen. Bound summons join their casters' battles with no valuation at
@@ -143,9 +143,9 @@ Sing, Taunt, Sprint, Hide, Split Commander, Promote Settlement, Open Chest, the 
 spells, the crews, Flesh Golem growth, and the Khazad's Battering Ram.
 
 **Missions the AI never issues.** Its construct orders are a great person's shrine, the first
-two stages of the Altar of the Luonnotar, and a building of Supplies (`units::great_person`,
-`victory::altar_work`, `units::supplies`): the Academy
-(Great Sage), the Command Post, and the animal cages and pens (so the Grand Menagerie) are never
+two stages of the Altar of the Luonnotar, a building of Supplies, and an idle animal's cage
+(`units::great_person`, `victory::altar_work`, `units::supplies`, `units::cage_beasts`): the Academy
+(Great Sage), the Command Post, and the Spider Pen are never
 built; the Balseraphs' Freaks do build Freak Shows (`civs/balseraphs.rs`). No trade missions. A Great Bard gives a Great Work only for a culture lifeboat
 (`victory::great_work`). It pillages only under a Raiders leader (`traits.rs`), in a crusade
 (`crusade.rs`), and with barbarian ships (`warships::barbarian`).
@@ -181,8 +181,8 @@ attempts):
 1. **Hidden nationality**: value Declare Nationality at 0 unless a reason holds (Veil of Night,
    Nightwatch, Shadowrider, the Black Wind), then use the deniable raids.
 2. **Owned animals**: put them on an army AI type and stop them casting Create Den.
-3. **Free buildings and one-shot effects** in the building value (Guild of Hammers, Catacomb
-   Libralus, The Nexus, Tower of Eyes; golden ages, free techs, global experience).
+3. **Free promotions and golden ages** in the building value (Ride of the Nine Kings, Tower of
+   Eyes, the Wayfarer's Cairn), and the casters a free Mage Guild allows (Catacomb Libralus).
 4. **The pre-strike reserve**: compare strike values with a reserve on the same scale (Wonder,
    Domination, Resurrection), and value Wonder by the enemies around.
 5. **The third rank of a sphere** in the choice of one (`magic::promotion_value`): the strongest

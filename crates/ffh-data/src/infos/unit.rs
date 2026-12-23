@@ -922,6 +922,9 @@ pub struct UnitInfo {
     /// `heal_building_class`: it heals only in a city of its team that has a building of this
     /// class.
     pub heal_building_class: Option<BuildingClassType>,
+    /// `unobtainable`: nothing in the game gives it (FFH2's scenario units, and those of the
+    /// random events, which are gone). No rule reads it: the client's lists leave the unit out.
+    pub unobtainable: bool,
 }
 
 impl UnitInfo {
@@ -1172,6 +1175,7 @@ pub fn read_unit(rd: &Rd) -> UnitInfo {
         no_experience: rd.bool("no_experience"),
         city_guard: rd.int("city_guard"),
         heal_building_class: rd.rf::<BuildingClassType>("heal_building_class"),
+        unobtainable: rd.bool("unobtainable"),
         // ---- readPass2 ----
         unit_convert_from_combat: rd.rf::<UnitType>("unit_convert_from_combat"),
         unit_create_from_combat: rd.rf::<UnitType>("unit_create_from_combat"),

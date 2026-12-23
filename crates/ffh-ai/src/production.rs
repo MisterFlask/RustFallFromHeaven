@@ -532,7 +532,7 @@ pub fn has_worker_builds(g: &Game, p: PlayerId) -> bool {
 }
 
 /// Water areas directly adjacent to city `c` (where a Work Boat trained in `c` can sail).
-fn city_sea_areas(g: &Game, c: CityId) -> Vec<AreaId> {
+pub(crate) fn city_sea_areas(g: &Game, c: CityId) -> Vec<AreaId> {
     let (cx, cy) = (g.cities[c].x, g.cities[c].y);
     let mut areas = Vec::new();
     for dir in 0..DirectionType::NUM {
@@ -585,7 +585,7 @@ pub fn sea_resources_unimproved(g: &Game, c: CityId) -> i32 {
 /// ours, nobody's or a team's whose borders are open to us and who is not at war with us, no terrain
 /// a Work Boat cannot enter (the ocean) unless ours, and no diagonal step between two land plots;
 /// and our own cities, which ships pass through.
-fn work_boat_waters(g: &Game, c: CityId) -> Vec<bool> {
+pub(crate) fn work_boat_waters(g: &Game, c: CityId) -> Vec<bool> {
     let d = g.d;
     let team = g.players[g.cities[c].owner].team;
     let boats: Vec<UnitType> = d.units.keys().filter(|&u| d.units[u].worker && d.units[u].domain_type == Some(DomainType::DOMAIN_SEA)).collect();
@@ -1613,7 +1613,7 @@ fn role_ok(d: &GameData, info: &UnitInfo, role: Role) -> bool {
         Role::SeaWorker => has(UnitAIType::UNITAI_WORKER_SEA) && !info.fights(),
         Role::Transport => info.cargo_space > 0 && info.domain_cargo == Some(DomainType::DOMAIN_LAND) && info.special_cargo.is_none(),
         Role::SeaExplore => info.attack_rating() > 0 && (has(UnitAIType::UNITAI_EXPLORE_SEA) || has(UnitAIType::UNITAI_ATTACK_SEA)),
-        Role::Siege => fighter && (has(UnitAIType::UNITAI_ATTACK_CITY) || has(UnitAIType::UNITAI_COLLATERAL)) && (info.bombard_rate > 0 || info.collateral_damage > 0),
+        Role::Siege => fighter && siege_engine(info),
     }
 }
 
@@ -2036,6 +2036,56 @@ fn new_slots(g: &Game, p: PlayerId, info: &BuildingInfo) -> i32 {
     info.specialist_count.iter_enumerated().filter(|&(s, &n)| n != 0 && !g.player_is_specialist_valid(p, s)).map(|(_, &n)| n).sum()
 }
 
+/// What building `info` adds to every specialist its owner `p` has now, assigned and free, in all
+/// its cities (the Great Library's research for Sages, the Guild of Hammers' hammer for Engineers,
+/// the Hall of Kings' culture for all): each point at the weight of a flat one. With `economy`,
+/// its commerce, gold and research only ([`economy_value`]).
+fn specialist_bonus(g: &Game, p: PlayerId, info: &BuildingInfo, economy: bool) -> i32 {
+    let extra = info.specialist_extra_commerce;
+    let nothing = extra == [0; CommerceType::NUM]
+        && info.specialist_yield_change.iter().all(|y| *y == [0; YieldType::NUM])
+        && info.specialist_commerce_change.iter().all(|m| *m == [0; CommerceType::NUM]);
+    if nothing {
+        return 0;
+    }
+    let yw = crate::valuation::eaten_weights(g, p, crate::valuation::BUILDING_YIELD_WEIGHTS);
+    let cw = crate::valuation::BUILDING_COMMERCE_WEIGHTS;
+    let yield_counts = |i: usize| !economy || i == YieldType::YIELD_COMMERCE.idx();
+    let commerce_counts = |i: usize| !economy || i == CommerceType::COMMERCE_GOLD.idx() || i == CommerceType::COMMERCE_RESEARCH.idx();
+    g.d.specialists
+        .keys()
+        .map(|s| {
+            let n: i32 = g.players[p].cities.iter().map(|&o| g.cities[o].specialist_count[s] + g.cities[o].free_specialist_count[s]).sum();
+            let yields: i32 = (0..YieldType::NUM).filter(|&i| yield_counts(i)).map(|i| info.specialist_yield_change[s][i] * yw[i]).sum();
+            let commerce: i32 = (0..CommerceType::NUM).filter(|&i| commerce_counts(i)).map(|i| (info.specialist_commerce_change[s][i] + extra[i]) * cw[i]).sum();
+            n * (yields + commerce) * 10
+        })
+        .sum()
+}
+
+/// The specialists building `info` gives its city: of any kind, and of the kinds it names (the
+/// Great Library's Sage).
+fn free_specialists(info: &BuildingInfo) -> i32 {
+    info.free_specialist + info.free_specialist_count.iter().sum::<i32>()
+}
+
+/// What the free building `info` puts in each of `p`'s cities is worth (the Guild of Hammers'
+/// Forges): in each city without one, its city's version of it, as the city itself would value it.
+/// At least 0 in all: a city too small for its Forge today grows into it.
+fn free_buildings_value(g: &Game, p: PlayerId, info: &BuildingInfo) -> i32 {
+    let free = info.free_building_class.and_then(|k| g.player_get_civilization_type(p).and_then(|civ| g.d.civ_building(civ, k)));
+    let Some(free) = free else { return 0 };
+    let cities = g.players[p].cities.iter().filter(|&&o| !g.cities[o].outpost);
+    let sum: i32 = cities
+        .map(|&o| {
+            let version = g.city_version_of_building(o, free);
+            debug_assert!(g.d.buildings[version].free_building_class.is_none(), "a free building that gives a free building");
+            if g.city_num_building(o, version) > 0 { 0 } else { dlog::aside(|| generic_building_value(g, o, version, 0)) }
+        })
+        .sum();
+    sum.max(0)
+}
+
 /// The economy portion of [`building_value`] -- its gold/research commerce terms plus specialists,
 /// great people and trade routes -- using the identical weights. A literal subset of
 /// `building_value`'s own lines (keep the two in sync); keyed only off `CommerceType`/`YieldType`
@@ -2055,6 +2105,14 @@ fn economy_value(g: &Game, c: CityId, b: BuildingType) -> i32 {
     v += info.yield_change[ci] * yw[ci] * 10;
     v += info.yield_modifier[ci] * comm * yw[ci] / 10;
     v += info.global_yield_modifier[ci] * comm * yw[ci] * n_cities.min(8) / 20;
+    if info.sea_plot_yield_change[ci] != 0 {
+        v += info.sea_plot_yield_change[ci] * crate::valuation::worked_water_plots(g, c) * yw[ci] * 10;
+    }
+    for bonus in d.bonuses.keys() {
+        if info.bonus_yield_modifier[bonus][ci] != 0 && g.city_has_bonus(c, bonus) {
+            v += info.bonus_yield_modifier[bonus][ci] * comm * yw[ci] / 10;
+        }
+    }
     // GOLD and RESEARCH commerce (building_value's commerce block, those columns only).
     for i in [CommerceType::COMMERCE_GOLD.idx(), CommerceType::COMMERCE_RESEARCH.idx()] {
         let rate = g.city_commerce_rate(c, CommerceType::from_usize(i)).max(0);
@@ -2066,7 +2124,8 @@ fn economy_value(g: &Game, c: CityId, b: BuildingType) -> i32 {
     // Specialists, great people, trade routes (building_value's own terms).
     v += new_slots(g, p, info) * 15 * (pop - 4).clamp(0, 8);
     v += info.great_people_rate_change * 40 + info.great_people_rate_modifier * pop / 4;
-    v += info.free_specialist * 120;
+    v += free_specialists(info) * 120;
+    v += specialist_bonus(g, p, info, true);
     if info.free_techs > 0 {
         v += info.free_techs * crate::valuation::free_tech_points(g, p);
     }
@@ -2109,6 +2168,10 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
         if i != fi {
             v += info.yield_change[i] * yw[i] * 10;
             v += info.yield_modifier[i] * rates[i] * yw[i] / 10;
+            // On the water plots the citizens work (the Heron Throne).
+            if info.sea_plot_yield_change[i] != 0 {
+                v += info.sea_plot_yield_change[i] * crate::valuation::worked_water_plots(g, c) * yw[i] * 10;
+            }
         }
         v += info.global_yield_modifier[i] * rates[i] * yw[i] * n_cities.min(8) / 20;
         log.at(["global_food", "production", "commerce_yield"][i], v);
@@ -2211,13 +2274,17 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     log.at("health", v);
     v += health_elsewhere;
     log.at("health_elsewhere", v);
+    v += free_buildings_value(g, p, info);
+    log.at("free_buildings", v);
     // Specialists slots in a big city.
     v += new_slots(g, p, info) * 15 * (pop - 4).clamp(0, 8);
     log.at("specialist_slots", v);
     v += info.great_people_rate_change * 40 + info.great_people_rate_modifier * pop / 4;
     log.at("great_people", v);
-    v += info.free_specialist * 120;
+    v += free_specialists(info) * 120;
     log.at("free_specialist", v);
+    v += specialist_bonus(g, p, info, false);
+    log.at("specialist_bonus", v);
     if info.free_techs > 0 {
         v += info.free_techs * crate::valuation::free_tech_points(g, p);
         log.at("free_techs", v);
@@ -2238,10 +2305,20 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
         }
     }
     log.at("guard_upgrade", v);
-    // Experience matters in cities that train units.
-    let xp: i32 = info.free_experience + info.unit_combat_free_experience.iter().sum::<i32>().min(4) + info.domain_free_experience[DomainType::DOMAIN_LAND];
+    // Experience matters in cities that train units; that for one unit combat (the Ride of the
+    // Nine Kings' for riders) for the share of the city's units it reaches.
+    let xp: i32 = info.free_experience + info.domain_free_experience[DomainType::DOMAIN_LAND];
     v += xp * prod.min(15) * 4;
+    for (combat, &n) in info.unit_combat_free_experience.iter_enumerated().filter(|&(_, &n)| n != 0) {
+        v += n * prod.min(15) * 4 * crate::code_effects::combat_share(g, c, combat) / 100;
+    }
     log.at("experience", v);
+    // Experience in every city of ours (the Form of the Titan), each by its own hammers.
+    if info.global_free_experience != 0 {
+        let hammers: i32 = g.players[p].cities.iter().filter(|&&o| !g.cities[o].outpost).map(|&o| g.city_yield_rate(o, YieldType::YIELD_PRODUCTION).clamp(0, 15)).sum();
+        v += info.global_free_experience * hammers * 4;
+    }
+    log.at("global_experience", v);
     // Ships' experience and hammers (the Shipyard, the Sea Haven): as experience and military
     // production count, for the share of the city's units that are ships.
     let (sea_xp, sea_prod) = (info.domain_free_experience[DomainType::DOMAIN_SEA], info.domain_production_modifier[DomainType::DOMAIN_SEA]);
@@ -2250,17 +2327,18 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     }
     log.at("ship_effects", v);
     // This game's own building effects: what the building gives the units it unlocks (about half
-    // the units a training city makes), a second free promotion, yields from bonuses, commerce
-    // per citizen, a faster guard muster.
+    // the units a training city makes), a second free promotion, a promotion of the owner's choice
+    // (the Shrine of the Champion), yields from bonuses, commerce per citizen, a faster guard muster.
     v += info.unlocked_unit_experience * prod.min(15) * 2;
     v += info.unlocked_unit_production_modifier.max(0) * prod / 8;
-    v += (i32::from(info.unlocked_unit_promotion.is_some()) * 3 + i32::from(info.extra_free_promotion.is_some()) * 6) * prod.min(15);
+    v += (i32::from(info.unlocked_unit_promotion.is_some()) * 3 + i32::from(info.extra_free_promotion.is_some()) * 6 + info.free_promotion_pick * 6) * prod.min(15);
     log.at("unlocked_units", v);
     for bonus in d.bonuses.keys() {
-        if info.bonus_yield_change[bonus] != [0; YieldType::NUM] && g.city_has_bonus(c, bonus) {
+        let (flat, percent) = (info.bonus_yield_change[bonus], info.bonus_yield_modifier[bonus]);
+        if (flat != [0; YieldType::NUM] || percent != [0; YieldType::NUM]) && g.city_has_bonus(c, bonus) {
             for i in 0..YieldType::NUM {
                 if i != fi {
-                    v += info.bonus_yield_change[bonus][i] * yw[i] * 10;
+                    v += flat[i] * yw[i] * 10 + percent[i] * rates[i] * yw[i] / 10;
                 }
             }
         }
@@ -2708,6 +2786,134 @@ mod tests {
             g.player_init_unit(p, d.t("UNIT_TRIREME"), 4, 2, None, None);
         }
         assert!(generic_building_value(&g, c, shipyard, 0) > 0, "half our units are ships");
+    }
+
+    /// Two Bannor cities of 5 citizens with room to grow, each making 20 hammers and 20 commerce
+    /// more than its citizens work.
+    fn two_busy_cities() -> (Game, CityId, CityId) {
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_BANNOR"]);
+        let p = PlayerId(0);
+        let c = g.player_init_city(p, 6, 5, true, true);
+        let o = g.player_init_city(p, 14, 5, true, true);
+        for x in [c, o] {
+            g.city_set_population(x, 5);
+            g.city_change_extra_happiness(x, 12);
+            g.city_change_extra_health(x, 12);
+            g.city_change_base_yield_rate(x, YieldType::YIELD_PRODUCTION, 20);
+            g.city_change_base_yield_rate(x, YieldType::YIELD_COMMERCE, 20);
+        }
+        (g, c, o)
+    }
+
+    /// The Guild of Hammers is worth the Forge it puts in each city that has none.
+    #[test]
+    fn a_wonder_is_worth_the_buildings_it_gives() {
+        let (mut g, c, o) = two_busy_cities();
+        let (guild, forge) = (g.d.t::<BuildingType>("BUILDING_GUILD_OF_HAMMERS"), g.d.t::<BuildingType>("BUILDING_FORGE"));
+        let there = generic_building_value(&g, o, forge, 0);
+        assert!(there > 0 && generic_building_value(&g, c, forge, 0) > 0);
+        let with = generic_building_value(&g, c, guild, 0);
+        g.city_set_num_real_building(o, forge, 1);
+        assert_eq!(with - generic_building_value(&g, c, guild, 0), there);
+    }
+
+    /// What a wonder adds to every specialist counts by the specialists we have, in any city.
+    #[test]
+    fn a_bonus_to_specialists_counts_by_our_specialists() {
+        let (mut g, c, o) = two_busy_cities();
+        let d = g.d;
+        let (library, hall) = (d.t::<BuildingType>("BUILDING_GREAT_LIBRARY"), d.t::<BuildingType>("BUILDING_HALL_OF_KINGS"));
+        let values = |g: &Game| (generic_building_value(g, c, library, 0), economy_value(g, c, library), generic_building_value(g, c, hall, 0));
+        let before = values(&g);
+        g.city_change_free_specialist_count(o, d.t::<SpecialistType>("SPECIALIST_SCIENTIST"), 2);
+        let after = values(&g);
+        let cw = crate::valuation::BUILDING_COMMERCE_WEIGHTS;
+        let research = 2 * cw[CommerceType::COMMERCE_RESEARCH.idx()] * 10;
+        assert_eq!((after.0 - before.0, after.1 - before.1), (research, research), "a research a Sage");
+        assert_eq!(after.2 - before.2, 2 * 2 * cw[CommerceType::COMMERCE_CULTURE.idx()] * 10, "two culture a specialist");
+    }
+
+    /// A building's yield percentage for a resource counts where the city has the resource.
+    #[test]
+    fn a_percentage_from_a_resource_counts_with_the_resource() {
+        let (mut g, c, _) = two_busy_cities();
+        let brewery = g.d.t::<BuildingType>("BUILDING_BREWERY");
+        let commerce = g.city_yield_rate(c, YieldType::YIELD_COMMERCE);
+        assert!(commerce >= 20);
+        let before = (generic_building_value(&g, c, brewery, 0), economy_value(&g, c, brewery));
+        g.city_change_num_bonuses(c, g.d.t::<BonusType>("BONUS_CORN"), 1);
+        assert_eq!(g.city_yield_rate(c, YieldType::YIELD_COMMERCE), commerce);
+        let worth = 10 * commerce * crate::valuation::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_COMMERCE.idx()] / 10;
+        assert_eq!((generic_building_value(&g, c, brewery, 0) - before.0, economy_value(&g, c, brewery) - before.1), (worth, worth));
+    }
+
+    /// The Form of the Titan's experience counts by what each city of ours trains, the Shrine of
+    /// the Champion's promotion by what its own city does.
+    #[test]
+    fn experience_everywhere_and_a_free_pick_count_by_the_hammers() {
+        let (mut g, c, o) = two_busy_cities();
+        let (titan, shrine) = (g.d.t::<BuildingType>("BUILDING_FORM_OF_THE_TITAN"), g.d.t::<BuildingType>("BUILDING_SHRINE_OF_THE_CHAMPION"));
+        let hammers = |g: &Game, x: CityId| g.city_yield_rate(x, YieldType::YIELD_PRODUCTION).clamp(0, 15);
+        assert_eq!((hammers(&g, c), hammers(&g, o)), (15, 15));
+        let (all, pick) = (generic_building_value(&g, c, titan, 0), generic_building_value(&g, c, shrine, 0));
+        g.city_set_base_yield_rate(o, YieldType::YIELD_PRODUCTION, 5);
+        assert!(hammers(&g, o) < 15);
+        assert_eq!(all - generic_building_value(&g, c, titan, 0), 2 * (15 - hammers(&g, o)) * 4);
+        assert_eq!(generic_building_value(&g, c, shrine, 0), pick, "another city's hammers");
+        g.city_set_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 5);
+        assert!(hammers(&g, c) < 15);
+        assert_eq!(pick - generic_building_value(&g, c, shrine, 0), 6 * (15 - hammers(&g, c)));
+    }
+
+    /// Experience for riders alone (the Ride of the Nine Kings) counts by the share of our units
+    /// that ride: nothing without one, and all 10 points of it.
+    #[test]
+    fn experience_for_a_unit_combat_counts_by_its_share() {
+        let (mut g, c, _) = two_busy_cities();
+        let (d, p) = (g.d, PlayerId(0));
+        let ride = d.t::<BuildingType>("BUILDING_RIDE_OF_THE_NINE_KINGS");
+        let mounted = d.t::<UnitCombatType>("UNITCOMBAT_MOUNTED");
+        for _ in 0..3 {
+            g.player_init_unit(p, d.t("UNIT_WARRIOR"), 6, 5, None, None);
+        }
+        assert_eq!(crate::code_effects::combat_share(&g, c, mounted), 0);
+        let none = generic_building_value(&g, c, ride, 0);
+        for _ in 0..3 {
+            g.player_init_unit(p, d.t("UNIT_HORSEMAN"), 6, 5, None, None);
+        }
+        let share = crate::code_effects::combat_share(&g, c, mounted);
+        assert!(share > 0);
+        assert_eq!(generic_building_value(&g, c, ride, 0) - none, 10 * 15 * 4 * share / 100);
+        // Without a rider it was worth no more in a city of many hammers than in one of few.
+        for u in g.players[p].units.clone() {
+            if g.unit_get_unit_combat_type(u) == Some(mounted) {
+                g.unit_kill(u, false, None);
+            }
+        }
+        g.city_set_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 5);
+        assert_eq!(generic_building_value(&g, c, ride, 0), none);
+    }
+
+    /// The Heron Throne is worth a hammer for each water plot the city's citizens work.
+    #[test]
+    fn hammers_on_the_water_count_by_the_plots_worked() {
+        let mut g = crate::testkit::one_landmass_game(43);
+        let c = g.player_init_city(PlayerId(0), 6, 3, true, true);
+        g.city_set_population(c, 2);
+        g.cities[c].occupation_timer = 5; // no culture level: the borders are worth nothing either way
+        let n = g.city_num_city_plots(c) as usize;
+        for i in 0..n {
+            if g.cities[c].working_plot[i] {
+                g.city_set_working_plot(c, i, false);
+            }
+        }
+        let water: Vec<usize> = (1..n).filter(|&i| g.city_index_plot(c, i).is_some_and(|q| g.plot_is_water(q))).collect();
+        assert!(water.len() >= 2, "a coastal city");
+        let throne = g.d.t::<BuildingType>("BUILDING_HERON_THRONE");
+        let before = generic_building_value(&g, c, throne, 0);
+        g.city_set_working_plot(c, water[0], true);
+        g.city_set_working_plot(c, water[1], true);
+        assert_eq!(generic_building_value(&g, c, throne, 0) - before, 2 * crate::code_effects::HAMMER);
     }
 
     /// A second government center is worth the maintenance the rules then take off our cities, so

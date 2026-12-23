@@ -65,7 +65,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Put it in the front row of the squad that attacks the strongest stack or the best-defended city: its cleave and splash soften the enemy line for the Iron Golems beside it. Its defense of 90 makes it a poor defender, so it travels with Nullstone or Iron Golems. Four is the cap; spend them on full enemy squads, not on lone units.
 
-**AI: Valued.** It passes the Defense, Attack and Siege roles (`production::role_ok`; its default AI is `UNITAI_ATTACK`, so it is not a `siege_engine` and may be trained as an ordinary attacker); `best_unit` counts its collateral, double for CityAttack and with a bonus in the Siege role. The siege operation's force estimate counts its collateral (`combat_sim::simulate`); the strike itself fights squads on the rules' battle forecast (`campaign::strike_forecast`).
+**AI: Valued.** It passes the Defense and Attack roles (`production::role_ok`; its default AI is `UNITAI_ATTACK`, so it is no `siege_engine`: it is trained as an ordinary attacker and never as siege); `best_unit` counts its collateral, double for CityAttack. The siege operation's force estimate counts its collateral (`combat_sim::simulate`); the strike itself fights squads on the rules' battle forecast (`campaign::strike_forecast`).
 
 ### Gargoyle (`UNIT_GARGOYLE`)
 *Construct, tier 3 · 180 hammers · HP 60, attack 80, defense 80, 1 move, +25% city defense · Engineering and a Sculptor's Studio, 25% faster with Marble · Luchuirp only, replaces the Longbowman*
@@ -119,7 +119,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Expansion is the strongest early investment: build settlers from cities at size 3-4 with a food surplus (the food converts into hammers), chop forests into them, and send each with an escort, which becomes the new city's first defender. Settle on rivers, coasts and resources, and claim the land toward your neighbours first. Stop when maintenance outruns what new cities bring, or when the sites left are poor.
 
-**AI: Directed.** `expansion::settler_choice` decides when (any visible threat stops it; at most (cities + 1) / 2 at once, halved at war; the city grown to 3-4 first unless at its happy cap; a slow city leaves it to a fast one) and `expansion::settler` where: the best site by `AI_foundValue` (`sites::sites`) whose risk the escort covers, with an escort trained while a site is left (`expansion::prepare_escorts`) and picked up, overseas by transport (`naval::settler_overseas`), also to a landmass where the player has cities. Without a city it looks farther and farther from where it stands (3, 7, then 14 plots). Workers chop for it (`workers::clearing_value`). The Kuriotates settle settlements past their city limit (`civs::kuriotates`), and the Mercurians disband a settler with no site after 20 turns (`civs::mercurians`). Measured: settlers under a held threat founded 10% more cities by turn 100 and cost 7% of the techs by turn 300 (docs/AI_LOG.md, "Settlers under a threat the garrison holds").
+**AI: Directed.** `expansion::settler_choice` decides when (any visible threat stops it; at most (cities + 1) / 2 at once, halved at war; the city grown to 3-4 first unless at its happy cap; a slow city leaves it to a fast one) and `expansion::settler` where: the best site by `AI_foundValue` (`sites::sites`) whose risk the escort covers, with an escort trained while a site is left (`expansion::prepare_escorts`) and picked up, overseas by transport (`naval::settler_overseas`), also to a landmass where the player has cities. With no site within 10 turns it looks within 30. While there are more settlers than sites, those furthest from done are taken out of production (`expansion::drop_settlers_without_a_site`). Without a city it looks farther and farther from where it stands (3, 7, then 14 plots). Workers chop for it (`workers::clearing_value`). The Kuriotates settle settlements past their city limit (`civs::kuriotates`), and the Mercurians disband a settler with no site after 20 turns (`civs::mercurians`). Measured: settlers under a held threat founded 10% more cities by turn 100 and cost 7% of the techs by turn 300 (docs/AI_LOG.md, "Settlers under a threat the garrison holds").
 
 ### Slave (`UNIT_SLAVE`)
 *Civilian, tier 1 · not trainable (Never) · HP 60, attack 0, defense 0, 2 moves, work rate 50 · from the Slavery civic · upgrades to the Lunatic*
@@ -166,7 +166,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** It grows with the end of the world: late in a game where the counter is high, a Balor out-hits anything of its tier. Use it on attack only (defense 30) and keep it away from Paladins, Angels and holy damage. The Infernals push the counter on purpose; four Balors are their late strike core.
 
-**AI: Valued.** Defense and Attack roles (`production::role_ok`; its `UnitAIs` are `ATTACK` and `PILLAGE`, so not Siege), scored by attack plus typed attack (`best_unit`); it fights as an army unit (`military::army`, `campaign.rs`). Stigmata's bonus, the counter it depends on, and the holy weakness are not in its power. A Profane's Balor is a bound summon: the rules call it into the caster's battles, with no AI decision.
+**AI: Valued.** Defense and Attack roles (`production::role_ok`), scored by attack plus typed attack (`best_unit`); it fights as an army unit (`military::army`, `campaign.rs`). Stigmata's bonus, the counter it depends on, and the holy weakness are not in its power. A Profane's Balor is a bound summon: the rules call it into the caster's battles, with no AI decision.
 
 ### Battlemaster (`UNIT_BATTLEMASTER`)
 *Melee, tier 3 · 150 hammers · HP 60, attack 60, defense 60, 1 move, +50% on tundra · Iron Working, no building · Doviello only, replaces the Champion*
@@ -184,7 +184,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** The Doviello's early rush unit: a few Beastmen take barbarian camps and a careless neighbour's first cities. Convert workers into Beastmen only in an emergency (a city about to fall, a worker about to be caught): the improvements are worth more than an attack-30 unit. Upgrade the survivors into Sons of Asena by the gold spell.
 
-**AI: Valued.** Defense and Attack roles by attack per hammer (`production::best_unit`), and a cheap settler escort (`expansion::escort_unit` takes the cheapest unit that defends 70% as well as the best). The Upgrade to Son of Asena is cast by FfH's terms at the end of a turn (`casting::ffh_value`: worth gained 150, less 160 for the gold, plus `ai_weight` 50); the Drown conversion is never cast (worth gained 150 against 240 for the gold). Beastmen made from workers fight (`units::fighters_off_worker_ai`): before that fix 558 of them sat on the worker AI (docs/AI.md, "Unique units in play"); only workers beyond `production::worker_target` are converted (`civs::doviello`).
+**AI: Valued.** Defense and Attack roles by attack per hammer (`production::best_unit`), and a cheap settler escort (`expansion::escort_unit` takes the cheapest unit that defends 70% as well as the best). The Upgrade to Son of Asena is cast by FfH's terms at the end of a turn (`casting::ffh_value`: worth gained 150, less 4 a gold the leader pays, nothing while the treasury covers it and an upgrade's reserve, plus `ai_weight` 50); the Drown conversion, with that reserve only (150). Beastmen made from workers fight (`units::fighters_off_worker_ai`): before that fix 558 of them sat on the worker AI (docs/AI.md, "Unique units in play"); only workers beyond `production::worker_target` are converted (`civs::doviello`).
 
 ### Berserker (`UNIT_BERSERKER`)
 *Melee, tier 4 · 240 hammers · HP 60, attack 110, defense 50, 1 move, collateral 40 (up to 4 units, to 20%) · Rage and a Training Yard · thirteen civilizations and the barbarians · national unit, 4 at most*
@@ -193,7 +193,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Put the Berserkers in the front row of the squads that assault a stack or a city: the cleave and splash wear down the whole enemy line for the Champions and Phalanxes beside them. Protect them with a good defender in the stack: their defense is 50. Four at most, so give them a career for the damage (Berserker, Mauler, or Breacher for cities) and heal them between fights.
 
-**AI: Valued.** It passes Defense, Attack and Siege (`production::role_ok`: `COLLATERAL` in its `UnitAIs` and collateral damage), so `best_unit` counts the collateral for attackers and the siege step may train it as a siege unit where no catapult can be trained. The siege operation's force estimate counts its collateral (`combat_sim::simulate`; the strike itself fights squads on the rules' battle forecast, `campaign::strike_forecast`), and `military::assess` counts each collateral attacker extra when it weighs an assault. As a defender it counts at its defense of 50 (`type_city_defense`), so it is seldom picked as one.
+**AI: Valued.** It passes Defense and Attack (`production::role_ok`), and `best_unit` counts its collateral for attackers. It is no `production::siege_engine` (its default AI is `UNITAI_ATTACK`), so neither the siege step nor the siege research takes it for a Catapult. The siege operation's force estimate counts its collateral (`combat_sim::simulate`; the strike itself fights squads on the rules' battle forecast, `campaign::strike_forecast`), and `military::assess` counts each collateral attacker extra when it weighs an assault. As a defender it counts at its defense of 50 (`type_city_defense`), so it is seldom picked as one.
 
 ### Bloodpet (`UNIT_BLOODPET`)
 *Melee, tier 1 · 25 hammers · HP 60, attack 30, defense 30, 1 move, +25% city defense · no tech · Calabim only, replaces the Warrior*
@@ -220,7 +220,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Feast it to level fast in a city with unhappy citizens to spare, then lead stacks: the Haste aura on the march, cleave and splash on the defenders, and a Skeleton for the squad (one per unit with Death I and Channeling I), raised again when it is lost. Gift Vampirism makes veterans vampires. Four at most; their low defense needs a defender in the stack.
 
-**AI: Valued.** Trained by attack and collateral (`production::role_ok`: Defense, Attack, Siege). Its spells are cast by the generic casting (Haste is an aura since 2026-12-08, never cast): Raise Skeleton by `magic.rs` (a lasting skeleton is worth its attack rating while at war, `magic::summon_value`), Feast and Gift Vampirism by `civs::calabim` (Feast only in a city above its happy cap and below 30 experience; Gift by the promotion for each level 6+ unit, level 4+ Moroi, on the plot). A Moroi upgraded from a garrison stays a garrison: Brujahs spent 57% of their turns in garrisons (docs/AI.md, "Unique units in play").
+**AI: Valued.** Trained by attack and collateral (`production::role_ok`: Defense, Attack). Its spells are cast by the generic casting (Haste is an aura since 2026-12-08, never cast): Raise Skeleton by `magic.rs` (a lasting skeleton is worth its attack rating while at war, `magic::summon_value`), Feast and Gift Vampirism by `civs::calabim` (Feast only in a city above its happy cap and below 30 experience; Gift by the promotion for each level 6+ unit, level 4+ Moroi, on the plot). A Moroi upgraded from a garrison stays a garrison: Brujahs spent 57% of their turns in garrisons (docs/AI.md, "Unique units in play").
 
 ### Champion (`UNIT_CHAMPION`)
 *Melee, tier 3 · 120 hammers · HP 60, attack 60, defense 60, 1 move, +25% against melee · Iron Working and a Training Yard · thirteen civilizations*
@@ -238,7 +238,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** As the Berserker: the front-row opener of a late Doviello army, trainable in any city once its techs are in.
 
-**AI: Valued.** As the Berserker (`production::role_ok`: Defense, Attack, Siege; its collateral counted in the force estimate, `combat_sim::simulate`).
+**AI: Valued.** As the Berserker (`production::role_ok`: Defense, Attack; its collateral counted in the force estimate, `combat_sim::simulate`).
 
 ### Demagog (`UNIT_DEMAGOG`)
 *Melee, tier 3 · 60 hammers · HP 60, attack 50, defense 50, 1 move, +25% against melee · Iron Working, a Training Yard, the Crusade civic · Bannor only · leaves if Crusade ends*
@@ -274,7 +274,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Raid along the coast without boats: Drowns cross bays and inlets to hit cities and workers from the water. They counter Diseased Corpses (immune) and are the cheapest path to Stygian Guards. Keep them away from fire.
 
-**AI: Valued.** Defense and Attack roles (`production::role_ok`), by attack including its unholy points (`best_unit`). The rules' path finder lets it walk the coast, but nothing in `ffh-ai` plans coastal raids. The Warrior-to-Drown conversion is never cast (FfH's terms: worth gained 150 against 240 for the gold, `casting::ffh_value`).
+**AI: Valued.** Defense and Attack roles (`production::role_ok`), by attack including its unholy points (`best_unit`). The rules' path finder lets it walk the coast, but nothing in `ffh-ai` plans coastal raids. A Warrior that does not guard a city is converted when the treasury covers the 60 gold and an upgrade's reserve (`casting::gold_price`).
 
 ### Flagbearer (`UNIT_FLAGBEARER`)
 *Melee, tier 2 · 120 hammers · HP 60, attack 50, defense 50, 1 move · Fanaticism and the Crusade civic · Bannor only*
@@ -319,7 +319,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Lunatics are expendable siege attackers at 90 hammers: put them in the first squads against a city or stack, let the splash wear the defenders down, and keep them out of the line of counterattack, where their defense of 40 with no fortification bonus dies. An Overlords civilization with slaves can upgrade them into Lunatics, then into Berserkers.
 
-**AI: Valued.** Defense, Attack and Siege roles (`production::role_ok`: `ATTACK_CITY` and collateral), scored with its collateral (`best_unit`); the Asylum comes from its own value or `production::enabler_building` (attack 70 against an Axeman's 40 clears the third). `type_city_defense` does not know it cannot fortify, so it can be picked as a garrison where nothing better is trainable. Enraged needs no handling for an AI player.
+**AI: Valued.** Defense and Attack roles (`production::role_ok`), scored with its collateral (`best_unit`); the Asylum comes from its own value or `production::enabler_building` (attack 70 against an Axeman's 40 clears the third). `type_city_defense` does not know it cannot fortify, so it can be picked as a garrison where nothing better is trainable. Enraged needs no handling for an AI player.
 
 ### Militia (`UNIT_MILITIA`)
 *Melee, tier 1 · not trainable · HP 60, attack 20, defense 20, 1 move · this game's, not FFH2's · two in every civilization's starting squad · upgrades to the Warrior*
@@ -499,7 +499,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** One per city early for happiness and against animals, escorts for the first settlers, and lair clearers with a little luck. Upgrade them to Axemen or Archers as soon as gold allows rather than building more.
 
-**AI: Valued.** The default early defender and attacker (`production::role_ok`, `best_unit`), the cheap settler escort (`expansion::escort_unit`), and the unit that holds a new city until something better comes (`production::choose` makes a fighter in an undefended city its garrison). Upgraded by power when gold allows (`units::upkeep`); the Drown conversion is never cast (`casting::ffh_value` is negative).
+**AI: Valued.** The default early defender and attacker (`production::role_ok`, `best_unit`), the cheap settler escort (`expansion::escort_unit`), and the unit that holds a new city until something better comes (`production::choose` makes a fighter in an undefended city its garrison). Upgraded by power when gold allows (`units::upkeep`); one that does not guard a city becomes a Drown when the treasury covers the 60 gold and an upgrade's reserve (`casting::gold_price`).
 
 ## Archery
 
@@ -519,7 +519,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** The late back row: attack 100 for 180 hammers out-shoots every earlier archer, and armor piercing makes it the answer to golems, Champions and Phalanxes; put a front row of melee before it and siege engines for the guards. Defense 60 makes it a poor front-row unit. Secure Gunpowder early; without the resource there is no Arquebus at all.
 
-**AI: Valued.** It passes Defense and Attack/CityAttack (`role_ok`: `ATTACK`, `CITY_DEFENSE`), with 1000 in each (`best_unit`; the city defense power has no bonus to add), which makes it a good war pick per hammer (the Knight's CityAttack power is 1100 for 240 hammers) and, in productive cities, a garrison choice once the four Crossbowmen are in. Its building-defense rule is in neither `best_unit` nor the AI's duel simulation (`combat_sim::fight`, which leaves a city's defence to its guards, as a battle does), and it changes nothing in a battle; its armor piercing is not in its power. Research values Blasting Powder by it (`research::military_value`), not by the resource it needs.
+**AI: Valued.** It passes Defense and Attack/CityAttack (`role_ok`: `ATTACK`, `CITY_DEFENSE`), with 1000 in each (`best_unit`; the city defense power has no bonus to add), which makes it a good war pick per hammer (the Knight's CityAttack power is 1100 for 240 hammers) and, in productive cities, a garrison choice once the four Crossbowmen are in. Its building-defense rule is in neither `best_unit` nor the AI's duel simulation (`combat_sim::fight`, which leaves a city's defence to its guards, as a battle does), and it changes nothing in a battle; its armor piercing is not in its power. Research values Blasting Powder by it (`research::military_value`): at a third while we have no Gunpowder, which the same tech reveals (`research/unlocks.rs::prospected`), in full once we have it.
 
 ### Crossbowman (`UNIT_CROSSBOWMAN`)
 *Archery, tier 4 · 240 hammers · HP 40, attack 90, defense 78, 1 move, 1 first strike, +25% city and hills defense · Machinery and an Archery Range · national unit (4) · every civilization but the Mercurians and the Ljosalfar (Flurry)*
@@ -802,7 +802,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Kill the mages, priests, wounded units and siege engines hiding in a stack, before your main army attacks it; it is wasted on a lone strong defender and useless against cities. Keep it moving with the army, out of reach of counterattacks (defense 18), and level it toward the Marksman upgrade.
 
-**AI: Partial.** Production can train it only in Attack steps (`production::role_ok`: its default AI `UNITAI_EXPLORE` keeps it out of the Defense role, and its `UnitAIs` lack `EXPLORE`), with a power of 962 (attack 70 with the poison, the second move, the first strike) that beats a Champion's 600 for the same price but loses to the Horse Archer, and only 385 in war's CityAttack role. The Hunting Lodge comes through `production::enabler_building` when it is a third stronger than the city's best attacker, by the same power (160% of a Champion). It is an army unit (production trains it `UNITAI_ATTACK`); its reach to the casters is the battle's own, which the forecasts its attacks are decided on play, but nothing sends it after casters on purpose. An Illian assassin casts Whiteout at the end of a turn on snow (`magic.rs` values the promotion on the caster, plus the spell's AI weight 50).
+**AI: Partial.** Production can train it only in Attack steps (`production::role_ok`: its default AI `UNITAI_EXPLORE` keeps it out of the Defense role, and its `UnitAIs` lack `EXPLORE`), with a power of 962 (attack 70 with the poison, the second move, the first strike) that beats a Champion's 600 for the same price but loses to the Horse Archer, and only 385 in war's CityAttack role. The Hunting Lodge comes through `production::enabler_building` when it is a third stronger than the city's best attacker, by the same power (160% of a Champion). It is an army unit (production trains it `UNITAI_ATTACK`); its reach to the casters is the battle's own, which the forecasts its attacks are decided on play, but nothing sends it after casters on purpose. An Illian assassin casts Whiteout at the end of a turn on snow (`magic.rs` values the promotion on the caster, plus the spell's AI weight 50), and the Illians count Poisons and the Hunting Lodge's tech as own content for it (`civs/own.rs`).
 
 ### Assassin (`UNIT_LIZARDMAN_ASSASSIN`)
 *Recon, tier 3 · 120 hammers · HP 30, attack 60 +10 poison, defense 18, 2 moves, 1 first strike, -50% city attack and defense · Poisons and a Hunting Lodge · Clan of Embers and the barbarians (replaces the Assassin)*
@@ -1504,7 +1504,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** One for each seafood resource, early: fish, clams and crabs feed coastal cities faster than any land tile. The Lanun build extra boats for coves on unused coast, ideally on plots their cities work.
 
-**AI: Directed.** Production has a step for it: a city trains one, when unthreatened, while the work boats alive or in training are fewer than the unimproved sea resources of ours a boat can sail to from it and than our cities, two at least (`production::decide`, `sea_resources_unimproved_reachable`; `role_ok` SeaWorker). `workers::worker` sends it to the best build it has a way to, through open borders where need be. The Lanun have their own logic (`civs::lanun`): a city of size 3+ working a valid cove plot trains a boat (one at a time), and a boat with no resource left in reach sails to the best cove site and casts Pirate Cove.
+**AI: Directed.** Production has a step for it: a city trains one, when unthreatened, while the work boats alive or in training are fewer than the unimproved sea resources of ours a boat can sail to from it and than our cities, two at least (`production::decide`, `sea_resources_unimproved_reachable`; `role_ok` SeaWorker). `workers::worker` sends it to the best build it has a way to, through open borders where need be. With Giant's Causeway, a player without a boat trains one for a Causeway between two landmasses that none joins yet (`cards_map_rules::causeway_boat`). The Lanun have their own logic (`civs::lanun`): a city of size 3+ working a valid cove plot trains a boat (one at a time), and a boat with no resource left in reach sails to the best cove site and casts Pirate Cove.
 
 ## Beasts
 
@@ -1814,7 +1814,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Late-game shock: fireball the defenders, then crush the weakened city yourself. Pair him with Veil priests and push the Armageddon counter to get him.
 
-**AI: Valued.** The hero step trains him when the holy city of a Veil civilization can (at 1200 hammers, started once we have three cities whatever the turns, which ties that city up for a long time); nothing drives the Armageddon counter toward his threshold. He fights as an army unit, and his battles cast Fireball as a battle spell (valued at a flat 80, `magic::spell_worth`).
+**AI: Valued.** The hero step trains him when the holy city of a Veil civilization can (at 1200 hammers, started once we have three cities whatever the turns, which ties that city up for a long time); a governed holy city outside the four that get empire orders is given him if it needs at most 60 turns (`governor::place_empire_orders`); nothing drives the Armageddon counter toward his threshold. He fights as an army unit, and his battles cast Fireball as a battle spell (valued at a flat 80, `magic::spell_worth`).
 
 ### Orthus (`UNIT_ORTHUS`)
 *Hero (melee), tier 2 · not trainable · HP 60, attack 50, defense 50, 1 move, +25% city defense · appears for the barbarians at turn 75 (normal speed; not with the No Orthus option) · world unit · Hero, Loyalty, Orcish, Orthus's Axe free*
@@ -1904,7 +1904,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** A city breaker for the end of the world: quake the city from next door, then walk in. Getting it means owning Kilmorph's holy city and letting the Armageddon counter climb.
 
-**AI: Valued.** The hero step trains it in Kilmorph's holy city when the rules allow (1200 hammers, started once we have three cities whatever the turns); nothing drives the counter toward 70. It fights as an army unit; Earthquake is valued before strikes at 15 per enemy in the target city when the golem stands next to it (`magic::py_value`).
+**AI: Valued.** The hero step trains it in Kilmorph's holy city when the rules allow (1200 hammers, started once we have three cities whatever the turns; in a governed one outside the four that get empire orders if it needs at most 60 turns, `governor::place_empire_orders`). Research counts it at a third for Mithril Working while we have no Mithril, which that tech reveals; nothing drives the counter toward 70. It fights as an army unit; Earthquake is valued before strikes at 15 per enemy in the target city when the golem stands next to it (`magic::py_value`).
 
 ### The War Machine (`UNIT_WAR_MACHINE`)
 *Hero (mounted), tier 4 · 240 hammers · HP 75, attack 209, defense 152, 3 moves, 25% withdrawal · Engineering, Bowyers and a Siege Workshop in the city · Doviello · world unit · Hero free*
@@ -2465,7 +2465,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Early on a bear beats warriors and scouts: move around forests with care, clear dens before they multiply, and catch one with a Satyr for the Dancing Bear.
 
-**AI: Not an AI choice.** Played by `units::barbarian` (see Baby Spider); den-spawned bears get `UNITAI_ATTACK` and go through `military::army`, which for the barbarians is the same routine. The barbarians cast Create Den whenever they can (`ai_weight` 300, `casting::ffh_value`). A rules quirk the AI walks into: Create Den converts its caster into a new barbarian bear, so an AI's captured bear that ends a turn alone on unowned forest casts it too (FfH's weight 300) and is lost to the barbarians with a new lair. The AI never builds the Dancing Bear (it issues `MISSION_CONSTRUCT` only for great people's shrines and Altar stages, `units::great_person`).
+**AI: Not an AI choice.** Played by `units::barbarian` (see Baby Spider); den-spawned bears get `UNITAI_ATTACK` and go through `military::army`, which for the barbarians is the same routine. The barbarians cast Create Den whenever they can (`ai_weight` 300, `casting::ffh_value`). A rules quirk the AI walks into: Create Den converts its caster into a new barbarian bear, so an AI's captured bear that ends a turn alone on unowned forest casts it too (FfH's weight 300) and is lost to the barbarians with a new lair. One that stands in a city that can spare it at peace becomes the Dancing Bear (`units::cage_beasts`).
 
 ### Elephant (`UNIT_ELEPHANT`)
 *Animal · not trainable · HP 90, attack 80, defense 80, 1 move, -25% city attack, can only defend · native to grassland and plains · upgrades to War Elephant*
@@ -2501,7 +2501,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** As the Bear: a danger to early scouts, experience for warriors, a cage for a Carnival city.
 
-**AI: Not an AI choice.** Played by `units::barbarian` (see Baby Spider). The AI never builds the cage.
+**AI: Not an AI choice.** Played by `units::barbarian` (see Baby Spider). An AI's captured one becomes the cage in a city that can spare it at peace (`units::cage_beasts`).
 
 ### Griffon (`UNIT_GRIFFON`)
 *Animal · not trainable · HP 60, attack 40, defense 40, 1 move, Flying, +50% against mounted units · native to grassland and plains*
@@ -2528,7 +2528,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Kill lions while they are lions: prides make dens, dens make more lions.
 
-**AI: Not an AI choice.** Played by `units::barbarian` (see Baby Spider). The AI never builds the cage.
+**AI: Not an AI choice.** Played by `units::barbarian` (see Baby Spider). An AI's captured one becomes the cage in a city that can spare it at peace (`units::cage_beasts`).
 
 ### Lion Pride (`UNIT_LION_PRIDE`)
 *Animal · not trainable · HP 60, attack 40, defense 40, 1 move, -25% city attack · Create Den (Lion Den) · from Lions' wins*
@@ -2573,7 +2573,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Its two moves catch workers in the open; a summoned tiger is a cheap early attacker and lair-clearer.
 
-**AI: Not an AI choice.** Barbarian tigers are played by `units::barbarian` (see Baby Spider). A summoned tiger of a civilization is an ordinary army unit afterwards (`magic::raised`, which only the barbarians' duel-order strike reads); one captured or bought keeps `UNITAI_ANIMAL` and roams like a barbarian animal.
+**AI: Not an AI choice.** Barbarian tigers are played by `units::barbarian` (see Baby Spider). A summoned tiger of a civilization is an ordinary army unit afterwards (`magic::raised`, which only the barbarians' duel-order strike reads); one captured or bought keeps `UNITAI_ANIMAL` and roams like a barbarian animal, until it stands in a city that can spare it at peace and becomes its Tiger Cage (`units::cage_beasts`).
 
 ### Wolf (`UNIT_WOLF`)
 *Animal · not trainable · HP 60, attack 20, defense 20, 2 moves, -25% city attack · native to tundra, snow and forest · 10% chance to grow into a Wolf Pack on a win · Doviello: Form Wolf Pack, Add to Wolf Pack*
@@ -2582,7 +2582,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** For the Doviello, merge the wolves you have into packs and empower them, rather than keep a crowd of weak units (attack 20).
 
-**AI: Not an AI choice.** Barbarian wolves are played by `units::barbarian` (see Baby Spider). A Doviello's wolves keep `UNITAI_ANIMAL`, so the Doviello AI plays them the same way: each attacks, hunts or wanders alone (making Wild Hunt's wolves army units in the stacks was tried and not kept before The Cull replaced it, `civs/doviello.rs`). It merges them at the end of the turn whenever two meet (Form Wolf Pack weighs 100, `casting::ffh_value`), by chance rather than by gathering them; Add to Wolf Pack sacrifices its caster (level x 300 off its weight of 100) and is never cast.
+**AI: Not an AI choice.** Barbarian wolves are played by `units::barbarian` (see Baby Spider). A Doviello's wolves keep `UNITAI_ANIMAL`, so the Doviello AI plays them the same way: each attacks, hunts or wanders alone (making Wild Hunt's wolves army units in the stacks was tried and not kept before The Cull replaced it, `civs/doviello.rs`). It merges them at the end of the turn whenever two meet (Form Wolf Pack weighs 100, `casting::ffh_value`), by chance rather than by gathering them; Add to Wolf Pack sacrifices its caster (level x 300 off its weight of 100) and is never cast. One standing in a city that can spare it at peace becomes its Wolf Pen (`units::cage_beasts`).
 
 ### Wolf Pack (`UNIT_WOLF_PACK`)
 *Animal · not trainable · HP 60, attack 30, defense 30, 2 moves, -25% city attack · 10% chance to create a Wolf on a win · from Wolves' wins and Form Wolf Pack*
@@ -2758,9 +2758,9 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Not an AI choice.** It never appears. Were one given to an AI, it would be an army unit that cannot move (`units::role_of`: `UNITAI_ATTACK` and an attack rating).
 
 ### Gurid (`UNIT_GURID`)
-*Beast, tier 4 · not trainable, world unit · HP 90, attack 220, defense 220, 1 move · Sentry · +10 attack and defense per Banana resource of its owner · great beast (barbarian)*
+*Beast, tier 4 · not trainable, world unit · HP 90, attack 220, defense 220, 1 move · Sentry · great beast (barbarian)*
 
-**What it does.** Never appears: its event was a random event, and those are gone (docs/PORTING.md, "No random events"); `random_events_a.rs::do_great_beast_gurid`, the only code that creates it, is unreached. Its row has an affinity for Bananas: +10 attack and defense for each Banana resource its owner has.
+**What it does.** Never appears: its event was a random event, and those are gone (docs/PORTING.md, "No random events"); `random_events_a.rs::do_great_beast_gurid`, the only code that creates it, is unreached.
 
 **Playing it well.** Nothing to plan for: it does not appear.
 
@@ -2832,7 +2832,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Margalard (`UNIT_MARGALARD`)
 *Beast, tier 4 · not trainable, world unit · HP 90, attack 220, defense 220, 1 move · Sentry · great beast (barbarian)*
 
-**What it does.** Never appears, as the Gurid: its event (`random_events_a.rs::do_great_beast_margalard`) was a random event. A great beast without the Gurid's banana affinity.
+**What it does.** Never appears, as the Gurid: its event (`random_events_a.rs::do_great_beast_margalard`) was a random event.
 
 **Playing it well.** As the Gurid.
 

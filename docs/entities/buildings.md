@@ -303,8 +303,8 @@ experience for every disciple trained in the city. Spiritual leaders build it at
 their disciples (and the religion's temple units) start two points closer to level 2.
 
 **AI: Valued.** Culture, slot, incense and the disciple experience are all read
-(`production::generic_building_value` counts the 2 XP by the city's production whether or not it
-trains disciples).
+(`production::generic_building_value` counts the 2 XP by the city's production and the share of its
+units that are disciples: nothing while its owner has none).
 
 ### Dungeon (`BUILDING_DUNGEON`)
 *City building · 160 hammers · Masonry · -25% war weariness*
@@ -329,8 +329,8 @@ leaders build it at double speed.
 Build it in every city with real production; the metals are reasons to fight for copper and
 iron beyond the weapons.
 
-**AI: Valued.** The 20%, the slot and the health cost are read; the metal bonuses
-(`bonus_yield_modifiers`) and the rust removal are not, so it is valued as a slightly weaker Forge.
+**AI: Valued.** The 20%, the slot, the health cost and the 10% for each metal the city has are read; the
+rust removal is not.
 It does not open the Iron Golem (the Luchuirp's), whatever its class says. An own building is worth
 at least its cost back in 30 turns to an AI player (`civs::own::building_floor`).
 
@@ -530,9 +530,9 @@ foreign partners), and a healing stop on the way to the front; a wine city gets 
 of the empire, which matters for a civilization of few, very large cities; the commerce bonus
 makes the gem or gold city the place for it.
 
-**AI: Valued.** Only the happiness from Gems, Gold and Pearls is read, where the city has them, not
+**AI: Valued.** The happiness and commerce from its resources are read, where the city has them, not
 the free Jewelry, its main effect (valuing it was tried and not kept: docs/AI.md, "Value the
-building effects `building_value` ignores"), nor the commerce bonus; but an own building is worth at
+building effects `building_value` ignores"); but an own building is worth at
 least its cost back in 30 turns to an AI player (`civs::own::building_floor`).
 
 ### Library (`BUILDING_LIBRARY`)
@@ -843,7 +843,7 @@ and +10% commerce in the city with each of Dye, Cotton and Silk.
 **Playing it well.** As the Jeweler: one early, anywhere, for a face in every city, ideally in the
 city with dye, cotton or silk.
 
-**AI: Valued.** Only the resource happiness is read, where the city has those resources, not the
+**AI: Valued.** The resource happiness and commerce are read, where the city has those resources, not the
 free Fine Clothes, its main effect; but an own building is worth at least its cost back in 30 turns
 to an AI player (`civs::own::building_floor`), so every Kuriotate city builds it.
 
@@ -958,9 +958,9 @@ the city can be turned into a Drown (30 ATK, 30 DEF and 10 unholy damage, undead
 **Playing it well.** The culture temple; and the Drown conversion turns obsolete Warriors into
 amphibious raiders cheaply.
 
-**AI: Valued.** Culture, culture modifier, slots and incense are read. Drown is allowed to the AI
-but FfH's terms value the conversion at less than its 60 gold (`casting::ffh_value`: +150 for the
-unit, -240 for the gold), so it is not cast.
+**AI: Valued.** Culture, culture modifier, slots and incense are read. An AI Warrior that
+does not guard the city becomes a Drown when the treasury covers the 60 gold and an upgrade's reserve
+(`casting::gold_price`).
 
 ### Temple of the Veil (`BUILDING_TEMPLE_OF_THE_VEIL`)
 *Religious building, Ashen Veil · 120 hammers · Corruption of Spirit, the Veil in the city · every civilization but the Grigori*
@@ -1109,8 +1109,9 @@ turns a caster army from one guild city into an empire-wide production. Build it
 Mage Guild stands, in a strong production city, as soon as Knowledge of the Ether is in; for a
 civilization with few casters it is only a modest research building.
 
-**AI: Partial.** The generic value reads the research, culture, Sage slot and GPP; the free guilds
-in every city, the point of the wonder, are not valued. It also needs a Mage Guild in the city,
+**AI: Partial.** The generic value reads the research, culture, Sage slot and GPP, and the free guild
+in each city at what the generic value finds a Mage Guild worth there, which leaves the casters it
+allows out. It also needs a Mage Guild in the city,
 which the AI builds in only a city or two, for its caster corps (the Mage Guild's entry). Once it
 stands the free guilds let every city train the AI's casters (docs/AI.md, "Spellcasting").
 
@@ -1175,9 +1176,8 @@ city with its primary promotion (docs/PROMOTIONS.md), and with a Command Post it
 to the secondary. It needs a level-6 unit first, usually a hero or a veteran from the early wars.
 Copper halves the cost.
 
-**AI: Incidental.** The generic value reads `free_experience` (the city's own), not
-`global_experience`, so the +2 for every city is invisible; what is left is 2 GPP (80) and the
-favourite bonus of the many leaders who list it, which is what gets it built.
+**AI: Valued.** The generic value reads the 2 GPP (80) and the +2 experience in each city by the
+city's hammers (at most 120 a city); many leaders also list it as a favourite.
 
 ### Grand Menagerie (`BUILDING_GRAND_MENAGERIE`)
 *World wonder · 120 hammers · Festivals; a Wolf Pen, Dancing Bear, Tiger Cage, Gorilla Cage and
@@ -1192,11 +1192,10 @@ need one) and turn into the cages. Animals are hard to come by since the career 
 2026-12-20: no recon unit can pick Subdue Animal any more, and the random events that sold animals
 or a Hunter with it are gone (docs/PORTING.md, "No random events"), so they come from a Satyr's
 Mesmerize Animal or from the Beast Markets of the stronghold Wonder the Wild Menagerie (bears, lions
-and tigers).
+and tigers); Fellowship of Leaves priests can also summon a Tiger that stays (Summon Tiger).
 
-**AI: Unused.** The AI never builds the cages: the only buildings its units construct are shrines
-and the Altar (`units::great_person`); captured animals fight as animals (`units::role_of`,
-`UNITAI_ANIMAL`). Without the five cages the rules never let a city start it.
+**AI: Incidental.** An idle animal becomes a cage in the city it stands in (`units::cage_beasts`), but
+nothing gathers the five in one city, without which the rules never let it start the wonder.
 
 ### Guild of Hammers (`BUILDING_GUILD_OF_HAMMERS`)
 *World wonder · 550 hammers · Engineering · every civilization · favourite of eight playable
@@ -1210,8 +1209,8 @@ Engineer points.
 Forge in every city and pays back many times over. Build it early in the best production city once
 Engineering arrives, before a rival does.
 
-**AI: Partial.** The generic value reads the 8 culture and the GPP (and the favourites); the free
-Forges, its main effect, and the specialist hammers are not read.
+**AI: Valued.** The generic value reads the 8 culture, the GPP, the free Forge in each city that has
+none (as that city values a Forge), and the hammer for each Engineer the civilization has.
 
 ### Guild of the Nine (`BUILDING_GUILD_OF_THE_NINE`)
 *World wonder · 500 hammers · Currency · every civilization · favourite of Tasunke and
@@ -1241,8 +1240,8 @@ Great Bard points in its city.
 each specialist adds culture everywhere. With Marble it is cheap culture, and a help to a city going
 for the culture lifeboat (docs/ARMAGEDDON_ENDING.md).
 
-**AI: Partial.** The generic value reads the 10 culture and the GPP; the culture from specialists,
-the empire-wide part, is not read.
+**AI: Valued.** The generic value reads the 10 culture, the GPP and the 2 culture for each specialist
+the civilization has.
 
 ### Heron Throne (`BUILDING_HERON_THRONE`)
 *World wonder · 250 hammers (double speed with Marble) · Fishing, a coastal city on 10+ water
@@ -1254,8 +1253,8 @@ tiles · every civilization*
 the hammer on every ocean tile turns a fishing town into a production city. Build it early with
 Fishing, before the AIs' coastal cities get to it.
 
-**AI: Partial.** The generic value reads the culture and the defense; the sea hammers, its main
-effect, are not read. At 250 hammers with 8 culture it is often built anyway, early, as one of the
+**AI: Valued.** The generic value reads the culture, the defense and a hammer for each water tile the
+city's citizens work now. At 250 hammers with 8 culture it is often built anyway, early, as one of the
 cheaper culture buildings.
 
 ### Infernal Grimoire (`BUILDING_INFERNAL_GRIMOIRE`)
@@ -1365,8 +1364,8 @@ off). +4 culture, 2 Great Commander points.
 level 4 (10 experience), with both its promotions and three levels of growth. Stacks marching
 through pick up Morale on the way to a war.
 
-**AI: Partial.** The generic value reads the culture, the GPP and the mounted experience, but caps
-experience by unit type at 4, so the 10 counts as 4; Morale (a free promotion) is invisible. No
+**AI: Partial.** The generic value reads the culture, the GPP and the mounted experience, all 10 of it
+for the share of our units that are mounted; Morale (a free promotion) is invisible. No
 code makes the city train the mounted units.
 
 ### Shrine of Sirona (`BUILDING_SHRINE_OF_SIRONA`)
@@ -1461,8 +1460,8 @@ all cities, +8 culture and 2 Great Sage points.
 **Playing it well.** Build it in the capital or best research city once three Libraries stand: the
 free Sage and the Sage bonus start a Great Sage farm, and the 8 culture helps early borders.
 
-**AI: Partial.** The generic value reads the culture and the GPP; the free Sage (a free specialist
-by type, not `free_specialist`) and the specialist research are not read.
+**AI: Valued.** The generic value reads the culture, the GPP, the free Sage (120, as any free
+specialist) and the research for each Sage the civilization has.
 
 ### The Great Lighthouse (`BUILDING_GREAT_LIGHTHOUSE`)
 *World wonder · 600 hammers · Sailing, a Lighthouse in a coastal city · every civilization ·
@@ -1486,8 +1485,8 @@ point.
 **Playing it well.** More route origins everywhere and the ability to airlift units between cities make
 it strong for a wide empire, both economically and for moving defenders.
 
-**AI: Incidental.** The generic value reads only the Great Sage point (40); the free gates are
-invisible. With no leader favouring it, it is built only when nothing better remains.
+**AI: Valued.** The generic value reads the Great Sage point (40) and the free gate in each city by
+its trade route; the airlift is not read. With no leader favouring it, it is built only when nothing better remains.
 
 ### The Patrian Kiln (`BUILDING_PATRIAN_KILN`)
 *World wonder · 160 hammers (double speed with Gold, and with Wine) · Crafting · every civilization*
@@ -1511,8 +1510,8 @@ Prophet point.
 claims its first ring without spending 50 hammers. The Prophet point starts the way to a shrine or
 the Altar.
 
-**AI: Partial.** The generic value reads the 4 culture and the GPP; the free Monuments
-(`free_building`) are not read.
+**AI: Valued.** The generic value reads the 4 culture, the GPP and the free Monument in each city that
+has none (as that city values a Monument).
 
 ### The Wayfarer's Cairn (`BUILDING_WAYFARERS_CAIRN`)
 *World wonder · 150 hammers (double speed with Deer, and with Fur) · Exploration · every civilization*
@@ -1523,7 +1522,8 @@ recon units there start with 3 more experience; +2 culture and a Great Merchant 
 **Playing it well.** Build it in the city that will train the army: a soldier with two moves arrives
 first and chooses its fights, for the whole game. Recon units also leave it at level 2.
 
-**AI: Partial.** The generic value reads the recon experience, the second free promotion (Sentry,
+**AI: Partial.** The generic value reads the recon experience (by the share of our units that are
+scouts), the second free promotion (Sentry,
 `extra_free_promotion`, by the city's production), the culture and the GPP; Mobility, its main
 effect (`free_promotion`), is not read, and no code makes the city train the army.
 
@@ -1539,7 +1539,7 @@ captures keep it.
 Bards and culture.
 
 **AI: Valued.** The generic value reads the happiness (each other city by its own cap), the Bard slots, the
-culture and the GPP, nearly all it does; the culture from Bards elsewhere is not read.
+culture, the GPP and the 2 culture for each Bard the civilization has.
 
 ### Tower of Complacency (`BUILDING_TOWER_OF_COMPLACENCY`)
 *World wonder · 750 hammers · Mind Stapling, Octopus Overlords in the city and as state religion ·
@@ -1565,8 +1565,8 @@ trained in its city get Sentry (+1 sight), +3 culture and a Great Commander poin
 **Playing it well.** A war-weariness wonder for a long war across many cities, and better sight for
 the units of its city. Usually a low priority.
 
-**AI: Incidental.** The generic value reads only the 3 culture and the GPP; the free Dungeons and
-Sentry are invisible. Its five favouring leaders build it for the bonus.
+**AI: Partial.** The generic value reads the 3 culture, the GPP and the free Dungeons (the citizens
+each city's lower war weariness calms: nothing at peace); Sentry is invisible. Its five favouring leaders build it for the bonus.
 
 ## National wonders and limited buildings
 
@@ -1678,7 +1678,7 @@ experience.
 Build it in a river city with grain; a civilization with dwarven units also makes it their
 training city.
 
-**AI: Partial.** The free Ale and the resource-based yields are not read. Since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: +2 experience for the dwarves trained there, on the generic scale; before, its value was 0.
+**AI: Partial.** The free Ale is not read; the 10% commerce for each grain the city has is. Since 2026-10-27 `code_effects.rs` values the effect the rules give it in code: +2 experience for the dwarves trained there, on the generic scale; before, its value was 0.
 
 ### Doviello Palace (`BUILDING_PALACE_DOVIELLO`)
 *Palace · as the Amurite Palace · Doviello*
@@ -1846,8 +1846,8 @@ Great Prophet points.
 with its first sphere. It adds no level and no growth: the unit still has two promotions in all.
 Build it in the same city as the Heroic Epic.
 
-**AI: Partial.** Once the rules allow it, the generic value reads the culture and the GPP, so it is
-built; the free pick (`free_promotion_pick`), the point of it, is not read. The rules' hero table
+**AI: Partial.** Once the rules allow it, the generic value reads the culture, the GPP and the
+free pick (`free_promotion_pick`, at most 90, by the city's hammers). The rules' hero table
 (`cf_get_hero`) lists no hero for the Doviello, Grigori and Luchuirp, so they can never build it; the
 civilizations born of cards have theirs (2026-12-23).
 
@@ -2060,9 +2060,9 @@ needs. Unlike the other animal cages it needs no Carnival.
 **Playing it well.** Walk a bear home and settle it into a city: a cheap happiness, and a step to
 the Grand Menagerie, whose entry says where the animals come from.
 
-**AI: Unused.** The AI never orders an animal to construct: the only buildings its units construct
-are shrines and the Altar (`units::great_person`). A captured animal fights as an animal
-(`units::role_of`, `UNITAI_ANIMAL`).
+**AI: Directed.** At peace, with no war in preparation, an animal standing in a city whose garrison
+can spare it becomes the building (`units::cage_beasts`), one a city and turn. The AI walks no animal
+to a city for it.
 
 ### Demonic Citizens (`BUILDING_DEMONIC_CITIZENS`)
 *Marker building · given to every Infernal city · never captured*
@@ -2196,7 +2196,7 @@ the show (`freak_show`).
 **What it does.** As the Dancing Bear, for a gorilla, and it needs a Carnival in the city: +1
 happiness, +3 culture; part of the Grand Menagerie. **Playing it well.** As the Dancing Bear.
 
-**AI: Unused.** As the Dancing Bear.
+**AI: Directed.** As the Dancing Bear.
 
 ### Hope (`BUILDING_HOPE`)
 *Spell-made building · cast by a Spirit II caster in the city (Hope) · lost when no caster there
@@ -2242,7 +2242,7 @@ times a game (docs/AI.md, "Spellcasting").
 
 **What it does.** As the Gorilla Cage, for a lion. **Playing it well.** As the Dancing Bear.
 
-**AI: Unused.** As the Dancing Bear.
+**AI: Directed.** As the Dancing Bear.
 
 ### Nox Noctis (`BUILDING_NOX_NOCTIS`)
 *Shrine of the Council of Esus (world wonder) · made by a Great Prophet or Great Merchant in the
@@ -2287,7 +2287,7 @@ lifeboat sends it to perform a great work first: `victory::great_work`).
 **Playing it well.** A captured spider is a permanent luxury, but only a Satyr's Mesmerize Animal can
 catch one (see the Grand Menagerie).
 
-**AI: Unused.** As the Dancing Bear.
+**AI: Unused.** `units::cage_beasts` builds only the animal buildings with happiness or culture.
 
 ### Stigmata on the Unborn (`BUILDING_STIGMATA_ON_THE_UNBORN`)
 *Shrine of the Ashen Veil (world wonder) · made by a Great Prophet or Great Sage in the Veil's
@@ -2351,7 +2351,7 @@ the Armageddon Counter is 3 higher.
 
 **What it does.** As the Gorilla Cage, for a tiger. **Playing it well.** As the Dancing Bear.
 
-**AI: Unused.** As the Dancing Bear.
+**AI: Directed.** As the Dancing Bear.
 
 ### Unyielding Order (`BUILDING_UNYIELDING_ORDER`)
 *Spell-made building · cast by an Order caster with Channeling III and Divine (Unyielding Order) ·
@@ -2390,7 +2390,7 @@ stands in the city and nothing else is worth more.
 **What it does.** As the Gorilla Cage, for a wolf, but only +2 culture (no happiness).
 **Playing it well.** As the Dancing Bear.
 
-**AI: Unused.** As the Dancing Bear.
+**AI: Directed.** As the Dancing Bear.
 
 ## Projects and rituals
 

@@ -1386,10 +1386,12 @@ impl Game {
     /// Why plot `p` refuses training `unit` (the first check of `CvPlot::canTrain` that fails),
     /// `None` when it allows it.
     pub fn plot_train_refusal(&self, p: PlotIdx, unit: UnitType, _continue: bool, test_visible: bool) -> Option<PlotTrainRefusal> {
-        self.plot_training_requirements(p, unit, test_visible, true, None)
+        self.plot_training_requirements(p, unit, test_visible, true, None, None)
     }
 
-    pub(crate) fn plot_training_requirements(&self, p: PlotIdx, unit: UnitType, test_visible: bool, shared: bool, facility: Option<BuildingType>) -> Option<PlotTrainRefusal> {
+    /// [`Game::plot_train_refusal`] for a preview: training buildings shared between cities or not,
+    /// and a `facility` and a resource (`assumed`) the city is taken to have.
+    pub(crate) fn plot_training_requirements(&self, p: PlotIdx, unit: UnitType, test_visible: bool, shared: bool, facility: Option<BuildingType>, assumed: Option<BonusType>) -> Option<PlotTrainRefusal> {
         let d = self.d;
         let info = &d.units[unit];
         let plot = &self.map.plots[p];
@@ -1521,7 +1523,7 @@ impl Game {
                         }
                     }
                     Some(city) => {
-                        if !self.city_has_bonus(city, bonus) {
+                        if assumed != Some(bonus) && !self.city_has_bonus(city, bonus) {
                             return Some(PlotTrainRefusal::Bonus(bonus));
                         }
                     }
@@ -1537,7 +1539,7 @@ impl Game {
 
                 let has_bonus = match city {
                     None => plot_group_connected_bonus(self, p, bonus),
-                    Some(city) => self.city_has_bonus(city, bonus),
+                    Some(city) => assumed == Some(bonus) || self.city_has_bonus(city, bonus),
                 };
                 if has_bonus {
                     needs_bonus = false;

@@ -370,6 +370,8 @@ mod tests {
         // Marble speeds up wonders (counted) and the gargoyles (named).
         let marble = bonus("BONUS_MARBLE");
         assert!(marble.contains("[ICON_BULLET]Double Production Speed of 10 buildings, units or rituals") && marble.contains("[ICON_BULLET]+25% Production of [COLOR_UNIT_TEXT]"), "{marble}");
+        // The only unit with an affinity for bananas, the Gurid, never appears (the audit's F1224).
+        assert!(!bonus("BONUS_BANANA").contains("affinity"), "{}", bonus("BONUS_BANANA"));
         // Raw mana is only the placement template; it offers no sphere conversions.
         let mana = bonus("BONUS_MANA");
         assert!(mana.contains("[ICON_BULLET]Cannot be connected as it is") && !mana.contains("turns it into"), "{mana}");

@@ -36,6 +36,161 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## The gold of a conversion, passing snow, a boat for the Causeway (2026-12-23; the entity audit)
+
+**What for.** The decision and usage logs of 24 games. Drown was legal 2,018 times and never cast: +150
+for the unit, always -240 for its 60 gold. Mahala's upgrades counted 4 a gold on the full price,
+though she pays half. Thessa cast Vitalize on Shallows 7 times for its flat weight (a rules fix;
+docs/PORTING.md). Terraformers were sent to snow that The Deepening or a Snowfall makes for some turns
+(read in the code). Only one of 7 players with the Giant's Causeway built any: the site had to lie in
+the plots of a top production city, which may stand inland.
+
+**What changed.**
+- `casting::gold_price`: a spell that converts its caster counts no gold while the treasury covers it
+  and an upgrade's reserve (`units::can_pay_upgrade`, taken out of `upkeep`). Below that, one with an
+  `ai_weight` counts 4 a gold the leader pays, so the Doviello still spend their last gold ("Doviello"
+  below); Drown waits. A city's guard with military happiness is not drowned. Drown's 60 gold is over
+  three times what an AI pays for a Warrior's upgrade to an Axeman (18 on most levels), which `upkeep` tries first.
+- `magic::terraform`: a temporary terrain is no work.
+- `cards_map_rules::causeway_boat`: a site at any of our cities, trained in the top city by production
+  of those a boat can sail from, one boat at a time. `build_value` gives a Causeway nothing where one
+  joins the same landmasses already, however far along the strait.
+
+**Checked by** `a_warrior_is_drowned_with_gold_to_spare`,
+`a_conversion_is_priced_at_what_its_leader_pays` (casting.rs),
+`a_temporary_terrain_is_no_work_for_a_terraformer` (magic.rs),
+`a_coastal_city_trains_the_boat_for_a_causeway` (cards_map_rules.rs) and
+`vitalize_is_refused_where_it_changes_nothing` (ffh-core). No win rate was measured.
+
+## Upgrades within the reserve, settlers' sites and escorts, garrisons overseas, cages (2026-12-23; the entity audit)
+
+**What for.** Read in the code and in the decision logs of 24 games. A unit looked only at its
+strongest upgrade: one whose price broke the reserve hid a cheaper one it could pay. The Khazad's
+gold floor was inside reserves that are doubled, tripled or taken four and six times, so rich
+Khazad players hardly upgraded or hurried. Workers left a worked jungle standing, a loss of food.
+A Settler ordered for a free site stayed in production, the city not growing, after the site was
+taken. One whose nearest site was more than 10 turns away held in its city for good. One whose single
+escort was too weak waited out its 10 turns, since the city took it for escorted. City defenders and
+casters left in a city overseas never asked for a ship. Animals never became the cages that give
+happiness and culture.
+
+**What changed.**
+- `units::upkeep` takes the strongest upgrade that leaves the reserve. The gold floor is added once
+  there, in `empire::hurry` and in `cards_economy::reserve`.
+- `workers::worker_with` clears a worked tile's feature that costs yield. The health of a jungle
+  removed is not counted.
+- `expansion::drop_settlers_without_a_site`: more settlers than sites, and the orders furthest from
+  done go, except in the last 3 turns.
+- `expansion::settler` looks within 30 turns when no site is within 10 and one is left on its
+  landmass, and marks a group waiting for a better escort, which `prepare_escorts` answers with one
+  more fighter. A fighter in a settler's group is no spare escort.
+- `units::garrison_unit` and `units::caster` go home by ship as armies do (`stranded::go_home`). A
+  point where no ship of ours may enter (a barbarian city) is no pickup point.
+- `units::cage_beasts`: at peace an animal the garrison can spare becomes the cage of the city it
+  stands in, if that gives happiness or culture.
+
+**Left out.** No animal walks to a city for a cage, nothing gathers the five of the Grand Menagerie,
+and no transport picks up a group from an open coast.
+
+**What checks it.** `units.rs`: `an_upgrade_past_the_reserve_does_not_hide_a_cheap_one`,
+`the_vaults_gold_is_kept_once_by_an_upgrade`, `a_defender_and_a_caster_overseas_ask_for_a_ship`,
+`a_spare_beast_goes_into_its_cage_at_peace`; `empire.rs`: `the_vaults_gold_is_kept_once_by_a_hurry`;
+`cards_economy.rs`: `the_vaults_gold_is_kept_once_by_the_paymaster`; `workers.rs`:
+`a_worker_clears_a_worked_jungle`; `expansion.rs`: `a_settler_in_production_without_a_site_is_dropped`,
+`a_settler_sets_out_for_a_site_beyond_ten_turns`, `a_settler_with_too_weak_an_escort_gets_a_second`.
+No win rate was measured.
+
+## Research credits the tech that gives the thing, and a holy city's hero (2026-12-23; the entity audit)
+
+**What for.** The decision logs of 24 games. Research gave Construction up to 864 points for Workshops
+and Guilds 0, though the AI's workers build none before Guilds unless the leader is Fallow. Blasting
+Powder had a better soldier in 2 of 1,521 valuations: the Arquebus needs Gunpowder, which only that
+tech reveals. Astronomy was valued 1,751 times, at 77 on average, with no term for the range at sea it
+adds. The siege goal led toward Rage in 17 of 28 seats and to the Cannon in 10, not to the Catapult:
+the Berserker passed for a siege engine, and the first engine in the data was the goal. None of 6
+Illian seats learned Poisons, the tech of their only caster of Whiteout. The Meshabber of Dis was never
+offered to Calabim and Infernal players with more than four cities: only the four that get empire
+orders are asked, and the holy city alone can train him.
+
+**What changed.**
+- `builds_value` credits an improvement to the tech after which the AI's workers may build it
+  (`workers::build_open`), that tech's own yields on it included.
+- A unit whose resource the same tech reveals counts a third of its gain, as metal weapons do
+  (`unlocks::prospected`: the Arquebus, the Cannon, the Mithril Golem). Hidden deposits are never read.
+- `sea_range_value`: 300 for each overseas city site or enemy coastal city brought into range, at most
+  1500. Ad hoc.
+- One definition of a siege engine (`production::siege_engine`) for research, production and the
+  campaign's workshop; the goal is the engine the least research away.
+- `civs/own.rs`: a shared unit that casts the civilization's own spell is own content.
+- A governed holy city outside the four gets the order for its hero if it needs at most 60 turns
+  (ad hoc).
+
+**Left out.** Bigger holds for transports have no value in research (the owner's call), nor have the
+techs' terrain trade and extra sight from water.
+
+**What checks it.** `research.rs`: `an_improvement_counts_for_the_tech_that_lets_us_build_it`,
+`a_unit_whose_resource_the_tech_reveals_counts_a_third`,
+`a_hero_whose_resource_the_tech_reveals_counts_a_third`,
+`range_at_sea_counts_what_it_brings_into_reach`, `the_siege_goal_is_the_nearest_engine`;
+`campaign.rs`: `a_berserker_does_not_stand_in_for_the_catapult`; `civs/own.rs`:
+`the_caster_of_an_own_spell_is_own_content`; `governor.rs`:
+`a_holy_city_outside_the_top_four_trains_its_hero`. No win rate was measured.
+
+## Main effects the value left out: free buildings, specialists, resources, experience, Nationhood's yards (2026-12-23; the entity audit)
+
+**What for.** `production::generic_building_value` valued several wonders by their culture and great
+people points alone. In the decision logs of 24 games: the Guild of Hammers was valued 596 times, never
+with a term for its Forges or Engineers; the Great Library 97 times without research; the Form of the
+Titan 423 times and the Shrine of the Champion 457 times without a term for the units they train; the
+Heron Throne 278 times without a hammer; the Brewery 2,202 times, 1,937 of them at 0 or less. The Ride of
+the Nine Kings was worth the same 4 experience to a civilization without a horseman as to the Hippus.
+Nationhood was valued 5,452 times and never counted the happiness of its Training Yards, which the yard's
+own value does count, and Religion promised the agnostic Cassiel the happiness of a state religion he
+cannot adopt.
+
+**What changed.** One term each, at the weights its neighbours use:
+- `free_buildings`: a wonder's free building in each city without one, as that city values it, at least
+  0 in all;
+- `specialist_bonus`: what it adds to each specialist we have (by kind, and the Hall of Kings' for all),
+  and a named free specialist at the 120 of any other;
+- `bonus_yields`: the yield percentage for a resource the city has; the resource a building *provides*
+  stays out (the owner's call; docs/AI.md, "Value the building effects `building_value` ignores");
+- `global_experience`, by each city's hammers, and a promotion pick at the weight of a second free
+  promotion;
+- `experience`: that for one unit combat in full, times the share of our units it reaches
+  (`code_effects::combat_share`). The disciples' and scouts' small rows (Desert Shrine, Dies Diei, Nox
+  Noctis, the Wayfarer's Cairn) are now worth less than before, and nothing without such a unit;
+- `production`: hammers on the water plots worked (`valuation::worked_water_plots`).
+
+`economy_value` has the commerce, gold and research of these. `empire::old_value` counts the happiness and
+health a civic gives for buildings (`civic_building_changes`, shared with `city_value`), and
+`derived_value` takes as the religion to come only one the player may adopt.
+
+**Checked by** `a_wonder_is_worth_the_buildings_it_gives`, `a_bonus_to_specialists_counts_by_our_specialists`,
+`a_percentage_from_a_resource_counts_with_the_resource`,
+`experience_everywhere_and_a_free_pick_count_by_the_hammers`,
+`experience_for_a_unit_combat_counts_by_its_share`, `hammers_on_the_water_count_by_the_plots_worked`
+(production.rs), `nationhood_counts_its_training_yards` and
+`an_agnostic_leader_expects_no_state_religion` (empire.rs). No win rate was measured.
+
+## The Godslayer's guards, a Homunculus's spell, a Tolerant leader's world ritual (2026-12-23; the entity audit)
+
+**What for.** In 11 of 24 recorded games a Greater Werewolf of The Blade Returns took the Godslayer
+at the end of the barbarians' own turn, so the four never stayed to guard it. 4 of the 15 Homunculi
+trained in those games never got their one spell: with under 2 experience the rules cleared
+`promotion_ready`, and `units::upkeep` looks no further. A Tolerant leader whose best city was a
+captured one could not start its world ritual there (read in the code).
+
+**What changed.** `casting::leaves_lying`: no barbarian takes the Godslayer from its tile, neither by
+FfH's choice of spells nor as a blessing (`buff_cast`); other items as before. The other two are
+fixes of the rules the AI needed no change for (docs/PORTING.md): `unit_test_promotion_ready` counts
+a free pick, `city_project_civilization` gives a world ritual its owner's civilization.
+
+**Checked by** `the_godslayers_guards_leave_it_lying` (casting.rs),
+`a_free_pick_keeps_a_unit_without_a_career_ready` (unit/promotions.rs), the Homunculus in
+`crates/ffh-core/tests/training.rs`, and `a_captured_city_builds_its_owners_world_ritual`
+(`crates/ffh-core/tests/tolerant.rs`). No win rate was measured.
+
 ## Casts, trainings and builds that missed what the rules do (2026-12-23; the entity audit)
 
 **What for.** Read in the code, not counted in games. The AI chose by a rule the engine does not

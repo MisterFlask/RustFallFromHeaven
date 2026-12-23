@@ -152,14 +152,14 @@ fn is_tithe(g: &Game, project: ProjectType) -> bool {
     ffh_core::ffh::world_ritual_spells::small::tithe_project(g.d) == Some(project)
 }
 
-/// The tech city `c`'s civilization lacks for its world ritual `project` (`tech_prereq`, e.g.
+/// The tech city `c`'s owner lacks for its civilization's world ritual `project` (`tech_prereq`, e.g.
 /// Ritual: Wellspring's Knowledge of the Ether): the production list shows the ritual, disabled,
 /// instead of hiding it as the rules' visibility test does. `None`: not a world ritual of the
-/// city's civilization, or the tech is known.
+/// owner's civilization, or the tech is known.
 pub fn ritual_needs_tech(g: &Game, c: CityId, project: ProjectType) -> Option<TechType> {
     let info = &g.d.projects[project];
     let city = &g.cities[c];
-    if !info.world_ritual || g.is_option(GameOptionType::GAMEOPTION_NO_WORLD_SPELLS) || city.outpost || info.prereq_civilization.is_some_and(|civ| civ != g.city_civilization_type(c)) {
+    if !info.world_ritual || g.is_option(GameOptionType::GAMEOPTION_NO_WORLD_SPELLS) || city.outpost || info.prereq_civilization.is_some_and(|civ| civ != g.city_project_civilization(c, project)) {
         return None;
     }
     info.tech_prereq.filter(|&t| !g.team_is_has_tech(g.players[city.owner].team, Some(t)))
@@ -243,6 +243,33 @@ pub fn hurry_reason(g: &Game, c: CityId, hurry: HurryType) -> Option<&'static st
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ffh_core::setup::GameSetup;
+
+    /// A Tolerant leader's captured city shows its owner's world ritual while its tech is missing,
+    /// not its founder's.
+    #[test]
+    fn a_captured_city_waits_for_its_owners_rituals_tech() {
+        let d = ffh_data::global();
+        let mut setup = GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 7);
+        let civ = d.t::<CivilizationType>("CIVILIZATION_KHAZAD");
+        setup.players[0].civ = Some(civ);
+        setup.players[0].leader = d.leader_heads.keys().find(|&l| d.civilizations[civ].leaders[l]);
+        let mut g = Game::new(d, setup);
+        g.game_init();
+        let p = PlayerId(0);
+        let q = g.unit_plot(g.players[p].units[0]);
+        let (x, y) = g.map.xy(q);
+        let c = g.player_init_city(p, x, y, true, true);
+        g.players[p].assimilation = true;
+        g.cities[c].civ = Some(d.t::<CivilizationType>("CIVILIZATION_LANUN"));
+        let team = g.players[p].team;
+        let (delve, seas) = (d.t::<ProjectType>("PROJECT_RITUAL_THE_DELVE"), d.t::<ProjectType>("PROJECT_RITUAL_RAGING_SEAS"));
+        for r in [delve, seas] {
+            g.team_set_has_tech(team, d.projects[r].tech_prereq.unwrap(), false, Some(p), false, false);
+        }
+        assert_eq!(ritual_needs_tech(&g, c, delve), d.projects[delve].tech_prereq);
+        assert_eq!(ritual_needs_tech(&g, c, seas), None);
+    }
 
     #[test]
     fn words() {

@@ -462,7 +462,8 @@ and the Wraith.
 
 **What it does.** Since 2026-12-08 an aura (the owner's decision; docs/PORTING.md, "Spells without micromanagement"): it is never cast. At the end of its owner's units' turn every caster that knows it gives its promotion to each unit of its owner on its tile that the spell would affect, until the next turn (`Game::player_sync_auras`, `unit/auras.rs`); a promotion from elsewhere is never taken back. The effect, as the spell gave it: Every unit of our team in the caster's tile (adept, animal, archer, beast,
 disciple, melee, mounted, recon) that lacks it gains Loyalty until dispelled: immune to capture,
-which also stops conversion after a lost fight and betrayal.
+which also stops conversion after a lost fight and the betrayal of Burning Blood. It does not stop a
+spell that takes the unit (Domination, a Paymaster's Buy Out).
 
 **Playing it well.** Nothing to cast: keep the caster in the stack that needs it, since every unit of yours on its tile at the end of your turn has it until your next turn. A Law caster with a stack keeps its units from being captured.
 
@@ -1207,7 +1208,8 @@ a few casts, or plains into grassland for cottages. Mind the production plains l
 can work it is worth a quarter of the yield gain as a turn of building value, plus its `ai_weight` 10,
 and the terraformer role (`casters.rs`, `magic::terraform_target`) walks the archmage to the tiles
 that gain 15 or more (snow, tundra, desert); plains to grassland (food for production) is worth 12 and is cast only where it stands.
-`spell_worth` 40.
+A temporary terrain (The Deepening, a Snowfall) counts nothing here, nor for Scorch and Spring: the
+real one comes back by itself. `spell_worth` 40.
 
 ### Wall of Stone (`SPELL_WALL_OF_STONE`)
 *Sphere spell, Earth I (with Channeling I) · creates a Wall of Stone in the city · lost when the caster leaves · adepts with Earth I, Corlindale*
@@ -2297,7 +2299,7 @@ anger and culture loss stay (a change from FFH2). Loki may enter any territory.
 
 **Playing it well.** It turns the obsolete Warriors of an Overlords empire into undead troops, cheaper than training a 90-hammer Drown, and onto the Stygian Guard line. Water walking lets them cross coast and lakes to raid. Do it in the city with the Temple of the Overlords, with spare gold.
 
-**AI: Unused.** It is not modelled by `magic.rs` (a conversion, `magic::understood`), so it keeps FfH's terms (`casting::ffh_value`). The conversion is worth the Drown's power less the Warrior's (600 - 450 = 150), and the gold costs 4 a gold (-240), so its value is always negative and it is never cast.
+**AI: Valued.** It is not modelled by `magic.rs` (a conversion, `magic::understood`), so it keeps FfH's terms (`casting::ffh_value`). The conversion is worth the Drown's power less the Warrior's (600 - 450 = 150). The gold counts nothing while the treasury covers it and the reserve of an upgrade (`casting::gold_price`, `units::can_pay_upgrade`); below that it is not cast, nor by a city's guard, since a Drown keeps no order there (no military happiness).
 
 ### Entangle (`SPELL_ENTANGLE`)
 *Druid spell · Druid · range 1 · resistable · enemy units only, not flying · held on their next turn*
@@ -2311,9 +2313,9 @@ anger and culture loss stay (a change from FFH2). Loki may enter any territory.
 ### Enter Portal (`SPELL_ENTER_PORTAL`)
 *Unit spell · any unit on a Portal · not for the AI (no `allow_ai`)*
 
-**What it does.** The unit is moved to the Portal's linked exit plot.
+**What it does.** The unit is moved to the Portal's linked exit plot. Nothing places a Portal in a normal game, so no unit can cast it (the portal a lair can hold is an event that moves its explorer once).
 
-**Playing it well.** A free long jump across the map for scouts, settlers or an army, wherever map generation placed a Portal pair. Check where it leads before sending a valuable unit.
+**Playing it well.** Nothing to plan: no Portal is ever on the map.
 
 **AI: Unused.** No `allow_ai`: ffh-ai never casts it (since 2026-10-27 the rules no longer refuse it to AI players; `casting::castable_spells` keeps such spells out, docs/PORTING.md, "A spell's `bAllowAI` is the AIs' to apply").
 
@@ -2619,7 +2621,7 @@ Enchantment (Keen Edge), Death (a Skeleton for each unit). Then stack him with a
 
 **Playing it well.** The Illians' stealth: hide assassins in the snow around your lands, then strike wounded units or scouts with the extra first strike, or slip through enemy lines unseen.
 
-**AI: Partial.** `magic.rs` models the promotion on the caster, and the turn value adds its flat `ai_weight` of 50 (`magic::turn_value`). So an Illian Assassin standing on snow casts it at the end of the turn, for that weight more than for the small first-strike gain. Nothing uses the invisibility: assassins are not sent to snow, and hidden units are played like any other.
+**AI: Partial.** `magic.rs` models the promotion on the caster, and the turn value adds its flat `ai_weight` of 50 (`magic::turn_value`). So an Illian Assassin standing on snow casts it at the end of the turn, for that weight more than for the small first-strike gain. Research heads for the Assassin's tech as the Illians' own content (`civs/own.rs`). Nothing uses the invisibility: assassins are not sent to snow, and hidden units are played like any other.
 
 ## Abilities
 
@@ -3591,7 +3593,8 @@ sword's +30 included: the taker's rating must be more than 50 above the holder's
 **AI: Partial.** Value 150 plus the stats (weight 100, the +30 attack and defense as percentages of
 the unit's own, the defense twice for a garrison, the spell's 50; the immunities and the Avatar bonus are not counted). It
 appears in an AI's capital, so the oldest unit there, usually a garrison, takes it at the end of the
-turn; nothing aims it at the Avatar.
+turn; nothing aims it at the Avatar. Barbarians leave it lying (`casting::leaves_lying`): the
+werewolves of The Blade Returns guard it.
 
 ### Take Golden Hammer (`SPELL_TAKE_GOLDEN_HAMMER_PROMOTION`)
 *Equipment ability (from a unit) · `allow_ai`, `ai_weight` 50*

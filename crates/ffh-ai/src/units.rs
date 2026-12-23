@@ -416,6 +416,23 @@ pub fn finalize(g: &mut Game, p: PlayerId) {
     }
 }
 
+/// Is `u` one of the units that hold a city?
+pub(crate) fn city_guard(g: &Game, u: UnitId) -> bool {
+    matches!(g.units[u].ai_type, Some(UnitAIType::UNITAI_CITY_DEFENSE) | Some(UnitAIType::UNITAI_CITY_COUNTER))
+}
+
+/// Does the treasury cover `price` gold for a better unit in place of `u` (an upgrade, or a spell that
+/// converts its caster: `casting::gold_price`) and leave the reserve?
+pub(crate) fn can_pay_upgrade(g: &Game, u: UnitId, price: i32) -> bool {
+    // Keep a reserve for a few turns of deficit; defenders first. A school caster's upgrade (an
+    // Adept that becomes a Mage) opens its second circle of spells: it pays like a defender's
+    // (magic.rs, "The caster school"). The gold a civilization keeps comes on top, once.
+    let p = g.units[u].owner;
+    let own = crate::ext::upgrade_reserve(g, p, 20 + 3 * g.players[p].cities.len() as i32); // trait-play
+    let keep = crate::ext::gold_floor(g, p) + if city_guard(g, u) || crate::magic::apprentice(g, u) { own } else { own * 2 };
+    g.players[p].gold - price >= keep
+}
+
 /// Promotions and upgrades before the unit acts.
 fn upkeep(g: &mut Game, u: UnitId) {
     // Promote while possible (FfH units may have several picks).
@@ -429,13 +446,14 @@ fn upkeep(g: &mut Game, u: UnitId) {
     if !g.units.contains(u) {
         return;
     }
-    // Upgrade when gold is comfortable.
+    // Upgrade when gold is comfortable: the strongest target whose price leaves the reserve.
     let p = g.units[u].owner;
     let ut = g.units[u].unit_type;
     // (A unit of another civilization's line, a Goblin or a Vampire, upgrades along that line
     // whoever owns it: `unit_get_upgrade_city_for`.)
     let civ = g.d.units[ut].upgrade_civ.or_else(|| g.player_get_civilization_type(p));
-    let mut best: Option<(UnitType, i32)> = None;
+    let defender = city_guard(g, u);
+    let mut best: Option<(UnitType, i32, i32)> = None;
     for (class, &ok) in g.d.units[ut].upgrade_unit_class.iter_enumerated() {
         if !ok {
             continue;
@@ -444,31 +462,25 @@ fn upkeep(g: &mut Game, u: UnitId) {
         if !g.unit_can_upgrade(u, Some(target), false) {
             continue;
         }
-        let defender = matches!(g.units[u].ai_type, Some(UnitAIType::UNITAI_CITY_DEFENSE) | Some(UnitAIType::UNITAI_CITY_COUNTER));
+        let price = g.unit_upgrade_price(u, target);
+        if !can_pay_upgrade(g, u, price) {
+            continue;
+        }
         let power = if defender { crate::production::type_city_defense(g.d, &g.d.units[target]) as i32 } else { crate::view::type_attack_power(g.d, target) };
-        if best.map_or(true, |(_, b)| power > b) {
-            best = Some((target, power));
+        if best.map_or(true, |(_, b, _)| power > b) {
+            best = Some((target, power, price));
         }
     }
-    if let Some((target, _)) = best {
-        // Keep a reserve for a few turns of deficit; defenders first.
-        let reserve = crate::ext::upgrade_reserve(g, p, 20 + 3 * g.players[p].cities.len() as i32) + crate::ext::gold_floor(g, p); // trait-play
-        let defender = matches!(g.units[u].ai_type, Some(UnitAIType::UNITAI_CITY_DEFENSE) | Some(UnitAIType::UNITAI_CITY_COUNTER));
-        // A school caster's upgrade (an Adept that becomes a Mage) opens its second circle of
-        // spells: it pays like a defender's (magic.rs, "The caster school").
-        let defender = defender || crate::magic::apprentice(g, u);
-        let price = g.unit_upgrade_price(u, target);
-        if g.players[p].gold - price >= if defender { reserve } else { reserve * 2 } {
-            crate::trace!(g, p, "upgrade {} -> {} ({} gold)", g.d.units[ut].base.type_, g.d.units[target].base.type_, price);
-            // (The new unit keeps the old one's AI.)
-            if let Some(ai) = crate::production::soldier_from_healer(g.d, g.units[u].ai_type, target) {
-                g.unit_ai_set_unit_ai_type(u, ai);
-            }
-            g.unit_upgrade(u, Some(target));
-            // C++ AI_upgrade: upgrade(eBestUnit); doDelayedDeath(); -- the old unit goes now.
-            if g.units.contains(u) {
-                g.unit_do_delayed_death(u);
-            }
+    if let Some((target, _, price)) = best {
+        crate::trace!(g, p, "upgrade {} -> {} ({} gold)", g.d.units[ut].base.type_, g.d.units[target].base.type_, price);
+        // (The new unit keeps the old one's AI.)
+        if let Some(ai) = crate::production::soldier_from_healer(g.d, g.units[u].ai_type, target) {
+            g.unit_ai_set_unit_ai_type(u, ai);
+        }
+        g.unit_upgrade(u, Some(target));
+        // C++ AI_upgrade: upgrade(eBestUnit); doDelayedDeath(); -- the old unit goes now.
+        if g.units.contains(u) {
+            g.unit_do_delayed_death(u);
         }
     }
 }
@@ -636,6 +648,10 @@ fn garrison_unit(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     let here = g.unit_plot(u);
     // Drawn by the military allocator to a city in danger (military_alloc.rs).
     if crate::military_alloc::defend_garrison(g, v, grp, here) {
+        return;
+    }
+    // Overseas with no city of ours there (For the Horde's converts, a lost colony's defender).
+    if crate::stranded::go_home(g, v, grp, u) {
         return;
     }
     if let Some(c) = g.map.plots[here].plot_city.filter(|&c| g.cities[c].owner == p) {
@@ -1240,6 +1256,46 @@ pub(crate) fn is_supplies(info: &UnitInfo) -> bool {
     info.default_unit_ai_type == Some(UnitAIType::UNITAI_RESERVE) && !info.fights() && info.buildings.iter().any(|&b| b)
 }
 
+/// The animal buildings (the Tiger, Lion and Gorilla Cages and the Wolf Pen beside a Carnival, the
+/// Dancing Bear anywhere): at peace, with no war in preparation, an animal of ours standing in a
+/// city whose garrison can spare it becomes one that gives happiness or culture, one a city and
+/// turn, the least experienced first. Before the turn's last spells: a unit that has cast builds
+/// nothing. (The Spider Pen gives neither: a Giant Spider stays.)
+pub(crate) fn cage_beasts(g: &mut Game, v: &View) {
+    let d = g.d;
+    let p = v.p;
+    if crate::production::civ_enemies_at_war(g, p) || crate::diplomacy::preparing_target(g, v.team).is_some() {
+        return;
+    }
+    let pays = |b: BuildingType| d.buildings[b].happiness > 0 || d.buildings[b].obsolete_safe_commerce_change[CommerceType::COMMERCE_CULTURE.idx()] > 0;
+    for c in g.players[p].cities.clone() {
+        if !g.cities.contains(c) || g.cities[c].owner != p {
+            continue;
+        }
+        let plot = g.city_plot(c);
+        let mut pick: Option<((i32, i32, UnitId), UnitId, BuildingType)> = None;
+        for &u in &g.map.plots[plot].units {
+            let unit = &g.units[u];
+            let info = &d.units[unit.unit_type];
+            if unit.owner != p || !info.animal || g.unit_is_cargo(u) {
+                continue;
+            }
+            let Some(b) = d.buildings.keys().find(|&b| info.buildings[b] && pays(b) && g.unit_can_construct(u, plot, Some(b), false)) else { continue };
+            let key = (unit.level, unit.experience, u);
+            if pick.map_or(true, |(k, ..)| key < k) {
+                pick = Some((key, u, b));
+            }
+        }
+        let Some((_, u, b)) = pick else { continue };
+        let defenders = g.map.plots[plot].units.iter().filter(|&&o| g.units[o].owner == p && g.unit_can_defend(o, Some(plot))).count() as i32;
+        if defenders <= garrison_quota(g, v, c) {
+            continue;
+        }
+        crate::trace!(g, p, "{}: {} becomes {}", g.cities[c].name, d.units[g.units[u].unit_type].base.type_, d.buildings[b].base.type_);
+        g.unit_construct(u, Some(b));
+    }
+}
+
 /// Supplies: the building with the most hammers it can put up in a city of ours within 20 turns, in
 /// the nearest such city (then the lowest city id). False when there is none.
 fn supplies(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
@@ -1386,6 +1442,10 @@ fn caster(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     if crate::casters::play(g, v, grp, u) {
         return;
     }
+    // Overseas with no city of ours and nothing to fight there.
+    if crate::stranded::go_home(g, v, grp, u) {
+        return;
+    }
     if crate::magic::enabled(g, p) {
         crate::campaign::plan(g, v);
         let target = crate::magic::caster_target(g, v, u);
@@ -1518,6 +1578,40 @@ mod tests {
         assert!(g.units[sage].x < 14, "on his way to the capital, at {}", g.units[sage].x);
     }
 
+    /// A city defender and a caster overseas wait for a ship in a port of a civilization we have
+    /// open borders with; in one our ships may not enter they ask for none.
+    #[test]
+    fn a_defender_and_a_caster_overseas_ask_for_a_ship() {
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let asks = |unit: &str, ai: UnitAIType, open: bool| {
+            let mut g = crate::testkit::two_landmass_game_with(41, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+            g.player_init_city(us, 9, 5, true, true);
+            g.player_init_city(them, 11, 5, true, true);
+            let (a, b) = (g.players[us].team, g.players[them].team);
+            assert!(!g.at_war(a, b));
+            g.teams[a].open_borders[b] = open;
+            g.teams[b].open_borders[a] = open;
+            let u = g.player_init_unit(us, g.d.t::<UnitType>(unit), 11, 5, Some(ai), None);
+            g.player_army_sync(us);
+            g.players[us].turn_active = true;
+            let grp = g.units[u].group.unwrap();
+            assert!(crate::stranded::army_of(&g, grp).is_some());
+            let mut v = View::new(&g, us);
+            if ai == UnitAIType::UNITAI_CITY_DEFENSE {
+                garrison_unit(&mut g, &mut v, grp, u);
+            } else {
+                caster(&mut g, &mut v, grp, u);
+            }
+            let asked = g.groups[grp].ai_mission_ai_type == Some(MissionAIType::MISSIONAI_PICKUP);
+            assert_eq!(crate::naval::armies_waiting(&g, us).contains(&g.unit_plot(u)), asked);
+            asked
+        };
+        for (unit, ai) in [("UNIT_ARCHER", UnitAIType::UNITAI_CITY_DEFENSE), ("UNIT_ADEPT", UnitAIType::UNITAI_MAGE)] {
+            assert!(asks(unit, ai, true), "{unit}");
+            assert!(!asks(unit, ai, false), "{unit}: closed borders");
+        }
+    }
+
     /// Supplies put up the costliest building they can where they stand, and walk to a city when they
     /// stand outside.
     #[test]
@@ -1542,6 +1636,38 @@ mod tests {
         assert!(g.units[away].x < 7, "on its way");
         assert_eq!(g.cities[c].num_real_building[forge], 1);
         assert!(!g.units.contains(home) || g.units[home].death_delay, "used up");
+    }
+
+    /// A Tiger the garrison can spare becomes the city's Tiger Cage at peace, beside a Carnival; at
+    /// war it stays, and so does the one a thin garrison needs.
+    #[test]
+    fn a_spare_beast_goes_into_its_cage_at_peace() {
+        let d = ffh_data::global();
+        let us = PlayerId(0);
+        let cage = d.t::<BuildingType>("BUILDING_TIGER_CAGE");
+        let caged = |war: bool, warriors: i32| {
+            let mut g = crate::testkit::one_landmass_game_with(44, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+            let c = g.player_init_city(us, 4, 5, true, true);
+            crate::testkit::remove_guards(&mut g);
+            g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_CARNIVAL"), 1);
+            for _ in 0..warriors {
+                g.player_init_unit(us, d.t::<UnitType>("UNIT_WARRIOR"), 4, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+            }
+            let tiger = g.player_init_unit(us, d.t::<UnitType>("UNIT_TIGER"), 4, 5, None, None);
+            if war {
+                let (a, b) = (g.players[us].team, g.players[PlayerId(1)].team);
+                g.team_declare_war(a, b, false, None);
+            }
+            assert!(g.unit_can_construct(tiger, g.city_plot(c), Some(cage), false));
+            let v = View::new(&g, us);
+            cage_beasts(&mut g, &v);
+            let built = g.cities[c].num_real_building[cage] == 1;
+            assert_eq!(built, !g.units.contains(tiger) || g.units[tiger].death_delay, "the Tiger is used up");
+            built
+        };
+        assert!(caged(false, 6));
+        assert!(!caged(true, 6), "at war");
+        assert!(!caged(false, 0), "the only defender");
     }
 
     /// The Tower of Evocation offers the Evoker to every veteran caster: one with a heal, which it
@@ -1855,5 +1981,57 @@ mod tests {
         assert!(g.unit_can_upgrade(goblin, Some(rider), false));
         upkeep(&mut g, goblin);
         assert!(g.players[us].units.iter().any(|&u| g.units[u].unit_type == rider));
+    }
+
+    /// The strongest upgrade costs more than the reserve lets go (a Repentant Angel past the limit
+    /// of four costs five times its price): the unit takes the strongest of those it can pay for.
+    #[test]
+    fn an_upgrade_past_the_reserve_does_not_hide_a_cheap_one() {
+        let d = ffh_data::global();
+        let mut g = crate::testkit::one_landmass_game_with(35, &["CIVILIZATION_MERCURIANS"]);
+        let us = PlayerId(0);
+        g.player_init_city(us, 4, 5, true, true);
+        let team = g.players[us].team;
+        for t in ["TECH_IRON_WORKING", "TECH_HORSEBACK_RIDING", "TECH_FANATICISM"] {
+            g.team_set_has_tech(team, d.t::<TechType>(t), true, Some(us), false, false);
+        }
+        let (repentant, seraph) = (d.t::<UnitType>("UNIT_REPENTANT_ANGEL"), d.t::<UnitType>("UNIT_SERAPH"));
+        for _ in 0..4 {
+            g.player_init_unit(us, repentant, 6, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        }
+        let angel = g.player_init_unit(us, d.t::<UnitType>("UNIT_ANGEL"), 4, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        g.units[angel].level = 4;
+        let (dear, cheap) = (g.unit_upgrade_price(angel, repentant), g.unit_upgrade_price(angel, seraph));
+        g.players[us].gold = dear + 1;
+        assert!(dear + 1 - cheap >= 2 * 23, "the Seraph leaves the reserve: {dear} and {cheap}");
+        assert!(g.unit_can_upgrade(angel, Some(repentant), false) && g.unit_can_upgrade(angel, Some(seraph), false));
+        upkeep(&mut g, angel);
+        assert_eq!(g.players[us].units.iter().filter(|&&u| g.units[u].unit_type == repentant).count(), 4);
+        assert_eq!(g.players[us].units.iter().filter(|&&u| g.units[u].unit_type == seraph).count(), 1);
+    }
+
+    /// The gold of the Khazad's vault level is kept once, not twice as a field unit's reserve is:
+    /// what the treasury holds above it pays for a soldier's upgrade.
+    #[test]
+    fn the_vaults_gold_is_kept_once_by_an_upgrade() {
+        let d = ffh_data::global();
+        let mut g = crate::testkit::one_landmass_game_with(35, &["CIVILIZATION_KHAZAD"]);
+        let us = PlayerId(0);
+        let c = g.player_init_city(us, 4, 5, true, true);
+        g.team_set_has_tech(g.players[us].team, d.t::<TechType>("TECH_BRONZE_WORKING"), true, Some(us), false, false);
+        g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_TRAINING_YARD"), 1);
+        let axeman = d.civ_unit(g.player_get_civilization_type(us).unwrap(), d.t::<UnitClassType>("UNITCLASS_AXEMAN")).unwrap();
+        let warrior = g.player_init_unit(us, d.t::<UnitType>("UNIT_WARRIOR"), 4, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        // One city: from 500 gold the vault overflows, the highest level.
+        let enough = 500 + g.unit_upgrade_price(warrior, axeman) + 2 * crate::ext::upgrade_reserve(&g, us, 23);
+        g.players[us].gold = enough - 1;
+        assert_eq!(crate::ext::gold_floor(&g, us), 500);
+        assert!(g.unit_can_upgrade(warrior, Some(axeman), false));
+        upkeep(&mut g, warrior);
+        assert!(g.units.contains(warrior), "a coin short of the reserve");
+        g.players[us].gold = enough;
+        upkeep(&mut g, warrior);
+        assert!(g.players[us].units.iter().any(|&u| g.units[u].unit_type == axeman));
+        assert!(g.players[us].gold >= 500, "the vault still overflows");
     }
 }

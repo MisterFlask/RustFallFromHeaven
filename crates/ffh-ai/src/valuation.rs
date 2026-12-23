@@ -295,15 +295,20 @@ pub fn building_food(g: &Game, c: CityId, info: &BuildingInfo) -> i32 {
         }
     }
     if info.sea_plot_yield_change[fi] != 0 {
-        let city = &g.cities[c];
-        let water = (0..g.city_num_city_plots(c).max(0) as usize)
-            .filter(|&i| i != ffh_core::defs::CITY_HOME_PLOT && city.working_plot[i])
-            .filter_map(|i| g.city_index_plot(c, i))
-            .filter(|&q| g.plot_is_water(q))
-            .count() as i32;
-        n += info.sea_plot_yield_change[fi] * water;
+        n += info.sea_plot_yield_change[fi] * worked_water_plots(g, c);
     }
     n
+}
+
+/// The water plots city `c`'s citizens work now: what a building's `sea_plot_yield_change` counts
+/// on (the food by [`building_food`], the rest by `production::generic_building_value`).
+pub fn worked_water_plots(g: &Game, c: CityId) -> i32 {
+    let city = &g.cities[c];
+    (0..g.city_num_city_plots(c).max(0) as usize)
+        .filter(|&i| i != ffh_core::defs::CITY_HOME_PLOT && city.working_plot[i])
+        .filter_map(|i| g.city_index_plot(c, i))
+        .filter(|&q| g.plot_is_water(q))
+        .count() as i32
 }
 
 /// What `n` more food a turn (less, when negative) is worth in city `c`, in building points

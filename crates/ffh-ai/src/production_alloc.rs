@@ -66,7 +66,9 @@ pub enum Writer {
     MusterPick,
     /// `caravans::turn`: a Caravan for a trade route (an empire order in a governed city).
     Caravan,
-    /// `expansion::prepare_escorts`: an escort for a settler.
+    /// `expansion::prepare_escorts`: an escort for a settler;
+    /// `expansion::drop_settlers_without_a_site`: a settler's order whose site is gone, taken off, and
+    /// what its city builds instead.
     Expansion,
     /// `world_rituals::turn`: the civilization's world ritual.
     Ritual,

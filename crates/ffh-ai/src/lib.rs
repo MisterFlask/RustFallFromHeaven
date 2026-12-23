@@ -221,6 +221,7 @@ impl Controller for Ai {
             production::emergency(self, g, p);
             production::trouble_rebuild(self, g, p);
             production::wonder_emphasis(g, p);
+            expansion::drop_settlers_without_a_site(self, g, p);
             expansion::prepare_escorts(self, g, p); // early-expansion
             diplomacy::reconsider_deals(g, p);
             diplomacy::manage(g, &v);
@@ -259,6 +260,9 @@ impl Controller for Ai {
             armies::reinforce(g, p); // muster stationary main army and place remaining empire orders
         }
         squads::turn(g, p); // and for the battles it defends
+        if !v.barbarian {
+            units::cage_beasts(g, &v); // idle animals into the cities' cages, before any of them casts
+        }
         ext::end_turn(g, p, v.barbarian); // content that acts once the units have moved; Break ice near our cities
         casting::end_turn(g, &v);
         // Spells may have summoned units or used moves: make sure nothing is left ready.

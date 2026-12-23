@@ -57,11 +57,19 @@ pub fn effects_of(d: &GameData, kind: &str, i: usize) -> Option<String> {
         "BonusType" => bonus::effects(d, BonusType::from_usize(i)),
         // A great person's card (docs/CARDS.md); the other techs' help is the player's (`techs`).
         "TechType" => tech::card_effects(d, TechType::from_usize(i)),
-        "TraitType" => civ::trait_help(d, TraitType::from_usize(i), None),
-        "CivilizationType" => civ::civ_help(d, CivilizationType::from_usize(i)),
+        // (The page shows an entry's `effects` under its name.)
+        "TraitType" => {
+            let t = TraitType::from_usize(i);
+            civ::without_name(civ::trait_help(d, t, None), &crate::names::display(d, t))
+        }
+        "CivilizationType" => {
+            let c = CivilizationType::from_usize(i);
+            civ::without_name(civ::civ_help(d, c), &crate::names::display(d, c))
+        }
         "LeaderHeadType" => {
             let l = LeaderHeadType::from_usize(i);
-            civ::leader_help(d, l, d.civilizations.keys().find(|&c| d.civilizations[c].leaders[l]))
+            let help = civ::leader_help(d, l, d.civilizations.keys().find(|&c| d.civilizations[c].leaders[l]));
+            civ::without_name(help, &crate::names::display(d, l))
         }
         _ => return None,
     };
@@ -377,6 +385,28 @@ mod tests {
             }
         }
         assert!(n > 0);
+    }
+
+    /// A tooltip titles an entry with its name: its effects do not begin with it again (the audit's
+    /// F1277).
+    #[test]
+    fn no_help_text_repeats_the_name_above_it() {
+        let d = ffh_data::global();
+        for k in crate::names::KINDS {
+            for i in 0..(k.count)(d) {
+                let Some(t) = effects_of(d, k.kind, i) else { continue };
+                let name = k.display(d, i);
+                let first = t.split(NEWLINE).next().unwrap_or("");
+                for color in ["COLOR_HIGHLIGHT_TEXT", "COLOR_ALT_HIGHLIGHT_TEXT"] {
+                    assert_ne!(first, format!("[{color}]{name}[COLOR_REVERT]"), "{} {}: {t}", k.kind, (k.name)(d, i));
+                }
+                assert_ne!(first, &*name, "{} {}: {t}", k.kind, (k.name)(d, i));
+            }
+        }
+        // The rest is all there: a leader's alignment and traits.
+        let l = d.t::<LeaderHeadType>("LEADER_CARDITH");
+        let t = effects_of(d, "LeaderHeadType", l.idx()).unwrap();
+        assert!(t.starts_with("Alignment") && t.contains("Expansive"), "{t}");
     }
 
     #[test]

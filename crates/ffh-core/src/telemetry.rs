@@ -1061,6 +1061,20 @@ impl Game {
         });
     }
 
+    /// City `c` trains `unit`, from its queue or for the muster pool: called before the unit is made.
+    /// `res`: the resources it asks for are there now (one can come and go within a turn).
+    pub(crate) fn tel_trained(&self, c: CityId, unit: UnitType) {
+        let info = &self.d.units[unit];
+        let has = |b: BonusType| self.city_has_bonus(c, b);
+        let res = info.prereq_and_bonus.is_none_or(has)
+            && (info.prereq_or_bonuses.is_empty() || info.prereq_or_bonuses.iter().any(|&b| has(b)))
+            && self.city_train_unit_entry(c, unit).and_then(|e| e.bonus).is_none_or(has);
+        let p = self.cities[c].owner;
+        let name = self.tel_name_unit(unit);
+        let turn = self.game_turn();
+        self.telemetry.with(|t| t.event(|| ev(turn, "trained", p).i("city", c.0 as i64).s("unit", name).i("res", res as i64).end()));
+    }
+
     pub(crate) fn tel_tech(&self, team: TeamId, tech: TechType) {
         let turn = self.game_turn();
         let name = self.d.techs[tech].base.type_.as_str();
@@ -1368,11 +1382,10 @@ impl Game {
     }
 
     /// Does the unit meet the spell's unit-side prerequisites (it "knows" the spell)?
-    fn tel_knows(&self, u: UnitId, spell: SpellType, human: bool) -> bool {
+    fn tel_knows(&self, u: UnitId, spell: SpellType) -> bool {
         let sp = &self.d.spells[spell];
         let unit = &self.units[u];
-        (human || sp.allow_ai)
-            && sp.promotion_prereq1.map_or(true, |p| unit.has_promotion[p])
+        sp.promotion_prereq1.map_or(true, |p| unit.has_promotion[p])
             && sp.promotion_prereq2.map_or(true, |p| unit.has_promotion[p])
             && sp.unit_combat_prereq.map_or(true, |c| self.unit_get_unit_combat_type(u) == Some(c))
             && sp.civilization_prereq.map_or(true, |c| self.unit_get_civilization_type(u) == c)
@@ -1381,7 +1394,8 @@ impl Game {
     }
 
     /// At the start of a player's turn (its units reset, before it moves): which spells its
-    /// units know and can cast. A caster is a unit that knows a spell a promotion gives. At the
+    /// units know and can cast. A caster is a unit that knows a spell a promotion gives (of an AI
+    /// player, one its generic casting asks about: `allow_ai`). At the
     /// end of its turn (`end`): which spells the units that cast nothing could still cast.
     pub(crate) fn tel_spell_scan(&self, p: PlayerId, end: bool) {
         let Some(mut cand) = self.telemetry.with(|t| std::mem::take(&mut t.cand)) else {
@@ -1404,10 +1418,16 @@ impl Game {
             let mut caster = false;
             let mut castable_own = false;
             for &(s, civ_only) in &cand[self.units[u].unit_type.idx()] {
-                if !self.tel_knows(u, s, human) {
+                if !self.tel_knows(u, s) {
                     continue;
                 }
-                caster |= self.d.spells[s].promotion_prereq1.is_some();
+                // The AI's generic casting leaves the others out: a turn without one is no
+                // chance passed up, and one alone makes no caster.
+                let generic = human || self.d.spells[s].allow_ai;
+                if end && !generic {
+                    continue;
+                }
+                caster |= generic && self.d.spells[s].promotion_prereq1.is_some();
                 let e = seen.entry(s).or_insert([0, 0]);
                 if civ_only {
                     e[0] = 1;
@@ -1659,5 +1679,58 @@ impl Game {
                 .raw("predictions", &t.ledger.json())
                 .end()
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::setup::GameSetup;
+
+    const US: PlayerId = PlayerId(0);
+
+    /// What the scans recorded for `spell` of ours: unit-turns known, castable and idle.
+    fn seen(g: &Game, spell: SpellType) -> [i64; 3] {
+        g.telemetry.with(|t| t.spells.get(&(US, spell)).map_or([0; 3], |s| [s.known, s.castable, s.idle])).unwrap()
+    }
+
+    fn casters(g: &Game) -> i64 {
+        g.telemetry.with(|t| t.counts.get(&(US, "casters", "unit_turns")).map_or(0, |n| n[1])).unwrap()
+    }
+
+    /// The spells the AI's generic casting leaves out (`allow_ai` off) are known to an AI player as
+    /// to a human, for the rules let both cast them; only a human passes them up.
+    #[test]
+    fn spells_without_allow_ai_are_known_to_an_ai_player() {
+        let d = ffh_data::global();
+        let mut setup = GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 5);
+        setup.players[0].civ = Some(d.t::<CivilizationType>("CIVILIZATION_SVARTALFAR"));
+        setup.players[0].leader = Some(d.t::<LeaderHeadType>("LEADER_FAERYL"));
+        let mut g = Game::new(d, setup);
+        g.telemetry = Telemetry::new(None);
+        g.game_init();
+        let (kidnap, sprint) = (d.t::<SpellType>("SPELL_KIDNAP"), d.t::<SpellType>("SPELL_SPRINT"));
+        assert!(!d.spells[kidnap].allow_ai && !d.spells[sprint].allow_ai && !g.players[US].human);
+        let first = &g.units[g.players[US].units[0]];
+        let (x, y) = (first.x, first.y);
+        g.player_init_unit(US, d.t::<UnitType>("UNIT_RANGER"), x, y, None, None);
+        let runner = g.player_init_unit(US, d.t::<UnitType>("UNIT_WARRIOR"), x, y, None, None);
+        let before = casters(&g);
+        g.tel_spell_scan(US, false);
+        let others = casters(&g) - before;
+        g.unit_set_has_promotion(runner, d.t::<PromotionType>("PROMOTION_CENTAUR"), true);
+        g.units[runner].has_casted = false;
+        assert!(g.unit_can_cast(runner, sprint, false));
+
+        let (kidnap_was, sprint_was, casters_were) = (seen(&g, kidnap), seen(&g, sprint), casters(&g));
+        g.tel_spell_scan(US, false);
+        g.tel_spell_scan(US, true);
+        assert!(seen(&g, kidnap)[0] > kidnap_was[0], "a Svartalfar Ranger knows Kidnap");
+        assert_eq!(seen(&g, sprint), [sprint_was[0] + 1, sprint_was[1] + 1, 0], "known and castable, not idle");
+        assert_eq!(casters(&g) - casters_were, others, "Sprint makes no caster");
+
+        g.players[US].human = true;
+        g.tel_spell_scan(US, true);
+        assert_eq!(seen(&g, sprint)[2], 1, "a human passes it up");
     }
 }

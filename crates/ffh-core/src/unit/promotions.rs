@@ -1586,13 +1586,14 @@ impl Game {
         }
     }
 
-    /// C++ `CvUnit::testPromotionReady` (CvUnit.cpp:12624-12627).
+    /// C++ `CvUnit::testPromotionReady` (CvUnit.cpp:12624-12627). This game's: a free pick, which
+    /// needs no experience (`unit_promote_refusal`), also makes a unit without a career ready.
     pub fn unit_test_promotion_ready(&mut self, u: UnitId) {
         if self.unit_uses_training(u) {
             self.advance_training(u);
             return;
         }
-        let ready = self.units[u].experience >= self.unit_experience_needed(u) && self.unit_can_acquire_promotion_any(u);
+        let ready = (self.units[u].free_promotion_pick > 0 || self.units[u].experience >= self.unit_experience_needed(u)) && self.unit_can_acquire_promotion_any(u);
         self.unit_set_promotion_ready(u, ready);
     }
 
@@ -2377,6 +2378,25 @@ mod tests {
         // testPromotionReady: not enough experience (level 1 needs 2) clears the flag.
         g.units[u].promotion_ready = true;
         g.units[u].experience = 1;
+        g.unit_test_promotion_ready(u);
+        assert!(!g.units[u].promotion_ready);
+    }
+
+    /// A ship's free pick (the Shrine of the Champion's) lasts past the turn's test until used,
+    /// whatever its experience.
+    #[test]
+    fn a_free_pick_keeps_a_unit_without_a_career_ready() {
+        let mut g = test_game();
+        let u = add_unit(&mut g, PlayerId(0), "UNIT_TRIREME", 1, 1);
+        // (Terraformers become ready without touching their group, which this unit lacks.)
+        g.units[u].ai_type = Some(UnitAIType::UNITAI_TERRAFORMER);
+        assert!(!g.unit_uses_training(u));
+        g.unit_test_promotion_ready(u);
+        assert!(!g.units[u].promotion_ready);
+        g.unit_change_free_promotion_pick(u, 1);
+        g.unit_test_promotion_ready(u);
+        assert!(g.units[u].promotion_ready);
+        g.unit_change_free_promotion_pick(u, -1);
         g.unit_test_promotion_ready(u);
         assert!(!g.units[u].promotion_ready);
     }

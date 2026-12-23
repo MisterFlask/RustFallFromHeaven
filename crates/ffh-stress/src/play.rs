@@ -71,7 +71,7 @@ fn end_state(g: &Game) -> String {
 
 /// Builds the game for `s`, as `ffh-cli`'s `run::new_game` does (AI on every slot, Fractal
 /// map script, autorun) but from `SetupOptions`. `events`: where its telemetry events go (an
-/// audit reads the casts and projects from them).
+/// audit reads the casts, projects and trained units from them).
 pub fn new_game(s: &Settings, events: Option<Box<dyn Write + Send>>) -> Result<Game, String> {
     let d = ffh_data::global();
     let o = s.setup_options(d)?;

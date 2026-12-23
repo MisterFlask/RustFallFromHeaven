@@ -1,5 +1,6 @@
 //! The telemetry's `cast_state` event (docs/TELEMETRY.md): a cast that changes something the
-//! `cast_result` line does not count is recorded, and one that changes nothing is not.
+//! `cast_result` line does not count is recorded, and one that changes nothing is not. And its
+//! `trained` event: the city that made a unit, and whether it had the unit's resources then.
 
 use std::io::Write;
 use std::sync::{Arc, Mutex};
@@ -31,6 +32,12 @@ impl Events {
         let text = String::from_utf8(self.0.lock().unwrap().clone()).unwrap();
         let name = format!("\"{spell}\"");
         text.lines().filter(|l| l.contains("\"e\":\"cast_state\"") && l.contains(&name)).count()
+    }
+
+    /// The `trained` lines so far.
+    fn trained(&self) -> Vec<String> {
+        let text = String::from_utf8(self.0.lock().unwrap().clone()).unwrap();
+        text.lines().filter(|l| l.contains("\"e\":\"trained\"")).map(str::to_string).collect()
     }
 }
 
@@ -99,4 +106,28 @@ fn seeing_through_hidden_lands_is_seen() {
     g.unit_cast(warrior, spell);
     assert!(g.units[warrior].ignore_hide);
     assert_eq!(events.cast_states("SPELL_REVEAL"), 1);
+}
+
+#[test]
+fn a_trained_unit_names_its_city_and_its_resources() {
+    let (mut g, events, at) = game();
+    let (x, y) = g.map.xy(at);
+    let c = g.player_init_city(US, x, y, true, true);
+    let golem = g.d.t::<UnitType>("UNIT_IRON_GOLEM");
+    let needs: Vec<BonusType> = g.d.units[golem].prereq_or_bonuses.iter().copied().collect();
+    assert!(!needs.is_empty() && !needs.iter().any(|&b| g.city_has_bonus(c, b)));
+    unit(&mut g, at, "UNIT_IRON_GOLEM");
+    assert!(events.trained().is_empty(), "no city trained that one");
+    for res in 0..2 {
+        if res == 1 {
+            g.city_change_num_bonuses(c, needs[0], 1);
+            assert!(g.city_has_bonus(c, needs[0]));
+        }
+        g.city_push_order(c, OrderType::ORDER_TRAIN, golem.idx() as i32, -1, false, false, false, true);
+        g.city_pop_order(c, 0, true, false);
+        let lines = events.trained();
+        assert_eq!(lines.len(), res + 1);
+        let end = format!("\"p\":0,\"city\":{},\"unit\":\"UNIT_IRON_GOLEM\",\"res\":{res}}}", c.0);
+        assert!(lines[res].ends_with(&end), "{}", lines[res]);
+    }
 }

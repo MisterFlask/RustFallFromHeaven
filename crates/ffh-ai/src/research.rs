@@ -53,12 +53,20 @@ struct Ctx {
     /// Guns vs butter: we cannot build a siege engine yet, and our situation calls for one (an
     /// offensive war on a walled/defended city, and we are at least as strong as a rival).
     siege_want: bool,
+    /// The things overseas an army or a settler of ours could go to, by [`sea_targets`]: worked out
+    /// at the first tech that asks (few do, and the sites are slow to find).
+    sea_targets: std::cell::OnceCell<Vec<i32>>,
 }
 
 /// Repeatable land troops we could field with the extra techs, including through
 /// a training facility we could build: our own civilization's, or those a captured city of a
 /// Tolerant leader trains (`Game::player_offers_unit`). Limited troops have a separate comparison.
 fn unit_available(g: &Game, p: PlayerId, u: UnitType, extra: &[TechType]) -> bool {
+    repeatable(g, p, u) && can_field(g, p, u, extra)
+}
+
+/// The part of [`unit_available`] no tech, building or resource changes.
+fn repeatable(g: &Game, p: PlayerId, u: UnitType) -> bool {
     let d = g.d;
     let info = &d.units[u];
     let Some(class) = info.unit_class_type else { return false };
@@ -72,7 +80,7 @@ fn unit_available(g: &Game, p: PlayerId, u: UnitType, extra: &[TechType]) -> boo
     if info.default_unit_ai_type == Some(UnitAIType::UNITAI_HERO) || k.max_player_instances >= 0 || k.max_global_instances >= 0 || k.max_team_instances >= 0 {
         return false;
     }
-    !g.player_is_barbarian(p) && g.player_offers_unit(p, u) && can_field(g, p, u, extra)
+    !g.player_is_barbarian(p) && g.player_offers_unit(p, u)
 }
 
 fn unit_defense(d: &GameData, info: &UnitInfo) -> i64 {
@@ -108,13 +116,25 @@ fn best_military(g: &Game, p: PlayerId, extra: &[TechType]) -> (i64, i64) {
     (def, att)
 }
 
-/// A land siege engine (bombard/collateral city-attacker). Its raw combat is low, so
-/// `military_value` -- which scores attacker/defender strength -- misses it, yet it is what cracks
-/// walls. Detected data-drivenly (no unit name), mirroring production's `Role::Siege`.
+/// [`best_military`] and the units that wait only for a resource `extra` would reveal
+/// ([`unlocks::prospected`]: the Arquebus), as if we found it.
+fn best_military_if_found(g: &Game, p: PlayerId, extra: &[TechType], known: (i64, i64)) -> (i64, i64) {
+    let (mut def, mut att) = known;
+    for u in g.d.units.keys() {
+        let Some(bonus) = unlocks::prospected(g, p, u, extra) else { continue };
+        if repeatable(g, p, u) && unlocks::can_field_with(g, p, u, extra, Some(bonus)) {
+            def = def.max(unit_defense(g.d, &g.d.units[u]));
+            att = att.max(unit_attack(&g.d.units[u]));
+        }
+    }
+    (def, att)
+}
+
+/// A land siege engine ([`crate::production::siege_engine`], the one definition). Its raw combat is
+/// low, so `military_value` -- which scores attacker/defender strength -- misses it, yet it is what
+/// cracks walls. (An attacker with collateral damage, such as the Berserker, is none.)
 fn is_siege_unit(info: &UnitInfo) -> bool {
-    info.attack_rating() > 0
-        && (info.bombard_rate > 0 || info.collateral_damage > 0)
-        && (info.unit_ai_type[UnitAIType::UNITAI_ATTACK_CITY] || info.unit_ai_type[UnitAIType::UNITAI_COLLATERAL])
+    info.domain_type == Some(DomainType::DOMAIN_LAND) && info.attack_rating() > 0 && crate::production::siege_engine(info)
 }
 
 /// We can already train a siege engine: our civilization's, or one of a city of ours.
@@ -185,6 +205,7 @@ fn field_ctx(g: &Game, p: PlayerId) -> Ctx {
         idle_cities: 0,
         has_process: false,
         siege_want: false,
+        sea_targets: Default::default(),
     };
     (ctx.best_defense, ctx.best_attack) = best_military(g, p, &[]);
     ctx
@@ -491,22 +512,7 @@ fn transport_step_tech(g: &Game, p: PlayerId) -> Option<TechType> {
         if !ports.iter().any(|&c| g.city_offers_unit(c, u) && resources(c)) {
             continue;
         }
-        let mut techs: Vec<TechType> = Vec::new();
-        let mut reachable = true;
-        for &t in info.prereq_and_tech.iter().chain(info.prereq_and_techs.iter()) {
-            let Some(path) = crate::tech_plan::path(g, p, t) else {
-                reachable = false;
-                break;
-            };
-            for pt in path.techs {
-                if !techs.contains(&pt) {
-                    techs.push(pt);
-                }
-            }
-        }
-        if !reachable {
-            continue;
-        }
+        let Some(techs) = unit_path(g, p, info) else { continue };
         let left: i64 = techs.iter().map(|&t| crate::tech_plan::effective_left(g, p, t)).sum();
         let Some(step) = techs.iter().copied().find(|&t| g.player_can_research(p, t)) else { continue };
         if best.map_or(true, |(l, _)| left < l) {
@@ -516,20 +522,43 @@ fn transport_step_tech(g: &Game, p: PlayerId) -> Option<TechType> {
     best.map(|(_, t)| t)
 }
 
-/// The nearest researchable tech on the path to our siege engine (our civilization's, or without
-/// one that of a city of ours), or `None` when we already have that tech, have no siege unit, or
-/// no path exists.
+/// The techs we lack for a unit of type `info`, those on the way to them included, or `None` if one
+/// can never be researched.
+fn unit_path(g: &Game, p: PlayerId, info: &UnitInfo) -> Option<Vec<TechType>> {
+    let mut techs: Vec<TechType> = Vec::new();
+    for &t in info.prereq_and_tech.iter().chain(info.prereq_and_techs.iter()) {
+        for pt in crate::tech_plan::path(g, p, t)?.techs {
+            if !techs.contains(&pt) {
+                techs.push(pt);
+            }
+        }
+    }
+    Some(techs)
+}
+
+/// The first researchable tech on the path to the siege engine the least research away (our
+/// civilization's before that of a captured city of ours on a tie): the Catapult's Construction, not
+/// the Cannon's Blasting Powder. `None` when we have an engine's techs already, or there is no
+/// engine to research.
 fn siege_step_tech(g: &Game, p: PlayerId) -> Option<TechType> {
     let d = g.d;
     let civ = g.player_get_civilization_type(p)?;
-    let mut engines: Vec<UnitType> = d.units.keys().filter(|&u| is_siege_unit(&d.units[u]) && g.player_offers_unit(p, u)).collect();
+    let mut engines: Vec<UnitType> = d.units.keys().filter(|&u| is_siege_unit(&d.units[u]) && d.units[u].production_cost > 0 && g.player_offers_unit(p, u)).collect();
     // Our civilization's first (a stable sort: each part in the order of the types).
     engines.sort_by_key(|&u| d.units[u].unit_class_type.and_then(|cl| d.civ_unit(civ, cl)) != Some(u));
-    let target = engines.into_iter().find_map(|u| d.units[u].prereq_and_tech)?;
-    if g.team_is_has_tech(g.players[p].team, Some(target)) {
-        return None;
+    let mut best: Option<(i64, TechType)> = None;
+    for u in engines {
+        let Some(techs) = unit_path(g, p, &d.units[u]) else { continue };
+        if techs.is_empty() {
+            return None;
+        }
+        let left: i64 = techs.iter().map(|&t| crate::tech_plan::effective_left(g, p, t)).sum();
+        let Some(step) = techs.iter().copied().find(|&t| g.player_can_research(p, t)) else { continue };
+        if best.map_or(true, |(l, _)| left < l) {
+            best = Some((left, step));
+        }
     }
-    crate::tech_plan::path(g, p, target)?.techs.into_iter().find(|&t| g.player_can_research(p, t))
+    best.map(|(_, t)| t)
 }
 
 /// Goal-directed research (`tech_plan`): the researchable techs on the path to the first two
@@ -693,7 +722,9 @@ fn traded_resources(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> Vec<i32> {
 
 /// Improvements unlocked by `t`: value of building them on our land, a resource's worth included
 /// where `t` is not too early for it (its `tech_city_trade`; the tech that comes last has it,
-/// [`traded_resources`]). The mana deposits `t` makes count are valued apart (`mana::tech_value`;
+/// [`traded_resources`]). An improvement our workers may not build yet (`workers::build_open`: no
+/// Workshop before Guilds without Fallow, no Windmill under Arete) counts for the tech that opens it,
+/// not for the one it is named by. The mana deposits `t` makes count are valued apart (`mana::tech_value`;
 /// no improvement can stand on them).
 fn builds_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
     let d = g.d;
@@ -709,8 +740,10 @@ fn builds_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
         total += delta.iter().zip(yw).map(|(y, w)| y * w).sum::<i32>() * LAND_WEIGHT;
     }
     log.at("worked_yields", total);
-    for binfo in d.builds.iter() {
-        if binfo.tech_prereq != Some(t) {
+    for b in d.builds.keys() {
+        let binfo = &d.builds[b];
+        let known = binfo.tech_prereq.map_or(true, |x| g.team_is_has_tech(ctx.team, Some(x)));
+        if !known && binfo.tech_prereq != Some(t) || !crate::workers::build_open(g, p, b, Some(t)) || known && crate::workers::build_open(g, p, b, None) {
             continue;
         }
         if binfo.route.is_some() {
@@ -732,6 +765,8 @@ fn builds_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
                 _ => break,
             }
         }
+        // The yields read only known techs: `t`'s own on the improvement come on top.
+        let tech_yields = &d.improvements[imp].tech_yield_changes[t];
         let mut gains: Vec<i32> = Vec::new();
         for &q in &ctx.plots {
             let plot = &g.map.plots[q];
@@ -751,7 +786,7 @@ fn builds_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx) -> i32 {
             let mut v = 0;
             for y in 0..YieldType::NUM {
                 let yt = YieldType::from_usize(y);
-                let mut new = g.plot_calculate_improvement_yield_change(q, imp, yt, Some(p), false, false);
+                let mut new = g.plot_calculate_improvement_yield_change(q, imp, yt, Some(p), false, false) + tech_yields[y];
                 if last != imp {
                     new = (new + 2 * g.plot_calculate_improvement_yield_change(q, last, yt, Some(p), false, false)) / 3;
                 }
@@ -830,9 +865,17 @@ fn with_flavor(g: &Game, p: PlayerId, t: TechType, value: i32) -> i32 {
     value + value * (flavor / 100).clamp(-25, 40) / 100
 }
 
-/// A better defender / attacker from `techs`, weighted by the pressure we are under.
+/// A better defender / attacker from `techs`, weighted by the pressure we are under. What only a
+/// resource the same techs reveal would add counts one part in [`unlocks::PROSPECTING`].
 fn military_value(g: &Game, p: PlayerId, ctx: &Ctx, techs: &[TechType]) -> i32 {
-    let (def, att) = best_military(g, p, techs);
+    let sure = best_military(g, p, techs);
+    let value = soldiers_value(g, ctx, sure);
+    let found = best_military_if_found(g, p, techs, sure);
+    if found == sure { value } else { value + (soldiers_value(g, ctx, found) - value).max(0) / unlocks::PROSPECTING }
+}
+
+/// What the best defender `def` and attacker `att` add to those we have.
+fn soldiers_value(g: &Game, ctx: &Ctx, (def, att): (i64, i64)) -> i32 {
     let mut value = 0;
     if def > ctx.best_defense {
         value += ((def - ctx.best_defense) * (150 + 100 * ctx.pressure) / 100) as i32;
@@ -846,6 +889,53 @@ fn military_value(g: &Game, p: PlayerId, ctx: &Ctx, techs: &[TechType]) -> i32 {
         value += 500 + 100 * ctx.pressure as i32;
     }
     value.max(0)
+}
+
+/// What each thing a tech's `sea_range_change` brings into our ships' range is worth, and the most
+/// for all of them: under the first transport's 1500, which opens the sea at all. Ad hoc.
+const SEA_TARGET: i32 = 300;
+const SEA_TARGETS_MAX: i32 = 1500;
+
+/// How far at sea (`Game::plot_sea_range`, by the nearest water we have seen next to it) each thing
+/// overseas lies that our range keeps us from or not: the city sites (`sites::overseas_sites`), and
+/// the coastal cities we have seen of those we are at war with or prepare one against, on
+/// landmasses where we have no city. None without a port.
+fn sea_targets(g: &Game, p: PlayerId) -> Vec<i32> {
+    let team = g.players[p].team;
+    if !g.players[p].cities.iter().any(|&c| g.city_is_port(c)) {
+        return Vec::new();
+    }
+    let home: Vec<Option<AreaId>> = g.players[p].cities.iter().map(|&c| g.map.plots[g.city_plot(c)].area).collect();
+    let mut targets: Vec<PlotIdx> = crate::sites::overseas_sites_uncached(g, p).into_iter().map(|(q, _)| q).collect();
+    let preparing = crate::diplomacy::preparing_target(g, team);
+    for o in g.player_ids() {
+        let theirs = g.players[o].team;
+        if theirs == team || !(g.at_war(team, theirs) || preparing == Some(theirs)) {
+            continue;
+        }
+        targets.extend(g.players[o].cities.iter().map(|&c| g.city_plot(c)).filter(|&q| g.map.plots[q].revealed[team] && !home.contains(&g.map.plots[q].area)));
+    }
+    let distance = |q: PlotIdx| {
+        let (x, y) = g.map.xy(q);
+        (0..DirectionType::NUM)
+            .filter_map(|i| g.plot_direction(x, y, DirectionType::from_usize(i)))
+            .filter(|&w| g.map.plots[w].revealed[team])
+            .filter_map(|w| g.plot_sea_range(team, w))
+            .min()
+    };
+    targets.into_iter().filter_map(distance).collect()
+}
+
+/// What the range at sea `t` adds is worth: [`SEA_TARGET`] for each of [`sea_targets`] just beyond
+/// the range we have (with the other techs of `path`) that `t` brings into it.
+fn sea_range_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx, path: &[TechType]) -> i32 {
+    let change = g.d.techs[t].sea_range_change;
+    if change <= 0 {
+        return 0;
+    }
+    let before = g.team_sea_range(ctx.team) + path.iter().filter(|&&x| x != t).map(|&x| g.d.techs[x].sea_range_change).sum::<i32>();
+    let reached = ctx.sea_targets.get_or_init(|| sea_targets(g, p)).iter().filter(|&&s| s > before && s <= before + change).count() as i32;
+    (reached * SEA_TARGET).min(SEA_TARGETS_MAX)
 }
 
 /// What tech `t` is worth to player `p` now, before cost.
@@ -892,6 +982,8 @@ fn tech_value(g: &Game, p: PlayerId, t: TechType, ctx: &Ctx, path: &[TechType]) 
         }
     }
     log.at("transport", value);
+    value += sea_range_value(g, p, t, ctx, path);
+    log.at("sea_range", value);
 
     // Processes (research, wealth) for cities that have nothing left to build.
     if ctx.idle_cities > 0 && !ctx.has_process && d.processes.iter().any(|pr| pr.tech_prereq == Some(t)) {
@@ -1080,6 +1172,114 @@ pub(crate) mod tests {
         assert!(value(&g, bannor) > 0);
     }
 
+    /// Without Fallow the AI's workers build no Workshop before Guilds, so its worth is Guilds', or
+    /// Construction's when that comes last; a Fallow player's Construction has it. A Windmill is
+    /// worth nothing under Arete, which bans it.
+    #[test]
+    fn an_improvement_counts_for_the_tech_that_lets_us_build_it() {
+        let p = PlayerId(0);
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        let d = g.d;
+        g.player_init_city(p, 6, 5, true, true);
+        let team = g.players[p].team;
+        let (construction, guilds, engineering) = (d.t::<TechType>("TECH_CONSTRUCTION"), d.t::<TechType>("TECH_GUILDS"), d.t::<TechType>("TECH_ENGINEERING"));
+        for t in [construction, guilds, engineering] {
+            g.team_set_has_tech(team, t, false, Some(p), false, false);
+        }
+        let land = |g: &Game, t: TechType| builds_value(g, p, t, &make_ctx(g, p));
+        assert_eq!(land(&g, construction), 0, "no Workshop before Guilds");
+        assert_eq!(land(&g, guilds), 0, "no Workshop before Construction");
+        g.team_set_has_tech(team, construction, true, Some(p), false, false);
+        let opened = land(&g, guilds);
+        assert!(opened > 0);
+        g.team_set_has_tech(team, construction, false, Some(p), false, false);
+        g.team_set_has_tech(team, guilds, true, Some(p), false, false);
+        assert_eq!(land(&g, construction), opened, "the later of the two opens the same Workshops");
+        g.team_set_has_tech(team, guilds, false, Some(p), false, false);
+
+        let hill = g.map.plot_xy(7, 6).unwrap();
+        g.plot_set_plot_type(hill, PlotType::PLOT_HILLS, false);
+        assert!(land(&g, engineering) > 0, "a Windmill on the hill");
+        let arete = d.t::<CivicType>("CIVIC_ARETE");
+        g.player_set_civics(p, d.civics[arete].civic_option_type.unwrap(), Some(arete));
+        assert_eq!(land(&g, engineering), 0);
+
+        g.players[p].traits[d.t::<TraitType>("TRAIT_FALLOW")] = true;
+        g.players[p].ignore_food = true;
+        assert!(land(&g, construction) > 0, "a Fallow player's Workshops");
+    }
+
+    /// The Arquebus needs the resource Blasting Powder reveals: the tech counts a third of what it
+    /// would add, and all of it once we have the resource.
+    #[test]
+    fn a_unit_whose_resource_the_tech_reveals_counts_a_third() {
+        let mut g = two_cities();
+        let d = g.d;
+        let p = PlayerId(0);
+        let c = g.players[p].cities[0];
+        let powder = d.t::<TechType>("TECH_BLASTING_POWDER");
+        let gunpowder = d.t::<BonusType>("BONUS_GUNPOWDER");
+        let value = |g: &Game| military_value(g, p, &make_ctx(g, p), &[powder]);
+        let prospect = value(&g);
+        assert!(prospect > 0);
+        assert_eq!(best_military(&g, p, &[powder]), best_military(&g, p, &[]), "no city could train it today");
+        g.city_change_num_bonuses(c, gunpowder, 1);
+        assert_eq!(value(&g) / unlocks::PROSPECTING, prospect);
+    }
+
+    /// The same for the Mithril Golem, a hero of the Runes' holy city.
+    #[test]
+    fn a_hero_whose_resource_the_tech_reveals_counts_a_third() {
+        let mut g = two_cities();
+        let d = g.d;
+        let p = PlayerId(0);
+        let c = g.players[p].cities[0];
+        let kilmorph = d.t::<ReligionType>("RELIGION_RUNES_OF_KILMORPH");
+        g.city_set_has_religion(c, kilmorph, true, false, false);
+        g.player_set_last_state_religion(p, Some(kilmorph));
+        g.set_holy_city(kilmorph, Some(c), false);
+        assert_eq!(g.player_get_state_religion(p), Some(kilmorph));
+        g.global_counter = g.global_counter_limit * 3 / 4;
+        let mithril = d.t::<TechType>("TECH_MITHRIL_WORKING");
+        let value = |g: &Game| unlocks::specialists(g, p, &make_ctx(g, p), mithril, &[mithril], false);
+        let prospect = value(&g);
+        assert!(prospect > 0);
+        g.city_change_num_bonuses(c, d.t::<BonusType>("BONUS_MITHRIL"), 1);
+        assert_eq!(value(&g) / unlocks::PROSPECTING, prospect);
+    }
+
+    /// Range at sea is worth something only when it brings something into range: an enemy city
+    /// across the water, for a player with a port.
+    #[test]
+    fn range_at_sea_counts_what_it_brings_into_reach() {
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let worth = |home: (i32, i32), theirs: (i32, i32), war: bool| {
+            let mut g = crate::testkit::two_landmass_game_with(47, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+            let d = g.d;
+            g.player_init_city(us, home.0, home.1, true, true);
+            g.player_init_city(them, theirs.0, theirs.1, true, true);
+            crate::testkit::cities_only_where(&mut g, |_, _| false); // (no city site)
+            let (ours, enemy) = (g.players[us].team, g.players[them].team);
+            let (optics, astronomy) = (d.t::<TechType>("TECH_OPTICS"), d.t::<TechType>("TECH_ASTRONOMY"));
+            for t in [optics, astronomy] {
+                g.team_set_has_tech(ours, t, false, Some(us), false, false);
+            }
+            g.team_meet(ours, enemy, false);
+            if war {
+                g.team_declare_war(ours, enemy, false, None);
+            }
+            assert_eq!(g.team_sea_range(ours), d.defines.sea_range);
+            let ctx = make_ctx(&g, us);
+            let beyond = sea_targets(&g, us).iter().filter(|&&s| s > d.defines.sea_range).count();
+            (beyond, sea_range_value(&g, us, astronomy, &ctx, &[astronomy]), sea_range_value(&g, us, astronomy, &ctx, &[optics, astronomy]))
+        };
+        // From the port at (2, 3), 7 steps along the north coast, then 2 down the strait.
+        assert_eq!(worth((2, 3), (11, 5), true), (1, SEA_TARGET, 0), "9 steps: in range with Optics already");
+        assert_eq!(worth((2, 3), (11, 5), false), (0, 0, 0), "at peace");
+        assert_eq!(worth((9, 5), (11, 5), true), (0, 0, 0), "in range today");
+        assert_eq!(worth((5, 5), (11, 5), true), (0, 0, 0), "no port");
+    }
+
     /// Farms, granaries and health are worth nothing to a player that ignores food.
     #[test]
     fn a_player_that_ignores_food_does_not_research_for_it() {
@@ -1144,7 +1344,7 @@ pub(crate) mod tests {
         let free = crate::valuation::free_tech_points(&g, p);
         let worth = crate::production::building_value(&g, c, grimoire, 0);
         assert!(free > 0 && worth > 0);
-        let credit = |g: &Game| unlocks::building(g, p, grimoire, Preview { techs: &[t], faith: None }, true);
+        let credit = |g: &Game| unlocks::building(g, p, grimoire, Preview { techs: &[t], ..Default::default() }, true);
         assert_eq!(credit(&g), worth * 30 / 100 / 4);
         g.team_set_has_tech(g.players[rival].team, t, true, Some(rival), false, false);
         assert!(g.infernals_ever(), "the rival's Pact brings the Infernals, who know it too");
@@ -1355,5 +1555,25 @@ pub(crate) mod tests {
         assert!(has_siege(&g, p), "the Trebuchet");
         g.cities[captured].civ = g.player_get_civilization_type(p);
         assert!(!has_siege(&g, p));
+    }
+
+    /// The siege goal is the engine the least research away, the Catapult: not the Berserker, no
+    /// siege engine, nor the Cannon, before it in the data.
+    #[test]
+    fn the_siege_goal_is_the_nearest_engine() {
+        let d = ffh_data::global();
+        let construction = d.t::<TechType>("TECH_CONSTRUCTION");
+        let mut g = crate::testkit::one_landmass_game_with(36, &["CIVILIZATION_BANNOR", "CIVILIZATION_INFERNAL"]);
+        for (p, x) in [(PlayerId(0), 4), (PlayerId(1), 12)] {
+            g.player_init_city(p, x, 5, true, true);
+            let team = g.players[p].team;
+            for (name, known) in [("TECH_CRAFTING", true), ("TECH_MASONRY", true), ("TECH_CONSTRUCTION", false), ("TECH_BLASTING_POWDER", false)] {
+                g.team_set_has_tech(team, d.t::<TechType>(name), known, Some(p), false, false);
+            }
+            assert_eq!(siege_step_tech(&g, p), Some(construction), "{p:?}");
+            g.team_set_has_tech(team, construction, true, Some(p), false, false);
+            assert_eq!(siege_step_tech(&g, p), None, "{p:?}");
+        }
+        assert!(!is_siege_unit(&d.units[d.t::<UnitType>("UNIT_BERSERKER")]) && is_siege_unit(&d.units[d.t::<UnitType>("UNIT_CATAPULT")]));
     }
 }

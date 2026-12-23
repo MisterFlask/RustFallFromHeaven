@@ -127,7 +127,7 @@ air units keep the duel's `combat` record.
 
 | Field | Meaning |
 |---|---|
-| `known` | Unit-turns a unit met the spell's unit-side prerequisites at the start of its owner's turn. These are promotions, unit type or class, combat type, civilization, religion and level, plus AI permission. The lair, equipment and hire spells have no unit-side prerequisites and are never "known"; only their casts count. A spell whose only prerequisite is the civilization (most world spells) counts once a turn, not once per unit. |
+| `known` | Unit-turns a unit met the spell's unit-side prerequisites at the start of its owner's turn. These are promotions, unit type or class, combat type, civilization, religion and level. For an AI player, a spell that its generic casting leaves out (`allow_ai` off) counts as known and castable, but not as `idle`, and does not make the unit a caster. The lair, equipment and hire spells have no unit-side prerequisites and are never "known"; only their casts count. A spell whose only prerequisite is the civilization (most world spells) counts once a turn, not once per unit. |
 | `castable` | Of the `known` unit-turns, those where `canCast` held at the start of the turn. |
 | `idle` | Unit-turns that ended with the spell castable by a unit that cast nothing that turn: opportunities passed up. |
 | `turns_known`, `turns_castable`, `first_known`, `first_castable` | Per player-turn; the first turn each held. |
@@ -172,6 +172,8 @@ and **whys** (`whys.<kind>.<rule> = count`) record which rule made it.
 - `found`, `acquire` and `raze`;
 - `hurry` and `upgrade`;
 - `tech`, `civics`, `religion` and `project`;
+- `trained` (a city trained a unit, from its queue or for the muster pool: `city` its id, `unit`,
+  `res` 1 when the resources the unit asks for were there at that moment, else 0);
 - `vassal`, `vassal_formed` (`new`, `cities`) and `vassal_count` (`key`, `n`: the `vassal` counts
   `given`, `absorbed`, `absorbed_into`), and `vote` (a council result: the vote type, its text and
   whether it passed);
@@ -185,7 +187,7 @@ and **whys** (`whys.<kind>.<rule> = count`) record which rule made it.
 - `intent` and `decision`;
 - `prediction`: an AI estimate resolved by the rules (the prediction ledger, docs/CALIBRATION.md).
 
-Missions, promotions, improvements and builds are only counted.
+Missions, promotions, improvements, buildings and units that no city trained are only counted.
 
 ## What the AIs report
 
@@ -197,7 +199,7 @@ Missions, promotions, improvements and builds are only counted.
 | `override` | A decision override of `ext.rs` that answered when its point was asked (docs/AI.md, "Where content and probes enter"): the choice is the point (`garrison_quota`, `settlers_allowed`, `war`, `raid_wars`, `civic_cadence`, `free_promotion`, ...), why the override's reason (`probe_rush`, `probe_turtle`, ..., `raiders`, `aggressive`, `spiritual`, `tolerant`, `card_economy`, or the production reason for `military_build`), the value its answer (the quota, 1 or 0, a tech index, ...). Recorded each time it answers, so it counts answers, not departures: an answer can equal the standard value. A probe game writes tens of thousands (`garrison_quota` is asked per city). | – |
 | `research` | Why is `value`, `victory_goal` or `escape_costs` (finance's cost-cutting tech); the top four scores are recorded as alternatives. | The choice only (`AI_doResearch` and the rules' requests). |
 | `settle_target` | The site: `here`, `walk` or `first_city`, with the top four sites and their scores. | – |
-| `settler` | A settler that `hold`s, `wait`s for an escort or `fall_back`s, with why (`no_site`: none is left; `out_of_reach`: none of those left can be reached, or other settlers go there; `no_safe_site`). | – |
+| `settler` | A settler that `hold`s, `wait`s for an escort or `fall_back`s, with why (`no_site`: none is left; `claimed`: other settlers go to all of those left; `out_of_reach`: none of the others can be reached; `no_safe_site`), and an order for one taken off (`drop_order`, why `no_site`; value: the turns it had left). | – |
 | `capture_vassal` | A conquered city given to a vassal (`give`; value: the vassal) or forming one (`form`; value: its population), why `financial_trouble` or `many_cities` (docs/AI.md, "Vassal states"). | – |
 | `vassal_offer` / `vassal_asked` / `vassal_taken` | Offers to become a vassal (`vassal`, `capitulate` or `refused`; why `hopeless` or `crushed`), answers when asked (`agreed`, `refused`), and answers as the master (`accepted`, `refused`; why `take`, `their_wars`, `conquer_instead`). The value is the other team. | – |
 | `war_prep` / `peace` | `territory` (with every target that passed the gates and its score), `dogpile` (the target's other enemies counted) or `victory_plan`; peace as `want_peace`, `cash_out` or `quiet_war`, `fight_on` for a cash-out refused while our army is at their next city, `march_on` for one not offered while our operation against them is under way (`campaign::under_way`: the target city, the turns of war, and the turns to its ring as `eta`; only where the peace could be offered), and `march_on_refused` for their peace refused for the same reason (`judge_offer`; only where it would have been taken). | – |

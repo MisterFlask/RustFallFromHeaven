@@ -33,13 +33,14 @@ export function civBuildingOf(tables, civId, classIdx) {
   return has(def) && def >= 0 ? def : null;
 }
 
-/** All unit indices belonging to `civId` (one per unit class the civ can field). */
+/** All unit indices belonging to `civId` (one per unit class the civ can field), without those
+ *  nothing in the game gives (`hidden`). */
 function civUnitsSet(tables, civId) {
   const classes = tables?.UnitClassType ?? [];
   const out = new Set();
   for (let i = 0; i < classes.length; i++) {
     const u = civUnitOf(tables, civId, i);
-    if (u !== null) out.add(u);
+    if (u !== null && !tables.UnitType?.[u]?.hidden) out.add(u);
   }
   return out;
 }
@@ -335,7 +336,8 @@ export function entityRefs(kind, id, tables, civId, techById = null) {
     const imps = (tables.ImprovementType ?? [])
       .map((m, i) => ((m?.bonuses ?? []).includes(id) || m?.bonus_convert === id ? buildForImp(i) : null))
       .filter(Boolean);
-    push("Connected by", imps.slice(0, 6));
+    // A mana sphere counts from its technology, with nothing built (its help says so).
+    if (!has(e.tech_free)) push("Connected by", imps.slice(0, 6));
     const bUnits = (tables.UnitType ?? [])
       .map((u, i) => (unitsSet.has(i) && (u?.prereq_bonuses ?? []).includes(id) ? { kind: "UnitType", id: i } : null))
       .filter(Boolean);
@@ -354,10 +356,13 @@ export function entityRefs(kind, id, tables, civId, techById = null) {
       if (i !== id && (allPromos[i]?.prereqs ?? []).includes(id)) nexts.push({ kind: "PromotionType", id: i });
     }
     push("Leads to promotion", nexts.slice(0, 8));
-    const sp = (tables.SpellType ?? [])
-      .map((s, i) => ((s?.prereq_promotions ?? []).includes(id) ? { kind: "SpellType", id: i } : null))
-      .filter(Boolean);
-    push("Enables spells", sp.slice(0, 8));
+    // An aura is never cast; a `hidden` spell is one the help leaves out too.
+    const sp = (aura) =>
+      (tables.SpellType ?? [])
+        .map((s, i) => ((s?.prereq_promotions ?? []).includes(id) && !s.hidden && !!s.aura === aura ? { kind: "SpellType", id: i } : null))
+        .filter(Boolean);
+    push("Enables spells", sp(false).slice(0, 8));
+    push("Auras", sp(true).slice(0, 8));
     const fUnits = (tables.UnitType ?? [])
       .map((u, i) => (unitsSet.has(i) && (u?.free_promotions ?? []).includes(id) ? { kind: "UnitType", id: i } : null))
       .filter(Boolean);

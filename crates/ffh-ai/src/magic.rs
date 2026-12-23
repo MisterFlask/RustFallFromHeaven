@@ -767,11 +767,12 @@ fn hasturs_razor_value(g: &Game, caster: UnitId) -> Option<i32> {
 /// into plains, Scorch snow into tundra (not for the Doviello and the Illians, who like snow: the
 /// rules' own AI-only gate, `reqScorch`, so it is not civilization-specific play under `civs/`),
 /// Vitalize snow into tundra, tundra and desert into plains, plains into grassland. Sea Ice, snow
-/// too, stays as it is.
+/// too, stays as it is. Nor does a temporary terrain count (The Deepening, a Snowfall): the real one
+/// comes back when its timer ends, whatever was made of the other.
 fn terraform(g: &Game, p: PlayerId, s: SpellType, q: PlotIdx) -> Option<TerrainType> {
     let d = g.d;
     let plot = &g.map.plots[q];
-    if plot.owner != Some(p) || plot.sea_ice || g.plot_is_water(q) {
+    if plot.owner != Some(p) || plot.sea_ice || plot.temp_terrain_timer > 0 || g.plot_is_water(q) {
         return None;
     }
     let t = |name: &str| d.ty::<TerrainType>(name);
@@ -1060,7 +1061,7 @@ fn summon_value(g: &Game, caster: UnitId, spell: SpellType, ctx: Ctx) -> i32 {
 
 /// Values at or under this are the mark of a spell that would hurt a third party (the decision log
 /// counts it apart: it is no amount).
-const HURTS_A_FRIEND: i32 = i32::MIN / 4;
+pub(crate) const HURTS_A_FRIEND: i32 = i32::MIN / 4;
 
 /// What `spell` cast by `caster` is worth just before our `attackers` attack `tp`, in hit points
 /// (`i32::MIN / 2` when it would hurt a third party).
@@ -2179,6 +2180,22 @@ mod tests {
                 assert_eq!(g.unit_can_cast(u, spell, false), casts, "{name} at x {x}");
             }
         }
+    }
+
+    /// Grassland under a passing snow comes back by itself: no caster is sent to thaw it.
+    #[test]
+    fn a_temporary_terrain_is_no_work_for_a_terraformer() {
+        let p = PlayerId(0);
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_MALAKIM", "CIVILIZATION_ELOHIM"]);
+        let d = g.d;
+        g.player_init_city(p, 3, 5, true, true);
+        let q = g.map.plot_xy(4, 5).unwrap();
+        g.plot_set_temp_terrain_type(q, d.t("TERRAIN_SNOW"), 10);
+        let values = |g: &Game| ["SPELL_SCORCH", "SPELL_VITALIZE"].map(|s| terraform_value(g, p, d.t::<SpellType>(s), q));
+        assert_eq!(values(&g), [0, 0]);
+        // The same snow, there to stay.
+        g.map.plots[q].temp_terrain_timer = 0;
+        assert!(values(&g).iter().all(|&v| v > 0));
     }
 
     /// Heal is worth half the damage it removes, and nothing in an invested city.

@@ -235,8 +235,8 @@ A deliberate exception is in the code with its reason: the tables at the top of 
 
 ### Limits
 
-- A requirement counts as missing only if it was missing both the turn before and now. The rules test it in the middle of a turn, and a resource lost since would otherwise be reported.
-- Buildings and units that did not come from a queue (events, spells, cards, captures) are counted and not judged by their requirements.
+- A requirement counts as missing only if it was missing both the turn before and now. The rules test it in the middle of a turn, and a resource lost since would otherwise be reported. A trained unit's resources are read at the moment of training (the telemetry's `trained` line, docs/TELEMETRY.md), which also names the city. A building's are not: one given by an event while the same building stood in that city's queue, or built with a resource held only in mid-turn, can be reported wrongly.
+- Buildings and units that did not come from a queue (events, spells, cards, captures) are not judged by their requirements. The coverage counts the buildings, and the units a city trained that were not in its queue the turn before (the muster pool's, an order given and finished within the turn).
 - Casts are read from the telemetry, which has the caster's type and level and not its promotions or tile.
 - First-to-discover rewards, places and counts of buildings, and script requirements are not checked.
 - Two teams that each cast the same once-only card spell and then join by a permanent alliance are reported wrongly.
@@ -252,20 +252,24 @@ python3 tools/audit/usage.py closure UNIT_X                   # how UNIT_X can b
 python3 tools/audit/usage.py run --bin $B/ffh --out DIR       # 24 games, 4 at a time; goes on where it stopped
 python3 tools/audit/usage.py report DIR --json FILE           # the three reports, and all of it uncut
 python3 tools/audit/usage.py report DIR --check 9 --civ INFERNAL --top 0
+python3 tools/audit/test_usage.py                             # its own tests, after a change to it
 ```
 
 Use one DIR per build and per set of options: a game whose file is there is not played again. The forced civilizations rotate over every playable one; the Infernals are in every fourth game from the start and the Mercurians in every eighth.
 
 It only observes. Readings are taken between turns through `&Game`, and nothing draws from the game's RNG. The `checksum` in the JSON must equal the final checksum `ffh bench` prints for the same options: compare them after a change to `usage.rs`.
 
-**Check 6, what nobody ever had.** The data's side is a closure: from what a civilization starts with, everything that each way of getting something (training, upgrades, spells and the scripts they call, events, cards, great people, lairs, ..) leads to. The games' side is what players had.
+**Check 6, what nobody ever had.** The data's side is a closure: from what a civilization starts with, everything that each way of getting something (training, upgrades, spells and the scripts they call, events, stronghold Wonders, great people, lairs, ..) leads to. The games' side is what players had.
 - *No path*: nothing in the data or in the rules' code leads to it. The chain after `<-` ends at the thing that has no way at all.
 - *Only the rules' code names it*: read the place given; a name in the code does not prove that the code gives it.
 - *A path exists, never had*: with the seats that could have had it and the gates that refused it.
 - *Had, though the closure finds no path*: a gap in the closure, to be fixed in `Closure.ways`.
 
+A card's tech comes only with a stronghold (docs/STRONGHOLD_WONDERS.md), and a game places 3 to 12 of the 53 Wonders, so one that nobody held is usually chance. The 50 cards taken out of the game (docs/EXILED_CARDS.md), with all that their files hold, are only counted, unless a player had one: then the entry is listed as had without a path.
+
 **Check 9, what each civilization chose.** Units, buildings, projects, and builds count as chosen when the player made them: a building in a captured city is no choice. First each civilization's own units, buildings, spells, hero, and world spell, the ones never chosen on top. Then what a civilization never chose although it was legal for 20 samples or more and at least a quarter of the other civilizations' seats that could, did (for a civic the AI holds worthless, any seat). The states:
-- *tech never reached*, *never legal* (with the gate);
+- *tech never reached*: in no seat did a gate asked after the tech refuse it;
+- *never legal*, with the gate: the most common one asked after the tech, and in how many seats. `upgrade_only`: no city makes the unit, only an upgrade from a unit of its level;
 - *legal, no value*: the AI values it at 0 or less;
 - *outbid*: it has a value, but something else was worth more;
 - *worth more, not adopted*: a civic worth more than the adopted one in most samples, and still not adopted;

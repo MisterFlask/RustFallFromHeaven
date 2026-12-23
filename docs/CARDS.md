@@ -207,6 +207,7 @@ help):
 | units, promotions | `battle_immune` `["SPELLS", "CHARMS", "HEXES"]` | Runeguard, Witch-Hunter, Automatons | spell damage does nothing to it (its expected damage is 0, so casters aim elsewhere); its side's charms, the enemy's hexes (a presence's too: not maddened, not grounded) do not land on it |
 | units | `attack_damage_type` (the promotion key, on a unit type too) | Lantern of Lugus | its physical attack deals this damage type (the Dawnbringer: holy) |
 | units | `no_experience` | Automatons | it gains no experience |
+| units | `unobtainable` | Auric Ulvin, Gaelan, Gurid, Margalard, Mary Morbus, Muirin, Rosier Oathtaker, Sailor's Dirge | nothing in the game gives it (FFH2's scenario and random-event units); no rule reads it, the inspector's lists leave the unit out |
 | units | `heal_building_class` | Automatons | it heals only in a city of its team with a building of this class (a Forge); elsewhere no specialty, Pillar of Dawn, or healer in a battle heals it, nor does the Halo raise it |
 | units, promotions | `battle_defender_defense` | Bastion (50) | when its plot is attacked, the defender's units have this percent more defence: the same term and place as an improvement's `engagement_defense`, the larger of the two, not the sum **(default)** (until 2026-11-30: `battle_sentinels` 2 and `battle_sentinel_defense` 100, two more Sentinels; below, "Field Sentinels") |
 | improvements | `engagement_defense` | Cairn Golem (75), Causeway (50) | in battles on its plot the defender's units have this percent more Dv (not A) (until 2026-11-30: 50, and `battle_sentinels` 1, a Sentinel) **(default)** |
@@ -344,6 +345,8 @@ immediately"); at a completion the spell becomes the owner's pending cast
   (once a turn, before its units move; an AI player's turn ends whatever waits). The soak's
   AI-as-human casts a due one through the commands before it ends its turn, as the bot does.
 - The pending cast is the player's: losing the city that completed it changes nothing.
+- The ritual is the player's civilization's in every city it holds: a Tolerant leader's captured
+  city builds its owner's, not its founder's (`Game::city_project_civilization`).
 - One cast pending at most per player (the ritual is not started again while it is pending), one
   city building it at a time (`world_rituals::cannot_create`, player-wide, outside a visibility
   test).

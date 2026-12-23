@@ -466,11 +466,13 @@ pub fn players(v: &Viewer) -> Json {
 }
 
 /// Player `p`'s leader as it is now, for its tooltip and the human's own line: `traits` (their
-/// names), `help` (`help::civ::player_leader_help`; the static data's is what the leader starts
-/// with) and its keywords' `reminders`. Null without a leader.
+/// names), `help` (`help::civ::player_leader_help` without the name, which is the tooltip's title;
+/// the static data's is what the leader starts with) and its keywords' `reminders`. Null without a
+/// leader.
 fn leader_now(g: &Game, p: PlayerId) -> Json {
     let d = g.d;
     let (Some(l), Some(help)) = (g.player_get_leader_type(p), crate::view::help::civ::player_leader_help(g, p)) else { return Json::Null };
+    let help = crate::view::help::civ::without_name(help, &crate::names::display(d, l));
     let traits: Vec<Json> = d.traits.keys().filter(|&t| g.players[p].traits[t]).map(|t| Json::from(crate::names::display(d, t).into_owned())).collect();
     let strategy = crate::names::text(d, &d.leader_heads[l].base.strategy);
     let keys = crate::view::keywords::of_entry(d, "LeaderHeadType", l.idx(), &[help.as_str(), strategy]);

@@ -8,10 +8,11 @@
 //!   with rivals near (more at war), the Harbor Chain in a coastal city near a rival, the Prize
 //!   Courts by the warships we have, the Wheeled City in a city near a rival.
 //! - **Improvements** ([`build_value`]): a Canal on an isthmus between two waters, a Causeway
-//!   between two landmasses (each on a plot without an improvement or a resource, none near another),
-//!   a Wayside Shrine on an unworked road plot.
+//!   between two landmasses that none joins yet (each on a plot without an improvement or a resource,
+//!   none near another), a Wayside Shrine on an unworked road plot.
 //! - **Units** ([`production`]): two Powder Charges while at full war (no raid war) with a guarded neighbour, a Work
-//!   Boat for a Causeway between two landmasses, a Masker for an evil holder that prepares a war.
+//!   Boat for a Causeway between two landmasses at any city of ours ([`causeway_boat`]), a Masker for
+//!   an evil holder that prepares a war.
 //! - **Each turn** ([`turn`]): a Powder Charge next to a guarded enemy city our stack besieges
 //!   kills its guards; a worker builds Siege Lines under a stack that besieges a city; a Masker
 //!   in a stack next to the units of the civ we prepare war on raises false colours and the stack
@@ -97,14 +98,15 @@ pub fn building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> i32 
 /// What a card unit this city should train now, if any.
 pub fn production(g: &Game, c: CityId, threat: i32) -> Option<Choice> {
     let p = g.cities[c].owner;
-    if threat > 0 || g.player_is_barbarian(p) || !crate::production::top_production_city(g, c, |_| true) {
+    if threat > 0 || g.player_is_barbarian(p) {
         return None;
     }
+    let top = crate::production::top_production_city(g, c, |_| true);
     let team = g.players[p].team;
     let count = |u: UnitType| g.players[p].units.iter().filter(|&&o| g.units[o].unit_type == u).count();
     // Powder Charges while at full war with a civilization whose cities have guards (a raid war
     // attacks no city), up to the national limit with those in production.
-    if let Some(charge) = ty::<UnitType>(g, "UNIT_POWDER_CHARGE").filter(|&u| g.city_can_train(c, u, false, false, false, false)) {
+    if let Some(charge) = ty::<UnitType>(g, "UNIT_POWDER_CHARGE").filter(|&u| top && g.city_can_train(c, u, false, false, false, false)) {
         let walled_enemy = || {
             g.cities.iter().any(|(oc, o)| g.team_at_full_war(team, g.players[o.owner].team) && !g.player_is_barbarian(o.owner) && !g.city_guard_units(oc).is_empty())
         };
@@ -112,28 +114,75 @@ pub fn production(g: &Game, c: CityId, threat: i32) -> Option<Choice> {
             return Some(Choice::Train(charge, UnitAIType::UNITAI_ATTACK_CITY));
         }
     }
-    // A Work Boat for a Causeway between two landmasses in this city's plots.
-    if let Some(build) = g.d.builds.keys().find(|&b| g.d.builds[b].improvement.is_some_and(|i| g.d.improvements[i].land_bridge)) {
-        let boats = g.players[p].units.iter().any(|&u| g.d.units[g.units[u].unit_type].builds[build]);
-        if !boats && g.team_is_has_tech(team, g.d.builds[build].tech_prereq) {
-            let imp = g.d.builds[build].improvement.expect("a land bridge build");
-            let site = (0..ffh_core::defs::NUM_CITY_PLOTS).filter_map(|i| g.city_index_plot(c, i)).any(|q| {
-                g.map.plots[q].owner == Some(p) && g.plot_can_build(q, build, p, false) && build_value(g, p, q, imp).unwrap_or(0) > 0
-            });
-            if site {
-                if let Some(boat) = crate::production::best_unit(g, c, crate::production::Role::SeaWorker).filter(|&u| g.d.units[u].builds[build]) {
-                    return Some(Choice::Train(boat, UnitAIType::UNITAI_WORKER_SEA));
-                }
-            }
-        }
+    if let Some(boat) = causeway_boat(g, c) {
+        return Some(boat);
     }
     // A Masker for a war we prepare.
-    if let Some(masker) = ty::<UnitType>(g, "UNIT_MASKER").filter(|&u| g.city_can_train(c, u, false, false, false, false)) {
+    if let Some(masker) = ty::<UnitType>(g, "UNIT_MASKER").filter(|&u| top && g.city_can_train(c, u, false, false, false, false)) {
         if count(masker) < 1 && crate::diplomacy::preparing_target(g, team).is_some() {
             return Some(Choice::Train(masker, UnitAIType::UNITAI_UNKNOWN));
         }
     }
     None
+}
+
+/// A Work Boat for a Causeway between two landmasses, while we have none and no other city trains one:
+/// for a site in any city's plots that a boat from `c` can sail to, in the top city by production of
+/// those that could send it one.
+fn causeway_boat(g: &Game, c: CityId) -> Option<Choice> {
+    use crate::production::{best_unit, city_sea_areas, top_production_city, work_boat_waters, Role};
+    let p = g.cities[c].owner;
+    let build = g.d.builds.keys().find(|&b| g.d.builds[b].improvement.is_some_and(|i| g.d.improvements[i].land_bridge))?;
+    let imp = g.d.builds[build].improvement?;
+    if !g.team_is_has_tech(g.players[p].team, g.d.builds[build].tech_prereq) {
+        return None;
+    }
+    let builds_it = |ut: UnitType| g.d.units[ut].builds[build];
+    let in_training = |o: CityId| {
+        g.cities[o].order_queue.iter().any(|r| r.order_type == OrderType::ORDER_TRAIN && builds_it(UnitType::from_usize(r.data1 as usize)))
+    };
+    if g.players[p].units.iter().any(|&u| builds_it(g.units[u].unit_type)) || g.players[p].cities.iter().any(|&o| o != c && in_training(o)) {
+        return None;
+    }
+    let areas = city_sea_areas(g, c);
+    if areas.is_empty() {
+        return None;
+    }
+    let sites: Vec<PlotIdx> = g.players[p]
+        .cities
+        .iter()
+        .flat_map(|&o| (0..NUM_CITY_PLOTS).filter_map(move |i| g.city_index_plot(o, i)))
+        .filter(|&q| {
+            g.map.plots[q].owner == Some(p)
+                && g.map.plots[q].area.is_some_and(|a| areas.contains(&a))
+                && g.plot_can_build(q, build, p, false)
+                && build_value(g, p, q, imp).unwrap_or(0) > 0
+        })
+        .collect();
+    if sites.is_empty() {
+        return None;
+    }
+    let waters = work_boat_waters(g, c);
+    let site = sites.into_iter().find(|q| waters[q.idx()])?;
+    if !top_production_city(g, c, |o| !city_sea_areas(g, o).is_empty() && work_boat_waters(g, o)[site.idx()]) {
+        return None;
+    }
+    best_unit(g, c, Role::SeaWorker).filter(|&u| builds_it(u)).map(|boat| Choice::Train(boat, UnitAIType::UNITAI_WORKER_SEA))
+}
+
+/// The landmasses next to `plot`.
+fn lands_beside(g: &Game, plot: PlotIdx) -> Vec<AreaId> {
+    let (x, y) = g.map.xy(plot);
+    let mut lands: Vec<AreaId> = Vec::new();
+    for i in 0..DirectionType::NUM {
+        let Some(q) = g.plot_direction(x, y, DirectionType::from_usize(i)) else { continue };
+        if let Some(a) = g.map.plots[q].area.filter(|_| !g.plot_is_water(q)) {
+            if !lands.contains(&a) {
+                lands.push(a);
+            }
+        }
+    }
+    lands
 }
 
 /// What a card improvement is worth on `plot` to `p`'s workers (`workers::build_value`'s scale),
@@ -168,18 +217,16 @@ pub fn build_value(g: &Game, p: PlayerId, plot: PlotIdx, imp: ImprovementType) -
         return Some(if waters.len() >= 2 && ours { 300 } else { 0 });
     }
     if info.land_bridge {
-        // A link between two landmasses.
-        let (x, y) = g.map.xy(plot);
-        let mut lands: Vec<AreaId> = Vec::new();
-        for i in 0..DirectionType::NUM {
-            let Some(q) = g.plot_direction(x, y, DirectionType::from_usize(i)) else { continue };
-            if let Some(a) = g.map.plots[q].area.filter(|_| !g.plot_is_water(q)) {
-                if !lands.contains(&a) {
-                    lands.push(a);
-                }
-            }
-        }
-        return Some(if lands.len() >= 2 { 250 } else { 0 });
+        // A link between two landmasses, unless a Causeway joins them already: a second one, however
+        // far along the strait, only closes more of it to ships.
+        let lands = lands_beside(g, plot);
+        let joined = || {
+            g.map.plot_ids().filter(|&q| g.plot_is_land_bridge(q)).any(|q| {
+                let other = lands_beside(g, q);
+                lands.iter().all(|a| other.contains(a))
+            })
+        };
+        return Some(if lands.len() >= 2 && !joined() { 250 } else { 0 });
     }
     if info.requires_route && info.city_heal_tech.is_some() {
         // A roadside shrine on a plot no city works, not near another one.
@@ -547,6 +594,32 @@ mod tests {
         g.map.plots[plot].bonus_type = None;
         g.map.plots[next].improvement_type = Some(imp);
         assert_eq!(value(g), 0, "{name}: the link is made");
+    }
+
+    /// The coastal city by the strait trains the Work Boat for its Causeway though an inland city makes
+    /// more, and no other once the two landmasses are joined.
+    #[test]
+    fn a_coastal_city_trains_the_boat_for_a_causeway() {
+        let mut g = crate::testkit::two_landmass_game_with(48, &["CIVILIZATION_BANNOR"]);
+        let d = g.d;
+        let inland = g.player_init_city(US, 5, 5, true, true);
+        let coastal = g.player_init_city(US, 9, 5, true, true);
+        let team = g.players[US].team;
+        for t in ["TECH_FISHING", "TECH_CARD_CAUSEWAY"] {
+            g.team_set_has_tech(team, d.t::<TechType>(t), true, Some(US), false, false);
+        }
+        let (site, far) = (g.map.plot_xy(10, 5).unwrap(), g.map.plot_xy(10, 9).unwrap());
+        g.plot_set_owner(site, Some(US), false, false);
+        assert!(!crate::production::top_production_city(&g, coastal, |_| true), "the inland city makes more");
+        let causeway = d.t::<ImprovementType>("IMPROVEMENT_CAUSEWAY");
+        let boat = Choice::Train(d.t::<UnitType>("UNIT_WORKBOAT"), UnitAIType::UNITAI_WORKER_SEA);
+        assert!(build_value(&g, US, far, causeway) > Some(0));
+        assert!(production(&g, coastal, 0) == Some(boat));
+        assert!(production(&g, inland, 0).is_none());
+
+        g.plot_set_improvement_type(site, Some(causeway));
+        assert_eq!(build_value(&g, US, far, causeway), Some(0), "the landmasses are joined");
+        assert!(production(&g, coastal, 0).is_none());
     }
 
     /// Powder Charges are for a war of conquest, and no more than two with those in production.

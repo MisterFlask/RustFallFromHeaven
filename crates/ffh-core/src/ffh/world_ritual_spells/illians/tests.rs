@@ -389,3 +389,24 @@ fn spells_that_change_a_plot_are_refused_on_sea_ice() {
     g.setup.players[THEM.idx()].civ = Some(d.t::<CivilizationType>("CIVILIZATION_INFERNAL"));
     assert_eq!(g.py_cast_unmet(on_ice, spell(&g, "SPELL_HELLFIRE")), Some(SpellUnmet::SeaIce));
 }
+
+/// Vitalize is offered only on land whose terrain it changes.
+#[test]
+fn vitalize_is_refused_where_it_changes_nothing() {
+    let mut g = game();
+    let d = g.d;
+    let at = plot(&g, 7, 5);
+    g.plot_set_owner(at, Some(THEM), false, false);
+    let caster = unit(&mut g, THEM, "UNIT_ADEPT", 7, 5);
+    let vitalize = spell(&g, "SPELL_VITALIZE");
+    let mut cast = 0;
+    for terrain in d.terrains.keys().filter(|&t| !d.terrains[t].water) {
+        g.plot_set_terrain_type(at, terrain, false);
+        if g.py_cast_unmet(caster, vitalize).is_none() {
+            g.py_cast(caster, vitalize);
+            assert_ne!(g.map.plots[at].terrain_type, Some(terrain), "{}", d.terrains[terrain].base.type_);
+            cast += 1;
+        }
+    }
+    assert_eq!(cast, 4, "snow, tundra, desert, and plains");
+}

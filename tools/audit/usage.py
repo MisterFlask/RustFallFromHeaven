@@ -80,7 +80,6 @@ class Closure:
         "spells": ["py_requirement", "caster_min_level", "feature_or_prereq1/2", "target", "world_action"],
         "projects": ["prereq_global_counter", "Python requirements"],
         "civics": ["prereq_war", "block_alignment"],
-        "techs": ["card_alignment", "card_block_alignment"],
         "event_triggers": ["python_can_do", "terrains, plots and routes required"],
     }
 
@@ -91,7 +90,11 @@ class Closure:
         for t in lib.ENTITY_TABLES + ["builds"]:
             for n in self.by[t]:
                 self.table_of[n] = t
-        self.code = self.read_code()
+        # The cards taken out of the game, and all that their files hold: nothing in it is reachable.
+        self.exiled = lib.exiled_cards(T)
+        files = {r["_file"] for r in T["techs"] if r["type"] in self.exiled}
+        self.gone = {r["type"] for rows in T.values() for r in rows if "type" in r and r["_file"] in files}
+        self.code = {n: at for n, at in self.read_code().items() if n not in self.gone}
         self.mentions = self.read_mentions()
         self.units_of_class = collections.defaultdict(list)
         for u in T["units"]:
@@ -104,7 +107,7 @@ class Closure:
         # (`unit_uses_training`, crates/ffh-core/src/unit/training.rs).
         self.old_menu = {u["type"] for u in T["units"] if u.get("domain") != "DOMAIN_LAND"
                          or (u.get("unit_combat") == "UNITCOMBAT_ADEPT" and "PROMOTION_CHANNELING1" not in names_in(u.get("free_promotions")))}
-        self.civs = [c["type"] for c in T["civilizations"] if c["type"] not in NOT_PLAYED and names_in(c.get("leaders"))]
+        self.civs = [c["type"] for c in T["civilizations"] if c["type"] not in NOT_PLAYED | self.gone and names_in(c.get("leaders"))]
         self.solve()
 
     # ---- where names are written ----
@@ -279,7 +282,10 @@ class Closure:
                 needs.append(tuple(names_in(r["or_pre_reqs"])))
             needs += one(r, "prereq_religion")
             if real(r.get("card_suit")):
-                add(t, "card of " + r["card_suit"], (r["card_suit"],), *needs, *one(r, "card_religion"))
+                # (A captured stronghold gives it, whatever its suit, religion or prerequisites say:
+                # `team_sync_wonder`, crates/ffh-core/src/deck/mod.rs.)
+                if t not in self.exiled:
+                    add(t, "a stronghold's Wonder")
             elif not r.get("disable") and r.get("cost", 0) >= 0:
                 add(t, "researched", *needs)
             if real(r.get("first_free_unit_class")):
@@ -468,6 +474,8 @@ class Closure:
             return "open", self.by_civ[civs[0]][name] + ("" if len(civs) == len(self.civs) else f" [{', '.join(short(c) for c in civs[:6])}{', ..' if len(civs) > 6 else ''}]")
         if name in self.mixed:
             return "mixed", self.mixed[name]
+        if name in self.gone:
+            return "none", "its card is taken out of the game (docs/EXILED_CARDS.md)"
         if name in self.barbarian:
             return "barbarian", self.barbarian[name]
         if name in self.hooked:
@@ -705,7 +713,7 @@ def check6(T, C, games, seats, out):
     got = obtained(seats)
     seat_civs = collections.Counter(s.civ for s in seats)
     none, code, never, gaps = [], [], [], []
-    retired, battle, scenario, barb, unseen_civ = [], [], [], [], []
+    retired, battle, scenario, barb, unseen_civ, exiled = [], [], [], [], [], []
     for t in TABLES:
         for r in T[t]:
             n = r["type"]
@@ -714,7 +722,9 @@ def check6(T, C, games, seats, out):
                 if kind == "none":
                     gaps.append((t, n, got[n], how))
                 continue
-            if t in ("events", "event_triggers") and (n.startswith(("EVENT_WB_", "EVENTTRIGGER_WB_"))):
+            if n in C.gone:
+                exiled.append(n)
+            elif t in ("events", "event_triggers") and (n.startswith(("EVENT_WB_", "EVENTTRIGGER_WB_"))):
                 scenario.append(n)
             elif C.retired(n) and kind in ("none", "code") and n not in C.code:
                 retired.append(n)
@@ -757,8 +767,9 @@ def check6(T, C, games, seats, out):
     out.rows("Had, though the closure finds no path", ["table", "entity", "seats", "what the closure says"], gaps, "Gaps of this check's own model, not of the game.")
     print(f"\nNot listed: {len(retired)} events and triggers the rules no longer fire (random events and the counter's: docs/PORTING.md); "
           f"{len(scenario)} of scenarios; {len(battle)} battle, aura and outcome spells (cast inside battles: the telemetry does not count them); "
+          f"{len(exiled)} entries of the {len(C.exiled)} cards taken out of the game (docs/EXILED_CARDS.md); "
           f"{len(barb)} units only barbarians, lairs and animals have ({', '.join(short(u) for u in barb)}).")
-    out.all["Check 6 / not listed"] = {"retired": retired, "scenario": scenario, "barbarian": barb, "battle spells": battle}
+    out.all["Check 6 / not listed"] = {"retired": retired, "scenario": scenario, "barbarian": barb, "battle spells": battle, "exiled cards": exiled}
     static(C, out)
 
 
@@ -770,6 +781,21 @@ def static(C, out):
 # ------------------------------------------------------------------------------------------------
 # Check 9.
 
+# Refusals that do not show that the player had the tech: the rules can give them before they ask for
+# it (`player_train_refusal`, `city_construct_refusal`, `city_create_refusal`).
+BEFORE_TECH = {"prereq", "no_city", "no record", "not_made", "outpost", "onecitychallenge", "espionage", "barbarian"}
+
+
+def past_tech(table, why):
+    """Whether refusal `why` shows that the player had the entity's tech: a gate asked after it."""
+    if why.startswith("tech:") or why in BEFORE_TECH:
+        return False
+    if table == "projects":
+        return why != "civ" and not why.startswith("counter:")
+    # (A tech's own refusals come before its prerequisites are asked.)
+    return table != "techs"
+
+
 def judge(table, rows):
     """(class, detail) of an entity that some players of a civilization never had, from their rows
     [(seat, row)]."""
@@ -780,6 +806,15 @@ def judge(table, rows):
     if legal == 0:
         top, _ = why.most_common(1)[0] if why else ("no record", 0)
         if top.startswith("tech:") or top == "prereq":
+            # The turns before a tech outnumber those after it: the most common refusal alone does
+            # not say that no seat had it.
+            later, past = collections.Counter(), 0
+            for s, r in rows:
+                gates = {w: n for w, n in reasons(r, s.samples).items() if past_tech(table, w)}
+                past += bool(gates)
+                later.update(gates)
+            if past:
+                return "never legal", f"{later.most_common(1)[0][0]}; past the tech in {past} of {len(rows)} seats ({top})"
             return "tech never reached", top
         return "never legal", ", ".join(w for w, _ in why.most_common(2)) or top
     x = [r["x"] for _, r in rows if r.get("x")]
@@ -947,7 +982,7 @@ def idle(games, out):
                 civ = short(g["players"][str(s["p"])]["civ"])
                 first.append((civ, s["unit"], "starting" if s["starting"] else "trained", s["longest"], s["idle"], ", ".join(f"{k[8:]} x{n}" for k, n in why),
                               f"{g['name']}: player {s['p']} unit {s['id']}, turns {s['first']}-{s['last']}{', alive' if s['alive'] else ''}"))
-    first.sort(key=lambda r: (r[2] != "starting", not any(w in r[5] for w in ("no_site", "out_of_reach")), -r[3]))
+    first.sort(key=lambda r: (r[2] != "starting", not any(w in r[5] for w in ("no_site", "claimed", "out_of_reach")), -r[3]))
     out.rows("Settlers idle for a stretch of 20 turns or more", ["civ", "unit", "which", "longest", "idle turns", "what the settlers were told", "where"], first,
              "Starting: it came with its player (also a player who joined later). What was told is the player's record that turn: with several settlers, all of it.")
     by_why = collections.defaultdict(lambda: [0, 0, 0, collections.Counter()])
@@ -1144,11 +1179,13 @@ def closure(a):
             kind, how = C.kind(n)
             if n.startswith(("EVENT_WB_", "EVENTTRIGGER_WB_")):
                 kind = "scenario"
+            elif n in C.gone:
+                kind = "exiled card"
             elif kind in ("none", "code") and C.retired(n) and n not in C.code:
                 kind = "event no longer fired"
             count[(t, kind)] += 1
             lists[kind].append((t, n, how))
-    kinds = ["open", "mixed", "code", "barbarian", "event no longer fired", "scenario", "none"]
+    kinds = ["open", "mixed", "code", "barbarian", "event no longer fired", "scenario", "exiled card", "none"]
     out.rows("Entities by path", ["table", *kinds], [(t, *(count[(t, k)] for k in kinds)) for t in TABLES])
     out.rows("No path", ["table", "entity", "why"], lists["none"])
     out.rows("Only the rules' code names it", ["table", "entity", "where"], lists["code"])

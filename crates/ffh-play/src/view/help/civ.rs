@@ -316,6 +316,17 @@ pub fn player_leader_help(g: &Game, p: PlayerId) -> Option<String> {
     Some(leader_lines(g.d, l, g.player_get_civilization_type(p), pl.alignment, &|t| pl.traits[t], &kept))
 }
 
+/// `help` ([`trait_help`], [`leader_help`], [`civ_help`]) without the name it begins with, for a
+/// tooltip whose title is that name.
+pub fn without_name(help: String, name: &str) -> String {
+    for color in ["COLOR_HIGHLIGHT_TEXT", "COLOR_ALT_HIGHLIGHT_TEXT"] {
+        if let Some(rest) = help.strip_prefix(&format!("[{color}]{name}[COLOR_REVERT]")) {
+            return finish(rest.to_string());
+        }
+    }
+    help
+}
+
 /// Whether leader `l` can only enter during a game: a minor leader, or one no playable civilization
 /// lists (Basium, the leaders of the cards' civilizations).
 fn joins_late(d: &GameData, l: LeaderHeadType) -> bool {

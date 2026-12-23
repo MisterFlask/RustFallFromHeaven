@@ -1789,10 +1789,7 @@ pub(crate) fn siege_building(g: &Game, c: CityId) -> Option<BuildingType> {
     }
     for u in d.units.keys() {
         let info = &d.units[u];
-        if info.domain_type != Some(DomainType::DOMAIN_LAND) || info.bombard_rate <= 0 && info.collateral_damage <= 0 {
-            continue;
-        }
-        if !(info.unit_ai_type[UnitAIType::UNITAI_ATTACK_CITY] || info.unit_ai_type[UnitAIType::UNITAI_COLLATERAL]) {
+        if info.domain_type != Some(DomainType::DOMAIN_LAND) || !crate::production::siege_engine(info) {
             continue;
         }
         if !g.city_offers_unit(c, u) || !g.player_offers_unit(p, u) || !g.player_can_train(p, u, false, false, false) {
@@ -1983,5 +1980,27 @@ mod tests {
         assert!(g.city_yield_rate(captured, YieldType::YIELD_PRODUCTION) > g.city_yield_rate(home, YieldType::YIELD_PRODUCTION));
         assert_eq!(siege_building(&g, captured), None);
         assert_eq!(siege_building(&g, home), g.d.ty::<BuildingType>("BUILDING_SIEGE_WORKSHOP"));
+    }
+
+    /// A Berserker has collateral damage but is no siege engine: it does not fill the siege role,
+    /// and a city that trains one still builds the Siege Workshop for the Catapult.
+    #[test]
+    fn a_berserker_does_not_stand_in_for_the_catapult() {
+        let mut g = crate::testkit::one_landmass_game_with(35, &["CIVILIZATION_BANNOR"]);
+        let p = PlayerId(0);
+        let d = g.d;
+        let c = g.player_init_city(p, 4, 5, true, true);
+        let team = g.players[p].team;
+        for name in ["TECH_RAGE", "TECH_CONSTRUCTION"] {
+            g.team_set_has_tech(team, d.t::<TechType>(name), true, Some(p), false, false);
+        }
+        let yard = d.civ_building(d.t("CIVILIZATION_BANNOR"), d.t("BUILDINGCLASS_TRAINING_YARD")).expect("the Bannor's Training Yard");
+        g.city_set_num_real_building(c, yard, 1);
+        assert!(g.city_can_train(c, d.t::<UnitType>("UNIT_BERSERKER"), false, false, false, false));
+        assert_eq!(best_unit(&g, c, Role::Siege), None);
+        let workshop = d.t::<BuildingType>("BUILDING_SIEGE_WORKSHOP");
+        assert_eq!(siege_building(&g, c), Some(workshop));
+        g.city_set_num_real_building(c, workshop, 1);
+        assert_eq!(best_unit(&g, c, Role::Siege), Some(d.t::<UnitType>("UNIT_CATAPULT")));
     }
 }

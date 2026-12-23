@@ -356,18 +356,7 @@ fn unit_unmet(g: &Game, c: CityId, unit: UnitType) -> Vec<String> {
     if info.holy_city.is_some_and(|r| !g.city_is_holy_city(c, r)) {
         why.push(format!("needs the holy city of {}", name(d, info.holy_city)));
     }
-    if info.prereq_and_bonus.is_some_and(|b| !g.city_has_bonus(c, b)) {
-        why.push(format!("needs {}", name(d, info.prereq_and_bonus)));
-    }
-    if !info.prereq_or_bonuses.is_empty() && !info.prereq_or_bonuses.iter().any(|&b| g.city_has_bonus(c, b)) {
-        why.push("needs one of its resources".to_string());
-    }
-    // A building that trains units of its own (the Beast Market) asks its own resource.
-    if let Some(b) = g.city_train_unit_entry(c, unit).and_then(|e| e.bonus) {
-        if !g.city_has_bonus(c, b) {
-            why.push(format!("needs {}", d.type_name(b)));
-        }
-    }
+    why.extend(unit_resources_unmet(g, c, unit));
     if info.prereq_civic.is_some_and(|v| !g.players[owner].civics.iter().any(|&have| have == Some(v))) {
         why.push(format!("needs {}", name(d, info.prereq_civic)));
     }
@@ -396,6 +385,27 @@ fn unit_unmet(g: &Game, c: CityId, unit: UnitType) -> Vec<String> {
             if !own {
                 why.push(format!("is not {}'s unit of its class", d.type_name(civ)));
             }
+        }
+    }
+    why
+}
+
+/// The resources `unit` lacks in city `c`: the part of [`unit_unmet`] that a trained unit's
+/// telemetry line answers for the moment of training.
+fn unit_resources_unmet(g: &Game, c: CityId, unit: UnitType) -> Vec<String> {
+    let d = g.d;
+    let info = &d.units[unit];
+    let mut why = Vec::new();
+    if info.prereq_and_bonus.is_some_and(|b| !g.city_has_bonus(c, b)) {
+        why.push(format!("needs {}", name(d, info.prereq_and_bonus)));
+    }
+    if !info.prereq_or_bonuses.is_empty() && !info.prereq_or_bonuses.iter().any(|&b| g.city_has_bonus(c, b)) {
+        why.push("needs one of its resources".to_string());
+    }
+    // A building that trains units of its own (the Beast Market) asks its own resource.
+    if let Some(b) = g.city_train_unit_entry(c, unit).and_then(|e| e.bonus) {
+        if !g.city_has_bonus(c, b) {
+            why.push(format!("needs {}", d.type_name(b)));
         }
     }
     why
@@ -506,9 +516,9 @@ impl History {
         &self.coverage
     }
 
-    /// Checks `g` against the look before, once a game turn. `actions`: the telemetry's `cast` and
-    /// `project` lines since then ([`ActionTap`]); without them spells and a project's
-    /// requirements are not judged.
+    /// Checks `g` against the look before, once a game turn. `actions`: the telemetry's `cast`,
+    /// `project` and `trained` lines since then ([`ActionTap`]); without them spells and the
+    /// requirements of projects and units are not judged.
     pub fn observe(&mut self, g: &Game, actions: &[String]) -> Vec<Violation> {
         let mut f = Found { turn: g.game_turn(), list: Vec::new(), coverage: std::mem::take(&mut self.coverage) };
         let now = Snapshot::take(g, &self.rules);
@@ -520,7 +530,7 @@ impl History {
         equipment(g, &self.rules, &mut f);
         wonders_and_projects(g, &self.rules, &self.prev, &mut f);
         buildings_completed(g, &self.prev, &mut f);
-        units_trained(g, &self.prev, &mut f);
+        units_trained(g, &self.prev, actions, &mut f);
         abandoned_units(g, &self.prev, &now, &mut f);
         religions(g, &self.prev, &mut f);
         armageddon(g, &self.prev, &mut f);
@@ -923,39 +933,46 @@ fn buildings_completed(g: &Game, prev: &Snapshot, f: &mut Found) {
 
 /// `unit-unmet`: a unit trained from a city's queue had what it needs ([`unit_unmet`]): the
 /// technology, resource, religion, alignment, civic, counter, and that it is the civilization's.
-/// `national-unit`: units of a class with a hard limit are not made beyond it. Units that come
-/// otherwise (events, spells, cards, captures, upgrades) are not judged by the first.
-fn units_trained(g: &Game, prev: &Snapshot, f: &mut Found) {
+/// `national-unit`: units of a class with a hard limit are not made beyond it. The first judges
+/// the telemetry's `trained` lines (`actions`), which name the city and say whether the resources
+/// were there at that moment; units that come otherwise (events, spells, cards, captures,
+/// upgrades) have none.
+fn units_trained(g: &Game, prev: &Snapshot, actions: &[String], f: &mut Found) {
     let d = g.d;
     // The new units by owner and type.
-    let mut new: BTreeMap<(PlayerId, UnitType), i32> = BTreeMap::new();
+    let mut new: BTreeSet<(PlayerId, UnitType)> = BTreeSet::new();
     for (u, unit) in g.units.iter() {
         if u >= prev.next_unit && is_permanent(g, u) {
-            *new.entry((unit.owner, unit.unit_type)).or_insert(0) += 1;
+            new.insert((unit.owner, unit.unit_type));
         }
     }
-    for (&(p, t), &n) in &new {
-        // The cities of `p` that had it in their queue; it is judged by the one that lacks least,
-        // as the state does not say which trained it.
-        let least = prev
+    for line in actions.iter().filter(|l| text(l, "e") == Some("trained")) {
+        let Some(p) = number(line, "p").and_then(|p| g.player_ids().find(|q| q.0 as i64 == p)) else { continue };
+        let Some(c) = number(line, "city").and_then(|c| u32::try_from(c).ok()).map(CityId) else { continue };
+        let Some(t) = text(line, "unit").and_then(|n| d.ty::<UnitType>(n)) else { continue };
+        // What it lacked in that city's queue at the look before, if it was there and the city is
+        // still this player's.
+        let before = prev
             .cities
-            .iter()
-            .filter(|&(&c, was)| was.owner == p && g.cities.get(c).is_some_and(|city| city.owner == p))
-            .flat_map(|(&c, was)| was.units.iter().filter(move |(x, _)| *x == t).map(move |(_, before)| (c, before)))
-            .map(|(c, before)| (c, both(before, &unit_unmet(g, c, t))))
-            .min_by_key(|(_, why)| why.len());
-        match least {
-            Some((c, why)) => {
-                f.count("units trained from an order", n as usize);
-                if !why.is_empty() {
-                    f.add("unit-unmet", Some(p), format!("{} trained {} in {}, which {}", who(g, p), d.type_name(t), g.cities[c].name, why.join(", ")));
-                }
-            }
-            None => f.count("skipped: units not in a queue the turn before", n as usize),
+            .get(&c)
+            .filter(|was| was.owner == p && g.cities.get(c).is_some_and(|city| city.owner == p))
+            .and_then(|was| was.units.iter().find(|(x, _)| *x == t));
+        let Some((_, before)) = before else {
+            f.count("skipped: units not in a queue the turn before", 1);
+            continue;
+        };
+        f.count("units trained from an order", 1);
+        let mut why = both(before, &unit_unmet(g, c, t));
+        if number(line, "res") == Some(1) {
+            let resources = unit_resources_unmet(g, c, t);
+            why.retain(|w| !resources.contains(w));
+        }
+        if !why.is_empty() {
+            f.add("unit-unmet", Some(p), format!("{} trained {} in {}, which {}", who(g, p), d.type_name(t), g.cities[c].name, why.join(", ")));
         }
     }
     let mut classes: BTreeSet<(PlayerId, UnitClassType)> = BTreeSet::new();
-    for &(p, t) in new.keys() {
+    for &(p, t) in &new {
         classes.extend(d.units[t].unit_class_type.map(|k| (p, k)));
     }
     for (p, k) in classes {
@@ -1146,8 +1163,8 @@ fn action(g: &Game, prev: &Snapshot, line: &str, f: &mut Found) {
             if info.tech_prereq.is_some_and(|t| !g.teams[team].has_tech[t]) {
                 why.push(format!("without {}", name(d, info.tech_prereq)));
             }
-            // (An assimilated city keeps its own civilization's projects.)
-            if info.prereq_civilization.is_some() && info.prereq_civilization != civ && !g.players[p].assimilation {
+            // (An assimilated city keeps its own civilization's projects, but a world ritual is its owner's.)
+            if info.prereq_civilization.is_some() && info.prereq_civilization != civ && (info.world_ritual || !g.players[p].assimilation) {
                 why.push(format!("is not {}", name(d, info.prereq_civilization)));
             }
             if !why.is_empty() {
@@ -1227,13 +1244,13 @@ impl ActionTap {
         Box::new(TapWriter(self.0.clone()))
     }
 
-    /// The `cast` and `project` lines written since the last call.
+    /// The `cast`, `project` and `trained` lines written since the last call.
     pub fn drain(&self) -> Vec<String> {
         let mut buf = self.0.lock().unwrap_or_else(|e| e.into_inner());
         let whole = buf.iter().rposition(|&b| b == b'\n').map_or(0, |i| i + 1);
         let bytes: Vec<u8> = buf.drain(..whole).collect();
         let written = String::from_utf8_lossy(&bytes);
-        let lines: Vec<String> = written.lines().filter(|l| matches!(text(l, "e"), Some("cast" | "project"))).map(str::to_string).collect();
+        let lines: Vec<String> = written.lines().filter(|l| matches!(text(l, "e"), Some("cast" | "project" | "trained"))).map(str::to_string).collect();
         lines
     }
 }
@@ -1481,13 +1498,43 @@ mod tests {
     }
 
     #[test]
-    fn the_tap_keeps_whole_lines_of_casts_and_projects() {
+    fn the_tap_keeps_whole_lines_of_casts_projects_and_training() {
         let tap = ActionTap::default();
         let mut w = tap.sink();
         write!(w, "{}\n{}\n{}", r#"{"t":1,"e":"cast","p":0}"#, r#"{"t":1,"e":"died","p":0}"#, r#"{"t":1,"e":"pro"#).unwrap();
         assert_eq!(tap.drain(), [r#"{"t":1,"e":"cast","p":0}"#]);
         write!(w, "{}\n", r#"ject","p":2}"#).unwrap();
         assert_eq!(tap.drain(), [r#"{"t":1,"e":"project","p":2}"#]);
+        write!(w, "{}\n", r#"{"t":2,"e":"trained","p":0,"city":3}"#).unwrap();
+        assert_eq!(tap.drain(), [r#"{"t":2,"e":"trained","p":0,"city":3}"#]);
+    }
+
+    /// A unit that a city's order did not make (an event, the muster pool in another city) says
+    /// nothing of that order; the telemetry's line names the city, and has the resource's word.
+    #[test]
+    fn a_unit_made_elsewhere_is_not_blamed_on_a_queue() {
+        let mut g = game();
+        let golem = g.d.t::<UnitType>("UNIT_IRON_GOLEM");
+        let first = &g.units[g.players[PlayerId(0)].units[0]];
+        let (x, y) = (first.x, first.y);
+        let c = g.player_init_city(PlayerId(0), x, y, true, true);
+        g.city_push_order(c, OrderType::ORDER_TRAIN, golem.idx() as i32, -1, false, false, true, true);
+        assert!(unit_unmet(&g, c, golem).contains(&"needs one of its resources".to_string()));
+
+        let mut h = History::new(&g);
+        g.player_init_unit(PlayerId(0), golem, x, y, None, None);
+        assert!(!kinds(&h.observe(&g, &[])).contains(&"unit-unmet"));
+
+        let mut judged = |city: u32, res: i32| {
+            let line = format!("{{\"t\":1,\"e\":\"trained\",\"p\":0,\"city\":{city},\"unit\":\"UNIT_IRON_GOLEM\",\"res\":{res}}}");
+            h.observe(&g, &[line]).into_iter().filter(|v| v.kind == "unit-unmet").map(|v| v.detail).collect::<Vec<_>>()
+        };
+        let without = judged(c.0, 0);
+        assert!(without.len() == 1 && without[0].contains("needs one of its resources"), "{without:?}");
+        // (Its other requirements are still judged.)
+        let with = judged(c.0, 1);
+        assert!(with.len() == 1 && !with[0].contains("resources"), "{with:?}");
+        assert!(judged(c.0 + 1, 0).is_empty(), "a city without the order");
     }
 
     #[test]

@@ -36,6 +36,19 @@ def tables():
     return out
 
 
+def exiled_cards(T):
+    """The card techs taken out of the game (docs/EXILED_CARDS.md): those `is_true_wonder` leaves
+    out (crates/ffh-core/src/deck/mod.rs), by name or as the tech of a once or global spell."""
+    path = os.path.join(REPO, "crates", "ffh-core", "src", "deck", "mod.rs")
+    with open(path, encoding="utf-8") as f:
+        named = re.search(r"const EXILED_WONDERS\b(.*?)\n\];", f.read(), re.S)
+    if not named:
+        raise RuntimeError(f"{path}: no EXILED_WONDERS")
+    out = set(re.findall(r'"(\w+)"', named.group(1)))
+    out |= {s["tech_prereq"] for s in T["spells"] if s.get("tech_prereq") and (s.get("once") or s.get("global"))}
+    return {t["type"] for t in T["techs"] if t.get("card_suit", "NONE") != "NONE" and t["type"] in out}
+
+
 def texts():
     """{TXT_KEY: English}, the cards' texts replacing."""
     out = {}

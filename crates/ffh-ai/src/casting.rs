@@ -103,8 +103,15 @@ pub fn castable_spells(g: &Game, u: UnitId) -> Vec<SpellType> {
         })
         .filter(|&(sp, _)| !crate::ext::own_spell(d, sp))
         .map(|(s, _)| s)
-        .filter(|&s| g.unit_can_cast(u, s, false))
+        .filter(|&s| g.unit_can_cast(u, s, false) && !leaves_lying(g, u, s))
         .collect()
+}
+
+/// Is `spell` the pickup of the Godslayer by a barbarian? The barbarians guard it where The Blade
+/// Returns told everyone it lies (docs/CARDS.md; `units::barbarian` holds its guards there); they
+/// still pick up any other item.
+fn leaves_lying(g: &Game, u: UnitId, spell: SpellType) -> bool {
+    g.player_is_barbarian(g.units[u].owner) && g.d.spells[spell].unit_in_stack_prereq.is_some_and(|t| g.d.ty::<UnitType>("EQUIPMENT_GODSLAYER") == Some(t))
 }
 
 /// Cast (`value`: the cast's value, for `FFH_AI_TRACE_CAST`), then let the summons it made attack
@@ -400,7 +407,11 @@ fn choose_spell_from(g: &Game, u: UnitId, castable: &[SpellType]) -> Option<Spel
         // Hammer to become an Engineer).
         dlog::open("spell");
         let value = crate::ext::spell_value(g, u, spell, ffh_value(g, u, spell));
-        dlog::option("spell", "turn_ffh", name, value, dlog::Rate::ONE, "");
+        if value > crate::magic::HURTS_A_FRIEND {
+            dlog::option("spell", "turn_ffh", name, value, dlog::Rate::ONE, "");
+        } else {
+            dlog::refused("spell", "turn_ffh", name, "would hurt a third party");
+        }
         if value > best_value {
             best_value = value;
             best = Some(spell);
@@ -543,7 +554,7 @@ pub fn ffh_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
     }
     log.at("religion", value);
     if info.cost != 0 {
-        value -= 4 * info.cost;
+        value -= gold_price(g, u, spell);
     }
     log.at("gold_cost", value);
     if info.immobile_turns > 1 {
@@ -563,6 +574,28 @@ pub fn ffh_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
     log.at("repair", value);
     dlog::term("spell", "ai_weight", info.ai_weight);
     value + info.ai_weight
+}
+
+/// What the gold of `spell` cast by `u` counts against it: 4 points a gold. A spell that converts its
+/// caster is an upgrade by another name: its gold counts nothing while the treasury covers it and the
+/// reserve of an upgrade (`units::can_pay_upgrade`). Below that, the data's `ai_weight` says that it is
+/// worth the last gold too (the Doviello's only way up: docs/AI_LOG.md, "Doviello") at the usual
+/// price; one without a weight (Drown) waits. A city's guard that would no longer keep order in it is
+/// never converted for spare gold alone.
+fn gold_price(g: &Game, u: UnitId, spell: SpellType) -> i32 {
+    let d = g.d;
+    let info = &d.spells[spell];
+    let gold = g.player_spell_gold_cost(g.units[u].owner, spell);
+    let Some(to) = info.convert_unit_type else { return 4 * gold };
+    let from = g.units[u].unit_type;
+    let order_lost = crate::units::city_guard(g, u) && d.units[from].military_happiness && !d.units[to].military_happiness;
+    if !order_lost && crate::units::can_pay_upgrade(g, u, gold) {
+        0
+    } else if info.ai_weight > 0 {
+        4 * gold
+    } else {
+        (4 * gold).max(unit_value(d, to) - unit_value(d, from))
+    }
 }
 
 /// Our state religion in one more city, for [`ffh_value`]: twice the 100 points its 25 gold cost.
@@ -628,7 +661,7 @@ pub fn ffh_misc_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
         value += 50 * info.change_population;
     }
     if info.cost != 0 {
-        value -= 4 * info.cost;
+        value -= gold_price(g, u, spell);
     }
     if info.sacrifice_caster {
         value -= g.units[u].level * unit_value(d, g.units[u].unit_type);
@@ -638,7 +671,7 @@ pub fn ffh_misc_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
 
 /// C++ `CvUnitAI::isBuffer`: can cast a spell adding a beneficial promotion.
 fn is_buffer(g: &Game, u: UnitId) -> bool {
-    g.d.spells.keys().any(|s| is_buff_spell(g.d, s) && g.unit_can_cast(u, s, false))
+    g.d.spells.keys().any(|s| is_buff_spell(g.d, s) && g.unit_can_cast(u, s, false) && !leaves_lying(g, u, s))
 }
 
 /// A spell adding a beneficial promotion (see [`is_buffer`]).
@@ -651,7 +684,7 @@ fn is_buff_spell(d: &GameData, s: SpellType) -> bool {
 fn can_cast(g: &Game, u: UnitId, s: SpellType, known: Option<&[SpellType]>) -> bool {
     match known {
         Some(list) => list.contains(&s),
-        None => g.d.spells[s].allow_ai && g.unit_can_cast(u, s, false),
+        None => g.d.spells[s].allow_ai && g.unit_can_cast(u, s, false) && !leaves_lying(g, u, s),
     }
 }
 
@@ -844,6 +877,63 @@ mod tests {
         }
     }
 
+    /// The four Greater Werewolves of The Blade Returns leave the Godslayer lying and stay with it;
+    /// another item on a barbarian's plot is picked up.
+    #[test]
+    fn the_godslayers_guards_leave_it_lying() {
+        let mut g = one_landmass_game_of(23, 2);
+        g.setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = false;
+        let d = g.d;
+        let b = g.barbarian_player();
+        let sword = g.player_init_unit(b, d.t::<UnitType>("EQUIPMENT_GODSLAYER"), 8, 5, None, None);
+        let guards: Vec<UnitId> = (0..4).map(|_| g.player_init_unit(b, d.t::<UnitType>("UNIT_GREATER_WEREWOLF"), 8, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+        g.player_army_sync(b);
+        let take = d.t::<SpellType>("SPELL_TAKE_GODSLAYER_UNIT");
+        assert!(g.unit_can_cast(guards[0], take, false), "the rules allow it");
+        let (here, ai) = (g.unit_plot(guards[0]), crate::Ai::new());
+        for _ in 0..2 {
+            g.players[b].turn_active = true;
+            let mut v = View::new(&g, b);
+            v.analyze(&g);
+            crate::units::play(&ai, &mut g, &mut v);
+            end_turn(&mut g, &v);
+            assert!(g.units.contains(sword), "the Godslayer lies there");
+            assert!(guards.iter().all(|&u| g.units.contains(u) && g.unit_plot(u) == here && !g.units[u].has_promotion[d.t::<PromotionType>("PROMOTION_GODSLAYER")]));
+            for grp in g.players[b].groups.clone() {
+                if g.groups.contains(grp) {
+                    g.group_do_turn(grp);
+                }
+            }
+        }
+        let looter = g.player_init_unit(b, d.t::<UnitType>("UNIT_WARRIOR"), 14, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        g.player_init_unit(b, d.t::<UnitType>("EQUIPMENT_ORTHUSS_AXE"), 14, 5, None, None);
+        assert!(castable_spells(&g, looter).contains(&d.t::<SpellType>("SPELL_TAKE_ORTHUSS_AXE_UNIT")));
+    }
+
+    /// The decision log says of such a spell why it was not cast; its value is a mark, no amount.
+    #[test]
+    fn a_spell_that_would_hurt_a_neutral_is_logged_as_refused() {
+        let mut g = one_landmass_game_of(23, 2);
+        let d = g.d;
+        let (us, neutral) = (PlayerId(0), PlayerId(1));
+        let mage = g.player_init_unit(us, d.t::<UnitType>("UNIT_ARCHMAGE"), 8, 5, Some(UnitAIType::UNITAI_MAGE), None);
+        g.player_init_unit(neutral, d.t::<UnitType>("UNIT_WARRIOR"), 7, 5, None, None);
+        // (A war we prepare: the rule on unplanned wars would refuse the spell first.)
+        let (a, b) = (g.players[us].team, g.players[neutral].team);
+        g.teams[a].ai_war_plan[b] = Some(WarPlanType::WARPLAN_PREPARING_TOTAL);
+        let spell = d.t::<SpellType>("SPELL_SNOWFALL");
+        assert!(!unplanned_war(&g, mage, spell) && ffh_value(&g, mage, spell) <= crate::magic::HURTS_A_FRIEND);
+        dlog::enable();
+        dlog::reset();
+        assert_eq!(choose_spell_from(&g, mage, &[spell]), None);
+        dlog::close("spell", "turn_ffh", "nothing worth casting");
+        let log = dlog::json().unwrap();
+        dlog::reset();
+        dlog::disable();
+        assert!(log.contains("\"barred\":{\"would hurt a third party\":1}"), "{log}");
+        assert!(!log.contains(&(i32::MIN / 2).to_string()), "{log}");
+    }
+
     /// `u`'s end-of-turn choices, FfH's and `magic.rs`'s: is either `spell`?
     fn would_cast(g: &Game, u: UnitId, spell: SpellType) -> [bool; 2] {
         let v = View::new(g, g.units[u].owner);
@@ -918,6 +1008,49 @@ mod tests {
         assert!(ffh_value(&g, abroad, spread) < 0, "no shrine of ours to gain by it");
         g.unit_cast(home, spread);
         assert!(g.cities[ours].has_religion[esus]);
+    }
+
+    /// A Warrior becomes a Drown when the treasury covers it and an upgrade's reserve, never for the last
+    /// gold, not even at an Ingenuity leader's half price; and the guard that keeps a city in order stays.
+    #[test]
+    fn a_warrior_is_drowned_with_gold_to_spare() {
+        let mut g = one_landmass_game_with(23, &["CIVILIZATION_SIDAR"]);
+        let d = g.d;
+        let us = PlayerId(0);
+        let c = g.player_init_city(us, 5, 5, true, true);
+        g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_TEMPLE_OF_THE_OVERLORDS"), 1);
+        g.player_change_state_religion_count(us, 1);
+        g.player_set_last_state_religion(us, Some(d.t::<ReligionType>("RELIGION_OCTOPUS_OVERLORDS")));
+        let warrior = g.player_init_unit(us, d.t::<UnitType>("UNIT_WARRIOR"), 5, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        let drown = d.t::<SpellType>("SPELL_DROWN");
+        for (modifier, gold, casts) in [(0, 1000, true), (0, 60, false), (-50, 1000, true), (-50, 60, false)] {
+            g.players[us].upgrade_cost_modifier = modifier;
+            g.players[us].gold = gold;
+            assert!(g.unit_can_cast(warrior, drown, false));
+            assert_eq!(would_cast(&g, warrior, drown), [casts; 2], "{gold} gold, modifier {modifier}");
+        }
+        g.players[us].gold = 1000;
+        g.unit_ai_set_unit_ai_type(warrior, UnitAIType::UNITAI_CITY_DEFENSE);
+        assert_eq!(would_cast(&g, warrior, drown), [false; 2], "it keeps order in the city");
+    }
+
+    /// The Doviello's upgrades cost what the rules take, half of it for an Ingenuity leader, and are cast
+    /// without a reserve.
+    #[test]
+    fn a_conversion_is_priced_at_what_its_leader_pays() {
+        let mut g = one_landmass_game_with(23, &["CIVILIZATION_DOVIELLO"]);
+        let d = g.d;
+        let us = PlayerId(0);
+        g.player_init_city(us, 5, 5, true, true);
+        let beastman = g.player_init_unit(us, d.t::<UnitType>("UNIT_BEASTMAN"), 5, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        let spell = d.t::<SpellType>("SPELL_UPGRADE_DOVIELLO_AXEMAN");
+        let cost = d.spells[spell].cost;
+        g.players[us].gold = cost;
+        g.players[us].upgrade_cost_modifier = 0;
+        let full = ffh_value(&g, beastman, spell);
+        assert!(full > 0, "the only way up is worth the last gold");
+        g.players[us].upgrade_cost_modifier = -50;
+        assert_eq!(ffh_value(&g, beastman, spell), full + 4 * (cost - cost / 2));
     }
 
     /// The Crown of Command and the Black Mirror go to a better fighter, as the other items do, and

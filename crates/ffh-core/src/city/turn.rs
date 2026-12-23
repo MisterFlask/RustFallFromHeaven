@@ -1147,6 +1147,9 @@ impl Game {
     pub(crate) fn city_train_unit(&mut self, c: CityId, unit: UnitType, ai: Option<UnitAIType>) -> Option<UnitId> {
         let owner = self.cities[c].owner;
         let (x, y) = (self.cities[c].x, self.cities[c].y);
+        if self.telemetry.on() {
+            self.tel_trained(c, unit);
+        }
         let new_unit = self.player_init_unit(owner, unit, x, y, ai, None);
 
         // Creating the unit can remove the city (entering its plot, a unit takes a city of a team

@@ -202,6 +202,10 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             if u.no_experience {
                 j.set("no_experience", true);
             }
+            // Nothing in the game gives it: the inspector's lists leave it out.
+            if u.unobtainable {
+                j.set("hidden", true);
+            }
             // A recruit preview has no live unit yet. An innate race (e.g. a Centaur)
             // takes precedence over the civilization's default, just as at unit creation.
             if let Some(race) = u.free_promotions.keys().find(|&p| u.free_promotions[p] && d.promotions[p].race) {
@@ -326,9 +330,18 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             }
         }
         "PromotionType" => {
-            let p = &d.promotions[PromotionType::from_usize(i)];
+            let own = PromotionType::from_usize(i);
+            let p = &d.promotions[own];
+            // A link leads only to a promotion some unit can choose, one of a mana sphere, or one the
+            // rules give rank by rank (Channeling, Empower, Caravan Guard): the careers replaced the
+            // rest of the old tree.
+            let linked = |q: PromotionType| {
+                d.promotions[q].min_level == -1
+                    || !promotion_pick_combats(d, q).is_empty()
+                    || d.bonuses.keys().any(|b| ffh_core::ffh::events::adept_mana_promotions(d, b).is_some_and(|ranks| ranks.contains(&q)))
+            };
             // Not for one no unit can choose at a level-up (the careers replaced the old tree).
-            if let Some(t) = p.tech_prereq.filter(|_| !promotion_pick_combats(d, PromotionType::from_usize(i)).is_empty()) {
+            if let Some(t) = p.tech_prereq.filter(|_| !promotion_pick_combats(d, own).is_empty()) {
                 j.set("tech", Json::idx(t));
             }
             let prereqs: Vec<Json> = [p.prereq_promotion, p.prereq_or_promotion1, p.prereq_or_promotion2, p.promotion_prereq_and, p.promotion_prereq_or3, p.promotion_prereq_or4]
@@ -336,10 +349,10 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
                 .flatten()
                 .map(Json::idx)
                 .collect();
-            if !prereqs.is_empty() {
+            if !prereqs.is_empty() && linked(own) {
                 j.set("prereqs", Json::Arr(prereqs));
             }
-            if let Some(nxt) = p.promotion_next_level {
+            if let Some(nxt) = p.promotion_next_level.filter(|&q| linked(q)) {
                 j.set("next_level", Json::idx(nxt));
             }
         }
@@ -373,6 +386,16 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             j.set("range", s.range);
             // A card's world spell, and a spell cast at a distance (docs/CARDS.md).
             j.set("once", s.once);
+            // Never cast: given to units on the caster's plot (docs/PORTING.md, "Spells without
+            // micromanagement").
+            if s.aura {
+                j.set("aura", true);
+            }
+            // The pedia's hidden ones (a second Resurrection, a Freak Show for each race): a
+            // promotion's help leaves them out, and so do the inspector's lists.
+            if s.base.graphical_only {
+                j.set("hidden", true);
+            }
             j.set("target", s.target.map(crate::view::cards::target_kind_name));
             if let Some(t) = s.tech_prereq {
                 j.set("tech", Json::idx(t));
@@ -559,7 +582,50 @@ mod tests {
         for (name, listed) in [("PROMOTION_CITY_RAIDER1", false), ("PROMOTION_SUBDUE_ANIMAL", false), ("PROMOTION_MOBILITY1", true), ("PROMOTION_SPELLBREAKER", true)] {
             assert_eq!(int("PromotionType", d.t::<PromotionType>(name).idx(), "tech").is_some(), listed, "{name}");
         }
-        // No promotion opens a spell that only Wonder casts.
+        // Nor do the links between promotions lead to one no unit can choose or be given (the audit's
+        // F1222 and F1225).
+        for (name, prereqs) in [
+            ("PROMOTION_SUBDUE_BEASTS", false),
+            ("PROMOTION_SUBDUE_ANIMAL", false),
+            ("PROMOTION_ACCURACY", false),
+            ("PROMOTION_MOBILITY2", false),
+            ("PROMOTION_MEDIC2", false),
+            ("PROMOTION_SENTRY2", false),
+            ("PROMOTION_MARCH", false),
+            ("PROMOTION_COMMAND4", false),
+            ("PROMOTION_FIRE2", true),
+            ("PROMOTION_NAVIGATION2", true),
+            ("PROMOTION_COMBAT2", true),
+            ("PROMOTION_CARAVAN_GUARD_3", true),
+        ] {
+            assert_eq!(row("PromotionType", d.t::<PromotionType>(name).idx()).get("prereqs").is_some(), prereqs, "{name}");
+        }
+        for (name, next) in [
+            ("PROMOTION_MEDIC1", false),
+            ("PROMOTION_COMMAND3", false),
+            ("PROMOTION_MOBILITY1", false),
+            ("PROMOTION_FIRE1", true),
+            ("PROMOTION_CHANNELING1", true),
+            ("PROMOTION_EMPOWER1", true),
+            ("PROMOTION_COMBAT1", true),
+        ] {
+            assert_eq!(int("PromotionType", d.t::<PromotionType>(name).idx(), "next_level").is_some(), next, "{name}");
+        }
+        // A unit nothing gives is marked; one the rules create is not, whatever its cost (F1222).
+        for (name, hidden) in [("UNIT_GAELAN", true), ("UNIT_MARY", true), ("UNIT_MUIRIN", true), ("UNIT_ROSIER_OATHTAKER", true), ("UNIT_GURID", true), ("UNIT_MARGALARD", true), ("UNIT_SAILORS_DIRGE", true), ("UNIT_AURIC", true), ("UNIT_LEVIATHAN", false), ("UNIT_AZER", false), ("UNIT_MAGE", false)] {
+            assert_eq!(row("UnitType", d.t::<UnitType>(name).idx()).get("hidden").is_some(), hidden, "{name}");
+        }
+        // No promotion opens a spell that only Wonder casts (F1226); an aura keeps its promotion.
+        for s in d.spells.keys().filter(|&s| d.spells[s].wonder_outcome) {
+            assert!(row("SpellType", s.idx()).get("prereq_promotions").is_none(), "{}", d.type_name(s));
+        }
+        for (name, hidden) in [("SPELL_RESSURECTION", false), ("SPELL_RESSURECTION_GRAVEYARD", true)] {
+            assert_eq!(row("SpellType", d.t::<SpellType>(name).idx()).get("hidden").is_some(), hidden, "{name}");
+        }
+        for (name, aura) in [("SPELL_HASTE", true), ("SPELL_BLAZE", false)] {
+            let r = row("SpellType", d.t::<SpellType>(name).idx());
+            assert!(r.get("prereq_promotions").is_some() && r.get("aura").is_some() == aura, "{name}");
+        }
         for (name, listed) in [("SPELL_STONESKIN", false), ("SPELL_RUST", false), ("SPELL_FIREBALL", true)] {
             assert_eq!(row("SpellType", d.t::<SpellType>(name).idx()).get("prereq_promotions").is_some(), listed, "{name}");
         }

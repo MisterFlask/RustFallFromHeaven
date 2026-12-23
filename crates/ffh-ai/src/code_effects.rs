@@ -299,6 +299,12 @@ pub(crate) fn naval_share(g: &Game, c: CityId) -> i32 {
     share(g, c, Units::Combat("UNITCOMBAT_NAVAL"))
 }
 
+/// The share, in percent, of the units city `c` trains that are of unit combat `combat`
+/// ([`share`]): none for an owner without such units.
+pub(crate) fn combat_share(g: &Game, c: CityId, combat: UnitCombatType) -> i32 {
+    share(g, c, Units::Combat(g.d.unit_combats[combat].base.type_.as_str()))
+}
+
 /// The creatures a Planar Gate in city `c` would summon, each worth its hammers over
 /// [`UNIT_LIFE`] (the summons are capped per class, so a creature comes back only once one
 /// dies): those of the city's buildings, and at half those of the buildings it can build now;

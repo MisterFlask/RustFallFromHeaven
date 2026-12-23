@@ -1812,6 +1812,27 @@ fn a_civic_that_lifts_no_limit_is_caught() {
     assert_eq!(claims, ["merchant", "scientist", "artist"].map(|s| format!("CIVIC_CASTE_SYSTEM: unlimited {s}")));
 }
 
+/// The Planar Gate rolls for its creatures (`ev_planar_gate`): no strategy promises one outright.
+#[test]
+fn planar_gate_creatures_come_by_chance() {
+    let w = world();
+    for (_, _, unit) in ffh_core::ffh::events::PLANAR_GATE_SUMMONS {
+        let key = string(w.row(&("units", unit.to_string())), "strategy");
+        let text = &w.texts[key];
+        assert!(text.contains("chance of appearing") || text.contains("may appear"), "{unit}: {text}");
+    }
+}
+
+/// Nothing gives Subdue Animal since the random events went (docs/PORTING.md), so no text that an
+/// entry shows offers it as the way to an animal.
+#[test]
+fn no_text_offers_subdue_animal() {
+    let w = world();
+    for (key, _) in shown_texts(w) {
+        assert!(!w.texts[key].contains("Subdue Animal"), "{key}: {}", w.texts[key]);
+    }
+}
+
 /// Each kind of claim on an entry of the data, once as its row has it and once wrong.
 #[test]
 fn right_and_wrong_claims_are_told_apart() {

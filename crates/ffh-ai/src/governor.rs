@@ -314,9 +314,11 @@ pub(crate) fn empire_cities(g: &Game, p: PlayerId) -> Vec<CityId> {
 /// directly ruled city's ladder, `production::decide`) becomes an empire order when it is one
 /// ([`empire_order`]): a settler, a worker, a work boat, a wonder, a ritual, a hero, a field unit,
 /// a ship... Whatever the
-/// governor does itself (the garrison, an ordinary building, a process) is left to it.
+/// governor does itself (the garrison, an ordinary building, a process) is left to it. Beside them,
+/// what only another city can train: a Work Boat in any port, a holy city's hero there.
 fn place_empire_orders(ai: &Ai, g: &mut Game, p: PlayerId) {
-    for c in empire_cities(g, p) {
+    let asked = empire_cities(g, p);
+    for &c in &asked {
         // (Nothing ahead of the defender of a city in danger: `defender_first`.)
         if g.cities[c].order_queue.iter().any(|o| o.empire) || defender_first(g, c) {
             continue;
@@ -357,7 +359,28 @@ fn place_empire_orders(ai: &Ai, g: &mut Game, p: PlayerId) {
             }
         }
     }
+    // The hero of a religion's holy city (the Meshabber of Dis, the Mithril Golem), which no other
+    // city can train, where the ladder did not ask that city.
+    let d = g.d;
+    for u in d.units.keys() {
+        let Some(c) = d.units[u].holy_city.and_then(|r| g.get_holy_city(r)) else { continue };
+        if g.cities[c].owner != p || !g.city_is_governed(c) || asked.contains(&c) || g.cities[c].order_queue.iter().any(|o| o.empire) || g.city_ritual_in_progress(c).is_some() || !at_choice_point(g, c) {
+            continue;
+        }
+        let plot = g.city_plot(c);
+        if prod::local_threat(g, p, plot, 3) * 2 > prod::garrison(g, p, plot).1 || defender_first(g, c) {
+            continue;
+        }
+        dlog::production_starts();
+        if prod::best_unit(g, c, Role::Hero) == Some(u) && g.city_production_turns_left_unit(c, u, 0) <= HOLY_HERO_TURNS {
+            place(g, c, Choice::Train(u, UnitAIType::UNITAI_HERO), "hero", Writer::Governor);
+        }
+    }
 }
+
+/// The most turns a holy city the ladder does not ask spends on its hero, whose order goes ahead of
+/// all its governor builds. Ad hoc.
+const HOLY_HERO_TURNS: i32 = 60;
 
 /// When the AI's ladder names an ordinary building `best` for governed city `c` at its governor's
 /// choice point ([`at_choice_point`]): the wonder (world, team or national; not a palace) it would
@@ -1021,5 +1044,35 @@ mod tests {
             q.iter().map(|o| (o.order_type, o.data1, o.empire)).collect::<Vec<_>>()
         );
     }
-}
 
+    /// The Meshabber of Dis is trained in the Ashen Veil's holy city alone: a governed holy city
+    /// outside the top-4 `empire_cities` gets the order, if it can finish it in time.
+    #[test]
+    fn a_holy_city_outside_the_top_four_trains_its_hero() {
+        for (hammers, trains) in [(60, true), (0, false)] {
+            let (mut g, cities) = governed_with(&["CIVILIZATION_SHEAIM"], &[(3, 5), (7, 5), (11, 5), (15, 5), (7, 8)]);
+            let d = g.d;
+            let holy = cities[4];
+            for &c in &cities {
+                g.city_change_base_yield_rate(c, YieldType::YIELD_PRODUCTION, if c == holy { hammers } else { 100 });
+                defenders(&mut g, c, 2);
+            }
+            let veil = d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL");
+            g.city_set_has_religion(holy, veil, true, false, false);
+            g.player_set_last_state_religion(P0, Some(veil));
+            g.set_holy_city(veil, Some(holy), false);
+            assert_eq!(g.player_get_state_religion(P0), Some(veil));
+            // (Set by hand: learning the Pact would bring the Infernals into the game.)
+            let team = g.players[P0].team;
+            g.teams[team].has_tech[d.t::<TechType>("TECH_INFERNAL_PACT")] = true;
+            g.global_counter = g.global_counter_limit * 3 / 4;
+            let meshabber = d.t::<UnitType>("UNIT_MESHABBER");
+            assert!(!empire_cities(&g, P0).contains(&holy));
+            assert!(g.city_can_train(holy, meshabber, false, false, false, false));
+            assert_eq!(g.city_production_turns_left_unit(holy, meshabber, 0) <= HOLY_HERO_TURNS, trains);
+            turn(&crate::Ai::new(), &mut g, P0);
+            let ordered = g.cities[holy].order_queue.iter().any(|o| o.empire && o.order_type == OrderType::ORDER_TRAIN && o.data1 == meshabber.i());
+            assert_eq!(ordered, trains, "{hammers} hammers");
+        }
+    }
+}

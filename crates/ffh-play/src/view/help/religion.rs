@@ -7,6 +7,7 @@
 //! what they require (it as the state religion, in the city, its holy city, or a caster of it).
 
 use ffh_core::ffh::events::religion_tech_gift;
+use ffh_core::unit::training::promotion_pick_combats;
 use ffh_data::*;
 
 use super::{changes_help, color, finish, txt, Arg, COMMERCE_ICONS, NEWLINE};
@@ -209,7 +210,8 @@ pub fn effects(d: &GameData, r: ReligionType) -> String {
     for t in d.techs.keys().filter(|&t| d.techs[t].prereq_religion == Some(r)) {
         add(Some(Need::State), 2, color("COLOR_TECH_TEXT", &display(d, t)));
     }
-    for p in d.promotions.keys().filter(|&p| d.promotions[p].state_religion_prereq == Some(r)) {
+    // (Only a promotion some unit can choose at a level-up.)
+    for p in d.promotions.keys().filter(|&p| d.promotions[p].state_religion_prereq == Some(r) && !promotion_pick_combats(d, p).is_empty()) {
         add(Some(Need::State), 3, color("COLOR_HIGHLIGHT_TEXT", &display(d, p)));
     }
     for c in d.civics.keys().filter(|&c| d.civics[c].prereq_religion == Some(r)) {
@@ -275,6 +277,8 @@ mod tests {
         ] {
             assert!(order.contains(part), "{part}: {order}");
         }
+        // No unit can choose Command IV (the audit's F1228).
+        assert!(!order.contains("Command IV"), "{order}");
         // The heroes are named once.
         let d = ffh_data::global();
         let valin = display(d, d.t::<UnitType>("UNIT_VALIN")).into_owned();

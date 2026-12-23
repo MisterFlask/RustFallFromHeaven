@@ -52,9 +52,10 @@ fn names(d: &GameData) -> &'static Names {
     })
 }
 
-/// Gold a player keeps aside (as `empire::hurry`'s reserve).
-fn reserve(g: &Game, p: PlayerId) -> i32 {
-    30 + 5 * g.players[p].cities.len() as i32 + crate::civs::gold_floor(g, p)
+/// `times` the gold a player keeps aside (as `empire::hurry`'s reserve), on top of what its
+/// civilization keeps (the Khazad's vault level), which counts once.
+fn reserve(g: &Game, p: PlayerId, times: i32) -> i32 {
+    times * (30 + 5 * g.players[p].cities.len() as i32) + crate::ext::gold_floor(g, p)
 }
 
 fn at_war(g: &Game, p: PlayerId) -> bool {
@@ -91,7 +92,7 @@ fn buy_out(g: &mut Game, p: PlayerId, u: UnitId) -> bool {
         return false;
     }
     let gold = g.players[p].gold;
-    let keep = reserve(g, p);
+    let keep = reserve(g, p, 1);
     let best = g
         .unit_buy_out_targets(u)
         .into_iter()
@@ -310,7 +311,7 @@ pub fn production(g: &Game, c: CityId, threat: i32, war: bool) -> Option<Choice>
     let d = g.d;
     let p = g.cities[c].owner;
     let class = names(d).paymaster?;
-    if !war || threat > 0 || g.players[p].gold < 4 * reserve(g, p) {
+    if !war || threat > 0 || g.players[p].gold < reserve(g, p, 4) {
         return None;
     }
     if g.player_get_unit_class_count_plus_making(p, class) > 0 {
@@ -398,7 +399,7 @@ pub fn civic_value(g: &Game, p: PlayerId, civic: CivicType, v: i32) -> i32 {
     // cheaper than the Labor civics' gold hurry.
     if info.unit_rush_gold > 0 {
         let cheaper = d.hurries.keys().filter(|&o| g.player_can_hurry(p, o) && d.hurries[o].gold_per_production > 0).map(|o| d.hurries[o].gold_per_production).min();
-        let rich = pl.gold > 6 * reserve(g, p);
+        let rich = pl.gold > reserve(g, p, 6);
         let gain = match cheaper {
             Some(rate) if rate <= info.unit_rush_gold => 0,
             Some(_) => 150,
@@ -448,4 +449,25 @@ pub fn choose_free_promotion(g: &Game, p: PlayerId, options: &[PromotionType]) -
 /// Agares's Well: the mana node worth most (`mana::node_value`).
 pub fn choose_free_bonus(g: &Game, p: PlayerId, options: &[BonusType]) -> Option<BonusType> {
     options.iter().copied().max_by_key(|&b| (crate::mana::node_value(g, p, b), std::cmp::Reverse(b)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The gold of the Khazad's vault level is kept once: four reserves above it train a Paymaster.
+    #[test]
+    fn the_vaults_gold_is_kept_once_by_the_paymaster() {
+        let mut g = crate::testkit::one_landmass_game_with(35, &["CIVILIZATION_KHAZAD"]);
+        let (d, p) = (g.d, PlayerId(0));
+        let c = g.player_init_city(p, 4, 5, true, true);
+        g.team_set_has_tech(g.players[p].team, d.t::<TechType>("TECH_CARD_PAYMASTER"), true, Some(p), false, false);
+        let paymaster = d.t::<UnitType>("UNIT_PAYMASTER");
+        assert!(g.city_can_train(c, paymaster, false, false, false, false));
+        // One city: from 500 gold the vault overflows, the highest level; the reserve is 35.
+        g.players[p].gold = 500 + 4 * 35;
+        assert_eq!(production(&g, c, 0, true), Some(Choice::Train(paymaster, UnitAIType::UNITAI_RESERVE)));
+        g.players[p].gold -= 1;
+        assert_eq!(production(&g, c, 0, true), None);
+    }
 }

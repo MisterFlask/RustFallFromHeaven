@@ -494,6 +494,8 @@ fn build(d: &GameData, u: UnitType) -> Built {
         no_experience,
         city_guard,
         heal_building_class,
+        // The client's lists leave the unit out (`view::data`, `hidden`).
+        unobtainable: _,
     } = &d.units[u];
     let class = *unit_class_type;
     let mut b = String::new();

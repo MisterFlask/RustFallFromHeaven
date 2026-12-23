@@ -58,9 +58,10 @@ unit with a career can no longer pick them.
   spell, an event, a stronghold's garrison or a ritual (Nature's Revolt).
 - **Who keeps the old menu:** units without a career that can still earn experience
   (`Game::unit_uses_training`). Those are the ships, which level through Combat, Drill, Flanking,
-  Barrage, Navigation and their other `UNITCOMBAT_NAVAL` promotions, one level a pick as in FFH2,
+  Navigation and their other `UNITCOMBAT_NAVAL` promotions, one level a pick as in FFH2,
   and the casters that do not channel: the Homunculus (whose first choice is its spell), the
-  Host Illusionist, the Lich and the Lich Prince.
+  Host Illusionist, the Lich and the Lich Prince. Barrage I to III need a unit type with collateral
+  damage, which no ship has, so no unit can choose them.
 - **What the help says:** a tech lists only the promotions some unit can choose, and a promotion's
   "Available To" names only the unit combats that can choose it
   (`unit::training::promotion_pick_combats`, 2026-12-23). A sphere's ranks II and III say the

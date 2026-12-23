@@ -82,7 +82,7 @@ promotion free where the row says so.
 | # | Mechanic | Promotions | Unit types with the ability | Proposal (2026-10-31) |
 |---|---|---|---|---|
 | 1 | Strength percentage (`iCombatPercent`, `iCombatPercentDefense`) | 26 | none | REMAP to A and Dv (spec); honour the unused defense field (Q1) |
-| 2 | Flat strength and affinities | 24 | 20 (affinities) | KEEP: base A / base Dv |
+| 2 | Flat strength and affinities | 24 | 17 (affinities) | KEEP: base A / base Dv |
 | 3 | Damage types and resistances | 41 | 88 typed | REMAP typed strength (Q2); KEEP resistances |
 | 4 | First strikes and immunity | 11 | 36 strike, 1 chance, 17 immune | REMAP to opening volleys (spec); immunity = not a volley target |
 | 5 | Defensive strike | 8 | 20 strike, 12 immune | REMAP to opening strikes from the defending plot (Q5) |
@@ -230,10 +230,10 @@ Empty Bier, Heroic Defense, Stoneskin: defense) become more distinct, which is t
 `PROMOTION_GREAT_COMMANDER` (+1 / +1, and +1 XP per kill in section 23) is what the Commander unit
 gives the unit it joins; whether that makes it an army commander is Q13.
 
-Unit abilities: 20 unit types have `BonusAffinities`: the elementals and summons tied to a mana
+Unit abilities: 17 unit types have `BonusAffinities`: the elementals and summons tied to a mana
 (Air, Earth, Fire, Ice, Water Elementals, Aurealis +2 Sun, Spectre and Wraith Death, Mistform and
 Shadowrider Shadow), the Djinn (+1 per mana of every kind), Druids (Nature or Earth), Yvain (+2
-Nature), Chalid (+2 Sun), Brigit (Fire) and Gurid (+1 per Banana). KEEP.
+Nature), Chalid (+2 Sun) and Brigit (Fire). KEEP.
 
 | Promotion | XML values | Under engagements |
 |---|---|---|

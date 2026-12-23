@@ -14,9 +14,10 @@
 //! (`CvGameUtils.canBuild`) are respected: no forts, no farms for Fallow civs, no workshops
 //! before Guilds (unless Fallow), no windmills under Arete.
 //!
-//! Chops ([`clearing_value`]): a plain feature removal (Remove Forest, Remove Jungle) is worth its
-//! hammers only to a city building a settler, a worker or a world wonder, as an expert chops to
-//! rush expansion, less the feature's yields on a worked plot. Some features are never chopped:
+//! Clearings ([`clearing_value`]): a plain feature removal is worth its hammers (Remove Forest) only
+//! to a city building a settler, a worker or a world wonder, as an expert chops to rush expansion,
+//! less the feature's yields on a worked plot. A jungle gives no hammers and costs its plot food:
+//! Remove Jungle is worth that food where a citizen works it. Some features are never chopped:
 //! the Ancient Forest, a feature a civic of ours makes happy, a healthy feature of a city with no
 //! health to spare, and a city's last three forests (lumber mills, health). Improvements on a
 //! feature are valued as before, without counting the clearing. A worker with nothing to do
@@ -34,6 +35,14 @@ use crate::view::View;
 /// FfH `CvGameUtils.canBuild` for AI players: false = the AI must not use this build here.
 pub fn ai_build_allowed(g: &Game, p: PlayerId, plot: PlotIdx, build: BuildType) -> bool {
     BanState::new(g, p).rule(g.d, build).allows(g, plot)
+}
+
+/// Whether [`ai_build_allowed`] leaves player `p` build `build` anywhere, if it also knew `extra`:
+/// what research asks before it credits a tech with an improvement (`research::builds_value`).
+pub(crate) fn build_open(g: &Game, p: PlayerId, build: BuildType, extra: Option<TechType>) -> bool {
+    let mut state = BanState::new(g, p);
+    state.guilds |= extra.is_some() && extra == g.d.ty::<TechType>("TECH_GUILDS");
+    !matches!(state.rule(g.d, build), BanRule::Banned)
 }
 
 /// What the bans of [`ai_build_allowed`] read of the player: its civics, traits and techs.
@@ -358,7 +367,7 @@ fn build_value(g: &Game, v: &View, p: PlayerId, plot: PlotIdx, build: BuildType,
     let pl = &g.map.plots[plot];
     if info.improvement.is_none() && info.route.is_none() {
         // A plain chop (Remove Forest): worth its hammers to a city rushing a settler, a worker
-        // or a world wonder, unless the feature is kept.
+        // or a world wonder, unless the feature is kept. (Remove Jungle: the food of a worked plot.)
         let chop = cleared_feature(g, p, plot, build).and_then(|f| clearing_value(g, p, plot, build, f, cx)).map_or(0, |v| v.max(0));
         dlog::term("improvement", "chop", chop);
         return chop;
@@ -652,14 +661,16 @@ pub fn worker_with(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, sea: boo
     }
     if sea && crate::ext::sea_worker(g, v, grp, u) { return; } // civ-mechanics
     let ut = g.units[u].unit_type;
-    // Builds with an improvement, a route, or hammers from a cleared feature (a chop).
+    // Builds with an improvement, a route, hammers from a cleared feature (a chop), or one that
+    // clears a feature which costs its plot yields (Remove Jungle).
     let builds: Vec<BuildType> = g
         .d
         .builds
         .keys()
         .filter(|&b| {
             let info = &g.d.builds[b];
-            g.d.units[ut].builds[b] && (info.improvement.is_some() || info.route.is_some() || info.feature_production.iter().any(|&h| h > 0))
+            let clears_a_burden = || g.d.features.keys().any(|f| info.feature_remove[f] && g.d.features[f].yield_change.iter().any(|&y| y < 0));
+            g.d.units[ut].builds[b] && (info.improvement.is_some() || info.route.is_some() || info.feature_production.iter().any(|&h| h > 0) || clears_a_burden())
         })
         .collect();
     let bans = BuildBans::new(g, p);
@@ -1043,6 +1054,33 @@ mod tests {
         let mut cx = ValueCx::new(&g, P0);
         assert!(clearing_value(&g, P0, q, chop, forest, &mut cx).is_some());
         assert_eq!(cx.food_weight(&g, c), 0);
+    }
+
+    /// A worker clears a jungle a citizen works (it costs the plot a food), not for an owner that
+    /// ignores food.
+    #[test]
+    fn a_worker_clears_a_worked_jungle() {
+        let clears = |ignore_food: bool| {
+            let (mut g, c) = game();
+            let d = g.d;
+            g.team_set_has_tech(g.players[P0].team, d.t::<TechType>("TECH_BRONZE_WORKING"), true, Some(P0), false, false);
+            let q = g.map.plot_xy(6, 5).unwrap();
+            g.plot_set_feature_type(q, Some(d.t::<FeatureType>("FEATURE_JUNGLE")));
+            let index = g.city_plot_index(c, q).unwrap();
+            g.city_set_working_plot(c, index, true);
+            assert!(g.plot_is_being_worked(q));
+            g.players[P0].ignore_food = ignore_food;
+            g.players[P0].turn_active = true;
+            let w = g.player_init_unit(P0, d.t::<UnitType>("UNIT_WORKER"), 6, 5, Some(UnitAIType::UNITAI_WORKER), None);
+            let clear = d.t::<BuildType>("BUILD_REMOVE_JUNGLE");
+            assert!(g.unit_can_build(w, q, clear, false));
+            let grp = g.units[w].group.unwrap();
+            let mut v = crate::view::View::new(&g, P0);
+            worker_with(&mut g, &mut v, grp, w, false, &|_, _, b| b == clear);
+            g.groups[grp].mission_queue.first().is_some_and(|m| m.mission_type == MissionType::MISSION_BUILD && m.data1 == clear.i())
+        };
+        assert!(clears(false));
+        assert!(!clears(true));
     }
 }
 

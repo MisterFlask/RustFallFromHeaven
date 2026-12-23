@@ -114,6 +114,10 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 - **A Rocky climate raises hills and mountains on every map** (2026-12-23), as its help promises.
   Fractal and Erebus (and Erebus Terra) ignored the climate's `hill_range` and `peak_percent`; only
   The Marches had a Rocky. Other climates' maps are unchanged. The numbers: docs/MAPGEN.md.
+- **A world ritual is its player's** (2026-12-23). A Tolerant leader's captured city builds its
+  owner's world ritual, not its founder's (a targeted one's spell could never be cast).
+- **A free promotion pick stays open until used** (2026-12-23), also on a unit without a career (a
+  Homunculus, a ship). FFH2 closed it at the unit's next turn while its experience was too low.
 - **A Tolerant leader's captured city keeps its founder's buildings** (2026-12-23). A captured or
   traded city's buildings become the versions it could build itself (its founder's under
   Assimilation; the owner's where the founder has none, and always for the palace). FFH2 made them
@@ -195,8 +199,9 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
     spheres an adept started with for extra copies of a mana (`onUnitCreated`). Ships keep the old
     menu. Rules that read a unit's picks stop with them: Barnaxus can no longer train the Combat
     promotions that give golems Empower, and no recon unit can learn Subdue Animal (the two events
-    that gave it went with the random events) or Subdue Beasts (nothing does), so on land animals are rarely captured and
-    beasts never (a ship with Leviathan Harpoons still can).
+    that gave it went with the random events) or Subdue Beasts (nothing does), so no land unit
+    captures the animals and beasts it defeats (a ship with Leviathan Harpoons still can). A Satyr's
+    Mesmerize Animal still takes wild animals, and Domination any living enemy.
   - *Sphere spells:* Battle Hymn, Bramble Snare, Grave Touch, Nightfall and Quake are no longer
     known from their spheres (`taught_only` in `spells.jsonc`: a card's promotion can still teach
     one). Chaos II gives a permanent random mutation. Fair Winds no longer adds 25% withdrawal.
@@ -2276,6 +2281,8 @@ that no player chooses):
   - *Roar* needs a unit beside the dragon that can flee: not city guards alone.
   - *False Colours* needs a land unit to take them: not a ship alone.
   - *Impersonate Leader* is not cast in a barbarian city, where the Gibbon died for nothing.
+  - *Vitalize* is refused on Shallows too, the one land terrain it changes nothing on where it was
+    still offered.
   - *Steal* leaves a living Barnaxus his Pieces, as taking equipment does: they built a second one.
   - *A loaded ship keeps its Skeleton Crew* until it has room without that crew's cargo space.
   - *Pillar of Fire* may set its target's forest or jungle on fire; the Python tested the corner of its

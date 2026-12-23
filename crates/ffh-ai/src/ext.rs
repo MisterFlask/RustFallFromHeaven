@@ -751,7 +751,8 @@ pub fn religion_stickiness(g: &Game, p: PlayerId, value: i32) -> i32 {
 }
 
 /// Gold a player keeps: the spenders (hurrying, upgrades, gold in deals, council costs) and the
-/// sliders leave it in the treasury.
+/// sliders leave it in the treasury. A spender adds it once to its own reserve: it rises with the
+/// gold (the Khazad's vault level), so a multiple of it would never be reached.
 const GOLD_FLOOR: &[fn(&Game, PlayerId) -> i32] = &[crate::civs::gold_floor];
 
 /// The sum of [`GOLD_FLOOR`] for player `p`.

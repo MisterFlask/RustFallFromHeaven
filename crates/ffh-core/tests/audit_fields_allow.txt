@@ -107,6 +107,9 @@ FeatureInfo.visible_always
 UnitInfo.explode_in_combat
 UnitInfo.quick_combat
 
+because: a mark for the client's lists: nothing in the game gives the unit (ffh-play view/data.rs sends it as `hidden`)
+UnitInfo.unobtainable
+
 # ---- systems replaced or removed ----
 
 because: a leader's Civ4 personality (attitudes, war rolls, trade refusals): the AI's or the client's, or dropped by ffh-ai's own diplomacy (docs/AI.md)

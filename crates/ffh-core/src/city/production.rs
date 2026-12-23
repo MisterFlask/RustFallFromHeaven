@@ -27,12 +27,14 @@ struct TrainCheck<'a> {
     facility: Option<BuildingType>,
 }
 
-/// What a preview of the rules' checks assumes beyond the game as it is: technologies known, and
-/// a state religion adopted (`None`: the one the player has).
+/// What a preview of the rules' checks assumes beyond the game as it is: technologies known, a
+/// state religion adopted (`None`: the one the player has), and a resource every city has (asked
+/// for a unit; buildings go by the resources there are).
 #[derive(Clone, Copy, Default)]
 pub struct Preview<'a> {
     pub techs: &'a [TechType],
     pub faith: Option<ReligionType>,
+    pub bonus: Option<BonusType>,
 }
 
 impl Game {
@@ -291,10 +293,11 @@ impl Game {
     /// including one training facility it could then build. The caller checks the veteran for
     /// upgrades. Resources, religion, existing orders and class limits stay as they are now.
     pub fn city_can_field_after_research(&self, c: CityId, unit: UnitType, extra: &[TechType], facility: Option<BuildingType>) -> bool {
-        self.city_can_field_preview(c, unit, Preview { techs: extra, faith: None }, facility)
+        self.city_can_field_preview(c, unit, Preview { techs: extra, ..Default::default() }, facility)
     }
 
-    /// [`Self::city_can_field_after_research`], also under another state religion.
+    /// [`Self::city_can_field_after_research`], also under another state religion or with a resource
+    /// the city lacks.
     pub fn city_can_field_preview(&self, c: CityId, unit: UnitType, preview: Preview<'_>, facility: Option<BuildingType>) -> bool {
         if self.cities[c].outpost || facility.is_some_and(|b| !self.city_can_construct_preview(c, b, preview)) {
             return false;
@@ -321,7 +324,7 @@ impl Game {
         // trains a unit that has no cost of its own, where the city has the resource it needs.
         let trained = self.city_train_unit_entry(c, unit);
         if let Some(bonus) = trained.and_then(|t| t.bonus) {
-            if !test_visible && !self.city_has_bonus(c, bonus) {
+            if !test_visible && preview.bonus != Some(bonus) && !self.city_has_bonus(c, bonus) {
                 return Some(TrainRefusal::Bonus(bonus));
             }
         }
@@ -339,7 +342,7 @@ impl Game {
             }
         }
 
-        if let Some(r) = self.plot_training_requirements(self.city_plot(c), unit, test_visible, shared, facility) {
+        if let Some(r) = self.plot_training_requirements(self.city_plot(c), unit, test_visible, shared, facility, preview.bonus) {
             return Some(TrainRefusal::Plot(r));
         }
 
@@ -412,7 +415,7 @@ impl Game {
     /// Test a new order under the normal rules, assuming only the given tech prerequisites.
     /// This does not grant the techs or simulate their effects on the map.
     pub fn city_can_construct_after_research(&self, c: CityId, building: BuildingType, extra: &[TechType]) -> bool {
-        self.city_can_construct_preview(c, building, Preview { techs: extra, faith: None })
+        self.city_can_construct_preview(c, building, Preview { techs: extra, ..Default::default() })
     }
 
     /// [`Self::city_can_construct_after_research`], also under another state religion.
@@ -614,6 +617,17 @@ impl Game {
         self.city_create_refusal(c, project, cont, test_visible).is_none()
     }
 
+    /// The civilization whose projects city `c` creates, asked for `project`: a world ritual is its
+    /// owner's, who casts the spell it brings (docs/CARDS.md, "World rituals"); any other project
+    /// goes by [`Game::city_civilization_type`], a Tolerant leader's captured city by its founder's.
+    pub fn city_project_civilization(&self, c: CityId, project: ProjectType) -> CivilizationType {
+        if self.d.projects[project].world_ritual {
+            self.player_get_civilization_type(self.cities[c].owner).expect("city owner without a civilization")
+        } else {
+            self.city_civilization_type(c)
+        }
+    }
+
     /// Why city `c` cannot create `project` (the first check of `canCreate` that fails), `None`
     /// when it can. Python `canCreate`/`cannotCreate`.
     pub fn city_create_refusal(&self, c: CityId, project: ProjectType, cont: bool, test_visible: bool) -> Option<CreateRefusal> {
@@ -624,7 +638,7 @@ impl Game {
             return Some(CreateRefusal::Outpost);
         }
         if let Some(prereq_civ) = info.prereq_civilization {
-            if prereq_civ != self.city_civilization_type(c) {
+            if prereq_civ != self.city_project_civilization(c, project) {
                 return Some(CreateRefusal::PrereqCiv(prereq_civ));
             }
         }

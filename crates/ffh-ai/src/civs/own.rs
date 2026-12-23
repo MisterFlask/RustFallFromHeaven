@@ -1,6 +1,6 @@
 //! A civilization's own content, read from the data: the units, buildings and rituals no other
-//! civilization has (the owner's rule: civilizations use their unique mechanics whether or not it
-//! pays, CLAUDE.md "AI changes").
+//! civilization has, and the units that cast its own spells (the owner's rule: civilizations use
+//! their unique mechanics whether or not it pays, CLAUDE.md "AI changes").
 //!
 //! - **Research** ([`own_tech`], the plan's step after the hand-written beelines,
 //!   `tech_plan::ORDER`): the own content nearest in research, one piece at a time, up to
@@ -102,24 +102,36 @@ fn best_attack(g: &Game, p: PlayerId) -> [i64; 2] {
 /// the field or against cities ([`best_attack`]), by a third if they need a building we have not:
 /// production builds it for no less (`production::enabler_building`). (By any gain, 6 of 16 Khazad
 /// learned Priesthood for their Druid and 3 Animal Mastery for their Myconid, and none trained one.)
+/// A shared unit that casts one of the civilization's own spells counts as one of its units (the
+/// Illians' Assassin: Whiteout), with the spell's tech and its building's.
 fn needs(g: &Game, p: PlayerId) -> Vec<Vec<TechType>> {
     let d = g.d;
     let Some(civ) = g.player_get_civilization_type(p) else { return Vec::new() };
     let mut out: Vec<Vec<TechType>> = Vec::new();
     let best = best_attack(g, p);
-    for &u in super::unique_units(d, civ) {
+    let piece = |u: UnitType, more: Vec<TechType>| -> Option<Vec<TechType>> {
         let info = &d.units[u];
-        let housed = crate::production::unit_building(d, civ, info).and_then(|b| d.buildings[b].building_class_type).is_none_or(|bc| g.players[p].cities.iter().any(|&c| g.city_is_has_building_class(c, bc)));
+        let facility = crate::production::unit_building(d, civ, info);
+        let housed = facility.and_then(|b| d.buildings[b].building_class_type).is_none_or(|bc| g.players[p].cities.iter().any(|&c| g.city_is_has_building_class(c, bc)));
         let bar = if housed { 100 } else { 133 };
         if attacker(d, info) && attack_powers(d, u).iter().zip(&best).all(|(v, b)| v * 100 <= b * bar) {
-            continue;
+            return None;
         }
         if info.prereq_religion.is_some_and(|r| g.player_get_state_religion(p) != Some(r)) {
-            continue;
+            return None;
         }
-        let techs = super::unit_techs(d, info);
-        if crate::research::can_field(g, p, u, &techs) {
-            out.push(techs);
+        let mut techs = super::unit_techs(d, info);
+        techs.extend(more);
+        crate::research::can_field(g, p, u, &techs).then_some(techs)
+    };
+    let own = super::unique_units(d, civ);
+    out.extend(own.iter().filter_map(|&u| piece(u, Vec::new())));
+    for spell in d.spells.iter().filter(|s| s.allow_ai && s.civilization_prereq == Some(civ)) {
+        let Some(u) = spell.unit_class_prereq.and_then(|class| d.civ_unit(civ, class)) else { continue };
+        if d.units[u].production_cost > 0 && !own.contains(&u) {
+            // (Its building's techs too, also of a building asked for by class: the Hunting Lodge's.)
+            let facility = crate::production::unit_building(d, civ, &d.units[u]).and_then(|b| d.buildings[b].prereq_and_tech);
+            out.extend(piece(u, spell.tech_prereq.into_iter().chain(facility).collect()));
         }
     }
     for &b in unique_buildings(d, civ) {
@@ -257,6 +269,20 @@ mod tests {
             }
         }
         assert!(waiting.is_empty(), "{waiting:#?}");
+    }
+
+    /// The Illians' own spell, Whiteout, is cast by the Assassin every civilization trains: its tech
+    /// is own content for them and for no one else.
+    #[test]
+    fn the_caster_of_an_own_spell_is_own_content() {
+        let d = ffh_data::global();
+        let mut g = one_landmass_game_with(5, &["CIVILIZATION_ILLIANS", "CIVILIZATION_BANNOR"]);
+        let poisons = d.t::<TechType>("TECH_POISONS");
+        for (p, x, own) in [(PlayerId(0), 4, true), (PlayerId(1), 12, false)] {
+            g.player_found(p, x, 5);
+            assert!(!g.team_is_has_tech(g.players[p].team, Some(poisons)));
+            assert_eq!(needs(&g, p).iter().any(|techs| techs.contains(&poisons)), own, "{p:?}");
+        }
     }
 
     /// The goal is the nearest tech of the nearest own content, and none beyond reach; an attacker

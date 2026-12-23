@@ -37,8 +37,8 @@ fn hurry(g: &mut Game, p: PlayerId) {
     hurries.sort_by_key(|&h| (d.hurries[h].gold_per_production == 0, d.hurries[h].gold_per_production, h));
     let at_war = crate::production::civ_enemies_at_war(g, p) || crate::diplomacy::preparing_target(g, g.players[p].team).is_some();
     let reserve = 30 + 5 * g.players[p].cities.len() as i32;
-    // Gold a civilization keeps (the Khazad's vault level) is not spent.
-    let reserve = reserve + crate::ext::gold_floor(g, p);
+    // Gold a civilization keeps (the Khazad's vault level) is not spent; it comes on top, once.
+    let floor = crate::ext::gold_floor(g, p);
     for c in g.players[p].cities.clone() {
         // (A field unit ordered for the army goes to the army: not the city's emergency.)
         let for_army = g.cities[c].order_queue.first().is_some_and(|o| crate::armies::is_army_order(g, o));
@@ -65,8 +65,9 @@ fn hurry(g: &mut Game, p: PlayerId) {
             }
             if d.hurries[h].gold_per_production > 0 {
                 let cost = g.city_hurry_gold(c, h);
-                let rich = g.players[p].gold - cost > reserve * 3 && turns <= 4;
-                if (urgent && g.players[p].gold - cost >= reserve) || rich {
+                let left = g.players[p].gold - cost - floor;
+                let rich = left > reserve * 3 && turns <= 4;
+                if (urgent && left >= reserve) || rich {
                     crate::trace!(g, p, "hurries {} with {} gold", g.cities[c].name, cost);
                     g.city_hurry(c, h);
                     break;
@@ -121,7 +122,8 @@ fn derived_option(option: &str) -> bool {
 
 /// Civics of a derived option kept on [`old_value`]: Nationhood and Crusade, whose point is
 /// military power, which the derivation leaves out (docs/AI_ARCHITECTURE.md, section 5.3); their
-/// old value is the military's judgment (military production, war weariness, the XML weight).
+/// old value is the military's judgment (military production, war weariness, the XML weight), and
+/// the happiness of their buildings (Nationhood's Training Yards) as the derived civics count it.
 /// Conquest is derived: what it costs is its food (`city_value`).
 fn old_civic(civic: &str) -> bool {
     matches!(civic, "CIVIC_NATIONHOOD" | "CIVIC_CRUSADE")
@@ -281,11 +283,17 @@ fn old_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
         v += info.extra_health * 15 * n; // health is only food eaten
     }
     log.at("happiness_and_health", v);
-    if pl.state_religion_count > 0 || g.player_get_state_religion(p).is_some() {
+    if (pl.state_religion_count > 0 && !pl.agnostic) || g.player_get_state_religion(p).is_some() {
         v += info.state_religion_happiness * 20 * n;
     }
     v += info.non_state_religion_happiness * 10 * n;
     log.at("religion_happiness", v);
+    let held = pl.civics.iter().any(|&c| c == Some(civic));
+    for &c in &pl.cities {
+        let (happy, health) = civic_building_changes(g, c, info);
+        v += crate::valuation::civic_happiness(g, c, happy, held) + crate::valuation::civic_health(g, c, health, held);
+    }
+    log.at("building_happiness", v);
     v += info.free_experience * 15 + info.free_specialist * 30 * n;
     log.at("experience_and_free_specialist", v);
     v += crate::caravans::civic_value(g, p, info.trade_routes, info.coastal_trade_routes); // trade routes (docs/TRADE.md)
@@ -362,9 +370,10 @@ fn derived_value(g: &Game, p: PlayerId, civic: CivicType, gold_w: i32) -> i32 {
     let wp = val::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_PRODUCTION.idx()];
     let mut cw = val::BUILDING_COMMERCE_WEIGHTS;
     cw[CommerceType::COMMERCE_GOLD.idx()] = gold_w;
-    // The state religion the civic's religion terms apply to: ours, or the one we would adopt.
+    // The state religion the civic's religion terms apply to: ours, or the one we would adopt
+    // of those we may (an agnostic leader none, no leader one he dislikes).
     let state = g.player_get_state_religion(p).or_else(|| {
-        (info.state_religion || pl.state_religion_count > 0).then(|| d.religions.keys().filter(|&r| pl.has_religion_count[r] > 0).max_by_key(|&r| (religion_hold(g, p, r), std::cmp::Reverse(r)))).flatten()
+        (info.state_religion || pl.state_religion_count > 0).then(|| d.religions.keys().filter(|&r| pl.has_religion_count[r] > 0 && g.player_can_do_religion(p, r)).max_by_key(|&r| (religion_hold(g, p, r), std::cmp::Reverse(r)))).flatten()
     });
     for &c in &pl.cities {
         v += city_value(g, c, civic, state, held, &cw); // (names its own terms)
@@ -480,16 +489,9 @@ fn city_value(g: &Game, c: CityId, civic: CivicType, state: Option<ReligionType>
     for r in d.religions.keys().filter(|&r| city.has_religion[r]) {
         happy += if Some(r) == state { info.state_religion_happiness } else { info.non_state_religion_happiness };
     }
-    let mut health = info.extra_health;
-    if let Some(civ) = g.player_get_civilization_type(city.owner) {
-        for (class, &h) in info.building_happiness_changes.iter_enumerated() {
-            let hl = info.building_health_changes[class];
-            if (h != 0 || hl != 0) && d.civ_building(civ, class).is_some_and(|b| g.city_num_active_building(c, b) > 0) {
-                happy += h;
-                health += hl;
-            }
-        }
-    }
+    let (from_buildings, healthy_buildings) = civic_building_changes(g, c, info);
+    happy += from_buildings;
+    let health = info.extra_health + healthy_buildings;
     if info.feature_happiness_changes.iter().any(|&x| x != 0) {
         for i in 0..NUM_CITY_PLOTS {
             if let Some(f) = g.city_index_plot(c, i).and_then(|q| g.map.plots[q].feature_type) {
@@ -505,6 +507,22 @@ fn city_value(g: &Game, c: CityId, civic: CivicType, state: Option<ReligionType>
     let healthiness = val::civic_health(g, c, health, held);
     dlog::term("civic", "health", healthiness);
     v + happiness + healthiness + specialist_value(g, c, info, held)
+}
+
+/// The happiness and the health civic `info` gives city `c` for the buildings it has, by the
+/// owner's version of each class, as the rules give them (`process_civics`).
+fn civic_building_changes(g: &Game, c: CityId, info: &CivicInfo) -> (i32, i32) {
+    let (mut happy, mut health) = (0, 0);
+    if let Some(civ) = g.player_get_civilization_type(g.cities[c].owner) {
+        for (class, &h) in info.building_happiness_changes.iter_enumerated() {
+            let hl = info.building_health_changes[class];
+            if (h != 0 || hl != 0) && g.d.civ_building(civ, class).is_some_and(|b| g.city_num_active_building(c, b) > 0) {
+                happy += h;
+                health += hl;
+            }
+        }
+    }
+    (happy, health)
 }
 
 /// What a civic's `ch` to yield `i` of the improvement on plot `q` changes there: the rules keep a
@@ -964,6 +982,51 @@ mod tests {
         assert_eq!(g.players[p].civics[option], Some(god_king));
     }
 
+    /// Nationhood is worth the happiness it gives for a city's Training Yard.
+    #[test]
+    fn nationhood_counts_its_training_yards() {
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_BANNOR"]);
+        let (d, p) = (g.d, PlayerId(0));
+        let c = g.player_init_city(p, 6, 5, true, true);
+        g.city_set_population(c, 3);
+        let one_angry = |g: &mut Game| {
+            let room = g.city_happy_level(c) - g.city_unhappy_level(c, 0);
+            g.city_change_extra_happiness(c, -1 - room);
+        };
+        let nationhood = d.t::<CivicType>("CIVIC_NATIONHOOD");
+        let held = g.players[p].civics.iter().any(|&k| k == Some(nationhood));
+        one_angry(&mut g);
+        let before = civic_value(&g, p, nationhood);
+        g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_TRAINING_YARD"), 1);
+        one_angry(&mut g); // (the leader's trait may give the yard some happiness already)
+        let one = crate::valuation::civic_happiness(&g, c, 1, held);
+        assert!(one > 0);
+        assert_eq!(civic_value(&g, p, nationhood) - before, one);
+    }
+
+    /// The happiness of a state religion counts for a leader who may adopt the religion of his
+    /// city, not for an agnostic one.
+    #[test]
+    fn an_agnostic_leader_expects_no_state_religion() {
+        let mut g = crate::research::tests::cities_of([("CIVILIZATION_GRIGORI", "LEADER_CASSIEL"), ("CIVILIZATION_ELOHIM", "LEADER_EINION")]);
+        let d = g.d;
+        let (order, civic) = (d.t::<ReligionType>("RELIGION_THE_ORDER"), d.t::<CivicType>("CIVIC_RELIGION"));
+        let mut faith = |p: PlayerId| -> i32 {
+            let c = g.players[p].cities[0];
+            g.city_set_population(c, 3);
+            g.city_set_has_religion(c, order, true, false, false);
+            assert!(g.players[p].has_religion_count[order] > 0 && g.player_get_state_religion(p).is_none());
+            let room = g.city_happy_level(c) - g.city_unhappy_level(c, 0);
+            g.city_change_extra_happiness(c, -1 - room);
+            let with = civic_value(&g, p, civic);
+            // The same city, its religion not one to adopt.
+            g.players[p].has_religion_count[order] = 0;
+            with - civic_value(&g, p, civic)
+        };
+        assert_eq!(faith(PlayerId(0)), 0, "the Grigori");
+        assert!(faith(PlayerId(1)) > 0, "the Elohim");
+    }
+
     /// Magocracy changes the price of the units still to be trained: the army we have costs it
     /// nothing, an Adept in training speaks for it, a Warrior against it, each by the hammers.
     #[test]
@@ -1064,5 +1127,35 @@ mod tests {
         assert_eq!(plot_change(&g, hill, prod, -1, false, team), -1);
         assert_eq!(plot_change(&g, hill, prod, -1, true, team), -1);
         assert_eq!(plot_change(&g, hill, prod, 1, true, team), 1);
+    }
+
+    /// The gold of the Khazad's vault level is kept once: three reserves above it buy the last
+    /// turns of a build.
+    #[test]
+    fn the_vaults_gold_is_kept_once_by_a_hurry() {
+        let mut g = crate::testkit::one_landmass_game_with(35, &["CIVILIZATION_KHAZAD"]);
+        let (d, p) = (g.d, PlayerId(0));
+        let c = g.player_init_city(p, 4, 5, true, true);
+        let gold_hurry = d.t::<HurryType>("HURRY_GOLD");
+        g.player_change_hurry_count(p, gold_hurry, 1);
+        let warrior = d.t::<UnitType>("UNIT_WARRIOR");
+        g.city_clear_order_queue(c);
+        g.city_push_order(c, OrderType::ORDER_TRAIN, warrior.i(), UnitAIType::UNITAI_ATTACK.i(), false, false, true, true);
+        for _ in 0..200 {
+            if g.city_production_turns_left(c) > 3 {
+                g.city_change_production(c, 1);
+            }
+        }
+        assert!((2..=4).contains(&g.city_production_turns_left(c)), "nearly done");
+        g.players[p].gold = 10_000;
+        // One city: from 500 gold the vault overflows, the highest level; the reserve is 35.
+        let short = 500 + g.city_hurry_gold(c, gold_hurry) + 3 * 35;
+        g.players[p].gold = short;
+        assert_eq!(crate::ext::gold_floor(&g, p), 500);
+        hurry(&mut g, p);
+        assert_eq!(g.players[p].gold, short, "not above three reserves");
+        g.players[p].gold = short + 1;
+        hurry(&mut g, p);
+        assert_eq!(g.players[p].gold, 500 + 3 * 35 + 1, "bought");
     }
 }

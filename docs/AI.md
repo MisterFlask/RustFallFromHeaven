@@ -339,7 +339,10 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
    each the best of the options offered: its match to the unit's stats, few copies already
    on its plot, a third of the spell value of the sphere it opens, and a small fixed variety by
    unit. An upgrade needs the gold left after it to stay above a reserve, twice as much for a unit
-   that is neither a defender nor a school caster. (Promotions for every unit: once switch
+   that is neither a defender nor a school caster, on top of the gold floor (`ext::gold_floor`, once,
+   as in a hurry and the Paymaster's reserves); the unit takes the strongest of those that leave it
+   (`units::upkeep`). The gold of a spell that converts its caster (Drown, the Doviello's upgrades)
+   counts nothing while it leaves the same reserve (`casting::gold_price`). (Promotions for every unit: once switch
    `PROMOTE_ALL`, as C++ `AI_doTurnUnitsPost` promotes every unit; before it only a group's head,
    before it acted, and units that get no orders, so a unit inside a marching stack waited for its
    promotions until a strike took it out of the stack; measured on fresh seeds 9501-9540 against
@@ -373,6 +376,9 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
      the reason);
    - **Supplies** (`units::supplies`) go to put up the building with the most hammers they can
      construct in a city of ours within 20 turns, and wait when there is none;
+   - **animals** standing in a city of ours whose garrison can spare them become its cage once the
+     units have moved, at peace with no war in preparation, one a city and turn
+     (`units::cage_beasts`);
    - **missionaries** go to our cities without the state religion, and, once the shrine of our
      state religion stands, to foreign cities whose borders are open to us (cities without a
      religion first; see Diplomacy, "Missionaries abroad"); **casters** go with the
@@ -384,7 +390,8 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
      duel odds, and attacks a city once a turn while the forecast's trade favours it; barbarian raiders on one plot muster into one band while they fit in a squad,
      and in a barbarian city a band short of the turn's band size waits there for more:
      docs/BARBARIANS.md; a barbarian standing on an item of its own holds it: the Godslayer and its
-     four Greater Werewolves of the Armageddon card The Blade Returns, docs/CARDS.md); a
+     four Greater Werewolves of the Armageddon card The Blade Returns, docs/CARDS.md, which leave
+     it lying, `casting::leaves_lying`, while barbarians pick up any other item); a
      barbarian garrison (`UNITAI_CITY_DEFENSE`) standing on a lair holds it and never leaves it,
      neither for a barbarian city that wants a defender nor to attack a neighbour: a start den's
      pack (docs/MAPGEN.md, "Start dens") and a Goblin Fort's archer, which therefore stays at its
@@ -897,8 +904,8 @@ great-people rate and enslavement are not priced; Slavery and Arete lost their X
 The leader's favourite, a civic's free experience and war weariness keep their old constants.
 Ordinary soldier support counts as gold (Aristocracy's two free soldiers a city,
 `finance::civic_expenses_x100`). Nationhood and Crusade keep the old value (their point is military
-power), and Military State wins its category outright while its commissions would lift the
-soldiers' upkeep (`valuation::COMMISSION_OUTRIGHT`, docs/MUSTER.md, section 9). Labor and
+power; Nationhood's happiness from Training Yards counts as a derived civic's does), and Military
+State wins its category outright while its commissions would lift the soldiers' upkeep (`valuation::COMMISSION_OUTRIGHT`, docs/MUSTER.md, section 9). Labor and
 Government are flat over 24 seeds; Economy is slightly down at turn 300 (population -7%, t -1.8);
 Cultural Values is mixed (turn 200 techs +9%, turn 300 research -14%, culture +65%); the four
 together are up at turn 200 (techs +7.6%, t 1.7) and flat at turn 300 (techs -0.3%), with culture
@@ -919,7 +926,8 @@ favorite 1200 more, another 12 for each point of the leader's liking), AI weight
 production's marginal value of the building in the six cities that gain most: libraries where
 there is research to multiply, markets where there is gold); land improvements counted on our
 cities' plots (growing improvements such as cottages at two thirds of their grown yield,
-commerce worth more when broke; the best six plots, weighted `LAND_WEIGHT` so that the land
+commerce worth more when broke; each credited to the tech that lets the AI's workers build it, so Workshops
+count for Guilds and not Construction unless the leader is Fallow, `workers::build_open`; the best six plots, weighted `LAND_WEIGHT` so that the land
 competes with the plan below); a better defender or attacker weighted by the military
 pressure we see (barbarians near our cities, war, time), with an early "get past warriors"
 bonus, also through the next tech (Mining -> Bronze Working); the first arcane unit; happiness
@@ -927,6 +935,8 @@ buildings when cities are capped, improvements over the best civic available in 
 technology and open-borders trading with the civs we know, the
 first transport when our landmass is full or a settler waits in port and no port of ours can
 train one (and the tech before it; a settler waiting for a ship makes it a goal, see Naval);
+range at sea (Optics, Astronomy), 300 for each city site overseas and each coastal city of an enemy on
+another landmass that it brings into range, at most 1500 (`sea_range_value`; ad hoc);
 processes (Writing, Mathematics) when cities have nothing left to build. `FFH_AI_TRACE_TECH=1`
 with `FFH_AI_TRACE` lists every candidate's value and score, and the goals below.
 
@@ -950,7 +960,9 @@ Elements needs two kinds of elemental mana and contributes once. The land score 
 immediate yield changes on every worked improvement, such as the hammers Blasting Powder
 adds to mines. For metal weapons the AI compares the attack and defense gain over the weapons
 of up to six eligible soldiers. It needs a visible local deposit unless the tech also reveals
-the metal, in which case it estimates one third of that value for the chance of finding it.
+the metal, in which case it estimates one third of that value for the chance of finding it. A unit
+that needs a resource the same tech reveals counts a third of its gain likewise (the Arquebus, the
+Mithril Golem; `unlocks::prospected`).
 Leader flavors adjust expected benefits by a percentage between -25 and +40.
 
 Limited troops, heroes and religious units compete separately from repeatable defenders.
@@ -1114,9 +1126,10 @@ its campaign is marching on a walled or well-garrisoned rival city that needs si
 same `TOTAL_WAR_RATIO` (power at 140% of the target's defence) diplomacy uses to commit to total
 war -- the nearest researchable step toward the engine is beelined (score `SIEGE_SCORE`, above
 the economy plan, below the survival `defense_goal`). A defensive, parity, or underdog civ, and a
-barbarian target, keep their research on economy. The siege engine is found data-drivenly (any
-trainable unit of our civ with combat, bombard/collateral, and a city-attack/collateral unit AI --
-no unit name), mirroring production's `Role::Siege`.
+barbarian target, keep their research on economy. The siege engine is found data-drivenly
+(`production::siege_engine`, which production's `Role::Siege` asks too: bombard or collateral damage
+and a default AI of city attack or collateral, so not the Berserker), and the goal is the one the
+least research away.
 
 The gate is the finding. Measured on seeds 1-16, 690 turns, against the AI with no siege goal
 (captures per war = conquest conversion; techs at fixed turns = economy; final power/empire =
@@ -1215,19 +1228,27 @@ two hammers a turn, and the barbarians took such cities within a few turns of fo
 
 - **Escort**: the settler takes a fighter from its plot (field units first, else a garrison
   unit the city can spare: two defenders stay in the capital, one elsewhere, and the rest
-  must still hold the visible threat), a second one when the best site needs more. Once per
+  must still hold the visible threat), a second one when the best site needs more; never one out
+  of another settler's group. Once per
   turn (`prepare_escorts`), while a site is left, a city 3 turns or less from a settler, or holding
   one that waits, with no fighter to spare queues the cheapest unit that defends at least 70% as well as its
   best one (by the ratings alone, `city_defense_rating`: a Warrior will do where Archers can be trained), so both leave together; the escort becomes the new city's first garrison. Not a
   national unit at its limit (`production::national_full`): the Skirmisher, 550 to the Warrior's
   375, was otherwise the only candidate at 250 hammers, and civilizations held five by turn 150. Waiting
-  settlers also ask single field units within 6 turns to come (`View::escort_requests`).
+  settlers also ask single field units within 6 turns to come (`View::escort_requests`). A settler
+  that waits in a city because its one escort does not cover the risk (its group marked
+  `MISSIONAI_FOUND` on that city) gets a second trained; with two it asks for no third.
+- **An order without a site**: once per turn (`drop_settlers_without_a_site`), while there are more
+  settlers, alive and in production, than sites, the orders furthest from done are taken off and
+  their cities choose again. One with 3 turns or less to go is finished. The sites are counted at
+  the standard lowest value (600), not the one costs and war plans raise for a while.
 - **Risk**: each reachable site's risk is the worst danger on the straight line there, or
   twice the danger at the site (the new city has to hold it). A settler goes only where its
   escort's defense covers the risk; with none it waits in the city (up to 10 turns, then it
   goes only where nothing can reach it; an escorted one then accepts twice its escort). A
   settler in the field whose sites all turned dangerous walks back to the nearest city.
-- **Target**: sites are scored value / (turns + 3) and re-planned every turn; the site the
+- **Target**: sites within 10 turns, or within 30 when there is none and one is left on the
+  settler's landmass, are scored value / (turns + 3) and re-planned every turn; the site the
   settler was walking to (kept as the group's `MISSIONAI_FOUND` plot, saved with the game)
   scores 1.5x, so settlers no longer flip between sites of similar value.
 - **First city**: when the "clearly better" site the first settler (or the last settler of a civ
@@ -1343,9 +1364,11 @@ Training workers only once an improvement is buildable (no early idle workers: -
 worker-turns) measured flat to negative on the same seeds (legacy -1.0%, full games power -10.6%
 at turn 300) and was not kept.
 
-**Chops.** A plain Remove Forest or Remove Jungle is valued only when its hammers go to a city
+**Chops.** A plain Remove Forest is valued only when its hammers go to a city
 building a settler, a worker or a world wonder (a chop's 20 hammers count as 10 turns of
-production on the plot), less the feature's yields on a worked plot. Kept: the Ancient Forest, a
+production on the plot), less the feature's yields on a worked plot. A jungle gives no hammers:
+Remove Jungle is worth the food it costs a worked plot (nothing to a player that ignores food;
+its bad health is not counted). Kept: the Ancient Forest, a
 feature a civic of ours makes happy (the elves' forests are maintained anyway), a healthy feature
 in a city with at most one health to spare, and a city's last three forests. A worker with
 nothing to build within 8 turns looks up to 25 turns away (the newer cities) before it waits:
@@ -2696,7 +2719,8 @@ supply. What is kept **(default)** is the rescue of armies left overseas, now tr
 the army stands rather than by a cut line.
 
 **Going home** (`stranded::go_home`, from `military::army` once a stack has merged, before its
-captures and attacks): an army (`stranded::army_of`: an army of a player that is no barbarian;
+captures and attacks, and since 2026-12-23 from `units::garrison_unit` and `units::caster`, for a city
+defender or a caster overseas, as For the Horde leaves them): an army (`stranded::army_of`: an army of a player that is no barbarian;
 not of recon units only) on a landmass without a city or settler of ours, with nothing to fight
 there (`war_target_on`: no city of a team at war with us, barbarians included, and not our
 amphibious assault's target), goes home:
@@ -2705,8 +2729,9 @@ amphibious assault's target), goes home:
   (units the ship has no room for are left in boats there and go home in boats);
 - else it walks home in boats when the way over water is in our range and no enemy warship it sees
   is within 3 plots (`naval::walk_home_in_boats`, docs/NAVAL.md, section 8);
-- else it walks to the port nearest our nearest city that it may enter (a coastal city of another
-  team, on a sea one of our ports is on: open borders, a vassal or its master; not a coast plot)
+- else it walks to the port nearest our nearest city that it and our ships may enter (a coastal
+  city of another team, on a sea one of our ports is on: open borders or a vassal, not a barbarian
+  city, which no ship of ours may enter; not a coast plot)
   and waits there for a ship (the group's mission AI `MISSIONAI_PICKUP` on its plot, as a settler
   waiting in port asks for one); with no such port in reach (10 turns of the flood) it asks for
   nothing.
@@ -2862,6 +2887,8 @@ priorities, and the AI's empire orders.
   field unit stands in its city when trained and the campaign's movement takes it to the main
   army ("Armies"). A Work Boat is ordered in any governed coastal city that is not in danger, for
   the unimproved resources a boat can sail to from it (`production::sea_resources_unimproved_reachable`).
+  A hero only a religion's holy city can train (the Meshabber of Dis, the Mithril Golem) is ordered there
+  too when that city is governed, safe, not among the four, and needs at most 60 turns (`HOLY_HERO_TURNS`, ad hoc).
   Workers come only as empire orders: no governor trains one. A governed city without a defender, or
   whose garrison the threat around it overwhelms, drops its empire orders (their progress kept with
   each item) and its governor chooses again (`yield_to_defense`), which puts the defender first;
@@ -3340,7 +3367,8 @@ direct benefit; the win-rate gate below decides how they are used, not whether.
 without a line of code per item. Research heads for the nearest of its own units, buildings and
 rituals, one at a time, when it is within 40 turns at its rate (`own_tech`; religious units under
 their religion only, upgrades only with a veteran to upgrade, attackers only if they hit harder than
-what its cities can train, by a third if they need a building it has not). The plan counts two
+what its cities can train, by a third if they need a building it has not). A shared unit that casts
+one of its own spells counts too, with the techs of its building and the spell (the Illians' Assassin: Whiteout). The plan counts two
 goals, so while a hand-written beeline is open the economy's techs come before it. An own building is
 worth at least its cost back in 30 turns in a city that builds it within 20, or 40 for the empire's
 first of a kind (`building_floor`), unless the estimate finds it harmful (a loss of more than a
@@ -5489,7 +5517,8 @@ decision); measurements older than that had none.
     ("Victory pursuit"). A Great Commander goes to the capital and stays.
   - *Never asked for*: the draft; the great person for the first to discover a technology; lair
     exploration (an AI unit destroys a lair it enters: docs/AI_ONLY_RULES.md, A4, waits on the
-    owner); the buildings units construct other than shrines and the Freak Show (animal cages); the
+    owner); the buildings units construct other than shrines, the Freak Show and the animal cages
+    (the Academy, the Command Post, the Spider Pen); the
     spells without `allow_ai` except the four in `unflagged.rs` (Taunt, Burning Blood, Hire Units,
     Tsunami, Promote Settlement...: docs/AI_ONLY_RULES.md, D, waits on the owner).
   - *Promotions* (`units::promotion_value`): a promotion's bonus against a unit combat, on a

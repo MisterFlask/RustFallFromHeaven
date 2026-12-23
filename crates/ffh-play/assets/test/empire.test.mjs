@@ -311,6 +311,30 @@ test("entityRefs produces recursive forward and reverse cross-references across 
   assert.ok(flat(spellRefs).includes("PromotionType:1"));
 });
 
+test("entityRefs leaves out what nobody can have, and lists an aura as one", () => {
+  const T = INSPECTOR_TABLES;
+  const tables = {
+    ...T,
+    UnitClassType: [...T.UnitClassType, { default_unit: 3 }, { default_unit: 4 }],
+    UnitType: [
+      ...T.UnitType,
+      { name: "Gaelan", class: 2, hidden: true, upgrades_to: [2], free_promotions: [0] },
+      { name: "Illusionist", class: 3, upgrades_to: [2], free_promotions: [0] },
+    ],
+    SpellType: [...T.SpellType, { name: "Loyalty", prereq_promotions: [0], aura: true }, { name: "Resurrection", prereq_promotions: [0], hidden: true }],
+    BonusType: [...T.BonusType, { name: "Fire Mana", tech_free: 2 }],
+    ImprovementType: [{ name: "Mana Node", bonuses: [0, 1] }],
+  };
+  const refs = (kind, id, title) => (entityRefs(kind, id, tables, 0).find((g) => g.title === title)?.items ?? []).map((i) => i.id);
+  assert.deepEqual(refs("UnitType", 2, "Upgrades from"), [0, 4]);
+  assert.deepEqual(refs("PromotionType", 0, "Free on units"), [0, 4]);
+  assert.deepEqual(refs("PromotionType", 0, "Enables spells"), [0]);
+  assert.deepEqual(refs("PromotionType", 0, "Auras"), [1]);
+  // A sphere needs no node; another resource names what connects it.
+  assert.deepEqual(refs("BonusType", 1, "Connected by"), []);
+  assert.equal(refs("BonusType", 0, "Connected by").length, 1);
+});
+
 test("a placeholder pedia text is no lore quote", () => {
   for (const pedia of ["Needs text.", "No entry yet.", "No Pedia entry yet.", "No history yet.", "", null]) assert.equal(pediaQuote({ pedia }), null, String(pedia));
   assert.equal(pediaQuote({ pedia: "No entry yet speaks of the Nightmare." }), "No entry yet speaks of the Nightmare.");

@@ -50,8 +50,17 @@ pub fn num_sites(ai: &Ai, g: &Game, p: PlayerId) -> i32 {
 
 /// Sites on landmasses where we have no city (reachable only by sea).
 pub fn overseas_sites(ai: &Ai, g: &Game, p: PlayerId) -> Vec<(PlotIdx, i32)> {
+    overseas(g, p, sites(ai, g, p))
+}
+
+/// [`overseas_sites`] worked out anew, for a caller without the cache.
+pub(crate) fn overseas_sites_uncached(g: &Game, p: PlayerId) -> Vec<(PlotIdx, i32)> {
+    overseas(g, p, compute(g, p))
+}
+
+fn overseas(g: &Game, p: PlayerId, sites: Vec<(PlotIdx, i32)>) -> Vec<(PlotIdx, i32)> {
     let home: Vec<Option<AreaId>> = g.players[p].cities.iter().map(|&c| g.map.plots[g.city_plot(c)].area).collect();
-    sites(ai, g, p).into_iter().filter(|&(q, _)| !home.contains(&g.map.plots[q].area)).collect()
+    sites.into_iter().filter(|&(q, _)| !home.contains(&g.map.plots[q].area)).collect()
 }
 
 /// Site value added per unique feature in reach, in percent of its research bonus: a feature
@@ -82,7 +91,23 @@ fn research_feature_bonus(g: &Game, p: PlayerId, q: PlotIdx, value: i32) -> i32 
     value + bonus
 }
 
+/// The lowest value `player_ai_min_found_value` settles for before costs above income and a war plan
+/// raise it.
+const LASTING_VALUE: i32 = 600;
+
+/// The sites there are whatever our costs and war plans say of them now, worked out anew: whether a
+/// Settler already in production still has one to go to (`expansion::drop_settlers_without_a_site`).
+pub(crate) fn lasting_sites(g: &Game, p: PlayerId) -> Vec<(PlotIdx, i32)> {
+    compute_above(g, p, LASTING_VALUE)
+}
+
 fn compute(g: &Game, p: PlayerId) -> Vec<(PlotIdx, i32)> {
+    compute_above(g, p, g.player_ai_min_found_value(p))
+}
+
+/// [`compute`] with `standard` the lowest value of a site (`ext::site_min_value`; for a player without
+/// a city any site will do).
+fn compute_above(g: &Game, p: PlayerId, standard: i32) -> Vec<(PlotIdx, i32)> {
     let pl = &g.players[p];
     let team = pl.team;
     // Where we look from, and the one landmass we look at (`None`: any).
@@ -128,7 +153,7 @@ fn compute(g: &Game, p: PlayerId) -> Vec<(PlotIdx, i32)> {
             break;
         }
     }
-    let min_value = if pl.cities.is_empty() { 1 } else { crate::ext::site_min_value(g, p, g.player_ai_min_found_value(p)) };
+    let min_value = if pl.cities.is_empty() { 1 } else { crate::ext::site_min_value(g, p, standard) };
     // No site left on our landmasses: look across the water (coastal plots of other
     // landmasses within OVERSEAS_RANGE of our coastal cities), for settlers carried by ship.
     let home_areas: Vec<Option<AreaId>> = pl.cities.iter().map(|&c| g.map.plots[g.city_plot(c)].area).collect();

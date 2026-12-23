@@ -65,7 +65,7 @@ flag | TraitInfo | extra_yield_threshold | plot yields at the threshold | handle
 flag | TraitInfo | summon_multiplier | summons per cast (Summoner: two) | safe | magic.rs asks unit_summon_count
 flag | TraitInfo | unit_rush_gold | gold hurry of units without the civic | handled | empire.rs hurry
 flag | TraitInfo | pillaging_gold | gold from pillage and raids | safe | raids.rs takes the gold the rules forecast; traits.rs plays the raiders' pillage by the improvement
-flag | TraitInfo | upgrade_cost_modifier | the price of an upgrade | safe | units.rs upkeep asks the rules for the price and unit_can_upgrade
+flag | TraitInfo | upgrade_cost_modifier | the price of an upgrade | safe | units.rs upkeep asks the rules for the price and unit_can_upgrade, casting.rs gold_price for a converting spell
 flag | TraitInfo | level_experience_modifier | experience a level takes | safe | asked of the rules as experience needed
 flag | TraitInfo | free_promotion free_promotion_unit_combat | promotions units start with | safe | units have them when they are built; traits.rs plays each trait's own strengths
 flag | TraitInfo | health happiness commerce_change commerce_modifier great_people_rate_modifier starting_gold max_global_building_production_modifier max_team_building_production_modifier max_player_building_production_modifier | plain modifiers | plain | added up by the rules' totals for everyone who has them
@@ -195,6 +195,7 @@ flag | UnitInfo | no_experience free_xp | experience: none, or some a turn | saf
 flag | UnitInfo | found worker pillage golden_age no_bad_goodies never_obsolete mech_unit prereq_bonuses | what the unit is for | plain | missions are asked of the rules (group_can_start_mission)
 flag | UnitInfo | prereq_civ prereq_civic state_religion prereq_religion holy_city religion_type upgrade_civ production_traits religion_spreads | who may train it, for how much | safe | every choice asks city_can_train and the rules' production cost
 flag | UnitInfo | ai_block_explore ai_block_patrol ai_block_perm_defense quick_combat explode_in_combat | - | unread | hints for the C++ AI and the old combat's animation: no rule reads them
+flag | UnitInfo | unobtainable | - | unread | a mark for the client's lists on the units nothing in the game gives: no rule reads it
 flag | UnitInfo | always_hostile counter_spy destroy found_outpost hidden_nationality invisible is_prereq_religion line_of_sight no_reveal_map nuke_immune pursuit sabotage spy steal_plans | - | dormant | no unit sets one
 flag | UnitInfo | heal_building_class | healing: only in a city with a building of the class (the Automaton) | handled | military.rs heal asks unit_heal_rate, which knows it, both where the stack stands and where it would go to heal
 flag | UnitInfo | unit_class_type special_unit_type unit_combat_type domain_type default_unit_ai_type unit_ai_type not_unit_ai_type unit_capture_class_type equipment_promotion | - | plain | what the unit is, what it is for, and what it becomes when captured
@@ -252,8 +253,10 @@ reader | food | expansion.rs | settler_choice | handled | - | no waiting for gro
 reader | food | expansion.rs | - facts | safe | - | the field and its reading, used by settler_choice (its row)
 reader | food | workers.rs | food_weight | handled | - | 0 under ignore_food
 reader | food | workers.rs | new with improvement_value old_yields road_plan | handled | - | PlotYields drops food for ignore_food (`fallow`); the others pass its yields on
+reader | food | workers.rs | worker_with | safe | - | only lets a build through that clears a feature with a yield below 0; clearing_value weighs a jungle's food by food_weight, 0 under ignore_food
 reader | food | production.rs | generic_building_value economy_value | safe | - | food through valuation.rs food_points and food_kept_points (their rows), the food modifier on the city's food, 0 under ignore_food
 reader | food | production.rs | financial_trouble decide | safe | - | the field (after `financial_trouble`); a surplus of 1 or less only lets a city of one citizen train its first worker
+reader | food | production.rs | specialist_bonus | handled | - | valuation.rs eaten_weights gives food no weight
 reader | food | production.rs | harm_turns | safe | - | what a Beast of Agares costs the city that trains it; an Infernal city loses nothing, and without food the citizens come back slower, not sooner
 reader | food | prices.rs | city_parts per_turn note | safe | - | a surplus below 0 counts 0
 reader | food | cards_world_spells_2.rs | tidecall_plots | safe | - | plot_calculate_yield applies ignore_food
@@ -269,8 +272,10 @@ reader | happiness | mana.rs | copy_value | safe | - | through valuation.rs happ
 reader | happiness | production.rs | generic_building_value | handled | - | through valuation.rs happiness_points and no_unhappiness_points, here and in each other city; the hammers from unhappiness ask city_is_no_unhappiness
 reader | happiness | production.rs | decide | safe | - | the field is only traced
 reader | happiness | empire.rs | city_value | safe | - | through valuation.rs civic_happiness
-reader | happiness | empire.rs | old_value | unhandled | no_unhappiness | UNTRIAGED: flat points a happiness; only the council's civics are still valued here, none of which gives any
+reader | happiness | empire.rs | civic_building_changes | safe | - | counts the points of the buildings the city has, priced by valuation.rs civic_happiness in its callers
+reader | happiness | empire.rs | old_value | unhandled | no_unhappiness | UNTRIAGED: flat points a happiness; of the civics still valued here only Crusade gives any so (its state religion's), for the Bannor alone; Nationhood's, from its buildings, goes through valuation.rs civic_happiness
 reader | happiness | empire.rs | hurry | safe | - | a citizen is spent only from size 4 in a city at its cap, where he may be angry and idle: a fair trade also where he does not grow back
+reader | happiness | units.rs | cage_beasts | safe | - | picks the animal buildings worth an idle animal: each with happiness gives culture too, which a city without unhappiness has as well
 reader | happiness | events.rs | happy_w | handled | - | 0 in a city without unhappiness
 reader | happiness | events.rs | trait_value | safe | - | through happy_w (its row)
 reader | happiness | research.rs | tech_value_static | handled | - | a tech's happiness counts the cities that know unhappiness
@@ -292,6 +297,7 @@ reader | health | valuation.rs | civic_health | safe | - | through health_points
 reader | health | mana.rs | copy_value | safe | - | through health_points (its row)
 reader | health | empire.rs | city_value | safe | - | through civic_health and health_points (its row)
 reader | health | empire.rs | old_value | handled | - | no health term under ignore_food
+reader | health | empire.rs | civic_building_changes | safe | - | counts the points of the buildings the city has, priced by valuation.rs civic_health in its callers
 reader | health | events.rs | health_w | handled | - | 0 under ignore_food
 reader | health | events.rs | value trait_value | safe | - | through health_w (its row)
 reader | health | production.rs | generic_building_value | safe | - | through health_points (its row)
@@ -304,6 +310,7 @@ reader | health | workers.rs | clearing_value | handled | - | a forest's health 
 reader | specialists | empire.rs | specialist_value | handled | - | a food shortage stops no job under ignore_food; the slots a civic opens and the city has already are told apart
 reader | specialists | empire.rs | city_value old_value | safe | - | the commerce a civic adds to the specialists the city has
 reader | specialists | events.rs | value | handled | - | valuation.rs eaten_weights gives food no weight
+reader | specialists | production.rs | free_specialists specialist_bonus | safe | - | a specialist the building gives needs no slot, and the bonus counts the specialists the cities have, free ones too
 reader | specialists | production.rs | new_slots | handled | - | asks player_is_specialist_valid: a slot of a kind without limit opens nothing
 reader | specialists | production.rs | economy_value generic_building_value | safe | - | slots through new_slots (the row above); a free specialist needs none
 reader | specialists | valuation.rs | specialist_points_at | safe | - | the default specialist, which every city has
@@ -320,7 +327,7 @@ reader | settlements | production.rs | generic_building_value | safe | - | the f
 reader | settlements | sites.rs | research_feature_bonus | unhandled | sprawling | UNTRIAGED: counts the features within 2 plots of a site; a sprawling player's full city reaches 3, its settlement 1
 
 # --- Readers of the C++ AI's site and resource values --------------------------------------------
-reader | core_value | sites.rs | compute | handled | - | player_ai_found_value scores a site without its food and health under ignore_food
+reader | core_value | sites.rs | compute_above | handled | - | player_ai_found_value scores a site without its food and health under ignore_food
 reader | core_value | expansion.rs | settler | handled | - | player_ai_found_value (the row above)
 reader | core_value | cards_map_rules.rs | site_value | handled | - | a site's worth by player_ai_found_value (the row above)
 reader | core_value | trade.rs | bonus_trade_val | handled | - | player_ai_base_bonus_val counts no health under ignore_food, and happiness by the share of cities that know unhappiness
@@ -340,7 +347,8 @@ reader | civ_table | casters.rs | caster_building | handled | - | asks city_civi
 reader | civ_table | civs/mod.rs | casters_up_to | handled | - | asks each city's city_civilization_type for its Adept and the building it needs
 reader | civ_table | mana.rs | buildings_value | handled | - | each city by its city_civilization_type
 reader | civ_table | cards_economy.rs | production | safe | - | the Paymaster, one unit for all civilizations; city_can_train decides
-reader | civ_table | empire.rs | city_value | unclear | assimilation | UNTRIAGED: a civic's happiness for a building class looks for the owner's building of it, not the city's own civilization's
+reader | civ_table | empire.rs | civic_building_changes | safe | - | the owner's building of the class, as the rules give a civic's happiness and health (process_civics): a founder's version in a captured city gets none
+reader | civ_table | production.rs | free_buildings_value | handled | - | the owner's building of the class, then each city's own version of it (city_version_of_building), as the rules give the free building
 reader | civ_table | magic.rs | mercenary_value | safe | - | the Mercenary the spell gives, from the owner's table as the rule takes it
 reader | civ_table | magic.rs | apprentice_need | safe | - | what a unit upgrades to, as units.rs upkeep upgrades it
 reader | civ_table | units.rs | upkeep | handled | - | the unit's own line (`upgrade_civ`), else the owner's table, each asked of unit_can_upgrade
@@ -352,6 +360,7 @@ reader | civ_table | warships.rs | seafaring | safe | - | whether the civilizati
 reader | civ_table | cards_battle_more.rs | legion_units | safe | - | compares two civilizations' tables on purpose
 reader | civ_table | civs/mod.rs | unique_units | safe | - | the civilization's own units on purpose
 reader | civ_table | civs/own.rs | unique_buildings | safe | - | the civilization's own buildings on purpose
+reader | civ_table | civs/own.rs | needs | safe | - | the caster of the civilization's own spell, from its own table on purpose
 
 # --- Civilizations, traits, civics, leaders and religions named in the rules' code ---------------
 hard | armageddon.rs | player_sides infernal_player infernals_ever armageddon_summon_hyborem carcosa_rise turn_limit_winners | handled | the ending's sides and Hyborem: ending.rs and victory.rs ask these functions (whether each reader of infernals_ever is right is check 5)

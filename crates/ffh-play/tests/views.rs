@@ -781,6 +781,8 @@ fn the_players_query_shows_current_traits() {
         };
         let help = now.get("help").and_then(Json::as_str).unwrap();
         assert!(help.contains(&head(new)) && !help.contains(&head(old)), "{help}");
+        // The tooltip's title is the name (the entity audit, F1277).
+        assert!(!help.starts_with(&format!("[COLOR_HIGHLIGHT_TEXT]{}", ffh_play::names::display(d, leader))), "{help}");
         let names: Vec<&str> = now.get("traits").and_then(Json::as_arr).unwrap().iter().filter_map(Json::as_str).collect();
         assert!(names.contains(&&*ffh_play::names::display(d, new)) && !names.contains(&&*ffh_play::names::display(d, old)), "{names:?}");
     }

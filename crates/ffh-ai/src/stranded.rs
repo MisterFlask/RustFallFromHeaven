@@ -1,12 +1,13 @@
 //! Armies stranded overseas (docs/AI.md, "Armies stranded overseas"), and investing forces.
 //!
-//! - **Going home** ([`go_home`]): an army (not of recon units only) on a landmass without a city
+//! - **Going home** ([`go_home`]): an army (not of recon units only; a lone city defender or caster
+//!   overseas is one too, `units::garrison_unit`, `units::caster`) on a landmass without a city
 //!   or settler of ours, with nothing to fight there, boards a ship of ours where it stands or
 //!   beside it (a land unit steps onto water, docs/NAVAL.md, 3.2); else it goes home in boats when
 //!   the way over water is in our range and no enemy warship we see is within 3 plots
 //!   (`naval::walk_home_in_boats`, docs/NAVAL.md, section 8); else it walks to the port nearest
-//!   our nearest city that it may enter (a coastal city of another team on a sea one of our ports
-//!   is on: open borders, a vassal or its master) and waits there for a ship (the group's mission
+//!   our nearest city that it and our ships may enter (a coastal city of another team on a sea one
+//!   of our ports is on: open borders or a vassal, no barbarian city) and waits there for a ship (the group's mission
 //!   AI `MISSIONAI_PICKUP` on its plot: the request, as a settler waiting in port asks for one).
 //!   The transport's side is `naval::pickup`; a port of ours with no transport builds one
 //!   (`production::decide`, `army_ship`).
@@ -93,8 +94,10 @@ pub(crate) fn go_home(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bo
             }
         }
     }
-    let reach = v.flood.run(g, u, 10, false);
-    let Some(dest) = reach.iter().filter(|r| pickup_point(g, u, r.plot, &seas)).min_by_key(|r| (dist(g, r.plot, home), r.turns, r.plot)).map(|r| r.plot) else {
+    // (With no such port on the landmass, as where only barbarians live, there is nothing to look for.)
+    let ports: Vec<PlotIdx> = g.cities.iter().map(|(c, _)| g.city_plot(c)).filter(|&q| g.map.plots[q].area == area && pickup_point(g, u, q, &seas)).collect();
+    let reach = if ports.is_empty() { Vec::new() } else { v.flood.run(g, u, 10, false) };
+    let Some(dest) = reach.iter().filter(|r| ports.contains(&r.plot)).min_by_key(|r| (dist(g, r.plot, home), r.turns, r.plot)).map(|r| r.plot) else {
         crate::trace!(g, p, "army {:?} stranded overseas at {:?}: no port it may enter in reach", grp, g.map.xy(here));
         g.tel_decision(p, "stranded", "no_port", "", 1, String::new);
         return false;
@@ -192,13 +195,15 @@ fn board(g: &mut Game, grp: GroupId, u: UnitId, here: PlotIdx, why: &'static str
 }
 
 /// Where an army of ours on that landmass can board a ship: a coastal city of another team, on one
-/// of the seas our ports are on (`seas`), that the army may enter (open borders, a vassal or its
-/// master) and so may our ships (the rules' `plot_is_friendly_city` for a sea unit asks the same).
+/// of the seas our ports are on (`seas`), that the army may enter and so may our ships: the rules let
+/// a ship into a friendly city only (`plot_is_friendly_city`: open borders or a vassal), while a land
+/// unit at peace with the barbarians walks into their cities.
 /// (Not a coast plot: an AI's land unit cannot step onto a ship at sea, `board`.)
 fn pickup_point(g: &Game, u: UnitId, q: PlotIdx, seas: &[AreaId]) -> bool {
     let Some(c) = g.map.plots[q].plot_city.filter(|&c| g.cities.contains(c)) else { return false };
     let (cx, cy) = (g.cities[c].x, g.cities[c].y);
     g.players[g.cities[c].owner].team != g.unit_get_team(u)
+        && g.plot_is_friendly_city(q, u, true)
         && (0..DirectionType::NUM).any(|d| g.plot_direction(cx, cy, DirectionType::from_usize(d)).is_some_and(|w| g.plot_is_water(w) && g.map.plots[w].area.is_some_and(|ar| seas.contains(&ar))))
         && (q == g.unit_plot(u) || g.unit_can_move_into(u, q, false, false, false))
 }

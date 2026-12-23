@@ -4,6 +4,19 @@
 use super::*;
 use ffh_core::city::production::Preview;
 
+/// A thing that waits for a resource only the same discovery reveals counts one part in this many,
+/// for the chance of finding a source ([`weapons`], [`prospected`]). Hidden deposits are never read.
+pub(super) const PROSPECTING: i32 = 3;
+
+/// The resource unit `u` needs that one of `techs` would reveal and none of our cities has: until
+/// then the rules refuse the unit in every city (the Arquebus: Gunpowder, with Blasting Powder).
+pub(super) fn prospected(g: &Game, p: PlayerId, u: UnitType, techs: &[TechType]) -> Option<BonusType> {
+    let bonus = g.d.units[u].prereq_and_bonus?;
+    let reveal = g.d.bonuses[bonus].tech_reveal?;
+    let hidden = techs.contains(&reveal) && !g.team_is_has_tech(g.players[p].team, Some(reveal));
+    (hidden && !g.players[p].cities.iter().any(|&c| g.city_has_bonus(c, bonus))).then_some(bonus)
+}
+
 pub(super) fn civics(ctx: &Ctx, t: TechType, prior: &[TechType]) -> i32 {
     let mut value = 0;
     // Bring civic points to the same scale as buildings. Keep the per-option cap
@@ -45,7 +58,7 @@ pub(super) fn weapons(g: &Game, p: PlayerId, ctx: &Ctx, t: TechType) -> i32 {
         // At most six soldiers returning to town soon, with the same pressure
         // weight as a new unit. Prospecting gets a third of a known deposit.
         gains.sort_unstable_by(|a, b| b.cmp(a));
-        value += gains.iter().take(6).sum::<i32>() * (10 + 5 * ctx.pressure as i32) / if visible { 1 } else { 3 };
+        value += gains.iter().take(6).sum::<i32>() * (10 + 5 * ctx.pressure as i32) / if visible { 1 } else { PROSPECTING };
     }
     value
 }
@@ -79,7 +92,7 @@ fn wonder_odds(g: &Game, p: PlayerId, b: BuildingType) -> i32 {
 /// Value the same legal copies for the small lookahead estimate and the full score.
 /// Do not give the happiness term to cities unable to house the building.
 pub(super) fn buildings(g: &Game, p: PlayerId, t: TechType, extra: &[TechType], full: bool) -> i32 {
-    values(g.d).tech_unlocks[t].buildings.iter().map(|&b| building(g, p, b, Preview { techs: extra, faith: None }, full)).sum()
+    values(g.d).tech_unlocks[t].buildings.iter().map(|&b| building(g, p, b, Preview { techs: extra, ..Default::default() }, full)).sum()
 }
 
 /// What building `b` is worth in the cities that could build it under `preview`.
@@ -154,7 +167,7 @@ pub(super) fn faith(g: &Game, p: PlayerId, ctx: &Ctx, faith: ReligionType) -> i3
         // In hundredths of a unit: those that wait for a facility count less.
         let hero = info.default_unit_ai_type == Some(UnitAIType::UNITAI_HERO);
         let held = g.player_get_unit_class_count_plus_making(p, class) * 100;
-        let more = capacity(g, p, u, Preview { techs: &need, faith: Some(faith) }).map_or(0, |(n, wait)| n * 400 / (4 + wait));
+        let more = capacity(g, p, u, Preview { techs: &need, faith: Some(faith), bonus: None }).map_or(0, |(n, wait)| n * 400 / (4 + wait));
         let copies = (held + more).min(if hero { 100 } else { 400 });
         let v = gain * copies / 100 * share / 100 * HAMMER / UNIT_LIFE;
         if hero { value += v } else { best = best.max(v) }
@@ -164,7 +177,7 @@ pub(super) fn faith(g: &Game, p: PlayerId, ctx: &Ctx, faith: ReligionType) -> i3
         let techs: Vec<TechType> = info.prereq_and_tech.into_iter().chain(info.prereq_and_techs.iter().flatten().copied()).collect();
         let (share, need) = faith_share(g, p, faith, ctx.rate, &techs);
         if share > 0 {
-            value += 4 * building(g, p, b, Preview { techs: &need, faith: Some(faith) }, true) * share / 100;
+            value += 4 * building(g, p, b, Preview { techs: &need, faith: Some(faith), bonus: None }, true) * share / 100;
         }
     }
     value + best
@@ -227,7 +240,12 @@ fn capacity(g: &Game, p: PlayerId, u: UnitType, preview: Preview<'_>) -> Option<
 }
 
 pub(crate) fn can_field(g: &Game, p: PlayerId, u: UnitType, extra: &[TechType]) -> bool {
-    capacity(g, p, u, Preview { techs: extra, faith: None }).is_some()
+    can_field_with(g, p, u, extra, None)
+}
+
+/// [`can_field`] if each of our cities had the resource `bonus` ([`prospected`]).
+pub(super) fn can_field_with(g: &Game, p: PlayerId, u: UnitType, extra: &[TechType], bonus: Option<BonusType>) -> bool {
+    capacity(g, p, u, Preview { techs: extra, faith: None, bonus }).is_some()
 }
 
 /// Keep one-off units out of the emergency defender and mass recruitment tests.
@@ -245,7 +263,16 @@ fn specialist(g: &Game, p: PlayerId, ctx: &Ctx, u: UnitType, extra: &[TechType])
     {
         return (0, false);
     }
-    let Some((n, wait)) = capacity(g, p, u, Preview { techs: extra, faith: None }) else { return (0, false) };
+    let preview = Preview { techs: extra, ..Default::default() };
+    // One whose resource the same discovery reveals (the Mithril Golem) counts a part.
+    let found = || prospected(g, p, u, extra).and_then(|bonus| capacity(g, p, u, Preview { bonus: Some(bonus), ..preview }));
+    let (n, wait, part) = match capacity(g, p, u, preview) {
+        Some((n, wait)) => (n, wait, 1),
+        None => {
+            let Some((n, wait)) = found() else { return (0, false) };
+            (n, wait, PROSPECTING)
+        }
+    };
     let upgrades = if info.min_level > 0 { n } else { veterans(g, p, u, class).min(n) };
     let ratings = |unit: &UnitInfo| {
         let magic = unit.stats.map_or(0, |s| s[StatType::Magic.idx()]);
@@ -273,7 +300,7 @@ fn specialist(g: &Game, p: PlayerId, ctx: &Ctx, u: UnitType, extra: &[TechType])
     // gets a quarter of a ready upgrade, rising to half with room for four.
     let per_unit = gain * (10 + 5 * ctx.pressure as i32);
     let value = if upgrades > 0 { per_unit * upgrades } else { per_unit * (n + 2) / 12 };
-    let value = value * 4 / (4 + wait);
+    let value = value * 4 / (4 + wait) / part;
     (value, upgrades > 0)
 }
 
