@@ -268,6 +268,7 @@ reader | happiness | valuation.rs | growth_room health_points | handled | - | as
 reader | happiness | valuation.rs | no_unhappiness_points | handled | - | 0 where city_is_no_unhappiness
 reader | happiness | valuation.rs | happiness_points | handled | - | asks city_is_no_unhappiness (ignore_food: the row under food)
 reader | happiness | valuation.rs | civic_happiness ring_gain city_work | safe | - | through happiness_points, or city_angry_population, which is 0 without unhappiness
+reader | happiness | casting.rs | gold_price | handled | - | a converted guard loses no order where city_is_no_unhappiness
 reader | happiness | mana.rs | copy_value | safe | - | through valuation.rs happiness_points
 reader | happiness | production.rs | generic_building_value | handled | - | through valuation.rs happiness_points and no_unhappiness_points, here and in each other city; the hammers from unhappiness ask city_is_no_unhappiness
 reader | happiness | production.rs | decide | safe | - | the field is only traced

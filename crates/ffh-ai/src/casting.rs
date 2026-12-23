@@ -588,7 +588,9 @@ fn gold_price(g: &Game, u: UnitId, spell: SpellType) -> i32 {
     let gold = g.player_spell_gold_cost(g.units[u].owner, spell);
     let Some(to) = info.convert_unit_type else { return 4 * gold };
     let from = g.units[u].unit_type;
-    let order_lost = crate::units::city_guard(g, u) && d.units[from].military_happiness && !d.units[to].military_happiness;
+    // (No order to keep in a city that knows no unhappiness.)
+    let content = g.map.plots[g.unit_plot(u)].plot_city.is_some_and(|c| g.city_is_no_unhappiness(c));
+    let order_lost = !content && crate::units::city_guard(g, u) && d.units[from].military_happiness && !d.units[to].military_happiness;
     if !order_lost && crate::units::can_pay_upgrade(g, u, gold) {
         0
     } else if info.ai_weight > 0 {

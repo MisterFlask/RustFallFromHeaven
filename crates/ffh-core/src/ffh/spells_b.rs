@@ -1931,14 +1931,10 @@ fn req_vitalize(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> 
     if g.plot_is_sea_ice(plot) {
         return Some(SpellUnmet::SeaIce);
     }
-    let terrain = g.map.plots[plot].terrain_type;
-    for name in ["TERRAIN_GRASS", "TERRAIN_BURNING_SANDS", "TERRAIN_BROKEN_LANDS", "TERRAIN_FIELDS_OF_PERDITION", "TERRAIN_MARSH", "TERRAIN_SHALLOWS"] {
-        let t = d.t::<TerrainType>(name);
-        if terrain == Some(t) {
-            return Some(SpellUnmet::TerrainHere(t));
-        }
-    }
-    None
+    // Only the terrains `spell_vitalize` changes.
+    let terrain = g.map.plots[plot].terrain_type?;
+    let changes = ["TERRAIN_SNOW", "TERRAIN_TUNDRA", "TERRAIN_DESERT", "TERRAIN_PLAINS"].iter().any(|name| d.t::<TerrainType>(name) == terrain);
+    (!changes).then_some(SpellUnmet::TerrainHere(terrain))
 }
 
 /// `spellVitalize(caster)`.

@@ -610,6 +610,10 @@ mod tests {
         }
         let (site, far) = (g.map.plot_xy(10, 5).unwrap(), g.map.plot_xy(10, 9).unwrap());
         g.plot_set_owner(site, Some(US), false, false);
+        // (A city trains Work Boats only with a resource in its waters.)
+        let fish = g.map.plot_xy(10, 7).unwrap();
+        g.plot_set_owner(fish, Some(US), false, false);
+        g.plot_set_bonus_type(fish, Some(d.t::<BonusType>("BONUS_FISH")));
         assert!(!crate::production::top_production_city(&g, coastal, |_| true), "the inland city makes more");
         let causeway = d.t::<ImprovementType>("IMPROVEMENT_CAUSEWAY");
         let boat = Choice::Train(d.t::<UnitType>("UNIT_WORKBOAT"), UnitAIType::UNITAI_WORKER_SEA);

@@ -1585,7 +1585,8 @@ mod tests {
         let (us, them) = (PlayerId(0), PlayerId(1));
         let asks = |unit: &str, ai: UnitAIType, open: bool| {
             let mut g = crate::testkit::two_landmass_game_with(41, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
-            g.player_init_city(us, 9, 5, true, true);
+            // (Far enough from the strait to own nothing across it.)
+            g.player_init_city(us, 2, 5, true, true);
             g.player_init_city(them, 11, 5, true, true);
             let (a, b) = (g.players[us].team, g.players[them].team);
             assert!(!g.at_war(a, b));
@@ -1606,7 +1607,8 @@ mod tests {
             assert_eq!(crate::naval::armies_waiting(&g, us).contains(&g.unit_plot(u)), asked);
             asked
         };
-        for (unit, ai) in [("UNIT_ARCHER", UnitAIType::UNITAI_CITY_DEFENSE), ("UNIT_ADEPT", UnitAIType::UNITAI_MAGE)] {
+        // (The caster has its role: a new one takes it out of its army until the next sync.)
+        for (unit, ai) in [("UNIT_ARCHER", UnitAIType::UNITAI_CITY_DEFENSE), ("UNIT_ADEPT", UnitAIType::UNITAI_WARWIZARD)] {
             assert!(asks(unit, ai, true), "{unit}");
             assert!(!asks(unit, ai, false), "{unit}: closed borders");
         }
