@@ -4,7 +4,9 @@ Started 2026-12-23 03:54 UTC; ends by 2026-12-25 03:54 UTC. Branch `claude/deter
 The checks are described in docs/AUDIT.md, the findings are in `findings.jsonl` (one JSON object a line).
 Baseline (before any fix): `a4e298d1`.
 
-- Step 1 (build the checks): in progress.
 - Step 1 done: every check finds its known cases on `a4e298d1` plus the instruments, and none flags the two correct civics.
-- Step 2 and round 1 (the static leads) are fixed, gated, and on master (2026-12-23 06:1x UTC).
-- Next: a fresh batch on the merged build (usage and decisions, stress with `FFH_AUDIT=collect`, `ffh effects`), the reading sweep over the entity sheets, then the leads of checks 3, 5, 6, 8, 9, 12, then check 11 on what they flag.
+- Step 2, round 1 (static leads, F101-F216), and round 2 (first game batch, F301-F372) are fixed, gated, and on master (round 2: `09240e25`, 2026-12-23 07:27 UTC).
+- Round 3 (check 3, F373-F410): fixes are on the branch, in the gate.
+- Running: the reading sweep over the entity sheets (237 sheets); leads of a 24-game batch played on round 1; a stress and usage batch on round 2.
+- Next: fix what the sweep and the leads confirm, by area; rerun the 83 entities `ffh effects` could not run (the scenario was fixed), and its live events; check 11 on what checks 7-10 flag and a random sample; then repeat.
+- A finding's `status` is `open`, `fixed`, `owner's call`, `refuted`, `unsure`, or `duplicate of`. Only `open` ones wait for a fix.
