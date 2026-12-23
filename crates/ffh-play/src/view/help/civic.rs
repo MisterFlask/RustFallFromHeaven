@@ -138,6 +138,8 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
         b.push_str(NEWLINE);
         b.push_str(&s);
     };
+    // The icon says the sign, so a number beside one is written without it: a loss of 1 is
+    // "+1[ICON_UNHAPPY]".
     let happy = |n: i32| if n > 0 { "[ICON_HAPPY]" } else { "[ICON_UNHAPPY]" };
     let healthy = |n: i32| if n > 0 { "[ICON_HEALTHY]" } else { "[ICON_UNHEALTHY]" };
     // The requirements, uncoloured (`super::unwarned`): C++ colours them only when the player
@@ -229,7 +231,7 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
             txt(
                 d,
                 "TXT_KEY_CIVIC_UNIT_HAPPINESS",
-                &[Arg::N(*happy_per_military_unit), Arg::S(happy(*happy_per_military_unit))],
+                &[Arg::N(happy_per_military_unit.abs()), Arg::S(happy(*happy_per_military_unit))],
             ),
         );
     }
@@ -384,7 +386,7 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
             txt(
                 d,
                 "TXT_KEY_CIVIC_LARGEST_CITIES_HAPPINESS",
-                &[Arg::N(*largest_city_happiness), Arg::S(happy(*largest_city_happiness)), n],
+                &[Arg::N(largest_city_happiness.abs()), Arg::S(happy(*largest_city_happiness)), n],
             ) + note,
         );
     }
@@ -404,18 +406,18 @@ fn help(d: &GameData, c: CivicType, requirements: bool) -> String {
     for class in d.building_classes.keys() {
         let n = building_happiness_changes[class];
         if n != 0 {
-            line(&mut b, txt(d, "TXT_KEY_CIVIC_BUILDING_HAPPINESS", &[Arg::N(n), Arg::S(happy(n)), Arg::S(&display(d, class))]));
+            line(&mut b, txt(d, "TXT_KEY_CIVIC_BUILDING_HAPPINESS", &[Arg::N(n.abs()), Arg::S(happy(n)), Arg::S(&display(d, class))]));
         }
         let n = building_health_changes[class];
         if n != 0 {
-            line(&mut b, txt(d, "TXT_KEY_CIVIC_BUILDING_HAPPINESS", &[Arg::N(n), Arg::S(healthy(n)), Arg::S(&display(d, class))]));
+            line(&mut b, txt(d, "TXT_KEY_CIVIC_BUILDING_HAPPINESS", &[Arg::N(n.abs()), Arg::S(healthy(n)), Arg::S(&display(d, class))]));
         }
     }
     let mut last = 0;
     for f in d.features.keys() {
         let n = feature_happiness_changes[f];
         if n != 0 {
-            let start = format!("{NEWLINE}{}", txt(d, "TXT_KEY_CIVIC_FEATURE_HAPPINESS", &[Arg::N(n), Arg::S(happy(n))]));
+            let start = format!("{NEWLINE}{}", txt(d, "TXT_KEY_CIVIC_FEATURE_HAPPINESS", &[Arg::N(n.abs()), Arg::S(happy(n))]));
             list_help(&mut b, &start, &display(d, f), ", ", n != last);
             last = n;
         }
@@ -526,6 +528,10 @@ mod tests {
         assert!(republic.contains("Penalty for Civs without [LINK=literal]Republic[\\LINK]"), "{republic}");
         assert!(republic.contains("[SPACE]in All Cities"), "{republic}");
 
+        // A loss of happiness is a gain of unhappiness, not "-1[ICON_UNHAPPY]".
+        let caste_system = civic("CIVIC_CASTE_SYSTEM");
+        assert!(caste_system.contains("[ICON_BULLET]+1[ICON_UNHAPPY] in 4-6 Largest Cities (by world size)"), "{caste_system}");
+
         // Farms: +1 food, -1 production; +1 health.
         let agrarianism = civic("CIVIC_AGRARIANISM");
         assert!(agrarianism.contains("[ICON_BULLET]+1[ICON_HEALTHY] in All Cities"), "{agrarianism}");
@@ -565,6 +571,13 @@ mod tests {
             let t = effects(d, c);
             assert!(!t.contains("%s") && !t.contains("%d") && !t.contains("%D") && !t.contains("%F"), "{}: {t}", names::name(d, c));
             assert!(!t.starts_with(NEWLINE) && !t.contains("[NEWLINE][NEWLINE]"), "{t}");
+            // No signed number beside a face that already says the sign.
+            for icon in ["[ICON_HAPPY]", "[ICON_UNHAPPY]", "[ICON_HEALTHY]", "[ICON_UNHEALTHY]"] {
+                for (at, _) in t.match_indices(icon) {
+                    let number = t[..at].trim_end_matches(|x: char| x.is_ascii_digit());
+                    assert!(!number.ends_with('-'), "{}: {t}", names::name(d, c));
+                }
+            }
             // Something to say for every civic with a gameplay field set (beyond those not shown).
             let mut x = d.civics[c].clone();
             x.base = InfoBase::default();
