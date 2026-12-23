@@ -10,6 +10,7 @@ import { openModal, ask } from "./modals.js";
 import { addHelp, openHelp } from "./help.js";
 import { run } from "./commands.js";
 import { render as markup, plain } from "./markup.js";
+import { choiceHelp, infoTip } from "./infotips.js";
 import { illuminate, bannerEl } from "./look.js";
 import { perkView } from "./perks.js";
 import { leaderPortrait, teamPortrait, PORTRAIT } from "./portraits.js";
@@ -23,13 +24,17 @@ export async function openEvent(ev) {
   const err = h("p.error");
   const options = h(
     "div.options",
-    ev.options.map((o) =>
-      h(
+    ev.options.map((o) => {
+      // The help of the trait the option gives (`info`), under it as well as in its tooltip: a
+      // phone has no hover.
+      const help = choiceHelp(o.info, dname("EventType", o.event));
+      return h(
         "button.option",
         {
           disabled: !o.enabled,
+          tip: o.info ? infoTip(o.info[0], o.info[1]) : null,
           // Why it cannot be chosen: the check of the rules' gate that fails (`why`).
-          title: o.enabled ? null : (o.why ?? null),
+          title: o.enabled || o.info ? null : (o.why ?? null),
           "data-event": o.event,
           onclick: async () => {
             const reply = await run({ c: "event", triggered: ev.triggered, event: o.event });
@@ -41,9 +46,10 @@ export async function openEvent(ev) {
         },
         h("span", markup(dname("EventType", o.event))),
         o.effects?.length ? h("small", o.effects.map((e) => plain(e)).join(" · ")) : null,
+        help ? h("small.option-help", markup(help)) : null,
         !o.enabled && o.why ? h("span.dim.small.event-why", o.why) : null,
-      ),
-    ),
+      );
+    }),
   );
   const where = ev.plot ? h("button.link", { onclick: () => emit("center", ev.plot[0], ev.plot[1]) }, "Show on the map") : null;
   const m = openModal({
@@ -52,6 +58,7 @@ export async function openEvent(ev) {
     buttons: [{ label: "Later", value: "later", title: "Answer later (ending the turn without an answer drops the event)" }],
     tag: "event",
     className: "event",
+    wide: ev.options.some((o) => o.info),
   });
   const v = await m.done;
   return result ?? v;

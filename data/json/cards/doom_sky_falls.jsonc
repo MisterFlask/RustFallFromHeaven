@@ -22,7 +22,7 @@
   ],
   "text": {
     "TXT_KEY_DOOM_SKY_FALLS": "The Sky Falls",
-    "TXT_KEY_DOOM_SKY_FALLS_HELP": "Meteors strike the ten largest cities. Units in them take damage equal to 50% of their hit points. Each of these cities loses 2 population. In each of these cities, half of the land plots of its work radius (rounded down; not the city's plot, peaks, water, other cities or Crater) become Crater: hills with Crater terrain, without improvement, feature or resource. Crater yields nothing. No improvement can be built on it; routes can. Cities cannot work it.",
+    "TXT_KEY_DOOM_SKY_FALLS_HELP": "Meteors strike the ten largest cities. Units in them take damage equal to 50% of their hit points. Each of these cities loses 2 population. In each of these cities, half of the land tiles of its work radius (rounded down; not the city's tile, peaks, water, other cities, or Crater) become Crater (hills with Crater terrain), which destroys their improvements, features, and resources. Crater yields nothing. No improvement can be built on it; routes can. Cities cannot work it.",
     "TXT_KEY_TERRAIN_CRATER": "Crater",
     "TXT_KEY_TERRAIN_CRATER_PEDIA": "Where the stars came down the ground is glass and slag, ringed with shattered rock. Nothing takes root, and no plough will turn it."
   }

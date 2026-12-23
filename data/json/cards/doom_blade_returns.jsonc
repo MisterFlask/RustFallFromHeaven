@@ -3,6 +3,6 @@
 {
   "text": {
     "TXT_KEY_DOOM_BLADE_RETURNS": "The Blade Returns",
-    "TXT_KEY_DOOM_BLADE_RETURNS_HELP": "If the Godslayer is not in the world, it appears at the unowned land plot farthest from every city, guarded by four barbarian Greater Werewolves. Not played without barbarians, or while the Godslayer is in the world."
+    "TXT_KEY_DOOM_BLADE_RETURNS_HELP": "If the Godslayer is not in the world, it appears at the unowned land tile farthest from every city, guarded by four barbarian Greater Werewolves. Not played without barbarians, or while the Godslayer is in the world."
   }
 }

@@ -1555,7 +1555,7 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       of jungle and marsh: three cities and the Slitherking; its land units have double movement in
       jungle and marsh, and +50% defence in jungle, marsh, and shallows; -2 toward the civilizations near its cities.
     - *The Brood* (30, then 50): a Spider Nest, a lair of Baby Spiders, appears in each of the three
-      largest unowned forest regions; at 50 each nest still standing becomes a city of the Brood,
+      largest unowned forest regions; at 50 each nest still standing, with no city within 2 tiles, becomes a city of the Brood,
       with Giant Spiders (60 hammers for it) and the Spider Queen.
     - *The Falling of the Wings* (60; replaces the Court of Mammon, 2026-12-05): the Scorched Host,
       Bhall's fallen seraphim (evil), descends on the best free site within 4 plots of the borders

@@ -2403,8 +2403,8 @@ which casts none, included).
 
 **What it does.** Creates Auric Ascended (300 ATK, 300 DEF, 330 MAG and 300 cold damage, 3 moves,
 flying, the Avatar promotion) in the city (`ev_ascension`). In answer, the strongest rival (a random
-roll plus rank, humans first) receives the Godslayer, the one weapon made to kill him, at its
-capital (a human through the Godslayer event).
+roll plus rank, humans first) receives the Godslayer, the one weapon made to kill him, an AI
+at its capital, a human on a random empty land tile through the Godslayer event.
 
 **Playing it well.** The Illians' end game: Auric Ascended wins wars alone, but the road there is
 The Draw, which halves the empire and declares war on everyone. Plan it as a final conquest:

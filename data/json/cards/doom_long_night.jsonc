@@ -3,6 +3,6 @@
 {
   "text": {
     "TXT_KEY_DOOM_LONG_NIGHT": "The Long Night",
-    "TXT_KEY_DOOM_LONG_NIGHT_HELP": "For the rest of the game: -1 food on every plot, and units heal only in cities."
+    "TXT_KEY_DOOM_LONG_NIGHT_HELP": "For the rest of the game: -1 food on every tile, and units heal only in cities."
   }
 }

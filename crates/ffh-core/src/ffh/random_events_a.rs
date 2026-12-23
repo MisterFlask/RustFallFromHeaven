@@ -1267,7 +1267,7 @@ fn do_frostling(g: &mut Game, data: &EventTriggeredData, _p: PlayerId) {
 /// `doGodslayer(argsList)`.
 fn do_godslayer(g: &mut Game, data: &EventTriggeredData, _p: PlayerId) {
     let godslayer = g.d.t::<UnitType>("EQUIPMENT_GODSLAYER");
-    g.cf_place_treasure(data.player, godslayer, "TXT_KEY_MESSAGE_TREASURE_MAP");
+    g.cf_place_treasure(data.player, godslayer, "TXT_KEY_MESSAGE_GODSLAYER_MAP");
 }
 
 /// `doGovernorAssassination(argsList)`: the people approve (3 turns happy) if the chosen

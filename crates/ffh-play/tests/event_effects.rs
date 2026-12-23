@@ -6,7 +6,7 @@ use ffh_core::mapscript::FractalMapScript;
 use ffh_core::structs::EventTriggeredData;
 use ffh_core::{Game, GameSetup, PlayerId, TriggeredId};
 use ffh_data::*;
-use ffh_play::decision::event_effects;
+use ffh_play::decision::{event_effects, pending_event, Pending};
 use ffh_play::view::city_name;
 
 const US: PlayerId = PlayerId(0);
@@ -143,6 +143,108 @@ fn an_adaptive_option_names_the_traits_it_takes() {
     assert!(!g.players[US].traits[lost] && g.players[US].traits[kept]);
     let gone: Vec<&str> = before.into_iter().filter(|&t| !g.players[US].traits[t]).map(|t| d.text.name(&d.traits[t].base.description)).collect();
     assert_eq!(lines[1..], [format!("Lose: {}", gone.join(", "))]);
+}
+
+/// The Adaptive option for the trait held now keeps it (F1290).
+#[test]
+fn an_adaptive_option_for_the_held_trait_keeps_it() {
+    let mut g = world();
+    let d = g.d;
+    let permanent = d.leader_heads[g.player_get_leader_type(US).expect("a leader")].permanent_trait;
+    let (held, event) = [("TRAIT_CREATIVE", "EVENT_TRAIT_CREATIVE"), ("TRAIT_ARCANE", "EVENT_TRAIT_ARCANE")]
+        .into_iter()
+        .map(|(t, e)| (d.t::<TraitType>(t), e))
+        .find(|&(t, _)| permanent != Some(t))
+        .unwrap();
+    let name = d.text.name(&d.traits[held].base.description);
+    g.player_set_has_trait(US, held, false);
+    assert_eq!(effects(&g, event)[0], format!("Gain the {name} trait"));
+    g.player_set_has_trait(US, held, true);
+    assert_eq!(effects(&g, event)[0], format!("Keep the {name} trait"));
+    let aggressive = d.t::<TraitType>("TRAIT_AGGRESSIVE");
+    for (has, verb) in [(false, "Gain"), (true, "Keep")] {
+        g.player_set_has_trait(US, aggressive, has);
+        assert_eq!(effects(&g, "EVENT_LETUM_FRIGUS_3"), [format!("{verb} the Aggressive trait")]);
+    }
+}
+
+/// Every Adaptive option carries the trait whose help the popup shows (F1289).
+#[test]
+fn an_adaptive_option_carries_its_trait() {
+    let mut g = world();
+    let d = g.d;
+    let id = g.player_add_event_triggered(US, data(&g));
+    let popup = pending_event(&g, US, id).expect("the popup");
+    assert!(!popup.options.is_empty());
+    let traits: Vec<TraitType> = popup.options.iter().map(|o| o.gains.unwrap_or_else(|| panic!("{} has no trait", d.events[o.event].base.type_))).collect();
+    for (o, &t) in popup.options.iter().zip(&traits) {
+        assert_eq!(d.events[o.event].base.type_.strip_prefix("EVENT_"), Some(d.traits[t].base.type_.as_str()));
+    }
+    let json = Pending { events: vec![popup], ..Default::default() }.to_json().to_string();
+    for t in traits {
+        assert!(json.contains(&format!("[\"TraitType\",{}]", t.idx())), "{json}");
+    }
+}
+
+/// The Godslayer's popup says that its answer gives the sword, and that no answer gives none (F1286).
+#[test]
+fn the_godslayers_popup_says_what_it_gives() {
+    let mut g = world();
+    let d = g.d;
+    let fired = EventTriggeredData { trigger: d.t::<EventTriggerType>("EVENTTRIGGER_GODSLAYER"), ..data(&g) };
+    let id = g.player_add_event_triggered(US, fired);
+    let popup = pending_event(&g, US, id).expect("the popup");
+    assert!(!popup.options.is_empty());
+    for o in &popup.options {
+        assert!(o.effects.iter().any(|l| l.contains("Gain the Godslayer") && l.contains("land tile")), "{:?}", o.effects);
+        assert!(o.effects.iter().any(|l| l.contains("without an answer")), "{:?}", o.effects);
+    }
+    let event = popup.options[0].event;
+    g.player_apply_event(US, event, id, true);
+    let godslayer = d.t::<UnitType>("EQUIPMENT_GODSLAYER");
+    assert!(g.players[US].units.iter().any(|&u| g.units[u].unit_type == godslayer));
+}
+
+/// The dwarves and lizardmen of a lair: the options name the weapons the barbarians' techs give
+/// both sides, as the units then have them (F1284).
+#[test]
+fn the_dwarves_and_lizardmen_name_their_weapons() {
+    let d = ffh_data::global();
+    let (bronze, poison) = (d.t::<PromotionType>("PROMOTION_BRONZE_WEAPONS"), d.t::<PromotionType>("PROMOTION_POISONED_BLADE"));
+    let (axeman, lizardman) = (d.t::<UnitType>("UNIT_AXEMAN"), d.t::<UnitType>("UNIT_LIZARDMAN"));
+    for (has_bronze, has_poison, axemen, lizardmen) in [
+        (false, false, "Axemen (Dwarven)", "Lizardmen"),
+        (true, false, "Axemen (Dwarven, Bronze Weapons)", "Lizardmen"),
+        (false, true, "Axemen (Dwarven)", "Lizardmen (Poisoned Blade)"),
+        (true, true, "Axemen (Dwarven, Bronze Weapons)", "Lizardmen (Poisoned Blade)"),
+    ] {
+        for (event, gained, hostile) in [
+            ("EVENT_EXPLORE_LAIR_DWARF_VS_LIZARDMEN_1", axemen, lizardmen),
+            ("EVENT_EXPLORE_LAIR_DWARF_VS_LIZARDMEN_2", lizardmen, axemen),
+        ] {
+            let mut g = world();
+            let barbarians = g.players[g.barbarian_player()].team;
+            g.team_set_has_tech(barbarians, d.t::<TechType>("TECH_BRONZE_WORKING"), has_bronze, None, false, false);
+            g.team_set_has_tech(barbarians, d.t::<TechType>("TECH_HUNTING"), has_poison, None, false, false);
+            assert_eq!(effects(&g, event), [format!("Gain 2 {gained}; 3 barbarian {hostile} appear on an adjacent tile")]);
+            let u = g.player_init_unit(US, d.t::<UnitType>("UNIT_WARRIOR"), 5, 5, None, None);
+            let trigger = d.t::<EventTriggerType>("EVENTTRIGGER_EXPLORE_LAIR_DWARF_VS_LIZARDMEN");
+            let fired = EventTriggeredData { trigger, plot_x: 5, plot_y: 5, unit: Some(u), ..data(&g) };
+            let id = g.player_add_event_triggered(US, fired);
+            g.player_apply_event(US, d.t::<EventType>(event), id, true);
+            let mut seen = 0;
+            for (_, unit) in g.units.iter() {
+                if unit.unit_type == axeman {
+                    assert_eq!(unit.has_promotion[bronze], has_bronze, "{event}: {axemen}");
+                    seen += 1;
+                } else if unit.unit_type == lizardman {
+                    assert_eq!(unit.has_promotion[poison], has_poison, "{event}: {lizardmen}");
+                    seen += 1;
+                }
+            }
+            assert_eq!(seen, 5, "{event}");
+        }
+    }
 }
 
 /// A unit's line names the civilization's own unit of the class (F1178).

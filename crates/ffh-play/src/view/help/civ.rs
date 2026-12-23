@@ -294,11 +294,27 @@ fn trait_lines(d: &GameData, t: TraitType, civ: Option<CivilizationType>, perman
 }
 
 /// What a leader brings (C++ `parseLeaderTraits` for the civilization picker): its alignment,
-/// its civilization's hero and world spell, and each of the traits it starts with. In a game:
-/// [`player_leader_help`].
+/// or the ones its player may choose ([`alignment_choice`]), its civilization's hero and world spell,
+/// and each of the traits it starts with. In a game: [`player_leader_help`].
 pub fn leader_help(d: &GameData, l: LeaderHeadType, civ: Option<CivilizationType>) -> String {
     let info = &d.leader_heads[l];
-    leader_lines(d, l, civ, info.alignment, &|t| info.has_trait[t], &|t| info.permanent_trait == Some(t))
+    let alignment = alignment_choice(d, l).or_else(|| info.alignment.map(|a| display(d, a).into_owned()));
+    leader_lines(d, l, civ, alignment, &|t| info.has_trait[t], &|t| info.permanent_trait == Some(t))
+}
+
+/// The alignments leader `l`'s player chooses from at the start of the game (Decius): the options
+/// of a trigger that always fires (weight -1) for this leader alone and sets the alignment. None
+/// for a leader whose alignment is fixed.
+fn alignment_choice(d: &GameData, l: LeaderHeadType) -> Option<String> {
+    let trigger = d.event_triggers.iter().find(|t| {
+        t.probability == -1
+            && t.prereq_leader == Some(l)
+            && !t.events.is_empty()
+            && t.events.iter().all(|&e| d.events[e].python_callback.starts_with("doPickAlignment"))
+    })?;
+    let names: Vec<String> = trigger.events.iter().map(|&e| display(d, e).into_owned()).collect();
+    let (last, rest) = names.split_last()?;
+    Some(format!("{}, or {last} (chosen at the start of the game)", rest.join(", ")))
 }
 
 /// [`leader_help`] of player `p`'s leader as it is now: its alignment and the traits it has
@@ -313,7 +329,8 @@ pub fn player_leader_help(g: &Game, p: PlayerId) -> Option<String> {
         let info = &g.d.traits[t];
         own == Some(t) || pl.card_traits.contains(&t) || !(info.selectable || info.adaptive)
     };
-    Some(leader_lines(g.d, l, g.player_get_civilization_type(p), pl.alignment, &|t| pl.traits[t], &kept))
+    let alignment = pl.alignment.map(|a| display(g.d, a).into_owned());
+    Some(leader_lines(g.d, l, g.player_get_civilization_type(p), alignment, &|t| pl.traits[t], &kept))
 }
 
 /// `help` ([`trait_help`], [`leader_help`], [`civ_help`]) without the name it begins with, for a
@@ -350,7 +367,7 @@ fn leader_lines(
     d: &GameData,
     l: LeaderHeadType,
     civ: Option<CivilizationType>,
-    alignment: Option<AlignmentType>,
+    alignment: Option<String>,
     has: &dyn Fn(TraitType) -> bool,
     permanent: &dyn Fn(TraitType) -> bool,
 ) -> String {
@@ -358,7 +375,7 @@ fn leader_lines(
     let mut b = format!("[COLOR_HIGHLIGHT_TEXT]{}[COLOR_REVERT]", display(d, l));
     if let Some(a) = alignment {
         b.push_str(NEWLINE);
-        b.push_str(&txt(d, "TXT_KEY_ALIGNMENT", &[Arg::S(&display(d, a))]));
+        b.push_str(&txt(d, "TXT_KEY_ALIGNMENT", &[Arg::S(&a)]));
     }
     // The minor leaders of breakaway factions and vassals (`minor_leader_of`, docs/CARDS.md section 4).
     if let Some(c) = info.minor_leader_of {
@@ -561,6 +578,36 @@ mod tests {
         for l in d.leader_heads.keys().filter(|&l| !d.leader_heads[l].has_trait[d.t::<TraitType>("TRAIT_ADAPTIVE")]) {
             assert!(!leader_help(d, l, None).contains("(permanent)"), "{}", crate::names::name(d, l));
         }
+    }
+
+    /// Decius' help says that his alignment is chosen, under each of his civilizations, and no other
+    /// leader's does; in a game it shows the alignment he has (the audit's F1288).
+    #[test]
+    fn a_leader_who_chooses_his_alignment_says_so() {
+        let d = ffh_data::global();
+        let decius = d.t::<LeaderHeadType>("LEADER_DECIUS");
+        let line = "[NEWLINE]Alignment: Good, Neutral, or Evil (chosen at the start of the game)[NEWLINE]";
+        for civ in ["CIVILIZATION_BANNOR", "CIVILIZATION_CALABIM", "CIVILIZATION_MALAKIM"] {
+            let help = leader_help(d, decius, Some(d.t::<CivilizationType>(civ)));
+            assert!(help.contains(line), "{civ}: {help}");
+            assert_eq!(help.matches("Alignment: ").count(), 1, "{civ}: {help}");
+        }
+        for l in d.leader_heads.keys().filter(|&l| l != decius) {
+            let help = leader_help(d, l, None);
+            assert!(!help.contains("chosen at the start of the game"), "{}: {help}", crate::names::name(d, l));
+            if let Some(a) = d.leader_heads[l].alignment {
+                assert!(help.contains(&txt(d, "TXT_KEY_ALIGNMENT", &[Arg::S(&display(d, a))])), "{}: {help}", crate::names::name(d, l));
+            }
+        }
+        let mut setup = ffh_core::setup::GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 7);
+        setup.players[0].civ = Some(d.t::<CivilizationType>("CIVILIZATION_CALABIM"));
+        setup.players[0].leader = Some(decius);
+        let mut g = Game::new(d, setup);
+        g.game_init();
+        let p = PlayerId(0);
+        g.players[p].alignment = Some(d.t::<AlignmentType>("ALIGNMENT_EVIL"));
+        let help = player_leader_help(&g, p).unwrap();
+        assert!(help.contains("Alignment: Evil") && !help.contains("chosen at the start"), "{help}");
     }
 
     /// In a game an Adaptive leader's help also marks its civilization's trait and a card's, which

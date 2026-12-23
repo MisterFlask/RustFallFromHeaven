@@ -470,7 +470,7 @@ fn wellspring_menu_lists_each_mana_type_compactly() {
         assert_eq!(arr(info, "tip").iter().filter_map(Json::as_str).collect::<Vec<_>>(), passive, "{name}: every passive line in the info chip");
         // Affinity: only for a mana a unit of the human's has one for, or one it can build.
         let ours = s.g.players[h].units.iter().any(|&u| s.g.units[u].bonus_affinity[b] != 0);
-        let can = d.units.keys().any(|u| d.units[u].bonus_affinity[b] != 0 && s.g.player_can_train(h, u, false, false, false));
+        let can = d.units.keys().any(|u| d.units[u].bonus_affinity[b] != 0 && s.g.player_offers_unit(h, u) && s.g.player_can_train(h, u, false, false, false));
         assert_eq!(kinds.contains(&"affinity"), ours || can, "{name}: {kinds:?}");
         for c in chips {
             assert!(s_of(c, "aria").is_some_and(|a| !a.is_empty()), "{c:?}");
