@@ -429,7 +429,7 @@ tools/audit/force.py cases --bin DIR --rolls 8 CASES.json
 - `nothing had to be forced` counts pairs that are one game twice. Their difference of 0 is in the means and dilutes them.
 - `the AI's value` stands beside its pick's. A value far below the pick's with a clear gain is a finding for the value function. A gain in production alone is not: look at `score`, `research` and `power` as well, since an option can trade one for another.
 - `THE AI'S ORDER AGAINST THE MEASURED ONE` is Spearman's rank correlation over the options of one decision (1 the same order, -1 reversed). One decision has few options; read the mean over many.
-- `COVERAGE` names every seed without a fork, every option that never came into effect, every pair whose branches ended on different turns, and why.
+- `COVERAGE` names every seed without a fork, every option that never came into effect, every pair whose branches ended on different turns, every pair left out because the player has no city left without the forced choice, and why.
 
 **Limits.**
 - The gain is over a fixed horizon, played by an AI that does not know the option was forced: it may not follow it up. An option that pays later than the horizon looks bad.

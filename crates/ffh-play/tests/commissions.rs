@@ -315,8 +315,8 @@ fn the_civics_preview_says_what_adopting_and_leaving_do() {
     let entry = view::data::data(g.d).get("tables").and_then(|t| t.get("CivicType")).and_then(Json::as_arr).unwrap()[ms.idx()].clone();
     let keys: Vec<&str> = entry.get("reminders").and_then(Json::as_arr).unwrap().iter().filter_map(|r| r.get("key").and_then(Json::as_str)).collect();
     assert_eq!(keys, ["KEYWORD_COMMISSION"]);
-    let strategy = text(&entry, "strategy");
-    assert!(strategy.contains("Armies[\\KW]: 2 + 1 per 3 cities"), "{strategy}");
+    // Its strategy text says what the effects already list: not shown twice.
+    assert_eq!(entry.get("strategy"), Some(&Json::Null));
     // The keyword's reminder: one line per rule, its numbers the defines'.
     let k = g.d.t::<KeywordType>("KEYWORD_COMMISSION");
     let r = view::keywords::reminder(g.d, k);
