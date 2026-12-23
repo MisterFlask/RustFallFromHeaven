@@ -11,7 +11,9 @@
 //! ours). Then a warship's turn, the first rule that applies:
 //!
 //! 1. **Heal**: damaged by [`HEAL_PCT`] or more outside a city of ours, it sails to the nearest
-//!    port it reaches; in port it stays while damaged above [`HEALED_PCT`].
+//!    port it reaches; in port it stays while damaged above [`HEALED_PCT`]. (Here and below, what a
+//!    ship reaches is what the rules find it a way to: the reach flood takes unknown plots for open
+//!    water, and a goal behind unknown ice would be chosen again every turn.)
 //! 2. **Kill**: an enemy ship (a team at war with ours; the barbarians always) in our range that
 //!    it can attack this turn at the rules' odds (`get_combat_odds`) of [`ODDS_BAR`], or
 //!    [`ODDS_BAR_PRIZE`] against a prize: a transport seen carrying units, a ship on Patrol or
@@ -19,7 +21,8 @@
 //!    best odds. Every attack is in the prediction ledger (`sea_attack`).
 //! 3. **Escort**: while an assault fleet loads in its staging port (`naval::fleet_waits` takes our
 //!    idle warships there along when it sails), a share of the warships go there and wait:
-//!    one per [`ESCORT_PER_TRANSPORTS`] loaded transports, at most [`ESCORT_SHARE_PCT`] of them.
+//!    one per [`ESCORT_PER_TRANSPORTS`] transports of the fleet, at most [`ESCORT_SHARE_PCT`] of them,
+//!    the nearest that can sail there.
 //! 4. **Attack together**: an enemy ship within [`COAST_RADIUS`] of our waters that no ship of
 //!    ours beats alone: the warships that reach it this turn attack it together, strongest first,
 //!    when the duels in that order kill it at [`ODDS_BAR`] (the first at [`GANG_FIRST_BAR`] or
@@ -41,7 +44,8 @@
 //! 9. **Guard post**: one warship for each coastal city of ours within [`POST_RIVAL_DIST`] of a
 //!    rival civilization's coastal city or [`POST_BARB_DIST`] of a barbarian ship we see (the
 //!    barbarians' first), the rest for the port with the most worked sea plots and sea resources;
-//!    each patrols a sea of its port (in a port with no sea, it fortifies there).
+//!    each patrols a sea of its port (in a port with no sea, it fortifies there). Only ports it can
+//!    come to count.
 //!
 //! A ship on Patrol keeps its station without new orders ([`keeps_station`]) until it is worn, out
 //! of range, damaged by [`HEAL_PCT`], outmatched two to one in its sea, an enemy ship comes within
@@ -224,7 +228,8 @@ fn targets(g: &Game, v: &mut View, u: UnitId) -> Vec<(PlotIdx, UnitId, i32)> {
     out
 }
 
-/// The water plot next to `q` that `u` reaches this turn with moves left (or its own plot).
+/// The water plot next to `q` that `u` reaches this turn with moves left (or its own plot), by a way
+/// the rules find.
 fn approach(g: &Game, v: &mut View, u: UnitId, q: PlotIdx) -> Option<PlotIdx> {
     let here = g.unit_plot(u);
     let (qx, qy) = g.map.xy(q);
@@ -233,17 +238,20 @@ fn approach(g: &Game, v: &mut View, u: UnitId, q: PlotIdx) -> Option<PlotIdx> {
         return Some(here);
     }
     let reach = v.flood.run(g, u, 0, false);
-    reach
+    let mut beside: Vec<(PlotIdx, ())> = reach
         .iter()
         .filter(|r| r.turns == 0 && {
             let (x, y) = g.map.xy(r.plot);
             g.plot_distance(x, y, qx, qy) == 1
         })
-        .min_by_key(|r| (r.turns, r.plot))
-        .map(|r| r.plot)
+        .map(|r| (r.plot, ()))
+        .collect();
+    beside.sort();
+    crate::naval::first_with_a_sea_way(g, g.units[u].group?, beside).map(|(r, _)| r)
 }
 
 /// Attack the ships on `q` with group `grp` (led by `u`): to the plot beside it, then the attack.
+/// False, with nothing done, when it has no way to a plot beside it.
 fn attack(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, q: PlotIdx, odds: i32, src: &'static str) -> bool {
     let p = v.p;
     let Some(from) = approach(g, v, u, q) else { return false };
@@ -387,18 +395,24 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, transp
     }
     if dmg >= HEAL_PCT && !own_city(g, p, here) {
         let reach = v.flood.run(g, u, 20, false);
-        if let Some(r) = reach.iter().filter(|r| own_city(g, p, r.plot)).min_by_key(|r| (r.turns, r.plot)).copied() {
-            crate::trace!(g, p, "warship {:?} at {:?} ({}% damage) sails to port {:?}", u, g.map.xy(here), dmg, g.map.xy(r.plot));
+        let mut ports: Vec<(i32, PlotIdx)> = reach.iter().filter(|r| own_city(g, p, r.plot)).map(|r| (r.turns, r.plot)).collect();
+        ports.sort();
+        if let Some((q, _)) = crate::naval::first_with_a_sea_way(g, grp, ports.into_iter().map(|(turns, q)| (q, turns)).collect()) {
+            crate::trace!(g, p, "warship {:?} at {:?} ({}% damage) sails to port {:?}", u, g.map.xy(here), dmg, g.map.xy(q));
             g.tel_decision(p, "warship", "heal_sail", "heal", dmg as i64, String::new);
-            go(g, grp, r.plot, false, None);
+            go(g, grp, q, false, None);
             return true;
         }
     }
     // 2. Kill what it can.
     let ts = targets(g, v, u);
-    let best = ts.iter().filter(|&&(q, _, odds)| odds >= bar(prize(g, v.team, q))).max_by_key(|&&(q, _, odds)| (prize(g, v.team, q), odds, std::cmp::Reverse(q))).copied();
-    if let Some((q, _, odds)) = best {
-        return attack(g, v, grp, u, q, odds, "kill");
+    let mut prey: Vec<(i32, i32, std::cmp::Reverse<PlotIdx>)> =
+        ts.iter().map(|&(q, _, odds)| (prize(g, v.team, q), odds, std::cmp::Reverse(q))).filter(|&(pz, odds, _)| odds >= bar(pz)).collect();
+    prey.sort_by_key(|&t| std::cmp::Reverse(t));
+    for (_, odds, std::cmp::Reverse(q)) in prey {
+        if attack(g, v, grp, u, q, odds, "kill") {
+            return true;
+        }
     }
     // 3. Escort an assault fleet already at sea (the Escort standing order: docs/NAVAL.md, 7.2),
     // else the one loading in its staging port.
@@ -445,8 +459,9 @@ pub fn play(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, transp
 }
 
 /// The staging port of an assault fleet that wants this warship as an escort: while an invasion is
-/// on, one escort per [`ESCORT_PER_TRANSPORTS`] of our assault transports (alive), this warship
-/// among the nearest [`ESCORT_SHARE_PCT`] of our warships to the port. It goes before the fleet is
+/// on, one escort per [`ESCORT_PER_TRANSPORTS`] of our assault transports that lie there or can sail
+/// there (`naval::assault_ship`), this warship among the nearest to the port of those with a way to it,
+/// at most [`ESCORT_SHARE_PCT`] of our warships. It goes before the fleet is
 /// loaded: the fleet sails the turn it is ready, taking along the idle warships standing there.
 fn escort_post(g: &Game, v: &View, u: UnitId) -> Option<PlotIdx> {
     let p = v.p;
@@ -455,7 +470,7 @@ fn escort_post(g: &Game, v: &View, u: UnitId) -> Option<PlotIdx> {
     let loaded = g.players[p]
         .units
         .iter()
-        .filter(|&&t| crate::naval::is_transport_type(&g.d.units[g.units[t].unit_type]) && g.units[t].ai_type == Some(UnitAIType::UNITAI_ASSAULT_SEA))
+        .filter(|&&t| crate::naval::assault_ship(g, t, port))
         .count() as i32;
     if loaded == 0 {
         return None;
@@ -476,7 +491,8 @@ fn escort_post(g: &Game, v: &View, u: UnitId) -> Option<PlotIdx> {
     ships.sort();
     let share = ((ships.len() as i32) * ESCORT_SHARE_PCT / 100).max(1);
     let take = want.min(share) as usize;
-    ships.iter().take(take).any(|&(_, o)| o == u).then_some(port)
+    let comes = |o: UnitId| g.units[o].group.is_some_and(|gr| crate::naval::has_way(g, gr, port));
+    ships.iter().filter(|&&(_, o)| comes(o)).take(take).any(|&(_, o)| o == u).then_some(port)
 }
 
 /// The visible enemy ships near our waters (within [`COAST_RADIUS`] of a water plot of ours) within
@@ -514,6 +530,7 @@ fn gang_attack(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, threats: &[(
             if gang.contains(&u) {
                 crate::trace!(g, p, "warships {:?} attack {:?} together", gang, g.map.xy(q));
                 g.tel_decision(p, "warship", "gang", "attack", gang.len() as i64, String::new);
+                let mut went = false;
                 for o in gang {
                     if !g.units.contains(o) || !enemy_ships_on(g, team, q) {
                         break;
@@ -521,7 +538,11 @@ fn gang_attack(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, threats: &[(
                     let Some(og) = g.units[o].group else { continue };
                     let Some(def) = g.plot_get_best_defender(q, None, Some(p), Some(o), false, false, false) else { break };
                     let odds = g.get_combat_odds(o, def);
-                    attack(g, v, og, o, q, odds, "gang");
+                    went |= attack(g, v, og, o, q, odds, "gang");
+                }
+                // (None has a way to a plot beside it: this ship has other work.)
+                if !went {
+                    continue;
                 }
                 if alive(g, grp) && g.group_ready_to_move(grp, false) {
                     skip(g, grp);
@@ -533,14 +554,15 @@ fn gang_attack(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, threats: &[(
     false
 }
 
-/// Rule 7. Gather in the port nearest the closest threat, when it is within [`GATHER_TURNS`].
+/// Rule 7. Gather in the port nearest the closest threat, when it is within [`GATHER_TURNS`] by a way
+/// the rules find.
 fn gather(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, threats: &[(i32, PlotIdx)]) -> bool {
     let p = v.p;
     let Some(&(_, q)) = threats.first() else { return false };
     let Some(c) = port_nearest(g, p, q) else { return false };
     let cp = g.city_plot(c);
     let reach = v.flood.run_nearest(g, u, GATHER_TURNS, false, |rr| rr.plot == cp);
-    if !reach.iter().any(|rr| rr.plot == cp) {
+    if !reach.iter().any(|rr| rr.plot == cp) || !crate::naval::has_way(g, grp, cp) {
         return false;
     }
     crate::trace!(g, p, "warship {:?} gathers at {:?} against the ship at {:?}", u, g.map.xy(cp), g.map.xy(q));
@@ -624,8 +646,10 @@ fn bound_for(g: &Game, p: PlayerId, s: SeaId, except: GroupId) -> Vec<UnitId> {
 }
 
 /// The seas ship `u` reaches within [`BLOCKADE_TURNS`] (in range, by the reach flood): each with the
-/// plot of it to go to (the nearest outside a city and off a known Maelstrom, by turns then plot; its
-/// own plot when it stands in the sea) and the turns to get there.
+/// plot of it to go to (the nearest outside a city and off a known Maelstrom that the rules find a way
+/// to, by turns then plot; its own plot when it stands in the sea) and the turns to get there. The
+/// flood crosses unknown land and ice: a sea behind them, taken for one in reach, would be chosen again
+/// every turn.
 fn reachable_seas(g: &Game, v: &mut View, u: UnitId) -> Vec<(SeaId, PlotIdx, i32)> {
     let team = v.team;
     let here = g.unit_plot(u);
@@ -636,9 +660,21 @@ fn reachable_seas(g: &Game, v: &mut View, u: UnitId) -> Vec<(SeaId, PlotIdx, i32
     let reach = v.flood.run(g, u, BLOCKADE_TURNS, false);
     let mut sorted: Vec<(i32, PlotIdx)> = reach.iter().map(|r| (r.turns, r.plot)).collect();
     sorted.sort();
+    let Some(grp) = g.units[u].group else { return out };
+    // (After the first refusal only the plots on the ship's own waters get a search.)
+    let mut waters: Option<Vec<bool>> = None;
     for (turns, q) in sorted {
         let Some(s) = g.map.plots[q].sea else { continue };
         if g.map.plots[q].plot_city.is_some() || !g.plot_in_sea_range(team, q) || g.plot_is_known_maelstrom(q, team) || out.iter().any(|e| e.0 == s) {
+            continue;
+        }
+        if waters.as_ref().is_some_and(|w| !w[q.idx()]) {
+            continue;
+        }
+        if !crate::naval::has_way(g, grp, q) {
+            if waters.is_none() {
+                waters = Some(crate::naval::ship_waters(g, grp, here));
+            }
             continue;
         }
         out.push((s, q, turns));
@@ -1008,7 +1044,8 @@ fn pillage_here(g: &mut Game, v: &View, grp: GroupId, u: UnitId) -> bool {
 
 /// Rule 9: the guard post of this warship (one per post; the warship of the lowest id standing
 /// there holds it), else the main port; it patrols a sea of that port it reaches (the one where we
-/// are weakest), else is fortified in the port.
+/// are weakest), else is fortified in the port. Only a port it can come to: one with a sea it reaches,
+/// or that it has a way to itself. With none it waits in any port it can come to (`naval::port`).
 fn post(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, seas: &[(SeaId, PlotIdx, i32)]) {
     let p = v.p;
     let team = v.team;
@@ -1058,10 +1095,12 @@ fn post(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, seas: &[(SeaId, Plo
         in_port || g.city_seas(c).iter().any(|&s| g.sea_patrollers(s).iter().any(|&o| o != u && g.units[o].owner == p) || !bound_for(g, p, s, grp).is_empty())
     };
     let free = |g: &Game, c: CityId| !held(g, c) && !v.is_claimed(g.city_plot(c));
-    let mine = posts.iter().map(|&(_, _, c)| c).find(|&c| mine_at(g, c) && free(g, c)).or_else(|| posts.iter().map(|&(_, _, c)| c).find(|&c| free(g, c)));
+    let comes = |g: &Game, c: CityId| g.city_seas(c).iter().any(|s| seas.iter().any(|e| e.0 == *s)) || crate::naval::has_way(g, grp, g.city_plot(c));
+    let mine = posts.iter().map(|&(_, _, c)| c).find(|&c| mine_at(g, c) && free(g, c)).or_else(|| posts.iter().map(|&(_, _, c)| c).find(|&c| free(g, c) && comes(g, c)));
     let target = mine.or_else(|| {
         // The main port: the most worked sea plots and sea resources within the city's radius.
-        coastal.iter().copied().max_by_key(|&c| {
+        let mut ranked = coastal.clone();
+        ranked.sort_by_cached_key(|&c| {
             let (cx, cy) = (g.cities[c].x, g.cities[c].y);
             let mut s = 0;
             for dx in -2i32..=2 {
@@ -1075,11 +1114,12 @@ fn post(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, seas: &[(SeaId, Plo
                     }
                 }
             }
-            (s, std::cmp::Reverse(c))
-        })
+            (std::cmp::Reverse(s), c)
+        });
+        ranked.into_iter().find(|&c| comes(g, c))
     });
     let Some(c) = target else {
-        hold(g, grp);
+        crate::naval::port(g, p, grp, here);
         return;
     };
     let cp = g.city_plot(c);
@@ -1184,8 +1224,12 @@ pub fn barbarian(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     }
     // Attack at the odds land animals attack at.
     let ts = targets(g, v, u);
-    if let Some(&(q, _, odds)) = ts.iter().filter(|t| t.2 >= BARB_ODDS).max_by_key(|t| (t.2, std::cmp::Reverse(t.0))) {
-        return attack(g, v, grp, u, q, odds, "barbarian");
+    let mut prey: Vec<(i32, std::cmp::Reverse<PlotIdx>)> = ts.iter().filter(|t| t.2 >= BARB_ODDS).map(|t| (t.2, std::cmp::Reverse(t.0))).collect();
+    prey.sort_by_key(|&t| std::cmp::Reverse(t));
+    for (odds, std::cmp::Reverse(q)) in prey {
+        if attack(g, v, grp, u, q, odds, "barbarian") {
+            return true;
+        }
     }
     if !alive(g, grp) || !g.units.contains(u) {
         return true;
@@ -1204,13 +1248,15 @@ pub fn barbarian(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
         .min_by_key(|r| (r.turns, r.plot))
         .copied();
     if let Some(r) = prey {
-        if let Some(step) = reach.iter().filter(|s| {
+        let mut beside: Vec<(i32, PlotIdx)> = reach.iter().filter(|s| {
             let (x, y) = g.map.xy(s.plot);
             let (rx, ry) = g.map.xy(r.plot);
             s.plot != r.plot && !enemy_ships_on(g, v.team, s.plot) && !g.plot_is_known_maelstrom(s.plot, v.team) && g.plot_distance(x, y, rx, ry) == 1
-        }).min_by_key(|s| (s.turns, s.plot)).copied() {
+        }).map(|s| (s.turns, s.plot)).collect();
+        beside.sort();
+        if let Some((step, _)) = crate::naval::first_with_a_sea_way(g, grp, beside.into_iter().map(|(turns, q)| (q, turns)).collect()) {
             g.tel_decision(p, "warship", "barb_hunt", "barbarian", 1, String::new);
-            go(g, grp, step.plot, true, None);
+            go(g, grp, step, true, None);
             return true;
         }
     }
@@ -1428,7 +1474,116 @@ fn best_warship(g: &Game, c: CityId) -> Option<UnitType> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testkit::two_landmass_game;
+    use crate::testkit::{cut_sea, two_landmass_game};
+
+    /// Two landmasses with a port of ours on each, (11, 3) and `west`, in one sea or (`cut`) in two
+    /// parted by ice our team has not seen, which the reach flood crosses; and a Galley at (5, 1). With
+    /// the ports' plots, the eastern one first.
+    fn two_seas(cut: bool, west: (i32, i32)) -> (Game, UnitId, [PlotIdx; 2]) {
+        let us = PlayerId(0);
+        let mut g = two_landmass_game(5);
+        let team = g.players[us].team;
+        g.team_set_has_tech(team, g.d.t::<TechType>("TECH_SAILING"), true, Some(us), false, false);
+        let ports = [(11, 3), west].map(|(x, y)| {
+            let c = g.player_init_city(us, x, y, true, true);
+            g.city_plot(c)
+        });
+        cut_sea(&mut g, cut);
+        for q in g.map.plot_ids().collect::<Vec<_>>() {
+            if g.plot_is_water(q) && matches!(g.map.xy(q).0, 0 | 10) {
+                g.plot_set_revealed(q, team, false, false, None, false);
+            }
+        }
+        g.players[us].turn_active = true;
+        let ship = g.player_init_unit(us, g.d.t::<UnitType>("UNIT_GALLEY"), 5, 1, Some(UnitAIType::UNITAI_ATTACK_SEA), None);
+        assert!(our_ship(&g, ship) && is_warship_type(&g.d.units[g.units[ship].unit_type]));
+        (g, ship, ports)
+    }
+
+    /// Is `u` on `to`, or under orders to go there?
+    fn goes_to(g: &Game, u: UnitId, to: PlotIdx) -> bool {
+        g.unit_plot(u) == to || g.groups[g.units[u].group.unwrap()].mission_queue.iter().any(|m| m.mission_type == MissionType::MISSION_MOVE_TO && (m.data1, m.data2) == g.map.xy(to))
+    }
+
+    /// The assault fleet's escort is the nearest warship that can sail to its port, for the transports
+    /// that can: not a nearer one on another sea, nor for a transport there.
+    #[test]
+    fn an_escort_has_a_way_to_the_staging_port() {
+        let us = PlayerId(0);
+        for cut in [false, true] {
+            let (mut g, west_ship, [_, port]) = two_seas(cut, (9, 3));
+            let east_ship = g.player_init_unit(us, g.d.t::<UnitType>("UNIT_GALLEY"), 11, 2, Some(UnitAIType::UNITAI_ATTACK_SEA), None);
+            let city = g.map.plots[port].plot_city.unwrap();
+            let mut v = View::new(&g, us);
+            v.amphibious = Some(crate::naval::Amph {
+                city,
+                plot: g.map.plot_xy(14, 5).unwrap(),
+                owner: PlayerId(1),
+                staging: city,
+                staging_plot: port,
+                need: 1,
+                value: 0,
+                dist: 0,
+                score: 0,
+                landed: 0,
+                under_way: false,
+                plan: None,
+            });
+            let trireme = g.d.t::<UnitType>("UNIT_TRIREME");
+            g.player_init_unit(us, trireme, 12, 1, Some(UnitAIType::UNITAI_ASSAULT_SEA), None);
+            let post = |g: &Game| [east_ship, west_ship].map(|u| escort_post(g, &v, u));
+            assert_eq!(post(&g), if cut { [None, None] } else { [Some(port), None] }, "one transport, cut off: {cut}");
+            g.player_init_unit(us, trireme, 9, 3, Some(UnitAIType::UNITAI_ASSAULT_SEA), None);
+            assert_eq!(post(&g), if cut { [None, Some(port)] } else { [Some(port), None] }, "one in port too, cut off: {cut}");
+        }
+    }
+
+    /// A warship reaches no sea behind unknown ice.
+    #[test]
+    fn a_reachable_sea_has_a_way_to_it() {
+        for cut in [false, true] {
+            let (mut g, ship, _) = two_seas(cut, (9, 3));
+            let mut v = View::new(&g, PlayerId(0));
+            for q in g.map.plot_ids().collect::<Vec<_>>() {
+                let x = g.map.xy(q).0;
+                g.map.plots[q].sea = g.plot_is_water(q).then_some(SeaId(u32::from(x == 0 || x >= 10)));
+            }
+            let mut seas: Vec<SeaId> = reachable_seas(&g, &mut v, ship).iter().map(|e| e.0).collect();
+            seas.sort();
+            assert_eq!(seas, if cut { vec![SeaId(0)] } else { vec![SeaId(0), SeaId(1)] }, "cut off: {cut}");
+        }
+    }
+
+    /// The guard post of a warship is a port it can come to: not the one nearest the rival's coast when
+    /// that lies on another sea.
+    #[test]
+    fn a_warship_posts_at_a_port_it_can_come_to() {
+        let us = PlayerId(0);
+        for cut in [false, true] {
+            let (mut g, ship, [east, west]) = two_seas(cut, (7, 3));
+            // (Ten plots from the western port, six from the eastern one.)
+            g.player_init_city(PlayerId(1), 17, 8, true, true);
+            let grp = g.units[ship].group.unwrap();
+            let mut v = View::new(&g, us);
+            post(&mut g, &mut v, grp, ship, &[]);
+            assert!(goes_to(&g, ship, if cut { west } else { east }), "cut off: {cut}, at {:?}", g.map.xy(g.unit_plot(ship)));
+        }
+    }
+
+    /// A damaged warship sails to the port it has a way to, past a nearer one behind unknown ice.
+    #[test]
+    fn a_damaged_warship_heals_in_a_port_it_has_a_way_to() {
+        let us = PlayerId(0);
+        for cut in [false, true] {
+            let (mut g, _, [east, west]) = two_seas(cut, (2, 3));
+            let ship = g.player_init_unit(us, g.d.t::<UnitType>("UNIT_GALLEY"), 9, 1, Some(UnitAIType::UNITAI_ATTACK_SEA), None);
+            g.units[ship].damage = g.unit_max_hit_points(ship) * 60 / 100;
+            let grp = g.units[ship].group.unwrap();
+            let mut v = View::new(&g, us);
+            assert!(play(&Ai::new(), &mut g, &mut v, grp, ship, false));
+            assert!(goes_to(&g, ship, if cut { west } else { east }), "cut off: {cut}, at {:?}", g.map.xy(g.unit_plot(ship)));
+        }
+    }
 
     /// A ship of hidden nationality is a target at peace (the rules' `unit_is_enemy`: a pirate is
     /// everyone's enemy); a ship of a team at peace is not, nor a hidden ship of our own.

@@ -1961,13 +1961,8 @@ impl Game {
     fn ev_citadel_burn(&mut self, best_plot: PlotIdx, damage: i32, limit: i32) {
         let d = self.d;
         let fire = d.t::<DamageType>("DAMAGE_FIRE");
-        let num_units = self.map.plots[best_plot].units.len();
-        for i in 0..num_units {
-            if let Some(&unit) = self.map.plots[best_plot].units.get(i) {
-                // `pUnit.doDamageNoCaster(20, 40, DAMAGE_FIRE, False)` at Standard.
-                self.unit_do_damage(unit, damage, limit, None, Some(fire), false);
-            }
-        }
+        // `pUnit.doDamageNoCaster(20, 40, DAMAGE_FIRE, False)` at Standard.
+        self.plot_do_damage(best_plot, damage, limit, None, Some(fire), false);
         let feature = self.map.plots[best_plot].feature_type;
         if feature == Some(d.t::<FeatureType>("FEATURE_FOREST")) || feature == Some(d.t::<FeatureType>("FEATURE_JUNGLE")) {
             // (The Python tested the city's own plot, which has no improvement.)

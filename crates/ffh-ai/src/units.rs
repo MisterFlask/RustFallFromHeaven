@@ -99,9 +99,22 @@ pub(crate) fn first_with_a_way<T>(g: &Game, grp: GroupId, ranked: Vec<(PlotIdx, 
     })
 }
 
-/// Group `grp`, with nothing else to do at `here`, walks to the nearest city of ours (by plot
-/// distance, of the nearest [`REFUSED_GOALS`]) that it has a way to: by [`route_flags`]'s way, else
-/// any the rules allow (a stack deep in an enemy's land walks home through it). With none, home in
+/// The nearest city of ours (by plot distance, of the nearest [`REFUSED_GOALS`]) that group `grp` at
+/// `here` has a way to, with the way's flags: [`route_flags`]'s, else 0 (through an enemy's land).
+pub(crate) fn city_with_a_way(g: &Game, grp: GroupId, here: PlotIdx) -> Option<(PlotIdx, i32)> {
+    let p = g.groups[grp].owner;
+    let (x, y) = g.map.xy(here);
+    let mut cities: Vec<(i32, CityId)> = g.players[p].cities.iter().map(|&c| (g.plot_distance(x, y, g.cities[c].x, g.cities[c].y), c)).collect();
+    cities.sort();
+    // (One search for a city without a way: the widest first.)
+    cities.into_iter().take(REFUSED_GOALS).map(|(_, c)| g.city_plot(c)).find_map(|q| {
+        g.group_find_path(grp, here, q, MOVE_IGNORE_DANGER)?;
+        Some((q, route_flags(g, grp, q).unwrap_or(0)))
+    })
+}
+
+/// Group `grp`, with nothing else to do at `here`, walks to the nearest city of ours that it has a way
+/// to ([`city_with_a_way`]; a stack deep in an enemy's land walks home through it). With none, home in
 /// boats (`naval::walk_home_in_boats`; not a human's automated unit). False when it stands in a city
 /// of ours or has no way: the caller holds.
 pub(crate) fn walk_to_a_city(g: &mut Game, grp: GroupId, here: PlotIdx) -> bool {
@@ -109,16 +122,7 @@ pub(crate) fn walk_to_a_city(g: &mut Game, grp: GroupId, here: PlotIdx) -> bool 
     if g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p) {
         return false;
     }
-    let (x, y) = g.map.xy(here);
-    let mut cities: Vec<(i32, CityId)> = g.players[p].cities.iter().map(|&c| (g.plot_distance(x, y, g.cities[c].x, g.cities[c].y), c)).collect();
-    cities.sort();
-    // (One search for a city without a way: the widest first.)
-    let at: &Game = g;
-    let way = cities.iter().take(REFUSED_GOALS).map(|&(_, c)| at.city_plot(c)).find_map(|q| {
-        at.group_find_path(grp, here, q, MOVE_IGNORE_DANGER)?;
-        Some((q, route_flags(at, grp, q).unwrap_or(0)))
-    });
-    match way {
+    match city_with_a_way(g, grp, here) {
         Some((q, flags)) => {
             move_to(g, grp, q, flags);
             true
@@ -800,7 +804,7 @@ fn garrison_unit(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
             needs.push((c, cp, need));
         }
     }
-    let mut best: Option<(CityId, i32)> = None;
+    let mut best: Option<CityId> = None;
     if !needs.is_empty() {
         // The flood stops once it has arrived at every such city (one city per plot; `find`
         // below takes a plot's first arrival).
@@ -815,16 +819,17 @@ fn garrison_unit(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
             }
             left == 0
         });
-        for &(c, cp, need) in &needs {
-            let Some(r) = reach.iter().find(|r| r.plot == cp) else { continue };
-            let score = need * 100 - r.turns * 10;
-            if best.map_or(true, |(_, s)| score > s) {
-                best = Some((c, score));
-            }
-        }
+        let mut scored: Vec<(i32, CityId, PlotIdx)> = needs
+            .iter()
+            .filter_map(|&(c, cp, need)| reach.iter().find(|r| r.plot == cp).map(|r| (need * 100 - r.turns * 10, c, cp)))
+            .collect();
+        // (Stable: of equal scores the older city. The flood crosses unknown land the rules may refuse:
+        // the best city with a way to it.)
+        scored.sort_by_key(|&(score, ..)| std::cmp::Reverse(score));
+        best = scored.into_iter().take(REFUSED_GOALS).find(|&(_, _, cp)| crate::naval::has_way(g, grp, cp)).map(|(_, c, _)| c);
     }
     match best {
-        Some((c, _)) => {
+        Some(c) => {
             *v.garrison.entry(c).or_insert(0) += 1;
             move_to(g, grp, g.city_plot(c), 0);
             if g.units.contains(u) && g.unit_plot(u) != g.city_plot(c) {
@@ -1270,7 +1275,8 @@ pub(crate) fn barbarian(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     }
     let reach = v.flood.run(g, u, 4, true);
     let target = if is_band(g, grp) { band_hunt_target(g, v, u, &reach) } else { best_hunt_target(g, v, u, &reach) };
-    if let Some(r) = target {
+    // (Without a way to it, it wanders.)
+    if let Some(r) = target.filter(|r| crate::naval::has_way(g, grp, r.plot)) {
         move_to(g, grp, r.plot, 0);
         if alive(g, grp) && g.group_ready_to_move(grp, false) {
             skip(g, grp);
@@ -1632,7 +1638,7 @@ fn caster(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
                 match crate::magic::safe_step(g, v, u, c) {
                     Some(s) if s != here => move_to(g, grp, s, 0),
                     Some(_) => {}
-                    None => move_to(g, grp, c, MOVE_SAFE_TERRITORY),
+                    None => to_city(g, grp, here, c),
                 }
                 if alive(g, grp) && g.group_ready_to_move(grp, false) {
                     skip(g, grp);
@@ -1648,8 +1654,9 @@ fn caster(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
             g.plot_distance(rx, ry, tx, ty) == 1 && g.map.plots[r.plot].units.iter().any(|&o| g.units[o].owner == p && attack_power(g, o) > 0)
         };
         let reach = v.flood.run_nearest(g, u, 15, false, |r| next_to_ours(&r));
-        if let Some(r) = reach.iter().filter(|r| next_to_ours(r)).min_by_key(|r| (r.turns, r.plot)) {
-            let plot = r.plot;
+        let mut beside: Vec<(i32, PlotIdx)> = reach.iter().filter(|r| next_to_ours(r)).map(|r| (r.turns, r.plot)).collect();
+        beside.sort();
+        if let Some(plot) = beside.into_iter().map(|(_, q)| q).find(|&q| crate::naval::has_way(g, grp, q)) {
             if plot != here {
                 move_to(g, grp, plot, 0);
             }
@@ -1659,7 +1666,13 @@ fn caster(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
             return;
         }
     }
-    let worst = g.players[p].cities.iter().copied().max_by_key(|&c| (v.danger_at(g.city_plot(c)), std::cmp::Reverse(c)));
+    // The most threatened city it has a way to (danger aside).
+    let mut cities = g.players[p].cities.clone();
+    cities.sort_by_key(|&c| (std::cmp::Reverse(v.danger_at(g.city_plot(c))), c));
+    let worst = cities.into_iter().take(REFUSED_GOALS).find(|&c| {
+        let q = g.city_plot(c);
+        q == here || g.group_find_path(grp, here, q, MOVE_IGNORE_DANGER).is_some()
+    });
     match worst {
         Some(c) if g.city_plot(c) != here => {
             crate::trace!(g, p, "caster {} at {:?} -> {:?} (most threatened city)", g.d.units[g.units[u].unit_type].base.type_, g.map.xy(here), g.map.xy(g.city_plot(c)));
@@ -1669,13 +1682,31 @@ fn caster(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
             match step {
                 Some(s) if s != here => move_to(g, grp, s, 0),
                 Some(_) => {}
-                None => move_to(g, grp, g.city_plot(c), MOVE_SAFE_TERRITORY),
+                None => to_city(g, grp, here, g.city_plot(c)),
             }
             if alive(g, grp) && g.group_ready_to_move(grp, false) {
                 skip(g, grp);
             }
         }
-        _ => skip(g, grp),
+        Some(_) => skip(g, grp),
+        // None of them: the nearest it can come to, or home in boats.
+        None => {
+            walk_to_a_city(g, grp, here);
+            if alive(g, grp) && g.group_ready_to_move(grp, false) {
+                skip(g, grp);
+            }
+        }
+    }
+}
+
+/// The caster of group `grp` at `here`, with nowhere sheltered to step, heads for our city on `q` by
+/// [`route_flags`]'s way, or for the nearest city it has a way to.
+fn to_city(g: &mut Game, grp: GroupId, here: PlotIdx, q: PlotIdx) {
+    match route_flags(g, grp, q) {
+        Some(flags) => move_to(g, grp, q, flags),
+        None => {
+            walk_to_a_city(g, grp, here);
+        }
     }
 }
 
@@ -1694,6 +1725,28 @@ mod tests {
         assert_eq!(role_of(&g, loki), Role::Caster, "Loki defends only");
         assert_eq!(role_of(&g, corlindale), Role::Caster, "Corlindale has no strength");
         assert_eq!(role_of(&g, donal), Role::Army, "Donal fights");
+    }
+
+    /// A defender without a post goes to a city that needs one and that it has a way to, past a nearer
+    /// one behind mountains we have not seen.
+    #[test]
+    fn a_defender_goes_to_a_city_it_has_a_way_to() {
+        let p = PlayerId(0);
+        for wall in [false, true] {
+            let mut g = one_landmass_game(15);
+            g.player_init_city(p, 11, 5, true, true);
+            g.player_init_city(p, 3, 5, true, true);
+            crate::testkit::remove_guards(&mut g);
+            g.players[p].turn_active = true;
+            let u = g.player_init_unit(p, g.d.t::<UnitType>("UNIT_ARCHER"), 8, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+            if wall {
+                crate::testkit::hidden_peaks(&mut g, p, 9);
+            }
+            let grp = g.units[u].group.unwrap();
+            let mut v = View::new(&g, p);
+            garrison_unit(&mut g, &mut v, grp, u);
+            assert_eq!(g.units[u].x, if wall { 7 } else { 9 }, "mountains: {wall}");
+        }
     }
 
     /// No missionary goes to a city whose civilization drops its religion at the next turn.

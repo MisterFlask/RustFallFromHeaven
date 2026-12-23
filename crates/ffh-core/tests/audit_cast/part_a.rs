@@ -228,6 +228,8 @@ fn blaze_burns_the_casters_tile() {
         ("TERRAIN_TUNDRA", "FEATURE_FOREST_BURNT", false),
         ("TERRAIN_TUNDRA", "FEATURE_FOREST_ANCIENT", false),
         ("TERRAIN_DESERT", "FEATURE_OASIS", false),
+        // In flames already (F1934).
+        ("TERRAIN_GRASS", "FEATURE_FLAMES", false),
     ] {
         let (t, f) = (d.t::<TerrainType>(terrain), d.t::<FeatureType>(feature));
         g.plot_set_improvement_type(q, None);
@@ -497,6 +499,17 @@ fn create_den_gives_the_bear_to_the_wild() {
         g.setup.options[GameOptionType::GAMEOPTION_NO_LAIRS] = true;
         assert_eq!(refusal(&g, bear, spell), unmet(SpellUnmet::GameOption(GameOptionType::GAMEOPTION_NO_LAIRS)));
         g.setup.options[GameOptionType::GAMEOPTION_NO_LAIRS] = false;
+        // The bear steps aside for the wild one: it needs one free tile beside it (F1935).
+        let around: Vec<PlotIdx> = (8..=10).flat_map(|x| (1..=3).map(move |y| (x, y))).filter(|&xy| xy != (9, 2)).map(|(x, y)| at(&g, x, y)).collect();
+        for &p in &around {
+            g.plot_set_plot_type(p, PlotType::PLOT_PEAK, false);
+        }
+        assert_eq!(refusal(&g, bear, spell), unmet(SpellUnmet::NoClearPlotBeside));
+        g.plot_set_plot_type(around[0], PlotType::PLOT_LAND, false);
+        assert_eq!(refusal(&g, bear, spell), None, "one free tile");
+        let company = unit(&mut g, US, "UNIT_WARRIOR", 8, 1);
+        assert_eq!(refusal(&g, bear, spell), unmet(SpellUnmet::NoClearPlotBeside), "a unit stands there");
+        g.unit_kill(company, false, None);
 
         cast(&mut g, bear, spell);
         assert!(gone(&mut g, bear), "we lose it");

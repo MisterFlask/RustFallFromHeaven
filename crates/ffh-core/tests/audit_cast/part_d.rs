@@ -149,6 +149,68 @@ fn revelation_uncovers_and_dispels_within_three_tiles() {
     }
 }
 
+/// Two invisible enemies on the priest's own tile, at war: each is revealed, and leaves the tile at
+/// once; with peaks all around there is nowhere to go, and each is destroyed (F1942).
+#[test]
+fn revelation_reveals_every_enemy_on_the_priests_tile() {
+    for room in [true, false] {
+        let (mut g, _, _) = scene("CIVILIZATION_MALAKIM");
+        let (a, b) = (g.players[US].team, g.players[THEM].team);
+        g.team_declare_war(a, b, false, None);
+        let priest = unit(&mut g, US, "UNIT_PRIEST_OF_THE_EMPYREAN", 3, 2);
+        give(&mut g, priest, &["PROMOTION_CHANNELING2", "PROMOTION_DIVINE"]);
+        g.units[priest].religion = Some(g.d.t::<ReligionType>("RELIGION_THE_EMPYREAN"));
+        let here = plot(&g, 3, 2);
+        let spies = [0, 1].map(|_| {
+            let u = unit(&mut g, THEM, "UNIT_WARRIOR", 1, 2);
+            give(&mut g, u, &["PROMOTION_INVISIBLE"]);
+            g.unit_set_xy(u, 3, 2, false);
+            u
+        });
+        assert_eq!(g.map.plots[here].units.len(), 3, "unseen, they share the tile");
+        if !room {
+            for (x, y) in (2..=4).flat_map(|x| (1..=3).map(move |y| (x, y))).filter(|&xy| xy != (3, 2)) {
+                let p = plot(&g, x, y);
+                g.plot_set_plot_type(p, PlotType::PLOT_PEAK, false);
+            }
+        }
+        cast_once(&mut g, priest, "SPELL_REVELATION");
+        assert_eq!(g.map.plots[here].units, [priest], "room {room}");
+        for u in spies {
+            if room {
+                assert!(!has(&g, u, "PROMOTION_INVISIBLE"), "revealed");
+                assert_eq!(g.units[u].damage, 0);
+            } else {
+                assert!(!g.units.contains(u), "nowhere to go");
+            }
+        }
+    }
+}
+
+/// The same crash without a spell: a pillage takes Hidden, which reveals a raider that shares the
+/// tile with an enemy and has nowhere to go (found with F1942).
+#[test]
+fn a_hidden_raider_revealed_by_its_pillage_can_be_destroyed() {
+    let (mut g, _, _) = scene("CIVILIZATION_MALAKIM");
+    let (a, b) = (g.players[US].team, g.players[THEM].team);
+    g.team_declare_war(a, b, false, None);
+    let here = plot(&g, 3, 2);
+    let road = g.d.t::<RouteType>("ROUTE_ROAD");
+    g.plot_set_route_type(here, Some(road), false);
+    let guard = unit(&mut g, THEM, "UNIT_WARRIOR", 3, 2);
+    let raider = unit(&mut g, US, "UNIT_WARRIOR", 1, 2);
+    give(&mut g, raider, &["PROMOTION_HIDDEN"]);
+    g.unit_set_xy(raider, 3, 2, false);
+    for (x, y) in (2..=4).flat_map(|x| (1..=3).map(move |y| (x, y))).filter(|&xy| xy != (3, 2)) {
+        let p = plot(&g, x, y);
+        g.plot_set_plot_type(p, PlotType::PLOT_PEAK, false);
+    }
+    assert!(g.unit_pillage(raider));
+    assert_eq!(g.map.plots[here].route_type, None);
+    assert!(!g.units.contains(raider), "nowhere to go");
+    assert_eq!(g.map.plots[here].units, [guard]);
+}
+
 #[test]
 fn scorch_turns_each_of_its_terrains() {
     let (mut g, _, _) = scene("CIVILIZATION_MALAKIM");

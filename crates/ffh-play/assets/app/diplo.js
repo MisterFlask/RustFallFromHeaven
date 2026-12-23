@@ -17,7 +17,7 @@
 // `moments_next`, `moments` query).
 
 import * as api from "./api.js";
-import { S, dname, tname, teamName, tradeItemLabel, tradeRefusal, DUAL_ITEMS, me, scoreText, fairShareText } from "./state.js";
+import { S, dname, tname, teamName, tradeItemLabel, tradeRefusal, DUAL_ITEMS, me, scoreText, fairShareText, inForeignAffairs } from "./state.js";
 import { h, errorText, typeIconOf } from "./dom.js";
 import { hd2dSkin, isoIcon, isoCivicIcon } from "./isoui.js";
 import { openModal, ask } from "./modals.js";
@@ -44,7 +44,7 @@ export async function openDiplomacy() {
     }
     if (m.closed) return;
     const rows = r.players
-      .filter((p) => !p.barbarian)
+      .filter(inForeignAffairs)
       .map((p) => {
         // A raid war (docs/RAIDS.md, 13.14): the keyword's chip and its state line.
         const rel = raidRelation(p);

@@ -507,11 +507,12 @@ pub fn caravan(ai: &Ai, g: &mut Game, v: &View, grp: GroupId, u: UnitId) -> bool
     .filter(|pl| repays(g, pl.worth, cost));
     let Some(plan) = plan else {
         crate::trace!(g, p, "caravan {:?} at {:?} waits: no plan it repays and walks to", u, g.map.xy(here));
-        // Nothing worth a route: wait in the nearest city of ours, deciding again each turn.
+        // Nothing worth a route: wait in the nearest city of ours it has a way to, deciding again
+        // each turn.
         let in_ours = g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p);
         if !in_ours {
-            if let Some(c) = crate::units::nearest_city(g, p, here).filter(|&c| on_land(c)) {
-                move_to(g, grp, g.city_plot(c), 0);
+            if let Some((q, flags)) = crate::units::city_with_a_way(g, grp, here) {
+                move_to(g, grp, q, flags);
             }
         }
         if alive(g, grp) && g.group_ready_to_move(grp, true) {

@@ -1759,6 +1759,11 @@ impl Game {
         for promotion in d.promotions.keys() {
             if self.units[u].has_promotion[promotion] && d.promotions[promotion].removed_by_combat {
                 self.unit_set_has_promotion(u, promotion, false);
+                // Losing PROMOTION_HIDDEN beside an enemy withdraws the unit, or deletes it when no
+                // plot is free (C++ then reads the deleted unit).
+                if !self.units.contains(u) {
+                    return true;
+                }
             }
         }
         // FfH: End Add

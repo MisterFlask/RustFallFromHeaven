@@ -203,8 +203,8 @@ pub(crate) fn step(g: &Game, p: PlayerId, grp: GroupId, dest: PlotIdx, flags: i3
 }
 
 /// A group of ours that stands in squads, found on a raid enemy's land at the start of its turn
-/// (it was there when the raid was declared, or was pushed over): it walks to our nearest city.
-/// True if it was ordered.
+/// (it was there when the raid was declared, or was pushed over): it walks to our nearest city it has
+/// a way to. True if it was ordered.
 pub(crate) fn leave(g: &mut Game, v: &View, grp: GroupId, head: UnitId) -> bool {
     if v.barbarian || !alive(g, grp) || !g.units.contains(head) {
         return false;
@@ -213,10 +213,9 @@ pub(crate) fn leave(g: &mut Game, v: &View, grp: GroupId, head: UnitId) -> bool 
     if !off_limits(g, v.p, grp, here) {
         return false;
     }
-    let Some(c) = crate::units::nearest_city(g, v.p, here) else { return false };
-    crate::trace!(g, v.p, "raid war: group {:?} leaves the raid enemy's land at {:?} for {}", grp, g.map.xy(here), g.d.text.name(&g.cities[c].name));
+    let Some((to, _)) = crate::units::city_with_a_way(g, grp, here) else { return false };
+    crate::trace!(g, v.p, "raid war: group {:?} leaves the raid enemy's land at {:?} for {:?}", grp, g.map.xy(here), g.map.xy(to));
     g.tel_decision(v.p, "raid_war", "leave", "off_limits", 1, String::new);
-    let to = g.city_plot(c);
     move_to_unchecked(g, grp, to, 0);
     finish(g, grp);
     true
@@ -271,10 +270,9 @@ pub(crate) fn party_turn(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) ->
         return true;
     }
     if abroad {
-        let Some(c) = crate::units::nearest_city(g, v.p, here) else { return false };
-        crate::trace!(g, v.p, "raid war: the party {:?} goes home to {} (nothing it may raid)", grp, g.d.text.name(&g.cities[c].name));
+        let Some((to, _)) = crate::units::city_with_a_way(g, grp, here) else { return false };
+        crate::trace!(g, v.p, "raid war: the party {:?} goes home to {:?} (nothing it may raid)", grp, g.map.xy(to));
         g.tel_decision(v.p, "raid_war", "party", "goes_home", 1, String::new);
-        let to = g.city_plot(c);
         move_to_unchecked(g, grp, to, 0);
         finish(g, grp);
         return true;
@@ -374,6 +372,32 @@ mod tests {
         assert!(party_turn(&mut g, &mut v, grp, u));
         let (x, _) = g.map.xy(g.unit_plot(u));
         assert!(x > 3, "on its way to the raid enemy's countryside");
+    }
+
+    /// The party sets out only for a countryside it has a way to: behind mountains it has not seen, it
+    /// has other work.
+    #[test]
+    fn the_party_does_not_set_out_without_a_way() {
+        let mut g = raid_war_game();
+        let theirs = g.map.plot_xy(12, 5).and_then(|q| g.map.plots[q].plot_city).unwrap();
+        g.city_change_base_yield_rate(theirs, YieldType::YIELD_PRODUCTION, 10);
+        g.city_change_base_yield_rate(theirs, YieldType::YIELD_COMMERCE, 10);
+        let t = g.d.t::<UnitType>("UNIT_AXEMAN");
+        let units: Vec<UnitId> = (0..3).map(|_| g.player_init_unit(PlayerId(0), t, 3, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+        let grp = g.units[units[0]].group.unwrap();
+        for &o in &units[1..] {
+            g.unit_join_group(o, Some(grp), false);
+        }
+        let a = g.army_form(PlayerId(0), &units).unwrap();
+        g.player_army_sync(PlayerId(0));
+        let grp = g.armies[a].group.unwrap();
+        crate::testkit::hidden_peaks(&mut g, PlayerId(0), 8);
+        assert_eq!(party(&g, PlayerId(0)), Some(a), "the small army at home");
+        let mut v = View::new(&g, PlayerId(0));
+        v.campaign.built = true;
+        let u = g.group_get_head_unit(grp).unwrap();
+        assert!(!party_turn(&mut g, &mut v, grp, u));
+        assert_eq!(crate::traits::raid_spot_tag(&g, grp), None);
     }
 
     #[test]

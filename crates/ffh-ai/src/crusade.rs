@@ -30,6 +30,7 @@ use ffh_core::structs::TradeData;
 use ffh_data::*;
 
 use crate::military::{is_army_unit, MAX_STACK};
+use crate::naval::has_way;
 use crate::units::{alive, hold, move_to, push, skip};
 use crate::view::View;
 
@@ -536,11 +537,18 @@ fn enemy_city(g: &Game, idx: usize, plot: PlotIdx) -> bool {
     g.map.plots[plot].plot_city.is_some_and(|c| g.cities.contains(c) && g.crusade_is_enemy_team(idx, g.players[g.cities[c].owner].team))
 }
 
-/// The objective: the enemy city the Host goes for next, nearest `from` (the previous one while
-/// it stands).
-fn objective(g: &Game, idx: usize, from: PlotIdx) -> Option<PlotIdx> {
+/// How many goals without a way to them the Host passes over before it gives up.
+const REFUSED_GOALS: usize = 8;
+
+/// The objective: the enemy city the Host goes for next, nearest its stack led by `lead` of those the
+/// stack has a way to (the previous one while it stands and the way does; with a way to none, the
+/// previous or the best one all the same).
+fn objective(g: &Game, idx: usize, lead: UnitId) -> Option<PlotIdx> {
     let c = &g.crusades[idx];
-    if let Some(goal) = c.ai.goal.filter(|&q| enemy_city(g, idx, q)) {
+    let from = g.unit_plot(lead);
+    let comes = |q: PlotIdx| g.units[lead].group.is_some_and(|grp| has_way(g, grp, q));
+    let previous = c.ai.goal.filter(|&q| enemy_city(g, idx, q));
+    if let Some(goal) = previous.filter(|&q| comes(q)) {
         return Some(goal);
     }
     let host_team = g.players[c.host].team;
@@ -583,15 +591,14 @@ fn objective(g: &Game, idx: usize, from: PlotIdx) -> Option<PlotIdx> {
         let city = g.map.plots[q].plot_city.filter(|&c| g.cities.contains(c));
         crate::combat_sim::visible_defenders(g, host_team, q).iter().map(|&u| crate::view::defense_power(g, u) as i64 * (100 + if g.unit_is_city_guard(u) { city.map_or(0, |c| g.city_guard_defense(c)) } else { 0 }) as i64 / 100).sum::<i64>()
     };
-    let pick = candidates
-        .into_iter()
-        .filter(|&q| g.map.plots[q].area == area)
-        .min_by_key(|&q| {
-            let (x, y) = g.map.xy(q);
-            let dfn = defense(q);
-            let feasible = covers(q) || !g.plot_is_visible(q, host_team) && power * 3 >= dfn * 4;
-            (!feasible, if feasible { 0 } else { dfn }, g.plot_distance(fx, fy, x, y), q)
-        });
+    candidates.retain(|&q| g.map.plots[q].area == area);
+    candidates.sort_by_cached_key(|&q| {
+        let (x, y) = g.map.xy(q);
+        let dfn = defense(q);
+        let feasible = covers(q) || !g.plot_is_visible(q, host_team) && power * 3 >= dfn * 4;
+        (!feasible, if feasible { 0 } else { dfn }, g.plot_distance(fx, fy, x, y), q)
+    });
+    let pick = candidates.iter().copied().take(REFUSED_GOALS).find(|&q| comes(q)).or(previous).or_else(|| candidates.first().copied());
     if let Some(q) = pick {
         crate::trace!(g, c.host, "host objective {:?}: power {} vs defense {}", g.map.xy(q), power, defense(q));
     }
@@ -607,18 +614,22 @@ fn friendly_cities(g: &Game, idx: usize) -> Vec<CityId> {
     owners.iter().filter(|&&q| g.players[q].alive).flat_map(|&q| g.players[q].cities.clone()).collect()
 }
 
-fn nearest_city_to(g: &Game, cities: &[CityId], to: PlotIdx, area: Option<AreaId>) -> Option<CityId> {
+/// The one of `cities` on `area` nearest `to` that group `grp` stands in or has a way to.
+fn nearest_city_to(g: &Game, cities: &[CityId], to: PlotIdx, area: Option<AreaId>, grp: GroupId) -> Option<CityId> {
     let (x, y) = g.map.xy(to);
-    cities.iter().copied().filter(|&c| g.map.plots[g.city_plot(c)].area == area).min_by_key(|&c| (g.plot_distance(x, y, g.cities[c].x, g.cities[c].y), c))
+    let mut near: Vec<(i32, CityId)> = cities.iter().filter(|&&c| g.map.plots[g.city_plot(c)].area == area).map(|&c| (g.plot_distance(x, y, g.cities[c].x, g.cities[c].y), c)).collect();
+    near.sort();
+    near.into_iter().take(REFUSED_GOALS).map(|(_, c)| c).find(|&c| has_way(g, grp, g.city_plot(c)))
 }
 
-/// The plot next to `goal` the army stands on to strike: free of enemies, reachable, best
-/// defense, nearest `from`.
+/// The plot next to `goal` the army stands on to strike: free of enemies, with a way there for the
+/// stack led by `head`, best defense, nearest `from`.
 fn staging(g: &Game, head: UnitId, goal: PlotIdx, from: PlotIdx) -> Option<PlotIdx> {
     let (gx, gy) = g.map.xy(goal);
     let (fx, fy) = g.map.xy(from);
     let team = g.unit_get_team(head);
-    let mut best: Option<(i32, PlotIdx)> = None;
+    let grp = g.units[head].group?;
+    let mut plots: Vec<(i32, PlotIdx)> = Vec::new();
     for dir in 0..DirectionType::NUM {
         let Some(q) = g.plot_direction(gx, gy, DirectionType::from_usize(dir)) else { continue };
         if g.plot_is_impassable(q) || g.plot_is_water(q) || g.map.plots[q].area != g.map.plots[goal].area {
@@ -629,11 +640,10 @@ fn staging(g: &Game, head: UnitId, goal: PlotIdx, from: PlotIdx) -> Option<PlotI
         }
         let (x, y) = g.map.xy(q);
         let score = g.plot_distance(fx, fy, x, y) * 10 - g.plot_defense_modifier(q, Some(team), false) / 10;
-        if best.is_none_or(|(s, bq)| (score, q) < (s, bq)) {
-            best = Some((score, q));
-        }
+        plots.push((score, q));
     }
-    best.map(|(_, q)| q)
+    plots.sort();
+    plots.into_iter().map(|(_, q)| q).find(|&q| has_way(g, grp, q))
 }
 
 /// The plot next to `goal` holding most of the Host's army (where the other stacks join it).
@@ -712,14 +722,14 @@ pub fn host_turn(g: &mut Game, p: PlayerId) {
     let field: Vec<UnitId> = units.iter().copied().filter(|u| !garrison.contains(u)).collect();
     let lead = field.iter().copied().max_by_key(|&u| (g.crusade_unit_force(u), std::cmp::Reverse(u))).unwrap_or(units[0]);
     let here = g.unit_plot(lead);
-    let goal = objective(g, idx, here);
+    let goal = objective(g, idx, lead);
     let avg_health = if field.is_empty() { 100 } else { field.iter().map(|&u| health_percent(g, u)).sum::<i32>() / field.len() as i32 };
 
-    // The rally point: the friendly city nearest the objective.
+    // The rally point: the friendly city nearest the objective that the leading stack has a way to.
     let friends = friendly_cities(g, idx);
     let mut ai: HostAi = g.crusades[idx].ai.clone();
     if ai.rally.is_none() {
-        ai.rally = goal.and_then(|q| nearest_city_to(g, &friends, q, g.map.plots[q].area)).map(|c| g.city_plot(c)).or(Some(here));
+        ai.rally = goal.and_then(|q| nearest_city_to(g, &friends, q, g.map.plots[q].area, g.units[lead].group?)).map(|c| g.city_plot(c)).or(Some(here));
     }
     let rally = ai.rally.expect("rally set");
     let pledged: i64 = g.crusades[idx].calls.iter().map(|x| match x.answer {
@@ -871,7 +881,7 @@ fn act(g: &mut Game, v: &View, idx: usize, grp: GroupId, head: UnitId, state: Ho
         }
         HostState::Recover => {
             let area = g.map.plots[here].area;
-            match nearest_city_to(g, friends, here, area) {
+            match nearest_city_to(g, friends, here, area, grp) {
                 Some(c) if g.city_plot(c) != here => move_to(g, grp, g.city_plot(c), 0),
                 _ => {
                     if g.group_can_start_mission(grp, MissionType::MISSION_HEAL, -1, -1, None, false) {
@@ -908,7 +918,7 @@ fn act(g: &mut Game, v: &View, idx: usize, grp: GroupId, head: UnitId, state: Ho
                 return;
             }
             // Stacks converge on the largest stack next to the goal.
-            if let Some(q) = siege_camp(g, idx, goal, here) {
+            if let Some(q) = siege_camp(g, idx, goal, here).filter(|&q| has_way(g, grp, q)) {
                 if q != here {
                     move_to(g, grp, q, 0);
                     return;
@@ -1018,6 +1028,23 @@ fn best_adjacent(g: &Game, idx: usize, grp: GroupId, here: PlotIdx, goal: Option
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A stack of the Host musters and heals in the nearest friendly city it has a way to.
+    #[test]
+    fn a_stack_of_the_host_goes_to_a_city_it_has_a_way_to() {
+        for wall in [false, true] {
+            let mut g = crate::testkit::one_landmass_game(25);
+            let p = PlayerId(0);
+            let cities = [(11, 5), (3, 5)].map(|(x, y)| g.player_init_city(p, x, y, true, true));
+            let u = g.player_init_unit(p, g.d.t::<UnitType>("UNIT_AXEMAN"), 8, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            if wall {
+                crate::testkit::hidden_peaks(&mut g, p, 9);
+            }
+            let (grp, here) = (g.units[u].group.unwrap(), g.unit_plot(u));
+            let c = nearest_city_to(&g, &cities, here, g.map.plots[here].area, grp);
+            assert_eq!(c, Some(cities[usize::from(wall)]), "mountains: {wall}");
+        }
+    }
 
     /// The Host's units on a plot merge into one stack without a Held one, whichever comes first.
     #[test]

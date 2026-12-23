@@ -272,6 +272,18 @@ export function isBarbarian(p) {
   return S.players.get(p)?.barbarian ?? false;
 }
 
+/** Whether the players' entry `p` is a civilization: not the barbarians, nor a crusade's Host, an army
+ *  that borrows its target's civilization (docs/CRUSADE.md), living or gone. */
+export function isCivilization(p) {
+  return !p.barbarian && !p.host;
+}
+
+/** Whether Foreign affairs lists the players' entry `p`: the civilizations, and a crusade's Host while
+ *  its crusade lasts. */
+export function inForeignAffairs(p) {
+  return isCivilization(p) || (!!p.host && p.alive);
+}
+
 /** A team's name: its members' names, or "Team N". */
 export function teamName(t) {
   const m = me();

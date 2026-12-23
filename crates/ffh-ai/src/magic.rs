@@ -1350,9 +1350,17 @@ fn known(g: &Game, u: UnitId) -> Vec<SpellType> {
 /// is under way (in the rally city while the force for a war gathers), so it stands next to the
 /// city when the strike comes; else where its lasting blessings (on the units there that lack
 /// them) or its city spells (a building the city lacks) are worth most for the turns it takes to
-/// get there, within 8 turns. `None`: nothing to do there (it guards the most threatened city).
+/// get there, within 8 turns. Only plots it has a way to, danger aside ([`has_way`]). `None`: nothing
+/// to do there (it guards the most threatened city).
 pub fn caster_target(g: &Game, v: &mut View, u: UnitId) -> Option<(PlotIdx, &'static str)> {
-    strike_target(g, v, u).or_else(|| support_target(g, v, u))
+    strike_target(g, v, u).filter(|&(q, _)| has_way(g, u, q)).or_else(|| support_target(g, v, u))
+}
+
+/// Does caster `u` stand on `q`, or do the rules find its group a way there (danger on it aside: a
+/// caster waits for it to pass, [`safe_step`])?
+fn has_way(g: &Game, u: UnitId, q: PlotIdx) -> bool {
+    let here = g.unit_plot(u);
+    q == here || g.units[u].group.is_some_and(|grp| g.group_find_path(grp, here, q, MOVE_IGNORE_DANGER).is_some())
 }
 
 /// The strike part of [`caster_target`]: with the stack of our operation nearest its target (in
@@ -1393,8 +1401,8 @@ pub fn strike_target(g: &Game, v: &View, u: UnitId) -> Option<(PlotIdx, &'static
 }
 
 /// The rest of [`caster_target`]: where the caster's lasting blessings, city spells or
-/// terraforming are worth most for the turns it takes. An aura ends when its caster leaves, so the
-/// units it alone covers count where it stands.
+/// terraforming are worth most for the turns it takes, of the plots it has a way to. An aura ends when
+/// its caster leaves, so the units it alone covers count where it stands.
 pub fn support_target(g: &Game, v: &mut View, u: UnitId) -> Option<(PlotIdx, &'static str)> {
     let d = g.d;
     let p = v.p;
@@ -1419,6 +1427,17 @@ pub fn support_target(g: &Game, v: &mut View, u: UnitId) -> Option<(PlotIdx, &'s
     let keep = upkeep_value(g, u, &spells);
     let mut best: Option<(i32, PlotIdx, &'static str)> = (keep > 0).then_some((keep * 10, here, "keep"));
     let reach = v.flood.run(g, u, 8, false);
+    // The flood crosses unknown land the rules may refuse: a plot that would be the best so far is
+    // asked for a way (after eight refusals no other is).
+    let mut asked: Vec<(PlotIdx, bool)> = Vec::new();
+    let mut comes = |q: PlotIdx| {
+        if let Some(&(_, way)) = asked.iter().find(|a| a.0 == q) {
+            return way;
+        }
+        let way = asked.iter().filter(|a| !a.1).count() < 8 && has_way(g, u, q);
+        asked.push((q, way));
+        way
+    };
     for r in &reach {
         let q = r.plot;
         let units = &g.map.plots[q].units;
@@ -1430,7 +1449,7 @@ pub fn support_target(g: &Game, v: &mut View, u: UnitId) -> Option<(PlotIdx, &'s
             for &s in spells.iter().filter(|&&s| matches!(py_kind(d, s), Py::Spring | Py::Scorch | Py::Vitalize)) {
                 let value = terraform_value(g, p, s, q);
                 let score = value * 10 / (r.turns + 2);
-                if value >= 15 && best.map_or(true, |(b, bq, _)| score > b || score == b && q < bq) {
+                if value >= 15 && best.map_or(true, |(b, bq, _)| score > b || score == b && q < bq) && comes(q) {
                     best = Some((score, q, "terraform"));
                 }
             }
@@ -1470,7 +1489,7 @@ pub fn support_target(g: &Game, v: &mut View, u: UnitId) -> Option<(PlotIdx, &'s
                 continue;
             }
             let score = value * 10 / (r.turns + 2);
-            if best.map_or(true, |(b, bq, _)| score > b || score == b && q < bq) {
+            if best.map_or(true, |(b, bq, _)| score > b || score == b && q < bq) && comes(q) {
                 best = Some((score, q, why));
             }
         }
@@ -1754,7 +1773,8 @@ pub fn safe_step(g: &Game, v: &mut View, u: UnitId, q: PlotIdx) -> Option<PlotId
 /// Where an idle apprentice of player `v.p` waits: the city of ours it stands in (behind its walls
 /// and defenders; leaving one in danger for another meant crossing open ground, where the
 /// apprentices that shuttled between two cities died), else the nearest of ours it reaches within
-/// 10 turns where no enemy we see can reach, else the nearest.
+/// 10 turns where no enemy we see can reach, else the nearest; only cities it has a way to
+/// ([`has_way`]): it would wait in the field for one behind unknown mountains.
 pub fn study_city(g: &Game, v: &mut View, u: UnitId) -> Option<PlotIdx> {
     let p = v.p;
     let here = g.unit_plot(u);
@@ -1762,11 +1782,13 @@ pub fn study_city(g: &Game, v: &mut View, u: UnitId) -> Option<PlotIdx> {
         return Some(here);
     }
     let reach = v.flood.run(g, u, 10, false);
-    reach
+    let mut cities: Vec<(bool, i32, PlotIdx)> = reach
         .iter()
         .filter(|r| g.map.plots[r.plot].plot_city.is_some_and(|c| g.cities[c].owner == p))
-        .min_by_key(|r| (v.danger_at(r.plot) > 0, r.turns, r.plot))
-        .map(|r| r.plot)
+        .map(|r| (v.danger_at(r.plot) > 0, r.turns, r.plot))
+        .collect();
+    cities.sort();
+    cities.into_iter().map(|(_, _, q)| q).find(|&q| has_way(g, u, q))
 }
 
 /// Tech `t`'s worth to player `p` with what its school adds: for each apprentice at most a level
@@ -2145,6 +2167,26 @@ mod tests {
         let (entangle, spores) = (worth(d, "SPELL_ENTANGLE"), worth(d, "SPELL_SPORES"));
         assert!(entangle > 0);
         assert_eq!(spores, 2 * entangle, "two of the victim's turns against one");
+    }
+
+    /// An apprentice goes to study in a city it has a way to, past a nearer one behind mountains we have
+    /// not seen.
+    #[test]
+    fn an_apprentice_studies_in_a_city_it_has_a_way_to() {
+        let p = PlayerId(0);
+        for wall in [false, true] {
+            let mut g = crate::testkit::one_landmass_game(5);
+            let [east, west] = [(11, 5), (3, 5)].map(|(x, y)| {
+                let c = g.player_init_city(p, x, y, true, true);
+                g.city_plot(c)
+            });
+            let u = g.player_init_unit(p, g.d.t::<UnitType>("UNIT_ADEPT"), 8, 5, None, None);
+            if wall {
+                crate::testkit::hidden_peaks(&mut g, p, 9);
+            }
+            let mut v = View::new(&g, p);
+            assert_eq!(study_city(&g, &mut v, u), Some(if wall { west } else { east }), "mountains: {wall}");
+        }
     }
 
     /// The caster that alone keeps Unyielding Order stays for the anger and the upkeep the city would

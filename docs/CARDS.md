@@ -663,7 +663,7 @@ and removed: mana spheres are fixed). The faith is the one a Wonder spreads when
 | P06 Call the Leviathan (`prophet_call_the_leviathan`) | II | once a game | a Kraken while a Leviathan lives; faith: the Octopus Overlords |
 | P19 The Fey Court Awakens (`prophet_fey_court`) | III | once a game | faith: the Fellowship of Leaves |
 | P18 Founding of the Dawn Knights (`prophet_dawn_knights`) | III | once a game | faith: the Order |
-| Judgment of Junil (`prophet_judgment_of_junil`) | II | once a game | 20 turns of truce (`Team::truce_until`); a war ends |
+| Judgment of Junil (`prophet_judgment_of_junil`) | II | once a game | 20 turns of truce (`Team::truce_until`); a war ends, but not one a game option holds (`Game::options_bar_peace`: Permanent War or Peace, Always War between a human and an AI) |
 | Rite of the Necropolis (`prophet_rite_of_the_necropolis`) | III | once a game | its cities start with two Pyre Zombies each |
 | Earthshaper's Decree (`engineer_earthshapers_decree`) | III | once a game | the Workers' builds that keep the plot's feature and resource |
 | Free City Charter (`engineer_free_city_charter`) | II | once a game | reworked: `guard_unit: UNIT_WALL_GUARD`, `guard_muster_change` 50, `defender_defense` 50; the city's guard squad is made again, whole, at once **(default)** |
@@ -673,11 +673,11 @@ and removed: mana spheres are fixed). The faith is the one a Wonder spreads when
 | M07 The Condottieri Free State (`merchant_condottieri`) | III | once a game |  |
 | M19 Grand Order (`merchant_grand_order`) | III | once a game | `cards/world_spells.rs` |
 | M18 Mammon's Bargain (`merchant_mammons_bargain`) | II | once a game | `cards/world_spells.rs` |
-| Oath of Fealty (`merchant_oath_of_fealty`) | II | once a game | world spell at a player; not under No Vassal States |
-| M08 Purchase Charter (`merchant_purchase_charter`) | III | once a game | `cards/world_spells.rs` |
+| Oath of Fealty (`merchant_oath_of_fealty`) | II | once a game | world spell at a player; not under No Vassal States, nor against one whose war a game option holds (`Game::options_bar_peace`) |
+| M08 Purchase Charter (`merchant_purchase_charter`) | III | once a game | `cards/world_spells.rs`; not by a human under One City Challenge |
 | M09 Transmutation Charter (`merchant_transmutation_charter`) | II | once a game | `cards/world_spells.rs` |
 | B18 Anointed Champion (`bard_anointed_champion`) | II | once a game |  |
-| B06 Cultural Annexation (`bard_cultural_annexation`) | II | once a game | `cards/world_spells.rs` |
+| B06 Cultural Annexation (`bard_cultural_annexation`) | II | once a game | `cards/world_spells.rs`; not under No City Flipping From Culture, nor by a human under One City Challenge |
 | B13 Dragon's Oath (`bard_dragons_oath`) | III | once a game | Sylvarith in the capital, one in the world; Breathe Fire is its own copy (no Dragon promotion, which gives Fear) |
 | B07 Legacy of Kings (`bard_legacy_of_kings`) | II | once a game |  |
 | B08 Masque of the Red Death (`bard_masque_of_the_red_death`) | III | once a game | `cards/world_spells.rs` |

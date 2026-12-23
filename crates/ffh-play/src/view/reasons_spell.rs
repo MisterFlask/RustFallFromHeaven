@@ -54,6 +54,7 @@ pub fn spell_unmet_text(g: &Game, u: UnitId, _spell: SpellType, r: SpellUnmet) -
         SpellUnmet::IsCargo => format!("{name} is carried by another unit."),
         SpellUnmet::InGroup => format!("{name} must be alone in its group."),
         SpellUnmet::NotAloneOnPlot => format!("{name} must be the only unit on the plot."),
+        SpellUnmet::NoClearPlotBeside => "Requires an adjacent land plot that is not impassable and has no unit or city.".to_string(),
         SpellUnmet::NoCargoSpace => format!("{name} needs more free cargo space for this crew."),
         SpellUnmet::Summoned => "Not cast by a unit with a duration.".to_string(),
         SpellUnmet::Barbarian => "Not cast by barbarians.".to_string(),
@@ -387,6 +388,7 @@ mod tests {
             SpellUnmet::IsCargo,
             SpellUnmet::InGroup,
             SpellUnmet::NotAloneOnPlot,
+            SpellUnmet::NoClearPlotBeside,
             SpellUnmet::NoCargoSpace,
             SpellUnmet::Summoned,
             SpellUnmet::Barbarian,
@@ -449,6 +451,7 @@ mod tests {
             SpellUnmet::BuildingOncePerTurn(shrine),
             SpellUnmet::GameOption(GameOptionType::GAMEOPTION_NO_LAIRS),
             SpellUnmet::GameOption(GameOptionType::GAMEOPTION_NO_CHANGING_WAR_PEACE),
+            SpellUnmet::GameOption(GameOptionType::GAMEOPTION_ALWAYS_WAR),
             SpellUnmet::GameOption(GameOptionType::GAMEOPTION_ONE_CITY_CHALLENGE),
             SpellUnmet::NetworkGame,
             SpellUnmet::ArmageddonCounterZero,
@@ -485,6 +488,7 @@ mod tests {
             | SpellUnmet::IsCargo
             | SpellUnmet::InGroup
             | SpellUnmet::NotAloneOnPlot
+            | SpellUnmet::NoClearPlotBeside
             | SpellUnmet::NoCargoSpace
             | SpellUnmet::Summoned
             | SpellUnmet::Barbarian

@@ -936,6 +936,11 @@ impl Game {
         if self.map.plots[plot].improvement_type.is_some() {
             return false;
         }
+        // Not in FFH2: Smoke on a plot in Flames, which it only turns into (Blaze), does nothing.
+        let becomes = self.d.improvements[improvement].feature_upgrade;
+        if becomes.is_some() && self.map.plots[plot].feature_type == becomes {
+            return false;
+        }
         true
     }
 
@@ -2461,6 +2466,20 @@ impl Game {
                     // (Killed once, as above.)
                     self.unit_change_damage(u, damage, None);
                 }
+            }
+        }
+    }
+
+    /// [`Game::unit_do_damage`] to every unit that stands on `plot` as it begins. Walks a copy: the
+    /// cargo of a unit that dies leaves the plot at once, and so do the attacker's side's units
+    /// when the damage starts a war. Stops when the attacker is no more.
+    pub fn plot_do_damage(&mut self, plot: PlotIdx, damage: i32, damage_limit: i32, attacker: Option<UnitId>, damage_type: Option<DamageType>, start_war: bool) {
+        for u in self.map.plots[plot].units.clone() {
+            if attacker.is_some_and(|a| !self.units.contains(a)) {
+                return;
+            }
+            if self.units.contains(u) {
+                self.unit_do_damage(u, damage, damage_limit, attacker, damage_type, start_war);
             }
         }
     }

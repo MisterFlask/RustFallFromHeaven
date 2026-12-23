@@ -37,12 +37,14 @@ fn spare(g: &Game, v: &View, u: UnitId, c: CityId) -> bool {
 }
 
 /// The nearest city of ours that can take a citizen, on the landmass of `from` (none is walked to
-/// overseas).
-fn nearest_with_room(g: &Game, p: PlayerId, from: PlotIdx) -> Option<CityId> {
+/// overseas) and with a way there for group `grp`, which stands on `from`.
+fn nearest_with_room(g: &Game, p: PlayerId, grp: GroupId, from: PlotIdx) -> Option<PlotIdx> {
     let (x, y) = g.map.xy(from);
     let area = g.map.plots[from].area;
     let room = |c: CityId| !g.city_outpost_full(c) && g.map.plots[g.city_plot(c)].area == area;
-    g.players[p].cities.iter().copied().filter(|&c| room(c)).min_by_key(|&c| (g.plot_distance(x, y, g.cities[c].x, g.cities[c].y), c))
+    let mut cities: Vec<(i32, CityId)> = g.players[p].cities.iter().copied().filter(|&c| room(c)).map(|c| (g.plot_distance(x, y, g.cities[c].x, g.cities[c].y), c)).collect();
+    cities.sort();
+    cities.into_iter().map(|(_, c)| g.city_plot(c)).find(|&q| crate::naval::has_way(g, grp, q))
 }
 
 impl CivPlay for Infernal {
@@ -68,15 +70,15 @@ impl CivPlay for Infernal {
             return false;
         }
         let here = g.unit_plot(head);
-        let room = nearest_with_room(g, v.p, here);
-        let c = match g.map.plots[here].plot_city.filter(|&c| g.cities[c].owner == v.p) {
+        let room = nearest_with_room(g, v.p, grp, here);
+        let to = match g.map.plots[here].plot_city.filter(|&c| g.cities[c].owner == v.p) {
             // A full outpost gains nobody: a Manes its garrison can spare walks on.
             Some(c) if room.is_some() && g.city_outpost_full(c) && spare(g, v, head, c) => room,
             Some(_) => return false,
-            None => room.or_else(|| crate::units::nearest_city(g, v.p, here)),
+            None => room.or_else(|| crate::units::city_with_a_way(g, grp, here).map(|(q, _)| q)),
         };
-        let Some(c) = c else { return false };
-        crate::units::move_to(g, grp, g.city_plot(c), 0);
+        let Some(to) = to else { return false };
+        crate::units::move_to(g, grp, to, 0);
         if crate::units::alive(g, grp) && g.group_ready_to_move(grp, false) {
             crate::units::skip(g, grp);
         }
@@ -88,6 +90,26 @@ impl CivPlay for Infernal {
 mod tests {
     use super::*;
     use crate::testkit::{one_landmass_game_with, remove_guards};
+
+    /// A lone Manes walks to a city it has a way to, past a nearer one behind mountains we have not seen.
+    #[test]
+    fn a_manes_walks_to_a_city_it_has_a_way_to() {
+        for wall in [false, true] {
+            let mut g = one_landmass_game_with(5, &["CIVILIZATION_INFERNAL"]);
+            let p = PlayerId(0);
+            g.players[p].turn_active = true;
+            g.player_init_city(p, 11, 5, true, true);
+            g.player_init_city(p, 3, 5, true, true);
+            let u = g.player_init_unit(p, g.d.t::<UnitType>("UNIT_MANES"), 8, 5, None, None);
+            if wall {
+                crate::testkit::hidden_peaks(&mut g, p, 9);
+            }
+            let grp = g.units[u].group.unwrap();
+            let mut v = View::new(&g, p);
+            assert!(Infernal.unit(&Ai::default(), &mut g, &mut v, grp, u));
+            assert_eq!(g.units[u].x, if wall { 7 } else { 9 }, "mountains: {wall}");
+        }
+    }
 
     /// A lone Manes walks past a full outpost to a city that can take it, and one standing in such
     /// an outpost walks on once the garrison can spare it.

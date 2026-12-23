@@ -118,3 +118,4 @@ Most important first; the ids are in `findings.jsonl`, with the evidence.
 - **In a One City Challenge game, a crusade or a unit loan that ends can still hand the human a second city. Should another civilization get it?** Recommended: Yes, the next in line. (F1906, second part)
 - **Dispel Magic also lifts curses from neutral civilizations' units, although its help speaks of your own units. Should it?** Recommended: Keep the rule and correct the help. (F1939)
 - **Cultural Annexation says the city joins with its buildings, but those always lost on capture, such as the Pagan Temple, are lost here too. Should they stay?** Recommended: Keep the rule and name the exception in the card. (F1943)
+- **The Brood's Spider Nests are lairs, and they appear also in a game set to No Lairs. Should the card be left out of such games?** Recommended: Keep it, since the civilization is born of them, and say in the option's text that cards can still create lairs. (F1953)

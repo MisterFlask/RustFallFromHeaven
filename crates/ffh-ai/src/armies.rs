@@ -652,7 +652,8 @@ const MUSTER_ENEMY_RANGE: i32 = 3;
 /// (`military::army` asks after the war's operations): it holds while its muster from the pool
 /// has picks left; as the main army short of its target size, standing where it cannot muster,
 /// with no enemy unit within [`MUSTER_ENEMY_RANGE`] tiles, it walks to the nearest of our cities
-/// that can train its reinforcement within [`MUSTER_WALK_TURNS`] turns. `None`: neither.
+/// that can train its reinforcement within [`MUSTER_WALK_TURNS`] turns and that it has a way to
+/// (`march_turns` ignores borders). `None`: neither.
 pub(crate) fn commissioned_move(g: &Game, v: &crate::view::View, grp: GroupId) -> Option<CommissionedMove> {
     let p = v.p;
     let head = g.group_get_head_unit(grp)?;
@@ -692,8 +693,9 @@ pub(crate) fn commissioned_move(g: &Game, v: &crate::view::View, grp: GroupId) -
         .collect();
     cities.sort();
     let unit = g.units[head].unit_type;
-    let best = cities.into_iter().take(4).filter_map(|(_, c)| g.march_turns(p, unit, here, g.city_plot(c)).filter(|&t| t <= MUSTER_WALK_TURNS).map(|t| (t, c))).min()?;
-    Some(CommissionedMove::WalkTo(g.city_plot(best.1)))
+    let mut near: Vec<(i32, CityId)> = cities.into_iter().take(4).filter_map(|(_, c)| g.march_turns(p, unit, here, g.city_plot(c)).filter(|&t| t <= MUSTER_WALK_TURNS).map(|t| (t, c))).collect();
+    near.sort();
+    near.into_iter().map(|(_, c)| g.city_plot(c)).find(|&q| crate::naval::has_way(g, grp, q)).map(CommissionedMove::WalkTo)
 }
 
 #[cfg(test)]
@@ -1147,6 +1149,31 @@ mod tests {
         g.player_init_unit(p1, w, 9, 5, Some(UnitAIType::UNITAI_ATTACK), None);
         let v = view(&g);
         assert_eq!(commissioned_move(&g, &v, grp), None, "an enemy beside it");
+    }
+
+    /// It walks to no city behind a stranger's closed borders: it has its other work.
+    #[test]
+    fn a_commissioned_main_army_walks_to_no_city_without_a_way() {
+        for open in [true, false] {
+            let mut g = crate::testkit::one_landmass_game_of(4, 3);
+            let (p0, p1) = (PlayerId(0), PlayerId(1));
+            let home = g.player_init_city(p0, 3, 5, true, true);
+            let theirs = g.player_init_city(p1, 17, 8, true, true);
+            let (t0, t1) = (g.players[p0].team, g.players[p1].team);
+            g.team_meet(t0, t1, false);
+            g.team_declare_war(t0, t1, false, None);
+            g.plot_set_revealed(g.city_plot(theirs), t0, false, false, None, false);
+            g.player_init_unit(p0, g.d.t::<UnitType>("UNIT_WARRIOR"), 3, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+            let a = warriors(&mut g, p0, 2, 8, 5, UnitAIType::UNITAI_ATTACK);
+            adopt_military_state(&mut g, p0);
+            turn(&mut g, p0);
+            crate::testkit::foreign_strip(&mut g, p0, PlayerId(2), 6, open);
+            let grp = g.armies[a].group.unwrap();
+            let mut v = crate::view::View::new(&g, p0);
+            v.analyze(&g);
+            let to = commissioned_move(&g, &v, grp);
+            assert_eq!(to, open.then(|| CommissionedMove::WalkTo(g.city_plot(home))), "open borders: {open}");
+        }
     }
 
     /// The commission's places bound a pool muster: an army 2 places short of the cap musters 2.

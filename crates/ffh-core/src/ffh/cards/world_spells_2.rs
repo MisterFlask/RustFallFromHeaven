@@ -285,8 +285,8 @@ pub fn junil_ok(g: &Game, caster: UnitId, o: PlayerId) -> bool {
         && !g.team_is_crusade_host(ot)
         && g.teams[team].has_met[ot]
         && !g.teams[team].permanent_war_peace[ot]
-        // (Its truce ends a war, which Permanent War or Peace does not allow.)
-        && !(g.is_option(GameOptionType::GAMEOPTION_NO_CHANGING_WAR_PEACE) && g.at_war(team, ot))
+        // (Its truce ends a war, which Permanent War or Peace, or Always War, may not allow.)
+        && !(g.at_war(team, ot) && g.options_bar_peace(team, ot).is_some())
         && !g.team_has_truce(team, ot)
 }
 

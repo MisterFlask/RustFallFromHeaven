@@ -212,6 +212,12 @@ fn judgment_of_junil_ends_the_war_and_holds_the_peace_twenty_turns() {
     g.setup.options[fixed] = true;
     assert!(g.unit_spell_targets(caster, spell).is_empty());
     g.setup.options[fixed] = false;
+    // Nor a human's war with an AI under Always War (the entity audit, F1945).
+    g.setup.options[GameOptionType::GAMEOPTION_ALWAYS_WAR] = true;
+    g.players[US].human = true;
+    assert!(g.unit_spell_targets(caster, spell).is_empty());
+    g.players[US].human = false;
+    g.setup.options[GameOptionType::GAMEOPTION_ALWAYS_WAR] = false;
     assert_eq!(g.unit_spell_targets(caster, spell), vec![target]);
     assert!(g.spell_target_label(caster, spell, target).ends_with(": at war: the war ends"));
     g.unit_cast_at(caster, spell, target);

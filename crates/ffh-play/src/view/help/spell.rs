@@ -765,12 +765,52 @@ mod tests {
         assert!(!of("SPELL_FAIR_WINDS").contains("unit combat type"));
         // A permanent summon: the count the cast tests, which a doubled cast can pass.
         let tiger = of("SPELL_SUMMON_TIGER");
-        assert!(tiger.contains("(permanent)[NEWLINE][ICON_BULLET]Can be cast only while you have fewer [LINK=literal]Tiger[\\LINK] units than units with the Channeling II and Divine promotions and the "), "{tiger}");
+        assert!(tiger.contains("(permanent)[NEWLINE][ICON_BULLET]It cannot move or cast on the turn it is summoned[NEWLINE][ICON_BULLET]Can be cast only while you have fewer [LINK=literal]Tiger[\\LINK] units than units with the Channeling II and Divine promotions and the "), "{tiger}");
         assert!(!of("SPELL_CREATE_BATTERING_RAM").contains("while you have fewer"), "every unit counts for it");
         // The victim's own lost turns: the timer less the tick at the start of its turn.
         for (spell, text) in [("SPELL_ENTANGLE", "Units cannot move on their next turn"), ("SPELL_BLINDING_LIGHT", "Units cannot move on their next turn"), ("SPELL_SPORES", "Units cannot move on their next 2 turns")] {
             let t = of(spell);
             assert!(t.contains(&format!("[ICON_BULLET]{text}")), "{spell}: {t}");
+        }
+    }
+
+    /// A unit a spell makes or takes is held for the rest of the turn (the entity audit, F1940).
+    #[test]
+    fn a_unit_held_on_the_turn_of_the_cast_says_so() {
+        let d = ffh_data::global();
+        let (mut made, mut summoned) = (0, 0);
+        for s in d.spells.keys().filter(|&s| !d.spells[s].battle_only) {
+            let (info, t) = (&d.spells[s], effects(d, s));
+            if info.convert_unit_type.is_some() {
+                assert!(t.contains("[ICON_BULLET]The new unit cannot move or cast on the turn it is made"), "{t}");
+                made += 1;
+            }
+            if info.permanent_unit_create {
+                assert!(t.contains("(permanent)[NEWLINE][ICON_BULLET]It cannot move or cast on the turn it is summoned"), "{t}");
+                summoned += 1;
+            }
+        }
+        assert!(made >= 12 && summoned >= 6, "{made} conversions, {summoned} permanent summons");
+        assert!(of("SPELL_DOMINATION").contains("[ICON_BULLET]The unit you take cannot move or cast until your next turn"));
+        assert!(of("SPELL_REBUILD_BARNAXUS").contains("[ICON_BULLET]Barnaxus cannot move on the turn he is rebuilt"));
+    }
+
+    /// The conditions and amounts of a cast that its written help has to state, since no field
+    /// generates them (the entity audit, F1932, F1933, F1936, F1937 and F1941).
+    #[test]
+    fn written_helps_state_their_amounts_and_conditions() {
+        for (spell, text) in [
+            ("SPELL_CONVERT_CITY_BASIUM", "The city gains 300 of your culture"),
+            ("SPELL_CONSUME_SOUL", "The city loses 1 population[NEWLINE][ICON_BULLET]The city's population must be at least 2"),
+            ("SPELL_CREATE_DEN_BEAR", "with no improvement and no mana"),
+            ("SPELL_CREATE_DEN_LION", "Needs an adjacent land tile that is not impassable and has no unit or city"),
+            ("SPELL_HEALING_SALVE", "The unit must be damaged"),
+            ("SPELL_PIRATE_COVE", "The tile must be Coast with no improvement or resource"),
+        ] {
+            assert!(of(spell).contains(text), "{spell}: {}", of(spell));
+        }
+        for spell in ["SPELL_CONSUME_SOUL", "SPELL_POTION_OF_RESTORATION", "SPELL_SPELLSTAFF"] {
+            assert!(of(spell).contains("[ICON_BULLET]Lets the caster cast again this turn[NEWLINE][ICON_BULLET]Can only be used after the caster has cast this turn[NEWLINE][ICON_BULLET]Cannot be used by temporary summons"), "{spell}: {}", of(spell));
         }
     }
 

@@ -132,6 +132,20 @@ pub(crate) fn foreign_strip(g: &mut Game, us: PlayerId, them: PlayerId, x: i32, 
     }
 }
 
+/// Turns the land of column `x` to peaks that `us` has not seen, from coast to coast: a flood still
+/// offers what lies beyond, and no land unit has a way there.
+pub(crate) fn hidden_peaks(g: &mut Game, us: PlayerId, x: i32) {
+    let team = g.players[us].team;
+    let column: Vec<PlotIdx> = g.map.plot_ids().filter(|&q| g.map.xy(q).0 == x && !g.plot_is_water(q)).collect();
+    for &q in &column {
+        g.plot_set_plot_type(q, PlotType::PLOT_PEAK, false);
+    }
+    // (After the last of them: a change of the ground shows what stands near it anew.)
+    for &q in &column {
+        g.plot_set_revealed(q, team, false, false, None, false);
+    }
+}
+
 /// Ice on all the water of the columns x = 0 and x = 10 of a [`two_landmass_game`] (`ice`), or off it
 /// again: the water round the western landmass and that round the eastern one are cut off from each
 /// other.

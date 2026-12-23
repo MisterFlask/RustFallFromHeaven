@@ -2029,7 +2029,9 @@ is 400), as the `crusades` query counts them.
   stack in view `host_at` and the target's city nearest your capital `target_at`), the units you
   can lend, the known wars, and your past crusades with their spoils; `text` mentions your calls
   and crusades. The view says whether the game has crusades (`crusades`); the `players` query
-  marks a Host (`crusade_host`: no contact, no war to declare; it fights its crusade only).
+  marks a Host (`crusade_host`: no contact, no war to declare; it fights its crusade only). `host`,
+  there and in the view's `players`, stays true once the crusade has ended: the browser leaves such a
+  player out of Foreign affairs, and any Host out of the final scores and the observer's list.
 * In the browser (made for the HD-2D map's floating interface, which the classic one shares): a
   call is a popup with the target's leader (pledge, refuse, then the lend dialog or later); the
   advisors' rail has a *Crusades* button in a game with crusades (marked while a call waits):

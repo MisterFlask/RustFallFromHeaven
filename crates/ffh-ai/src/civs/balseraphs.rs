@@ -89,7 +89,7 @@ fn loki(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
         return false;
     }
     let reach = v.flood.run(g, u, 12, false);
-    let target = reach.iter().find(|r| g.map.plots[r.plot].plot_city.is_some_and(|c| g.map.plots[r.plot].revealed[v.team] && disrupt_target(g, v.team, c)));
+    let target = reach.iter().find(|r| g.map.plots[r.plot].plot_city.is_some_and(|c| g.map.plots[r.plot].revealed[v.team] && disrupt_target(g, v.team, c)) && crate::naval::has_way(g, grp, r.plot));
     let Some(r) = target.copied() else { return false };
     crate::trace!(g, p, "loki at {:?}: to {:?} ({} turns)", g.map.xy(here), g.map.xy(r.plot), r.turns);
     move_to(g, grp, r.plot, 0);

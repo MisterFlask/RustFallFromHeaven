@@ -120,6 +120,19 @@ impl Game {
         self.is_option(GameOptionType::GAMEOPTION_NO_CHANGING_WAR_PEACE) || self.is_option(GameOptionType::GAMEOPTION_ALWAYS_PEACE)
     }
 
+    /// Not in C++: the game option that holds a war between teams `t` and `other` for the length of
+    /// the game, so that nothing ends it alone: Permanent War or Peace, or Always War between a human
+    /// (or a human's vassal, whose wars are its master's) and an AI, which [`Game::update_war`] would
+    /// declare again. Ordinary diplomacy asks each itself (`player_can_speak_to`); a scripted peace
+    /// asks this.
+    pub fn options_bar_peace(&self, t: TeamId, other: TeamId) -> Option<GameOptionType> {
+        if self.is_option(GameOptionType::GAMEOPTION_NO_CHANGING_WAR_PEACE) {
+            return Some(GameOptionType::GAMEOPTION_NO_CHANGING_WAR_PEACE);
+        }
+        let human = |a: TeamId| self.team_ids().any(|b| (b == a || self.teams[a].vassal[b]) && self.team_is_human(b));
+        (self.is_option(GameOptionType::GAMEOPTION_ALWAYS_WAR) && human(t) != human(other)).then_some(GameOptionType::GAMEOPTION_ALWAYS_WAR)
+    }
+
     /// C++ `CvTeam::canChangeWarPeace` (default `bAllowVassal = false`).
     pub fn team_can_change_war_peace(&self, t: TeamId, other: TeamId, allow_vassal: bool) -> bool {
         self.team_war_peace_refusal(t, other, allow_vassal).is_none()

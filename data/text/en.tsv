@@ -11544,13 +11544,13 @@ TXT_KEY_SPELL_COMMANDER_JOIN_HELP	[ICON_BULLET]Cannot be used by temporary summo
 TXT_KEY_SPELL_COMMANDER_SPLIT	Split Commander
 TXT_KEY_SPELL_COMMANDER_SPLIT_HELP	[ICON_BULLET]Returns the Great Commander to the caster's tile as a unit
 TXT_KEY_SPELL_CONSUME_SOUL	Consume Soul
-TXT_KEY_SPELL_CONSUME_SOUL_HELP	[ICON_BULLET]Sacrifice city population to regain the ability to cast
+TXT_KEY_SPELL_CONSUME_SOUL_HELP	[ICON_BULLET]The city loses 1 population[NEWLINE][ICON_BULLET]The city's population must be at least 2
 TXT_KEY_SPELL_CONTAGION	Contagion
 TXT_KEY_SPELL_CONVERT_CITY	Convert City
-TXT_KEY_SPELL_CONVERT_CITY_HELP	[ICON_BULLET]Converts another player's city to the caster's empire
+TXT_KEY_SPELL_CONVERT_CITY_HELP	[ICON_BULLET]Converts another player's city to the caster's empire[NEWLINE][ICON_BULLET]The city gains 300 of your culture
 TXT_KEY_SPELL_CONVERT_CITY_PEDIA	[TAB]The wild ones rule not by reason and persuasion as we do, nor by deference to tradition, nor even submission to the will of the god-king. They follow their leaders for one reason. They know that their leaders can trounce them in combat. This costs them all the benefits of the wisdom of age and robs their cities of any stability or continuity. But one's place in the world is always clear.[PARAGRAPH:1]Excerpt from Lilar Jaswin's "Interactions among the lesser races"
 TXT_KEY_SPELL_CONVERT_CITY_RANTINE_HELP	[ICON_BULLET]Converts a barbarian city to the caster's empire[NEWLINE][ICON_BULLET]No barbarian unit in the city may be stronger than the caster (the higher of attack and defense)[NEWLINE][ICON_BULLET]In a [KW=KEYWORD_STRONGHOLD]stronghold[\KW]: the caster is consumed
-TXT_KEY_SPELL_CONVERT_UNIT	[ICON_BULLET]Transforms the caster into a %s1_unit
+TXT_KEY_SPELL_CONVERT_UNIT	[ICON_BULLET]Transforms the caster into a %s1_unit[NEWLINE][ICON_BULLET]The new unit cannot move or cast on the turn it is made
 TXT_KEY_SPELL_COPY_CASTERS_PROMOTIONS	[ICON_BULLET]Copies the caster's promotions, except career, Mutated, equipment, race, and Great Commander promotions
 TXT_KEY_SPELL_CORPORATION_PREREQ	[ICON_BULLET]Requires the [LINK=literal]%s1_corporation[\LINK] corporation in the caster's city
 TXT_KEY_SPELL_COST	[ICON_BULLET]Costs %d1 gold
@@ -11559,7 +11559,7 @@ TXT_KEY_SPELL_CREATE_BATTERING_RAM	Create Battering Ram
 TXT_KEY_SPELL_CREATE_BATTERING_RAM_HELP	[ICON_BULLET]Removes the Forest
 TXT_KEY_SPELL_CREATE_BUILDING	[ICON_BULLET]Creates a [LINK=literal]%s1_building[\LINK] in the city
 TXT_KEY_SPELL_CREATE_DEN	Create Den
-TXT_KEY_SPELL_CREATE_DEN_HELP	[ICON_BULLET]Creates the animal's den on this tile: a lair that spawns barbarian Bears or Lions until it is destroyed[NEWLINE][ICON_BULLET]You lose the unit: it becomes a barbarian Bear or Lion[NEWLINE][ICON_BULLET]The unit must be undamaged and alone on an unowned flat tile (Bear: Tundra; Lion Pride: Plains) with no improvement, and with no den of the same kind within 4 tiles[NEWLINE][ICON_BULLET]Cannot be used with the No Lairs option
+TXT_KEY_SPELL_CREATE_DEN_HELP	[ICON_BULLET]Creates the animal's den on this tile: a lair that spawns barbarian Bears or Lions until it is destroyed[NEWLINE][ICON_BULLET]You lose the unit: it becomes a barbarian Bear or Lion[NEWLINE][ICON_BULLET]The unit must be undamaged and alone on an unowned flat tile (Bear: Tundra; Lion Pride: Plains) with no improvement and no mana, and with no den of the same kind within 4 tiles[NEWLINE][ICON_BULLET]Needs an adjacent land tile that is not impassable and has no unit or city[NEWLINE][ICON_BULLET]Cannot be used with the No Lairs option
 TXT_KEY_SPELL_CREATE_FEATURE	[ICON_BULLET]Creates a [LINK=literal]%s1_feature[\LINK] in the tile
 TXT_KEY_SPELL_CREATE_IMPROVEMENT	[ICON_BULLET]Creates a [LINK=literal]%s1_improvement[\LINK] in the tile
 TXT_KEY_SPELL_CREATE_PUPPET	Create Puppet
@@ -11592,7 +11592,7 @@ TXT_KEY_SPELL_DISRUPT_HELP	[ICON_BULLET]Only in a city of another team[NEWLINE][
 TXT_KEY_SPELL_DIVINE_RETRIBUTION	Divine Retribution
 TXT_KEY_SPELL_DIVINE_RETRIBUTION_HELP	[ICON_BULLET]Does about 50% holy damage to all demon and undead units in the world, yours included
 TXT_KEY_SPELL_DOMINATION	Domination
-TXT_KEY_SPELL_DOMINATION_HELP	[ICON_BULLET]Attempts to take control of an enemy unit within range[NEWLINE][ICON_BULLET]If the target resists, the caster loses Mind III: it can no longer cast Domination or Confusion[NEWLINE][ICON_BULLET]Cannot target city guards
+TXT_KEY_SPELL_DOMINATION_HELP	[ICON_BULLET]Attempts to take control of an enemy unit within range[NEWLINE][ICON_BULLET]If the target resists, the caster loses Mind III: it can no longer cast Domination or Confusion[NEWLINE][ICON_BULLET]Cannot target city guards[NEWLINE][ICON_BULLET]The unit you take cannot move or cast until your next turn
 TXT_KEY_SPELL_DOMINATION_PEDIA	[TAB]"Come to me......[PARAGRAPH:1]Bring your sword, bring your wife,[PARAGRAPH:1]bring adoration, bring me your life.[PARAGRAPH:1]You are mine, fall in line, [PARAGRAPH:1]only in death will you wake.[PARAGRAPH:1]Cattle and Swine, I will dine[PARAGRAPH:1]on your mind, honey and cake.[PARAGRAPH:1]never to cease, never to end,[PARAGRAPH:1]never to question, always to bend.[PARAGRAPH:1]Come to me...."[PARAGRAPH:2]-Whispers of Mindbender Chlototh the Wicked.
 TXT_KEY_SPELL_DROP_CROWN_OF_AKHARIEN	Drop Crown of Akharien
 TXT_KEY_SPELL_DROP_DRAGONS_HORDE	Drop The Dragon's Hoard
@@ -11654,7 +11654,7 @@ TXT_KEY_SPELL_HASTURS_RAZOR	Hastur's Razor
 TXT_KEY_SPELL_HASTURS_RAZOR_HELP	[ICON_BULLET]Randomly distributes the damage between all units in range
 TXT_KEY_SPELL_HEAL	Heal
 TXT_KEY_SPELL_HEALING_SALVE	Healing Salve
-TXT_KEY_SPELL_HEALING_SALVE_HELP	[ICON_BULLET]Completely heals the unit[NEWLINE][ICON_BULLET]Removes Diseased, Plagued, Poisoned, and Withered from the unit
+TXT_KEY_SPELL_HEALING_SALVE_HELP	[ICON_BULLET]Completely heals the unit[NEWLINE][ICON_BULLET]Removes Diseased, Plagued, Poisoned, and Withered from the unit[NEWLINE][ICON_BULLET]The unit must be damaged
 TXT_KEY_SPELL_HEAL_HELP	[ICON_BULLET]Heals all living units in the tile by 20% health
 TXT_KEY_SPELL_HELLFIRE	Hellfire
 TXT_KEY_SPELL_HELLFIRE_HELP	[ICON_BULLET]Can only be cast on a land tile outside cities, with no improvement and no Hellfire within 2 tiles[NEWLINE][ICON_BULLET]Cannot be cast on an Oasis, mana, or a Crater
@@ -11740,7 +11740,7 @@ TXT_KEY_SPELL_PILLAR_OF_FIRE	Pillar of Fire
 TXT_KEY_SPELL_PILLAR_OF_FIRE_HELP	[ICON_BULLET]Does fire damage to all units in a single tile, up to 75% damage[NEWLINE][ICON_BULLET]Targets the tile within range whose enemy units have the highest total rating, among tiles whose units are all at war with you[NEWLINE][ICON_BULLET]May set a Forest or Jungle on the target tile on fire
 TXT_KEY_SPELL_PILLAR_OF_FIRE_PEDIA	[TAB]When the messenger brought word that the Lanun refused our demand to surrender, the High Inquisitor sighed sadly, then ordered our army back from the walls. The commanders protested this apparent retreat, but the High Inquisitor replied, "Wait, and see." He climbed a hill which overlooked the pirate raiders' seaport, and began to pray.[PARAGRAPH:1]It started slowly, thin streamers of smoke rising from the rooftops, but quickly hungry tongues of flame were licking the sky, rising higher and higher. Within a minute, the entire town was on fire, and still the flames rose, spinning with increasing speed about a central axis. The great pillar of fire stretched to the zenith, spinning like some hellish cyclone of flame-even a quarter-mile from the walls, we could feel the wind created as it sucked up the surrounding air into itself.[PARAGRAPH:1]The most horrible part came after the pillar collapsed and dissolved. That's when it started to snow-except it wasn't snow, not at midsummer. It the ashes of the town and its inhabitants, drawn up by the pillar of fire, and scattered for a half-mile round about what once had been a thriving seaport, and was now a great crematorium.[PARAGRAPH:1]That was when I started to have doubts about serving the Order.[PARAGRAPH:2]-From A Diary of the Lanun Campaigns by Kell Magoran
 TXT_KEY_SPELL_PIRATE_COVE	Pirate Cove
-TXT_KEY_SPELL_PIRATE_COVE_HELP	[ICON_BULLET]Builds a Pirate Cove[NEWLINE][ICON_BULLET]Can only be cast in your borders
+TXT_KEY_SPELL_PIRATE_COVE_HELP	[ICON_BULLET]Builds a Pirate Cove[NEWLINE][ICON_BULLET]Can only be cast in your borders[NEWLINE][ICON_BULLET]The tile must be Coast with no improvement or resource, and with no Pirate Cove, Pirate Harbor, or Pirate Port within 2 tiles
 TXT_KEY_SPELL_PIRATE_COVE_PEDIA	[TAB]Allows the creation of a Pirate Cove improvement. Pirate Coves can only be created on coast tiles in your borders with no improvement or resource, and can't be built within 2 tiles of another cove, harbor, or port.
 TXT_KEY_SPELL_PLACEHOLDER_PEDIA	No entry yet.
 TXT_KEY_SPELL_POISONED_BLADE	Poisoned Blade
@@ -11766,7 +11766,7 @@ TXT_KEY_SPELL_RANGE	[ICON_BULLET]Range: %d1
 TXT_KEY_SPELL_READ_THE_GRIMOIRE	Read the Grimoire
 TXT_KEY_SPELL_READ_THE_GRIMOIRE_HELP	[ICON_BULLET]One at random:[NEWLINE][ICON_BULLET]20%: summons a [LINK=UNIT_SPECTRE]Spectre[\LINK] on the caster's tile for 1 turn[NEWLINE][ICON_BULLET]20%: each living enemy unit within 1 tile can resist or gain [LINK=PROMOTION_WITHERED]Withered[\LINK], and can resist or take about 10% death damage, to a limit of 40% damage[NEWLINE][ICON_BULLET]10%: summons a [LINK=UNIT_PIT_BEAST]Pit Beast[\LINK] on the caster's tile for 1 turn[NEWLINE][ICON_BULLET]10%: casts Burning Blood[NEWLINE][ICON_BULLET]20%: the caster gains [LINK=PROMOTION_UNHOLY_TAINT]Unholy Taint[\LINK][NEWLINE][ICON_BULLET]10%: the caster gains [LINK=PROMOTION_DEMON]Demon[\LINK][NEWLINE][ICON_BULLET]10%: the caster dies
 TXT_KEY_SPELL_REBUILD_BARNAXUS	Rebuild Barnaxus
-TXT_KEY_SPELL_REBUILD_BARNAXUS_HELP	[ICON_BULLET]Rebuilds Barnaxus in a Luchuirp city, for the city's owner, at 25% health[NEWLINE][ICON_BULLET]If you are not the Luchuirp: +1 relations with the city's owner
+TXT_KEY_SPELL_REBUILD_BARNAXUS_HELP	[ICON_BULLET]Rebuilds Barnaxus in a Luchuirp city, for the city's owner, at 25% health[NEWLINE][ICON_BULLET]If you are not the Luchuirp: +1 relations with the city's owner[NEWLINE][ICON_BULLET]Barnaxus cannot move on the turn he is rebuilt
 TXT_KEY_SPELL_RECRUIT	Recruit
 TXT_KEY_SPELL_RECRUIT_HELP	[ICON_BULLET]Recruits 1 random unit, plus 1 per 3 population in the city[NEWLINE][ICON_BULLET]Twice as many in a city with a [LINK=BUILDING_TEMPLE_OF_THE_ORDER]Temple of the Order[\LINK][NEWLINE][ICON_BULLET]The caster loses the Recruiter promotion. Any caster except Donal Lugh dies
 TXT_KEY_SPELL_RECRUIT_MERCENARY	Recruit Mercenary
@@ -11779,7 +11779,7 @@ TXT_KEY_SPELL_RELEASE_FROM_CAGE_HELP	[ICON_BULLET]Frees all units that are trapp
 TXT_KEY_SPELL_RELIGION_PREREQ	[ICON_BULLET]Caster must have the [LINK=literal]%s1_religion[\LINK] religion
 TXT_KEY_SPELL_RELIGIOUS_FERVOR	Religious Fervor
 TXT_KEY_SPELL_RELIGIOUS_FERVOR_HELP	[ICON_BULLET]Creates a priest of your state religion in each of your cities (an Assassin for the Council of Esus)[NEWLINE][ICON_BULLET]Each starts with 1 XP for each of your cities with your state religion[NEWLINE][ICON_BULLET]Requires a state religion
-TXT_KEY_SPELL_REMOVE_HAS_CASTED	[ICON_BULLET]Restores a caster's arcane energy
+TXT_KEY_SPELL_REMOVE_HAS_CASTED	[ICON_BULLET]Lets the caster cast again this turn[NEWLINE][ICON_BULLET]Can only be used after the caster has cast this turn[NEWLINE][ICON_BULLET]Cannot be used by temporary summons
 TXT_KEY_SPELL_REMOVE_PROMOTION	[ICON_BULLET]Removes the [LINK=literal]%s1_promotion[\LINK] promotion
 TXT_KEY_SPELL_REMOVE_PROMOTION_CASTER	[ICON_BULLET]Removes the [LINK=literal]%s1_promotion[\LINK] promotion from the caster
 TXT_KEY_SPELL_REPAIR	Repair
@@ -11883,7 +11883,7 @@ TXT_KEY_SPELL_SUMMON_TIGER_PEDIA	[TAB]Our camp was in ruins before we had even r
 TXT_KEY_SPELL_SUMMON_TREANT	Summon Treant
 TXT_KEY_SPELL_SUMMON_UNIT	[ICON_BULLET]Summons a [LINK=literal]%s1_unit[\LINK].
 TXT_KEY_SPELL_SUMMON_UNIT_MULTIPLE	[ICON_BULLET]Summons %D1 [LINK=literal]%s2_unitname[\LINK](s).
-TXT_KEY_SPELL_SUMMON_UNIT_PERMANENT	 (permanent)
+TXT_KEY_SPELL_SUMMON_UNIT_PERMANENT	 (permanent)[NEWLINE][ICON_BULLET]It cannot move or cast on the turn it is summoned
 TXT_KEY_SPELL_SUMMON_WATER_ELEMENTAL	Summon Water Elemental
 TXT_KEY_SPELL_SUMMON_WRAITH	Summon Wraith
 TXT_KEY_SPELL_SUMMON_WRAITH_PEDIA	[TAB]The lingering darkness that chews away at a man's soul; the unseen echoes of long-distant cries in the night; the murderous malice of timeless death... Wraiths are ephemeral creatures wrought of the fears and hatreds of Mankind. Only the truly skilled Necromancer can give them form, and only the truly foolish have the will to do so.

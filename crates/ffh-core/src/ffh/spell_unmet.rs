@@ -43,6 +43,8 @@ pub enum SpellUnmet {
     InGroup,
     /// Other units stand on the caster's plot.
     NotAloneOnPlot,
+    /// No plot beside the caster's (of land, for a caster on land) is passable and free of units and cities.
+    NoClearPlotBeside,
     /// The caster has too little free cargo space for land units (the new crew takes some).
     NoCargoSpace,
     /// The caster has a duration (a summon).

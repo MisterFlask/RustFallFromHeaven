@@ -20,6 +20,16 @@ test("a conversion's help shows its owner's price", () => {
   assert.equal(St.pricedHelp(help, undefined), help);
 });
 
+test("a crusade's Host is no civilization, and is in Foreign affairs only while its crusade lasts", () => {
+  const civ = { barbarian: false, host: false, alive: true };
+  const fallen = { ...civ, alive: false };
+  const host = { ...civ, host: true };
+  const ended = { ...host, alive: false };
+  const barbarians = { ...civ, barbarian: true };
+  assert.deepEqual([civ, fallen, host, ended, barbarians].map(St.isCivilization), [true, true, false, false, false]);
+  assert.deepEqual([civ, fallen, host, ended, barbarians].map(St.inForeignAffairs), [true, true, true, false, false]);
+});
+
 const data = {
   kinds: ["UnitType", "TechType", "OrderType", "BuildingType"],
   tables: {

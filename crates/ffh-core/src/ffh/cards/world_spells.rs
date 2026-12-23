@@ -356,6 +356,8 @@ pub fn purchase_charter_eligible(g: &Game, caster: UnitId, c: CityId) -> bool {
     let owner = g.cities[c].owner;
     let their = g.players[owner].team;
     their != team
+        // (One City Challenge: a human with a city gets no other.)
+        && !g.player_barred_from_cities(p)
         && !g.player_is_barbarian(owner)
         && g.teams[team].has_met[their]
         && !g.at_war(team, their)
@@ -409,6 +411,11 @@ pub fn cultural_annexation_ok(g: &Game, caster: UnitId, c: CityId) -> bool {
     let team = g.players[p].team;
     let plot = g.city_plot(c);
     if g.city_team(c) == team || g.city_is_capital(c) || !g.map.plots[plot].revealed[team] {
+        return false;
+    }
+    // Like Loki's Disrupt, it is a flip from culture, which No City Flipping From Culture stops; and
+    // under One City Challenge a human with a city gets no other.
+    if g.is_option(GameOptionType::GAMEOPTION_NO_CITY_FLIPPING) || g.player_barred_from_cities(p) {
         return false;
     }
     // A True Wonder stronghold changes hands only by capture (docs/CARDS.md, section 1).
@@ -977,6 +984,11 @@ mod tests {
         let small = g.player_init_city(THEM, 8, 5, true, true);
         g.players[US].gold = 10_000;
         assert_eq!(g.unit_spell_targets(caster, spell), vec![SpellTarget::City(small)]);
+        // One City Challenge: a human with a city buys no other (the entity audit, F1945).
+        g.setup.options[GameOptionType::GAMEOPTION_ONE_CITY_CHALLENGE] = true;
+        g.players[US].human = true;
+        assert!(g.unit_spell_targets(caster, spell).is_empty(), "One City Challenge");
+        g.players[US].human = false;
         war(&mut g);
         assert!(g.unit_spell_targets(caster, spell).is_empty(), "at war");
     }
@@ -1003,6 +1015,15 @@ mod tests {
         let cq = g.city_plot(capital);
         g.map.plots[cq].culture[US] = 1000;
         assert_eq!(g.unit_spell_targets(caster, spell), vec![SpellTarget::City(near)], "37%; not the capital");
+        // The options that forbid it (the entity audit, F1945).
+        let (flip, one) = (GameOptionType::GAMEOPTION_NO_CITY_FLIPPING, GameOptionType::GAMEOPTION_ONE_CITY_CHALLENGE);
+        g.players[US].human = true;
+        for option in [flip, one] {
+            g.setup.options[option] = true;
+            assert!(g.unit_spell_targets(caster, spell).is_empty(), "{option:?}");
+            g.setup.options[option] = false;
+        }
+        g.players[US].human = false;
         g.unit_cast_at(caster, spell, SpellTarget::City(near));
         let annexed = city_at(&g, 7, 5);
         assert_eq!(g.cities[annexed].owner, US);

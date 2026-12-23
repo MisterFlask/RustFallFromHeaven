@@ -158,7 +158,7 @@ war, or the payment is cancelled.
 ## AI (`ffh-ai/src/crusade.rs`)
 
 - **The Host** runs the spec's state machine, its state saved in `Crusade::ai`: Muster at the
-  friendly city nearest the objective until `muster_percent` (60) of the pledges have gathered or
+  friendly city nearest the objective (each goal one the stack has a way to) until `muster_percent` (60) of the pledges have gathered or
   the deadline passes; March to the objective; Engage: every stack next to the city strikes
   together through the civ AI's siege strike (`campaign::strike`, the expected outcome over the
   whole force, attackers in order, victors moving in), an undefended city is simply entered, and

@@ -6,7 +6,7 @@
 // AIAutoPlay one turn at a time) with the whole map shown, paused or stepped at will.
 
 import * as api from "./api.js";
-import { S, emit, dname, unitLabel, tidx, me, observing, unitsAt, playerName } from "./state.js";
+import { S, emit, dname, unitLabel, tidx, me, observing, unitsAt, playerName, isCivilization } from "./state.js";
 import { prefs, defendedMode } from "./engagements.js";
 import { h, fill, toast, errorText } from "./dom.js";
 import { openModal, closeTag } from "./modals.js";
@@ -799,7 +799,7 @@ export function spectatorBar() {
   );
   let followSel = null;
   if (observed && S.view?.me) {
-    const civs = [{ id: S.view.me.player, name: S.view.me.name }, ...[...S.players.values()].filter((p) => !p.barbarian).map((p) => ({ id: p.id, name: p.name, alive: p.alive }))];
+    const civs = [{ id: S.view.me.player, name: S.view.me.name }, ...[...S.players.values()].filter(isCivilization).map((p) => ({ id: p.id, name: p.name, alive: p.alive }))];
     civs.sort((a, b) => a.id - b.id);
     followSel = h(
       "select.small#spectate-follow",

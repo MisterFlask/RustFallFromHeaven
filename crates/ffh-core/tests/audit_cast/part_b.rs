@@ -116,6 +116,16 @@ fn create_den_turns_a_lion_pride_into_a_den_and_a_barbarian_lion() {
     assert_eq!(unmet(&g, pride, spell), SpellUnmet::GameOption(GameOptionType::GAMEOPTION_NO_LAIRS));
     g.setup.options[GameOptionType::GAMEOPTION_NO_LAIRS] = false;
 
+    // A tile beside the Pride that it can step to (F1935).
+    let around: Vec<PlotIdx> = (9..=11).flat_map(|x| (0..=2).map(move |y| (x, y))).filter(|&xy| xy != (10, 1)).map(|(x, y)| at(&g, x, y)).collect();
+    for &p in &around {
+        g.plot_set_plot_type(p, PlotType::PLOT_PEAK, false);
+    }
+    assert_eq!(unmet(&g, pride, spell), SpellUnmet::NoClearPlotBeside);
+    for &p in &around {
+        g.plot_set_plot_type(p, PlotType::PLOT_LAND, false);
+    }
+
     // (A den 5 tiles away is no obstacle.)
     let gold = g.players[US].gold;
     let barbarian = g.barbarian_player();

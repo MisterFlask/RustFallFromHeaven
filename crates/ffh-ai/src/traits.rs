@@ -258,7 +258,9 @@ pub(crate) struct RaidSpot {
 /// countryside plot within `turns` turns of the city `city_ok` accepts whose forecast take is
 /// largest (not stripped; a plot where the danger is well under the stack's defense and that holds
 /// no enemy unit it sees, two plots or more from the city where there is one; not a raid enemy's
-/// land closed to the group), the city of the plot it stands on left out.
+/// land closed to the group), the city of the plot it stands on left out. In the land of a team we
+/// are at war with, only a plot the rules find the group a way to. (The land of a team we do not yet
+/// raid is closed until the declaration, `diplomacy.rs`: no way can be asked for there.)
 pub(crate) fn raid_spot(g: &Game, v: &mut View, grp: GroupId, u: UnitId, a: ArmyId, turns: i32, city_ok: &dyn Fn(&Game, &View, CityId) -> bool) -> Option<RaidSpot> {
     let here = g.unit_plot(u);
     let defense: i32 = g.groups[grp].units.iter().map(|&o| defense_power(g, o)).sum::<i32>().max(1);
@@ -281,10 +283,11 @@ pub(crate) fn raid_spot(g: &Game, v: &mut View, grp: GroupId, u: UnitId, a: Army
         plots.push((c, near_enemy_city(g, v, q), r.turns, q));
     }
     plots.sort_by_key(|&(c, near, turns, q)| (c, near, turns, q));
+    let comes = |c: CityId, q: PlotIdx| !g.at_war(v.team, g.players[g.cities[c].owner].team) || crate::naval::has_way(g, grp, q);
     // The plot the stack set out for on an earlier turn, while it still passes: kept (the danger
     // map changes a little each turn, and a stack choosing again walked back and forth).
     if let Some(q) = raid_spot_tag(g, grp) {
-        if let Some(&(c, _, t, _)) = plots.iter().find(|x| x.3 == q) {
+        if let Some(&(c, _, t, _)) = plots.iter().find(|x| x.3 == q && comes(x.0, q)) {
             let gold = crate::raids::forecast_gold(g, a, c);
             if gold >= 1 {
                 return Some(RaidSpot { city: c, plot: q, gold, turns: t });
@@ -292,18 +295,21 @@ pub(crate) fn raid_spot(g: &Game, v: &mut View, grp: GroupId, u: UnitId, a: Army
         }
     }
     let mut best: Option<RaidSpot> = None;
-    let mut last: Option<CityId> = None;
+    // For each city its first plot with a way: (the city, its take, plots still to ask; 0 when done).
+    let mut asked: Option<(CityId, i32, i32)> = None;
     for &(c, _, t, q) in &plots {
-        if last == Some(c) {
+        let (gold, left) = match asked {
+            Some((last, gold, left)) if last == c => (gold, left),
+            _ => (crate::raids::forecast_gold(g, a, c), 4),
+        };
+        asked = Some((c, gold, 0));
+        if left == 0 || gold < 1 || best.is_some_and(|b| (gold, -t, std::cmp::Reverse(c)) <= (b.gold, -b.turns, std::cmp::Reverse(b.city))) {
             continue;
         }
-        last = Some(c);
-        let gold = crate::raids::forecast_gold(g, a, c);
-        if gold < 1 {
-            continue;
-        }
-        if best.map_or(true, |b| (gold, -t, std::cmp::Reverse(c)) > (b.gold, -b.turns, std::cmp::Reverse(b.city))) {
+        if comes(c, q) {
             best = Some(RaidSpot { city: c, plot: q, gold, turns: t });
+        } else {
+            asked = Some((c, gold, left - 1));
         }
     }
     best
@@ -368,23 +374,24 @@ fn raid_tag(g: &mut Game, grp: GroupId, plot: PlotIdx) {
 
 /// The pillage walk of [`raid`]: the enemy improvement within two turns worth most that the
 /// rules let it pillage (no fields), on a plot whose danger is well under the stack's defense,
-/// no enemy city next door. True if the stack acted.
+/// no enemy city next door, that it has a way to. True if the stack acted.
 fn pillage_walk(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotIdx, defense: i32) -> bool {
     let near_city = near_enemy_city;
     if !g.groups[grp].units.iter().any(|&o| g.d.units[g.units[o].unit_type].pillage) {
         return false;
     }
     let reach = v.flood.run(g, u, 2, false);
-    let best = reach
+    let mut worth: Vec<(i32, std::cmp::Reverse<PlotIdx>)> = reach
         .iter()
         .filter(|r| r.plot != here && pillage_target(g, v, grp, r.plot) && v.danger_at(r.plot) * 3 < defense * 2 && !near_city(g, v, r.plot))
         .map(|r| {
             let imp = g.map.plots[r.plot].improvement_type.expect("pillage target");
             let worth: i32 = g.d.improvements[imp].yield_change.iter().sum::<i32>() + 1;
-            (worth * 10 - r.turns * 4, r.plot)
+            (worth * 10 - r.turns * 4, std::cmp::Reverse(r.plot))
         })
-        .max_by_key(|&(s, q)| (s, std::cmp::Reverse(q)));
-    let Some((_, q)) = best else { return false };
+        .collect();
+    worth.sort_by_key(|&w| std::cmp::Reverse(w));
+    let Some(q) = worth.into_iter().map(|(_, std::cmp::Reverse(q))| q).find(|&q| crate::naval::has_way(g, grp, q)) else { return false };
     crate::trace!(g, v.p, "raiders: stack {:?} pillages toward {:?}", grp, g.map.xy(q));
     move_to(g, grp, q, 0);
     after_army(g, v, grp);

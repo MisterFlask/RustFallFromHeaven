@@ -298,7 +298,7 @@ fn join_stack(g: &mut Game, u: UnitId) {
     }
 }
 
-/// The plot of our largest land stack (at least `min` fighters), nearest to `from`.
+/// The plot of our largest land stack (at least `min` fighters), nearest to `from`, that `near` takes.
 fn nearest_stack(g: &Game, p: PlayerId, from: PlotIdx, min: usize, near: impl Fn(PlotIdx) -> bool) -> Option<PlotIdx> {
     let (fx, fy) = g.map.xy(from);
     let mut best: Option<(i32, i32, PlotIdx)> = None;
@@ -358,6 +358,7 @@ fn powder_charges(g: &mut Game, v: &View) {
         let Some(target) = nearest_stack(g, p, here, 3, |q| {
             let (x, y) = g.map.xy(q);
             (-3..=3).any(|dx| (-3..=3).any(|dy| g.plot_xy(x, y, dx, dy).is_some_and(|r| walled_enemy_next_to(g, team, r))))
+                && g.units[u].group.is_some_and(|grp| g.group_find_path(grp, here, q, MOVE_IGNORE_DANGER).is_some())
         }) else {
             continue;
         };
@@ -418,7 +419,8 @@ fn siege_lines(g: &mut Game, v: &View) {
         }
         let reach = flood.run_until(g, u, 6, false, |r| r.plot == site);
         if let Some(r) = reach.iter().find(|r| r.plot == site) {
-            if pick.map_or(true, |(t, _)| r.turns < t) {
+            // (The flood crosses unknown land the rules may refuse.)
+            if pick.map_or(true, |(t, _)| r.turns < t) && (g.unit_plot(u) == site || g.group_find_path(grp, g.unit_plot(u), site, MOVE_IGNORE_DANGER).is_some()) {
                 pick = Some((r.turns, u));
             }
         }
@@ -493,7 +495,7 @@ fn false_colours(g: &mut Game, v: &View) {
         if !g.unit_can_move(u) {
             continue;
         }
-        if let Some(target) = nearest_stack(g, p, here, 3, |_| true) {
+        if let Some(target) = nearest_stack(g, p, here, 3, |q| g.units[u].group.is_some_and(|grp| crate::naval::has_way(g, grp, q))) {
             if target != here {
                 if let Some(grp) = own_group(g, u) {
                     move_to(g, grp, target, 0);
@@ -542,16 +544,18 @@ fn wheeled_cities(g: &mut Game, v: &View) {
         let origin = g.units[u].packed_city.as_ref().map(|pc| pc.origin).unwrap_or(here);
         let (ox, oy) = g.map.xy(origin);
         let reach = flood.run(g, u, 8, false);
-        let best = reach
+        let mut sites: Vec<(i32, std::cmp::Reverse<PlotIdx>)> = reach
             .iter()
             .filter(|r| {
                 let (x, y) = g.map.xy(r.plot);
                 g.plot_distance(x, y, ox, oy) <= UNPACK_RANGE && v.danger_at(r.plot) == 0 && g.player_can_found(p, x, y, false)
             })
-            .map(|r| (site_value(g, p, r.plot) - 200 * r.turns, r.plot))
+            .map(|r| (site_value(g, p, r.plot) - 200 * r.turns, std::cmp::Reverse(r.plot)))
             .filter(|&(val, _)| val > 0)
-            .max_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)));
-        if let Some((_, site)) = best {
+            .collect();
+        sites.sort_by_key(|&s| std::cmp::Reverse(s));
+        let comes = |q: PlotIdx| g.units[u].group.is_some_and(|grp| crate::naval::has_way(g, grp, q));
+        if let Some(site) = sites.into_iter().take(8).map(|(_, std::cmp::Reverse(q))| q).find(|&q| comes(q)) {
             if site != here {
                 if let Some(grp) = own_group(g, u) {
                     move_to(g, grp, site, 0);

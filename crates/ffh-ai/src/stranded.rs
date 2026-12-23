@@ -97,7 +97,10 @@ pub(crate) fn go_home(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bo
     // (With no such port on the landmass, as where only barbarians live, there is nothing to look for.)
     let ports: Vec<PlotIdx> = g.cities.iter().map(|(c, _)| g.city_plot(c)).filter(|&q| g.map.plots[q].area == area && pickup_point(g, u, q, &seas)).collect();
     let reach = if ports.is_empty() { Vec::new() } else { v.flood.run(g, u, 10, false) };
-    let Some(dest) = reach.iter().filter(|r| ports.contains(&r.plot)).min_by_key(|r| (dist(g, r.plot, home), r.turns, r.plot)).map(|r| r.plot) else {
+    let mut ranked: Vec<(i32, i32, PlotIdx)> = reach.iter().filter(|r| ports.contains(&r.plot)).map(|r| (dist(g, r.plot, home), r.turns, r.plot)).collect();
+    ranked.sort();
+    // (The flood crosses unknown land the rules may refuse: a port without a way is none.)
+    let Some(dest) = ranked.into_iter().map(|(_, _, q)| q).find(|&q| crate::naval::has_way(g, grp, q)) else {
         crate::trace!(g, p, "army {:?} stranded overseas at {:?}: no port it may enter in reach", grp, g.map.xy(here));
         g.tel_decision(p, "stranded", "no_port", "", 1, String::new);
         return false;
@@ -202,4 +205,40 @@ fn pickup_point(g: &Game, u: UnitId, q: PlotIdx, seas: &[AreaId]) -> bool {
         && g.plot_is_friendly_city(q, u, true)
         && (0..DirectionType::NUM).any(|d| g.plot_direction(cx, cy, DirectionType::from_usize(d)).is_some_and(|w| g.plot_is_water(w) && g.map.plots[w].area.is_some_and(|ar| seas.contains(&ar))))
         && (q == g.unit_plot(u) || g.unit_can_move_into(u, q, false, false, false))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A stranded army goes to a port it has a way to, not to the one nearest home behind mountains it
+    /// has not seen.
+    #[test]
+    fn a_stranded_army_goes_to_a_port_it_has_a_way_to() {
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        for wall in [false, true] {
+            let mut g = crate::testkit::two_landmass_game(5);
+            let (a, b) = (g.players[us].team, g.players[them].team);
+            g.player_init_city(us, 9, 3, true, true);
+            for (x, y) in [(11, 3), (17, 8)] {
+                g.player_init_city(them, x, y, true, true);
+            }
+            g.teams[a].open_borders[b] = true;
+            g.teams[b].open_borders[a] = true;
+            g.players[us].turn_active = true;
+            // (A pirate off the coast: no way home in boats.)
+            let pirate = g.player_init_unit(them, g.d.t::<UnitType>("UNIT_GALLEY"), 14, 2, None, None);
+            g.units[pirate].hidden_nationality = 1;
+            let u = g.player_init_unit(us, g.d.t::<UnitType>("UNIT_AXEMAN"), 14, 3, Some(UnitAIType::UNITAI_ATTACK), None);
+            if wall {
+                crate::testkit::hidden_peaks(&mut g, us, 12);
+            }
+            g.army_form(us, &[u]).unwrap();
+            let grp = g.units[u].group.unwrap();
+            let mut v = View::new(&g, us);
+            assert!(go_home(&mut g, &mut v, grp, u), "mountains: {wall}");
+            let to = if wall { (17, 8) } else { (11, 3) };
+            assert!(g.groups[grp].mission_queue.iter().any(|m| m.mission_type == MissionType::MISSION_MOVE_TO && (m.data1, m.data2) == to), "mountains: {wall}");
+        }
+    }
 }

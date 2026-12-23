@@ -441,7 +441,8 @@ fn spell_usurpers_crown(g: &mut Game, caster: UnitId, _call: &PyCall) {
 
 /// The civilizations the Oath of Fealty may take for `p`, one per team: at war with `p`'s team,
 /// not a vassal, with at most a third of its power (`team_get_power`, without vassals). None under
-/// No Vassal States, or while `p`'s team is a vassal.
+/// No Vassal States, or while `p`'s team is a vassal, nor one whose war a game option holds
+/// ([`Game::options_bar_peace`]).
 pub fn oath_targets(g: &Game, p: PlayerId) -> Vec<PlayerId> {
     let team = g.players[p].team;
     if g.is_option(GameOptionType::GAMEOPTION_NO_VASSAL_STATES) || g.team_is_a_vassal(team) {
@@ -452,7 +453,7 @@ pub fn oath_targets(g: &Game, p: PlayerId) -> Vec<PlayerId> {
     let mut out = Vec::new();
     for q in world::civ_players(g) {
         let qt = g.players[q].team;
-        if qt == team || teams.contains(&qt) || !g.at_war(team, qt) || g.team_is_a_vassal(qt) || OATH_POWER_RATIO * g.team_get_power(qt, false) > power {
+        if qt == team || teams.contains(&qt) || !g.at_war(team, qt) || g.options_bar_peace(team, qt).is_some() || g.team_is_a_vassal(qt) || OATH_POWER_RATIO * g.team_get_power(qt, false) > power {
             continue;
         }
         teams.push(qt);

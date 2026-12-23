@@ -191,7 +191,7 @@ fn trading_posts(g: &mut Game, v: &View) {
     workers.sort_unstable();
     workers.truncate(4);
     let mut flood = crate::reach::Flood::default();
-    let mut best: Option<(i64, UnitId, PlotIdx)> = None;
+    let mut found: Vec<(std::cmp::Reverse<i64>, UnitId, PlotIdx)> = Vec::new();
     for &u in &workers {
         for r in flood.run(g, u, 15, false) {
             let q = r.plot;
@@ -203,12 +203,17 @@ fn trading_posts(g: &mut Game, v: &View) {
                 continue;
             }
             let score = value as i64 * 100 / (r.turns as i64 + 3);
-            if best.map_or(true, |(bs, bu, bq)| (score, std::cmp::Reverse(u), std::cmp::Reverse(q)) > (bs, std::cmp::Reverse(bu), std::cmp::Reverse(bq))) {
-                best = Some((score, u, q));
-            }
+            found.push((std::cmp::Reverse(score), u, q));
         }
     }
-    let Some((score, u, site)) = best else { return };
+    // The best site its worker has a way to (danger aside), of the best few: the flood crosses unknown
+    // land the rules may refuse.
+    found.sort_unstable();
+    let way = |u: UnitId, q: PlotIdx| {
+        let here = g.unit_plot(u);
+        here == q || g.units[u].group.is_some_and(|grp| g.group_find_path(grp, here, q, ffh_core::defs::MOVE_IGNORE_DANGER).is_some())
+    };
+    let Some((std::cmp::Reverse(score), u, site)) = found.into_iter().take(8).find(|&(_, u, q)| way(u, q)) else { return };
     let Some(grp) = g.units[u].group else { return };
     let (sx, sy) = g.map.xy(site);
     crate::trace!(g, p, "trading post at {:?} (score {score}; {} built) by worker {:?}", (sx, sy), g.players[p].improvement_count[post], u);
@@ -272,8 +277,8 @@ pub fn unit(g: &mut Game, v: &mut View, grp: GroupId, head: UnitId) -> bool {
     false
 }
 
-/// The Paymaster buys ([`buy_out`]), else walks with our largest stack in the field, else waits
-/// in the capital.
+/// The Paymaster buys ([`buy_out`]), else walks with our largest stack in the field that he has a way
+/// to, else waits in the capital, or in the nearest city he has a way to.
 fn paymaster(g: &mut Game, v: &View, grp: GroupId, u: UnitId) {
     let p = v.p;
     if buy_out(g, p, u) {
@@ -284,7 +289,7 @@ fn paymaster(g: &mut Game, v: &View, grp: GroupId, u: UnitId) {
     }
     // Our largest stack of fighters outside our cities.
     let here = g.unit_plot(u);
-    let mut stack: Option<(usize, PlotIdx)> = None;
+    let mut stacks: Vec<(std::cmp::Reverse<usize>, PlotIdx)> = Vec::new();
     for &og in &g.players[p].groups {
         if og == grp || !alive(g, og) {
             continue;
@@ -295,13 +300,20 @@ fn paymaster(g: &mut Game, v: &View, grp: GroupId, u: UnitId) {
             continue;
         }
         let fighters = g.groups[og].units.iter().filter(|&&x| g.unit_can_fight(x)).count();
-        if fighters >= 3 && stack.map_or(true, |(n, sq)| (fighters, std::cmp::Reverse(q)) > (n, std::cmp::Reverse(sq))) {
-            stack = Some((fighters, q));
+        if fighters >= 3 {
+            stacks.push((std::cmp::Reverse(fighters), q));
         }
     }
-    let target = stack.map(|(_, q)| q).or_else(|| g.player_get_capital_city(p).map(|c| g.city_plot(c)));
-    if let Some(q) = target.filter(|&q| q != here) {
-        move_to(g, grp, q, 0);
+    stacks.sort();
+    stacks.dedup();
+    let capital = g.player_get_capital_city(p).map(|c| g.city_plot(c));
+    let target = stacks.into_iter().map(|(_, q)| q).take(8).chain(capital).find(|&q| crate::naval::has_way(g, grp, q));
+    match target {
+        Some(q) if q == here => {}
+        Some(q) => move_to(g, grp, q, 0),
+        None => {
+            crate::units::walk_to_a_city(g, grp, here);
+        }
     }
     if alive(g, grp) && g.group_ready_to_move(grp, true) {
         skip(g, grp);

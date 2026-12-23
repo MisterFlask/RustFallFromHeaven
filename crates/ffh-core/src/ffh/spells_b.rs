@@ -9,8 +9,9 @@
 //!   answer defaults (`getNumUnits()` -1, `getImprovementType()` -1, ...), so loops that skip
 //!   `None` plots are exact even where the Python has no `isNone()` check.
 //! - `for i in range(pPlot.getNumUnits()): pUnit = pPlot.getUnit(i)` takes the count once and
-//!   then reads the live list; when the body can move or kill units this is [`plot_unit_at`],
-//!   whose `None` is the NULL `CyUnit` Python gets once the list has shrunk.
+//!   then reads the live list ([`plot_unit_at`], whose `None` is the NULL `CyUnit` Python gets
+//!   once the list has shrunk). A body that can move or kill units walks a copy of the list, last
+//!   unit first or not, and checks each unit again: a list that shrinks skips units.
 //! - `PyPlayer(p).getUnitList()` is [`py_unit_list`] (skips dead units, as PyHelpers does),
 //!   `getCityList()` is [`py_city_list`].
 //! - A Python exception (e.g. `gc.getPlayer(-1)` returning `None`) ends the function; where
@@ -830,20 +831,16 @@ fn spell_revelation(g: &mut Game, caster: UnitId, _call: &PyCall) {
     for ix in x - 3..x + 4 {
         for iy in y - 3..y + 4 {
             let Some(plot) = g.map.plot_xy(ix, iy) else { continue };
-            let n = g.map.plots[plot].units.len();
-            for i in 0..n {
-                let Some(u) = plot_unit_at(g, plot, i) else { continue };
-                if g.unit_get_team(u) != team {
-                    if g.units[u].has_promotion[hidden] {
-                        g.unit_set_has_promotion(u, hidden, false);
+            // A copy: a unit revealed beside an enemy leaves the plot at once, or dies where it
+            // cannot.
+            for u in g.map.plots[plot].units.clone() {
+                if g.units.contains(u) && g.unit_get_team(u) != team {
+                    for veil in [hidden, hidden_nationality, invisible] {
+                        if g.units.contains(u) && g.units[u].has_promotion[veil] {
+                            g.unit_set_has_promotion(u, veil, false);
+                        }
                     }
-                    if g.units[u].has_promotion[hidden_nationality] {
-                        g.unit_set_has_promotion(u, hidden_nationality, false);
-                    }
-                    if g.units[u].has_promotion[invisible] {
-                        g.unit_set_has_promotion(u, invisible, false);
-                    }
-                    if g.units[u].has_promotion[illusion] {
+                    if g.units.contains(u) && g.units[u].has_promotion[illusion] {
                         g.unit_kill(u, true, Some(p));
                     }
                 }
@@ -913,15 +910,16 @@ fn spell_roar(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let plot = g.unit_plot(caster);
     let (x, y) = (g.units[caster].x, g.units[caster].y);
     let mut fled: Vec<PlayerId> = Vec::new();
-    'around: for ix in x - 1..x + 2 {
+    for ix in x - 1..x + 2 {
         for iy in y - 1..y + 2 {
             let Some(loop_plot) = g.map.plot_xy(ix, iy) else { continue };
-            // Backwards, so units that flee do not shift the ones still to visit.
-            let n = g.map.plots[loop_plot].units.len();
-            for i in (0..n).rev() {
-                // NULL unit (a fleeing transport took cargo listed before it along):
-                // `gc.getPlayer(-1).getTeam()` raises and the spell ends.
-                let Some(u) = plot_unit_at(g, loop_plot, i) else { break 'around };
+            // The last first, from a copy: units that flee do not shift the ones still to visit.
+            for u in g.map.plots[loop_plot].units.clone().into_iter().rev() {
+                // (Cargo a fleeing transport took along. The Python met a NULL unit there, and the
+                // spell ended.)
+                if !g.units.contains(u) || g.unit_plot(u) != loop_plot {
+                    continue;
+                }
                 let owner = g.units[u].owner;
                 let team2 = g.players[owner].team;
                 // (Messages when the unit flees.)
@@ -1454,10 +1452,9 @@ fn spell_steal(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let d = g.d;
     let team = g.unit_get_team(caster);
     let plot = g.unit_plot(caster);
-    let n = g.map.plots[plot].units.len();
-    for i in 0..n {
-        let Some(u) = plot_unit_at(g, plot, i) else { continue };
-        if g.unit_get_team(u) != team {
+    // A copy: the war a theft starts moves the thief off the victims' land.
+    for u in g.map.plots[plot].units.clone() {
+        if g.units.contains(u) && g.unit_get_team(u) != team {
             for promotion in d.promotions.keys() {
                 // The war a theft starts can kill this unit or the caster (Python went on with a
                 // dead unit's handle): nothing is left to steal from or for.
@@ -1845,11 +1842,7 @@ fn spell_tsunami(g: &mut Game, caster: UnitId, _call: &PyCall) {
             // (No isNone() check: a NULL plot is not adjacent to water.)
             let Some(plot) = g.map.plot_xy(ix, iy) else { continue };
             if g.plot_is_adjacent_to_water(plot) && (x != ix || y != iy) {
-                let n = g.map.plots[plot].units.len();
-                for i in 0..n {
-                    let Some(u) = plot_unit_at(g, plot, i) else { continue };
-                    g.unit_do_damage(u, 30, 75, Some(caster), Some(cold), true);
-                }
+                g.plot_do_damage(plot, 30, 75, Some(caster), Some(cold), true);
                 if let Some(improvement) = g.map.plots[plot].improvement_type {
                     if !is_permanent(g, improvement) && g.soren_rand_num(100, "Tsunami") <= 25 {
                         g.plot_set_improvement_type(plot, None);
@@ -2026,11 +2019,14 @@ fn spell_wonder(g: &mut Game, caster: UnitId, _call: &PyCall) {
             11 => cast(g, "SPELL_EARTHQUAKE"),
             12 => cast(g, "SPELL_ENCHANTED_BLADE"),
             13 => {
-                // (EFFECT_SPELL1 and sound: graphics.)
-                for ix in px - 1..px + 2 {
-                    for iy in py - 1..py + 2 {
-                        if let Some(loop_plot) = g.map.plot_xy(ix, iy) {
-                            g.plot_change_plot_counter(loop_plot, 100);
+                // (EFFECT_SPELL1 and sound: graphics.) Not in FFH2: nothing in a game without hell
+                // terrain, where no turn would take it back.
+                if !g.is_option(GameOptionType::GAMEOPTION_NO_PLOT_COUNTER) {
+                    for ix in px - 1..px + 2 {
+                        for iy in py - 1..py + 2 {
+                            if let Some(loop_plot) = g.map.plot_xy(ix, iy) {
+                                g.plot_change_plot_counter(loop_plot, 100);
+                            }
                         }
                     }
                 }
@@ -2171,11 +2167,7 @@ fn spell_worldbreak(g: &mut Game, caster: UnitId, _call: &PyCall) {
                 if g.soren_rand_num(100, "Worldbreak") <= py_div(counter, 4) {
                     g.cf_do_city_fire(city);
                 }
-                let n = g.map.plots[plot].units.len();
-                for i in 0..n {
-                    let Some(u) = plot_unit_at(g, plot, i) else { continue };
-                    g.unit_do_damage(u, counter, 100, Some(caster), Some(fire), false);
-                }
+                g.plot_do_damage(plot, counter, 100, Some(caster), Some(fire), false);
                 // (EFFECT_PILLAR_OF_FIRE: graphics.)
             }
             let feature = g.map.plots[plot].feature_type;
@@ -2707,6 +2699,25 @@ mod tests {
             f.units.contains(mage) && f.units[mage].has_promotion[dance]
         });
         assert!(danced, "600 Wonders never drew it");
+    }
+
+    /// Wonder makes no hell terrain in a game without it (the entity audit, F1946).
+    #[test]
+    fn wonder_makes_no_hell_terrain_where_the_option_removes_it() {
+        let (mut g, a, _) = staged();
+        let mage = unit_on(&mut g, PlayerId(0), "UNIT_ARCHMAGE", a);
+        assert_eq!(g.map.plots[a].plot_counter, 0);
+        for (option, spreads) in [(false, true), (true, false)] {
+            g.setup.options[GameOptionType::GAMEOPTION_NO_PLOT_COUNTER] = option;
+            // (Each cast on a copy: a cast draws 3 to 5 of 67 effects, one of them hell terrain.)
+            let hell = (0..400).any(|seed| {
+                let mut f = g.scratch_copy();
+                f.soren_rand = crate::rng::Rng::new(1 + seed * 7919);
+                spell_wonder(&mut f, mage, &call("spellWonder"));
+                f.map.plots[a].plot_counter > 0
+            });
+            assert_eq!(hell, spreads, "No Hell Terrain: {option}");
+        }
     }
 
     #[test]

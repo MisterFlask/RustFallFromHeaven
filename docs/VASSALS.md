@@ -363,7 +363,8 @@ All controls live on `Team` (`vassal_mandate`, `vassal_war_offense`, `vassal_rai
 - **Waypoints** (`VassalWaypoint`, default `None` / Home defense): `Assault <city>` (enemy city),
   `Defend <city>` (bloc city), `Support <army>` (master land army), or `Raid <city>` (enemy
   city). Stale waypoints auto-clear when the target city falls, changes bloc, or the supported army
-  is disbanded or destroyed (`vassals_clean_waypoints`).
+  is disbanded or destroyed (`vassals_clean_waypoints`). An AI vassal's stack follows `Defend` and
+  `Support` only with a way there; without one it has its other work (`military::vassal_waypoint`).
 - **Give city** (`player_transfer_city_to_vassal`): transfers any non-capital city of the master
   intact to a living vassal (`city_pass_intact`; master's units stay the master's).
 - **Military readiness & economic weight** (`player_vassal_military_status`): reports `Unready`

@@ -7,7 +7,7 @@
 mod common;
 use std::sync::Arc;
 
-use ffh_core::crusade::{CrusadeId, CrusadeKind, Objective};
+use ffh_core::crusade::{CrusadeId, CrusadeKind, Dissolution, Objective};
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::structs::TradeData;
@@ -257,4 +257,27 @@ fn a_host_is_not_counted_among_the_civilizations_alive() {
     let host = s.g.crusade(id).unwrap().host;
     assert!(s.g.players[host].alive);
     assert_eq!(civs(&s), Ok(3));
+}
+
+/// The client can tell a Host from a civilization, also once its crusade has ended, so that the final
+/// scores, Foreign affairs, and the observer's list leave it out (the entity audit, F1947).
+#[test]
+fn a_host_is_marked_in_the_players_also_after_its_crusade() {
+    let mut s = game(3);
+    let id = call(&mut s, CrusadeKind::Direct, 5);
+    let host = s.g.crusade(id).unwrap().host;
+    let (ours, theirs) = (s.g.players[s.human].team, s.g.players[host].team);
+    s.g.team_meet(ours, theirs, false);
+    // `host` of players `p` in the view's list and in the `players` query's.
+    let marks = |s: &Session, p: PlayerId| {
+        [Query::View, Query::Players].map(|q| {
+            let r = s.query(&q).unwrap();
+            let row = r.req_arr("players").unwrap().iter().find(|x| x.req::<PlayerId>("id") == Ok(p)).expect("a player the human met").clone();
+            (row.req::<bool>("host").unwrap(), row.req::<bool>("alive").unwrap())
+        })
+    };
+    assert_eq!(marks(&s, host), [(true, true); 2]);
+    assert_eq!(marks(&s, TARGET), [(false, true); 2]);
+    s.g.crusade_dissolve(id, Dissolution::Term);
+    assert_eq!(marks(&s, host), [(true, false); 2], "a Host whose crusade ended");
 }

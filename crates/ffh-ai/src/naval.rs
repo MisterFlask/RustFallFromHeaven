@@ -108,14 +108,14 @@ fn army_near_city(g: &Game, p: PlayerId, cp: PlotIdx) -> i32 {
 }
 
 /// Does group `grp` stand on `to`, or have a way there?
-fn has_way(g: &Game, grp: GroupId, to: PlotIdx) -> bool {
+pub(crate) fn has_way(g: &Game, grp: GroupId, to: PlotIdx) -> bool {
     g.group_plot(grp).is_some_and(|q| q == to || g.group_find_path(grp, q, to, 0).is_some())
 }
 
 /// The plots ship group `grp` can come to from `here`, however long it takes, as the rules' path finder
 /// moves an AI group (`Game::path_valid`; danger aside). The flood ([`crate::reach::Flood`]) takes
 /// unrevealed plots, land and ice too, for open water: what it reaches may lie outside these.
-fn ship_waters(g: &Game, grp: GroupId, here: PlotIdx) -> Vec<bool> {
+pub(crate) fn ship_waters(g: &Game, grp: GroupId, here: PlotIdx) -> Vec<bool> {
     let team = g.players[g.groups[grp].owner].team;
     let mut open = vec![false; g.map.num_plots()];
     let mut asked = open.clone();
@@ -149,12 +149,13 @@ fn ship_waters(g: &Game, grp: GroupId, here: PlotIdx) -> Vec<bool> {
     open
 }
 
-/// The first of `ranked` (best first) that ship group `grp` lies on or has a way to. The flood that
-/// offers the goals crosses unrevealed land, and a goal without a way would be chosen again every turn.
+/// The first of `ranked` (best first) that ship group `grp` lies on or has a way to (a land group
+/// too: `campaign::go`, whose goals lie side by side as a ship's do). The flood that offers the goals
+/// crosses unrevealed land, and a goal without a way would be chosen again every turn.
 /// All of them are asked, not the best few as on land (`units::first_with_a_way`): the goals behind one
 /// strip of unknown land lie side by side. (After the first refusal only those on the ship's own waters
 /// get a search.)
-fn first_with_a_sea_way<T>(g: &Game, grp: GroupId, ranked: Vec<(PlotIdx, T)>) -> Option<(PlotIdx, T)> {
+pub(crate) fn first_with_a_sea_way<T>(g: &Game, grp: GroupId, ranked: Vec<(PlotIdx, T)>) -> Option<(PlotIdx, T)> {
     let here = g.group_plot(grp)?;
     let mut waters: Option<Vec<bool>> = None;
     ranked.into_iter().find(|&(q, _)| {
@@ -184,7 +185,7 @@ pub(crate) fn takes_army(g: &Game, p: PlayerId, t: UnitId) -> bool {
 
 /// Is `t` a transport of ours dedicated to the assault (`UNITAI_ASSAULT_SEA`) that lies in the staging
 /// port `staging` or can sail there? (One on another sea never carries the army.)
-fn assault_ship(g: &Game, t: UnitId, staging: PlotIdx) -> bool {
+pub(crate) fn assault_ship(g: &Game, t: UnitId, staging: PlotIdx) -> bool {
     is_transport_type(&g.d.units[g.units[t].unit_type]) && g.units[t].ai_type == Some(UnitAIType::UNITAI_ASSAULT_SEA) && g.units[t].group.is_some_and(|gr| has_way(g, gr, staging))
 }
 
@@ -1253,8 +1254,10 @@ fn assault_landed(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, amph: &Am
         adj.push((q, ours));
     }
     // Rally on the adjacent plot already holding the most of our army (ties: best defence, then
-    // lowest index), so the trickle of landings piles onto one plot and merges.
-    let rally = adj.iter().max_by_key(|&&(q, n)| (n, g.plot_defense_modifier(q, Some(v.team), true), std::cmp::Reverse(q))).map(|&(q, _)| q);
+    // lowest index) that this stack has a way to, so the trickle of landings piles onto one plot and
+    // merges.
+    adj.sort_by_key(|&(q, n)| std::cmp::Reverse((n, g.plot_defense_modifier(q, Some(v.team), true), std::cmp::Reverse(q))));
+    let rally = adj.iter().map(|&(q, _)| q).find(|&q| has_way(g, grp, q));
     let dist = {
         let (hx, hy) = g.map.xy(here);
         g.plot_distance(hx, hy, tx, ty)
@@ -1298,22 +1301,14 @@ fn assault_landed(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, amph: &Am
         finish(g, grp);
         return true;
     }
-    // Inland (or landed a step away): move to the rally plot next to the city.
-    let reach = v.flood.run(g, u, 10, false);
-    let target_plot = rally.or_else(|| {
-        reach
-            .iter()
-            .filter(|r| {
-                let (rx, ry) = g.map.xy(r.plot);
-                g.plot_distance(rx, ry, tx, ty) == 1 && !g.plot_is_water(r.plot) && g.map.plots[r.plot].plot_city.is_none()
-            })
-            .min_by_key(|r| (r.turns, std::cmp::Reverse(g.plot_defense_modifier(r.plot, Some(v.team), true)), r.plot))
-            .map(|r| r.plot)
-    });
-    match target_plot {
-        Some(q) if q != here => move_to(g, grp, q, 0),
-        Some(_) => skip(g, grp),
-        None => move_to(g, grp, tp, MOVE_IGNORE_DANGER),
+    // Inland (or landed a step away): move to the rally plot next to the city, else to the city.
+    if let Some(q) = rally {
+        move_to(g, grp, q, 0);
+    } else if g.group_find_path(grp, here, tp, MOVE_IGNORE_DANGER).is_some() {
+        move_to(g, grp, tp, MOVE_IGNORE_DANGER);
+    } else {
+        // No way to the city from here (a peak, closed land): the stack has other work.
+        return false;
     }
     finish(g, grp);
     true
@@ -1631,14 +1626,12 @@ fn sail_to(g: &mut Game, grp: GroupId, water: PlotIdx, target: PlotIdx) {
 /// The plots the fleet `grp` (led by `u`) reaches within 25 turns: with switch `INVASION`, those
 /// every ship type in it reaches (a Trireme that cannot enter the ocean holds back a fleet of
 /// ocean ships: the group moves only where all of them can), each at the slowest's turns; else
-/// the head's.
+/// the head's. Only plots on the fleet's own waters ([`ship_waters`]).
 fn fleet_reach(g: &Game, v: &mut View, grp: GroupId, u: UnitId) -> Vec<crate::reach::Reached> {
     let mut reach = v.flood.run(g, u, 25, false);
-    if !crate::invasion::on(g, v.p) {
-        return reach;
-    }
+    let all = crate::invasion::on(g, v.p);
     let mut seen = vec![g.units[u].unit_type];
-    for &o in &g.groups[grp].units {
+    for &o in g.groups[grp].units.iter().filter(|_| all) {
         let t = g.units[o].unit_type;
         if seen.contains(&t) {
             continue;
@@ -1653,6 +1646,9 @@ fn fleet_reach(g: &Game, v: &mut View, grp: GroupId, u: UnitId) -> Vec<crate::re
             None => false,
         });
     }
+    // (The flood crosses unknown land and ice: a coast behind them would be sailed for in vain, every turn.)
+    let waters = ship_waters(g, grp, g.unit_plot(u));
+    reach.retain(|r| waters[r.plot.idx()]);
     reach
 }
 
@@ -2664,6 +2660,30 @@ mod tests {
             let x = g.map.xy(goal).0;
             assert_eq!(x, if ice { x.clamp(1, 9) } else { 11 }, "ice: {ice}");
             assert!(has_way(&g, g.units[ship].group.unwrap(), goal));
+        }
+    }
+
+    /// The coasts an assault fleet sails for lie on its own waters, not behind ice it has not seen.
+    #[test]
+    fn a_fleet_reaches_only_its_own_waters() {
+        for ice in [false, true] {
+            let (mut g, p) = settler_game();
+            let team = g.players[p].team;
+            // (A port on each landmass: both coasts are in range.)
+            g.player_init_city(p, 9, 3, true, true);
+            g.player_init_city(p, 11, 3, true, true);
+            cut_sea(&mut g, ice);
+            for q in g.map.plot_ids().collect::<Vec<_>>() {
+                if g.plot_is_water(q) && matches!(g.map.xy(q).0, 0 | 10) {
+                    g.plot_set_revealed(q, team, false, false, None, false);
+                }
+            }
+            let ship = g.player_init_unit(p, g.d.t("UNIT_TRIREME"), 5, 1, Some(UnitAIType::UNITAI_ASSAULT_SEA), None);
+            let grp = g.units[ship].group.unwrap();
+            let mut v = View::new(&g, p);
+            let reach = fleet_reach(&g, &mut v, grp, ship);
+            assert_eq!(reach.iter().any(|r| g.map.xy(r.plot).0 >= 10), !ice, "ice: {ice}");
+            assert!(reach.iter().any(|r| g.map.xy(r.plot) == (9, 1)));
         }
     }
 

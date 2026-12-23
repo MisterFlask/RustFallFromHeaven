@@ -215,12 +215,7 @@ fn explore(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
         }
         None if g.unit_get_domain_type(u) == DomainType::DOMAIN_SEA => crate::naval::port(g, v.p, grp, here),
         None => {
-            let p = v.p;
-            if !g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p) {
-                if let Some(c) = nearest_city(g, p, here) {
-                    move_to(g, grp, g.city_plot(c), 0);
-                }
-            }
+            crate::units::walk_to_a_city(g, grp, here);
             if alive(g, grp) && g.group_ready_to_move(grp, false) {
                 skip(g, grp);
             }

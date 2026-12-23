@@ -36,6 +36,42 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Every walk and voyage asks for a way (2026-12-23; the entity audit)
+
+- **What for:** F1948, F1949, F1950, F1951, found in the code. Goals were chosen by plot distance, by
+  landmass, or by the reach flood, which crosses unknown land and ice. The rules refuse a move without a
+  way, the group skips its turn, and it chooses the same goal the next turn. Rounds 17 and 18 had fixed
+  this place by place, so every order to move in `crates/ffh-ai` was read this time.
+- **What changed:** a goal is taken only when the rules find a way to it (`naval::has_way`,
+  `naval::first_with_a_sea_way`, `units::city_with_a_way`); without one the next goal is asked, then the
+  group's other work follows.
+  - *Ships:* escorts, guard posts, seas to patrol, healing, gathering, attacks (also the barbarians'), and the
+    coasts an assault fleet sails for. Transports that cannot sail to the staging port ask for no escort.
+  - *Stacks:* a vassal's waypoint, the main army, cities in peril, escorts, healing, hunting, gathering, the
+    rally city, the city a short main army musters in, the ring round a target, the landed army, and the allocator's relief.
+  - *Units with goals of their own:* Loki, Rantine, the Svartalfar kidnapper, the Infernals' Manes, raiding
+    armies, stranded armies, casters (also apprentices going to study), defenders, threatened workers, a
+    worker sent to build a Trading Post, the Paymaster, Bastions, powder
+    charges, Wheeled Cities, a Crusade's Host, and barbarians.
+  - *Home:* Caravans, raiding parties, and the player's automated explorer walk to the nearest city they have a
+    way to.
+- **Left:** the staging port is still chosen by distance. A raid is weighed before its declaration without
+  asking for a way, since the land is closed until then. `campaign::under_way` still counts turns by the
+  flood. A stack marching on a target without a way goes as near as it can.
+- **What checks it:** `an_escort_has_a_way_to_the_staging_port`, `a_reachable_sea_has_a_way_to_it`,
+  `a_warship_posts_at_a_port_it_can_come_to`, `a_damaged_warship_heals_in_a_port_it_has_a_way_to`
+  (warships.rs), `a_fleet_reaches_only_its_own_waters` (naval.rs),
+  `a_stack_without_a_way_to_its_goal_does_other_work` (military.rs),
+  `a_commissioned_main_army_walks_to_no_city_without_a_way` (armies.rs),
+  `an_apprentice_studies_in_a_city_it_has_a_way_to` (magic.rs),
+  `a_defender_goes_to_a_city_it_has_a_way_to` (units.rs),
+  `a_stranded_army_goes_to_a_port_it_has_a_way_to` (stranded.rs),
+  `the_party_does_not_set_out_without_a_way` (raid_wars.rs),
+  `a_stack_of_the_host_goes_to_a_city_it_has_a_way_to` (crusade.rs),
+  `rantine_without_a_way_does_not_set_out`, `a_shadow_without_a_way_does_not_set_out_to_kidnap`, and
+  `a_manes_walks_to_a_city_it_has_a_way_to` (civs). No games were played for it and no win rate was
+  measured.
+
 ## No research toward the Airship (2026-12-23; the entity audit)
 
 - **What for:** F1912. No AI code trains, loads, or flies the Kuriotates' Airship: a land unit that
@@ -100,6 +136,8 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   Workers now clear ruins the Rite of the Necropolis could have used. The player's automated explorer,
   Caravans, and raiding parties still walk to the nearest city by distance. A settler's escort and the Homunculus Vats are
   still own orders. An explorer whose way is unsafe may still wait or step back.
+- **Since:** the automated explorer, Caravans, and raiding parties ask for a way too ("Every walk and voyage
+  asks for a way", 2026-12-23).
 - **What checks it:** `an_idle_stack_walks_to_a_city_it_has_a_way_to` (military.rs),
   `the_rally_city_is_one_the_stacks_can_walk_to` (campaign.rs), `an_explorer_goes_round_a_mountain_range`,
   `an_explorer_chooses_no_goal_behind_closed_borders` (units.rs), `a_caster_goes_round_a_mountain_range`

@@ -1003,7 +1003,8 @@ pub(crate) fn under_way(g: &Game, p: PlayerId, enemy: TeamId) -> Option<(CityId,
     reach.iter().filter(|r| on_ring(r)).map(|r| r.turns).min().map(|t| (cand.city, t))
 }
 
-/// Move the group to `dest`; when the rules find no path, to the reached plot nearest it.
+/// Move the group to `dest`; when the rules find no path, to the reached plot nearest it that they
+/// find a path to.
 fn go(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, dest: PlotIdx, tp: PlotIdx) {
     let here = g.unit_plot(u);
     if here == dest {
@@ -1018,27 +1019,24 @@ fn go(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, dest: PlotIdx, tp: Pl
         let reach = v.flood.run(g, u, 8, false);
         let (hx, hy) = g.map.xy(here);
         let now = g.plot_distance(hx, hy, dx, dy);
-        if let Some(r) = reach
+        let mut nearer: Vec<(i32, i32, PlotIdx)> = reach
             .iter()
-            .filter(|r| {
-                let (rx, ry) = g.map.xy(r.plot);
-                let d = g.plot_distance(rx, ry, dx, dy);
-                d < now && d >= 1
-            })
-            .min_by_key(|r| {
+            .map(|r| {
                 let (rx, ry) = g.map.xy(r.plot);
                 (g.plot_distance(rx, ry, dx, dy), r.turns, r.plot)
             })
-            .copied()
-        {
-            march(g, grp, r.plot, tp);
+            .filter(|&(d, ..)| d < now && d >= 1)
+            .collect();
+        nearer.sort();
+        if let Some((q, _)) = crate::naval::first_with_a_sea_way(g, grp, nearer.into_iter().map(|(_, turns, q)| (q, turns)).collect()) {
+            march(g, grp, q, tp);
         }
     }
     finish(g, grp);
 }
 
-/// Move toward the ring `ring` plots from the target: the reached plot on it the group gets to
-/// first (the operation's assembly or staging plot on equal turns, so stacks meet; then the
+/// Move toward the ring `ring` plots from the target: the reached plot on it, with a way there, the
+/// group gets to first (the operation's assembly or staging plot on equal turns, so stacks meet; then the
 /// best defense), else toward the operation's plot along the rules' path.
 fn approach(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, op: &Op, ring: i32) {
     let here = g.unit_plot(u);
@@ -1051,11 +1049,9 @@ fn approach(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, op: &Op, ring: 
     };
     // The flood stops past the turn it first arrives on the ring (the choice is the fewest turns).
     let reach = v.flood.run_nearest(g, u, 12, false, |r| on_ring(&r));
-    let best = reach
-        .iter()
-        .filter(|r| on_ring(r))
-        .min_by_key(|r| (r.turns, Some(r.plot) != preferred, std::cmp::Reverse(g.plot_defense_modifier(r.plot, Some(team), true)), r.plot))
-        .copied();
+    let mut plots: Vec<crate::reach::Reached> = reach.iter().filter(|r| on_ring(r)).copied().collect();
+    plots.sort_by_key(|r| (r.turns, Some(r.plot) != preferred, std::cmp::Reverse(g.plot_defense_modifier(r.plot, Some(team), true)), r.plot));
+    let best = crate::naval::first_with_a_sea_way(g, grp, plots.into_iter().map(|r| (r.plot, r)).collect()).map(|(_, r)| r);
     crate::trace!(g, v.p, "  approach {:?} at {:?} -> ring {} of {:?}: {:?} (reach {}, preferred {:?})", grp, g.map.xy(here), ring, (tx, ty), best.map(|r| (g.map.xy(r.plot), r.turns)), reach.len(), preferred.map(|q| g.map.xy(q)));
     match best {
         Some(r) if r.plot == here => hold_or_raid(g, v, grp, op.plot),
@@ -1222,7 +1218,8 @@ pub fn act(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, early: bool) -> 
             if !op.civ && dist > 1 {
                 return false;
             }
-            let Some(r) = op.rally else { return false };
+            // (A stack without a way there has its other work.)
+            let Some(r) = op.rally.filter(|&r| crate::naval::has_way(g, grp, r)) else { return false };
             go(g, v, grp, u, r, op.plot);
         }
     }

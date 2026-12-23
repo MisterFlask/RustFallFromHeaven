@@ -13,6 +13,7 @@ use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
 
+use crate::naval::has_way;
 use crate::production::garrison;
 use crate::units::{alive, hold, move_to, skip, walk_to_a_city};
 use crate::view::{attack_power, defense_power, View};
@@ -974,7 +975,9 @@ fn defend_city(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotId
         return false;
     }
     let reach = v.flood.run(g, u, 5, false);
-    let Some(r) = v.peril.iter().filter(|&&(q, _)| !urgent_siege || g.map.plots[q].plot_city.is_some_and(|c| g.city_siege_counts(c))).filter_map(|&(q, _)| reach.iter().find(|r| r.plot == q).copied()).min_by_key(|r| (r.turns, r.plot)) else {
+    let mut cities: Vec<crate::reach::Reached> = v.peril.iter().filter(|&&(q, _)| !urgent_siege || g.map.plots[q].plot_city.is_some_and(|c| g.city_siege_counts(c))).filter_map(|&(q, _)| reach.iter().find(|r| r.plot == q).copied()).collect();
+    cities.sort_by_key(|r| (r.turns, r.plot));
+    let Some(r) = cities.into_iter().find(|r| has_way(g, grp, r.plot)) else {
         return false;
     };
     crate::trace!(g, p, "stack {:?} defends city at {:?}", grp, g.map.xy(r.plot));
@@ -998,7 +1001,9 @@ fn escort(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotIdx) ->
         return false;
     }
     let reach = v.flood.run(g, u, 6, false);
-    let Some((i, r)) = v.escort_requests.iter().enumerate().filter_map(|(i, &q)| reach.iter().find(|r| r.plot == q).map(|r| (i, *r))).min_by_key(|(_, r)| (r.turns, r.plot)) else {
+    let mut asked: Vec<(usize, crate::reach::Reached)> = v.escort_requests.iter().enumerate().filter_map(|(i, &q)| reach.iter().find(|r| r.plot == q).map(|r| (i, *r))).collect();
+    asked.sort_by_key(|(_, r)| (r.turns, r.plot));
+    let Some((i, r)) = asked.into_iter().find(|(_, r)| has_way(g, grp, r.plot)) else {
         return false;
     };
     v.escort_requests.remove(i);
@@ -1010,7 +1015,7 @@ fn escort(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotIdx) ->
 }
 
 /// [`JobKind::VassalWaypoint`]: the Defend or Support waypoint the master set (docs/VASSALS.md,
-/// section 6), on the stack's landmass.
+/// section 6), on the stack's landmass and with a way to it (else the stack has its other work).
 fn vassal_waypoint(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) -> bool {
     if !g.team_is_a_vassal(v.team) {
         return false;
@@ -1026,9 +1031,11 @@ fn vassal_waypoint(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) -> bool 
     }
     if target_plot == here {
         hold(g, grp);
-    } else {
+    } else if has_way(g, grp, target_plot) {
         move_to(g, grp, target_plot, 0);
         finish(g, grp);
+    } else {
+        return false;
     }
     true
 }
@@ -1064,7 +1071,7 @@ fn gather(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotIdx) ->
     }
     let p = v.p;
     let reach = v.flood.run(g, u, 3, false);
-    let mut best: Option<(PlotIdx, i32)> = None;
+    let mut stacks: Vec<(PlotIdx, i32)> = Vec::new();
     for r in &reach {
         if r.plot == here {
             continue;
@@ -1078,12 +1085,11 @@ fn gather(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotIdx) ->
         if n < mine || (n == mine && r.plot.idx() > here.idx()) {
             continue;
         }
-        let score = n * 10 - r.turns * 5;
-        if best.map_or(true, |(_, s)| score > s) {
-            best = Some((r.plot, score));
-        }
+        stacks.push((r.plot, n * 10 - r.turns * 5));
     }
-    let Some((q, _)) = best else { return false };
+    // (Stable: of equal scores the first the flood reached.)
+    stacks.sort_by_key(|&(_, score)| std::cmp::Reverse(score));
+    let Some((q, _)) = stacks.into_iter().find(|&(q, _)| has_way(g, grp, q)) else { return false };
     move_to(g, grp, q, 0);
     finish(g, grp);
     true
@@ -1091,10 +1097,11 @@ fn gather(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, here: PlotIdx) ->
 
 /// [`JobKind::JoinMainArmy`]: at war (or preparing one), a stack with nothing else to do joins the
 /// main army (a unit trained in a home city the campaign leaves out: armies.rs). True when that
-/// spends its turn; a stack still able to move goes on to the links after it.
+/// spends its turn; a stack still able to move, or without a way to the army, goes on to the links
+/// after it.
 fn to_main_army(g: &mut Game, v: &View, grp: GroupId, here: PlotIdx) -> bool {
     let p = v.p;
-    let Some(q) = crate::armies::join_main_army(g, p, grp) else { return false };
+    let Some(q) = crate::armies::join_main_army(g, p, grp).filter(|&q| has_way(g, grp, q)) else { return false };
     crate::trace!(g, p, "stack {:?} ({} units) at {:?} joins the main army at {:?}", grp, g.groups[grp].units.len(), g.map.xy(here), g.map.xy(q));
     move_to(g, grp, q, 0);
     finish(g, grp);
@@ -1252,8 +1259,14 @@ fn heal(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> Healed {
     let heals_there = |g: &Game, q: PlotIdx| hurt.iter().filter(|&&o| g.unit_heal_rate(o, q) > 0).count() * 2 > hurt.len();
     let ours = |g: &Game, q: PlotIdx| g.map.plots[q].plot_city.is_some_and(|c| g.cities[c].owner == p);
     let reach = v.flood.run(g, u, 2, false);
-    let city = reach.iter().filter(|r| ours(g, r.plot) && heals_there(g, r.plot)).min_by_key(|r| (r.turns, r.plot)).copied();
-    let land = || reach.iter().filter(|r| r.turns <= 1 && g.map.plots[r.plot].owner == Some(p) && v.danger_at(r.plot) == 0 && heals_there(g, r.plot)).min_by_key(|r| (r.turns, std::cmp::Reverse(g.plot_defense_modifier(r.plot, Some(v.team), true)), r.plot)).copied();
+    let mut cities: Vec<crate::reach::Reached> = reach.iter().filter(|r| ours(g, r.plot) && heals_there(g, r.plot)).copied().collect();
+    cities.sort_by_key(|r| (r.turns, r.plot));
+    let city = cities.into_iter().find(|r| has_way(g, grp, r.plot));
+    let land = || {
+        let mut plots: Vec<crate::reach::Reached> = reach.iter().filter(|r| r.turns <= 1 && g.map.plots[r.plot].owner == Some(p) && v.danger_at(r.plot) == 0 && heals_there(g, r.plot)).copied().collect();
+        plots.sort_by_key(|r| (r.turns, std::cmp::Reverse(g.plot_defense_modifier(r.plot, Some(v.team), true)), r.plot));
+        plots.into_iter().find(|r| has_way(g, grp, r.plot))
+    };
     if let Some(r) = city.or_else(land) {
         crate::trace!(g, p, "stack {:?} ({} units) goes to heal at {:?}", grp, n, g.map.xy(r.plot));
         g.tel_decision(p, "military", "heal_retreat", "heal", n as i64, String::new);
@@ -1313,7 +1326,7 @@ fn opportune(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
             // Walk in, if we get there this turn.
             let arrives = d == 1 && g.group_can_move_into(grp, q, false) || {
                 let r = reach.get_or_insert_with(|| v.flood.run(g, u, 1, false));
-                r.iter().any(|r| r.plot == q && r.turns == 0)
+                r.iter().any(|r| r.plot == q && r.turns == 0) && has_way(g, grp, q)
             };
             if !arrives {
                 continue;
@@ -1480,15 +1493,7 @@ fn hunt(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
             let from = if g.plot_distance(x, y, tx, ty) <= 1 {
                 Some(here)
             } else {
-                v.flood
-                    .run(g, u, 6, false)
-                    .iter()
-                    .filter(|r| {
-                        let (rx, ry) = g.map.xy(r.plot);
-                        g.plot_distance(rx, ry, tx, ty) == 1 && g.map.plots[r.plot].plot_city.map_or(true, |c| g.cities[c].owner == v.p)
-                    })
-                    .min_by_key(|r| (r.turns, std::cmp::Reverse(g.plot_defense_modifier(r.plot, Some(v.team), true)), r.plot))
-                    .map(|r| r.plot)
+                hunt_staging(g, v, grp, u, t.plot)
             };
             let Some(from) = from else { continue };
             // (The units that can attack there, as round 7g's estimate takes them.)
@@ -1517,17 +1522,12 @@ fn hunt(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
         let staging = if adjacent || t.units == 0 {
             None
         } else {
-            let reach = v.flood.run(g, u, 6, false);
-            reach
-                .iter()
-                .filter(|r| {
-                    let (rx, ry) = g.map.xy(r.plot);
-                    g.plot_distance(rx, ry, tx, ty) == 1 && g.map.plots[r.plot].plot_city.map_or(true, |c| g.cities[c].owner == v.p)
-                })
-                .min_by_key(|r| (r.turns, std::cmp::Reverse(g.plot_defense_modifier(r.plot, Some(v.team), true)), r.plot))
-                .copied()
+            hunt_staging(g, v, grp, u, t.plot)
         };
-        let dest = if adjacent { None } else if t.units == 0 { Some(t.plot) } else { staging.map(|r| r.plot).filter(|&q| q != here) };
+        // (Without a way there it is another stack's target.)
+        if !adjacent && (if t.units == 0 { !has_way(g, grp, t.plot) } else { staging.is_none() }) {
+            continue;
+        }
         v.target_claims.push((t.plot, grp));
         crate::trace!(g, v.p, "stack {:?} ({} units) hunts {:?} (value {}, units {}, lair {}, city {})", grp, g.groups[grp].units.len(), g.map.xy(t.plot), t.value, t.units, t.lair, t.city);
         if adjacent {
@@ -1538,13 +1538,26 @@ fn hunt(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
                 g.tel_decision(v.p, "military", "capture_empty_hunt", "capture", 1, String::new);
             }
             move_to(g, grp, t.plot, 0);
-        } else if let Some(q) = dest {
+        } else if let Some(q) = staging {
             move_to(g, grp, q, 0);
         }
         finish(g, grp);
         return true;
     }
     false
+}
+
+/// The plot next to the hunted units on `target` that stack `grp` (led by `u`) goes to: of those it
+/// reaches within 6 turns by a way the rules find, the soonest, then the best defensive ground.
+fn hunt_staging(g: &Game, v: &mut View, grp: GroupId, u: UnitId, target: PlotIdx) -> Option<PlotIdx> {
+    let (tx, ty) = g.map.xy(target);
+    let mut beside = v.flood.run(g, u, 6, false);
+    beside.retain(|r| {
+        let (x, y) = g.map.xy(r.plot);
+        g.plot_distance(x, y, tx, ty) == 1 && g.map.plots[r.plot].plot_city.map_or(true, |c| g.cities[c].owner == v.p)
+    });
+    beside.sort_by_key(|r| (r.turns, std::cmp::Reverse(g.plot_defense_modifier(r.plot, Some(v.team), true)), r.plot));
+    beside.into_iter().map(|r| r.plot).find(|&q| has_way(g, grp, q))
 }
 
 /// Targets for field armies near our lands: enemy units outside civ cities, lairs, barbarian
@@ -1716,6 +1729,52 @@ mod tests {
             }
         };
         assert!(ends(&[(2, 5)], 11, &enemy_land) < 11, "home through the enemy's land");
+    }
+
+    /// The master's waypoint, a city in peril and the main army draw a stack only with a way to them:
+    /// behind a stranger's closed borders they leave it to its other work, instead of standing there.
+    #[test]
+    fn a_stack_without_a_way_to_its_goal_does_other_work() {
+        let (us, them, stranger) = (PlayerId(0), PlayerId(1), PlayerId(2));
+        for open in [true, false] {
+            let game = || {
+                let mut g = crate::testkit::one_landmass_game_of(41, 3);
+                let far = g.player_init_city(us, 13, 5, true, true);
+                g.player_init_city(them, 17, 8, true, true);
+                crate::testkit::foreign_strip(&mut g, us, stranger, 10, open);
+                g.players[us].turn_active = true;
+                let u = g.player_init_unit(us, g.d.t::<UnitType>("UNIT_AXEMAN"), 9, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+                let (grp, here) = (g.units[u].group.unwrap(), g.unit_plot(u));
+                (g, far, u, grp, here)
+            };
+            let teams = |g: &Game| (g.players[us].team, g.players[them].team);
+
+            let (mut g, far, u, grp, here) = game();
+            let (ours, theirs) = teams(&g);
+            g.teams[ours].vassal[theirs] = true;
+            g.teams[ours].vassal_waypoint = ffh_core::vassals::VassalWaypoint::Defend(far);
+            let v = View::new(&g, us);
+            assert_eq!(vassal_waypoint(&mut g, &v, grp, here), open, "the waypoint, open borders: {open}");
+            assert_eq!(g.units[u].x > 9, open);
+
+            let (mut g, far, u, grp, here) = game();
+            let mut v = View::new(&g, us);
+            v.peril = vec![(g.city_plot(far), 1)];
+            assert_eq!(defend_city(&mut g, &mut v, grp, u, here), open, "the city in peril, open borders: {open}");
+            assert_eq!(g.units[u].x > 9, open);
+
+            let (mut g, _, u, grp, here) = game();
+            let (ours, theirs) = teams(&g);
+            let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");
+            let army: Vec<UnitId> = (0..2).map(|_| g.player_init_unit(us, warrior, 13, 3, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+            g.army_form(us, &army).unwrap();
+            g.team_meet(ours, theirs, false);
+            g.team_declare_war(ours, theirs, false, None);
+            assert!(crate::armies::join_main_army(&g, us, grp).is_some());
+            let v = View::new(&g, us);
+            assert_eq!(to_main_army(&mut g, &v, grp, here), open, "the main army, open borders: {open}");
+            assert_eq!(g.units[u].x > 9, open);
+        }
     }
 
     #[test]

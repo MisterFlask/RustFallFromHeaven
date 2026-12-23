@@ -317,6 +317,11 @@ fn reassign_player_advanced(g: &mut Game, old: PlayerId, new: PlayerId, timer: i
 // Module helper
 // ---------------------------------------------------------------------------------------------
 
+/// Whether [`find_clear_plot`] without a unit takes `pl` for a plot that is water or not as `water`.
+fn is_clear_plot(g: &Game, pl: PlotIdx, water: bool) -> bool {
+    num_units(g, pl) == 0 && g.plot_is_water(pl) == water && !g.plot_is_impassable(pl) && g.map.plots[pl].plot_city.is_none()
+}
+
 /// `findClearPlot(pUnit, plot)` (CvSpellInterface.py's own copy; CustomFunctions has another
 /// with a different RNG label). `unit = None` is Python's `pUnit == -1`. The best-scoring plot
 /// (later plots win ties), or `None` (Python -1).
@@ -330,11 +335,7 @@ fn find_clear_plot(g: &mut Game, unit: Option<UnitId>, plot: PlotIdx) -> Option<
             // NULL plot: getNumUnits() is -1, so it never scores.
             let Some(pl) = pl else { continue };
             let mut current = 0;
-            if num_units(g, pl) == 0
-                && g.plot_is_water(pl) == water
-                && !g.plot_is_impassable(pl)
-                && g.map.plots[pl].plot_city.is_none()
-            {
+            if is_clear_plot(g, pl, water) {
                 current += 5;
             }
             if current >= 1 {
@@ -436,12 +437,7 @@ fn post_combat_explode(g: &mut Game, caster: UnitId, _opponent: UnitId, _call: &
                 g.plot_set_improvement_type(pl, Some(smoke));
             }
         }
-        for i in 0..num_units(g, pl) {
-            // NULL unit: doDamage is a no-op.
-            if let Some(u) = plot_unit(g, pl, i) {
-                g.unit_do_damage(u, 10, 100, Some(caster), Some(fire), false);
-            }
-        }
+        g.plot_do_damage(pl, 10, 100, Some(caster), Some(fire), false);
     }
 }
 
@@ -1039,9 +1035,15 @@ fn spell_call_of_the_grave(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let wraith = d.t::<UnitType>("UNIT_WRAITH");
     for (_, _, pl) in square(g, x, y, 2) {
         let Some(pl) = pl else { continue };
-        for i in 0..num_units(g, pl) {
-            // NULL unit: gc.getPlayer(-1) is None, so `.getTeam()` raises and the spell stops.
-            let Some(u) = plot_unit(g, pl, i) else { return };
+        // A copy: the cargo of a transport that dies leaves the plot at once. (The Python then met
+        // a NULL unit, and the spell stopped.)
+        for u in g.map.plots[pl].units.clone() {
+            if !g.units.contains(caster) {
+                return;
+            }
+            if !g.units.contains(u) {
+                continue;
+            }
             let team2 = g.players[g.units[u].owner].team;
             if caster_at_war(g, caster, team2) {
                 g.unit_do_damage(u, 40, 100, Some(caster), Some(death), true);
@@ -1235,6 +1237,12 @@ fn req_create_den(g: &Game, caster: UnitId, den: &str) -> Option<SpellUnmet> {
         if p2.is_some_and(|p2| g.map.plots[p2].improvement_type == Some(improvement)) {
             return Some(SpellUnmet::ImprovementWithin(improvement, 4));
         }
+    }
+    // Not in FFH2: the animal steps aside for the wild one. With no plot to step to, it stayed its
+    // owner's and only the den appeared.
+    let water = g.plot_is_water(pl);
+    if !square(g, x, y, 1).into_iter().any(|(_, _, p2)| p2.is_some_and(|p2| is_clear_plot(g, p2, water))) {
+        return Some(SpellUnmet::NoClearPlotBeside);
     }
     None
 }
@@ -1444,12 +1452,7 @@ fn spell_crush(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let physical = g.d.t::<DamageType>("DAMAGE_PHYSICAL");
     let best_plot = crush_target(g, caster);
     if let Some(pl) = best_plot {
-        for i in 0..num_units(g, pl) {
-            // NULL unit: doDamage is a no-op.
-            if let Some(u) = plot_unit(g, pl, i) {
-                g.unit_do_damage(u, 50, 75, Some(caster), Some(physical), true);
-            }
-        }
+        g.plot_do_damage(pl, 50, 75, Some(caster), Some(physical), true);
         // CyEngine().triggerEffect(EFFECT_CRUSH) is graphics only.
     }
 }
@@ -1509,10 +1512,12 @@ fn spell_destroy_undead(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let (x, y) = xy(g, caster);
     for (_, _, pl) in square(g, x, y, 1) {
         let Some(pl) = pl else { continue };
-        for i in 0..num_units(g, pl) {
-            // NULL unit: getRace() is -1.
-            let Some(u) = plot_unit(g, pl, i) else { continue };
-            if g.units[u].race == Some(undead) {
+        // A copy: the war it starts moves units off the plot, and cargo dies with its transport.
+        for u in g.map.plots[pl].units.clone() {
+            if !g.units.contains(caster) {
+                return;
+            }
+            if g.units.contains(u) && g.units[u].race == Some(undead) {
                 g.unit_do_damage(u, 30, 100, Some(caster), Some(holy), true);
             }
         }
@@ -1575,7 +1580,7 @@ fn spell_divine_retribution(g: &mut Game, caster: UnitId, _call: &PyCall) {
     for p in g.player_ids() {
         if g.players[p].alive {
             for u in py_unit_list(g, p) {
-                if !g.units.contains(u) {
+                if !g.units.contains(u) || !g.units.contains(caster) {
                     continue;
                 }
                 let race = g.units[u].race;
@@ -2623,9 +2628,15 @@ fn spell_mirror(g: &mut Game, caster: UnitId, _call: &PyCall) {
 
 impl Game {
     /// The teams at war with `team` that a Peace spell makes peace with, in id order: not the
-    /// barbarians, nor the Host of a crusade, which makes none (docs/CRUSADE.md, "The Host").
+    /// barbarians, nor the Host of a crusade, which makes none (docs/CRUSADE.md, "The Host"), nor a
+    /// team a game option keeps at war with it ([`Game::options_bar_peace`]).
     pub fn team_wars_peace_ends(&self, team: TeamId) -> Vec<TeamId> {
-        self.civ_team_ids().filter(|&t| self.teams[team].at_war[t] && self.team_is_alive(t) && !self.team_is_crusade_host(t)).collect()
+        self.wars_with_civilizations(team).filter(|&t| self.options_bar_peace(team, t).is_none()).collect()
+    }
+
+    /// The living teams at war with `team`, in id order, but for the barbarians and crusades' Hosts.
+    fn wars_with_civilizations(&self, team: TeamId) -> impl Iterator<Item = TeamId> + '_ {
+        self.civ_team_ids().filter(move |&t| self.teams[team].at_war[t] && self.team_is_alive(t) && !self.team_is_crusade_host(t))
     }
 }
 
@@ -2635,7 +2646,12 @@ fn req_war_to_end(g: &Game, caster: UnitId) -> Option<SpellUnmet> {
         return Some(SpellUnmet::GameOption(GameOptionType::GAMEOPTION_NO_CHANGING_WAR_PEACE));
     }
     let team = g.unit_get_team(caster);
-    need(!g.team_wars_peace_ends(team).is_empty(), SpellUnmet::NotAtWar)
+    if !g.team_wars_peace_ends(team).is_empty() {
+        return None;
+    }
+    // Wars, but only such as Always War would declare again.
+    let held = g.wars_with_civilizations(team).find_map(|t| g.options_bar_peace(team, t));
+    Some(held.map_or(SpellUnmet::NotAtWar, SpellUnmet::GameOption))
 }
 
 /// `reqPeace(caster)`.
@@ -2643,19 +2659,12 @@ fn req_peace(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     req_war_to_end(g, caster)
 }
 
-/// Body shared by `spellPeace` / `spellPeaceSevenPines`: peace with every alive non-barbarian
-/// player at war, then the Armageddon counter is halved.
+/// Body shared by `spellPeace` / `spellPeaceSevenPines`: peace in every war it can end
+/// (`team_wars_peace_ends`), then the Armageddon counter is halved.
 fn make_peace_with_all(g: &mut Game, caster: UnitId) {
-    let owner = g.units[caster].owner;
-    let team = g.players[owner].team;
-    let barbarian = g.barbarian_player();
-    for p2 in g.player_ids() {
-        if g.players[p2].alive && p2 != owner && p2 != barbarian {
-            let team2 = g.players[p2].team;
-            if g.teams[team].at_war[team2] {
-                g.team_make_peace(team, team2, true);
-            }
-        }
+    let team = g.unit_get_team(caster);
+    for enemy in g.team_wars_peace_ends(team) {
+        g.team_make_peace(team, enemy, true);
     }
     // Half of the raw counter (FFH2 took half of its percentage off the raw points). The Last Days
     // option doubles every change, so there half as much is asked for.
@@ -2698,12 +2707,7 @@ fn spell_pillar_of_fire(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let fire = d.t::<DamageType>("DAMAGE_FIRE");
     let best_plot = pillar_of_fire_target(g, caster);
     let Some(best) = best_plot else { return };
-    for i in 0..num_units(g, best) {
-        // NULL unit: doDamage is a no-op.
-        if let Some(u) = plot_unit(g, best, i) {
-            g.unit_do_damage(u, 50, 75, Some(caster), Some(fire), true);
-        }
-    }
+    g.plot_do_damage(best, 50, 75, Some(caster), Some(fire), true);
     // The target's own forest or jungle may catch fire. (The Python tested `pPlot`, the last plot
     // scanned, (x + 2, y + 2): docs/PORTING.md, "Changes from FFH2".)
     let feature = g.map.plots[best].feature_type;
@@ -3225,6 +3229,68 @@ mod tests {
         }
     }
 
+    /// Where a caster stands with nothing but free, unowned land around.
+    fn open_land(g: &Game) -> (i32, i32) {
+        let free = |q: PlotIdx| {
+            !g.plot_is_water(q) && !g.plot_is_peak(q) && !g.plot_is_impassable(q) && g.map.plots[q].units.is_empty() && g.map.plots[q].owner.is_none()
+        };
+        g.map
+            .plot_ids()
+            .map(|p| g.map.xy(p))
+            .find(|&(x, y)| square(g, x, y, 1).into_iter().all(|(_, _, q)| q.is_some_and(free)))
+            .expect("room for the spell")
+    }
+
+    /// A transport that dies takes its cargo off the plot in the middle of the spell: the unit
+    /// listed after them is reached all the same.
+    #[test]
+    fn a_transports_cargo_shifts_nobody_out_of_the_grave() {
+        let (mut g, _) = started_game();
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let (ours, theirs) = (g.players[us].team, g.players[them].team);
+        g.team_declare_war(ours, theirs, false, None);
+        let (x, y) = open_land(&g);
+        let at = g.map.plot_xy(x + 1, y).expect("a plot beside the caster");
+        let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");
+        let caster = init_unit(&mut g, us, warrior, x, y);
+        let [cargo, transport, last] = [0, 1, 2].map(|_| init_unit(&mut g, them, warrior, x + 1, y));
+        g.unit_set_transport_unit(cargo, Some(transport));
+        // (Any damage kills these two.)
+        for u in [cargo, transport] {
+            g.units[u].damage = g.unit_max_hit_points(u) - 1;
+        }
+        // (The order is what is tested.)
+        g.map.plots[at].units = vec![cargo, transport, last];
+        spell_call_of_the_grave(&mut g, caster, &call("spellCallOfTheGrave"));
+        assert!(!g.units.contains(cargo), "it went down with its transport");
+        assert!(g.units[transport].death_delay);
+        assert!(g.units[last].damage > 0, "the spell reaches the last unit");
+    }
+
+    /// The war Destroy Undead starts moves our own units off the victims' land: the undead listed
+    /// after the first are reached all the same.
+    #[test]
+    fn destroy_undead_reaches_all_the_undead_of_a_tile_when_it_starts_a_war() {
+        let (mut g, _) = started_game();
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let (ours, theirs) = (g.players[us].team, g.players[them].team);
+        g.team_meet(ours, theirs, false);
+        let (x, y) = open_land(&g);
+        let at = g.map.plot_xy(x + 1, y).expect("a plot beside the caster");
+        g.plot_set_owner(at, Some(them), false, false);
+        let (warrior, skeleton) = (g.d.t::<UnitType>("UNIT_WARRIOR"), g.d.t::<UnitType>("UNIT_SKELETON"));
+        let caster = init_unit(&mut g, us, warrior, x, y);
+        let company = init_unit(&mut g, us, warrior, x + 1, y);
+        let undead = [0, 1].map(|_| init_unit(&mut g, them, skeleton, x + 1, y));
+        g.map.plots[at].units = vec![company, undead[0], undead[1]];
+        spell_destroy_undead(&mut g, caster, &call("spellDestroyUndead"));
+        assert!(g.at_war(ours, theirs), "the damage starts a war");
+        assert_ne!(g.unit_plot(company), at, "our unit leaves their land");
+        for u in undead {
+            assert!(g.units[u].damage > 0, "each of them is hurt");
+        }
+    }
+
     /// Nobody can be the barbarians: in their city the Gibbon would die for nothing.
     #[test]
     fn a_barbarian_leader_is_not_impersonated() {
@@ -3273,6 +3339,40 @@ mod tests {
         let fixed = GameOptionType::GAMEOPTION_NO_CHANGING_WAR_PEACE;
         g.setup.options[fixed] = true;
         assert_eq!(both(&g), [Some(SpellUnmet::GameOption(fixed)); 2]);
+    }
+
+    /// Under Always War, Peace leaves alone the war between a human and an AI, which would be declared
+    /// again at once: a human with no other war cannot cast it, and an AI ends only its wars with
+    /// other AIs (the entity audit, F1945).
+    #[test]
+    fn peace_ends_no_war_that_always_war_declares_again() {
+        let d = ffh_data::global();
+        let mut g = Game::new(d, GameSetup::standard(d, 3, "WORLDSIZE_DUEL", 5));
+        g.game_init();
+        let (human, ai, third) = (PlayerId(0), PlayerId(1), PlayerId(2));
+        let (t0, t1, t2) = (g.players[human].team, g.players[ai].team, g.players[third].team);
+        g.team_declare_war(t0, t1, false, None);
+        g.team_declare_war(t1, t2, false, None);
+        assert!(g.at_war(t0, t1) && g.at_war(t1, t2) && !g.at_war(t0, t2));
+        let warrior = d.t::<UnitType>("UNIT_WARRIOR");
+        let [ours, theirs] = [human, ai].map(|p| {
+            let (x, y) = xy(&g, g.players[p].units[0]);
+            init_unit(&mut g, p, warrior, x, y)
+        });
+        let always = GameOptionType::GAMEOPTION_ALWAYS_WAR;
+        g.players[human].human = true;
+        assert_eq!(req_peace(&g, ours, &call("reqPeace")), None, "without the option");
+        g.setup.options[always] = true;
+        assert_eq!(req_peace(&g, ours, &call("reqPeace")), Some(SpellUnmet::GameOption(always)));
+        assert_eq!(req_peace(&g, theirs, &call("reqPeace")), None, "it has a war with an AI too");
+        assert_eq!(g.team_wars_peace_ends(t1), vec![t2]);
+        spell_peace(&mut g, theirs, &call("spellPeace"));
+        assert!(!g.at_war(t1, t2), "the AIs' war ends");
+        assert!(g.at_war(t0, t1), "the human's stays");
+        // A vassal's wars are its master's: a peace with a human's vassal alone would not hold.
+        g.teams[t2].vassal[t0] = true;
+        assert_eq!(g.options_bar_peace(t1, t2), Some(always));
+        assert_eq!(g.options_bar_peace(t0, t2), None);
     }
 
     /// Pillar of Fire may set the forest of its target on fire, never the one two plots off.

@@ -58,7 +58,7 @@ summons; the map spells that remain are the entries below without such a note.
 
 **What it does.** Puts Smoke on the caster's tile when it holds a feature that burns and no
 improvement, mana or city: a Forest of any age, a Jungle, Scrubs, Flood Plains or Obsidian Plains
-(on Tundra only a full-grown Forest). Smoke (-10% defense) turns into Flames, and Flames spread: each turn a 20% chance to
+(on Tundra only a full-grown Forest); not a tile in Flames already. Smoke (-10% defense) turns into Flames, and Flames spread: each turn a 20% chance to
 put Smoke on every adjacent flammable feature, and a 20% chance to burn out into a burnt forest.
 It is Fire I's only map spell; in a battle a Fire I caster casts Firebolt.
 
@@ -581,7 +581,8 @@ target). `spell_worth` 0.
 
 **What it does.** Within three tiles it dispels like Dispel Magic (enemies lose their blessings,
 everyone else their curses) and, in Python (`spellRevelation`), every unit of another team loses
-Hidden, Hidden Nationality and Invisible, and illusions of other teams die. It can be cast only
+Hidden, Hidden Nationality and Invisible, and illusions of other teams die. An enemy revealed on a
+tile with a visible unit of yours is moved to an adjacent one, or destroyed if it can enter none. It can be cast only
 when such a hidden, invisible or illusory unit is in range.
 
 **Playing it well.** The answer to the Svartalfar, the Sidar, Mistforms, assassins and illusion
@@ -1266,7 +1267,7 @@ casts it.
 ### Wonder (`SPELL_WONDER`)
 *Sphere spell, Chaos III · 3 to 5 random effects · archmages with Chaos III*
 
-**What it does.** On the map, Python (`spellWonder`): 3 to 5 draws from 67 effects, most of them another spell cast on the spot without its requirements (Blaze, Bless, Blinding Light, Charm Person, Maelstrom, Earthquake, Fireball, every elemental summon, Tsunami, Snowfall...), some unique: a Kraken, Tiger, Treant or Spiderkin for a turn, Penguins or Mushrooms on the tile, hell terrain spread or cleansed around, the caster losing its race. Its damage spells hit our own and neutral units, and Earthquake, Scorch or a neutral hurt on its land can declare war. Since 2026-12-08 the sphere buffs a battle charm replaced (Enchanted Blade, Rust, Blur, Slow and the rest) are Wonder's only: no unit casts them, the map's Wonder still does. In a formation battle (since 2026-11-06, the owner's request) it is its caster's damage spell, before any other: each SPELL action rolls one of ten outcomes by weight ("Battle spells" below, the `SPELL_WONDER_*` entries): damage (Starfall, Thunderclap, Smite), a heal (Renewal), a charm or hex (Blessing, Sanctuary, Doom, Time Warp), Backfire or nothing (Butterflies).
+**What it does.** On the map, Python (`spellWonder`): 3 to 5 draws from 67 effects, most of them another spell cast on the spot without its requirements (Blaze, Bless, Blinding Light, Charm Person, Maelstrom, Earthquake, Fireball, every elemental summon, Tsunami, Snowfall...), some unique: a Kraken, Tiger, Treant or Spiderkin for a turn, Penguins or Mushrooms on the tile, hell terrain spread (not under No Hell Terrain) or cleansed around, the caster losing its race. Its damage spells hit our own and neutral units, and Earthquake, Scorch or a neutral hurt on its land can declare war. Since 2026-12-08 the sphere buffs a battle charm replaced (Enchanted Blade, Rust, Blur, Slow and the rest) are Wonder's only: no unit casts them, the map's Wonder still does. In a formation battle (since 2026-11-06, the owner's request) it is its caster's damage spell, before any other: each SPELL action rolls one of ten outcomes by weight ("Battle spells" below, the `SPELL_WONDER_*` entries): damage (Starfall, Thunderclap, Smite), a heal (Renewal), a charm or hex (Blessing, Sanctuary, Doom, Time Warp), Backfire or nothing (Butterflies).
 
 **Playing it well.** A gamble for a Chaos archmage in the middle of an enemy army, where most
 outcomes hurt them: cast it inside enemy territory, away from your own units and from neighbours at
@@ -2214,7 +2215,7 @@ with the unit's type, a trait, a building or a lasting blessing.
 ### Consume Soul (`SPELL_CONSUME_SOUL`)
 *Archmage spell · Eater of Dreams (the Sheaim Archmage) · in our city · costs one population · not for the AI (no `allow_ai`)*
 
-**What it does.** The city loses a citizen, and the Eater of Dreams regains its cast for the turn, so it can cast a second spell.
+**What it does.** The city, of population 2 or more, loses a citizen, and the Eater of Dreams regains its cast for the turn, so it can cast a second spell. It must have cast this turn.
 
 **Playing it well.** Two map spells in one turn: Snowfall on a garrison twice, or Domination and
 then Snowfall, at the moment that decides a siege. Battle spells and bound summons need no cast, so
@@ -2302,7 +2303,7 @@ stay (changes from FFH2). Loki may enter any territory.
 ### Drown (`SPELL_DROWN`)
 *Religious spell · a Warrior-class unit (Warrior, Bloodpet, the Doviello's) · Octopus Overlords state religion and a Temple of the Overlords in the city · 60 gold*
 
-**What it does.** For 60 gold (plus the player's upgrade cost modifier) the Warrior becomes a Drown: attack 30 +10 unholy, defense 30 +10 unholy, undead, water walking, vulnerable to fire. The Drown cannot enter ocean, upgrades to the Stygian Guard, and keeps the Warrior's experience and promotions.
+**What it does.** For 60 gold (plus the player's upgrade cost modifier) the Warrior becomes a Drown: attack 30 +10 unholy, defense 30 +10 unholy, undead, water walking, vulnerable to fire. The Drown cannot enter ocean, upgrades to the Stygian Guard, and keeps the Warrior's experience and promotions. It cannot move or cast on the turn it is made, as with every conversion (`unit_cast_convert_unit`).
 
 **Playing it well.** It turns the obsolete Warriors of an Overlords empire into undead troops, cheaper than training a 90-hammer Drown, and onto the Stygian Guard line. Water walking lets them cross coast and lakes to raid. Do it in the city with the Temple of the Overlords, with spare gold.
 
@@ -2476,7 +2477,7 @@ feast in a small city or in your best producer.
 ### Peace (`SPELL_PEACE`)
 *Hero spell · Corlindale (Elohim) · while at war with a civilization · the caster dies · AI weight 0*
 
-**What it does.** The player makes peace with every civilization it is at war with (not the barbarians, nor a crusade's Host, which makes none), and the Armageddon counter is halved. Corlindale dies. It needs one war it can end, and is not possible under the option that forbids changing war and peace.
+**What it does.** The player makes peace with every civilization it is at war with (not the barbarians, nor a crusade's Host, which makes none), and the Armageddon counter is halved. Corlindale dies. It needs one war it can end, and is not possible under Permanent War or Peace. Under Always War it does not end a war between a human (or a human's vassal) and an AI, which would be declared again at once.
 
 **Playing it well.** An emergency exit from a war you are losing on several fronts, and a way to push back Armageddon. It costs a 300-hammer hero, so use it when the war would cost more. A lost war ended this way still leaves the enemy free to declare again later.
 
@@ -2615,7 +2616,7 @@ Enchantment (Keen Edge), Death (a Skeleton for each unit). Then stack him with a
 ### Wane (`SPELL_WANE`)
 *Unit spell, Sidar · a living Sidar unit of level 5 or more, not an animal, beast or immortal · up to 4 Shades · no `allow_ai`*
 
-**What it does.** The unit becomes a Shade (attack 20, defense 20; at most four per player). A Shade can join a city as a Great Bard, Sage, Merchant or Engineer specialist.
+**What it does.** The unit becomes a Shade (attack 20, defense 20; at most four per player), which cannot move or cast on the turn it is made. A Shade can join a city as a Great Bard, Sage, Merchant or Engineer specialist.
 
 **Playing it well.** Retire veterans that have outlived their usefulness into super specialists: four extra great-person specialists in your best cities. Defend those cities well, since the specialists are lost with them.
 
@@ -2772,9 +2773,9 @@ one); he goes to a stronghold only when no plain city he can convert is in that 
 **AI: Unused.** No `allow_ai` (`unit_can_cast`). The Khazad get siege engines from their Siege Workshop instead (docs/AI.md, "Unique units").
 
 ### Create Den (`SPELL_CREATE_DEN_BEAR`)
-*Ability · caster: a Bear (animal, attack 50, defense 50) · alone, undamaged, on unowned flat tundra with no improvement, no Bear Den within 4 · a Bear Den, the bear returns to the wild · AI weight 300*
+*Ability · caster: a Bear (animal, attack 50, defense 50) · alone, undamaged, on unowned flat tundra with no improvement and no mana, no Bear Den within 4 · a Bear Den, the bear returns to the wild · AI weight 300*
 
-**What it does.** The plot gets a Bear Den (a lair that spawns bears), and the caster is replaced by a barbarian Bear standing on it (`spellCreateDenBear`): its owner loses the unit. It needs the lairs option on (`reqCreateDenBear`).
+**What it does.** The plot gets a Bear Den (a lair that spawns bears), and the caster is replaced by a barbarian Bear standing on it (`spellCreateDenBear`): its owner loses the unit. It needs the lairs option on, and an adjacent land plot that is passable and has no unit or city, for the caster to step to (`reqCreateDenBear`).
 
 **Playing it well.** For the barbarians this is how animals spread lairs. A player who has a bear
 (tamed by a Satyr's Mesmerize Animal, or trained through a Beast Market) should almost never cast it: it gives away a unit of attack and defense 50
@@ -3990,7 +3991,7 @@ unit value), so the weight 300 alone casts it.
 80 gold · `allow_ai`, `ai_weight` 100*
 
 **What it does.** Sons of Asena (attack 40, defense 40) become Battlemasters (attack 60, defense 60), anywhere on the map, keeping their
-promotions and experience. It is the Doviello's only way to get Battlemasters from older units: the
+promotions and experience; they cannot move or cast on the turn they are made. It is the Doviello's only way to get Battlemasters from older units: the
 Battlemaster has `disable_upgrade_to`, so no ordinary upgrade reaches it.
 
 **Playing it well.** The Doviello's war engine: build cheap Sons of Asena, let them gain levels, and
@@ -4007,7 +4008,7 @@ and was worse (docs/AI_LOG.md: "spending the treasury on the only upgrade path i
 40 gold · `allow_ai`, `ai_weight` 50*
 
 **What it does.** A Beastman (attack 30, defense 30, +20% city attack, +25% city defense) becomes Sons of Asena (attack 40, defense 40,
-+10% city attack), anywhere, keeping promotions and experience; Sons of Asena also have
++10% city attack), anywhere, keeping promotions and experience; they cannot move or cast on the turn they are made. Sons of Asena also have
 `disable_upgrade_to`, so this is the only upgrade into them.
 
 **Playing it well.** Upgrade every Beastman you can afford before a war: 40 gold is less than the 60
@@ -4022,7 +4023,8 @@ whatever the unit's level.
 *Doviello ability · a Worker becomes a Beastman · 20 gold · the rules' AI gate: at war, with at least
 as many workers as cities · `allow_ai`, `ai_weight` 25*
 
-**What it does.** A Worker becomes a Beastman (attack 30, defense 30, +20% city attack, +25% city defense).
+**What it does.** A Worker becomes a Beastman (attack 30, defense 30, +20% city attack, +25% city defense),
+which cannot move or cast on the turn it is made.
 
 **Playing it well.** An emergency levy: at war, turn the workers you can spare into fighters on the
 spot (20 gold instead of 25 hammers and a turn), and in peace keep them working; a worker costs 75

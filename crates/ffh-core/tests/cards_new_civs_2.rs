@@ -391,6 +391,11 @@ fn the_oath_of_fealty_makes_a_weak_enemy_a_vassal() {
     w.g.setup.options[GameOptionType::GAMEOPTION_NO_VASSAL_STATES] = true;
     assert!(w.g.unit_spell_targets(u, spell).is_empty(), "not with No Vassal States");
     w.g.setup.options[GameOptionType::GAMEOPTION_NO_VASSAL_STATES] = false;
+    // Nor where the war cannot end (the entity audit, F1945).
+    let fixed = GameOptionType::GAMEOPTION_NO_CHANGING_WAR_PEACE;
+    w.g.setup.options[fixed] = true;
+    assert!(w.g.unit_spell_targets(u, spell).is_empty(), "not with Permanent War or Peace");
+    w.g.setup.options[fixed] = false;
     assert!(w.g.unit_can_cast_at(u, spell, target));
     w.g.unit_cast_at(u, spell, target);
     assert!(w.g.teams[t1].vassal[t0] && w.g.teams[t1].capitulated, "it capitulates");

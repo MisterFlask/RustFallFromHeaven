@@ -393,6 +393,8 @@ pub fn players_brief(v: &Viewer) -> Json {
             "civ" => Json::opt_idx(g.player_get_civilization_type(p)),
             "team" => t,
             "barbarian" => g.player_is_barbarian(p),
+            // A crusade's Host, also once its crusade ended (docs/CRUSADE.md): no civilization.
+            "host" => g.player_is_host_slot(p),
             "alive" => pl.alive,
             "war" => g.at_war(v.team, t),
             // A raid war (docs/RAIDS.md, section 13): `war` is true in it too.

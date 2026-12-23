@@ -123,7 +123,7 @@ fn kidnap(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
         return true;
     }
     let reach = v.flood.run(g, u, 10, false);
-    let Some(r) = reach.iter().find(|r| g.map.plots[r.plot].revealed[v.team] && target_city(g, r.plot)).copied() else { return false };
+    let Some(r) = reach.iter().find(|r| g.map.plots[r.plot].revealed[v.team] && target_city(g, r.plot) && crate::naval::has_way(g, grp, r.plot)).copied() else { return false };
     crate::trace!(g, p, "kidnapper at {:?}: to {:?} ({} turns)", g.map.xy(here), g.map.xy(r.plot), r.turns);
     move_to(g, grp, r.plot, 0);
     if alive(g, grp) && g.units.contains(u) && g.unit_plot(u) == r.plot && g.unit_can_cast(u, spell, false) {
@@ -191,6 +191,36 @@ mod tests {
         assert!(g.city_yield_rate(top, YieldType::YIELD_PRODUCTION) > g.city_yield_rate(lodge, YieldType::YIELD_PRODUCTION));
         assert_eq!(kidnapper(&g, top, 0), None, "no recon unit to train there");
         assert!(matches!(kidnapper(&g, lodge, 0), Some(Choice::Train(..))));
+    }
+
+    /// The kidnapper sets out only for a city it has a way to: behind mountains we have not seen, it has
+    /// its other work.
+    #[test]
+    fn a_shadow_without_a_way_does_not_set_out_to_kidnap() {
+        let d = ffh_data::global();
+        for wall in [false, true] {
+            let mut g = one_landmass_game_with(5, &["CIVILIZATION_SVARTALFAR", "CIVILIZATION_MALAKIM"]);
+            let (us, them) = (PlayerId(0), PlayerId(1));
+            g.player_found(us, 4, 5);
+            g.player_found(them, 13, 5);
+            let theirs = g.players[them].cities[0];
+            g.city_change_free_specialist_count(theirs, d.t::<SpecialistType>("SPECIALIST_GREAT_SCIENTIST"), 1);
+            let (t0, t1) = (g.players[us].team, g.players[them].team);
+            g.teams[t0].open_borders[t1] = true;
+            g.teams[t1].open_borders[t0] = true;
+            g.team_ai_set_war_plan(t0, t1, Some(WarPlanType::WARPLAN_PREPARING_TOTAL), true);
+            g.teams[t0].ai_war_plan_state_counter[t1] = 30;
+            g.players[us].turn_active = true;
+            let shadow = g.player_init_unit(us, d.t::<UnitType>("UNIT_SHADOW"), 8, 5, Some(UnitAIType::UNITAI_EXPLORE), None);
+            if wall {
+                crate::testkit::hidden_peaks(&mut g, us, 10);
+            }
+            assert_eq!(kidnap_target(&g, us), Some(t1));
+            let mut v = View::new(&g, us);
+            let grp = g.units[shadow].group.unwrap();
+            assert_eq!(kidnap(&mut g, &mut v, grp, shadow), !wall, "mountains: {wall}");
+            assert_eq!(g.units.get(shadow).map_or(true, |u| u.x > 8), !wall);
+        }
     }
 
     /// A Shadow standing in a city of the team we prepare a war against, with a great scientist

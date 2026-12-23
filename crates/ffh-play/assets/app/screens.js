@@ -3,7 +3,7 @@
 // the event and vote popups, the keys, and a raw request box for testers.
 
 import * as api from "./api.js";
-import { S, emit, dname, tname, turns, voteChoiceLabel, teamName, me, saveNameOfPath, scoreText, observing } from "./state.js";
+import { S, emit, dname, tname, turns, voteChoiceLabel, teamName, me, saveNameOfPath, scoreText, observing, isCivilization } from "./state.js";
 import { h, fill, toast, coarse, errorText } from "./dom.js";
 import { tip } from "./tips.js";
 import { openModal, ask } from "./modals.js";
@@ -573,7 +573,7 @@ export function gameOver(st) {
   const title = won ? "Victory!" : mine?.alive === false ? "Your civilization has fallen" : "The game is over";
   const rows = [];
   if (mine) rows.push({ name: `${mine.name} (you)`, score: mine.score, alive: mine.alive });
-  for (const p of S.players.values()) if (!p.barbarian) rows.push({ name: p.name, score: p.score, alive: p.alive });
+  for (const p of S.players.values()) if (isCivilization(p)) rows.push({ name: p.name, score: p.score, alive: p.alive });
   rows.sort((a, b) => b.score - a.score);
   const result = [
     winners.length ? `Winner${winners.length > 1 ? "s" : ""}: ${winners.map(teamName).join(", ")}` : "No winner",

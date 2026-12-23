@@ -363,7 +363,7 @@ fn fighters_on(g: &Game, p: PlayerId, plot: PlotIdx) -> Vec<UnitId> {
 
 /// The Bastion of `p` (module comment): on a plot with three or more of our fighters it joins their
 /// group; elsewhere it walks to the plot of our largest stack outside a city (at least three
-/// fighters), nearest first.
+/// fighters) that it has a way to, nearest first.
 fn bastions(g: &mut Game, p: PlayerId) {
     let Some(bastion) = types(g.d).bastion else { return };
     for u in g.players[p].units.clone() {
@@ -384,7 +384,7 @@ fn bastions(g: &mut Game, p: PlayerId) {
             continue;
         }
         let (x, y) = g.map.xy(here);
-        let mut best: Option<(usize, i32, PlotIdx)> = None;
+        let mut stacks: Vec<(usize, i32, PlotIdx)> = Vec::new();
         let mut seen: Vec<PlotIdx> = Vec::new();
         for &o in &g.players[p].units {
             let Some(q) = g.unit_plot_opt(o) else { continue };
@@ -397,15 +397,16 @@ fn bastions(g: &mut Game, p: PlayerId) {
                 continue;
             }
             let (qx, qy) = g.map.xy(q);
-            let dist = g.plot_distance(x, y, qx, qy);
-            if best.map_or(true, |(bn, bd, _)| n > bn || n == bn && dist < bd) {
-                best = Some((n, dist, q));
-            }
+            stacks.push((n, g.plot_distance(x, y, qx, qy), q));
         }
-        if let Some((_, _, target)) = best {
-            if let Some(grp) = own_group(g, u) {
-                move_to(g, grp, target, MOVE_IGNORE_DANGER);
-            }
+        if stacks.is_empty() {
+            continue;
+        }
+        stacks.sort_by_key(|&(n, dist, _)| (std::cmp::Reverse(n), dist));
+        let Some(grp) = own_group(g, u) else { continue };
+        let target = stacks.into_iter().take(8).map(|(_, _, q)| q).find(|&q| g.group_find_path(grp, here, q, MOVE_IGNORE_DANGER).is_some());
+        if let Some(target) = target {
+            move_to(g, grp, target, MOVE_IGNORE_DANGER);
         }
     }
 }

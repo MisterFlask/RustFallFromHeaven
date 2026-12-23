@@ -1587,7 +1587,7 @@ army decision of each `play_turn` call (nothing outside `Game` is remembered).
 - *Commitment*: at war every stack on the landmass within 24 plots; against barbarians the
   nearest stacks until they hold twice the force needed (plus those already on their way).
 - *Phases*: **Gather** (the force falls short, or the war is not declared yet): at war the
-  stacks wait in the rally city (ours nearest the target that the first of them has a way to, `campaign::rally_city`); against a barbarian town they stay
+  stacks wait in the rally city (ours nearest the target that the first of them has a way to, `campaign::rally_city`; a stack without a way there has other work); against a barbarian town they stay
   where they are, hunting raiders and holding our cities (gathering them in one city bared the
   others); a stack next to the city steps back, so single units no longer camp next to towns
   they cannot take. **March**: to an assembly plot two plots out (one that sees the city, then
@@ -1865,7 +1865,8 @@ Every barbarian sea unit (`Role::Naval`, `Transport`, `SeaExplore`) plays [`barb
 **A warship's turn**, the first rule that applies (constants in `warships.rs`):
 
 1. *Heal*: damaged `HEAL_PCT` (50%) or more outside a city of ours: to the nearest port it reaches
-   (20 turns); in port it stays while damaged above `HEALED_PCT` (10%).
+   (20 turns; here and below, a port, sea, or plot a ship reaches is one the rules find it a way to:
+   the reach flood crosses unknown land and ice); in port it stays while damaged above `HEALED_PCT` (10%).
 2. *Kill*: an enemy ship (the rules' `unit_is_enemy`, as in `warships::enemy_ship`: a team at war
    with ours, barbarians always, and a ship of hidden nationality, a pirate, whatever its real
    team, as the guard's own test reads it; with the war tested against the real team, a guard
@@ -1876,8 +1877,8 @@ Every barbarian sea unit (`Role::Naval`, `Transport`, `SeaExplore`) plays [`barb
    recorded in the prediction ledger, kind `sea_attack` (`AttackWon`, this turn; ctx `src`
    kill/gang/barbarian, `prize`).
 3. *Escort*: while an invasion is on (`naval::amphibious_target`; once switch `FLEET`), the warships
-   without cargo room nearest the staging port, one per `ESCORT_PER_TRANSPORTS` (2) assault
-   transports and at most `ESCORT_SHARE_PCT` (50%) of them, wait there awake;
+   without cargo room nearest the staging port that have a way to it, one per `ESCORT_PER_TRANSPORTS`
+   (2) assault transports that lie there or can sail there (`naval::assault_ship`), and at most `ESCORT_SHARE_PCT` (50%) of them, wait there awake;
    `naval::fleet_waits` takes the idle warships in port along when the fleet sails.
 4. *Attack together*: an enemy ship within `COAST_RADIUS` (2) of a water plot of ours that no
    ship beats alone. The free warships that can attack it this turn, strongest first, attack
@@ -1902,7 +1903,7 @@ Every barbarian sea unit (`Role::Naval`, `Transport`, `SeaExplore`) plays [`barb
 9. *Guard post*: a coastal city of ours within `POST_RIVAL_DIST` (10) of a rival civilization's
    coastal city or `POST_BARB_DIST` (6) of a barbarian ship seen (those first) is a post; one
    warship each (a ship keeps the post it holds), the rest for the port with the most worked sea
-   plots and sea resources; each patrols the port's sea where we are weakest (fortified in the
+   plots and sea resources, only ports the ship can come to; each patrols the port's sea where we are weakest (fortified in the
    port if it has none).
 
 A ship on Patrol keeps its station without new orders (`keeps_station`, checked in `units::play`

@@ -63,7 +63,7 @@ blocks); `git log --grep audit` lists the commits. Most groups had no findings. 
   players pick research in their own turn (no free tech for AI from Python `chooseTech`).
 - Random events: the Iron Orb free tech is for humans only; the Pron events use the player-level
   attitude.
-- `spellRoar` stops on a NULL unit, like the Python.
+- `spellRoar` stops on a NULL unit, like the Python (since 2026-12-23 it goes on, below).
 - No `AI_chooseResearch` while research is disabled (FfH Stasis).
 - `AI_reset` also clears the `AI_baseBonusVal` cache.
 - Text defines not listed in `SetPostGlobalsGlobalDefines` (e.g. `FLOOD_PLAINS_FEATURE`) read as -1
@@ -2392,7 +2392,10 @@ that no player chooses):
   Hyborem's Contract, a team's worst enemy, or a city's liberator, and its cities cause no civic anger.
 - **One City Challenge holds for spells and events** (2026-12-23): a human with a city gets no other by
   Rantine's or Basium's Convert City, Hyborem's Whisper (nor can it build the ritual), or Disrupt (its unrest and culture
-  loss stay).
+  loss stay), nor by Purchase Charter or Cultural Annexation (exiled cards; No City Flipping From
+  Culture stops the second as it does Disrupt).
+- **Wonder spreads no hell terrain under No Hell Terrain** (2026-12-23): that draw does nothing there;
+  the terrain never faded, as no turn takes it back in such a game: only Sanctify did.
 - **No stronghold holds a Wonder that the game options make useless** (2026-12-23): the Orrery of
   Ceridwen without the Armageddon counter, False Colours under Always Peace or Permanent War or Peace,
   the Herald of Agares without the Ashen Veil. Another Wonder of the tier takes its place.
@@ -2409,7 +2412,9 @@ that no player chooses):
   an ending that never comes, the other a cast that is never allowed.
 - **Corrections of the entity audit to spells** (2026-12-23):
   - *Peace* (Corlindale's and the Seven Pines') needs a war it can end: not one with a crusade's Host
-    alone, nor any under Permanent War or Peace, which stops Judgment of Junil's truce of a war too.
+    alone, nor any under Permanent War or Peace, nor under Always War one between a human and an AI,
+    which was declared again at once. Both options stop Judgment of Junil's truce of a war and the
+    Oath of Fealty too.
     It halves the Armageddon counter itself; FFH2 took half of its percentage off the raw points.
   - *A Goblin that beats a wolf* becomes one Wolf Rider after its battle, in its group and with its
     attack spent. Two wolves made two, each free to attack again.
@@ -2420,7 +2425,15 @@ that no player chooses):
     less.
   - *A building its caster keeps* (Wall of Stone, Hope, Inspiration, Unyielding Order) stays while a
     unit that knows the spell is in the city, also one that cannot act this turn.
-  - *Roar* needs a unit beside the dragon that can flee: not city guards alone.
+  - *Roar* needs a unit beside the dragon that can flee: not city guards alone. It no longer ends at a
+    transport that flees with its cargo.
+  - *Spells on a whole tile reach every unit that stood there*: Revelation (which could also crash the
+    game), Steal, Destroy Undead, Call of the Grave, Crush, Pillar of Fire, Tsunami, Worldbreak and a
+    Pyre Zombie's explosion. FFH2 skipped a unit for each one that left the tile meanwhile: revealed,
+    moved by the war the spell started, or lost with its transport.
+  - *Create Den* needs an adjacent tile the animal can step to (land, passable, no unit or city). FFH2
+    built the den without one, and its owner kept the animal.
+  - *Blaze* is refused on a tile in Flames, where its Smoke did nothing.
   - *False Colours* needs a land unit to take them: not a ship alone. They start no war the rules bar: not
     on a civilization under a peace treaty or a truce with the attacker (nor on its vassal), and the
     spell is refused under Always Peace and Permanent War or Peace.

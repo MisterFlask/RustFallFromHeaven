@@ -94,22 +94,31 @@ pub(crate) fn rantine_target(g: &Game, team: TeamId, strength: i32, reach: &[Rea
     cities.find(|r| !stronghold_at(g, r.plot)).copied().or(first)
 }
 
+/// [`rantine_target`] within 15 turns of Rantine (`u`, of group `grp`), of the cities he has a way to:
+/// the flood crosses unknown land the rules may refuse, and he would choose a city behind it every turn.
+fn rantine_goal(g: &Game, v: &mut View, grp: GroupId, u: UnitId) -> Option<Reached> {
+    let mut reach = v.flood.run(g, u, 15, false);
+    loop {
+        let r = rantine_target(g, v.team, g.unit_rating(u), &reach)?;
+        if crate::naval::has_way(g, grp, r.plot) {
+            return Some(r);
+        }
+        reach.retain(|x| x.plot != r.plot);
+    }
+}
+
 /// Rantine: to the nearest barbarian city he can convert, and cast there; plain barbarian cities
 /// first, a True Wonder stronghold (which consumes him) only when none is in reach
-/// ([`rantine_target`]; a default, not measured). He travels only while no civ is at war with us
+/// ([`rantine_goal`]; a default, not measured). He travels only while no civ is at war with us
 /// (his place is then with the army) and he is healthy.
 fn rantine(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     let p = v.p;
     let Some(spell) = g.d.ty::<SpellType>("SPELL_CONVERT_CITY_RANTINE") else { return false };
-    let strength = g.unit_rating(u);
     if g.unit_can_cast(u, spell, false) {
         let here = g.unit_plot(u);
         let stronghold = stronghold_at(g, here);
         // In a stronghold he casts only when no plain barbarian city he can convert is in reach.
-        let plain_elsewhere = stronghold && {
-            let reach = v.flood.run(g, u, 15, false);
-            rantine_target(g, v.team, strength, &reach).is_some_and(|r| !stronghold_at(g, r.plot))
-        };
+        let plain_elsewhere = stronghold && rantine_goal(g, v, grp, u).is_some_and(|r| !stronghold_at(g, r.plot));
         if !plain_elsewhere {
             crate::trace!(g, p, "rantine: convert city at {:?}", g.map.xy(here));
             g.tel_cast_reason(u, "rantine_convert", stronghold as i64);
@@ -124,8 +133,7 @@ fn rantine(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     if !v.civ_enemies.is_empty() || g.at_war(v.team, g.players[barb].team) || g.units[u].damage > 20 {
         return false;
     }
-    let reach = v.flood.run(g, u, 15, false);
-    let Some(r) = rantine_target(g, v.team, strength, &reach) else { return false };
+    let Some(r) = rantine_goal(g, v, grp, u) else { return false };
     crate::trace!(g, p, "rantine at {:?}: to barbarian city {:?} ({} turns)", g.map.xy(g.unit_plot(u)), g.map.xy(r.plot), r.turns);
     move_to(g, grp, r.plot, 0);
     if alive(g, grp) && g.units.contains(u) && g.unit_plot(u) == r.plot && g.unit_can_cast(u, spell, false) {
@@ -143,6 +151,34 @@ fn rantine(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Rantine sets out only for a city he has a way to: behind mountains we have not seen, he has his
+    /// other work.
+    #[test]
+    fn rantine_without_a_way_does_not_set_out() {
+        for wall in [false, true] {
+            let mut g = crate::testkit::one_landmass_game(7);
+            let us = PlayerId(0);
+            g.setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = false;
+            let (b, team, barb_team) = (g.barbarian_player(), g.players[us].team, g.barbarian_team());
+            g.player_init_city(us, 4, 5, true, true);
+            g.player_init_city(b, 12, 5, true, true);
+            crate::testkit::remove_guards(&mut g);
+            g.teams[team].barbarian_ally = true;
+            if g.at_war(team, barb_team) {
+                g.team_make_peace(team, barb_team, false);
+            }
+            g.players[us].turn_active = true;
+            let u = g.player_init_unit(us, g.d.t::<UnitType>("UNIT_RANTINE"), 8, 5, None, None);
+            if wall {
+                crate::testkit::hidden_peaks(&mut g, us, 10);
+            }
+            let grp = g.units[u].group.unwrap();
+            let mut v = View::new(&g, us);
+            assert_eq!(rantine(&mut g, &mut v, grp, u), !wall, "mountains: {wall}");
+            assert_eq!(g.units[u].x > 8, !wall);
+        }
+    }
 
     /// Rantine heads for a plain barbarian city before a nearer stronghold, and for the
     /// stronghold when it is the only convertible city in reach.

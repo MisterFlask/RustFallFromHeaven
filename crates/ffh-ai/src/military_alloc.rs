@@ -579,12 +579,16 @@ fn candidates(g: &Game, p: PlayerId, ops: &crate::campaign::Plan, flood: &mut cr
 }
 
 /// [`crate::military::JobKind::DefendCity`]'s executor for a field stack the plan sent: to the
-/// city, or holding in it. True when the stack's turn went to it.
+/// city, or holding in it. True when the stack's turn went to it: not without a way there (the flood
+/// that planned the relief crosses unknown land the rules may refuse).
 pub fn defend(g: &mut Game, v: &mut View, grp: GroupId, here: PlotIdx) -> bool {
     let Some(job) = v.alloc.job_of(g, grp) else { return false };
     let c = job.job.city();
     let cp = job.plot;
     if !g.cities.contains(c) || g.cities[c].owner != v.p {
+        return false;
+    }
+    if !crate::naval::has_way(g, grp, cp) {
         return false;
     }
     go(g, v, grp, here, cp, "field");
@@ -598,6 +602,9 @@ pub fn defend_garrison(g: &mut Game, v: &mut View, grp: GroupId, here: PlotIdx) 
     let c = job.job.city();
     let cp = job.plot;
     if !g.cities.contains(c) || g.cities[c].owner != v.p {
+        return false;
+    }
+    if !crate::naval::has_way(g, grp, cp) {
         return false;
     }
     *v.garrison.entry(c).or_insert(0) += 1;
