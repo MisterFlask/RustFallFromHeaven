@@ -243,6 +243,7 @@ reader | food | valuation.rs | growth_times growth_turns food_kept_points border
 reader | food | valuation.rs | eaten_weights | handled | - | the yield weights without food under ignore_food
 reader | food | valuation.rs | city_work | handled | - | no growth under ignore_food (growth_times)
 reader | food | valuation.rs | horizon yield_points weighted_yield_points specialist_points_at plot_points_at radius_points commerce_points points civic_gold_value building_to_worker_points victory_culture_points | safe | - | weight tables and sums over yields already granted: a plot of ignore_food has no food in them
+reader | food | valuation.rs | golden_age_points | safe | - | a golden age adds hammers and commerce, no food (yields.jsonc)
 reader | food | values.rs | building_value building_food_value | handled | - | static, without a player: research/unlocks.rs takes building_food_value off under ignore_food
 reader | food | research.rs | builds_value | handled | - | valuation.rs eaten_weights gives food no weight, and a farm is left out under ignore_food
 reader | food | code_effects.rs | terrain_value | handled | - | valuation.rs eaten_weights gives food no weight
@@ -271,9 +272,11 @@ reader | happiness | valuation.rs | happiness_points | handled | - | asks city_i
 reader | happiness | valuation.rs | civic_happiness ring_gain city_work | safe | - | through happiness_points, or city_angry_population, which is 0 without unhappiness
 reader | happiness | casting.rs | gold_price | handled | - | a converted guard loses no order where city_is_no_unhappiness
 reader | happiness | mana.rs | copy_value | safe | - | through valuation.rs happiness_points
+reader | happiness | mana.rs | free_bonus_value | safe | - | asks only whether the resource has any; priced by copy_value (its row)
 reader | happiness | production.rs | generic_building_value | handled | - | through valuation.rs happiness_points and no_unhappiness_points, here and in each other city; the hammers from unhappiness ask city_is_no_unhappiness
 reader | happiness | production.rs | decide | safe | - | the field is only traced
 reader | happiness | empire.rs | city_value | safe | - | through valuation.rs civic_happiness
+reader | happiness | empire.rs | government_weight | safe | - | asks only whether the civic's terms need a state religion; its happiness is priced by city_value (its row)
 reader | happiness | empire.rs | civic_building_changes | safe | - | counts the points of the buildings the city has, priced by valuation.rs civic_happiness in its callers
 reader | happiness | empire.rs | old_value | unhandled | no_unhappiness | UNTRIAGED: flat points a happiness; of the civics still valued here only Crusade gives any so (its state religion's), for the Bannor alone; Nationhood's, from its buildings, goes through valuation.rs civic_happiness
 reader | happiness | empire.rs | hurry | safe | - | a citizen is spent only from size 4 in a city at its cap, where he may be angry and idle: a fair trade also where he does not grow back
@@ -297,6 +300,7 @@ reader | health | valuation.rs | growth_room | safe | - | city_bad_health counts
 reader | health | valuation.rs | health_points | handled | - | 0 under ignore_food; no_unhealthy_population and extra_health are in the levels it reads
 reader | health | valuation.rs | civic_health | safe | - | through health_points (its row)
 reader | health | mana.rs | copy_value | safe | - | through health_points (its row)
+reader | health | mana.rs | free_bonus_value | safe | - | asks only whether the resource has any; priced by copy_value (its row)
 reader | health | empire.rs | city_value | safe | - | through civic_health and health_points (its row)
 reader | health | empire.rs | old_value | handled | - | no health term under ignore_food
 reader | health | empire.rs | civic_building_changes | safe | - | counts the points of the buildings the city has, priced by valuation.rs civic_health in its callers
@@ -334,6 +338,7 @@ reader | core_value | expansion.rs | settler | handled | - | player_ai_found_val
 reader | core_value | cards_map_rules.rs | site_value | handled | - | a site's worth by player_ai_found_value (the row above)
 reader | core_value | trade.rs | bonus_trade_val | handled | - | player_ai_base_bonus_val counts no health under ignore_food, and happiness by the share of cities that know unhappiness
 reader | core_value | workers.rs | improvement_value | handled | - | player_ai_bonus_val (the row above), and no flat worth for a resource that is player_bonus_is_useless
+reader | core_value | mana.rs | free_bonus_value | handled | - | player_ai_bonus_val (the row above), only for a resource without happiness or health
 reader | core_value | research.rs | resource_worth | handled | - | player_ai_bonus_val (the row above), and no flat worth for a resource that is player_bonus_is_useless
 reader | core_value | events.rs | value | handled | - | a resource gained or lost by player_ai_bonus_val (the row above)
 reader | core_value | cards_economy.rs | post_site_value trading_posts | handled | - | player_ai_bonus_val (the row above), and no flat worth for a resource that is player_bonus_is_useless
