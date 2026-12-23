@@ -12,5 +12,7 @@ Baseline (before any fix): `a4e298d1`.
 - Round 9 (F1318-F1350, from games 48-71 on the round 7 build) and the display fixes (F1351-F1355) are on master (`0ed5dac8`, 2026-12-23, about 12:10 UTC).
 - The second reading sweep (250 sheets, all tables but events) is read and refuted: 370 findings, F1356-F1725, grouped by cause. 21 decisions went to OWNER.md; the rest are round 10, written and on the branch; its first gate runs since about 11:55 UTC. Ten leftovers of it are F1726-F1735.
 - Check 11 is done for civics (turns 120 to 340), religions (9 pairs, too few to say anything) and techs (14 positions): nothing forced clearly beats the AI's pick. Despotism and God King are valued thousands below the pick but measure within noise of it (owner's F214, F215).
-- Next: gate and ship round 10; another usage batch and stress games on that build; F-numbers of what they show.
+- Round 10's second gate passed but for one wording. Round 11 (F1726-F1754: leftovers of round 10, second event sweep) is on the branch; one gate (`r11`) covers rounds 10 and 11.
+- Running since 12:20 UTC: 24 usage games (starting seeds 48-71) and then the stress matrix on the round 10 build; a third read of all tables but events and triggers (250 sheets).
+- Next: ship rounds 10 and 11; compare the usage batch with the one of the round 7 build; fix what the third read finds.
 - A finding's `status` is `open`, `fixed`, `owner's call`, `refuted`, `unsure`, or `duplicate of`. Only `open` ones wait for a fix.
