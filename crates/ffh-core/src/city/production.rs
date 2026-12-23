@@ -23,8 +23,16 @@ struct TrainCheck<'a> {
     ignore_cost: bool,
     ignore_upgrades: bool,
     shared: bool,
-    extra: &'a [TechType],
+    preview: Preview<'a>,
     facility: Option<BuildingType>,
+}
+
+/// What a preview of the rules' checks assumes beyond the game as it is: technologies known, and
+/// a state religion adopted (`None`: the one the player has).
+#[derive(Clone, Copy, Default)]
+pub struct Preview<'a> {
+    pub techs: &'a [TechType],
+    pub faith: Option<ReligionType>,
 }
 
 impl Game {
@@ -257,10 +265,15 @@ impl Game {
     /// including one training facility it could then build. The caller checks the veteran for
     /// upgrades. Resources, religion, existing orders and class limits stay as they are now.
     pub fn city_can_field_after_research(&self, c: CityId, unit: UnitType, extra: &[TechType], facility: Option<BuildingType>) -> bool {
-        if self.cities[c].outpost || facility.is_some_and(|b| !self.city_can_construct_after_research(c, b, extra)) {
+        self.city_can_field_preview(c, unit, Preview { techs: extra, faith: None }, facility)
+    }
+
+    /// [`Self::city_can_field_after_research`], also under another state religion.
+    pub fn city_can_field_preview(&self, c: CityId, unit: UnitType, preview: Preview<'_>, facility: Option<BuildingType>) -> bool {
+        if self.cities[c].outpost || facility.is_some_and(|b| !self.city_can_construct_preview(c, b, preview)) {
             return false;
         }
-        let check = TrainCheck { extra, facility, ignore_upgrades: true, ..Default::default() };
+        let check = TrainCheck { preview, facility, ignore_upgrades: true, ..Default::default() };
         if self.d.units[unit].min_level > 0 {
             self.city_unit_refusal(c, unit, check, None).is_none()
         } else {
@@ -269,7 +282,7 @@ impl Game {
     }
 
     fn city_unit_refusal(&self, c: CityId, unit: UnitType, check: TrainCheck<'_>, civ: Option<CivilizationType>) -> Option<TrainRefusal> {
-        let TrainCheck { cont, test_visible, ignore_cost, ignore_upgrades, shared, extra, facility } = check;
+        let TrainCheck { cont, test_visible, ignore_cost, ignore_upgrades, shared, preview, facility } = check;
         let d = self.d;
         let city_civ = civ.unwrap_or_else(|| self.city_civilization_type(c));
         let owner = self.cities[c].owner;
@@ -287,7 +300,7 @@ impl Game {
             }
         }
 
-        if let Some(r) = self.train_refusal_with_techs(owner, unit, cont, test_visible, ignore_cost || trained.is_some(), extra) {
+        if let Some(r) = self.train_refusal_preview(owner, unit, cont, test_visible, ignore_cost || trained.is_some(), preview) {
             return Some(TrainRefusal::Player(r));
         }
 
@@ -367,16 +380,21 @@ impl Game {
     /// Why city `c` cannot construct `building` (the first check of `canConstruct` that fails),
     /// `None` when it can. Python `canConstruct` / `cannotConstruct` callbacks.
     pub fn city_construct_refusal(&self, c: CityId, building: BuildingType, cont: bool, test_visible: bool, ignore_cost: bool) -> Option<ConstructRefusal> {
-        self.city_construct_with_techs(c, building, cont, test_visible, ignore_cost, &[])
+        self.city_construct_preview(c, building, cont, test_visible, ignore_cost, Preview::default())
     }
 
     /// Test a new order under the normal rules, assuming only the given tech prerequisites.
     /// This does not grant the techs or simulate their effects on the map.
     pub fn city_can_construct_after_research(&self, c: CityId, building: BuildingType, extra: &[TechType]) -> bool {
-        self.city_construct_with_techs(c, building, false, false, false, extra).is_none()
+        self.city_can_construct_preview(c, building, Preview { techs: extra, faith: None })
     }
 
-    fn city_construct_with_techs(&self, c: CityId, building: BuildingType, cont: bool, test_visible: bool, ignore_cost: bool, extra: &[TechType]) -> Option<ConstructRefusal> {
+    /// [`Self::city_can_construct_after_research`], also under another state religion.
+    pub fn city_can_construct_preview(&self, c: CityId, building: BuildingType, preview: Preview<'_>) -> bool {
+        self.city_construct_preview(c, building, false, false, false, preview).is_none()
+    }
+
+    fn city_construct_preview(&self, c: CityId, building: BuildingType, cont: bool, test_visible: bool, ignore_cost: bool, preview: Preview<'_>) -> Option<ConstructRefusal> {
         let d = self.d;
         let defines = &d.defines;
         let city = &self.cities[c];
@@ -392,7 +410,7 @@ impl Game {
             return None;
         }
 
-        if let Some(r) = self.construct_refusal_with_techs(owner, building, cont, test_visible, ignore_cost, extra) {
+        if let Some(r) = self.construct_refusal_preview(owner, building, cont, test_visible, ignore_cost, preview) {
             return Some(ConstructRefusal::Player(r));
         }
 
@@ -406,7 +424,7 @@ impl Game {
         }
 
         if info.is_state_religion {
-            match self.player_get_state_religion(owner) {
+            match preview.faith.or_else(|| self.player_get_state_religion(owner)) {
                 Some(state_religion) if city.has_religion[state_religion] => {}
                 state_religion => return Some(ConstructRefusal::StateReligion(state_religion)),
             }

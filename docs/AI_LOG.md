@@ -36,6 +36,120 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Every attack on a city on the pressing-on forecast (2026-12-23; kept)
+
+1. **Why it made sense.** The entry below changed a test's course: `amphibious.rs`'s invasion landed
+   9 Verdandi beside a city of Warriors and Palace Guards on turn 8 and stood there until peace on
+   turn 60. The forecast it refused on read `p_wipe` 1000, no attacker lost, and `p_take` 0. The field
+   attacks still played the waves, where each unit fights once: two squads beat the two squads of the
+   garrison, and no battle is left to take the city. The rules let the units press on
+   (docs/ENGAGEMENTS.md), and the strike has read that forecast since 2026-12-06 (that entry's last
+   line lists this one as left). The test had passed only because a council's crusade had worn the garrison down from 10
+   units to 1 by turn 15.
+2. **The change.** `military::field_call` reads `forecast::decide_assault` for a city: the opportune
+   capture, the landing, the adjacent and hunt attacks on barbarian cities, and the group assault they
+   all launch (the gate and the act it starts read one estimate). The barbarians' and lone units'
+   bars (`Rule::Bar`) are as before.
+3. **What the games showed** (the 47 games of the entry below, with its change and then with both;
+   counts a game):
+
+   | | before | after |
+   |---|---|---|
+   | opportune captures tried | 3.5 | 8.5 |
+   | of them, the city taken | 1.4 | 5.5 |
+   | refused with every defender sure to fall and `p_take` 0: capture | 45.6 | 5.2 |
+   | the same: adjacent, hunt, landing | 77 | 3 |
+   | strikes started | 21.0 | 19.2 |
+   | cities taken from civilizations | 19.6 | 22.0 |
+   | cities taken from barbarians | 4.1 | 5.1 |
+   | eliminations | 1.6 | 1.6 |
+
+   A landed stack still attacks through the opportune capture, which comes first, so the landing's own
+   count did not move (0.06). Games end as before (44 mortal victories, 2 domination, 1 conquest both
+   times). `amphibious.rs` now takes its city the turn after it lands.
+4. **Cost.** With the entry below, 97 -> 108 ms of CPU a turn (8 seeds, 200 turns, six
+   civilizations, telemetry off, median 11% more). The slowest turn went both ways
+   (median 498 -> 467 ms; one seed 405 -> 1088).
+
+## A state religion for what it gives, and an audit of the tech scores (2026-12-23; the owner's request, kept)
+
+The owner asked whether the Infernal Pact is too weak to be worth learning, then to fix how the AI
+ranks it, and to find how much of what a technology offers the AI's scores count.
+
+**Why the Pact was passed over.** It needs the Ashen Veil as state religion, and the AI chose its
+religion by cities (10 each), a holy city (20), and a leader's favourite that the data sets for
+nobody. Nothing a religion gives was read, nor the leaders' own weights (`religion_weight_modifiers`,
+100 for the Sheaim's Veil). In 47 games (the seeds of the entry below) 17 civilizations ever adopted
+the Veil, and of the 164 whose leader has a weight above 50, 48 ended with that religion.
+
+**The change** (docs/AI.md, "The state religion"): a religion is worth its hold, the leader's liking,
+and the civics, units, and buildings only its followers may use.
+
+**In the 47 games** (paired, the same seeds; this change alone, before the entry above):
+
+| | before | after |
+|---|---|---|
+| civilizations that adopted the Veil | 17 | 53 |
+| that still had it at the end | 13 | 51 |
+| that learned the Infernal Pact | 15 | 40 |
+| that took Sacrifice the Weak | 10 | 30 |
+| leaders with a weight above 50 who ended with that religion (of 164) | 48 | 74 |
+| religion changes a game, after the first | 2.2 | 3.3 |
+| Pacts a game that brought Infernals while Infernals were already here | 0.34 | 0 |
+
+Population, soldiers, and technologies at turns 150, 200, and 250 did not move beyond the noise. The
+six civilizations held 1.2 fewer cities a game at turn 200 (of 35; t -3.7) and as many at turn 250:
+others held 0.9 more (Infernals and Mercurians that had come by then, breakaway civilizations). With
+the entry above as well the gap is 0.9 (t -1.8), and at turn 250 the civilizations have 39 more
+population a game (t 2.8).
+
+- **First version, not kept: civilizations flipped between two religions** (2.4 changes a
+  game before, 9.7 after, in the 11 games played). Two causes, both in the new value. A hero being
+  trained counted for nothing, so the Hippus left the Council of Esus the review after they ordered
+  Gibbon Goetia, lost the order, and came back, every ten turns. And units were on the research
+  scale, where the Meshabber of Dis was 4000 civic points against 10 a city. Units are now worth
+  their hammers above our own troops, those held or in training included, and another religion must
+  be worth half more.
+- **Second version: still too many changes** (4.3 a game, up to 7 for one civilization). The worth of
+  Guardian of Nature, which gives happiness, went from -113 to 3263 and back for one civilization as
+  its cities reached their cap and left it. A civilization that has changed now keeps the new religion
+  for two horizons (`RELIGION_KEEP`).
+
+**The audit.** 16 of the baseline games replayed with every candidate's value logged by item (the
+same checksums), 96 civilizations. For each thing a learned technology offered: did the last
+decision before it credit the thing, and did the civilization later use it (40 turns or more left)?
+
+| | used and credited | used, not credited | of those used, credited | credited, never used |
+|---|---|---|---|---|
+| improvements | 668 | 147 | 82% | 97 |
+| buildings | 1253 | 471 | 73% | 1703 |
+| civics | 479 | 190 | 72% | 133 |
+| units | 688 | 831 | 45% | 211 |
+| rituals and projects | 0 | 60 | 0% | 0 |
+| world spells and other spells a technology opens | 0 | 34 | 0% | 0 |
+| all | 3088 | 1733 | 64% | 2144 |
+
+- **Buildings.** 285 of the 471 are training buildings (Mage Guild, Training Yard, Siege Workshop,
+  Stable, Hunting Lodge) whose units are credited instead: 87% without them. Another 155 could not
+  be built yet at the decision (a second technology, a resource, three Libraries).
+- **Units.** 316 are ships: only the first transport counts. 254 could not be trained yet by the
+  rules' check. 164 were judged no better than the troops at hand, most of them Catapults (47) and
+  Champions (33; a Horseman's speed gives it the same rating). 97 are Caravans and the like.
+- **Promotions.** The 549 offers a technology opens are never credited, and none was ever taken:
+  units take career promotions.
+- **What a technology offers decides less than the plan does.** The pick is first by its own worth in
+  43% of choices before turn 50, 23 to 35% from 50 to 200, and 55% after; its own worth is 20 to 25%
+  of the median pick's score from 50 to 200. The rest is `tech_plan`'s list of goals. So a gap
+  costs most for a technology that is on no list: the cheap ones above (Fishing, Sailing,
+  Cartography, Bronze Working) are learned by 96% or more of civilizations whatever they are credited with.
+- **Fixed here:** a building's free technology (the Infernal Grimoire was worth 3 points), and world
+  wonders, which counted a static estimate: now their production value at the odds counted in the 47
+  games. Of the civilizations that learned a wonder's technology first, second, ... sixth, 27, 16,
+  10, 9, 5, and 1% built it.
+- **Left as they are** (nothing shows yet that they cost anything): ships beyond the first transport,
+  Caravans, rituals, spells, a unit or building that waits on one more technology or resource, and
+  the Infernal Pact's own summoning (4 attitude with the Infernals for its founder).
+
 ## The doom clock at half its rate (2026-12-22; the owner's request, a rules change; the AI's estimate follows)
 
 The owner asked to halve the speed at which the Armageddon counter rises: `CLOCK_TURNS` 300 to 600,

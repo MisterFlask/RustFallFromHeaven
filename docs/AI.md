@@ -284,7 +284,7 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
    (`valuation::CIVIC_SWITCH_GAIN`; the anarchy's length is not weighed; sooner under a
    structural deficit; a Spiritual leader every 2 turns at 40, see "Leader traits"; one adopted in
    a deal is kept while the deal's timer runs, `ai_civic_timer`, as is a religion);
-   state religion; the culture slider while we bid for the most cultured city
+   state religion (`empire::religion`, "The state religion"), the first at once, then every 5 turns; the culture slider while we bid for the most cultured city
    (`victory::culture_slider`, 20 or 40%, see Victory pursuit), then the highest research slider
    that keeps the treasury from running dry; units it cannot pay for go by More Naval AI's rule (see
    Finance, "Unit support"): at peace, while costs take more than 60% of the commerce, the military
@@ -902,8 +902,8 @@ docs/AI_LOG.md, "Civics one option at a time".
 Score = value / (turns to research + 4), with one level of lookahead. A step gets a quarter of
 the benefit of a child it opens, including cottages behind Education. A child already open by
 another OR route adds nothing. The score considers
-the leader's favorite early techs and religion, an unfounded religion (1500, the leader's
-favorite 1200 more), AI weights, buildings the civ can use (a static value, plus
+the leader's favorite early techs and religion, an unfounded religion (1500, the leader's early
+favorite 1200 more, another 12 for each point of the leader's liking), AI weights, buildings the civ can use (a static value, plus
 production's marginal value of the building in the six cities that gain most: libraries where
 there is research to multiply, markets where there is gold); land improvements counted on our
 cities' plots (growing improvements such as cottages at two thirds of their grown yield,
@@ -929,7 +929,11 @@ the choices at each decision lets the Bannor value Crusade once they are at war.
 
 `research/unlocks.rs` previews construction and recruitment with the proposed technologies.
 Resources, religion and existing orders still matter. Only the best eligible cities up to
-the remaining player, team and world limits contribute to each building. The Tower of the
+the remaining player, team and world limits contribute to each building. A world wonder counts
+its production value at the odds of winning its race (`unlocks::wonder_odds`: 30% for the first
+civilization to know its technology, 15% for the second, 10% for the third; counted, not guessed).
+A building's free technology (the Infernal Grimoire) counts the research it saves
+(`valuation::free_tech_points`). The Tower of the
 Elements needs two kinds of elemental mana and contributes once. The land score also includes
 immediate yield changes on every worked improvement, such as the hammers Blasting Powder
 adds to mines. For metal weapons the AI compares the attack and defense gain over the weapons
@@ -1132,6 +1136,29 @@ most need siege are the ones that can least afford its research -- and the AI no
 beeline for the rare dominant attacker who can. The ungated version is kept out; the gated one is
 kept in as the holistically-correct (if seldom-triggered) policy, strictly better than a baseline
 that never deliberately chose siege at all.
+
+### The state religion (`empire::religion`, `research::faith_value`; 2026-12-23)
+
+A civilization adopts the religion of most value among those in its cities. In civic points:
+
+- **Its hold** (`religion_hold`): 10 a city it has reached, 20 for its holy city, and the leader's
+  liking, 0 to 100 (`religion_weight_modifiers`; FFH2's AI drew its favourite religion from them).
+- **What only its followers may use** (`faith_value`): its civics over the best other civic of the
+  category (`CivicChoices::of_faith`); the best of its soldiers and priests, and each hero, by the
+  hammers their strength is above our best troops of no religion (`unlocks::faith`, which previews
+  them with that religion as the state religion: `Preview::faith`); its buildings. The units we have
+  or are training count too: without them the Council of Esus lost its worth the turn Gibbon Goetia
+  was ordered, and the civilization left it and came back every ten turns.
+- **What a technology still blocks** counts by how soon we could have it (`faith_share`): all of it
+  when known, half when the research takes the horizon, none past twice that. A technology that
+  itself needs the religion (the Infernal Pact, Arete) counts as open.
+- **Leaving a religion** costs 15 (5 for a Spiritual leader), the anarchy's output and the hammers
+  of the units that leave, over the horizon (`conversion_cost`), and the other religion must be worth
+  half more than the current one (`RELIGION_MARGIN`).
+- **A civilization that has changed its religion keeps the new one** for two horizons
+  (`RELIGION_KEEP`, 60 turns at Normal; the deals' `ai_religion_timer`). The first religion can be
+  left at any review. The worth of a civic that gives happiness swings with the cities' caps:
+  Guardian of Nature was worth -113 to 3263 to one civilization over 150 turns.
 
 ### Inspiration (no AI of its own yet)
 
@@ -1387,8 +1414,10 @@ above; barbarians always do). Every field attack (steps 1, 4, 5, 10, a landing, 
 `units::attack_adjacent`'s explorers, sorties and aggressive units) and the strike are decided on
 the rules' battle forecast (`forecast.rs`, docs/CALIBRATION.md): the battles the units that would
 fight (every unit of ours on the plot that can attack: one auto formation of the pool's best five
-places, then auto formations of the units left, the reserve, every unit once; for the strike,
-the assault that presses on, below) fight this turn, `p_take` the chance the plot falls. A real
+places, then auto formations of the units left, the reserve, every unit once; at a city, since
+2026-12-23 for every attack and not only the strike, the assault that presses on, below) fight
+this turn, `p_take` the chance the plot falls. (The waves gave a stack sure to beat every defender
+no chance to take the city: its last battle emptied it and no unit was left to walk in.) A real
 battle fields one squad (the order names none, so the strongest fights; docs/ENGAGEMENTS.md,
 "Squads"), and the AI's squads are the snake auto-sort's
 (`squads.rs`): a stack of 8 fights as two squads of 4 where the forecast fights its best 5 and
@@ -2085,8 +2114,9 @@ and the refusal its reason, the trade screen's `value_note` and `refusal`), or i
   (the civics it can run there), times 25% of `peace_treaty_length` turns of output; the
   production cost of the units the change disbands. Refused in financial trouble for a civic that
   costs more (upkeep and city maintenance).
-- **Religion**: the anarchy as for a civic; 3 points per point lost of `religion_value` (10 a
-  city, 25 the favourite, 20 the holy city); the units it disbands.
+- **Religion**: the anarchy as for a civic; 3 points per point lost of `religion_value` ("The state
+  religion", so the civics, units and buildings the current one allows count too); the units it
+  disbands.
 - **Embargo**: over the cancelable deals with the target it ends, max(0, what it loses (a resource
   it imports as the copy lost) - what it gets back); when open borders are among them, what the
   trade routes between the two pay it a turn, for 30 turns. Refused with a defensive pact with the
@@ -5400,12 +5430,12 @@ decision); measurements older than that had none.
     conscription or anarchy length, nor the victory goal (a culture goal prices a culture point
     as any player does); its scales disagree (a commerce point from a percentage 4 points, a raw
     commerce point on an improvement 9, a gold of upkeep 15); the state religion is the one most
-    of our cities hold, never what it gives or the alignment it sets. (Status 2026-12-10: since
+    of our cities hold, never what it gives or the alignment it sets (since 2026-12-23 it counts
+    what it gives, "The state religion"; still not the alignment). (Status 2026-12-10: since
     Phase 4b, 2026-12-07, the Labor, Economy, Cultural Values and Government civics but Nationhood
     and Crusade are valued from the rules on the building scale, building and feature happiness
     included, `empire::derived_value` (Finance, "Civics derived one option at a time"); the
-    other options keep the old scales. The religion choice, `empire::religion_value`, adds the
-    leader's favourite and a holy city to the count of our cities.)
+    other options keep the old scales.)
   - *Magic*: every battle-only spell is worth the same when a caster picks a sphere
     (`BATTLE_SPELL_WORTH`; choosing by role was tried, docs/AI_LOG.md); priests are trained only
     as garrison candidates; `ai_weight_war` on eight spells is read by nothing.

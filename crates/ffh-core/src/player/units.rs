@@ -9,6 +9,7 @@
 
 use std::cmp::max;
 
+use crate::city::production::Preview;
 use crate::city::refusal::*;
 use crate::defs::*;
 use crate::game::Game;
@@ -439,10 +440,10 @@ impl Game {
     /// Why player `p` cannot train `unit` (the first check of `canTrain` that fails), `None` when
     /// it can.
     pub fn player_train_refusal(&self, p: PlayerId, unit: UnitType, continue_: bool, test_visible: bool, ignore_cost: bool) -> Option<PlayerTrainRefusal> {
-        self.train_refusal_with_techs(p, unit, continue_, test_visible, ignore_cost, &[])
+        self.train_refusal_preview(p, unit, continue_, test_visible, ignore_cost, Preview::default())
     }
 
-    pub(crate) fn train_refusal_with_techs(&self, p: PlayerId, unit: UnitType, continue_: bool, test_visible: bool, ignore_cost: bool, extra: &[TechType]) -> Option<PlayerTrainRefusal> {
+    pub(crate) fn train_refusal_preview(&self, p: PlayerId, unit: UnitType, continue_: bool, test_visible: bool, ignore_cost: bool, preview: Preview<'_>) -> Option<PlayerTrainRefusal> {
         let d = self.d;
         let info = &d.units[unit];
         let unit_class = unit_class_of(d, unit);
@@ -464,20 +465,20 @@ impl Game {
         }
 
         if let Some(tech) = info.prereq_and_tech {
-            if !extra.contains(&tech) && !self.team_is_has_tech(team, Some(tech)) {
+            if !preview.techs.contains(&tech) && !self.team_is_has_tech(team, Some(tech)) {
                 return Some(PlayerTrainRefusal::Tech(tech));
             }
         }
 
         // C++ scans the NUM_UNIT_AND_TECH_PREREQS slots and skips NO_TECH.
         for &tech in &info.prereq_and_techs {
-            if !extra.contains(&tech) && !self.team_is_has_tech(team, Some(tech)) {
+            if !preview.techs.contains(&tech) && !self.team_is_has_tech(team, Some(tech)) {
                 return Some(PlayerTrainRefusal::Tech(tech));
             }
         }
 
         if let Some(state_religion) = info.state_religion {
-            if self.player_get_state_religion(p) != Some(state_religion) {
+            if preview.faith.or_else(|| self.player_get_state_religion(p)) != Some(state_religion) {
                 return Some(PlayerTrainRefusal::StateReligion(state_religion));
             }
         }
@@ -985,10 +986,10 @@ impl Game {
     /// Why player `p` cannot construct `building` (the first check of `canConstruct` that fails),
     /// `None` when it can.
     pub fn player_construct_refusal(&self, p: PlayerId, building: BuildingType, continue_: bool, test_visible: bool, ignore_cost: bool) -> Option<PlayerConstructRefusal> {
-        self.construct_refusal_with_techs(p, building, continue_, test_visible, ignore_cost, &[])
+        self.construct_refusal_preview(p, building, continue_, test_visible, ignore_cost, Preview::default())
     }
 
-    pub(crate) fn construct_refusal_with_techs(&self, p: PlayerId, building: BuildingType, continue_: bool, test_visible: bool, ignore_cost: bool, extra: &[TechType]) -> Option<PlayerConstructRefusal> {
+    pub(crate) fn construct_refusal_preview(&self, p: PlayerId, building: BuildingType, continue_: bool, test_visible: bool, ignore_cost: bool, preview: Preview<'_>) -> Option<PlayerConstructRefusal> {
         let d = self.d;
         let info = &d.buildings[building];
         let building_class = building_class_of(d, building);
@@ -1002,7 +1003,7 @@ impl Game {
         }
 
         if let Some(tech) = info.prereq_and_tech {
-            if !extra.contains(&tech) && !self.team_is_has_tech(team, Some(tech)) {
+            if !preview.techs.contains(&tech) && !self.team_is_has_tech(team, Some(tech)) {
                 return Some(PlayerConstructRefusal::Tech(tech));
             }
             if crate::deck::wonder_building(d, tech) == Some(building) && self.wonder_placed(tech) {
@@ -1012,7 +1013,7 @@ impl Game {
 
         for &tech in &info.prereq_and_techs {
             if let Some(tech) = tech {
-                if !extra.contains(&tech) && !self.team_is_has_tech(team, Some(tech)) {
+                if !preview.techs.contains(&tech) && !self.team_is_has_tech(team, Some(tech)) {
                     return Some(PlayerConstructRefusal::Tech(tech));
                 }
             }
@@ -1024,14 +1025,14 @@ impl Game {
 
         if let Some(special_building) = info.special_building_type {
             if let Some(tech) = d.special_buildings[special_building].tech_prereq {
-                if !extra.contains(&tech) && !self.team_is_has_tech(team, Some(tech)) {
+                if !preview.techs.contains(&tech) && !self.team_is_has_tech(team, Some(tech)) {
                     return Some(PlayerConstructRefusal::SpecialBuildingTech(tech));
                 }
             }
         }
 
         if let Some(state_religion) = info.state_religion {
-            if self.player_get_state_religion(p) != Some(state_religion) {
+            if preview.faith.or_else(|| self.player_get_state_religion(p)) != Some(state_religion) {
                 return Some(PlayerConstructRefusal::StateReligion(state_religion));
             }
         }
