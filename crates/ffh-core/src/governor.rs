@@ -507,7 +507,10 @@ impl Game {
                 continue;
             }
             let city = &self.cities[c];
-            let unlimited = self.player_is_specialist_valid(owner, s) || city.force_specialist_count[s] > 0;
+            // (The default specialist needs no slot: citizens without a tile to work or a slot to
+            // fill become Citizens, as `city_is_specialist_valid` allows.)
+            let default = s.i() == self.d.defines.default_specialist;
+            let unlimited = default || self.player_is_specialist_valid(owner, s) || city.force_specialist_count[s] > 0;
             let max_more = if unlimited { i32::MAX } else { (city.max_specialist_count[s] - city.specialist_count[s]).max(0) };
             if max_more == 0 {
                 continue;
