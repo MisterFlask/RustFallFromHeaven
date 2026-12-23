@@ -36,6 +36,24 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Civilizations that ignore food value unlimited specialists; leftover citizens become Citizens (2026-12-23; the entity audit)
+
+**What for.** `specialist_value` (empire.rs) stopped adding specialists when a city's food would go
+negative. A civilization that ignores food always counts as starving there, so unlimited specialists
+were worth 0 to it, and `civic_food_value` paid for food it does not eat. The Infernals never adopted
+Guilds (0 of 51 Infernal civilizations), though forcing it raised their production from 33 to 84 a
+turn and was better in 21 of 22 paired seeds (measured before this change, on the unfixed rules).
+Both functions now ask `ignores_food`. Every arriving Infernal civilization knows Guilds, and it is
+Hyborem's favourite civic in place of Apprenticeship.
+
+**The next link** (rules, `governor_specialists` in ffh-core): the citizen governor gave the default
+specialist its zero slots, though the rules allow any number, so a citizen with no tile worth working
+and no slot free did nothing. It now becomes a Citizen. Bare grassland yields nothing to a player that
+ignores food, so the Infernals' cities had the most of them.
+
+**Checked by** `unlimited_specialists_are_worth_something_without_food` (empire.rs) and
+`crates/ffh-core/tests/citizens.rs`. No win rate was measured.
+
 ## The doom clock at half its rate (2026-12-22; the owner's request, a rules change; the AI's estimate follows)
 
 The owner asked to halve the speed at which the Armageddon counter rises: `CLOCK_TURNS` 300 to 600,
