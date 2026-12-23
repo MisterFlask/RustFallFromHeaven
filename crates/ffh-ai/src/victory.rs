@@ -1014,9 +1014,10 @@ pub fn guard(g: &Game, c: CityId) -> i32 {
 }
 
 /// A great person with a great work (the Great Bard: 4000 culture) of a civilization bidding
-/// for the culture lifeboat performs it in the bid's city. Returns whether it got orders.
+/// for the culture lifeboat performs it in the bid's city. Returns whether it got orders (not when
+/// no way leads to the city).
 pub fn great_work(g: &mut Game, v: &mut crate::view::View, grp: GroupId, u: UnitId) -> bool {
-    use crate::units::{alive, move_to, push, skip};
+    use crate::units::{alive, move_to, push, route_flags, skip};
     let p = v.p;
     if g.d.units[g.units[u].unit_type].great_work_culture <= 0 || plan_ours(g, p).goal() != Some(Goal::Culture) {
         return false;
@@ -1024,9 +1025,11 @@ pub fn great_work(g: &mut Game, v: &mut crate::view::View, grp: GroupId, u: Unit
     let Some(bid) = culture_bid(g, p) else { return false };
     let c = bid.city;
     let tp = g.city_plot(c);
-    crate::trace!(g, p, "great work in {} for the culture lifeboat", g.cities[c].name);
     if g.unit_plot(u) != tp {
-        move_to(g, grp, tp, ffh_core::defs::MOVE_SAFE_TERRITORY);
+        // With no way there (another landmass, closed borders) he is of use elsewhere.
+        let Some(flags) = route_flags(g, grp, tp) else { return false };
+        crate::trace!(g, p, "great work in {} for the culture lifeboat", g.cities[c].name);
+        move_to(g, grp, tp, flags);
         if !alive(g, grp) {
             return true;
         }

@@ -14,7 +14,8 @@
 //!   ones that serve no war, not during one). Samhain needs no tech, and as the first thing built
 //!   it cost the second city (one city at turn 50 instead of two or three): it waits for
 //!   [`SAMHAIN_CITIES`]. The Draw is worth its price only for the Ascension, so it waits until both can be finished well
-//!   before the game's end ([`draw_pays`]).
+//!   before the game's end with the cities it halves ([`draw_pays`]). Once The Draw is paid, the
+//!   Ascension is built while broke too, and at a slower pace than another ritual ([`ritual`]).
 //! - **Frozen Passage** (world spell, replacing FFH2's Stasis: the water within 2 plots of a
 //!   target becomes Sea Ice, `ffh_core::ffh::world_ritual_spells::illians`) is cast only where
 //!   it is worth [`MIN_WORTH`] ([`frozen_passage_worth`]): a bridge from our land to an enemy's
@@ -215,7 +216,8 @@ const RITUALS: [(&str, bool); 6] = [
 ];
 /// How many of our cities, the most productive first, build ritual projects at a time.
 const RITUAL_CITIES: usize = 2;
-/// A city that would take longer than this many turns over a ritual leaves it.
+/// A city that would take longer than this many turns over a ritual leaves it (the Ascension: only
+/// when it would also come after the end we count on).
 const RITUAL_TURNS: i32 = 60;
 /// The cities we want before Samhain.
 const SAMHAIN_CITIES: usize = 3;
@@ -224,15 +226,19 @@ const SAMHAIN_CITIES: usize = 3;
 const ASCENSION_MARGIN: i32 = 15;
 
 /// The next of [`RITUALS`] that city `c`, one of our [`RITUAL_CITIES`] most productive, can build
-/// (the rules let one city at a time build each).
+/// (the rules let one city at a time build each). None while broke, but for the Ascension: The Draw
+/// halved the cities for it, so neither the poverty nor the slowness that brought stops it.
 fn ritual(g: &Game, c: CityId) -> Option<Choice> {
     let p = g.cities[c].owner;
     let mut cities = g.players[p].cities.clone();
     cities.sort_by_key(|&o| (std::cmp::Reverse(g.city_yield_rate(o, YieldType::YIELD_PRODUCTION)), o));
-    if !cities.iter().take(RITUAL_CITIES).any(|&o| o == c) || crate::production::financial_trouble(g, p) {
+    if !cities.iter().take(RITUAL_CITIES).any(|&o| o == c) {
         return None;
     }
+    let broke = crate::production::financial_trouble(g, p);
     let war = super::world_spell::war_or_preparing(g, p);
+    let ascension = |name: &str| name == "PROJECT_ASCENSION";
+    let most_turns = |name: &str| if ascension(name) { crate::victory::prep_turns(g).max(RITUAL_TURNS) } else { RITUAL_TURNS };
     let its_time = |name: &str| match name {
         "PROJECT_THE_DRAW" => draw_pays(g, c),
         "PROJECT_SAMHAIN" => cities.len() >= SAMHAIN_CITIES,
@@ -240,20 +246,21 @@ fn ritual(g: &Game, c: CityId) -> Option<Choice> {
     };
     let (_, pr) = RITUALS
         .iter()
-        .filter(|&&(name, at_war)| (at_war || !war) && its_time(name))
+        .filter(|&&(name, at_war)| (at_war || !war) && (!broke || ascension(name)) && its_time(name))
         .filter_map(|&(name, _)| g.d.ty::<ProjectType>(name).map(|pr| (name, pr)))
-        .find(|&(_, pr)| g.city_can_create(c, pr, false, false) && g.city_production_turns_left_project(c, pr, 0) <= RITUAL_TURNS)?;
+        .find(|&(name, pr)| g.city_can_create(c, pr, false, false) && g.city_production_turns_left_project(c, pr, 0) <= most_turns(name))?;
     // (Last: the forecast is the dearest test.)
     (!crate::world_rituals::in_danger(g, c)).then_some(Choice::Create(pr))
 }
 
 /// The Draw's use is the Ascension: we know its tech, and city `c` could finish both
-/// [`ASCENSION_MARGIN`] turns before the end we count on (`victory::prep_turns`).
+/// [`ASCENSION_MARGIN`] turns before the end we count on (`victory::prep_turns`), the Ascension at
+/// half the pace: The Draw halves every city as it completes (`ev_the_draw`).
 fn draw_pays(g: &Game, c: CityId) -> bool {
     let d = g.d;
     let (Some(draw), Some(ascension)) = (d.ty::<ProjectType>("PROJECT_THE_DRAW"), d.ty::<ProjectType>("PROJECT_ASCENSION")) else { return false };
     let known = d.projects[ascension].tech_prereq.map_or(true, |t| g.team_is_has_tech(g.players[g.cities[c].owner].team, Some(t)));
-    let turns = g.city_production_turns_left_project(c, draw, 0) + g.city_production_turns_left_project(c, ascension, 0);
+    let turns = g.city_production_turns_left_project(c, draw, 0) + 2 * g.city_production_turns_left_project(c, ascension, 0);
     known && turns + ASCENSION_MARGIN <= crate::victory::prep_turns(g)
 }
 
@@ -321,6 +328,66 @@ mod tests {
         assert_eq!(ritual(&g, c), Some(Choice::Create(project("PROJECT_THE_DRAW"))));
         done(&mut g, "PROJECT_THE_DRAW");
         assert_eq!(ritual(&g, c), Some(Choice::Create(project("PROJECT_ASCENSION"))));
+    }
+
+    /// Leaves project `pr` exactly `turns` turns of city `c`'s production from done.
+    fn takes(g: &mut Game, c: CityId, pr: ProjectType, turns: i32) {
+        let needed = g.city_production_needed_project(c, pr);
+        let mut left = 0;
+        loop {
+            g.cities[c].project_production[pr] = needed - left;
+            if g.city_production_turns_left_project(c, pr, 0) >= turns {
+                break;
+            }
+            left += 1;
+        }
+        assert_eq!(g.city_production_turns_left_project(c, pr, 0), turns);
+    }
+
+    /// The Draw is started only where the city, halved by it, still finishes the Ascension in time.
+    #[test]
+    fn the_draw_counts_the_ascension_at_half_the_pace() {
+        let mut g = game(None);
+        let d = g.d;
+        g.player_found(US, 4, 5);
+        let c = g.players[US].cities[0];
+        g.team_set_has_tech(g.players[US].team, d.t::<TechType>("TECH_RELIGIOUS_LAW"), true, Some(US), false, false);
+        let (draw, ascension) = (d.t::<ProjectType>("PROJECT_THE_DRAW"), d.t::<ProjectType>("PROJECT_ASCENSION"));
+        let most = crate::victory::prep_turns(&g) - 10 - ASCENSION_MARGIN;
+        assert!(most >= 4, "the fixture: time for both");
+        takes(&mut g, c, draw, 10);
+        takes(&mut g, c, ascension, most);
+        assert!(!draw_pays(&g, c), "in time only at today's pace");
+        takes(&mut g, c, ascension, most / 2);
+        assert!(draw_pays(&g, c), "in time at half the pace");
+    }
+
+    /// With The Draw paid, the Ascension is built at a pace no other ritual is, and while broke.
+    #[test]
+    fn once_the_draw_is_paid_the_ascension_is_built_slow_or_broke() {
+        let mut g = game(None);
+        let d = g.d;
+        g.player_found(US, 4, 5);
+        let c = g.players[US].cities[0];
+        let team = g.players[US].team;
+        let (draw, ascension) = (d.t::<ProjectType>("PROJECT_THE_DRAW"), d.t::<ProjectType>("PROJECT_ASCENSION"));
+        g.team_set_has_tech(team, d.t::<TechType>("TECH_RELIGIOUS_LAW"), true, Some(US), false, false);
+        g.team_change_project_count(team, draw, 1);
+        g.project_created_count[draw] = 1;
+        let most = crate::victory::prep_turns(&g);
+        assert!(most > RITUAL_TURNS, "the fixture: a long time to the end");
+        let build = Some(Choice::Create(ascension));
+        takes(&mut g, c, ascension, most);
+        assert_eq!(ritual(&g, c), build, "slow");
+        takes(&mut g, c, ascension, most + 1);
+        assert_eq!(ritual(&g, c), None, "too late");
+        // Broke: a second city, and research under 40%.
+        g.player_init_city(US, 9, 5, true, true);
+        g.players[US].commerce_percent[CommerceType::COMMERCE_RESEARCH.idx()] = 20;
+        g.players[US].commerce_percent[CommerceType::COMMERCE_CULTURE.idx()] = 0;
+        assert!(crate::production::financial_trouble(&g, US));
+        takes(&mut g, c, ascension, 10);
+        assert_eq!(ritual(&g, c), build, "broke");
     }
 
     fn plot(g: &Game, x: i32, y: i32) -> PlotIdx {

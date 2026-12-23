@@ -5,10 +5,12 @@
 use ffh_core::city::siege::SiegeState;
 use ffh_core::defs::MOVE_DIRECT_ATTACK;
 use ffh_core::engagement::{PreviewInput, WarTest};
+use ffh_core::ffh::spell_unmet::SpellUnmet;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::map::{Map, MapInitData};
 use ffh_core::setup::GameSetup;
+use ffh_core::unit::SpellRefusal;
 use ffh_data::*;
 
 /// A duel game (no barbarians) whose map is one flat block of grassland (x 1..=38, y 2..=9) in an
@@ -300,4 +302,74 @@ fn the_hold_ends_when_the_siege_lifts() {
     assert!(!w.g.city_is_invested(w.city), "two besiegers do not invest");
     assert_eq!(w.g.group_siege_hold(grp), None);
     assert!(w.g.group_find_path(grp, w.at(5, 5), w.at(4, 5), 0).is_some());
+}
+
+#[test]
+fn an_immortal_killed_in_an_invested_city_is_reborn_with_its_health() {
+    let mut w = world();
+    let second = w.g.player_init_city(w.p0, 15, 5, true, true);
+    let u = w.unit(w.p0, "UNIT_WARRIOR", 15, 5);
+    let hurt = w.unit(w.p0, "UNIT_WARRIOR", 15, 5);
+    w.g.unit_set_damage(hurt, 20, None);
+    w.g.cities[second].siege_turns = 2;
+    let immortal = w.g.d.t::<PromotionType>("PROMOTION_IMMORTAL");
+    w.g.unit_set_has_promotion(u, immortal, true);
+    let max = w.g.d.defines.max_hit_points;
+    w.g.unit_set_damage(u, max, Some(w.p1));
+    w.g.unit_do_delayed_death(u);
+    assert!(w.g.units.contains(u), "reborn");
+    assert_eq!((w.g.units[u].x, w.g.units[u].y), (5, 5), "in the capital");
+    assert_eq!(w.g.units[u].damage, 75);
+    // The living still do not heal there.
+    w.g.unit_set_damage(hurt, 0, None);
+    assert_eq!(w.g.units[hurt].damage, 20);
+}
+
+/// A spell that only heals is refused in an invested city, where nothing heals; one that also cures
+/// is cast there for the cure.
+#[test]
+fn healing_spells_are_refused_in_an_invested_city() {
+    let mut w = world();
+    let (p0, city) = (w.p0, w.city);
+    let d = w.g.d;
+    let promotion = |name: &str| d.t::<PromotionType>(name);
+    let spell = |name: &str| d.t::<SpellType>(name);
+    let mut hurt = |promotions: &[&str]| {
+        let u = w.unit(p0, "UNIT_WARRIOR", 5, 5);
+        for name in promotions {
+            w.g.unit_set_has_promotion(u, promotion(name), true);
+        }
+        w.g.units[u].damage = 40;
+        u
+    };
+    let vampire = hurt(&["PROMOTION_VAMPIRE"]);
+    let medic = hurt(&["PROMOTION_MEDIC3"]);
+    let holder = hurt(&["PROMOTION_HEALING_SALVE"]);
+    let smith = hurt(&["PROMOTION_ENCHANTMENT1", "PROMOTION_DWARF"]);
+    hurt(&["PROMOTION_GOLEM"]);
+    let pet = w.unit(p0, "UNIT_BLOODPET", 5, 5);
+    w.g.city_set_num_real_building(city, d.t::<BuildingType>("BUILDING_SHRINE_OF_SIRONA"), 1);
+    w.g.players[p0].feat_accomplished[FeatType::FEAT_HEAL_UNIT_PER_TURN] = true;
+    let casts = [
+        (vampire, spell("SPELL_FEED")),
+        (medic, spell("SPELL_HEAL")),
+        (holder, spell("SPELL_HEALING_SALVE")),
+        (smith, spell("SPELL_REPAIR")),
+        (medic, spell("SPELL_SIRONAS_TOUCH")),
+    ];
+    for (u, s) in casts {
+        assert_eq!(w.g.unit_cast_refusal(u, s, false), None, "{}", d.spells[s].base.type_);
+    }
+    w.g.cities[city].siege_turns = 1;
+    for (u, s) in casts {
+        assert_eq!(w.g.unit_cast_refusal(u, s, false), Some(SpellRefusal::Requirement(SpellUnmet::NoHealingHere)), "{}", d.spells[s].base.type_);
+    }
+    assert!(w.g.units.contains(pet));
+    // Poison is cured all the same.
+    w.g.unit_set_has_promotion(holder, promotion("PROMOTION_POISONED"), true);
+    assert!(w.g.unit_can_cast(holder, spell("SPELL_HEALING_SALVE"), false));
+    assert!(w.g.unit_can_cast(medic, spell("SPELL_HEAL"), false));
+    w.g.unit_cast(medic, spell("SPELL_HEAL"));
+    assert!(!w.g.units[holder].has_promotion[promotion("PROMOTION_POISONED")]);
+    assert_eq!(w.g.units[holder].damage, 40, "cured, not healed");
 }

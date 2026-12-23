@@ -478,13 +478,14 @@ fn big_no_eater(s: &Sit) -> bool {
 // ----------------------------------------------------------------------------
 
 /// The roles a city trains a unit for, with the decision log's names (`Role::name`).
-const ROLES: [(Role, &str); 13] = [
+const ROLES: [(Role, &str); 14] = [
     (Role::Defense, "defense"),
     (Role::Attack, "attack"),
     (Role::Worker, "worker"),
     (Role::Settler, "settler"),
     (Role::Hero, "hero"),
     (Role::Mage, "mage"),
+    (Role::Priest, "priest"),
     (Role::Explore, "explore"),
     (Role::Siege, "siege"),
     (Role::CityAttack, "city_attack"),
@@ -598,7 +599,7 @@ fn worths(s: &Sit, table: &str, ids: &[usize]) -> Vec<Vec<Option<i64>>> {
                 .map(|&i| {
                     let ut = UnitType::from_usize(i);
                     let info = &d.units[ut];
-                    let mut v = vec![Some(i64::from(crate::view::type_attack_power(d, ut))), Some(i64::from(crate::view::type_defense_power(d, ut))), Some(crate::production::type_city_defense(info))];
+                    let mut v = vec![Some(i64::from(crate::view::type_attack_power(d, ut))), Some(i64::from(crate::view::type_defense_power(d, ut))), Some(crate::production::type_city_defense(d, info))];
                     v.extend(found.iter().map(|m| m.get(&info.base.type_).copied()));
                     v
                 })

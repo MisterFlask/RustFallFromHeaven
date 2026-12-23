@@ -476,6 +476,47 @@ pub fn count_ai(g: &Game, p: PlayerId, unit_ai: UnitAIType) -> i32 {
     pl.ai_num_ai_units[unit_ai] + pl.ai_num_train_ai_units[unit_ai]
 }
 
+/// Our missionaries of religion `r`, alive and in training. A disciple spreads its own religion
+/// only: one of another religion, which [`crate::units::missionary`] holds in place once our
+/// cities have that religion, is none to wait for (docs/AI_LOG.md, "Priests for the armies").
+pub(crate) fn missionaries_of(g: &Game, p: PlayerId, r: ReligionType) -> i32 {
+    let pl = &g.players[p];
+    let missionary = UnitAIType::UNITAI_MISSIONARY;
+    let spreads = |u: UnitType| g.d.units[u].religion_spreads[r] > 0;
+    let alive = pl.units.iter().filter(|&&u| g.units[u].ai_type == Some(missionary) && spreads(g.units[u].unit_type)).count();
+    // (By the order's own unit AI: a disciple ordered as a defender is none.)
+    let training = pl
+        .cities
+        .iter()
+        .flat_map(|&c| g.cities[c].order_queue.iter())
+        .filter(|o| o.order_type == OrderType::ORDER_TRAIN && o.data2 == missionary.i() && spreads(UnitType::from_usize(o.data1 as usize)))
+        .count();
+    (alive + training) as i32
+}
+
+/// A priest for the armies of `attackers` field units, asked for at war: one and one more for
+/// every ten attackers, two at most (ad hoc, after the war wizards' `1 + attackers / 10` in
+/// `casters::production`). Not part of the caster corps: a priest needs neither mana nor three
+/// cities.
+fn priest(g: &Game, c: CityId, attackers: i32) -> Option<Choice> {
+    let d = g.d;
+    let pl = &g.players[g.cities[c].owner];
+    let alive = pl.units.iter().filter(|&&u| role_ok(d, &d.units[g.units[u].unit_type], Role::Priest)).count() as i32;
+    if alive + pl.ai_num_train_ai_units[UnitAIType::UNITAI_MEDIC] >= (1 + attackers / 10).min(2) {
+        return None;
+    }
+    best_unit(g, c, Role::Priest).map(|u| Choice::Train(u, UnitAIType::UNITAI_MEDIC))
+}
+
+/// The unit AI of a healer (`UNITAI_MEDIC`: a priest) upgraded to `to`, where it changes: a Paladin,
+/// an Eidolon or a Druid fights in the army. An upgrade keeps the old unit's AI
+/// (`Game::unit_upgrade`), and as a healer it would stay behind as a caster. A high priest, still a
+/// divine caster, keeps it.
+pub(crate) fn soldier_from_healer(d: &GameData, from: Option<UnitAIType>, to: UnitType) -> Option<UnitAIType> {
+    let info = &d.units[to];
+    (from == Some(UnitAIType::UNITAI_MEDIC) && !divine(d, info) && role_ok(d, info, Role::Attack)).then_some(UnitAIType::UNITAI_ATTACK)
+}
+
 /// The workers our land needs (step 6 of `decide`): up to one per city (capped at two early),
 /// plus one for every four unimproved worked plots, capped at `n_cities + 2` so workers do not
 /// starve the early field army.
@@ -540,8 +581,57 @@ pub fn sea_resources_unimproved(g: &Game, c: CityId) -> i32 {
     n
 }
 
-/// Owned unimproved water resources reachable on any water body adjacent to city `c` (including
-/// ring-3+ coastal/ocean resources and resources of other cities sharing that sea).
+/// The plots a Work Boat trained in city `c` can sail to (`workers::worker`): water in our range,
+/// ours, nobody's or a team's whose borders are open to us and who is not at war with us, no terrain
+/// a Work Boat cannot enter (the ocean) unless ours, and no diagonal step between two land plots;
+/// and our own cities, which ships pass through.
+fn work_boat_waters(g: &Game, c: CityId) -> Vec<bool> {
+    let d = g.d;
+    let team = g.players[g.cities[c].owner].team;
+    let boats: Vec<UnitType> = d.units.keys().filter(|&u| d.units[u].worker && d.units[u].domain_type == Some(DomainType::DOMAIN_SEA)).collect();
+    let sails = |q: PlotIdx| {
+        if !g.plot_is_water(q) {
+            return g.map.plots[q].plot_city.is_some_and(|k| g.players[g.cities[k].owner].team == team);
+        }
+        if g.plot_is_impassable(q) || g.plot_is_land_bridge(q) || !g.plot_in_sea_range(team, q) {
+            return false;
+        }
+        let owner = g.plot_get_team(q);
+        if owner == Some(team) {
+            return true;
+        }
+        if owner.is_some_and(|t| g.at_war(team, t) || !(g.team_is_friendly_territory(team, Some(t)) || g.team_is_open_borders(team, t))) {
+            return false;
+        }
+        g.map.plots[q].terrain_type.map_or(true, |t| {
+            boats.iter().any(|&u| !d.units[u].terrain_impassable[t] || d.units[u].terrain_passable_tech[t].is_some_and(|tech| g.team_is_has_tech(team, Some(tech))))
+        })
+    };
+    let mut seen = vec![false; g.map.num_plots()];
+    let mut next = vec![g.city_plot(c)];
+    while let Some(q) = next.pop() {
+        let (x, y) = g.map.xy(q);
+        for dir in 0..DirectionType::NUM {
+            let Some(r) = g.plot_direction(x, y, DirectionType::from_usize(dir)) else { continue };
+            if seen[r.idx()] || !sails(r) {
+                continue;
+            }
+            // The rules' step test for ships (`Game::path_valid_step`).
+            let (rx, ry) = g.map.xy(r);
+            let land = |at: Option<PlotIdx>| at.is_some_and(|k| !g.plot_is_water(k));
+            if g.plot_is_water(q) && g.plot_is_water(r) && land(g.map.plot_xy(x, ry)) && land(g.map.plot_xy(rx, y)) {
+                continue;
+            }
+            seen[r.idx()] = true;
+            next.push(r);
+        }
+    }
+    seen
+}
+
+/// Owned unimproved water resources a Work Boat trained in city `c` can sail to
+/// ([`work_boat_waters`]), including ring-3+ coastal/ocean resources and resources of other cities
+/// sharing that sea.
 pub fn sea_resources_unimproved_reachable(g: &Game, c: CityId) -> i32 {
     let areas = city_sea_areas(g, c);
     if areas.is_empty() {
@@ -549,10 +639,16 @@ pub fn sea_resources_unimproved_reachable(g: &Game, c: CityId) -> i32 {
     }
     let p = g.cities[c].owner;
     let team = g.players[p].team;
-    g.map
+    let resources: Vec<PlotIdx> = g
+        .map
         .plot_ids()
         .filter(|&q| g.map.plots[q].area.is_some_and(|a| areas.contains(&a)) && is_unimproved_sea_resource(g, p, team, q))
-        .count() as i32
+        .collect();
+    if resources.is_empty() {
+        return 0;
+    }
+    let waters = work_boat_waters(g, c);
+    resources.iter().filter(|q| waters[q.idx()]).count() as i32
 }
 
 /// Plots worked by our cities that have no improvement (a measure of worker demand). Plots no
@@ -845,7 +941,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     // A ship for a settler waiting in port; a sea explorer while our land is full and
     // nothing is known across the water.
     if safe && crate::naval::is_coastal_city(g, c) {
-        if crate::naval::settler_waiting(g, p).is_some() && crate::naval::num_transports(g, p) == 0 {
+        if crate::naval::settler_waits_for_ship(g, p) && crate::naval::num_transports(g, p) == 0 {
             if let Some(u) = best_unit(g, c, Role::Transport) {
                 return Some((Choice::Train(u, UnitAIType::UNITAI_SETTLER_SEA), "settler_ship"));
             }
@@ -950,6 +1046,13 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     // lifeboat's city, the final altar -- after the garrison, the first army and the workers.
     if safe {
         if let Some(choice) = crate::victory::production(g, c, false).filter(|ch| !governor_builds(ch)) { return Some((choice, "victory")); } // victory-pursuit
+    }
+
+    // A priest for the armies at war.
+    if safe && ctx.at_war && ctx.afford && !ctx.broke {
+        if let Some(choice) = priest(g, c, attackers) {
+            return Some((choice, "priest"));
+        }
     }
 
     // The caster corps (casters.rs).
@@ -1117,7 +1220,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     // religion: weighed like a building worth that gold (`building_value`'s
     // 80 a gold, less the odds of failing on the way), against the best building.
     if let Some(r) = crate::units::abroad_religion(g, p).filter(|&r| g.player_get_state_religion(p) == Some(r)) {
-        if count_ai(g, p, UnitAIType::UNITAI_MISSIONARY) == 0 && abroad_targets(g, p, c, r) {
+        if missionaries_of(g, p, r) == 0 && abroad_targets(g, p, c, r) {
             if let Some(u) = best_missionary(g, c, r) {
                 let score = MISSIONARY_ABROAD_VALUE * 100 / (g.city_production_turns_left_unit(c, u, 0).max(1) + 3);
                 if best_building.map_or(true, |(_, s)| score > s) && (score >= ECON_BUILD_BAR || !army_short) {
@@ -1148,7 +1251,7 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     }
     if let Some(r) = g.player_get_state_religion(p) {
         let missing = pl.cities.iter().filter(|&&cc| !g.cities[cc].has_religion[r]).count() as i32;
-        if missing > 0 && count_ai(g, p, UnitAIType::UNITAI_MISSIONARY) == 0 {
+        if missing > 0 && missionaries_of(g, p, r) == 0 {
             if let Some(u) = best_missionary(g, c, r) {
                 return Some((Choice::Train(u, UnitAIType::UNITAI_MISSIONARY), "missionary"));
             }
@@ -1392,6 +1495,8 @@ pub enum Role {
     Settler,
     Hero,
     Mage,
+    /// A priest whose divine spells the AI casts on the map ([`divine_spell`]).
+    Priest,
     Explore,
     Siege,
     /// Attackers for a war: strength against cities (city attack bonus, first strikes), not
@@ -1417,6 +1522,7 @@ impl Role {
             Role::Settler => "settler",
             Role::Hero => "hero",
             Role::Mage => "mage",
+            Role::Priest => "priest",
             Role::Explore => "explore",
             Role::Siege => "siege",
             Role::CityAttack => "city_attack",
@@ -1450,6 +1556,32 @@ fn born_caster(d: &GameData, info: &UnitInfo) -> bool {
     channeling.is_some_and(|c| info.free_promotions[c])
 }
 
+/// A divine caster (the Divine promotion for free): the priests and the high priests.
+fn divine(d: &GameData, info: &UnitInfo) -> bool {
+    static DIVINE: OnceLock<Option<PromotionType>> = OnceLock::new();
+    let divine = *DIVINE.get_or_init(|| d.ty::<PromotionType>("PROMOTION_DIVINE"));
+    divine.is_some_and(|p| info.free_promotions[p])
+}
+
+/// Does a unit of this type know, from birth, a spell of its religion that the AI casts and that
+/// hurts, summons or blesses: Ring of Flames, Summon Tiger, Bless, Shield of Faith? Not the
+/// Overlords' Tsunami (`allow_ai` off) nor the Empyrean's Revelation (only of use beside hidden
+/// units).
+fn divine_spell(d: &GameData, info: &UnitInfo) -> bool {
+    info.religion_type.is_some()
+        && d.spells.keys().any(|s| {
+            let i = &d.spells[s];
+            i.allow_ai
+                && !(i.global || i.ability || i.battle_only)
+                && i.religion_prereq == info.religion_type
+                && i.promotion_prereq1.is_some()
+                && i.unit_prereq.is_none()
+                && i.unit_class_prereq.is_none()
+                && (i.damage > 0 || i.create_unit_type.is_some() || i.add_promotion_type1.is_some())
+                && [i.promotion_prereq1, i.promotion_prereq2].into_iter().flatten().all(|q| info.free_promotions[q])
+        })
+}
+
 /// A siege engine (catapults, trebuchets, cannons: default AI city attack or collateral, with
 /// bombard or collateral damage). Trained for the siege role only (`campaign::army_choice` asks
 /// for a few per target): as the army's attackers the Khazad fielded about 30 Dwarven Cannons a
@@ -1475,6 +1607,8 @@ fn role_ok(d: &GameData, info: &UnitInfo, role: Role) -> bool {
         Role::Hero => is_hero(d, info) && (info.attack_rating() > 0 || born_caster(d, info)),
         Role::SeaHero => is_hero(d, info) && info.attack_rating() > 0,
         Role::Mage => info.default_unit_ai_type == Some(UnitAIType::UNITAI_MAGE) || has(UnitAIType::UNITAI_WARWIZARD),
+        // (By level 0: a high priest comes only by upgrade.)
+        Role::Priest => info.default_unit_ai_type == Some(UnitAIType::UNITAI_MEDIC) && info.min_level == 0 && info.attack_rating() > 0 && divine(d, info) && divine_spell(d, info),
         Role::Explore => has(UnitAIType::UNITAI_EXPLORE),
         Role::SeaWorker => has(UnitAIType::UNITAI_WORKER_SEA) && !info.fights(),
         Role::Transport => info.cargo_space > 0 && info.domain_cargo == Some(DomainType::DOMAIN_LAND) && info.special_cargo.is_none(),
@@ -1493,11 +1627,15 @@ pub(crate) fn unit_building(d: &GameData, civ: CivilizationType, info: &UnitInfo
 
 /// A building that would let this city train a defender or attacker at least a third better than
 /// its best now ([`unit_building`]), cheap enough to build soon: a third stronger, or a third
-/// stronger per hammer. By strength alone the Luchuirp's Sculptor's Studio (Wood Golems, 6) came
-/// before the Archery Range, which then looked no gain for the Dwarven Slingers (5 and a first
-/// strike, +25% in cities: 14% stronger, but at two thirds of the price), and golems held their
-/// cities. (By strength squared per hammer, as [`best_unit`] weighs a choice, a Warrior beat an
-/// Axeman and the Training Yards were no longer built.)
+/// stronger per hammer. Each role is measured by its own power, as [`best_unit`] measures it
+/// ([`type_city_defense`], [`attack_role_power`], [`city_attack_role_power`]), and the best gain
+/// counts: by raw attack no Stable was built where Axemen could be trained; by the Attack role alone
+/// a Hunter's or a Horseman's moves would hide the Axeman and the Champion, who storm cities better,
+/// and the Training Yard would never follow. By strength alone the Luchuirp's Sculptor's Studio (Wood
+/// Golems, 6) came before the Archery Range, which then looked no gain for the Dwarven Slingers (5
+/// and a first strike, +25% in cities: 14% stronger, but at two thirds of the price), and golems held
+/// their cities. (By strength squared per hammer, as [`best_unit`] weighs a choice, a Warrior beat
+/// an Axeman and the Training Yards were no longer built.)
 pub(crate) fn enabler_building(g: &Game, c: CityId, threat: i32) -> Option<BuildingType> {
     if threat == 0 {
         if let Some(b) = crate::civs::unit_facility(g, c) {
@@ -1509,8 +1647,9 @@ pub(crate) fn enabler_building(g: &Game, c: CityId, threat: i32) -> Option<Build
     // The city trains and builds as its founder's civilization does (a Tolerant leader's).
     let civ = g.city_civilization_type(c);
     let best = |role: Role, power: &dyn Fn(UnitType) -> i64| best_unit(g, c, role).map(|u| (power(u), d.units[u].production_cost.max(1) as i64)).filter(|&(strength, _)| strength > 0);
-    let cur_def = best(Role::Defense, &|u| type_city_defense(&d.units[u]));
-    let cur_att = best(Role::Attack, &|u| type_attack_power(d, u) as i64);
+    let cur_def = best(Role::Defense, &|u| type_city_defense(d, &d.units[u]));
+    let cur_att = best(Role::Attack, &|u| attack_role_power(d, u));
+    let cur_city = best(Role::CityAttack, &|u| city_attack_role_power(d, u));
     let better = |power: i64, cost: i64, cur: Option<(i64, i64)>| cur.map_or(0, |(cp, cc)| (power * 100 / cp).max(power * cc * 100 / (cp * cost.max(1))));
     let mut best: Option<(BuildingType, i64)> = None;
     for u in d.units.keys() {
@@ -1542,8 +1681,9 @@ pub(crate) fn enabler_building(g: &Game, c: CityId, threat: i32) -> Option<Build
             continue;
         }
         let cost = info.production_cost as i64;
-        let gain = if role_ok(d, info, Role::Defense) { better(type_city_defense(info), cost, cur_def) } else { 0 }
-            .max(if role_ok(d, info, Role::Attack) { better(type_attack_power(d, u) as i64, cost, cur_att) } else { 0 });
+        let gain = if role_ok(d, info, Role::Defense) { better(type_city_defense(d, info), cost, cur_def) } else { 0 }
+            .max(if role_ok(d, info, Role::Attack) { better(attack_role_power(d, u), cost, cur_att) } else { 0 })
+            .max(if role_ok(d, info, Role::CityAttack) { better(city_attack_role_power(d, u), cost, cur_city) } else { 0 });
         if gain < 133 {
             continue;
         }
@@ -1586,12 +1726,67 @@ pub(crate) fn guard_upgrade(g: &Game, c: CityId) -> Option<(BuildingType, i32)> 
     best.map(|(t, _, b)| (b, t))
 }
 
-/// Defense strength of a unit type in a city (FfH units have a separate defense value).
-pub(crate) fn type_city_defense(info: &UnitInfo) -> i64 {
-    let base = if info.defense_rating() > 0 { info.defense_rating() } else { info.attack_rating() };
+/// What a unit type is worth as a city's defender (FfH units have a separate defense value): the
+/// one gauge of production ([`Role::Defense`]) and research (`research::defense_goal`), so that the
+/// defender a tech is learned for is also trained.
+pub(crate) fn type_city_defense(d: &GameData, info: &UnitInfo) -> i64 {
+    static ARCHER: OnceLock<Option<UnitCombatType>> = OnceLock::new();
+    let archer = *ARCHER.get_or_init(|| d.ty::<UnitCombatType>("UNITCOMBAT_ARCHER"));
+    let base = defense_base(info);
+    // An archery unit defends a city better than its DEF says: it shoots the attackers from the
+    // back row before they reach the walls. Ad hoc x5/3, what FfH's defence strength gave an
+    // Archer over a Warrior (5 to 3) when the defense goal was measured (docs/UNIT_STATS.md, 10).
+    let archery = info.unit_combat_type.is_some() && info.unit_combat_type == archer;
+    in_a_city(info, if archery { base * 5 / 3 } else { base })
+}
+
+/// The defense strength of a unit type in a city by its ratings alone, without the back row's
+/// shooting that [`type_city_defense`] adds: for a comparison with a plain attack strength
+/// (`grand_plan`'s spikes were measured with it), and for a settler's escort in the field.
+pub(crate) fn city_defense_rating(info: &UnitInfo) -> i64 {
+    in_a_city(info, defense_base(info))
+}
+
+fn defense_base(info: &UnitInfo) -> i32 {
+    if info.defense_rating() > 0 { info.defense_rating() } else { info.attack_rating() }
+}
+
+/// `base`, a rating, as a strength x100 with the unit type's city defense and first strikes.
+fn in_a_city(info: &UnitInfo, base: i32) -> i64 {
     let mut v = (base * 10) as i64 * (100 + info.city_defense_modifier.max(-50)) as i64 / 100;
     v += v * (info.first_strikes * 2 + info.chance_first_strikes) as i64 / 20;
     v
+}
+
+/// A unit type's power as an attacker in the field ([`Role::Attack`]), step by step with each
+/// step's name in the decision log; the last total is the power.
+fn attack_role_steps(d: &GameData, u: UnitType) -> [(&'static str, i64); 5] {
+    let info = &d.units[u];
+    let attack = type_attack_power(d, u) as i64;
+    let moves = attack + attack * (info.moves.max(1) as i64 - 1) / 4;
+    let strikes = moves + moves * (info.first_strikes * 2 + info.chance_first_strikes) as i64 / 20;
+    let withdrawal = strikes + strikes * info.withdrawal_probability as i64 / 200;
+    let collateral = withdrawal + info.collateral_damage as i64;
+    [("attack_power", attack), ("moves", moves), ("first_strikes", strikes), ("withdrawal", withdrawal), ("siege_and_collateral", collateral)]
+}
+
+/// [`attack_role_steps`] for an attacker of cities ([`Role::CityAttack`]).
+fn city_attack_role_steps(d: &GameData, u: UnitType) -> [(&'static str, i64); 3] {
+    let info = &d.units[u];
+    let attack = type_attack_power(d, u) as i64 * (100 + info.city_attack_modifier.max(-50)) as i64 / 100;
+    let strikes = attack + attack * (info.first_strikes * 2 + info.chance_first_strikes) as i64 / 20;
+    let collateral = strikes + info.collateral_damage as i64 * 2;
+    [("attack_power", attack), ("first_strikes", strikes), ("siege_and_collateral", collateral)]
+}
+
+/// The power [`best_unit`] gives a unit type in the Attack role (without its `ai_weight`).
+pub(crate) fn attack_role_power(d: &GameData, u: UnitType) -> i64 {
+    attack_role_steps(d, u)[4].1
+}
+
+/// The power [`best_unit`] gives a unit type in the CityAttack role (without its `ai_weight`).
+pub(crate) fn city_attack_role_power(d: &GameData, u: UnitType) -> i64 {
+    city_attack_role_steps(d, u)[2].1
 }
 
 /// Best unit this city can train for `role`, by power per production turn. Upkeep in the price
@@ -1676,38 +1871,30 @@ pub(crate) fn best_unit_where(g: &Game, c: CityId, role: Role, keep: impl Fn(Uni
         dlog::open("unit");
         let mut log = dlog::Steps::new("unit", 0);
         let power = match role {
-            Role::Defense => type_city_defense(info),
+            Role::Defense => type_city_defense(d, info),
             Role::Attack | Role::Hero | Role::SeaHero | Role::Siege => {
-                let mut v = type_attack_power(d, u) as i64;
-                log.at("attack_power", v);
-                v += v * (info.moves.max(1) as i64 - 1) / 4;
-                log.at("moves", v);
-                v += v * (info.first_strikes * 2 + info.chance_first_strikes) as i64 / 20;
-                log.at("first_strikes", v);
-                v += v * info.withdrawal_probability as i64 / 200;
-                log.at("withdrawal", v);
-                v += info.collateral_damage as i64;
+                let mut steps = attack_role_steps(d, u);
                 if role == Role::Siege {
-                    v += (info.bombard_rate * 20) as i64 + info.collateral_damage as i64 * 2;
+                    steps[4].1 += (info.bombard_rate * 20) as i64 + info.collateral_damage as i64 * 2;
                 }
-                log.at("siege_and_collateral", v);
-                v
+                for (name, total) in steps {
+                    log.at(name, total);
+                }
+                steps[4].1
             }
             Role::CityAttack => {
-                let mut v = type_attack_power(d, u) as i64 * (100 + info.city_attack_modifier.max(-50)) as i64 / 100;
-                log.at("attack_power", v);
-                v += v * (info.first_strikes * 2 + info.chance_first_strikes) as i64 / 20;
-                log.at("first_strikes", v);
-                v += info.collateral_damage as i64 * 2;
-                log.at("siege_and_collateral", v);
-                v
+                let steps = city_attack_role_steps(d, u);
+                for (name, total) in steps {
+                    log.at(name, total);
+                }
+                steps[2].1
             }
             Role::Worker => 100 + info.work_rate as i64,
             Role::SeaWorker => 100,
             Role::Transport => info.cargo_space as i64 * 100 + info.moves as i64 * 30 + info.attack_rating() as i64 / 2,
             Role::SeaExplore => info.moves as i64 * 60 + info.attack_rating() as i64 + 50 * i64::from(info.unit_ai_type[UnitAIType::UNITAI_EXPLORE_SEA]),
             Role::Settler => 100,
-            Role::Mage | Role::Explore => 100 + info.moves as i64 * 10 + info.tier as i64 * 50,
+            Role::Mage | Role::Priest | Role::Explore => 100 + info.moves as i64 * 10 + info.tier as i64 * 50,
         } + info.ai_weight as i64;
         // (What the roles without named terms measure.)
         log.at("role", power - info.ai_weight as i64);
@@ -1918,10 +2105,14 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     let culture = crate::valuation::building_culture_x100(g, c, info);
     v += crate::valuation::victory_culture_points(g, c, culture).unwrap_or_else(|| crate::valuation::border_points(g, c, culture));
     log.at("culture", v);
+    // A wider work area (the City of a Thousand Slums).
+    v += crate::valuation::radius_points(g, c, info.plot_radius);
+    log.at("plot_radius", v);
 
     // Happiness and health: the citizens they let work where the city's cap binds within the
-    // horizon (docs/AI_ARCHITECTURE.md, section 5.3).
-    let mut happy = info.happiness + info.area_happiness + info.global_happiness + info.state_religion_happiness * i32::from(info.state_religion.is_some());
+    // horizon (docs/AI_ARCHITECTURE.md, section 5.3). The building's own by the rules, with what
+    // the civics, the commerce sliders and events give it.
+    let mut happy = g.city_building_happiness(c, b) + info.area_happiness + info.global_happiness;
     for bonus in d.bonuses.keys() {
         if info.bonus_happiness_changes[bonus] != 0 && g.city_has_bonus(c, bonus) {
             happy += info.bonus_happiness_changes[bonus];
@@ -1949,6 +2140,15 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
         }
     }
     log.at("civic_anger", v);
+    // Less war weariness, here and in our other cities: the citizens it makes content.
+    let calmed = crate::valuation::war_weariness_ended(g, c, info.war_weariness_modifier + info.global_war_weariness_modifier);
+    v += crate::valuation::happiness_points(g, c, calmed);
+    if info.global_war_weariness_modifier != 0 {
+        for &o in g.players[p].cities.iter().filter(|&&o| o != c) {
+            v += crate::valuation::happiness_points(g, o, crate::valuation::war_weariness_ended(g, o, info.global_war_weariness_modifier));
+        }
+    }
+    log.at("war_weariness", v);
     // A hammer for each unhappiness, offset or not (the Governor's Manor, the Pillar of Chains),
     // the building's own included, at the city's production modifier: what the building adds, or
     // ends with the unhappiness.
@@ -1957,7 +2157,9 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
         let now = g.city_unhappy_level(c, 0);
         let more = match (info.no_unhappiness, info.unhappy_production) {
             (true, _) if has => -now,
-            (false, true) if !has => (now - anger * pop / d.defines.percent_anger_divisor + (-happy).max(0)).max(0),
+            (false, true) if !has => (now - anger * pop / d.defines.percent_anger_divisor - calmed + (-happy).max(0)).max(0),
+            // (Less war weariness is less unhappiness for the hammers another building makes of it.)
+            (false, _) if has => -calmed,
             _ => 0,
         };
         if more != 0 {
@@ -1966,7 +2168,7 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
         }
     }
     log.at("unhappy_production", v);
-    let mut health = info.health + info.area_health + info.global_health;
+    let mut health = g.city_building_good_health(c, b) + g.city_building_bad_health(c, b) + info.area_health + info.global_health;
     for bonus in d.bonuses.keys() {
         if info.bonus_health_changes[bonus] != 0 && g.city_has_bonus(c, bonus) {
             health += info.bonus_health_changes[bonus];
@@ -2007,6 +2209,13 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     let xp: i32 = info.free_experience + info.unit_combat_free_experience.iter().sum::<i32>().min(4) + info.domain_free_experience[DomainType::DOMAIN_LAND];
     v += xp * prod.min(15) * 4;
     log.at("experience", v);
+    // Ships' experience and hammers (the Shipyard, the Sea Haven): as experience and military
+    // production count, for the share of the city's units that are ships.
+    let (sea_xp, sea_prod) = (info.domain_free_experience[DomainType::DOMAIN_SEA], info.domain_production_modifier[DomainType::DOMAIN_SEA]);
+    if sea_xp != 0 || sea_prod != 0 {
+        v += (sea_xp * prod.min(15) * 4 + sea_prod * prod / 4) * crate::code_effects::naval_share(g, c) / 100;
+    }
+    log.at("ship_effects", v);
     // This game's own building effects: what the building gives the units it unlocks (about half
     // the units a training city makes), a second free promotion, yields from bonuses, commerce
     // per citizen, a faster guard muster.
@@ -2041,6 +2250,15 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     let maintenance = g.cities[c].maintenance.max(0);
     if info.maintenance_modifier != 0 && maintenance > 0 {
         v += -info.maintenance_modifier * maintenance / 100 * crate::valuation::gold_points(g, p) / 100;
+    }
+    // A government center (the Summer and Winter Palace) shortens the distance our cities pay for and
+    // ends the colony maintenance on its landmass: what the rules then take off each city that pays
+    // now (`maintenance` is in hundredths of a gold).
+    if info.government_center && !g.city_is_government_center(c) {
+        let pays = |o: CityId, center: Option<CityId>| g.city_calculate_distance_maintenance_times100_with(o, center) + g.city_calculate_colony_maintenance_times100_with(o, center);
+        let cities = g.players[p].cities.iter().filter(|&&o| g.cities[o].maintenance > 0);
+        let saved: i32 = cities.map(|&o| (pays(o, None) - pays(o, Some(c))).max(0) * (g.cities[o].maintenance_modifier + 100).max(0) / 100).sum();
+        v += saved * crate::valuation::gold_points(g, p) / 100;
     }
     log.at("maintenance", v);
     v += info.heal_rate_change * 2;
@@ -2163,6 +2381,76 @@ mod tests {
         }
         let u = back_row_unit(&g, c).expect("a back-row unit");
         assert_eq!(u, slinger, "{}", d.units[u].base.type_);
+    }
+
+    /// The priests whose spells the AI casts on the map are trained as priests, and one upgraded to a
+    /// soldier fights in the army, while a high priest stays a caster.
+    #[test]
+    fn priests_with_a_spell_to_cast_are_trained_as_priests() {
+        let d = ffh_data::global();
+        let unit = |name: &str| d.t::<UnitType>(name);
+        for name in ["UNIT_PRIEST_OF_LEAVES", "UNIT_PRIEST_OF_THE_VEIL", "UNIT_PRIEST_OF_KILMORPH", "UNIT_PRIEST_OF_THE_ORDER"] {
+            assert!(role_ok(d, &d.units[unit(name)], Role::Priest), "{name}");
+        }
+        for name in ["UNIT_PRIEST_OF_THE_OVERLORDS", "UNIT_PRIEST_OF_THE_EMPYREAN", "UNIT_HIGH_PRIEST_OF_LEAVES", "UNIT_GRIGORI_MEDIC", "UNIT_DISCIPLE_FELLOWSHIP_OF_LEAVES", "UNIT_ADEPT"] {
+            assert!(!role_ok(d, &d.units[unit(name)], Role::Priest), "{name}");
+        }
+        let (medic, attack) = (Some(UnitAIType::UNITAI_MEDIC), Some(UnitAIType::UNITAI_ATTACK));
+        for name in ["UNIT_PALADIN", "UNIT_EIDOLON", "UNIT_DRUID"] {
+            assert_eq!(soldier_from_healer(d, medic, unit(name)), attack, "{name}");
+        }
+        assert_eq!(soldier_from_healer(d, medic, unit("UNIT_HIGH_PRIEST_OF_LEAVES")), None);
+        assert_eq!(soldier_from_healer(d, Some(UnitAIType::UNITAI_CITY_DEFENSE), unit("UNIT_PALADIN")), None);
+    }
+
+    /// At war a city that can train a priest is asked for one, once what comes before it (the
+    /// garrison, the first army, workers, settlers) is there, and for no second while its army is
+    /// small.
+    #[test]
+    fn a_war_asks_for_a_priest() {
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_LJOSALFAR"]);
+        let d = g.d;
+        let p = PlayerId(0);
+        let c = g.player_init_city(p, 4, 5, true, true);
+        g.player_init_city(PlayerId(1), 15, 5, true, true);
+        let (t0, t1) = (g.players[p].team, g.players[PlayerId(1)].team);
+        g.team_meet(t0, t1, false);
+        g.team_declare_war(t0, t1, false, None);
+        let leaves = d.t::<ReligionType>("RELIGION_FELLOWSHIP_OF_LEAVES");
+        g.team_set_has_tech(t0, d.t::<TechType>("TECH_PRIESTHOOD"), true, Some(p), false, false);
+        g.city_set_has_religion(c, leaves, true, false, false);
+        g.player_set_last_state_religion(p, Some(leaves));
+        assert_eq!(g.player_get_state_religion(p), Some(leaves));
+        assert_eq!(best_unit(&g, c, Role::Priest), None, "no temple");
+        g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_TEMPLE_OF_LEAVES"), 1);
+        let unit = d.t::<UnitType>("UNIT_PRIEST_OF_LEAVES");
+        assert_eq!(best_unit(&g, c, Role::Priest), Some(unit));
+        // An income that carries the units given below.
+        g.players[p].gold_per_turn = 1000;
+        let ai = crate::Ai::new();
+        let mut asked = false;
+        for _ in 0..100 {
+            match decide(&ai, &g, c) {
+                Some((Choice::Train(u, UnitAIType::UNITAI_MEDIC), why)) => {
+                    assert_eq!((u, why), (unit, "priest"));
+                    asked = true;
+                    break;
+                }
+                // Anything asked for before it is given.
+                Some((Choice::Train(u, a), _)) => {
+                    g.player_init_unit(p, u, 4, 5, Some(a), None);
+                }
+                Some((Choice::Construct(b), _)) => g.city_set_num_real_building(c, b, 1),
+                other => panic!("no priest asked for: {other:?}"),
+            }
+        }
+        assert!(asked, "no priest asked for");
+        assert_eq!(priest(&g, c, 0), Some(Choice::Train(unit, UnitAIType::UNITAI_MEDIC)));
+        g.player_init_unit(p, unit, 4, 5, Some(UnitAIType::UNITAI_MEDIC), None);
+        assert_eq!(priest(&g, c, 9), None, "one is enough");
+        assert!(priest(&g, c, 10).is_some(), "a second with ten attackers");
+        g.player_init_unit(p, unit, 4, 5, Some(UnitAIType::UNITAI_MEDIC), None);
+        assert_eq!(priest(&g, c, 50), None, "two at most");
     }
 
     #[test]
@@ -2338,6 +2626,106 @@ mod tests {
         assert_eq!(generic_building_value(&g, c, manor, 0), none);
     }
 
+    /// Ships' experience and hammers (a Shipyard) count by the share of our units that are ships.
+    #[test]
+    fn ship_effects_count_by_our_ships() {
+        let p = PlayerId(0);
+        let mut g = crate::testkit::one_landmass_game(43);
+        let c = g.player_init_city(p, 4, 3, true, true);
+        let d = g.d;
+        let shipyard = d.t::<BuildingType>("BUILDING_SHIPYARD");
+        assert!(g.city_yield_rate(c, YieldType::YIELD_PRODUCTION) > 0);
+        for _ in 0..3 {
+            g.player_init_unit(p, d.t("UNIT_WARRIOR"), 4, 3, None, None);
+        }
+        assert_eq!(generic_building_value(&g, c, shipyard, 0), 0, "no ships");
+        for _ in 0..3 {
+            g.player_init_unit(p, d.t("UNIT_TRIREME"), 4, 2, None, None);
+        }
+        assert!(generic_building_value(&g, c, shipyard, 0) > 0, "half our units are ships");
+    }
+
+    /// A second government center is worth the maintenance the rules then take off our cities, so
+    /// more in a far city than beside the capital, on one landmass and across the sea.
+    #[test]
+    fn a_government_center_is_worth_the_maintenance_it_ends() {
+        let p = PlayerId(0);
+        for mut g in [crate::testkit::one_landmass_game(43), crate::testkit::two_landmass_game(43)] {
+            let palace = g.d.t::<BuildingType>("BUILDING_WINTER_PALACE");
+            let cities: Vec<CityId> = [(3, 5), (6, 5), (13, 5), (16, 4), (16, 7)].iter().map(|&(x, y)| g.player_init_city(p, x, y, true, true)).collect();
+            assert!(g.city_is_government_center(cities[0]) && !g.city_is_government_center(cities[3]));
+            for &c in &cities {
+                g.city_set_population(c, 8);
+            }
+            g.player_update_maintenance(p);
+            let mut saving = |c: CityId| -> i32 {
+                let gold = crate::valuation::gold_points(&g, p);
+                let (paid, with) = (g.players[p].total_maintenance, generic_building_value(&g, c, palace, 0));
+                // (The value of a city that is a center already lacks the term.)
+                g.city_change_government_center_count(c, 1);
+                let (pays, without) = (g.players[p].total_maintenance, generic_building_value(&g, c, palace, 0));
+                g.city_change_government_center_count(c, -1);
+                assert_eq!(with - without, (paid - pays) * gold / 100);
+                with - without
+            };
+            let (near, far) = (saving(cities[1]), saving(cities[3]));
+            assert!(far > near && far > 0, "near {near}, far {far}");
+        }
+    }
+
+    /// Less war weariness is worth the citizens it makes content, here and, for a wonder's, in our
+    /// other cities; nothing at peace.
+    #[test]
+    fn less_war_weariness_counts_by_the_citizens_it_calms() {
+        let d = ffh_data::global();
+        let dungeon = d.t::<BuildingType>("BUILDING_DUNGEON");
+        let p = PlayerId(0);
+        let (mut g, c, o) = city_and_neighbour(0, 0);
+        g.players[p].war_weariness_modifier = 0;
+        for x in [c, o] {
+            g.city_set_population(x, 12);
+        }
+        assert_eq!(generic_building_value(&g, c, dungeon, 0), 0, "no war weariness");
+        g.players[p].war_weariness_percent_anger = 500;
+        for x in [c, o] {
+            let room = g.city_happy_level(x) - g.city_unhappy_level(x, 0);
+            g.city_change_extra_happiness(x, -3 - room);
+        }
+        // A quarter of 500 (in the anger's thousandths) of twelve citizens is one.
+        assert_eq!(crate::valuation::war_weariness_ended(&g, c, -25), 1);
+        let one = crate::valuation::happiness_points(&g, c, 1);
+        assert!(one > 0);
+        assert_eq!(generic_building_value(&g, c, dungeon, 0), one);
+        // The Mercurian Gate's fifth less in every city.
+        let gate = d.t::<BuildingType>("BUILDING_MERCURIAN_GATE");
+        let there = crate::valuation::happiness_points(&g, o, 1);
+        let with = generic_building_value(&g, c, gate, 0);
+        g.city_change_no_unhappiness_count(o, 1);
+        assert!(there > 0);
+        assert_eq!(with - generic_building_value(&g, c, gate, 0), there);
+    }
+
+    /// A building's happiness from a civic and from the commerce sliders counts as its own.
+    #[test]
+    fn happiness_from_civics_and_sliders_counts() {
+        let (mut g, c) = crate::valuation::tests::city_with_room(-1, 5);
+        let (d, p) = (g.d, PlayerId(0));
+        let yard = d.t::<BuildingType>("BUILDING_TRAINING_YARD");
+        assert_eq!(generic_building_value(&g, c, yard, 0), 0);
+        g.player_change_extra_building_happiness(p, yard, 1);
+        let one = crate::valuation::happiness_points(&g, c, 1);
+        assert!(one > 0);
+        assert_eq!(generic_building_value(&g, c, yard, 0), one);
+        // A happiness for every 10% of gold (and no maintenance for the house to raise).
+        let house = d.t::<BuildingType>("BUILDING_GAMBLING_HOUSE");
+        g.cities[c].maintenance = 0;
+        let gold = CommerceType::COMMERCE_GOLD.idx();
+        g.players[p].commerce_percent[gold] = 0;
+        let without = generic_building_value(&g, c, house, 0);
+        g.players[p].commerce_percent[gold] = 40;
+        assert_eq!(generic_building_value(&g, c, house, 0) - without, crate::valuation::happiness_points(&g, c, 4));
+    }
+
     /// The Tower of Complacency is worth the citizens it puts back to work, less the hammers a
     /// Manor made of the unhappiness it ends.
     #[test]
@@ -2424,6 +2812,31 @@ mod tests {
         assert_eq!(new_slots(&g, p, market), 0);
     }
 
+    /// A port builds a ship for a settler that waits there for one, not for any settler in it.
+    #[test]
+    fn a_ship_is_built_only_for_a_settler_that_waits_for_one() {
+        let p = PlayerId(0);
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_BANNOR"]);
+        let team = g.players[p].team;
+        for tech in ["TECH_SAILING", "TECH_OPTICS"] {
+            g.team_set_has_tech(team, g.d.t::<TechType>(tech), true, Some(p), false, false);
+        }
+        let c = g.player_init_city(p, 4, 3, true, true);
+        let plot = g.city_plot(c);
+        assert!(best_unit(&g, c, Role::Transport).is_some(), "a transport to train");
+        let u = g.player_init_unit(p, g.d.t("UNIT_SETTLER"), 4, 3, Some(UnitAIType::UNITAI_SETTLE), None);
+        let grp = g.units[u].group.unwrap();
+        let ships = |g: &Game| {
+            let orders = &g.cities[c].order_queue;
+            orders.iter().filter(|o| o.order_type == OrderType::ORDER_TRAIN && crate::naval::is_transport_type(&g.d.units[UnitType::from_usize(o.data1 as usize)])).count()
+        };
+        emergency(&crate::Ai::new(), &mut g, p);
+        assert_eq!(ships(&g), 0, "it only stands there");
+        g.group_push_mission(grp, MissionType::MISSION_SKIP, -1, -1, 0, false, false, Some(MissionAIType::MISSIONAI_LOAD_SETTLER), Some(plot), None);
+        emergency(&crate::Ai::new(), &mut g, p);
+        assert_eq!(ships(&g), 1, "it waits for a ship");
+    }
+
     /// The facility for a better unit in a Tolerant leader's captured city: its founder's building
     /// for its founder's unit.
     #[test]
@@ -2438,5 +2851,74 @@ mod tests {
         g.cities[captured].building_production[studio] = g.city_production_needed_building(captured, studio) - 1;
         // (Under a threat no civilization's own facility comes first.)
         assert_eq!(enabler_building(&g, captured, 1), Some(studio), "for the Wood Golem");
+    }
+
+    /// A Bannor city that makes 10 hammers a turn and has `buildings`, its owner knowing `techs`.
+    fn training_city(techs: &[&str], buildings: &[&str]) -> (Game, CityId) {
+        let mut g = crate::testkit::one_landmass_game_with(33, &["CIVILIZATION_BANNOR"]);
+        let p = PlayerId(0);
+        let d = g.d;
+        let c = g.player_init_city(p, 4, 5, true, true);
+        for t in techs {
+            g.team_set_has_tech(g.players[p].team, d.t::<TechType>(t), true, Some(p), false, false);
+        }
+        for b in buildings {
+            g.city_set_num_real_building(c, d.t::<BuildingType>(b), 1);
+        }
+        let now = g.city_yield_rate(c, YieldType::YIELD_PRODUCTION);
+        g.city_change_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 10 - now);
+        (g, c)
+    }
+
+    /// Puts all but the last hammer into `b` in city `c`: under a threat only a quick build counts,
+    /// so this is the one facility it can choose (the others take 10 turns).
+    fn all_but_built(g: &mut Game, c: CityId, b: BuildingType) {
+        g.cities[c].building_production[b] = g.city_production_needed_building(c, b) - 1;
+    }
+
+    /// The Archer that research learns Archery for (`research::defense_goal`) is worth its Archery
+    /// Range and is then the defender the city trains, not a Warrior.
+    #[test]
+    fn a_city_trains_the_archer_research_asked_for() {
+        let (mut g, c) = training_city(&["TECH_ARCHERY"], &[]);
+        let d = g.d;
+        let range = d.t::<BuildingType>("BUILDING_ARCHERY_RANGE");
+        assert_eq!(best_unit(&g, c, Role::Defense), Some(d.t::<UnitType>("UNIT_WARRIOR")));
+        all_but_built(&mut g, c, range);
+        assert_eq!(enabler_building(&g, c, 1), Some(range));
+        g.city_set_num_real_building(c, range, 1);
+        assert_eq!(best_unit(&g, c, Role::Defense), Some(d.t::<UnitType>("UNIT_ARCHER")));
+        // A plain attack strength is compared with the ratings alone.
+        let archer = &d.units[d.t::<UnitType>("UNIT_ARCHER")];
+        assert!(city_defense_rating(archer) < type_city_defense(d, archer));
+        let warrior = &d.units[d.t::<UnitType>("UNIT_WARRIOR")];
+        assert_eq!(city_defense_rating(warrior), type_city_defense(d, warrior));
+    }
+
+    /// A Horseman's attack is 10% above an Axeman's, but with its moves, first strike and withdrawal,
+    /// which the Attack role counts, it is worth a Stable.
+    #[test]
+    fn a_facility_is_judged_by_the_power_of_the_role() {
+        let (mut g, c) = training_city(&["TECH_BRONZE_WORKING", "TECH_ANIMAL_HUSBANDRY", "TECH_HORSEBACK_RIDING"], &["BUILDING_TRAINING_YARD"]);
+        let d = g.d;
+        g.city_change_num_bonuses(c, d.t::<BonusType>("BONUS_HORSE"), 1);
+        let stable = d.t::<BuildingType>("BUILDING_STABLE");
+        let (axeman, horseman) = (d.t::<UnitType>("UNIT_AXEMAN"), d.t::<UnitType>("UNIT_HORSEMAN"));
+        assert_eq!(best_unit(&g, c, Role::Attack), Some(axeman));
+        assert!(type_attack_power(d, horseman) * 100 < type_attack_power(d, axeman) * 133);
+        all_but_built(&mut g, c, stable);
+        assert_eq!(enabler_building(&g, c, 1), Some(stable));
+    }
+
+    /// The best unit for the field does not hide the better one against cities: a city that trains
+    /// Hunters still gets its Training Yard for the Axeman.
+    #[test]
+    fn a_hunting_lodge_does_not_keep_the_training_yard_away() {
+        let (mut g, c) = training_city(&["TECH_HUNTING", "TECH_BRONZE_WORKING"], &["BUILDING_HUNTING_LODGE"]);
+        let d = g.d;
+        let yard = d.t::<BuildingType>("BUILDING_TRAINING_YARD");
+        assert_eq!(best_unit(&g, c, Role::Attack), Some(d.t::<UnitType>("UNIT_HUNTER")));
+        all_but_built(&mut g, c, yard);
+        assert_eq!(enabler_building(&g, c, 1), Some(yard));
     }
 }

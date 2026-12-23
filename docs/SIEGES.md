@@ -359,7 +359,10 @@ noncombatants and animals do not add to either force. Bombard-only siege does no
 
 Every physical unit standing in the city is affected, including units in no army, civilians,
 heroes, casters, ships and barbarians, except its guards. Hunger blocks all healing there,
-including spells, promotion healing and battle healing. Starvation never kills. Guards are exempt
+including spells, promotion healing and battle healing; a unit brought back from 0 HP (an
+immortal's rebirth, a capture) is not healed and gets its 25% health. Feed, Heal, Healing Salve,
+Repair and Sirona's Touch are refused there (`SpellUnmet::NoHealingHere`), but Heal and Healing
+Salve are cast for an ailment they cure. Starvation never kills. Guards are exempt
 from Hunger and Starvation **(default: the Sentinels' exemption, kept)**: they take no Starvation
 damage, are never starving in a battle, and their healing uses the one-enemy siege test alone
 (above, "Guards"), which a siege that hungers a city fails anyway.

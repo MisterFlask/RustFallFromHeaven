@@ -1,0 +1,102 @@
+//! The telemetry's `cast_state` event (docs/TELEMETRY.md): a cast that changes something the
+//! `cast_result` line does not count is recorded, and one that changes nothing is not.
+
+use std::io::Write;
+use std::sync::{Arc, Mutex};
+
+use ffh_core::game::Game;
+use ffh_core::ids::*;
+use ffh_core::setup::GameSetup;
+use ffh_core::telemetry::Telemetry;
+use ffh_data::*;
+
+const US: PlayerId = PlayerId(0);
+
+#[derive(Clone, Default)]
+struct Events(Arc<Mutex<Vec<u8>>>);
+
+impl Write for Events {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(buf);
+        Ok(buf.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+impl Events {
+    /// The `cast_state` lines of `spell` so far.
+    fn cast_states(&self, spell: &str) -> usize {
+        let text = String::from_utf8(self.0.lock().unwrap().clone()).unwrap();
+        let name = format!("\"{spell}\"");
+        text.lines().filter(|l| l.contains("\"e\":\"cast_state\"") && l.contains(&name)).count()
+    }
+}
+
+/// A duel game with the telemetry's events kept, and an empty land plot of it.
+fn game() -> (Game, Events, PlotIdx) {
+    let d = ffh_data::global();
+    let mut g = Game::new(d, GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 5));
+    let events = Events::default();
+    g.telemetry = Telemetry::new(Some(Box::new(events.clone())));
+    g.game_init();
+    let at = g
+        .map
+        .plot_ids()
+        .find(|&q| !g.plot_is_water(q) && !g.plot_is_peak(q) && g.map.plots[q].units.is_empty())
+        .expect("an empty land plot");
+    (g, events, at)
+}
+
+fn unit(g: &mut Game, at: PlotIdx, name: &str) -> UnitId {
+    let t = g.d.t::<UnitType>(name);
+    let (x, y) = g.map.xy(at);
+    g.player_init_unit(US, t, x, y, None, None)
+}
+
+#[test]
+fn a_cast_that_fortifies_is_seen_once() {
+    let (mut g, events, at) = game();
+    let forest = g.d.t::<FeatureType>("FEATURE_FOREST");
+    g.plot_set_feature_type(at, Some(forest));
+    let caster = unit(&mut g, at, "UNIT_ADEPT");
+    for name in ["PROMOTION_CHANNELING1", "PROMOTION_NATURE1"] {
+        let promotion = g.d.t::<PromotionType>(name);
+        g.unit_set_has_promotion(caster, promotion, true);
+    }
+    let warrior = unit(&mut g, at, "UNIT_WARRIOR");
+    for u in [caster, warrior] {
+        g.unit_set_fortify_turns(u, 0);
+    }
+    let spell = g.d.t::<SpellType>("SPELL_TREETOP_DEFENCE");
+    g.unit_cast(caster, spell);
+    assert_eq!(g.units[warrior].fortify_turns, 5);
+    assert_eq!(events.cast_states("SPELL_TREETOP_DEFENCE"), 1, "the units were fortified");
+    // Every unit there is at 5 turns already: nothing changes.
+    g.units[caster].has_casted = false;
+    g.unit_cast(caster, spell);
+    assert!(g.units[caster].has_casted);
+    assert_eq!(events.cast_states("SPELL_TREETOP_DEFENCE"), 1, "a cast without effect stays one");
+}
+
+#[test]
+fn a_familiars_bond_is_seen() {
+    let (mut g, events, at) = game();
+    let familiar = unit(&mut g, at, "UNIT_FAMILIAR");
+    let mage = unit(&mut g, at, "UNIT_MAGE");
+    let spell = g.d.t::<SpellType>("SPELL_BIND_FAMILIAR");
+    g.unit_cast(familiar, spell);
+    assert_eq!(g.units[familiar].summoner, Some(mage));
+    assert_eq!(events.cast_states("SPELL_BIND_FAMILIAR"), 1);
+}
+
+#[test]
+fn seeing_through_hidden_lands_is_seen() {
+    let (mut g, events, at) = game();
+    let warrior = unit(&mut g, at, "UNIT_WARRIOR");
+    let spell = g.d.t::<SpellType>("SPELL_REVEAL");
+    g.unit_cast(warrior, spell);
+    assert!(g.units[warrior].ignore_hide);
+    assert_eq!(events.cast_states("SPELL_REVEAL"), 1);
+}

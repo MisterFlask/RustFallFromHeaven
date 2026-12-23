@@ -84,6 +84,13 @@ fn every_world_spell_has_a_world_ritual_of_its_civilization() {
         assert!(d.projects[pr].world_ritual && d.projects[pr].max_global_instances == -1 && d.projects[pr].max_team_instances == -1);
         assert!(d.projects[pr].prereq_civilization.is_some(), "{}", d.projects[pr].base.type_);
         assert_eq!(d.projects[pr].repeat_cost_percent, 200);
+        // What the spell's help says it needs is what its ritual needs.
+        let spell = &d.spells[s];
+        let name = &spell.base.type_;
+        assert_eq!(spell.civilization_prereq, d.projects[pr].prereq_civilization, "{name}: its ritual's civilization");
+        assert!(spell.tech_prereq.is_none() || spell.tech_prereq == d.projects[pr].tech_prereq, "{name}: its ritual's tech");
+        // One without a target takes effect through any unit of its owner.
+        assert!(spell.target.is_some() || spell.place_on_charge || spell.unit_class_prereq.is_none(), "{name}: no caster's class");
         n += 1;
     }
     assert_eq!(n, 19);

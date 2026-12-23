@@ -186,3 +186,86 @@ fn the_dead_survive_a_save() {
     assert_eq!(h.players[p].recovering, g.players[p].recovering);
     assert_eq!(h.players[p].fallen, g.players[p].fallen);
 }
+
+/// How many of the item `item` there are: units that hold it, and `EQUIPMENT_*` units on the ground.
+fn items(g: &Game, item: &str) -> usize {
+    let pr = g.d.t::<PromotionType>(&format!("PROMOTION_{item}"));
+    let unit = g.d.t::<UnitType>(&format!("EQUIPMENT_{item}"));
+    g.players.iter().flat_map(|pl| pl.units.iter()).filter(|&&u| g.units[u].has_promotion[pr] || g.units[u].unit_type == unit).count()
+}
+
+#[test]
+fn a_returning_hero_does_not_bring_a_second_item() {
+    let (mut g, p, c) = game();
+    let donal = add(&mut g, p, c, "UNIT_DONAL");
+    let t = g.units[donal].unit_type;
+    let bier = g.d.t::<PromotionType>("PROMOTION_EMPTY_BIER");
+    assert!(g.units[donal].has_promotion[bier]);
+    kill_by_harm(&mut g, donal);
+    assert_eq!(items(&g, "EMPTY_BIER"), 1, "it lies where he fell");
+    let back = g.players[p].recovering[0].returns;
+    g.set_game_turn(back);
+    g.player_do_fallen(p);
+    let u = heroes_of(&g, p, t)[0];
+    assert!(!g.units[u].has_promotion[bier]);
+    assert_eq!(items(&g, "EMPTY_BIER"), 1);
+}
+
+#[test]
+fn a_hero_made_again_for_another_owner_has_only_the_items_it_held() {
+    let (mut g, p, c) = game();
+    let bier = g.d.t::<PromotionType>("PROMOTION_EMPTY_BIER");
+    // It lost its item: none.
+    let old = add(&mut g, p, c, "UNIT_DONAL");
+    g.unit_set_has_promotion(old, bier, false);
+    let new = add(&mut g, p, c, "UNIT_DONAL");
+    g.unit_convert(new, old);
+    assert!(!g.units[new].has_promotion[bier]);
+    // It holds it: it moves over.
+    let old = add(&mut g, p, c, "UNIT_DONAL");
+    let new = add(&mut g, p, c, "UNIT_DONAL");
+    g.unit_convert(new, old);
+    assert!(g.units[new].has_promotion[bier]);
+    assert!(!g.units[old].has_promotion[bier]);
+}
+
+#[test]
+fn a_destroyed_civilizations_dead_are_gone() {
+    let (mut g, p, c) = game();
+    let chalid = add(&mut g, p, c, "UNIT_CHALID");
+    let class = g.d.units[g.units[chalid].unit_type].unit_class_type.unwrap();
+    kill_by_harm(&mut g, chalid);
+    let warrior = add(&mut g, p, c, "UNIT_WARRIOR");
+    kill_by_harm(&mut g, warrior);
+    assert!(g.hero_class_alive(class), "recovering counts as alive");
+    assert_eq!(g.players[p].fallen.len(), 1);
+    g.players[p].turn_active = false;
+    g.player_set_alive(p, false);
+    assert!(g.players[p].recovering.is_empty());
+    assert!(g.players[p].fallen.is_empty());
+    assert!(!g.hero_class_alive(class));
+}
+
+#[test]
+fn a_unit_chosen_in_time_returns_though_its_turns_run_out_during_the_spell() {
+    let (mut g, p, c) = game();
+    let d = g.d;
+    let champion = add(&mut g, p, c, "UNIT_CHAMPION");
+    let t = g.units[champion].unit_type;
+    let start = g.game_turn();
+    kill_by_harm(&mut g, champion);
+    let reach = ffh_core::crusade::speed_turns(&g, RESURRECTION_TURNS);
+    g.set_game_turn(start + reach);
+    g.player_do_fallen(p);
+    let caster = add(&mut g, p, c, "UNIT_ADEPT");
+    g.unit_set_has_promotion(caster, d.t::<PromotionType>("PROMOTION_LIFE3"), true);
+    g.unit_cast_at(caster, d.t::<SpellType>("SPELL_RESSURECTION"), SpellTarget::Choice(champion.0 as i32));
+    assert!(g.units[caster].delayed_spell.is_some(), "the spell takes its turns");
+    g.set_game_turn(start + reach + 1);
+    g.player_do_fallen(p);
+    assert_eq!(g.players[p].fallen.len(), 1, "it is being resurrected");
+    let left = g.unit_get_immobile_timer(caster);
+    g.unit_change_immobile_timer(caster, -left);
+    assert_eq!(heroes_of(&g, p, t).len(), 1, "it is back");
+    assert!(g.players[p].fallen.is_empty());
+}

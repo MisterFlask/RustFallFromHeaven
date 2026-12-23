@@ -341,7 +341,7 @@ pub(crate) fn free_transport(g: &Game, v: &View, grp: GroupId, u: UnitId) -> boo
     if v.amphibious.is_some() || g.groups[grp].ai_mission_ai_type == Some(MissionAIType::MISSIONAI_PICKUP) {
         return false;
     }
-    if crate::naval::settler_waiting(g, p).is_some() || crate::naval::settler_waits_for_ship(g, p) || !crate::naval::armies_waiting(g, p).is_empty() {
+    if crate::naval::settler_waits_for_ship(g, p) || !crate::naval::armies_waiting(g, p).is_empty() {
         return false;
     }
     let here = g.unit_plot(u);

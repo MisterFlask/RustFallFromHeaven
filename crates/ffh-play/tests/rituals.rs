@@ -172,6 +172,20 @@ fn the_staged_pending_game_has_a_cast_pending() {
     assert_eq!(s_of(&a, "why"), Some("Pending. Takes effect at the end of a turn when it can."));
 }
 
+/// An untargeted world spell pending because its requirement is unmet says which.
+#[test]
+fn a_pending_untargeted_world_spell_names_its_unmet_requirement() {
+    let mut s = duel_as(33, "CIVILIZATION_BANNOR");
+    let d = s.g.d;
+    let h = s.human;
+    let at = s.g.player_get_capital_city(h).unwrap();
+    let (x, y) = (s.g.cities[at].x, s.g.cities[at].y);
+    s.g.player_init_unit(h, d.t::<UnitType>("UNIT_WARRIOR"), x, y, None, None);
+    s.g.player_grant_world_ritual_pending(h).unwrap();
+    let a = world_action(&s, d.t::<SpellType>("SPELL_RALLY")).expect("listed while pending");
+    assert_eq!(s_of(&a, "why"), Some("Pending. Takes effect at the end of a turn when it can. Requires Crusade."));
+}
+
 /// The top bar's world spell: no button until the cast is pending; the production list's line.
 #[test]
 fn the_world_spell_button_exists_only_while_pending() {

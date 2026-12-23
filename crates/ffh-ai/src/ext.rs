@@ -126,6 +126,8 @@ pub fn content_turn(ai: &Ai, g: &mut Game, v: &mut View) {
 const END_TURN: &[(fn(&mut Game, PlayerId), bool)] = &[
     (crate::cards_battle_arms::end_turn, false),
     (crate::sea_ice::end_turn, true), // Break ice near our cities
+    (crate::casting::sironas_touch, false), // the Shrine of Sirona's free heal
+    (crate::casting::seven_pines_peace, false), // the Seven Pines' free peace
 ];
 
 /// [`END_TURN`]'s entries for player `p` (`barbarian`: the barbarians' own entries only).

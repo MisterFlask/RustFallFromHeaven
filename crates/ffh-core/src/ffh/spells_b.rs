@@ -690,6 +690,9 @@ fn req_repair(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     let targets = RepairTargets::new(g.d);
     let plot = g.unit_plot(caster);
     let found = g.map.plots[plot].units.iter().any(|&u| g.unit_is_repair_target(u) && g.units[u].damage > 0);
+    if found && g.plot_siege_turns(plot) > 0 {
+        return Some(SpellUnmet::NoHealingHere);
+    }
     need(found, SpellUnmet::Missing(Sought::RepairTarget(targets.siege, targets.naval, targets.golem)))
 }
 
@@ -1183,6 +1186,9 @@ fn req_sand_lion(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet>
 fn req_scorch(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     let d = g.d;
     let plot = g.unit_plot(caster);
+    if g.plot_is_sea_ice(plot) {
+        return Some(SpellUnmet::SeaIce);
+    }
     let p = g.units[caster].owner;
     let terrain = g.map.plots[plot].terrain_type;
     let plains = d.t::<TerrainType>("TERRAIN_PLAINS");
@@ -1244,6 +1250,9 @@ fn req_sironas_touch(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUn
     }
     if g.units[caster].damage == 0 {
         return Some(SpellUnmet::CasterUndamaged);
+    }
+    if g.plot_siege_turns(g.unit_plot(caster)) > 0 {
+        return Some(SpellUnmet::NoHealingHere);
     }
     if !g.players[p].human && g.units[caster].damage < 15 {
         return Some(SpellUnmet::AiOnly);
@@ -1900,6 +1909,9 @@ fn req_vitalize(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> 
     }
     if g.plot_is_water(plot) {
         return Some(SpellUnmet::OnWater);
+    }
+    if g.plot_is_sea_ice(plot) {
+        return Some(SpellUnmet::SeaIce);
     }
     let terrain = g.map.plots[plot].terrain_type;
     for name in ["TERRAIN_GRASS", "TERRAIN_BURNING_SANDS", "TERRAIN_BROKEN_LANDS", "TERRAIN_FIELDS_OF_PERDITION", "TERRAIN_MARSH"] {

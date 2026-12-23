@@ -30,8 +30,8 @@
 //!
 //! Values are hit points: those a spell takes from enemy units (a change of strength counts as
 //! that share of the unit's health), less those it costs ours. FfH's own terms stay for what is
-//! not modelled here ([`understood`]: world spells, abilities such as equipment, and spells that
-//! live in Python). `FFH_AI_MAGIC_OFF` turns all of this off for some civilizations
+//! not modelled here ([`understood`]: world spells, abilities such as equipment but not those that
+//! summon, and the other spells that live in Python). `FFH_AI_MAGIC_OFF` turns all of this off for some civilizations
 //! ([`enabled`]), the measurement switch.
 
 use std::sync::OnceLock;
@@ -155,6 +155,15 @@ enum Py {
     Vitalize,
     /// `spellRecruit` (Donal, once): units in the caster's city ([`recruit_value`]).
     Recruit,
+    /// `spellRecruitMercenary`: the civilization's Mercenary in the caster's city, for gold
+    /// ([`mercenary_value`]).
+    RecruitMercenary,
+    /// `spellSanctify`: hell terrain within one cleaned, City Ruins or a Graveyard on the caster's
+    /// plot removed, an Einherjar for a Graveyard ([`sanctify_value`]).
+    Sanctify,
+    /// `spellHastursRazor`: every unit within one, of every owner, gets a random one of the damages
+    /// of all of them ([`hasturs_razor_value`]).
+    HastursRazor,
 }
 
 fn py_kind(d: &GameData, s: SpellType) -> Py {
@@ -173,23 +182,28 @@ fn py_kind(d: &GameData, s: SpellType) -> Py {
                 "SPELL_SCORCH" => Py::Scorch,
                 "SPELL_VITALIZE" => Py::Vitalize,
                 "SPELL_RECRUIT" => Py::Recruit,
+                "SPELL_RECRUIT_MERCENARY" => Py::RecruitMercenary,
+                "SPELL_SANCTIFY" => Py::Sanctify,
+                "SPELL_HASTURS_RAZOR" => Py::HastursRazor,
                 _ => Py::None,
             })
             .collect()
     })[s.idx()]
 }
 
-/// The spells this module values; the others keep FfH's terms (`casting::ffh_value`): world
-/// spells (their timing is `world_spells.rs`), abilities (equipment, crews, cages, upgrades...),
-/// and spells whose effect lives only in Python and is not one of [`Py`].
 /// A Python spell that damages enemy units ([`Py`]: Crush, Pillar of Fire, Destroy Undead).
 pub fn damage_spell(d: &GameData, s: SpellType) -> bool {
     matches!(py_kind(d, s), Py::Crush | Py::PillarOfFire | Py::DestroyUndead)
 }
 
+/// The spells this module values; the others keep FfH's terms (`casting::ffh_value`): world
+/// spells (their timing is `world_spells.rs`), abilities (equipment, crews, cages, upgrades...),
+/// and spells whose effect lives only in Python and is not one of [`Py`]. An ability that summons
+/// (a dragon's Breathe Fire) is valued here as any summon: on FfH's scale its end-of-turn value
+/// would hold it back from every strike ([`cast_phases`]).
 pub fn understood(d: &GameData, s: SpellType) -> bool {
     let i = &d.spells[s];
-    if i.global || i.ability {
+    if i.global || i.ability && i.create_unit_type.is_none() {
         return false;
     }
     i.damage != 0
@@ -580,6 +594,8 @@ fn py_value(g: &Game, caster: UnitId, spell: SpellType, ctx: Ctx) -> Option<i32>
                 (hp(g, t) + attack_power(g, t) / 10) * (100 - resist) / 100
             }))
         }
+        // Nothing heals in an invested city (docs/SIEGES.md, Hunger).
+        Py::Heal if g.plot_siege_turns(here) > 0 => Some(0),
         Py::Heal => {
             let v: i32 = g.map.plots[here]
                 .units
@@ -603,6 +619,15 @@ fn py_value(g: &Game, caster: UnitId, spell: SpellType, ctx: Ctx) -> Option<i32>
             Some(_) => 0,
             None => recruit_value(g, caster),
         }),
+        Py::RecruitMercenary => Some(match target {
+            Some(_) => 0,
+            None => mercenary_value(g, caster, d.spells[spell].cost),
+        }),
+        Py::Sanctify => Some(match target {
+            Some(_) => 0,
+            None => sanctify_value(g, caster),
+        }),
+        Py::HastursRazor => hasturs_razor_value(g, caster),
         Py::Earthquake => match target {
             // Walls and fortification of the city we strike.
             Some(tp) if g.map.plots[tp].plot_city.is_some() => {
@@ -641,15 +666,114 @@ pub(crate) fn recruit_value(g: &Game, caster: UnitId) -> i32 {
     }
 }
 
+/// `spellRecruitMercenary` for `cost` gold: a Mercenary at once in the caster's city, for a city
+/// of ours whose enemies in sight within two plots outweigh every fighter of ours in it, while the
+/// gold left covers the reserve of `empire::hurry`. All our fighters there count, not only the
+/// garrison: a Mercenary is no garrison unit, so by `production::garrison` alone every unit in the
+/// city would hire one. Worth the gold an event's Mercenary is, at the 4 points a gold the cost is
+/// taken off with (`casting::ffh_misc_value`).
+fn mercenary_value(g: &Game, caster: UnitId, cost: i32) -> i32 {
+    let d = g.d;
+    let p = g.units[caster].owner;
+    let here = g.unit_plot(caster);
+    if !g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p) {
+        return 0;
+    }
+    let reserve = 30 + 5 * g.players[p].cities.len() as i32 + crate::ext::gold_floor(g, p);
+    if g.players[p].gold - cost < reserve {
+        return 0;
+    }
+    let defense: i32 = g.map.plots[here]
+        .units
+        .iter()
+        .filter(|&&u| g.units[u].owner == p && !g.unit_is_caravan(u) && d.units[g.units[u].unit_type].fights())
+        .map(|&u| {
+            let growth = if g.unit_is_city_guard(u) { g.unit_guard_growth(u) } else { 0 };
+            crate::view::defense_power(g, u) * (100 + growth) / 100
+        })
+        .sum();
+    if crate::production::local_threat(g, p, here, 2) <= defense {
+        return 0;
+    }
+    let class = d.t::<UnitClassType>("UNITCLASS_MERCENARY");
+    let Some(ut) = g.player_get_civilization_type(p).and_then(|civ| d.civ_unit(civ, class)) else { return 0 };
+    4 * crate::events::unit_value(g, ut) as i32
+}
+
+/// `spellSanctify` where the caster stands: a Graveyard's Einherjar as any lasting summon
+/// ([`summon_value`]), 10 for the point off the Armageddon counter that City Ruins or a Graveyard
+/// give, and 5 for each hell plot of ours within one (hell terrain yields what the terrain it
+/// replaces does: only its spread stops). An Ashen Veil player wants the counter and the hell
+/// terrain, so only the Einherjar counts for it.
+fn sanctify_value(g: &Game, caster: UnitId) -> i32 {
+    let d = g.d;
+    let p = g.units[caster].owner;
+    let here = g.unit_plot(caster);
+    let improvement = g.map.plots[here].improvement_type;
+    let graveyard = improvement == Some(d.t::<ImprovementType>("IMPROVEMENT_GRAVEYARD"));
+    let mut value = if graveyard { d.units[d.t::<UnitType>("UNIT_EINHERJAR")].attack_rating() / 10 * 10 } else { 0 };
+    if g.player_get_state_religion(p) == Some(d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL")) {
+        return value;
+    }
+    if graveyard || improvement == Some(d.t::<ImprovementType>("IMPROVEMENT_CITY_RUINS")) {
+        value += 10;
+    }
+    let hell_terrains = ["TERRAIN_BROKEN_LANDS", "TERRAIN_BURNING_SANDS", "TERRAIN_FIELDS_OF_PERDITION", "TERRAIN_SHALLOWS"].map(|t| d.t::<TerrainType>(t));
+    let by_terrain = g.is_option(GameOptionType::GAMEOPTION_NO_PLOT_COUNTER);
+    let (x, y) = g.map.xy(here);
+    let hell = square(g, x, y, 1)
+        .into_iter()
+        .filter(|&q| {
+            let plot = &g.map.plots[q];
+            // (Past 9 the plot counter turns the terrain.)
+            plot.owner == Some(p) && if by_terrain { plot.terrain_type.is_some_and(|t| hell_terrains.contains(&t)) } else { plot.plot_counter > 9 }
+        })
+        .count() as i32;
+    value + 5 * hell
+}
+
+/// `spellHastursRazor`: every unit within one draws one of the damages of all of them, so on
+/// average each ends at their mean: what the enemies there lose by it, less what ours do. Nothing
+/// without an enemy there (it only shuffles our own wounds); `None` when it would hurt a third
+/// party.
+fn hasturs_razor_value(g: &Game, caster: UnitId) -> Option<i32> {
+    let team = g.unit_get_team(caster);
+    let (x, y) = g.map.xy(g.unit_plot(caster));
+    let mut units: Vec<(Side, i32)> = Vec::new();
+    for q in square(g, x, y, 1) {
+        for &t in &g.map.plots[q].units {
+            units.push((side(g, t, team), g.units[t].damage));
+        }
+    }
+    if !units.iter().any(|&(s, _)| s == Side::Enemy) {
+        return Some(0);
+    }
+    let n = units.len() as i32;
+    let total: i32 = units.iter().map(|&(_, damage)| damage).sum();
+    let mut value = 0;
+    for &(s, damage) in &units {
+        // `n` times what the unit loses on average.
+        let loss = total - n * damage;
+        match s {
+            Side::Enemy => value += loss,
+            Side::Ours => value -= loss,
+            Side::Neutral if loss > 0 => return None,
+            Side::Neutral => {}
+        }
+    }
+    Some(value / n)
+}
+
 /// The terrain a terraforming spell makes of our plot `q` when a unit of `p` casts it there (the
 /// Python's change, under its AI requirement: our own land): Spring a desert (not flood plains)
 /// into plains, Scorch snow into tundra (not for the Doviello and the Illians, who like snow: the
 /// rules' own AI-only gate, `reqScorch`, so it is not civilization-specific play under `civs/`),
-/// Vitalize snow into tundra, tundra and desert into plains, plains into grassland.
+/// Vitalize snow into tundra, tundra and desert into plains, plains into grassland. Sea Ice, snow
+/// too, stays as it is.
 fn terraform(g: &Game, p: PlayerId, s: SpellType, q: PlotIdx) -> Option<TerrainType> {
     let d = g.d;
     let plot = &g.map.plots[q];
-    if plot.owner != Some(p) || g.plot_is_water(q) {
+    if plot.owner != Some(p) || plot.sea_ice || g.plot_is_water(q) {
         return None;
     }
     let t = |name: &str| d.ty::<TerrainType>(name);
@@ -1689,7 +1813,8 @@ pub fn spell_worth(d: &GameData, s: SpellType) -> i32 {
         Py::DestroyUndead | Py::Heal => 30,
         Py::Earthquake | Py::Vitalize => 40,
         Py::Spring | Py::Scorch => 20,
-        Py::None | Py::Recruit => 0,
+        // (What these are worth depends on where the caster stands, not on the caster.)
+        Py::None | Py::Recruit | Py::RecruitMercenary | Py::Sanctify | Py::HastursRazor => 0,
     };
     if let Some(ut) = info.create_unit_type {
         let u = &d.units[ut];
@@ -2020,6 +2145,207 @@ mod tests {
         g.players[p].ignore_food = true;
         assert_eq!(terraform_value(&g, p, vitalize, snow), 0);
         assert!(terraform_value(&g, p, vitalize, plains) < 0);
+    }
+
+    /// Sea Ice is snow no spell thaws: no caster is sent there, and none casts there.
+    #[test]
+    fn sea_ice_is_no_work_for_a_terraformer() {
+        let p = PlayerId(0);
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_MALAKIM", "CIVILIZATION_ELOHIM"]);
+        let d = g.d;
+        g.player_init_city(p, 3, 5, true, true);
+        let (snow, ice) = (g.map.plot_xy(4, 5).unwrap(), g.map.plot_xy(1, 5).unwrap());
+        g.plot_set_terrain_type(snow, d.t("TERRAIN_SNOW"), false);
+        g.plot_freeze_sea_ice(&[ice]);
+        g.plot_set_owner(ice, Some(p), false, false);
+        assert!(g.plot_is_sea_ice(ice) && g.map.plots[ice].terrain_type == g.map.plots[snow].terrain_type);
+        assert!(g.map.plots[ice].city_radius_count > 0);
+        for (name, promotions) in [("SPELL_SCORCH", ["PROMOTION_SUN1", "PROMOTION_CHANNELING1"]), ("SPELL_VITALIZE", ["PROMOTION_NATURE3", "PROMOTION_CHANNELING3"])] {
+            let spell = d.t::<SpellType>(name);
+            assert!(terraform_value(&g, p, spell, snow) > 0, "{name}");
+            assert_eq!(terraform_value(&g, p, spell, ice), 0, "{name}");
+            for (x, casts) in [(4, true), (1, false)] {
+                let u = g.player_init_unit(p, d.t::<UnitType>("UNIT_ADEPT"), x, 5, None, None);
+                for pr in promotions {
+                    g.unit_set_has_promotion(u, d.t::<PromotionType>(pr), true);
+                }
+                assert_eq!(g.unit_can_cast(u, spell, false), casts, "{name} at x {x}");
+            }
+        }
+    }
+
+    /// Heal is worth half the damage it removes, and nothing in an invested city.
+    #[test]
+    fn heal_is_worth_nothing_in_an_invested_city() {
+        let p = PlayerId(0);
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        let d = g.d;
+        let c = g.player_init_city(p, 6, 5, true, true);
+        let medic = g.player_init_unit(p, d.t::<UnitType>("UNIT_WARRIOR"), 6, 5, None, None);
+        g.unit_set_has_promotion(medic, d.t::<PromotionType>("PROMOTION_MEDIC3"), true);
+        let hurt = g.player_init_unit(p, d.t::<UnitType>("UNIT_WARRIOR"), 6, 5, None, None);
+        g.units[hurt].damage = 40;
+        let heal = d.t::<SpellType>("SPELL_HEAL");
+        let value = |g: &Game| turn_value(g, &View::new(g, p), medic, heal).unwrap_or(0);
+        assert!(g.unit_can_cast(medic, heal, false));
+        assert!(value(&g) > 0);
+        g.cities[c].siege_turns = 1;
+        assert!(!g.unit_can_cast(medic, heal, false));
+        assert_eq!(value(&g), 0);
+    }
+
+    /// The Hippus's city with the Guild of the Nine at (6, 5), without guards, a Warrior of ours
+    /// inside and three enemy Axemen at its gates, `gold` in the treasury.
+    fn hired_city(gold: i32) -> (Game, UnitId, SpellType) {
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_HIPPUS", "CIVILIZATION_BANNOR"]);
+        let d = g.d;
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let c = g.player_init_city(us, 6, 5, true, true);
+        g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_GUILD_OF_THE_NINE"), 1);
+        crate::testkit::remove_guards(&mut g);
+        let (a, b) = (g.players[us].team, g.players[them].team);
+        g.team_declare_war(a, b, false, None);
+        let warrior = g.player_init_unit(us, d.t::<UnitType>("UNIT_WARRIOR"), 6, 5, None, None);
+        for _ in 0..3 {
+            g.player_init_unit(them, d.t::<UnitType>("UNIT_AXEMAN"), 7, 5, None, None);
+        }
+        g.players[us].gold = gold;
+        (g, warrior, d.t::<SpellType>("SPELL_RECRUIT_MERCENARY"))
+    }
+
+    fn turn_choice(g: &Game, u: UnitId) -> Option<SpellType> {
+        choose_turn_spell(g, &View::new(g, g.units[u].owner), u).map(|(s, _)| s)
+    }
+
+    /// A Mercenary is hired for a city its enemies outweigh, with gold to spare, and only then.
+    #[test]
+    fn a_threatened_city_hires_a_mercenary() {
+        let (mut g, warrior, hire) = hired_city(1000);
+        let us = PlayerId(0);
+        assert!(g.unit_can_cast(warrior, hire, false));
+        assert_eq!(turn_choice(&g, warrior), Some(hire));
+        g.players[us].gold = 190;
+        assert!(g.unit_can_cast(warrior, hire, false));
+        assert_ne!(turn_choice(&g, warrior), Some(hire), "the reserve is kept");
+        g.players[us].gold = 1000;
+        g.unit_cast(warrior, hire);
+        let hippus = g.d.t::<UnitType>("UNIT_MERCENARY_MOUNTED");
+        assert!(g.players[us].units.iter().any(|&u| g.units[u].unit_type == hippus));
+
+        let (mut g, warrior, hire) = hired_city(1000);
+        for _ in 0..3 {
+            g.player_init_unit(us, g.d.t::<UnitType>("UNIT_CHAMPION"), 6, 5, None, None);
+        }
+        assert!(g.unit_can_cast(warrior, hire, false));
+        assert_ne!(turn_choice(&g, warrior), Some(hire), "the city holds without one");
+    }
+
+    /// The hired units count: the city stops hiring once it holds, however many could cast.
+    #[test]
+    fn a_city_stops_hiring_once_the_mercenaries_hold_it() {
+        let (mut g, warrior, hire) = hired_city(10_000);
+        let us = PlayerId(0);
+        let mut casters = vec![warrior];
+        for _ in 0..9 {
+            casters.push(g.player_init_unit(us, g.d.t::<UnitType>("UNIT_WORKER"), 6, 5, None, None));
+        }
+        let mut hired = 0;
+        for &u in &casters {
+            if turn_choice(&g, u) == Some(hire) {
+                g.unit_cast(u, hire);
+                hired += 1;
+            }
+        }
+        assert!(hired > 0 && hired < casters.len(), "{hired} hired by {} casters", casters.len());
+    }
+
+    /// Sanctify is worth a Graveyard's Einherjar and the hell terrain it cleans in our land.
+    #[test]
+    fn an_adept_on_a_graveyard_sanctifies_it() {
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_ELOHIM", "CIVILIZATION_BANNOR"]);
+        let d = g.d;
+        let us = PlayerId(0);
+        for x in 7..=9 {
+            for y in 4..=6 {
+                let q = g.map.plot_xy(x, y).unwrap();
+                g.plot_set_owner(q, Some(us), false, false);
+            }
+        }
+        let here = g.map.plot_xy(8, 5).unwrap();
+        let graveyard = d.t::<ImprovementType>("IMPROVEMENT_GRAVEYARD");
+        g.plot_set_improvement_type(here, Some(graveyard));
+        let adept = g.player_init_unit(us, d.t::<UnitType>("UNIT_ADEPT"), 8, 5, Some(UnitAIType::UNITAI_MAGE), None);
+        for name in ["PROMOTION_CHANNELING1", "PROMOTION_LIFE1"] {
+            g.unit_set_has_promotion(adept, d.t::<PromotionType>(name), true);
+        }
+        let sanctify = d.t::<SpellType>("SPELL_SANCTIFY");
+        assert!(g.unit_can_cast(adept, sanctify, false));
+        let v = View::new(&g, us);
+        let grave = turn_value(&g, &v, adept, sanctify).unwrap();
+        assert!(grave > 0);
+        assert_eq!(turn_choice(&g, adept), Some(sanctify));
+        let q = g.map.plot_xy(7, 5).unwrap();
+        g.plot_change_plot_counter(q, 20);
+        assert!(turn_value(&g, &v, adept, sanctify).unwrap() > grave, "hell terrain beside it");
+        crate::casting::end_turn(&mut g, &v);
+        assert_ne!(g.map.plots[here].improvement_type, Some(graveyard));
+        let einherjar = d.t::<UnitType>("UNIT_EINHERJAR");
+        assert!(g.players[us].units.iter().any(|&u| g.units[u].unit_type == einherjar));
+    }
+
+    /// A dragon's breath is in hit points at the end of the turn too, so it is no longer held back
+    /// from the strike on the same enemies.
+    #[test]
+    fn a_dragon_breathes_before_the_strike() {
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_KURIOTATES", "CIVILIZATION_BANNOR"]);
+        let d = g.d;
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let (a, b) = (g.players[us].team, g.players[them].team);
+        g.team_declare_war(a, b, false, None);
+        let dragon = g.player_init_unit(us, d.t::<UnitType>("UNIT_EURABATRES"), 8, 5, Some(UnitAIType::UNITAI_HERO), None);
+        for _ in 0..3 {
+            g.player_init_unit(them, d.t::<UnitType>("UNIT_WARRIOR"), 9, 5, None, None);
+        }
+        let tp = g.map.plot_xy(9, 5).unwrap();
+        let breath = d.t::<SpellType>("SPELL_BREATH_FIRE");
+        assert!(g.unit_can_cast(dragon, breath, false));
+        let v = View::new(&g, us);
+        let turn = turn_value(&g, &v, dragon, breath).expect("valued by what the Meteor does");
+        let strike = attack_value(&g, dragon, breath, tp, &[dragon]);
+        assert!(turn > 0 && turn <= strike, "{turn} at the end of the turn, {strike} in the strike");
+        before_attack(&mut g, &v, tp, &[dragon]);
+        assert!(g.units[dragon].has_casted);
+    }
+
+    /// Hastur's Razor evens the wounds out: worth it when ours are the hurt ones, against it when
+    /// the enemies are, nothing with only our own units there.
+    #[test]
+    fn hasturs_razor_is_worth_the_wounds_it_moves() {
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_SHEAIM", "CIVILIZATION_BANNOR"]);
+        let d = g.d;
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let warrior = d.t::<UnitType>("UNIT_WARRIOR");
+        let razor = d.t::<SpellType>("SPELL_HASTURS_RAZOR");
+        let hemah = g.player_init_unit(us, d.t::<UnitType>("UNIT_HEMAH"), 8, 5, Some(UnitAIType::UNITAI_HERO), None);
+        let ours: Vec<UnitId> = (0..3).map(|_| g.player_init_unit(us, warrior, 8, 5, None, None)).collect();
+        g.units[ours[0]].damage = 40;
+        assert!(g.unit_can_cast(hemah, razor, false));
+        assert_ne!(turn_choice(&g, hemah), Some(razor), "only our own wounds to shuffle");
+        assert_ne!(crate::casting::choose_spell(&g, hemah), Some(razor));
+
+        let (a, b) = (g.players[us].team, g.players[them].team);
+        g.team_declare_war(a, b, false, None);
+        let theirs: Vec<UnitId> = (0..3).map(|_| g.player_init_unit(them, warrior, 9, 5, None, None)).collect();
+        let v = View::new(&g, us);
+        for &u in &ours {
+            g.units[u].damage = 60;
+        }
+        assert!(turn_value(&g, &v, hemah, razor).unwrap() > 0, "our wounds for their health");
+        for (&u, &e) in ours.iter().zip(&theirs) {
+            g.units[u].damage = 10;
+            g.units[e].damage = 80;
+        }
+        assert!(turn_value(&g, &v, hemah, razor).unwrap() < 0, "their wounds for our health");
     }
 
     #[test]

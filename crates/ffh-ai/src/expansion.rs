@@ -157,10 +157,14 @@ pub fn settler_choice(ai: &Ai, g: &Game, c: CityId, p: PlayerId, threat: i32, de
 /// escorted where the escort covers half the risk.
 const ESCORT_PATIENCE: i32 = 10;
 
-/// Once per turn (from `play_turn`): a city about to finish a settler (3 turns or less), or
-/// holding one that waits, with no fighter to spare trains the cheapest adequate one: right
-/// after the settler in production, at the head of the queue when a settler waits.
-pub fn prepare_escorts(g: &mut Game, p: PlayerId) {
+/// Once per turn (from `play_turn`), while a site is left (here or overseas: with none the settler
+/// goes nowhere, and [`settler`] takes no escort): a city about to finish a settler (3 turns or
+/// less), or holding one that waits, with no fighter to spare trains the cheapest adequate one:
+/// right after the settler in production, at the head of the queue when a settler waits.
+pub fn prepare_escorts(ai: &Ai, g: &mut Game, p: PlayerId) {
+    if sites::sites(ai, g, p).is_empty() {
+        return;
+    }
     for c in g.players[p].cities.clone() {
         if !g.cities.contains(c) || g.cities[c].order_queue.is_empty() {
             continue;
@@ -189,7 +193,8 @@ pub fn prepare_escorts(g: &mut Game, p: PlayerId) {
     }
 }
 
-/// The cheapest unit this city can train that defends at least 70% as well as its best one.
+/// The cheapest unit this city can train that defends at least 70% as well as its best one (by the
+/// ratings: in the field no Archer shoots from behind a city's guards, and a Warrior will do).
 fn escort_unit(g: &Game, c: CityId) -> Option<UnitType> {
     let d = g.d;
     let mut cands: Vec<(UnitType, i64, i32)> = Vec::new();
@@ -209,7 +214,7 @@ fn escort_unit(g: &Game, c: CityId) -> Option<UnitType> {
         if crate::production::national_full(g, c, u) {
             continue;
         }
-        cands.push((u, crate::production::type_city_defense(info), g.city_production_turns_left_unit(c, u, 0)));
+        cands.push((u, crate::production::city_defense_rating(info), g.city_production_turns_left_unit(c, u, 0)));
     }
     let best_def = cands.iter().map(|&(_, d, _)| d).max()?;
     cands.into_iter().filter(|&(_, d, _)| d * 10 >= best_def * 7).min_by_key(|&(u, d, t)| (t, std::cmp::Reverse(d), u)).map(|(u, _, _)| u)
@@ -297,7 +302,8 @@ pub fn settler(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     let here = g.unit_plot(u);
     let first_city = g.players[p].cities.is_empty();
     let candidates = sites::sites(ai, g, p);
-    let reach = v.flood.run(g, u, if first_city { 3 } else { 10 }, false);
+    // (A first city that can stand here waits for no site farther than 3 turns.)
+    let reach = v.flood.run(g, u, if first_city && g.unit_can_found(u, here, false) { 3 } else { 10 }, false);
     let in_city = g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p);
     let previous = if g.groups[grp].ai_mission_ai_type == Some(MissionAIType::MISSIONAI_FOUND) { g.group_ai_get_mission_ai_plot(grp) } else { None };
     // Candidate sites in reach: (site, score, risk). The risk is the worst danger on the way, or
@@ -387,7 +393,14 @@ pub fn settler(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
             }
         }
         // Nowhere to go: wait in a city.
-        g.tel_decision(p, "settler", "hold", if scored.is_empty() { "no_site" } else { "no_safe_site" }, 0, String::new);
+        let why = if !scored.is_empty() {
+            "no_safe_site"
+        } else if candidates.is_empty() {
+            "no_site"
+        } else {
+            "out_of_reach"
+        };
+        g.tel_decision(p, "settler", "hold", why, 0, String::new);
         hold(g, grp);
         return;
     };
@@ -452,5 +465,58 @@ mod tests {
         assert!(g.city_happy_level(c) > g.city_unhappy_level(c, 0), "room to grow");
         assert!(!sites::sites(&Ai::new(), &g, p).is_empty(), "a site to settle");
         assert!(matches!(settler_choice(&Ai::new(), &g, c, p, 0, 0), SettlerPlan::Now(Choice::Train(_, UnitAIType::UNITAI_SETTLE))));
+    }
+
+    /// Player 0 (the Bannor) on one landmass of plains, a settler of its own at (x, y).
+    fn settler_game(x: i32, y: i32, city: Option<(i32, i32)>) -> (Game, UnitId, Option<CityId>) {
+        let p = PlayerId(0);
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        crate::testkit::plains_are_sites(&mut g, p);
+        let c = city.map(|(x, y)| g.player_init_city(p, x, y, true, true));
+        let u = g.player_init_unit(p, g.d.t("UNIT_SETTLER"), x, y, Some(UnitAIType::UNITAI_SETTLE), None);
+        (g, u, c)
+    }
+
+    /// A civilization without a city whose settler stands where no city may, with no site near,
+    /// looks farther and goes there.
+    #[test]
+    fn a_settler_without_a_city_walks_to_a_far_site() {
+        let p = PlayerId(0);
+        let (mut g, u, _) = settler_game(2, 5, None);
+        crate::testkit::cities_only_where(&mut g, |x, _| x >= 11);
+        g.players[p].turn_active = true;
+        let ai = Ai::new();
+        let found = sites::sites(&ai, &g, p);
+        assert!(!found.is_empty(), "the sites 9 plots away");
+        assert!(found.iter().all(|&(q, _)| g.map.xy(q).0 >= 11));
+        let grp = g.units[u].group.unwrap();
+        let mut v = View::new(&g, p);
+        settler(&ai, &mut g, &mut v, grp, u);
+        assert!(g.units[u].x > 2, "on its way, at {}", g.units[u].x);
+    }
+
+    /// A settler waiting in a city gets an escort trained while there is a site to go to, and none
+    /// when there is not.
+    #[test]
+    fn no_escort_for_a_settler_without_a_site() {
+        let p = PlayerId(0);
+        let (mut g, u, c) = settler_game(6, 5, Some((6, 5)));
+        let c = c.unwrap();
+        crate::testkit::remove_guards(&mut g);
+        g.units[u].game_turn_created = g.game_turn() - 1;
+        g.city_clear_order_queue(c);
+        let worker = g.d.t::<UnitType>("UNIT_WORKER");
+        g.city_push_order(c, OrderType::ORDER_TRAIN, worker.i(), UnitAIType::UNITAI_WORKER.i(), false, false, true, true);
+        let first = |g: &Game| g.city_production_unit(c);
+        assert_eq!(first(&g), Some(worker));
+
+        crate::testkit::cities_only_where(&mut g, |_, _| false);
+        prepare_escorts(&Ai::new(), &mut g, p);
+        assert_eq!(first(&g), Some(worker), "no site: the build goes on");
+        assert_eq!(g.cities[c].order_queue.len(), 1);
+
+        crate::testkit::cities_only_where(&mut g, |_, _| true);
+        prepare_escorts(&Ai::new(), &mut g, p);
+        assert!(first(&g).is_some_and(|t| g.d.units[t].attack_rating() > 0), "a site: the escort first");
     }
 }

@@ -566,6 +566,8 @@ pub fn fallen_json(v: &Viewer) -> Json {
             .fallen
             .iter()
             .rev()
+            // (One out of reach is kept only while a caster is already resurrecting it.)
+            .filter(|r| turn - r.died <= reach)
             .map(|r| {
                 crate::jobj! {
                     "name" => { let n = r.display_name(g.d); crate::names::text(g.d, &n).to_string() },

@@ -507,7 +507,8 @@ rules' own conversion (R6). As built:
 - **Happiness and health, per city** (`happiness_points`, `health_points`): the citizens a point
   lets work, over the share of `H` left from when the cap binds. Kept. A building's happiness and
   health in the owner's other cities count in each by its own caps; an end of all unhappiness is the
-  angry citizens now and the growths past the cap (`no_unhappiness_points`).
+  angry citizens now and the growths past the cap (`no_unhappiness_points`); less war weariness is the
+  citizens it ends the anger of (`war_weariness_ended`), as happiness.
 - **Food and food kept, per city** (`food_points`, `food_kept_points`): for a building, the citizens
   they grow sooner within `H`; nothing at a cap. Kept for buildings. **A worker's food is not
   derived**: it has the flat building weight, half of it (`FOOD_POINTS_AT_CAP`) in a city its caps
@@ -516,7 +517,8 @@ rules' own conversion (R6). As built:
   it brings, or to the cap", "Civics by what they do").
 - **Culture, per city**: the plots of the next border level (`border_points`), and in the city a
   culture lifeboat needs (`victory::culture_city`) the commerce the culture slider spends for it
-  (`victory_culture_points`). Kept.
+  (`victory_culture_points`). Kept. A wider work area's third ring counts as the next level's plots,
+  owned now (`radius_points`).
 - **An improvement** (`workers::improvement_value`, `city_work`, `plot_change_points`): what its
   plot's city's citizens work with it over without, from the turn it is done to `H`; its commerce
   through the empire's slider and the city's modifiers (`commerce_points`). Kept. A Cottage priced

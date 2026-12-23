@@ -80,6 +80,31 @@ fn landmass_game(seed: u32, players: usize, civs: &[&str]) -> Game {
     g
 }
 
+/// All land plains, and player `p` in no need of food: every land plot a city may stand on is a site
+/// (`player_ai_found_value` calls bare grassland or plains bad for a player that eats). Its income
+/// keeps the lowest value it settles for (`player_ai_min_found_value`) at the standard one.
+pub(crate) fn plains_are_sites(g: &mut Game, p: PlayerId) {
+    for q in g.map.plot_ids().collect::<Vec<_>>() {
+        if !g.plot_is_water(q) {
+            g.plot_set_terrain_type(q, g.d.t("TERRAIN_PLAINS"), false);
+        }
+    }
+    g.players[p].ignore_food = true;
+    g.players[p].gold_per_turn = 100;
+}
+
+/// Lets a city stand only on the land where `free` (x, y) holds: a permanent improvement on the
+/// rest, which stops no unit.
+pub(crate) fn cities_only_where(g: &mut Game, free: impl Fn(i32, i32) -> bool) {
+    let bones = g.d.t::<ImprovementType>("IMPROVEMENT_MONSTER_SKELETON");
+    for q in g.map.plot_ids().collect::<Vec<_>>() {
+        if !g.plot_is_water(q) {
+            let (x, y) = g.map.xy(q);
+            g.map.plots[q].improvement_type = if free(x, y) { None } else { Some(bones) };
+        }
+    }
+}
+
 /// [`one_landmass_game`] with player 0 a Tolerant leader (the Elohim) of two cities: its capital
 /// and one founded by `founder`, as if captured, in this order.
 pub(crate) fn tolerant_game(seed: u32, founder: &str) -> (Game, CityId, CityId) {
@@ -95,7 +120,12 @@ pub(crate) fn tolerant_game(seed: u32, founder: &str) -> (Game, CityId, CityId) 
 /// [`one_landmass_game`] with the column x = 10 turned to coast: two landmasses, x 2..=9 and
 /// x 11..=17 (y 3..=8), in one sea.
 pub(crate) fn two_landmass_game(seed: u32) -> Game {
-    let mut g = one_landmass_game(seed);
+    two_landmass_game_with(seed, &[])
+}
+
+/// [`two_landmass_game`] with the first players' civilizations given.
+pub(crate) fn two_landmass_game_with(seed: u32, civs: &[&str]) -> Game {
+    let mut g = one_landmass_game_with(seed, civs);
     let coast = g.d.t::<TerrainType>("TERRAIN_COAST");
     for y in 3..=8 {
         let p = g.map.plot_xy(10, y).unwrap();

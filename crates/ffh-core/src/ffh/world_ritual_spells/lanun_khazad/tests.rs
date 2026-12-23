@@ -191,6 +191,20 @@ fn the_storm_holds_fifteen_turns() {
     assert!(g.area_effects.is_empty());
 }
 
+/// The telemetry's events, kept in memory.
+#[derive(Clone, Default)]
+struct Events(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+
+impl std::io::Write for Events {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(buf);
+        Ok(buf.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
 #[test]
 fn steering_moves_the_storm_two_plots_over_water_once_a_turn() {
     let (mut g, caster) = seas_world();
@@ -213,7 +227,14 @@ fn steering_moves_the_storm_two_plots_over_water_once_a_turn() {
     g.unit_set_has_promotion(pilot, hidden, true);
     let to = SpellTarget::Plot(plot(&g, 12, 1));
     assert!(g.unit_can_cast_at(pilot, steer, to));
+    let events = Events::default();
+    g.telemetry = crate::telemetry::Telemetry::new(Some(Box::new(events.clone())));
     g.unit_cast_at(pilot, steer, to);
+    let text = String::from_utf8(events.0.lock().unwrap().clone()).unwrap();
+    assert!(
+        text.lines().any(|l| l.contains("\"e\":\"cast_state\"") && l.contains("\"SPELL_STEER_THE_STORM\"")),
+        "the telemetry sees the storm move: {text}"
+    );
     let i = g.player_storm(US).unwrap();
     assert_eq!(g.area_effects[i].plot, plot(&g, 12, 1));
     assert_eq!(g.units[pilot].moves, 0, "the caster keeps its moves");

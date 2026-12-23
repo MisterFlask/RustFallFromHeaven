@@ -171,13 +171,14 @@ pub(super) fn faith(g: &Game, p: PlayerId, ctx: &Ctx, faith: ReligionType) -> i3
 }
 
 /// The upgrade AI in units.rs takes direct upgrades. Movement, position and
-/// gold can change while we research. The unit line and level must already fit.
+/// gold can change while we research. The unit line and level must already fit, also the level
+/// below which the rules refuse an AI player's missionary (docs/AI_ONLY_RULES.md, A3 f).
 fn veterans(g: &Game, p: PlayerId, u: UnitType, class: UnitClassType) -> i32 {
     let info = &g.d.units[u];
     if info.disable_upgrade_to { return 0; }
     g.players[p].units.iter().filter(|&&id| {
         let unit = &g.units[id];
-        if unit.level < info.min_level || unit.death_delay || g.unit_is_city_guard(id) { return false; }
+        if unit.level < info.min_level || unit.death_delay || g.unit_is_city_guard(id) || g.unit_is_ai_missionary_novice(id) { return false; }
         let from = &g.d.units[unit.unit_type];
         let civ = from.upgrade_civ.unwrap_or_else(|| g.unit_get_civilization_type(id));
         g.d.civ_unit(civ, class) == Some(u) && from.upgrade_unit_class[class]

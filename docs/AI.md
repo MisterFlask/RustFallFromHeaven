@@ -282,7 +282,8 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
 1. **Empire** (`empire.rs`): research when the queue is empty (a broke empire first
    researches its way out, see Finance; the victory goal's techs beeline, see Victory pursuit);
    civics every 10 turns when the summed gain in civic value exceeds a flat 100
-   (`valuation::CIVIC_SWITCH_GAIN`; the anarchy's length is not weighed; sooner under a
+   (`valuation::CIVIC_SWITCH_GAIN`; the full difference, also between two civics worth less than
+   nothing, as Despotism and God King; the anarchy's length is not weighed; sooner under a
    structural deficit; a Spiritual leader every 2 turns at 40, see "Leader traits"; one adopted in
    a deal is kept while the deal's timer runs, `ai_civic_timer`, as is a religion);
    state religion (`empire::religion`, "The state religion"), the first at once, then every 5 turns; the culture slider while we bid for the most cultured city
@@ -366,8 +367,10 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
      goal (see Victory pursuit); then they build a shrine they can construct in a holy city of ours
      (a gold a turn for every city in the world with the religion, culture, a free mana: Great
      Prophets, and the Bard's, Sage's and Merchant's shrines), Great Engineers rush a wonder one of
-     our cities is building when two thirds of the rush go into it; otherwise, in the capital, they
-     discover, join as specialists or start a golden age;
+     our cities is building when two thirds of the rush go into it; otherwise they walk to the
+     capital and discover, join as specialists or start a golden age there, or do so where they
+     stand when the rules find no way to it now (they join a lesser city only when danger is not
+     the reason);
    - **missionaries** go to our cities without the state religion, and, once the shrine of our
      state religion stands, to foreign cities whose borders are open to us (cities without a
      religion first; see Diplomacy, "Missionaries abroad"); **casters** go with the
@@ -425,7 +428,7 @@ a True Wonder trains only its garrison back to its founding staff (`production::
    cove boats; see Civilization-specific below);
 6. FfH tier-2 units need a building in the training city (Archery Range for archers,
    Training Yard for axemen, ...): when one would open a defender or attacker a third
-   stronger, about half the cities build it, unless a connected city already supplies the unit
+   stronger, by the power `best_unit` gives it for city defense, the field or city attack, about half the cities build it, unless a connected city already supplies the unit
    (`Game::city_training_source`);
 7. extra defenders up to the quota (capital, threat, nearby barbarians, the rival civilizations
    near the city, leader; barbarians an interior city's garrison holds add none once units
@@ -464,8 +467,10 @@ a True Wonder trains only its garrison back to its founding staff (`production::
     the citizens lack plots as good, from the turn the culture brings that level
     (`valuation::border_points`), or, in the city we bid with for the most cultured city, by the
     commerce the culture slider spends for it (`valuation::victory_culture_points`; docs/AI_LOG.md "Food
-    and culture by what they grow"), maintenance savings, specialists, experience,
-    ...; a world wonder outside the top third of our cities by production only if it is done
+    and culture by what they grow"), maintenance savings (for a
+    government center, what the rules take off all our cities), specialists, experience (a ship's by
+    the share of our units that are ships), war weariness by the citizens it leaves content, a third
+    ring of plots by what the citizens would work there, ...; a world wonder outside the top third of our cities by production only if it is done
     within the wonder slot's 2 x cities + 1 turns, once switch `TOP_CITIES`); casters; missionaries;
     projects that do not need dedicated logic (Samhain, The Draw, Stir From Slumber, Bane Divine,
     Glory Everlasting and Purge the Unfaithful are left to it; the Illians' rituals, the Elegy and
@@ -874,7 +879,7 @@ Labor, Economy, Cultural Values and Government are valued from the rules
 `valuation::CIVIC_POINT`), each option its own change, each guardrailed on seeds 1-24 against the
 base. City by city: the improvements worked (a yield stops at 0: `plot_change`), the yield
 modifiers, the food each citizen eats, Conquest's food surplus lost in every city with one, the
-military production on the unit trained, the commerce percentages and the specialists' commerce,
+military production on the unit trained, that unit's price (Magocracy), the commerce percentages and the specialists' commerce,
 happiness and health (`valuation::civic_happiness` / `civic_health`; for Republic also the anger
 rivals under it cause us, which running it ends), free and newly valid
 specialists; a civic's food is worth at least a hammer a food (`civic_food_value`: at a happy cap
@@ -1046,8 +1051,8 @@ points (t -3.1): the later Bronze Working did not make the standard AI easier to
 
 **City defense first (`research::defense_goal`).** Under military pressure 4+ (barbarians
 near our cities past turn 60, or a war) while the best city defender we could train is below
-an archer's (5 defense, +25% in cities), the cheapest researchable tech that brings one
-(Archery) is researched next, whatever the plan says. Without it, civs that met the tier-2
+an archer's (`type_city_defense`, the power production picks defenders by), the cheapest
+researchable tech that brings one (Archery) is researched next, whatever the plan says. Without it, civs that met the tier-2
 goal without a city defender (Bronze Working without copper, Hunting, Horseback Riding, or a
 leader whose "military" favorite is Festivals) never researched Archery, and established civs
 fell to the barbarians mid-game (seeds 25-72: 9 civs with cities at turn 200 eliminated by
@@ -1205,9 +1210,9 @@ two hammers a turn, and the barbarians took such cities within a few turns of fo
 - **Escort**: the settler takes a fighter from its plot (field units first, else a garrison
   unit the city can spare: two defenders stay in the capital, one elsewhere, and the rest
   must still hold the visible threat), a second one when the best site needs more. Once per
-  turn (`prepare_escorts`), a city 3 turns or less from a settler, or holding one that waits,
-  with no fighter to spare queues the cheapest unit that defends at least 70% as well as its
-  best one, so both leave together; the escort becomes the new city's first garrison. Not a
+  turn (`prepare_escorts`), while a site is left, a city 3 turns or less from a settler, or holding
+  one that waits, with no fighter to spare queues the cheapest unit that defends at least 70% as well as its
+  best one (by the ratings alone, `city_defense_rating`: a Warrior will do where Archers can be trained), so both leave together; the escort becomes the new city's first garrison. Not a
   national unit at its limit (`production::national_full`): the Skirmisher, 550 to the Warrior's
   375, was otherwise the only candidate at 250 hammers, and civilizations held five by turn 150. Waiting
   settlers also ask single field units within 6 turns to come (`View::escort_requests`).
@@ -1226,6 +1231,9 @@ two hammers a turn, and the barbarians took such cities within a few turns of fo
   5 of 6 such civs in seeds 1-100 were eliminated by turn 300. On seeds 801-944 the fix changed
   8 of 144 games; 5 civs that died without a city now stand at turn 300 with 1-9 cities and 14-29
   techs (all games: legacy +0.6% at turn 300, eliminations -8%).
+  A civ without a city looks for sites within 3 plots of its settlers, then 7, then 14, on the
+  landmass each stands on, and stops at the first distance that has one (`sites::compute`). Where no
+  city can stand on the settler's own plot it walks up to 10 turns to a site, not 3.
 
 Measured over seeds 1-48 (6 civs, standard, 300 turns) against the version without them:
 settlers destroyed 50 -> 28, cities razed 38 -> 32, cities captured by barbarians 77 -> 71,
@@ -1629,16 +1637,17 @@ odds turn bad, and moves in.
 
 - **Overseas sites**: when no site is left on a landmass where we have cities, `sites.rs` also
   scores the coastal plots of other landmasses within 14 plots of our coastal cities.
-- **Settling by sea**: a settler with no site it can walk to goes to the nearest coastal city
-  and boards a transport there (`loadUnit`, its escort too when there is room); production
+- **Settling by sea**: a settler with no site it can walk to, while there is one on the coast of
+  another landmass (also one where we have cities), goes to the nearest coastal city and boards a transport there (`loadUnit`, its escort too when there is room); production
   builds the transport (`UNITAI_SETTLER_SEA`; Trireme, Caravel, Galleon...) in that port.
   The transport floods the sea (25 turns), sails next to the best site it can reach and
   moves the cargo onto it (what C++ `groupAmphibMove` orders); the settler founds on its next
   turn. An empty transport sails to a port where a settler waits, else waits in port; cargo
   it has no plan for is unloaded in port.
 - **A ship nobody can build**: the settler's wait is its group's `MISSIONAI_LOAD_SETTLER` (as
-  in C++). While one waits and no port of ours can train a transport (`city_can_train`: the
-  Trireme also needs Bronze Working and copper), research takes the nearest step toward the
+  in C++; `naval::settler_waiting`, which production, research and empty transports read: a settler
+  that only stands in a coastal city calls no ship). While one waits and no port of ours can train a
+  transport (`city_can_train`: the Trireme also needs Bronze Working and copper), research takes the nearest step toward the
   transport a port could train soonest (Optics for the Caravel without copper) next, at
   siege's score (`research::transport_step_tech`). Before, research counted Sailing alone as
   having a transport, and settlers waited in port up to 159 turns. Seeds 1-16, 300 turns:
@@ -2844,7 +2853,8 @@ priorities, and the AI's empire orders.
   settlers, wonders, rituals and world projects, heroes, casters, missionaries, explorers, ships,
   siege and field attackers come from those cities as they did from the directly ruled ones; a
   field unit stands in its city when trained and the campaign's movement takes it to the main
-  army ("Armies"). A Work Boat is ordered in any governed coastal city that is not in danger.
+  army ("Armies"). A Work Boat is ordered in any governed coastal city that is not in danger, for
+  the unimproved resources a boat can sail to from it (`production::sea_resources_unimproved_reachable`).
   Workers come only as empire orders: no governor trains one. A governed city without a defender, or
   whose garrison the threat around it overwhelms, drops its empire orders (their progress kept with
   each item) and its governor chooses again (`yield_to_defense`), which puts the defender first;
@@ -3058,7 +3068,9 @@ turn, to move casters and to promote them:
   `units::stat_changes_value`) count as percentages of the unit's own stats, weighted by what the
   unit does with each: attack and defence as before (a defender the defence), magic for a caster
   only, magic defence at a quarter (a third on the front line), HP by its percentage, accuracy and
-  evasion a point each, crit half that, speed 5 a point.
+  evasion a point each, crit half that, speed 5 a point. A ship counts only what the naval duel
+  reads: the attack percentage, twice (it is strength on both sides), and attack and defence points
+  as a percentage of its rating.
 - **Battle spells** (2026-11-05): Fire II's Fireball and Air II's Maelstrom are cast only in battle
   (docs/ENGAGEMENTS.md), by their caster's spell actions, so the AI never casts them on the map,
   and neither the strike's softening (`planned_soften`) nor the barrage counts them.
@@ -3111,7 +3123,7 @@ turn, to move casters and to promote them:
   in `research::builds_value`): the plots of ours, anywhere in our borders, with a resource of its
   spheres whose mana does not count yet (`mana::waiting_deposits`), each sphere's first deposit at
   its node value, further ones as further nodes, half of the sum. The Wellspring and Agares's Well
-  choose their mana as before (`civs::amurites`, `cards_economy`). Until 2026-11-29 a caster built
+  choose the mana of the highest node value (`civs::amurites`, `cards_economy`). Until 2026-11-29 a caster built
   the node worth most in our cities' radius, and production trained one for it; the measurements
   below describe that.
 - **The caster corps** (`casters.rs`, round 7a; More Naval AI's adept roles): each caster
@@ -3458,7 +3470,8 @@ buildings among them whose effects are in the rules' code are valued (`code_effe
   owner's culture there is lost (`spellDisrupt`), and a city left with none becomes the
   Balseraphs' without war (its owner's attitude -4). The generic AI used him as a 2-strength
   fighter. At peace he goes to the nearest reachable (12 turns) revealed city of a civ we are not
-  at war with whose owner culture is below 20 and whose culture rate is 0 (one Disrupt a turn
+  at war with whose owner culture is below 20 and whose culture rate is 0 (none under No City
+  Flipping From Culture, where the city never changes hands; one Disrupt a turn
   drains one point on average, so a city producing culture never falls) and casts every turn:
   1-10 cities a game in traced games (about 3). Development: win 17.5% -> 20.0% (5 / 4),
   share@300 +168 (t 2.16), share@end +267 (t 1.52), cities +1.1 at turn 300 (t 2.4). Revelry (a
@@ -3731,7 +3744,7 @@ Lacuna are history. Their AI now:
   (`world_rituals::civ_gate`).
 - **Wellspring** (Amurites, `civs/amurites.rs::wellspring`; placed by the player with
   `Game::player_place`, no unit needed): with a charge, the valid plot nearest
-  the capital, the mana type they own the fewest of.
+  the capital, the mana type one more node of which is worth most to them (`mana::node_value`).
 
 **Frozen Passage** (Illians, `civs/illians.rs`; it replaced Stasis on 2026-11-11): a target is
 scored by `frozen_passage_worth`: a land bridge from a land where the Illians have a city to another
@@ -3847,7 +3860,7 @@ is 20+ (half-health defenders in every enemy city); Divine Retribution only when
 and undead outweigh ours and the neutrals' (it hits everyone); Into the Mist at the start of a war
 (as now held); Veil of Night early, as soon as the army is built (its peace condition is a real
 constraint); Religious Fervor once the religion is in most cities and a war is near. Hyborem's
-Whisper needs Malevolent Designs, never reached in these games. Given the round's lesson, an
+Whisper needs Malevolent Designs (Way of the Wicked since 2026-12-22), never reached in these games. Given the round's lesson, an
 earlier cast is the first thing to measure.
 
 ### Generic gaps these civilizations exposed (not fixed here)
@@ -3897,13 +3910,15 @@ earlier cast is the first thing to measure.
   Neutral overall; the Clan's win-rate dip is within noise (5 seeds differ) and is the number to
   watch when the Clan's army logic is next measured. The per-civilization measurements above
   predate the fix; the Studio, Stable and Workshop experiments are worth re-measuring.
-- **Workers stuck on a move the path finder refuses**: the worker logic picks a target by its own
-  danger map, but `MISSION_MOVE_TO` with `MOVE_SAFE_TERRITORY` is refused by the rules' AI path
-  finder (`AI_getPlotDanger`) and the worker retries every turn (a Lanun work boat at (42,23),
-  seed 7, turns 200-239). The flee code passes `MOVE_IGNORE_DANGER` for this reason; the build
+- **Workers stuck on a move refused for danger**: the worker logic picks a target by its own
+  danger map, but `MISSION_MOVE_TO` is refused by the rules' AI path finder (`AI_getPlotDanger`,
+  which also counts an enemy's border next to the plot) and the worker retries every turn (a Lanun
+  work boat at (42,23), seed 7, turns 200-239). (A job with no way to it at all is passed over since
+  2026-12-23, `units::route_flags`.) The flee code passes `MOVE_IGNORE_DANGER` for this reason; the build
   move does not. Taking the next best job on a refused move cost a little production and
   research (docs/AI_LOG.md, "Stuck workers take their next best job"): the repeats are rare
-  (6-19 worker-turns in a 200-turn game) and usually a passing danger.
+  (6-19 worker-turns in a 200-turn game) and usually a passing danger. In the 12 games of the entity
+  audit about 2,050 Work Boat turns were repeated picks; how many were for danger was not counted.
 - **Allied barbarians count as a threat**: the Clan of Embers and the Doviello's Charadon are at
   peace with the barbarians, but the garrison and research counts (`production::barbarians_near`)
   treat nearby barbarians as a threat all the same. Dropping them cost the Clan cities to its
@@ -5487,12 +5502,13 @@ decision); measurements older than that had none.
     included, `empire::derived_value` (Finance, "Civics derived one option at a time"); the
     other options keep the old scales.)
   - *Magic*: every battle-only spell is worth the same when a caster picks a sphere
-    (`BATTLE_SPELL_WORTH`; choosing by role was tried, docs/AI_LOG.md); priests are trained only
-    as garrison candidates; `ai_weight_war` on eight spells is read by nothing.
+    (`BATTLE_SPELL_WORTH`; choosing by role was tried, docs/AI_LOG.md); the Overlords' and the
+    Empyrean's priests are trained only as garrison candidates (the other four at war since
+    2026-12-23, `production::priest`); `ai_weight_war` on eight spells is read by nothing.
   - *Peace and war*: war weariness is in no peace decision; culture revolt in no garrison; a
     rival near a victory is stopped by war only; standing deals between AIs are never cancelled.
   - *Civilizations* (from the readers, not re-read): Lanun Pirates and boarding, the Kuriotates
-    Airship, Hippus mercenaries, Corlindale's Peace.
+    Airship, Corlindale's Peace.
 
 - Leader traits (`traits.rs`): Charismatic, Creative, Defender, Organized and Magic Resistant have
   no play of their own (their effects reach every decision that reads the game). Candidates if

@@ -2,15 +2,16 @@
 //!
 //! * **Heroes return.** A hero (a unit holding `PROMOTION_HERO`) killed by harm -- a battle, a
 //!   spell's damage, anything that takes its HP to 0 -- is not lost: it returns to its owner's
-//!   capital [`HERO_RECOVERY_TURNS`] turns later (scaled to the game speed), with its promotions,
-//!   experience and level, at [`HERO_RETURN_DAMAGE`] damage and with one Wound more
+//!   capital [`HERO_RECOVERY_TURNS`] turns later (scaled to the game speed), with its promotions (its
+//!   items lie where it fell), experience and level, at [`HERO_RETURN_DAMAGE`] damage and with one Wound more
 //!   (`PROMOTION_WOUNDED`, whose stat changes apply once per Wound, about one Combat promotion's
 //!   worth each, for the rest of the game). A hero removed another way (upgraded, disbanded,
 //!   captured, its civilization destroyed) is not remembered. An immortal hero is first reborn at
 //!   once as before (FfH's immortality), spending it; its next death sends it to recover.
 //! * **Resurrection's dead.** Any other unit of a civilization killed by harm is remembered for
 //!   [`RESURRECTION_TURNS`] turns: the Resurrection spell (Life III) brings back the one its
-//!   caster chooses, with its promotions and experience. Summons, equipment and world units are
+//!   caster chooses, with its promotions and experience (one chosen in time returns even if the
+//!   turns run out during the spell's delay). Summons, equipment and world units are
 //!   not remembered.
 
 use crate::game::Game;
@@ -219,11 +220,12 @@ impl Game {
 
     /// At the start of player `p`'s turn: its heroes due return to its capital (its first city
     /// without one; they wait while it has none), and the dead out of Resurrection's reach are
-    /// forgotten.
+    /// forgotten (not one a caster is already resurrecting).
     pub fn player_do_fallen(&mut self, p: PlayerId) {
         let turn = self.game_turn();
         let reach = self.fallen_speed_turns(RESURRECTION_TURNS);
-        self.players[p].fallen.retain(|r| turn - r.died <= reach);
+        let raising = self.resurrections_under_way(p, None);
+        self.players[p].fallen.retain(|r| turn - r.died <= reach || raising.contains(&(r.id.0 as i32)));
         if self.players[p].recovering.iter().all(|r| r.returns > turn) {
             return;
         }
@@ -243,6 +245,13 @@ impl Game {
     /// promotions, with `wounds` Wounds; returns the new unit.
     pub(crate) fn player_remake_fallen(&mut self, p: PlayerId, rec: &FallenUnit, x: i32, y: i32, wounds: i32) -> UnitId {
         let u = self.player_init_unit(p, rec.unit_type, x, y, rec.ai_type, None);
+        // The items its type starts with lie where it fell (`unit_kill`): it brings no second copy.
+        let d = self.d;
+        for pr in d.promotions.keys() {
+            if d.promotions[pr].equipment && self.units[u].has_promotion[pr] {
+                self.unit_set_has_promotion(u, pr, false);
+            }
+        }
         if !rec.name.is_empty() {
             self.unit_set_name(u, rec.name.clone());
             self.units[u].sex = rec.sex;
@@ -282,19 +291,24 @@ impl Game {
         self.log.msg_marked(turn, Some(p), (x, y), LogMark::Event, LogTag::None, || format!("{name} returns to {city_name}. Wounds: {wounds}."));
     }
 
-    /// The dead Resurrection cast by `caster` may bring back: its owner's remembered dead, but
-    /// not one another of its units is already resurrecting.
-    pub fn resurrection_candidates(&self, caster: UnitId) -> Vec<&FallenUnit> {
-        let p = self.units[caster].owner;
-        let taken: Vec<i32> = self.players[p]
+    /// The dead (their old ids) that player `p`'s units, but for `except`, are resurrecting now.
+    fn resurrections_under_way(&self, p: PlayerId, except: Option<UnitId>) -> Vec<i32> {
+        self.players[p]
             .units
             .iter()
-            .filter(|&&o| o != caster)
+            .filter(|&&o| Some(o) != except)
             .filter_map(|&o| match self.units[o].delayed_spell_target {
                 Some(SpellTarget::Choice(i)) if self.units[o].delayed_spell.is_some() => Some(i),
                 _ => None,
             })
-            .collect();
+            .collect()
+    }
+
+    /// The dead Resurrection cast by `caster` may bring back: its owner's remembered dead, but
+    /// not one another of its units is already resurrecting.
+    pub fn resurrection_candidates(&self, caster: UnitId) -> Vec<&FallenUnit> {
+        let p = self.units[caster].owner;
+        let taken = self.resurrections_under_way(p, Some(caster));
         self.players[p].fallen.iter().filter(|r| !taken.contains(&(r.id.0 as i32))).collect()
     }
 

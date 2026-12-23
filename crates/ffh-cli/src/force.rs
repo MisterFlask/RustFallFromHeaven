@@ -728,7 +728,7 @@ impl Forced {
                 }
                 if let Some((c, v)) = best.filter(|&(c, _)| Some(c) != current[slot]) {
                     others.push((slot, c));
-                    gain += v - now.map_or(0, |(_, b)| b.max(0));
+                    gain += v - now.map_or(0, |(_, b)| b);
                 }
             }
             if gain > seen.min_gain {

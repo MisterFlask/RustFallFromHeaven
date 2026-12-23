@@ -5,6 +5,7 @@
 
 use ffh_core::game::Game;
 use ffh_core::ids::*;
+use ffh_core::unit::training::promotion_pick_combats;
 use ffh_data::*;
 
 use super::{changes_help, color, finish, list_help, txt, Arg, COMMERCE_ICONS, NEWLINE, YIELD_ICONS};
@@ -470,7 +471,8 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
         first = false;
     }
     let mut first = true;
-    for pr in d.promotions.keys().filter(|&x| d.promotions[x].tech_prereq == Some(t)) {
+    // Only what some unit can choose: the careers replaced most of the old tree.
+    for pr in d.promotions.keys().filter(|&x| d.promotions[x].tech_prereq == Some(t) && !promotion_pick_combats(d, x).is_empty()) {
         if first {
             b.push_str(NEWLINE);
         }
@@ -546,5 +548,26 @@ mod tests {
             g.setup.options[option] = true;
             assert!(unlocks(&g, p, t).religions.is_empty(), "{tech}");
         }
+    }
+
+    /// A tech does not promise a promotion of the old tree that no unit can choose any more.
+    #[test]
+    fn a_promotion_no_unit_can_choose_is_not_promised() {
+        let d = ffh_data::global();
+        let mut g = Game::new(d, GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 7));
+        g.game_init();
+        let help = |t: &str| tech_help(&g, PlayerId(0), d.t::<TechType>(t));
+        for (tech, promotion) in [
+            ("TECH_WARFARE", "PROMOTION_CITY_RAIDER1"),
+            ("TECH_WARFARE", "PROMOTION_CITY_GARRISON1"),
+            ("TECH_ANIMAL_HUSBANDRY", "PROMOTION_SUBDUE_ANIMAL"),
+            ("TECH_CORRUPTION_OF_SPIRIT", "PROMOTION_SUNDERED"),
+        ] {
+            let name = names::display(d, d.t::<PromotionType>(promotion));
+            assert!(!help(tech).contains(&*name), "{tech}: {name}: {}", help(tech));
+        }
+        // The casters that do not channel (the Host Illusionist, the Lich) still can.
+        let name = names::display(d, d.t::<PromotionType>("PROMOTION_MOBILITY1"));
+        assert!(help("TECH_HORSEBACK_RIDING").contains(&*name), "{}", help("TECH_HORSEBACK_RIDING"));
     }
 }

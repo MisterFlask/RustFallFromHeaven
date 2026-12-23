@@ -333,6 +333,21 @@ def born_caster(e):
     return "PROMOTION_CHANNELING1" in u_free(e)
 
 
+def divine_spell(e):
+    """A spell of its religion the AI casts that hurts, summons or blesses (production::divine_spell)."""
+    r, free = txt(e, "religion_type"), u_free(e)
+    if not r:
+        return False
+    for s in spells.values():
+        needs = [q for q in (txt(s, "promotion_prereq1"), txt(s, "promotion_prereq2")) if q]
+        if (num(s, "allow_ai") and not (num(s, "global") or num(s, "ability") or num(s, "battle_only"))
+                and txt(s, "religion_prereq") == r and txt(s, "promotion_prereq1") and free.issuperset(needs)
+                and not txt(s, "unit_prereq") and not txt(s, "unit_class_prereq")
+                and (num(s, "damage") > 0 or txt(s, "create_unit_type") or txt(s, "add_promotion_type1"))):
+            return True
+    return False
+
+
 def siege_engine(e):
     return txt(e, "default_unit_ai") in ("UNITAI_ATTACK_CITY", "UNITAI_COLLATERAL") and (num(e, "bombard_rate") > 0 or num(e, "collateral_damage") > 0)
 
@@ -360,6 +375,8 @@ def roles(e):
             out.append("Hero")
         if da == "UNITAI_MAGE" or "UNITAI_WARWIZARD" in has:
             out.append("Mage")
+        if da == "UNITAI_MEDIC" and not num(e, "min_level") and combat > 0 and "PROMOTION_DIVINE" in u_free(e) and divine_spell(e):
+            out.append("Priest")
         if "UNITAI_EXPLORE" in has:
             out.append("Explore")
         if fighter and (has & {"UNITAI_ATTACK_CITY", "UNITAI_COLLATERAL"}) and (num(e, "bombard_rate") > 0 or num(e, "collateral_damage") > 0):
@@ -595,7 +612,7 @@ def unit_facts(u):
         sea = txt(e, "domain") == "DOMAIN_SEA"
         lines.append("- AI field role: a summon is created on UNITAI_ATTACK (unit_cast_create_unit), so units::role_of makes it " + ("Naval: holds (a sea unit on that AI)" if sea else "Army (military.rs); temporary summons attack at once (casting::summons_attack, magic::summons_attack)"))
     else:
-        lines.append("- AI field role (units::role_of on its default AI, for units the rules create; a unit production trains takes the step's AI type instead: Defense -> CITY_DEFENSE (Garrison), Attack/Siege -> ATTACK/ATTACK_CITY (Army), Explore -> EXPLORE, Mage -> MAGE, ...): " + field_role(e))
+        lines.append("- AI field role (units::role_of on its default AI, for units the rules create; a unit production trains takes the step's AI type instead: Defense -> CITY_DEFENSE (Garrison), Attack/Siege -> ATTACK/ATTACK_CITY (Army), Explore -> EXPLORE, Mage -> MAGE, Priest -> MEDIC, ...): " + field_role(e))
     ai = refs_of(u, "ai")
     if ai:
         lines.append("- named in ffh-ai: " + ", ".join(ai))

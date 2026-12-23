@@ -632,9 +632,8 @@ pub const NO_TARGET_PENDING: &str = "No valid target now. It stays pending.";
 /// <spell>` or `Place <spell>`; nothing otherwise) and its cards' world spells (`once`, docs/CARDS.md). The rules cast a
 /// spell through a unit, so each action names the unit it is cast through (`caster`): one that can
 /// cast it now, preferring one that loses no promotion by casting (Hidden, Invisible), then the
-/// oldest. The world spells' effects reach the whole empire, whoever casts them (the Basium's and
-/// Hyborem's are theirs alone). An action is listed while some unit could cast it (`canCast` with
-/// `bTestVisible`), `enabled` when one can now (`why`: why not); a card's world spell stays listed
+/// oldest. The world spells' effects reach the whole empire, whoever casts them. An action is listed
+/// while some unit could cast it (`canCast` with `bTestVisible`), `enabled` when one can now (`why`: why not); a card's world spell stays listed
 /// once cast (`cast`, never enabled again). A spell cast at a distance carries its targets
 /// (`target_kind`, `targets`) and a `cast_at` command.
 pub fn world_actions(v: &Viewer) -> Json {
@@ -701,7 +700,13 @@ pub fn world_actions(v: &Viewer) -> Json {
         if ritual.is_some() && info.target.is_none() {
             j.set("enabled", false);
             j.set("cast", false);
-            j.set("why", "Pending. Takes effect at the end of a turn when it can.");
+            let mut why = "Pending. Takes effect at the end of a turn when it can.".to_string();
+            let caster = g.players[v.h].units.iter().copied().find(|&u| g.unit_plot_opt(u).is_some() && !g.unit_is_city_guard(u));
+            if let Some((u, unmet)) = caster.and_then(|u| g.py_cast_unmet(u, s).map(|r| (u, r))) {
+                why.push(' ');
+                why.push_str(&crate::view::reasons_spell::spell_unmet_text(g, u, s, unmet));
+            }
+            j.set("why", why);
             j.set("caster", Json::Null);
             j.set("cmd", Json::Null);
             out.push(j);

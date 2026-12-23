@@ -332,7 +332,7 @@ immediately"); at a completion the spell becomes the owner's pending cast
 - A spell with no target takes effect at once (`Game::player_fire_world_spell`), for humans and
   AIs alike, through a nominal caster: a unit of the owner on the map, in or nearest the
   completing city (one that loses no promotion by casting first); its requirement
-  (`py_requirement`) is checked, its caster's class (`unit_class_prereq`: Basium, Hyborem) is not.
+  (`py_requirement`) is checked.
   With no unit, or its requirement unmet, it stays pending and takes effect at the end of the first
   turn it can (`world_rituals::check_pending`, from `player_do_turn`).
 - A spell with a target (`target`, or `place_on_charge`: Wellspring, The Delve, Raging Seas, Frozen

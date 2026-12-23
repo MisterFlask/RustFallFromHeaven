@@ -603,6 +603,28 @@ fn survivors_and_heroes_return_home_with_their_promotions() {
 }
 
 #[test]
+fn a_lent_hero_killed_by_harm_escapes_home_alive() {
+    let mut g = game(Arc::new(Script::default()));
+    let id = call(&mut g, &[A]);
+    let u = unit(&mut g, A, "UNIT_WARRIOR", 3, 4);
+    let hero = g.d.t::<UnitType>("UNIT_CHAMPION");
+    let h = unit(&mut g, A, "UNIT_CHAMPION", 3, 4);
+    let immortal = g.d.t::<PromotionType>("PROMOTION_IMMORTAL");
+    g.unit_set_has_promotion(h, immortal, true);
+    g.crusade_lend(id, A, &[u, h]).unwrap();
+    let host = host_of(&g, id);
+    let hh = *g.players[host].units.iter().find(|&&x| g.units[x].unit_type == hero).unwrap();
+    g.unit_set_has_promotion(hh, g.d.t::<PromotionType>("PROMOTION_HERO"), true);
+    g.unit_set_damage(hh, g.d.defines.max_hit_points, Some(T));
+    g.unit_do_delayed_death(hh);
+    assert!(!g.units.contains(hh));
+    let home = *g.players[A].units.iter().find(|&&x| g.units[x].unit_type == hero).expect("the hero escaped to its lender");
+    assert!(!g.units[home].death_delay, "it is not dying again");
+    assert_eq!(g.units[home].damage, 75);
+    assert!(g.players[host].recovering.is_empty(), "and the Host remembers no second one");
+}
+
+#[test]
 fn refusing_or_ignoring_a_council_call_costs_standing() {
     let mut g = game(Arc::new(Script { pledge: Some(Pledge::Refuse), ..Default::default() }));
     let vs = VoteSourceType(0);

@@ -79,15 +79,9 @@ fn unit_defense(d: &GameData, info: &UnitInfo) -> i64 {
     if info.attack_rating() <= 0 || !(info.unit_ai_type[UnitAIType::UNITAI_CITY_DEFENSE] || info.unit_ai_type[UnitAIType::UNITAI_ATTACK] || info.unit_ai_type[UnitAIType::UNITAI_CITY_COUNTER]) {
         return 0;
     }
-    let mut base = if info.defense_rating() > 0 { info.defense_rating() } else { info.attack_rating() };
-    // An archery unit defends a city better than its DEF says: it shoots the attackers from the
-    // back row before they reach the walls. Ad hoc x5/3, what FfH's defence strength gave an
-    // Archer over a Warrior (5 to 3) when this goal was measured (docs/UNIT_STATS.md, 10).
-    if info.unit_combat_type.is_some() && info.unit_combat_type == d.ty::<UnitCombatType>("UNITCOMBAT_ARCHER") {
-        base = base * 5 / 3;
-    }
-    // The rating is ten a strength point: the scale stays FfH's strength x (100 + city defense).
-    (base * (100 + info.city_defense_modifier.max(0)) / 10) as i64
+    // (Production's gauge, so a city trains the defender we research: FfH's strength x (100 + city
+    // defense), with the first strikes and an archer's shooting.)
+    crate::production::type_city_defense(d, info)
 }
 
 fn unit_attack(info: &UnitInfo) -> i64 {
@@ -213,7 +207,7 @@ fn make_ctx(g: &Game, p: PlayerId) -> Ctx {
         }
     }
     ctx.civics = crate::empire::CivicChoices::new(g, p);
-    ctx.home_full = crate::naval::home_is_full(g, p) || crate::naval::settler_waiting(g, p).is_some();
+    ctx.home_full = crate::naval::home_is_full(g, p) || crate::naval::settler_waits_for_ship(g, p);
     ctx.idle_cities = pl.cities.iter().filter(|&&c| !g.d.buildings.keys().any(|b| g.city_can_construct(c, b, false, false, false))).count() as i32;
     ctx.has_process = g.d.processes.iter().any(|pr| pr.tech_prereq.map_or(true, |t| g.team_is_has_tech(ctx.team, Some(t))));
     // A transport one of our ports can train (the rules' check, as production's): the
@@ -429,7 +423,8 @@ const SECOND_GOAL_PCT: i64 = 50;
 /// cities after turn 60, or a war)...
 const DEFENSE_PRESSURE: i64 = 4;
 /// ... while the best city defender we could train is below this (`unit_defense`: an archer,
-/// DEF 30 x5/3 for shooting, +25% in cities, is 625; warriors 375, axemen 400) ...
+/// DEF 30 x5/3 for shooting, +25% in cities and a first strike, is 687; warriors 375, axemen 400,
+/// javelin throwers 550) ...
 const DEFENSE_MIN: i64 = 600;
 /// ... the cheapest researchable tech that brings one gets this score whatever its cost (plan
 /// steps score a few hundred thousand), so it is researched next.
@@ -1094,6 +1089,30 @@ pub(crate) mod tests {
         assert_eq!(plan(&g), 0, "losing a resource removes the goal");
     }
 
+    /// The rules refuse an AI player's missionary any upgrade below level 2, so a fresh one is no
+    /// ready upgrade to the priest a tech opens.
+    #[test]
+    fn a_fresh_missionary_is_no_upgrade_to_a_priest() {
+        let mut g = two_cities();
+        let d = g.d;
+        let p = PlayerId(0);
+        let c = g.players[p].cities[0];
+        let kilmorph = d.t::<ReligionType>("RELIGION_RUNES_OF_KILMORPH");
+        let priesthood = d.t::<TechType>("TECH_PRIESTHOOD");
+        g.city_set_has_religion(c, kilmorph, true, false, false);
+        g.player_set_last_state_religion(p, Some(kilmorph));
+        assert_eq!(g.player_get_state_religion(p), Some(kilmorph));
+        g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_TEMPLE_OF_KILMORPH"), 1);
+        let (x, y) = (g.cities[c].x, g.cities[c].y);
+        let thane = g.player_init_unit(p, d.t::<UnitType>("UNIT_DISCIPLE_RUNES_OF_KILMORPH"), x, y, Some(UnitAIType::UNITAI_MISSIONARY), None);
+        assert_eq!(g.units[thane].level, 1);
+        let value = |g: &Game| unlocks::specialists(g, p, &make_ctx(g, p), priesthood, &[priesthood], false);
+        let fresh = value(&g);
+        assert!(fresh > 0, "a priest to train");
+        g.units[thane].level = 2;
+        assert!(value(&g) > fresh, "a missionary of level 2 may become the priest");
+    }
+
     #[test]
     fn yield_gains_count_the_mines_we_work() {
         let g = two_cities();
@@ -1161,6 +1180,19 @@ pub(crate) mod tests {
         assert_eq!(value(&g), 0);
         g.units[u].level = 6;
         assert!(value(&g) > 0);
+    }
+
+    /// The defense goal's bar parts the archers from the units they replace.
+    #[test]
+    fn the_defense_bar_parts_archers_from_warriors() {
+        let d = ffh_data::global();
+        let defense = |name: &str| unit_defense(d, &d.units[d.t::<UnitType>(name)]);
+        for name in ["UNIT_ARCHER", "UNIT_DWARVEN_SLINGER", "UNIT_LONGBOWMAN"] {
+            assert!(defense(name) >= DEFENSE_MIN, "{name}: {}", defense(name));
+        }
+        for name in ["UNIT_WARRIOR", "UNIT_AXEMAN", "UNIT_JAVELIN_THROWER"] {
+            assert!(defense(name) < DEFENSE_MIN, "{name}: {}", defense(name));
+        }
     }
 
     #[test]

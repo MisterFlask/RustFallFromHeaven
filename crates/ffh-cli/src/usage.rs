@@ -182,7 +182,7 @@ struct Heard {
     /// Player, spell, reason -> casts, casts without a result line.
     casts: BTreeMap<(u8, String, String), [i64; 2]>,
     /// The telemetry also reports the casts that changed something else (`cast_state`): a cast
-    /// without a result line then changed nothing at all.
+    /// without either line then changed nothing that the telemetry compares.
     state: bool,
     /// What this turn's settlers were told (`choice:why`), per player.
     settlers: BTreeMap<u8, BTreeSet<String>>,

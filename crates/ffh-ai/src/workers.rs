@@ -28,7 +28,7 @@ use ffh_core::ids::*;
 use ffh_data::*;
 
 use crate::decision_log as dlog;
-use crate::units::{alive, hold, move_to, nearest_city, push, skip};
+use crate::units::{alive, hold, move_to, nearest_city, push, route_flags, skip};
 use crate::view::View;
 
 /// FfH `CvGameUtils.canBuild` for AI players: false = the AI must not use this build here.
@@ -532,7 +532,11 @@ fn refuge(g: &Game, v: &mut View, u: UnitId) -> Option<PlotIdx> {
         })
 }
 
-/// The best (plot, build, score) for worker `u` among the plots it reaches.
+/// How many jobs without a way to them a worker passes over in each range before it gives up.
+const REFUSED_JOBS: usize = 8;
+
+/// The best (plot, build, score) for worker `u` among the plots it reaches, but for the `refused`
+/// ones.
 #[allow(clippy::too_many_arguments)]
 fn best_build(
     g: &Game,
@@ -544,6 +548,7 @@ fn best_build(
     bans: &BuildBans,
     cx: &mut ValueCx,
     allow: &dyn Fn(&Game, PlotIdx, BuildType) -> bool,
+    refused: &[PlotIdx],
 ) -> Option<(PlotIdx, BuildType, i64)> {
     let p = v.p;
     let work_rate = g.d.units[g.units[u].unit_type].work_rate.max(1);
@@ -552,7 +557,7 @@ fn best_build(
     for r in reach {
         let q = r.plot;
         let pl = &g.map.plots[q];
-        if pl.owner != Some(p) || v.danger_at(q) > 0 || v.is_claimed(q) {
+        if pl.owner != Some(p) || v.danger_at(q) > 0 || v.is_claimed(q) || refused.contains(&q) {
             continue;
         }
         if sea != g.plot_is_water(q) {
@@ -654,17 +659,27 @@ pub fn worker_with(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, sea: boo
     let bans = BuildBans::new(g, p);
     let mut cx = ValueCx::new(g, p);
     // Work within 8 turns; with none, the newer cities further away (up to 25 turns).
-    let mut best = None;
+    // The reach is an estimate (`reach.rs`): a job the rules find no way to (closed borders behind
+    // the fog, a ship's step between two land corners) is passed over, as the same choice would
+    // come back every turn.
+    let mut best: Option<(PlotIdx, BuildType, i32)> = None;
+    let mut refused: Vec<PlotIdx> = Vec::new();
     let mut reach_len = 0;
-    for range in [8, 25] {
+    'ranges: for range in [8, 25] {
         let reach = v.flood.run(g, u, range, false);
         reach_len = reach.len();
-        best = best_build(g, v, u, sea, &reach, &builds, &bans, &mut cx, allow);
-        if best.is_some() {
-            break;
+        for _ in 0..REFUSED_JOBS {
+            let Some((plot, build, _)) = best_build(g, v, u, sea, &reach, &builds, &bans, &mut cx, allow, &refused) else { break };
+            let way = if plot == here { Some(0) } else { route_flags(g, grp, plot) };
+            if let Some(flags) = way {
+                best = Some((plot, build, flags));
+                break 'ranges;
+            }
+            crate::trace!(g, p, "worker {:?} at {:?}: no way to {:?}", u, g.map.xy(here), g.map.xy(plot));
+            refused.push(plot);
         }
     }
-    let Some((plot, build, _)) = best else {
+    let Some((plot, build, flags)) = best else {
         dlog::close("improvement", "", "nothing worth building");
         crate::trace!(g, p, "worker {:?} at {:?}: nothing to build ({} plots in reach)", u, g.map.xy(here), reach_len);
         // Nothing to do: wait in a city.
@@ -678,7 +693,7 @@ pub fn worker_with(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, sea: boo
         }
         return;
     };
-    // A move the rules' AI path finder refuses (a non-combat group next to danger, C++
+    // A move the rules' AI path finder refuses for danger (a non-combat group next to it, C++
     // `pathValid`) is asked for again next turn rather than traded for the next best job: taking
     // the next job cost more than the rare wait (docs/AI_LOG.md, "Stuck workers take their next
     // best job").
@@ -686,7 +701,7 @@ pub fn worker_with(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, sea: boo
     v.claimed.push(plot);
     crate::trace!(g, p, "worker {:?} at {:?}: {} at {:?}", u, g.map.xy(here), g.d.builds[build].base.type_, g.map.xy(plot));
     if plot != here {
-        move_to(g, grp, plot, MOVE_SAFE_TERRITORY);
+        move_to(g, grp, plot, flags);
         if !alive(g, grp) {
             return;
         }
@@ -846,7 +861,7 @@ mod tests {
         let builds = vec![build_farm];
         let bans = BuildBans::new(&g, P0);
         let mut cx = ValueCx::new(&g, P0);
-        let picked = best_build(&g, &v, w, false, &reach, &builds, &bans, &mut cx, &|_, _, _| true);
+        let picked = best_build(&g, &v, w, false, &reach, &builds, &bans, &mut cx, &|_, _, _| true, &[]);
         assert!(matches!(picked, Some((q, b, _)) if q == outer && b == build_farm), "outer land bonus improved: {picked:?}");
 
         // Once improved, `road_plan` schedules a road on the outer bonus.
@@ -862,8 +877,84 @@ mod tests {
         let wb = g.player_init_unit(P0, d.t::<UnitType>("UNIT_WORKBOAT"), 1, 5, Some(UnitAIType::UNITAI_WORKER_SEA), None);
         let build_fish = d.t::<BuildType>("BUILD_FISHING_BOATS");
         let reach_sea = vec![crate::reach::Reached { plot: sea_outer, turns: 0 }];
-        let picked_sea = best_build(&g, &v, wb, true, &reach_sea, &[build_fish], &bans, &mut cx, &|_, _, _| true);
+        let picked_sea = best_build(&g, &v, wb, true, &reach_sea, &[build_fish], &bans, &mut cx, &|_, _, _| true, &[]);
         assert!(matches!(picked_sea, Some((q, b, _)) if q == sea_outer && b == build_fish), "outer sea bonus improved: {picked_sea:?}");
+    }
+
+    /// A Bannor city on the west coast at (2, 5) with Fishing, its Work Boat beside it at (1, 5),
+    /// and fish of ours at (4, 10), 6 steps along the coast. With `corners`, land at (0..=1, 2) and
+    /// (0..=1, 9) leaves the boat's water only diagonal steps between two land plots.
+    fn boat_and_fish(corners: bool) -> (Game, CityId, UnitId, PlotIdx) {
+        let mut g = crate::testkit::one_landmass_game_with(4, &["CIVILIZATION_BANNOR"]);
+        let d = g.d;
+        if corners {
+            for (x, y) in [(0, 2), (1, 2), (0, 9), (1, 9)] {
+                let q = g.map.plot_xy(x, y).unwrap();
+                g.plot_set_plot_type(q, PlotType::PLOT_LAND, false);
+                g.plot_set_terrain_type(q, d.t::<TerrainType>("TERRAIN_GRASS"), false);
+            }
+            g.map_recalculate_areas();
+            g.update_plot_groups();
+        }
+        let c = g.player_init_city(P0, 2, 5, true, true);
+        let team = g.players[P0].team;
+        g.team_set_has_tech(team, d.t::<TechType>("TECH_FISHING"), true, Some(P0), false, false);
+        let boat = g.player_init_unit(P0, d.t::<UnitType>("UNIT_WORKBOAT"), 1, 5, Some(UnitAIType::UNITAI_WORKER_SEA), None);
+        let fish = g.map.plot_xy(4, 10).unwrap();
+        g.map.plots[fish].owner = Some(P0);
+        g.map.plots[fish].bonus_type = Some(d.t::<BonusType>("BONUS_FISH"));
+        g.players[P0].turn_active = true;
+        (g, c, boat, fish)
+    }
+
+    /// Gives every water plot but the boat's and the fish's to player 1, out of player 0's sight.
+    fn foreign_waters(g: &mut Game, boat: UnitId, fish: PlotIdx) {
+        let (at, team) = (g.unit_plot(boat), g.players[P0].team);
+        for q in g.map.plot_ids().collect::<Vec<_>>() {
+            if g.plot_is_water(q) && q != at && q != fish {
+                g.map.plots[q].owner = Some(PlayerId(1));
+                g.plot_set_revealed(q, team, false, false, None, false);
+            }
+        }
+    }
+
+    /// Whether the boat takes the fish as its job when asked, and whether it left (1, 5).
+    fn boat_goes(g: &mut Game, boat: UnitId, fish: PlotIdx) -> (bool, bool) {
+        let grp = g.units[boat].group.unwrap();
+        let mut v = crate::view::View::new(g, P0);
+        worker(g, &mut v, grp, boat, true);
+        (v.is_claimed(fish), (g.units[boat].x, g.units[boat].y) != (1, 5))
+    }
+
+    /// A Work Boat does not choose a resource the rules find no way to (closed borders behind the
+    /// fog; only diagonal steps between two land plots), and no city trains a boat for it.
+    #[test]
+    fn a_work_boat_passes_over_a_resource_without_a_way_to_it() {
+        let (mut g, c, boat, fish) = boat_and_fish(false);
+        foreign_waters(&mut g, boat, fish);
+        assert_eq!(prod::sea_resources_unimproved_reachable(&g, c), 0, "behind closed borders");
+        assert!(!boat_goes(&mut g, boat, fish).0, "behind closed borders");
+
+        let (mut g, c, boat, fish) = boat_and_fish(true);
+        assert_eq!(prod::sea_resources_unimproved_reachable(&g, c), 0, "past the land corners");
+        assert!(!boat_goes(&mut g, boat, fish).0, "past the land corners");
+    }
+
+    /// It sails to one it can reach: over free water, and through another team's waters under open
+    /// borders, where the rules find no path over safe territory.
+    #[test]
+    fn a_work_boat_sails_through_open_borders() {
+        let (mut g, c, boat, fish) = boat_and_fish(false);
+        assert_eq!(prod::sea_resources_unimproved_reachable(&g, c), 1, "over free water");
+        assert_eq!(boat_goes(&mut g, boat, fish), (true, true), "over free water");
+
+        let (mut g, c, boat, fish) = boat_and_fish(false);
+        foreign_waters(&mut g, boat, fish);
+        let (us, them) = (g.players[P0].team, g.players[PlayerId(1)].team);
+        g.teams[us].open_borders[them] = true;
+        g.teams[them].open_borders[us] = true;
+        assert_eq!(prod::sea_resources_unimproved_reachable(&g, c), 1, "through open borders");
+        assert_eq!(boat_goes(&mut g, boat, fish), (true, true), "through open borders");
     }
 
     /// An improvement's yields as the rules give them: a Farm on grassland at the plot's yields

@@ -121,3 +121,14 @@ fn upgrading_into_a_class_past_its_limit_pays_the_over_limit_cost() {
     let extra = normal * d.defines.national_unit_over_limit_cost_percent / 100 - normal;
     assert_eq!(over - under, extra * d.defines.unit_upgrade_cost_per_production, "the upgrade pays for the extra production");
 }
+
+/// The Mirror of a Thousand Faces (card: Illusory Host) lets a city train the Host Illusionist.
+#[test]
+fn the_mirror_of_a_thousand_faces_opens_the_host_illusionist() {
+    let (mut g, p, c) = game();
+    let unit = g.d.t::<UnitType>("UNIT_HOST_ILLUSIONIST");
+    let tech = g.d.t::<TechType>("TECH_CARD_ILLUSORY_HOST");
+    let team = g.players[p].team;
+    g.team_set_has_tech(team, tech, true, Some(p), false, false);
+    assert_eq!(g.city_train_refusal(c, unit, false, false, false, false), None);
+}

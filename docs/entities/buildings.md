@@ -104,8 +104,8 @@ enough. Do not build one in every city.
 
 **AI: Valued.** Built by `production::enabler_building` where it opens a unit a third better than
 the city's best, in at most half the cities and not where another city already shares the unit. An
-Archer alone does not clear that bar over a Warrior: by `type_city_defense` it is 10% better, at 60
-hammers against 25. Otherwise the generic value adds only its 10% defense (5
+Archer clears that bar over a Warrior: by `type_city_defense`, which counts its shooting from the back
+row as research does, it is 83% better. Otherwise the generic value adds only its 10% defense (5
 points, 30 under threat). Marksmen have min level 6 and come only by upgrade. docs/AI_LOG.md ("An
 enabling building by strength squared per hammer") records why the rule is linear: weighted per
 hammer, nobody built one.
@@ -125,7 +125,7 @@ a cheap way to turn captured slaves into Warriors and to give spare units a gamb
 and the happiness covers a city at its cap; do not send units you cannot afford to lose.
 
 **AI: Partial.** Its own value is 0. It is built through `production::enabler_building` (a
-Swordsman's 40 ATK is exactly a third above a Warrior's 30), through `campaign::siege_building` (for
+Swordsman's 440 against cities is well over a third above a Warrior's 300), through `campaign::siege_building` (for
 the Berserker, when no city of ours can train a siege unit), or before Writing as
 `production::fallback`'s quickest building. Arena Battle has no `allow_ai` and is kept from the
 generic casting, but `civs/balseraphs.rs::arena` stages games in each Arena city with an unhappy
@@ -144,8 +144,9 @@ are cheap (90 hammers) shock troops whose collateral softens stacks. Keep the As
 city that trains the regular army, where one unit in nine goes berserk; the war weariness cut
 makes it good in a long war.
 
-**AI: Valued.** The research, slot and prophet point are read and the unhappiness counted as a
-cost (`production::generic_building_value`); the Crazed chance and the war weariness are not. The
+**AI: Valued.** The research, the slot, the prophet point and the war weariness it ends
+(`valuation::war_weariness_ended`) are read, and the unhappiness counts as a cost
+(`production::generic_building_value`); the Crazed chance is not read. The
 Lunatic can bring it through `production::enabler_building` (a third better per hammer than a
 Champion), and, having collateral damage and `UNITAI_ATTACK_CITY`, through
 `campaign::siege_building` when no city of ours can train a siege unit. Nothing keeps the AI from
@@ -314,9 +315,9 @@ religious strife event needs a dungeon.
 **Playing it well.** Rarely worth it: build one in a big city that suffers war weariness in a long
 war.
 
-**AI: Incidental.** War weariness is not read, so its value is 0 and the building step never picks
-it; before Writing a city with nothing else to do can build it as `production::fallback`'s quickest
-building.
+**AI: Valued.** Worth the citizens its 25% makes content (`valuation::war_weariness_ended`, through
+`happiness_points`): nothing at peace or in a city with happiness to spare. Before Writing a city with
+nothing else to do can build it as `production::fallback`'s quickest building.
 
 ### Dwarven Smithy (`BUILDING_DWARVEN_SMITHY`)
 *Unique building, Khazad (replaces the Forge) · 250 hammers · Smelting · +20% hammers, +10% more with each metal*
@@ -376,9 +377,8 @@ call Revelers.
 is +5 happy, more than any temple. An empire on full research gets little from it; the
 maintenance makes it a bad pick in small far cities.
 
-**AI: Partial.** The +3 gold is read (and the extra maintenance as a cost), but not the happiness
-per gold rate (`commerce_happinesses`), its main effect; whatever happiness it gives depends on the
-slider the finance logic leaves. An Undercouncil member gives the Gambling Ring a small value of its
+**AI: Valued.** The +3 gold is read, the extra maintenance as a cost, and the happiness at the gold
+rate of the moment (`city_building_happiness`), which the finance logic sets for its own reasons. An Undercouncil member gives the Gambling Ring a small value of its
 own (`council::value`).
 
 ### Governor's Manor (`BUILDING_GOVERNORS_MANOR`)
@@ -393,8 +393,8 @@ citizen whether the city is over its happiness cap or not. Build it in the large
 and where Vampires are trained.
 
 **AI: Valued.** The generic value reads the maintenance saving, the hammers from the city's
-unhappiness (its own point included) and the extra unhappiness as a cost; the war weariness is not
-read. It counts in the escape research (`finance::escape_tech`). The Calabim prioritize
+unhappiness (its own point included) and the extra unhappiness as a cost, and the war
+weariness it ends. It counts in the escape research (`finance::escape_tech`). The Calabim prioritize
 the first Manor in the eligible city that can finish it soonest. This applies under governors
 as well as direct rule. Later Manors compete on their ordinary merits.
 
@@ -432,8 +432,8 @@ of Nature. A Sheaim Planar Gate in the city can call a Manticore.
 **Playing it well.** Build one, in the city that will train the tier-4 nature units, once the techs
 for them are near: by itself it does nothing.
 
-**AI: Valued.** Its value is 0; it comes through `production::enabler_building` when the city can
-train a Druid (80 ATK, against a Champion's 60) or a Beastmaster (140) and the building takes 20
+**AI: Valued.** Its value is 0 (but for Guardian of Nature's happiness); it comes through
+`production::enabler_building` when the city can train a Druid (1000 by the Attack role's power, against a Champion's 600) or a Beastmaster (1750) and the building takes 20
 turns or less, and research counts those units once the Grove's tech is in
 (`research::unit_available`). Before that rule, no Grove was built in 380 forced games (docs/AI.md,
 "Unique units").
@@ -491,8 +491,9 @@ toward strong Rangers, and Assassins pick off adepts and disciples. Build it in 
 deer or fur, or in the city that trains the recon units.
 
 **AI: Valued.** The resource health and happiness are read where the city has them; otherwise it
-comes through `production::enabler_building` for a Hunter (40 ATK against a Warrior's 30), Ranger or
-Assassin. The Hawk passes no production role and is never trained.
+comes through `production::enabler_building` for a Hunter, Ranger or Assassin a third better than the
+city's best by the Attack role's power, which counts the moves (500 against a Warrior's 300; 875 and
+962 against a Champion's 600). The Hawk passes no production role and is never trained.
 
 ### Infirmary (`BUILDING_INFIRMARY`)
 *City building · 300 hammers · Medicine · every civilization but the Infernal · +3 health, faster healing*
@@ -601,7 +602,7 @@ research loss is small. With Consumption or Mercantilism it is also a happiness 
 
 **AI: Valued.** The gold, the research loss and the slot are read (`production::generic_building_value`);
 as a gold building it is economy (`is_economy_building`) and comes ahead of surplus army when
-finances are strained. The civic happiness is not read.
+finances are strained. The happiness of the civic in force is read.
 
 ### Money Changer (`BUILDING_MONEYCHANGER`)
 *City building · 250 hammers · Currency · every civilization · +25% gold*
@@ -755,9 +756,9 @@ their Champion). Expansive leaders build it at double speed.
 **Playing it well.** Every Lanun coastal city wants one: cheap, it fits their sea trade and their
 navy, and it is where Boarding Parties and ships are built.
 
-**AI: Partial.** The maintenance saving and the seafood health are read, so it has a small value
-everywhere, and so is the route pay percent (`caravans::building_value`); the naval production is
-not. The Boarding Party can bring it through `production::enabler_building` while the city's best
+**AI: Valued.** The maintenance saving and the seafood health are read, so it has a small value
+everywhere, and so are the route pay percent (`caravans::building_value`) and the naval production, by
+the share of our units that are ships. The Boarding Party can bring it through `production::enabler_building` while the city's best
 attacker is a Warrior (50 ATK against 30).
 
 ### Shipyard (`BUILDING_SHIPYARD`)
@@ -769,10 +770,10 @@ of the Line (strength 9, cargo 6). Aggressive leaders build it at double speed.
 **Playing it well.** One Shipyard in the main port of a naval power: veteran ships win the sea
 fights and the Queen of the Line is the best transport-warship. A land empire does not need one.
 
-**AI: Unused.** `production::generic_building_value` reads domain experience for land units only,
-and not the naval production modifier, so its value is 0; `production::enabler_building` looks
-only at land units, so the Queen of the Line does not bring it; Iron Working comes after Writing.
-It is never built, and with it the Queen of the Line is never trained.
+**AI: Valued.** `production::generic_building_value` weighs the experience and the production as it
+does a land army's, times the share of our units that are ships (`code_effects::naval_share`): 0
+without a fleet. `production::enabler_building` looks only at land units, so the Queen of the Line does
+not bring it. Until 2026-12-23 it was worth 0 and never built.
 
 ### Siege Workshop (`BUILDING_SIEGE_WORKSHOP`)
 *City building · 120 hammers · Construction · every civilization but the Ljosalfar and Svartalfar · opens siege engines and chariots*
@@ -833,8 +834,8 @@ Supplies can build it. Nothing else.
 siege, raid and catch withdrawing enemies; Horse Archers and Knights are the mid-game strike force.
 
 **AI: Valued.** Value 0; it comes through `production::enabler_building` where it opens an attacker
-a third better than the city's best (a Horseman against a Warrior, a Horse Archer against an
-Axeman, a Knight against a Champion) and the city has the horse the unit needs, in at most half
+a third better than the city's best by the Attack role's power, which counts moves, first strikes and
+withdrawal (a Horseman's 816 against an Axeman's 400, a Horse Archer's 1225 against a Champion's 600) and the city has the horse the unit needs, in at most half
 the cities; research counts the Hornguard and Bison Rider once the Stable's tech is in
 (`research::unit_available`). Before Writing it can also be `production::fallback`'s quickest
 building.
@@ -990,8 +991,8 @@ happy for every 10% of the culture rate; needed for the Theatre of Dreams.
 **Playing it well.** A happiness building for an empire that runs a culture slider (20-30% is 2-3
 faces in every Theatre city), and 3 culture for a border city.
 
-**AI: Partial.** The flat culture, slot and dye happiness are read; the happiness per culture rate
-(`commerce_happinesses`) is not, and the AI keeps the culture slider at 0 except when it bids for
+**AI: Partial.** The flat culture, slot, dye and Consumption happiness are read, and the happiness at
+the culture rate of the moment (`city_building_happiness`); but the AI keeps the culture slider at 0 except when it bids for
 the culture lifeboat (`victory::culture_slider`), so it rarely gets those faces.
 
 ### Training Yard (`BUILDING_TRAINING_YARD`)
@@ -1005,8 +1006,10 @@ The Sheaim have none (no tier-3 melee).
 **Playing it well.** The melee army's barracks: one or two in the production cities, with copper
 or iron connected. Warriors upgrade into Axemen once it exists.
 
-**AI: Valued.** Value 0; it comes through `production::enabler_building`: an Axeman's 40 ATK is a
-third above a Warrior's 30, so cities whose best attacker is a Warrior build one, in at most half
+**AI: Valued.** Value 0, but for Nationhood's happiness where a citizen is angry; it comes through
+`production::enabler_building`: against cities an Axeman (440)
+is well over a third above a Warrior (300) or a Hunter (320), so cities whose best attacker of cities is
+one of these build one, in at most half
 the cities. Weighted per hammer as the unit choice is, a Warrior beat an Axeman and no Training Yard
 was built (docs/AI_LOG.md, "An enabling building by strength squared per hammer"); the kept rule is
 linear. `campaign::siege_building` can also build it for a Berserker-class unit (collateral) when no
@@ -1144,9 +1147,9 @@ normal reach, especially under civics that reward huge cities; it effectively me
 worth of extra tiles into one city's multipliers. Check happiness and health first: the extra
 tiles only pay if the city can grow into them.
 
-**AI: Unused.** Nothing the generic value reads is on it and no leader favours it, so its value is
-0 and production never picks it (Engineering comes long after Writing, so the pre-Writing fallback
-never reaches it either).
+**AI: Valued.** `valuation::radius_points`: the plots of the third ring we own, where they beat what the
+city's citizens work without them; 0 where the inner plots are enough or no plot of the ring is ours.
+Until 2026-12-23 it was worth 0 and never built.
 
 ### Crown of Akharien (`BUILDING_CROWN_OF_AKHARIEN`)
 *World wonder, equipment · 900 hammers · Arcane Lore · every civilization · favourite of Valledia
@@ -1231,10 +1234,9 @@ treasury becomes an emergency garrison when a city is attacked, or a late push w
 production. Build it if you run a gold economy or expect a defensive war.
 
 **AI: Partial.** The generic value reads the defense (more under threat), the culture and the GPP,
-so it is built now and then; the mercenaries are never hired. The rules let an AI cast Recruit
-Mercenary only with an enemy unit next to the caster and never as the Khazad, and FfH's terms then
-value the spell at -4 a gold (-720) with nothing to set against it (`casting::ffh_value`), so no AI
-casts it.
+so it is built now and then; nothing in its value counts the mercenaries. They are hired for a city
+the enemies in sight outweigh, with gold past the reserve (`magic::mercenary_value`); the rules let an
+AI cast Recruit Mercenary only with an enemy unit next to the caster and never as the Khazad.
 
 ### Hall of Kings (`BUILDING_HALL_OF_KINGS`)
 *World wonder · 600 hammers (double speed with Marble) · Drama · every civilization ·
@@ -1295,7 +1297,7 @@ city the Mercurians' own, and use Basium and the Angels in your wars. Do not let
 build it.
 
 **AI: Valued.** Built through the generic value: its `ai_weight` of 300 (FfH's flat preference),
-culture and GPP, and since 2026-10-27 the units the Mercurians join with (`code_effects.rs`). It was
+culture and GPP, the war weariness it ends, and since 2026-10-27 the units the Mercurians join with (`code_effects.rs`). It was
 built often before that (the Mercurians appeared in 76 of 120 full games measured for
 `civs/mercurians.rs`). Basium then converts the gate city (Convert City, `ai_weight` 1000, which
 FfH's terms cast at once). The FfH Python's ban for evil AI players is not applied
@@ -1341,8 +1343,8 @@ the city's size, over the happiness cap or not. It also pushes the Armageddon
 Counter, which an evil player wants anyway.
 
 **AI: Valued.** The generic value reads the 4 culture, the hammers from the city's unhappiness and
-the civic anger it ends in each of our cities (and +300 for Flauros); the war weariness and the
-Armageddon Counter are not read.
+the civic anger and the war weariness it ends in each of our cities (and +300 for Flauros); the
+Armageddon Counter is not read.
 
 ### Prophecy of Ragnarok (`BUILDING_PROPHECY_OF_RAGNAROK`)
 *World wonder · 500 hammers · Way of the Wicked · every civilization · favourite of the Sheaim
@@ -1385,10 +1387,9 @@ civilization · favourite of Ethne*
 **Playing it well.** A free heal each turn for the hero or best unit in the field, worth most in a
 long war; the 10 culture with Marble makes it a cheap culture wonder too.
 
-**AI: Partial.** The generic value reads the 10 culture and the GPP, so it is built; Sirona's
-Touch is never cast by the AI: the rules let an AI unit cast it only with 15+ damage, and it
-creates nothing `magic.rs` models and has no AI weight, so FfH's terms value it at 0 and no cast
-choice takes it.
+**AI: Partial.** The generic value reads the 10 culture and the GPP, so it is built, but not the
+heal. Sirona's Touch is cast every turn on the best fighter hurt by 15 or more
+(`casting::sironas_touch`).
 
 ### Soul Forge (`BUILDING_SOUL_FORGE`)
 *World wonder · 600 hammers · Malevolent Designs · every civilization · favourite of Faeryl
@@ -1876,9 +1877,10 @@ from it instead of the capital. +4 culture.
 **Playing it well.** Build it in the middle of a distant cluster of cities (an overseas colony, a
 conquered region), where maintenance is highest.
 
-**AI: Incidental.** The generic value reads only the 4 culture; the maintenance it saves in other
-cities is not read (the value counts maintenance only through `maintenance_modifier` in the city
-itself), and no code places it far from the capital.
+**AI: Valued.** The generic value reads the 4 culture and the maintenance the rules take off all our
+cities with a government center there (`city_calculate_distance_maintenance_times100_with`, and the
+colony maintenance likewise), so a far city wants it more. Each city decides alone, so one near the
+capital can still start it first, for the culture.
 
 ### Svartalfar Palace (`BUILDING_PALACE_SVARTALFAR`)
 *Palace · as the Amurite Palace · Svartalfar*
@@ -1984,8 +1986,7 @@ civilization · never captured*
 **Playing it well.** For a very large empire: put it at the far end from the capital and the Summer
 Palace.
 
-**AI: Partial.** The generic value reads the 10 culture; the maintenance relief is not read and no
-code places it.
+**AI: Valued.** The 10 culture and the maintenance it ends in all our cities, as the Summer Palace.
 
 ## Buildings no city can build (palaces, granted and spell-made)
 
@@ -2421,14 +2422,15 @@ the army ready, Religious Law in, The Draw done, and the city able to build 1200
 turns; then keep Auric away from whoever holds the Godslayer.
 
 **AI: Directed.** `civs/illians.rs` (`ritual`) builds it right after The Draw, before anything else;
-The Draw itself waits until both can be finished 15 turns before the end the AI counts on
-(`draw_pays`).
+The Draw itself waits until both can be finished 15 turns before the end the AI counts on, the
+Ascension at half the city's pace, since The Draw halves it (`draw_pays`). Once The Draw is done the
+Ascension is built while broke too, and in up to the turns left to that end where other rituals get 60.
 
 ### Bane Divine (`PROJECT_BANE_DIVINE`)
 *Ritual, one per game · 10000 hammers (double speed with Death or Entropy mana) · Malevolent Designs, Armageddon counter 70+*
 
 **What it does.** Kills every disciple unit in the world, the builder's own included
-(`ev_project_built`; the strategy text's "level 1 prophets" is not what the rules do). It needs an
+(`ev_project_built`). It needs an
 Armageddon count of 70.
 
 **Playing it well.** A weapon of an evil empire against religious ones: every unit of the Disciple
@@ -2469,9 +2471,10 @@ whenever a productive city runs out of buildings, not when the army is large.
 
 **Playing it well.** For a Veil civilization that cannot hope to hold a lifeboat: it changes the ending from taking a lifeboat to razing the mortals' lifeboats alongside the Infernals.
 
-**AI: Unused.** It has no `ai_weight`, so `production::best_project` never takes it, and nothing
-else names it (docs/ARMAGEDDON_ENDING.md: the AI never completes it). `ending.rs` plays a
-civilization that has completed it as the demonic side.
+**AI: Directed.** `grand_plan::contract` builds it in the most productive city of a civilization on
+the way to Doom that can still win only the mortal way and holds no lifeboat. It has no `ai_weight`,
+so `production::best_project` never takes it. `ending.rs` plays a civilization that has completed it
+as the demonic side.
 
 ### Elegy of the Sheaim (`PROJECT_ELEGY_OF_THE_SHEAIM`)
 *Sheaim ritual, repeatable · 600 hammers · Way of the Wicked · +5 to the Armageddon counter*
@@ -2632,7 +2635,8 @@ every city loses half its population (`ev_the_draw`). It opens Ascension.
 the 1200 hammers for Ascension ready right after; on its own it is a disaster.
 
 **AI: Directed.** `civs/illians.rs` (`ritual`) builds it at peace, once it knows Religious Law and one
-city could finish it and Ascension 15 turns before the end the AI counts on (`draw_pays`).
+city could finish it and Ascension, at half its pace, 15 turns before the end the AI counts on
+(`draw_pays`).
 
 ### The White Hand (`PROJECT_THE_WHITE_HAND`)
 *Illian ritual, one per game · 400 hammers · Philosophy*

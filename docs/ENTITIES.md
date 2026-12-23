@@ -105,8 +105,7 @@ events only.
   Warrens, ...). What neither reads decides many buildings: free buildings in every city (the Guild
   of Hammers' Forges, the Catacomb Libralus' guilds, The Nexus, the Tower of Eyes, the Grand
   Menagerie), free resources (palaces' mana, the Mines of Gal-Dur's iron, the Brewing House's ale),
-  free promotions, golden ages, free techs, global experience, and sea yields and sea experience (the
-  Shipyard is worth 0).
+  free promotions, golden ages, free techs, global experience, and sea yields.
 - Summons are valued by their type's attack rating, typed attack included (`casting::summon_value`,
   `magic::summon_value`): mana affinity (10 of the 24 summons), the Tower of the Elements' Strong,
   and copied promotions are not seen. Bound summons join their casters' battles with no valuation at
@@ -121,19 +120,19 @@ events only.
 **FfH's spell terms, where `magic.rs` does not reach.** Abilities, world spells and Python-only
 spells keep `casting::ffh_value`, which often reduces to the spell's `ai_weight`:
 - flat weights decide whatever the situation: Wonder's 300 every turn, every Take X (promotion) at
-  50, Call Blizzard turning our own land to tundra, Steal (which can start a war), Hastur's Razor;
+  50, Call Blizzard turning our own land to tundra, Steal (which can start a war);
 - costs that happen in Python are not counted: Form Wolf Pack kills two wolves for a flat 100 and is
   always cast, while Add to Wolf Pack, which sets `sacrifice_caster`, is worth -200 and never cast;
 - `units::promotion_value` never returns less than 1, so a removed promotion always costs at least
-  1: Rebuild Barnaxus, Release from Cage and the Potion of Restoration are worth -1 and never cast,
+  1: Release from Cage and the Potion of Restoration are worth -1 and never cast (so was Rebuild
+  Barnaxus until `civs/luchuirp.rs` valued it, 2026-12-23),
   and every allowed Take X (unit) pick-up is always cast;
 - Declare Nationality is worth 49, so units with hidden nationality give it up at their first end of
   turn: Veil of Night is undone within a turn, and the Nightwatch, Shadowriders, Alazkan (who keeps
   it only while Mirror is worth more) and the Black Wind lose theirs;
 - before an attack, the caster's reserve is its best end-of-turn value (`magic::cast_phases`); when
-  that is FfH's value it is on a larger scale than the hit points strike values are in, so dragons
-  never breathe fire before a strike, and Wonder, Domination and Resurrection casters sit strikes
-  out. City spells, terraforming, and permanent summons are worth 0 before a strike.
+  that is FfH's value it is on a larger scale than the hit points strike values are in, so
+  Wonder, Domination and Resurrection casters sit strikes out. City spells, terraforming, and permanent summons are worth 0 before a strike.
 
 **Spells kept from the AI.** 62 of the 319 spells have `allow_ai` off and stay out of the generic
 casting (`casting::castable_spells`; until 2026-10-27 the rules refused them to AI players). Named
@@ -154,8 +153,9 @@ Show are never built. No trade missions. A Great Bard gives a Great Work only fo
 animals, an event's animals, and the Pact of the Nilhorn's giants keep `UNITAI_ANIMAL` and roam like
 barbarian animals (an AI's captured Bear or Lion Pride alone on unowned land casts Create Den and
 becomes a barbarian with a new lair). Production trains 15 of the 23 recon units only as attackers
-(their default `UNITAI_EXPLORE` bars the Defense role and their AI types lack `EXPLORE`), and the six
-tier-3 priests only as garrisons.
+(their default `UNITAI_EXPLORE` bars the Defense role and their AI types lack `EXPLORE`), and the
+tier-3 priests of the Overlords and the Empyrean only as garrisons (the other four are trained as
+priests at war, `production::priest`).
 
 **The lifeboat wonders.** The Tower of Mastery and the Altar of the Luonnotar are the goal of a
 civilization that prepares a lifeboat of its own (docs/AI.md, "Victory pursuit"; the owner's
@@ -182,18 +182,18 @@ attempts):
 2. **Owned animals**: put them on an army AI type and stop them casting Create Den.
 3. **Free buildings and one-shot effects** in the building value (Guild of Hammers, Catacomb
    Libralus, The Nexus, Tower of Eyes; golden ages, free techs, global experience).
-4. **The pre-strike reserve**: compare strike values with a reserve on the same scale (dragons,
-   Wonder, Domination, Resurrection), and value Wonder by the enemies around.
+4. **The pre-strike reserve**: compare strike values with a reserve on the same scale (Wonder,
+   Domination, Resurrection), and value Wonder by the enemies around.
 5. **The third rank of a sphere** in the choice of one (`magic::promotion_value`): the strongest
    summons are not seen.
 6. **Lairs**: an explore decision (Explore Lair has `allow_ai` off, which is the AI's to apply).
-7. **Equipment**: give items to the unit they suit and fetch them; Rebuild Barnaxus (worth -1).
+7. **Equipment**: give items to the unit they suit and fetch them (the Pieces of Barnaxus too).
 8. **Rituals** valued by their effect (Samhain, The Deepening).
 9. **Earthquake** next to the target only.
 10. **Great people**: the Academy, trade missions, lightbulbing where they stand.
-11. **Sea experience** in the building value (the Shipyard is worth 0).
 
-Built since the list was made: the culture of a new city's buildings (`valuation::border_points`),
+Built since the list was made: sea experience and sea production in the building value (the
+Shipyard, 2026-12-23), the culture of a new city's buildings (`valuation::border_points`),
 casters for every civilization (`casters.rs`), the code effects of unique buildings
 (`code_effects.rs`), city spells under threat (`magic.rs`, `city_spell_threat`), naval combat
 (`warships.rs`), and votes (`council.rs`).
@@ -251,12 +251,14 @@ first worker; a second defender after turn 30 (capital, cities near barbarians);
 the goal is near; an explorer from the capital while a fifth of the home landmass is unknown;
 settlers (`expansion::settler_choice`); the civilization's own items (`ext::city_demand`); ships (an
 assault fleet, warships, transports, a sea explorer, work boats); a unit-enabling building; defenders
-up to the garrison quota; a small force against barbarians; workers; the victory goal's items; **the
-caster corps** (`casters::production`); a wonder in a leading city at peace; **heroes** and hero
+up to the garrison quota; a small force against barbarians; workers; the victory goal's items; at war
+**a priest** (`production::priest`: one, a second from ten attackers); **the caster corps**
+(`casters::production`); a wonder in a leading city at peace; **heroes** and hero
 ships; the siege operation's force (`campaign::army_choice`) and siege engines; buildings by value
 (below) interleaved with the army and missionaries abroad; **casters** (`(cities + 2) / 4`, one more
 for a leader with `ai_value_mage` > 100, only while a unit is affordable); **missionaries** (one at a
-time, for the state religion, while a city of ours lacks it); attackers to the army target; the best
+time, for the state religion, while a city of ours lacks it; a disciple of another religion does not
+count, `production::missionaries_of`); attackers to the army target; the best
 building; a project; a process.
 
 Each unit step asks `production::best_unit(city, role)`, which takes only the units the city's
@@ -265,12 +267,13 @@ civilization has for their class (`Game::city_offers_unit`) and that the rules l
 
 | Role | A unit qualifies when (`role_ok`) | Scored by (`best_unit`) |
 |---|---|---|
-| Defense | a *fighter* (attack rating > 0: the sheet's attack plus typed attack, a ship's strength x10; does not found cities, not a hero, default AI not `UNITAI_MAGE`) whose `UnitAIs` list holds `CITY_DEFENSE`, `CITY_COUNTER`, `ATTACK` or `COUNTER`, default AI not `EXPLORE` | city defense (`type_city_defense`): defense rating (the attack rating if it is 0) x10, x city defense %, + first strikes |
+| Defense | a *fighter* (attack rating > 0: the sheet's attack plus typed attack, a ship's strength x10; does not found cities, not a hero, default AI not `UNITAI_MAGE`) whose `UnitAIs` list holds `CITY_DEFENSE`, `CITY_COUNTER`, `ATTACK` or `COUNTER`, default AI not `EXPLORE` | city defense (`type_city_defense`): defense rating (the attack rating if it is 0) x10, x city defense %, + first strikes; an archery unit's base x5/3 for its shooting from the back row (research's gauge too, `research::defense_goal`) |
 | Attack, CityAttack | a fighter, not `only_defensive`, with `ATTACK` or `ATTACK_CITY` in `UnitAIs` (or an animal, which only a building trains), and not a siege engine (default AI `ATTACK_CITY`/`COLLATERAL` with bombard or collateral) | attack rating x10 (`view::type_attack_power`), + moves, first strikes, withdrawal, collateral (CityAttack: x city attack %, collateral x2) |
 | Siege | a fighter with `ATTACK_CITY` or `COLLATERAL` in `UnitAIs` and bombard or collateral damage | attack power + bombard x20 + collateral x3 |
 | Settler | `SETTLE` in `UnitAIs` and `found` | per turn |
 | Hero / SeaHero | default AI `UNITAI_HERO` or the Hero promotion for free; attack rating > 0, or a born caster (Corlindale; not at sea) | as Attack |
 | Mage | default AI `UNITAI_MAGE`, or `WARWIZARD` in `UnitAIs` | 100 + moves x10 + tier x50 |
+| Priest | default AI `UNITAI_MEDIC`, no minimum level, the Divine promotion for free, and a spell of its religion the AI casts that hurts, summons or blesses (not the Overlords' or the Empyrean's) | as Mage |
 | Explore / SeaExplore | `EXPLORE` in `UnitAIs` (at sea: attack rating > 0 and `EXPLORE_SEA` or `ATTACK_SEA`) | moves x10 + tier x50 (at sea: moves x60 + attack rating, + 50 for `EXPLORE_SEA`) |
 | Transport | a ship with cargo space for land units and no special cargo | cargo x100 + moves x30 + attack rating / 2 |
 | Missionary (`best_missionary`) | `MISSIONARY` in `UnitAIs` and it spreads the state religion | the first that qualifies |
@@ -288,7 +291,8 @@ role is never trained by the generic steps; only a civilization step that names 
 
 Buildings that gate units (`prereq_building`, `prereq_building_class`) are built for them by four
 paths only: `production::enabler_building` (a defender or attacker at least a third better, or a
-third better per hammer, than the city's best, in at most half the cities, within 20 turns, where no
+third better per hammer, than the city's best by the power of the Defense, Attack or CityAttack role,
+in at most half the cities, within 20 turns, where no
 connected city already shares the training; and the Calabim's first Governor's Manor);
 `campaign::siege_building` (the Siege Workshop in the most productive city when the siege
 operation wants engines and no city can train one); `casters::caster_building` (the Mage Guild for
@@ -445,9 +449,9 @@ Arena Battle; `civs/sidar.rs`: Wane; `civs/svartalfar.rs`: Kidnap; docs/PORTING.
   and an added one at least +1.
 - **`magic.rs`** (every civilization but the barbarians, `magic::enabled`) values in hit points what
   a spell does to the units it reaches, for the spells it models (`magic::understood`: not a world
-  spell, not an ability, and with damage, a summon, a promotion added or removed, immobility, a
+  spell, not an ability but one that summons, and with damage, a summon, a promotion added or removed, immobility, a
   dispel, a created building, or one of the Python spells it models: Crush, Pillar of Fire, Destroy
-  Undead, Domination, Heal, Earthquake, Spring, Scorch, Vitalize, Recruit). At the end of the turn
+  Undead, Domination, Heal, Earthquake, Spring, Scorch, Vitalize, Recruit, Recruit Mercenary, Sanctify, Hastur's Razor). At the end of the turn
   it values damage and curses on the enemies that can reach us, summons that attack, lasting
   blessings, short ones by the defense they add, healing, terraforming and city spells; the spells
   it does not model keep FfH's terms there. Before attacks (`magic::before_attack`, from
@@ -456,8 +460,7 @@ Arena Battle; `civs/sidar.rs`: Wane; `civs/svartalfar.rs`: Kidnap; docs/PORTING.
   there (`magic::attack_value`): what weakens the defenders, then summons, then blessings on the
   attackers. A caster casts there only what is worth more than its best end-of-turn value
   (`cast_phases`' reserve); when that best is a spell `magic.rs` does not model, the reserve is
-  FfH's value, on a larger scale than hit points, so such a caster rarely casts before an attack (a
-  dragon's Breathe Fire holds about 600 next to an enemy).
+  FfH's value, on a larger scale than hit points, so such a caster rarely casts before an attack.
 - **World spells** (`global`): since 2026-11-11 each comes with a completion of its
   civilization's repeatable world ritual (docs/CARDS.md, "World rituals"), and since 2026-11-12
   takes effect at the completion; `world_spells::ready` and `world_spells::expert_moment` decide

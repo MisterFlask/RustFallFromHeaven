@@ -545,6 +545,44 @@ fn the_infernal_pact_brings_no_second_infernals() {
     assert_eq!(ever(&late), 1, "the first to learn it finds them here already");
 }
 
+/// The Pact's Infernals arrive where a city can stand, so their Settlers can found one; with no
+/// such plot left they still arrive.
+#[test]
+fn the_infernal_pact_puts_the_infernals_where_they_can_found_a_city() {
+    let d = ffh_data::global();
+    let pact = |g: &mut Game| {
+        let team = g.players[PlayerId(0)].team;
+        g.team_set_has_tech(team, d.t::<TechType>("TECH_INFERNAL_PACT"), true, Some(PlayerId(0)), true, false);
+    };
+    // A permanent improvement: no city there, but the plot is open.
+    let block = |g: &mut Game, keep: Option<PlotIdx>| {
+        for q in g.map.plot_ids().collect::<Vec<_>>() {
+            if !g.plot_is_water(q) && Some(q) != keep {
+                g.map.plots[q].improvement_type = Some(d.t::<ImprovementType>("IMPROVEMENT_MONSTER_SKELETON"));
+            }
+        }
+    };
+    let g = game(&[BANNOR, ELVES], 2);
+
+    let mut one = fork(&g);
+    let site = one.map.plot_ids().find(|&q| world::free_site(&one, q, None)).expect("a free site");
+    block(&mut one, Some(site));
+    pact(&mut one);
+    let hyborem = infernals(&one);
+    let settler = d.t::<UnitType>("UNIT_SETTLER");
+    let settlers: Vec<UnitId> = one.players[hyborem].units.iter().copied().filter(|&u| one.units[u].unit_type == settler).collect();
+    assert_eq!(settlers.len(), 2);
+    for u in settlers {
+        assert_eq!(one.unit_plot(u), site);
+        assert!(one.unit_can_found(u, site, false), "{:?}", one.unit_found_refusal(u, site, false));
+    }
+
+    let mut none = fork(&g);
+    block(&mut none, None);
+    pact(&mut none);
+    assert!(!none.players[infernals(&none)].units.is_empty(), "they come all the same");
+}
+
 #[test]
 fn at_the_turn_limit_without_armageddon_the_elohim_and_the_highest_score_win() {
     let mut g = game(&[BANNOR, ELVES, ELOHIM], 2);

@@ -13,6 +13,9 @@ use crate::Ai;
 
 /// Maximum distance from an existing city at which sites are considered.
 const SITE_RANGE: i32 = 7;
+/// Distances from its settlers at which a player without a city looks for a site: the next one only
+/// while the one before holds none.
+const FIRST_CITY_RANGES: [i32; 3] = [3, SITE_RANGE, OVERSEAS_RANGE];
 /// Maximum distance from a coastal city of ours at which overseas sites are considered.
 const OVERSEAS_RANGE: i32 = 14;
 /// Number of sites kept.
@@ -82,35 +85,47 @@ fn research_feature_bonus(g: &Game, p: PlayerId, q: PlotIdx, value: i32) -> i32 
 fn compute(g: &Game, p: PlayerId) -> Vec<(PlotIdx, i32)> {
     let pl = &g.players[p];
     let team = pl.team;
-    let mut centers: Vec<(i32, i32, i32)> = pl.cities.iter().map(|&c| (g.cities[c].x, g.cities[c].y, SITE_RANGE)).collect();
+    // Where we look from, and the one landmass we look at (`None`: any).
+    let mut centers: Vec<(i32, i32, Option<AreaId>)> = pl.cities.iter().map(|&c| (g.cities[c].x, g.cities[c].y, None)).collect();
+    let mut ranges: &[i32] = &[SITE_RANGE];
     if centers.is_empty() {
+        // No city: around our settlers, on the landmass each stands on (no port, so no ship takes it
+        // to another; one at sea looks at every coast), farther out while there is no site.
+        ranges = &FIRST_CITY_RANGES;
         for &u in &pl.units {
             if g.d.units[g.units[u].unit_type].found {
-                centers.push((g.units[u].x, g.units[u].y, 3));
+                let at = g.unit_plot(u);
+                centers.push((g.units[u].x, g.units[u].y, g.map.plots[at].area.filter(|_| !g.plot_is_water(at))));
             }
         }
     }
     let mut seen = vec![false; g.map.num_plots()];
     let mut scored: Vec<(PlotIdx, i32)> = Vec::new();
-    for &(cx, cy, range) in &centers {
-        for dx in -range..=range {
-            for dy in -range..=range {
-                let Some(q) = g.plot_xy(cx, cy, dx, dy) else { continue };
-                if seen[q.idx()] {
-                    continue;
-                }
-                seen[q.idx()] = true;
-                let plot = &g.map.plots[q];
-                if !plot.revealed[team] || plot.plot_type == PlotType::PLOT_OCEAN || plot.owner.is_some_and(|o| o != p) {
-                    continue;
-                }
-                let (x, y) = g.map.xy(q);
-                let v = crate::ext::site_value(g, p, q, g.player_ai_found_value(p, x, y, -1, false, &[])); // civ-mechanics
-                let v = research_feature_bonus(g, p, q, v);
-                if v > 0 {
-                    scored.push((q, v));
+    for &range in ranges {
+        seen.fill(false);
+        for &(cx, cy, landmass) in &centers {
+            for dx in -range..=range {
+                for dy in -range..=range {
+                    let Some(q) = g.plot_xy(cx, cy, dx, dy) else { continue };
+                    let plot = &g.map.plots[q];
+                    if seen[q.idx()] || landmass.is_some() && plot.area != landmass {
+                        continue;
+                    }
+                    seen[q.idx()] = true;
+                    if !plot.revealed[team] || plot.plot_type == PlotType::PLOT_OCEAN || plot.owner.is_some_and(|o| o != p) {
+                        continue;
+                    }
+                    let (x, y) = g.map.xy(q);
+                    let v = crate::ext::site_value(g, p, q, g.player_ai_found_value(p, x, y, -1, false, &[])); // civ-mechanics
+                    let v = research_feature_bonus(g, p, q, v);
+                    if v > 0 {
+                        scored.push((q, v));
+                    }
                 }
             }
+        }
+        if !scored.is_empty() {
+            break;
         }
     }
     let min_value = if pl.cities.is_empty() { 1 } else { crate::ext::site_min_value(g, p, g.player_ai_min_found_value(p)) };

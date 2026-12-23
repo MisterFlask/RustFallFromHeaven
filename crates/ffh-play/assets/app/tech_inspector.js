@@ -88,10 +88,12 @@ export function inspectorLayout(stackLen, viewportWidth) {
 }
 
 /** Structured unlocks of tech `techId` derived from `tables` for `civId`, optionally preferring
- *  the live server `liveUnlocks` (`techs` query) for unresearched techs' units/buildings/builds/civics/religions. */
+ *  the live server `liveUnlocks` (`techs` query) for unresearched techs' units/buildings/builds/civics/religions.
+ *  A row of one civilization (`civ`) is listed only for it. */
 export function techUnlocksFromData(techId, tables, civId, liveUnlocks = null) {
   const unitsSet = civUnitsSet(tables, civId);
   const bldgsSet = civBuildingsSet(tables, civId);
+  const ours = (x) => !has(x.civ) || x.civ === civId;
   const units = liveUnlocks
     ? [...(liveUnlocks.units ?? [])]
     : (tables?.UnitType ?? [])
@@ -107,14 +109,14 @@ export function techUnlocksFromData(techId, tables, civId, liveUnlocks = null) {
     : (tables?.BuildType ?? []).map((b, i) => (b && b.tech === techId ? i : -1)).filter((i) => i >= 0);
   const civics = liveUnlocks
     ? [...(liveUnlocks.civics ?? [])]
-    : (tables?.CivicType ?? []).map((c, i) => (c && c.tech === techId ? i : -1)).filter((i) => i >= 0);
+    : (tables?.CivicType ?? []).map((c, i) => (c && c.tech === techId && ours(c) ? i : -1)).filter((i) => i >= 0);
   const religions = liveUnlocks
     ? [...(liveUnlocks.religions ?? [])]
     : (tables?.ReligionType ?? []).map((r, i) => (r && r.tech === techId ? i : -1)).filter((i) => i >= 0);
   const bonuses = (tables?.BonusType ?? []).map((b, i) => (b && b.tech_reveal === techId ? i : -1)).filter((i) => i >= 0);
-  const projects = (tables?.ProjectType ?? []).map((p, i) => (p && p.tech === techId ? i : -1)).filter((i) => i >= 0);
+  const projects = (tables?.ProjectType ?? []).map((p, i) => (p && p.tech === techId && ours(p) ? i : -1)).filter((i) => i >= 0);
   const promotions = (tables?.PromotionType ?? []).map((p, i) => (p && p.tech === techId ? i : -1)).filter((i) => i >= 0);
-  const spells = (tables?.SpellType ?? []).map((s, i) => (s && s.tech === techId ? i : -1)).filter((i) => i >= 0);
+  const spells = (tables?.SpellType ?? []).map((s, i) => (s && s.tech === techId && ours(s) ? i : -1)).filter((i) => i >= 0);
   return { religions, units, buildings, builds, civics, bonuses, projects, promotions, spells };
 }
 

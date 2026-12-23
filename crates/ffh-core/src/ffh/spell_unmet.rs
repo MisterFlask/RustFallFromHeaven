@@ -115,6 +115,10 @@ pub enum SpellUnmet {
     Terrain(TerrainType, Option<TerrainType>, Option<TerrainType>),
     /// Not cast on this terrain.
     TerrainHere(TerrainType),
+    /// Not cast on Sea Ice: it takes no other terrain, feature or improvement.
+    SeaIce,
+    /// Not cast in an invested city, where nothing heals (docs/SIEGES.md, Hunger).
+    NoHealingHere,
     /// This improvement cannot be placed on the plot.
     CannotHaveImprovement(ImprovementType),
     /// This improvement lies within this many plots.

@@ -541,3 +541,20 @@ fn every_order_on_a_plot_ends_when_its_raiders_lose() {
     assert!(w.logged("driven off"));
     assert_eq!(w.g.cities[c].raid_percent, 0);
 }
+
+#[test]
+fn a_dead_players_armies_and_squads_are_gone_and_report_nothing() {
+    let mut w = world();
+    let c = w.city;
+    let a = w.army(w.p0, "UNIT_WARRIOR", 12, 5);
+    w.raid(a);
+    w.g.players[w.p0].turn_active = false;
+    w.g.player_set_alive(w.p0, false);
+    assert!(w.g.players[w.p0].armies.is_empty());
+    assert!(!w.g.armies.contains(a));
+    assert!(w.g.squads.iter().all(|(_, s)| s.owner != w.p0));
+    // The countryside is stripped later: no order of the dead ends.
+    w.g.cities[c].raid_stripped = 2;
+    w.g.player_do_raids(w.p1);
+    assert!(!w.logged("stops raiding"));
+}

@@ -363,3 +363,29 @@ fn a_frozen_plot_and_a_pending_break_survive_save_and_load() {
     h.unit_change_immobile_timer(boat, -2);
     assert!(h.plot_is_water(at), "the loaded game finishes the break");
 }
+
+/// Sea Ice keeps its terrain and takes no feature or improvement: the spells that would change them
+/// are refused there, and cast on snow that is land.
+#[test]
+fn spells_that_change_a_plot_are_refused_on_sea_ice() {
+    use crate::ffh::spell_unmet::SpellUnmet;
+    let mut g = game();
+    let d = g.d;
+    bridge(&mut g);
+    let (ice, land) = (plot(&g, 11, 5), plot(&g, 7, 5));
+    g.plot_set_terrain_type(land, d.t::<TerrainType>("TERRAIN_SNOW"), false);
+    for q in [ice, land] {
+        g.plot_set_owner(q, Some(THEM), false, false);
+    }
+    // A Blizzard beside the caster on land; none can lie on the ice.
+    let blizzard = d.t::<FeatureType>("FEATURE_BLIZZARD");
+    let beside = plot(&g, 6, 5);
+    g.plot_set_feature_type(beside, Some(blizzard));
+    let (on_ice, on_land) = (unit(&mut g, THEM, "UNIT_ADEPT", 11, 5), unit(&mut g, THEM, "UNIT_ADEPT", 7, 5));
+    for name in ["SPELL_SCORCH", "SPELL_VITALIZE", "SPELL_CALL_BLIZZARD"] {
+        assert_eq!(g.py_cast_unmet(on_land, spell(&g, name)), None, "{name}");
+        assert_eq!(g.py_cast_unmet(on_ice, spell(&g, name)), Some(SpellUnmet::SeaIce), "{name}");
+    }
+    g.setup.players[THEM.idx()].civ = Some(d.t::<CivilizationType>("CIVILIZATION_INFERNAL"));
+    assert_eq!(g.py_cast_unmet(on_ice, spell(&g, "SPELL_HELLFIRE")), Some(SpellUnmet::SeaIce));
+}

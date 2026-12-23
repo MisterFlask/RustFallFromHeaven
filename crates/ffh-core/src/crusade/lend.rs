@@ -259,6 +259,9 @@ impl Game {
         }
         self.crusade_credit(u);
         self.units[u].death_delay = false;
+        // Off 0 HP before it changes owner: the new unit takes over its damage, and one made at
+        // 0 HP dies at once (and the old one, dead, would be remembered as a fallen hero).
+        self.unit_set_damage(u, 75, None);
         let home = self.crusade_change_owner(u, lender, None);
         self.unit_do_immortal_rebirth(home);
         let turn = self.game_turn();

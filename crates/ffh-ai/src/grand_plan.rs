@@ -345,7 +345,8 @@ fn defenders(g: &Game, q: PlayerId) -> Vec<(UnitType, i64, i64)> {
         if crate::production::is_hero(d, info) || info.prereq_religion.is_some() || ffh_core::utils::is_limited_unit_class(d, class) || !crate::probes::has_unit_resources(g, q, u) {
             continue;
         }
-        let strength = crate::production::type_city_defense(info);
+        // (The ratings alone, as the spike's attack: `SPIKE_EDGE_PCT` was measured with them.)
+        let strength = crate::production::city_defense_rating(info);
         if g.player_can_train(q, u, false, false, false) {
             out.push((u, strength, 0));
         } else if let Some((_, left)) = missing_techs(g, q, u).filter(|m| !m.0.is_empty()) {

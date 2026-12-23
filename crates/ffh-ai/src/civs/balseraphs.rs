@@ -54,11 +54,13 @@ impl CivPlay for Balseraphs {
 }
 
 /// A rival civ's city Loki can take with Disrupt: not ours, not at war with us, its owner's
-/// culture there below what 20 turns of Disrupt drain (one a turn on average) and not growing.
+/// culture there below what 20 turns of Disrupt drain (one a turn on average) and not growing. None
+/// under No City Flipping From Culture: the city never changes hands (`spell_disrupt`).
 fn disrupt_target(g: &Game, team: TeamId, c: CityId) -> bool {
     let owner = g.cities[c].owner;
     let t = g.players[owner].team;
-    t != team
+    !g.is_option(GameOptionType::GAMEOPTION_NO_CITY_FLIPPING)
+        && t != team
         && !g.player_is_barbarian(owner)
         && !g.at_war(team, t)
         && g.city_culture(c, owner) < 20
@@ -215,6 +217,24 @@ mod tests {
         freak_show(&mut g, &v);
         assert_eq!((g.city_num_building(c, show), freaks(&g)), (1, 3), "one show a city");
         assert_eq!(show_freak(&g, c, 0), None);
+    }
+
+    /// Loki seeks a rival's city of little culture at peace, but none where no city changes hands
+    /// by culture.
+    #[test]
+    fn loki_seeks_no_city_that_cannot_flip() {
+        let mut g = one_landmass_game_with(9, &["CIVILIZATION_BALSERAPHS", "CIVILIZATION_BANNOR"]);
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        g.player_found(us, 4, 5);
+        // (Their second city: the first has the palace's culture.)
+        g.player_found(them, 15, 5);
+        let c = g.player_init_city(them, 11, 5, true, true);
+        g.city_set_culture(c, them, 5, false, false);
+        assert_eq!(g.city_commerce_rate(c, CommerceType::COMMERCE_CULTURE), 0, "the fixture: no culture made");
+        let team = g.players[us].team;
+        assert!(disrupt_target(&g, team, c));
+        g.setup.options[GameOptionType::GAMEOPTION_NO_CITY_FLIPPING] = true;
+        assert!(!disrupt_target(&g, team, c), "Disrupt never takes it");
     }
 
     /// An Arena city with an unhappy citizen sends its spare Warrior into the arena (the city

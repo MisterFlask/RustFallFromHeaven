@@ -803,7 +803,11 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         b.push_str(NEWLINE);
         b.push_str(&format!("[ICON_BULLET][KW=KEYWORD_AURA]Aura[\\KW]: {} (gives {})", display(d, a), gives.join(", ")));
     }
-    let chosen_by_none = *min_level == -1 || *race || *equipment || tech_prereq.is_some_and(|t| d.techs[t].disable && d.techs[t].card.is_none()) || !unit_combat.iter().any(|&c| c);
+    // The careers replaced the old tree on land: its rows are for the ships and the casters that
+    // do not channel, if for any unit.
+    let pick_combats = ffh_core::unit::training::promotion_pick_combats(d, p);
+    let chosen_by_none = *min_level == -1 || *race || *equipment || tech_prereq.is_some_and(|t| d.techs[t].disable && d.techs[t].card.is_none()) || !unit_combat.iter().any(|&c| c)
+        || pick_combats.is_empty();
     if chosen_by_none {
         return finish(std::mem::take(b));
     }
@@ -850,7 +854,7 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
         b.push_str(NEWLINE);
         b.push_str("Requires a living unit");
     }
-    let combats: Vec<String> = d.unit_combats.keys().filter(|&uc| unit_combat[uc]).map(|uc| display(d, uc).into_owned()).collect();
+    let combats: Vec<String> = pick_combats.iter().map(|&uc| display(d, uc).into_owned()).collect();
     if !combats.is_empty() {
         b.push_str(NEWLINE);
         b.push_str(&format!("{}: {}", txt(d, "TXT_KEY_PEDIA_PROMOTION_UNITS", &[]), combats.join(", ")));
@@ -874,18 +878,22 @@ mod tests {
     #[test]
     fn known_promotions_say_what_they_do() {
         let combat1 = of("PROMOTION_COMBAT1");
-        for part in ["[ICON_BULLET]+20% Attack", "[ICON_BULLET]+20% Defense", "[ICON_BULLET]+10% Magic", "[ICON_BULLET]+20% Magic defense", "[ICON_BULLET]+5 spell damage outside battles", "Grants the Empower I promotion to summoned units", "Available To: Recon Units, Archery Units, ", "Beast Units"] {
+        for part in ["[ICON_BULLET]+20% Attack", "[ICON_BULLET]+20% Defense", "[ICON_BULLET]+10% Magic", "[ICON_BULLET]+20% Magic defense", "[ICON_BULLET]+5 spell damage outside battles", "Grants the Empower I promotion to summoned units", "Available To: ", "Arcane Units", "Naval Units"] {
             assert!(combat1.contains(part), "{part}: {combat1}");
         }
+        // The land fighters have careers instead.
+        assert!(!combat1.contains("Recon Units") && !combat1.contains("Melee Units"), "{combat1}");
         // Nothing to choose it after, and no tech.
         assert!(!combat1.contains("Requires"), "{combat1}");
         assert!(combat1.starts_with("[ICON_BULLET]"), "{combat1}");
 
         let shock = of("PROMOTION_SHOCK");
         assert!(shock.contains("[ICON_BULLET]+40% vs. [LINK=literal]Melee Units[\\LINK]"), "{shock}");
-        assert!(shock.contains("Requires Combat I"), "{shock}");
+        // Of the old land tree: units start with it or are given it, none chooses it.
+        assert!(!shock.contains("Requires") && !shock.contains("Available To"), "{shock}");
         // A requirement is not coloured as unmet: nothing is known of the unit.
-        assert!(!shock.contains("COLOR_WARNING_TEXT"), "{shock}");
+        let combat2 = of("PROMOTION_COMBAT2");
+        assert!(combat2.contains("Requires Combat I") && !combat2.contains("COLOR_WARNING_TEXT"), "{combat2}");
 
         // Given, never chosen: no requirements.
         let hero = of("PROMOTION_HERO");
@@ -918,16 +926,14 @@ mod tests {
             assert!(undead.contains(part), "{part}: {undead}");
         }
 
-        // "And" with a group of "or", the same healing everywhere, a state religion.
+        // "And" with a group of "or", the same healing everywhere.
         let fear = of("PROMOTION_FEAR");
         assert!(fear.contains("Requires Combat V and (Demon or Undead or Nightmare)"), "{fear}");
         let march = of("PROMOTION_MARCH");
         assert!(march.contains("[ICON_BULLET]Heals Extra 10% Damage/Turn"), "{march}");
-        assert!(march.contains("Requires Combat III or Medic I"), "{march}");
         assert!(!march.contains("Enemy Lands"), "{march}");
         let command4 = of("PROMOTION_COMMAND4");
-        assert!(command4.contains("Requires Command III and Channeling III"), "{command4}");
-        assert!(command4.contains("Requires: Order state religion"), "{command4}");
+        assert!(!command4.contains("Requires") && !command4.contains("Available To"), "{command4}");
     }
 
     #[test]

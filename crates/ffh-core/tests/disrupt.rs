@@ -53,3 +53,28 @@ fn no_city_flipping_keeps_a_disrupted_city_with_its_owner() {
     assert_eq!(g.cities[c].owner, PlayerId(1), "it stays its owner's");
     assert!(g.cities[c].hurry_anger_timer > anger, "the unrest stays");
 }
+
+#[test]
+fn disrupt_takes_no_more_culture_than_is_left() {
+    // Ten casts (each loses 0 to 2) on a city that stays its owner's.
+    let (mut g, c, u) = loki_in_a_city_without_culture(true);
+    let spell = g.d.t::<SpellType>("SPELL_DISRUPT");
+    g.city_change_culture_times100(c, PlayerId(1), 150, true, true);
+    for _ in 0..10 {
+        g.units[u].has_casted = false;
+        g.unit_cast(u, spell);
+        assert!(g.cities[c].culture[PlayerId(1)] >= 0, "never a debt");
+    }
+    // A city that flips keeps no debt of its old owner's, whatever the roll.
+    for draws in 0..6 {
+        let (mut g, c, u) = loki_in_a_city_without_culture(false);
+        for _ in 0..draws {
+            g.soren_rand_num(3, "test");
+        }
+        let plot = g.city_plot(c);
+        g.unit_cast(u, spell);
+        let now = g.map.plots[plot].plot_city.expect("the city stands");
+        assert_eq!(g.cities[now].owner, PlayerId(0));
+        assert!(g.cities[now].culture.iter().all(|&x| x >= 0));
+    }
+}

@@ -110,6 +110,8 @@ pub fn spell_unmet_text(g: &Game, u: UnitId, _spell: SpellType, r: SpellUnmet) -
             format!("Cast on {}.", or_names(&names))
         }
         SpellUnmet::TerrainHere(t) => format!("Not cast on {}.", display(d, t)),
+        SpellUnmet::SeaIce => "Not cast on Sea Ice.".to_string(),
+        SpellUnmet::NoHealingHere => "No healing in an invested city.".to_string(),
         SpellUnmet::CannotHaveImprovement(i) => format!("{} cannot be placed on this plot.", display(d, i)),
         SpellUnmet::ImprovementWithin(i, n) => format!("Not cast {} of {}.", within(n), display(d, i)),
         SpellUnmet::NoFeatureWithin(f, n) => format!("Requires {} {}.", display(d, f), within(n)),
@@ -190,7 +192,7 @@ fn sought_text(g: &Game, s: Sought) -> String {
         Sought::SphereToTeach => "Requires a sphere of the first rank to teach.".to_string(),
         Sought::Learner => "Requires a living unit of yours on the plot, not an animal or a bird, that lacks one of your spheres.".to_string(),
         Sought::RepairTarget(c1, c2, p) => format!("Requires a damaged {} or {} unit, or a unit with {}, on the plot.", display(d, c1), display(d, c2), display(d, p)),
-        Sought::ReligionCities(n, r, c) => format!("Requires {n} cities with {} that are not capitals, outside the {}.", display(d, r), display(d, c)),
+        Sought::ReligionCities(n, r, c) => format!("Requires {n} cities with {} that are not capitals or strongholds, outside the {}.", display(d, r), display(d, c)),
         Sought::FamiliarCaster => "Requires a caster of yours with magic on the plot that no familiar is bound to.".to_string(),
         Sought::LegionCity => "Use in your city with Gilded Legion Hall before choosing a civilization.".to_string(),
         Sought::LegionCivilization => "Requires a living civilization you have met, not barbarian, other than yours.".to_string(),
@@ -435,6 +437,8 @@ mod tests {
             SpellUnmet::Terrain(snow, None, None),
             SpellUnmet::Terrain(snow, Some(desert), Some(snow)),
             SpellUnmet::TerrainHere(snow),
+            SpellUnmet::SeaIce,
+            SpellUnmet::NoHealingHere,
             SpellUnmet::CannotHaveImprovement(graveyard),
             SpellUnmet::ImprovementWithin(graveyard, 4),
             SpellUnmet::NoFeatureWithin(blizzard, 1),
@@ -528,6 +532,8 @@ mod tests {
             | SpellUnmet::BonusHere(_)
             | SpellUnmet::Terrain(..)
             | SpellUnmet::TerrainHere(_)
+            | SpellUnmet::SeaIce
+            | SpellUnmet::NoHealingHere
             | SpellUnmet::CannotHaveImprovement(_)
             | SpellUnmet::ImprovementWithin(..)
             | SpellUnmet::NoFeatureWithin(..)

@@ -498,6 +498,14 @@ mod tests {
         let d = ffh_data::global();
         let help = names::text(d, &d.spells[d.t::<SpellType>("SPELL_RAGING_SEAS")].base.help);
         assert!(seas.ends_with(help), "{seas}");
+        // One without a target takes effect without its hero, with its ritual's tech.
+        let whisper = of("SPELL_HYBOREMS_WHISPER");
+        assert!(whisper.contains("[ICON_BULLET]Requires the [LINK=literal]Way of the Wicked[\\LINK] technology"), "{whisper}");
+        for (spell, civ) in [("SPELL_HYBOREMS_WHISPER", "Infernal"), ("SPELL_DIVINE_RETRIBUTION", "Mercurians")] {
+            let text = of(spell);
+            assert!(!text.contains("Can only be used by a "), "{text}");
+            assert!(text.contains("Can only be used by the ") && text.contains(civ), "{text}");
+        }
 
         // A battle spell: its battle line, none of its map fields.
         let maelstrom = of("SPELL_MAELSTROM");

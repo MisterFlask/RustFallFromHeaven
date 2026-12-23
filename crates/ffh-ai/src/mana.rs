@@ -20,8 +20,8 @@
 //!
 //! Nothing is built for mana. Research values a sphere's technology by the deposits of its
 //! spheres we own whose mana does not count yet ([`tech_value`], More Naval AI's `AI_techValue`
-//! mana term); the Wellspring (`civs::amurites`) places its node by the mana we have least of,
-//! Agares's Well (`cards_economy`) chooses by [`node_value`].
+//! mana term); the Wellspring (`civs::amurites`) and Agares's Well (`cards_economy`) choose their
+//! mana by [`node_value`].
 
 use ffh_core::game::Game;
 use ffh_core::ids::*;

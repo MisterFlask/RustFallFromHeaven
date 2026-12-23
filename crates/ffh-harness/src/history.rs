@@ -587,8 +587,8 @@ fn players_and_leaders(g: &Game, rules: &Rules, prev: &Snapshot, f: &mut Found) 
 }
 
 /// `dead-player`: a player that is not alive has no unit, city, army, deal or tile. Tiles and
-/// armies are asked of one that was dead at the look before too: the map lets go of a dead
-/// player's tiles, and the armies are cleared, in the turn that follows its death.
+/// armies are asked only of one that was dead at the look before too: the map lets go of a dead
+/// player's tiles in the turn that follows its death (its armies go at the death itself).
 fn dead_own_nothing(g: &Game, prev: &Snapshot, f: &mut Found) {
     let n = g.num_players();
     let mut tiles = vec![0usize; n];

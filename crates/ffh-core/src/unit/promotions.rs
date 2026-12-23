@@ -421,6 +421,13 @@ impl Game {
         self.unit_upgrade_refusal(u, unit_type, test_visible).is_none()
     }
 
+    /// An AI player's missionary below level 2: the rules refuse it every upgrade
+    /// (docs/AI_ONLY_RULES.md, A3 f).
+    pub fn unit_is_ai_missionary_novice(&self, u: UnitId) -> bool {
+        let unit = &self.units[u];
+        !self.unit_is_human(u) && unit.ai_type == Some(UnitAIType::UNITAI_MISSIONARY) && unit.level < 2
+    }
+
     /// Why [`Game::unit_can_upgrade`] refuses: its first failing check, `None` when it does not.
     pub fn unit_upgrade_refusal(&self, u: UnitId, unit_type: Option<UnitType>, test_visible: bool) -> Option<UpgradeRefusal> {
         let Some(unit_type) = unit_type else {
@@ -455,11 +462,9 @@ impl Game {
         if self.player_is_unit_class_maxed_out(owner, info_unit_class(info), 0) {
             return Some(UpgradeRefusal::ClassMaxed);
         }
-        if !self.unit_is_human(u) {
-            //added so the AI wont spam UNTIAI_MISSIONARY priests by upgradign disciples
-            if self.units[u].ai_type == Some(UnitAIType::UNITAI_MISSIONARY) && self.units[u].level < 2 {
-                return Some(UpgradeRefusal::AiMissionary);
-            }
+        //added so the AI wont spam UNTIAI_MISSIONARY priests by upgradign disciples
+        if self.unit_is_ai_missionary_novice(u) {
+            return Some(UpgradeRefusal::AiMissionary);
         }
         // FfH: End Add
 

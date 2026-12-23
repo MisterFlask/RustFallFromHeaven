@@ -534,10 +534,15 @@ impl Game {
                 self.player_clear_research_queue(p);
 
                 self.player_kill_units(p);
+                // (unit/fallen.rs: the dead of a destroyed civilization do not return.)
+                self.players[p].recovering.clear();
+                self.players[p].fallen.clear();
                 self.player_kill_cities(p);
                 self.player_kill_all_deals(p);
                 self.vassals_sync_resources();
-                self.vassals_clean_waypoints();
+                // Its armies and squads go with its units (a dead player takes no turn, where the
+                // sync would drop them), and with them the vassal waypoints that name them.
+                self.player_army_sync(p);
 
                 self.player_set_turn_active(p, false, true);
 

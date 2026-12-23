@@ -279,7 +279,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 - **"No City Flipping From Culture" also stops Loki's Disrupt from converting a city** (2026-12-08).
   Disrupt takes a city once its owner's culture there reaches 0, which is a peaceful flip from
   culture; FFH2 converted it whatever the option. With the option on, Disrupt still adds the
-  hurry anger and lowers the culture, and the city stays its owner's. Found when a 150-turn
+  hurry anger and lowers the culture, and the city stays its owner's. Disrupt takes no more culture
+  than is left (2026-12-23): FFH2 went below 0, a debt that stayed with the city. Found when a 150-turn
   always-peace test game lost 5 of the human's cities to an AI's Loki; the test games now set the
   option (`crates/ffh-play/tests/common`, `STEADY`).
 - **A city that changes owner keeps a guard squad; mustered guards come weak** (the owner's
@@ -628,7 +629,9 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   2026-11-21; `crates/ffh-core/src/unit/fallen.rs`). A hero (a unit with the Hero promotion)
   killed by harm (its HP to 0: a battle, a spell's damage) returns to its owner's capital (its
   first city without one; it waits while there is none) 15 turns later at normal speed, scaled to
-  the game speed, with its promotions, experience and level, at 25% health and with one more Wound. A
+  the game speed, with its promotions, experience and level, at 25% health and with one more Wound,
+  without its equipment, which lies where it fell (2026-12-23: the item its type starts with came
+  back with it, a second copy; nor does a hero that changes owner get back an item it has lost). A
   Wound is the Wounded promotion, counted once per Wound for the rest of the game: -20% attack,
   -20% defense, -10% magic and -20% magic defense each, about one Combat promotion's worth.
   Losing the promotion (an effect that removes it) heals every Wound. A hero lost another way
@@ -639,7 +642,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   III, still 7 turns' delay) no longer brings back the civilization's dead hero: its caster
   chooses one of its civilization's units that died by harm in the last 20 turns (scaled to the
   speed), not a hero, a summon, equipment or a unit with an instance limit, which returns on the
-  caster's plot with its promotions and experience; a captured unit is not remembered. The Shrine of
+  caster's plot with its promotions and experience, even if the 20 turns run out during the delay
+  (2026-12-23); a captured unit is not remembered. The Shrine of
   the Champion counts a recovering hero as alive. The AI risks
   heroes more: the group's attacker rule takes a hero at 60% odds (FfH: 85%), and the AI's
   precious-unit bar for heroes is 60% plus 1% a level and 5% a Wound, at most 90% (was 85% plus
@@ -812,7 +816,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   or of Sea Ice, it turns every water plot within 2 plots of it into **Sea Ice**
   (`Plot::sea_ice`), for good: a flat land plot of snow that loses its feature, improvement and
   route and keeps its resource, yields nothing (no city works it), takes no city, improvement,
-  route or feature, and whose terrain does not change; land units cross it at a cost of 1; ships
+  route or feature, and whose terrain does not change (Scorch, Vitalize, Call Blizzard and Hellfire
+  are not cast there, 2026-12-23); land units cross it at a cost of 1; ships
   do not enter it, but a ship the water froze under stays and leaves to the water next to it, and
   its cargo may unload. **Break ice**, new: an order of ships, not a spell (the owner's decision,
   2026-12-17; it was the spell Icebreak, `SPELL_ICEBREAK`, until then; save format 93): any ship,
@@ -1457,7 +1462,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       disciples, which it attacks first; immune to hexes. Ceridwen's Lute: the Lutist (2), whose hex
       makes the units of the enemy's rearmost row in use skip their next action. Mirror of a
       Thousand Faces: the Host Illusionist (2) puts 4 illusory soldiers in its side's free cells,
-      which do not act and die to any spell. Clockwork Foundry: the Automaton (6), not alive, immune
+      which do not act and die to any spell (until 2026-12-23 its row had a minimum level, so no
+      city could train it). Clockwork Foundry: the Automaton (6), not alive, immune
       to charms and hexes, gains no experience and heals only in a city with a Forge. Bastion
       Workshop: the Bastion (one) cannot attack; its side's units have +50% defence when its plot is
       attacked (`battle_defender_defense`). Gate of Agares: the Herald of Agares (one, in a city
@@ -1591,6 +1597,9 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
       of those 45 got a second Infernal civilization, in 12 because the Infernals
       learned the Pact themselves. The one exception stands: with no Infernals alive at 100, new
       ones are given Carcosa (docs/ARMAGEDDON_ENDING.md).
+    - **The Pact's Infernals arrive where a city can stand** (2026-12-23): on a plot free for a city
+      (`world::free_site`, as at 75), and on any other open one only when there is none. FFH2 took
+      any open land, also inside a border or beside a city, where their Settlers could not found.
     - **The Infernals know Guilds** (2026-12-23): however they arrive, they know `TECH_GUILDS`
       beside their patron's or the world's techs, and Hyborem's favourite civic is Guilds (it was
       Apprenticeship). They need no food, so every citizen can be a specialist.
@@ -2154,6 +2163,12 @@ that no player chooses):
 - **A city that ignores food has no food shortage and no food perk** (2026-12-23). The food difference
   of a Fallow player's city is 0 (FFH2 showed it starving, though it never did), and its city perk
   offers leave out Food and Double Growth, which did nothing there.
+- **A unit brought back from 0 HP in an invested city has its 25% health** (2026-12-23): an
+  immortal's rebirth and a capture are not the healing the siege stops. A lent immortal hero killed
+  by harm escapes home at 25% health; it arrived at 0 HP and died again.
+- **A spell that only heals is not cast in an invested city** (2026-12-23), where nothing heals:
+  Feed, Heal, Healing Salve, Repair and Sirona's Touch were spent for nothing, Feed with its
+  Bloodpet. Heal and Healing Salve are still cast there for the ailments they cure.
 - **A councilor hero's vote is in its own council** (2026-12-23): Chalid and Teutorix add their vote
   in the Overcouncil, as their help says; FFH2 counted it in the Undercouncil too.
 

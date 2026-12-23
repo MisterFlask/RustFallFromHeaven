@@ -409,6 +409,51 @@ fn choose_spell_from(g: &Game, u: UnitId, castable: &[SpellType]) -> Option<Spel
     best
 }
 
+/// Would casting anything cost `u` a promotion (Hidden)? Losing it next to an enemy moves the caster
+/// away, or ends it.
+fn cast_costs_promotion(g: &Game, u: UnitId) -> bool {
+    g.d.promotions.keys().any(|pr| g.d.promotions[pr].removed_by_casting && g.units[u].has_promotion[pr])
+}
+
+/// Sirona's Touch: once a turn the owner of the Shrine of Sirona heals 15 damage of one unit, free,
+/// and the unit keeps its own cast. So it is no rival of the unit's spells in [`end_turn`]: the
+/// best fighter among the units hurt by 15 or more takes it.
+pub fn sironas_touch(g: &mut Game, p: PlayerId) {
+    if !g.players[p].feat_accomplished[FeatType::FEAT_HEAL_UNIT_PER_TURN] {
+        return;
+    }
+    let Some(spell) = g.d.ty::<SpellType>("SPELL_SIRONAS_TOUCH") else { return };
+    let best = g.players[p]
+        .units
+        .iter()
+        .copied()
+        .filter(|&u| g.units[u].damage >= 15 && !g.units[u].death_delay && !cast_costs_promotion(g, u) && g.unit_can_cast(u, spell, false))
+        .max_by_key(|&u| (g.unit_rating(u), std::cmp::Reverse(u)));
+    if let Some(u) = best {
+        crate::magic::cast(g, u, spell, "sirona", 15);
+    }
+}
+
+/// The Seven Pines' Peace: a unit of ours that stands on them in our borders ends all our wars with
+/// civilizations at once, for nothing. Cast when we want peace in every one of them.
+pub fn seven_pines_peace(g: &mut Game, p: PlayerId) {
+    let Some(spell) = g.d.ty::<SpellType>("SPELL_PEACE_SEVEN_PINES") else { return };
+    let caster = g.players[p].units.iter().copied().find(|&u| !g.units[u].death_delay && !cast_costs_promotion(g, u) && g.unit_can_cast(u, spell, false));
+    let Some(u) = caster else { return };
+    let team = g.players[p].team;
+    let mut enemies: Vec<TeamId> = Vec::new();
+    for q in g.player_ids() {
+        let other = g.players[q].team;
+        if g.players[q].alive && !g.player_is_barbarian(q) && g.at_war(team, other) && !enemies.contains(&other) {
+            enemies.push(other);
+        }
+    }
+    let plan = crate::victory::plan_ours(g, p);
+    if !enemies.is_empty() && enemies.iter().all(|&enemy| crate::diplomacy::want_peace(g, team, enemy, &plan)) {
+        crate::magic::cast(g, u, spell, "seven_pines", enemies.len() as i32);
+    }
+}
+
 /// `chooseSpell`'s value of one castable spell (before the civilization's say).
 pub fn ffh_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
     let d = g.d;
@@ -469,7 +514,7 @@ pub fn ffh_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
         }
     }
     log.at("building", value);
-    if info.create_feature_type.is_some() {
+    if info.create_feature_type.is_some() && !feature_pending(g, u) {
         value += 10;
     }
     if info.create_improvement_type.is_some() {
@@ -491,6 +536,18 @@ pub fn ffh_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
         value += 50 * info.change_population;
     }
     log.at("population", value);
+    if let Some(r) = info.spread_religion {
+        // Our state religion in a city of ours without it (the spell asks that), or abroad where a
+        // missionary of ours would go: the Council of Esus has no missionary, only this.
+        let p = g.units[u].owner;
+        let wanted = g.map.plots[here].plot_city.is_some_and(|c| {
+            g.cities[c].owner == p || crate::units::abroad_religion(g, p) == Some(r) && crate::units::abroad_city(g, p, c, r)
+        });
+        if wanted && g.player_get_state_religion(p) == Some(r) {
+            value += SPREAD_VALUE;
+        }
+    }
+    log.at("religion", value);
     if info.cost != 0 {
         value -= 4 * info.cost;
     }
@@ -513,15 +570,21 @@ pub fn ffh_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
     value + info.ai_weight
 }
 
+/// Our state religion in one more city, for [`ffh_value`]: twice the 100 points its 25 gold cost.
+const SPREAD_VALUE: i32 = 200;
+
 /// Damage Repair removes from each target (the data's `spellRepair(pCaster,20)`).
 const REPAIR_AMOUNT: i32 = 20;
 
 /// Repair's worth when `spell` is Repair (else 0), as `magic.rs` values Heal: the hit points it
 /// restores to our team's repair targets on the caster's plot (`Game::unit_is_repair_target`),
-/// halved.
+/// halved. Nothing in an invested city, where nothing heals.
 fn repair_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
     static REPAIR: OnceLock<Option<SpellType>> = OnceLock::new();
     if *REPAIR.get_or_init(|| g.d.ty::<SpellType>("SPELL_REPAIR")) != Some(spell) {
+        return 0;
+    }
+    if g.plot_siege_turns(g.unit_plot(u)) > 0 {
         return 0;
     }
     let team = g.unit_get_team(u);
@@ -532,6 +595,15 @@ fn repair_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
         .map(|&t| g.units[t].damage.min(REPAIR_AMOUNT))
         .sum();
     restored / 2
+}
+
+/// Is another unit on `u`'s plot casting a spell with a delay that puts a feature there (Bloom)? The
+/// plot takes one: a second cast would hold `u` for the delay and then do nothing.
+fn feature_pending(g: &Game, u: UnitId) -> bool {
+    g.map.plots[g.unit_plot(u)]
+        .units
+        .iter()
+        .any(|&o| o != u && !g.units[o].death_delay && g.units[o].delayed_spell.is_some_and(|s| g.d.spells[s].create_feature_type.is_some()))
 }
 
 /// `chooseSpell`'s terms for what a spell costs or gives besides its effect on units (for
@@ -545,7 +617,7 @@ pub fn ffh_misc_value(g: &Game, u: UnitId, spell: SpellType) -> i32 {
     if let Some(cu) = info.convert_unit_type {
         value += unit_value(d, cu) - unit_value(d, g.units[u].unit_type);
     }
-    if info.create_feature_type.is_some() {
+    if info.create_feature_type.is_some() && !feature_pending(g, u) {
         value += 10;
     }
     if info.create_improvement_type.is_some() {
@@ -710,6 +782,43 @@ mod tests {
         g.units[golem].damage = 30;
         assert!(g.unit_can_cast(caster, repair, false), "the golem is damaged");
         assert_eq!(ffh_value(&g, caster, repair), 10);
+        // Nothing heals in an invested city.
+        let c = g.player_init_city(us, 5, 5, true, true);
+        assert_eq!(ffh_value(&g, caster, repair), 10);
+        g.cities[c].siege_turns = 1;
+        assert_eq!(ffh_value(&g, caster, repair), 0);
+        assert!(!g.unit_can_cast(caster, repair, false));
+    }
+
+    /// Bloom grows one forest on a tile: while one priest casts it, it is worth nothing to the next.
+    #[test]
+    fn a_second_priest_does_not_cast_the_same_bloom() {
+        let mut g = one_landmass_game_with(23, &["CIVILIZATION_BANNOR"]);
+        let d = g.d;
+        let us = PlayerId(0);
+        for x in [8, 10] {
+            let q = g.map.plot_xy(x, 5).unwrap();
+            g.plot_set_owner(q, Some(us), false, false);
+        }
+        let bloom = d.t::<SpellType>("SPELL_BLOOM");
+        let mut priest = |x: i32| {
+            let u = g.player_init_unit(us, d.t::<UnitType>("UNIT_SCOUT"), x, 5, None, None);
+            g.units[u].religion = Some(d.t::<ReligionType>("RELIGION_FELLOWSHIP_OF_LEAVES"));
+            for name in ["PROMOTION_CHANNELING2", "PROMOTION_DIVINE"] {
+                g.unit_set_has_promotion(u, d.t::<PromotionType>(name), true);
+            }
+            u
+        };
+        let (first, second, elsewhere) = (priest(8), priest(8), priest(10));
+        for u in [first, second, elsewhere] {
+            assert!(g.unit_can_cast(u, bloom, false));
+            assert_eq!((ffh_value(&g, u, bloom), ffh_misc_value(&g, u, bloom)), (10, 10));
+        }
+        g.unit_cast(first, bloom);
+        assert_eq!(g.units[first].delayed_spell, Some(bloom));
+        assert_eq!((ffh_value(&g, second, bloom), ffh_misc_value(&g, second, bloom)), (0, 0));
+        assert_eq!(would_cast(&g, second, bloom), [false; 2]);
+        assert_eq!(ffh_value(&g, elsewhere, bloom), 10, "another tile");
     }
 
     /// One neutral in reach rules a damage spell out, whatever it does to the enemies beside it.
@@ -744,6 +853,97 @@ mod tests {
     fn would_cast(g: &Game, u: UnitId, spell: SpellType) -> [bool; 2] {
         let v = View::new(g, g.units[u].owner);
         [choose_spell(g, u) == Some(spell), crate::magic::choose_turn_spell(g, &v, u).is_some_and(|(s, _)| s == spell)]
+    }
+
+    /// The Shrine of Sirona's heal goes to our best hurt fighter and leaves it its own cast.
+    #[test]
+    fn sironas_touch_heals_the_best_hurt_fighter() {
+        let mut g = one_landmass_game_with(23, &["CIVILIZATION_ELOHIM"]);
+        let d = g.d;
+        let us = PlayerId(0);
+        let c = g.player_init_city(us, 5, 5, true, true);
+        g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_SHRINE_OF_SIRONA"), 1);
+        let warrior = g.player_init_unit(us, d.t::<UnitType>("UNIT_WARRIOR"), 8, 5, None, None);
+        let champion = g.player_init_unit(us, d.t::<UnitType>("UNIT_CHAMPION"), 10, 5, None, None);
+        for u in [warrior, champion] {
+            g.units[u].damage = 30;
+        }
+        g.players[us].feat_accomplished[FeatType::FEAT_HEAL_UNIT_PER_TURN] = true;
+        crate::ext::end_turn(&mut g, us, false);
+        assert_eq!((g.units[warrior].damage, g.units[champion].damage), (30, 15));
+        assert!(!g.units[champion].has_casted && !g.players[us].feat_accomplished[FeatType::FEAT_HEAL_UNIT_PER_TURN]);
+    }
+
+    /// The Seven Pines end a war we want to end, not one just begun.
+    #[test]
+    fn the_seven_pines_end_the_wars_we_want_to_end() {
+        for (turns, ended) in [(5, false), (80, true)] {
+            let mut g = one_landmass_game_with(23, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+            let d = g.d;
+            let (us, them) = (PlayerId(0), PlayerId(1));
+            let q = g.map.plot_xy(8, 5).unwrap();
+            g.plot_set_owner(q, Some(us), false, false);
+            g.plot_set_improvement_type(q, Some(d.t::<ImprovementType>("IMPROVEMENT_SEVEN_PINES")));
+            g.map.plots[q].python_active = true;
+            let warrior = d.t::<UnitType>("UNIT_WARRIOR");
+            let caster = g.player_init_unit(us, warrior, 8, 5, None, None);
+            g.player_init_unit(them, warrior, 15, 5, None, None);
+            let (a, b) = (g.players[us].team, g.players[them].team);
+            g.team_declare_war(a, b, false, None);
+            g.teams[a].ai_at_war_counter[b] = turns;
+            assert!(g.unit_can_cast(caster, d.t::<SpellType>("SPELL_PEACE_SEVEN_PINES"), false));
+            crate::ext::end_turn(&mut g, us, false);
+            assert_eq!(!g.at_war(a, b), ended, "after {turns} turns of war");
+        }
+    }
+
+    /// An AI of the Council of Esus spreads it to its own city, and pays for no rival's.
+    #[test]
+    fn the_council_of_esus_is_spread_to_our_own_cities() {
+        let mut g = one_landmass_game_with(23, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        let d = g.d;
+        let (us, them) = (PlayerId(0), PlayerId(1));
+        let esus = d.t::<ReligionType>("RELIGION_COUNCIL_OF_ESUS");
+        let spread = d.t::<SpellType>("SPELL_SPREAD_THE_COUNCIL_OF_ESUS");
+        g.player_change_state_religion_count(us, 1);
+        g.player_set_last_state_religion(us, Some(esus));
+        let ours = g.player_init_city(us, 5, 5, true, true);
+        g.player_init_city(them, 12, 5, true, true);
+        g.players[us].gold = 100;
+        let mut agent = |x: i32| {
+            let u = g.player_init_unit(us, d.t::<UnitType>("UNIT_SCOUT"), x, 5, None, None);
+            g.units[u].religion = Some(esus);
+            u
+        };
+        let (home, abroad) = (agent(5), agent(12));
+        assert!(!g.cities[ours].has_religion[esus]);
+        assert!(g.unit_can_cast(home, spread, false));
+        assert!(ffh_value(&g, home, spread) > 0);
+        assert_eq!(would_cast(&g, home, spread), [true; 2]);
+        assert!(ffh_value(&g, abroad, spread) < 0, "no shrine of ours to gain by it");
+        g.unit_cast(home, spread);
+        assert!(g.cities[ours].has_religion[esus]);
+    }
+
+    /// The Crown of Command and the Black Mirror go to a better fighter, as the other items do, and
+    /// stay there.
+    #[test]
+    fn the_better_fighter_takes_the_crown_and_the_mirror() {
+        for item in ["CROWN_OF_COMMAND", "BLACK_MIRROR"] {
+            let mut g = one_landmass_game_with(23, &["CIVILIZATION_BANNOR"]);
+            let d = g.d;
+            let us = PlayerId(0);
+            let promotion = d.t::<PromotionType>(&format!("PROMOTION_{item}"));
+            let take = d.t::<SpellType>(&format!("SPELL_TAKE_{item}_PROMOTION"));
+            let warrior = g.player_init_unit(us, d.t::<UnitType>("UNIT_WARRIOR"), 8, 5, None, None);
+            let champion = g.player_init_unit(us, d.t::<UnitType>("UNIT_CHAMPION"), 8, 5, None, None);
+            g.unit_set_has_promotion(warrior, promotion, true);
+            assert_eq!(would_cast(&g, champion, take), [true; 2], "{item}");
+            g.unit_cast(champion, take);
+            assert!(g.units[champion].has_promotion[promotion] && !g.units[warrior].has_promotion[promotion]);
+            g.units[champion].has_casted = false;
+            assert_eq!(would_cast(&g, warrior, take), [false; 2], "{item}");
+        }
     }
 
     /// Wonder and Steal, cast for their flat weight, wait while they could start a war we have

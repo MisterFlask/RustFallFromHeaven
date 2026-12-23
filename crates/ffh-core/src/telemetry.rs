@@ -1143,7 +1143,9 @@ impl Game {
 
     /// What a cast can change that `cast_result` does not count, as text to compare: the caster,
     /// the plots within reach with their units and cities, the caster's owner and team, the
-    /// global counter; and the owner's gold, apart (a spell's price is no effect).
+    /// global counter, the timed area effects and the tunnels; and the owner's gold, apart (a
+    /// spell's price is no effect). What casting itself costs is left out: `has_casted`, and the
+    /// caster's own moves. A spell that writes another field of a unit or the game needs it here.
     fn tel_cast_state(&self, u: UnitId, owner: PlayerId, plots: &[PlotIdx]) -> (String, i32) {
         use std::fmt::Write as _;
         let mut out = String::new();
@@ -1156,6 +1158,8 @@ impl Game {
             for &v in &pl.units {
                 if let Some(unit) = self.units.get(v) {
                     let _ = write!(out, "{:?}", (unit.owner, unit.unit_type, unit.damage, unit.held, unit.immobile_timer, &unit.has_promotion));
+                    let moves = if v == u { 0 } else { unit.moves };
+                    let _ = write!(out, "{:?}", (unit.fortify_turns, unit.summoner, unit.ignore_hide, moves, unit.experience, unit.level, unit.duration));
                 }
             }
             if let Some(city) = pl.plot_city.and_then(|c| self.cities.get(c)) {
@@ -1164,7 +1168,7 @@ impl Game {
         }
         let mut player = self.players[owner].clone();
         let gold = std::mem::take(&mut player.gold);
-        let _ = write!(out, "{player:?}{:?}{}", self.teams[player.team], self.global_counter);
+        let _ = write!(out, "{player:?}{:?}{}{:?}{:?}", self.teams[player.team], self.global_counter, self.area_effects, self.delves);
         (out, gold)
     }
 

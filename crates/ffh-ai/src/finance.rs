@@ -225,7 +225,7 @@ pub fn civics_due(g: &Game, p: PlayerId) -> bool {
                 continue;
             }
             let cur_v = *cur_value.get_or_insert_with(|| crate::empire::civic_value(g, p, cur));
-            if crate::empire::civic_value(g, p, c) > cur_v.max(0) + crate::valuation::CIVIC_SWITCH_GAIN {
+            if crate::empire::civic_value(g, p, c) > cur_v + crate::valuation::CIVIC_SWITCH_GAIN {
                 crate::trace!(g, p, "finance: structural deficit {} (commerce {}, costs {}%), {} is cheaper than {}", f.deficit(), f.commerce, f.cost_share(), d.civics[c].base.type_, d.civics[cur].base.type_);
                 return true;
             }

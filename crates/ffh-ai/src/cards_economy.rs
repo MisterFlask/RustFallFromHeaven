@@ -3,14 +3,15 @@
 //! would see it pay.
 //!
 //! - Buildings ([`building_value`]): the Beast Market where an animal beats the city's best
-//!   attacker; the Elemental Foundry, the Spire of the Archmagi, the Admiralty and Agares's Well in
+//!   attacker; the Elemental Foundry, the Spire of the Archmagi and Agares's Well in
 //!   the top production city that can use them; the Font of Rebirth near the front; Maponos's
-//!   Cradle while city sites are free. (The Academy of War's land experience, the Cradle's food
-//!   and the Pioneers' work rate are valued by the generic code.)
+//!   Cradle while city sites are free. (The Academy of War's land and the Admiralty's sea
+//!   experience, the Cradle's food and the Pioneers' work rate are valued by the generic code.)
 //! - Choices: a Spire caster's sphere ([`choose_free_promotion`], `magic::sphere_value`); the
 //!   Well's mana ([`choose_free_bonus`], `mana::node_value`).
-//! - Civics ([`civic_value`]): Gold Standard for a rich empire at war, Magocracy by the share of
-//!   casters in the army, Stoicism by the war weariness it removes.
+//! - Civics ([`civic_value`]): Gold Standard for a rich empire at war, Magocracy for a leader
+//!   who favours mages (its prices are `empire::city_value`'s, by the unit in training), Stoicism by
+//!   the war weariness it removes.
 //! - Muster ([`process_value`]): an idle city with units, at war or preparing one.
 //! - The Paymaster ([`production`], [`unit`]): one, trained at war; it follows the largest stack
 //!   and buys the strongest enemy unit next to it that the treasury can spare (above the reserve
@@ -383,12 +384,6 @@ pub fn building_value(g: &Game, c: CityId, b: BuildingType, v: i32) -> i32 {
     if info.free_unit_turns > 0 {
         v += if g.city_free_site_near(c, ffh_core::ffh::cards::economy::FREE_UNIT_SITE_RANGE) { 600 } else { 150 };
     }
-    // The Admiralty: sea experience (the generic value counts land experience only).
-    let sea = info.domain_free_experience[DomainType::DOMAIN_SEA];
-    if sea > 0 && info.building_class_type.is_some_and(|k| d.building_classes[k].max_player_instances > 0) {
-        let ships = g.players[p].units.iter().filter(|&&u| g.unit_get_domain_type(u) == DomainType::DOMAIN_SEA && g.unit_can_fight(u)).count() as i32;
-        v += if top() { sea * (20 + 10 * ships.min(10)) } else { sea * 5 };
-    }
     v
 }
 
@@ -411,23 +406,11 @@ pub fn civic_value(g: &Game, p: PlayerId, civic: CivicType, v: i32) -> i32 {
         };
         v += if rich && at_war(g, p) { gain + pl.gold / 10 } else if rich { gain / 2 } else { -100 };
     }
-    // Magocracy: casters cheaper, other units dearer.
-    if info.unit_cost_modifier != 0 || !info.unit_combat_cost_modifiers.is_empty() {
-        let mut casters = 0;
-        let mut others = 0;
-        for &u in &pl.units {
-            if !g.unit_can_fight(u) {
-                continue;
-            }
-            let m = info.unit_cost_modifier_for(g.unit_get_unit_combat_type(u));
-            if m < 0 {
-                casters += 1;
-            } else if m > 0 {
-                others += 1;
-            }
-        }
-        let mage = pl.personality_type.is_some_and(|l| d.leader_heads[l].ai_value_mage > 100);
-        v += casters * 60 - others * 25 + if mage { 200 } else { 0 };
+    // Magocracy: a leader who favours mages (none in the data today). What it does to the price of units is
+    // `empire::city_value`'s, on the unit in training: the army we have is paid for.
+    let unit_prices = info.unit_cost_modifier != 0 || !info.unit_combat_cost_modifiers.is_empty();
+    if unit_prices && pl.personality_type.is_some_and(|l| d.leader_heads[l].ai_value_mage > 100) {
+        v += 200;
     }
     // Stoicism: war weariness without unhappiness.
     if info.no_war_weariness {

@@ -59,10 +59,15 @@ unit with a career can no longer pick them.
 - **Who keeps the old menu:** units without a career that can still earn experience
   (`Game::unit_uses_training`). Those are the ships, which level through Combat, Drill, Flanking,
   Barrage, Navigation and their other `UNITCOMBAT_NAVAL` promotions, one level a pick as in FFH2,
-  and the Homunculus, whose only choice is its starting spell.
-- **Out of reach on land today:** promotions with no source but a level pick, among them Combat
-  III to V, Twincast and Formation II. Rules that read a hero's picks stop with them: Barnaxus
-  can no longer train the Combat promotions that give his owner's golems Empower.
+  and the casters that do not channel: the Homunculus, the Host Illusionist, the Lich and the
+  Lich Prince.
+- **What the help says:** a tech lists only the promotions some unit can choose, and a promotion's
+  "Available To" names only the unit combats that can choose it
+  (`unit::training::promotion_pick_combats`, 2026-12-23).
+- **Out of reach today for a land unit with a career:** promotions with no source but a level
+  pick, among them Combat III to V, Twincast and Formation II. Rules that read a hero's picks stop
+  with them: Barnaxus can no longer train the Combat promotions that give his owner's golems
+  Empower.
 - **Free spheres are gone.** An arcane unit no longer starts with spheres for two, three or four
   copies of a mana (FFH2’s `onUnitCreated`).
 

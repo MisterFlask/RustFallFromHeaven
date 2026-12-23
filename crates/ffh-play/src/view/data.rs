@@ -9,6 +9,7 @@
 
 use std::sync::OnceLock;
 
+use ffh_core::unit::training::promotion_pick_combats;
 use ffh_data::*;
 
 use crate::json::Json;
@@ -293,6 +294,10 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             j.set("upkeep", Json::opt_idx(c.upkeep));
             j.set("anarchy", c.anarchy_length);
             j.set("tech", Json::opt_idx(c.tech_prereq));
+            // The only civilization that may run it.
+            if let Some(civ) = c.prereq_civilization {
+                j.set("civ", Json::idx(civ));
+            }
             let imps: Vec<Json> = c
                 .improvement_yield_changes
                 .iter_enumerated()
@@ -314,7 +319,8 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
         }
         "PromotionType" => {
             let p = &d.promotions[PromotionType::from_usize(i)];
-            if let Some(t) = p.tech_prereq {
+            // Not for one no unit can choose at a level-up (the careers replaced the old tree).
+            if let Some(t) = p.tech_prereq.filter(|_| !promotion_pick_combats(d, PromotionType::from_usize(i)).is_empty()) {
                 j.set("tech", Json::idx(t));
             }
             let prereqs: Vec<Json> = [p.prereq_promotion, p.prereq_or_promotion1, p.prereq_or_promotion2, p.promotion_prereq_and, p.promotion_prereq_or3, p.promotion_prereq_or4]
@@ -334,6 +340,10 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             j.set("cost", p.production_cost);
             if let Some(t) = p.tech_prereq {
                 j.set("tech", Json::idx(t));
+            }
+            // The only civilization that may make it.
+            if let Some(civ) = p.prereq_civilization {
+                j.set("civ", Json::idx(civ));
             }
             if p.max_global_instances == 1 {
                 j.set("max_global", 1);
@@ -358,6 +368,10 @@ fn fields(d: &GameData, kind: &str, i: usize, j: &mut Json) {
             j.set("target", s.target.map(crate::view::cards::target_kind_name));
             if let Some(t) = s.tech_prereq {
                 j.set("tech", Json::idx(t));
+            }
+            // The only civilization whose units cast it.
+            if let Some(civ) = s.civilization_prereq {
+                j.set("civ", Json::idx(civ));
             }
             let prereq_promos: Vec<Json> = [s.promotion_prereq1, s.promotion_prereq2].into_iter().flatten().map(Json::idx).collect();
             if !prereq_promos.is_empty() {
@@ -518,6 +532,25 @@ pub fn data(d: &'static GameData) -> &'static Json {
 #[cfg(test)]
 mod tests {
     use super::unlinked;
+    use ffh_data::*;
+
+    /// The tech inspector's chips: a row says whose it is, and only a promotion some unit can
+    /// choose names its tech.
+    #[test]
+    fn rows_behind_a_tech_say_who_can_use_them() {
+        let d = ffh_data::global();
+        let row = |kind: &str, i: usize| &super::data(d).get("tables").unwrap().get(kind).unwrap().as_arr().unwrap()[i];
+        let int = |kind: &str, i: usize, field: &str| row(kind, i).get(field).and_then(|v| v.as_i64());
+        let civ = |name: &str| Some(d.t::<CivilizationType>(name).idx() as i64);
+        assert_eq!(int("SpellType", d.t::<SpellType>("SPELL_UPGRADE_ARCHER").idx(), "civ"), civ("CIVILIZATION_BARBARIAN"));
+        assert_eq!(int("CivicType", d.t::<CivicType>("CIVIC_CRUSADE").idx(), "civ"), civ("CIVILIZATION_BANNOR"));
+        for p in d.projects.keys() {
+            assert_eq!(int("ProjectType", p.idx(), "civ"), d.projects[p].prereq_civilization.map(|c| c.idx() as i64), "{}", d.type_name(p));
+        }
+        for (name, listed) in [("PROMOTION_CITY_RAIDER1", false), ("PROMOTION_SUBDUE_ANIMAL", false), ("PROMOTION_MOBILITY1", true), ("PROMOTION_SPELLBREAKER", true)] {
+            assert_eq!(int("PromotionType", d.t::<PromotionType>(name).idx(), "tech").is_some(), listed, "{name}");
+        }
+    }
 
     #[test]
     fn every_playable_tech_has_its_own_attributed_verse() {

@@ -36,6 +36,291 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Casts that did nothing: Sea Ice, a second Bloom, healing in an invested city (2026-12-23; the entity audit)
+
+**What for.** The cast records of 12 games, against what each cast changed:
+- **Scorch on Sea Ice**: 295 of one Malakim player's 310 casts changed nothing, over 120 turns. Sea
+  Ice is snow, so `magic::terraform` promised tundra and sent casters to stand on it.
+- **Bloom**: 35 of the 48 that came due for one player with many Leaves priests grew nothing. The
+  tile stays bare for the 2 turns of the cast, so every priest on it began the same forest.
+- **Repair and Feed in an invested city**, where nothing heals: 3 of 4 Repairs in one game, 6 of 15
+  Feeds in two, each Feed for a Bloodpet.
+
+The records hold neither the tile nor the siege: those causes are deduced from the code.
+
+**What changed.** The rules refuse Scorch, Vitalize, Call Blizzard and Hellfire on Sea Ice, and Feed,
+Heal, Healing Salve, Repair and Sirona's Touch in an invested city (Heal and Healing
+Salve are still cast for what they cure). `magic::terraform` skips Sea Ice; a feature is worth nothing while
+another unit on the tile is casting one (`casting::feature_pending`); `casting::repair_value` and
+`Py::Heal` count no healing in an invested city.
+
+**Checked by** `sea_ice_is_no_work_for_a_terraformer`, `heal_is_worth_nothing_in_an_invested_city`
+(magic.rs), `a_second_priest_does_not_cast_the_same_bloom`, `repair_is_worth_the_damage_it_removes`
+(casting.rs), `spells_that_change_a_plot_are_refused_on_sea_ice` (illians/tests.rs) and
+`healing_spells_are_refused_in_an_invested_city` (sieges.rs). No win rate was measured.
+
+## One gauge for city archers, and a facility judged by the unit's role (2026-12-23; the entity audit)
+
+**What for.** Two places measured a unit otherwise than the choice they lead to:
+- Research counts an archer's shooting from the back row in its city defense (x5/3, so an Archer 625
+  against a Warrior's 375) and puts Archery or Bowyers ahead of everything under pressure. Production
+  did not: the Archer had 412, lost to the Warrior per turn in most cities, and at 110% of it brought
+  no Archery Range. In 12 games, 42 players had Archery as the defense goal; 22 of them trained no
+  archer at all, and 741 Warriors.
+- `enabler_building` compared plain attack, where `best_unit` counts moves, first strikes and
+  withdrawal: a Horseman was 110% of an Axeman (204% by the Attack role's power), an Assassin 116% of a
+  Champion (160%). `civs::own` copied that gauge.
+
+**What changed.**
+- The x5/3 is in `production::type_city_defense`, and `research::unit_defense` returns that: Archer 687,
+  Longbowman 825, Javelin Thrower 550, Warrior 375, Axeman 400. (Research thereby counts first
+  strikes too, and the penalty of units that defend cities badly.) The escort of a settler and the
+  defenders `grand_plan` weighs a spike against keep the plain ratings (`city_defense_rating`): the
+  first is to stay cheap, and the second is set against a plain attack under a margin measured that way.
+- `enabler_building` takes the best gain of three roles, each by the power `best_unit` gives it
+  (`type_city_defense`, `attack_role_power`, `city_attack_role_power`). With the Attack role alone, the
+  first Hunting Lodge or Stable would have kept the Training Yard away: a Hunter has 500 in the field
+  and 320 against cities, an Axeman 400 and 440. The bar of 133% and the limit of half the cities stand.
+- `civs::own` weighs the own attackers by the same two powers. A Khazad with a Stable for its Hornguard (1938, and
+  1320 against cities) and a Grove no longer researches Animal Mastery for its Myconid (1750 and 1120),
+  as production prefers the Hornguard at the same price; without a Grove it did not before either.
+
+**Known limit.** A city with an Archery Range and a Stable has no third to gain from a Champion (600
+against a Horseman's 484 in the CityAttack role), so its Training Yard waits for a tier-4 unit.
+
+**Checked by** `a_city_trains_the_archer_research_asked_for`,
+`a_facility_is_judged_by_the_power_of_the_role`,
+`a_hunting_lodge_does_not_keep_the_training_yard_away` (production.rs),
+`the_defense_bar_parts_archers_from_warriors` (research.rs) and `the_nearest_own_content_is_the_goal`
+(civs/own.rs). No win rate was measured.
+
+## Jobs without a way to them: work boats and great people (2026-12-23; the entity audit)
+
+**What for.** (F362, F363.) In the decision logs of 12 games `BUILD_FISHING_BOATS` was picked 1,999
+times and finished 140 times, `BUILD_WHALING_BOATS` 209 and 8: a boat that chose a resource the rules
+gave it no path to (waters of another team or unrevealed ones on the way, a diagonal between two land
+plots) chose it again every turn, for up to 200 turns. Production counted such resources as well, by
+sea area alone. Great people stood 251 unit-turns, in 8 stretches of 20 turns or more, away from a
+capital they had no path to, though they can discover a technology anywhere.
+
+**What changed.**
+- `units::route_flags`: the way the rules find to a plot, danger aside: over safe territory, else
+  through open borders or unrevealed plots, never an enemy's land. A worker (`workers::worker_with`)
+  asks it of the job it chose, takes the direct way where that is the only one, and passes over a job
+  with none (up to 8 a range). A move refused for danger is still waited for, as "Stuck workers take
+  their next best job" below decided.
+- `production::sea_resources_unimproved_reachable` follows the water a Work Boat can sail from the city.
+- A Lanun boat no longer gives up its Pirate Cove for a resource it has no way to, nor chooses a cove
+  site it has no way to.
+- `units::great_person` walks to the capital only while there is a path; else he discovers, joins or
+  starts a golden age where he stands. He joins a lesser city only when danger is not the reason.
+- `victory::great_work` leaves a Great Bard without a way to the bid's city to those uses.
+
+**Left:** a move refused for danger, an enemy's border next to the target included, is asked for again
+every turn. The walks of missionaries, casters and settlers to a port still ask for safe territory
+only.
+
+**Checked by** `a_work_boat_passes_over_a_resource_without_a_way_to_it`,
+`a_work_boat_sails_through_open_borders` (workers.rs),
+`a_great_person_cut_off_from_the_capital_discovers_where_he_stands` (units.rs) and
+`a_bard_without_a_way_to_the_bids_city_is_left_to_other_uses` (tests/lifeboat_prep.rs). No win rate
+was measured, and the picks were not recounted.
+
+## Building effects the value did not read: ships, a wider city, palaces, war weariness, civic happiness (2026-12-23; the entity audit)
+
+**What for.** `production::generic_building_value` left out effects the rules apply. In the decision
+logs of 12 games:
+- the **Shipyard** (+4 experience and +25% production for ships) was valued 1,869 times, always 0,
+  while the same games trained some 680 armed ships; so no Queen of the Line either;
+- the **City of a Thousand Slums** (a work area of radius 3) was valued 1,472 times, always 0;
+- the **Summer and Winter Palace** were worth their culture only, 400 for the Winter Palace in every
+  city, not the distance maintenance they end (8 gold a turn in a far city of size 10);
+- the **Dungeon** (-25% war weariness) was valued 6,113 times, always 0;
+- the **Training Yard** under Nationhood was always 0, and the Market, Tavern, Courthouse and
+  Gambling House never had a happiness term: happiness from the civic in force and from the commerce
+  sliders was not read.
+
+**What changed.** One term each, from the rules' own functions (log steps `ship_effects`, `plot_radius`,
+`maintenance`, `war_weariness`, `happiness`, `health`):
+- ships' experience and production at the land army's weights, times the share of our units that are
+  ships (`code_effects::naval_share`); the exiled Admiralty's own ship term is gone, as it would count
+  twice;
+- `valuation::radius_points`: the plots of the third ring we own, by `border_points`' computation;
+- a government center: what the maintenance rules take off each of our cities with a center there
+  (`city_calculate_distance_maintenance_times100_with` and its colony twin), as gold;
+- `valuation::war_weariness_ended`: the citizens a war weariness modifier makes content, here and, for
+  a wonder's, in our other cities, less the hammers a Manor makes of them;
+- the building's own happiness and health by `city_building_happiness`, `city_building_good_health`
+  and `city_building_bad_health`, so civics, sliders and events count.
+
+**Left:** each city decides alone, so a city near the capital can start a palace for its culture before
+the far city that would save more. `enabler_building` still looks at land units only: the Queen of the
+Line follows a Shipyard, and does not bring one.
+
+**Checked by** `ship_effects_count_by_our_ships`, `a_government_center_is_worth_the_maintenance_it_ends`,
+`less_war_weariness_counts_by_the_citizens_it_calms`, `happiness_from_civics_and_sliders_counts`
+(production.rs) and `a_wider_work_area_is_worth_the_plots_it_adds` (valuation.rs). No win rate was
+measured.
+
+## Spells whose gain the AI did not count (2026-12-23; the entity audit)
+
+**What for.** In the decision logs of 12 games these spells were legal and hardly ever cast, or cast
+blindly, as their effect is in code that no value read:
+- Recruit Mercenary (153 valuations, all -720: its 180 gold and not the soldier), the spread of the
+  Council of Esus (989, all -50: its 25 gold and not the religion), Sanctify (506 at 0), Sirona's
+  Touch (778 at 0), the Seven Pines' Peace (4 at 0), and taking the Crown of Command or the Black
+  Mirror from a weaker holder (24 at 0);
+- a dragon's Breathe Fire before a strike: 25 valuations in hit points, none above its own 600 at the
+  end of the turn, which was on FfH's scale;
+- Hastur's Razor, cast 80 times of 88 at a flat 30, whoever was hurt.
+
+**What changed.** `magic.rs` values Recruit Mercenary (`mercenary_value`: the event's price of the
+unit, in a city of ours the enemies in sight outweigh, with a hurry's reserve left), Sanctify
+(`sanctify_value`), Hastur's Razor (`hasturs_razor_value`; its `ai_weight` is gone), and abilities that
+summon, so the breath is in hit points at both times. The threat is set against all our fighters in
+the city: a Mercenary is no garrison unit, so with `production::garrison` every unit there would hire
+one. `casting::ffh_value` counts our state religion spread to a city of ours, or abroad where a
+missionary would go. Sirona's Touch and the Seven Pines have a step of their own at the end of the
+turn (`casting::sironas_touch`, `casting::seven_pines_peace`): the first is free and no rival of its
+unit's spells, the second is cast only when `diplomacy::want_peace` holds for every war it would end.
+The Crown and the Mirror have the other items' weight of 50.
+
+**Left:** nothing sends a unit to a Graveyard, the Seven Pines, or a city without Esus; Raise Skeleton
+on a Graveyard still counts one Skeleton of three; a strong caster of Wonder still sits strikes out.
+
+**Checked by** `a_threatened_city_hires_a_mercenary`,
+`a_city_stops_hiring_once_the_mercenaries_hold_it`, `an_adept_on_a_graveyard_sanctifies_it`,
+`a_dragon_breathes_before_the_strike`, `hasturs_razor_is_worth_the_wounds_it_moves` (magic.rs),
+`sironas_touch_heals_the_best_hurt_fighter`, `the_seven_pines_end_the_wars_we_want_to_end`,
+`the_council_of_esus_is_spread_to_our_own_cities` and
+`the_better_fighter_takes_the_crown_and_the_mirror` (casting.rs). No win rate was measured.
+
+## Ships' promotions valued by the naval duel (2026-12-23; the entity audit)
+
+**What for.** (F371.) In the decision logs of 12 games Flanking I was offered 315 times and picked
+315 times, always at 48; Combat I, at 45, was picked 21 times of 486. Flanking's 8 points of evasion
+and Combat's 5 for magic defence are land battle stats, which the naval duel never reads. So every
+warship took withdrawal on its own attacks before 20% strength in every fight.
+
+**What changed.** `units::stat_changes_value` counts for a ship only what the duel reads: the
+attack percentage, twice (strength, attacking and defending), and attack and defence points as a
+percentage of its rating (Heroic Strength and Defense, for the Black Wind: 30, then 49; were 120
+and 140, as points were measured against a land stat a ship has not got). Combat I to V and Flanking I and II are now 40 each,
+Flanking III 20, Drill I 15 (was 25), Drill II 30, Magic Resistance 1. The first in the table wins a
+tie, so Combat comes before Flanking.
+
+**To expect.** Navigation I (60; picked 95 times in those games) needs Flanking I, so a ship now takes
+it only after Combat V: fleets are stronger and slower. Nothing counts a promotion as a step to a
+better one. If slow fleets show in games, count part of Navigation I in Flanking I.
+
+**Checked by** `a_ship_values_promotions_by_the_naval_duel` (units.rs). No win rate was measured.
+
+**Left.** Expanded Hull is worth 1: cargo space is not valued.
+
+## Settlers with nowhere to go (2026-12-23; the entity audit)
+
+**What for.** Twelve games: four Settlers of two cityless Infernal players stood still for 43 and 126
+turns; about half of 53 transports built for a waiting Settler went to players none of whose Settlers
+waited for a ship; players whose Settlers idled 60 turns or more trained 0.94 escorts a Settler, the
+others 0.52. A Settler on a full landmass also held while there were sites on another one of ours
+(read in the code; the logs called it `no_site`).
+
+**What changed.** A player with no city searches 3, then 7, then 14 plots around its Settlers, and
+walks up to 10 turns when it cannot found where it stands. `naval::settler_overseas` goes for a
+coastal site on any other landmass, not only one without a city of ours. `naval::settler_waiting`
+asks for the mark that decision leaves (`MISSIONAI_LOAD_SETTLER`), so production, research and the
+empty transports answer only a Settler that waits for a ship. `prepare_escorts` trains nobody while
+no site is left. Telemetry says `out_of_reach` where sites are left but none can be reached. In the
+rules, the Infernal Pact now puts the Infernals where a city can stand (docs/PORTING.md).
+
+**What checks it.** One unit test each: `a_settler_without_a_city_walks_to_a_far_site`,
+`a_settler_sails_to_a_landmass_where_we_have_a_city`,
+`a_ship_is_built_only_for_a_settler_that_waits_for_one`, `no_escort_for_a_settler_without_a_site`,
+and in ffh-core `the_infernal_pact_puts_the_infernals_where_they_can_found_a_city`. No win rate was
+measured. Open: what a Settler that never gets a site should do (only the Mercurians disband theirs).
+
+## Priests for the armies; missionaries counted by religion (2026-12-23; the entity audit)
+
+**What for.** (F324-F326; the counts are of 12 logged games.)
+- No production step asked for a priest. As a city defender (city defense 258 or 308 against a
+  Warrior's 375 for 25 hammers) it was a legal option 80 times and picked 0 times, though the choice
+  of a state religion counts its priests (`research::unlocks::faith`).
+- The three steps that train a missionary waited while any missionary lived, also one of another
+  religion, which `units::missionary` holds in place for good: disciples stood idle in 14 stretches,
+  855 turns in all.
+- Research counted a fresh missionary as a ready upgrade to a priest. The rules refuse it below
+  level 2 (docs/AI_ONLY_RULES.md, A3 f). One such unit doubled the value.
+
+**What changed.** `production::priest`, asked in `decide` before the caster corps, at war, in a safe
+city, while a unit is affordable: one priest, a second from ten attackers. The quota is ad hoc, after
+the war wizards'. `Role::Priest` takes the healers with Divine who know a spell of their religion the
+AI casts that hurts, summons or blesses. That leaves out the Overlords' priest (Tsunami has no
+`allow_ai`) and the Empyrean's (Revelation works only beside hidden units). A priest upgraded to a
+Paladin, Eidolon or Druid takes the attacker's AI (`production::soldier_from_healer`); it kept the
+healer's and would have stayed behind as a caster. A high priest stays a caster.
+`production::missionaries_of` counts the missionaries of one religion, by the order's unit AI in
+training. `research::unlocks::veterans` asks `Game::unit_is_ai_missionary_novice`, which the rules'
+refusal asks too.
+
+**What checks it.** `production::tests::priests_with_a_spell_to_cast_are_trained_as_priests` and
+`a_war_asks_for_a_priest`, `governor::tests::a_missionary_of_another_religion_is_not_waited_for`,
+`research::tests::a_fresh_missionary_is_no_upgrade_to_a_priest`. No win rate was measured.
+
+**Left.** A Priest of Leaves is no combat caster (`magic::combat_caster` leaves out lasting summons),
+so it summons from a threatened city and does not march. A missionary of the state religion that
+cannot reach the city without it (another landmass) still holds up the next one.
+
+## God King after Despotism; Magocracy by the unit in training (2026-12-23; the entity audit)
+
+**What for.** Two governments the AI never adopted, counted in the decision logs of 12 games:
+- **God King** was valued 2,398 times and picked 0 times. The review counted a new civic's gain over
+  the current one's value *or 0*, so Despotism (-1990) against God King (-573) was a loss of 573,
+  not a gain of 1,417. In all 12 sampled reviews where Despotism stayed and God King was best, the
+  reason was "gain too small to switch"; in one the false loss also held back three other civics.
+  Research counted the whole gain: 63% of Mysticism's points came from civics never adopted.
+- **Magocracy** was valued 1,045 times, at a mean of -1,182, and picked 0 times. It was charged 25
+  points a turn for each soldier we had, though it only changes the price of units still to be
+  trained: the larger the finished army, the worse it looked, against its own strategy text.
+
+**What changed.** `empire::civics` and `finance::civics_due` count the difference between the two
+values, also below 0; `ffh`'s forced choices (force.rs) copy the rule. `empire::city_value` prices
+the unit a city trains now: at +25% its hammers make a fifth fewer, at -50% twice as many.
+`cards_economy::civic_value` keeps only the 200 for a leader who favours mages (`ai_value_mage` above
+100, which no leader has in the data today, so it adds nothing yet).
+
+**To expect.** Almost all of God King's gain is the difference of the XML weights (-300 a city
+against -1,000); its own terms are 15 to 65 points in the samples. It costs a turn of anarchy, which
+the review does not weigh, and a second revolution when City States or Aristocracy come (+300 a
+city, so they still replace it). Both are run by hand, so who runs the cities does not change.
+Magocracy still loses to City States and Aristocracy in most empires.
+
+**Checked by** `a_less_bad_government_replaces_a_worse_one` and
+`magocracy_prices_the_unit_in_training_and_not_the_army` (empire.rs). No win rate was measured.
+
+## Own content that never paid: Barnaxus's pieces, the Wellspring's mana, the Ascension, Loki (2026-12-23; the entity audit)
+
+**What for.**
+- **Rebuild Barnaxus** was worth -1 (only the lost Pieces counted): in one of 12 games the Luchuirp
+  stood in their own city with the pieces and refused the cast on each of 20 turns.
+- **Wellspring** took the mana owned least, ties in data order, so all five Amurites that placed one
+  raised Death first and Air second, whatever they could use.
+- **The Draw** was judged at the production the city has before it halves the city; the Ascension
+  after it could then be refused as too slow (over 60 turns) or for a broke treasury (read in the
+  code: no AI has started The Draw yet).
+- **Loki** went to Disrupt cities also under No City Flipping From Culture, where none ever flips.
+
+**What changed.** `Luchuirp::spell_value` gives the rebuild 5 a hammer of the hero in our own city;
+`amurites::wellspring` takes the highest `mana::node_value`, as Agares's Well does;
+`illians::draw_pays` counts the Ascension at half the pace, and `ritual` lets it past the treasury
+test and gives it up to `victory::prep_turns` turns; `balseraphs::disrupt_target` asks the option.
+
+**Left:** nothing sends a unit to fetch Barnaxus's pieces or to bring them home.
+
+**Checked by** `the_pieces_carried_home_rebuild_barnaxus` (luchuirp.rs),
+`wellspring_raises_the_mana_worth_most` (amurites.rs), `the_draw_counts_the_ascension_at_half_the_pace`
+and `once_the_draw_is_paid_the_ascension_is_built_slow_or_broke` (illians.rs) and
+`loki_seeks_no_city_that_cannot_flip` (balseraphs.rs). No win rate was measured.
+
 ## What unhappiness makes and ends, happiness elsewhere, slots and route origins (2026-12-23; the entity audit)
 
 **What for.** Effects the rules have and the AI's values left out or paid flat (found by reading the
@@ -59,7 +344,7 @@ the happiness off a building or tech for cities that know no unhappiness, and th
 value no longer counts a route origin (36 points a building). So the techs of Inns, Taverns and
 Lighthouses are worth a little less early.
 
-**Left:** the end of a city's resistance and hurry anger by Unyielding Order, war weariness, and the
+**Left:** the end of a city's resistance and hurry anger by Unyielding Order, and the
 hammers other cities' Manors lose when the Pillar ends civic anger.
 
 **Checked by** `no_unhappiness_is_worth_the_angry_citizens_and_the_growth_past_the_cap`

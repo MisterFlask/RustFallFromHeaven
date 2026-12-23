@@ -394,7 +394,7 @@ const COMMERCE_TERMS: [&str; CommerceType::NUM] = ["gold", "research", "culture"
 
 /// What `civic` changes in city `c`, in civic points: the yields (the improvements worked, the
 /// yield modifiers, the food each citizen eats, Conquest's food into units), the military
-/// production on the unit trained, the commerce modifiers, the specialists' commerce, the
+/// production on the unit trained and its price, the commerce modifiers, the specialists' commerce, the
 /// happiness and health, the specialists ([`specialist_value`]).
 fn city_value(g: &Game, c: CityId, civic: CivicType, state: Option<ReligionType>, held: bool, cw: &[i32; CommerceType::NUM]) -> i32 {
     use crate::valuation as val;
@@ -455,6 +455,15 @@ fn city_value(g: &Game, c: CityId, civic: CivicType, state: Option<ReligionType>
         }
         v += m * g.city_yield_rate(c, YieldType::YIELD_PRODUCTION) * wp / 100;
         log.at("military_production", v);
+    }
+    // The price of the unit in training (Magocracy, `player_civic_unit_cost_modifier`): the same
+    // hammers make fewer units at a higher price, more at a lower one.
+    if let Some(u) = training {
+        let m = info.unit_cost_modifier_for(d.units[u].unit_combat_type);
+        if m != 0 {
+            v += (10_000 / (100 + m).max(1) - 100) * g.city_yield_rate(c, YieldType::YIELD_PRODUCTION) * wp / 100;
+            log.at("unit_cost", v);
+        }
     }
     // Commerce: the percentages on the city's base commerce, the specialists' extra commerce.
     let specialists: i32 = d.specialists.keys().map(|s| city.specialist_count[s] + city.free_specialist_count[s]).sum();
@@ -618,7 +627,8 @@ fn civics(g: &mut Game, p: PlayerId) {
         if let Some((c, v)) = best {
             dlog::option("civic", slot, &d.civics[c].base.type_, v, dlog::Rate::ONE, "");
         }
-        let cur_value = best.map_or(i32::MIN, |(_, v)| v);
+        // (Also below 0, as Despotism's: a bad civic replaced by a less bad one is a gain.)
+        let cur_value = best.map_or(0, |(_, v)| v);
         for c in d.civics.keys() {
             if d.civics[c].civic_option_type != Some(opt) || !g.player_can_do_civics(p, Some(c)) {
                 continue;
@@ -633,7 +643,7 @@ fn civics(g: &mut Game, p: PlayerId) {
         if let Some((c, v)) = best {
             if Some(c) != current[opt] {
                 new[opt] = Some(c);
-                gain += v - cur_value.max(0);
+                gain += v - cur_value;
             }
         }
     }
@@ -921,6 +931,62 @@ mod tests {
         assert_eq!(civic_food_value(&g, c, 2, false), 2 * hammer);
         assert_eq!(civic_food_value(&g, c, -2, false), -2 * hammer);
         assert_eq!(civic_food_value(&g, c, 0, false), 0);
+    }
+
+    /// A civic review counts the whole difference between two civics worth less than nothing: with
+    /// Mysticism known and no better government, God King replaces Despotism.
+    #[test]
+    fn a_less_bad_government_replaces_a_worse_one() {
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_BANNOR"]);
+        let d = g.d;
+        let p = PlayerId(0);
+        g.player_init_city(p, 6, 5, true, true);
+        let (despotism, god_king) = (d.t::<CivicType>("CIVIC_DESPOTISM"), d.t::<CivicType>("CIVIC_GOD_KING"));
+        let option = d.civics[despotism].civic_option_type.unwrap();
+        g.player_set_civics(p, option, Some(despotism));
+        g.team_set_has_tech(g.players[p].team, d.t::<TechType>("TECH_MYSTICISM"), true, Some(p), false, false);
+        let allowed: Vec<CivicType> = d.civics.keys().filter(|&c| d.civics[c].civic_option_type == Some(option) && g.player_can_do_civics(p, Some(c))).collect();
+        assert!(allowed.len() == 2 && allowed.contains(&despotism) && allowed.contains(&god_king), "{allowed:?}");
+        let (old, new) = (civic_value(&g, p, despotism), civic_value(&g, p, god_king));
+        assert!(new < 0 && new > old + crate::valuation::CIVIC_SWITCH_GAIN, "{old} {new}");
+        g.players[p].ai_civic_timer = 0;
+        g.players[p].revolution_timer = 0;
+        assert!(!g.player_is_anarchy(p));
+        g.set_game_turn(20); // a review turn for player 0 at every cadence
+        civics(&mut g, p);
+        assert_eq!(g.players[p].civics[option], Some(god_king));
+    }
+
+    /// Magocracy changes the price of the units still to be trained: the army we have costs it
+    /// nothing, an Adept in training speaks for it, a Warrior against it, each by the hammers.
+    #[test]
+    fn magocracy_prices_the_unit_in_training_and_not_the_army() {
+        let (mut g, c) = crate::valuation::tests::city_with_room(4, 8);
+        let d = g.d;
+        let p = PlayerId(0);
+        let magocracy = d.t::<CivicType>("CIVIC_MAGOCRACY");
+        let (warrior, adept) = (d.t::<UnitType>("UNIT_WARRIOR"), d.t::<UnitType>("UNIT_ADEPT"));
+        let before = crate::cards_economy::civic_value(&g, p, magocracy, 0);
+        let (x, y) = (g.cities[c].x, g.cities[c].y);
+        for _ in 0..20 {
+            g.player_init_unit(p, warrior, x, y, Some(UnitAIType::UNITAI_ATTACK), None);
+        }
+        assert_eq!(crate::cards_economy::civic_value(&g, p, magocracy, 0), before, "trained and paid for");
+
+        let mut worth = |unit: Option<UnitType>| {
+            g.city_clear_order_queue(c);
+            if let Some(u) = unit {
+                g.city_push_order(c, OrderType::ORDER_TRAIN, u.i(), UnitAIType::UNITAI_ATTACK.i(), false, false, true, true);
+            }
+            assert_eq!(g.city_production_unit(c), unit);
+            g.city_set_base_yield_rate(c, YieldType::YIELD_PRODUCTION, 10);
+            let hammers = g.city_yield_rate(c, YieldType::YIELD_PRODUCTION);
+            assert!(hammers > 0);
+            (city_value(&g, c, magocracy, None, false, &crate::valuation::BUILDING_COMMERCE_WEIGHTS), hammers * crate::valuation::BUILDING_YIELD_WEIGHTS[YieldType::YIELD_PRODUCTION.idx()])
+        };
+        let (idle, points) = worth(None);
+        assert_eq!(worth(Some(adept)).0 - idle, points, "half the price: twice the units");
+        assert_eq!(worth(Some(warrior)).0 - idle, -20 * points / 100, "a quarter dearer: a fifth fewer");
     }
 
     /// Republic is worth the anger it causes whoever does not run it: to adopt, the anger it would

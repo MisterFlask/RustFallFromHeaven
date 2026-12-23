@@ -245,6 +245,23 @@ test("techUnlocksFromData respects civ overrides and techMatchesSearch matches u
   assert.equal(techMatchesSearch(tx, "bronze working", INSPECTOR_TABLES, 1), false);
 });
 
+test("the inspector lists a civic, ritual or spell of one civilization only for it", () => {
+  const tables = {
+    ...INSPECTOR_TABLES,
+    CivicType: [...INSPECTOR_TABLES.CivicType, { name: "Crusade", tech: 2, civ: 1 }],
+    ProjectType: [...INSPECTOR_TABLES.ProjectType, { name: "Elegy", tech: 2, civ: 1 }],
+    SpellType: [...INSPECTOR_TABLES.SpellType, { name: "Upgrade Archer", tech: 2, civ: 1 }],
+  };
+  const of = (civId) => {
+    const un = techUnlocksFromData(2, tables, civId);
+    return [un.civics, un.projects, un.spells];
+  };
+  assert.deepEqual(of(0), [[], [0], [0]]);
+  assert.deepEqual(of(1), [[1], [0, 1], [0, 1]]);
+  assert.equal(techMatchesSearch({ tech: 2 }, "upgrade archer", tables, 0), false);
+  assert.equal(techMatchesSearch({ tech: 2 }, "upgrade archer", tables, 1), true);
+});
+
 test("entityRefs produces recursive forward and reverse cross-references across entity kinds", () => {
   const unitRefs = entityRefs("UnitType", 1, INSPECTOR_TABLES, 1);
   const flat = (groups) => groups.flatMap((g) => g.items.map((it) => `${it.kind}:${it.id}`));

@@ -947,7 +947,7 @@ def idle(games, out):
                 civ = short(g["players"][str(s["p"])]["civ"])
                 first.append((civ, s["unit"], "starting" if s["starting"] else "trained", s["longest"], s["idle"], ", ".join(f"{k[8:]} x{n}" for k, n in why),
                               f"{g['name']}: player {s['p']} unit {s['id']}, turns {s['first']}-{s['last']}{', alive' if s['alive'] else ''}"))
-    first.sort(key=lambda r: (r[2] != "starting", "no_site" not in r[5], -r[3]))
+    first.sort(key=lambda r: (r[2] != "starting", not any(w in r[5] for w in ("no_site", "out_of_reach")), -r[3]))
     out.rows("Settlers idle for a stretch of 20 turns or more", ["civ", "unit", "which", "longest", "idle turns", "what the settlers were told", "where"], first,
              "Starting: it came with its player (also a player who joined later). What was told is the player's record that turn: with several settlers, all of it.")
     by_why = collections.defaultdict(lambda: [0, 0, 0, collections.Counter()])
@@ -986,7 +986,7 @@ def casts(T, C, games, out):
         (b if hidden and not sharp else a).append(r)
     head = ["spell", "casts", "without effect", "share", "why it was cast", "effects the telemetry misses"]
     out.rows("Spells cast without any effect", head, a,
-             "No unit killed, hurt, healed, summoned, converted or promoted" + (", and nothing else changed in the caster, the plots, the city or the player." if sharp else "."))
+             "No unit killed, hurt, healed, summoned, converted or promoted" + (", and nothing else changed in the units, the plots, the city, the player or the area effects." if sharp else "."))
     if not sharp:
         out.rows("Casts without a result the telemetry sees", head, b, "Not judged: the spell's data has an effect of another kind (the telemetry has no `cast_state` event).")
 

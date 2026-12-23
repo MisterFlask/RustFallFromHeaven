@@ -77,13 +77,20 @@ fn attacker(d: &GameData, info: &UnitInfo) -> bool {
     attacks && info.domain_type == Some(DomainType::DOMAIN_LAND) && !crate::production::is_hero(d, info) && !crate::production::siege_engine(info)
 }
 
-/// The attack rating of the best [`attacker`] a city of `p` can train now.
-fn best_attack(g: &Game, p: PlayerId) -> i32 {
-    let mut best = 0;
+/// A unit type's power in the field and against cities, as production measures the two roles.
+fn attack_powers(d: &GameData, u: UnitType) -> [i64; 2] {
+    [crate::production::attack_role_power(d, u), crate::production::city_attack_role_power(d, u)]
+}
+
+/// The best [`attack_powers`] among the [`attacker`]s a city of `p` can train now, each role's by
+/// itself.
+fn best_attack(g: &Game, p: PlayerId) -> [i64; 2] {
+    let mut best = [0i64; 2];
     for u in g.d.units.keys() {
-        let info = &g.d.units[u];
-        if info.attack_rating() > best && attacker(g.d, info) && g.players[p].cities.iter().any(|&c| g.city_can_train(c, u, false, false, false, false)) {
-            best = info.attack_rating();
+        let powers = attack_powers(g.d, u);
+        let better = powers.iter().zip(&best).any(|(v, b)| v > b);
+        if better && attacker(g.d, &g.d.units[u]) && g.players[p].cities.iter().any(|&c| g.city_can_train(c, u, false, false, false, false)) {
+            best = [best[0].max(powers[0]), best[1].max(powers[1])];
         }
     }
     best
@@ -91,10 +98,10 @@ fn best_attack(g: &Game, p: PlayerId) -> i32 {
 
 /// What each piece of `p`'s own content that it could use needs: its techs, a unit's with its
 /// building's. Religious units count under their religion only, upgrades only with a veteran to
-/// upgrade (`research::can_field`), and attackers only if they hit harder than what we can train
-/// ([`best_attack`]), by a third if they need a building we have not: production builds it for no
-/// less (`production::enabler_building`). (By any gain, 6 of 16 Khazad learned Priesthood for
-/// their Druid and 3 Animal Mastery for their Myconid, and none trained one.)
+/// upgrade (`research::can_field`), and attackers only if they hit harder than what we can train, in
+/// the field or against cities ([`best_attack`]), by a third if they need a building we have not:
+/// production builds it for no less (`production::enabler_building`). (By any gain, 6 of 16 Khazad
+/// learned Priesthood for their Druid and 3 Animal Mastery for their Myconid, and none trained one.)
 fn needs(g: &Game, p: PlayerId) -> Vec<Vec<TechType>> {
     let d = g.d;
     let Some(civ) = g.player_get_civilization_type(p) else { return Vec::new() };
@@ -103,7 +110,8 @@ fn needs(g: &Game, p: PlayerId) -> Vec<Vec<TechType>> {
     for &u in super::unique_units(d, civ) {
         let info = &d.units[u];
         let housed = crate::production::unit_building(d, civ, info).and_then(|b| d.buildings[b].building_class_type).is_none_or(|bc| g.players[p].cities.iter().any(|&c| g.city_is_has_building_class(c, bc)));
-        if attacker(d, info) && info.attack_rating() * 100 <= best * if housed { 100 } else { 133 } {
+        let bar = if housed { 100 } else { 133 };
+        if attacker(d, info) && attack_powers(d, u).iter().zip(&best).all(|(v, b)| v * 100 <= b * bar) {
             continue;
         }
         if info.prereq_religion.is_some_and(|r| g.player_get_state_religion(p) != Some(r)) {
@@ -283,14 +291,19 @@ mod tests {
         }
         let hornguard = d.t::<UnitType>("UNIT_HORNGUARD");
         let weaker = best_attack(&g, them);
-        assert!(weaker < d.units[hornguard].attack_rating());
+        let hornguards = attack_powers(d, hornguard);
+        assert!(weaker[0] < hornguards[0] && weaker[1] < hornguards[1]);
         g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_STABLE"), 1);
-        assert_eq!(best_attack(&g, them), d.units[hornguard].attack_rating());
+        assert_eq!(best_attack(&g, them), hornguards);
         let wants = |g: &Game, name: &str| needs(g, them).iter().any(|techs| techs.contains(&tech(name)));
         assert!(!wants(&g, "TECH_PRIESTHOOD"));
-        // The Myconid (140) is a little better than the Hornguard (132), but not worth a Grove.
+        // The Myconid's attack (140) is above the Hornguard's (132), but by its withdrawal and
+        // against cities the Hornguard is better in both roles, and production trains it: no goal,
+        // even with a Grove. Without the Stable the Myconid is one.
         assert!(!wants(&g, "TECH_ANIMAL_MASTERY"));
         g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_GROVE"), 1);
+        assert!(!wants(&g, "TECH_ANIMAL_MASTERY"));
+        g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_STABLE"), 0);
         assert!(wants(&g, "TECH_ANIMAL_MASTERY"));
     }
 }

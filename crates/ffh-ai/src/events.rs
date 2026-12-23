@@ -54,7 +54,7 @@ fn permanent(g: &Game) -> i64 {
 }
 
 /// Hammers as gold, at this game's speed (`train_percent` / `construct_percent`).
-fn unit_value(g: &Game, ut: UnitType) -> i64 {
+pub(crate) fn unit_value(g: &Game, ut: UnitType) -> i64 {
     let cost = g.d.units[ut].production_cost as i64;
     if cost < 0 {
         return GREAT_PERSON_VALUE * speed_pct(g) / 100;

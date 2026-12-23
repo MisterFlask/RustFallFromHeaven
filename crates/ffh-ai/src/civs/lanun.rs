@@ -9,6 +9,7 @@
 //! 1-40 and worse on 41-80; a Siege Workshop where it opens the War Tortoise (`PrereqBuilding`):
 //! 0.3 Tortoises a game, no effect.
 
+use ffh_core::defs::MOVE_IGNORE_DANGER;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
@@ -75,7 +76,8 @@ fn sea_worker(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
         return true;
     }
     let reach = v.flood.run(g, u, 8, false);
-    // Resources in reach first (the generic sea worker improves those our cities can work).
+    // Resources in reach, with a way there, first (the generic sea worker improves those our
+    // cities can work).
     let ut = g.units[u].unit_type;
     let resource = |q: PlotIdx| {
         let pl = &g.map.plots[q];
@@ -86,7 +88,7 @@ fn sea_worker(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
             && pl.bonus_type.is_some()
             && g.d.builds.keys().any(|b| g.d.units[ut].builds[b] && g.d.builds[b].improvement.is_some() && g.unit_can_build(u, q, b, false))
     };
-    if let Some(r) = reach.iter().find(|r| resource(r.plot)) {
+    if let Some(r) = reach.iter().find(|r| resource(r.plot) && (r.plot == here || crate::units::route_flags(g, grp, r.plot).is_some())) {
         crate::trace!(g, p, "work boat {:?}: resource at {:?} first", u, g.map.xy(r.plot));
         return false;
     }
@@ -99,7 +101,9 @@ fn sea_worker(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
         let Some(c) = g.map.plots[q].working_city.filter(|&c| g.cities[c].owner == p) else { continue };
         let value = 10 + g.cities[c].population + if g.plot_is_being_worked(q) { 10 } else { 0 };
         let score = value as i64 * 100 / (r.turns as i64 + 2);
-        if best.map_or(true, |(bq, s)| score > s || score == s && q < bq) {
+        // (A site the rules find no way to would be chosen again every turn; danger is waited for.)
+        let way = || q == here || g.group_find_path(grp, here, q, MOVE_IGNORE_DANGER).is_some();
+        if best.map_or(true, |(bq, s)| score > s || score == s && q < bq) && way() {
             best = Some((q, score));
         }
     }

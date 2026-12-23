@@ -221,7 +221,7 @@ impl Controller for Ai {
             production::emergency(self, g, p);
             production::trouble_rebuild(self, g, p);
             production::wonder_emphasis(g, p);
-            expansion::prepare_escorts(g, p); // early-expansion
+            expansion::prepare_escorts(self, g, p); // early-expansion
             diplomacy::reconsider_deals(g, p);
             diplomacy::manage(g, &v);
             // Capitulated into a puppet of its civilization (docs/VASSALS.md, 5.4): gone.

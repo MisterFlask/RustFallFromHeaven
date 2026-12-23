@@ -852,6 +852,9 @@ fn req_call_blizzard(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUn
     let blizzard = d.t::<FeatureType>("FEATURE_BLIZZARD");
     let ancient_forest = d.t::<FeatureType>("FEATURE_FOREST_ANCIENT");
     let pl = g.unit_plot(caster);
+    if g.plot_is_sea_ice(pl) {
+        return Some(SpellUnmet::SeaIce);
+    }
     if g.map.plots[pl].feature_type == Some(blizzard) {
         return Some(SpellUnmet::FeatureHere(blizzard));
     }
@@ -1426,8 +1429,11 @@ fn spell_disrupt(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let p2 = g.cities[c].owner;
     g.city_change_hurry_anger_timer(c, 2);
     let rnd = g.soren_rand_num(3, "Disrupt");
-    if rnd != 0 {
-        g.city_change_culture(c, p2, -rnd, true, true);
+    // Change from FFH2: it takes no more culture than is left (stored times 100). FFH2 went below 0,
+    // a debt that stayed with the city.
+    let loss = (100 * rnd).min(g.cities[c].culture[p2]).max(0);
+    if loss != 0 {
+        g.city_change_culture_times100(c, p2, -loss, true, true);
     }
     // Change from FFH2: the conversion is a flip from culture, so "No City Flipping From
     // Culture" stops it too (the culture loss and the anger stay; docs/PORTING.md). A True
@@ -1700,6 +1706,9 @@ fn req_feed(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     if damage == 0 {
         return Some(SpellUnmet::CasterUndamaged);
     }
+    if g.plot_siege_turns(g.unit_plot(caster)) > 0 {
+        return Some(SpellUnmet::NoHealingHere);
+    }
     if !g.players[g.units[caster].owner].human && damage < 20 {
         return Some(SpellUnmet::AiOnly);
     }
@@ -1911,13 +1920,22 @@ fn spell_hasturs_razor(g: &mut Game, caster: UnitId, _call: &PyCall) {
 fn req_heal(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     let poisoned = g.d.t::<PromotionType>("PROMOTION_POISONED");
     let pl = g.unit_plot(caster);
+    // Nothing heals in an invested city; the poison is cured there all the same.
+    let invested = g.plot_siege_turns(pl) > 0;
+    let mut damaged = false;
     for &u in &g.map.plots[pl].units {
         if g.unit_is_alive(u) && g.units[u].damage > 0 {
-            return None;
+            if !invested {
+                return None;
+            }
+            damaged = true;
         }
         if g.units[u].has_promotion[poisoned] {
             return None;
         }
+    }
+    if damaged {
+        return Some(SpellUnmet::NoHealingHere);
     }
     Some(SpellUnmet::Missing(Sought::DamagedOrPromotion(poisoned)))
 }
@@ -1939,11 +1957,18 @@ fn spell_heal(g: &mut Game, caster: UnitId, call: &PyCall) {
     }
 }
 
+/// What a Healing Salve cures besides damage.
+const SALVE_CURES: [&str; 4] = ["PROMOTION_DISEASED", "PROMOTION_PLAGUED", "PROMOTION_POISONED", "PROMOTION_WITHERED"];
+
 /// `reqHealingSalve(caster)`.
 fn req_healing_salve(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
     let damage = g.units[caster].damage;
     if damage == 0 {
         return Some(SpellUnmet::CasterUndamaged);
+    }
+    // Nothing heals in an invested city; what else the salve cures is cured there all the same.
+    if g.plot_siege_turns(g.unit_plot(caster)) > 0 && !SALVE_CURES.iter().any(|name| g.units[caster].has_promotion[g.d.t::<PromotionType>(name)]) {
+        return Some(SpellUnmet::NoHealingHere);
     }
     if !g.players[g.units[caster].owner].human && damage < 25 {
         return Some(SpellUnmet::AiOnly);
@@ -1956,7 +1981,7 @@ fn spell_healing_salve(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let d = g.d;
     let p = g.units[caster].owner;
     g.unit_set_damage(caster, 0, Some(p));
-    for name in ["PROMOTION_DISEASED", "PROMOTION_PLAGUED", "PROMOTION_POISONED", "PROMOTION_WITHERED"] {
+    for name in SALVE_CURES {
         g.unit_set_has_promotion(caster, d.t::<PromotionType>(name), false);
     }
 }
@@ -1975,6 +2000,9 @@ fn req_hellfire(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> 
     }
     if g.plot_is_water(pl) {
         return Some(SpellUnmet::OnWater);
+    }
+    if g.plot_is_sea_ice(pl) {
+        return Some(SpellUnmet::SeaIce);
     }
     if let Some(existing) = g.map.plots[pl].improvement_type {
         return Some(SpellUnmet::ImprovementHere(existing));

@@ -157,7 +157,7 @@ changes. **Decisions** (`decisions.<kind>.<choice> = [count, value sum]`) record
 and **whys** (`whys.<kind>.<rule> = count`) record which rule made it.
 
 **Events**, in the file. Every event carries `t`, `e` and `p`. The kinds are:
-- `cast`, `cast_result`, and `cast_state` (`spell`: the cast has no `cast_result`, but the caster, the plots within reach, the owner or the global counter changed);
+- `cast`, `cast_result`, and `cast_state` (`spell`: the cast has no `cast_result`, but the caster, the plots within reach with their units and cities, the owner, the global counter, the timed area effects or the tunnels changed);
 - `combat`;
 - `engagement` (the attacker's: `vs`, the report `id`, `res` (`taken`, `cleared`, `repulsed`,
   `held`), `loser` (`att`, `def`, `none`), `by` (the rule that found it: `Wiped`, `Deaths`, `Damage`, `Even`), `att` / `def` committed, `att_lost` / `def_lost`, `rounds`, `city`, `taken` (the
@@ -197,7 +197,7 @@ Missions, promotions, improvements and builds are only counted.
 | `override` | A decision override of `ext.rs` that answered when its point was asked (docs/AI.md, "Where content and probes enter"): the choice is the point (`garrison_quota`, `settlers_allowed`, `war`, `raid_wars`, `civic_cadence`, `free_promotion`, ...), why the override's reason (`probe_rush`, `probe_turtle`, ..., `raiders`, `aggressive`, `spiritual`, `tolerant`, `card_economy`, or the production reason for `military_build`), the value its answer (the quota, 1 or 0, a tech index, ...). Recorded each time it answers, so it counts answers, not departures: an answer can equal the standard value. A probe game writes tens of thousands (`garrison_quota` is asked per city). | – |
 | `research` | Why is `value`, `victory_goal` or `escape_costs` (finance's cost-cutting tech); the top four scores are recorded as alternatives. | The choice only (`AI_doResearch` and the rules' requests). |
 | `settle_target` | The site: `here`, `walk` or `first_city`, with the top four sites and their scores. | – |
-| `settler` | A settler that `hold`s, `wait`s for an escort or `fall_back`s, with why (`no_site`, `no_safe_site`). | – |
+| `settler` | A settler that `hold`s, `wait`s for an escort or `fall_back`s, with why (`no_site`: none is left; `out_of_reach`: none of those left can be reached, or other settlers go there; `no_safe_site`). | – |
 | `capture_vassal` | A conquered city given to a vassal (`give`; value: the vassal) or forming one (`form`; value: its population), why `financial_trouble` or `many_cities` (docs/AI.md, "Vassal states"). | – |
 | `vassal_offer` / `vassal_asked` / `vassal_taken` | Offers to become a vassal (`vassal`, `capitulate` or `refused`; why `hopeless` or `crushed`), answers when asked (`agreed`, `refused`), and answers as the master (`accepted`, `refused`; why `take`, `their_wars`, `conquer_instead`). The value is the other team. | – |
 | `war_prep` / `peace` | `territory` (with every target that passed the gates and its score), `dogpile` (the target's other enemies counted) or `victory_plan`; peace as `want_peace`, `cash_out` or `quiet_war`, `fight_on` for a cash-out refused while our army is at their next city, `march_on` for one not offered while our operation against them is under way (`campaign::under_way`: the target city, the turns of war, and the turns to its ring as `eta`; only where the peace could be offered), and `march_on_refused` for their peace refused for the same reason (`judge_offer`; only where it would have been taken). | – |

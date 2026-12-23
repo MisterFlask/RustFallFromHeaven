@@ -266,6 +266,16 @@ impl Game {
                 }
             }
         }
+        // This game's: a unit made again as the same type (a change of owner) brings no second copy
+        // of an item its type starts with and `from` has lost. Before the loop below, which takes
+        // the items off `from`.
+        if self.units[u].unit_type == self.units[from].unit_type {
+            for promotion in d.promotions.keys() {
+                if d.promotions[promotion].equipment && self.units[u].has_promotion[promotion] && !self.units[from].has_promotion[promotion] {
+                    self.unit_set_has_promotion(u, promotion, false);
+                }
+            }
+        }
         self.inherit_mutation(u, from);
         // The Ashen Veil Disciple can become a Mage. Keep its level and unrelated grants,
         // but leave both slots open when changing between martial and arcane careers.
@@ -1473,8 +1483,9 @@ impl Game {
     pub fn unit_set_damage(&mut self, u: UnitId, value: i32, player: Option<PlayerId>) {
         let max_hit_points = self.unit_max_hit_points(u);
         let old = self.units[u].damage;
-        // Investment prevents every form of healing, including spells and promotion heals.
-        if value < old && self.unit_plot_opt(u).is_some_and(|p| self.plot_siege_turns(p) > 0) { return; }
+        // Investment prevents every form of healing, including spells and promotion heals. A dead
+        // unit brought back (an immortal's rebirth, a capture) is not healing.
+        if value < old && old < max_hit_points && self.unit_plot_opt(u).is_some_and(|p| self.plot_siege_turns(p) > 0) { return; }
         // This game's seas (docs/NAVAL.md, 4.3): a ship on Patrol that changes strength.
         let patrol = if self.units[u].blockading { self.unit_plot_opt(u) } else { None };
         self.units[u].damage = range(value, 0, max_hit_points);

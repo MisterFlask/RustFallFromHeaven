@@ -76,6 +76,15 @@ pub(crate) fn move_to_unchecked(g: &mut Game, grp: GroupId, plot: PlotIdx, flags
     push(g, grp, MissionType::MISSION_MOVE_TO, x, y, flags, false);
 }
 
+/// The `MOVE_*` flags on which the rules find group `grp` a way to `plot`: over safe land (our own,
+/// revealed), else the direct way, through open borders or unrevealed plots but no enemy's land.
+/// None: no way at all. Danger on the way does not count here: a move refused only for it is
+/// refused for as long as the danger lasts.
+pub(crate) fn route_flags(g: &Game, grp: GroupId, plot: PlotIdx) -> Option<i32> {
+    let here = g.group_plot(grp)?;
+    [MOVE_SAFE_TERRITORY, MOVE_NO_ENEMY_TERRITORY].into_iter().find(|&flags| g.group_find_path(grp, here, plot, flags | MOVE_IGNORE_DANGER).is_some())
+}
+
 pub fn skip(g: &mut Game, grp: GroupId) {
     push(g, grp, MissionType::MISSION_SKIP, -1, -1, 0, false);
 }
@@ -431,7 +440,7 @@ fn upkeep(g: &mut Game, u: UnitId) {
             continue;
         }
         let defender = matches!(g.units[u].ai_type, Some(UnitAIType::UNITAI_CITY_DEFENSE) | Some(UnitAIType::UNITAI_CITY_COUNTER));
-        let power = if defender { crate::production::type_city_defense(&g.d.units[target]) as i32 } else { crate::view::type_attack_power(g.d, target) };
+        let power = if defender { crate::production::type_city_defense(g.d, &g.d.units[target]) as i32 } else { crate::view::type_attack_power(g.d, target) };
         if best.map_or(true, |(_, b)| power > b) {
             best = Some((target, power));
         }
@@ -446,6 +455,10 @@ fn upkeep(g: &mut Game, u: UnitId) {
         let price = g.unit_upgrade_price(u, target);
         if g.players[p].gold - price >= if defender { reserve } else { reserve * 2 } {
             crate::trace!(g, p, "upgrade {} -> {} ({} gold)", g.d.units[ut].base.type_, g.d.units[target].base.type_, price);
+            // (The new unit keeps the old one's AI.)
+            if let Some(ai) = crate::production::soldier_from_healer(g.d, g.units[u].ai_type, target) {
+                g.unit_ai_set_unit_ai_type(u, ai);
+            }
             g.unit_upgrade(u, Some(target));
             // C++ AI_upgrade: upgrade(eBestUnit); doDelayedDeath(); -- the old unit goes now.
             if g.units.contains(u) {
@@ -520,8 +533,17 @@ pub fn promotion_value(g: &Game, u: UnitId, promo: PromotionType) -> i32 {
 /// unit does with the stat. Its attack and defence as before stats (a defender the defence, the
 /// others both), magic for a caster alone, magic defence at a quarter (a third on the front
 /// line), each point of accuracy or evasion about a percent of damage dealt or taken, a crit point
-/// half that, HP as its percentage, a point of speed 5.
+/// half that, HP as its percentage, a point of speed 5. A ship counts only what the naval duel reads.
 fn stat_changes_value(g: &Game, u: UnitId, changes: &[StatChange; StatType::NUM], caster: bool, defender: bool) -> i32 {
+    // Ships fight the naval duel, never the formation battle: it reads the attack percentage as
+    // strength, attacking and defending (`Game::unit_apply_stat_changes`), attack and defence
+    // points in the ratings it starts from (Heroic Strength, Heroic Defense), and no other stat.
+    if g.unit_get_domain_type(u) == DomainType::DOMAIN_SEA {
+        let (attack, defense) = (changes[StatType::Attack.idx()], changes[StatType::Defense.idx()]);
+        return attack.percent * 2
+            + attack.flat * 100 / g.unit_attack_rating(u).max(10)
+            + defense.flat * 100 / g.unit_defense_rating(u).max(10);
+    }
     let front = g.unit_engages_on_land(u) && g.unit_engage_row_order(u)[0] == 0;
     let pct = |s: StatType| {
         let c = changes[s.idx()];
@@ -1124,12 +1146,8 @@ fn great_person(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
         return;
     }
     let here = g.unit_plot(u);
-    let Some(capital) = g.player_get_capital_city(p) else {
-        hold(g, grp);
-        return;
-    };
-    let cp = g.city_plot(capital);
-    if here != cp {
+    let capital = g.player_get_capital_city(p).map(|c| g.city_plot(c)).filter(|&cp| cp != here);
+    if let Some(cp) = capital.filter(|&cp| g.group_find_path(grp, here, cp, MOVE_SAFE_TERRITORY).is_some()) {
         move_to(g, grp, cp, MOVE_SAFE_TERRITORY);
         if alive(g, grp) && g.group_ready_to_move(grp, false) {
             skip(g, grp);
@@ -1140,13 +1158,17 @@ fn great_person(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
         hold(g, grp);
         return;
     }
-    // Lightbulb a tech, else settle as a super specialist, else start a golden age.
+    // In the capital, or where he stands when he cannot walk there now (another landmass, a
+    // neighbour's land or danger on the way): lightbulb a tech, which gives the same anywhere, else
+    // settle as a super specialist, else start a golden age.
     if can_start(g, grp, MissionType::MISSION_DISCOVER, -1, -1) {
         push(g, grp, MissionType::MISSION_DISCOVER, -1, -1, 0, false);
         return;
     }
+    // (He settles for good: not in a lesser city because of a passing danger.)
+    let settles = capital.map_or(true, |cp| g.group_find_path(grp, here, cp, MOVE_SAFE_TERRITORY | MOVE_IGNORE_DANGER).is_none());
     let ut = g.units[u].unit_type;
-    let specs: Vec<SpecialistType> = g.d.units[ut].great_peoples.iter_enumerated().filter(|(_, &b)| b).map(|(s, _)| s).collect();
+    let specs: Vec<SpecialistType> = g.d.units[ut].great_peoples.iter_enumerated().filter(|(_, &b)| b && settles).map(|(s, _)| s).collect();
     for s in specs {
         if can_start(g, grp, MissionType::MISSION_JOIN, s.i(), -1) {
             push(g, grp, MissionType::MISSION_JOIN, s.i(), -1, 0, false);
@@ -1419,6 +1441,37 @@ mod tests {
         assert_eq!(role_of(&g, donal), Role::Army, "Donal fights");
     }
 
+    /// A Great Sage cut off from the capital by the sea discovers a technology where he stands; one
+    /// with a way to the capital still walks there.
+    #[test]
+    fn a_great_person_cut_off_from_the_capital_discovers_where_he_stands() {
+        let us = PlayerId(0);
+        let sage_at_the_second_city = |mut g: Game| {
+            g.player_init_city(us, 4, 5, true, true);
+            g.player_init_city(us, 14, 5, true, true);
+            g.players[us].turn_active = true;
+            let sage = g.player_init_unit(us, g.d.t::<UnitType>("UNIT_SCIENTIST"), 14, 5, Some(UnitAIType::UNITAI_SCIENTIST), None);
+            assert!(g.unit_can_discover(sage, g.unit_plot(sage)));
+            (g, sage)
+        };
+        let orders = |g: &mut Game, sage: UnitId| {
+            let grp = g.units[sage].group.unwrap();
+            let mut v = View::new(g, us);
+            great_person(g, &mut v, grp, sage);
+        };
+        let (mut g, sage) = sage_at_the_second_city(crate::testkit::two_landmass_game_with(41, &["CIVILIZATION_BANNOR"]));
+        let (team, tech) = (g.players[us].team, g.unit_get_discovery_tech(sage).unwrap());
+        let before = g.team_get_research_progress(team, Some(tech));
+        orders(&mut g, sage);
+        assert!(!g.units.contains(sage) || g.units[sage].death_delay, "used up");
+        assert!(g.team_is_has_tech(team, Some(tech)) || g.team_get_research_progress(team, Some(tech)) > before, "the technology is discovered");
+
+        let (mut g, sage) = sage_at_the_second_city(crate::testkit::one_landmass_game_with(41, &["CIVILIZATION_BANNOR"]));
+        orders(&mut g, sage);
+        assert!(g.units.contains(sage) && !g.units[sage].death_delay);
+        assert!(g.units[sage].x < 14, "on his way to the capital, at {}", g.units[sage].x);
+    }
+
     /// `CvUnit::convert` keeps the old unit's AI type: a Doviello Worker cast into a Beastman is
     /// created as `player_init_unit` does it here, on the worker AI.
     #[test]
@@ -1662,6 +1715,33 @@ mod tests {
         g.players[b].turn_active = true;
         crate::Ai::new().play_turn(&mut g, b);
         assert_eq!(snapshot(&g), before);
+    }
+
+    /// A ship's promotions count what the naval duel reads: strength, withdrawal and first
+    /// strikes, not the evasion, accuracy, crit and magic defence of the land battle.
+    #[test]
+    fn a_ship_values_promotions_by_the_naval_duel() {
+        let d = ffh_data::global();
+        let mut g = crate::testkit::one_landmass_game_with(36, &["CIVILIZATION_ELOHIM"]);
+        let us = PlayerId(0);
+        let ship = g.player_init_unit(us, d.t::<UnitType>("UNIT_TRIREME"), 1, 5, Some(UnitAIType::UNITAI_ATTACK_SEA), None);
+        let promo = |name: &str| d.t::<PromotionType>(name);
+        g.unit_set_experience(ship, 10, -1);
+        g.unit_test_promotion_ready(ship);
+        for name in ["PROMOTION_COMBAT1", "PROMOTION_FLANKING1", "PROMOTION_DRILL1"] {
+            assert!(g.unit_can_promote(ship, Some(promo(name)), None), "{name}");
+        }
+        // Strength on both sides: twice the percentage. Withdrawal: twice the points.
+        assert_eq!(promotion_value(&g, ship, promo("PROMOTION_COMBAT1")), 40);
+        assert_eq!(promotion_value(&g, ship, promo("PROMOTION_FLANKING1")), 40);
+        // The chance of a first strike alone.
+        assert_eq!(promotion_value(&g, ship, promo("PROMOTION_DRILL1")), 15);
+        assert_eq!(best_promotion(&g, ship), Some(promo("PROMOTION_COMBAT1")));
+        // A hero ship's 10 points on a rating of 100 (strength 10), over the promotion's weight of 20.
+        let hero = g.player_init_unit(us, d.t::<UnitType>("UNIT_BLACK_WIND"), 1, 6, Some(UnitAIType::UNITAI_ATTACK_SEA), None);
+        assert_eq!((g.unit_attack_rating(hero), g.unit_defense_rating(hero)), (100, 100));
+        assert_eq!(promotion_value(&g, hero, promo("PROMOTION_HEROIC_STRENGTH")), 30);
+        assert_eq!(promotion_value(&g, hero, promo("PROMOTION_HEROIC_DEFENSE")), 30);
     }
 
     /// A Goblin of the Clan's line upgrades to the Clan's Wolf Rider in anyone's hands, not to its

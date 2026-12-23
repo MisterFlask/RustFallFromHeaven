@@ -371,7 +371,7 @@ pub fn border_points(g: &Game, c: CityId, added: i32) -> i32 {
         return 0;
     }
     let team = g.city_team(c);
-    let mut ring: Vec<i32> = (0..g.city_num_city_plots(c).max(0) as usize)
+    let ring: Vec<i32> = (0..g.city_num_city_plots(c).max(0) as usize)
         .filter(|&i| i != ffh_core::defs::CITY_HOME_PLOT && g.city_culture_distance(c, ffh_core::utils::CITY_PLOT_X[i], ffh_core::utils::CITY_PLOT_Y[i]) == level + 1)
         .filter_map(|i| g.city_index_plot(c, i))
         .filter(|&q| g.map.plots[q].owner.is_none() && g.plot_has_yield(q) && !g.plot_is_unworkable(q) && (!g.plot_is_water(q) || g.team_is_water_work(team)))
@@ -380,17 +380,54 @@ pub fn border_points(g: &Game, c: CityId, added: i32) -> i32 {
     if ring.is_empty() {
         return 0;
     }
+    let gain_from = ring_gain(g, c, ring);
+    let need = 100 * g.city_culture_threshold(c) - city.culture[owner];
+    let rate = g.city_commerce_rate_times100(c, CommerceType::COMMERCE_CULTURE).max(0);
+    let turns = |r: i32| -> Option<i32> { (need <= 0).then_some(0).or_else(|| (r > 0).then(|| (need + r - 1) / r)) };
+    (gain_from(turns(rate + added)) - gain_from(turns(rate))) / horizon(g)
+}
+
+/// What a work area of `radius` adds to city `c`, in building points (the City of a Thousand Slums'
+/// `plot_radius`): the plots of the third ring we own and no other city works, now, priced as the
+/// plots of a border level are ([`border_points`]). Nothing for a city that has them already or for
+/// an outpost. Read by `production::generic_building_value`.
+pub fn radius_points(g: &Game, c: CityId, radius: i32) -> i32 {
+    use ffh_core::utils::{CITY_PLOT_X, CITY_PLOT_Y, NUM_CITY_PLOTS_RADIUS_2};
+    let city = &g.cities[c];
+    if radius < 3 || city.plot_radius != 2 {
+        return 0;
+    }
+    let team = g.city_team(c);
+    // (`city_index_plot` knows no plot past the present radius.)
+    let ring: Vec<i32> = (NUM_CITY_PLOTS_RADIUS_2 as usize..ffh_core::defs::NUM_CITY_PLOTS)
+        .filter_map(|i| g.plot_xy(city.x, city.y, CITY_PLOT_X[i], CITY_PLOT_Y[i]))
+        .filter(|&q| {
+            let plot = &g.map.plots[q];
+            plot.owner == Some(city.owner) && plot.working_city.map_or(true, |o| o == c) && g.plot_has_yield(q) && !g.plot_is_unworkable(q) && (!g.plot_is_water(q) || g.team_is_water_work(team))
+        })
+        .map(|q| yield_points(&g.map.plots[q].yields))
+        .collect();
+    if ring.is_empty() {
+        return 0;
+    }
+    ring_gain(g, c, ring)(Some(0)) / horizon(g)
+}
+
+/// What the plots `ring` (each by what it gives, [`yield_points`]) add to what city `c`'s citizens
+/// work, summed over the turns of the [`horizon`] from the turn the city gets them (`None`: never).
+fn ring_gain(g: &Game, c: CityId, mut ring: Vec<i32>) -> impl Fn(Option<i32>) -> i32 {
+    let city = &g.cities[c];
     let now = plot_points(g, c, true);
     ring.extend_from_slice(&now);
     ring.sort_unstable_by(|a, b| b.cmp(a));
     let spec = specialist_points(g, c);
-    let top = |plots: &[i32], n: i32| -> i32 { (0..n.max(0) as usize).map(|k| plots.get(k).copied().unwrap_or(0).max(spec)).sum() };
+    let top = move |plots: &[i32], n: i32| -> i32 { (0..n.max(0) as usize).map(|k| plots.get(k).copied().unwrap_or(0).max(spec)).sum() };
     let h = horizon(g);
     // The citizens at work from each turn: those now, then one more at each growth.
     let working = city.population - g.city_angry_population(c, 0);
     let s = g.city_food_difference(c, true);
     let grows = if s > 0 { growth_times(g, c, growth_room(g, c).clamp(0, h), s, city.max_food_kept_percent) } else { Vec::new() };
-    let gain_from = |t_up: Option<i32>| -> i32 {
+    move |t_up: Option<i32>| -> i32 {
         let Some(t_up) = t_up.filter(|&t| t < h) else { return 0 };
         let mut v = 0;
         let mut t = t_up;
@@ -401,11 +438,7 @@ pub fn border_points(g: &Game, c: CityId, added: i32) -> i32 {
             n += 1;
         }
         v + (top(&ring, n) - top(&now, n)) * (h - t)
-    };
-    let need = 100 * g.city_culture_threshold(c) - city.culture[owner];
-    let rate = g.city_commerce_rate_times100(c, CommerceType::COMMERCE_CULTURE).max(0);
-    let turns = |r: i32| -> Option<i32> { (need <= 0).then_some(0).or_else(|| (r > 0).then(|| (need + r - 1) / r)) };
-    (gain_from(turns(rate + added)) - gain_from(turns(rate))) / h
+    }
 }
 
 /// What `added` more culture (x100 a turn) is worth in city `c` for its owner's cultural victory,
@@ -491,6 +524,20 @@ pub fn no_unhappiness_points(g: &Game, c: CityId) -> i32 {
 /// `percent_anger_divisor`s of the population (`Game::player_get_civic_percent_anger`).
 pub fn civic_anger(g: &Game, p: PlayerId) -> i32 {
     g.d.civics.keys().map(|k| g.player_get_civic_percent_anger(p, k, false)).sum()
+}
+
+/// The unhappiness a change of `change` percent to city `c`'s war weariness ends (makes, when
+/// negative), in citizens: the player's anger at the city's and the player's modifiers, as
+/// `Game::city_war_weariness_percent_anger` scales it, before and after. None at peace.
+pub fn war_weariness_ended(g: &Game, c: CityId, change: i32) -> i32 {
+    let p = g.cities[c].owner;
+    let anger = g.player_get_war_weariness_percent_anger(p);
+    if anger <= 0 || change == 0 {
+        return 0;
+    }
+    let modifier = g.cities[c].war_weariness_modifier + g.players[p].war_weariness_modifier + 100;
+    let ended = anger * modifier.max(0) / 100 - anger * (modifier + change).max(0) / 100;
+    ended * g.cities[c].population / g.d.defines.percent_anger_divisor
 }
 
 /// What `n` more health (less, when negative) is worth in city `c`, in building points (section
@@ -1060,6 +1107,40 @@ pub(crate) mod tests {
         let fledgling = CultureLevelType::from_usize(2);
         g.city_set_culture_level(c, Some(fledgling), true);
         assert_eq!(border_points(&g, c, 200), 0, "the next level adds no plot of the work area");
+    }
+
+    /// A wider work area is worth its plots that we own, to citizens the inner plots leave without
+    /// good land; nothing where none is ours, nor in a city that works them already.
+    #[test]
+    fn a_wider_work_area_is_worth_the_plots_it_adds() {
+        let (mut g, c) = city_with_room(40, 40);
+        let (d, p) = (g.d, PlayerId(0));
+        let slums = d.t::<BuildingType>("BUILDING_CITY_OF_A_THOUSAND_SLUMS");
+        g.city_set_population(c, 12);
+        assert_eq!(g.city_angry_population(c, 0), 0);
+        let desert = d.t::<TerrainType>("TERRAIN_DESERT");
+        for i in (0..g.city_num_city_plots(c) as usize).filter(|&i| i != ffh_core::defs::CITY_HOME_PLOT) {
+            let q = g.city_index_plot(c, i).unwrap();
+            g.plot_set_terrain_type(q, desert, false);
+        }
+        let (x, y) = (g.cities[c].x, g.cities[c].y);
+        let ring: Vec<PlotIdx> = (ffh_core::utils::NUM_CITY_PLOTS_RADIUS_2 as usize..ffh_core::defs::NUM_CITY_PLOTS)
+            .filter_map(|i| g.plot_xy(x, y, ffh_core::utils::CITY_PLOT_X[i], ffh_core::utils::CITY_PLOT_Y[i]))
+            .filter(|&q| !g.plot_is_water(q))
+            .collect();
+        for &q in &ring {
+            g.plot_set_owner(q, None, false, false);
+        }
+        assert_eq!(radius_points(&g, c, 3), 0, "no plot of the ring is ours");
+        let without = crate::production::building_value(&g, c, slums, 0);
+        for &q in &ring {
+            g.plot_set_owner(q, Some(p), false, false);
+        }
+        let points = radius_points(&g, c, 3);
+        assert!(points > 0, "citizens without good land work the ring");
+        assert_eq!(crate::production::building_value(&g, c, slums, 0) - without, points);
+        g.city_set_plot_radius(c, 3);
+        assert_eq!(radius_points(&g, c, 3), 0, "the city works them already");
     }
 
     /// A changed plot is worth what the city's citizens work with it over what they work without

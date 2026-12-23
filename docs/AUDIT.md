@@ -273,7 +273,7 @@ It only observes. Readings are taken between turns through `&Game`, and nothing 
 
 **Check 12, waste.**
 - *Settlers and units idle* for 20 turns in a row or more: no move, fight, cast, healing, or work. City guards, the first two fighters of a city, summons, caravans, armies at a siege or a raid, patrols and escorts, and units lent, aboard, or held are not judged; their unit-turns are printed. `+muster`: its army waits for units.
-- *Spells cast without any effect.* With the telemetry's `cast_state` event, nothing at all changed. Without it, casts whose spell has an effect that the telemetry does not see are listed apart, not judged.
+- *Spells cast without any effect.* With the telemetry's `cast_state` event, nothing that it compares changed (docs/TELEMETRY.md, "Events"); files written before 2026-12-23 miss a fortification, a familiar's bond and a moved storm. Without it, casts whose spell has an effect that the telemetry does not see are listed apart, not judged.
 - *Buildings that change nothing where they stand*: at the end of the game each building is taken away on a copy, and every field of the city, its owner, its team, and its area is compared. Buildings with an effect that the rules read when it is used (a unit unlocked, a promotion offered, a building the code names) are in a table of their own.
 - *Buildings that change only percentages or conditions that give nothing there*: a stored percentage moves, but the city's yields, commerce, happiness, health, and great people points do not.
 - *Techs none of whose unlocks was used* by a player who knew them for 30 turns. Those that were a step to a later tech, or have an effect of their own, are listed apart.

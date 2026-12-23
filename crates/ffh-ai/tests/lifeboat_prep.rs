@@ -239,6 +239,47 @@ fn the_most_cultured_city_is_bid_for_until_the_counter_reaches_100() {
     }
 }
 
+/// A Great Bard goes to the culture bid's city, but one on an island with no way there is left to
+/// his other uses (`units::great_person`).
+#[test]
+fn a_bard_without_a_way_to_the_bids_city_is_left_to_other_uses() {
+    let mut g = game();
+    let d = g.d;
+    let capital = g.player_get_capital_city(ELVES).unwrap();
+    let floor = g.culture_threshold(d.t::<CultureLevelType>(ffh_core::armageddon::CULTURE_LIFEBOAT_LEVEL));
+    g.city_set_culture(capital, ELVES, floor, true, true);
+    g.players[ELVES].turn_active = true;
+    let great_work = |g: &mut Game, x: i32, y: i32| {
+        let bard = g.player_init_unit(ELVES, g.d.t::<UnitType>("UNIT_ARTIST"), x, y, Some(UnitAIType::UNITAI_ARTIST), None);
+        let grp = g.units[bard].group.unwrap();
+        let mut v = ffh_ai::view::View::new(g, ELVES);
+        victory::great_work(g, &mut v, grp, bard)
+    };
+
+    // An island of one plot, away from every city.
+    let around = |g: &Game, q: PlotIdx| -> Vec<PlotIdx> {
+        let (x, y) = g.map.xy(q);
+        (0..DirectionType::NUM).filter_map(|i| g.plot_direction(x, y, DirectionType::from_usize(i))).collect()
+    };
+    let cities: Vec<(i32, i32)> = g.cities.ids().into_iter().map(|c| (g.cities[c].x, g.cities[c].y)).collect();
+    let far = |g: &Game, q: PlotIdx| {
+        let (x, y) = g.map.xy(q);
+        cities.iter().all(|&(cx, cy)| g.plot_distance(x, y, cx, cy) > 4)
+    };
+    let island = g.map.plot_ids().find(|&q| !g.plot_is_water(q) && !g.plot_is_impassable(q) && around(&g, q).len() == 8 && far(&g, q)).expect("land away from the cities");
+    for q in around(&g, island) {
+        g.plot_set_plot_type(q, PlotType::PLOT_OCEAN, false);
+    }
+    g.map_recalculate_areas();
+    g.update_plot_groups();
+    assert_eq!(victory::plan_ours(&g, ELVES).goal(), Some(Goal::Culture));
+
+    let (x, y) = g.map.xy(island);
+    assert!(!great_work(&mut g, x, y), "no way to the capital");
+    let (x, y) = (g.cities[capital].x, g.cities[capital].y);
+    assert!(great_work(&mut g, x, y), "in the capital he performs it");
+}
+
 #[test]
 fn the_demonic_side_prepares_no_lifeboat() {
     let mut g = game();

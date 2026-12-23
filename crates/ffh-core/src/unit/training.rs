@@ -11,6 +11,39 @@ pub struct Career {
     pub mutation: Option<Mutation>,
 }
 
+/// The unit combats some type of which can choose promotion `p` at a level-up; none when no unit
+/// can. A land fighter chooses only careers and card promotions, so the rows of the old tree are
+/// open to what keeps the old menu ([`Game::unit_uses_training`]): the ships, and the casters
+/// that do not channel. The sea's beasts, seldom anyone's, are not counted. The help reads this.
+pub fn promotion_pick_combats(d: &GameData, p: PromotionType) -> Vec<UnitCombatType> {
+    let info = &d.promotions[p];
+    if info.training.is_some() || d.card_promotions.contains(&p) {
+        return d.unit_combats.keys().filter(|&c| info.unit_combat[c]).collect();
+    }
+    if info.min_level == -1 || info.race || info.equipment {
+        return Vec::new();
+    }
+    let naval = d.t::<UnitCombatType>("UNITCOMBAT_NAVAL");
+    let adept = d.t::<UnitCombatType>("UNITCOMBAT_ADEPT");
+    let channeling = d.t::<PromotionType>("PROMOTION_CHANNELING1");
+    // Nobody learns a race: a unit type has a required one from the start or never.
+    let races: Vec<PromotionType> = [info.prereq_promotion, info.promotion_prereq_and].into_iter().flatten().filter(|&q| d.promotions[q].race).collect();
+    let old_menu = |u: UnitType, c: UnitCombatType| {
+        c == naval || (c == adept && !d.units[u].free_promotions[channeling] && !crate::ffh::events::is_apprentice_type(d, u))
+    };
+    d.unit_combats
+        .keys()
+        .filter(|&c| {
+            d.units.keys().any(|u| {
+                d.units[u].unit_combat_type == Some(c)
+                    && old_menu(u, c)
+                    && crate::utils::is_promotion_valid(d, p, u, true)
+                    && races.iter().all(|&r| d.units[u].free_promotions[r])
+            })
+        })
+        .collect()
+}
+
 impl Career {
     pub fn archetype(self, d: &GameData) -> Option<Archetype> {
         d.promotions[self.primary?].training?.primary()

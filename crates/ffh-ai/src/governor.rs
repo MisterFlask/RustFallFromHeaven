@@ -103,7 +103,7 @@ pub fn decide(g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
     if weight("FLAVOR_RELIGION") >= 3 {
         if let Some(r) = g.player_get_state_religion(p) {
             let missing = g.players[p].cities.iter().any(|&o| !g.cities[o].has_religion[r]);
-            if missing && prod::count_ai(g, p, UnitAIType::UNITAI_MISSIONARY) == 0 {
+            if missing && prod::missionaries_of(g, p, r) == 0 {
                 if let Some(u) = prod::best_missionary(g, c, r) {
                     return Some((Choice::Train(u, UnitAIType::UNITAI_MISSIONARY), "governor_missionary"));
                 }
@@ -786,6 +786,47 @@ mod tests {
         let q = &g.cities[c].order_queue;
         assert!(q.iter().all(|o| !o.empire), "no empire order ahead of the defender");
         assert!(q[0].order_type == OrderType::ORDER_TRAIN && q[0].data2 == UnitAIType::UNITAI_CITY_DEFENSE.i(), "the governor's defender");
+    }
+
+    /// A disciple of another religion does not stop a zealot governor from training a missionary of
+    /// the state religion; one of the state religion does, alive or ordered as a missionary.
+    #[test]
+    fn a_missionary_of_another_religion_is_not_waited_for() {
+        let (mut g, cities) = governed_with(&["CIVILIZATION_SHEAIM"], &[(4, 5), (12, 5)]);
+        let c = cities[0];
+        let d = g.d;
+        let (veil, overlords) = (d.t::<ReligionType>("RELIGION_THE_ASHEN_VEIL"), d.t::<ReligionType>("RELIGION_OCTOPUS_OVERLORDS"));
+        let (savant, zealot) = (d.t::<UnitType>("UNIT_DISCIPLE_THE_ASHEN_VEIL"), d.t::<UnitType>("UNIT_DISCIPLE_OCTOPUS_OVERLORDS"));
+        g.team_set_has_tech(g.players[P0].team, d.t::<TechType>("TECH_CORRUPTION_OF_SPIRIT"), true, Some(P0), false, false);
+        g.city_set_has_religion(c, veil, true, false, false);
+        g.player_set_last_state_religion(P0, Some(veil));
+        assert_eq!(g.player_get_state_religion(P0), Some(veil));
+        assert!(!g.cities[cities[1]].has_religion[veil]);
+        g.city_set_num_real_building(c, d.t::<BuildingType>("BUILDING_TEMPLE_OF_THE_VEIL"), 1);
+        g.player_set_city_role(P0, c, d.t::<CityRoleType>("ROLE_CULTURE")).unwrap();
+        g.city_clear_order_queue(c);
+        let missionary = UnitAIType::UNITAI_MISSIONARY;
+        g.player_init_unit(P0, zealot, 4, 5, Some(missionary), None);
+        assert_eq!(prod::count_ai(&g, P0, missionary), 1);
+        assert_eq!((prod::missionaries_of(&g, P0, veil), prod::missionaries_of(&g, P0, overlords)), (0, 1));
+        // Everything the governor wants before a missionary is given.
+        for _ in 0..300 {
+            match decide(&g, c) {
+                Some((Choice::Construct(b), _)) => g.city_set_num_real_building(c, b, 1),
+                Some((Choice::Train(_, UnitAIType::UNITAI_CITY_DEFENSE), _)) => defenders(&mut g, c, 1),
+                _ => break,
+            }
+        }
+        assert_eq!(decide(&g, c), Some((Choice::Train(savant, missionary), "governor_missionary")));
+        // One ordered to serve otherwise is no missionary; one ordered as a missionary is.
+        for (ai, n) in [(UnitAIType::UNITAI_RESERVE, 0), (missionary, 1)] {
+            g.city_clear_order_queue(c);
+            g.city_push_empire_order(P0, c, OrderType::ORDER_TRAIN, savant.i(), ai.i()).unwrap();
+            assert_eq!(prod::missionaries_of(&g, P0, veil), n);
+        }
+        g.city_clear_order_queue(c);
+        g.player_init_unit(P0, savant, 4, 5, Some(missionary), None);
+        assert!(!matches!(decide(&g, c), Some((Choice::Train(_, UnitAIType::UNITAI_MISSIONARY), _))), "one is on its way");
     }
 
     /// The plan is the governor's ranking: its first building is what it builds.

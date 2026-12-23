@@ -593,3 +593,13 @@ fn special_units() {
         assert!(s.production_traits.iter().all(|v| *v == 0));
     }
 }
+
+/// No city trains a unit with a minimum level: one with a cost must be another unit's upgrade.
+#[test]
+fn a_unit_with_a_minimum_level_is_an_upgrade() {
+    let d = data();
+    for u in d.units.iter().filter(|u| u.min_level > 0 && u.production_cost > 0) {
+        let class = u.unit_class_type.expect("a class");
+        assert!(d.units.iter().any(|v| v.upgrade_unit_class[class]), "{}: no unit upgrades to it", u.base.type_);
+    }
+}

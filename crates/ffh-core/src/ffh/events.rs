@@ -1465,26 +1465,27 @@ impl Game {
 
     /// onTechAcquired, first Infernal Pact: Hyborem's Infernals appear on the best empty land
     /// plot (random 0..500, plus area size, unowned area tiles, unowned plot and the founder's
-    /// territory), share the founder's techs and wars, make peace with the barbarians.
+    /// territory), of those where a city can stand (`world::free_site`, as the arrival at 75; of
+    /// all only when there is none), share the founder's techs and wars, make peace with the barbarians.
     fn ev_infernal_pact(&mut self, p: PlayerId) {
+        let mut plots: Vec<PlotIdx> = self.map.plot_ids().filter(|&q| crate::ffh::cards::world::free_site(self, q, None)).collect();
+        if plots.is_empty() {
+            let open = |q: PlotIdx| {
+                !self.plot_is_water(q) && self.map.plots[q].units.is_empty() && self.map.plots[q].plot_city.is_none() && !self.plot_is_impassable(q)
+            };
+            plots = self.map.plot_ids().filter(|&q| open(q)).collect();
+        }
         let mut best_plot = None;
         let mut best_value = -1;
-        for plot in self.map.plot_ids() {
-            let mut value = -1;
-            if !self.plot_is_water(plot)
-                && self.map.plots[plot].units.is_empty()
-                && self.map.plots[plot].plot_city.is_none()
-                && !self.plot_is_impassable(plot)
-            {
-                value = self.soren_rand_num(500, "Place Hyborem");
-                value += self.ev_plot_area_num_tiles(plot) * 2;
-                value += self.ev_plot_area_num_unowned_tiles(plot) * 10;
-                if !self.plot_is_owned(plot) {
-                    value += 500;
-                }
-                if self.map.plots[plot].owner == Some(p) {
-                    value += 200;
-                }
+        for plot in plots {
+            let mut value = self.soren_rand_num(500, "Place Hyborem");
+            value += self.ev_plot_area_num_tiles(plot) * 2;
+            value += self.ev_plot_area_num_unowned_tiles(plot) * 10;
+            if !self.plot_is_owned(plot) {
+                value += 500;
+            }
+            if self.map.plots[plot].owner == Some(p) {
+                value += 200;
             }
             if value > best_value {
                 best_value = value;

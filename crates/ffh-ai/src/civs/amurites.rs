@@ -10,7 +10,7 @@
 //! the owner's rule.
 //!
 //! Wellspring (their world spell, docs/CARDS.md): with its cast pending, placed on the valid plot nearest
-//! the capital, for the mana type they own the fewest of ([`wellspring`]).
+//! the capital, for the mana worth most to them, `mana::node_value` ([`wellspring`]).
 
 use ffh_core::game::Game;
 use ffh_core::ids::*;
@@ -42,7 +42,8 @@ impl CivPlay for Amurites {
 }
 
 /// Wellspring, with its cast pending: the valid plot nearest the capital (ties: the lower plot), with
-/// the mana type we own the fewest of (`player_get_num_available_bonuses`; ties in data order).
+/// the mana one more node of which is worth most to us (`mana::node_value`, as Agares's Well chooses;
+/// ties in data order).
 /// Placed by the player (`Game::player_place`): no unit casts it.
 fn wellspring(g: &mut Game, p: PlayerId) {
     let Some(spell) = g.d.ty::<SpellType>("SPELL_WELLSPRING") else { return };
@@ -58,10 +59,41 @@ fn wellspring(g: &mut Game, p: PlayerId) {
         });
     let Some(q) = plot else { return };
     let d = g.d;
-    let Some(mana) = wellspring_manas(d).into_iter().map(|(b, _)| b).min_by_key(|&b| (g.player_get_num_available_bonuses(p, b), b)) else { return };
+    let Some(mana) = wellspring_manas(d).into_iter().map(|(b, _)| b).max_by_key(|&b| (crate::mana::node_value(g, p, b), std::cmp::Reverse(b))) else { return };
     let choice = SpellTarget::Choice(wellspring_choice(d, q, mana));
     if targets.contains(&choice) {
         crate::trace!(g, p, "world spell SPELL_WELLSPRING placed at {:?}", choice);
         g.player_place(p, spell, choice);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use ffh_data::*;
+
+    use super::*;
+    use crate::testkit::one_landmass_game_with;
+
+    /// Wellspring raises the mana worth most to us, not the first type we lack in the data's order.
+    #[test]
+    fn wellspring_raises_the_mana_worth_most() {
+        let d = ffh_data::global();
+        let mut g = one_landmass_game_with(17, &["CIVILIZATION_AMURITES", "CIVILIZATION_BANNOR"]);
+        let us = PlayerId(0);
+        g.player_found(us, 6, 5);
+        let (nature, death) = (d.t::<BonusType>("BONUS_MANA_NATURE"), d.t::<BonusType>("BONUS_MANA_DEATH"));
+        for b in [nature, death] {
+            assert_eq!(g.player_get_num_available_bonuses(us, b), 0, "the fixture: neither is ours");
+        }
+        assert!(death < nature, "the fixture: Death comes first in the data");
+        // A unit that grows with Nature mana makes it the one worth most.
+        let u = g.player_init_unit(us, d.t::<UnitType>("UNIT_WARRIOR"), 6, 5, None, None);
+        g.unit_change_bonus_affinity(u, nature, 500);
+        assert!(crate::mana::node_value(&g, us, nature) > crate::mana::node_value(&g, us, death));
+        g.player_grant_world_ritual_pending(us).expect("a charge");
+        wellspring(&mut g, us);
+        assert_eq!(g.players[us].world_ritual_pending, None, "placed");
+        let raised: Vec<BonusType> = g.map.plot_ids().filter(|&q| g.map.plots[q].owner == Some(us)).filter_map(|q| g.map.plots[q].bonus_type).filter(|&b| crate::mana::is_mana(d, b)).collect();
+        assert_eq!(raised, vec![nature]);
     }
 }

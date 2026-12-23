@@ -86,7 +86,7 @@ flag | CivicInfo | governed | the governor builds in the cities (docs/GOVERNORS.
 flag | CivicInfo | commissions | armies are commissioned (Military State) | handled | empire.rs civic_value; armies.rs asks the rules
 flag | CivicInfo | no_war_weariness | war weariness | handled | cards_economy.rs civic_value
 flag | CivicInfo | unit_rush_gold | gold hurry of units | handled | cards_economy.rs civic_value, empire.rs hurry
-flag | CivicInfo | unit_cost_modifier unit_combat_cost_modifiers | the price of casters and of other units (Magocracy) | handled | cards_economy.rs civic_value; production asks player_get_production_needed_unit
+flag | CivicInfo | unit_cost_modifier unit_combat_cost_modifiers | the price of casters and of other units (Magocracy) | handled | empire.rs city_value, on the hammers of the unit in training; production asks player_get_production_needed_unit
 flag | CivicInfo | soldier_support_per_city | soldiers without support cost (Aristocracy) | handled | finance.rs civic_expenses_x100
 flag | CivicInfo | shared_training | a training building serves every city (Aristocracy) | safe | production.rs enabler_building asks city_training_source, city_can_train the rest; its worth in the civic is under the data's weight (derived_value, governments)
 flag | CivicInfo | no_foreign_trade trade_routes coastal_trade_routes | trade routes | handled | caravans.rs civic_route_commerce_x100
@@ -141,7 +141,7 @@ flag | BuildingInfo | free_mana_spheres | casters learn spheres without mana (To
 flag | BuildingInfo | apply_free_promotion_on_move | units passing the city are promoted | unclear | UNTRIAGED: no unit is sent through such a city for it
 flag | BuildingInfo | golden_age | a golden age when built | unclear | UNTRIAGED: no value of the building reads the field; both buildings are lifeboats or wonders wanted for other reasons
 flag | BuildingInfo | force_team_vote_eligible | a vote in the councils | unclear | UNTRIAGED: no value of the building reads the field
-flag | BuildingInfo | capital government_center | maintenance by distance, the seat of the capital | safe | palaces are not built by choice (production.rs building_allowed); distance maintenance is the rules' (is_finance_building)
+flag | BuildingInfo | capital government_center | maintenance by distance, the seat of the capital | handled | production.rs generic_building_value counts the maintenance a center ends in our cities (the Summer and Winter Palace); the palaces are not built by choice (building_allowed)
 flag | BuildingInfo | never_capture team_share equipment nuke_immune water river center_in_city | - | plain | a requirement, a look, or what becomes of the building on conquest: the rules answer it when asked (city_can_construct)
 flag | BuildingInfo | prereq_civ prereq_civ_xml prereq_trait state_religion prereq_religion holy_city religion_type | who may build it | safe | every choice asks city_can_construct (prereq_civ is never set: the unique buildings are kept in the civilizations' tables)
 flag | BuildingInfo | production_traits religion_change global_religion_commerce | hammers by trait, religion spread by the building, a shrine's gold | plain | the rules' totals (city_get_production_modifier); the checks that measure a value judge what they are worth
@@ -218,7 +218,8 @@ flag | ImprovementInfo | prereq_civilization | the Enclave, for the Kuriotates o
 flag | ProjectInfo | prereq_civilization | rituals of one civilization | safe | city_can_create asks it
 flag | TechInfo | prereq_religion | techs of one religion's followers | safe | player_can_research asks it
 flag | TerrainInfo | civilization_yield_type | yields for one civilization (Malakim deserts, Illian snow) | handled | code_effects.rs terrain_value; plot_calculate_yield elsewhere
-flag | SpellInfo | civilization_prereq religion_prereq state_religion_prereq spread_religion | who may cast it | safe | every cast asks unit_can_cast
+flag | SpellInfo | civilization_prereq religion_prereq state_religion_prereq | who may cast it | safe | every cast asks unit_can_cast
+flag | SpellInfo | spread_religion | the religion a cast gives the city (the Council of Esus, which has no missionary) | handled | casting.rs ffh_value, for our state religion in our cities and where a missionary of ours would go
 
 skip | decision_log.rs | the decision log (docs/AUDIT.md): it records what the choosers compared and decides nothing
 
@@ -238,10 +239,10 @@ reader | food | valuation.rs | civic_food | handled | - | food_points on the civ
 reader | food | valuation.rs | growth_points growth_room citizen_points | handled | - | no growth under ignore_food (growth_times)
 reader | food | valuation.rs | worker_food_weight | safe | - | asked only by workers.rs food_weight (its row)
 reader | food | valuation.rs | building_food | safe | - | the food a building adds, priced by food_points (its row)
-reader | food | valuation.rs | growth_times growth_turns food_kept_points border_points | handled | - | growth_times has no growth under ignore_food, and the others read it
+reader | food | valuation.rs | growth_times growth_turns food_kept_points border_points ring_gain | handled | - | growth_times has no growth under ignore_food, and the others read it
 reader | food | valuation.rs | eaten_weights | handled | - | the yield weights without food under ignore_food
 reader | food | valuation.rs | city_work | handled | - | no growth under ignore_food (growth_times)
-reader | food | valuation.rs | horizon yield_points weighted_yield_points specialist_points_at plot_points_at commerce_points points civic_gold_value building_to_worker_points victory_culture_points | safe | - | weight tables and sums over yields already granted: a plot of ignore_food has no food in them
+reader | food | valuation.rs | horizon yield_points weighted_yield_points specialist_points_at plot_points_at radius_points commerce_points points civic_gold_value building_to_worker_points victory_culture_points | safe | - | weight tables and sums over yields already granted: a plot of ignore_food has no food in them
 reader | food | values.rs | building_value building_food_value | handled | - | static, without a player: research/unlocks.rs takes building_food_value off under ignore_food
 reader | food | research.rs | builds_value | handled | - | valuation.rs eaten_weights gives food no weight, and a farm is left out under ignore_food
 reader | food | code_effects.rs | terrain_value | handled | - | valuation.rs eaten_weights gives food no weight
@@ -263,7 +264,7 @@ reader | food | traits.rs | pillage_walk | safe | - | which improvement is worth
 reader | happiness | valuation.rs | growth_room health_points | handled | - | ask city_is_no_unhappiness
 reader | happiness | valuation.rs | no_unhappiness_points | handled | - | 0 where city_is_no_unhappiness
 reader | happiness | valuation.rs | happiness_points | handled | - | asks city_is_no_unhappiness (ignore_food: the row under food)
-reader | happiness | valuation.rs | civic_happiness border_points city_work | safe | - | through happiness_points, or city_angry_population, which is 0 without unhappiness
+reader | happiness | valuation.rs | civic_happiness ring_gain city_work | safe | - | through happiness_points, or city_angry_population, which is 0 without unhappiness
 reader | happiness | mana.rs | copy_value | safe | - | through valuation.rs happiness_points
 reader | happiness | production.rs | generic_building_value | handled | - | through valuation.rs happiness_points and no_unhappiness_points, here and in each other city; the hammers from unhappiness ask city_is_no_unhappiness
 reader | happiness | production.rs | decide | safe | - | the field is only traced
@@ -314,6 +315,8 @@ reader | settlements | expansion.rs | settler_choice | handled | - | no settler 
 reader | settlements | grand_plan.rs | expands | safe | - | at its cap a player founds no more full cities; the settlements' settlers are civs/kuriotates.rs's, whatever the plan
 reader | settlements | world_rituals.rs | turn | handled | - | one city is enough for a player that may have one
 reader | settlements | civs/kuriotates.rs | site_value full_city_settler settlement_settler | handled | - | the Kuriotates' own module
+reader | settlements | valuation.rs | radius_points | handled | - | 0 unless the city has the radius of 2: a full city of a sprawling player has 3, its settlements 1
+reader | settlements | production.rs | generic_building_value | safe | - | the field of the building, priced by valuation.rs radius_points (its row)
 reader | settlements | sites.rs | research_feature_bonus | unhandled | sprawling | UNTRIAGED: counts the features within 2 plots of a site; a sprawling player's full city reaches 3, its settlement 1
 
 # --- Readers of the C++ AI's site and resource values --------------------------------------------
@@ -338,6 +341,7 @@ reader | civ_table | civs/mod.rs | casters_up_to | handled | - | asks each city'
 reader | civ_table | mana.rs | buildings_value | handled | - | each city by its city_civilization_type
 reader | civ_table | cards_economy.rs | production | safe | - | the Paymaster, one unit for all civilizations; city_can_train decides
 reader | civ_table | empire.rs | city_value | unclear | assimilation | UNTRIAGED: a civic's happiness for a building class looks for the owner's building of it, not the city's own civilization's
+reader | civ_table | magic.rs | mercenary_value | safe | - | the Mercenary the spell gives, from the owner's table as the rule takes it
 reader | civ_table | magic.rs | apprentice_need | safe | - | what a unit upgrades to, as units.rs upkeep upgrades it
 reader | civ_table | units.rs | upkeep | handled | - | the unit's own line (`upgrade_civ`), else the owner's table, each asked of unit_can_upgrade
 reader | civ_table | traits.rs | adept_techs mages_open | safe | - | the adept's line of the owner, which every civilization has
@@ -383,6 +387,8 @@ option | GAMEOPTION_NO_VASSAL_STATES GAMEOPTION_PERMANENT_ALLIANCES | safe | vas
 option | GAMEOPTION_NO_SETTLERS | safe | city_can_train refuses the settler
 option | GAMEOPTION_NO_CITY_RAZING | safe | the question put to the conqueror says whether it may raze (can_raze)
 option | GAMEOPTION_ONE_CITY_CHALLENGE | safe | binds human players only
-option | GAMEOPTION_NO_CITY_FLIPPING GAMEOPTION_FLIPPING_AFTER_CONQUEST | safe | whether a city revolts to a rival's culture: the rules' event, which the AI does not plan for
-option | GAMEOPTION_SLOWER_XP GAMEOPTION_DOUBLE_GLOBAL_COUNTER GAMEOPTION_NO_PLOT_COUNTER GAMEOPTION_NO_EVENTS GAMEOPTION_COMPLETE_KILLS | safe | the pace of experience, of the counters and of events, and when a player is out: the AI reads the state as it is
+option | GAMEOPTION_NO_CITY_FLIPPING | handled | civs/balseraphs.rs disrupt_target: Loki seeks no city to convert
+option | GAMEOPTION_FLIPPING_AFTER_CONQUEST | safe | whether a city revolts to a rival's culture: the rules' event, which the AI does not plan for
+option | GAMEOPTION_NO_PLOT_COUNTER | handled | magic.rs sanctify_value finds hell plots by terrain, not by the counter; elsewhere the AI reads the state as it is
+option | GAMEOPTION_SLOWER_XP GAMEOPTION_DOUBLE_GLOBAL_COUNTER GAMEOPTION_NO_EVENTS GAMEOPTION_COMPLETE_KILLS | safe | the pace of experience, of the counters and of events, and when a player is out: the AI reads the state as it is
 option | GAMEOPTION_LEAD_ANY_CIV GAMEOPTION_FLEXIBLE_DIFFICULTY GAMEOPTION_CHALLENGE_CUT_LOSERS GAMEOPTION_CHALLENGE_HIGH_TO_LOW GAMEOPTION_CHALLENGE_INCREASING_DIFFICULTY | plain | the setup, the difficulty and the challenge modes, not a rule of play

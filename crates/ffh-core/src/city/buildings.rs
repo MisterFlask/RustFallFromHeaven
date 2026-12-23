@@ -564,6 +564,12 @@ impl Game {
 
     /// C++ `CvCity::calculateDistanceMaintenanceTimes100` (CvCity.cpp:5807-5855).
     pub fn city_calculate_distance_maintenance_times100(&self, c: CityId) -> i32 {
+        self.city_calculate_distance_maintenance_times100_with(c, None)
+    }
+
+    /// [`Self::city_calculate_distance_maintenance_times100`] as if city `center` were a government
+    /// center too.
+    pub fn city_calculate_distance_maintenance_times100_with(&self, c: CityId, center: Option<CityId>) -> i32 {
         let d = self.d;
         let city = &self.cities[c];
         let owner = city.owner;
@@ -593,7 +599,7 @@ impl Game {
 
             worst_city_maintenance = std::cmp::max(worst_city_maintenance, temp_maintenance);
 
-            if self.city_is_government_center(loop_city) {
+            if self.city_is_government_center(loop_city) || center == Some(loop_city) {
                 best_capital_maintenance = std::cmp::min(best_capital_maintenance, temp_maintenance);
             }
         }
@@ -649,6 +655,12 @@ impl Game {
     /// C++ `CvCity::calculateColonyMaintenanceTimes100` (CvCity.cpp:5913-5959). FFH: no
     /// colony maintenance on a landmass with any government center of the owner.
     pub fn city_calculate_colony_maintenance_times100(&self, c: CityId) -> i32 {
+        self.city_calculate_colony_maintenance_times100_with(c, None)
+    }
+
+    /// [`Self::city_calculate_colony_maintenance_times100`] as if city `center` were a government
+    /// center too.
+    pub fn city_calculate_colony_maintenance_times100_with(&self, c: CityId, center: Option<CityId>) -> i32 {
         if self.is_option(GameOptionType::GAMEOPTION_NO_VASSAL_STATES) {
             return 0;
         }
@@ -660,7 +672,7 @@ impl Game {
         // FfH: Modified by Kael 10/09/2008 (colony maintenance is determined by the closest
         // palace: none on a landmass with any of the owner's government centers)
         for &loop_city in &self.players[owner].cities {
-            if self.city_is_government_center(loop_city) && self.city_area(loop_city) == area {
+            if (self.city_is_government_center(loop_city) || center == Some(loop_city)) && self.city_area(loop_city) == area {
                 return 0;
             }
         }
@@ -682,7 +694,7 @@ impl Game {
         let num_cities = (self.map.areas[area].cities_per_player[owner] - 1) * num_cities_percent;
 
         let mut maintenance = (num_cities * num_cities) / 100;
-        maintenance = std::cmp::min(maintenance, (handicap.max_colony_maintenance * self.city_calculate_distance_maintenance_times100(c)) / 100);
+        maintenance = std::cmp::min(maintenance, (handicap.max_colony_maintenance * self.city_calculate_distance_maintenance_times100_with(c, center)) / 100);
 
         maintenance
     }
