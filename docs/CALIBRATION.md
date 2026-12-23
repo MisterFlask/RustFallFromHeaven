@@ -282,7 +282,7 @@ battles (waves).
   `u`'s attack as the ledger scores it (`engage_forecast_if_verdicts`; not cached). These three are
   read by the ledger only.
 - `decide_turn`, `decide_assault` (switch `FORECAST`): the forecast an attack decision reads, the
-  waves (the field attacks and the group assault) or the assault pressing on (the strike), played with `FAST_RUNS` first and again with `RUNS` when the
+  waves (field attacks) or the assault pressing on (every attack on a city), played with `FAST_RUNS` first and again with `RUNS` when the
   chance the plot falls is within `RECHECK_MARGIN` of one of the decision's bars.
 - `Est`: `p_take` (the plot falls), `p_wipe`, `p_repulsed` (per mille), own and enemy losses
   (x100), committed fighters per side.
@@ -641,8 +641,8 @@ forecast can stop short of battles the strike would fight (not measured).
 
 Open: the go-on gate against the forecast that started the strike (above); the assault's cost
 (docs/AI_LOG.md, "The strike on the pressing-on forecast"); `engage_forecast_waves` and
-`engage_forecast_if` keep the auto formation; the field attacks and the field armies' group
-assault (`military::assault_forecast`) still read the waves.
+`engage_forecast_if` keep the auto formation. (The field attacks on a city and the field armies'
+group assault, `military::assault_forecast`, read the assault that presses on since 2026-12-23.)
 
 ### P1c, continued: the bounds, the go-on gate and the 60-89% bins (2026-12-06)
 

@@ -42,8 +42,8 @@ not kept. Open:
 - plans made from the run's own state (a quarter of the over-confidence at 60-89%);
 - 24 of 649 rejoins refused by the stack's `ai_force_separate`, which this AI never clears;
 - a city emptied of what a battle meets but still standing stops the strike for a turn;
-- the field attacks and the field armies' group assault still read the waves (`strike2`'s
-  forecast), and the group assault splits its launcher as the strike did.
+- the group assault splits its launcher as the strike did. (The field attacks on a city and the
+  field armies' group assault read the assault that presses on since 2026-12-23.)
 
 **Phase 2, local fixes.**
 - The raid party's walk: kept (a raid war is declared only with a party at home free to set out;

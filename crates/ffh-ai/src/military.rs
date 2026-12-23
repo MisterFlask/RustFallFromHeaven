@@ -263,7 +263,8 @@ pub(crate) fn pool_attack(g: &Game, p: PlayerId, from: PlotIdx, q: PlotIdx) -> c
 /// The attack of `attacks` (player `p`'s units, each group from its plot next to `q`) on plot
 /// `q`, decided on the forecast ([`field_rule`] or a bar, `rule`): nothing to fight there is a go;
 /// a hopeless attack ([`HOPELESS_PCT`]) is declined without a forecast; the forecast
-/// ([`crate::forecast::decide_turn`]) decides, and a precious unit that would fall too likely
+/// ([`crate::forecast::decide_turn`]; at a city the assault that presses on, as the strike's:
+/// [`crate::forecast::decide_assault`]) decides, and a precious unit that would fall too likely
 /// holds the attack. With telemetry on, the decision is recorded beside what round 7g's rule
 /// says (`old`, computed by the caller) as decision `attack_rule` `<site>:<agree_go | agree_hold
 /// | new_attack | new_decline>` (`site` `None`: not recorded).
@@ -288,7 +289,12 @@ pub(crate) fn field_call(g: &Game, v: &View, p: PlayerId, attacks: &crate::forec
         let theirs: i64 = defs.iter().map(|&d| defense_power(g, d) as i64).sum();
         let hopeless = ours * 100 < theirs * HOPELESS_PCT as i64;
         if !hopeless || tel {
-            match crate::forecast::decide_turn(g, Some(&v.forecasts), attacks, q, &rule.bars(), tel.then_some(&checked)) {
+            // At a city the units may press on this turn (a battle never takes a defended city), so
+            // the forecast presses on too; the waves, where each unit fights once, gave a squad
+            // that was sure to beat every defender no chance to take the city.
+            let city = matches!(rule, Rule::Field { city: true, .. });
+            let decide = if city { crate::forecast::decide_assault } else { crate::forecast::decide_turn };
+            match decide(g, Some(&v.forecasts), attacks, q, &rule.bars(), tel.then_some(&checked)) {
                 None => call.why = "refused",
                 Some(f) => {
                     let e = crate::forecast::Est::of(&f);
