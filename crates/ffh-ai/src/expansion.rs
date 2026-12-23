@@ -19,7 +19,7 @@ use ffh_data::*;
 
 use crate::production::{best_unit, count_ai, garrison, Choice, Role};
 use crate::sites;
-use crate::units::{alive, can_start, hold, move_to, push, skip};
+use crate::units::{alive, can_start, hold, push, skip};
 use crate::view::{attack_power, defense_power, View};
 use crate::Ai;
 

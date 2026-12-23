@@ -93,12 +93,6 @@ pub fn targets_json(v: &Viewer, caster: UnitId, spell: SpellType, targets: &[Spe
     )
 }
 
-/// A list of tech names for people: "A", "A and B", "A, B, and C" (`or`: "or").
-fn tech_list(d: &GameData, techs: &[TechType], or: bool) -> String {
-    let names: Vec<String> = techs.iter().map(|&t| names::display(d, t).into_owned()).collect();
-    if or { names::or_list(&names) } else { names::and_list(&names) }
-}
-
 /// The Armageddon deck as the human knows it (`me.doom`): null before the deal or with the
 /// counter off; else `{counter, slots}`, each slot `{threshold, state}` with `state` `fired`,
 /// `revealed` (shown to everyone), `seen` (not revealed, but the human sees it ahead:

@@ -1,16 +1,11 @@
-//! The civilizations' world-spell helpers: whether a spell is a given one, war or its preparation,
-//! and a targeted cast through one of the player's units ([`cast_at`]). (A world spell is no
+//! The civilizations' world-spell helpers: war or its preparation, and a
+//! targeted cast through one of the player's units ([`cast_at`]). (A world spell is no
 //! longer held for a moment: an untargeted one takes effect at its ritual's completion, whose
 //! start the AI times, `world_spells::ready_for_ritual`.)
 
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
-
-/// True if `spell` is world spell `name`.
-pub fn is(g: &Game, spell: SpellType, name: &str) -> bool {
-    g.d.ty::<SpellType>(name) == Some(spell)
-}
 
 /// At war with a civilization (not the barbarians), or preparing a war.
 pub fn war_or_preparing(g: &Game, p: PlayerId) -> bool {
