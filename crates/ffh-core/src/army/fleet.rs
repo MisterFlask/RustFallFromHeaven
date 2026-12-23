@@ -116,19 +116,6 @@ impl Game {
         self.armies.get(a).is_some_and(|ar| ar.domain == ArmyDomain::Sea)
     }
 
-    /// The nearest port of `p` (a city next to water) for a fleet on `plot`: on the plot's water
-    /// area first (plot distance; ties: the older city), else any.
-    pub fn fleet_nearest_port(&self, p: PlayerId, plot: PlotIdx) -> Option<CityId> {
-        let (x, y) = self.map.xy(plot);
-        let area = self.map.plots[plot].area;
-        self.players[p]
-            .cities
-            .iter()
-            .copied()
-            .filter(|&c| self.cities.contains(c) && self.city_is_port(c))
-            .min_by_key(|&c| (!area.is_some_and(|ar| self.plot_is_adjacent_to_area(self.city_plot(c), ar)), self.plot_distance(x, y, self.cities[c].x, self.cities[c].y), c))
-    }
-
     /// Whether units of `unit` may join army `a` (an army unit type for an army, a fleet unit
     /// type for a fleet).
     pub fn unit_type_fits_army(&self, unit: UnitType, a: ArmyId) -> bool {

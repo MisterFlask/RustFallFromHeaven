@@ -352,7 +352,11 @@ fn army_json(v: &Viewer, a: ArmyId, screen: bool) -> Json {
     let g = v.g;
     let army = &g.armies[a];
     if army.domain == ArmyDomain::Sea {
-        return fleet_json(v, a);
+        let mut j = fleet_json(v, a);
+        if screen {
+            disband_fields(v, a, &mut j);
+        }
+        return j;
     }
     let plot = g.army_plot(a);
     let units = g.army_units(a);
@@ -397,12 +401,30 @@ fn army_json(v: &Viewer, a: ArmyId, screen: bool) -> Json {
     j.set("muster", muster_json(v, a));
     j.set("escort_caravans", crate::view::trade::escort_choices(v, a));
     if screen {
+        disband_fields(v, a, &mut j);
         // Squads (docs/ENGAGEMENTS.md, "Squads"): the army's squads, for the squad board. A
         // commissioned army's is the one squad dealt now (`dealt`: its next battle's, read only;
         // docs/MUSTER.md, section 7).
         j.set("squads", plot.map_or(Json::Arr(Vec::new()), |p| crate::view::squads::plot_squads(v, p, Some(ffh_core::army::SquadBody::Army(a)))));
     }
     j
+}
+
+/// The Disband button of army or fleet `a` not yet disbanding: `disband_city`, the name of the city
+/// its units would go to, or `disband_refusal`, why it cannot be disbanded.
+fn disband_fields(v: &Viewer, a: ArmyId, j: &mut Json) {
+    let g = v.g;
+    if g.armies[a].disband_to.is_some() {
+        return;
+    }
+    match g.army_disband_city(v.h, a) {
+        Ok(c) => {
+            j.set("disband_city", city_name(g, c));
+        }
+        Err(why) => {
+            j.set("disband_refusal", why);
+        }
+    }
 }
 
 /// One fleet of the human's (docs/NAVAL.md, section 7): as [`army_json`], with its standing order

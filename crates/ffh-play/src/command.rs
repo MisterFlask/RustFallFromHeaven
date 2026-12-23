@@ -54,7 +54,7 @@ pub enum Command {
     /// The units (in one of the human's cities) join its garrison.
     ArmyGarrison { units: Vec<UnitId> },
     ArmyRename { army: ArmyId, name: String },
-    /// The army's units join the garrison of the nearest city (they march there).
+    /// The army's units join the garrison of the nearest city they can reach (they march there).
     ArmyDisband { army: ArmyId },
     /// Upgrade the army's units, the most experienced first, while the gold lasts.
     ArmyUpgrade { army: ArmyId },
@@ -1909,8 +1909,9 @@ pub fn validate(g: &Game, h: PlayerId, cmd: &Command, ctx: &Ctx) -> Result<Plan,
 
         Command::ArmyDisband { army } | Command::ArmyUpgrade { army } => {
             army_of(g, h, *army)?;
-            if matches!(cmd, Command::ArmyDisband { .. }) && (g.army_plot(*army).is_none() || g.players[h].cities.is_empty()) {
-                return Err(cannot("you have no city for its units"));
+            // The rules' refusal: no city, or no way to one.
+            if matches!(cmd, Command::ArmyDisband { .. }) {
+                g.army_disband_city(h, *army).map_err(cannot)?;
             }
             Plan::Apply(Action::Army(cmd.clone()))
         }

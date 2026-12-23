@@ -141,8 +141,10 @@ their target's plot arrive (below), and the armies are settled again.
   units whose waypoint is the merged army name the one that stays; the fleets escorting it escort
   that one.
 - *Join the garrison* of the city they stand in.
-- *Disband*: the units walk to the nearest city (a go-to order) and join its garrison when they
-  arrive; the army is no waypoint from then on. In a city it is *Join the garrison*.
+- *Disband*: the units walk to the nearest city they have a way to (a go-to order; the nearest 8
+  are searched, then the nearest beyond them on its landmass) and join its garrison when they arrive; the army is no waypoint from then on. With
+  no way to one it is refused and changes nothing (`Game::army_disband_city`). In a city it is
+  *Join the garrison*.
 - *Upgrade all*: each unit takes its best upgrade (the strongest, then the dearest), the most
   experienced first, while the gold lasts.
 - *Rename* (the Military screen).

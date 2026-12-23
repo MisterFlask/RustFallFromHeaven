@@ -228,6 +228,55 @@ fn a_disbanded_fleet_sails_to_port_and_its_ships_are_then_simply_ships() {
     assert_eq!(w.army(ship), None);
 }
 
+/// A disbanded group makes for the nearest city it has a way to, not one beyond the mountains
+/// that is nearer; with no way to any, Disband is refused and changes nothing.
+#[test]
+fn a_disbanded_group_marches_to_a_city_it_can_reach() {
+    let mut w = world();
+    let inland = w.g.map.plots[w.at(12, 6)].plot_city.expect("the inland city");
+    // Peaks from shore to shore between the inland city and the group; a cell of peaks at (30, 6).
+    for y in 2..=9 {
+        let q = w.at(14, y);
+        w.g.plot_set_plot_type(q, PlotType::PLOT_PEAK, false);
+    }
+    for (x, y) in [(29, 5), (30, 5), (31, 5), (29, 6), (31, 6), (29, 7), (30, 7), (31, 7)] {
+        let q = w.at(x, y);
+        w.g.plot_set_plot_type(q, PlotType::PLOT_PEAK, false);
+    }
+    let men: Vec<UnitId> = (0..2).map(|_| w.unit("UNIT_WARRIOR", 16, 6)).collect();
+    let army = w.g.army_form(w.p0, &men).unwrap();
+    assert!(w.g.plot_distance(16, 6, 12, 6) < w.g.plot_distance(16, 6, 20, 2), "the inland city is nearer");
+    w.g.army_disband(w.p0, army).unwrap();
+    assert_eq!(w.g.armies[army].disband_to, Some(w.port2), "the nearest with a way");
+    // Shut in.
+    let shut: Vec<UnitId> = (0..2).map(|_| w.unit("UNIT_WARRIOR", 30, 6)).collect();
+    let army = w.g.army_form(w.p0, &shut).unwrap();
+    w.g.city_set_waypoint(w.p0, inland, Some(ffh_core::army::Waypoint::Army(army))).unwrap();
+    let before = w.g.save();
+    assert_eq!(w.g.army_disband(w.p0, army), Err("No way to your nearest cities."));
+    assert!(w.g.save() == before, "a refused order changes nothing");
+}
+
+/// The same for a fleet on a lake without a port of its owner's.
+#[test]
+fn a_fleet_with_no_way_to_a_port_is_not_disbanded() {
+    let mut w = world();
+    let coast = w.g.d.t::<TerrainType>("TERRAIN_COAST");
+    for x in 29..=31 {
+        let q = w.at(x, 6);
+        w.g.plot_set_plot_type(q, PlotType::PLOT_OCEAN, false);
+        w.g.plot_set_terrain_type(q, coast, false);
+    }
+    w.g.map_recalculate_areas();
+    let ship = w.unit("UNIT_TRIREME", 30, 6);
+    w.sync();
+    let f = w.army(ship).expect("a fleet");
+    w.g.armies[f].station = Station::Patrol(w.west);
+    let before = w.g.save();
+    assert_eq!(w.g.army_disband(w.p0, f), Err("No way to your nearest ports."));
+    assert!(w.g.save() == before, "a refused order changes nothing");
+}
+
 #[test]
 fn patrol_standing_order_sails_over_turns_and_patrols_the_sea() {
     let mut w = world();

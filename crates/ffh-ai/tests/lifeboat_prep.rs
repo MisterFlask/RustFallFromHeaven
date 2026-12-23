@@ -183,25 +183,26 @@ fn a_great_prophet_makes_the_altars_stages_and_the_final_altar_is_built() {
     let consecrated = building(&g, "BUILDING_ALTAR_OF_THE_LUONNOTAR_CONSECRATED");
     let last = building(&g, "BUILDING_ALTAR_OF_THE_LUONNOTAR_FINAL");
 
-    // The first stage in the capital; the second where the Altar stands, once Priesthood is
+    // The first stage in the capital, else in the other city; the second where the Altar stands, once Priesthood is
     // known (the Consecrated altar's tech).
-    assert_eq!(victory::altar_work(&g, BANNOR, u), Some((capital, altar)));
+    let other = g.players[BANNOR].cities.iter().copied().find(|&c| c != capital).unwrap();
+    assert_eq!(victory::altar_work(&g, BANNOR, u), [(capital, altar), (other, altar)]);
     g.city_set_num_real_building(capital, altar, 1);
-    assert_eq!(victory::altar_work(&g, BANNOR, u), None);
+    assert!(victory::altar_work(&g, BANNOR, u).is_empty());
     give_techs(&mut g, BANNOR, &["TECH_PRIESTHOOD"]);
-    assert_eq!(victory::altar_work(&g, BANNOR, u), Some((capital, consecrated)));
+    assert_eq!(victory::altar_work(&g, BANNOR, u), [(capital, consecrated)]);
 
     // An evil civilization builds no Altar.
     let sheaim_capital = g.player_get_capital_city(SHEAIM).unwrap();
     let (sx, sy) = (g.cities[sheaim_capital].x, g.cities[sheaim_capital].y);
     let su = g.player_init_unit(SHEAIM, prophet, sx, sy, None, None);
-    assert_eq!(victory::altar_work(&g, SHEAIM, su), None);
+    assert!(victory::altar_work(&g, SHEAIM, su).is_empty());
 
     // The Consecrated altar stands: no stage is a prophet's any more, and the final altar is
     // the goal once its tech and hammers are within reach.
     g.city_set_num_real_building(capital, altar, 0);
     g.city_set_num_real_building(capital, consecrated, 1);
-    assert_eq!(victory::altar_work(&g, BANNOR, u), None);
+    assert!(victory::altar_work(&g, BANNOR, u).is_empty());
     give_techs(&mut g, BANNOR, &["TECH_RIGHTEOUSNESS"]);
     nearly_built(&mut g, capital, last);
     assert!(victory::altar_eta(&g, BANNOR).is_some());

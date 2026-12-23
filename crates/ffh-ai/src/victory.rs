@@ -670,14 +670,23 @@ pub fn altar_eta(g: &Game, p: PlayerId) -> Option<i32> {
     Some((research + wonder_turns(g, city, left)).min(FAR as i64) as i32)
 }
 
-/// The Altar stage great person `u` of `p` makes next, and the city: the first stage in the
-/// capital (else our best production city that can take it), a later one where the Altar
-/// stands. `None` when we prepare no lifeboat ([`can_prepare`]), fewer than 10 turns are left
+/// The Altar stage great person `u` of `p` makes next, with each city that can take it, best first:
+/// the first stage in the capital, else in our other cities by their production; a later one where
+/// the Altar stands. Empty when we prepare no lifeboat ([`can_prepare`]), fewer than 10 turns are left
 /// for the rest, `u` makes no such stage, or no city of ours can take it (an evil civilization).
-pub fn altar_work(g: &Game, p: PlayerId, u: UnitId) -> Option<(CityId, BuildingType)> {
+pub fn altar_work(g: &Game, p: PlayerId, u: UnitId) -> Vec<(CityId, BuildingType)> {
     if !can_prepare(g, p) || prep_turns(g) < 10 {
-        return None;
+        return Vec::new();
     }
+    let Some(b) = next_altar_stage(g, p).filter(|&b| g.d.units[g.units[u].unit_type].buildings[b]) else { return Vec::new() };
+    let capital = g.player_get_capital_city(p);
+    let cities = capital.into_iter().chain(ranked_by_production(g, p).into_iter().filter(|&c| Some(c) != capital));
+    cities.filter(|&c| g.unit_can_construct(u, g.city_plot(c), Some(b), false)).map(|c| (c, b)).collect()
+}
+
+/// The stage of the Altar a Great Prophet of `p` would make next: none once only the final altar, a
+/// city's work, is left.
+fn next_altar_stage(g: &Game, p: PlayerId) -> Option<BuildingType> {
     let d = g.d;
     let s = statics(d);
     let last = s.altar_stages.len().checked_sub(1)?;
@@ -685,13 +694,7 @@ pub fn altar_work(g: &Game, p: PlayerId, u: UnitId) -> Option<(CityId, BuildingT
     if next >= last {
         return None;
     }
-    let b = d.civ_building(g.player_get_civilization_type(p)?, s.altar_stages[next])?;
-    if !d.units[g.units[u].unit_type].buildings[b] {
-        return None;
-    }
-    let capital = g.player_get_capital_city(p);
-    let mut cities = capital.into_iter().chain(ranked_by_production(g, p).into_iter().filter(|&c| Some(c) != capital));
-    cities.find(|&c| g.unit_can_construct(u, g.city_plot(c), Some(b), false)).map(|c| (c, b))
+    d.civ_building(g.player_get_civilization_type(p)?, s.altar_stages[next])
 }
 
 // ----------------------------------------------------------------------------

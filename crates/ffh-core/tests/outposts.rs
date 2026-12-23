@@ -532,12 +532,15 @@ fn outposts_survive_a_save() {
 fn a_fleet_makes_for_an_outpost_that_is_a_port_not_a_starved_one() {
     let mut w = world();
     let c = w.outpost();
-    let near = w.at(21, 7);
-    assert_eq!(w.g.fleet_nearest_port(w.p0, near), Some(c), "the outpost is the nearest port");
+    let trireme = w.g.d.t::<UnitType>("UNIT_TRIREME");
+    let ship = w.g.player_init_unit(w.p0, trireme, 21, 7, None, None);
+    w.g.player_army_sync(w.p0);
+    let fleet = w.g.units[ship].army.expect("a fleet");
+    assert_eq!(w.g.army_disband_city(w.p0, fleet), Ok(c), "the outpost is the nearest port");
     w.g.cities[c].lane_cut_turns = w.g.d.defines.lane_starve_turns + 1;
     w.g.sea_range_invalidate();
     assert!(!w.g.city_is_port(c));
-    assert_eq!(w.g.fleet_nearest_port(w.p0, near), Some(w.port), "a starved outpost is no port");
+    assert_eq!(w.g.army_disband_city(w.p0, fleet), Ok(w.port), "a starved outpost is no port");
 }
 
 #[test]

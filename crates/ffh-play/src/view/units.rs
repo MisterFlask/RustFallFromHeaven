@@ -864,19 +864,27 @@ fn army_actions(v: &Viewer, units: &[UnitId], plot: PlotIdx) -> Vec<(bool, Json,
     }
     if let (Some(a), true) = (one, commands_army) {
         if fleet {
-            // A fleet in port is disbanded there; at sea it sails to the nearest port first.
-            let to = if city.is_some() { city } else { g.fleet_nearest_port(h, plot) };
-            add(&mut out,
-                to.is_some(),
-                Command::ArmyDisband { army: a },
-                "disband",
-                match (to, city) {
-                    (Some(_), Some(_)) => "Disband the fleet".into(),
-                    (Some(c), None) => format!("Disband: sail to {}", crate::view::city_name(g, c)),
-                    _ => "Disband (no port to sail to)".into(),
+            // A fleet in port is disbanded there; at sea it sails to the nearest port it can
+            // reach first.
+            let to = g.army_disband_city(h, a);
+            let label = match (to, city) {
+                (Ok(_), Some(_)) => "Disband the fleet".to_string(),
+                (Ok(c), None) => format!("Disband: sail to {}", crate::view::city_name(g, c)),
+                (Err(_), _) => "Disband".to_string(),
+            };
+            let mut extra = crate::jobj! {
+                "army" => "disband",
+                "label" => label,
+                "help" => if city.is_some() {
+                    "Its ships stay in port, in no fleet."
+                } else {
+                    "The fleet's ships sail to the nearest of your ports they can reach; there they are ships in no fleet."
                 },
-                "The fleet's ships sail to the nearest of your ports; there they are ships in no fleet.",
-            );
+            };
+            if let Err(why) = to {
+                extra.set("why", why);
+            }
+            out.push((to.is_ok(), Command::ArmyDisband { army: a }.to_json(), extra));
         } else {
             // Muster (docs/MUSTER.md): offered right on the unit panel whenever the group or army
             // stands in one of your cities (or holds an active muster), avoiding a detour to F5.
@@ -947,21 +955,23 @@ fn army_actions(v: &Viewer, units: &[UnitId], plot: PlotIdx) -> Vec<(bool, Json,
                 }
             }
             if city.is_none() {
-                let to = g.army_nearest_city(h, plot);
-                add(&mut out,
-                    to.is_some(),
-                    Command::ArmyDisband { army: a },
-                    "disband",
-                    match to {
-                        Some(c) => format!("Disband: march to {}", crate::view::city_name(g, c)),
-                        None => "Disband (no city to go to)".into(),
+                let to = g.army_disband_city(h, a);
+                let mut extra = crate::jobj! {
+                    "army" => "disband",
+                    "label" => match to {
+                        Ok(c) => format!("Disband: march to {}", crate::view::city_name(g, c)),
+                        Err(_) => "Disband".to_string(),
                     },
-                    if g.armies[a].commissioned {
-                        "The army's units march to the nearest of your cities and join its garrison there."
+                    "help" => if g.armies[a].commissioned {
+                        "The army's units march to the nearest of your cities they can reach and join its garrison there."
                     } else {
-                        "The group's units march to the nearest of your cities and join its garrison there."
+                        "The group's units march to the nearest of your cities they can reach and join its garrison there."
                     },
-                );
+                };
+                if let Err(why) = to {
+                    extra.set("why", why);
+                }
+                out.push((to.is_ok(), Command::ArmyDisband { army: a }.to_json(), extra));
             }
         }
         // Upgrade all: the units with an upgrade (with the gold), the most experienced first.

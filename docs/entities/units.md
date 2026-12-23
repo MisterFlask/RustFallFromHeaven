@@ -378,7 +378,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Pyre Zombie (`UNIT_PYRE_ZOMBIE`)
 *Melee, tier 2 · 60 hammers · HP 60, attack 30 +10 fire, defense 30 +10 fire, 1 move, +10% city attack · Bronze Working, no building · Sheaim only, replaces the Axeman*
 
-**What it does.** The Sheaim Axeman (attack and defense 30 plus 10 fire to both, an Axeman's 40): undead (immune to death, poison, disease and fear), Resist Fire, and when it dies it explodes: about 10 fire damage to every unit, friend or foe, on the eight plots around it, and a 20% chance to set each adjacent forest or jungle ablaze. No military happiness, and no upgrade.
+**What it does.** The Sheaim Axeman (attack and defense 30 plus 10 fire to both, an Axeman's 40): undead (immune to death, poison, disease and fear), Resist Fire, and when it dies it explodes: about 10 fire damage to every unit, friend or foe, on the eight tiles around it, and a 21% chance to set each adjacent Forest, New Forest, or Jungle on fire, destroying its improvement (not a permanent one). No military happiness, and no upgrade.
 
 **Playing it well.** Expendable front-line troops: attack with them first and let the explosions wound the defenders and the stacks next to the city. Keep your own stacks off the plots adjacent to where they die, and do not fight next to your own forests.
 
@@ -2005,7 +2005,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** The first Prophet of a religion you founded builds its shrine: that is the best gold source of the early game. Later Prophets go to the Altar of the Luonnotar if you aim at its lifeboat, or lightbulb religious and philosophical techs.
 
-**AI: Directed.** When the civilization can prepare a lifeboat, `victory::altar_work` first sends it to build the next stage of the Altar of the Luonnotar (since 2026-12-14; the final stage is a city's own build); otherwise `units::great_person_build` sends it to build a shrine in a holy city of ours it can reach within 20 turns, shrines first; otherwise it lightbulbs in the capital (`units::great_person`). Measured: before this rule no AI ever built a shrine (0 in 16 games); with it, 65 shrines in 24 full games, research +3% and culture +5% from turn 300 (docs/AI.md, "Round 6").
+**AI: Directed.** When the civilization can prepare a lifeboat, `victory::altar_work` first sends it to build the next stage of the Altar of the Luonnotar (since 2026-12-14; the final stage is a city's own build); otherwise `units::great_person_build` sends it to build a shrine in the nearest holy city of ours it has a way to within 20 turns; otherwise it lightbulbs in the capital (`units::great_person`). Measured: before this rule no AI ever built a shrine (0 in 16 games); with it, 65 shrines in 24 full games, research +3% and culture +5% from turn 300 (docs/AI.md, "Round 6").
 
 ### Great Sage (`UNIT_SCIENTIST`)
 *Great person · not trainable · 2 moves, defends only · from Sage points (Great Library, Catacomb Libralus, Inspiration, Sages) · every civilization*
@@ -2652,7 +2652,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Azer (`UNIT_AZER`)
 *Melee, tier 3 · not trainable · HP 60, attack 30 +30 fire, defense 30, 1 move · Elemental, Flying, Immune to Fire · explodes when killed*
 
-**What it does.** A fire spirit. When it dies it explodes (`spells_a.rs::post_combat_explode`): every unit on the adjacent plots takes about 10 fire damage, and adjacent forests and jungles may catch fire. Barbarian Azers come from lair exploration (as the monster or a henchman).
+**What it does.** A fire spirit. When it dies it explodes (`spells_a.rs::post_combat_explode`): every unit on the eight adjacent tiles takes about 10 fire damage, and each adjacent Forest, New Forest, or Jungle has a 21% chance to catch fire, which destroys its improvement (not a permanent one). Barbarian Azers come from lair exploration (as the monster or a henchman).
 
 **Playing it well.** Kill it with a unit that is not stacked with others, away from your forests; fire-immune units ignore half its attack (its 30 fire).
 
@@ -3025,7 +3025,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** Drop it in a new or weak city for the building it most needs (a Library in a commerce city, a Forge or Training Yard in a production city, the state religion's temple for happiness).
 
-**AI: Directed.** The AI never explores lairs, so it gets one only by an event or a capture. Since 2026-12-23 `units::supplies` sends it to put up the building with the most hammers it can construct in a city of ours within 20 turns (the nearest on a tie); with none it holds. An event that offers Supplies is priced by that building, not as a great person (`events::free_unit_value`).
+**AI: Directed.** The AI never explores lairs, so it gets one only by an event or a capture. Since 2026-12-23 `units::supplies` sends it to put up the building with the most hammers it can construct in a city of ours within 20 turns that it has a way to (the nearest on a tie); with none it holds. An event that offers Supplies is priced by that building, not as a great person (`events::free_unit_value`).
 
 ### Tar Demon (`UNIT_TAR_DEMON`)
 *Disciple, tier 3 · not trainable · HP 60, attack 20 +10 unholy, defense 70, 1 move, flat movement costs · Demon, Ashen Veil · splits in two when killed · from a Sheaim Planar Gate in a city with a Temple of the Veil*

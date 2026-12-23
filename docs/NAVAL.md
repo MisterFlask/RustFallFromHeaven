@@ -455,7 +455,7 @@ Where the code is:
   docs/RAIDS.md and docs/MUSTER.md), `EscortTarget` (`Army`, `Group`; `Caravan` since,
   docs/TRADE.md); which units serve
   (`unit_type_is_fleet_unit`, `unit_is_fleet_unit`, `unit_army_domain`, `unit_type_army_domain`,
-  `unit_type_fits_army`, `army_is_fleet`); `fleet_nearest_port`; the standing orders
+  `unit_type_fits_army`, `army_is_fleet`); `army_disband_city`; the standing orders
   (`army_set_station`, `fleet_patrol_seas`, `escort_target_plot`, `escort_target_name`,
   `player_fleet_stations` at the end of the owner's turn (its turn processing, after the army sync),
   `army_station_step`, `group_escort_step` called at the end of `group_move`,
@@ -496,8 +496,8 @@ Choices made where this spec was silent (each open to change):
 - **Form** keeps the units' group when they are exactly one group (a ship or a group leaving port
   becomes a fleet without a new group; the same for land armies).
 - **Disband**: a fleet in port is gone at once, its ships in no fleet; at sea it sails to the
-  nearest port of its owner (a city next to water, one on the fleet's water first; plot distance,
-  ties to the older city) and is gone there. Refused with no port.
+  nearest port of its owner it has a way to (a city next to water; plot distance, ties to the older
+  city; the nearest 8 are searched, then the nearest beyond them on its own water) and is gone there. Refused with no port, or no way to one.
 - **Waypoints** (2026-11-23; the fleets' requisition was removed then, docs/ARMIES.md): a fleet
   is a waypoint only for a coastal city (a city next to water). A ship the city trains follows it
   (an ordinary go-to over water, the rules' path); a land unit does not, and a ship does not follow

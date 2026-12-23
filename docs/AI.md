@@ -373,9 +373,11 @@ razing of our own cities it asks for (`ending::raze_own`). A crusade's Host play
      our cities is building when two thirds of the rush go into it; otherwise they walk to the
      capital and discover, join as specialists or start a golden age there, or do so where they
      stand when the rules find no way to it now (they join a lesser city only when danger is not
-     the reason);
+     the reason). For the Altar, a shrine, or a wonder they take the best city they have a way to
+     (`units::first_with_a_way`);
    - **Supplies** (`units::supplies`) go to put up the building with the most hammers they can
-     construct in a city of ours within 20 turns, and wait when there is none;
+     construct in a city of ours within 20 turns, of the cities they have a way to, and wait when
+     there is none;
    - **animals** standing in a city of ours whose garrison can spare them become its cage once the
      units have moved, at peace with no war in preparation, one a city and turn
      (`units::cage_beasts`);
@@ -4880,8 +4882,8 @@ than our goal; nobody is a rival for preparing a lifeboat (from 100 on a lifeboa
   build (`production::wonder_emphasis`; a governed city keeps its role's emphasis) and is
   hurried with gold or a citizen where the civics allow it (`empire::hurry`);
 - Great Prophets (`units::great_person`, `victory::altar_work`): the next Altar stage comes
-  before anything else a prophet can do -- the Altar in the capital, the Consecrated altar (needs
-  Priesthood) where the Altar stands;
+  before anything else a prophet can do -- the Altar in the capital (with no way there, in the
+  next best city by production he has a way to), the Consecrated altar (needs Priesthood) where the Altar stands;
 - culture slider (`empire::sliders`): the bid's, once Drama allows one, lowered in steps only
   when the treasury runs short. The finance logic reads research and culture together
   (`economy::spend_pct`);

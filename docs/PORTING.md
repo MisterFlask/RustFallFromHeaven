@@ -2200,6 +2200,8 @@ that no player chooses):
   civ is at war with the barbarians, so every nearby rival read as a war).
 - **An army disbanding into a city that is lost** becomes an army again (it stayed "disbanding"
   for good).
+- **A disbanded group or fleet goes to the nearest city or port it can reach** (2026-12-23), not the
+  nearest by distance, which it might never reach. With no way to one, Disband is refused.
 - **A city that ignores food has no food shortage and no food perk** (2026-12-23). The food difference
   of a Fallow player's city is 0 (FFH2 showed it starving, though it never did), and its city perk
   offers leave out Food and Double Growth, which did nothing there.

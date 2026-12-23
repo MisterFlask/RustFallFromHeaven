@@ -36,6 +36,19 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## Supplies and great people go to the best city they have a way to (2026-12-23; the entity audit)
+
+- **What for:** F1968, found in the code. Supplies, a Great Prophet with a shrine or a stage of the Altar to
+  build, and a Great Engineer with a wonder to rush chose one best city from the flood, which crosses land under
+  open borders and unseen land, and walked only over safe land. When the rules refused that city no other was
+  tried: Supplies held every turn, and a great person passed over work he could walk to.
+- **What changed:** each ranks its cities as before and takes the first it has a way to
+  (`units::first_with_a_way`), by that way: also through open borders. `victory::altar_work` returns every city
+  that can take the stage, the capital first. A way refused only for danger is still waited for.
+- **What checks it:** `builders_go_to_the_best_city_they_have_a_way_to` (units.rs) and
+  `a_great_prophet_makes_the_altars_stages_and_the_final_altar_is_built` (lifeboat_prep.rs). No games were
+  played for it and no win rate was measured.
+
 ## A war asks for a way, and an assault for a port on the target's sea (2026-12-23; the entity audit)
 
 - **What for:** F1962 and F1963, found in the code. The staging port of an overseas assault was the coastal

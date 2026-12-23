@@ -152,3 +152,49 @@ fn the_unit_panel_offers_fleet_actions_for_ships() {
     assert_ne!(g.units[a].army, g.units[b].army);
     assert_eq!(g.armies[g.units[a].army.unwrap()].name, "1st Fleet");
 }
+
+/// A group shut in by mountains and a fleet on a lake have no way to a city: their Disband buttons
+/// are disabled with the reason, on the unit panel and the Military screen, and the command is
+/// refused with it.
+#[test]
+fn disband_is_refused_without_a_way_to_a_city() {
+    let (mut g, _west, port) = world();
+    let peak = |g: &mut Game, x: i32, y: i32| {
+        let q = g.map.plot_xy(x, y).unwrap();
+        g.plot_set_plot_type(q, PlotType::PLOT_PEAK, false);
+    };
+    for (x, y) in [(29, 4), (30, 4), (31, 4), (29, 5), (31, 5), (29, 6), (30, 6), (31, 6)] {
+        peak(&mut g, x, y);
+    }
+    let coast = g.d.t::<TerrainType>("TERRAIN_COAST");
+    let lake = g.map.plot_xy(20, 5).unwrap();
+    g.plot_set_plot_type(lake, PlotType::PLOT_OCEAN, false);
+    g.plot_set_terrain_type(lake, coast, false);
+    g.map_recalculate_areas();
+    let (warrior, trireme) = (g.d.t::<UnitType>("UNIT_WARRIOR"), g.d.t::<UnitType>("UNIT_TRIREME"));
+    let shut = g.player_init_unit(H, warrior, 30, 5, None, None);
+    let ship = g.player_init_unit(H, trireme, 20, 5, None, None);
+    let free = g.player_init_unit(H, warrior, 9, 4, None, None);
+    g.player_army_sync(H);
+    let disband = |g: &Game, u: UnitId| {
+        let j = view::units::group(&Viewer::new(g, H, false), &[u]).unwrap();
+        arr(&j, "actions").into_iter().find(|x| x.get("army").and_then(Json::as_str) == Some("disband")).expect("a Disband button")
+    };
+    let screen = view::armies::screen(&Viewer::new(&g, H, false));
+    for (u, list, why) in [(shut, "armies", "No way to your nearest cities."), (ship, "fleets", "No way to your nearest ports.")] {
+        let a = g.units[u].army.unwrap();
+        let b = disband(&g, u);
+        assert_eq!(b.get("enabled").and_then(Json::as_bool), Some(false), "{b}");
+        assert_eq!((text(&b, "label"), text(&b, "why")), ("Disband", why));
+        let e = arr(&screen, list).into_iter().find(|e| e.get("id") == Some(&Json::from(a))).expect("on the screen");
+        assert_eq!(text(&e, "disband_refusal"), why);
+        assert_eq!(refused(run(&mut g, &Command::ArmyDisband { army: a })), why);
+        assert_eq!(g.armies[a].disband_to, None);
+    }
+    let b = disband(&g, free);
+    assert_eq!(b.get("enabled").and_then(Json::as_bool), Some(true), "{b}");
+    assert!(text(&b, "label").starts_with("Disband: march to "), "{b}");
+    let a = g.units[free].army.unwrap();
+    run(&mut g, &Command::ArmyDisband { army: a }).unwrap();
+    assert_eq!(g.armies[a].disband_to, Some(port));
+}

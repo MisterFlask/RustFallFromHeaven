@@ -57,7 +57,7 @@ addHelp({
     h(
       "ul",
       h("li", "Units outside your cities form groups: select some and order them together, or choose Form a new group. Its squads (1 to 5 soldiers who battle together) are yours to arrange."),
-      h("li", "In a city, a group's units can join its garrison; a garrison unit that leaves the city forms a group again. A disbanded group marches to the nearest of your cities and joins its garrison there."),
+      h("li", "In a city, a group's units can join its garrison; a garrison unit that leaves the city forms a group again. A disbanded group marches to the nearest of your cities it can reach and joins its garrison there."),
     ),
     h("h4", "Armies"),
     h(
@@ -72,7 +72,7 @@ addHelp({
       "ul",
       h("li", "Warships and transport ships serve in fleets that move together. A ship at sea forms its own fleet; a ship in port outside a fleet acts alone. Fleets use naval range and wear."),
       h("li", "Standing orders (Military screen): Patrol a sea within range sends the fleet to the nearest tile of that sea to begin patrolling. Escort a group or fleet follows it onto water tiles whenever within reach that turn. Any manual move cancels the standing order."),
-      h("li", "Disbanding a fleet sends its ships to your nearest port as individual vessels."),
+      h("li", "Disbanding a fleet sends its ships to the nearest of your ports they can reach as individual vessels."),
     ),
     h("h4", "Muster"),
     h(
@@ -633,19 +633,31 @@ export async function openArmies({ select, centerOn } = {}) {
       load();
     };
     // Disbanding is not undone: ask first (Cancel has the focus). Its units join the garrison of
-    // the city they stand in, else march to the nearest of your cities (army_disband).
+    // the city they stand in, else march to the nearest of your cities they can reach
+    // (army_disband; `disband_city` names it).
+    const inOwnCity = (a) => {
+      const city = a.x !== null ? cityAt(a.x, a.y) : null;
+      return !!city && city.owner === me()?.player;
+    };
     const disband = async (a) => {
       const n = a.units.length;
-      const city = a.x !== null ? cityAt(a.x, a.y) : null;
+      const home = inOwnCity(a);
       const one = n === 1;
-      const where = city && city.owner === me()?.player ? `${one ? "joins" : "join"} the garrison of ${city.name}` : `${one ? "marches" : "march"} to the nearest of your cities and ${one ? "joins" : "join"} its garrison`;
+      const where = home ? `${one ? "joins" : "join"} the garrison of ${a.disband_city}` : `${one ? "marches" : "march"} to ${a.disband_city} and ${one ? "joins" : "join"} its garrison`;
       const fleet = a.domain === "sea";
       const kind = fleet ? "fleet" : a.commissioned ? "army" : "group";
-      const v = await ask(`Disband the ${kind}?`, fleet ? `Disband the ${a.name}? Its ${one ? "ship" : `${n} ships`} ${city && city.owner === me()?.player ? "stay in port" : "sail to the nearest of your ports"}, in no fleet.` : `Disband the ${a.name}? Its ${one ? "unit" : `${n} units`} ${where}.`, [
+      const v = await ask(`Disband the ${kind}?`, fleet ? `Disband the ${a.name}? Its ${one ? "ship" : `${n} ships`} ${home ? (one ? "stays in port" : "stay in port") : `${one ? "sails" : "sail"} to ${a.disband_city}`}, in no fleet.` : `Disband the ${a.name}? Its ${one ? "unit" : `${n} units`} ${where}.`, [
         { label: "Disband", value: true, primary: true, danger: true },
         { label: "Cancel", value: null },
       ]);
       if (v) act({ c: "army_disband", army: a.id });
+    };
+    // The Disband button: disabled with the reason when its units have no way to a city.
+    const disbandButton = (a) => {
+      if (a.disband_to) return null;
+      const home = inOwnCity(a);
+      const does = a.domain === "sea" ? `Its ships ${home ? "stay in port" : `sail to ${a.disband_city}`}, in no fleet` : home ? `Its units join the garrison of ${a.disband_city}` : `Its units march to ${a.disband_city} and join its garrison there`;
+      return h("button.small.danger", { disabled: !!a.disband_refusal, onclick: () => disband(a), title: a.disband_refusal ?? does }, "Disband");
     };
     // A unit on its way: selected on the map.
     const goUnit = (u) => {
@@ -733,7 +745,7 @@ export async function openArmies({ select, centerOn } = {}) {
               ? h("button.small.decommission", { onclick: dissolve, title: a.station?.kind === "muster" ? "The army becomes a group again. Its muster from the pool is dropped" : "The army becomes a group again" }, "Dissolve army")
               : h("button.small.commission", { disabled: !!a.commission.refusal, title: a.commission.refusal ?? "Turn this group into an army", onclick: () => act({ c: "army_commission", army: a.id }) }, "Form army")
             : null,
-          a.disband_to ? null : h("button.small.danger", { onclick: () => disband(a), title: "Its units march to the nearest of your cities and join its garrison there" }, "Disband"),
+          disbandButton(a),
         ),
         ...waypointCard(a, r.garrisons, act, goUnit),
         a.commissioned ? rosterView(a, load) : squadsView(a, load),
@@ -782,7 +794,7 @@ export async function openArmies({ select, centerOn } = {}) {
             { disabled: !f.upgrades, onclick: () => act({ c: "army_upgrade", army: f.id }), title: f.upgrades ? "Upgrade every ship that can, the most experienced first, while the gold lasts" : "No ship of the fleet has an upgrade" },
             f.upgrades ? `Upgrade all: ${f.upgrades} (${f.upgrade_price} gold)` : "Upgrade all",
           ),
-          f.disband_to ? null : h("button.small.danger", { onclick: () => disband(f), title: "Its ships sail to the nearest of your ports, in no fleet" }, "Disband"),
+          disbandButton(f),
         ),
         ...waypointCard(f, r.garrisons, act, goUnit),
       );

@@ -647,30 +647,26 @@ impl Game {
     }
 
     /// Disbands army `a`: its units join the garrison of their city, or go to the nearest city of
-    /// `p` (a move order) and join its garrison there.
+    /// `p` they have a way to ([`Game::army_disband_city`]; a move order) and join its garrison
+    /// there. A refusal changes nothing.
     pub fn army_disband(&mut self, p: PlayerId, a: ArmyId) -> ArmyResult {
         if !self.armies.contains(a) || self.armies[a].owner != p {
             return Err("no such group");
         }
-        let plot = self.army_plot(a).ok_or("the group is not on the map")?;
-        let here = self.map.plots[plot].plot_city.filter(|&c| self.cities.contains(c) && self.cities[c].owner == p);
+        let c = self.army_disband_city(p, a)?;
+        let here = self.army_plot(a) == Some(self.city_plot(c));
         let fleet = self.armies[a].domain == ArmyDomain::Sea;
-        let target = match here {
-            Some(c) => Some(c),
-            None if fleet => self.fleet_nearest_port(p, plot),
-            None => self.army_nearest_city(p, plot),
-        };
-        if fleet && target.is_none() {
-            return Err("you have no port to sail to");
+        let units = self.army_units(a);
+        if here && !fleet {
+            // What `army_to_garrison` would refuse.
+            self.army_units_plot(p, &units)?;
         }
         // Disbanded, it musters no more (muster.rs).
         self.army_muster_end(a, "the group disbanded");
         self.armies[a].station = Station::None;
-        let Some(c) = target else { return Err("you have no city to go to") };
         // Disbanded, it is no waypoint (waypoint.rs).
         self.army_waypoints_gone(a);
-        if here.is_some() {
-            let units = self.army_units(a);
+        if here {
             if fleet {
                 // In port its ships are simply ships.
                 for u in units {
@@ -723,10 +719,41 @@ impl Game {
         Ok(done)
     }
 
-    /// The nearest city of `p` to `plot` (plot distance; ties: the older city).
-    pub fn army_nearest_city(&self, p: PlayerId, plot: PlotIdx) -> Option<CityId> {
+    /// Where army `a` of `p` goes when disbanded: the city of `p` it stands in, else the nearest
+    /// one (a fleet: the nearest port; plot distance, ties: the older city) that its group has a
+    /// way to, of the nearest eight (a failed search covers all the ground the group can reach) and
+    /// the nearest on its own land area or water beyond those; else why it cannot be disbanded.
+    pub fn army_disband_city(&self, p: PlayerId, a: ArmyId) -> Result<CityId, &'static str> {
+        const SEARCHED: usize = 8;
+        let army = self.armies.get(a).filter(|ar| ar.owner == p).ok_or("no such group")?;
+        let plot = self.army_plot(a).ok_or("the group is not on the map")?;
+        if let Some(c) = self.map.plots[plot].plot_city.filter(|&c| self.cities.contains(c) && self.cities[c].owner == p) {
+            return Ok(c);
+        }
+        let grp = army.group.ok_or("the group is not on the map")?;
+        let fleet = army.domain == ArmyDomain::Sea;
         let (x, y) = self.map.xy(plot);
-        self.players[p].cities.iter().copied().min_by_key(|&c| (self.plot_distance(x, y, self.cities[c].x, self.cities[c].y), c))
+        let mut cities: Vec<(i32, CityId)> = self.players[p]
+            .cities
+            .iter()
+            .filter(|&&c| self.cities.contains(c) && (!fleet || self.city_is_port(c)))
+            .map(|&c| (self.plot_distance(x, y, self.cities[c].x, self.cities[c].y), c))
+            .collect();
+        if cities.is_empty() {
+            return Err(if fleet { "You have no port." } else { "You have no city." });
+        }
+        cities.sort_unstable();
+        // On the group's land area, or next to the fleet's water.
+        let own_area = |c: CityId| {
+            self.map.plots[plot].area.is_some_and(|ar| {
+                let q = self.city_plot(c);
+                if fleet { self.plot_is_adjacent_to_area(q, ar) } else { self.map.plots[q].area == Some(ar) }
+            })
+        };
+        let near = cities.iter().take(SEARCHED).map(|&(_, c)| c);
+        let beyond = cities.iter().skip(SEARCHED).map(|&(_, c)| c).find(|&c| own_area(c));
+        let reached = near.chain(beyond).find(|&c| self.group_find_path(grp, plot, self.city_plot(c), 0).is_some());
+        reached.ok_or(if fleet { "No way to your nearest ports." } else { "No way to your nearest cities." })
     }
 
     /// An army's name in messages ("the 2nd Army"; "a group" when it is gone).

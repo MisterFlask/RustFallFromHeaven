@@ -1307,9 +1307,10 @@ fn great_person(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
     let p = v.p;
     // A lifeboat of our own (docs/ARMAGEDDON_ENDING.md): the next stage of the Altar of the
     // Luonnotar comes before the card a Great Prophet holds, which would use it up.
-    if let Some((c, b)) = crate::victory::altar_work(g, p, u) { // victory-pursuit
+    let altars = crate::victory::altar_work(g, p, u).into_iter().map(|(c, b)| (g.city_plot(c), (c, b))).collect(); // victory-pursuit
+    if let Some((_, (c, b), flags)) = first_with_a_way(g, grp, altars) {
         crate::trace!(g, p, "great person goes to {} for the Altar ({})", g.cities[c].name, g.d.buildings[b].base.type_);
-        if great_person_goes(g, grp, u, c, MissionType::MISSION_CONSTRUCT, b.i()) {
+        if great_person_goes(g, grp, u, c, flags, MissionType::MISSION_CONSTRUCT, b.i()) {
             return;
         }
     }
@@ -1364,7 +1365,8 @@ fn great_person(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) {
 /// prophet builds the shrine of a holy city of ours (a gold a turn for every city in the world
 /// with the religion, culture, a free mana; the AI used to lightbulb every prophet, and no AI
 /// ever built a shrine), an engineer rushes a wonder one of our cities is building when at
-/// least two thirds of the rush go into it. Shrines first, then the nearest city it can reach.
+/// least two thirds of the rush go into it. Shrines first, then the nearest city, of those it has a
+/// way to.
 fn great_person_build(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     let d = g.d;
     let p = v.p;
@@ -1376,7 +1378,7 @@ fn great_person_build(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bo
     let here = g.unit_plot(u);
     let reach = v.flood.run(g, u, 20, false);
     // Shrines first, then the fewest turns away (then the lowest city id): city, mission, data.
-    let mut best: Option<((bool, i32, std::cmp::Reverse<CityId>), CityId, MissionType, i32)> = None;
+    let mut found: Vec<((bool, i32, std::cmp::Reverse<CityId>), PlotIdx, (CityId, MissionType, i32))> = Vec::new();
     for &c in &g.players[p].cities {
         let cp = g.city_plot(c);
         let Some(turns) = (if cp == here { Some(0) } else { reach.iter().find(|r| r.plot == cp).map(|r| r.turns) }) else { continue };
@@ -1389,14 +1391,12 @@ fn great_person_build(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bo
             }
         }
         let Some((shrine, mission, data)) = job else { continue };
-        let key = (shrine, -turns, std::cmp::Reverse(c));
-        if best.map_or(true, |(k, ..)| key > k) {
-            best = Some((key, c, mission, data));
-        }
+        found.push(((shrine, -turns, std::cmp::Reverse(c)), cp, (c, mission, data)));
     }
-    let Some((_, c, mission, data)) = best else { return false };
+    found.sort_by(|a, b| b.0.cmp(&a.0));
+    let Some((_, (c, mission, data), flags)) = first_with_a_way(g, grp, found.into_iter().map(|(_, cp, job)| (cp, job)).collect()) else { return false };
     crate::trace!(g, p, "great person {} goes to {} for {:?}", info.base.type_, g.cities[c].name, mission);
-    great_person_goes(g, grp, u, c, mission, data)
+    great_person_goes(g, grp, u, c, flags, mission, data)
 }
 
 /// Whether a unit type is a wagon of materials (Supplies): it does nothing but put up one of its
@@ -1447,7 +1447,8 @@ pub(crate) fn cage_beasts(g: &mut Game, v: &View) {
 }
 
 /// Supplies: the building with the most hammers it can put up in a city of ours within 20 turns, in
-/// the nearest such city (then the lowest city id). False when there is none.
+/// the nearest such city (then the lowest city id), of those they have a way to. False when there is
+/// none.
 fn supplies(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     let d = g.d;
     let p = v.p;
@@ -1457,31 +1458,31 @@ fn supplies(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
     }
     let here = g.unit_plot(u);
     let reach = v.flood.run(g, u, 20, false);
-    let mut best: Option<((i32, i32, std::cmp::Reverse<CityId>), CityId, BuildingType)> = None;
+    // One entry a city, its costliest building: `first_with_a_way` asks for a few only.
+    let mut found: Vec<((i32, i32, std::cmp::Reverse<CityId>), PlotIdx, (CityId, BuildingType))> = Vec::new();
     for &c in &g.players[p].cities {
         let cp = g.city_plot(c);
         let Some(turns) = (if cp == here { Some(0) } else { reach.iter().find(|r| r.plot == cp).map(|r| r.turns) }) else { continue };
-        for b in d.buildings.keys().filter(|&b| info.buildings[b] && g.unit_can_construct(u, cp, Some(b), false)) {
-            let key = (d.buildings[b].production_cost, -turns, std::cmp::Reverse(c));
-            if best.map_or(true, |(k, ..)| key > k) {
-                best = Some((key, c, b));
-            }
-        }
+        let buildings = d.buildings.keys().filter(|&b| info.buildings[b] && g.unit_can_construct(u, cp, Some(b), false));
+        let Some(b) = buildings.max_by_key(|&b| (d.buildings[b].production_cost, std::cmp::Reverse(b))) else { continue };
+        found.push(((d.buildings[b].production_cost, -turns, std::cmp::Reverse(c)), cp, (c, b)));
     }
-    let Some((_, c, b)) = best else { return false };
+    found.sort_by(|a, b| b.0.cmp(&a.0));
+    let Some((_, (c, b), flags)) = first_with_a_way(g, grp, found.into_iter().map(|(_, cp, job)| (cp, job)).collect()) else { return false };
     crate::trace!(g, p, "{} go to {} for {}", info.base.type_, g.cities[c].name, d.buildings[b].base.type_);
-    great_person_goes(g, grp, u, c, MissionType::MISSION_CONSTRUCT, b.i())
+    great_person_goes(g, grp, u, c, flags, MissionType::MISSION_CONSTRUCT, b.i())
 }
 
 /// Unit `u` (a great person, Supplies) does `mission` in city `c` of ours: now when it stands there,
-/// else on arriving. False when the rules find no path there (its orders cleared).
-fn great_person_goes(g: &mut Game, grp: GroupId, u: UnitId, c: CityId, mission: MissionType, data: i32) -> bool {
+/// else on arriving, by the way `flags` name ([`first_with_a_way`]). False when the rules find no path
+/// there now, for a danger on the way (its orders cleared).
+fn great_person_goes(g: &mut Game, grp: GroupId, u: UnitId, c: CityId, flags: i32, mission: MissionType, data: i32) -> bool {
     let here = g.unit_plot(u);
     let target = g.city_plot(c);
     if target == here {
         push(g, grp, mission, data, -1, 0, false);
     } else {
-        move_to(g, grp, target, MOVE_SAFE_TERRITORY);
+        move_to(g, grp, target, flags);
         if !alive(g, grp) {
             return true;
         }
@@ -1956,6 +1957,63 @@ mod tests {
         assert!(g.units[away].x < 7, "on its way");
         assert_eq!(g.cities[c].num_real_building[forge], 1);
         assert!(!g.units.contains(home) || g.units[home].death_delay, "used up");
+    }
+
+    /// Supplies, and a Great Prophet with a shrine or the Altar to build, cross a neighbour's land under
+    /// open borders to the city that is best for it; with no way there they go to the next best.
+    #[test]
+    fn builders_go_to_the_best_city_they_have_a_way_to() {
+        let d = ffh_data::global();
+        let us = PlayerId(0);
+        for job in ["supplies", "shrine", "altar"] {
+            for open in [true, false] {
+                let case = format!("{job}, open borders: {open}");
+                let mut g = crate::testkit::one_landmass_game_with(41, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+                // The city beyond the strip is the capital, and nearer.
+                let far = g.player_init_city(us, 12, 5, true, true);
+                let near = g.player_init_city(us, 3, 5, true, true);
+                assert_eq!(g.player_get_capital_city(us), Some(far));
+                g.players[us].turn_active = true;
+                let unit = if job == "supplies" { "UNIT_SUPPLIES" } else { "UNIT_PROPHET" };
+                let u = g.player_init_unit(us, d.t::<UnitType>(unit), 8, 5, None, None);
+                match job {
+                    "supplies" => {
+                        g.team_set_has_tech(g.players[us].team, d.t::<TechType>("TECH_SMELTING"), true, Some(us), false, false);
+                    }
+                    "shrine" => {
+                        for (c, religion) in [(far, "RELIGION_THE_ORDER"), (near, "RELIGION_RUNES_OF_KILMORPH")] {
+                            let r = d.t::<ReligionType>(religion);
+                            g.city_set_has_religion(c, r, true, false, false);
+                            g.set_holy_city(r, Some(c), false);
+                        }
+                    }
+                    _ => {}
+                }
+                // (After the unit, which sees the strip's edge.)
+                crate::testkit::foreign_strip(&mut g, us, PlayerId(1), 10, open);
+                let buildings = match job {
+                    "supplies" => ["BUILDING_FORGE"; 2],
+                    "shrine" => ["BUILDING_CODE_OF_JUNIL", "BUILDING_TABLETS_OF_BAMBUR"],
+                    _ => ["BUILDING_ALTAR_OF_THE_LUONNOTAR"; 2],
+                };
+                for (c, b) in [far, near].into_iter().zip(buildings) {
+                    assert!(g.unit_can_construct(u, g.city_plot(c), Some(d.t::<BuildingType>(b)), false), "{case}: {b}");
+                }
+                let grp = g.units[u].group.unwrap();
+                let mut v = View::new(&g, us);
+                match job {
+                    "supplies" => assert!(supplies(&mut g, &mut v, grp, u), "{case}"),
+                    "shrine" => assert!(great_person_build(&mut g, &mut v, grp, u), "{case}"),
+                    _ => {
+                        assert_eq!(crate::victory::altar_work(&g, us, u).len(), 2, "{case}");
+                        great_person(&mut g, &mut v, grp, u);
+                    }
+                }
+                assert!(g.units.contains(u) && !g.units[u].death_delay, "{case}: not used up on the way");
+                let x = g.units[u].x;
+                assert!(if open { x > 8 } else { x < 8 }, "{case}: at {x}");
+            }
+        }
     }
 
     /// A Tiger the garrison can spare becomes the city's Tiger Cage at peace, beside a Carnival; at

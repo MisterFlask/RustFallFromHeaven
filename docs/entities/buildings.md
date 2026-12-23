@@ -2023,7 +2023,7 @@ stage needs the one before in the same city. The stages themselves give modest c
 happiness along the way.
 
 **AI: Directed.** A Great Prophet of a civilization that prepares a lifeboat of its own makes it
-in the capital before anything else it could do (`victory::altar_work`, `units::great_person`;
+in the capital (with no way there, in the next best city) before anything else it could do (`victory::altar_work`, `units::great_person`;
 docs/AI.md, "Victory pursuit"). In 24 Quick games 20 of 144 civilizations made it.
 
 ### Altar of the Luonnotar (consecrated) (`BUILDING_ALTAR_OF_THE_LUONNOTAR_CONSECRATED`)
