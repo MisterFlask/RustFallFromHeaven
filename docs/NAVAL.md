@@ -509,7 +509,8 @@ Choices made where this spec was silent (each open to change):
   no battle tactic, `army_set_tactic` refusing it, until tactics were retired for every army on
   2026-11-21, and met no commander auras, removed with the Persons of Note.)
 - **Patrol**: the seas offered are those with a plot the team has revealed in its range. The fleet
-  sails to the nearest of the four plots of the sea (outside a city, in range) nearest it by plot
+  sails to the nearest of the four plots of the sea (outside a city, in range, not a Maelstrom its
+  team knows) nearest it by plot
   distance that it reaches, the fewest turns first, with a move order whose path stays in range,
   then the Patrol order (queued); on arrival with no moves left it takes the order with the next
   turn's moves. A fleet needs a warship to patrol. At the end of each of its owner's turns the order
@@ -622,7 +623,8 @@ Where the code is:
   per-plot bits are cached in `SeaRangeCache::outpost_net`, rebuilt from the cities, dropped with
   the range fields); `player_bonus_on_own_landmass` (the tooltip).
 - The rules that test `City::outpost` where they stand: `city_init` (radius 1, no free buildings,
-  never a settlement, no civilization free buildings), `city_can_train`/`construct`/`create`/
+  never a settlement, no civilization free buildings), `player_change_free_building_count` (a wonder's
+  free building), `city_can_train`/`construct`/`create`/
   `maintain`/hurry/conscript (as settlements), `city_do_production` (nothing), `city_do_growth` and
   `city_set_population` (the cap), `city_update_culture_level` (level 1 at most),
   `city_num_city_plots`/`plot_city`/`plot_update_working_city`/`city_set_plot_radius` (radius 1),

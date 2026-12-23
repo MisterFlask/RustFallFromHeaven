@@ -1497,10 +1497,11 @@ function helpOf(a) {
   return [why, war, ownHelp(a)].filter(Boolean).join("[NEWLINE]");
 }
 
-/** The reminder boxes of the keywords a spell action's help marks (`[KW=..]`: Rantine's
- *  Stronghold), from the data's `reminders` of the spell; the tooltip's side boxes. Null for any
- *  other kind. */
-const actionReminders = (a) => (a.kind === "spell" ? remindersNode(info("SpellType", a.spell)?.reminders) : null);
+/** The reminder boxes of the keywords a spell's help marks (`[KW=..]`: Rantine's
+ *  Stronghold) or a promotion's (the Breacher's Cleave), from the data's `reminders` of the entry;
+ *  the tooltip's side boxes. Null for any other kind. */
+const actionReminders = (a) =>
+  a.kind === "spell" ? remindersNode(info("SpellType", a.spell)?.reminders) : a.kind === "promotion" ? remindersNode(info("PromotionType", a.promotion)?.reminders) : null;
 
 /** Whether order `a` declares war (`war`: the team; `help`: `Declares war on the Bannor.`). */
 const declaresWar = (a) => a.war !== undefined && a.war !== null && !!a.help;

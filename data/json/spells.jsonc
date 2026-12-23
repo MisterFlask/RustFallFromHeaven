@@ -1667,6 +1667,7 @@
     "help": "TXT_KEY_SPELL_HELLFIRE_HELP",
     "promotion_prereq1": "PROMOTION_CHANNELING3",
     "promotion_prereq2": "PROMOTION_DIVINE",
+    "civilization_prereq": "CIVILIZATION_INFERNAL",
     "religion_prereq": "RELIGION_THE_ASHEN_VEIL",
     "allow_ai": true,
     "display_when_disabled": true,

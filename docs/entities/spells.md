@@ -160,12 +160,12 @@ of yours on its tile at the start of your turn has it until your next turn. A Sp
 army makes it immune to fear and heals the units on its tile faster. Spirit I and II have no battle
 spell: until Exaltation a pure Spirit caster fights with the magic bolt.
 
-**AI: Partial.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; a caster with no strike to join and no city to keep may walk to our units that lack the promotion, `magic::support_target`, when they are worth 15 or more by `magic::ours_worth`). The AI gets it through the sphere promotion, valued by `magic::spell_worth` by its healing (`spell_worth` 50).
+**AI: Partial.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; a caster with no strike to join and no city to keep may walk to our units that lack the promotion, `magic::support_target`, when they are worth 15 or more by `magic::ours_worth`; the units it alone covers count as much where it stands, so it leaves them only for a clearly larger group). The AI gets it through the sphere promotion, valued by `magic::spell_worth` by its healing (`spell_worth` 50).
 
 ### Crown of Brilliance (`SPELL_CROWN_OF_BRILLANCE`)
 *Sphere spell (divine), Channeling III and Divine, caster of the Empyrean · battle spell: holy damage, power 100, splash · cast only in a formation battle · held by Luridus and Chalid Astrakein, both of magic 0: Luridus's innate spell*
 
-**What it does.** Since 2026-11-06 (the owner's decision) a battle spell ("Battle spells" below; docs/ENGAGEMENTS.md, "Battle spells"): the caster's damage spell in a formation battle, holy damage at 100% of a hit on the backmost unit of an enemy lane with a 50% splash on its neighbours, with each of its SPELL actions; never cast on the map, so FFH2's crown (a repeated area hit and sight of invisible units) no longer applies. Its two holders have magic 0 and so no SPELL actions (`engagement/stats.rs`; no promotion gives magic): since 2026-12-10 Luridus casts it once as his innate spell as the battle opens (docs/ENGAGEMENTS.md, "Battle spells"), at 15% of his attack as magic, then fights with his strikes. Chalid's innate spell is Flare instead: `spell_tier` counts a promotion's `promotion_prereq` line, and Channeling III has none, so Crown and Flare are both tier 1 and Flare has the lower id.
+**What it does.** Since 2026-11-06 (the owner's decision) a battle spell ("Battle spells" below; docs/ENGAGEMENTS.md, "Battle spells"): the caster's damage spell in a formation battle, holy damage at 100% of a hit on the backmost unit of an enemy lane with a 50% splash on its neighbours, with each of its SPELL actions; never cast on the map, so FFH2's crown (a repeated area hit and sight of invisible units) no longer applies. Its two holders have magic 0 and so no SPELL actions (`engagement/stats.rs`; no promotion gives magic): since 2026-12-10 Luridus casts it once as his innate spell as the battle opens (docs/ENGAGEMENTS.md, "Battle spells"), at 15% of his attack as magic, then fights with his strikes. Chalid's innate spell is Law I's Hold the Line instead: `spell_tier` counts a sphere's ranks and Channeling is none, so Crown, Flare and Hold the Line are all tier 1, and a charm goes before a damage spell.
 
 **Playing it well.** Holy damage: strongest against undead (-50% holy resistance) and demons (-25%); angels are immune. Keep the priest in the middle or rear row of a strong squad.
 
@@ -291,7 +291,7 @@ attack, defense and magic defense, until dispelled; it also removes Rusted.
 
 **Playing it well.** Nothing to plan: it comes only from a Wonder cast on the map. Its sphere's battle spell, Keen Edge, does its job in a battle.
 
-**AI: Not an AI choice.** No unit of any player can cast it; `magic::spell_worth` values it at 0 (`wonder_outcome`, the field the data's `wonder_only` sets), so it adds nothing to its sphere promotion. A Chaos III caster's Wonder may cast it.
+**AI: Not an AI choice.** No unit of any player can cast it; `magic::spell_worth` values it at 0 (`wonder_outcome`, the field the data's `wonder_only` sets), and no caster moves to the units it would bless (`magic::could_cast`), so it adds nothing to its sphere promotion. A Chaos III caster's Wonder may cast it.
 
 ### Fair Winds (`SPELL_FAIR_WINDS`)
 *Sphere spell, Air I (with Channeling I) · aura, never cast · ships in the caster's tile: +1 move · adepts with Air I*
@@ -301,7 +301,7 @@ move. It does nothing for land units.
 
 **Playing it well.** Nothing to cast: keep the caster in the stack that needs it, since every unit of yours on its tile at the start of your turn has it until your next turn. Put an Air adept aboard the fleet: its ships get the extra move on every turn it sails with them.
 
-**AI: Incidental.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; `magic::support_target` walks no caster to the units it would help, as it skips promotions that wear off or end when healed). The AI gets it through the sphere promotion, valued by `magic::spell_worth` only at its promotion's `ai_weight` / 10, since it adds no attack or defense.
+**AI: Incidental.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; a caster with no strike to join and no city to keep may walk to our ships in a port that lack the promotion, `magic::support_target`, when they are worth 15 or more by `magic::ours_worth`, 5 a ship; the ships it alone covers count as much where it stands). The AI gets it through the sphere promotion, valued by `magic::spell_worth` only at its promotion's `ai_weight` / 10, since it adds no attack or defense.
 
 ### Fireball (`SPELL_FIREBALL`)
 *Sphere spell, Fire II · battle spell: fire damage, power 100, splash · cast only in a formation battle · mages with Fire II; Meshabber, the Disciple of Acheron and the Son of the Inferno have Fire II from birth*
@@ -331,7 +331,7 @@ fire attack, until dispelled.
 
 **Playing it well.** Nothing to cast: keep the caster in the stack that needs it, since every unit of yours on its tile at the start of your turn has it until your next turn. An Enchantment II caster with the archers gives each 10 fire attack and defense.
 
-**AI: Partial.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; a caster with no strike to join and no city to keep may walk to our units that lack the promotion, `magic::support_target`, when they are worth 15 or more by `magic::ours_worth`). The AI gets it through the sphere promotion, valued by `magic::spell_worth` by the 10 fire attack it adds (a blessing on a stack, lasting: 100).
+**AI: Partial.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; a caster with no strike to join and no city to keep may walk to our units that lack the promotion, `magic::support_target`, when they are worth 15 or more by `magic::ours_worth`; the units it alone covers count as much where it stands, so it leaves them only for a clearly larger group). The AI gets it through the sphere promotion, valued by `magic::spell_worth` by the 10 fire attack it adds (a blessing on a stack, lasting: 100).
 
 ### Floating Eye (`SPELL_FLOATING_EYE`)
 *Sphere spell, Metamagic I · summons a Floating Eye for a turn · adepts with Metamagic I*
@@ -385,8 +385,8 @@ one more move this turn (it always wears off at the start of the next turn). It 
 ### Hellfire (`SPELL_HELLFIRE`)
 *Sphere spell (divine), Channeling III and Divine, caster of the Ashen Veil · creates a Hellfire on the caster's tile · Infernals only · Profane*
 
-**What it does.** Python requirement (`reqHellfire`): the caster's civilization is the Infernals,
-it stands outside a city on land (not Sea Ice) that can hold an improvement (not an Oasis, mana or a
+**What it does.** For the Infernals' casters only (`civilization_prereq`). Python requirement
+(`reqHellfire`): the caster stands outside a city on land (not Sea Ice) that can hold an improvement (not an Oasis, mana or a
 Crater) and has none, with no Hellfire within two tiles; an AI
 caster may not cast it on its own territory (docs/AI_ONLY_RULES.md, A2). The Hellfire improvement
 works like a lair: each turn it may spawn a band of barbarian Champions (`spawn_unit_type`), at
@@ -470,7 +470,7 @@ spell that takes the unit (Domination, a Paymaster's Buy Out).
 
 **Playing it well.** Nothing to cast: keep the caster in the stack that needs it, since every unit of yours on its tile at the start of your turn has it until your next turn. A Law caster with a stack keeps its units from being captured.
 
-**AI: Partial.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; a caster with no strike to join and no city to keep may walk to our units that lack the promotion, `magic::support_target`, when they are worth 15 or more by `magic::ours_worth`). The AI gets it through the sphere promotion, valued by `magic::spell_worth` only at its promotion's `ai_weight` / 10, since it adds no attack or defense.
+**AI: Partial.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; a caster with no strike to join and no city to keep may walk to our units that lack the promotion, `magic::support_target`, when they are worth 15 or more by `magic::ours_worth`; the units it alone covers count as much where it stands, so it leaves them only for a clearly larger group). The AI gets it through the sphere promotion, valued by `magic::spell_worth` only at its promotion's `ai_weight` / 10, since it adds no attack or defense.
 
 ### Maelstrom (`SPELL_MAELSTROM`)
 *Sphere spell, Air II · battle spell: lightning damage, power 100, splash · cast only in a formation battle · mages with Air II*
@@ -504,7 +504,7 @@ Poisoned Blade: +10 poison attack and defense.
 
 **Playing it well.** Nothing to cast: keep the caster in the stack that needs it, since every unit of yours on its tile at the start of your turn has it until your next turn. A Nature II caster with recon units gives each 10 poison attack and defense.
 
-**AI: Partial.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; a caster with no strike to join and no city to keep may walk to our units that lack the promotion, `magic::support_target`, when they are worth 15 or more by `magic::ours_worth`). The AI gets it through the sphere promotion, valued by `magic::spell_worth` by the 10 poison attack it adds (a blessing on a stack, lasting: 100).
+**AI: Partial.** Never cast, so `magic.rs`' and FfH's casting choices (through `unit_can_cast`) no longer reach it: the rules give the aura to our units that share a caster's tile, wherever the caster stands (a combat caster with the operation's stack, `magic::caster_target`; a caster with no strike to join and no city to keep may walk to our units that lack the promotion, `magic::support_target`, when they are worth 15 or more by `magic::ours_worth`; the units it alone covers count as much where it stands, so it leaves them only for a clearly larger group). The AI gets it through the sphere promotion, valued by `magic::spell_worth` by the 10 poison attack it adds (a blessing on a stack, lasting: 100).
 
 ### Raise Skeleton (`SPELL_RAISE_SKELETON`)
 *Sphere spell, Death I (with Channeling I) · a Skeleton for good · one per unit with Death I and Channeling I · three on a Graveyard · adepts with Death I; Vampires, Death Knights*
@@ -1196,7 +1196,7 @@ recon) that lacks it gains Valor until dispelled: one extra experience point fro
 
 **Playing it well.** Nothing to plan: it comes only from a Wonder cast on the map. Its sphere's battle spell, Aegis, does its job in a battle.
 
-**AI: Not an AI choice.** No unit of any player can cast it; `magic::spell_worth` values it at 0 (`wonder_outcome`, the field the data's `wonder_only` sets), so it adds nothing to its sphere promotion. A Chaos III caster's Wonder may cast it.
+**AI: Not an AI choice.** No unit of any player can cast it; `magic::spell_worth` values it at 0 (`wonder_outcome`, the field the data's `wonder_only` sets), and no caster moves to the units it would bless (`magic::could_cast`), so it adds nothing to its sphere promotion. A Chaos III caster's Wonder may cast it.
 
 ### Vitalize (`SPELL_VITALIZE`)
 *Sphere spell, Nature III · improves the terrain of the caster's tile · on our own land · archmages with Nature III*
@@ -2240,7 +2240,7 @@ it stands in its caster's battles and attacks when the caster orders it to, as t
 above (Summon Air Elemental and the rest). The Puppet (`UNIT_PUPPET`) has HP 60, attack 20 and
 defense 20, and the Puppet promotion: -20% attack and defense, -10% magic, not alive. It copies the
 promotions its caster holds outside its career (not equipment or race): no career, growth, defensive
-passive or Chaos mutation passes to it, and it calls no summon of its own.
+passive, Chaos mutation or Mutated passes to it, and it calls no summon of its own.
 
 **Playing it well.** The weakest of the summons, but every Balseraph caster with Channeling I has it
 from the start, whatever its spheres. A sphere's creature is stronger and takes its place by
@@ -2522,7 +2522,7 @@ Demon, and 10% it dies.
 ### Recruit (`SPELL_RECRUIT`)
 *Hero spell · a unit with Recruiter (Donal Lugh of the Bannor; the Great Commander) · in a city · once*
 
-**What it does.** It recruits population / 3 + 1 units in the city, twice that with a Temple of the Order. Each unit is a random class from six lines, as advanced as the player's techs allow: Scout to Hunter to Ranger, Scout to Hunter to Assassin, Scout to Horseman to Horse Archer, Scout to Horseman to Chariot, Warrior to Axeman to Champion, Warrior to Archer to Longbowman. The caster loses Recruiter. Any caster but Donal dies.
+**What it does.** It recruits population / 3 + 1 units in the city, twice that with a Temple of the Order. Each unit is a random class from six lines, as advanced as the player's techs allow: Scout to Hunter to Ranger, Scout to Hunter to Assassin, Scout to Horseman to Horse Archer, Scout to Horseman to Chariot, Warrior to Axeman to Champion, Warrior to Archer to Longbowman. A class the civilization lacks is passed over for the one before it, and a line it has nothing of for another line. The caster loses Recruiter. Any caster but Donal dies.
 
 **Playing it well.** Once a game, an army for free: take Donal to your largest city (one with a Temple of the Order doubles it) and recruit when your techs make the recruits Champions, Rangers and Longbowmen. Size 12 gives 5 units, or 10 with the temple.
 
@@ -2703,18 +2703,18 @@ Enchantment (Keen Edge), Death (a Skeleton for each unit). Then stack him with a
 **AI: Directed.** Having no `allow_ai` keeps it from the generic casting (`casting::castable_spells`); `civs/balseraphs.rs::arena` casts it each turn in every Arena city with an unhappy citizen and no games running (happiness timer 0): a Slave first, else the cheapest tier-1 unit that cannot defend or that the garrison can spare (`units::garrison_quota`).
 
 ### Breathe Fire (`SPELL_BREATH_FIRE`)
-*Ability · caster: a dragon (Dragon promotion: Abashi, Eurabatres, Drifa, Acheron) · summons a Meteor for one attack*
+*Ability · caster: a dragon (Dragon promotion: Abashi, Eurabatres, Drifa; not Acheron, who is Held) · summons a Meteor for one attack*
 
-**What it does.** Summons a Meteor (`UNIT_METEOR`) on the dragon's plot: attack 0 +60 fire, flying, immune to first strikes, collateral damage on up to 4 more units (100, to 60% at most), and it explodes in its attack (suicide). Its death causes no war weariness. Any unit with the Dragon promotion can cast it once a turn: Abashi (Sheaim) and Eurabatres (Kuriotates), the Illians' Drifa (Stir from Slumber) and the barbarians' Acheron.
+**What it does.** Summons a Meteor (`UNIT_METEOR`) on the dragon's plot: attack 0 +60 fire, flying, immune to first strikes, collateral damage on up to 4 more units (100, to 60% at most), and it explodes in its attack (suicide). Its death causes no war weariness. Any unit with the Dragon promotion can cast it once a turn: Abashi (Sheaim), Eurabatres (Kuriotates), and the Illians' Drifa (Stir from Slumber). The barbarians' Acheron has the promotion too, but is Held and never casts.
 
 **Playing it well.** Free collateral every turn: breathe on the enemy stack or city before the dragon and the army attack, so every defender is softened; the Meteor ignores first strikes, so it is good against archers in cities. Against fire-immune or fire-resistant defenders it does little.
 
-**AI: Valued.** By the hit points the Meteor's fight takes, collateral damage included, as any summon that attacks at once (`magic::summon_value`; the one ability `magic::understood` takes). Before a strike the dragon next to the target breathes first (`magic::cast_phases`); at the end of the turn, and in the barrage before the units move, the same fight counts four fifths, and the Meteor attacks at once the target where its odds are best, at 5% or better (`casting::summons_attack`). The barbarians' Acheron, a garrison held in his city, still goes by FfH's terms: 600 (the Meteor's attack rating 60 / 10 x 100) when an enemy is within the Meteor's moves (`casting::summon_value`). The dragons are trained as heroes (`production::role_ok`, Hero).
+**AI: Valued.** By the hit points the Meteor's fight takes, collateral damage included, as any summon that attacks at once (`magic::summon_value`; the one ability `magic::understood` takes). Before a strike the dragon next to the target breathes first (`magic::cast_phases`); at the end of the turn, and in the barrage before the units move, the same fight counts four fifths, and the Meteor attacks at once the target where its odds are best, at 5% or better (`casting::summons_attack`). The dragons are trained as heroes (`production::role_ok`, Hero).
 
 ### Buccaneer Crew (`SPELL_CREW_BUCCANEERS`)
 *Ability · caster: a naval unit with strength 1+ · in a city · swaps the crew: Buccaneers (+1 strength, -1 move) · no `allow_ai`*
 
-**What it does.** The ship takes the Buccaneers promotion (+1 strength: +10 attack and defense in the data; -1 move) and loses Longshoremen or Skeleton Crew if it had one (`reqCrewBuccaneers`: not already Buccaneers, strength 1+, and one free cargo space if a loaded ship gives up a Skeleton Crew). Crews change only in a city, and Crew Normally removes them.
+**What it does.** The ship takes the Buccaneers promotion (+1 strength: +10 attack and defense in the data; -1 move) and loses Longshoremen or Skeleton Crew if it had one (`reqCrewBuccaneers`: not already Buccaneers, strength 1+, and one free cargo space if the ship gives up a Skeleton Crew). Crews change only in a city, and Crew Normally removes them.
 
 **Playing it well.** For warships that fight rather than travel: a Frigate or Man-o'-War hunting pirates or holding a strait gains a sixth of its strength for one move. Change back in port before a long voyage.
 
@@ -2795,7 +2795,7 @@ still roams like a barbarian's.
 ### Crew Normally (`SPELL_CREW_NORMAL_CREW`)
 *Ability · caster: a naval unit with a special crew · in a city · removes Buccaneers, Longshoremen and Skeleton Crew · no `allow_ai`*
 
-**What it does.** Returns a ship with any of the three crews to its normal crew (`reqCrewNormalCrew`: it must have one, and a loaded ship with a Skeleton Crew one free cargo space), removing the crew's bonus and its drawback.
+**What it does.** Returns a ship with any of the three crews to its normal crew (`reqCrewNormalCrew`: it must have one, and a ship with a Skeleton Crew one free cargo space), removing the crew's bonus and its drawback.
 
 **Playing it well.** The reset between jobs: a transport back from an invasion drops Skeleton Crew to fight at full strength again, a warship leaving patrol drops Buccaneers to regain its move. Crews change only in a city, so plan the swap at the last port.
 
@@ -3097,9 +3097,9 @@ it is never cast; no hook names it.
 ### Longshoremen Crew (`SPELL_CREW_LONGSHOREMEN`)
 *Ability · caster: a naval unit with cargo space and strength 1+ · in a city · swaps the crew: Longshoremen (+1 move, -1 cargo) · no `allow_ai`*
 
-**What it does.** The ship takes Longshoremen (+1 move, -1 cargo) and loses Buccaneers or Skeleton Crew (`reqCrewLongshoremen`: it must have free cargo space for land units, two if a loaded ship gives up a Skeleton Crew, and not have it already).
+**What it does.** The ship takes Longshoremen (+1 move, -1 cargo) and loses Buccaneers or Skeleton Crew (`reqCrewLongshoremen`: it must have free cargo space for land units, two if the ship gives up a Skeleton Crew, so never a Galley, and not have it already).
 
-**Playing it well.** For transports and explorers that need speed more than room: a faster galley or caravel lands a small strike force a turn earlier or scouts coasts. Swap to Skeleton Crew for a full invasion load.
+**Playing it well.** For transports and explorers that need speed more than room: a faster caravel lands a small strike force a turn earlier or scouts coasts. Swap to Skeleton Crew for a full invasion load.
 
 **AI: Unused.** No `allow_ai` (`unit_can_cast`); its AI clause (Galleys and Caravels only) is dead code (docs/AI_ONLY_RULES.md A2).
 
@@ -3233,7 +3233,7 @@ unit you want others to see, such as a border garrison meant to discourage an at
 **AI: Unused.** No `allow_ai`.
 
 ### Roar (`SPELL_ROAR`)
-*Dragon ability · Abashi, Eurabatres, Drifa and the barbarians' Acheron · range 1, resistable ·
+*Dragon ability · Abashi, Eurabatres and Drifa (not Acheron, who is Held) · range 1, resistable ·
 `allow_ai`, `ai_weight` 30*
 
 **What it does.** Every enemy unit at war within one plot that is not immune to fear and fails a

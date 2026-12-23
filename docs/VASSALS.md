@@ -162,8 +162,9 @@ moves FFH2's question, asked after the citizen was taken and the buildings rolle
 - What the question carries for a screen: `can_raze`, `gift_to`, `form_vassal`
   (`CaptureVassalOffer`: offered, refused with its `CaptureVassalRefusal`, or hidden), `give_to`
   (the vassals), `keep_losses` (`KeepLosses`: the population lost, the buildings at risk with their
-  percent kept, the buildings no capture keeps, the occupation turns). A stronghold's own Wonder
-  building always survives, so it is in neither list.
+  percent kept, the buildings no capture keeps, those the conqueror's civilization has no version
+  of (`no_version`: always lost by Keep and Return), the occupation turns). A stronghold's own Wonder
+  building always survives, so it is in none of these lists.
 - ffh-play's `keep_city` decision lists, in this order, `keep`, `raze`, `gift`, `form`, then
   `give:<player>` per vassal; the new options follow FFH2's, so a journal's option index for keep,
   raze and gift is unchanged. Its labels and texts: 5.6.
@@ -184,8 +185,8 @@ when offered.
   leader, then a major, then a legacy minor, none ever in play).
 
 Taken (`player_form_capture_vassal`): the conqueror acquires the city intact (no citizen lost,
-every building that can be captured kept, a `never_capture` building lost as in any capture, no
-occupation turns; the capture's gold as in any conquest **(default)**), and at the end of the
+every building that can be captured kept, also one the conqueror has no version of, a
+`never_capture` building lost as in any capture, no occupation turns; the capture's gold as in any conquest **(default)**), and at the end of the
 acquisition it passes to a new vassal (`player_found_vassal`, shared with section 4):
 
 - a new player slot (`add_player`), played by the conqueror's controller (an AI's) or the game's AI
@@ -275,7 +276,9 @@ stages `capture-vassal`, `capture-vassal-give`, `capture-vassal-noleader`, `capi
 - **The question**, title `Captured city`; the text `You have captured Vallus (size 5).` with its
   buildings; each option's effect under its label:
   - `Keep`: `Lost: 1 population. May be lost: Library (kept 25%), Market (kept 25%). Lost in any
-    capture: Palace. Occupation: 5 turns.` (the parts that apply; `Nothing is lost.` when none);
+    capture: Palace. Occupation: 5 turns.` (the parts that apply; `Nothing is lost.` when none; a
+    building the conqueror's civilization has no version of is in the first part:
+    `Lost: 1 population, Alchemy Lab.`);
   - `Raze`: `The city is destroyed.`;
   - `Return it to <player>`: the same losses as Keep;
   - `Form a Bannor vassal`: `Nothing is lost. Passes now to a new Bannor vassal of yours.`

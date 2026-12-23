@@ -486,7 +486,19 @@ fn spell_rebuild_barnaxus(g: &mut Game, caster: UnitId, _call: &PyCall) {
     }
 }
 
-/// `spellRecruit(caster)`.
+/// Recruit's six lines: the last roll of 60 that picks the line, and its unit classes, each with the
+/// tech that opens it, the most advanced last.
+const RECRUIT_LINES: [(i32, [(Option<&str>, &str); 3]); 6] = [
+    (10, [(None, "UNITCLASS_SCOUT"), (Some("TECH_HUNTING"), "UNITCLASS_HUNTER"), (Some("TECH_ANIMAL_HANDLING"), "UNITCLASS_RANGER")]),
+    (20, [(None, "UNITCLASS_SCOUT"), (Some("TECH_HUNTING"), "UNITCLASS_HUNTER"), (Some("TECH_POISONS"), "UNITCLASS_ASSASSIN")]),
+    (30, [(None, "UNITCLASS_SCOUT"), (Some("TECH_HORSEBACK_RIDING"), "UNITCLASS_HORSEMAN"), (Some("TECH_STIRRUPS"), "UNITCLASS_HORSE_ARCHER")]),
+    (40, [(None, "UNITCLASS_SCOUT"), (Some("TECH_HORSEBACK_RIDING"), "UNITCLASS_HORSEMAN"), (Some("TECH_TRADE"), "UNITCLASS_CHARIOT")]),
+    (50, [(None, "UNITCLASS_WARRIOR"), (Some("TECH_BRONZE_WORKING"), "UNITCLASS_AXEMAN"), (Some("TECH_IRON_WORKING"), "UNITCLASS_CHAMPION")]),
+    (60, [(None, "UNITCLASS_WARRIOR"), (Some("TECH_ARCHERY"), "UNITCLASS_ARCHER"), (Some("TECH_BOWYERS"), "UNITCLASS_LONGBOWMAN")]),
+];
+
+/// `spellRecruit(caster)`. This game's: a line gives a unit the civilization has (FFH2 gave nothing
+/// where its most advanced class open was one the civilization lacks).
 fn spell_recruit(g: &mut Game, caster: UnitId, _call: &PyCall) {
     let d = g.d;
     let plot = g.unit_plot(caster);
@@ -498,63 +510,24 @@ fn spell_recruit(g: &mut Game, caster: UnitId, _call: &PyCall) {
         loops *= 2;
     }
     let has_tech = |g: &Game, tech: TechType| g.team_is_has_tech(team, Some(tech));
+    // What each line gives this civilization: the most advanced class its techs open that it has.
+    let recruits = RECRUIT_LINES.map(|(_, line)| {
+        line.iter()
+            .rev()
+            .filter(|(tech, _)| tech.is_none_or(|t| has_tech(g, d.t::<TechType>(t))))
+            .find_map(|&(_, class)| civ_unit(g, p, d.t::<UnitClassType>(class)))
+    });
+    let some: Vec<UnitType> = recruits.iter().flatten().copied().collect();
     for _ in 0..loops {
         let rnd = g.soren_rand_num(60, "Bob");
-        let mut unit_class: Option<UnitClassType> = None;
-        if rnd <= 10 {
-            unit_class = Some(d.t::<UnitClassType>("UNITCLASS_SCOUT"));
-            if has_tech(g, d.t::<TechType>("TECH_HUNTING")) {
-                unit_class = Some(d.t::<UnitClassType>("UNITCLASS_HUNTER"));
-            }
-            if has_tech(g, d.t::<TechType>("TECH_ANIMAL_HANDLING")) {
-                unit_class = Some(d.t::<UnitClassType>("UNITCLASS_RANGER"));
-            }
-        } else if rnd <= 20 {
-            unit_class = Some(d.t::<UnitClassType>("UNITCLASS_SCOUT"));
-            if has_tech(g, d.t::<TechType>("TECH_HUNTING")) {
-                unit_class = Some(d.t::<UnitClassType>("UNITCLASS_HUNTER"));
-            }
-            if has_tech(g, d.t::<TechType>("TECH_POISONS")) {
-                unit_class = Some(d.t::<UnitClassType>("UNITCLASS_ASSASSIN"));
-            }
-        } else if rnd <= 30 {
-            unit_class = Some(d.t::<UnitClassType>("UNITCLASS_SCOUT"));
-            if has_tech(g, d.t::<TechType>("TECH_HORSEBACK_RIDING")) {
-                unit_class = Some(d.t::<UnitClassType>("UNITCLASS_HORSEMAN"));
-            }
-            if has_tech(g, d.t::<TechType>("TECH_STIRRUPS")) {
-                unit_class = Some(d.t::<UnitClassType>("UNITCLASS_HORSE_ARCHER"));
-            }
-        } else if rnd <= 40 {
-            unit_class = Some(d.t::<UnitClassType>("UNITCLASS_SCOUT"));
-            if has_tech(g, d.t::<TechType>("TECH_HORSEBACK_RIDING")) {
-                unit_class = Some(d.t::<UnitClassType>("UNITCLASS_HORSEMAN"));
-            }
-            if has_tech(g, d.t::<TechType>("TECH_TRADE")) {
-                unit_class = Some(d.t::<UnitClassType>("UNITCLASS_CHARIOT"));
-            }
-        } else if rnd <= 50 {
-            unit_class = Some(d.t::<UnitClassType>("UNITCLASS_WARRIOR"));
-            if has_tech(g, d.t::<TechType>("TECH_BRONZE_WORKING")) {
-                unit_class = Some(d.t::<UnitClassType>("UNITCLASS_AXEMAN"));
-            }
-            if has_tech(g, d.t::<TechType>("TECH_IRON_WORKING")) {
-                unit_class = Some(d.t::<UnitClassType>("UNITCLASS_CHAMPION"));
-            }
-        } else if rnd <= 60 {
-            unit_class = Some(d.t::<UnitClassType>("UNITCLASS_WARRIOR"));
-            if has_tech(g, d.t::<TechType>("TECH_ARCHERY")) {
-                unit_class = Some(d.t::<UnitClassType>("UNITCLASS_ARCHER"));
-            }
-            if has_tech(g, d.t::<TechType>("TECH_BOWYERS")) {
-                unit_class = Some(d.t::<UnitClassType>("UNITCLASS_LONGBOWMAN"));
-            }
+        let mut unit = RECRUIT_LINES.iter().position(|&(last, _)| rnd <= last).and_then(|i| recruits[i]);
+        if unit.is_none() && !some.is_empty() {
+            // A line with nothing for this civilization: one of the others.
+            unit = Some(some[g.soren_rand_num(some.len() as i32, "Recruit, another line") as usize]);
         }
-        if let Some(class) = unit_class {
-            if let Some(unit) = civ_unit(g, p, class) {
-                let (x, y) = (g.units[caster].x, g.units[caster].y);
-                g.player_init_unit(p, unit, x, y, None, NORTH);
-            }
+        if let Some(unit) = unit {
+            let (x, y) = (g.units[caster].x, g.units[caster].y);
+            g.player_init_unit(p, unit, x, y, None, NORTH);
         }
     }
     g.unit_set_has_promotion(caster, d.t::<PromotionType>("PROMOTION_RECRUITER"), false);
@@ -2408,6 +2381,35 @@ mod tests {
             }
         }
         assert!(checked > 0);
+    }
+
+    /// Recruit gives every unit it promises: to the Khazad, who have no Ranger, Horse Archer or
+    /// Longbowman, with every tech, and to the Mercurians, who have no Scout or Warrior, with two.
+    #[test]
+    fn recruit_gives_every_unit_to_a_civ_without_some_classes() {
+        let d = ffh_data::global();
+        for (civ, techs) in [("CIVILIZATION_KHAZAD", None), ("CIVILIZATION_MERCURIANS", Some(["TECH_HUNTING", "TECH_ARCHERY"]))] {
+            let mut g = Game::new(d, crate::setup::GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 5));
+            g.game_init();
+            let p = PlayerId(0);
+            g.setup.players[0].civ = Some(d.t::<CivilizationType>(civ));
+            let (x, y) = {
+                let u = g.players[p].units[0];
+                (g.units[u].x, g.units[u].y)
+            };
+            let city = g.player_init_city(p, x, y, true, true);
+            g.city_set_population(city, 30);
+            let team = g.players[p].team;
+            for t in d.techs.keys() {
+                let known = techs.is_none_or(|names| names.iter().any(|n| d.t::<TechType>(n) == t));
+                g.team_set_has_tech(team, t, known, Some(p), false, false);
+            }
+            let caster = g.player_init_unit(p, d.t::<UnitType>("UNIT_COMMANDER"), x, y, None, NORTH);
+            let before = g.players[p].units.clone();
+            g.unit_cast(caster, d.t::<SpellType>("SPELL_RECRUIT"));
+            let recruits: Vec<&str> = g.players[p].units.iter().filter(|u| !before.contains(u)).map(|&u| d.units[g.units[u].unit_type].base.type_.as_str()).collect();
+            assert_eq!(recruits.len(), 11, "{civ}: {recruits:?}");
+        }
     }
 
     /// A human takes Syliven's Perfect Lyre out of its city and drops it again, twice: each drop

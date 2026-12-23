@@ -174,7 +174,8 @@ Heroic Gesture 2, Great Mediator 2 (`ffh/random_events_b.rs`: `do_heroic_gesture
   trainable, no Airship or Lightbringer, early caps on some units, no Privateers once two teams
   have Optics and Iron Working), `cannotConstruct` (no Mercurian Gate for evil AIs, Prophecy of
   Ragnarok only for evil AIs), `cannotCreate` (never Purge the Unfaithful, no Samhain under 4
-  cities, no projects early or in weak cities): not applied anywhere. For the religion techs,
+  cities, no projects early or in weak cities): not applied anywhere, but that `ffh-ai` upgrades no
+  Frigate to an Airship (`units::upkeep`). For the religion techs,
   `ffh-ai` counts no founding for a religion the leader refuses (`empire::refuses_religion`), but may
   research the tech for its other uses.
 - `CustomFunctions.warScript` / `dogpile`: replaced by `ffh-ai`'s diplomacy; `onUnitBuilt`'s AI

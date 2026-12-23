@@ -2317,6 +2317,12 @@ impl Game {
                 if convert {
                     self.unit_set_damage(loser, 75, None);
                     self.unit_convert(new_unit, loser);
+                    // This game's (docs/PORTING.md): a ship boarded from the shore goes to the
+                    // nearest water, not onto its captor's land tile. (The jump kills a unit no plot
+                    // takes. The loser stays for the caller, which still uses it.)
+                    if self.units.contains(new_unit) && !self.plot_is_valid_domain_for_location(self.unit_plot(new_unit), new_unit) {
+                        self.unit_jump_to_nearest_valid_plot(new_unit);
+                    }
                 }
             }
         }

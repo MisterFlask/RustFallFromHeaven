@@ -75,7 +75,8 @@ pub fn effects(d: &GameData, i: ImprovementType) -> String {
     if info.defense_modifier != 0 {
         // `combat_plot_defense_terms`: ships' duels count it, a formation battle does not, and a
         // missile does (docs/ENGAGEMENTS.md, "A and Dv per hit").
-        let key = if info.water { "TXT_KEY_IMPROVEMENT_DEFENSE_MODIFIER_WATER" } else { "TXT_KEY_IMPROVEMENT_DEFENSE_MODIFIER" };
+        // No ship stands on a Causeway (`land_bridge`).
+        let key = if info.water && !info.land_bridge { "TXT_KEY_IMPROVEMENT_DEFENSE_MODIFIER_WATER" } else { "TXT_KEY_IMPROVEMENT_DEFENSE_MODIFIER" };
         lines.push(txt(d, key, &[Arg::N(info.defense_modifier)]));
     }
     if info.happiness != 0 {
@@ -206,7 +207,7 @@ pub fn effects(d: &GameData, i: ImprovementType) -> String {
     // `ev_improvement_built` (the minimum level to enter is the plot's, in the `plot` query) and
     // Brigit's `postCombatBrigitHeld`.
     if names::name(d, i) == "IMPROVEMENT_RING_OF_CARCER" {
-        lines.push("[ICON_BULLET]Brigit is held prisoner here: the unit that defeats her wins her and breaks the Ring".to_string());
+        lines.push("[ICON_BULLET]Brigit is held prisoner here: the unit that enters captures her and breaks the Ring".to_string());
     }
     lines.join("[NEWLINE]")
 }
@@ -265,6 +266,9 @@ mod tests {
             assert!(fort.contains(part), "{part}: {fort}");
         }
         assert!(effects_of("IMPROVEMENT_PIRATE_COVE").contains("+10% Tile Defense for ships, and for land units only against missiles"));
+        // No ship enters a Causeway (the entity audit, F1784).
+        let causeway = effects_of("IMPROVEMENT_CAUSEWAY");
+        assert!(causeway.contains("+50% Tile Defense, only against missiles") && !causeway.contains("for ships"), "{causeway}");
         let maelstrom = effects_of("IMPROVEMENT_MAELSTROM");
         assert!(maelstrom.contains("sinks (26%)"), "{maelstrom}");
         let pool = effects_of("IMPROVEMENT_POOL_OF_TEARS");
@@ -273,7 +277,7 @@ mod tests {
         let pyre = effects_of("IMPROVEMENT_PYRE_OF_THE_SERAPHIC");
         assert!(pyre.contains("Explore Lair: a unit here may explore it") && pyre.contains("Fire Elemental"), "{pyre}");
         assert!(effects_of("IMPROVEMENT_SEVEN_PINES").contains("Halves the Armageddon Counter"));
-        assert!(effects_of("IMPROVEMENT_RING_OF_CARCER").contains("Brigit"));
+        assert!(effects_of("IMPROVEMENT_RING_OF_CARCER").contains("the unit that enters captures her and breaks the Ring"));
     }
 
     /// The yields techs add to a unique improvement are told, tech by tech.

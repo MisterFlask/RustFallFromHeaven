@@ -1190,6 +1190,13 @@ impl Game {
         true
     }
 
+    /// Whether plot `q` holds a Maelstrom that `team` has revealed: it sinks or scatters what enters it
+    /// (`on_move_maelstrom`), so no route runs through it and no explorer goes to it.
+    pub fn plot_is_known_maelstrom(&self, q: PlotIdx, team: TeamId) -> bool {
+        let plot = &self.map.plots[q];
+        plot.improvement_type.is_some_and(|i| self.d.improvements[i].base.type_ == "IMPROVEMENT_MAELSTROM") && plot.revealed[team]
+    }
+
     /// The rest of C++ `pathValid` (after the step test): leaving the parent's plot (danger,
     /// territory flags, moving through it). Reads only `parent` (plot, `data1`, `data2`).
     pub fn path_valid_from(&self, parent: &PathNode, group: GroupId, finder: &FinderCtx) -> bool {
@@ -1201,9 +1208,7 @@ impl Game {
 
         // This game's: no route runs through a Maelstrom its team knows, which sinks or scatters what
         // enters it (`on_move_maelstrom`). It can still be a destination.
-        if self.map.plots[from_plot].improvement_type.is_some_and(|i| self.d.improvements[i].base.type_ == "IMPROVEMENT_MAELSTROM")
-            && self.group_get_head_team(group).is_some_and(|t| self.map.plots[from_plot].revealed[t])
-        {
+        if self.group_get_head_team(group).is_some_and(|t| self.plot_is_known_maelstrom(from_plot, t)) {
             return false;
         }
 

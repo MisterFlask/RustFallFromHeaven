@@ -533,3 +533,71 @@ fn false_colours_attack_a_civ_at_peace_and_declare_the_war_at_the_battle() {
     }
     assert!(attackers.iter().filter(|&&u| w.g.units.contains(u)).all(|&u| !w.g.unit_has_false_colours(u)), "one battle: the colours are spent");
 }
+
+/// False Colours start no war that the rules bar: a peace treaty, permanent peace between the two, or
+/// a game whose options allow no new war.
+#[test]
+fn false_colours_start_no_war_the_rules_bar() {
+    let mut w = world();
+    let (p0, p1) = (w.p0, w.p1);
+    let [a, b, ..] = w.row;
+    let (t0, t1) = (w.g.players[p0].team, w.g.players[p1].team);
+    w.g.team_meet(t0, t1, false);
+    w.unit(p1, "UNIT_WARRIOR", b);
+    let axe = w.unit(p0, "UNIT_AXEMAN", a);
+    w.unit(p0, "UNIT_AXEMAN", a);
+    w.card(p0, "TECH_CARD_FALSE_COLOURS");
+    let masker = w.unit(p0, "UNIT_MASKER", a);
+    let spell = w.g.d.t::<SpellType>("SPELL_FALSE_COLOURS");
+    let colours = w.g.d.t::<PromotionType>("PROMOTION_FALSE_COLOURS");
+    w.g.unit_set_has_promotion(axe, colours, true);
+    assert_eq!(w.g.unit_false_colours_team(axe, b), Some(t1));
+
+    for t in [(t0, t1), (t1, t0)] {
+        w.g.team_set_force_peace(t.0, t.1, true);
+    }
+    assert_eq!(w.g.unit_false_colours_team(axe, b), None, "a peace treaty");
+    assert!(!w.g.unit_can_move_into(axe, b, true, false, false), "no attack");
+    for t in [(t0, t1), (t1, t0)] {
+        w.g.team_set_force_peace(t.0, t.1, false);
+    }
+    w.g.teams[t0].permanent_war_peace[t1] = true;
+    assert_eq!(w.g.unit_false_colours_team(axe, b), None, "permanent peace");
+    w.g.teams[t0].permanent_war_peace[t1] = false;
+
+    for option in [GameOptionType::GAMEOPTION_ALWAYS_PEACE, GameOptionType::GAMEOPTION_NO_CHANGING_WAR_PEACE] {
+        assert!(w.g.unit_can_cast(masker, spell, false));
+        w.g.setup.options[option] = true;
+        assert_eq!(w.g.unit_false_colours_team(axe, b), None, "{option:?}");
+        assert!(!w.g.unit_can_cast(masker, spell, false), "{option:?}: the colours would do nothing");
+        w.g.setup.options[option] = false;
+    }
+    assert_eq!(w.g.unit_false_colours_team(axe, b), Some(t1));
+}
+
+/// Not a card's: Brigit, held at the Ring of Carcer, cannot fight; the unit that enters captures her
+/// and breaks the Ring, whose tile is open to every unit again.
+#[test]
+fn taking_brigit_breaks_the_ring_of_carcer() {
+    let mut w = world();
+    let p0 = w.p0;
+    let [a, b, ..] = w.row;
+    w.g.players[p0].human = true;
+    let (ring, held, free) = {
+        let d = w.g.d;
+        (d.t::<ImprovementType>("IMPROVEMENT_RING_OF_CARCER"), d.t::<UnitType>("UNIT_BRIGIT_HELD"), d.t::<UnitType>("UNIT_BRIGIT"))
+    };
+    w.improve(b, "IMPROVEMENT_RING_OF_CARCER");
+    assert_eq!(w.g.map.plots[b].min_level, 15);
+    assert!(w.g.map.plots[b].units.iter().any(|&u| w.g.units[u].unit_type == held));
+    let hero = w.unit(p0, "UNIT_WARRIOR", a);
+    assert!(!w.g.unit_can_move_into(hero, b, true, false, false), "closed below level 15");
+    w.g.unit_set_level(hero, 15);
+    let (x, y) = w.g.map.xy(b);
+    w.g.unit_set_xy(hero, x, y, false);
+    assert!(w.g.players[p0].units.iter().any(|&u| w.g.units[u].unit_type == free), "she is the captor's");
+    assert!(w.g.map.plots[b].units.iter().all(|&u| w.g.units[u].unit_type != held));
+    assert_ne!(w.g.map.plots[b].improvement_type, Some(ring), "the Ring is broken");
+    assert_eq!(w.g.map.plots[b].min_level, -1);
+    assert!(w.g.is_has_trophy("TROPHY_FEAT_RESCUE_BRIGIT"));
+}

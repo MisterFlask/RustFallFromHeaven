@@ -22,7 +22,6 @@ use crate::game::Game;
 use crate::ids::*;
 use crate::plot_group::PlotGroup;
 use crate::structs::*;
-use crate::utils::is_world_wonder_class;
 use ffh_data::*;
 
 /// C++ `GC.getCivilizationInfo(getCivilizationType())` for a player that must have a civ.
@@ -601,26 +600,20 @@ impl Game {
         }
 
         let wonder_bldg = wonder.and_then(|w| crate::deck::wonder_building(d, w));
-        // Changed from FFH2 (docs/PORTING.md): a building becomes the version the city could build
-        // (C++: always the owner's), but the palace the owner's, which `player_find_new_capital`
-        // looks for.
-        let our_civ = civ_of(self, p);
         let city_civ = self.city_civilization_type(new_city);
-        let capital_class = opt_from_i32::<BuildingClassType>(d.defines.capital_buildingclass);
+        // A city on its way to a vassal (Form, Give) loses nothing: a building the conqueror has no
+        // version of stays itself until the vassal, of the old owner's civilization, takes it.
+        let passes_on = form || give_to.is_some();
         for building in d.buildings.keys() {
             let mut num = 0;
 
             if num_real_building[building] > 0 {
                 let is_wonder_bldg = wonder_bldg == Some(building);
-                let building_class = building_class_of(d, building);
-                let new_building =
-                    if is_wonder_bldg || is_world_wonder_class(d, building_class) {
-                        Some(building)
-                    } else if Some(building_class) == capital_class {
-                        d.civ_building(our_civ, building_class)
-                    } else {
-                        d.civ_building(city_civ, building_class).or_else(|| d.civ_building(our_civ, building_class))
-                    };
+                let new_building = if is_wonder_bldg {
+                    Some(building)
+                } else {
+                    self.player_acquired_building_version(p, city_civ, building).or(passes_on.then_some(building))
+                };
 
                 if let Some(new_building) = new_building {
                     if is_wonder_bldg {

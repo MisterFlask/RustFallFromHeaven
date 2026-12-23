@@ -36,6 +36,35 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## No Masker for a war that cannot start (2026-12-23; the entity audit)
+
+- **What for:** (F1772, F1778) False Colours start no war the rules bar any more (a peace treaty, a truce,
+  Always Peace, Permanent War or Peace). The AI trained a Masker and raised the colours for any war it
+  prepared, which would now spend both for nothing.
+- **What changed:** `cards_map_rules::false_colours_target` names the team we prepare war on only while the
+  colours may start that war (`Game::team_false_colours_may_strike`); training and the strike ask it.
+  `magic::recruit_value` is unchanged: Recruit now gives every civilization the number it counts (F1781).
+- **What checks it:** `a_masker_waits_while_a_treaty_holds`. No win rate was measured.
+
+## Casters, ships and an upgrade that worked for nothing (2026-12-23; the entity audit)
+
+- **What for:** (F1765) a caster with Enchantment I or Law III went to, or stayed with, units for Enchanted
+  Blade or Valor, which only Wonder casts. (F1766) `magic::support_target` read an aura as a blessing
+  already given: the units a caster covered counted nothing, so it walked to a smaller group without the
+  aura, the first group lost it, and it walked back. (F1759) A Kuriotate AI paid about 300 gold to turn a
+  Frigate into an Airship, a land transport it never loads, and marched it as a weak soldier. (F1782) A sea
+  explorer, also a player's automated one, could choose a Maelstrom it knew as its goal and sail into it.
+- **What changed:** `magic::could_cast` is false for a Wonder-only spell. The units a caster alone covers
+  with an aura count where it stands, so it leaves them only for a clearly larger group. `units::upkeep`
+  upgrades no ship to a type that is not one. `naval::sea_explore_target`, the wandering and hunting
+  barbarian ships and the plot a ship patrols a sea from leave a known Maelstrom out
+  (`Game::plot_is_known_maelstrom`); so does the rules' own Patrol order (`Game::fleet_patrol_step`).
+- **What checks it:** `no_caster_travels_for_a_wonder_only_blessing`,
+  `a_caster_stays_with_the_units_its_aura_covers`, `a_frigate_does_not_become_an_airship`,
+  `a_sea_explorer_does_not_sail_into_the_maelstrom`, `a_barbarian_ship_does_not_roam_into_a_maelstrom`,
+  `a_fleet_does_not_patrol_from_the_maelstrom`.
+  No win rate was measured.
+
 ## Two rituals without a target, and deserters on loan (2026-12-23; the entity audit)
 
 - **What for:** (F1730) the AI started The Cull and Wellspring without asking whether their spells had

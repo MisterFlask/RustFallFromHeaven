@@ -6,7 +6,7 @@
 
 use ffh_data::*;
 
-use super::{finish, req, txt, Arg, NEWLINE};
+use super::{finish, pattern_mark, req, txt, Arg, NEWLINE};
 use crate::names::{self, and_list, display, or_list};
 
 /// One line of the help: C++ `szBuffer.append(pcNewline); szBuffer.append(gDLL->getText(..))`.
@@ -62,7 +62,7 @@ pub(super) fn magic_lines(b: &mut String, d: &GameData, m: &BattleMagic) {
         say("it casts no charms, hexes or heals".to_string());
     }
     if let Some(p) = spell_pattern {
-        say(format!("its damage spells, the magic bolt included, hit with the {} pattern", p.token().to_lowercase()));
+        say(format!("its damage spells, the magic bolt included, hit with the {} pattern", pattern_mark(*p)));
     }
     if *front_caster {
         say("from the front row it casts as many spells as from its best row".to_string());
@@ -603,7 +603,7 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
     // The great-person cards' keys (docs/CARDS.md, section 2).
     if let Some(pattern) = first_melee_pattern {
         b.push_str(NEWLINE);
-        b.push_str(&format!("[ICON_BULLET]In battle: its Strike or Charge in the first pass has the {} pattern", pattern.token().to_lowercase()));
+        b.push_str(&format!("[ICON_BULLET]In battle: its Strike or Charge in the first pass has the {} pattern", pattern_mark(*pattern)));
     }
     if *heal_behind > 0 {
         b.push_str(NEWLINE);
@@ -811,7 +811,7 @@ pub fn effects(d: &GameData, p: PromotionType) -> String {
     // This game's card (docs/CARDS.md, False Colours).
     if *false_colours {
         b.push_str(NEWLINE);
-        b.push_str("[ICON_BULLET]May attack units of a civ you are at peace with, without a declaration: war follows at the battle, whose defenders get no defensive strikes and no fortification. Ends for the whole stack at that battle, or at the end of the turn");
+        b.push_str("[ICON_BULLET]May attack units of a civ you are at peace with, without a declaration: war follows at the battle, whose defenders get no defensive strikes and no fortification. Not against a civ you have a peace treaty or truce with, nor its vassals. Ends for the whole stack at that battle, or at the end of the turn");
     }
     // This game's (ffh_core::unit::fallen): a hero returns after it dies; Wounds stack.
     if base.type_ == "PROMOTION_HERO" {
@@ -1007,6 +1007,20 @@ mod tests {
         t.as_bytes().windows(3).any(|w| w[0] == b'%' && matches!(w[1], b'd' | b'D' | b's' | b'F') && w[2].is_ascii_digit())
     }
 
+    /// Hellfire is the Infernals' alone: Channeling III says so, and the spell's own help says it
+    /// once (the entity audit, F1775).
+    #[test]
+    fn hellfire_is_said_to_be_the_infernals() {
+        let d = ffh_data::global();
+        let channeling = of("PROMOTION_CHANNELING3");
+        let line = channeling.split(NEWLINE).find(|l| l.contains("Hellfire")).expect("a line for Hellfire");
+        let infernal = d.t::<CivilizationType>("CIVILIZATION_INFERNAL");
+        let civ = d.text.name(&d.civilizations[infernal].adjective_key);
+        assert!(line.contains(&format!("{civ} only")), "{line}");
+        let spell = super::super::spell::effects(d, d.t::<SpellType>("SPELL_HELLFIRE"));
+        assert_eq!(spell.matches("Can only be used by the").count(), 1, "{spell}");
+    }
+
     #[test]
     fn known_promotions_say_what_they_do() {
         let combat1 = of("PROMOTION_COMBAT1");
@@ -1165,7 +1179,7 @@ mod tests {
     fn lines_say_their_chances_and_limits() {
         let d = ffh_data::global();
         let says: [(&str, &[&str]); 10] = [
-            ("PROMOTION_BATTLEMAGE", &["its damage spells, the magic bolt included, hit with the sweep pattern"]),
+            ("PROMOTION_BATTLEMAGE", &["its damage spells, the magic bolt included, hit with the [KW=KEYWORD_SWEEP]sweep[\\KW] pattern"]),
             ("PROMOTION_CONTINGENCY_STRIKE", &["it casts its damage spell (else the magic bolt) before the first pass"]),
             ("PROMOTION_SPELLBREAKER", &["+100% damage to temporary summoned units (bound summons included) and illusions"]),
             ("PROMOTION_GRAVITY_WELL", &["as a pre-battle hex, while it is in the line at the start, enemy charges are strikes"]),

@@ -58,8 +58,18 @@ struct World {
 /// library, a granary and a market, culture of its own in it), player 2 (two cities). Player 0
 /// is at war with player 1.
 fn world(answer: ConqueredCityChoice) -> World {
+    world_of(answer, &[])
+}
+
+/// [`world`] with the first players' civilizations, each under a leader of its own.
+fn world_of(answer: ConqueredCityChoice, civs: &[&str]) -> World {
     let d = ffh_data::global();
     let mut setup = GameSetup::standard(d, 3, "WORLDSIZE_SMALL", 5);
+    for (slot, name) in civs.iter().enumerate() {
+        let civ = d.t::<CivilizationType>(name);
+        setup.players[slot].civ = Some(civ);
+        setup.players[slot].leader = d.leader_heads.keys().find(|&l| d.civilizations[civ].leaders[l]);
+    }
     setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = true;
     let mut g = Game::new(d, setup);
     g.game_init();
@@ -165,6 +175,41 @@ fn the_question_comes_before_the_losses() {
     assert_eq!(w.g.cities[c].owner, P0);
     assert_eq!(w.g.cities[c].population, 4);
     assert!(w.g.city_is_occupation(c));
+}
+
+/// The Hippus take an Amurite city with an Alchemy Lab, of which they have no version: Keep always
+/// loses it, a recapture too, and the question says so instead of a chance; Form keeps it for the
+/// new vassal (the entity audit, F1762).
+#[test]
+fn a_building_the_conqueror_has_no_version_of() {
+    let d = ffh_data::global();
+    let lab = d.t::<BuildingType>("BUILDING_ALCHEMY_LAB");
+    let staged = |answer: ConqueredCityChoice| {
+        let mut w = world_of(answer, &["CIVILIZATION_HIPPUS", "CIVILIZATION_AMURITES", "CIVILIZATION_KHAZAD"]);
+        w.g.players[P0].assimilation = false;
+        w.g.city_set_num_real_building(w.target, lab, 1);
+        w
+    };
+    let mut w = staged(ConqueredCityChoice::Keep);
+    let losses = w.g.player_conquest_keep_losses(P0, w.target);
+    assert_eq!(losses.no_version, [lab]);
+    assert!(!losses.at_risk.is_empty() && losses.at_risk.iter().all(|&(b, _)| b != lab), "{losses:?}");
+    let c = conquer(&mut w.g, P0, w.target);
+    assert_eq!((w.g.cities[c].owner, w.g.cities[c].num_real_building[lab]), (P0, 0));
+
+    let mut w = staged(ConqueredCityChoice::Keep);
+    w.g.city_set_culture_times100(w.target, P0, 900_000, true, false);
+    let losses = w.g.player_conquest_keep_losses(P0, w.target);
+    assert_eq!((losses.population, losses.at_risk.len()), (0, 0), "a recapture");
+    assert_eq!(losses.no_version, [lab]);
+    // A Tolerant leader's city keeps its founder's.
+    w.g.players[P0].assimilation = true;
+    assert!(w.g.player_conquest_keep_losses(P0, w.target).no_version.is_empty());
+
+    let mut w = staged(ConqueredCityChoice::FormVassal);
+    let c = conquer(&mut w.g, P0, w.target);
+    assert_ne!(w.g.cities[c].owner, P0, "passed on");
+    assert_eq!(w.g.cities[c].num_real_building[lab], 1, "nothing is lost");
 }
 
 /// Form: the city passes at once, intact, to a new permanent vassal of the old owner's

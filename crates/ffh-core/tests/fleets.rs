@@ -262,6 +262,27 @@ fn patrol_standing_order_sails_over_turns_and_patrols_the_sea() {
     let _ = w.port2;
 }
 
+/// A fleet ordered to patrol a sea does not sail into a Maelstrom its team knows, also where that is
+/// the sea's nearest plot (the entity audit, F1782).
+#[test]
+fn a_fleet_does_not_patrol_from_the_maelstrom() {
+    let mut w = world();
+    let hazard = w.at(12, 0);
+    let maelstrom = w.g.d.t::<ImprovementType>("IMPROVEMENT_MAELSTROM");
+    w.g.plot_set_improvement_type(hazard, Some(maelstrom));
+    let ship = w.unit("UNIT_TRIREME", 14, 0);
+    w.sync();
+    let f = w.army(ship).unwrap();
+    w.g.army_set_station(w.p0, f, Station::Patrol(w.west)).unwrap();
+    for _ in 0..4 {
+        w.turn();
+        assert!(w.g.units.contains(ship) && w.g.units[ship].damage == 0, "sunk or flung away");
+        assert_ne!(w.g.unit_plot(ship), hazard);
+    }
+    assert!(w.g.units[ship].blockading, "on Patrol");
+    assert_eq!(w.g.map.plots[w.g.unit_plot(ship)].sea, Some(w.west));
+}
+
 #[test]
 fn escort_follows_a_group_in_boats_and_waits_when_it_lands() {
     let mut w = world();

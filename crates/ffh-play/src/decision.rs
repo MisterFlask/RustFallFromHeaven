@@ -300,13 +300,18 @@ fn intact_text(g: &Game, l: &KeepLosses) -> String {
     }
 }
 
-/// What Keep costs a conquered city, bare: `Lost: 1 population. May be lost: Library (kept 50%).
-/// Lost in any capture: Palace. Occupation: 4 turns.` (the parts that apply; `Nothing is lost.`).
+/// What Keep costs a conquered city, bare: `Lost: 1 population, Alchemy Lab. May be lost: Library
+/// (kept 50%). Lost in any capture: Palace. Occupation: 4 turns.` (the parts that apply; `Nothing is lost.`).
 pub fn keep_losses_text(g: &Game, l: &KeepLosses) -> String {
     let d = g.d;
     let mut parts: Vec<String> = Vec::new();
+    let mut lost: Vec<String> = Vec::new();
     if l.population > 0 {
-        parts.push(format!("Lost: {} population.", l.population));
+        lost.push(format!("{} population", l.population));
+    }
+    lost.extend(l.no_version.iter().map(|&b| names::display(d, b).into_owned()));
+    if !lost.is_empty() {
+        parts.push(format!("Lost: {}.", lost.join(", ")));
     }
     if !l.at_risk.is_empty() {
         let names: Vec<String> = l.at_risk.iter().map(|&(b, kept)| format!("{} (kept {kept}%)", names::display(d, b))).collect();

@@ -1160,6 +1160,12 @@ impl Game {
                                 self.unit_set_capturing_player(loop_unit, Some(owner));
                             }
 
+                            // This game's: a captive that cannot fight is lost without a battle, and
+                            // its type's loss still counts (Brigit's breaks the Ring of Carcer).
+                            if loop_info.unit_capture_class_type.is_some() {
+                                self.py_post_combat_lost(loop_unit, u);
+                            }
+
                             self.unit_kill(loop_unit, false, Some(owner));
                         }
                     }

@@ -557,11 +557,10 @@ mod tests {
             ("UNIT_SPHENER", &[], Some("SPELL_MEND")),
             ("UNIT_ARTHENDAIN", &[], Some("SPELL_HEALING_LIGHT")),
             ("UNIT_YVAIN", &[], Some("SPELL_THORNLASH")),
-            // The battle-only and map damage spells. Channeling III and II start no
-            // `promotion_prereq` line, so Crown of Brilliance is tier 1 like Chalid's Flare, which
-            // has the lower id.
+            // The battle-only and map damage spells. Channeling is no part of a line, so Crown of
+            // Brilliance is tier 1, as Chalid's Flare and Hold the Line are: the charm goes first.
             ("UNIT_HIGH_PRIEST_OF_THE_EMPYREAN", &[], Some("SPELL_CROWN_OF_BRILLANCE")),
-            ("UNIT_CHALID", &[], Some("SPELL_FLARE")),
+            ("UNIT_CHALID", &[], Some("SPELL_HOLD_THE_LINE")),
             ("UNIT_PRIEST_OF_THE_VEIL", &[], Some("SPELL_RING_OF_FLAMES")),
             ("UNIT_HIGH_PRIEST_OF_THE_VEIL", &[], Some("SPELL_RING_OF_FLAMES")),
             ("UNIT_IRON_GOLEM", &[], None),

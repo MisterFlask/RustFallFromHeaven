@@ -1100,7 +1100,7 @@ and the magic resistance are invisible to it, and nothing times the completion.
 Doviello and the Clan of Embers, who have none) · every civilization · favourite of Dain (Amurites) and
 Thessa (Ljosalfar)*
 
-**What it does.** A free Mage Guild in every city of its owner, +4 research, +4 culture, one Sage
+**What it does.** A free Mage Guild in every city of its owner (none for the Doviello and the Clan of Embers, who have no Mage Guild), +4 research, +4 culture, one Sage
 slot and 2 Great Sage points in the city.
 
 **Playing it well.** The arcane civilizations' wonder: every city can train Adepts at once, which

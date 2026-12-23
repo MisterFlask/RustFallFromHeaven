@@ -598,6 +598,7 @@
     "default_unit_ai": "UNITAI_CITY_DEFENSE",
     "description": "TXT_KEY_UNIT_ACHERON",
     "civilopedia": "TXT_KEY_UNIT_ACHERON_PEDIA",
+    "strategy": "TXT_KEY_UNIT_ACHERON_STRATEGY",
     "military_happiness": true,
     "military_production": true,
     "pillage": true,

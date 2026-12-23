@@ -912,10 +912,12 @@ impl GameData {
     }
 
     /// A promotion's place in its line: 1, plus 1 for each promotion below it (`prereq_promotion`).
+    /// Channeling is below no line: some spheres' first ranks name Channeling I there, the others in
+    /// `prereq_and`, and every sphere's rank I is 1.
     pub fn promotion_line_tier(&self, p: PromotionType) -> i32 {
         let mut tier = 1;
         let mut at = p;
-        while let Some(below) = self.promotions[at].prereq_promotion {
+        while let Some(below) = self.promotions[at].prereq_promotion.filter(|&q| !self.type_name(q).starts_with("PROMOTION_CHANNELING")) {
             if tier >= 10 {
                 break;
             }

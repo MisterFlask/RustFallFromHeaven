@@ -1322,7 +1322,7 @@ fn summons_attack(g: &mut Game, p: PlayerId, newest: Option<UnitId>, tp: PlotIdx
 // ----------------------------------------------------------------------------
 
 /// The spells `u` holds the promotions for and may cast at all (its unit, class, unit combat,
-/// civilization and religion fit), world spells and abilities aside.
+/// civilization and religion fit), world spells, abilities and Wonder-only spells aside.
 fn known(g: &Game, u: UnitId) -> Vec<SpellType> {
     let d = g.d;
     let unit = &g.units[u];
@@ -1383,7 +1383,8 @@ pub fn strike_target(g: &Game, v: &View, u: UnitId) -> Option<(PlotIdx, &'static
 }
 
 /// The rest of [`caster_target`]: where the caster's lasting blessings, city spells or
-/// terraforming are worth most for the turns it takes.
+/// terraforming are worth most for the turns it takes. An aura ends when its caster leaves, so the
+/// units it alone covers count where it stands.
 pub fn support_target(g: &Game, v: &mut View, u: UnitId) -> Option<(PlotIdx, &'static str)> {
     let d = g.d;
     let p = v.p;
@@ -1440,13 +1441,17 @@ pub fn support_target(g: &Game, v: &mut View, u: UnitId) -> Option<(PlotIdx, &'s
                     why = "city spell";
                 }
             }
+            // The units on its tile that have the aura from it and no other caster there lose it when
+            // it leaves (`Game::player_sync_auras`).
+            let covers = info.aura && q == here && !units.iter().any(|&o| o != u && g.units[o].owner == p && g.unit_auras(o).contains(&s));
             for pr in adds(info) {
                 let pinfo = &d.promotions[pr];
                 if pinfo.ai_weight <= 0 || pinfo.expire_chance != 0 || pinfo.removed_when_healed {
                     continue;
                 }
                 for &t in units {
-                    if t != u && g.units[t].owner == p && takes(g, t, pr) && !g.unit_is_immune_to_spell(t, u, s) {
+                    let needs = takes(g, t, pr) || covers && g.units[t].aura_promotions.contains(&pr);
+                    if t != u && g.units[t].owner == p && needs && !g.unit_is_immune_to_spell(t, u, s) {
                         value += ours_worth(g, v, t, pr);
                     }
                 }
@@ -1871,11 +1876,12 @@ pub fn spell_worth(d: &GameData, s: SpellType) -> i32 {
 }
 
 /// Can `u` itself ever cast `s` once it has the spell's promotions (its unit, class, unit
-/// combat, civilization and religion fit)?
+/// combat, civilization and religion fit)? Never a Wonder-only spell (Enchanted Blade, Valor).
 fn could_cast(g: &Game, u: UnitId, s: SpellType) -> bool {
     let info = &g.d.spells[s];
     let unit = &g.units[u];
     info.allow_ai
+        && !info.wonder_outcome
         && info.unit_prereq.map_or(true, |ut| ut == unit.unit_type)
         && info.unit_class_prereq.map_or(true, |c| c == g.unit_get_unit_class_type(u))
         && info.unit_combat_prereq.map_or(true, |c| Some(c) == g.unit_get_unit_combat_type(u))
@@ -2481,5 +2487,73 @@ mod tests {
         // World spells and abilities are not valued here.
         assert_eq!(worth(d, "SPELL_RALLY"), 0);
         assert_eq!(worth(d, "SPELL_TAKE_GOLDEN_HAMMER_UNIT"), 0);
+    }
+
+    /// An adept of ours at (8, 5) with Channeling I, and our land around it.
+    fn adept_at_home() -> (Game, UnitId) {
+        let mut g = crate::testkit::one_landmass_game_with(43, &["CIVILIZATION_ELOHIM", "CIVILIZATION_BANNOR"]);
+        let us = PlayerId(0);
+        for x in 6..=12 {
+            for y in 3..=7 {
+                let q = g.map.plot_xy(x, y).unwrap();
+                g.plot_set_owner(q, Some(us), false, false);
+            }
+        }
+        let adept = g.player_init_unit(us, g.d.t::<UnitType>("UNIT_ADEPT"), 8, 5, Some(UnitAIType::UNITAI_WARWIZARD), None);
+        g.unit_set_has_promotion(adept, g.d.t::<PromotionType>("PROMOTION_CHANNELING1"), true);
+        (g, adept)
+    }
+
+    /// No caster goes to the units a Wonder-only spell would bless: it cannot cast it.
+    #[test]
+    fn no_caster_travels_for_a_wonder_only_blessing() {
+        for (sphere, spell) in [("PROMOTION_ENCHANTMENT1", "SPELL_ENCHANTED_BLADE"), ("PROMOTION_LAW3", "SPELL_VALOR")] {
+            let (mut g, adept) = adept_at_home();
+            let us = PlayerId(0);
+            g.unit_set_has_promotion(adept, g.d.t::<PromotionType>(sphere), true);
+            for _ in 0..3 {
+                g.player_init_unit(us, g.d.t::<UnitType>("UNIT_WARRIOR"), 10, 5, None, None);
+            }
+            assert!(!known(&g, adept).contains(&g.d.t::<SpellType>(spell)), "{spell}");
+            let mut v = View::new(&g, us);
+            assert_eq!(support_target(&g, &mut v, adept), None, "{spell}");
+        }
+    }
+
+    /// A caster stays with the units its aura covers, since they lose it when it leaves; it goes to
+    /// a much larger group, or when another caster there gives them the same aura.
+    #[test]
+    fn a_caster_stays_with_the_units_its_aura_covers() {
+        let (mut g, mage) = adept_at_home();
+        let us = PlayerId(0);
+        let d = g.d;
+        let archer = d.t::<UnitType>("UNIT_ARCHER");
+        let flaming = d.t::<PromotionType>("PROMOTION_FLAMING_ARROWS");
+        let sphere = [d.t::<PromotionType>("PROMOTION_CHANNELING2"), d.t::<PromotionType>("PROMOTION_ENCHANTMENT2")];
+        for pr in sphere {
+            g.unit_set_has_promotion(mage, pr, true);
+        }
+        let covered: Vec<UnitId> = (0..2).map(|_| g.player_init_unit(us, archer, 8, 5, None, None)).collect();
+        let away = g.player_init_unit(us, archer, 10, 5, None, None);
+        g.player_sync_auras(us);
+        assert!(covered.iter().all(|&u| g.units[u].has_promotion[flaming]) && !g.units[away].has_promotion[flaming]);
+        let (here, there) = (g.unit_plot(mage), g.unit_plot(away));
+        let target = |g: &Game| support_target(g, &mut View::new(g, us), mage);
+        assert_eq!(target(&g), Some((here, "bless")));
+
+        // Another caster gives them the aura: this one is free to go.
+        let other = g.player_init_unit(us, d.t::<UnitType>("UNIT_ADEPT"), 8, 5, None, None);
+        for pr in sphere {
+            g.unit_set_has_promotion(other, pr, true);
+        }
+        assert_eq!(target(&g), Some((there, "bless")));
+        g.unit_kill(other, false, None);
+        assert_eq!(target(&g), Some((here, "bless")));
+
+        // A group several times as large two turns away is worth the walk.
+        for _ in 0..7 {
+            g.player_init_unit(us, archer, 10, 5, None, None);
+        }
+        assert_eq!(target(&g), Some((there, "bless")));
     }
 }

@@ -311,6 +311,13 @@ pub(crate) fn one_line(t: &str) -> String {
 /// Line break of the help texts (C++ `NEWLINE`).
 pub(crate) const NEWLINE: &str = "[NEWLINE]";
 
+/// An attack pattern's name marked as its keyword, whose reminder says what else it hits and for
+/// how much (`Single` has none).
+pub(crate) fn pattern_mark(p: AttackPattern) -> String {
+    let token = p.token();
+    format!("[KW=KEYWORD_{token}]{}[\\KW]", token.to_lowercase())
+}
+
 /// `text` in a Civ4 text colour (C++ `SETCOLR .. ENDCOLR` with `TEXT_COLOR(name)`).
 pub(crate) fn color(name: &str, text: &str) -> String {
     format!("[{name}]{text}[COLOR_REVERT]")

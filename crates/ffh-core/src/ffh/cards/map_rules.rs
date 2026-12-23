@@ -40,6 +40,7 @@ use crate::ffh::dispatch::*;
 use crate::ffh::pycall::PyCall;
 use crate::game::Game;
 use crate::ids::*;
+use crate::team::diplomacy::WarRefusal;
 use ffh_data::*;
 
 /// `PyResult` functions.
@@ -380,28 +381,32 @@ impl Game {
 
     /// False Colours: the team `u`'s false colours let it attack on land plot `plot`: one at peace
     /// with its own (not its vassal or master) whose units there it sees (the first in the plot's
-    /// order).
+    /// order), unless the rules bar a war between the two ([`Self::team_false_colours_may_strike`]).
     pub fn unit_false_colours_team(&self, u: UnitId, plot: PlotIdx) -> Option<TeamId> {
-        if !self.unit_has_false_colours(u) || self.plot_is_water(plot) || self.is_option(GameOptionType::GAMEOPTION_ALWAYS_PEACE) {
+        if !self.unit_has_false_colours(u) || self.plot_is_water(plot) {
             return None;
         }
         let team = self.unit_get_team(u);
-        if self.team_is_crusade_host(team) {
-            return None;
-        }
         self.map.plots[plot].units.iter().copied().find_map(|d| {
             let dt = self.unit_get_team(d);
-            (dt != team
-                && !self.teams[team].at_war[dt]
-                && !self.team_is_barbarian(dt)
-                && !self.teams[team].vassal[dt]
-                && !self.teams[dt].vassal[team]
-                && !self.team_is_crusade_host(dt)
-                // Card: Judgment of Junil (docs/CARDS.md): no surprise attack on a team under truce.
-                && !self.team_has_truce(team, dt)
-                && !self.unit_is_invisible(d, team, false))
-            .then_some(dt)
+            (dt != team && !self.unit_is_invisible(d, team, false) && self.team_false_colours_may_strike(team, dt)).then_some(dt)
         })
+    }
+
+    /// False Colours: may team `t`, at peace with `other`, start their war by a surprise attack? As
+    /// the ordinary declaration (`team_declare_war_refusal`): none under Always Peace or Permanent War
+    /// or Peace, a peace treaty or a truce (with its master either), nor with a crusade's Host. But a
+    /// vassal, which cannot declare a war, may strike any team but its master.
+    pub fn team_false_colours_may_strike(&self, t: TeamId, other: TeamId) -> bool {
+        // (Asked here: the refusal names the vassalage before Always Peace.)
+        if self.teams[t].at_war[other] || self.team_is_barbarian(other) || self.is_option(GameOptionType::GAMEOPTION_ALWAYS_PEACE) {
+            return false;
+        }
+        match self.team_declare_war_refusal(t, other) {
+            None => true,
+            Some(WarRefusal::WeAreVassal) => !self.teams[t].vassal[other] && !self.teams[other].vassal[t],
+            Some(_) => false,
+        }
     }
 
     /// False Colours: the team the false colours of `p`'s units on `from` let them attack on
@@ -603,8 +608,14 @@ fn spell_powder_charge(g: &mut Game, caster: UnitId, _call: &PyCall) {
 }
 
 /// `reqFalseColours(caster)`: a unit of its owner on its plot that can attack, is not under false
-/// colours yet and can take them (its combat type: no ship).
+/// colours yet and can take them (its combat type: no ship); not in a game whose options allow no
+/// new war.
 fn req_false_colours(g: &Game, caster: UnitId, _call: &PyCall) -> Option<SpellUnmet> {
+    for option in [GameOptionType::GAMEOPTION_ALWAYS_PEACE, GameOptionType::GAMEOPTION_NO_CHANGING_WAR_PEACE] {
+        if g.is_option(option) {
+            return Some(SpellUnmet::GameOption(option));
+        }
+    }
     let Some(plot) = g.unit_plot_opt(caster) else { return Some(SpellUnmet::Missing(Sought::FalseColoursUnit)) };
     let owner = g.units[caster].owner;
     let takes = |u: UnitId| g.unit_get_unit_combat_type(u).is_some_and(|c| rules(g.d).false_colours.iter().any(|&p| g.d.promotions[p].unit_combat[c]));

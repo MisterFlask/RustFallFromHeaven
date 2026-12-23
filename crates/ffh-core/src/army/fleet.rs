@@ -587,7 +587,7 @@ impl Game {
             .plots
             .iter()
             .copied()
-            .filter(|&w| self.map.plots[w].plot_city.is_none() && !self.plot_is_impassable(w) && self.plot_in_sea_range(team, w))
+            .filter(|&w| self.map.plots[w].plot_city.is_none() && !self.plot_is_impassable(w) && self.plot_in_sea_range(team, w) && !self.plot_is_known_maelstrom(w, team))
             .map(|w| {
                 let (x, y) = self.map.xy(w);
                 (self.plot_distance(hx, hy, x, y), w)

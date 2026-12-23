@@ -371,6 +371,14 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     };
     let civ_building = |c: BuildingClassType| owner.map_or(d.building_classes[c].default_building_index, |civ| d.civilizations[civ].civilization_buildings(c, &d.building_classes));
 
+    // The playable civilizations that have it but no building of class `c`.
+    let civs_without = |c: BuildingClassType| -> Vec<String> {
+        civs.iter()
+            .filter(|&&civ| d.civilizations[civ].playable && d.civilizations[civ].civilization_buildings(c, &d.building_classes).is_none())
+            .map(|&civ| display(d, civ).into_owned())
+            .collect()
+    };
+
     // The tooltip's name line ("Library, +25%[ICON_RESEARCH]") without the name.
     let mut stats = String::new();
     if *happiness != 0 {
@@ -518,6 +526,11 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
 
     if let Some(fb) = free_building_class.and_then(civ_building) {
         add(&mut h, "TXT_KEY_BUILDING_FREE_IN_CITY", &[Arg::S(&display(d, fb))]);
+        // A civilization without a building of the class gets none (`player_process_building`).
+        let without = free_building_class.filter(|_| owner.is_none()).map_or_else(Vec::new, civs_without);
+        if !without.is_empty() {
+            h.push_str(&format!(" (except {})", and_list(&without)));
+        }
     }
     // ffh-play's: with the unit combats that can have it, where not every one can.
     if let Some(p) = *free_promotion {
@@ -908,15 +921,20 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
     // The units that need it (FfH: the civilization's unit of each class; the building or its
     // class), and those that can build it.
     let mut trains: Vec<String> = Vec::new();
+    let mut upgrades: Vec<String> = Vec::new();
     for uc in d.unit_classes.keys() {
         let Some(u) = civ_unit(uc) else { continue };
         let unit = &d.units[u];
         // (Never one no city trains: `player_train_refusal`, a cost of -1.)
         if unit.production_cost != -1 && (unit.prereq_building == Some(b) || (class.is_some() && unit.prereq_building_class == class)) {
-            trains.push(color("COLOR_UNIT_TEXT", &display(d, u)));
+            // No city trains a unit with a minimum level (`TrainRefusal::MinLevel`): it is an
+            // upgrade, which needs the building all the same.
+            let list = if unit.min_level > 0 { &mut upgrades } else { &mut trains };
+            list.push(color("COLOR_UNIT_TEXT", &display(d, u)));
         }
     }
     list_help(&mut h, &format!("{NEWLINE}{}", txt(d, "TXT_KEY_BUILDING_REQUIRED_TO_TRAIN", &[])), &trains);
+    list_help(&mut h, &format!("{NEWLINE}[ICON_BULLET]Required to Upgrade to "), &upgrades);
     // (Not the item a wonder is carried as: the wonder's world limit is used up when it exists.)
     let builds = |u: UnitType| d.units[u].equipment_promotion.is_none() && (d.units[u].buildings[b] || d.units[u].force_buildings[b]);
     let built_by: Vec<String> = d.units.keys().filter(|&u| builds(u)).map(|u| color("COLOR_UNIT_TEXT", &display(d, u))).collect();
@@ -1015,11 +1033,7 @@ pub fn effects(d: &GameData, b: BuildingType) -> String {
         } else if building_class_needed_in_city[c] && (owner.is_none() || civ_building(c).is_some()) {
             add_req(&mut h, "TXT_KEY_BUILDING_REQUIRES_STRING", &[Arg::S(&name())]);
             // (Not of a state religion's building: the Grigori, without its temple, are agnostic.)
-            let without: Vec<String> = civs
-                .iter()
-                .filter(|&&civ| state_religion.is_none() && d.civilizations[civ].playable && d.civilizations[civ].civilization_buildings(c, &d.building_classes).is_none())
-                .map(|&civ| display(d, civ).into_owned())
-                .collect();
+            let without = if state_religion.is_none() { civs_without(c) } else { Vec::new() };
             if owner.is_none() && !without.is_empty() {
                 h.push_str(&format!(" (except {})", and_list(&without)));
             }
@@ -1263,6 +1277,12 @@ mod tests {
         // No city trains the Frostling Archer (the entity audit, F1465).
         let range = says("BUILDING_ARCHERY_RANGE", &["Required to Train", "Longbowman"]);
         assert!(!range.contains("Frostling"), "{range}");
+        // No city trains an upgrade-only unit, but its upgrade needs the building (the entity
+        // audit, F1771).
+        for (b, unit) in [("BUILDING_ARCHERY_RANGE", "Marksman"), ("BUILDING_TRAINING_YARD", "Immortal")] {
+            let h = says(b, &[&format!("Required to Upgrade to {unit}")]);
+            assert_eq!(h.matches(unit).count(), 1, "{h}");
+        }
         // One government center a city (the entity audit, F1471); a palace is not built by choice.
         let center = "Requires a city without a Palace, Summer Palace, or Winter Palace";
         for b in ["BUILDING_FORBIDDEN_PALACE", "BUILDING_WINTER_PALACE"] {
@@ -1345,6 +1365,15 @@ mod tests {
         for b in d.buildings.keys() {
             check_markup(names::name(d, b), &effects(d, b));
         }
+    }
+
+    /// A free building in every city names the civilizations that have none of its class and get
+    /// none (the entity audit, F1761).
+    #[test]
+    fn a_free_building_names_the_civilizations_that_get_none() {
+        says("BUILDING_CATACOMB_LIBRALUS", &["Free Mage Guild in Every City (except Doviello and Clan of Embers)"]);
+        let hammers = says("BUILDING_GUILD_OF_HAMMERS", &[" in Every City"]);
+        assert!(!hammers.contains("(except"), "{hammers}");
     }
 
     /// The culture of a building that only its builder gets (`commerce_change_original_owners`) is

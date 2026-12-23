@@ -1698,8 +1698,14 @@ impl Game {
                 if how.copy_casters_promotions {
                     let promotion_info = &d.promotions[promotion];
                     // Commands borrow offensive passives once. A copy never acquires its
-                    // caster’s career, defensive passives, growth or Chaos mutation.
-                    if promotion_info.training.is_none() && !promotion_info.equipment && !promotion_info.race && promotion.i() != d.defines.great_commander_promotion {
+                    // caster’s career, defensive passives, growth or Chaos mutation. Nor Mutated,
+                    // which would mutate the copy anew in every battle (docs/PORTING.md).
+                    if promotion_info.training.is_none()
+                        && !promotion_info.equipment
+                        && !promotion_info.race
+                        && promotion.i() != d.defines.great_commander_promotion
+                        && promotion.i() != d.defines.mutated_promotion
+                    {
                         self.unit_set_has_promotion(summon, promotion, true);
                     }
                 }

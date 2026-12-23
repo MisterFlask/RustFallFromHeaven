@@ -1267,13 +1267,12 @@ fn spell_create_den_lion(g: &mut Game, caster: UnitId, _call: &PyCall) {
     spell_create_den(g, caster, "IMPROVEMENT_LION_DEN", "UNIT_LION");
 }
 
-/// Would ship `caster`, giving up its Skeleton Crew (+1 cargo space) for a crew with `less` space
-/// than a normal one, carry more than it has room for? FFH2 asked only that Longshoremen have one
-/// free space.
+/// Does ship `caster`, with a Skeleton Crew (+1 cargo space), lack the free space to give it up for a
+/// crew with `less` space than a normal one? Loaded or not: a Galley, with no space of its own, has
+/// none to give Longshoremen. FFH2 asked only that Longshoremen have one free space.
 fn crew_strands_cargo(g: &Game, caster: UnitId, less: i32) -> bool {
     let skeleton_crew = g.d.t::<PromotionType>("PROMOTION_SKELETON_CREW");
     g.units[caster].has_promotion[skeleton_crew]
-        && g.unit_has_cargo(caster)
         && g.unit_cargo_space_available(caster, None, Some(DomainType::DOMAIN_LAND)) < 1 + less
 }
 
@@ -2999,6 +2998,61 @@ mod tests {
             assert_eq!(req_crew_longshoremen(&g, ship, &call("reqCrewLongshoremen")), want(longshoremen), "{free} free");
         }
         g.units[ship].cargo = 0;
+    }
+
+    /// A Galley has no cargo space to give Longshoremen, also not by way of a Skeleton Crew, whose
+    /// space goes with it (the entity audit, F1763).
+    #[test]
+    fn a_galley_takes_no_longshoremen() {
+        let (mut g, _) = started_game();
+        let d = g.d;
+        let us = PlayerId(0);
+        g.players[us].human = true;
+        let sea = g.map.plot_ids().find(|&p| g.plot_is_water(p) && g.map.plots[p].units.is_empty()).expect("water");
+        let (x, y) = g.map.xy(sea);
+        let galley = init_unit(&mut g, us, d.t::<UnitType>("UNIT_GALLEY"), x, y);
+        assert_eq!(g.units[galley].cargo_capacity, 0);
+        assert_eq!(req_crew_longshoremen(&g, galley, &call("reqCrewLongshoremen")), Some(SpellUnmet::NoCargoSpace));
+        g.unit_set_has_promotion(galley, d.t::<PromotionType>("PROMOTION_SKELETON_CREW"), true);
+        assert_eq!(g.units[galley].cargo_capacity, 1);
+        assert_eq!(req_crew_longshoremen(&g, galley, &call("reqCrewLongshoremen")), Some(SpellUnmet::NoCargoSpace));
+        assert_eq!(req_crew_normal_crew(&g, galley, &call("reqCrewNormalCrew")), None);
+        assert_eq!(req_crew_buccaneers(&g, galley, &call("reqCrewBuccaneers")), None);
+    }
+
+    /// The copy of a mutated unit's promotions rolls no mutations of its own: a puppet is not
+    /// Mutated, and a Flesh Golem fed a mutated unit takes only what that unit has (the entity
+    /// audit, F1764).
+    #[test]
+    fn a_copy_is_not_mutated_anew() {
+        let (mut g, at) = started_game();
+        let d = g.d;
+        let us = PlayerId(0);
+        let (x, y) = g.map.xy(at);
+        let mutated = d.t::<PromotionType>("PROMOTION_MUTATED");
+        let mutations = |g: &Game, u: UnitId| -> Vec<PromotionType> { d.promotions.keys().filter(|&p| d.promotions[p].mutation && g.units[u].has_promotion[p]).collect() };
+        // (The flag alone, so that the units have no mutation to pass on.)
+        let adept = init_unit(&mut g, us, d.t::<UnitType>("UNIT_ADEPT"), x, y);
+        g.units[adept].has_promotion[mutated] = true;
+        let own = mutations(&g, adept);
+        for _ in 0..10 {
+            let how = crate::unit::SummonHow { permanent: false, copy_casters_promotions: true, ability: false, promotion: None };
+            let puppet = g.unit_init_summon(adept, d.t::<UnitType>("UNIT_PUPPET"), how);
+            assert!(!g.units[puppet].has_promotion[mutated], "the puppet");
+            assert!(mutations(&g, puppet).iter().all(|p| own.contains(p)), "the puppet");
+            g.unit_kill(puppet, false, None);
+        }
+        for _ in 0..10 {
+            let fed = init_unit(&mut g, us, d.t::<UnitType>("UNIT_WARRIOR"), x, y);
+            g.units[fed].has_promotion[mutated] = true;
+            let golem = init_unit(&mut g, us, d.t::<UnitType>("UNIT_FLESH_GOLEM"), x, y);
+            let had: Vec<PromotionType> = [mutations(&g, golem), mutations(&g, fed)].concat();
+            spell_add_to_flesh_golem(&mut g, fed, &call("spellAddToFleshGolem"));
+            assert!(g.units[golem].has_promotion[mutated], "the golem");
+            assert!(mutations(&g, golem).iter().all(|p| had.contains(p)), "the golem");
+            g.unit_kill(golem, false, None);
+            g.unit_kill(fed, false, None);
+        }
     }
 
     /// Nobody can be the barbarians: in their city the Gibbon would die for nothing.

@@ -128,7 +128,7 @@ pub fn production(g: &Game, c: CityId, threat: i32) -> Option<Choice> {
     if let Some(masker) = ty::<UnitType>(g, "UNIT_MASKER").filter(|&u| top && g.city_can_train(c, u, false, false, false, false)) {
         let own = i32::from(g.city_first_unit_order(c, masker).is_some());
         let have = g.d.units[masker].unit_class_type.map_or(0, |k| g.player_get_unit_class_count_plus_making(p, k)) - own;
-        if have < 1 && crate::diplomacy::preparing_target(g, team).is_some() {
+        if have < 1 && false_colours_target(g, team).is_some() {
             return Some(Choice::Train(masker, UnitAIType::UNITAI_UNKNOWN));
         }
     }
@@ -436,13 +436,18 @@ fn siege_lines(g: &mut Game, v: &View) {
     }
 }
 
+/// The team we prepare war on, if false colours may start that war.
+fn false_colours_target(g: &Game, team: TeamId) -> Option<TeamId> {
+    crate::diplomacy::preparing_target(g, team).filter(|&t| g.team_false_colours_may_strike(team, t))
+}
+
 /// False Colours: a Masker in a stack next to units of the civ we prepare war on strikes first;
 /// else it joins our largest stack.
 fn false_colours(g: &mut Game, v: &View) {
     let p = v.p;
     let Some(masker) = ty::<UnitType>(g, "UNIT_MASKER") else { return };
     let Some(spell) = ty::<SpellType>(g, "SPELL_FALSE_COLOURS") else { return };
-    let target_team = crate::diplomacy::preparing_target(g, v.team);
+    let target_team = false_colours_target(g, v.team);
     for u in g.players[p].units.clone() {
         if !g.units.contains(u) || g.units[u].unit_type != masker || g.unit_is_cargo(u) {
             continue;
@@ -689,6 +694,41 @@ mod tests {
         g.city_push_order(c, OrderType::ORDER_TRAIN, masker.i(), UnitAIType::UNITAI_UNKNOWN.i(), false, false, true, true);
         assert!(g.city_first_unit_order(c, masker).is_some());
         assert!(production(&g, c, 0) == train);
+    }
+
+    /// No Masker for a war that false colours cannot start (a peace treaty): none is trained, and one
+    /// next to their units raises no colours.
+    #[test]
+    fn a_masker_waits_while_a_treaty_holds() {
+        let mut g = crate::testkit::one_landmass_game(49);
+        let d = g.d;
+        let c = g.player_init_city(US, 4, 5, true, true);
+        g.player_init_city(THEM, 14, 5, true, true);
+        let (t0, t1) = (g.players[US].team, g.players[THEM].team);
+        g.team_set_has_tech(t0, d.t::<TechType>("TECH_CARD_FALSE_COLOURS"), true, Some(US), false, false);
+        g.team_meet(t0, t1, false);
+        g.team_set_force_peace(t0, t1, true);
+        g.team_set_force_peace(t1, t0, true);
+        g.teams[t0].ai_war_plan[t1] = Some(WarPlanType::WARPLAN_PREPARING_LIMITED);
+        assert_eq!(crate::diplomacy::preparing_target(&g, t0), Some(t1));
+        assert!(production(&g, c, 0).is_none(), "none is trained");
+
+        let (axe, masker) = (d.t::<UnitType>("UNIT_AXEMAN"), d.t::<UnitType>("UNIT_MASKER"));
+        g.player_init_unit(THEM, d.t::<UnitType>("UNIT_WARRIOR"), 10, 5, None, None);
+        for _ in 0..3 {
+            g.player_init_unit(US, axe, 9, 5, None, None);
+        }
+        g.player_init_unit(US, masker, 9, 5, None, None);
+        let raised = |g: &Game| g.teams[t0].at_war[t1] || g.players[US].units.iter().any(|&u| g.unit_has_false_colours(u));
+        let v = View::new(&g, US);
+        false_colours(&mut g, &v);
+        assert!(!raised(&g), "a treaty");
+        g.team_set_force_peace(t0, t1, false);
+        g.team_set_force_peace(t1, t0, false);
+        g.teams[t0].ai_war_plan[t1] = Some(WarPlanType::WARPLAN_PREPARING_LIMITED);
+        let v = View::new(&g, US);
+        false_colours(&mut g, &v);
+        assert!(raised(&g), "no treaty");
     }
 
     /// A raid war takes no city: it adds nothing to the Hall of Judgment and the Wheeled City, but

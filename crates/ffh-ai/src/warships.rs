@@ -624,8 +624,8 @@ fn bound_for(g: &Game, p: PlayerId, s: SeaId, except: GroupId) -> Vec<UnitId> {
 }
 
 /// The seas ship `u` reaches within [`BLOCKADE_TURNS`] (in range, by the reach flood): each with the
-/// plot of it to go to (the nearest outside a city, by turns then plot; its own plot when it stands
-/// in the sea) and the turns to get there.
+/// plot of it to go to (the nearest outside a city and off a known Maelstrom, by turns then plot; its
+/// own plot when it stands in the sea) and the turns to get there.
 fn reachable_seas(g: &Game, v: &mut View, u: UnitId) -> Vec<(SeaId, PlotIdx, i32)> {
     let team = v.team;
     let here = g.unit_plot(u);
@@ -638,7 +638,7 @@ fn reachable_seas(g: &Game, v: &mut View, u: UnitId) -> Vec<(SeaId, PlotIdx, i32
     sorted.sort();
     for (turns, q) in sorted {
         let Some(s) = g.map.plots[q].sea else { continue };
-        if g.map.plots[q].plot_city.is_some() || !g.plot_in_sea_range(team, q) || out.iter().any(|e| e.0 == s) {
+        if g.map.plots[q].plot_city.is_some() || !g.plot_in_sea_range(team, q) || g.plot_is_known_maelstrom(q, team) || out.iter().any(|e| e.0 == s) {
             continue;
         }
         out.push((s, q, turns));
@@ -1207,7 +1207,7 @@ pub fn barbarian(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
         if let Some(step) = reach.iter().filter(|s| {
             let (x, y) = g.map.xy(s.plot);
             let (rx, ry) = g.map.xy(r.plot);
-            s.plot != r.plot && !enemy_ships_on(g, v.team, s.plot) && g.plot_distance(x, y, rx, ry) == 1
+            s.plot != r.plot && !enemy_ships_on(g, v.team, s.plot) && !g.plot_is_known_maelstrom(s.plot, v.team) && g.plot_distance(x, y, rx, ry) == 1
         }).min_by_key(|s| (s.turns, s.plot)).copied() {
             g.tel_decision(p, "warship", "barb_hunt", "barbarian", 1, String::new);
             go(g, grp, step.plot, true, None);
@@ -1224,7 +1224,7 @@ pub fn barbarian(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId) -> bool {
         .iter()
         .filter(|r| {
             let (x, y) = g.map.xy(r.plot);
-            r.turns <= 1 && r.plot != here && g.plot_distance(hx, hy, x, y) <= moves && g.plot_is_water(r.plot) && !enemy_ships_on(g, v.team, r.plot)
+            r.turns <= 1 && r.plot != here && g.plot_distance(hx, hy, x, y) <= moves && g.plot_is_water(r.plot) && !enemy_ships_on(g, v.team, r.plot) && !g.plot_is_known_maelstrom(r.plot, v.team)
         })
         .map(|r| r.plot)
         .collect();
@@ -1476,5 +1476,28 @@ mod tests {
         assert_eq!(ships, gc);
         assert_eq!(all, 8 * wc + gc);
         assert!(ships * 100 / all < 100);
+    }
+
+    /// A barbarian ship does not roam into a Maelstrom: with one on every water plot around it, it
+    /// stays.
+    #[test]
+    fn a_barbarian_ship_does_not_roam_into_a_maelstrom() {
+        let mut g = two_landmass_game(5);
+        g.setup.options[GameOptionType::GAMEOPTION_NO_BARBARIANS] = false;
+        let b = g.barbarian_player();
+        let team = g.players[b].team;
+        let ship = g.player_init_unit(b, g.d.t::<UnitType>("UNIT_TRIREME"), 1, 5, Some(UnitAIType::UNITAI_ATTACK_SEA), None);
+        let (here, grp) = (g.unit_plot(ship), g.units[ship].group.unwrap());
+        let maelstrom = g.d.t::<ImprovementType>("IMPROVEMENT_MAELSTROM");
+        for q in g.map.plot_ids().collect::<Vec<_>>() {
+            g.plot_set_revealed(q, team, true, false, None, false);
+            if q != here && g.plot_is_water(q) {
+                g.plot_set_improvement_type(q, Some(maelstrom));
+            }
+        }
+        assert!(armed(&g, ship));
+        let mut v = View::new(&g, b);
+        assert!(!barbarian(&mut g, &mut v, grp, ship), "nowhere to go");
+        assert_eq!(g.unit_plot_opt(ship), Some(here));
     }
 }

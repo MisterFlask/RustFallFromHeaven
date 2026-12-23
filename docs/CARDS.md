@@ -416,7 +416,7 @@ a medic's heal after a battle (`engage_medic_heal`: none under a Blizzard).
 `team_has_truce` holds there is no war between the two teams: `team_can_declare_war` refuses it
 (and a war on a vassal of the other), `team_declare_war` does nothing (so the declarations other
 wars drag in, defensive pacts and vassals, skip the pair; `team_wars_after_declaring` previews the
-same), False Colours do not reach them, and their always-hostile (hidden nationality) units are no
+same), False Colours do not reach them (nor a civ under a peace treaty: `team_false_colours_may_strike`), and their always-hostile (hidden nationality) units are no
 enemies of each other (`unit_is_enemy`, `unit_get_combat_owner`, `unit_is_enemy_of_with`,
 `unit_is_potential_enemy_of`). The AI's war planning sees it through `team_can_declare_war`.
 
@@ -608,7 +608,7 @@ and removed: mana spheres are fixed). The faith is the one a Wonder spreads when
 | Spellbreaker (`sage_spellbreaker`) | Blade of Dispelling | II |  |
 | G06 Spellsword (`sage_spellsword`) | Spellsword Academy | II | six promotions, one a unit |
 | Spire of the Archmagi (`sage_spire_of_the_archmagi`) | Spire of the Archmagi* | II |  |
-| False Colours (`prophet_false_colours`) | Hall of False Banners | II | land battles only |
+| False Colours (`prophet_false_colours`) | Hall of False Banners | II | land battles only; no war the rules bar (a peace treaty, a truce, Always Peace, Permanent War or Peace) |
 | Font of Rebirth (`prophet_font_of_rebirth`) | Chalice of Rebirth | II |  |
 | Forest Paths (`prophet_forest_paths`) | Labyrinth of the Wilds | I |  |
 | P03 Hall of Judgment (`prophet_hall_of_judgment`) | Junil's Hall of Mercy* | II | first drafted as Courts of Junil; faith: the Order |

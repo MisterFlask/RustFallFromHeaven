@@ -1707,7 +1707,7 @@ odds turn bad, and moves in.
   wins 9 -> 6 on 901-916, 14 -> 14 on 917-948).
 - **Sea explorers** (`UNITAI_EXPLORE_SEA`, one at a time) reveal coasts while our land is full
   and nothing overseas is known; when nothing is left to reveal, one that can carry becomes a
-  transport.
+  transport. A Maelstrom they know is never their goal.
 - **Work boats** improve sea resources in our borders (one per unimproved resource, at most
   one per city at a time).
 - **Amphibious invasion** (`amphibious_target`, `UNITAI_ASSAULT_SEA`; switch `INVASION`,
@@ -3077,7 +3077,7 @@ turn, to move casters and to promote them:
   spells or terraforming are worth most for the turns it takes. A city spell's building goes when no
   unit in the city knows it (`requires_caster`, `Game::unit_keeps_building`): the caster that keeps one
   stays unless twice as much waits elsewhere (without this rule casters recast Inspiration a hundred
-  times a game). Adepts and better move by their role in the corps (below): the terraformer and
+  times a game). An aura ends when its caster leaves: the units it alone covers count where it stands. Adepts and better move by their role in the corps (below): the terraformer and
   the city mages to their work, the war wizards as above.
 - **The caster school** (2026-10-27): how the rules raise an arcane caster decides how to use it.
   An Adept gains experience by itself, each turn with chance (spellcaster XP - experience)%

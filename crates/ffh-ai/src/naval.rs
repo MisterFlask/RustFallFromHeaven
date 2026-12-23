@@ -1425,13 +1425,13 @@ pub fn sea_explore(ai: &Ai, g: &mut Game, v: &mut View, grp: GroupId, u: UnitId)
 }
 
 /// The sea explorer's next goal: the reachable revealed water plot (10 turns) that reveals the
-/// most, per turn of travel, away from danger and other explorers' goals.
+/// most, per turn of travel, away from danger, the Maelstrom and other explorers' goals.
 pub(crate) fn sea_explore_target(g: &Game, v: &mut View, u: UnitId) -> Option<PlotIdx> {
     let team = v.team;
     let reach = v.flood.run(g, u, 10, false);
     let mut best: Option<(PlotIdx, i32)> = None;
     for r in &reach {
-        if r.turns == 0 || !g.plot_is_water(r.plot) || !g.map.plots[r.plot].revealed[team] || v.is_claimed(r.plot) || v.danger_at(r.plot) > 0 {
+        if r.turns == 0 || !g.plot_is_water(r.plot) || !g.map.plots[r.plot].revealed[team] || v.is_claimed(r.plot) || v.danger_at(r.plot) > 0 || g.plot_is_known_maelstrom(r.plot, team) {
             continue;
         }
         let (x, y) = g.map.xy(r.plot);
@@ -1650,5 +1650,26 @@ mod tests {
         let grp = g.units[ashore].group.unwrap();
         crate::expansion::settler(&ai, &mut g, &mut v, grp, ashore);
         assert!(!v.claimed.is_empty() && v.claimed.iter().all(|&q| overseas(g.map.xy(q).0)), "ashore: {:?}", v.claimed);
+    }
+
+    /// An exploring ship does not choose the Maelstrom itself as its goal: with one on the plot it
+    /// would have gone to, it goes to another.
+    #[test]
+    fn a_sea_explorer_does_not_sail_into_the_maelstrom() {
+        let p = PlayerId(0);
+        let mut g = crate::testkit::one_landmass_game(5);
+        let team = g.players[p].team;
+        for q in g.map.plot_ids().collect::<Vec<_>>() {
+            if (8..=14).contains(&g.map.xy(q).0) {
+                g.plot_set_revealed(q, team, false, false, None, false);
+            }
+        }
+        let ship = g.player_init_unit(p, g.d.t("UNIT_TRIREME"), 1, 5, Some(UnitAIType::UNITAI_EXPLORE_SEA), None);
+        let goal = sea_explore_target(&g, &mut View::new(&g, p), ship).expect("something to reveal");
+        let maelstrom = g.d.t::<ImprovementType>("IMPROVEMENT_MAELSTROM");
+        g.plot_set_improvement_type(goal, Some(maelstrom));
+        assert!(g.plot_is_known_maelstrom(goal, team));
+        let other = sea_explore_target(&g, &mut View::new(&g, p), ship);
+        assert!(other.is_some_and(|q| q != goal), "{other:?}");
     }
 }

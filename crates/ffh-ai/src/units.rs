@@ -495,6 +495,10 @@ fn upkeep(g: &mut Game, u: UnitId) {
         if !g.unit_can_upgrade(u, Some(target), false) {
             continue;
         }
+        // (A Kuriotate Frigate would become an Airship, a land unit that no AI code loads or flies.)
+        if g.unit_get_domain_type(u) == DomainType::DOMAIN_SEA && g.d.units[target].domain_type != Some(DomainType::DOMAIN_SEA) {
+            continue;
+        }
         let price = g.unit_upgrade_price(u, target);
         if !can_pay_upgrade(g, u, price) {
             continue;
@@ -2271,5 +2275,27 @@ mod tests {
         upkeep(&mut g, warrior);
         assert!(g.players[us].units.iter().any(|&u| g.units[u].unit_type == axeman));
         assert!(g.players[us].gold >= 500, "the vault still overflows");
+    }
+
+    /// A Kuriotate Frigate stays a warship: the Airship it may become is a land transport the AI
+    /// does not use.
+    #[test]
+    fn a_frigate_does_not_become_an_airship() {
+        let d = ffh_data::global();
+        let mut g = crate::testkit::one_landmass_game_with(35, &["CIVILIZATION_KURIOTATES"]);
+        let us = PlayerId(0);
+        let c = g.player_init_city(us, 2, 5, true, true);
+        let team = g.players[us].team;
+        for t in ["TECH_OPTICS", "TECH_ENGINEERING", "TECH_ASTRONOMY"] {
+            g.team_set_has_tech(team, d.t::<TechType>(t), true, Some(us), false, false);
+        }
+        g.city_change_num_bonuses(c, d.t::<BonusType>("BONUS_IRON"), 1);
+        g.players[us].gold = 100_000;
+        let (frigate, airship) = (d.t::<UnitType>("UNIT_FRIGATE"), d.t::<UnitType>("UNIT_AIRSHIP"));
+        let ship = g.player_init_unit(us, frigate, 2, 5, Some(UnitAIType::UNITAI_ATTACK_SEA), None);
+        assert!(g.unit_can_upgrade(ship, Some(airship), false), "the rules allow it");
+        upkeep(&mut g, ship);
+        assert!(g.units.contains(ship) && g.units[ship].unit_type == frigate);
+        assert!(!g.players[us].units.iter().any(|&u| g.units[u].unit_type == airship));
     }
 }

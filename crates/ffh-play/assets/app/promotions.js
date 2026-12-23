@@ -1,12 +1,13 @@
 // A squad order can affect every eligible soldier. A promotion always uses the
 // command from one soldier's own query, independent of the map's order selection.
 import * as api from "./api.js";
-import { S, dname, unitLabel, me, observing, on, ownUnitsAt, tname } from "./state.js";
+import { S, dname, info, unitLabel, me, observing, on, ownUnitsAt, tname } from "./state.js";
 import { h, errorText, toast } from "./dom.js";
 import { openModal } from "./modals.js";
 import { run } from "./commands.js";
 import { squadLine } from "./engagements.js";
 import { effectsOf } from "./infotips.js";
+import { keywordChips } from "./keywords.js";
 import { render as markup } from "./markup.js";
 import { unitFigure, isoPromotionIcon } from "./isoui.js";
 
@@ -166,7 +167,9 @@ export function openPromotions(ids, target = null, changed = null) {
           return h("button.option", { "data-promotion": a.promotion, onclick: () => apply(unit, a, ticket, version) },
             stage === "archetype" ? unitFigure(unit.type, unit.owner, 72, 72, { ...unit.look, primary: a.promotion }) : null,
             h("span.promotion-title", isoPromotionIcon(tname("PromotionType", a.promotion), { px: 16 }), dname("PromotionType", a.promotion)),
-            effects ? h("small", markup(effects)) : null);
+            effects ? h("small", markup(effects)) : null,
+            // (Its choice has no tooltip: a chip shows what a keyword such as Cleave does.)
+            keywordChips(info("PromotionType", a.promotion)?.reminders));
         })),
       );
     } catch (e) {

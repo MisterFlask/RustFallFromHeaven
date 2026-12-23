@@ -208,12 +208,17 @@ pub fn innate_magic_terms_of(d: &GameData, t: UnitType, flat: &StatSheet, pct: &
 
 /// [`innate_magic_terms_of`] for people, a line on the stat sheet's scale (the total rounded as
 /// the card shows a stat): `Magic: attack 60 × 50% = 30.`, with its own attack percentage after
-/// the define's when it has one (`× 110%`).
+/// the define's when it has one (`× 110%`; a negative one divides, as `apply_combat_modifier`
+/// does: `÷ 130%` for -30%).
 pub fn innate_magic_calc(d: &GameData, t: UnitType, flat: &StatSheet, pct: &StatSheet) -> Vec<String> {
     let s = StatType::Attack;
     let attack = d.units[t].stats.map_or(0, |sheet| sheet[s.idx()]) + flat[s.idx()];
     let terms = innate_magic_terms_of(d, t, flat, pct);
-    let own = if pct[s.idx()] != 0 { format!(" × {}%", 100 + pct[s.idx()]) } else { String::new() };
+    let own = match pct[s.idx()] {
+        0 => String::new(),
+        p if p > 0 => format!(" × {}%", 100 + p),
+        p => format!(" ÷ {}%", 100 - p),
+    };
     vec![format!("Magic: attack {attack} × {}%{own} = {}.", d.defines.engagement_innate_magic_percent, (terms.strength() + 5) / 10)]
 }
 
@@ -749,6 +754,26 @@ impl Game {
 mod tests {
     use super::*;
     use crate::unit::{CombatDetails, StrMode};
+
+    /// The innate magic's math line gives the total it shows, for a negative attack percentage too
+    /// (a Diseased unit: the entity audit, F1776).
+    #[test]
+    fn an_innate_magic_line_adds_up() {
+        let d = ffh_data::global();
+        let axeman = d.t::<UnitType>("UNIT_AXEMAN");
+        let attack = StatType::Attack.idx();
+        let line = |own: i32| {
+            // An attack of 40 in all, whatever the sheet says.
+            let (mut flat, mut pct): (StatSheet, StatSheet) = ([0; StatType::NUM], [0; StatType::NUM]);
+            flat[attack] = 40 - d.units[axeman].stats.expect("a sheet")[attack];
+            pct[attack] = own;
+            innate_magic_calc(d, axeman, &flat, &pct)
+        };
+        assert_eq!(d.defines.engagement_innate_magic_percent, 15);
+        assert_eq!(line(0), ["Magic: attack 40 × 15% = 6."]);
+        assert_eq!(line(-30), ["Magic: attack 40 × 15% ÷ 130% = 5."]);
+        assert_eq!(line(50), ["Magic: attack 40 × 15% × 150% = 9."]);
+    }
 
     /// Over many units, opponents and plots (with and without a known approach, a missile's
     /// cover): the breakdown's

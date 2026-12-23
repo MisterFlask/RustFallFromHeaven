@@ -523,3 +523,29 @@ fn a_dead_ship_returns_to_the_coast() {
     assert_eq!(w.g.players[p].recovering.len(), 1);
     assert!(heroes_of(&w.g, p, hero).is_empty());
 }
+
+/// What an aura gave a unit ends with it: a recon hero that dies under Poisoned Blade returns without
+/// it, and with the one it has of its own.
+#[test]
+fn a_dead_hero_does_not_keep_an_auras_promotion() {
+    let (mut g, p, c) = game();
+    let blade = g.d.t::<PromotionType>("PROMOTION_POISONED_BLADE");
+    let adept = add(&mut g, p, c, "UNIT_ADEPT");
+    for name in ["PROMOTION_CHANNELING1", "PROMOTION_CHANNELING2", "PROMOTION_NATURE1", "PROMOTION_NATURE2"] {
+        g.unit_set_has_promotion(adept, g.d.t::<PromotionType>(name), true);
+    }
+    let mut hero = add(&mut g, p, c, "UNIT_ALAZKAN");
+    let t = g.units[hero].unit_type;
+    for own in [false, true] {
+        if own {
+            g.unit_set_has_promotion(hero, blade, true);
+        }
+        g.player_sync_auras(p);
+        assert!(g.units[hero].has_promotion[blade]);
+        assert_eq!(g.units[hero].aura_promotions.contains(&blade), !own);
+        kill_by_harm(&mut g, hero);
+        heroes_return(&mut g, p);
+        hero = heroes_of(&g, p, t)[0];
+        assert_eq!(g.units[hero].has_promotion[blade], own, "its own: {own}");
+    }
+}

@@ -14,6 +14,7 @@ use crate::ffh::cards::sundering;
 use crate::game::Game;
 use crate::ids::*;
 use crate::log::{LogMark, LogTag};
+use crate::utils::is_world_wonder_class;
 use ffh_data::*;
 
 /// The short name of civilization `civ` (`Bannor`).
@@ -130,9 +131,28 @@ impl Game {
         self.team_vassals_of_civ(self.players[p].team, civ, Some(o)).into_iter().filter(|&q| q != p).collect()
     }
 
+    /// The building that `building` becomes in a city `p` acquires whose version of a class is
+    /// `city_civ`'s ([`Self::city_civilization_type`]); `None` when there is none, and it is lost.
+    /// Changed from FFH2 (docs/PORTING.md): the version the city could build (C++: always the
+    /// owner's), else the owner's; a world wonder stays itself, and the palace is the owner's,
+    /// which `player_find_new_capital` looks for.
+    pub(crate) fn player_acquired_building_version(&self, p: PlayerId, city_civ: CivilizationType, building: BuildingType) -> Option<BuildingType> {
+        let d = self.d;
+        let class = d.buildings[building].building_class_type.expect("building without a building class");
+        if is_world_wonder_class(d, class) {
+            return Some(building);
+        }
+        let ours = self.player_get_civilization_type(p).and_then(|civ| d.civ_building(civ, class));
+        if opt_from_i32(d.defines.capital_buildingclass) == Some(class) {
+            return ours;
+        }
+        d.civ_building(city_civ, class).or(ours)
+    }
+
     /// What Keep (or Return) costs city `c` when `p` conquers it: a citizen (not below 1), each
-    /// building with its chance to be kept, the buildings no capture keeps, the occupation turns.
-    /// A recapture and the Hall of Judgment's holder lose nothing but the `never_capture` ones. A
+    /// building with its chance to be kept, the buildings no capture keeps, those `p`'s
+    /// civilization has no version of ([`Self::player_acquired_building_version`]), the occupation
+    /// turns. A recapture and the Hall of Judgment's holder lose nothing but the last two kinds. A
     /// stronghold's own Wonder building always survives (docs/CARDS.md), so it is never named.
     pub fn player_conquest_keep_losses(&self, p: PlayerId, c: CityId) -> KeepLosses {
         let d = self.d;
@@ -143,12 +163,18 @@ impl Game {
         let population = if intact || city.population <= 1 { 0 } else { 1 };
         let wonder = city.wonder.and_then(|w| crate::deck::wonder_building(d, w));
         let mut out = KeepLosses { population, ..KeepLosses::default() };
+        // Whose versions the city has once it is `p`'s: `city_civilization_type`, with the founder
+        // `player_acquire_city` gives it (`p`'s own civilization for a barbarian city).
+        let founder = city.civ.filter(|&civ| opt_from_i32(d.defines.barbarian_civilization) != Some(civ) && self.players[p].assimilation);
+        let city_civ = founder.or_else(|| self.player_get_civilization_type(p));
         for b in d.buildings.keys() {
             if city.num_real_building[b] <= 0 || wonder == Some(b) {
                 continue;
             }
             if d.buildings[b].never_capture {
                 out.never_capture.push(b);
+            } else if city_civ.is_some_and(|civ| self.player_acquired_building_version(p, civ, b).is_none()) {
+                out.no_version.push(b);
             } else if !intact && d.buildings[b].conquest_probability < 100 {
                 out.at_risk.push((b, d.buildings[b].conquest_probability.max(0)));
             }

@@ -5,7 +5,7 @@
 
 use ffh_data::*;
 
-use super::{finish, the, txt, Arg, NEWLINE};
+use super::{finish, pattern_mark, the, txt, Arg, NEWLINE};
 use crate::names::{self, display};
 
 /// One line of the help: C++ `szBuffer.append(pcNewline); szBuffer.append(gDLL->getText(..))`.
@@ -392,6 +392,10 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
                 b.push_str(NEWLINE);
                 b.push_str(&format!("[ICON_BULLET]Can be cast only while you have fewer [LINK=literal]{unit}[\\LINK] units than units with {}", names::and_list(&with)));
             }
+        } else if !*battle_summon {
+            // (`Game::unit_init_summon`: a duration of 2, one of it gone with the cast.)
+            b.push_str(NEWLINE);
+            b.push_str("[ICON_BULLET]Lasts until the start of your next turn");
         }
         if *copy_casters_promotions {
             line(b, d, "TXT_KEY_SPELL_COPY_CASTERS_PROMOTIONS", &[]);
@@ -447,6 +451,10 @@ pub fn effects(d: &GameData, s: SpellType) -> String {
     }
     if let Some(x) = create_building_type {
         line(b, d, "TXT_KEY_SPELL_CREATE_BUILDING", &[Arg::S(&display(d, *x))]);
+        // It stands only while a unit that knows the spell is in the city (`unit_keeps_building`).
+        if d.buildings[*x].requires_caster {
+            line(b, d, "TXT_KEY_BUILDING_REQUIRES_CASTER", &[]);
+        }
     }
     if let Some(x) = create_feature_type {
         line(b, d, "TXT_KEY_SPELL_CREATE_FEATURE", &[Arg::S(&display(d, *x))]);
@@ -551,6 +559,21 @@ mod tests {
         t.as_bytes().windows(3).any(|w| w[0] == b'%' && matches!(w[1], b'd' | b'D' | b's' | b'F') && w[2].is_ascii_digit())
     }
 
+    /// A spell whose building goes with its caster says so, once (the entity audit, F1770).
+    #[test]
+    fn a_building_that_needs_its_caster_says_so() {
+        let d = ffh_data::global();
+        let mut n = 0;
+        for s in d.spells.keys() {
+            let needs = d.spells[s].create_building_type.is_some_and(|b| d.buildings[b].requires_caster);
+            let text = effects(d, s);
+            assert_eq!(text.matches("Removed if the caster leaves the city").count(), usize::from(needs), "{}: {text}", names::name(d, s));
+            assert!(!text.contains("While the caster stays"), "{text}");
+            n += usize::from(needs);
+        }
+        assert!(n >= 4, "Hope, Inspiration, Wall of Stone, Unyielding Order: {n}");
+    }
+
     #[test]
     fn known_spells_say_what_they_do() {
         let haste = of("SPELL_HASTE");
@@ -589,6 +612,11 @@ mod tests {
         // A permanent summon says so on its line.
         let skeleton = of("SPELL_RAISE_SKELETON");
         assert!(skeleton.contains("[ICON_BULLET]Summons a [LINK=literal]Skeleton[\\LINK]. (permanent)"), "{skeleton}");
+        // A temporary one cast on the map says when it ends; a bound summon has its keyword.
+        for (spell, temporary) in [("SPELL_FLOATING_EYE", true), ("SPELL_SEVER", true), ("SPELL_BREATH_FIRE", true), ("SPELL_FIREBALL_BARGE", true), ("SPELL_RAISE_SKELETON", false), ("SPELL_SUMMON_BALOR", false)] {
+            let t = of(spell);
+            assert_eq!(t.contains("[NEWLINE][ICON_BULLET]Lasts until the start of your next turn"), temporary, "{spell}: {t}");
+        }
         let balor = of("SPELL_SUMMON_BALOR");
         assert!(balor.contains("Requires the Channeling III and Divine promotions"), "{balor}");
         assert!(balor.contains("Caster must have the [LINK=literal]"), "{balor}");
@@ -817,7 +845,7 @@ fn battle_line(d: &GameData, outcome: bool, cast: &str, damage_type: &Option<Dam
     let what = |p: Option<AttackPattern>| match p {
         None => format!("{}% splash on adjacent units", d.defines.engagement_splash_percent),
         Some(AttackPattern::Single) => "one target".to_string(),
-        Some(p) => format!("pattern {}", p.token().to_lowercase()),
+        Some(p) => format!("pattern {}", pattern_mark(p)),
     };
     if let Some(c) = charm {
         let mut parts = Vec::new();

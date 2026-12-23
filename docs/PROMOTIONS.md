@@ -180,7 +180,7 @@ change which of these is most useful.
 | Berserker | Each 2% of missing HP grants +1% damage. | +10% HP, +16% ATK, +7% DEF, +6% MAG, +6% MDEF, +1 CRIT |
 | Marksman | Ignores the target’s evasion and can hit enemies in any row. | +6% HP, +16% ATK, +7% DEF, +6% MAG, +8% MDEF, +2 ACC, +1 CRIT |
 | Skirmisher | Gains 25 evasion after landing a hit, until the end of battle. | +6% HP, +11% ATK, +8% DEF, +6% MAG, +8% MDEF, +1 ACC, +1 EVA |
-| Breacher | Ignores physical armour. In a city assault its attacks also hit the enemy front in adjacent lanes, in place of any collateral damage. | +8% HP, +15% ATK, +11% DEF, +6% MAG, +7% MDEF, +1 ACC |
+| Breacher | Ignores physical armour. In a city assault its attacks Cleave, in place of their own pattern or collateral damage. | +8% HP, +15% ATK, +11% DEF, +6% MAG, +7% MDEF, +1 ACC |
 | Reaper | Attacks deal +50% damage to enemies below half HP. | +7% HP, +16% ATK, +9% DEF, +6% MAG, +7% MDEF, +2 CRIT |
 | Fusillade | One extra attack in the best row. Each hit deals 20% less damage. | +7% HP, +12% ATK, +8% DEF, +6% MAG, +8% MDEF, +1 ACC |
 | Physician | Heals are 50% stronger. Restores 10% of own maximum HP after each healing action. | +8% HP, +9% ATK, +10% DEF, +13% MAG, +13% MDEF |

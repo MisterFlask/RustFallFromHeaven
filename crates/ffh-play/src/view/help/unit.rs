@@ -23,7 +23,7 @@
 
 use ffh_data::*;
 
-use super::{finish, list_help, req, txt, Arg, NEWLINE};
+use super::{finish, list_help, pattern_mark, req, txt, Arg, NEWLINE};
 use crate::names::{and_list, display, or_list};
 
 /// A line of help: `NEWLINE` and the text of `key`.
@@ -599,7 +599,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
     }
     // The great-person cards' keys (docs/CARDS.md, section 2).
     if let Some((k, p)) = engage_first_pass {
-        let pattern = if *p == AttackPattern::Single { String::new() } else { format!(" {}", p.token().to_lowercase()) };
+        let pattern = if *p == AttackPattern::Single { String::new() } else { format!(" {}", pattern_mark(*p)) };
         b.push_str(NEWLINE);
         b.push_str(&format!("[ICON_BULLET]In battle, the first pass: {}{pattern} from any row, in place of its row's action", k.token().to_lowercase()));
     }
@@ -710,7 +710,7 @@ fn build(d: &GameData, u: UnitType) -> Built {
         add(d, &mut b, "TXT_KEY_UNIT_TRADE_MISSION", &[]);
     }
     // C++ scales these two by the game speed's `getUnitGreatWorkPercent`, unknown before the game:
-    // as at Normal speed (100%).
+    // as at Normal speed (100%), as the text says.
     if *great_work_culture > 0 {
         add(d, &mut b, "TXT_KEY_UNIT_GREAT_WORK", &[Arg::N(*great_work_culture)]);
     }
@@ -1178,7 +1178,9 @@ fn build(d: &GameData, u: UnitType) -> Built {
             // No unit casts a Wonder-only spell (`SpellRefusal::WonderOnly`), and Barnaxus does not
             // rebuild himself (`req_rebuild_barnaxus`), though he starts with his own pieces.
             && !si.wonder_outcome
-            && !(si.base.type_ == "SPELL_REBUILD_BARNAXUS" && base.type_ == "UNIT_BARNAXUS");
+            && !(si.base.type_ == "SPELL_REBUILD_BARNAXUS" && base.type_ == "UNIT_BARNAXUS")
+            // Acheron is Held from birth (`ev_unit_built`): he never casts.
+            && base.type_ != "UNIT_ACHERON";
         if tied && caster && !listed(si) {
             // An aura is never cast: its own line below.
             if si.aura {
@@ -1396,6 +1398,35 @@ mod tests {
         );
         let settler = help("UNIT_SETTLER");
         has(&settler, &["[ICON_BULLET]Can Found a New City", "production speed for"]);
+    }
+
+    /// The culture of a Great Work is the Normal speed's, and the line says so (the entity audit,
+    /// F1756).
+    #[test]
+    fn a_great_work_names_its_game_speed() {
+        for (u, line) in [
+            ("UNIT_ARTIST", "Can Create a Great Work (+4000[ICON_CULTURE] at Normal speed, consumes the unit)"),
+            ("UNIT_DISCIPLE_THE_ORDER", "Can Create a Great Work (+20[ICON_CULTURE] at Normal speed, consumes the unit)"),
+        ] {
+            has(&help(u), &[line]);
+        }
+    }
+
+    /// Acheron is Held from the moment he is trained: his page promises no ability, and his
+    /// strategy says that he stays (the entity audit, F1755). Another dragon's page names both.
+    #[test]
+    fn acheron_is_promised_no_ability() {
+        let d = ffh_data::global();
+        let breath = display(d, d.t::<SpellType>("SPELL_BREATH_FIRE"));
+        let roar = display(d, d.t::<SpellType>("SPELL_ROAR"));
+        let (acheron, abashi) = (help("UNIT_ACHERON"), help("UNIT_ABASHI"));
+        for s in [&breath, &roar] {
+            assert!(!acheron.contains(&**s), "{s}: {acheron}");
+            assert!(abashi.contains(&**s), "{s}: {abashi}");
+        }
+        let strategy = crate::names::text(d, "TXT_KEY_UNIT_ACHERON_STRATEGY");
+        assert!(strategy.contains("never leaves the city"), "{strategy}");
+        assert_eq!(d.units[d.t::<UnitType>("UNIT_ACHERON")].base.strategy, "TXT_KEY_UNIT_ACHERON_STRATEGY");
     }
 
     /// The battle lines say this game's rules: a bombard wounds the guards and soldiers, a type's

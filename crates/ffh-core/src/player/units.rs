@@ -1610,6 +1610,10 @@ impl Game {
                 // FAssertMsg(getFreeBuildingCount(eIndex) > 0)
 
                 for loop_city in self.players[p].cities.clone() {
+                    // An outpost has none until it is raised (`player_raise_outpost`).
+                    if self.cities[loop_city].outpost {
+                        continue;
+                    }
                     let version = self.city_version_of_building(loop_city, building);
                     self.city_set_num_free_building(loop_city, version, 1);
                 }

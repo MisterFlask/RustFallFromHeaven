@@ -88,6 +88,11 @@ impl Game {
         } else if !self.units[to].has_promotion[p] && !self.units[to].aura_promotions.contains(&p) {
             self.units[to].aura_promotions.push(p);
         }
+        if p.i() == self.d.defines.mutated_promotion {
+            // The mark alone, as `unit_convert` copies it: the setter would roll new mutations.
+            self.units[to].has_promotion[p] = true;
+            return;
+        }
         self.unit_set_has_promotion(to, p, true);
     }
 

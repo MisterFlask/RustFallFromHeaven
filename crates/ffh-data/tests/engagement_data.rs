@@ -287,6 +287,16 @@ fn sphere_spells_and_summon_attacks_are_distinct() {
     assert_eq!(charms(&[&fire3[..], &["PROMOTION_LAW1"]].concat()), Vec::<&str>::new());
     assert_eq!(charms(&[&fire3[..], &["PROMOTION_LAW1", "PROMOTION_LAW2", "PROMOTION_LAW3"]].concat()), ["SPELL_AEGIS"]);
     assert_eq!(charms(&["PROMOTION_FIRE1", "PROMOTION_ENCHANTMENT1"]), ["SPELL_KEEN_EDGE"]);
+    // A sphere's rank I is tier 1 also where its prerequisite is Channeling I (F1768).
+    for i in 1..=3 {
+        for sphere in ["AIR", "BODY", "FIRE", "ICE", "LAW", "METAMAGIC", "MIND", "NATURE", "SHADOW", "SUN", "WATER"] {
+            assert_eq!(d.promotion_line_tier(p(&format!("PROMOTION_{sphere}{i}"))), i, "{sphere} {i}");
+        }
+    }
+    assert_eq!(charms(&["PROMOTION_SUN1", "PROMOTION_LAW1"]), ["SPELL_HOLD_THE_LINE"]);
+    let ranks = ["PROMOTION_NATURE1", "PROMOTION_NATURE2", "PROMOTION_NATURE3", "PROMOTION_LAW1", "PROMOTION_LAW2", "PROMOTION_LAW3"];
+    assert_eq!(charms(&ranks), ["SPELL_AEGIS"]);
+    assert_eq!(charms(&["PROMOTION_FIRE1", "PROMOTION_FIRE2", "PROMOTION_BODY1"]), Vec::<&str>::new());
     assert_eq!(name(spells("UNIT_ARCHMAGE", &fire3).attack), Some("SPELL_FIREBALL"));
     // Wonder is the damage spell of a caster that knows it, before Fireball. Its
     // outcomes are no unit's own.

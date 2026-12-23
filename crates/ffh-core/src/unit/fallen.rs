@@ -40,7 +40,8 @@ pub struct FallenUnit {
     pub ai_type: Option<UnitAIType>,
     pub experience: i32,
     pub level: i32,
-    /// Its promotions, without equipment and temporary states (spells' buffs, poison, ...).
+    /// Its promotions, without equipment, temporary states (spells' buffs, poison, ...) and what an
+    /// aura gave it.
     pub promotions: Vec<PromotionType>,
     pub religion: Option<ReligionType>,
     /// Its Wounds when it died.
@@ -208,7 +209,7 @@ impl Game {
             ai_type: unit.ai_type,
             experience: unit.experience,
             level: unit.level,
-            promotions: d.promotions.keys().filter(|&p| unit.has_promotion[p] && kept_promotion(d, p)).collect(),
+            promotions: d.promotions.keys().filter(|&p| unit.has_promotion[p] && kept_promotion(d, p) && !unit.aura_promotions.contains(&p)).collect(),
             religion: unit.religion,
             wounds: unit.wounds,
             died: turn,

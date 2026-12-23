@@ -578,6 +578,22 @@ fn an_upgrade_at_sea_keeps_the_wear() {
     assert_eq!(w.g.unit_sea_wear_percent(trireme), 50);
 }
 
+/// A ship boarded from the shore goes to the water, not onto the boarders' land tile (the entity
+/// audit, F1774).
+#[test]
+fn a_ship_boarded_from_the_shore_goes_to_the_water() {
+    let mut w = world();
+    w.war();
+    let boarders = w.unit(w.p0, "UNIT_BOARDING_PARTY", 20, 9);
+    let ship = w.unit(w.p1, "UNIT_TRIREME", 20, 10);
+    assert!(!w.g.plot_is_water(w.g.unit_plot(boarders)));
+    w.g.unit_combat_won(boarders, ship, true);
+    let trireme = w.g.d.t::<UnitType>("UNIT_TRIREME");
+    let prize = w.g.players[w.p0].units.iter().copied().find(|&u| w.g.units[u].unit_type == trireme).expect("captured");
+    let at = w.g.unit_plot(prize);
+    assert!(w.g.plot_is_water(at) && w.g.plot_is_valid_domain_for_location(at, prize));
+}
+
 /// Leviathan Harpoons capture the sea's beasts, not a land beast crossing in boats.
 #[test]
 fn a_harpoon_ship_captures_no_beast_in_boats() {

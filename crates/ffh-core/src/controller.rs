@@ -379,6 +379,9 @@ pub struct KeepLosses {
     pub at_risk: Vec<(BuildingType, i32)>,
     /// Buildings lost in any capture (`never_capture`; Form and Give lose them too).
     pub never_capture: Vec<BuildingType>,
+    /// Buildings of a class the conqueror's civilization (its founder's too, for a Tolerant
+    /// leader) has none of: always lost. Form and Give keep them.
+    pub no_version: Vec<BuildingType>,
     /// The occupation turns the city would start with.
     pub occupation_turns: i32,
 }

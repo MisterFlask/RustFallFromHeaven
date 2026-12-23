@@ -6,11 +6,12 @@
 mod common;
 use std::sync::{Arc, Mutex};
 
+use ffh_core::controller::KeepLosses;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
 use ffh_play::command::{CmdOk, Command};
-use ffh_play::decision::{Decision, DecisionKind};
+use ffh_play::decision::{keep_losses_text, Decision, DecisionKind};
 use ffh_play::human::{Answer, FnAnswerer};
 use ffh_play::query::Query;
 use ffh_play::{Json, Session, SessionOptions};
@@ -72,7 +73,7 @@ fn the_question_offers_to_form_a_vassal_and_forms_it() {
     assert_eq!(keys, ["keep", "raze", "form"]);
     let labels: Vec<&str> = d.options.iter().map(|o| o.label.as_str()).collect();
     assert_eq!(labels, ["Keep".to_string(), "Raze".to_string(), format!("Form {} {adj} vassal", if adj.starts_with(['A', 'E', 'I', 'O', 'U']) { "an" } else { "a" })]);
-    assert!(d.options[0].help.starts_with("Lost: 1 population. May be lost: "), "{}", d.options[0].help);
+    assert!(d.options[0].help.starts_with("Lost: 1 population") && d.options[0].help.contains(". May be lost: "), "{}", d.options[0].help);
     assert_eq!(d.options[1].help, "The city is destroyed.");
     assert_eq!(d.options[2].help, format!("Nothing is lost. Passes now to a new {adj} vassal of yours."));
     assert!(d.options.iter().all(|o| o.enabled && o.reason.is_empty()));
@@ -86,6 +87,18 @@ fn the_question_offers_to_form_a_vassal_and_forms_it() {
     let name = ffh_play::view::city_name(&s.g, c);
     let leader = s.g.player_get_name(v);
     assert!(s.messages().iter().any(|m| m.text == format!("{name} passes to {leader} of the {short}, your new vassal.")), "{:?}", s.messages().iter().map(|m| &m.text).collect::<Vec<_>>());
+}
+
+/// A building the captor's civilization has no version of is said to be lost, not at risk (the
+/// entity audit, F1762).
+#[test]
+fn a_building_without_a_version_is_said_to_be_lost() {
+    let (s, _st, _asked, _dir) = load("capture-vassal", "keep");
+    let lab = s.g.d.t::<BuildingType>("BUILDING_ALCHEMY_LAB");
+    let mut losses = KeepLosses { population: 1, no_version: vec![lab], ..KeepLosses::default() };
+    assert_eq!(keep_losses_text(&s.g, &losses), "Lost: 1 population, Alchemy Lab.");
+    losses.population = 0;
+    assert_eq!(keep_losses_text(&s.g, &losses), "Lost: Alchemy Lab.");
 }
 
 #[test]

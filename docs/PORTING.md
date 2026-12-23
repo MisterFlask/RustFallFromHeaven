@@ -1070,7 +1070,8 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   it is choosing about.
 - **A captured city forms a vassal** (the owner's rule, 2026-11-28; docs/VASSALS.md 5.2-5.3): a
   conqueror may pass a captured city at once, intact (no citizen and no capturable building lost,
-  no occupation turns), to a new vassal of the old owner's civilization (with the old owner's techs
+  no occupation turns; since 2026-12-23 also none that the conqueror's own civilization has no
+  version of), to a new vassal of the old owner's civilization (with the old owner's techs
   and culture), or give it to an existing vassal of that civilization. Why (the owner): puppet
   states are thematic. (A first version held the city until the war ended; built and dropped the
   same day.)
@@ -2225,6 +2226,21 @@ that no player chooses):
     after Declare Nationality or Revelation), and no second free pick; and keeps its Wounds, as it does through
     an upgrade.
   - *A mutated unit* that returns from death or changes owner keeps its mutations and rolls no new ones.
+    A puppet does not copy Mutated, as its help says (it was mutated anew in every battle), and a Flesh
+    Golem fed a mutated unit takes the unit's mutations and rolls none.
+  - *A caster's sphere tiers* count the sphere's ranks alone. The first ranks of Air, Body, Ice,
+    Metamagic, Mind, Nature, Shadow, Sun, and Water counted Channeling I too, so each rank was one too
+    high: Sun I (Flare) kept its caster from opening with Law I's Hold the Line, and a Fire II caster
+    (Fireball) opened with a rank I charm of Body, Ice, Metamagic, Mind, or Shadow, which it no longer
+    does. Chalid's innate spell is Hold the Line (Flare before): a charm goes before a damage spell.
+  - *A ship boarded from the shore* (Boarding Party, Guybrush) goes to the nearest water. It stood on
+    its captor's land tile.
+  - *A wonder's free building* (the Standing Stones' Monument) goes to no outpost until the outpost is
+    raised to a city. An outpost founded before the wonder got one.
+  - *A unit that returns from death* (a hero, Resurrection) keeps no promotion an aura gave it: Poisoned
+    Blade stayed for good.
+  - *Brigit*, who cannot fight, is taken without a battle: her capture breaks the Ring of Carcer and earns
+    the trophy, as winning a battle against her would. The Ring stayed, closed to units below level 15.
   - *A unit that needs a civic or a state religion* (Valin, the high priests, the Royal Guard) leaves
     a crusade's Host only when its lender drops it, and does not go with a faction or city of the
     Sundering or a released city whose new owner lacks it: it deserted at once.
@@ -2242,7 +2258,8 @@ that no player chooses):
   - *Halo* is offered only to disciples that can heal in battle, since it acts on their heal.
   - *A Familiar* stays bound to a caster that is upgraded or otherwise becomes another unit of its owner.
   - *No route runs through the Maelstrom* once its tile is revealed, for ships and units in boats: it sinks
-    or scatters what enters it. It can still be entered on purpose.
+    or scatters what enters it. It can still be entered on purpose; automated exploration and a
+    fleet's Patrol order never pick it as their goal.
   - *A Homunculus's first pick* is its spell; Combat I was offered beside it.
   - *Spellbreaker* takes from a Blessed or Flaming Arrows unit the 10 points the promotion gave, from
     attack and defence; it took 100 from attack alone.
@@ -2364,7 +2381,12 @@ that no player chooses):
   - *A building its caster keeps* (Wall of Stone, Hope, Inspiration, Unyielding Order) stays while a
     unit that knows the spell is in the city, also one that cannot act this turn.
   - *Roar* needs a unit beside the dragon that can flee: not city guards alone.
-  - *False Colours* needs a land unit to take them: not a ship alone.
+  - *False Colours* needs a land unit to take them: not a ship alone. They start no war the rules bar: not
+    on a civilization under a peace treaty or a truce with the attacker (nor on its vassal), and the
+    spell is refused under Always Peace and Permanent War or Peace.
+  - *Recruit* gives every unit it promises: a line gives the most advanced unit the civilization has, and
+    where it has none, another line does. FFH2 gave nothing for a class the civilization lacks: half of a
+    Khazad Great Commander's recruits.
   - *Impersonate Leader* is not cast in a barbarian city, where the Gibbon died for nothing.
   - *Vitalize* is refused on every terrain it does not change: also on Shallows and Crater, where it
     was still offered.
@@ -2390,7 +2412,8 @@ that no player chooses):
   - *Sprint* is refused to a unit that is Hasted already: it was only Fatigued.
   - *Feed and Open Chest* take a Bloodpet or chest that is not already spent this turn.
   - *A Mimic and a Flesh Golem* do not copy Reborn, the mark of a unit a Font of Rebirth has saved.
-  - *A loaded ship keeps its Skeleton Crew* until it has room without that crew's cargo space.
+  - *A loaded ship keeps its Skeleton Crew* until it has room without that crew's cargo space, and a
+    Galley, which has no space of its own, cannot trade that crew for Longshoremen: it ended with -1.
   - *Pillar of Fire* may set its target's forest or jungle on fire; the Python tested the corner of its
     range.
   - *Wonder* can draw Dance of Blades (67 draws), which only Wonder casts.

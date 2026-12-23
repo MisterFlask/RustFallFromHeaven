@@ -209,6 +209,15 @@ fn mana_line(d: &GameData, mana: &[BonusType], b: &mut String) {
     b.push_str(&format!("[ICON_BULLET][KW=KEYWORD_MANA]Mana[\\KW] that counts: {}", names.join(", ")));
 }
 
+/// The start of the line of the units a tech allows as upgrades only.
+const CAN_UPGRADE_TO: &str = "[ICON_BULLET]Can Upgrade to ";
+
+/// `units` split into those that only an upgrade makes (with a minimum level: no city trains them,
+/// `TrainRefusal::MinLevel`) and the others.
+fn upgrades_and_trained(d: &GameData, units: &[UnitType]) -> (Vec<UnitType>, Vec<UnitType>) {
+    units.iter().copied().partition(|&u| d.units[u].min_level > 0)
+}
+
 /// What card `t` unlocks, by the content that names it as its tech (units, buildings, builds,
 /// civics, projects, processes, promotions, spells), whoever plays it. A Wonder's own building
 /// (`deck::wonder_building`) is not one of them: it stands in the Wonder's city and is never
@@ -217,11 +226,11 @@ fn card_unlocks(d: &GameData, t: TechType, b: &mut String) {
     let mut list = |what: &str, colour: &str, items: Vec<String>| {
         list_help(b, &format!("{NEWLINE}{what}"), &items.iter().map(|x| color(colour, x)).collect::<Vec<_>>());
     };
-    list(
-        &txt(d, "TXT_KEY_TECH_CAN_TRAIN", &[]),
-        "COLOR_UNIT_TEXT",
-        d.units.keys().filter(|&u| d.units[u].prereq_and_tech == Some(t) || d.units[u].prereq_and_techs.contains(&t)).map(|u| names::display(d, u).into_owned()).collect(),
-    );
+    let units: Vec<UnitType> = d.units.keys().filter(|&u| d.units[u].prereq_and_tech == Some(t) || d.units[u].prereq_and_techs.contains(&t)).collect();
+    let (upgrades, trained) = upgrades_and_trained(d, &units);
+    let unit_names = |units: Vec<UnitType>| -> Vec<String> { units.into_iter().map(|u| names::display(d, u).into_owned()).collect() };
+    list(&txt(d, "TXT_KEY_TECH_CAN_TRAIN", &[]), "COLOR_UNIT_TEXT", unit_names(trained));
+    list(CAN_UPGRADE_TO, "COLOR_UNIT_TEXT", unit_names(upgrades));
     list(
         &txt(d, "TXT_KEY_TECH_CAN_CONSTRUCT", &[]),
         "COLOR_BUILDING_TEXT",
@@ -502,8 +511,10 @@ pub fn tech_help_with(g: &Game, p: PlayerId, t: TechType, un: &Unlocks) -> Strin
     list_help(&mut b, &start("TXT_KEY_MISC_ENABLES"), &civics);
 
     // The units, buildings and projects it allows.
-    let units: Vec<String> = un.units.iter().map(|&x| color("COLOR_UNIT_TEXT", &names::display(d, x))).collect();
-    list_help(&mut b, &start("TXT_KEY_TECH_CAN_TRAIN"), &units);
+    let unit_names = |units: Vec<UnitType>| -> Vec<String> { units.into_iter().map(|x| color("COLOR_UNIT_TEXT", &names::display(d, x))).collect() };
+    let (upgrades, trained) = upgrades_and_trained(d, &un.units);
+    list_help(&mut b, &start("TXT_KEY_TECH_CAN_TRAIN"), &unit_names(trained));
+    list_help(&mut b, &format!("{NEWLINE}{CAN_UPGRADE_TO}"), &unit_names(upgrades));
     let buildings: Vec<String> = un.buildings.iter().map(|&x| color("COLOR_BUILDING_TEXT", &names::display(d, x))).collect();
     list_help(&mut b, &start("TXT_KEY_TECH_CAN_CONSTRUCT"), &buildings);
     let mut projects: Vec<String> = Vec::new();
@@ -765,6 +776,30 @@ mod tests {
         g.team_set_has_tech(team, t, true, Some(p), false, false);
         assert_eq!(count(&g), before + 1);
         assert!(!line(&g), "learned: nothing more to come");
+    }
+
+    /// A unit with a minimum level is trained by no city: a tech names it as an upgrade (the
+    /// entity audit, F1771).
+    #[test]
+    fn an_upgrade_only_unit_is_not_said_to_be_trained() {
+        let d = ffh_data::global();
+        let mut g = Game::new(d, GameSetup::standard(d, 2, "WORLDSIZE_DUEL", 7));
+        g.game_init();
+        let p = PlayerId(0);
+        let train = txt(d, "TXT_KEY_TECH_CAN_TRAIN", &[]);
+        let line = |help: &str, start: &str| help.split(NEWLINE).find(|l| l.starts_with(start)).unwrap_or_default().to_string();
+        let mut upgrades = 0;
+        for t in d.techs.keys() {
+            let help = tech_help(&g, p, t);
+            let (trained, upgraded) = (line(&help, &train), line(&help, CAN_UPGRADE_TO));
+            for u in unlocks(&g, p, t).units {
+                let name = color("COLOR_UNIT_TEXT", &names::display(d, u));
+                let wrong = if d.units[u].min_level > 0 { &trained } else { &upgraded };
+                assert!(!wrong.contains(&name), "{name}: {help}");
+                upgrades += usize::from(upgraded.contains(&name));
+            }
+        }
+        assert!(upgrades > 0, "some tech allows an upgrade");
     }
 
     /// A tech does not promise a promotion of the old tree that no unit can choose any more.

@@ -1405,7 +1405,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 
 **Playing it well.** It frees the Kuriotates from coasts: an inland city builds the fleet, and six units fly over mountains or straits to land next to an enemy city with no navy able to intercept. Escort it or keep it out of reach; at attack 30 it is no warship.
 
-**AI: Unused.** No production role takes it: `best_unit` asks transports from the sea domain only, and `naval::is_transport_type` requires a sea unit, so no boarding, settler ferry or assault ever uses it. It can appear only when a Kuriotate Frigate upgrades and the Man O'War is not available (`units::upkeep` takes the stronger by attack power, 1300 against 300); `units::role_of` then sees a land unit with an attack rating and runs it as an army unit (`military::army`), its cargo empty. Its class counts in the enemy-fleet test for Raging Seas (`world_spells.rs`).
+**AI: Unused.** No production role takes it: `best_unit` asks transports from the sea domain only, and `naval::is_transport_type` requires a sea unit, so no boarding, settler ferry or assault ever uses it. A Kuriotate Frigate does not upgrade to it either: `units::upkeep` leaves out a ship's upgrades to a type that is no ship, and waits for the Man O'War. Its class counts in the enemy-fleet test for Raging Seas (`world_spells.rs`).
 
 ### Arcane Barge (`UNIT_ARCANE_BARGE`)
 *Naval, tier 3 · 250 hammers · 8/8, 3 moves, carries 1 · Astronomy and Sorcery · every civilization*
@@ -1511,11 +1511,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Acheron the Red Dragon (`UNIT_ACHERON`)
 *Beast, tier 4 · HP 90, attack 190, defense 190, 3 moves, 1 first strike · barbarian only · world unit, one at most*
 
-**What it does.** The world's red dragon, built by a barbarian city: on its creation it is Held in place (it cannot move), the city gets the Dragon's Horde, and every forest and jungle around the city bursts into flames. It is a Dragon (Fear, immune to fear), Magic Immune, with Sentry I-II and Stoneskin, and it can Breathe Fire (summon a Meteor) and Roar (a fear attack on the units around it).
+**What it does.** The world's red dragon, built by a barbarian city: on its creation it is Held in place (it cannot move), the city gets the Dragon's Horde, and every forest and jungle around the city bursts into flames. It is a Dragon (Fear, immune to fear), Magic Immune, with Sentry I-II and Stoneskin. Held, it never casts the Dragon promotion's Breathe Fire and Roar.
 
 **Playing it well.** A guarded treasure: leave Acheron's city alone until you can field a stack built to kill it, ideally Grigori Dragon Slayers (+40% against dragons), fear-immune units (Courage, undead, golems) and siege to strip the city first, since magic does not touch it. The Dragon's Horde is the prize.
 
-**AI: Not an AI choice.** Only a barbarian city builds it: the barbarians' fixed list (`cf_barb_city_production`, ported FfH Python) puts it first while it has never existed, unless the No Acheron option is set. As a barbarian unit it is a garrison by its default AI (`units::role_of`), held by the rules anyway; its spells are cast by FfH's terms because `magic.rs` is off for the barbarians (`magic::enabled`): Breathe Fire when an enemy is within its Meteor's reach (`casting::summon_value`), whose Meteor attacks only what is next to it at 5% or better (`casting::summons_attack`), and Roar for its `ai_weight` of 30. No civilization's AI plans for it; an army attacks its city only when the barbarian-city operation or the hunt finds a force that covers its defenders (`campaign.rs`, `military::hunt`).
+**AI: Not an AI choice.** Only a barbarian city builds it: the barbarians' fixed list (`cf_barb_city_production`, ported FfH Python) puts it first while it has never existed, unless the No Acheron option is set. As a barbarian unit it is a garrison by its default AI (`units::role_of`), held by the rules anyway (Held: it neither moves nor casts). No civilization's AI plans for it; an army attacks its city only when the barbarian-city operation or the hunt finds a force that covers its defenders (`campaign.rs`, `military::hunt`).
 
 ### Beast of Agares (`UNIT_BEAST_OF_AGARES`)
 *Beast, tier 4 · 120 hammers · HP 60, attack 110 +50 unholy, defense 110, 2 moves, +25% against Paladins · Malevolent Designs, a Temple of the Veil, the Ashen Veil as state religion and in the city · every civilization · national unit, 4 at the normal cost, then 500% each*
@@ -1621,7 +1621,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Brigit (`UNIT_BRIGIT_HELD`)
 *Special, tier 4 · not trainable · HP 60, attack 0, defense 0, immobile · created by the Ring of Carcer for the barbarians · world unit · Angel free*
 
-**What it does.** The captive Brigit: an immobile barbarian unit of attack and defense 0 on the Ring of Carcer (whose plot only units of level 15 or more may enter). Taking her captures her as the free Brigit (`Capture` Brigit) and removes the Ring.
+**What it does.** The captive Brigit: an immobile barbarian unit of attack and defense 0 on the Ring of Carcer (whose plot only units of level 15 or more may enter). Taking her captures her as the free Brigit (`Capture` Brigit) and removes the Ring, with no battle: she cannot fight.
 
 **Playing it well.** Bring a level-15 unit to the Ring and walk in.
 
@@ -1630,7 +1630,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Chalid Astrakein (`UNIT_CHALID`)
 *Hero (disciple), tier 3 · 300 hammers · HP 35, attack 70, defense 35, 2 moves · Religious Law, the Empyrean as state religion · every civilization · world unit; leaves a civilization without the religion · Channeling I-III, Divine, Hero, Law I, Sentry, Sun I free; Sun affinity +20 per mana, +1 Overcouncil vote*
 
-**What it does.** The Empyrean's prophet, with the first rank of Sun and Law: Pillar of Fire (his own: 50 fire damage, to at most 75%, on every unit of the plot within 2 whose enemies have the highest total rating, among plots with no one else), Flare (Sun I: with no SPELL rows, he casts it once as his innate spell as the battle opens, at 15% of his attack as magic: docs/ENGAGEMENTS.md, "Battle spells"; so he never casts Crown of Brilliance or Law I's Hold the Line), Revelation (unmasks other teams' hidden units and destroys their illusions within 3), Loyalty (Law I: our units in his stack cannot be captured) and Scorch (Sun I: a plains plot to desert or a snow plot to tundra; an AI only scorches others' plains and its own snow). His career is a disciple's, so he learns no further spheres: Sun and Law stay at the first rank for all his Channeling III.
+**What it does.** The Empyrean's prophet, with the first rank of Sun and Law: Pillar of Fire (his own: 50 fire damage, to at most 75%, on every unit of the plot within 2 whose enemies have the highest total rating, among plots with no one else), Hold the Line (Law I: his front row takes 15% less damage; with no SPELL rows, he casts it once as his innate spell as the battle opens: docs/ENGAGEMENTS.md, "Battle spells"; so he never casts Crown of Brilliance or Sun I's Flare), Revelation (unmasks other teams' hidden units and destroys their illusions within 3), Loyalty (Law I: our units in his stack cannot be captured) and Scorch (Sun I: a plains plot to desert or a snow plot to tundra; an AI only scorches others' plains and its own snow). His career is a disciple's, so he learns no further spheres: Sun and Law stay at the first rank for all his Channeling III.
 
 **Playing it well.** A siege caster that fights: pillar the strongest stack in front of the army each turn, reveal assassins and illusions. His Overcouncil vote matters in a diplomatic game.
 
@@ -2133,11 +2133,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Meteor (`UNIT_METEOR`)
 *Summon, tier 4 · HP 60, attack 0 +60 fire, defense 0, 1 move, flying, collateral 100 (up to 4 units, to 60%), bombards 15% · Breathe Fire (a dragon's ability), for one turn*
 
-**What it does.** A dragon's breath: a suicide flying missile (attacking or bombarding destroys it) with 60 fire attack and defense and heavy collateral damage, immune to first strikes, causing no war weariness. Acheron, Drifa and the other dragons cast it.
+**What it does.** A dragon's breath: a suicide flying missile (attacking or bombarding destroys it) with 60 fire attack and defense and heavy collateral damage, immune to first strikes, causing no war weariness. Drifa and the other dragons cast it (Acheron, Held, never does).
 
 **Playing it well.** A dragon breathes before it attacks: the Meteor's collateral wounds the whole stack the dragon is about to hit.
 
-**AI: Valued.** A dragon of ours breathes for the hit points the Meteor's fight takes, collateral damage included (`magic::summon_value`): before a strike on the target next to it (`magic::cast_phases`), else at the end of the turn, where the Meteor attacks at once at 5% or better (`casting::summons_attack`). Barbarian Acheron breathes by FfH's terms only.
+**AI: Valued.** A dragon of ours breathes for the hit points the Meteor's fight takes, collateral damage included (`magic::summon_value`): before a strike on the target next to it (`magic::cast_phases`), else at the end of the turn, where the Meteor attacks at once at 5% or better (`casting::summons_attack`). The barbarians' Acheron, Held, never breathes.
 
 ### Mistform (`UNIT_MISTFORM`)
 *Summon, tier 4 · HP 60, attack 60, defense 60, 2 moves · Summon Mistform (Shadow III) (a bound battle summon) · Shadow affinity +10 per mana*

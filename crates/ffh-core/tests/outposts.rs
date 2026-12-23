@@ -281,6 +281,25 @@ fn raising_an_outpost() {
     assert_eq!(w.g.player_get_num_outposts(w.p0), 0);
 }
 
+/// A wonder's free building goes to the cities; an outpost, founded before the wonder or after it,
+/// gets it when it is raised (the entity audit, F1760).
+#[test]
+fn a_wonders_free_building_waits_for_the_outpost_to_be_raised() {
+    let mut w = world();
+    let d = w.g.d;
+    let c = w.outpost();
+    let stones = d.t::<BuildingType>("BUILDING_STANDING_STONES");
+    let free = |w: &World, c: CityId| d.buildings.keys().filter(|&b| w.g.cities[c].num_free_building[b] > 0).count();
+    let (port, capital) = (w.port, w.capital);
+    let had = free(&w, port);
+    w.g.city_set_num_real_building(capital, stones, 1);
+    assert_eq!(free(&w, port), had + 1, "the Standing Stones' Monument");
+    assert_eq!(free(&w, c), 0, "an outpost has no buildings");
+    w.g.players[w.p0].gold = w.g.outpost_raise_cost();
+    assert!(w.g.player_raise_outpost(w.p0, c));
+    assert_eq!(free(&w, c), 1, "raised to a city");
+}
+
 #[test]
 fn a_captured_outpost_stays_an_outpost() {
     let mut w = world();
