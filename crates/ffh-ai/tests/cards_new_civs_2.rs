@@ -111,9 +111,12 @@ fn made(g: &Game, p: PlayerId) -> usize {
     g.players[p].units.len() + (buildings + progress) as usize
 }
 
-/// The AI plays `TURNS` turns; each of `born` stays alive with its cities and produces.
+/// The AI plays `TURNS` turns; each of `born` stays alive with its cities and produces: on some turn
+/// it has made more than on the turn before (over the whole time the sum may fall, as the hammers of
+/// an order leave it when the order is done).
 fn play_and_check(g: &mut Game, born: &[(PlayerId, &str)]) {
-    let before: Vec<usize> = born.iter().map(|&(p, _)| made(g, p)).collect();
+    let mut last: Vec<usize> = born.iter().map(|&(p, _)| made(g, p)).collect();
+    let mut produces = vec![false; born.len()];
     let cities: Vec<usize> = born.iter().map(|&(p, _)| g.players[p].cities.len()).collect();
     let start = g.game_turn();
     for _ in 0..TURNS * 100 {
@@ -121,12 +124,17 @@ fn play_and_check(g: &mut Game, born: &[(PlayerId, &str)]) {
             break;
         }
         play_turn(g);
+        for (i, &(p, _)) in born.iter().enumerate() {
+            let now = made(g, p);
+            produces[i] |= now > last[i];
+            last[i] = now;
+        }
     }
     assert!(g.game_turn() >= start + TURNS, "the turns are played");
     for (i, &(p, name)) in born.iter().enumerate() {
         assert!(g.players[p].alive, "{name} lives");
         assert!(g.players[p].cities.len() >= cities[i], "{name} keeps its cities");
-        assert!(made(g, p) > before[i] || g.players[p].cities.len() > cities[i], "{name} produces");
+        assert!(produces[i], "{name} produces");
     }
 }
 
