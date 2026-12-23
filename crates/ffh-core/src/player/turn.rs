@@ -421,6 +421,8 @@ impl Game {
         // turns, whose promotions expire.
         self.player_sync_auras(p);
         self.player_restore_summons(p);
+        // (docs/ARMIES.md, "The army sync": an immortal that died is in the capital now.)
+        self.player_settle_left_musters(p);
 
         // AI: AI_doTurnUnitsPost() (AI promotions, FfH auto-spellcasting of human units with an
         // auto-cast spell, BETTER AI regrouping and mage casting) -- left to the controller.
@@ -448,6 +450,8 @@ impl Game {
                 }
             }
         }
+        // (docs/ARMIES.md, "The army sync": an immortal that died is in the capital now.)
+        self.player_settle_left_musters(p);
     }
 
     /// C++ `CvPlayer::hasReadyUnit(bAny = false)`.

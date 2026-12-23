@@ -4,9 +4,10 @@
 //! - **What the movement cards change** (Mountaineering, Ferries, Forest Paths, Causeway, Canal
 //!   Locks, the Wall of the Kings, the Harbor Chain) is in the rules' movement and the path
 //!   finder, which the AI's moves and reach flood read: nothing to do here.
-//! - **Buildings** ([`building_value`]): the Wall of the Kings and the Hall of Judgment for an empire
-//!   with rivals near (more at war), the Harbor Chain in a coastal city near a rival, the Prize
-//!   Courts by the warships we have, the Wheeled City in a city near a rival.
+//! - **Buildings** ([`building_value`]): the Wall of the Kings by our cities near a rival (more at
+//!   war), the Hall of Judgment (more in a war of conquest), the Harbor Chain in a coastal city near a rival, the Prize
+//!   Courts by the warships we have, the Wheeled City in a city near a rival (more in a war of
+//!   conquest).
 //! - **Improvements** ([`build_value`]): a Canal on an isthmus between two waters, a Causeway
 //!   between two landmasses that none joins yet (each on a plot without an improvement or a resource,
 //!   none near another), a Wayside Shrine on an unworked road plot.
@@ -54,9 +55,13 @@ fn rival_near(g: &Game, p: PlayerId, plot: PlotIdx, range: i32) -> bool {
     })
 }
 
-fn at_war_with_civ(g: &Game, p: PlayerId) -> bool {
+/// Whether `p`'s team is at war with a civilization: a raid war too, or with `full` only a war of
+/// conquest (a raid war attacks no city).
+fn at_war_with_civ(g: &Game, p: PlayerId, full: bool) -> bool {
     let team = g.players[p].team;
-    g.team_ids().into_iter().any(|t| t != team && g.teams[team].at_war[t] && !g.team_is_barbarian(t) && g.team_is_alive(t))
+    g.team_ids().into_iter().any(|t| {
+        t != team && !g.team_is_barbarian(t) && g.team_is_alive(t) && if full { g.team_at_full_war(team, t) } else { g.teams[team].at_war[t] }
+    })
 }
 
 // -------------------------------------------------------------------------------------------
@@ -72,7 +77,10 @@ pub fn building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> i32 
     }
     let p = g.cities[c].owner;
     let plot = g.city_plot(c);
-    let war = at_war_with_civ(g, p) || crate::diplomacy::preparing_target(g, g.players[p].team).is_some();
+    let preparing = crate::diplomacy::preparing_target(g, g.players[p].team).is_some();
+    // The borders and the harbours stop a raid's units too; only a war of conquest takes cities.
+    let war = preparing || at_war_with_civ(g, p, false);
+    let conquest = preparing || at_war_with_civ(g, p, true);
     let n = g.players[p].cities.len() as i32;
     let mut v = 0;
     if info.border_stops_enemies {
@@ -83,14 +91,14 @@ pub fn building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> i32 
         v += if threat > 0 || war { 250 } else { 80 };
     }
     if info.conquest_keeps_all {
-        v += if war { 500 } else { 100 } + 20 * n.min(10);
+        v += if conquest { 500 } else { 100 } + 20 * n.min(10);
     }
     if info.naval_capture_percent > 0 {
         let warships = g.players[p].units.iter().filter(|&&u| g.unit_is_ship(u) && g.unit_can_attack(u)).count() as i32;
         v += 40 * warships.min(12) * info.naval_capture_percent / 50;
     }
     if wheels && !g.city_is_capital(c) && g.cities[c].population >= 4 && rival_near(g, p, plot, 6) {
-        v += if war { 300 } else { 100 };
+        v += if conquest { 300 } else { 100 };
     }
     v
 }
@@ -103,7 +111,6 @@ pub fn production(g: &Game, c: CityId, threat: i32) -> Option<Choice> {
     }
     let top = crate::production::top_production_city(g, c, |_| true);
     let team = g.players[p].team;
-    let count = |u: UnitType| g.players[p].units.iter().filter(|&&o| g.units[o].unit_type == u).count();
     // Powder Charges while at full war with a civilization whose cities have guards (a raid war
     // attacks no city), up to the national limit with those in production.
     if let Some(charge) = ty::<UnitType>(g, "UNIT_POWDER_CHARGE").filter(|&u| top && g.city_can_train(c, u, false, false, false, false)) {
@@ -117,9 +124,11 @@ pub fn production(g: &Game, c: CityId, threat: i32) -> Option<Choice> {
     if let Some(boat) = causeway_boat(g, c) {
         return Some(boat);
     }
-    // A Masker for a war we prepare.
+    // One Masker for a war we prepare, counting those in production in other cities.
     if let Some(masker) = ty::<UnitType>(g, "UNIT_MASKER").filter(|&u| top && g.city_can_train(c, u, false, false, false, false)) {
-        if count(masker) < 1 && crate::diplomacy::preparing_target(g, team).is_some() {
+        let own = i32::from(g.city_first_unit_order(c, masker).is_some());
+        let have = g.d.units[masker].unit_class_type.map_or(0, |k| g.player_get_unit_class_count_plus_making(p, k)) - own;
+        if have < 1 && crate::diplomacy::preparing_target(g, team).is_some() {
             return Some(Choice::Train(masker, UnitAIType::UNITAI_UNKNOWN));
         }
     }
@@ -653,5 +662,61 @@ mod tests {
         // Two others in production fill the limit.
         g.players[US].unit_class_making[d.units[charge].unit_class_type.unwrap()] = 2;
         assert!(!trains(&g));
+    }
+
+    /// One Masker for the war we prepare: none more while another city trains it.
+    #[test]
+    fn one_masker_is_trained_for_a_war_we_prepare() {
+        let mut g = crate::testkit::one_landmass_game(49);
+        let d = g.d;
+        let c = g.player_init_city(US, 4, 5, true, true);
+        g.player_init_city(THEM, 14, 5, true, true);
+        let (t0, t1) = (g.players[US].team, g.players[THEM].team);
+        g.team_set_has_tech(t0, d.t::<TechType>("TECH_CARD_FALSE_COLOURS"), true, Some(US), false, false);
+        g.team_meet(t0, t1, false);
+        let masker = d.t::<UnitType>("UNIT_MASKER");
+        assert!(g.city_can_train(c, masker, false, false, false, false));
+        let train = Some(Choice::Train(masker, UnitAIType::UNITAI_UNKNOWN));
+        assert!(production(&g, c, 0).is_none(), "no war is prepared");
+        g.teams[t0].ai_war_plan[t1] = Some(WarPlanType::WARPLAN_PREPARING_LIMITED);
+        assert_eq!(crate::diplomacy::preparing_target(&g, t0), Some(t1));
+        assert!(production(&g, c, 0) == train);
+        // Another city trains one.
+        g.players[US].unit_class_making[d.units[masker].unit_class_type.unwrap()] = 1;
+        assert!(production(&g, c, 0).is_none());
+        g.players[US].unit_class_making[d.units[masker].unit_class_type.unwrap()] = 0;
+        // This city's own order does not refuse itself.
+        g.city_push_order(c, OrderType::ORDER_TRAIN, masker.i(), UnitAIType::UNITAI_UNKNOWN.i(), false, false, true, true);
+        assert!(g.city_first_unit_order(c, masker).is_some());
+        assert!(production(&g, c, 0) == train);
+    }
+
+    /// A raid war takes no city: it adds nothing to the Hall of Judgment and the Wheeled City, but
+    /// does to the Wall of the Kings, whose borders stop raiders too. A war of conquest adds to all.
+    #[test]
+    fn a_raid_war_adds_nothing_to_what_a_conquest_needs() {
+        let mut g = crate::testkit::one_landmass_game(49);
+        let d = g.d;
+        g.player_init_city(US, 4, 5, true, true);
+        let c = g.player_init_city(US, 9, 5, true, true);
+        g.player_init_city(THEM, 14, 5, true, true);
+        g.city_set_population(c, 4);
+        assert!(!g.city_is_capital(c) && rival_near(&g, US, g.city_plot(c), 6));
+        let (t0, t1) = (g.players[US].team, g.players[THEM].team);
+        g.team_meet(t0, t1, false);
+        let worth = |g: &Game| ["BUILDING_HALL_OF_JUDGMENT", "BUILDING_WHEELED_CITY", "BUILDING_WALL_OF_THE_KINGS"].map(|b| building_value(g, c, d.t::<BuildingType>(b), 0));
+        let peace = worth(&g);
+        assert!(peace.iter().all(|&v| v > 0), "{peace:?}");
+        g.team_declare_raid(t0, t1, false);
+        assert!(g.team_in_raid_war(t0, t1));
+        assert_eq!(crate::diplomacy::preparing_target(&g, t0), None);
+        let raid = worth(&g);
+        assert_eq!(raid[..2], peace[..2], "no city changes hands in a raid war");
+        assert!(raid[2] > peace[2], "the Wall stops raiders");
+        g.team_make_peace(t0, t1, false);
+        g.team_declare_war(t0, t1, false, None);
+        assert!(g.team_at_full_war(t0, t1));
+        let war = worth(&g);
+        assert!(war[0] > peace[0] && war[1] > peace[1] && war[2] == raid[2], "{peace:?} {war:?}");
     }
 }

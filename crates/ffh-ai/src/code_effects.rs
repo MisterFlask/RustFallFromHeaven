@@ -99,7 +99,7 @@ const TABLE: [(&str, &[Effect]); 19] = [
     ("BUILDING_TEMPLE_OF_THE_HAND", &[Effect::Terrain("TERRAIN_SNOW", 2)]),
     ("BUILDING_TOWER_OF_THE_ELEMENTS", &[Effect::StrongFor("PROMOTION_ELEMENTAL"), Effect::FreeUnits(&ffh_core::ffh::events::TOWER_OF_THE_ELEMENTS_GUARDIANS)]),
     ("BUILDING_TOWER_OF_NECROMANCY", &[Effect::StrongFor("PROMOTION_UNDEAD")]),
-    ("BUILDING_INFERNAL_GRIMOIRE", &[Effect::HostileSpawn("UNIT_BALOR", 20)]),
+    ("BUILDING_INFERNAL_GRIMOIRE", &[Effect::HostileSpawn("UNIT_BALOR", ffh_core::ffh::events::INFERNAL_GRIMOIRE_BALOR_PERCENT)]),
 ];
 
 /// One hammer a turn, on `building_value`'s scale (yield weight 15 x 10).
@@ -497,6 +497,17 @@ mod tests {
         assert!(d.units[d.t::<UnitType>("UNIT_WOOD_GOLEM")].unit_combat_type.is_none());
         assert_eq!(share(&g, c, Units::Promotion("PROMOTION_GOLEM")), 75, "three of the four that fight");
         assert!(building_value(&g, c, d.t::<BuildingType>("BUILDING_BLASTING_WORKSHOP"), 0) > 0);
+    }
+
+    /// The Infernal Grimoire costs its city twice a Balor's hammers at the 21% the rules roll.
+    #[test]
+    fn the_grimoires_balor_is_priced_at_its_chance() {
+        let mut g = crate::testkit::one_landmass_game(41);
+        let d = g.d;
+        let c = g.player_init_city(PlayerId(0), 6, 5, true, true);
+        let balor = d.units[d.t::<UnitType>("UNIT_BALOR")].production_cost;
+        assert!(balor > 0);
+        assert_eq!(building_value(&g, c, d.t::<BuildingType>("BUILDING_INFERNAL_GRIMOIRE"), 0), -2 * balor * HAMMER / UNIT_LIFE * 21 / 100);
     }
 
     #[test]

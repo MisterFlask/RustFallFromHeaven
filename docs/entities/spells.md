@@ -4,11 +4,11 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 
 | Section | Entries | Directed | Valued | Partial | Incidental | Unused | Not an AI choice |
 |---|---|---|---|---|---|---|---|
-| [Sphere spells (arcane)](#sphere-spells-arcane) | 72 | 1 | 36 | 14 | 6 | 4 | 11 |
+| [Sphere spells (arcane)](#sphere-spells-arcane) | 72 | 1 | 36 | 15 | 6 | 3 | 11 |
 | [Battle spells](#battle-spells) | 50 |  | 30 |  |  |  | 20 |
 | [World spells](#world-spells) | 23 | 21 |  | 2 |  |  |  |
-| [Unit, hero, religion and civilization spells](#unit-hero-religion-and-civilization-spells) | 48 | 7 | 11 | 6 | 6 | 18 |  |
-| [Abilities](#abilities) | 127 | 8 | 10 | 31 | 25 | 53 |  |
+| [Unit, hero, religion and civilization spells](#unit-hero-religion-and-civilization-spells) | 48 | 7 | 15 | 6 | 6 | 14 |  |
+| [Abilities](#abilities) | 127 | 8 | 13 | 31 | 26 | 49 |  |
 
 **Currency (2026-12-21, `06751890`).** The list of entries (319 spells and the Luchuirp's Upgrade
 ritual, which has no spell) and every header were checked against `data/json/spells.jsonc` and
@@ -2152,7 +2152,8 @@ Nothing in the AI raises the counter.
 
 **What it does.** The caster dies, and the Flesh Golem in its stack takes its promotions. Its career
 (class, specialty, spheres, growth) does not pass, nor do Channeling, Divine, racial and
-resource-based promotions, the sphere ranks and equipment. If the caster's attack (or defense)
+resource-based promotions, the sphere ranks and equipment. A promotion an aura gave the caster lasts
+until the next turn only. If the caster's attack (or defense)
 rating is higher than the golem's, the golem gains 10 attack (or defense) points (FfH: +1 strength).
 
 **Playing it well.** The Flesh Golem, raised by Graft Flesh, is a unit you grow. Feed it the
@@ -2361,7 +2362,7 @@ feast in a small city or in your best producer.
 ### Fireball (`SPELL_FIREBALL_BARGE`)
 *Unit spell · the Arcane Barge · summons a Fireball missile for one turn · AI weight 0*
 
-**What it does.** Since 2026-11-05 the Arcane Barge's own spell: it summons a Fireball (`UNIT_FIREBALL`), FFH2's Fire II missile, a flying fire attacker with collateral damage that bombards city defenses and dies when it attacks. Fire II's Fireball became a land battle spell, which a ship never fights, so the Barge keeps the missile.
+**What it does.** Since 2026-11-05 the Arcane Barge's own spell: it summons a Fireball (`UNIT_FIREBALL`), FFH2's Fire II missile, a flying fire attacker with collateral damage that bombards a city's guards and soldiers and dies when it attacks or bombards. Fire II's Fireball became a land battle spell, which a ship never fights, so the Barge keeps the missile.
 
 **Playing it well.** Sail next to an enemy coastal city or a stack on the shore and send a Fireball each turn before your landing: it softens the defenders and the walls.
 
@@ -2628,7 +2629,7 @@ Enchantment (Keen Edge), Death (a Skeleton for each unit). Then stack him with a
 ### Add to City (`SPELL_ADD_TO_CITY`)
 *Ability · caster: a Manes (Infernal demon, attack 20 +10 unholy, defense 20) · in a city of its own · sacrifices the caster · +1 population*
 
-**What it does.** The Manes dies and its city gains one population. It needs a city the caster's owner holds (`in_city_only` + `in_borders_only`). Manes reach the Infernals as their starting units, as two gifts (each a chance) whenever a living unit of the Council of Esus, the Ashen Veil or the Octopus Overlords, or a Death or Entropy caster, is killed anywhere, and from razed evil cities (`ffh/events.rs`, `custom.rs::cf_gift_unit`); for an AI Infernal the rules turn a gifted Manes straight into population (100 - 5 x population)% of the time (docs/AI_ONLY_RULES.md A3k).
+**What it does.** The Manes dies and its city gains one population. It needs a city the caster's owner holds (`in_city_only` + `in_borders_only`). Manes reach the Infernals as their starting units, as two gifts (each a chance) whenever a living unit of the Council of Esus, the Ashen Veil or the Octopus Overlords, or a Death or Entropy caster, is killed anywhere, and from razed cities founded by an Evil civilization other than the Infernals or by a Neutral one (`ffh/events.rs`, `custom.rs::cf_gift_unit`); for an AI Infernal the rules turn a gifted Manes straight into population (100 - 5 x population)% of the time (docs/AI_ONLY_RULES.md A3k).
 
 **Playing it well.** Infernal cities ignore food (`ignore_food`) and never grow on their own, so Manes are their population. Keep a Manes or two per city as cheap garrison and upgrade fodder (they upgrade to Warrior, Scout or Adept), and add the rest where a citizen is worth most: cities with good mines and specialist slots, below their happy cap. A unit of attack 20 is worth far less than a working citizen once the borders are safe.
 

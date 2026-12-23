@@ -97,11 +97,10 @@ pub fn effects(d: &GameData, i: ImprovementType) -> String {
         lines.push(txt(d, "TXT_KEY_IMPROVEMENT_HEAL_RATE_CHANGE", &[Arg::N(info.heal_rate_change)]));
     }
     if info.range_defense_modifier != 0 {
-        // The text signs the range too ("within +3 tiles"): passed as text, it reads "within 3".
         lines.push(txt(
             d,
             "TXT_KEY_IMPROVEMENT_RANGE_DEFENSE_MODIFIER",
-            &[Arg::N(info.range_defense_modifier), Arg::S(&info.range.to_string())],
+            &[Arg::N(info.range_defense_modifier), Arg::N(info.range)],
         ));
     }
     if info.visibility_change != 0 {
@@ -252,6 +251,7 @@ mod tests {
             assert!(mirror.contains(part), "{part}: {mirror}");
         }
         assert!(effects_of("IMPROVEMENT_ODIOS_PRISON").contains("+25% defense to its owner's units and cities within 3 tiles"));
+        assert!(effects_of("IMPROVEMENT_FORT").contains("+5% defense to its owner's units and cities within 1 tile,"));
         let maelstrom = effects_of("IMPROVEMENT_MAELSTROM");
         assert!(maelstrom.contains("sinks (26%)"), "{maelstrom}");
         let pool = effects_of("IMPROVEMENT_POOL_OF_TEARS");

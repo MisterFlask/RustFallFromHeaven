@@ -11,15 +11,15 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 | [Recon](#recon) | 23 | 2 | 2 | 18 | 1 |  |  |
 | [Siege](#siege) | 4 | 4 |  |  |  |  |  |
 | [Arcane](#arcane) | 9 | 5 | 2 |  | 2 |  |  |
-| [Disciples](#disciples) | 30 |  | 14 | 6 | 10 |  |  |
-| [Naval](#naval) | 12 | 4 | 3 | 2 |  | 3 |  |
-| [Beasts](#beasts) | 2 |  |  | 1 |  |  | 1 |
-| [Heroes](#heroes) | 47 | 5 | 22 | 10 |  |  | 10 |
+| [Disciples](#disciples) | 30 |  | 18 | 2 | 10 |  |  |
+| [Naval](#naval) | 12 | 4 | 3 | 2 | 1 | 2 |  |
+| [Beasts](#beasts) | 2 |  | 1 |  |  |  | 1 |
+| [Heroes](#heroes) | 47 | 5 | 22 | 11 |  |  | 9 |
 | [Great people](#great-people) | 7 | 4 |  | 2 |  |  | 1 |
 | [Summons](#summons) | 24 |  | 9 | 2 | 8 | 3 | 2 |
-| [Equipment](#equipment) | 23 | 1 |  |  |  | 3 | 19 |
+| [Equipment](#equipment) | 23 | 1 |  |  | 1 | 2 | 19 |
 | [Animals](#animals) | 16 |  |  |  |  |  | 16 |
-| [Barbarian, event and special units](#barbarian-event-and-special-units) | 54 | 1 | 1 | 1 | 14 | 3 | 34 |
+| [Barbarian, event and special units](#barbarian-event-and-special-units) | 54 | 3 | 1 | 1 | 14 | 1 | 34 |
 
 **Currency (2026-12-21, `06751890`).** Every header (hammers, sheet, moves, technology, building,
 free promotions) was checked against `data/json/units.jsonc`, and the prose and AI text of
@@ -270,7 +270,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Drown (`UNIT_DROWN`)
 *Melee, tier 2 · 90 hammers · HP 60, attack 30 +10 unholy, defense 30, 1 move · Message from the Deep, Octopus Overlords as state religion and in the city · every civilization · upgrades to the Stygian Guard*
 
-**What it does.** The Overlords' undead infantry: attack 30 plus 10 unholy, an Axeman's 40 in all, Undead (immune to death, poison, disease and fear), Vulnerable to Fire, and Water Walking: it walks on coast plots (not ocean) and attacks from them. No military happiness. A Warrior in a city with a Temple of the Overlords can become one for 60 gold.
+**What it does.** The Overlords' undead infantry: attack 30 plus 10 unholy, an Axeman's 40 in all, Undead (immune to death, poison, disease and fear), Vulnerable to Fire, and Water Walking: it walks on coast plots (not ocean) and attacks from them. No military happiness. A Warrior, Beastman, or Bloodpet in a city with a Temple of the Overlords can become one for 60 gold.
 
 **Playing it well.** Raid along the coast without boats: Drowns cross bays and inlets to hit cities and workers from the water. They counter Diseased Corpses (immune) and are the cheapest path to Stygian Guards. Keep them away from fire.
 
@@ -1500,7 +1500,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Work Boat (`UNIT_WORKBOAT`)
 *Sea worker, tier 1 · 30 hammers · 2 moves, cannot enter ocean · Fishing · every civilization · consumed by its build*
 
-**What it does.** Builds Fishing Boats (Fishing) or Whaling Boats (Sailing) on a water resource in the city's radius, and is consumed. For the Lanun it can also turn an empty coast plot of theirs into a Pirate Cove (+2 commerce, growing into a Pirate Harbor and a Pirate Port), with no cove within two plots.
+**What it does.** Builds Fishing Boats (Fishing) or Whaling Boats (Sailing) on a water resource in the city's radius, and is consumed. For the Lanun it can also turn an empty coast plot of theirs into a Pirate Cove (+2 commerce, growing into a Pirate Harbor and a Pirate Port), with no cove, harbor, or port within two plots.
 
 **Playing it well.** One for each seafood resource, early: fish, clams and crabs feed coastal cities faster than any land tile. The Lanun build extra boats for coves on unused coast, ideally on plots their cities work.
 
@@ -2079,7 +2079,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Fireball (`UNIT_FIREBALL`)
 *Summon, tier 3 · HP 60, attack 0 +40 fire, defense 0, 1 move, flying, collateral 50 (up to 4 units, to 30%), bombards 10% · Fireball (the Arcane Barge's) or Wonder, for one turn*
 
-**What it does.** A flying missile: it ignores terrain, is immune to first strikes, does collateral damage, and dies in the attack (suicide). It cannot capture, and its death causes no war weariness; it can also bombard a city (10%).
+**What it does.** A flying missile: it ignores terrain, is immune to first strikes, does collateral damage, and dies in the attack (suicide). It cannot capture, and its death causes no war weariness; it can also bombard a city (10%), which destroys it too.
 
 **Playing it well.** Since Fire II's Fireball became a battle spell (2026-11-05), only the Arcane Barge and Wonder make this missile: send the Barge's Fireballs at a coastal city or shore stack right before your real attack.
 
@@ -2133,7 +2133,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Meteor (`UNIT_METEOR`)
 *Summon, tier 4 · HP 60, attack 0 +60 fire, defense 0, 1 move, flying, collateral 100 (up to 4 units, to 60%), bombards 15% · Breathe Fire (a dragon's ability), for one turn*
 
-**What it does.** A dragon's breath: a suicide flying missile with 60 fire attack and defense and heavy collateral damage, immune to first strikes, causing no war weariness. Acheron, Drifa and the other dragons cast it.
+**What it does.** A dragon's breath: a suicide flying missile (attacking or bombarding destroys it) with 60 fire attack and defense and heavy collateral damage, immune to first strikes, causing no war weariness. Acheron, Drifa and the other dragons cast it.
 
 **Playing it well.** A dragon breathes before it attacks: the Meteor's collateral wounds the whole stack the dragon is about to hit.
 
@@ -2439,11 +2439,11 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 **AI: Not an AI choice.** An AI gets one only by capturing it. A unit ending the turn on it picks it up (weight 50 + the minimum value: fear is not valued), and a stronger unit in the stack takes it over (AI gate).
 
 ### War (`EQUIPMENT_WAR`)
-*Item · not trainable · carried as the War promotion: +30 unholy attack and defense, +1 to the Armageddon counter per combat · Buboes's own item*
+*Item · not trainable · carried as the War promotion: +30 unholy attack and defense, +1 to the Armageddon counter per living unit its bearer kills in combat · Buboes's own item*
 
-**What it does.** An item (see Athame). Its bearer gets 30 unholy attack and defense, and every combat it fights adds 1 to the Armageddon counter (`modify_global_counter_on_combat`; the counter brings the other Horsemen, Blight, Pestilence and finally Armageddon). It enters play when Buboes, the second Horseman of the Apocalypse (barbarian, counter 50), is killed.
+**What it does.** An item (see Athame). Its bearer gets 30 unholy attack and defense, and every living unit it kills in combat adds 1 to the Armageddon counter (`modify_global_counter_on_combat`; the counter brings the other Horsemen, Blight, Pestilence and finally Armageddon). It enters play when Buboes, the second Horseman of the Apocalypse (barbarian, counter 50), is killed.
 
-**Playing it well.** For an evil civilization that wants Armageddon, a fighting bearer pushes the counter; a good civilization should keep it off the battlefield (or on a garrison unit that rarely fights), since every fight brings the next disaster closer.
+**Playing it well.** For an evil civilization that wants Armageddon, a fighting bearer pushes the counter; a good civilization should keep it off the battlefield (or on a garrison unit that rarely fights), since every living unit it kills brings the next disaster closer.
 
 **AI: Not an AI choice.** Picked up by a unit ending the turn on it (weight 50 + 30 unholy points x 4), passed to a stronger unit in the stack (Take (promotion), weight 50, AI gate); its effect on the Armageddon counter is not weighed by anything in the AI, whatever the civilization's alignment.
 
@@ -2670,7 +2670,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Buboes (`UNIT_BUBOES`)
 *Mounted, tier 4 · not trainable, world unit · HP 50, attack 275 +20 unholy, defense 200, 3 moves · Blitz, Demon, Fear, Flying, Magic Immune, War · Rage · the second Horseman (barbarian, Armageddon counter 50)*
 
-**What it does.** The Horseman of war: appears for the barbarians at counter 50 (`random_events_a.rs::do_armageddon_buboes`), attacks twice a turn (Blitz), flies, causes Fear, ignores spells cast on the map, razes the cities it takes and strips the tiles it enters (`auto_raze`, see Ars Moriendi), and carries War (+30 unholy, +1 to the counter for each fight), which it drops when killed. Rage puts Burning Blood (+20% attack, defense and magic defense, +1 move, Blitz, but a 20% chance to betray) on the living units within one plot that fail to resist; the spell does not spare its own side.
+**What it does.** The Horseman of war: appears for the barbarians at counter 50 (`random_events_a.rs::do_armageddon_buboes`), attacks twice a turn (Blitz), flies, causes Fear, ignores spells cast on the map, razes the cities it takes and strips the tiles it enters (`auto_raze`, see Ars Moriendi), and carries War (+30 unholy, +1 to the counter for each living unit it kills), which it drops when killed. Rage puts Burning Blood (+20% attack, defense and magic defense, +1 move, Blitz, but a 20% chance to betray) on the living units within one plot that fail to resist; the spell does not spare its own side.
 
 **Playing it well.** Its attack of 275 +20 unholy beats nearly everything at that stage; defend in cities with walls and many units, and attack it only with a large stack in one turn. Leaving it alive costs a city a turn.
 
@@ -2814,7 +2814,7 @@ with a sphere from birth keeps it at that rank, whatever its Channeling. A unit 
 ### Manes (`UNIT_MANES`)
 *Tier 1 · not trainable · HP 60, attack 20 +10 unholy, defense 20, 1 move · Demon · Add to City (+1 population) · upgrades to Warrior, Scout, Adept · Infernal only, given by the rules*
 
-**What it does.** The Infernals' population and cannon fodder. The rules give Manes to the Infernals: three when Hyborem's Infernals appear; two, with no experience, when a unit of the Ashen Veil, Council of Esus or Octopus Overlords, or a Death I or Entropy I caster dies; and when an evil founder's city is razed (one try per citizen) or a neutral one (two per four citizens plus two). Each gift succeeds at the Angels' chance (100% - 3% per civilization alive), and for an AI Infernal a gifted Manes immediately joins its city as a citizen with a chance of 100% minus 5% per citizen (`custom.rs::cf_gift_unit`; docs/AI_ONLY_RULES.md, A3 k). Add to City sacrifices a Manes in its own city for +1 population, the Infernals' only growth, since their cities produce no food.
+**What it does.** The Infernals' population and cannon fodder. The rules give Manes to the Infernals: three when Hyborem's Infernals appear; two, with no experience, when a unit of the Ashen Veil, Council of Esus or Octopus Overlords, or a Death I or Entropy I caster dies; and when an evil founder's city (not the Infernals' own) is razed (one try per citizen) or a neutral one (two per four citizens plus two). Each gift succeeds at the Angels' chance (100% - 3% per civilization alive), and for an AI Infernal a gifted Manes immediately joins its city as a citizen with a chance of 100% minus 5% per citizen (`custom.rs::cf_gift_unit`; docs/AI_ONLY_RULES.md, A3 k). Add to City sacrifices a Manes in its own city for +1 population, the Infernals' only growth, since their cities produce no food.
 
 **Playing it well.** Add Manes to the cities that can use the citizens (high-yield tiles, specialists), keep a few as a cheap upgrade path to Adepts once there is gold, and wage wars on religious civilizations: their dead feed the Infernals.
 

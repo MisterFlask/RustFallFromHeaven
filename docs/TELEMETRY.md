@@ -171,7 +171,7 @@ and **whys** (`whys.<kind>.<rule> = count`) record which rule made it.
 - `deal`;
 - `found`, `acquire` and `raze`;
 - `hurry` and `upgrade`;
-- `tech`, `civics`, `religion` and `project`;
+- `tech`, `civics`, `religion` and `project` (a city completed a project: `city` its id, `project`);
 - `trained` (a city trained a unit, from its queue or for the muster pool: `city` its id, `unit`,
   `res` 1 when the resources the unit asks for were there at that moment, else 0);
 - `vassal`, `vassal_formed` (`new`, `cities`) and `vassal_count` (`key`, `n`: the `vassal` counts

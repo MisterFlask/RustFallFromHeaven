@@ -106,8 +106,8 @@
 //!   open question 6).
 //! - `events.rs`: the random events' gold scale (`YIELD_W`, `COMMERCE_W`, `PERMANENT_TURNS`), a
 //!   port of `AI_eventValue` in one unit.
-//! - `caravans.rs`: a trade route's pay, at 70 a commerce in building points ([`BUILDING_COMMERCE_POINTS`]) and 4
-//!   in civic points.
+//! - `caravans.rs`: a trade route's pay, at 70 a commerce in building points ([`BUILDING_COMMERCE_POINTS`])
+//!   and a tenth of that in civic points (`empire::derived_value`).
 //! - The per-field terms of `production::building_value` and `empire::civic_value` (specialists,
 //!   great people, experience, ...), and the military's own scales.
 

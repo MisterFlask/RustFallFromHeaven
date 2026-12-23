@@ -161,6 +161,10 @@ const VICTORY_TYPE_TROPHIES: [(&str, &str); 3] = [
 /// The guardians the Tower of the Elements gives when completed: one of each element.
 pub const TOWER_OF_THE_ELEMENTS_GUARDIANS: [&str; 4] = ["UNIT_AIR_ELEMENTAL", "UNIT_EARTH_ELEMENTAL", "UNIT_FIRE_ELEMENTAL", "UNIT_WATER_ELEMENTAL"];
 
+/// The chance in percent that a barbarian Balor appears near the city that completes the Infernal
+/// Grimoire (FFH2 rolls 0 to 20 of 100). The AI's value reads it (`ffh_ai::code_effects`).
+pub const INFERNAL_GRIMOIRE_BALOR_PERCENT: i32 = 21;
+
 impl Game {
     /// `onGameStart` (`gameStart`; FfH also calls it at the end of `regenerateMap`):
     /// GAMEOPTION_THAW temporary terrain, unique improvements revealed to human Elohim, the
@@ -962,7 +966,7 @@ impl Game {
             crate::ffh::cards::world_spells_2::team_reveal_sites(self, team);
         }
 
-        if is("BUILDING_INFERNAL_GRIMOIRE") && self.soren_rand_num(100, "Bob") <= 20 {
+        if is("BUILDING_INFERNAL_GRIMOIRE") && self.soren_rand_num(100, "Bob") < INFERNAL_GRIMOIRE_BALOR_PERCENT {
             if let Some(plot2) = self.cf_find_clear_plot(None, plot) {
                 let barbarian = self.barbarian_player();
                 let (x2, y2) = self.map.xy(plot2);
@@ -1240,10 +1244,9 @@ impl Game {
                         self.city_set_has_religion(capital, religion, true, true, true);
                     }
                 }
-                if self.is_religion_founded(religion) {
-                    if let Some(civ) = self.player_get_civilization_type(player) {
-                        self.cf_gift_unit(unit, civ, 0, None, None);
-                    }
+                // (Python's `giftUnit` gave one to every player of the learner's civilization.)
+                if self.is_religion_founded(religion) && self.players[player].alive && self.players[player].num_cities() > 0 {
+                    self.gift_unit_in_a_city(player, unit, 0);
                 }
             }
         }

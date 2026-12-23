@@ -588,7 +588,7 @@ scale (one hammer a turn = 150):
 - the Eyes and Ears Network's free techs (by the open borders we have), the Temple of the Hand's
   snow (the yields of the land within 2, from the terrain data: snow is 2/0/0 for the Illians),
   the Tower of the Elements' Strong promotion for elementals and its four guardians, the Tower of
-  Necromancy's Strong promotion for undead, the Infernal Grimoire's 20% barbarian Balor
+  Necromancy's Strong promotion for undead, the Infernal Grimoire's 21% barbarian Balor
   (negative).
 Not covered: the Asylum (11% Crazed, which makes a unit Enraged: +20% attack, -20% defense, and it
 fights on its own: a wash), buildings that only open a spell (Arena, Demon's Altar: the spells'
@@ -854,12 +854,12 @@ Variants measured on the same seeds and dropped: the weight only for cities at t
 preparing one (legacy +1.5%, pop +4.6%; no power gained by running Conquest at war).
 
 **Commerce percentages in plain commerce (`empire::old_value`; 2026-12-06).** Now only for the
-civics still on the old value (Membership, Nationhood, Crusade); the derived ones price the commerce
-city by city. A civic's commerce
-modifier (Liberty's +100% culture, Republic's and Foreign Trade's +20%, City States' -20%,
+civics still on the old value (Membership, Nationhood, Crusade), none of which adds a trade route; the
+derived ones price the commerce city by city, a trade route's too
+(`caravans::civic_route_commerce_x100`, 7 civic points a commerce). On the old value a
+civic's commerce modifier (then Liberty's +100% culture, Republic's and Foreign Trade's +20%, City States' -20%,
 Consumption's and Mercantilism's +20% gold, ...) is priced at 4 civic points for each commerce
-point it adds or takes at today's rate, the scale a trade route's commerce has
-(`caravans::civic_value`): `commerce_modifier * commerce_rate / 2500`, `Player::commerce_rate`
+point it adds or takes at today's rate: `commerce_modifier * commerce_rate / 2500`, `Player::commerce_rate`
 being stored x100. Until 2026-12-06 the term divided by 25, so a commerce point cost 400 points
 (27 gold a turn of upkeep at the weight 15) and a civic's commerce percentages outweighed its
 upkeep, maintenance and XML weight. Counted on seeds 1-12 (Quick, 300 turns, 6 civs), the fix
@@ -922,7 +922,8 @@ Score = value / (turns to research + 4), with one level of lookahead. A step get
 the benefit of a child it opens, including cottages behind Education. A child already open by
 another OR route adds nothing. The score considers
 the leader's favorite early techs and religion, a religion still to be founded (1500, the leader's early
-favorite 1200 more, another 12 for each point of the leader's liking), AI weights, buildings the civ can use (a static value, plus
+favorite 1200 more, another 12 for each point of the leader's liking), the disciple a later learner
+of its tech receives (200 while a city of ours lacks the religion), AI weights, buildings the civ can use (a static value, plus
 production's marginal value of the building in the six cities that gain most: libraries where
 there is research to multiply, markets where there is gold); land improvements counted on our
 cities' plots (growing improvements such as cottages at two thirds of their grown yield,

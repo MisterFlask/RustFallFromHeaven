@@ -79,6 +79,18 @@ impl Game {
         }
     }
 
+    /// Gives unit `to` the promotion `p` of `from`, which lives on in it (Add to Flesh Golem). What
+    /// an aura gave `from` is an aura's in `to` too, for the next sync to take back; what `from` has
+    /// of its own is `to`'s own, also where `to` had it from an aura.
+    pub(crate) fn unit_copy_promotion(&mut self, to: UnitId, from: UnitId, p: PromotionType) {
+        if !self.units[from].aura_promotions.contains(&p) {
+            self.units[to].aura_promotions.retain(|&q| q != p);
+        } else if !self.units[to].has_promotion[p] && !self.units[to].aura_promotions.contains(&p) {
+            self.units[to].aura_promotions.push(p);
+        }
+        self.unit_set_has_promotion(to, p, true);
+    }
+
     /// The auras of player `p` (module comment): each of its units gets the promotions its
     /// tile's casters give, and loses those their spells remove and those an aura gave it that none
     /// gives now.

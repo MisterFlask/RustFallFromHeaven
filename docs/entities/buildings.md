@@ -4,11 +4,11 @@ Part of the entity inventory: what each entry does, how to play it, and how far 
 
 | Section | Entries | Directed | Valued | Partial | Incidental | Unused | Not an AI choice |
 |---|---|---|---|---|---|---|---|
-| [City buildings](#city-buildings) | 68 | 4 | 51 | 10 | 2 | 1 |  |
-| [World wonders](#world-wonders) | 34 |  | 11 | 15 | 6 | 2 |  |
-| [National wonders and limited buildings](#national-wonders-and-limited-buildings) | 34 | 6 | 3 | 3 | 1 |  | 21 |
-| [Buildings no city can build (palaces, granted and spell-made)](#buildings-no-city-can-build-palaces-granted-and-spell-made) | 34 | 18 |  | 5 | 2 | 7 | 2 |
-| [Projects and rituals](#projects-and-rituals) | 18 | 2 |  |  | 4 | 12 |  |
+| [City buildings](#city-buildings) | 68 | 4 | 58 | 5 | 1 |  |  |
+| [World wonders](#world-wonders) | 34 |  | 21 | 10 | 3 |  |  |
+| [National wonders and limited buildings](#national-wonders-and-limited-buildings) | 34 | 6 | 5 | 2 |  |  | 21 |
+| [Buildings no city can build (palaces, granted and spell-made)](#buildings-no-city-can-build-palaces-granted-and-spell-made) | 34 | 24 |  | 5 | 2 | 1 | 2 |
+| [Projects and rituals](#projects-and-rituals) | 18 | 9 |  |  | 3 | 6 |  |
 
 **Currency (2026-12-21, `06751890`).** The list of entries and every header (cost, technology) were
 checked against `data/json/buildings.jsonc` and `projects.jsonc`; the effects, the unit figures
@@ -1270,7 +1270,7 @@ have a strong garrison ready for the Balor. It is Hyborem's favourite, so expect
 
 **AI: Incidental.** The generic value reads the GPP (40), Hyborem's favourite (+300) and the free
 tech (the mean research left on the techs it could learn, over the horizon,
-`valuation::free_tech_points`); `code_effects.rs` counts the 20% Balor against it. ffh-ai never takes it
+`valuation::free_tech_points`); `code_effects.rs` counts the 21% Balor against it. ffh-ai never takes it
 from the city (neither Take spell has `allow_ai`, `casting::castable_spells`).
 
 ### Mercurian Gate (`BUILDING_MERCURIAN_GATE`)

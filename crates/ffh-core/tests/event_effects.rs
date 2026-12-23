@@ -164,3 +164,20 @@ fn a_pilgrimage_ends_the_units_muster() {
     assert_eq!(g.armies[a].station, Station::None);
     assert!(g.cities[c].order_queue.iter().all(|o| o.muster.is_none()));
 }
+
+/// The disciple of a founded religion's tech goes to the player that learns it, not to another of
+/// the same civilization.
+#[test]
+fn a_later_learner_s_disciple_is_the_learner_s_alone() {
+    let (mut g, _) = world("CIVILIZATION_BANNOR");
+    let d = g.d;
+    let them = PlayerId(1);
+    g.setup.players[1].civ = g.setup.players[0].civ;
+    g.player_init_city(them, 9, 5, true, true);
+    let disciple = d.t::<UnitType>("UNIT_DISCIPLE_THE_ORDER");
+    let count = |g: &Game, p: PlayerId| g.players[p].units.iter().filter(|&&u| g.units[u].unit_type == disciple).count();
+    g.religion_game_turn_founded[d.t::<ReligionType>("RELIGION_THE_ORDER")] = 1;
+    let team = g.players[US].team;
+    g.ev_tech_acquired(d.t::<TechType>("TECH_ORDERS_FROM_HEAVEN"), team, Some(US), false);
+    assert_eq!((count(&g, US), count(&g, them)), (1, 0));
+}
