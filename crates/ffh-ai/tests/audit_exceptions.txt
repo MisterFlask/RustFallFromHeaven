@@ -258,6 +258,7 @@ reader | food | production.rs | generic_building_value economy_value | safe | - 
 reader | food | production.rs | financial_trouble decide | safe | - | the field (after `financial_trouble`); a surplus of 1 or less only lets a city of one citizen train its first worker
 reader | food | production.rs | specialist_bonus | handled | - | valuation.rs eaten_weights gives food no weight
 reader | food | production.rs | harm_turns | safe | - | what a Beast of Agares costs the city that trains it; an Infernal city loses nothing, and without food the citizens come back slower, not sooner
+reader | food | production.rs | is_unimproved_sea_resource | handled | - | whether a resource of no use to the player still pays its improvement: food counts for nothing under ignore_food
 reader | food | prices.rs | city_parts per_turn note | safe | - | a surplus below 0 counts 0
 reader | food | cards_world_spells_2.rs | tidecall_plots | safe | - | plot_calculate_yield applies ignore_food
 reader | food | probes.rs | military_effect | safe | - | it reads the hammers only
@@ -397,7 +398,7 @@ option | GAMEOPTION_NO_BARBARIANS GAMEOPTION_RAGING_BARBARIANS GAMEOPTION_BARBAR
 option | GAMEOPTION_DOUBLE_BONUSES GAMEOPTION_ALL_UNIQUE_IMPROVEMENTS GAMEOPTION_NO_UNIQUE_IMPROVEMENTS GAMEOPTION_NO_GOODY_HUTS GAMEOPTION_THAW | safe | what the map holds: the AI reads the map
 option | GAMEOPTION_NO_RELIGION_0 GAMEOPTION_NO_RELIGION_1 GAMEOPTION_NO_RELIGION_2 GAMEOPTION_NO_RELIGION_3 GAMEOPTION_NO_RELIGION_4 GAMEOPTION_NO_RELIGION_5 GAMEOPTION_NO_RELIGION_6 | handled | research.rs tech_value_static and tech_plan.rs early_religion_tech ask religion_can_be_founded; five of the seven techs the rules refuse
 option | GAMEOPTION_NO_WORLD_SPELLS | safe | unit_can_cast and city_can_create refuse them
-option | GAMEOPTION_ALWAYS_WAR GAMEOPTION_ALWAYS_PEACE GAMEOPTION_NO_CHANGING_WAR_PEACE | safe | diplomacy.rs asks team_can_declare_war and the trade rules, which refuse what the option forbids; unit_cast_wars knows no cast starts a war then
+option | GAMEOPTION_ALWAYS_WAR GAMEOPTION_ALWAYS_PEACE GAMEOPTION_NO_CHANGING_WAR_PEACE | safe | diplomacy.rs asks team_can_declare_war and the trade rules, which refuse what the option forbids; casting.rs seven_pines_peace asks team_wars_peace_ends, which leaves out a war the option holds; unit_cast_wars knows no cast starts a war then under the last two
 option | GAMEOPTION_NO_VASSAL_STATES GAMEOPTION_PERMANENT_ALLIANCES | safe | vassals.rs asks player_can_trade_item; the AI offers no permanent alliance
 option | GAMEOPTION_NO_SETTLERS | safe | city_can_train refuses the settler
 option | GAMEOPTION_NO_CITY_RAZING | safe | the question put to the conqueror says whether it may raze (can_raze)
