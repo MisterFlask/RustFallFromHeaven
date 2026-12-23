@@ -644,6 +644,10 @@ fn the_gilded_legion_chooses_one_civilization_for_its_city() {
     assert_eq!(g.cities[other].legion_civ, None);
     for class in d.unit_classes.keys() {
         let Some(t) = d.civ_unit(ljosalfar, class) else { continue };
+        // The Polar Bear's class names it, but the unit is of the Bear's class (as in FFH2).
+        if d.units[t].unit_class_type != Some(class) {
+            continue;
+        }
         if is_world_unit_class(d, class) {
             assert_eq!(g.city_legion_unit_civ(c, t), None, "no world unit");
         } else {
