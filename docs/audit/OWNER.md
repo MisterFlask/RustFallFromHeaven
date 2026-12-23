@@ -50,6 +50,9 @@ Most important first; the ids are in `findings.jsonl`, with the evidence.
 - **No AI trains Druids or the Elohim's Devout, because it compares them only as attackers. Should it use them for what they do?** Recommended: Druids yes, one or two with an army; the Devout only if the AI also learns to sanctify ruins. (F1189, F1221)
 - **Items the AI loses lie on the map, some for over 170 turns, because no unit goes to pick them up. Should it fetch them?** Recommended: Yes, when an idle unit is within about 6 turns and no enemy is near. (F1265)
 - **A vampire feeds on a Bloodpet whenever it is wounded, even in peace, when resting would heal it for free. Should it keep the Bloodpet?** Recommended: Yes, feed only with enemies close by. (F1270)
+- **At Armageddon 90, Wrath puts about half of your living units under AI control, and no message says so. Should there be one?** Recommended: Yes, one line with the number of units and what Enraged means. (F1282)
+- **If you take a side when dwarves fight lizardmen in a lair and every tile around you is occupied, nothing happens at all, although the choice promises two units. Should you still get them?** Recommended: Yes, your two units always come; the enemies only if there is room. (F1285)
+- **The Hippus AI trains Magnadine but never hires units with him. Should it?** Recommended: Yes, a Mercenary when a city is threatened and the gold is there, together with the Mercenary item above. (F1287)
 
 ## Rarely felt
 
