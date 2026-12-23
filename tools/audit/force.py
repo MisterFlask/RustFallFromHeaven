@@ -306,6 +306,10 @@ def measure(run, pool, cases):
         if own[1]["turn"] != forced[1]["turn"]:
             c["ended"].append(k)
         x, y = measured(*own), measured(*forced)
+        if x["cities"] < 1:
+            # (Percentages of nothing: one such pair outweighs all others.)
+            c["skipped"].append(f"reseed {k}: the player has no city left without the forced choice")
+            continue
         c["diffs"].append({"reseed": k, "own": x, "forced": y, "by": ch["by"], "interventions": forced[1]["interventions"]})
 
 

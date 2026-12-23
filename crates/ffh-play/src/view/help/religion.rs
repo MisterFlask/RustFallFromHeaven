@@ -297,7 +297,7 @@ mod tests {
             "[ICON_BULLET]Holy City (if State [ICON_RELIGION], or with no State [ICON_RELIGION]): +4[ICON_CULTURE]",
             "[ICON_BULLET]All Cities (if State [ICON_RELIGION], or with no State [ICON_RELIGION]): +1[ICON_CULTURE]",
             "Founded by First to Discover [COLOR_TECH_TEXT]Orders from Heaven[COLOR_REVERT]",
-            "[ICON_BULLET]Founder Receives a ",
+            "[ICON_BULLET]Founder Receives an Acolyte",
             "[ICON_BULLET]Alignment: Good",
             "[ICON_BULLET]Adopting it as state religion: Neutral and Evil leaders become Good",
             "[ICON_BULLET]Heroes: [COLOR_UNIT_TEXT]",
