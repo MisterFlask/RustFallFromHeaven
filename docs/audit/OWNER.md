@@ -20,6 +20,9 @@ Most important first; the ids are in `findings.jsonl`, with the evidence.
 - **The AI puts no value on Pacifism's 50% more Great People, nor on Slavery's hurrying and captured slaves, so no AI ever picks either civic for what it does. Should it learn their worth?** Recommended: Yes for Pacifism, at the rate already used for buildings; leave Slavery until it can be measured, since its worth depends on wars won. (F1196, F1197; Aristocracy's shared training is not priced either, F1345)
 - **A Settler the AI has already trained waits for a site good enough to justify a new Settler, and the bar doubles whenever a war is planned. Settlers therefore idle, in some games for over 200 turns. Should a trained Settler accept a lesser site?** Recommended: Yes, hold it to the normal bar without the cost and war factors, except while the civilization is going broke. (F1261, F1333)
 - **The AI never explores lairs, wrecks, and unique sites in its own borders, although it knows how to choose between the results. Should it?** Recommended: Yes, with a healthy, low-level army unit, away from weakly guarded cities. (F1248)
+- **An AI holding Maponos's Cradle gets a free Settler every 20 turns even when no site is worth settling. In 24 games six players had it, and 33 of their 42 free Settlers stood idle for 20 turns or more. Should the AI disband the surplus?** Recommended: Yes, those older than 20 turns beyond the number of open sites, keeping at least one. Decide it together with the starting Settlers (F306). (F1926)
+- **AI invasion fleets can wait in port with soldiers aboard for 50 turns and more until the full force is there; 9 of the 56 players that waited never sailed. Should there be a limit?** Recommended: Sail or unload once nobody has boarded for 10 turns. Round 18 ends the waits for ships and troops that can never arrive; look at the next games first. (F1930)
+- **For the Horde gives the Clan of Embers dozens of units on other landmasses that no ship can fetch. They stand there for 100 to 200 turns: more than half of all idle turns of AI armies abroad. Should the AI count only those it can use when it decides to cast?** Recommended: Yes; it casts later, for fewer but usable units. (F1925)
 
 ## Felt now and then
 
@@ -66,6 +69,8 @@ Most important first; the ids are in `findings.jsonl`, with the evidence.
 - **The Svartalfar's Veil of Night also hides the nationality of their city guards, who can never reveal it again. Foreign caravans then stop outside those cities, and units of civilizations at peace can attack the guards without a war. Should guards be left out?** Recommended: Yes, leave city guards out and say so in the text. (F1706)
 - **The Khazad turn a Forest into a Battering Ram, but ten soldiers on the same Forest get ten free rams from it. Should one Forest give only one?** Recommended: Yes, only the first soldier to finish gets a ram. (F1542)
 - **When one of a Summoner's two bound summons falls, the survivor is gone until the next turn as well. The texts say only the fallen one is. Should the survivor keep fighting?** Recommended: Yes, count the fallen ones; it needs a new saved field. (F1767)
+- **The AI never uses the Kuriotates' Airship: no AI code loads or flies it. Should it learn to?** Recommended: Not now; it needs its own loading and landing code. Round 18 only stops the AI from researching Astronomy for it. (F1912)
+- **The AI can train two Settlers for two sites that share most of their land, where the first city takes much of the second's. Should it count such sites as one?** Recommended: Yes, when it decides how many Settlers to train; it will expand a little slower. (F1927)
 
 ## Rarely felt
 
