@@ -10,7 +10,8 @@
 //!   we see of its defenders, the distance). Every order of an operation carries its target as
 //!   the group's mission AI (`MISSIONAI_ASSAULT`, saved with the game), and the city our stacks
 //!   are committed to keeps its place while its force stays within reach: without that, stacks
-//!   walked back and forth between two targets.
+//!   walked back and forth between two targets. A city none of our stacks and cities on its landmass
+//!   has a way to ([`Ways`]: peaks, water, or a third team's closed land between) is no target.
 //! - **Commitment**: at war every stack on the landmass within 24 plots; against barbarians the
 //!   nearest stacks until they hold twice the force the city needs.
 //! - **Force** ([`crate::combat_sim::simulate`]): the strike played out in expected values with the rules' combat
@@ -136,6 +137,160 @@ pub(crate) fn bold_striker(g: &Game, p: PlayerId) -> bool {
 }
 
 // ----------------------------------------------------------------------------
+// Ways
+// ----------------------------------------------------------------------------
+
+/// What a land group walks over on its way to a target, whatever stands there: an enemy in the way is
+/// fought, but peaks, water, and a third team's closed land stop it.
+#[derive(Clone, PartialEq, Eq)]
+struct Walk {
+    /// By team: its land is open to the group.
+    land: Vec<bool>,
+    /// It crosses impassable ground, and water, anywhere (fliers).
+    impassable: bool,
+    water: bool,
+}
+
+impl Walk {
+    /// The walk of `units` of `team` (no units: of an ordinary unit it would train), with the land of
+    /// the teams in `war` open besides what is open now.
+    fn of(g: &Game, team: TeamId, units: &[UnitId], war: &[bool]) -> Walk {
+        let enters = |t: TeamId| {
+            if units.is_empty() {
+                g.team_is_friendly_territory(team, Some(t)) || g.at_war(team, t) || g.team_is_open_borders(team, t) || g.team_is_barbarian(t)
+            } else {
+                units.iter().all(|&u| g.unit_can_enter_territory(u, Some(t), false))
+            }
+        };
+        Walk {
+            land: g.team_ids().map(|t| war.get(t.idx()).copied().unwrap_or(false) || enters(t)).collect(),
+            impassable: !units.is_empty() && units.iter().all(|&u| g.unit_can_move_impassable(u)),
+            water: !units.is_empty() && units.iter().all(|&u| g.unit_can_move_all_terrain(u)),
+        }
+    }
+
+    /// Does the walk go over plot `q`?
+    fn takes(&self, g: &Game, team: TeamId, q: PlotIdx) -> bool {
+        if g.plot_get_team(q).is_some_and(|t| !self.land[t.idx()]) {
+            return false;
+        }
+        if !self.impassable && g.plot_is_impassable(q) {
+            // (Card: Mountaineering: its holder's land units climb peaks.)
+            let climbs = g.plot_is_peak(q) && g.team_peak_movement(team) && !g.map.plots[q].feature_type.is_some_and(|f| g.d.features[f].impassable);
+            if !climbs {
+                return false;
+            }
+        }
+        // (Cards: a Causeway, and a strait with Ferries, are walked on as land.)
+        self.water || !g.plot_is_water(q) || g.plot_is_land_bridge(q) || g.team_strait_crossing(team) && g.plot_is_strait(q)
+    }
+
+    /// The plots joined to `from` by this walk, `from` included.
+    fn ground(&self, g: &Game, team: TeamId, from: PlotIdx) -> Vec<bool> {
+        let mut ground = vec![false; g.map.num_plots()];
+        let mut asked = ground.clone();
+        ground[from.idx()] = true;
+        asked[from.idx()] = true;
+        let mut next = vec![from];
+        while let Some(q) = next.pop() {
+            for r in neighbours(g, q) {
+                if !asked[r.idx()] {
+                    asked[r.idx()] = true;
+                    if self.takes(g, team, r) {
+                        ground[r.idx()] = true;
+                        next.push(r);
+                    }
+                }
+            }
+        }
+        ground
+    }
+}
+
+fn neighbours(g: &Game, q: PlotIdx) -> impl Iterator<Item = PlotIdx> + '_ {
+    let (x, y) = g.map.xy(q);
+    (0..DirectionType::NUM).filter_map(move |d| g.plot_direction(x, y, DirectionType::from_usize(d)))
+}
+
+/// The plots an ordinary land unit of `p` can walk to from `from`, or from them to it, over land open to
+/// it now (enemies in the way aside).
+pub(crate) fn open_ground(g: &Game, p: PlayerId, from: PlotIdx) -> Vec<bool> {
+    let team = g.players[p].team;
+    Walk::of(g, team, &[], &[]).ground(g, team, from)
+}
+
+/// Which of one player's stacks and cities have a way to a target city, asked while its operation is
+/// planned: each stretch of joined ground is flooded once. The rules' path finder does not answer it
+/// before the war is declared: the target's own land, and that of whoever the declaration brings in,
+/// opens with it.
+#[derive(Default)]
+struct Ways {
+    /// By the target's team: whose land the war opens.
+    wars: Vec<(TeamId, Vec<bool>)>,
+    known: Vec<(Walk, Vec<bool>)>,
+}
+
+impl Ways {
+    /// The teams `team` is at war with once it is at war with `foe`.
+    fn war(&mut self, g: &Game, team: TeamId, foe: TeamId) -> Vec<bool> {
+        if let Some((_, war)) = self.wars.iter().find(|w| w.0 == foe) {
+            return war.clone();
+        }
+        let mut war: Vec<bool> = g.team_wars_after_declaring(team, foe).iter().copied().collect();
+        war[foe.idx()] = true;
+        self.wars.push((foe, war.clone()));
+        war
+    }
+
+    /// Have `units`, standing on `from`, a way to `city`? (None: a unit trained there.)
+    fn lead(&mut self, g: &Game, team: TeamId, units: &[UnitId], from: PlotIdx, city: CityId) -> bool {
+        let to = g.city_plot(city);
+        let war = self.war(g, team, g.players[g.cities[city].owner].team);
+        let walk = Walk::of(g, team, units, &war);
+        let i = match self.known.iter().position(|(w, ground)| *w == walk && ground[to.idx()]) {
+            Some(i) => i,
+            None => {
+                let ground = walk.ground(g, team, to);
+                self.known.push((walk, ground));
+                self.known.len() - 1
+            }
+        };
+        let ground = &self.known[i].1;
+        // (A stack may stand where it could not walk to now: it steps off.)
+        ground[from.idx()] || neighbours(g, from).any(|q| ground[q.idx()])
+    }
+
+    /// Has stack `grp` of ours a way to `city`?
+    fn group(&mut self, g: &Game, grp: GroupId, city: CityId) -> bool {
+        let Some(from) = g.group_plot(grp) else { return false };
+        self.lead(g, g.players[g.groups[grp].owner].team, &g.groups[grp].units, from, city)
+    }
+
+    /// Has a city of `p` on the landmass of `city`, or a stack of `p` there, a way to it?
+    fn any(&mut self, g: &Game, p: PlayerId, city: CityId) -> bool {
+        let area = g.map.plots[g.city_plot(city)].area;
+        let team = g.players[p].team;
+        g.players[p].cities.iter().any(|&c| g.map.plots[g.city_plot(c)].area == area && self.lead(g, team, &[], g.city_plot(c), city))
+            || g.players[p].groups.iter().any(|&grp| army_group_on(g, grp, area) && self.group(g, grp, city))
+    }
+
+    /// Has `p` stacks on the landmass of `city`, but none with a way to it?
+    fn barred(&mut self, g: &Game, p: PlayerId, city: CityId) -> bool {
+        let area = g.map.plots[g.city_plot(city)].area;
+        let mut stacks = false;
+        for &grp in &g.players[p].groups {
+            if army_group_on(g, grp, area) {
+                if self.group(g, grp, city) {
+                    return false;
+                }
+                stacks = true;
+            }
+        }
+        stacks
+    }
+}
+
+// ----------------------------------------------------------------------------
 // Targets
 // ----------------------------------------------------------------------------
 
@@ -189,8 +344,9 @@ fn city_value(g: &Game, p: PlayerId, c: CityId, dist: i32, plan: &crate::victory
 
 /// Cities our army may campaign against: enemy civ cities at war (or the civ we prepare a war
 /// against), else barbarian cities near our lands -- revealed, on a landmass where we have a
-/// city. Returns the candidates and whether this is a war (or its preparation).
-fn candidates(g: &Game, p: PlayerId) -> (Vec<Cand>, bool) {
+/// city, and with a way to them from a city or a stack of ours ([`Ways::any`]). Returns the
+/// candidates and whether this is a war (or its preparation).
+fn candidates(g: &Game, p: PlayerId, ways: &mut Ways) -> (Vec<Cand>, bool) {
     let team = g.players[p].team;
     let barb = g.barbarian_team();
     // (A raid war's enemy is no target: no city of it is attacked, docs/RAIDS.md, section 13.)
@@ -240,7 +396,7 @@ fn candidates(g: &Game, p: PlayerId) -> (Vec<Cand>, bool) {
             let area = g.map.plots[cp].area;
             let Some(dist) = ours.iter().filter(|o| o.2 == area).map(|&(x, y, _)| g.plot_distance(x, y, cx, cy)).min() else { continue };
             let max_dist = if is_wp { 40 } else if lifeboat { crate::ending::REACH } else if civ { 20 } else { 14 };
-            if dist > max_dist {
+            if dist > max_dist || !ways.any(g, p, c) {
                 continue;
             }
             let visible = crate::view::sees_units(g, team, cp);
@@ -271,15 +427,13 @@ pub(crate) fn fights(g: &Game, u: UnitId) -> bool {
     attack_power(g, u) > 0 && g.unit_can_attack(u) && !crate::magic::spared_caster(g, u)
 }
 
-/// Our army units on `area` able to attack (heroes included), strongest first.
-fn force_on(g: &Game, p: PlayerId, area: Option<AreaId>) -> Vec<UnitId> {
+/// Our army units on the landmass of candidate `cand` with a way to it, able to attack (heroes
+/// included), strongest first.
+fn force_for(g: &Game, p: PlayerId, cand: &Cand, ways: &mut Ways) -> Vec<UnitId> {
+    let area = g.map.plots[cand.plot].area;
     let mut out: Vec<UnitId> = Vec::new();
     for &grp in &g.players[p].groups {
-        if !army_group(g, grp) {
-            continue;
-        }
-        let Some(head) = g.group_get_head_unit(grp) else { continue };
-        if g.map.plots[g.unit_plot(head)].area != area {
+        if !army_group_on(g, grp, area) || !ways.group(g, grp, cand.city) {
             continue;
         }
         out.extend(g.groups[grp].units.iter().copied().filter(|&u| fights(g, u)));
@@ -295,6 +449,11 @@ fn army_group(g: &Game, grp: GroupId) -> bool {
         return false;
     }
     is_army_unit(g, head) || g.units[head].ai_type == Some(UnitAIType::UNITAI_HERO) && attack_power(g, head) > 0
+}
+
+/// An [`army_group`] that stands on `area`.
+fn army_group_on(g: &Game, grp: GroupId, area: Option<AreaId>) -> bool {
+    army_group(g, grp) && g.group_plot(grp).is_some_and(|q| g.map.plots[q].area == area)
 }
 
 /// Our units in groups whose last orders aim at city plot `tp` (see [`tagged`]).
@@ -329,10 +488,15 @@ fn need_for(g: &Game, team: TeamId, cand: &Cand, force: &[UnitId]) -> i32 {
 /// reach of what we have or can build; otherwise the best value for its cost among the cities
 /// we can reach (exact estimates for the few best, rough ones otherwise). Without that
 /// stickiness the target changed whenever a stack came close enough to see a garrison, and the
-/// stacks walked back and forth between two cities. Returns (candidate, units needed, feasible
-/// with the force we have).
-fn choose_target(g: &Game, p: PlayerId) -> Option<(Cand, i32, bool)> {
-    let (cands, civ) = candidates(g, p);
+/// stacks walked back and forth between two cities. A city our stacks have no way to
+/// ([`Ways::barred`]) gives way to any other. Returns (candidate, units needed, feasible with the
+/// force we have).
+fn choose_target(g: &Game, p: PlayerId, ways: &mut Ways) -> Option<(Cand, i32, bool)> {
+    let (mut cands, civ) = candidates(g, p, ways);
+    let barred: Vec<CityId> = cands.iter().map(|c| c.city).filter(|&c| ways.barred(g, p, c)).collect();
+    if barred.len() < cands.len() {
+        cands.retain(|c| !barred.contains(&c.city));
+    }
     if cands.is_empty() {
         return None;
     }
@@ -341,7 +505,7 @@ fn choose_target(g: &Game, p: PlayerId) -> Option<(Cand, i32, bool)> {
     if g.team_is_a_vassal(team) && civ {
         if let ffh_core::vassals::VassalWaypoint::Assault(wc) = g.teams[team].vassal_waypoint {
             if let Some(&c) = cands.iter().find(|cand| cand.city == wc) {
-                let force = force_on(g, p, g.map.plots[c.plot].area);
+                let force = force_for(g, p, &c, ways);
                 let need = need_for(g, team, &c, &force);
                 return Some((c, need, need <= force.len() as i32));
             }
@@ -351,7 +515,7 @@ fn choose_target(g: &Game, p: PlayerId) -> Option<(Cand, i32, bool)> {
     let kept = (0..cands.len()).filter(|&i| invested[i] > 0).max_by_key(|&i| (invested[i], std::cmp::Reverse(cands[i].city)));
     if let Some(i) = kept {
         let c = cands[i];
-        let force = force_on(g, p, g.map.plots[c.plot].area);
+        let force = force_for(g, p, &c, ways);
         let need = need_for(g, team, &c, &force);
         // Within reach: twice the force we have at war; four more units than we have against
         // barbarians (production builds toward the target, but not without end).
@@ -365,7 +529,7 @@ fn choose_target(g: &Game, p: PlayerId) -> Option<(Cand, i32, bool)> {
     let mut best: Option<(Cand, i32, bool, i64)> = None;
     for i in order.into_iter().take(4) {
         let c = cands[i];
-        let force = force_on(g, p, g.map.plots[c.plot].area);
+        let force = force_for(g, p, &c, ways);
         let need = need_for(g, team, &c, &force);
         let feasible = need <= force.len() as i32;
         let mut score = c.value as i64 * 1000 / (need as i64 * 100 + c.dist as i64 * 25 + 200);
@@ -378,7 +542,7 @@ fn choose_target(g: &Game, p: PlayerId) -> Option<(Cand, i32, bool)> {
     }
     let (c, need, feasible, _) = best?;
     // A barbarian town far beyond the force we have and can build: leave it alone.
-    if !civ && !crate::ending::is_target(g, p, c.city) && need > force_on(g, p, g.map.plots[c.plot].area).len() as i32 + 4 {
+    if !civ && !crate::ending::is_target(g, p, c.city) && need > force_for(g, p, &c, ways).len() as i32 + 4 {
         return None;
     }
     Some((c, need, feasible))
@@ -398,17 +562,18 @@ pub fn plan(g: &Game, v: &mut View) {
         return;
     }
     let p = v.p;
-    let Some((cand, need, feasible)) = choose_target(g, p) else { return };
+    let mut ways = Ways::default();
+    let Some((cand, need, feasible)) = choose_target(g, p, &mut ways) else { return };
     g.tel_intent(p, "campaign", || {
         let c = &g.cities[cand.city];
         format!("{} (player {}){}", c.name, c.owner.0, if feasible { "" } else { ", building up" })
     });
-    let groups = op_groups(g, p, &cand);
+    let groups = op_groups(g, p, &cand, &mut ways);
     if groups.is_empty() {
         return;
     }
     if cand.civ {
-        if let Some(s) = split(g, p, &cand, need, &groups) {
+        if let Some(s) = split(g, p, &cand, need, &groups, &mut ways) {
             crate::trace!(g, p, "second operation: {} keeps {} units (need {}), {} takes {} (need {})", g.cities[cand.city].name, units_in(g, &s.keep), need, g.cities[s.second.city].name, units_in(g, &s.surplus), s.need);
             g.tel_decision(p, "military", "second_op", "surplus", units_in(g, &s.surplus) as i64, String::new);
             if let Some(op) = build_op(g, v, cand, need, s.keep) {
@@ -425,9 +590,9 @@ pub fn plan(g: &Game, v: &mut View) {
     }
 }
 
-/// Our stacks on the landmass of target `cand` within reach of it, nearest first (plot
-/// distance, group).
-fn op_groups(g: &Game, p: PlayerId, cand: &Cand) -> Vec<(i32, GroupId)> {
+/// Our stacks on the landmass of target `cand` within reach of it and with a way to it, nearest
+/// first (plot distance, group).
+fn op_groups(g: &Game, p: PlayerId, cand: &Cand, ways: &mut Ways) -> Vec<(i32, GroupId)> {
     let tp = cand.plot;
     let (tx, ty) = g.map.xy(tp);
     let area = g.map.plots[tp].area;
@@ -443,7 +608,8 @@ fn op_groups(g: &Game, p: PlayerId, cand: &Cand) -> Vec<(i32, GroupId)> {
         }
         let (x, y) = g.map.xy(hp);
         let d = g.plot_distance(x, y, tx, ty);
-        if d > if cand.civ { 24 } else { 16.max(cand.dist + 6) } {
+        let reach = if cand.civ { 24 } else { 16.max(cand.dist + 6) };
+        if d > reach || !ways.group(g, grp, cand.city) {
             continue;
         }
         groups.push((d, grp));
@@ -482,15 +648,21 @@ struct Split {
 /// take. Assignments stick: a stack ordered against the second city stays with it while the second
 /// force still takes it (without the reserve) and the first keeps what it needs; otherwise
 /// everyone goes back to the first. None when there is no second operation.
-fn split(g: &Game, p: PlayerId, cand: &Cand, need: i32, groups: &[(i32, GroupId)]) -> Option<Split> {
+fn split(g: &Game, p: PlayerId, cand: &Cand, need: i32, groups: &[(i32, GroupId)], ways: &mut Ways) -> Option<Split> {
     let team = g.players[p].team;
     let at_war = |c: &Cand| g.at_war(team, g.players[g.cities[c.city].owner].team);
     if !at_war(cand) {
         return None;
     }
     let area = g.map.plots[cand.plot].area;
-    let (cands, _) = candidates(g, p);
+    let (cands, _) = candidates(g, p, ways);
     let others: Vec<Cand> = cands.into_iter().filter(|c| c.civ && c.city != cand.city && g.map.plots[c.plot].area == area && at_war(c)).collect();
+    // The stacks with a way to each of them; a city none has a way to is no second target.
+    let (others, comes): (Vec<Cand>, Vec<Vec<GroupId>>) = others
+        .into_iter()
+        .map(|c| (c, groups.iter().map(|&(_, grp)| grp).filter(|&grp| ways.group(g, grp, c.city)).collect::<Vec<GroupId>>()))
+        .filter(|(_, comes)| !comes.is_empty())
+        .unzip();
     if others.is_empty() {
         return None;
     }
@@ -506,16 +678,20 @@ fn split(g: &Game, p: PlayerId, cand: &Cand, need: i32, groups: &[(i32, GroupId)
     let assign = |t2: usize| -> (Vec<(i32, GroupId)>, Vec<(i32, GroupId)>) {
         let c2 = &others[t2];
         let (tx, ty) = g.map.xy(c2.plot);
+        let goes = |grp: GroupId| comes[t2].contains(&grp);
         let d2 = |grp: GroupId| {
+            if !goes(grp) {
+                return i32::MAX;
+            }
             g.group_get_head_unit(grp).map_or(i32::MAX, |h| {
                 let (x, y) = g.map.xy(g.unit_plot(h));
                 g.plot_distance(x, y, tx, ty)
             })
         };
-        let mut order: Vec<(i32, GroupId)> = groups.iter().copied().filter(|&(_, grp)| tagged(g, grp) != Some(c2.plot)).collect();
+        let mut order: Vec<(i32, GroupId)> = groups.iter().copied().filter(|&(_, grp)| tagged(g, grp) != Some(c2.plot) || !goes(grp)).collect();
         order.sort_by_key(|&(d, grp)| (tagged(g, grp) != Some(cand.plot), d, grp));
         let mut keep: Vec<(i32, GroupId)> = Vec::new();
-        let mut second: Vec<(i32, GroupId)> = groups.iter().filter(|&&(_, grp)| tagged(g, grp) == Some(c2.plot)).map(|&(_, grp)| (d2(grp), grp)).collect();
+        let mut second: Vec<(i32, GroupId)> = groups.iter().filter(|&&(_, grp)| tagged(g, grp) == Some(c2.plot) && goes(grp)).map(|&(_, grp)| (d2(grp), grp)).collect();
         let mut n = 0;
         for (d, grp) in order {
             if n < cap || d2(grp) > 24 {
@@ -969,7 +1145,7 @@ pub(crate) const MARCH_TURNS: i32 = 12;
 /// from it within [`MARCH_TURNS`] turns. The target city and those turns (0: there). A pure
 /// read of the game: the operation of this turn's plan, as [`choose_target`] chooses it.
 pub(crate) fn under_way(g: &Game, p: PlayerId, enemy: TeamId) -> Option<(CityId, i32)> {
-    let (cand, need, feasible) = choose_target(g, p)?;
+    let (cand, need, feasible) = choose_target(g, p, &mut Ways::default())?;
     if !cand.civ || !feasible || g.players[g.cities[cand.city].owner].team != enemy {
         return None;
     }
@@ -1721,7 +1897,7 @@ pub struct Force {
 /// cost): about two attackers per defender, siege engines when the city has walls or several
 /// defenders.
 pub fn needed_force(g: &Game, p: PlayerId) -> Option<Force> {
-    let (cands, civ) = candidates(g, p);
+    let (cands, civ) = candidates(g, p, &mut Ways::default());
     let c = cands.iter().max_by_key(|c| (committed_units(g, p, c.plot) > 0, rough_score(c), std::cmp::Reverse(c.city)))?;
     let walls = g.city_defense_modifier(c.city, false);
     let mut attackers = rough_need(c.n_def);
@@ -1869,6 +2045,61 @@ mod tests {
             assert_eq!(rally_city(&g, us, tp, Some(u)), Some(g.city_plot(city)), "open borders: {open}");
             assert_eq!(rally_city(&g, us, tp, None), Some(g.city_plot(near)), "with no stack, the nearest");
         }
+    }
+
+    /// A city no way leads to (a third team's closed land, or peaks) is no target. The target's own
+    /// closed land is no bar: the war opens it. A stack that has no way is not committed, though a city
+    /// of ours has one.
+    #[test]
+    fn a_city_without_a_way_to_it_is_no_target() {
+        let (us, them, stranger) = (PlayerId(0), PlayerId(1), PlayerId(2));
+        let game = || {
+            let mut g = crate::testkit::one_landmass_game_of(41, 3);
+            g.player_init_city(us, 4, 5, true, true);
+            let city = g.player_init_city(them, 15, 5, true, true);
+            let units: Vec<UnitId> = (0..3).map(|_| g.player_init_unit(us, g.d.t::<UnitType>("UNIT_AXEMAN"), 7, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+            let a = g.army_form(us, &units).unwrap();
+            let grp = g.armies[a].group.unwrap();
+            let (ours, theirs) = (g.players[us].team, g.players[them].team);
+            g.team_meet(ours, theirs, false);
+            (g, city, grp, ours, theirs)
+        };
+        let target = |g: &Game, city: CityId| candidates(g, us, &mut Ways::default()).0.iter().any(|c| c.city == city);
+        let committed = |g: &Game| -> Vec<GroupId> {
+            let mut v = View::new(g, us);
+            plan(g, &mut v);
+            v.campaign.ops.iter().flat_map(|op| op.groups.clone()).collect()
+        };
+
+        for open in [true, false] {
+            let (mut g, city, grp, ours, theirs) = game();
+            g.team_declare_war(ours, theirs, false, None);
+            crate::testkit::foreign_strip(&mut g, us, stranger, 10, open);
+            assert_eq!(target(&g, city), open, "a stranger's land, open borders: {open}");
+            assert_eq!(needed_force(&g, us).is_some(), open);
+            assert_eq!(committed(&g), if open { vec![grp] } else { Vec::new() });
+        }
+
+        let (mut g, city, _, ours, theirs) = game();
+        g.team_declare_war(ours, theirs, false, None);
+        crate::testkit::hidden_peaks(&mut g, us, 10);
+        assert!(!target(&g, city), "peaks");
+        assert!(committed(&g).is_empty());
+
+        let (mut g, city, grp, ours, theirs) = game();
+        crate::testkit::foreign_strip(&mut g, us, them, 10, false);
+        g.teams[ours].ai_war_plan[theirs] = Some(WarPlanType::WARPLAN_PREPARING_LIMITED);
+        assert_eq!(crate::diplomacy::preparing_target(&g, ours), Some(theirs));
+        assert!(!g.group_can_move_into(grp, g.map.plot_xy(10, 5).unwrap(), false), "closed until the war");
+        assert!(target(&g, city), "the war opens the enemy's own land");
+        assert_eq!(committed(&g), [grp]);
+
+        let (mut g, city, _, ours, theirs) = game();
+        g.team_declare_war(ours, theirs, false, None);
+        g.player_init_city(us, 12, 3, true, true);
+        crate::testkit::foreign_strip(&mut g, us, stranger, 10, false);
+        assert!(target(&g, city), "our city beyond the strip has a way");
+        assert!(committed(&g).is_empty(), "the stack has none");
     }
 
     /// A skeleton in a strike attacks before the Champions, though they would take the city on

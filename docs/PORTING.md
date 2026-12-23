@@ -112,6 +112,14 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
 
 **This game's own systems**
 
+- **The Mercurians always come through a finished Mercurian Gate** (2026-12-23). FFH2 brought nobody,
+  and the wonder was spent, when no tile beside the city was free; now they come, and the city's units
+  stay in it. Likewise the City Split and Sovereign City events, which did nothing without a free
+  tile, always form their civilization; a unit that may not stay in its city is bumped.
+- **Slower XP and Withered halve combat experience exactly** (2026-12-23). They apply in hundredths
+  of a point, to each unit's share of a kill, and the fraction is kept for its next gain. On whole
+  points a gain of 1 stayed 1 under Slower XP and was 0 for a Withered unit. Great General
+  experience counts the battle's shares before these percentages, as it did.
 - **A Rocky climate raises hills and mountains on every map** (2026-12-23), as its help promises.
   Fractal and Erebus (and Erebus Terra) ignored the climate's `hill_range` and `peak_percent`; only
   The Marches had a Rocky. Other climates' maps are unchanged. The numbers: docs/MAPGEN.md.

@@ -71,6 +71,6 @@
     "TXT_KEY_BUILDING_GILDED_LEGION": "Gilded Legion Hall",
     "TXT_KEY_BUILDING_GILDED_LEGION_PEDIA": "Barracks of foreign captains, paid in gold to raise their homeland's troops under your banner.",
     "TXT_KEY_SPELL_GILDED_LEGION": "Gilded Legion",
-    "TXT_KEY_SPELL_GILDED_LEGION_HELP": "Choose one civilization you have met. Gilded Legion Hall can then train its units. You can make this choice only once."
+    "TXT_KEY_SPELL_GILDED_LEGION_HELP": "Cast by a unit in the city with the Gilded Legion Hall. Choose one civilization you have met. The city can then train its units. You can make this choice only once."
   }
 }

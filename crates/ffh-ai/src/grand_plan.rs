@@ -395,7 +395,8 @@ struct Spike {
 }
 
 /// May `p` prepare a war on `other`'s team at all (met, declarable, no fresh peace, no friend a
-/// cautious leader spares, no partner), and how far is it over land?
+/// cautious leader spares, no partner), and how far is it over land, with a way there
+/// (`diplomacy::land_way`)?
 fn victim(g: &Game, p: PlayerId, bar: &crate::diplomacy::WarBar, other: PlayerId) -> Option<i32> {
     let (team, op) = (g.players[p].team, &g.players[other]);
     let ot = op.team;
@@ -411,7 +412,7 @@ fn victim(g: &Game, p: PlayerId, bar: &crate::diplomacy::WarBar, other: PlayerId
     if bar.spare_friends && crate::diplomacy::relation(g, p, other) > 1 {
         return None;
     }
-    crate::diplomacy::reach_distance(g, team, ot).filter(|&d| d <= 16)
+    crate::diplomacy::reach_distance(g, team, ot).filter(|&d| d <= 16 && bar.ways.way(g, team, ot))
 }
 
 /// The best spike open to `p`: for each neighbour in reach and each attacker of [`arms`], the
@@ -867,6 +868,17 @@ mod tests {
         assert_ne!(plan.route, Route::Doom);
         g.players[p].grand_plan.route = Route::Outlast;
         assert_eq!(faith_bias(&g, p, veil), 0, "no counter to hold down");
+    }
+
+    /// A spike looks for a victim it has a way to, not only a near one.
+    #[test]
+    fn a_neighbour_behind_closed_land_is_no_victim() {
+        for open in [false, true] {
+            let (g, us, enemy, _) = crate::testkit::neighbour_behind_a_strip(open);
+            let mut bar = crate::diplomacy::war_bar(&g, us);
+            bar.spare_friends = false;
+            assert_eq!(victim(&g, us, &bar, enemy).is_some(), open, "open borders: {open}");
+        }
     }
 
     /// A spike's war is not given up for peace, and is once the spike is over; a human has no plan.

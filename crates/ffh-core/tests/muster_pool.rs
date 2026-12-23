@@ -392,6 +392,29 @@ fn the_mercurian_gate_ends_a_muster_in_its_city() {
     assert_eq!(army_violations(&w.g), Vec::<String>::new());
 }
 
+/// With no clear tile beside the Gate's city, its units stay and the Mercurians come all the same
+/// (F1959).
+#[test]
+fn the_mercurians_come_through_a_gate_with_no_clear_tile_beside_it() {
+    let mut w = world();
+    let u = w.unit("UNIT_WARRIOR", 5, 2);
+    let city = w.g.city_plot(w.port);
+    for (x, y) in [(4, 2), (6, 2), (4, 3), (5, 3), (6, 3)] {
+        let q = w.g.map.plot_xy(x, y).unwrap();
+        w.g.plot_set_plot_type(q, PlotType::PLOT_PEAK, false);
+    }
+    assert_eq!(w.g.cf_find_clear_plot(None, city), None);
+    let gate = w.g.d.t::<BuildingType>("BUILDING_MERCURIAN_GATE");
+    w.g.city_set_num_real_building(w.port, gate, 1);
+    w.g.ev_building_built(w.port, gate);
+    let mercurians = w.g.d.t::<CivilizationType>("CIVILIZATION_MERCURIANS");
+    let np = w.g.player_ids().find(|&p| w.g.player_get_civilization_type(p) == Some(mercurians)).expect("the Mercurians");
+    assert_eq!(w.g.players[np].team, w.g.players[P0].team);
+    let basium = w.ty("UNIT_BASIUM");
+    assert!(w.g.map.plots[city].units.iter().any(|&v| w.g.units[v].owner == np && w.g.units[v].unit_type == basium));
+    assert_eq!(w.g.unit_plot(u), city, "the city's unit stays");
+}
+
 /// An army that flees a dragon's Roar out of its city musters there no more (F1297).
 #[test]
 fn roar_ends_the_muster_of_an_army_that_flees() {

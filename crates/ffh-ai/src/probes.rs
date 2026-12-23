@@ -614,8 +614,8 @@ fn nearest_target(g: &Game, p: PlayerId) -> Option<TeamId> {
     war_candidates(g, p).into_iter().filter_map(|t| crate::diplomacy::reach_distance(g, team, t).map(|d| (d, t))).min().map(|(_, t)| t)
 }
 
-/// Reachable by land, or by sea (an overseas city we can ship an army to and take): the standard's
-/// test for keeping a prepared war.
+/// On a shared landmass, or reachable by sea (an overseas city we can ship an army to and take). The
+/// standard's test for keeping a prepared war also asks for a way by land (`diplomacy::land_way`).
 fn reachable(g: &Game, p: PlayerId, t: TeamId) -> bool {
     let team = g.players[p].team;
     crate::diplomacy::reach_distance(g, team, t).is_some() || crate::diplomacy::team_leader(g, t).is_some_and(|q| crate::naval::amphibious_city(g, p, q).is_some())

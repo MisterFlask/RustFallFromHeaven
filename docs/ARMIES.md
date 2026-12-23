@@ -297,8 +297,9 @@ At war or preparing one, its main field army is the largest army of two or more 
 it stays the main one while it is at least two thirds the size of the largest. Its target size
 (`Army::target_size`, the AI's bookkeeping) is the army the war needs
 (`diplomacy::army_needed_for_war`). While the main army is short of that, counting the field
-units outside it on its landmass and the field orders in its cities' queues, the AI places empire
-unit orders in its governed cities, one per city: the soonest to deliver (training plus the march
+units outside it on its landmass with a way to it and the field orders in the queues of the cities it
+can be walked to from over land open to its owner, the AI places empire
+unit orders in those of these cities that are governed, one per city: the soonest to deliver (training plus the march
 by land, within 20 turns), not a city that needs its production for its own defence, nor one with
 a ritual under way or an empire order already queued. The unit is siege up to a third of the army,
 then the best city attacker (`armies::reinforcement_unit`). New attackers are gathered by the

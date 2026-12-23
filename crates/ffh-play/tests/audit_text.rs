@@ -25,6 +25,9 @@ use ffh_play::Json;
 /// The known failures: `kind`, text key, claim, reason, separated by tabs.
 const ALLOWED: &str = include_str!("audit_text_allow.txt");
 
+/// The spells whose rule is partly in code: type, what was judged, reason, separated by tabs.
+const JUDGED_SPELLS: &str = include_str!("audit_spell_help.txt");
+
 /// An entry: its table (the name of its file) and its type.
 type Entry = (&'static str, String);
 
@@ -1849,6 +1852,57 @@ fn no_text_offers_subdue_animal() {
     for (key, _) in shown_texts(w) {
         assert!(!w.texts[key].contains("Subdue Animal"), "{key}: {}", w.texts[key]);
     }
+}
+
+/// What of a spell the data only names or leaves to the reader of its help: its callbacks, delay,
+/// population, and limits. Empty for a spell that has none of them.
+fn scripted_parts(s: &ffh_data::SpellInfo) -> String {
+    let mut parts: Vec<String> = [&s.py_requirement, &s.py_result, &s.py_miscast, &s.py_targets].into_iter().filter(|c| !c.is_empty()).cloned().collect();
+    if s.delay != 0 {
+        parts.push(format!("delay {}", s.delay));
+    }
+    if s.change_population != 0 {
+        parts.push(format!("population {:+}", s.change_population));
+    }
+    parts.extend([(s.once, "once"), (s.global, "global")].into_iter().filter(|(on, _)| *on).map(|(_, name)| name.to_string()));
+    parts.join("; ")
+}
+
+/// The generated help cannot say what a callback asks or does. So every spell that has one is on a
+/// list, with the reason why its help is right; a new spell or a changed callback has to be judged.
+#[test]
+fn every_scripted_spell_has_had_its_help_judged() {
+    let mut judged: BTreeMap<&str, &str> = BTreeMap::new();
+    let mut wrong = Vec::new();
+    for line in JUDGED_SPELLS.lines().filter(|l| !l.is_empty() && !l.starts_with('#')) {
+        let fields: Vec<&str> = line.split('\t').collect();
+        let [spell, parts, reason] = fields[..] else {
+            wrong.push(format!("not three fields: {line}"));
+            continue;
+        };
+        if reason.trim().is_empty() {
+            wrong.push(format!("{spell}: no reason"));
+        }
+        if judged.insert(spell, parts).is_some() {
+            wrong.push(format!("{spell}: listed twice"));
+        }
+    }
+    for s in ffh_data::global().spells.iter() {
+        let (spell, parts) = (s.base.type_.as_str(), scripted_parts(s));
+        match judged.remove(spell) {
+            Some(was) if was == parts => {}
+            Some(was) if parts.is_empty() => wrong.push(format!("{spell}: nothing left to judge (was {was}): remove its line")),
+            Some(was) => wrong.push(format!("{spell}: judged with {was}\n    now {spell}\t{parts}\t<reason>")),
+            None if parts.is_empty() => {}
+            None => wrong.push(format!("not judged:\n    {spell}\t{parts}\t<reason>")),
+        }
+    }
+    wrong.extend(judged.keys().map(|spell| format!("{spell}: no such spell")));
+    assert!(
+        wrong.is_empty(),
+        "compare what each spell's functions ask and do with the help the player sees, correct the help, then write its line in audit_spell_help.txt:\n{}",
+        wrong.join("\n")
+    );
 }
 
 /// Each kind of claim on an entry of the data, once as its row has it and once wrong.

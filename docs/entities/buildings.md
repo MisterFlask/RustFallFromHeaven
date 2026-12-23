@@ -1279,7 +1279,8 @@ from the city (neither Take spell has `allow_ai`, `casting::castable_spells`).
 *World wonder · 600 hammers · Fanaticism, not in the capital, not with Ashen Veil as state
 religion · every civilization*
 
-**What it does.** On completion the units in the city are moved out and a new player appears on
+**What it does.** On completion the units in the city are moved out (they stay if no tile beside it
+is free) and a new player appears on
 the builder's team: the Mercurians led by Basium, with Basium, a Settler, six Angels and two
 Workers in the city. The new civilization is played by the builder's controller. The gate city
 also gets -100% war weariness and every city -20%, +4 culture and 2 Great Prophet points.

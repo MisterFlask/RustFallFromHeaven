@@ -179,7 +179,8 @@ impl Game {
 
     /// `formEmpire(iCiv, iLeader, iTeam, pCity, iAlignment, pFromPlayer)`: a new player (a new
     /// slot: `add_player_advanced`) on `team` (None: a fresh team) takes over `city` with four archers and
-    /// a worker; the units in the city are moved to a clear adjacent plot first. With
+    /// a worker; the units in the city are moved to a clear adjacent plot first (with none, those
+    /// that may not stay in the new owner's city are bumped after it changes hands). With
     /// `from_player`, the new team gets every tech of that player's team.
     pub fn cf_form_empire(
         &mut self,
@@ -192,12 +193,14 @@ impl Game {
     ) {
         let d = self.d;
         let plot = self.city_plot(city);
-        let Some(plot2) = self.cf_find_clear_plot(None, plot) else { return };
-        let (x2, y2) = self.map.xy(plot2);
-        for i in (0..=self.map.plots[plot].units.len()).rev() {
-            // (City guards, docs/SIEGES.md, are never moved: the change of owner replaces them.)
-            if let Some(&unit) = self.map.plots[plot].units.get(i).filter(|&&u| !self.unit_is_city_guard(u)) {
-                self.unit_set_xy(unit, x2, y2, true);
+        let clear = self.cf_find_clear_plot(None, plot);
+        if let Some(plot2) = clear {
+            let (x2, y2) = self.map.xy(plot2);
+            for i in (0..=self.map.plots[plot].units.len()).rev() {
+                // (City guards, docs/SIEGES.md, are never moved: the change of owner replaces them.)
+                if let Some(&unit) = self.map.plots[plot].units.get(i).filter(|&&u| !self.unit_is_city_guard(u)) {
+                    self.unit_set_xy(unit, x2, y2, true);
+                }
             }
         }
         let creator = from_player.unwrap_or(self.cities[city].owner);
@@ -218,6 +221,9 @@ impl Game {
         // `pPlot.getPlotCity()`: the acquired city has a new id (a NULL city would ignore the call).
         if let Some(new_city) = self.map.plots[plot].plot_city {
             self.city_change_culture(new_city, new_player, 100, true, true);
+        }
+        if clear.is_none() {
+            self.plot_verify_unit_valid_plot(plot);
         }
         let (x, y) = self.map.xy(plot);
         let archer = d.t::<UnitType>("UNIT_ARCHER");

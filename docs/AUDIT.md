@@ -29,7 +29,7 @@ tools/agents/build-tree.sh --test -- -p ffh-play --test audit_text -- --nocaptur
 **Limits.**
 
 - It reads a minority of the rules sentences: about 215 of 1420 when it was built, and about 95 of the 406 that hold a number. Most of the rest state effects in the code of spells, cards and events. A pass says nothing about a sentence it did not read.
-- It does not report an effect the row has and the text leaves out.
+- It does not report an effect the row has and the text leaves out. For spells a list stands in: each spell with a callback, delay, population change, or limit has a line with a reason in `crates/ffh-play/tests/audit_spell_help.txt`, and `every_scripted_spell_has_had_its_help_judged` fails for a new one or a changed callback until someone has compared its functions with its help.
 - It trusts the generated help: a help line that misstates its row is not found here.
 - It does not read events, diplomacy or interface texts.
 - About 200 concept pages and hints are shown nowhere. Their errors are counted and do not fail.

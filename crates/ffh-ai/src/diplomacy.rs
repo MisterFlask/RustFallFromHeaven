@@ -14,6 +14,7 @@
 //! Relations are a small explicit score (alignment, religion, shared borders, war history, the
 //! wrongs it remembers, the Trust spell) instead of the C++ attitude machinery.
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use ffh_core::controller::OfferVerdict;
@@ -330,6 +331,94 @@ pub(crate) fn reach_distance(g: &Game, team: TeamId, other: TeamId) -> Option<i3
     best
 }
 
+/// Per team: may land units and ships of `team` enter its borders once `team` is at war with `target`:
+/// friendly, barbarian, or under open borders with us, at war with us, `target`, or a team that
+/// joins its side at the declaration (its vassals, its master, and its defensive pacts that answer).
+pub(crate) fn open_teams(g: &Game, team: TeamId, target: TeamId) -> Vec<bool> {
+    let declared = !g.at_war(team, target) && !g.team_is_barbarian(target);
+    let pacts = declared && g.team_pacts_answer(team, target);
+    g.team_ids()
+        .map(|o| {
+            o == team
+                || o == target
+                || g.team_is_barbarian(o)
+                || g.at_war(team, o)
+                || g.team_is_friendly_territory(team, Some(o))
+                || g.team_is_open_borders(team, o)
+                || declared && (g.teams[o].vassal[target] || g.teams[target].vassal[o])
+                || pacts && g.teams[o].defensive_pact[target]
+        })
+        .collect()
+}
+
+/// Has an army of `team` a way by land from one of its cities to a city of `target` it has seen, once
+/// they are at war? [`reach_distance`] measures plots and asks for no way. A flood over the land its
+/// ordinary land units enter: not impassable (unless it climbs peaks), not in borders closed to it
+/// ([`open_teams`]), and Causeways and crossable straits; unrevealed land counts as open. One flood
+/// over the landmass: ask it after the cheap tests, through a review's [`LandWays`].
+pub(crate) fn land_way(g: &Game, team: TeamId, target: TeamId) -> bool {
+    let open = open_teams(g, team, target);
+    let (climbs, ferries) = (g.team_peak_movement(team), g.team_strait_crossing(team));
+    let enters = |q: PlotIdx| {
+        let plot = &g.map.plots[q];
+        if !plot.revealed[team] {
+            return !g.plot_is_water(q);
+        }
+        if g.plot_is_impassable(q) && !(climbs && g.plot_is_peak(q) && !plot.feature_type.is_some_and(|f| g.d.features[f].impassable)) {
+            return false;
+        }
+        if g.plot_is_water(q) && !g.plot_is_land_bridge(q) && !(ferries && g.plot_is_strait(q)) {
+            return false;
+        }
+        g.plot_get_team(q).is_none_or(|o| open[o.idx()])
+    };
+    let mut asked = vec![false; g.map.num_plots()];
+    let mut next: Vec<PlotIdx> = Vec::new();
+    for p in g.player_ids() {
+        if g.players[p].alive && g.players[p].team == team {
+            for &c in &g.players[p].cities {
+                let q = g.city_plot(c);
+                asked[q.idx()] = true;
+                next.push(q);
+            }
+        }
+    }
+    while let Some(q) = next.pop() {
+        let (x, y) = g.map.xy(q);
+        for i in 0..DirectionType::NUM {
+            let Some(r) = g.plot_direction(x, y, DirectionType::from_usize(i)) else { continue };
+            if asked[r.idx()] {
+                continue;
+            }
+            asked[r.idx()] = true;
+            if !enters(r) {
+                continue;
+            }
+            let plot = &g.map.plots[r];
+            if plot.revealed[team] && plot.plot_city.is_some_and(|c| g.cities.contains(c) && g.city_team(c) == target) {
+                return true;
+            }
+            next.push(r);
+        }
+    }
+    false
+}
+
+/// The answers of [`land_way`] for one team in one review of its wars, each flooded at most once.
+#[derive(Default)]
+pub(crate) struct LandWays(RefCell<Vec<(TeamId, bool)>>);
+
+impl LandWays {
+    pub(crate) fn way(&self, g: &Game, team: TeamId, target: TeamId) -> bool {
+        let known = self.0.borrow().iter().find(|e| e.0 == target).map(|e| e.1);
+        known.unwrap_or_else(|| {
+            let way = land_way(g, team, target);
+            self.0.borrow_mut().push((target, way));
+            way
+        })
+    }
+}
+
 pub fn manage(g: &mut Game, v: &View) {
     let p = v.p;
     if v.barbarian || !is_team_leader(g, p) {
@@ -464,8 +553,11 @@ pub fn manage(g: &mut Game, v: &View) {
 
     // A prepared war: declare when the army is ready, or give up when the target is gone.
     if let Some(target) = preparing_target(g, team) {
-        // Reachable by land (a shared landmass) or by sea (an overseas city we can ship an army to).
-        let reachable = reach_distance(g, team, target).is_some()
+        // Reachable by land (a shared landmass, and a way over it) or by sea (an overseas city we can
+        // ship an army to).
+        let ways = LandWays::default();
+        let by_land = reach_distance(g, team, target).is_some() && ways.way(g, team, target);
+        let reachable = by_land
             || team_leader(g, target).is_some_and(|q| crate::naval::amphibious_city(g, p, q).is_some());
         if !reachable || !g.team_can_declare_war(team, target) {
             g.team_ai_set_war_plan(team, target, None, true);
@@ -477,12 +569,12 @@ pub fn manage(g: &mut Game, v: &View) {
         // An expert declares with the army already at the border: the war's first turns are
         // spent fighting, not marching while the enemy mobilises (and the war's first ten turns,
         // before peace can be made, are not spent on the road).
-        let staged = staged_army(g, p, target) * 3 >= army_needed_for_war(g, p, target) * 2 || crate::naval::invasion_ready(g, p, target);
+        let staged = by_land && staged_army(g, p, target) * 3 >= army_needed_for_war(g, p, target) * 2 || crate::naval::invasion_ready(g, p, target, by_land);
         if ready && staged && waited >= 5 || waited >= 40 {
             // The last chance to change our mind (MNAI `AI_doWar`): a target that no longer passes
             // the gate that chose it -- new pacts behind it, its cities no longer takeable, a
             // friendship since -- is dropped, the army kept for the next choice.
-            if let Err(why) = still_a_target(g, p, target, &plan) {
+            if let Err(why) = still_a_target(g, p, target, &plan, ways) {
                 crate::trace!(g, p, "drops its war plan on team {:?}: it no longer passes the gate ({}, prepared {} turns)", target, why, waited);
                 g.tel_decision(p, "war_drop", why, "recheck_dropped", waited as i64, String::new);
                 predict_war(g, p, target, false, waited);
@@ -514,7 +606,8 @@ pub fn manage(g: &mut Game, v: &View) {
     }
     // victory-pursuit: a war our victory plan calls for (a rival about to win, our domination
     // or conquest) needs no roll and no grudge.
-    if let Some((target, why)) = victory_war(g, p, &plan) {
+    let ways = LandWays::default();
+    if let Some((target, why)) = victory_war(g, p, &plan, &ways) {
         crate::trace!(g, p, "prepares war on team {:?} for the victory plan ({})", target, why);
         g.tel_war_reason(team, target, || format!("victory plan ({why})"));
         g.tel_decision(p, "war_prep", &format!("team {}", target.0), "victory_plan", 0, String::new);
@@ -532,7 +625,8 @@ pub fn manage(g: &mut Game, v: &View) {
         crate::trace!(g, p, "would expand by war but is bankrupt");
         return;
     }
-    let bar = war_bar(g, p);
+    let mut bar = war_bar(g, p);
+    bar.ways = ways;
     let mut best: Option<(TeamId, Target)> = None;
     // Telemetry: every target that passed the gates, with its score.
     let mut scored: Vec<(TeamId, i64)> = Vec::new();
@@ -682,6 +776,8 @@ fn escalate_raid(g: &mut Game, p: PlayerId) -> bool {
 pub(crate) struct WarBar {
     pub need_ratio: i64,
     pub spare_friends: bool,
+    /// The ways by land asked for so far with this bar.
+    pub ways: LandWays,
     ours: i64,
 }
 
@@ -694,6 +790,7 @@ pub(crate) fn war_bar(g: &Game, p: PlayerId) -> WarBar {
     WarBar {
         need_ratio,
         spare_friends: war_rand > 80,
+        ways: LandWays::default(),
         ours: g.team_get_power(g.players[p].team, true).max(1) as i64,
     }
 }
@@ -761,18 +858,20 @@ fn territory_check(g: &Game, p: PlayerId, bar: &WarBar, other: PlayerId, recheck
     if ratio < if recheck { need * 9 / 10 } else { need } {
         return Err("power");
     }
-    // Reachable and takeable: by land (a shared landmass within 16 plots whose weakest city
-    // our best trainable attacker can take), or, failing that, by sea (an overseas city we
+    // Reachable and takeable: by land (a shared landmass within 16 plots, whose weakest city
+    // our best trainable attacker can take, with a way there: `land_way`), or, failing that, by sea (an overseas city we
     // can ship an army to and take -- `amphibious_city` already checks its takeability). No
     // hardcoded unit or stat; reachability from the flood/distance helpers.
     // At the re-check the army is massed at the border: our best attacker need only match their
     // weakest city's best defender (the 120% fortification margin selects wars, see AI_LOG "Wars").
-    let land = reach_distance(g, team, ot).filter(|&d| d <= 16 && can_take_cities_at(g, p, other, if recheck { 100 } else { 120 }));
+    let near = reach_distance(g, team, ot).filter(|&d| d <= 16);
+    let takeable = near.is_some() && can_take_cities_at(g, p, other, if recheck { 100 } else { 120 });
+    let land = near.filter(|_| takeable && bar.ways.way(g, team, ot));
     let dist = match land {
         Some(d) => d,
         None => match crate::naval::amphibious_city(g, p, other) {
             Some(a) => a.dist,
-            None if reach_distance(g, team, ot).is_some_and(|d| d <= 16) => return Err("not_takeable"),
+            None if near.is_some() && !takeable => return Err("not_takeable"),
             None => return Err("unreachable"),
         },
     };
@@ -795,11 +894,12 @@ fn territory_check(g: &Game, p: PlayerId, bar: &WarBar, other: PlayerId, recheck
 /// Does team `target` still pass a gate that would choose it now: the victory
 /// plan's (a rival about to win; our domination or conquest) or the war of expansion's, with slack (a first version kept takeability's 120% margin and dropped half the wars: docs/AI_LOG.md, "Round 7c").
 /// `Err` names the test the war of expansion's gate fails (for traces and telemetry).
-fn still_a_target(g: &Game, p: PlayerId, target: TeamId, plan: &crate::victory::Plan) -> Result<(), &'static str> {
-    let bar = war_bar(g, p);
+fn still_a_target(g: &Game, p: PlayerId, target: TeamId, plan: &crate::victory::Plan, ways: LandWays) -> Result<(), &'static str> {
+    let mut bar = war_bar(g, p);
+    bar.ways = ways;
     let mut why = "gone";
     for q in g.player_ids().into_iter().filter(|&q| g.players[q].alive && g.players[q].team == target) {
-        if (plan.rival.is_some_and(|(r, race)| r == q && victory_target(g, p, q, rival_ratio(race)).is_some())) || (crate::victory::wants_conquest(plan) && victory_target(g, p, q, 100).is_some()) {
+        if (plan.rival.is_some_and(|(r, race)| r == q && victory_target(g, p, q, rival_ratio(race), &bar.ways).is_some())) || (crate::victory::wants_conquest(plan) && victory_target(g, p, q, 100, &bar.ways).is_some()) {
             return Ok(());
         }
         match territory_check(g, p, &bar, q, true) {
@@ -1117,8 +1217,8 @@ fn magic_soften_pct(g: &Game, p: PlayerId) -> i32 {
 /// can reach over land within 20 plots whose weakest city we can take, whose defensive power
 /// is below ours (the rival's: below 1.5x ours). Returns the team and why.
 /// The victory plan's war gate against `other` (see [`victory_war`]): its defensive power at most
-/// `ratio_pct`% of our power, reachable over land within 20 plots, a city we can take. The score.
-fn victory_target(g: &Game, p: PlayerId, other: PlayerId, ratio_pct: i64) -> Option<i64> {
+/// `ratio_pct`% of our power, reachable over land within 20 plots with a way there ([`land_way`]), a city we can take. The score.
+fn victory_target(g: &Game, p: PlayerId, other: PlayerId, ratio_pct: i64, ways: &LandWays) -> Option<i64> {
     let team = g.players[p].team;
     let ours = g.team_get_power(team, true).max(1) as i64;
     let ot = g.players[other].team;
@@ -1136,7 +1236,7 @@ fn victory_target(g: &Game, p: PlayerId, other: PlayerId, ratio_pct: i64) -> Opt
         return None;
     }
     let dist = reach_distance(g, team, ot)?;
-    if dist > 20 || !can_take_cities(g, p, other) {
+    if dist > 20 || !can_take_cities(g, p, other) || !ways.way(g, team, ot) {
         return None;
     }
     Some(ours * 100 / theirs - dist as i64 * 6)
@@ -1152,12 +1252,12 @@ fn rival_ratio(race: crate::victory::Race) -> i64 {
     }
 }
 
-fn victory_war(g: &Game, p: PlayerId, plan: &crate::victory::Plan) -> Option<(TeamId, &'static str)> {
+fn victory_war(g: &Game, p: PlayerId, plan: &crate::victory::Plan, ways: &LandWays) -> Option<(TeamId, &'static str)> {
     let broke = crate::production::financial_trouble(g, p);
     if broke && g.player_calculate_gold_rate(p) < 0 {
         return None;
     }
-    let ok = |other: PlayerId, ratio_pct: i64| victory_target(g, p, other, ratio_pct);
+    let ok = |other: PlayerId, ratio_pct: i64| victory_target(g, p, other, ratio_pct, ways);
     if let Some((q, race)) = plan.rival {
         if ok(q, rival_ratio(race)).is_some() {
             return Some((g.players[q].team, if race.goal == crate::victory::Goal::Lifeboat { "a lifeboat" } else { "a rival close to victory" }));
@@ -2047,6 +2147,46 @@ mod tests {
             assert!(!raze_conquered_city(&g, p, far), "player {} keeps it (without the wonder: raze = {plain})", p.0);
             g.cities[far].wonder = None;
         }
+    }
+
+    /// No war of conquest is chosen, prepared, or kept against a neighbour behind a third team's closed
+    /// land, though it is near; open borders, or a war with that team, are a way.
+    #[test]
+    fn a_neighbour_behind_closed_land_is_no_target_by_land() {
+        for open in [false, true] {
+            let (mut g, us, enemy, third) = crate::testkit::neighbour_behind_a_strip(open);
+            let (team, target) = (g.players[us].team, g.players[enemy].team);
+            assert!(reach_distance(&g, team, target).is_some_and(|d| d <= 16));
+            assert!(can_take_cities(&g, us, enemy));
+            assert_eq!(land_way(&g, team, target), open);
+            let bar = WarBar { need_ratio: 0, spare_friends: false, ways: LandWays::default(), ours: 1000 };
+            assert_eq!(territory_check(&g, us, &bar, enemy, false).err(), (!open).then_some("unreachable"));
+            assert_eq!(victory_target(&g, us, enemy, i64::MAX / 1_000_000_000, &LandWays::default()).is_some(), open);
+            g.team_ai_set_war_plan(team, target, Some(WarPlanType::WARPLAN_PREPARING_TOTAL), false);
+            // (Not a turn on which it trades: it could open borders with the third.)
+            g.setup.game_turn = 1;
+            let v = View::new(&g, us);
+            manage(&mut g, &v);
+            assert_eq!(preparing_target(&g, team), open.then_some(target), "open borders: {open}");
+            let t2 = g.players[third].team;
+            g.teams[team].at_war[t2] = true;
+            g.teams[t2].at_war[team] = true;
+            assert!(land_way(&g, team, target), "at war with the team between");
+        }
+    }
+
+    /// A mountain range from coast to coast is no way either.
+    #[test]
+    fn a_neighbour_behind_mountains_is_no_target_by_land() {
+        let (mut g, us, enemy, _) = crate::testkit::neighbour_behind_a_strip(true);
+        let (team, target) = (g.players[us].team, g.players[enemy].team);
+        assert!(land_way(&g, team, target));
+        crate::testkit::hidden_peaks(&mut g, us, 9);
+        assert!(land_way(&g, team, target), "unseen land counts as open");
+        for q in g.map.plot_ids() {
+            g.plot_set_revealed(q, team, true, false, None, false);
+        }
+        assert!(reach_distance(&g, team, target).is_some() && !land_way(&g, team, target));
     }
 
     #[test]

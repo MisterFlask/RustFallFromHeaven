@@ -1324,7 +1324,7 @@ before the crews, restored:
   their resources and are used up; the Lanun's boats cast the Pirate Cove (`civs/lanun.rs`); the
   Doviello turn into Beastmen only the workers beyond the `worker_target` of the land they are on (`civs/doviello.rs`); a
   Trading Post is a worker's job while we own the Frontier Charter (`cards_economy.rs`; for the land
-  and the resources around it, not the one under it, and no worker builds over a post), and, with
+  and the resources around it, not the one under it, at the best site a worker has a way to, and no worker builds over a post), and, with
   the Siege Engineers' Guild, Siege Lines the job of the nearest
   worker of ours within 6 turns of a stack of four besieging an enemy city (`cards_map_rules.rs`;
   no soldier builds). Idle workers beyond twice their landmass's need are disbanded while unit support keeps
@@ -1548,7 +1548,9 @@ army decision of each `play_turn` call (nothing outside `Game` is remembered).
   `AI_setMissionAI`; saved with the game). In the Armageddon ending a lifeboat of a rival's, a
   barbarian-held one included, is a target within `ending::REACH`. A vassal takes its master's
   Assault waypoint first, and has no operation of its own against a civilization unless the master
-  lets it attack (docs/VASSALS.md). The enemy of a raid war is no target. The city with the most
+  lets it attack (docs/VASSALS.md). The enemy of a raid war is no target. Nor is a city that none of our
+  cities and stacks on its landmass has a way to: peaks, water, and a third team's closed land bar one, the
+  land the war itself opens does not (`campaign::Ways`); only stacks with a way are committed. The city with the most
   committed units keeps its place while the force it needs stays within reach (twice our force at
   war, our force + 4 against barbarians); otherwise the best value (400 + 100 per population,
   wonders, holy city, resources, a barbarian town near our cities) for its cost (the force it needs,
@@ -1584,7 +1586,7 @@ army decision of each `play_turn` call (nothing outside `Game` is remembered).
   to look). Once the stack reaches the assembly ring and the real defenders show, the strike /
   step-back decision above applies. Measured (seeds 1-8, turn 300): barb towns taken 5 -> 8 with
   losses to barbarians flat (8 -> 9) and the economy unchanged.
-- *Commitment*: at war every stack on the landmass within 24 plots; against barbarians the
+- *Commitment*: at war every stack on the landmass within 24 plots with a way to the target; against barbarians the
   nearest stacks until they hold twice the force needed (plus those already on their way).
 - *Phases*: **Gather** (the force falls short, or the war is not declared yet): at war the
   stacks wait in the rally city (ours nearest the target that the first of them has a way to, `campaign::rally_city`; a stack without a way there has other work); against a barbarian town they stay
@@ -1740,7 +1742,7 @@ odds turn bad, and moves in.
   launched:
   - *The force* is what the rules' battle forecast says takes the city (`invasion::plan`): the
     smallest prefix of our army in commitment order -- the units already aboard in the staging port
-    (the coastal city nearest the target), then the army on the staging landmass strongest first,
+    (the coastal city nearest the target whose ships can sail to its coast), then the army on the staging landmass strongest first,
     then units elsewhere standing in for attackers the port will train -- whose battles from the
     landing plot on their next turn (`ForecastTurn::Next`: they land, then attack) take the city
     with a chance of at least `BAR` (70%), against the garrison we see plus the enemy units that
@@ -2030,7 +2032,8 @@ superiority for a cautious leader, who also spares civs it likes; the greediest 
 any profitable, reachable target. A broke empire wants a bigger edge; a bankrupt one does not
 start wars. (This replaces the earlier port of `AI_doWar`'s three odds-gated kinds, which left
 strong civs idle for want of a grudge or a lucky roll.) Reachable means by land (a shared
-landmass within 16 plots) or, failing that, by sea: a civ whose takeable city is within
+landmass within 16 plots, and a way there that no mountains and no third team's closed land cut,
+`land_way`: one flood per target and review, after the cheap tests) or, failing that, by sea: a civ whose takeable city is within
 sea-reach of one of our coastal cities (`naval::amphibious_city`) is a valid target too, so an
 isolated or across-the-water rival can now be invaded (see Naval / amphibious invasion). Among
 the targets we can reach and take, a flavour nudge prefers one of the opposed alignment (good vs
@@ -2041,8 +2044,8 @@ reachable (inert where they are across the water), with captures and economy sli
 traded -- a secondary bias that does not cost the primary. The
 war plan starts as `WARPLAN_PREPARING_*` (production builds the army,
 stacks gather on the rally city) and is declared when the army is ready and two thirds of it
-stands within 3 plots of our city nearest to the target (or after 40 turns; against a team we share no
-landmass with, when the force the fleet sails with is aboard in the staging port or landed,
+stands within 3 plots of our city nearest to the target (or after 40 turns; against a team we cannot
+reach by land, when the force the fleet sails with is aboard in the staging port or landed,
 `naval::invasion_ready`): an expert declares
 with the army at the border, so the war's first turns (and the ten before peace is possible) are
 spent fighting, not marching. Before (2026-10-21) the declaration came while the army was still
@@ -2657,11 +2660,11 @@ marching recruits").
   stack was a unit larger, as the AI's stacks split for strikes and merge again, withdrew a third
   of the requisition orders placed in the first games.)
 - **Orders for the army** (`order_cities`). While the main army is short of its target size
-  (`shortfall`: its units, our field units outside it on its landmass, and the field orders in our
-  queues, the empire orders and a directly ruled city's own field unit at the head of its queue,
+  (`shortfall`: its units, our field units outside it on its landmass with a way to it, and the field
+  orders in the queues of our cities it can be walked to from over land open to us, the empire orders and a directly ruled city's own field unit at the head of its queue,
   counted), the AI places empire unit orders (docs/GOVERNORS.md: ahead of the governor's choice) in
   as many governed cities as the army lacks units, one per city: cities on the army's landmass
-  whose unit can reach it by land, the soonest to deliver first (its production turns there plus
+  whose unit can reach it over land open to us, the soonest to deliver first (its production turns there plus
   its march by land, within 20 turns, `ORDER_HORIZON`; a guess from the distance ranks them, the
   land path confirms them). Not a city that needs its production for itself (`can_spare`: one
   without a defender, under a threat its garrison would not hold, or training a defender of its
@@ -4888,7 +4891,7 @@ than our goal; nobody is a rival for preparing a lifeboat (from 100 on a lifeboa
   will come for it), the bid's city, the cities with or building a tower and the Altar's keep
   two more;
 - wars (`diplomacy::victory_war`): against a rival about to win by domination or conquest
-  (defensive power below 1.5x ours, reachable over land within 20 plots, a city we can take),
+  (defensive power below 1.5x ours, reachable over land within 20 plots with a way there, a city we can take),
   and for a domination or conquest goal of our own against the weakest civ we can reach; these
   wars end only when lost (or after 80 turns).
 

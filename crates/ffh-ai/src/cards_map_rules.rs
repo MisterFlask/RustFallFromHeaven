@@ -495,10 +495,13 @@ fn false_colours(g: &mut Game, v: &View) {
         if !g.unit_can_move(u) {
             continue;
         }
-        if let Some(target) = nearest_stack(g, p, here, 3, |q| g.units[u].group.is_some_and(|grp| crate::naval::has_way(g, grp, q))) {
+        if let Some(target) = nearest_stack(g, p, here, 3, |q| {
+            // (It cannot fight: without the flag the rules refuse it a plot an enemy can strike.)
+            q == here || g.units[u].group.is_some_and(|grp| g.group_find_path(grp, here, q, MOVE_IGNORE_DANGER).is_some())
+        }) {
             if target != here {
                 if let Some(grp) = own_group(g, u) {
-                    move_to(g, grp, target, 0);
+                    move_to(g, grp, target, MOVE_IGNORE_DANGER);
                 }
             }
         }
@@ -554,8 +557,9 @@ fn wheeled_cities(g: &mut Game, v: &View) {
             .filter(|&(val, _)| val > 0)
             .collect();
         sites.sort_by_key(|&s| std::cmp::Reverse(s));
-        let comes = |q: PlotIdx| g.units[u].group.is_some_and(|grp| crate::naval::has_way(g, grp, q));
-        if let Some(site) = sites.into_iter().take(8).map(|(_, std::cmp::Reverse(q))| q).find(|&q| comes(q)) {
+        // (All of them are asked: the best lie side by side, often all behind one barrier.)
+        let ranked: Vec<(PlotIdx, ())> = sites.into_iter().map(|(_, std::cmp::Reverse(q))| (q, ())).collect();
+        if let Some((site, ())) = g.units[u].group.and_then(|grp| crate::naval::first_with_a_sea_way(g, grp, ranked)) {
             if site != here {
                 if let Some(grp) = own_group(g, u) {
                     move_to(g, grp, site, 0);
@@ -733,6 +737,28 @@ mod tests {
         let v = View::new(&g, US);
         false_colours(&mut g, &v);
         assert!(raised(&g), "no treaty");
+    }
+
+    /// The Masker, who cannot fight, joins the stack also where an enemy can strike it.
+    #[test]
+    fn a_masker_joins_a_stack_near_the_enemy() {
+        let mut g = crate::testkit::one_landmass_game(49);
+        let d = g.d;
+        g.player_init_city(US, 4, 5, true, true);
+        let (t0, t1) = (g.players[US].team, g.players[THEM].team);
+        g.team_meet(t0, t1, false);
+        g.team_declare_war(t0, t1, false, None);
+        g.players[US].turn_active = true;
+        for _ in 0..3 {
+            g.player_init_unit(US, d.t::<UnitType>("UNIT_AXEMAN"), 11, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        }
+        g.player_init_unit(THEM, d.t::<UnitType>("UNIT_WARRIOR"), 12, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        let masker = g.player_init_unit(US, d.t::<UnitType>("UNIT_MASKER"), 7, 5, None, None);
+        let stack = g.map.plot_xy(11, 5).unwrap();
+        assert!(!crate::naval::has_way(&g, g.units[masker].group.unwrap(), stack), "refused for the danger");
+        let v = View::new(&g, US);
+        false_colours(&mut g, &v);
+        assert!(g.units[masker].x > 7);
     }
 
     /// A raid war takes no city: it adds nothing to the Hall of Judgment and the Wheeled City, but

@@ -1250,39 +1250,50 @@ impl Game {
         if change > 0 && self.d.units[self.units[u].unit_type].no_experience {
             return;
         }
-        let mut unit_experience = change;
-
         if from_combat {
-            let owner = self.units[u].owner;
-
-            let mut combat_experience_mod = 100 + self.players[owner].great_general_rate_modifier;
-
-            if in_borders {
-                let exp_in_border_modifier = self.players[owner].exp_in_border_modifier;
-                combat_experience_mod +=
-                    self.player_get_domestic_great_general_rate_modifier(owner) + exp_in_border_modifier;
-                unit_experience += (change * exp_in_border_modifier) / 100;
-            }
-
             if update_global {
-                self.player_change_combat_experience(owner, (change * combat_experience_mod) / 100);
+                let owner = self.units[u].owner;
+                let percent = self.player_combat_experience_percent(owner, in_borders);
+                self.player_change_combat_experience(owner, (change * percent) / 100);
             }
-
-            if self.units[u].experience_percent != 0 {
-                unit_experience *= std::cmp::max(0, 100 + self.units[u].experience_percent);
-                unit_experience /= 100;
-            }
-
-            // FfH: Added by Kael 05/17/2008
-            if self.is_option(GameOptionType::GAMEOPTION_SLOWER_XP) {
-                unit_experience += 1;
-                unit_experience /= 2;
-            }
-            // FfH: End Add
+            self.unit_gain_combat_experience(u, change as i64 * 100, max, in_borders);
+            return;
         }
 
-        let value = self.units[u].experience + unit_experience;
+        let value = self.units[u].experience + change;
         self.unit_set_experience(u, value, max);
+    }
+
+    /// The percent of its units' combat experience that counts towards player `p`'s Great Generals.
+    pub(crate) fn player_combat_experience_percent(&self, p: PlayerId, in_borders: bool) -> i32 {
+        let mut percent = 100 + self.players[p].great_general_rate_modifier;
+        if in_borders {
+            percent += self.player_get_domestic_great_general_rate_modifier(p) + self.players[p].exp_in_border_modifier;
+        }
+        percent
+    }
+
+    /// Gives `u` combat experience, `hundredths` of a point before its percentages: its owner's in
+    /// their borders, its own (Withered), and half under `GAMEOPTION_SLOWER_XP`. What is left below
+    /// a point waits in `Unit::xp_carry`, so that the percentages hold for small shares too
+    /// (docs/SIEGES.md, "XP"). The Great Generals' experience is the caller's.
+    pub(crate) fn unit_gain_combat_experience(&mut self, u: UnitId, hundredths: i64, max: i32, in_borders: bool) {
+        // Card: Automatons (docs/CARDS.md), as in `unit_change_experience`.
+        if self.d.units[self.units[u].unit_type].no_experience {
+            return;
+        }
+        let border = if in_borders { self.players[self.units[u].owner].exp_in_border_modifier } else { 0 };
+        let own = (100 + self.units[u].experience_percent).max(0);
+        // FfH: Added by Kael 05/17/2008 (the option)
+        let slower = if self.is_option(GameOptionType::GAMEOPTION_SLOWER_XP) { 2 } else { 1 };
+        let gained = hundredths * (100 + border) as i64 * own as i64 / (10_000 * slower);
+        let carry = self.units[u].xp_carry as i64 + gained;
+        self.units[u].xp_carry = (carry % 100) as i32;
+        let whole = (carry / 100) as i32;
+        if whole > 0 {
+            let value = self.units[u].experience + whole;
+            self.unit_set_experience(u, value, max);
+        }
     }
 
     /// C++ `CvUnit::setLevel` (CvUnit.cpp:11847-11864).
@@ -2278,12 +2289,22 @@ mod tests {
         g.unit_change_experience(u, 3, -1, false, true, false);
         assert_eq!(g.units[u].experience, 9 + 3);
 
-        // GAMEOPTION_SLOWER_XP halves combat experience, rounding up.
+        // GAMEOPTION_SLOWER_XP halves combat experience; the half point is kept for the next gain.
         g.setup.options[GameOptionType::GAMEOPTION_SLOWER_XP] = true;
         g.units[u].experience = 0;
         g.units[u].experience_percent = 0;
         g.unit_change_experience(u, 5, -1, true, false, false);
-        assert_eq!(g.units[u].experience, 3);
+        assert_eq!((g.units[u].experience, g.units[u].xp_carry), (2, 50));
+        g.unit_change_experience(u, 5, -1, true, false, false);
+        assert_eq!((g.units[u].experience, g.units[u].xp_carry), (5, 0));
+        // So a Withered unit gains from single points too (F1960).
+        g.setup.options[GameOptionType::GAMEOPTION_SLOWER_XP] = false;
+        g.units[u].experience_percent = -50;
+        for _ in 0..4 {
+            g.unit_change_experience(u, 1, -1, true, false, false);
+        }
+        assert_eq!((g.units[u].experience, g.units[u].xp_carry), (7, 0));
+        g.units[u].experience_percent = 0;
 
         // Levels track the owner's highest unit level.
         assert_eq!(g.units[u].level, 1);

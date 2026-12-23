@@ -6,8 +6,9 @@
 //! 2. **Battle XP**, before any per-kill effect (docs/SIEGES.md, "XP"): each kill of a unit is
 //!    worth `clamp(xp_value(v) x Dv(v <- k) / A(k -> v), MIN, MAX)` (`k` its killer), shared
 //!    equally, in hundredths, by the killing side's units that fought (not sat out) and are alive
-//!    after the battle (not the summons called into it), withdrawn ones included (`Unit::xp_carry` keeps what is below a point; the
-//!    remainder of the division goes to the killer, else the first sharer). `xp_value` is the
+//!    after the battle (not the summons called into it), withdrawn ones included (the
+//!    remainder of the division goes to the killer, else the first sharer). A unit's percentages
+//!    apply to its share, and `Unit::xp_carry` keeps what is below a point. `xp_value` is the
 //!    victim's defense XP value if it attacked, its attack XP value if it defended (open point 4).
 //!    A city guard gives and takes no XP (docs/SIEGES.md). Withdrawn units get the withdrawal XP.
 //! 3. **Per kill**, in kill order: the barbarian win counter, war weariness and war success
@@ -160,6 +161,8 @@ impl Game {
         let to_owner = self.map.plots[to].owner;
         let mut xp_from: Vec<Vec<XpSource>> = vec![Vec::new(); n];
         let xp_before: Vec<i32> = e.units.iter().map(|&u| if self.units.contains(u) { self.units[u].experience } else { 0 }).collect();
+        // Each owner's shares before its units' percentages, for its Great Generals.
+        let mut shared: Vec<(PlayerId, i64)> = Vec::new();
         for k in &r.kills {
             let vi = k.victim;
             let vu = e.units[vi];
@@ -187,15 +190,22 @@ impl Game {
             for &h in &sharers {
                 let hu = e.units[h];
                 let amount = share + if h == gets_rem { rem } else { 0 };
-                let carry = self.units[hu].xp_carry as i64 + amount;
-                self.units[hu].xp_carry = (carry % 100) as i32;
-                let whole = (carry / 100) as i32;
-                if whole > 0 {
-                    let in_borders = to_owner == Some(self.units[hu].owner);
-                    self.unit_change_experience(hu, whole, max, true, in_borders, global);
+                let owner = self.units[hu].owner;
+                self.unit_gain_combat_experience(hu, amount, max, to_owner == Some(owner));
+                if global && !d.units[self.units[hu].unit_type].no_experience {
+                    match shared.iter_mut().find(|s| s.0 == owner) {
+                        Some(s) => s.1 += amount,
+                        None => shared.push((owner, amount)),
+                    }
                 }
                 xp_from[h].push(XpSource::Kill { victim: vi as FighterIdx, share_permille: (amount * 1000 / total) as i32 });
             }
+        }
+        // Counted once a battle, to the nearest point (exact when one owner's units share the kills).
+        for (owner, hundredths) in shared {
+            let percent = self.player_combat_experience_percent(owner, to_owner == Some(owner));
+            let points = ((hundredths * percent as i64 + 5_000) / 10_000) as i32;
+            self.player_change_combat_experience(owner, points);
         }
         for i in 0..n {
             let u = e.units[i];

@@ -806,6 +806,29 @@ mod tests {
             ("SPELL_CREATE_DEN_LION", "Needs an adjacent land tile that is not impassable and has no unit or city"),
             ("SPELL_HEALING_SALVE", "The unit must be damaged"),
             ("SPELL_PIRATE_COVE", "The tile must be Coast with no improvement or resource"),
+            // The entity audit, F1954 to F1958.
+            ("SPELL_BLOOM", "turns to cast. The caster cannot move, attack, or cast meanwhile"),
+            ("SPELL_BUY_OUT", "with no moves left this turn"),
+            ("SPELL_FEAST", "The city's population must be at least 3"),
+            ("SPELL_SACRIFICE_ALTAR", "10 research plus the square of its level"),
+            ("SPELL_CRUSH", "about 50% physical damage to all units in a single tile, to a limit of 75% damage"),
+            ("SPELL_PILLAR_OF_FIRE", "about 50% fire damage to all units in a single tile, to a limit of 75% damage"),
+            ("SPELL_EARTHQUAKE", "26% chance to destroy each improvement"),
+            ("SPELL_KIDNAP", "Chance: 1%, plus 8% per 10 points of the caster's attack, at most 96%"),
+            ("SPELL_SIRONAS_TOUCH", "Once per turn, by one of your units"),
+            ("SPELL_PEACE_SEVEN_PINES", "Can only be used once per game"),
+            // The other spells whose rule is in code (tests/audit_spell_help.txt).
+            ("SPELL_CALL_BLIZZARD", "Cannot be cast on an Ancient Forest or Sea Ice"),
+            ("SPELL_CREW_LONGSHOREMEN", "Requires a free cargo space"),
+            ("SPELL_IMPERSONATE_LEADER", "Only in a city of another civilization that the AI controls"),
+            ("SPELL_SNOWFALL", "to Snow (3 to 8 turns)"),
+            ("SPELL_SNOWFALL_GREATOR", "to Snow (6 to 17 turns)"),
+            ("SPELL_ARENA_BATTLE", "Can only be used by Melee units, Recon units, and Slaves"),
+            ("SPELL_DISRUPT", "-2 attitude toward you, for its former owner"),
+            ("SPELL_PEACE", "Requires a war with another civilization"),
+            ("SPELL_PILLAR_OF_FIRE", "21% chance to set a Forest or Jungle on the target tile on fire"),
+            ("SPELL_WORLDBREAK", "Strikes cities, Forests, and Jungles outside your borders"),
+            ("SPELL_TAKE_ATHAME_PROMOTION", "Cannot be used by naval units, siege units, or illusions"),
         ] {
             assert!(of(spell).contains(text), "{spell}: {}", of(spell));
         }

@@ -3216,6 +3216,35 @@ mod tests {
         assert_breakaway_traits(&g, np, chosen);
     }
 
+    /// A city with no clear tile beside it secedes too: a unit that may not stay in the new
+    /// civilization's city is bumped, one on its team stays (F1959's sibling).
+    #[test]
+    fn a_city_with_no_clear_tile_beside_it_still_secedes() {
+        for sovereign in [false, true] {
+            let (mut g, event, plot, _, _) = city_breakaway_fixture();
+            let parent = event.player;
+            let warrior = g.d.t::<UnitType>("UNIT_WARRIOR");
+            let (x, y) = g.map.xy(plot);
+            for (dx, dy) in (-1..=1).flat_map(|dx| (-1..=1).map(move |dy| (dx, dy))) {
+                let Some(q) = g.map.plot_xy(x + dx, y + dy) else { continue };
+                if g.map.plots[q].plot_city.is_none() && !g.plot_is_water(q) && !g.plot_is_impassable(q) {
+                    g.player_init_unit(parent, warrior, x + dx, y + dy, None, None);
+                }
+            }
+            assert_eq!(g.cf_find_clear_plot(None, plot), None);
+            let u = g.player_init_unit(parent, warrior, x, y, None, None);
+            let np = crate::ffh::cards::world::next_player(&g);
+            if sovereign {
+                do_soverign_city1(&mut g, EventType(0), &event);
+            } else {
+                do_city_split1(&mut g, EventType(0), &event);
+            }
+            assert_eq!(g.cities[g.map.plots[plot].plot_city.unwrap()].owner, np);
+            assert!(g.units.contains(u), "the unit lives");
+            assert_eq!(g.unit_plot(u) == plot, sovereign);
+        }
+    }
+
     #[test]
     fn pick_alignment_sets_the_alignment() {
         let mut g = game(&[("CIVILIZATION_BANNOR", "LEADER_SABATHIEL")]);

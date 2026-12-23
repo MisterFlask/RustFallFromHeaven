@@ -456,13 +456,14 @@ of any given kill"), in every engagement, not only sieges; it replaces the split
 - **Who shares**: the killing side's committed units that did not sit out and are alive after the
   battle, withdrawn ones included; never a guard.
 - **Fractions** **(default)**: shares are in hundredths; each unit keeps what is below a point
-  (`Unit::xp_carry`) and whole points go to its experience (`unit_change_experience`, its caps and
-  modifiers as before). The remainder of the division goes to the killer (if it shares), else the
+  (`Unit::xp_carry`) and whole points go to its experience, with its caps. Its percentages (Withered,
+  Slower XP) apply to the share in hundredths (`unit_gain_combat_experience`), so they hold however
+  small it is. The owner's Great General experience counts the shares before them. The remainder of the division goes to the killer (if it shares), else the
   first sharer, so a kill's XP is never lost or multiplied.
 - **Guards neither give nor gain XP**: killing a guard gives no XP, a guard is never a sharer, and
   Spirit Guide and other XP gifts skip guards. A guard is no `fodder`: no unit is created from
   killing one.
-- Withdrawal XP is unchanged.
+- Withdrawal XP is unchanged (1 point); its percentages and fractions work the same way.
 
 ## AI
 

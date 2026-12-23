@@ -36,6 +36,61 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
   `FFH_AI_TRACE` (a throwaway trace line is fine on a scratch branch; it must not change the
   checksum) and compare the snapshots per checkpoint (`civ_ab.py --load`, the snapshot fields).
 
+## A war asks for a way, and an assault for a port on the target's sea (2026-12-23; the entity audit)
+
+- **What for:** F1962 and F1963, found in the code. The staging port of an overseas assault was the coastal
+  city nearest the target, also one on a lake or another sea: the fleet was built where it could never sail
+  to the target. A war of conquest was chosen, prepared, and declared on a neighbour by plot distance alone,
+  also one behind mountains or a third team's closed land: the army never got there.
+- **What changed:**
+  - The staging port is the nearest one whose ships can sail to the target's coast (`naval::Waters`); with
+    none there is no assault on that city.
+  - The land reason for a war needs a way (`diplomacy::land_way`): in the war of expansion's gate, the victory
+    plan's, the prepared war each turn, and the spike's choice of a victim. Land of a team we are at war with,
+    have open borders with, or that joins the target's side is open, and so is unseen land. Without a way the
+    sea is asked as before. One flood per target in each review, after the cheap tests.
+  - A target with cities on our landmass that we cannot reach by land counts as a war by sea: the loaded fleet
+    is its army at the border (`naval::invasion_ready`).
+- **Left:** no assault by sea on a city of a landmass where we have a city, so a civilization that shares only
+  our landmass and lies behind closed land is no target. A raid war, the threat estimates, the council's
+  votes, and the probes still go by distance.
+- **What checks it:** `the_staging_port_lies_on_the_targets_sea`, `a_loaded_fleet_is_ready_for_its_war` (naval.rs),
+  `a_neighbour_behind_closed_land_is_no_target_by_land`,
+  `a_neighbour_behind_mountains_is_no_target_by_land` (diplomacy.rs),
+  `a_neighbour_behind_closed_land_is_no_victim` (grand_plan.rs). No games were played for it and no win rate
+  was measured.
+
+## Operations and reinforcements only over open land (2026-12-23; the entity audit)
+
+- **What for:** F1952, F1961, F1964, F1965, found in the code; nothing was counted in games.
+  - F1952: an operation could take a city that no way leads to (peaks or a third team's closed land between);
+    its stacks marched as near as they could and stood there.
+  - F1964: field units cut off from the main army counted as coming to it, so no reinforcements were ordered;
+    cities beyond the border could be ordered to train them.
+  - F1961: the Paymaster and the Masker cannot fight, and the rules refuse such a unit every plot an enemy can
+    strike. Asked without `MOVE_IGNORE_DANGER`, no stack at the front had a way, and the Paymaster went home.
+  - F1965: only the best 8 Trading Post sites were asked for a way (with four workers in a city, 2 tiles), and
+    the best sites lie side by side: one barrier hid every site elsewhere.
+- **What changed:**
+  - `campaign::candidates` leaves out a city that none of our cities and stacks on its landmass has a way to;
+    the force, the committed stacks, and the second operation count only stacks with a way (`campaign::Ways`).
+    The land of every team the war brings in is open to it, before the declaration too; enemies in the way are
+    no bar. When some target can be reached by a stack, those none can reach are passed over, a master's
+    Assault waypoint included.
+  - `armies::coming` counts units whose group has a way to the army, and orders in cities on ground joined to
+    it (`campaign::open_ground`); `order_cities` draws only on those cities.
+  - The Paymaster and the Masker join a stack danger aside. All Trading Post and Wheeled City sites are asked;
+    after a refusal only those on the unit's own ground get a path search.
+- **To watch:** a war whose targets are all out of reach has no operation, and `needed_force` asks for no army.
+  Like the path finder, `Ways` reads the true ground, seen or not.
+- **Left:** the Paymaster walks to the stack without an escort. Production (`production::field_army`) still counts an
+  attacker of ours wherever it stands.
+- **What checks it:** `a_city_without_a_way_to_it_is_no_target` (campaign.rs),
+  `what_has_no_way_to_the_main_army_is_not_coming` (armies.rs), `a_paymaster_joins_a_stack_near_the_enemy`,
+  `a_trading_post_site_without_a_way_hides_no_other` (cards_economy.rs), and
+  `a_masker_joins_a_stack_near_the_enemy` (cards_map_rules.rs). No games were played for it and no win rate
+  was measured.
+
 ## Every walk and voyage asks for a way (2026-12-23; the entity audit)
 
 - **What for:** F1948, F1949, F1950, F1951, found in the code. Goals were chosen by plot distance, by
@@ -55,9 +110,10 @@ seeds, failed on fresh ones" and the "Tried, not kept" notes of each section).
     charges, Wheeled Cities, a Crusade's Host, and barbarians.
   - *Home:* Caravans, raiding parties, and the player's automated explorer walk to the nearest city they have a
     way to.
-- **Left:** the staging port is still chosen by distance. A raid is weighed before its declaration without
+- **Left:** the staging port is still chosen by distance (**Since:** settled the same day, "A war asks for a way"). A raid is weighed before its declaration without
   asking for a way, since the land is closed until then. `campaign::under_way` still counts turns by the
-  flood. A stack marching on a target without a way goes as near as it can.
+  flood. A stack marching on a target without a way goes as near as it can (**Since:** such a city is no
+  target, "Operations and reinforcements only over open land").
 - **What checks it:** `an_escort_has_a_way_to_the_staging_port`, `a_reachable_sea_has_a_way_to_it`,
   `a_warship_posts_at_a_port_it_can_come_to`, `a_damaged_warship_heals_in_a_port_it_has_a_way_to`
   (warships.rs), `a_fleet_reaches_only_its_own_waters` (naval.rs),

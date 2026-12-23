@@ -62,7 +62,8 @@ pub struct Amph {
     pub plot: PlotIdx,
     /// Its owner (a civ or the barbarians).
     pub owner: PlayerId,
-    /// Our coastal city the assault launches from (the nearest to the target) and its plot.
+    /// Our coastal city the assault launches from (the nearest to the target whose ships can sail to
+    /// the target's coast: [`Waters`]) and its plot.
     pub staging: CityId,
     pub staging_plot: PlotIdx,
     /// Attackers the city wants (rough estimate from what we see of its garrison).
@@ -231,6 +232,75 @@ fn amph_need(g: &Game, p: PlayerId, c: CityId) -> i32 {
     crate::campaign::rough_need(n_def)
 }
 
+/// The waters our ships can sail, as we know them: numbered from 1 as they are asked for, so each plot
+/// is flooded at most once. Water in our range that is not impassable, no Causeway, and in no borders
+/// closed to us (`diplomacy::open_teams`; unrevealed water counts as unowned), joined by our cities,
+/// canals, and Carcosa's bridges.
+struct Waters<'a> {
+    g: &'a Game,
+    team: TeamId,
+    open: Vec<bool>,
+    /// 0: not asked yet, or not sailed.
+    number: Vec<u32>,
+    count: u32,
+}
+
+impl<'a> Waters<'a> {
+    fn new(g: &'a Game, team: TeamId, target: TeamId) -> Self {
+        Waters { g, team, open: crate::diplomacy::open_teams(g, team, target), number: vec![0; g.map.num_plots()], count: 0 }
+    }
+
+    fn sailed(&self, q: PlotIdx) -> bool {
+        let g = self.g;
+        if !g.plot_is_water(q) {
+            return g.map.plots[q].plot_city.is_some_and(|c| g.cities.contains(c) && g.city_team(c) == self.team)
+                || g.plot_is_canal(q) && !g.plot_get_team(q).is_some_and(|o| g.at_war(self.team, o))
+                || g.plot_is_carcosa_bridge(q);
+        }
+        !g.plot_is_impassable(q)
+            && !g.plot_is_land_bridge(q)
+            && g.plot_in_sea_range(self.team, q)
+            && (!g.map.plots[q].revealed[self.team] || g.plot_get_team(q).is_none_or(|o| self.open[o.idx()]))
+    }
+
+    /// The number of the water `q` is part of (0: none).
+    fn of(&mut self, q: PlotIdx) -> u32 {
+        if self.number[q.idx()] != 0 || !self.sailed(q) {
+            return self.number[q.idx()];
+        }
+        let g = self.g;
+        self.count += 1;
+        self.number[q.idx()] = self.count;
+        let mut next = vec![q];
+        while let Some(q) = next.pop() {
+            let (x, y) = g.map.xy(q);
+            for d in 0..DirectionType::NUM {
+                let Some(r) = g.plot_direction(x, y, DirectionType::from_usize(d)) else { continue };
+                if self.number[r.idx()] != 0 || !self.sailed(r) {
+                    continue;
+                }
+                // No ship cuts the corner between two land plots.
+                let (rx, ry) = g.map.xy(r);
+                let land = |cx: i32, cy: i32| g.map.plot_xy(cx, cy).is_some_and(|c| !g.plot_is_water(c));
+                if g.plot_is_water(q) && g.plot_is_water(r) && land(x, ry) && land(rx, y) {
+                    continue;
+                }
+                self.number[r.idx()] = self.count;
+                next.push(r);
+            }
+        }
+        self.count
+    }
+
+    /// Can a ship sail from our port on `port` to a water plot beside the city on `cp`?
+    fn joins(&mut self, port: PlotIdx, cp: PlotIdx) -> bool {
+        let from = self.of(port);
+        let g = self.g;
+        let (x, y) = g.map.xy(cp);
+        from != 0 && (0..DirectionType::NUM).filter_map(|d| g.plot_direction(x, y, DirectionType::from_usize(d))).any(|w| g.plot_is_water(w) && self.of(w) == from)
+    }
+}
+
 /// The best overseas city of `other` we can ship an army to and take (used both when choosing a
 /// war to start and, once at war, to run the assault). Independent of war status so the war
 /// trigger can ask "is there a sea-reachable city of theirs we could take?".
@@ -259,6 +329,7 @@ pub fn amphibious_city_in(g: &Game, cache: Option<&crate::forecast::Cache>, p: P
     }
     let our_areas: Vec<Option<AreaId>> = g.players[p].cities.iter().map(|&c| g.map.plots[g.city_plot(c)].area).collect();
     let invasion = crate::invasion::on(g, p);
+    let mut waters = Waters::new(g, team, g.players[other].team);
     let mut all: Vec<Amph> = Vec::new();
     let mut best: Option<Amph> = None;
     for &c in &g.players[other].cities {
@@ -276,15 +347,18 @@ pub fn amphibious_city_in(g: &Game, cache: Option<&crate::forecast::Cache>, p: P
             continue;
         }
         let (cx, cy) = (g.cities[c].x, g.cities[c].y);
-        let Some((dist, staging)) = ports.iter().map(|&o| (g.plot_distance(cx, cy, g.cities[o].x, g.cities[o].y), o)).min() else { continue };
+        let mut near: Vec<(i32, CityId)> = ports.iter().map(|&o| (g.plot_distance(cx, cy, g.cities[o].x, g.cities[o].y), o)).filter(|&(d, _)| d <= SEA_RANGE).collect();
+        near.sort();
         // The way over water must be in our range and not cut (docs/NAVAL.md, section 8).
-        if dist > SEA_RANGE || !way_in_range(g, team, cp) {
+        if near.is_empty() || !way_in_range(g, team, cp) {
             continue;
         }
         // Our best trainable attacker must be able to beat its weakest defender.
         if !crate::diplomacy::can_take_city(g, p, c) {
             continue;
         }
+        // The nearest port may lie on a lake, or on another sea (last: it floods the water).
+        let Some((dist, staging)) = near.into_iter().find(|&(_, o)| waters.joins(g.city_plot(o), cp)) else { continue };
         let need = amph_need(g, p, c);
         let value = amph_value(g, c);
         let score = value * 1000 / (need as i64 * 100 + dist as i64 * 25 + 200);
@@ -1315,14 +1389,14 @@ fn assault_landed(g: &mut Game, v: &mut View, grp: GroupId, u: UnitId, amph: &Am
 }
 
 /// Is the invasion of team `target` ready to sail: the force the fleet sails with (`fleet_waits`,
-/// [`force_required`]) aboard the transports in the staging port or landed? Only for a team we share no
-/// landmass with (against a neighbour the army stages on land, `diplomacy::staged_army`). With switch
+/// [`force_required`]) aboard the transports in the staging port or landed? Not for a team we can reach by
+/// land (`by_land`; against it the army stages on land, `diplomacy::staged_army`). With switch
 /// `INVASION`: its plan affordable and the plan's force aboard. For a war across the water this is the
 /// army at the border (`diplomacy::manage`, WAR_STAGING): the war is declared and the fleet sails.
-pub fn invasion_ready(g: &Game, p: PlayerId, target: TeamId) -> bool {
+pub fn invasion_ready(g: &Game, p: PlayerId, target: TeamId, by_land: bool) -> bool {
     let team = g.players[p].team;
     let invasion = crate::invasion::on(g, p);
-    if !invasion && crate::diplomacy::reach_distance(g, team, target).is_some() {
+    if !invasion && by_land {
         return false;
     }
     let Some(other) = crate::diplomacy::team_leader(g, target) else { return false };
@@ -1419,7 +1493,7 @@ pub fn assault_production(g: &Game, c: CityId) -> Option<Choice> {
         return None;
     }
     let amph = amphibious_target(g, p)?;
-    // Only the staging port (the coastal city nearest the target) builds the fleet.
+    // Only the staging port (`Amph::staging`) builds the fleet.
     if c != amph.staging {
         return None;
     }
@@ -2282,7 +2356,7 @@ mod tests {
     }
 
     /// The loaded fleet in the staging port is the army at the border of an overseas war; an army still
-    /// ashore is not, nor a fleet against a team with a city on our landmass.
+    /// ashore is not, nor a fleet against a team we reach by land.
     #[test]
     fn a_loaded_fleet_is_ready_for_its_war() {
         let (p, enemy) = (PlayerId(0), PlayerId(1));
@@ -2308,12 +2382,43 @@ mod tests {
             })
             .collect();
         for &(u, ship) in &pairs {
-            assert!(!invasion_ready(&g, p, theirs), "not all of {required} aboard");
+            assert!(!invasion_ready(&g, p, theirs, false), "not all of {required} aboard");
             g.unit_load_unit(u, ship);
         }
-        assert!(invasion_ready(&g, p, theirs), "{required} aboard");
-        g.player_init_city(enemy, 3, 7, true, true);
-        assert!(!invasion_ready(&g, p, theirs), "a neighbour by land");
+        assert!(invasion_ready(&g, p, theirs, false), "{required} aboard");
+        assert!(!invasion_ready(&g, p, theirs, true), "a neighbour by land");
+    }
+
+    /// The assault stages in a port whose ships can sail to the target's coast, not in a nearer one on
+    /// another sea; without such a port there is no assault.
+    #[test]
+    fn the_staging_port_lies_on_the_targets_sea() {
+        let (p, enemy) = (PlayerId(0), PlayerId(1));
+        let mut g = two_landmass_game_with(5, &["CIVILIZATION_BANNOR", "CIVILIZATION_ELOHIM"]);
+        // An island in the eastern sea.
+        let island = g.map.plot_xy(18, 10).unwrap();
+        g.plot_set_plot_type(island, PlotType::PLOT_LAND, false);
+        g.plot_set_terrain_type(island, g.d.t("TERRAIN_GRASS"), false);
+        g.map_recalculate_areas();
+        g.update_plot_groups();
+        let near = g.player_init_city(p, 9, 3, true, true);
+        let target = g.player_init_city(enemy, 12, 3, true, true);
+        crate::testkit::remove_guards(&mut g);
+        g.player_init_unit(enemy, g.d.t("UNIT_SCOUT"), 12, 3, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+        let (ours, theirs) = (g.players[p].team, g.players[enemy].team);
+        let d = g.d;
+        for tech in d.techs.keys().filter(|&t| d.techs[t].card.is_none()) {
+            g.team_set_has_tech(ours, tech, true, Some(p), false, false);
+        }
+        g.team_meet(ours, theirs, false);
+        let staging = |g: &Game| amphibious_city(g, p, enemy).map(|a| (a.city, a.staging));
+        cut_sea(&mut g, true);
+        assert_eq!(staging(&g), None, "no port on the target's sea");
+        let far = g.player_init_city(p, 18, 10, true, true);
+        assert!(is_coastal_city(&g, near) && is_coastal_city(&g, far));
+        assert_eq!(staging(&g), Some((target, far)), "the nearer port is cut off");
+        cut_sea(&mut g, false);
+        assert_eq!(staging(&g), Some((target, near)), "one sea: the nearer port");
     }
 
     /// A full ship waits for an empty one that can come to the staging port, not for one on another sea;

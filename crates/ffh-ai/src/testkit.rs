@@ -132,6 +132,32 @@ pub(crate) fn foreign_strip(g: &mut Game, us: PlayerId, them: PlayerId, x: i32, 
     }
 }
 
+/// [`one_landmass_game_of`] three players, all seen: `us` (0) with a city at x = 3 and every technology,
+/// `enemy` (1) with a weak city at x = 15, and between them the land of column x = 8, the third player's
+/// ([`foreign_strip`], under open borders or not). Returns the game, `us`, `enemy`, and the third.
+pub(crate) fn neighbour_behind_a_strip(open: bool) -> (Game, PlayerId, PlayerId, PlayerId) {
+    let mut g = one_landmass_game_of(19, 3);
+    let (us, enemy, third) = (PlayerId(0), PlayerId(1), PlayerId(2));
+    g.player_init_city(us, 3, 5, true, true);
+    g.player_init_city(enemy, 15, 5, true, true);
+    remove_guards(&mut g);
+    g.player_init_unit(enemy, g.d.t("UNIT_SCOUT"), 15, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+    let team = g.players[us].team;
+    let d = g.d;
+    for tech in d.techs.keys().filter(|&t| d.techs[t].card.is_none()) {
+        g.team_set_has_tech(team, tech, true, Some(us), false, false);
+    }
+    for o in [enemy, third] {
+        let ot = g.players[o].team;
+        g.team_meet(team, ot, false);
+    }
+    foreign_strip(&mut g, us, third, 8, open);
+    for q in g.map.plot_ids() {
+        g.plot_set_revealed(q, team, true, false, None, false);
+    }
+    (g, us, enemy, third)
+}
+
 /// Turns the land of column `x` to peaks that `us` has not seen, from coast to coast: a flood still
 /// offers what lies beyond, and no land unit has a way there.
 pub(crate) fn hidden_peaks(g: &mut Game, us: PlayerId, x: i32) {

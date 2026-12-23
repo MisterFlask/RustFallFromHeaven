@@ -302,20 +302,37 @@ pub(crate) fn drop_muster_picks(g: &mut Game, c: CityId, w: crate::production_al
 const ORDER_HORIZON: i32 = 20;
 
 /// The field units on their way to main army `a` of `p`, or to be trained for it: every field unit
-/// of ours on the army's landmass outside it (`military::is_army_unit`: the campaign commits and
-/// gathers them, the idle ones walk to it, [`join_main_army`]), and every field order in our
-/// cities' queues (the empire orders, [`is_army_order`], and a directly ruled city's own field
+/// of ours on the army's landmass outside it with a way to it (`military::is_army_unit`: the campaign
+/// commits and gathers them, the idle ones walk to it, [`join_main_army`]), and every field order in the
+/// queues of our cities from which it can be walked to over open land (`campaign::open_ground`;
+/// the empire orders, [`is_army_order`], and a directly ruled city's own field
 /// unit at the head of its queue).
 fn coming(g: &Game, p: PlayerId, a: ArmyId) -> (Vec<UnitId>, Vec<(CityId, usize)>) {
-    let area = g.army_plot(a).map(|at| g.map.plots[at].area);
+    let at = g.army_plot(a);
+    let area = at.map(|at| g.map.plots[at].area);
+    // (Asked once a group.)
+    let mut ways: Vec<(GroupId, bool)> = Vec::new();
+    let mut comes = |u: UnitId| {
+        let (Some(at), Some(grp)) = (at, g.units[u].group) else { return false };
+        if let Some(&(_, way)) = ways.iter().find(|w| w.0 == grp) {
+            return way;
+        }
+        let way = crate::naval::has_way(g, grp, at);
+        ways.push((grp, way));
+        way
+    };
     let units = g.players[p]
         .units
         .iter()
         .copied()
-        .filter(|&u| g.units.contains(u) && g.units[u].army != Some(a) && crate::military::is_army_unit(g, u) && !g.unit_is_cargo(u) && g.unit_plot_opt(u).is_some_and(|q| Some(g.map.plots[q].area) == area))
+        .filter(|&u| g.units.contains(u) && g.units[u].army != Some(a) && crate::military::is_army_unit(g, u) && !g.unit_is_cargo(u) && g.unit_plot_opt(u).is_some_and(|q| Some(g.map.plots[q].area) == area) && comes(u))
         .collect();
+    let open = at.map(|at| crate::campaign::open_ground(g, p, at));
     let mut orders = Vec::new();
     for &c in &g.players[p].cities {
+        if open.as_ref().is_some_and(|o| !o[g.city_plot(c).idx()]) {
+            continue;
+        }
         let governed = g.city_is_governed(c);
         // (A directly ruled city's own order is the first behind its lead orders: a muster pick
         // may lead its queue.)
@@ -330,7 +347,7 @@ fn coming(g: &Game, p: PlayerId, a: ArmyId) -> (Vec<UnitId>, Vec<(CityId, usize)
 }
 
 /// How many units main army `a` of `p` lacks: its target size less its units, the field units of
-/// ours outside it on its landmass, the field orders in our queues ([`coming`]) and its own pool
+/// ours outside it on its landmass with a way to it, the field orders in our queues ([`coming`]) and its own pool
 /// muster's picks ([`pool_picks`]).
 pub(crate) fn shortfall(g: &Game, p: PlayerId, a: ArmyId) -> i32 {
     let (units, orders) = coming(g, p, a);
@@ -369,7 +386,8 @@ fn can_spare(g: &Game, c: CityId) -> bool {
 }
 
 /// The governed cities of `p` that take an order for main army `a` this turn, at most `slots`,
-/// with the unit each trains: cities on the army's landmass whose unit can reach it by land, that
+/// with the unit each trains: cities on the army's landmass whose unit can reach it over land open to
+/// us (`campaign::open_ground`: [`coming`] would not count one trained beyond closed borders), that
 /// can spare their production ([`can_spare`]) and have no empire order queued (nor a ritual under
 /// way), the soonest to
 /// deliver first (training plus march, within [`ORDER_HORIZON`]; the march guessed from the
@@ -377,6 +395,7 @@ fn can_spare(g: &Game, c: CityId) -> bool {
 pub fn order_cities(g: &Game, p: PlayerId, a: ArmyId, slots: usize) -> Vec<(CityId, UnitType, UnitAIType)> {
     let Some(at) = g.army_plot(a) else { return Vec::new() };
     let area = g.map.plots[at].area;
+    let open = crate::campaign::open_ground(g, p, at);
     // The candidates by their training time and a quick guess at the march (two plots a move: a
     // road on most of the way), then the march along the land, nearest first, until the slots
     // are filled: the land path is searched for a few cities a turn, not for every one.
@@ -385,7 +404,7 @@ pub fn order_cities(g: &Game, p: PlayerId, a: ArmyId, slots: usize) -> Vec<(City
     let mut cands: Vec<(i32, CityId, UnitType, UnitAIType, i32)> = Vec::new();
     for &c in &g.players[p].cities {
         // (Not a city whose ritual is under way: an empire order does not go ahead of it.)
-        if !g.city_is_governed(c) || g.map.plots[g.city_plot(c)].area != area || g.cities[c].order_queue.iter().any(|o| o.empire) || g.city_ritual_in_progress(c).is_some() || !can_spare(g, c) {
+        if !g.city_is_governed(c) || g.map.plots[g.city_plot(c)].area != area || !open[g.city_plot(c).idx()] || g.cities[c].order_queue.iter().any(|o| o.empire) || g.city_ritual_in_progress(c).is_some() || !can_spare(g, c) {
             continue;
         }
         let Some((unit, role)) = unit_for(g, c, siege) else { continue };
@@ -668,7 +687,9 @@ pub(crate) fn commissioned_move(g: &Game, v: &crate::view::View, grp: GroupId) -
         return None;
     }
     let here = g.unit_plot(head);
-    let can_muster_at = |c: CityId| !g.cities[c].outpost && !g.city_is_besieged(c) && !g.city_is_occupation(c) && reinforcement_unit(g, c, a).is_some();
+    // (Asked once: [`coming`] searches a way for every group.)
+    let siege = wants_siege(g, p, a);
+    let can_muster_at = |c: CityId| !g.cities[c].outpost && !g.city_is_besieged(c) && !g.city_is_occupation(c) && unit_for(g, c, siege).is_some();
     if g.map.plots[here].plot_city.is_some_and(|c| g.cities[c].owner == p && can_muster_at(c)) {
         // Hold in place so post-movement `reinforce` places the pool muster without a move ending it.
         return (g.player_commission_places(p) > g.army_muster_places(a)).then_some(CommissionedMove::Hold);
@@ -816,6 +837,42 @@ mod tests {
         // An attacker of ours outside the army counts toward it.
         g.player_init_unit(p0, w, 6, 4, Some(UnitAIType::UNITAI_ATTACK), None);
         assert_eq!(shortfall(&g, p0, a), need - 2 - 2 - 1);
+    }
+
+    /// What cannot come to the main army is not counted as coming: units and orders beyond a stranger's
+    /// closed borders. The cities there get no orders for it either.
+    #[test]
+    fn what_has_no_way_to_the_main_army_is_not_coming() {
+        for open in [true, false] {
+            let mut g = crate::testkit::one_landmass_game_of(4, 3);
+            let (p0, p1) = (PlayerId(0), PlayerId(1));
+            let c = g.player_init_city(p0, 5, 5, true, true);
+            g.player_init_city(p1, 17, 8, true, true);
+            let (t0, t1) = (g.players[p0].team, g.players[p1].team);
+            g.team_meet(t0, t1, false);
+            g.team_declare_war(t0, t1, false, None);
+            let w = g.d.t::<UnitType>("UNIT_WARRIOR");
+            g.player_init_unit(p0, w, 5, 5, Some(UnitAIType::UNITAI_CITY_DEFENSE), None);
+            let army: Vec<UnitId> = (0..2).map(|_| g.player_init_unit(p0, w, 13, 3, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+            let a = g.army_form(p0, &army).unwrap();
+            let u = g.player_init_unit(p0, w, 8, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+            crate::testkit::foreign_strip(&mut g, p0, PlayerId(2), 10, open);
+            g.armies[a].target_size = 8;
+            g.city_clear_order_queue(c);
+            g.city_push_order(c, OrderType::ORDER_TRAIN, w.i(), UnitAIType::UNITAI_ATTACK.i(), false, false, false, false);
+            assert!(!g.city_is_governed(c));
+            let (units, orders) = coming(&g, p0, a);
+            assert_eq!(units, if open { vec![u] } else { Vec::new() }, "open borders: {open}");
+            assert_eq!(orders.len(), usize::from(open), "the city's own field order, open borders: {open}");
+            assert_eq!(shortfall(&g, p0, a), if open { 4 } else { 6 });
+
+            g.city_clear_order_queue(c);
+            g.cities[c].direct_rule = false;
+            g.cities[c].production_automated = true;
+            let (unit, _) = reinforcement_unit(&g, c, a).expect("a unit to train");
+            g.cities[c].unit_production[unit] = g.city_production_needed_unit(c, unit) - 1;
+            assert_eq!(order_cities(&g, p0, a, 4).len(), usize::from(open), "an order in the city, open borders: {open}");
+        }
     }
 
     /// At war, a field unit trained in a home city far from the main army (no operation this

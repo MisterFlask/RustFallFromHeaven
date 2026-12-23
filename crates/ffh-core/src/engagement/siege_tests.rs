@@ -224,6 +224,40 @@ fn no_xp_for_or_from_a_guard() {
     }
 }
 
+/// Slower XP and an experience percent (Withered's) halve a squad's shares of its kills, small as
+/// they are, and leave its owner's Great General experience whole (F1960).
+#[test]
+fn the_xp_percentages_hold_for_shared_kills() {
+    // The same battle each time: each unit's gain in hundredths, and its owner's points.
+    let fight = |slower: bool, percent: i32| {
+        let mut w = world();
+        let (p0, p1, from, to) = (w.p0, w.p1, w.from, w.to);
+        for _ in 0..4 {
+            let u = w.unit(p1, "UNIT_WARRIOR", to);
+            w.g.units[u].damage = 90;
+        }
+        let squad: Vec<UnitId> = (0..5).map(|_| w.unit(p0, "UNIT_CHAMPION", from)).collect();
+        let g = &mut w.g;
+        g.setup.options[GameOptionType::GAMEOPTION_SLOWER_XP] = slower;
+        for &u in &squad {
+            g.units[u].experience_percent = percent;
+        }
+        g.engage(EngageOrder { p: p0, from, to, launcher: None, squad: None, forced: None, log: Some(false), surprise: false }).expect("a battle");
+        let gains: Vec<i32> = squad.iter().map(|&u| if g.units.contains(u) { g.units[u].experience * 100 + g.units[u].xp_carry } else { 0 }).collect();
+        (gains, g.players[p0].combat_experience)
+    };
+    let (full, points) = fight(false, 0);
+    assert!(points > 0, "a kill");
+    assert_eq!(full.iter().sum::<i32>(), points * 100, "every point shared counts for the owner");
+    for (half, half_points) in [fight(true, 0), fight(false, -50)] {
+        assert_eq!(half_points, points);
+        for (h, f) in half.iter().zip(&full) {
+            // (Each of at most four shares is rounded down to a hundredth.)
+            assert!((0..=4).contains(&(f / 2 - h)), "{half:?} of {full:?}");
+        }
+    }
+}
+
 /// `damage_vs_guards`: a siege engine's hits deal its percent more to a city guard, and not to
 /// other units.
 #[test]

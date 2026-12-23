@@ -1,0 +1,234 @@
+# The spells whose rule is partly in code, each with the reason why its help is right (audit_text.rs,
+# every_scripted_spell_has_had_its_help_judged). One a line, tabs between the fields:
+#   spell	its callbacks, delay, population, and limits	reason
+# A new spell, or a changed callback or number: read the functions it names (crates/ffh-core/src/ffh)
+# beside the help the player sees (view/help/spell.rs and its written text). Each condition, amount,
+# limit, and price a player would act on has to be in it. Then write its line, as the failing test
+# prints it, with the reason.
+SPELL_ADD_TO_CITY	population +1	the help states the population it adds
+SPELL_ADD_TO_FLESH_GOLEM	reqAddToFleshGolem(pCaster); spellAddToFleshGolem(pCaster)	the help states who cannot use it, what is copied, and the +10s
+SPELL_ADD_TO_FREAK_SHOW_HUMAN	reqAddToFreakShowHuman(pCaster)	the help states the race condition
+SPELL_ADD_TO_WOLF_PACK	reqAddToWolfPack(pCaster); spellAddToWolfPack(pCaster)	the help states the Empower level it gives and the last one
+SPELL_WELLSPRING	targetsWellspring(pCaster); global	the help states where it is placed and what the tile gains
+SPELL_ARDOR	reqArdor(pCaster); spellArdor(pCaster); global	the help states the Great Person it needs
+SPELL_ARENA_BATTLE	reqArenaBattle(pCaster); spellArenaBattle(pCaster)	the help states the unit types, the odds, the experience, and the turns
+SPELL_BLOOM	delay 2	its fields say it all; the delay line states the held caster
+SPELL_CALL_BLIZZARD	reqCallBlizzard(pCaster); spellCallBlizzard(pCaster)	the help states where it cannot be cast and what it does to the tile
+SPELL_CALL_BLIZZARD_HIGH_PRIEST	reqCallBlizzard(pCaster); spellCallBlizzard(pCaster)	as SPELL_CALL_BLIZZARD
+SPELL_CALL_FORM	reqCallForm(pCaster); spellCallForm(pCaster)	only a tile the summoner cannot enter is left to the refusal
+SPELL_CALL_OF_THE_GRAVE	reqCallOfTheGrave(pCaster); spellCallOfTheGrave(pCaster)	the help states the damage, whom it heals, and which Graveyards count
+SPELL_COMMANDER_JOIN	reqCommanderJoin(pCaster); spellCommanderJoin(pCaster)	only a Commander that has cast this turn is left to the refusal
+SPELL_COMMANDER_JOIN_DECIUS	reqCommanderJoin(pCaster); spellCommanderJoinDecius(pCaster)	as SPELL_COMMANDER_JOIN
+SPELL_COMMANDER_SPLIT	spellCommanderSplit(pCaster)	the help states the unit that returns
+SPELL_CONSUME_SOUL	population -1	the help states the population it takes and needs
+SPELL_CONVERT_CITY_BASIUM	reqConvertCityBasium(pCaster); spellConvertCityBasium(pCaster)	the help states the culture; One City Challenge is left to the refusal
+SPELL_CONVERT_CITY_RANTINE	reqConvertCityRantine(pCaster); spellConvertCityRantine(pCaster)	the help states the defenders it needs beaten and the stronghold's price
+SPELL_CREATE_BATTERING_RAM	spellCreateBatteringRam(pCaster); delay 3	the help states the Forest it removes; the delay line states the held caster
+SPELL_CREATE_DEN_BEAR	reqCreateDenBear(pCaster); spellCreateDenBear(pCaster)	the help states the terrain, the distance, and the lost unit
+SPELL_CREATE_DEN_LION	reqCreateDenLion(pCaster); spellCreateDenLion(pCaster)	as SPELL_CREATE_DEN_BEAR
+SPELL_CREW_BUCCANEERS	reqCrewBuccaneers(pCaster)	the help states the numbers; cargo that would lose its place is left to the refusal
+SPELL_CREW_LONGSHOREMEN	reqCrewLongshoremen(pCaster)	the help states the numbers and the free cargo space
+SPELL_CREW_NORMAL_CREW	reqCrewNormalCrew(pCaster)	it only removes the crews its fields name
+SPELL_CREW_SKELETON_CREW	reqCrewSkeletonCrew(pCaster)	the help states the numbers
+SPELL_CRUSH	reqCrush(pCaster); spellCrush(pCaster)	the help states the damage, its limit, and the tile it picks
+SPELL_DECLARE_NATIONALITY	reqDeclareNationality(pCaster)	its requirement holds for AI players only
+SPELL_DESTROY_UNDEAD	reqDestroyUndead(pCaster); spellDestroyUndead(pCaster)	the help states the damage and that yours are hit
+SPELL_DISPEL_MAGIC	reqDispelMagic(pCaster)	the generated lines state whose promotions go
+SPELL_DISRUPT	reqDisrupt(pCaster); spellDisrupt(pCaster)	the help states the anger, the culture, when the city converts, and the attitude it costs
+SPELL_DIVINE_RETRIBUTION	reqDivineRetribution(pCaster); spellDivineRetribution(pCaster); global	the help states the damage and that yours are hit
+SPELL_DOMINATION	reqDomination(pCaster); spellDomination(pCaster)	the help states the target it picks, the price of a failure, and the held unit; the 95% cap on the resist chance is left to the refusal
+SPELL_EARTHQUAKE	reqEarthquake(pCaster); spellEarthquake(pCaster)	the help states the chance; the war it starts is asked before the cast
+SPELL_ENTER_PORTAL	spellEnterPortal(pCaster)	the help states where the unit goes
+SPELL_ENTER_THE_DELVE	reqEnterTheDelve(pCaster); spellEnterTheDelve(pCaster)	the help states the moves it needs and spends
+SPELL_ENTERTAIN	spellEntertain(pCaster)	the help states the happiness and the gold
+SPELL_ESCAPE	reqEscape(pCaster); spellTeleport(pCaster,'Capital')	the help states where the unit goes
+SPELL_EXPLORE_LAIR_AIFON_ISLE	reqExploreLair(pCaster); spellExploreLairEpic(pCaster)	the help states who cannot explore, the experience, and the spent moves
+SPELL_EXPLORE_LAIR_BARROW	reqExploreLair(pCaster); spellExploreLair(pCaster)	the help states who cannot explore, the experience, and the spent moves
+SPELL_EXPLORE_LAIR_BRADELINES_WELL	reqExploreLair(pCaster); spellExploreLairEpic(pCaster)	the help states who cannot explore, the experience, and the spent moves
+SPELL_EXPLORE_LAIR_BROKEN_SEPULCHER	reqExploreLair(pCaster); spellExploreLairEpic(pCaster)	the help states who cannot explore, the experience, and the spent moves
+SPELL_EXPLORE_LAIR_DUNGEON	reqExploreLair(pCaster); spellExploreLair(pCaster)	the help states who cannot explore, the experience, and the spent moves
+SPELL_EXPLORE_LAIR_GOBLIN_FORT	reqExploreLair(pCaster); spellExploreLair(pCaster)	the help states who cannot explore, the experience, and the spent moves
+SPELL_EXPLORE_LAIR_PYRE_OF_THE_SERAPHIC	reqExploreLair(pCaster); spellExploreLairEpic(pCaster)	the help states who cannot explore, the experience, and the spent moves
+SPELL_EXPLORE_LAIR_RUINS	reqExploreLair(pCaster); spellExploreLair(pCaster)	the help states who cannot explore, the experience, and the spent moves
+SPELL_EXPLORE_LAIR_SHIP_WRECK	reqExploreLair(pCaster); spellExploreLair(pCaster)	the help states who cannot explore, the experience, and the spent moves
+SPELL_FEAST	reqFeast(pCaster); spellFeast(pCaster); population -1	the help states the population it takes and needs, the anger, and the experience
+SPELL_FEED	reqFeed(pCaster); spellFeed(pCaster)	the help states the unit it takes and the healing
+SPELL_FOR_THE_HORDE	reqForTheHorde(pCaster); spellForTheHorde(pCaster); global	the help states the chance and the peace it needs
+SPELL_FORM_WOLF_PACK	reqFormWolfPack(pCaster); spellFormWolfPack(pCaster)	the help states the two Wolves and the experience
+SPELL_GIFT_VAMPIRISM	reqGiftVampirism(pCaster); spellGiftVampirism(pCaster)	the help states both levels
+SPELL_GIVE_HAMMER_TO_CRAFTSMAN	spellGiveHammerToCraftsman(pCaster)	the help states the specialist
+SPELL_HASTURS_RAZOR	reqHastursRazor(pCaster); spellHastursRazor(pCaster)	the help states how the damage is dealt out and that yours are in it
+SPELL_HEAL	reqHeal(pCaster); spellHeal(pCaster,20)	the help states the amount
+SPELL_HEALING_SALVE	reqHealingSalve(pCaster); spellHealingSalve(pCaster)	the help states the cures and that the unit must be damaged
+SPELL_HELLFIRE	reqHellfire(pCaster)	the help states the tiles it needs
+SPELL_HERALDS_CALL	reqHeraldsCall(pCaster); spellHeraldsCall(pCaster)	the help states the promotions and the deaths
+SPELL_HIDE	reqHide(pCaster)	the help states the attack that bars it
+SPELL_HIRE_ARCHER	reqHireScorpionClan(pCaster); spellHireArcher(pCaster)	the help states the unit and the peace it needs
+SPELL_HIRE_CHARIOT	reqHireScorpionClan(pCaster); spellHireChariot(pCaster)	as SPELL_HIRE_ARCHER
+SPELL_HIRE_GOBLIN	reqHireScorpionClan(pCaster); spellHireGoblin(pCaster)	as SPELL_HIRE_ARCHER
+SPELL_HIRE_UNITS	spellHireUnits(pCaster)	its event shows each unit's price
+SPELL_HIRE_WOLF_RIDER	reqHireScorpionClan(pCaster); spellHireWolfRider(pCaster)	as SPELL_HIRE_ARCHER
+SPELL_HYBOREMS_WHISPER	reqHyboremsWhisper(pCaster); spellHyboremsWhisper(pCaster); global	the help states the cities it needs; One City Challenge is left to the refusal
+SPELL_IMPERSONATE_LEADER	reqImpersonateLeader(pCaster); spellImpersonateLeader(pCaster)	the help states the turns and whose city it needs
+SPELL_INQUISITION	reqInquisition(pCaster); spellInquisition(pCaster); delay 3	the help states the religions, the buildings, the anger, and the state religion; the delay line states the held caster
+SPELL_INTO_THE_MIST	reqIntoTheMist(pCaster); spellIntoTheMist(pCaster); global	it has no condition, and the help states the promotion
+SPELL_IRA_UNLEASHED	reqIraUnleashed(pCaster); spellIraUnleashed(pCaster)	the help states the limit
+SPELL_KIDNAP	reqKidnap(pCaster); spellKidnap(pCaster)	the help states the chance and the price of a failure
+SPELL_LEGENDS	reqLegends(pCaster); spellLegends(pCaster); global	the help states the culture
+SPELL_LICHDOM	reqLichdom(pCaster)	the help states who cannot use it and the limit
+SPELL_MARCH_OF_THE_TREES	reqMarchOfTheTrees(pCaster); spellMarchOfTheTrees(pCaster); global	the help states the tiles and the turns
+SPELL_MASK	reqMask(pCaster)	the help states the group and cargo conditions
+SPELL_MEZMERIZE_ANIMAL	reqMezmerizeAnimal(pCaster); spellMezmerizeAnimal(pCaster)	the help states the animals it takes
+SPELL_MIRROR	reqMirror(pCaster); spellMirror(pCaster)	the help states who cannot use it, and what the copy lacks and how long it lasts
+SPELL_OPEN_CHEST	spellOpenChest(pCaster)	the help states the finds and the trap's odds
+SPELL_PEACE	reqPeace(pCaster); spellPeace(pCaster)	the help states the war it needs, the wars it ends, and the counter
+SPELL_PEACE_SEVEN_PINES	reqPeaceSevenPines(pCaster); spellPeaceSevenPines(pCaster)	as SPELL_PEACE, and that it works once per game
+SPELL_PILLAR_OF_FIRE	reqPillarofFire(pCaster); spellPillarofFire(pCaster)	the help states the damage, its limit, the tile it picks, and the odds of a fire
+SPELL_PIRATE_COVE	reqPirateCove(pCaster)	the help states the tiles it needs
+SPELL_PROMOTE_SETTLEMENT	reqPromoteSettlement(pCaster); spellPromoteSettlement(pCaster)	the help states the limit and the radius
+SPELL_RAGING_SEAS	reqRagingSeas(pCaster); spellRagingSeas(pCaster); targetsRagingSeas(pCaster); global	the help states the target, the damage, and the turns; a storm that still holds is left to the refusal
+SPELL_RAISE_SKELETON	spellRaiseSkeleton(pCaster)	the help states what a Graveyard adds
+SPELL_RALLY	reqRally(pCaster); spellRally(pCaster); global	the help states the civic, the units, and the Towns
+SPELL_READ_THE_GRIMOIRE	spellReadTheGrimoire(pCaster)	the help states every outcome with its odds
+SPELL_REBUILD_BARNAXUS	reqRebuildBarnaxus(pCaster); spellRebuildBarnaxus(pCaster)	the help states the city, the health, and the lost moves
+SPELL_RECRUIT	spellRecruit(pCaster)	the help states the number of units and the caster's fate
+SPELL_RECRUIT_MERCENARY	reqRecruitMercenary(pCaster); spellRecruitMercenary(pCaster)	the help states the unit and the lost turn; its field states the gold
+SPELL_RELEASE_FROM_CAGE	spellReleaseFromCage(pCaster)	the help states whom it frees
+SPELL_RELIGIOUS_FERVOR	reqReligiousFervor(pCaster); spellReligiousFervor(pCaster); global	the help states the units, the experience, and the state religion
+SPELL_REPAIR	reqRepair(pCaster); spellRepair(pCaster,20)	the help states the amount and the units
+SPELL_RESSURECTION	spellRessurection(pCaster); targetsRessurection(pCaster); delay 7	the help states who can return; the delay line states the held caster
+SPELL_RESSURECTION_GRAVEYARD	spellRessurectionGraveyard(pCaster)	the help states the unit, its experience, and the lost Graveyard
+SPELL_REVEAL	reqReveal(pCaster); spellReveal(pCaster)	the help states the borders and that it is permanent
+SPELL_REVELATION	reqRevelation(pCaster); spellRevelation(pCaster)	the help states the unit it needs and what it removes
+SPELL_REVELRY	reqRevelry(pCaster); spellRevelry(pCaster); global	the help states the length and the Golden Age that bars it
+SPELL_RING_OF_FLAMES	spellRingofFlames(pCaster)	its fields state the damage, and the help the fires' odds
+SPELL_NAME_THE_TITHE	reqNameTheTithe(pCaster); spellNameTheTithe(pCaster); targetsNameTheTithe(pCaster)	the help states the target, the war, and the production that bars it
+SPELL_ROAR	reqRoar(pCaster); spellRoar(pCaster)	the help states where the units flee and who does not
+SPELL_ROB_GRAVE	reqRobGrave(pCaster); spellRobGrave(pCaster)	the help states the counter and the finds
+SPELL_SACRIFICE_ALTAR	reqSacrificeAltar(pCaster); spellSacrificeAltar(pCaster)	the help states the research and that it goes to the current technology
+SPELL_SACRIFICE_PYRE	spellSacrificePyre(pCaster)	the help states the units it creates
+SPELL_SANCTIFY	reqSanctify(pCaster); spellSanctify(pCaster)	the help states the tiles, the counter, and the unit
+SPELL_SANCTUARY	reqSanctuary(pCaster); spellSanctuary(pCaster); global	the help states the turns
+SPELL_SCORCH	reqScorch(pCaster); spellScorch(pCaster)	the help states the terrains; the war it starts is asked before the cast
+SPELL_SING	spellSing(pCaster)	it does nothing, and the help says so
+SPELL_SIRONAS_TOUCH	reqSironasTouch(pCaster); spellSironasTouch(pCaster)	the help states the amount and the one use a turn
+SPELL_SLAVE_TRADE_BUY	spellSlaveTradeBuy(pCaster)	the help states the odds of a race
+SPELL_SNOWFALL	spellSnowfall(pCaster)	its fields state the damage, and the help the turns
+SPELL_SNOWFALL_GREATOR	spellSnowfallGreator(pCaster)	as SPELL_SNOWFALL, with its own turns
+SPELL_SPREAD_THE_COUNCIL_OF_ESUS	reqSpreadTheCouncilOfEsus(pCaster)	only a city that has the religion is left to the refusal
+SPELL_SPRING	reqSpring(pCaster); spellSpring(pCaster)	the help states the tiles
+SPELL_SPRINT	reqSprint(pCaster)	the help states the promotions that bar it
+SPELL_FROZEN_PASSAGE	spellFrozenPassage(pCaster); targetsFrozenPassage(pCaster); global	the help states the target and the radius
+SPELL_STEAL	reqSteal(pCaster); spellSteal(pCaster)	the help states the odds of a war and the item it leaves
+SPELL_STEER_THE_STORM	reqSteerTheStorm(pCaster); spellSteerTheStorm(pCaster); targetsSteerTheStorm(pCaster)	the help states the distance and the one use a turn
+SPELL_SUMMON_SAND_LION	reqSandLion(pCaster)	the help states the terrains
+SPELL_TAKE_ATHAME_PROMOTION	reqTakeEquipmentPromotion(pCaster,'EQUIPMENT_ATHAME'); spellTakeEquipmentPromotion(pCaster,'EQUIPMENT_ATHAME')	the help states who can take it and who can give it up
+SPELL_TAKE_ATHAME_UNIT	reqTakeEquipmentUnit(pCaster,'EQUIPMENT_ATHAME'); spellTakeEquipmentUnit(pCaster,'EQUIPMENT_ATHAME')	the help states who can take it
+SPELL_TAKE_BLACK_MIRROR_PROMOTION	reqTakeEquipmentPromotion(pCaster,'EQUIPMENT_BLACK_MIRROR'); spellTakeEquipmentPromotion(pCaster,'EQUIPMENT_BLACK_MIRROR')	the help states who can take it and who can give it up
+SPELL_TAKE_BLACK_MIRROR_UNIT	reqTakeEquipmentUnit(pCaster,'EQUIPMENT_BLACK_MIRROR'); spellTakeEquipmentUnit(pCaster,'EQUIPMENT_BLACK_MIRROR')	the help states who can take it
+SPELL_TAKE_CROWN_OF_AKHARIEN_BUILDING	reqTakeEquipmentBuilding(pCaster,'EQUIPMENT_CROWN_OF_AKHARIEN'); spellTakeEquipmentBuilding(pCaster,'EQUIPMENT_CROWN_OF_AKHARIEN')	the help states what the city loses and who cannot take it
+SPELL_TAKE_CROWN_OF_AKHARIEN_PROMOTION	reqTakeEquipmentPromotion(pCaster,'EQUIPMENT_CROWN_OF_AKHARIEN'); spellTakeEquipmentPromotion(pCaster,'EQUIPMENT_CROWN_OF_AKHARIEN')	the help states who can take it and who can give it up
+SPELL_TAKE_CROWN_OF_AKHARIEN_UNIT	reqTakeEquipmentUnit(pCaster,'EQUIPMENT_CROWN_OF_AKHARIEN'); spellTakeEquipmentUnit(pCaster,'EQUIPMENT_CROWN_OF_AKHARIEN')	the help states who can take it
+SPELL_TAKE_CROWN_OF_COMMAND_PROMOTION	reqTakeEquipmentPromotion(pCaster,'EQUIPMENT_CROWN_OF_COMMAND'); spellTakeEquipmentPromotion(pCaster,'EQUIPMENT_CROWN_OF_COMMAND')	the help states who can take it and who can give it up
+SPELL_TAKE_CROWN_OF_COMMAND_UNIT	reqTakeEquipmentUnit(pCaster,'EQUIPMENT_CROWN_OF_COMMAND'); spellTakeEquipmentUnit(pCaster,'EQUIPMENT_CROWN_OF_COMMAND')	the help states who can take it
+SPELL_TAKE_DRAGONS_HORDE_BUILDING	reqTakeEquipmentBuilding(pCaster,'EQUIPMENT_DRAGONS_HORDE'); spellTakeEquipmentBuilding(pCaster,'EQUIPMENT_DRAGONS_HORDE')	the help states what the city loses and who cannot take it
+SPELL_TAKE_DRAGONS_HORDE_PROMOTION	reqTakeEquipmentPromotion(pCaster,'EQUIPMENT_DRAGONS_HORDE'); spellTakeEquipmentPromotion(pCaster,'EQUIPMENT_DRAGONS_HORDE')	the help states who can take it and who can give it up
+SPELL_TAKE_DRAGONS_HORDE_UNIT	reqTakeEquipmentUnit(pCaster,'EQUIPMENT_DRAGONS_HORDE'); spellTakeEquipmentUnit(pCaster,'EQUIPMENT_DRAGONS_HORDE')	the help states who can take it
+SPELL_TAKE_EMPTY_BIER_PROMOTION	reqTakeEquipmentPromotion(pCaster,'EQUIPMENT_EMPTY_BIER'); spellTakeEquipmentPromotion(pCaster,'EQUIPMENT_EMPTY_BIER')	the help states who can take it and who can give it up
+SPELL_TAKE_EMPTY_BIER_UNIT	reqTakeEquipmentUnit(pCaster,'EQUIPMENT_EMPTY_BIER'); spellTakeEquipmentUnit(pCaster,'EQUIPMENT_EMPTY_BIER')	the help states who can take it
+SPELL_TAKE_GELA_PROMOTION	reqTakeEquipmentPromotion(pCaster,'EQUIPMENT_GELA'); spellTakeEquipmentPromotion(pCaster,'EQUIPMENT_GELA')	the help states who can take it and who can give it up
+SPELL_TAKE_GELA_UNIT	reqTakeEquipmentUnit(pCaster,'EQUIPMENT_GELA'); spellTakeEquipmentUnit(pCaster,'EQUIPMENT_GELA')	the help states who can take it
+SPELL_TAKE_GOLDEN_HAMMER_PROMOTION	reqTakeEquipmentPromotion(pCaster,'EQUIPMENT_GOLDEN_HAMMER'); spellTakeEquipmentPromotion(pCaster,'EQUIPMENT_GOLDEN_HAMMER')	the help states who can take it and who can give it up
+SPELL_TAKE_GOLDEN_HAMMER_UNIT	reqTakeEquipmentUnit(pCaster,'EQUIPMENT_GOLDEN_HAMMER'); spellTakeEquipmentUnit(pCaster,'EQUIPMENT_GOLDEN_HAMMER')	the help states who can take it
+SPELL_TAKE_HEALING_SALVE_PROMOTION	reqTakeEquipmentPromotion(pCaster,'EQUIPMENT_HEALING_SALVE'); spellTakeEquipmentPromotion(pCaster,'EQUIPMENT_HEALING_SALVE')	the help states who can take it and who can give it up
+SPELL_TAKE_HEALING_SALVE_UNIT	reqTakeEquipmentUnit(pCaster,'EQUIPMENT_HEALING_SALVE'); spellTakeEquipmentUnit(pCaster,'EQUIPMENT_HEALING_SALVE')	the help states who can take it
+SPELL_TAKE_INFERNAL_GRIMOIRE_BUILDING	reqTakeEquipmentBuilding(pCaster,'EQUIPMENT_INFERNAL_GRIMOIRE'); spellTakeEquipmentBuilding(pCaster,'EQUIPMENT_INFERNAL_GRIMOIRE')	the help states what the city loses and who cannot take it
+SPELL_TAKE_INFERNAL_GRIMOIRE_PROMOTION	reqTakeEquipmentPromotion(pCaster,'EQUIPMENT_INFERNAL_GRIMOIRE'); spellTakeEquipmentPromotion(pCaster,'EQUIPMENT_INFERNAL_GRIMOIRE')	the help states who can take it and who can give it up
+SPELL_TAKE_INFERNAL_GRIMOIRE_UNIT	reqTakeEquipmentUnit(pCaster,'EQUIPMENT_INFERNAL_GRIMOIRE'); spellTakeEquipmentUnit(pCaster,'EQUIPMENT_INFERNAL_GRIMOIRE')	the help states who can take it
+SPELL_TAKE_JADE_TORC_PROMOTION	reqTakeEquipmentPromotion(pCaster,'EQUIPMENT_JADE_TORC'); spellTakeEquipmentPromotion(pCaster,'EQUIPMENT_JADE_TORC')	the help states who can take it and who can give it up
+SPELL_TAKE_JADE_TORC_UNIT	reqTakeEquipmentUnit(pCaster,'EQUIPMENT_JADE_TORC'); spellTakeEquipmentUnit(pCaster,'EQUIPMENT_JADE_TORC')	the help states who can take it
+SPELL_TAKE_NETHER_BLADE_PROMOTION	reqTakeEquipmentPromotion(pCaster,'EQUIPMENT_NETHER_BLADE'); spellTakeEquipmentPromotion(pCaster,'EQUIPMENT_NETHER_BLADE')	the help states who can take it and who can give it up
+SPELL_TAKE_NETHER_BLADE_UNIT	reqTakeEquipmentUnit(pCaster,'EQUIPMENT_NETHER_BLADE'); spellTakeEquipmentUnit(pCaster,'EQUIPMENT_NETHER_BLADE')	the help states who can take it
+SPELL_TAKE_ORTHUSS_AXE_PROMOTION	reqTakeEquipmentPromotion(pCaster,'EQUIPMENT_ORTHUSS_AXE'); spellTakeEquipmentPromotion(pCaster,'EQUIPMENT_ORTHUSS_AXE')	the help states who can take it and who can give it up
+SPELL_TAKE_ORTHUSS_AXE_UNIT	reqTakeEquipmentUnit(pCaster,'EQUIPMENT_ORTHUSS_AXE'); spellTakeEquipmentUnit(pCaster,'EQUIPMENT_ORTHUSS_AXE')	the help states who can take it
+SPELL_TAKE_PIECES_OF_BARNAXUS_PROMOTION	reqTakeEquipmentPromotion(pCaster,'EQUIPMENT_PIECES_OF_BARNAXUS'); spellTakeEquipmentPromotion(pCaster,'EQUIPMENT_PIECES_OF_BARNAXUS')	the help states who can take it and who can give it up
+SPELL_TAKE_PIECES_OF_BARNAXUS_UNIT	reqTakeEquipmentUnit(pCaster,'EQUIPMENT_PIECES_OF_BARNAXUS'); spellTakeEquipmentUnit(pCaster,'EQUIPMENT_PIECES_OF_BARNAXUS')	the help states who can take it
+SPELL_TAKE_POTION_OF_INVISIBILITY_PROMOTION	reqTakeEquipmentPromotion(pCaster,'EQUIPMENT_POTION_OF_INVISIBILITY'); spellTakeEquipmentPromotion(pCaster,'EQUIPMENT_POTION_OF_INVISIBILITY')	the help states who can take it and who can give it up
+SPELL_TAKE_POTION_OF_INVISIBILITY_UNIT	reqTakeEquipmentUnit(pCaster,'EQUIPMENT_POTION_OF_INVISIBILITY'); spellTakeEquipmentUnit(pCaster,'EQUIPMENT_POTION_OF_INVISIBILITY')	the help states who can take it
+SPELL_TAKE_POTION_OF_RESTORATION_PROMOTION	reqTakeEquipmentPromotion(pCaster,'EQUIPMENT_POTION_OF_RESTORATION'); spellTakeEquipmentPromotion(pCaster,'EQUIPMENT_POTION_OF_RESTORATION')	the help states who can take it and who can give it up
+SPELL_TAKE_POTION_OF_RESTORATION_UNIT	reqTakeEquipmentUnit(pCaster,'EQUIPMENT_POTION_OF_RESTORATION'); spellTakeEquipmentUnit(pCaster,'EQUIPMENT_POTION_OF_RESTORATION')	the help states who can take it
+SPELL_TAKE_ROD_OF_WINDS_PROMOTION	reqTakeEquipmentPromotion(pCaster,'EQUIPMENT_ROD_OF_WINDS'); spellTakeEquipmentPromotion(pCaster,'EQUIPMENT_ROD_OF_WINDS')	the help states who can take it and who can give it up
+SPELL_TAKE_ROD_OF_WINDS_UNIT	reqTakeEquipmentUnit(pCaster,'EQUIPMENT_ROD_OF_WINDS'); spellTakeEquipmentUnit(pCaster,'EQUIPMENT_ROD_OF_WINDS')	the help states who can take it
+SPELL_TAKE_SCORCHED_STAFF_PROMOTION	reqTakeEquipmentPromotion(pCaster,'EQUIPMENT_SCORCHED_STAFF'); spellTakeEquipmentPromotion(pCaster,'EQUIPMENT_SCORCHED_STAFF')	the help states who can take it and who can give it up
+SPELL_TAKE_SCORCHED_STAFF_UNIT	reqTakeEquipmentUnit(pCaster,'EQUIPMENT_SCORCHED_STAFF'); spellTakeEquipmentUnit(pCaster,'EQUIPMENT_SCORCHED_STAFF')	the help states who can take it
+SPELL_TAKE_STAFF_OF_SOULS_PROMOTION	reqTakeEquipmentPromotion(pCaster,'EQUIPMENT_STAFF_OF_SOULS'); spellTakeEquipmentPromotion(pCaster,'EQUIPMENT_STAFF_OF_SOULS')	the help states who can take it and who can give it up
+SPELL_TAKE_STAFF_OF_SOULS_UNIT	reqTakeEquipmentUnit(pCaster,'EQUIPMENT_STAFF_OF_SOULS'); spellTakeEquipmentUnit(pCaster,'EQUIPMENT_STAFF_OF_SOULS')	the help states who can take it
+SPELL_TAKE_SYLIVENS_PERFECT_LYRE_BUILDING	reqTakeEquipmentBuilding(pCaster,'EQUIPMENT_SYLIVENS_PERFECT_LYRE'); spellTakeEquipmentBuilding(pCaster,'EQUIPMENT_SYLIVENS_PERFECT_LYRE')	the help states what the city loses and who cannot take it
+SPELL_TAKE_SYLIVENS_PERFECT_LYRE_PROMOTION	reqTakeEquipmentPromotion(pCaster,'EQUIPMENT_SYLIVENS_PERFECT_LYRE'); spellTakeEquipmentPromotion(pCaster,'EQUIPMENT_SYLIVENS_PERFECT_LYRE')	the help states who can take it and who can give it up
+SPELL_TAKE_SYLIVENS_PERFECT_LYRE_UNIT	reqTakeEquipmentUnit(pCaster,'EQUIPMENT_SYLIVENS_PERFECT_LYRE'); spellTakeEquipmentUnit(pCaster,'EQUIPMENT_SYLIVENS_PERFECT_LYRE')	the help states who can take it
+SPELL_TAKE_TIMOR_MASK_PROMOTION	reqTakeEquipmentPromotion(pCaster,'EQUIPMENT_TIMOR_MASK'); spellTakeEquipmentPromotion(pCaster,'EQUIPMENT_TIMOR_MASK')	the help states who can take it and who can give it up
+SPELL_TAKE_TIMOR_MASK_UNIT	reqTakeEquipmentUnit(pCaster,'EQUIPMENT_TIMOR_MASK'); spellTakeEquipmentUnit(pCaster,'EQUIPMENT_TIMOR_MASK')	the help states who can take it
+SPELL_TAKE_GODSLAYER_PROMOTION	reqTakeEquipmentPromotion(pCaster,'EQUIPMENT_GODSLAYER'); spellTakeEquipmentPromotion(pCaster,'EQUIPMENT_GODSLAYER')	the help states who can take it and who can give it up
+SPELL_TAKE_GODSLAYER_UNIT	reqTakeEquipmentUnit(pCaster,'EQUIPMENT_GODSLAYER'); spellTakeEquipmentUnit(pCaster,'EQUIPMENT_GODSLAYER')	the help states who can take it
+SPELL_TAKE_WAR_PROMOTION	reqTakeEquipmentPromotion(pCaster,'EQUIPMENT_WAR'); spellTakeEquipmentPromotion(pCaster,'EQUIPMENT_WAR')	the help states who can take it and who can give it up
+SPELL_TAKE_WAR_UNIT	reqTakeEquipmentUnit(pCaster,'EQUIPMENT_WAR'); spellTakeEquipmentUnit(pCaster,'EQUIPMENT_WAR')	the help states who can take it
+SPELL_TAUNT	reqTaunt(pCaster); spellTaunt(pCaster)	the help states the units it does not move
+SPELL_TEACH_SPELLCASTING	reqTeachSpellcasting(pCaster); spellTeachSpellcasting(pCaster)	the help states who learns and what
+SPELL_THE_DELVE	reqTheDelve(pCaster); spellTheDelve(pCaster); targetsTheDelve(pCaster); global	the help states the caster, the target, and the distance
+SPELL_TREETOP_DEFENCE	spellTreetopDefence(pCaster)	the help states the units and the defense
+SPELL_TRUST	reqTrust(pCaster); spellTrust(pCaster)	the help states the one cast a game and the attitude
+SPELL_TSUNAMI	spellTsunami(pCaster)	the help states the damage, its limit, and the odds
+SPELL_UNYIELDING_ORDER	spellUnyieldingOrder(pCaster)	the help states what it ends
+SPELL_UPGRADE_DOVIELLO_WARRIOR	reqUpgradeDovielloWarrior(pCaster)	its requirement holds for AI players only
+SPELL_UPGRADE_DOVIELLO_WARRIOR_SLAVE	reqUpgradeDovielloWarrior(pCaster)	as SPELL_UPGRADE_DOVIELLO_WARRIOR
+SPELL_VEIL_OF_NIGHT	reqVeilOfNight(pCaster); spellVeilOfNight(pCaster); global	it has no condition, and the help states the units
+SPELL_VITALIZE	reqVitalize(pCaster); spellVitalize(pCaster)	the help states the terrains; its field states the borders
+SPELL_WANE	reqWane(pCaster)	the help states who cannot use it and the limit
+SPELL_WARCRY	reqWarcry(pCaster); spellWarcry(pCaster); global	it has no condition, and the help states the units
+SPELL_WHITEOUT	reqWhiteout(pCaster)	the help states the terrain
+SPELL_THE_CULL	spellTheCull(pCaster); targetsTheCull(pCaster); global	the help states who dies and the experience
+SPELL_WONDER	spellWonder(pCaster)	the help states the number of effects; the 67 of them are not listed
+SPELL_WORLDBREAK	reqWorldbreak(pCaster); spellWorldbreak(pCaster); global	the help states the damage and the chances by the counter
+SPELL_ANOINTED_CHAMPION	spellAnointedChampion(pCaster); targetsAnointedChampion(pCaster); once	the help states the target and the levels
+SPELL_CULTURAL_ANNEXATION	spellCulturalAnnexation(pCaster); targetsCulturalAnnexation(pCaster); once	the help states the target, the attitude, and the game option that bars it
+SPELL_DRAGONS_OATH	reqDragonsOath(pCaster); spellDragonsOath(pCaster); once	the help states the unit, the city, and the one that bars it
+SPELL_LEGACY_OF_KINGS	spellLegacyOfKings(pCaster); targetsLegacyOfKings(pCaster); once	the help lists the traits
+SPELL_MASQUE_OF_THE_RED_DEATH	spellMasqueOfTheRedDeath(pCaster); targetsMasqueOfTheRedDeath(pCaster); once	the help states the target and the population it takes
+SPELL_SING_THE_STONES	reqSingTheStones(pCaster); spellSingTheStones(pCaster); once	the help states the ruins and the size
+SPELL_USURPERS_CROWN	reqUsurpersCrown(pCaster); spellUsurpersCrown(pCaster); targetsUsurpersCrown(pCaster); once	the help states the target, the cities, and the attitudes
+SPELL_RAISE_THE_CAIRN	reqRaiseCairn(pCaster)	the help states the tile it needs
+SPELL_EARTHSHAPERS_DECREE	reqEarthshapersDecree(pCaster); spellEarthshapersDecree(pCaster); once	the help states the tiles and the choice of the improvement
+SPELL_FREE_CITY_CHARTER	reqFreeCityCharter(pCaster); spellFreeCityCharter(pCaster); targetsFreeCityCharter(pCaster); once	the help states the target and what the city gains
+SPELL_POWDER_CHARGE	reqPowderCharge(pCaster); spellPowderCharge(pCaster)	the help states the city it picks and the war it needs
+SPELL_WAKE_THE_HILL_CLANS	reqWakeTheHillClans(pCaster); spellWakeTheHillClans(pCaster); once	the help states the sites and the units
+SPELL_WEATHER_BLIZZARD	spellWeather(pCaster, 'BLIZZARD'); targetsWeather(pCaster)	the help states the distances, the turns, and the effect
+SPELL_WEATHER_STORM	spellWeather(pCaster, 'STORM'); targetsWeather(pCaster)	as SPELL_WEATHER_BLIZZARD
+SPELL_WEATHER_FOG	spellWeather(pCaster, 'FOG'); targetsWeather(pCaster)	as SPELL_WEATHER_BLIZZARD
+SPELL_PACK_UP	reqPackUp(pCaster); spellPackUp(pCaster,'UNIT_CITY_CARAVAN')	the help states what is kept and lost; an outpost and Carcosa are left to the refusal
+SPELL_UNPACK	reqUnpack(pCaster); spellUnpack(pCaster)	the help states the distance and what is kept
+SPELL_BAZAAR_OF_WONDERS	spellBazaarOfWonders(pCaster); targetsBazaarOfWonders(pCaster); once	the help states the target and the price
+SPELL_CALL_THE_AIFON	reqCallTheAifon(pCaster); spellCallTheAifon(pCaster); once	the help states the sites and the units
+SPELL_CONDOTTIERI	reqCondottieri(pCaster); spellCondottieri(pCaster); once	the help states the sites, the units, and the gold
+SPELL_GILDED_LEGION	reqGildedLegion(pCaster); spellGildedLegion(pCaster); targetsGildedLegion(pCaster)	the help states the city it is cast in and the one choice
+SPELL_GRAND_ORDER	reqGrandOrder(pCaster); spellGrandOrder(pCaster); once	the help states the builds and the 10 turns
+SPELL_MAMMONS_BARGAIN	spellMammonsBargain(pCaster); once	the help states the gold and the counter
+SPELL_OATH_OF_FEALTY	spellOathOfFealty(pCaster); targetsOathOfFealty(pCaster); once	the help states the target and what bars it
+SPELL_BUY_OUT	reqBuyOut(pCaster); spellBuyOut(pCaster); targetsBuyOut(pCaster)	the help states the target, the price, and the lost moves
+SPELL_PURCHASE_CHARTER	spellPurchaseCharter(pCaster); targetsPurchaseCharter(pCaster); once	the help states the target, the price, and the attitude
+SPELL_TRANSMUTATION_CHARTER	spellTransmutationCharter(pCaster); targetsTransmutationCharter(pCaster); once	the help lists the groups and states the technology
+SPELL_CALL_OF_THE_FAITHFUL	reqCallOfTheFaithful(pCaster); spellCallOfTheFaithful(pCaster); once	the help states the heroes and the city
+SPELL_CALL_THE_LEVIATHAN	spellCallTheLeviathan(pCaster); targetsCallTheLeviathan(pCaster); once	the help states the city and the Kraken
+SPELL_DAWN_KNIGHTS	reqDawnKnights(pCaster); spellDawnKnights(pCaster); once	the help states the sites and the units
+SPELL_FALSE_COLOURS	reqFalseColours(pCaster)	the help states the turn, the battle, and whom it does not work against
+SPELL_FEY_COURT	reqFeyCourt(pCaster); spellFeyCourt(pCaster); once	the help states the region and the units
+SPELL_JUDGMENT_OF_JUNIL	spellJudgmentOfJunil(pCaster); targetsJudgmentOfJunil(pCaster); once	the help states the turns; a truce or an option that bars it is left to the target list
+SPELL_RITE_OF_THE_NECROPOLIS	reqRiteOfTheNecropolis(pCaster); spellRiteOfTheNecropolis(pCaster); once	the help states the ruins, the units, and the attitudes
+SPELL_TIDECALL_OF_DANALIN	spellTidecall(pCaster); targetsTidecall(pCaster)	the help states the tiles and what is lost
+SPELL_ASTRAL_LEAP	spellAstralLeap(pCaster); targetsAstralLeap(pCaster); once	the help states the target, the units, and the lost moves
+SPELL_BIND_FAMILIAR	reqBindFamiliar(pCaster); spellBindFamiliar(pCaster)	the help states the caster it picks and what bars it
+SPELL_MIRROR_COLONY	reqMirrorColony(pCaster); spellMirrorColony(pCaster); once	the help states the region and the gates
+SPELL_MIRROR_GATE	reqMirrorGate(pCaster); spellMirrorGate(pCaster); targetsMirrorGate(pCaster)	the help states the target and the spent moves
+SPELL_PATRIAN_AWAKENING	reqPatrianAwakening(pCaster); spellPatrianAwakening(pCaster); once	the help states the sites and the units
+SPELL_PLAGIARISTS_LENS	spellPlagiaristsLens(pCaster); targetsPlagiaristsLens(pCaster); once	the help states the cards and the attitude
+SPELL_SEAL_OF_BINDING	spellSealOfBinding(pCaster); targetsSealOfBinding(pCaster); once	the help states the target and the turns
+SPELL_STARMETAL_METEOR	spellStarmetalMeteor(pCaster); targetsStarmetalMeteor(pCaster); once	the help states the tiles and the resource

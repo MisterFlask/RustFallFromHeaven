@@ -23,6 +23,7 @@
 
 use std::sync::OnceLock;
 
+use ffh_core::defs::MOVE_IGNORE_DANGER;
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::structs::SpellTarget;
@@ -206,14 +207,29 @@ fn trading_posts(g: &mut Game, v: &View) {
             found.push((std::cmp::Reverse(score), u, q));
         }
     }
-    // The best site its worker has a way to (danger aside), of the best few: the flood crosses unknown
-    // land the rules may refuse.
+    // The best site its worker has a way to (danger aside): the flood crosses unknown land the rules may
+    // refuse. All are asked, since those behind one barrier lie side by side; after a refusal only those
+    // on the ground joined to the worker's plot get a search.
     found.sort_unstable();
-    let way = |u: UnitId, q: PlotIdx| {
+    let mut grounds: Vec<(PlotIdx, Vec<bool>)> = Vec::new();
+    let mut way = |u: UnitId, q: PlotIdx| {
         let here = g.unit_plot(u);
-        here == q || g.units[u].group.is_some_and(|grp| g.group_find_path(grp, here, q, ffh_core::defs::MOVE_IGNORE_DANGER).is_some())
+        let Some(grp) = g.units[u].group else { return false };
+        if here == q {
+            return true;
+        }
+        let known = grounds.iter().find(|(from, _)| *from == here);
+        if known.is_some_and(|(_, ground)| !ground[q.idx()]) {
+            return false;
+        }
+        let asked = known.is_some();
+        let found = g.group_find_path(grp, here, q, MOVE_IGNORE_DANGER).is_some();
+        if !found && !asked {
+            grounds.push((here, crate::naval::ship_waters(g, grp, here)));
+        }
+        found
     };
-    let Some((std::cmp::Reverse(score), u, site)) = found.into_iter().take(8).find(|&(_, u, q)| way(u, q)) else { return };
+    let Some((std::cmp::Reverse(score), u, site)) = found.into_iter().find(|&(_, u, q)| way(u, q)) else { return };
     let Some(grp) = g.units[u].group else { return };
     let (sx, sy) = g.map.xy(site);
     crate::trace!(g, p, "trading post at {:?} (score {score}; {} built) by worker {:?}", (sx, sy), g.players[p].improvement_count[post], u);
@@ -278,7 +294,7 @@ pub fn unit(g: &mut Game, v: &mut View, grp: GroupId, head: UnitId) -> bool {
 }
 
 /// The Paymaster buys ([`buy_out`]), else walks with our largest stack in the field that he has a way
-/// to, else waits in the capital, or in the nearest city he has a way to.
+/// to (danger aside), else waits in the capital, or in the nearest city he has a way to.
 fn paymaster(g: &mut Game, v: &View, grp: GroupId, u: UnitId) {
     let p = v.p;
     if buy_out(g, p, u) {
@@ -306,11 +322,14 @@ fn paymaster(g: &mut Game, v: &View, grp: GroupId, u: UnitId) {
     }
     stacks.sort();
     stacks.dedup();
-    let capital = g.player_get_capital_city(p).map(|c| g.city_plot(c));
-    let target = stacks.into_iter().map(|(_, q)| q).take(8).chain(capital).find(|&q| crate::naval::has_way(g, grp, q));
+    // (He cannot fight: without the flag the rules refuse him every plot an enemy can strike, and that is
+    // where the stack he buys for stands.)
+    let stack = stacks.into_iter().map(|(_, q)| q).take(8).find(|&q| q == here || g.group_find_path(grp, here, q, MOVE_IGNORE_DANGER).is_some());
+    let capital = || g.player_get_capital_city(p).map(|c| g.city_plot(c)).filter(|&q| crate::naval::has_way(g, grp, q));
+    let target = stack.map(|q| (q, MOVE_IGNORE_DANGER)).or_else(|| capital().map(|q| (q, 0)));
     match target {
-        Some(q) if q == here => {}
-        Some(q) => move_to(g, grp, q, 0),
+        Some((q, _)) if q == here => {}
+        Some((q, flags)) => move_to(g, grp, q, flags),
         None => {
             crate::units::walk_to_a_city(g, grp, here);
         }
@@ -486,6 +505,59 @@ mod tests {
         assert_eq!(production(&g, c, 0, true), Some(Choice::Train(paymaster, UnitAIType::UNITAI_RESERVE)));
         g.players[p].gold -= 1;
         assert_eq!(production(&g, c, 0, true), None);
+    }
+
+    /// The Paymaster, who cannot fight, joins the stack also where an enemy can strike it, instead of
+    /// going home.
+    #[test]
+    fn a_paymaster_joins_a_stack_near_the_enemy() {
+        let mut g = crate::testkit::one_landmass_game(35);
+        let (d, p, them) = (g.d, PlayerId(0), PlayerId(1));
+        g.player_init_city(p, 4, 5, true, true);
+        let (t0, t1) = (g.players[p].team, g.players[them].team);
+        g.team_meet(t0, t1, false);
+        g.team_declare_war(t0, t1, false, None);
+        g.players[p].turn_active = true;
+        let axes: Vec<UnitId> = (0..3).map(|_| g.player_init_unit(p, d.t::<UnitType>("UNIT_AXEMAN"), 11, 5, Some(UnitAIType::UNITAI_ATTACK), None)).collect();
+        let stack = g.units[axes[0]].group;
+        for &u in &axes[1..] {
+            g.unit_join_group(u, stack, false);
+        }
+        g.player_init_unit(them, d.t::<UnitType>("UNIT_WARRIOR"), 12, 5, Some(UnitAIType::UNITAI_ATTACK), None);
+        let u = g.player_init_unit(p, d.t::<UnitType>("UNIT_PAYMASTER"), 7, 5, Some(UnitAIType::UNITAI_RESERVE), None);
+        let grp = g.units[u].group.unwrap();
+        assert!(!crate::naval::has_way(&g, grp, g.unit_plot(axes[0])), "refused for the danger");
+        let v = View::new(&g, p);
+        paymaster(&mut g, &v, grp, u);
+        assert!(g.units[u].x > 7, "toward the stack, not home");
+    }
+
+    /// The best Trading Post sites lie side by side behind peaks: a worker goes to the lesser one it has
+    /// a way to.
+    #[test]
+    fn a_trading_post_site_without_a_way_hides_no_other() {
+        let mut g = crate::testkit::one_landmass_game_with(35, &["CIVILIZATION_BANNOR"]);
+        let (d, p) = (g.d, PlayerId(0));
+        g.player_init_city(p, 8, 5, true, true);
+        g.team_set_has_tech(g.players[p].team, d.t::<TechType>("TECH_CARD_TRADING_POST"), true, Some(p), false, false);
+        g.players[p].turn_active = true;
+        let workers: Vec<UnitId> = (0..4).map(|_| g.player_init_unit(p, d.t::<UnitType>("UNIT_WORKER"), 8, 5, Some(UnitAIType::UNITAI_WORKER), None)).collect();
+        // Two unique features in the east, one in the west.
+        let feature = d.improvements.keys().find(|&i| d.improvements[i].unique).unwrap();
+        for (x, y) in [(13, 5), (13, 6), (4, 5)] {
+            let q = g.map.plot_xy(x, y).unwrap();
+            g.map.plots[q].improvement_type = Some(feature);
+        }
+        crate::testkit::hidden_peaks(&mut g, p, 11);
+        let value = |g: &Game, x: i32, y: i32| post_site_value(g, p, g.map.plot_xy(x, y).unwrap());
+        assert!(value(&g, 12, 5) >= 2 * value(&g, 5, 5) && value(&g, 5, 5) >= 300);
+        while g.game_turn() % 10 != 0 {
+            g.set_game_turn(g.game_turn() + 1);
+        }
+        let mut v = View::new(&g, p);
+        v.analyze(&g);
+        trading_posts(&mut g, &v);
+        assert!(workers.iter().any(|&u| g.units[u].x < 8), "a worker sets out for the western site");
     }
 
     /// A Trading Post is worth the resource beside it, not the one it stands on.
