@@ -2,9 +2,23 @@
 //! must agree with the objects they count). A disagreement means a port bug: the C++ updates
 //! all of them together.
 
+use std::cell::{Cell, RefCell};
+
 use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_core::Idx;
+
+/// A broken invariant, found by [`violations`] or by [`crate::history::History`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Violation {
+    /// The invariant, a short name (`units`, `unique-civ`, ...).
+    pub kind: &'static str,
+    /// The game turn it was found on.
+    pub turn: i32,
+    /// The player it is about, when the check names one (the text names it too).
+    pub player: Option<PlayerId>,
+    pub detail: String,
+}
 
 /// Whether army `a` (alive) stands on city `c`'s tile, as its muster there asks. An army whose
 /// units are all gone (killed outside a battle and outside its owner's turn) stands nowhere: its
@@ -16,27 +30,53 @@ fn musters_on(g: &Game, a: ArmyId, c: CityId) -> bool {
 
 /// Panics with `invariant: ...` on the first disagreement.
 pub fn check(g: &Game) {
-    let fail = |msg: String| -> ! { panic!("invariant: {msg} (turn {})", g.game_turn()) };
+    cross_check(g, &|_: &'static str, msg: String| panic!("invariant: {msg} (turn {})", g.game_turn()));
+}
+
+/// Every disagreement [`check`] would panic on, for a run that lists them all instead. After a
+/// broken list (a dead city, unit or group still listed, slot arrays of different sizes) the
+/// checks that index by those lists are left out.
+pub fn violations(g: &Game) -> Vec<Violation> {
+    let found = RefCell::new(Vec::new());
+    cross_check(g, &|kind: &'static str, detail: String| found.borrow_mut().push(Violation { kind, turn: g.game_turn(), player: None, detail }));
+    found.into_inner()
+}
+
+/// The checks. `report` is told the name and the text of each disagreement; it may panic.
+fn cross_check(g: &Game, report: &dyn Fn(&'static str, String)) {
+    // The section being checked, and whether a list the later sections index by is broken.
+    let kind = Cell::new("slots");
+    let broken = Cell::new(false);
+    let fail = |msg: String| report(kind.get(), msg);
+    let fail_list = |msg: String| {
+        broken.set(true);
+        report(kind.get(), msg);
+    };
 
     // Slots (players added mid-game, `Game::add_player_slot`): one team slot, setup entry and
     // controller per player slot, and the per-slot arrays sized to them.
     let n = g.num_players();
     if g.num_teams() != n || g.setup.players.len() != n || g.controllers.len() != n {
-        fail(format!("{n} player slots, {} teams, {} setups, {} controllers", g.num_teams(), g.setup.players.len(), g.controllers.len()));
+        fail_list(format!("{n} player slots, {} teams, {} setups, {} controllers", g.num_teams(), g.setup.players.len(), g.controllers.len()));
     }
     for p in g.player_ids() {
         let pl = &g.players[p];
         if pl.alive && (pl.ai_attitude_extra.len() != n || pl.gold_per_turn_by_player.len() != n) {
-            fail(format!("player {}'s per-player arrays are not sized to {n} slots", p.0));
+            fail_list(format!("player {}'s per-player arrays are not sized to {n} slots", p.0));
         }
     }
     for t in g.team_ids() {
         let tm = &g.teams[t];
         if tm.at_war.len() != n || tm.has_met.len() != n {
-            fail(format!("team {}'s per-team arrays are not sized to {n} slots", t.0));
+            fail_list(format!("team {}'s per-team arrays are not sized to {n} slots", t.0));
         }
     }
 
+    if broken.get() {
+        return;
+    }
+
+    kind.set("raid-war");
     // The raid war (docs/RAIDS.md, section 13): its state is symmetric and implies a war; a
     // vassal and its master are in the same kind of war with every third team.
     for t in g.team_ids() {
@@ -53,6 +93,7 @@ pub fn check(g: &Game) {
             }
         }
     }
+    kind.set("casus-belli");
     // Casus belli (ffh_core::casus_belli): a standing only in a war of conquest, a `Defending`
     // facing a declarer's standing (or another `Defending`), and no casus belli held in a war of
     // conquest.
@@ -72,6 +113,7 @@ pub fn check(g: &Game) {
             }
         }
     }
+    kind.set("vassals");
     for v in g.team_ids() {
         if !g.team_is_alive(v) {
             continue;
@@ -124,12 +166,14 @@ pub fn check(g: &Game) {
             fail(format!("non-vassal/dead player {} still has vassal_bonus_sent", p.0));
         }
     }
+    kind.set("slots");
     if let Some(plot) = g.map.plots.first() {
         if plot.culture.len() != n || plot.revealed.len() != n {
             fail(format!("the plots' per-slot arrays are not sized to {n} slots"));
         }
     }
 
+    kind.set("sea");
     // The range fields at sea (docs/NAVAL.md): a cached field equals a fresh one.
     let stale = g.sea_range_cache_stale();
     if !stale.is_empty() {
@@ -144,6 +188,7 @@ pub fn check(g: &Game) {
     if !stale.is_empty() {
         fail(format!("the stored control of seas {stale:?} is stale"));
     }
+    kind.set("trade");
     // Trade (docs/TRADE.md): each city's trade yield and each route's stored pay equal a fresh
     // computation; routes and their caravan units refer to each other. What the caravans deliver
     // is as of the last refresh: a resource gained or lost since (a road a worker finished at its
@@ -154,6 +199,7 @@ pub fn check(g: &Game) {
         fail(format!("trade: {first} ({} disagreements)", stale.len()));
     }
 
+    kind.set("cities");
     // Cities: owner lists, plots, population, team and area counters.
     let mut team_cities = vec![0i32; g.num_teams()];
     let mut team_pop = vec![0i32; g.num_teams()];
@@ -162,7 +208,8 @@ pub fn check(g: &Game) {
         let mut pop = 0;
         for &c in &pl.cities {
             if !g.cities.contains(c) {
-                fail(format!("player {} lists dead city {c:?}", p.0));
+                fail_list(format!("player {} lists dead city {c:?}", p.0));
+                continue;
             }
             let city = &g.cities[c];
             if city.owner != p {
@@ -216,13 +263,15 @@ pub fn check(g: &Game) {
         }
     }
 
+    kind.set("units");
     // Units: owner lists, plot lists, groups.
     let mut listed = 0;
     for p in g.player_ids() {
         for &u in &g.players[p].units {
             listed += 1;
             if !g.units.contains(u) {
-                fail(format!("player {} lists dead unit {u:?}", p.0));
+                fail_list(format!("player {} lists dead unit {u:?}", p.0));
+                continue;
             }
             let unit = &g.units[u];
             if unit.owner != p {
@@ -259,7 +308,8 @@ pub fn check(g: &Game) {
         let pl = &g.map.plots[PlotIdx::from_usize(plot)];
         for &u in &pl.units {
             if !g.units.contains(u) {
-                fail(format!("plot ({}, {}) lists dead unit {u:?}", pl.x, pl.y));
+                fail_list(format!("plot ({}, {}) lists dead unit {u:?}", pl.x, pl.y));
+                continue;
             }
             if (g.units[u].x, g.units[u].y) != (pl.x, pl.y) {
                 fail(format!("plot ({}, {}) lists unit {u:?} at ({}, {})", pl.x, pl.y, g.units[u].x, g.units[u].y));
@@ -301,7 +351,8 @@ pub fn check(g: &Game) {
     for (grp, group) in g.groups.iter() {
         for &u in &group.units {
             if !g.units.contains(u) {
-                fail(format!("group {grp:?} lists dead unit {u:?}"));
+                fail_list(format!("group {grp:?} lists dead unit {u:?}"));
+                continue;
             }
             if g.units[u].group != Some(grp) {
                 fail(format!("group {grp:?} lists unit {u:?} of group {:?}", g.units[u].group));
@@ -309,6 +360,11 @@ pub fn check(g: &Game) {
         }
     }
 
+    if broken.get() {
+        return;
+    }
+
+    kind.set("armies");
     // This game's armies (docs/ARMIES.md): players list their own live armies, and a unit's army
     // is its owner's.
     let mut armies = 0;
@@ -372,12 +428,12 @@ pub fn check(g: &Game) {
                 }
             }
             if let Some(wp) = g.units[u].waypoint {
-                check_waypoint(g, p, wp, &format!("unit {u:?}"));
+                check_waypoint(g, p, wp, &format!("unit {u:?}"), &fail);
             }
         }
         for &c in &g.players[p].cities {
             if let Some(wp) = g.cities[c].waypoint {
-                check_waypoint(g, p, wp, &format!("city {c:?}"));
+                check_waypoint(g, p, wp, &format!("city {c:?}"), &fail);
             }
         }
         // City guards (docs/SIEGES.md): every guard stands in a city of its owner, in no army,
@@ -461,6 +517,7 @@ pub fn check(g: &Game) {
         fail(format!("{} armies exist but players list {armies}", g.armies.len()));
     }
 
+    kind.set("battles");
     // This game's engagement combat (docs/ENGAGEMENTS.md): engagements leave no duel state
     // behind (no unit fighting or attacking between turns, no living unit at full damage), and
     // every kept report is consistent: no battle ran past ENGAGEMENT_ROUNDS, no side's formation
@@ -545,6 +602,7 @@ pub fn check(g: &Game) {
         }
     }
 
+    kind.set("governors");
     // This game's governors (docs/GOVERNORS.md): a governed city always has production and a
     // role; under a governed civic every city is governed.
     for p in g.player_ids() {
@@ -576,6 +634,7 @@ pub fn check(g: &Game) {
         }
     }
 
+    kind.set("mana");
     // Land mana (ffh_core::mana): each player's tally equals a recount of its plots whose mana
     // counts now, and no entry is negative.
     let mut land_mana: Vec<Vec<i32>> = vec![vec![0; g.d.bonuses.len()]; n];
@@ -619,6 +678,7 @@ pub fn check(g: &Game) {
         }
     }
 
+    kind.set("dead-teams");
     // Captured cities and puppets (docs/VASSALS.md, section 5): a vassal formed at a capture is
     // the conqueror's and of the old owner's civilization, and an absorbed civilization is gone
     // (both asserted where the rules do them, `player/capture.rs`); here, no living civilization
@@ -643,17 +703,17 @@ pub fn check(g: &Game) {
 
 /// A waypoint of player `p`'s (`what`: whose, for the message): an army or fleet names an
 /// existing army of `p`'s, a plot is on the map.
-fn check_waypoint(g: &Game, p: PlayerId, wp: ffh_core::army::Waypoint, what: &str) {
+fn check_waypoint(g: &Game, p: PlayerId, wp: ffh_core::army::Waypoint, what: &str, fail: &dyn Fn(String)) {
     use ffh_core::army::Waypoint;
     match wp {
         Waypoint::Army(a) => {
             if g.armies.get(a).is_none_or(|army| army.owner != p) {
-                panic!("invariant: {what} of player {} has the waypoint army {a:?}, dead or not its owner's (turn {})", p.0, g.game_turn());
+                fail(format!("{what} of player {} has the waypoint army {a:?}, dead or not its owner's", p.0));
             }
         }
         Waypoint::Plot(q) => {
             if q.idx() >= g.map.plots.len() {
-                panic!("invariant: {what} of player {} has the waypoint plot {q:?}, off the map (turn {})", p.0, g.game_turn());
+                fail(format!("{what} of player {} has the waypoint plot {q:?}, off the map", p.0));
             }
         }
     }

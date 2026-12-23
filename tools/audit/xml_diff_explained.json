@@ -1,0 +1,863 @@
+{
+ "about": "Read by tools/audit/xml_diff.py (docs/AUDIT.md, check 4). `rules`: a difference whose table, type, key (the path, `yield_changes.1`), kind (set, unset, change, added, removed, dropped), old and new fully match every pattern given is explained by `why`; `doc` is `file: words that must be in it` (several with `; `). For an added entry `new` is its file. The first match counts. `scales`: keys whose values were converted. `key_words`: what docs and texts call a key; `doc_words`: what docs call it, too common to look for in a text. `read`: leads of section 4 that were read and are right (`text` and `key`, each a full match). `common_words`: removed names that are ordinary words, not looked for in texts. `silent` on a rule: no text needs to say it. `gone_words`: mechanics this game removed, looked for in the texts that are still FFH2's. `names`: what docs call an entity. `not_compared`: why a table is left out.",
+ "scales": {
+  "units.damage_type_combats": {
+   "to": "damage_type_attacks",
+   "times": 10,
+   "why": "Typed attack is in points of the stat sheet.",
+   "doc": "docs/UNIT_STATS.md: the old values x10"
+  },
+  "promotions.damage_type_combats": {
+   "to": "damage_type_attacks",
+   "times": 10,
+   "why": "Typed attack is in points of the stat sheet.",
+   "doc": "docs/UNIT_STATS.md: the old values x10"
+  },
+  "units.bonus_affinities": {
+   "times": 10,
+   "why": "Affinities are in points of the stat sheet.",
+   "doc": "docs/UNIT_STATS.md: the old values x10"
+  },
+  "promotions.bonus_affinities": {
+   "times": 10,
+   "why": "Affinities are in points of the stat sheet.",
+   "doc": "docs/UNIT_STATS.md: the old values x10"
+  }
+ },
+ "names": {
+  "BUILDING_ALTAR_OF_THE_LUONNOTAR_FINAL": [
+   "final Altar"
+  ]
+ },
+ "key_words": {
+  "cost": [
+   "hammers?",
+   "beakers",
+   "costs?",
+   "production",
+   "cheap(?:er)?",
+   "expens(?:e|ive)"
+  ],
+  "withdrawal_prob": [
+   "withdrawal"
+  ],
+  "min_level": [
+   "level"
+  ],
+  "prereq_bonuses_needed": [
+   "mana"
+  ],
+  "caster_min_level": [
+   "level"
+  ],
+  "free_promotions": [
+   "free",
+   "starts with"
+  ],
+  "yield_changes": [
+   "food",
+   "production",
+   "commerce"
+  ],
+  "commerce_changes": [
+   "gold",
+   "research",
+   "culture"
+  ],
+  "happiness": [
+   "happiness",
+   "happy"
+  ],
+  "health": [
+   "health"
+  ],
+  "military_production_modifier": [
+   "military production"
+  ],
+  "great_people_rate_change": [
+   "great people"
+  ],
+  "num_cities_maintenance_modifier": [
+   "city-count maintenance",
+   "number of cities",
+   "maintenance"
+  ],
+  "distance_maintenance_modifier": [
+   "distance (maintenance|cost)"
+  ],
+  "moves": [
+   "moves?",
+   "movement"
+  ],
+  "strength": [
+   "strength"
+  ],
+  "withdrawal_change": [
+   "withdrawal"
+  ]
+ },
+ "doc_words": {
+  "prereq_tech": [
+   "needs?",
+   "requires?",
+   "comes?",
+   "at",
+   "->"
+  ],
+  "tech_types": [
+   "needs?",
+   "requires?",
+   "comes?",
+   "at",
+   "->"
+  ],
+  "tech_prereq": [
+   "needs?",
+   "requires?",
+   "comes?",
+   "at",
+   "->"
+  ],
+  "and_pre_reqs": [
+   "needs?",
+   "requires?",
+   "comes?",
+   "at",
+   "->"
+  ],
+  "or_pre_reqs": [
+   "needs?",
+   "requires?",
+   "comes?",
+   "at",
+   "->"
+  ],
+  "prereq_building_class": [
+   "needs?",
+   "requires?",
+   "comes?",
+   "at",
+   "->"
+  ],
+  "bonus_type": [
+   "needs?",
+   "requires?",
+   "comes?",
+   "at",
+   "->"
+  ],
+  "worker": [
+   "unit key worker"
+  ],
+  "units": [
+   "trains?",
+   "trained",
+   "unique",
+   "replaces?",
+   "in place of"
+  ],
+  "free_unit_classes": [
+   "starts?",
+   "starting",
+   "begins?"
+  ],
+  "governed": [
+   "governed"
+  ],
+  "commissions": [
+   "commissions?"
+  ]
+ },
+ "read": [
+  {
+   "text": "TXT_KEY_UNIT_CENTAUR_CHARGER_STRATEGY",
+   "key": "cost",
+   "why": "\"expensive\" is the siege workshop, not the unit."
+  }
+ ],
+ "gone_words": [
+  {
+   "id": "crime",
+   "words": "\\bcrime\\b",
+   "why": "Crime is gone.",
+   "doc": "docs/PORTING.md: Crime, which only enabled random events, is gone"
+  },
+  {
+   "id": "espionage",
+   "words": "espionage|\\bspy\\b|\\bspies\\b",
+   "why": "Espionage is gone.",
+   "doc": "docs/PORTING.md: No advanced start, no espionage",
+   "except": [
+    "TXT_KEY_MISSION_DESTROY_HELP",
+    "TXT_KEY_MISSION_INFILTRATE_HELP",
+    "TXT_KEY_MISSION_KILL_SPY_HELP",
+    "TXT_KEY_MISSION_SABOTAGE_HELP",
+    "TXT_KEY_MISSION_STEAL_PLANS_HELP"
+   ],
+   "except_why": "the spies' missions: no unit has `spy`, so no unit is offered one"
+  },
+  {
+   "id": "eras",
+   "words": "\\bera\\b|\\beras\\b",
+   "why": "There are no eras.",
+   "doc": "docs/PORTING.md: No eras (the owner's decision"
+  },
+  {
+   "id": "first strikes",
+   "words": "first strike",
+   "why": "On land first strikes are speed; only ships' duels roll them.",
+   "doc": "docs/PORTING.md: first strikes are speed",
+   "except": [
+    "TXT_KEY_ENGAGE_HELP_FIRST_STRIKES"
+   ],
+   "except_why": "the new rule's own text"
+  },
+  {
+   "id": "strength",
+   "words": "(gains?|gives?|gets?|bonus|added|additional|higher|combat|defensive|attack|poison|\\+\\d+%?)( \\w+){0,2} strength|strength( \\w+)? (bonus|upgraded)|strength (can|should|is) ",
+   "why": "A land unit has attack, defence and magic, no strength (only texts that state a rule with it).",
+   "doc": "docs/UNIT_STATS.md: gone from every land unit's data"
+  },
+  {
+   "id": "collateral",
+   "words": "collateral",
+   "why": "Collateral damage is a splash on the target's neighbours in a battle, not damage to a stack.",
+   "doc": "docs/PORTING.md: collateral damage splashes",
+   "except": [
+    "TXT_KEY_ENGAGE_HELP_COLLATERAL"
+   ],
+   "except_why": "the new rule's own text"
+  },
+  {
+   "id": "node building",
+   "words": "raw mana|dispel (the )?node|build.{0,20}node|node.{0,30}(build|built)",
+   "why": "A mana deposit has its sphere from the start; no worker builds a node.",
+   "doc": "docs/PORTING.md: Fixed mana resources"
+  },
+  {
+   "id": "settlements",
+   "words": "settlements?\\b",
+   "why": "A Kuriotates settlement is a city of radius 1.",
+   "doc": "docs/PORTING.md: Kuriotates settlements are cities of radius 1",
+   "except": [
+    "TXT_KEY_UNIT_CENTAUR_STRATEGY"
+   ],
+   "except_why": "\"distant settlements\" are far cities"
+  },
+  {
+   "id": "blockade",
+   "words": "blockade|plunder",
+   "why": "Patrol replaces the blockade.",
+   "doc": "docs/PORTING.md: Patrol replaces Civ4's blockade"
+  },
+  {
+   "id": "random events",
+   "words": "random event|\\bquests?\\b",
+   "why": "No random events.",
+   "doc": "docs/PORTING.md: No random events."
+  },
+  {
+   "id": "vassal treaties",
+   "words": "capitulat|vassal (state|agreement|treat)",
+   "why": "A vassal is permanent and made by force or by charter, not by a treaty.",
+   "doc": "docs/PORTING.md: Vassals are permanent"
+  },
+  {
+   "id": "colonies",
+   "words": "\\bcolon(y|ies)\\b",
+   "why": "A vassal of your own cities replaces colonies.",
+   "doc": "docs/PORTING.md: A vassal of your own cities replaces colonies"
+  },
+  {
+   "id": "old victories",
+   "words": "(tower of mastery|altar|religious|score|time|cultural|domination) victory",
+   "why": "Tower, Altar, religious, score and cultural victories are gone.",
+   "doc": "docs/PORTING.md: The Armageddon ending replaces most victories"
+  },
+  {
+   "id": "promotions picked",
+   "words": "promotions? .{0,30}(from|after|by) (combat|experience)|\\b(Combat|Drill|City Raider|City Garrison|Shock|Cover) I+V?\\b",
+   "why": "A land unit has a career; the promotion tree is the ships'.",
+   "doc": "docs/PORTING.md: Careers replace the promotion tree on land"
+  }
+ ],
+ "common_words": [
+  "Cultural",
+  "Religious",
+  "Time",
+  "Never",
+  "Score"
+ ],
+ "not_compared": {
+  "global_types": "lists of names (flavors, contacts, directions), no entity's rules",
+  "automates": "entries without a type: six automations of the client; docs/DATA.md, quirks",
+  "corporations": "empty in both",
+  "city_roles": "this game's own (docs/GOVERNORS.md)",
+  "keywords": "this game's own (docs/PLAY_DESIGN.md 4.8)",
+  "sea_names": "this game's own (docs/NAVAL.md)",
+  "tech_lanes": "this game's own, layout only (docs/DATA.md)",
+  "era": "no eras in this game (docs/PORTING.md, No eras)",
+  "concept": "the original pedia's concept pages: the client shows none",
+  "attachable": "art",
+  "control": "the client's keys",
+  "cursor": "art",
+  "effect": "art",
+  "unit_art_style_type": "art",
+  "governor_name": "this game's own, once (Houses, removed 2026-11-28)",
+  "governor_profile": "this game's own, once (governors' profiles, removed 2026-11-18)",
+  "governor_trait": "this game's own, once (governors' traits, removed 2026-11-18)",
+  "cultural_action": "this game's own, once (cultural channels, removed 2026-11-21)",
+  "combat_role": "this game's own, once (now each unit's own rows, docs/ENGAGEMENTS.md)"
+ },
+ "rules": [
+  {
+   "id": "land-stat-sheets",
+   "table": "units",
+   "key": "(stats|engage_rows|engage_row_order|pass_percent|heal_percent|damage_vs|resist_vs|damage_vs_large|damage_vs_guards|armor|armor_piercing|target_preference)(\\..*)?",
+   "kind": "set",
+   "silent": true,
+   "why": "A land unit has a stat sheet, rows and battle keys of its own instead of a strength; ships keep strength and strength_defense.",
+   "doc": "docs/PORTING.md: stat sheet; docs/UNIT_STATS.md: gone from every land unit's data"
+  },
+  {
+   "id": "land-strength-gone",
+   "table": "units",
+   "key": "strength|strength_defense",
+   "kind": "unset",
+   "silent": true,
+   "why": "The strength a land unit had in the original went into its stat sheet.",
+   "doc": "docs/UNIT_STATS.md: gone from every land unit's data"
+  },
+  {
+   "id": "promotion-stats",
+   "table": "promotions",
+   "key": "stat_changes(\\..*)?",
+   "kind": "set",
+   "why": "A promotion names the stats it changes instead of a strength percentage.",
+   "doc": "docs/PORTING.md: and promotions name the stats they change"
+  },
+  {
+   "id": "formation",
+   "table": "promotions",
+   "type": "PROMOTION_FORMATION",
+   "key": "(damage_vs|resist_vs|anti_flank)(\\..*)?",
+   "kind": "set",
+   "silent": true,
+   "why": "Formation: +50% damage to and -50% from mounted units, and anti-flanking.",
+   "doc": "docs/PORTING.md: Formation +50% damage to and -50% from mounted"
+  },
+  {
+   "id": "large-units",
+   "table": "units",
+   "key": "large",
+   "kind": "set",
+   "silent": true,
+   "why": "Which units fill two cells of a squad.",
+   "doc": "docs/PORTING.md: large units (giants"
+  },
+  {
+   "id": "angels-demons-power",
+   "table": "units",
+   "type": "UNIT_(BASIUM|REPENTANT_ANGEL|HERALD|SERAPH|OPHANIM|SPHENER|HYBOREM|PIT_BEAST)",
+   "key": "power|asset",
+   "kind": "change",
+   "silent": true,
+   "why": "The large angels' and demons' power and asset rose with their stat sheets.",
+   "doc": "docs/PORTING.md: their power and asset values rose with them"
+  },
+  {
+   "id": "altar-stages-units",
+   "table": "units|buildings|building_classes",
+   "type": "UNIT_PROPHET|BUILDING(CLASS)?_ALTAR_OF_THE_LUONNOTAR_(ANOINTED|BLESSED|DIVINE|EXALTED)",
+   "key": "|buildings\\.BUILDING_ALTAR_OF_THE_LUONNOTAR_(ANOINTED|BLESSED|DIVINE|EXALTED)",
+   "kind": "unset|removed",
+   "why": "The Anointed, Blessed, Divine and Exalted stages of the Altar are removed, so no Great Prophet builds them.",
+   "doc": "docs/PORTING.md: The Anointed, Blessed, Divine and Exalted stages are removed"
+  },
+  {
+   "id": "altar-three-stages",
+   "table": "buildings",
+   "type": "BUILDING_ALTAR_OF_THE_LUONNOTAR_(CONSECRATED|FINAL)",
+   "key": "building_class_neededs\\..*",
+   "why": "The Altar has three stages; each needs the one before.",
+   "doc": "docs/PORTING.md: The Altar has three stages"
+  },
+  {
+   "id": "altar-final",
+   "table": "buildings",
+   "type": "BUILDING_ALTAR_OF_THE_LUONNOTAR_FINAL",
+   "key": "cost|prereq_tech",
+   "new": "1200|TECH_RIGHTEOUSNESS",
+   "why": "The final Altar: 1,200 hammers at Righteousness (4,000 at Omniscience).",
+   "doc": "docs/PORTING.md: the final Altar 1,200 at Righteousness (4,000 at Omniscience)"
+  },
+  {
+   "id": "lifeboats",
+   "table": "buildings",
+   "key": "lifeboat",
+   "kind": "set",
+   "why": "The buildings whose city wins at the end of the Armageddon timer.",
+   "doc": "docs/PORTING.md: lifeboat (Carcosa, the Tower of Mastery's city, the final Altar's city"
+  },
+  {
+   "id": "towers-some-of",
+   "table": "buildings",
+   "type": "BUILDING_TOWER_OF_.*",
+   "key": "prereq_bonuses_needed|prereq_building_classes(_any|_any_needed)?(\\..*)?",
+   "why": "A tower needs two of its four mana spheres (Divination three); the Tower of Mastery two of the four towers.",
+   "doc": "docs/PORTING.md: A building's listed resources are \"some of\"; docs/PORTING.md: The Tower of Mastery needs any two of the four lesser towers"
+  },
+  {
+   "id": "palace-production",
+   "table": "buildings",
+   "type": "BUILDING_PALACE_.*",
+   "key": "yield_changes\\.1",
+   "old": "1",
+   "new": "3",
+   "why": "The palace gives +3 production instead of +1.",
+   "doc": "docs/PORTING.md: The palace gives +3 production instead of +1"
+  },
+  {
+   "id": "old-victories",
+   "table": "building_classes|buildings",
+   "key": "victory_(thresholds\\..*|prereq)",
+   "kind": "unset",
+   "why": "Tower of Mastery, Altar, religious, score and cultural victories are gone.",
+   "doc": "docs/PORTING.md: FFH2's Tower of Mastery, Altar of the Luonnotar, religious and score victories are gone"
+  },
+  {
+   "id": "fixed-mana",
+   "table": "units|improvements|bonuses|builds|event_triggers",
+   "type": "UNIT_.*|IMPROVEMENT_MANA_.*|BONUS_MANA_.*|BUILD_MANA_.*|EVENTTRIGGER_.*",
+   "key": "|builds\\.BUILD_(MANA_.*|DISPEL.*)|bonus_convert|bonus_type_structs\\.BONUS_MANA\\..*|permanent|tech_free|(improvements|bonuses)_required\\.(IMPROVEMENT|BONUS)_MANA_.*",
+   "why": "Mana deposits have a fixed sphere: no worker builds or dispels a node, a node is permanent and gives its own mana, and a sphere's mana needs its tech.",
+   "doc": "docs/PORTING.md: Fixed mana resources"
+  },
+  {
+   "id": "feudalism-retired",
+   "table": "techs",
+   "type": "TECH_FEUDALISM",
+   "key": ".*",
+   "why": "Feudalism is a disabled slot; what it gave moved.",
+   "doc": "docs/PORTING.md: Feudalism retired"
+  },
+  {
+   "id": "feudalism-moved",
+   "table": "techs|improvements|event_triggers|leader_heads",
+   "type": "TECH_(HONOR|CODE_OF_LAWS)|IMPROVEMENT_REMNANTS_OF_PATRIA|EVENTTRIGGER_FUGITIVE|LEADER_.*",
+   "key": "permanent_alliance_trading|vassal_trading|tech_yield_changes\\.(TECH_FEUDALISM|TECH_TAXATION)\\..*|or_pre_reqs\\.TECH_(FEUDALISM|CODE_OF_LAWS)|favorite_tech",
+   "new": "TECH_CODE_OF_LAWS|1|0|2",
+   "why": "What Feudalism gave comes with other techs: vassals Code of Laws, alliances Honor, the Remnants of Patria Taxation, the Fugitive event Code of Laws.",
+   "doc": "docs/PORTING.md: Feudalism retired"
+  },
+  {
+   "id": "aristocracy",
+   "table": "civics",
+   "type": "CIVIC_ARISTOCRACY",
+   "key": "(improvement_yield_changes\\.IMPROVEMENT_FARM|shared_training|soldier_support_per_city|governed)(\\..*)?",
+   "why": "Aristocracy: governed cities, soldiers' upkeep and shared training; no farm changes.",
+   "doc": "docs/PORTING.md: Remove both farm changes"
+  },
+  {
+   "id": "personal-names",
+   "table": "civilizations",
+   "key": "(fe)?male_names\\..*",
+   "kind": "set",
+   "why": "Every civilization has men's and women's names for its recruits.",
+   "doc": "docs/PROMOTIONS.md: supplies two alphabetized lists"
+  },
+  {
+   "id": "homelands",
+   "table": "civilizations",
+   "key": "home_biome|home_coast",
+   "kind": "set",
+   "why": "A civilization's homeland has a preferred biome, or a coast (map generation).",
+   "doc": "docs/MAPGEN.md: home_biome"
+  },
+  {
+   "id": "starting-squads",
+   "table": "civilizations",
+   "key": "start_squads\\..*|free_unit_classes\\.UNITCLASS_WARRIOR",
+   "kind": "set|unset",
+   "why": "Every starting player begins with one squad; FFH2's free Warrior is gone.",
+   "doc": "docs/PORTING.md: Every starting player begins with one field squad of three"
+  },
+  {
+   "id": "house-memories",
+   "table": "leader_heads",
+   "key": "memory_(attitude_percents|decays)\\.MEMORY_(COURTED_HOUSE|SPLIT_HOUSE|TOOK_CITY|DECLARED_WAR)",
+   "kind": "set",
+   "why": "New memories of leaders; a declared war fades.",
+   "doc": "docs/PORTING.md: The memory of wrongs"
+  },
+  {
+   "id": "minor-leaders",
+   "table": "leader_heads",
+   "key": "minor_leader_of",
+   "kind": "set",
+   "why": "A minor leader of a civilization: kept for breakaway factions, off the starting list.",
+   "doc": "docs/CARDS.md: minor_leader_of"
+  },
+  {
+   "id": "minor-leaders-added",
+   "table": "leader_heads",
+   "type": "LEADER_.*",
+   "key": "",
+   "kind": "added",
+   "why": "The 210 minor leaders, generated from docs/minor-leaders/concepts.json.",
+   "doc": "docs/DATA.md: the 210 minor leaders",
+   "new": "cards/zzz?_minor_leaders\\.jsonc"
+  },
+  {
+   "id": "house-perks",
+   "table": "traits",
+   "type": "TRAIT_PERK_.*",
+   "key": "",
+   "kind": "added",
+   "why": "The Houses' 42 perk traits: in the data, applied by nothing.",
+   "doc": "docs/PORTING.md: The 42 perk traits"
+  },
+  {
+   "id": "summoner",
+   "table": "traits",
+   "type": "TRAIT_SUMMONER",
+   "key": ".*",
+   "why": "The Summoner trait doubles a caster's summons instead of adding a turn and a promotion.",
+   "doc": "docs/PORTING.md: The Summoner trait no longer does what FFH2's did"
+  },
+  {
+   "id": "auras",
+   "table": "spells",
+   "key": "aura",
+   "kind": "set",
+   "why": "Stack buffs are auras: never cast.",
+   "doc": "docs/PORTING.md: Stack buffs are auras"
+  },
+  {
+   "id": "wonder-only",
+   "table": "spells",
+   "key": "wonder_only",
+   "kind": "set",
+   "why": "Buffs a battle charm replaced are cast by Wonder only.",
+   "doc": "docs/PORTING.md: Buffs a battle charm replaced are Wonder's only"
+  },
+  {
+   "id": "battle-spells",
+   "table": "spells",
+   "key": "(battle_only|battle_power|battle_charm|battle_wonder)(\\..*)?",
+   "kind": "set",
+   "why": "Spells cast in formation battles only, their power, and Wonder's roll.",
+   "doc": "docs/PORTING.md: Battle spells (docs/ENGAGEMENTS.md; docs/PORTING.md: Wonder's roll"
+  },
+  {
+   "id": "fireball-maelstrom",
+   "table": "spells",
+   "type": "SPELL_(FIREBALL|MAELSTROM)",
+   "key": "create_unit_type|create_unit_num|damage_limit|damage|range|causes_war|display_when_disabled|has_casted|damage_type",
+   "why": "Fireball and Maelstrom are battle spells: no missile, no damage on the map.",
+   "doc": "docs/PORTING.md: They are no longer cast on the map (FFH2: Fireball summoned a missile"
+  },
+  {
+   "id": "world-spell-rituals",
+   "table": "spells",
+   "key": "ritual_charge|target|py_targets",
+   "kind": "set",
+   "why": "A civilization's world spell is cast by completing its ritual.",
+   "doc": "docs/CARDS.md: ritual_charge"
+  },
+  {
+   "id": "raid-fields",
+   "table": "improvements",
+   "key": "field",
+   "kind": "set",
+   "why": "The improvements a raid of their city can reach.",
+   "doc": "docs/PORTING.md: Fields (the improvements marked `field`)"
+  },
+  {
+   "id": "start-dens",
+   "table": "improvements|handicaps",
+   "key": "clear_gold|den_guards\\..*|start_den_guards",
+   "kind": "set",
+   "why": "A guarded den near every start; clearing one pays.",
+   "doc": "docs/PORTING.md: A guarded den near every start"
+  },
+  {
+   "id": "feature-research",
+   "table": "improvements",
+   "key": "tech_research_(bonus|percent)",
+   "kind": "set",
+   "why": "A unique feature doubles research on a tech.",
+   "doc": "docs/PORTING.md: Unique features double research on a tech"
+  },
+  {
+   "id": "ground",
+   "table": "features|terrains",
+   "key": "engagement_(open|forest|mire)",
+   "kind": "set",
+   "why": "How the ground changes a battle.",
+   "doc": "docs/ENGAGEMENTS.md: engagement_open"
+  },
+  {
+   "id": "hard-limit",
+   "table": "unit_classes",
+   "type": "UNITCLASS_(ARCHMAGE|DRUID|HIGH_PRIEST.*)",
+   "key": "hard_limit",
+   "kind": "set",
+   "why": "The casters' classes keep a hard limit; other national classes cost more past theirs.",
+   "doc": "docs/PORTING.md: The casters' classes keep FFH2's limit"
+  },
+  {
+   "id": "game-options",
+   "table": "game_options",
+   "key": "",
+   "kind": "removed",
+   "why": "FFH2's switches were removed, each with its off behaviour as the rule.",
+   "doc": "docs/PORTING.md: 36 game options removed; docs/PORTING.md: No advanced start, no espionage; docs/PORTING.md: No \"No Hyborem or Basium\" option"
+  },
+  {
+   "id": "squad-places",
+   "table": "techs",
+   "key": "squad_places_change",
+   "kind": "set",
+   "why": "A squad grows with Warfare and Military Strategy.",
+   "doc": "docs/PORTING.md: squad_places_change"
+  },
+  {
+   "id": "hotkeys",
+   "table": "builds|commands|missions|automates",
+   "key": "hotkeys\\..*",
+   "kind": "set",
+   "silent": true,
+   "why": "The hotkeys' priorities and shift keys are one list (a key's shape, not its value).",
+   "doc": "docs/DATA.md: The action hotkeys the client shows were kept as hotkeys"
+  },
+  {
+   "id": "extension-gone",
+   "table": "units",
+   "type": "UNIT_LOKI",
+   "key": "free_promotions\\.PROMOTION_EXTENSION\\d",
+   "kind": "unset",
+   "why": "Extension I and II are gone; they only moved summons on the map.",
+   "doc": "docs/PORTING.md: Extension I and II are gone"
+  },
+  {
+   "id": "extension-promotions",
+   "table": "promotions",
+   "type": "PROMOTION_EXTENSION\\d",
+   "kind": "removed",
+   "why": "Extension I and II are gone; they only moved summons on the map.",
+   "doc": "docs/PORTING.md: Extension I and II are gone"
+  },
+  {
+   "id": "no-art",
+   "table": ".*",
+   "key": "art_define_tag|art_style_type|unit_art_style_type|sound|sound_mp|construct_sound|movie_define_tag|movie_file|movie_sound|victory_movie|texture|image|unit_mesh_groups|formation_type|render_below_water|entity_event(_type)?|waypoint|use_l_system|world_soundscape_audio_script|footstep_sounds|effect|effect_type|effect_probability|symbol_paths|color_type|default_player_color|civilization_(selection|action)_sound|diplomacy_(intro_)?music_(peace|war)|(generic_)?tech_button|visibility_priority|advisor|popup_text|secretary_general_text|other_player_popup|quest_fail_text|grid_x|grid_y|group_size|quote",
+   "kind": "dropped",
+   "why": "Civ4's art, sound, movies, screen layout and popup texts were dropped with the XML.",
+   "doc": "docs/DATA.md: the tags nothing read (Civ4's art, sound, music"
+  },
+  {
+   "id": "hotkey-tags",
+   "table": ".*",
+   "key": "hot_key(_alt)?|hot_key_priority|(alt|shift|ctrl)_down(_alt)?",
+   "kind": "dropped",
+   "why": "The hotkeys are one list, `hotkeys`.",
+   "doc": "docs/DATA.md: The action hotkeys the client shows were kept as hotkeys"
+  },
+  {
+   "id": "no-crime",
+   "table": ".*",
+   "key": "crime|prereq_crime",
+   "kind": "dropped",
+   "why": "Crime only enabled random events.",
+   "doc": "docs/PORTING.md: Crime, which only enabled random events, is gone"
+  },
+  {
+   "id": "no-eras",
+   "table": "techs|buildings",
+   "key": "era|free_start_era|max_start_era",
+   "kind": "dropped",
+   "why": "No eras.",
+   "doc": "docs/PORTING.md: No eras (the owner's decision"
+  },
+  {
+   "id": "promotion-strength",
+   "table": "promotions",
+   "key": "combat_percent(_defense)?|extra_combat_(str|defense)",
+   "kind": "dropped",
+   "why": "Strength percentages and points became stat changes.",
+   "doc": "docs/PORTING.md: and promotions name the stats they change"
+  },
+  {
+   "id": "palace-guards",
+   "table": "buildings",
+   "type": "BUILDING_PALACE_BANNOR",
+   "key": "guard_unit",
+   "why": "The Bannor palace is its class's default building; every palace takes its guard_unit from it when the data is loaded.",
+   "doc": "docs/SIEGES.md: default building sets `guard_unit`"
+  },
+  {
+   "id": "lightbringer",
+   "table": "civilizations",
+   "key": "units\\.UNITCLASS_(LIGHTBRINGER|NOVICE|APPRENTICE)",
+   "why": "The Lightbringer is the Malakim's unit of the Mender's class; its own class is gone, and the barbarians train no early casters.",
+   "doc": "docs/PORTING.md: `UNITCLASS_LIGHTBRINGER` is gone"
+  },
+  {
+   "id": "caravan-barbarians",
+   "table": "civilizations",
+   "type": "CIVILIZATION_BARBARIAN",
+   "key": "units\\.UNITCLASS_CARAVAN",
+   "why": "The barbarians have no Caravan.",
+   "doc": "docs/TRADE.md: the barbarians cannot train it"
+  },
+  {
+   "id": "early-workers",
+   "table": "builds",
+   "type": "BUILD_ROAD|BUILD_CAMP",
+   "key": "prereq_tech",
+   "why": "A Road needs no tech; a Camp comes at Exploration.",
+   "doc": "docs/PORTING.md: a Road needs no technology (was Exploration)"
+  },
+  {
+   "id": "horse-archer-kin",
+   "table": "units",
+   "type": "UNIT_CAMEL_ARCHER",
+   "key": "cost|withdrawal_prob",
+   "new": "150|25",
+   "why": "The Horse Archer and its kin: 120 to 150 hammers, withdrawal 35 to 25.",
+   "doc": "docs/PORTING.md: Horse Archer and its kin (the Camel and Centaur Archers, Fyrdwell, Nyxkin) 120 to 150"
+  },
+  {
+   "id": "no-tech-trading",
+   "table": "techs|votes",
+   "key": "trade|tech_trading|no_outside_tech_trades",
+   "kind": "dropped",
+   "why": "Technologies are not traded.",
+   "doc": "docs/PORTING.md: the techs' `bTrade` and `bTechTrading`"
+  },
+  {
+   "id": "caravan-guards",
+   "table": "promotions",
+   "type": "PROMOTION_CARAVAN_GUARD_[234]",
+   "kind": "added",
+   "why": "A caravan's guards, by the highest tier of an army unit its owner has.",
+   "doc": "docs/TRADE.md: `PROMOTION_CARAVAN_GUARD_2` to `_4`"
+  },
+  {
+   "id": "no-events",
+   "table": "game_options",
+   "type": "GAMEOPTION_NO_EVENTS",
+   "key": "visible",
+   "why": "FFH2's debug switch; no random events come up, so it is not on the new-game screen.",
+   "doc": "docs/PORTING.md: No random events."
+  },
+  {
+   "id": "battle-defines",
+   "table": "defines",
+   "type": "ENGAGEMENT_(PIERCE|SWEEP|CLEAVE|TRAMPLE)_PERCENT",
+   "kind": "added",
+   "why": "Percentages of the battle keywords.",
+   "doc": "docs/PORTING.md: `_PIERCE_`, `_SWEEP_`, `_CLEAVE_`"
+  },
+  {
+   "id": "trade-defines",
+   "table": "defines",
+   "type": "OUR_POPULATION_TRADE_MODIFIER_OFFSET",
+   "kind": "removed",
+   "why": "The old trade routes' defines went with them.",
+   "doc": "docs/TRADE.md: `OUR_POPULATION_TRADE_MODIFIER` and its offset"
+  },
+  {
+   "id": "second-spheres",
+   "table": "promotions",
+   "type": "PROMOTION_SECONDARY_.*",
+   "kind": "added",
+   "why": "A caster's second specialty: another sphere.",
+   "doc": "docs/PROMOTIONS.md: The second gives it a situational advantage or another sphere"
+  },
+  {
+   "id": "resurrection",
+   "table": "spells",
+   "type": "SPELL_RESSURECTION",
+   "key": "py_(requirement|targets|target_label|result)",
+   "why": "Resurrection brings back a unit its caster chooses, not the dead hero.",
+   "doc": "docs/PORTING.md: chooses one of its civilization's units that died by harm"
+  },
+  {
+   "id": "dispel",
+   "table": "spells",
+   "type": "SPELL_DISPEL_MAGIC",
+   "key": "py_result",
+   "kind": "unset",
+   "why": "Dispel Magic no longer turns a node to raw mana.",
+   "doc": "docs/PORTING.md: Dispel Magic only removes unit promotions"
+  },
+  {
+   "id": "hero-xp",
+   "table": "promotions",
+   "type": "PROMOTION_HERO",
+   "key": "free_xp_per_turn",
+   "kind": "unset",
+   "why": "The Hero promotion gives no XP.",
+   "doc": "docs/PORTING.md: The Hero promotion no longer gives 1 XP a turn"
+  },
+  {
+   "id": "tower-spheres",
+   "table": "buildings",
+   "type": "BUILDING_TOWER_OF_MASTERY",
+   "key": "free_mana_spheres",
+   "why": "The Tower of Mastery gives one of every mana sphere.",
+   "doc": "docs/PORTING.md: The Tower of Mastery gives one of every mana sphere"
+  },
+  {
+   "id": "convert-city-text",
+   "table": "spells",
+   "type": "SPELL_CONVERT_CITY_RANTINE",
+   "key": "help",
+   "why": "Rantine's Convert City has its own help text.",
+   "doc": "docs/CARDS.md: TXT_KEY_SPELL_CONVERT_CITY_RANTINE_HELP"
+  },
+  {
+   "id": "phalanx-class",
+   "table": "units",
+   "type": "UNIT_(PHALANX|NULLSTONE_GOLEM|STONESKIN_OGRE|VERDANDI)",
+   "key": "free_promotions\\.PROMOTION_FORMATION",
+   "kind": "set",
+   "why": "Every unit of the Phalanx's class has Formation.",
+   "doc": "docs/UNIT_ROLES.md: Phalanx (class) | free Formation"
+  },
+  {
+   "id": "medic-twice",
+   "table": "units",
+   "type": "UNIT_SPHENER",
+   "key": "free_promotions\\.PROMOTION_MEDIC1#2",
+   "why": "The original XML lists Medic I twice for Sphener; a list here has a name once.",
+   "doc": "docs/DATA.md"
+  },
+  {
+   "id": "never-read-carriers",
+   "table": "special_units",
+   "key": "carrier_unit_ais",
+   "kind": "dropped",
+   "why": "The C++ looked for CarrierUnitAITypes, which the XML does not have.",
+   "doc": "crates/ffh-data/tests/unit_data.rs: the XML's <CarrierUnitAIs> is never read"
+  },
+  {
+   "id": "never-read",
+   "table": "civilizations|game_speeds",
+   "key": "anarchy_civics|culture_percent",
+   "kind": "dropped",
+   "why": "The original's C++ never read it either.",
+   "doc": "docs/DATA.md: the tags nothing read"
+  },
+  {
+   "id": "specialist-visible",
+   "table": "specialists",
+   "key": "visible",
+   "kind": "dropped",
+   "why": "Which specialists the original's city screen showed (not the great ones); no rule read it.",
+   "doc": "docs/DATA.md: the tags nothing read"
+  }
+ ]
+}

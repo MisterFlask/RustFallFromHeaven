@@ -39,6 +39,7 @@ pub mod combat_sim;
 pub mod civs;
 pub mod code_effects;
 pub mod council;
+pub mod decision_log;
 pub mod defense;
 pub mod crusade;
 pub mod diplomacy;
@@ -78,6 +79,8 @@ pub mod stranded;
 pub mod switches;
 pub mod tech_plan;
 pub mod threat;
+#[cfg(test)]
+mod sanity;
 #[cfg(test)]
 pub(crate) mod testkit;
 pub mod trade;

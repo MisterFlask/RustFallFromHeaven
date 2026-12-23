@@ -313,6 +313,9 @@ pub(crate) struct CastSnap {
     units: Vec<(UnitId, PlayerId, i32, u32, bool)>,
     next_unit: UnitId,
     nested: bool,
+    /// Only when events are written: the caster, the plots within reach and
+    /// [`Game::tel_cast_state`] of them, for the `cast_state` event.
+    state: Option<(UnitId, Vec<PlotIdx>, (String, i32))>,
 }
 
 impl Game {
@@ -1138,6 +1141,33 @@ impl Game {
         out
     }
 
+    /// What a cast can change that `cast_result` does not count, as text to compare: the caster,
+    /// the plots within reach with their units and cities, the caster's owner and team, the
+    /// global counter; and the owner's gold, apart (a spell's price is no effect).
+    fn tel_cast_state(&self, u: UnitId, owner: PlayerId, plots: &[PlotIdx]) -> (String, i32) {
+        use std::fmt::Write as _;
+        let mut out = String::new();
+        if let Some(c) = self.units.get(u) {
+            let _ = write!(out, "{:?}", (c.x, c.y, c.unit_type, c.experience, c.level, c.duration));
+        }
+        for &pi in plots {
+            let pl = &self.map.plots[pi];
+            let _ = write!(out, "{:?}", (pl.terrain_type, pl.plot_type, pl.feature_type, pl.improvement_type, pl.bonus_type, pl.route_type, pl.owner, &pl.units));
+            for &v in &pl.units {
+                if let Some(unit) = self.units.get(v) {
+                    let _ = write!(out, "{:?}", (unit.owner, unit.unit_type, unit.damage, unit.held, unit.immobile_timer, &unit.has_promotion));
+                }
+            }
+            if let Some(city) = pl.plot_city.and_then(|c| self.cities.get(c)) {
+                let _ = write!(out, "{city:?}");
+            }
+        }
+        let mut player = self.players[owner].clone();
+        let gold = std::mem::take(&mut player.gold);
+        let _ = write!(out, "{player:?}{:?}{}", self.teams[player.team], self.global_counter);
+        (out, gold)
+    }
+
     /// Before `unit_cast` runs.
     pub(crate) fn tel_cast_begin(&self, u: UnitId, spell: SpellType) -> CastSnap {
         let owner = self.units[u].owner;
@@ -1146,7 +1176,13 @@ impl Game {
             t.cast_depth > 1
         }) == Some(true);
         let next_unit = self.units.next_id();
-        let mut snap = CastSnap { owner, spell, units: Vec::new(), next_unit, nested };
+        let events = self.telemetry.with(|t| t.events.is_some()) == Some(true);
+        let state = (events && !nested).then(|| {
+            let plots = self.tel_reach(u, spell);
+            let before = self.tel_cast_state(u, owner, &plots);
+            (u, plots, before)
+        });
+        let mut snap = CastSnap { owner, spell, units: Vec::new(), next_unit, nested, state };
         let turn = self.game_turn();
         let team = self.players[owner].team;
         let unit_type = self.tel_name_unit(self.units[u].unit_type);
@@ -1246,6 +1282,12 @@ impl Game {
                 }
             }
         }
+        // (Only asked when the counters saw nothing.)
+        let changed = out.iter().all(|&v| v == 0)
+            && snap.state.as_ref().is_some_and(|(u, plots, before)| {
+                let after = self.tel_cast_state(*u, snap.owner, plots);
+                after.0 != before.0 || after.1 > before.1
+            });
         let turn = self.game_turn();
         let spell_name = self.d.spells[snap.spell].base.type_.as_str();
         self.telemetry.with(|t| {
@@ -1281,6 +1323,8 @@ impl Game {
                         .i("others_buffed", out[8])
                         .end()
                 });
+            } else if changed {
+                t.event(|| ev(turn, "cast_state", snap.owner).s("spell", spell_name).end());
             }
         });
     }

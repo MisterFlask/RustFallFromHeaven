@@ -418,6 +418,12 @@ pub fn trait_value(g: &Game, p: PlayerId, tr: TraitType) -> i64 {
     v
 }
 
+/// What option `e` of the event `t` is worth to `p` (`sanity.rs`).
+#[cfg(test)]
+pub(crate) fn event_worth(g: &Game, p: PlayerId, t: &EventTriggeredData, e: EventType) -> i64 {
+    value(g, p, t, e, 0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

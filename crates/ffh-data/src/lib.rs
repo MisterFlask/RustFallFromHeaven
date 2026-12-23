@@ -385,6 +385,50 @@ fn read_doc(src: &dyn DataSource, rel: &str) -> Result<Value, LoadError> {
     jsonc::parse(&text).map_err(|e| LoadError(format!("{full}: {e}")))
 }
 
+/// One change to the data as loaded ([`GameData::load_patched`]).
+#[derive(Clone, Debug)]
+pub struct Patch {
+    /// The table's file name without `.jsonc` (`civics`).
+    pub table: String,
+    /// The entry's `type`.
+    pub entry: String,
+    /// The entry's top-level key.
+    pub key: String,
+    /// The key's new value; `None` removes it, so that its reader takes the default.
+    pub value: Option<Value>,
+}
+
+impl Patch {
+    pub fn remove(table: &str, entry: &str, key: &str) -> Patch {
+        Patch { table: table.into(), entry: entry.into(), key: key.into(), value: None }
+    }
+
+    pub fn set(table: &str, entry: &str, key: &str, value: Value) -> Patch {
+        Patch { table: table.into(), entry: entry.into(), key: key.into(), value: Some(value) }
+    }
+
+    fn apply(&self, docs: &mut [(String, Value)]) -> Result<(), LoadError> {
+        let err = |what: &str| LoadError(format!("patch {}/{}/{}: {what}", self.table, self.entry, self.key));
+        let file = format!("{}.jsonc", self.table);
+        let Some((_, Value::Arr(list))) = docs.iter_mut().find(|(f, _)| *f == file) else { return Err(err("no such table")) };
+        let entry = list.iter_mut().find(|e| e.get("type").and_then(Value::as_str) == Some(self.entry.as_str()));
+        let Some(Value::Obj(members)) = entry else { return Err(err("no such entry")) };
+        let at = members.iter().position(|(k, _)| *k == self.key);
+        match (at, &self.value) {
+            (Some(i), Some(v)) => members[i].1 = v.clone(),
+            (Some(i), None) => drop(members.remove(i)),
+            (None, Some(v)) => members.push((self.key.clone(), v.clone())),
+            (None, None) => return Err(err("no such key")),
+        }
+        Ok(())
+    }
+}
+
+/// The data directory as a [`DataSource`].
+pub fn dir_source(dir: &Path) -> impl DataSource + '_ {
+    DirSource(dir)
+}
+
 impl GameData {
     /// Loads everything from a data directory containing `json/` and `text/`.
     pub fn load(data_dir: &Path) -> Result<GameData, LoadError> {
@@ -393,6 +437,13 @@ impl GameData {
 
     /// Loads everything from an arbitrary [`DataSource`] providing `json/` and `text/`.
     pub fn load_from_source(src: &dyn DataSource) -> Result<GameData, LoadError> {
+        GameData::load_patched(src, &[])
+    }
+
+    /// [`GameData::load_from_source`] with some keys of some entries changed after the cards are
+    /// merged in: how the audit's checks (docs/AUDIT.md) ask what a field does. A patch that names
+    /// no table, entry or present key is an error, so a check cannot pass by changing nothing.
+    pub fn load_patched(src: &dyn DataSource, patches: &[Patch]) -> Result<GameData, LoadError> {
         let mut docs = Vec::new();
         for (file, _) in INFO_FILES {
             let doc = read_doc(src, file)?;
@@ -403,6 +454,9 @@ impl GameData {
         }
         let own_improvements = docs.iter().find(|(f, _)| f == "improvements.jsonc").and_then(|(_, v)| v.as_arr().map(|a| a.len())).unwrap_or(0);
         let card_text = add_card_files(&mut docs, src)?;
+        for patch in patches {
+            patch.apply(&mut docs)?;
+        }
         let docs = Docs { docs };
 
         // Pass 1: register every type name.

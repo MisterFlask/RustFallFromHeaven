@@ -13,6 +13,7 @@ use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
 
+use crate::decision_log as dlog;
 use crate::expansion::SettlerPlan;
 use crate::production_alloc::{self as alloc, Writer};
 use crate::sites;
@@ -76,6 +77,7 @@ pub(crate) fn choose_by(ai: &Ai, g: &mut Game, c: CityId, w: Writer) {
             }
         }
         g.tel_decision(p, "production", type_name(g, choice), why, 0, String::new);
+        dlog::production(g, p, c, choice, why);
         push(g, c, choice, w);
     }
     if g.cities[c].order_queue.is_empty() {
@@ -83,6 +85,7 @@ pub(crate) fn choose_by(ai: &Ai, g: &mut Game, c: CityId, w: Writer) {
         if let Some(choice) = fallback(g, c) {
             crate::trace!(g, p, "{} size {} falls back to {}", g.cities[c].name, g.cities[c].population, choice_name(g, choice));
             g.tel_decision(p, "production", type_name(g, choice), "fallback", 0, String::new);
+            dlog::production(g, p, c, choice, "fallback");
             push(g, c, choice, w);
         }
     }
@@ -103,6 +106,8 @@ fn stronghold(g: &mut Game, c: CityId, w: Writer) {
     let Some(unit) = g.cf_barb_city_unit(c, false) else { return };
     let choice = Choice::Train(unit, UnitAIType::UNITAI_CITY_DEFENSE);
     g.tel_decision(g.cities[c].owner, "production", type_name(g, choice), "stronghold_garrison", 0, String::new);
+    dlog::production_starts();
+    dlog::production(g, g.cities[c].owner, c, choice, "stronghold_garrison");
     push(g, c, choice, w);
 }
 
@@ -176,8 +181,10 @@ pub fn emergency(ai: &Ai, g: &mut Game, p: PlayerId) {
         if let Some(c) = g.map.plots[q].plot_city.filter(|&c| g.cities[c].owner == p) {
             let building_ship = g.city_production_unit(c).is_some_and(|u| crate::naval::is_transport_type(&g.d.units[u]));
             if !building_ship && !crate::ext::city_locked(g, c) && crate::naval::num_transports(g, p) == 0 && local_threat(g, p, q, 2) == 0 {
+                dlog::production_starts();
                 if let Some(u) = best_unit(g, c, Role::Transport) {
                     crate::trace!(g, p, "{}: a ship for the waiting settler", g.cities[c].name);
+                    dlog::production(g, p, c, Choice::Train(u, UnitAIType::UNITAI_SETTLER_SEA), "settler_transport");
                     alloc::push(g, Writer::Emergency, c, OrderType::ORDER_TRAIN, u.i(), UnitAIType::UNITAI_SETTLER_SEA.i(), false, false, false, false);
                 }
             }
@@ -233,6 +240,8 @@ pub fn emergency(ai: &Ai, g: &mut Game, p: PlayerId) {
             if let Some(f) = crate::ext::defence_demand(g, c, None) {
                 crate::trace!(g, p, "{}: {} first (lost {} -> {} by the stacks in sight in {} turns)", g.cities[c].name, g.d.buildings[f.building].base.type_, f.lost, f.lost_with, f.eta);
                 g.tel_decision(p, "production", &g.d.buildings[f.building].base.type_, "fortify_switch", 0, String::new);
+                dlog::production_starts();
+                dlog::production(g, p, c, Choice::Construct(f.building), "fortify_switch");
                 push(g, c, Choice::Construct(f.building), Writer::Emergency);
             }
         }
@@ -658,6 +667,7 @@ struct Ctx {
 /// asks for one particular ordinary building or for a process passes (the governor builds what
 /// opens units, `governor::unit_building`).
 pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
+    dlog::production_starts();
     let d = g.d;
     let city = &g.cities[c];
     let governed = g.city_is_governed(c);
@@ -1041,22 +1051,33 @@ pub(crate) fn decide(ai: &Ai, g: &Game, c: CityId) -> Option<(Choice, &'static s
     // let one city at a time build it, and a slow city that starts one first locks it away from
     // the cities that would finish it sooner.
     let quick_wonder = 2 * ctx.n_cities + 1;
+    dlog::begin(g, p, "building", "");
+    dlog::nothing("building", "", 0);
     for b in d.buildings.keys() {
         if !building_allowed(g, c, b) || !g.city_can_construct(c, b, false, false, false) {
             continue;
         }
+        let name = d.buildings[b].base.type_.as_str();
+        dlog::open("building");
         let value = building_value(g, c, b, ctx.threat);
         if value <= 0 {
+            // (The log's rate alone asks for the turns here: a term taken out may make it positive.)
+            let turns = if dlog::on() { g.city_production_turns_left_building(c, b, 0).max(1) } else { 1 };
+            dlog::option("building", "", name, value, dlog::Rate::per(100, turns + 3), "");
             continue;
         }
         let turns = g.city_production_turns_left_building(c, b, 0).max(1);
         // Nothing that ties a city up for ages (wonders belong in productive cities).
+        let rate = dlog::Rate::per(100, turns + 3);
         if turns > max_turns {
+            dlog::option("building", "", name, value, rate, "takes too long");
             continue;
         }
         if turns > quick_wonder && is_world_wonder(d, b) && !top_wonder_city(g, c) {
+            dlog::option("building", "", name, value, rate, "wonder too slow here");
             continue;
         }
+        dlog::option("building", "", name, value, rate, "");
         let score = value * 100 / (turns + 3);
         if best_building.map_or(true, |(_, s)| score > s) {
             best_building = Some((b, score));
@@ -1184,6 +1205,8 @@ fn wonder_slot(g: &Game, c: CityId, at_war: bool) -> Option<BuildingType> {
     let d = g.d;
     let horizon = wonder_horizon(g, c);
     let mut best: Option<(BuildingType, i32)> = None;
+    dlog::begin(g, g.cities[c].owner, "building", "wonder");
+    dlog::nothing("building", "wonder", 0);
     for b in d.buildings.keys() {
         if !is_world_wonder(d, b) || !g.city_can_construct(c, b, false, false, false) {
             continue;
@@ -1192,7 +1215,9 @@ fn wonder_slot(g: &Game, c: CityId, at_war: bool) -> Option<BuildingType> {
         if turns > horizon {
             continue;
         }
+        dlog::open("building");
         let value = building_value(g, c, b, 0);
+        dlog::option("building", "wonder", &d.buildings[b].base.type_, value, dlog::Rate::per(100, turns + 3), "");
         if value <= 0 {
             continue;
         }
@@ -1303,6 +1328,7 @@ pub fn trouble_rebuild(ai: &Ai, g: &mut Game, p: PlayerId) {
         // Alternatives: what it replaces (turns left), and the ladder step that chose the building.
         let left = g.city_production_turns_left(c) as i64;
         g.tel_decision(p, "production", &d.buildings[b].base.type_, "trouble_rebuild", f.deficit() as i64, || ffh_core::telemetry::tel_alts([(current, left), (why, 0)]));
+        dlog::production(g, p, c, Choice::Construct(b), "trouble_rebuild");
         clear_own_orders(g, c, Writer::TroubleRebuild);
         push(g, c, Choice::Construct(b), Writer::TroubleRebuild);
     }
@@ -1325,6 +1351,7 @@ fn is_finance_building(g: &Game, c: CityId, b: BuildingType, threat: i32) -> boo
 fn best_project(g: &Game, c: CityId) -> Option<ProjectType> {
     let d = g.d;
     let mut best: Option<(ProjectType, i32)> = None;
+    dlog::begin(g, g.cities[c].owner, "project", "");
     for pr in d.projects.keys() {
         let info = &d.projects[pr];
         if info.ai_weight <= 0 || !g.city_can_create(c, pr, false, false) {
@@ -1337,9 +1364,13 @@ fn best_project(g: &Game, c: CityId) -> Option<ProjectType> {
         // Illians' module builds their rituals (`civs::illians`); nothing builds Purge the
         // Unfaithful.
         if matches!(name, "PROJECT_SAMHAIN" | "PROJECT_THE_DRAW" | "PROJECT_STIR_FROM_SLUMBER" | "PROJECT_BANE_DIVINE" | "PROJECT_GLORY_EVERLASTING" | "PROJECT_PURGE_THE_UNFAITHFUL") {
+            dlog::refused("project", "", name, "on the skip list");
             continue;
         }
         let turns = g.city_production_turns_left_project(c, pr, 0);
+        dlog::open("project");
+        dlog::term("project", "ai_weight", info.ai_weight);
+        dlog::option("project", "", name, info.ai_weight, dlog::Rate::per(100, turns + 5), if turns > 40 { "takes too long" } else { "" });
         if turns > 40 {
             continue;
         }
@@ -1375,6 +1406,25 @@ pub enum Role {
 }
 
 impl Role {
+    /// The decision log's name of the comparison.
+    fn name(self) -> &'static str {
+        match self {
+            Role::Defense => "defense",
+            Role::Attack => "attack",
+            Role::Worker => "worker",
+            Role::Settler => "settler",
+            Role::Hero => "hero",
+            Role::Mage => "mage",
+            Role::Explore => "explore",
+            Role::Siege => "siege",
+            Role::CityAttack => "city_attack",
+            Role::SeaWorker => "sea_worker",
+            Role::Transport => "transport",
+            Role::SeaExplore => "sea_explore",
+            Role::SeaHero => "sea_hero",
+        }
+    }
+
     fn sea(self) -> bool {
         matches!(self, Role::SeaWorker | Role::Transport | Role::SeaExplore | Role::SeaHero)
     }
@@ -1610,6 +1660,7 @@ fn back_row_unit(g: &Game, c: CityId) -> Option<UnitType> {
 pub(crate) fn best_unit_where(g: &Game, c: CityId, role: Role, keep: impl Fn(UnitType) -> bool) -> Option<UnitType> {
     let d = g.d;
     let mut best: Option<(UnitType, i64)> = None;
+    dlog::begin(g, g.cities[c].owner, "unit", role.name());
     for u in d.units.keys() {
         let info = &d.units[u];
         let domain = if role.sea() { DomainType::DOMAIN_SEA } else { DomainType::DOMAIN_LAND };
@@ -1620,23 +1671,33 @@ pub(crate) fn best_unit_where(g: &Game, c: CityId, role: Role, keep: impl Fn(Uni
             continue;
         }
         let turns = national_turns(g, c, u, g.city_production_turns_left_unit(c, u, 0).max(1) as i64);
+        dlog::open("unit");
+        let mut log = dlog::Steps::new("unit", 0);
         let power = match role {
             Role::Defense => type_city_defense(info),
             Role::Attack | Role::Hero | Role::SeaHero | Role::Siege => {
                 let mut v = type_attack_power(d, u) as i64;
+                log.at("attack_power", v);
                 v += v * (info.moves.max(1) as i64 - 1) / 4;
+                log.at("moves", v);
                 v += v * (info.first_strikes * 2 + info.chance_first_strikes) as i64 / 20;
+                log.at("first_strikes", v);
                 v += v * info.withdrawal_probability as i64 / 200;
+                log.at("withdrawal", v);
                 v += info.collateral_damage as i64;
                 if role == Role::Siege {
                     v += (info.bombard_rate * 20) as i64 + info.collateral_damage as i64 * 2;
                 }
+                log.at("siege_and_collateral", v);
                 v
             }
             Role::CityAttack => {
                 let mut v = type_attack_power(d, u) as i64 * (100 + info.city_attack_modifier.max(-50)) as i64 / 100;
+                log.at("attack_power", v);
                 v += v * (info.first_strikes * 2 + info.chance_first_strikes) as i64 / 20;
+                log.at("first_strikes", v);
                 v += info.collateral_damage as i64 * 2;
+                log.at("siege_and_collateral", v);
                 v
             }
             Role::Worker => 100 + info.work_rate as i64,
@@ -1646,6 +1707,14 @@ pub(crate) fn best_unit_where(g: &Game, c: CityId, role: Role, keep: impl Fn(Uni
             Role::Settler => 100,
             Role::Mage | Role::Explore => 100 + info.moves as i64 * 10 + info.tier as i64 * 50,
         } + info.ai_weight as i64;
+        // (What the roles without named terms measure.)
+        log.at("role", power - info.ai_weight as i64);
+        log.at("ai_weight", power);
+        let rate = match role {
+            Role::Worker | Role::Settler | Role::SeaWorker | Role::Transport | Role::SeaExplore => dlog::Rate::per(1000, turns),
+            _ => dlog::Rate::square(1000, turns + 4),
+        };
+        dlog::option("unit", role.name(), &info.base.type_, power, rate, if power <= 0 { "no value for the role" } else { "" });
         if power <= 0 {
             continue;
         }
@@ -1803,6 +1872,7 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
     let yw = crate::valuation::BUILDING_YIELD_WEIGHTS;
     let rates = [food, prod, comm];
     let mut v = 0;
+    let mut log = dlog::Steps::new("building", 0);
     let fi = YieldType::YIELD_FOOD.idx();
     for i in 0..YieldType::NUM {
         // The city's own food is priced below, by the citizens it grows.
@@ -1811,11 +1881,14 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
             v += info.yield_modifier[i] * rates[i] * yw[i] / 10;
         }
         v += info.global_yield_modifier[i] * rates[i] * yw[i] * n_cities.min(8) / 20;
+        log.at(["global_food", "production", "commerce_yield"][i], v);
     }
     // Food and food kept: the citizens they grow sooner within the horizon
     // (docs/AI_ARCHITECTURE.md, section 5.3).
     v += crate::valuation::food_points(g, c, crate::valuation::building_food(g, c, info));
+    log.at("food", v);
     v += crate::valuation::food_kept_points(g, c, info.food_kept);
+    log.at("food_kept", v);
     let cw = crate::valuation::BUILDING_COMMERCE_WEIGHTS;
     for i in 0..CommerceType::NUM {
         let rate = g.city_commerce_rate(c, CommerceType::from_usize(i)).max(0);
@@ -1825,13 +1898,16 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
         // Commerce per 10 points of the Armageddon counter (the Orrery of Ceridwen,
         // docs/CARDS.md): what it gives now, and two steps more as the counter rises.
         v += info.global_counter_commerce[i] * (g.get_global_counter() / 10 + 2) * cw[i] * 10;
+        log.at(["gold", "research", "culture_points", "espionage"][i], v);
     }
     // Seeing the Armageddon cards ahead (the Orrery): no AI reads it yet; a little.
     v += info.doom_sight * 50;
+    log.at("doom_sight", v);
     // Culture: the plots of the next border level, or what a cultural victory pays for it in the
     // cities it needs (docs/AI_ARCHITECTURE.md, section 5.3).
     let culture = crate::valuation::building_culture_x100(g, c, info);
     v += crate::valuation::victory_culture_points(g, c, culture).unwrap_or_else(|| crate::valuation::border_points(g, c, culture));
+    log.at("culture", v);
 
     // Happiness and health: the citizens they let work where the city's cap binds within the
     // horizon (docs/AI_ARCHITECTURE.md, section 5.3).
@@ -1842,7 +1918,9 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
         }
     }
     v += crate::valuation::happiness_points(g, c, happy);
+    log.at("happiness", v);
     v += (info.area_happiness * 30 + info.global_happiness * 50) * (n_cities - 1).max(0);
+    log.at("happiness_elsewhere", v);
     let mut health = info.health + info.area_health + info.global_health;
     for bonus in d.bonuses.keys() {
         if info.bonus_health_changes[bonus] != 0 && g.city_has_bonus(c, bonus) {
@@ -1850,12 +1928,17 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
         }
     }
     v += crate::valuation::health_points(g, c, health);
+    log.at("health", v);
     // Specialists slots in a big city.
     let slots: i32 = info.specialist_count.iter().sum();
     v += slots * 15 * (pop - 4).clamp(0, 8);
+    log.at("specialist_slots", v);
     v += info.great_people_rate_change * 40 + info.great_people_rate_modifier * pop / 4;
+    log.at("great_people", v);
     v += info.free_specialist * 120;
+    log.at("free_specialist", v);
     v += info.defense_modifier * if threat > 0 { 6 } else { 1 } / 2;
+    log.at("defense", v);
     // Guard upgrades (Palisade -> Palisade Guard, Walls -> Wall Guard, etc.; docs/SIEGES.md):
     // upgrades every guard in the city's permanent squad at no upkeep. Worth double on exposed
     // border/frontier cities near barbarians or rivals.
@@ -1869,15 +1952,18 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
             v += (new_rank - cur_rank) * g.city_guard_cap(c) * 35 * mult;
         }
     }
+    log.at("guard_upgrade", v);
     // Experience matters in cities that train units.
     let xp: i32 = info.free_experience + info.unit_combat_free_experience.iter().sum::<i32>().min(4) + info.domain_free_experience[DomainType::DOMAIN_LAND];
     v += xp * prod.min(15) * 4;
+    log.at("experience", v);
     // This game's own building effects: what the building gives the units it unlocks (about half
     // the units a training city makes), a second free promotion, yields from bonuses, commerce
     // per citizen, a faster guard muster.
     v += info.unlocked_unit_experience * prod.min(15) * 2;
     v += info.unlocked_unit_production_modifier.max(0) * prod / 8;
     v += (i32::from(info.unlocked_unit_promotion.is_some()) * 3 + i32::from(info.extra_free_promotion.is_some()) * 6) * prod.min(15);
+    log.at("unlocked_units", v);
     for bonus in d.bonuses.keys() {
         if info.bonus_yield_change[bonus] != [0; YieldType::NUM] && g.city_has_bonus(c, bonus) {
             for i in 0..YieldType::NUM {
@@ -1887,26 +1973,37 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
             }
         }
     }
+    log.at("bonus_yields", v);
     for i in 0..CommerceType::NUM {
         v += info.population_commerce[i] * pop * cw[i] / 10;
     }
+    log.at("population_commerce", v);
     v += info.guard_muster_change * 2;
+    log.at("guard_muster", v);
     v += info.military_production_modifier * prod / 4;
+    log.at("military_production", v);
     v += crate::caravans::building_value(g, c, info); // trade routes (docs/TRADE.md)
+    log.at("trade_routes", v);
     v += info.worker_speed_modifier / 2;
+    log.at("worker_speed", v);
     // Maintenance savings are gold (`valuation::gold_points`: the research a gold frees, more as
     // the reserve runs out; read only where there are any).
     let maintenance = g.cities[c].maintenance.max(0);
     if info.maintenance_modifier != 0 && maintenance > 0 {
         v += -info.maintenance_modifier * maintenance / 100 * crate::valuation::gold_points(g, p) / 100;
     }
+    log.at("maintenance", v);
     v += info.heal_rate_change * 2;
+    log.at("healing", v);
     v += info.ai_weight;
+    log.at("ai_weight", v);
     // Effects the rules implement in code, not in the data (the Warrens' copies, the Planar
     // Gate's creatures, ...).
     v += crate::code_effects::building_value(g, c, b, threat);
+    log.at("code_effects", v);
     // The great-person cards' buildings (docs/CARDS.md).
     v += crate::ext::building_terms(g, c, b, threat);
+    log.at("cards", v);
     if let Some(l) = g.players[p].personality_type.map(|l| &d.leader_heads[l]) {
         if info.building_class_type.is_some() && (l.favorite_early_wonder == info.building_class_type || l.favorite_late_wonder == info.building_class_type) {
             v += 400;
@@ -1915,7 +2012,14 @@ fn generic_building_value(g: &Game, c: CityId, b: BuildingType, threat: i32) -> 
             v += 300;
         }
     }
+    log.at("favourite_wonder", v);
     v
+}
+
+/// Compares the projects city `c` can create, for the decision log (`sanity.rs`).
+#[cfg(test)]
+pub(crate) fn compare_projects(g: &Game, c: CityId) {
+    let _ = best_project(g, c);
 }
 
 #[cfg(test)]

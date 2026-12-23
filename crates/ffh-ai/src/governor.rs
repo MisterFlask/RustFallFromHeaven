@@ -37,6 +37,7 @@ use ffh_core::game::Game;
 use ffh_core::ids::*;
 use ffh_data::*;
 
+use crate::decision_log as dlog;
 use crate::production::{self as prod, Choice, Role};
 use crate::production_alloc::{self as alloc, Writer};
 use crate::Ai;
@@ -47,6 +48,7 @@ use crate::Ai;
 /// choice, the building that opens units ([`unit_building`]), its best ranked building
 /// ([`ranked_buildings`]), a missionary, a process.
 pub fn decide(g: &Game, c: CityId) -> Option<(Choice, &'static str)> {
+    dlog::production_starts();
     let d = g.d;
     let city = &g.cities[c];
     let p = city.owner;
@@ -192,6 +194,8 @@ fn ranked_buildings(g: &Game, c: CityId, threat: i32) -> Vec<(BuildingType, i64)
     let profile = g.city_role(c).map(|k| &d.city_roles[k]);
     let flavors: Vec<FlavorType> = (0..d.reg.count::<FlavorType>()).map(FlavorType::from_usize).collect();
     let mut out: Vec<(BuildingType, i64)> = Vec::new();
+    dlog::begin(g, g.cities[c].owner, "building", "");
+    dlog::nothing("building", "", 0);
     for b in d.buildings.keys() {
         if !prod::building_allowed(g, c, b) || !g.city_can_construct(c, b, false, false, false) {
             continue;
@@ -201,12 +205,18 @@ fn ranked_buildings(g: &Game, c: CityId, threat: i32) -> Vec<(BuildingType, i64)
         if g.order_may_be_empire(OrderType::ORDER_CONSTRUCT, b.i()) {
             continue;
         }
+        let name = d.buildings[b].base.type_.as_str();
+        dlog::open("building");
         let value = prod::building_value(g, c, b, threat);
         if value <= 0 {
+            // (The log's rate alone asks for the turns here: a term taken out may make it positive.)
+            let turns = if dlog::on() { g.city_production_turns_left_building(c, b, 0).max(1) } else { 1 };
+            dlog::option("building", "", name, value, dlog::Rate::per(100, turns + 3), "");
             continue;
         }
         let turns = g.city_production_turns_left_building(c, b, 0).max(1);
         if turns > 50 {
+            dlog::option("building", "", name, value, dlog::Rate::per(100, turns + 3), "takes too long");
             continue;
         }
         // The role's lean: up to half again for a building all of whose flavor it weighs 5.
@@ -217,6 +227,10 @@ fn ranked_buildings(g: &Game, c: CityId, threat: i32) -> Vec<(BuildingType, i64)
             _ => 0,
         };
         let score = value as i64 * (100 + lean as i64) / (turns as i64 + 3);
+        // (The role's lean is a term, so that the rate is the same for every value.)
+        let leaning = i64::from(value) * i64::from(lean) / 100;
+        dlog::term("building", "role_lean", leaning);
+        dlog::option("building", "", name, i64::from(value) + leaning, dlog::Rate::per(100, turns + 3), "");
         out.push((b, score));
     }
     out.sort_by_key(|&(b, score)| (std::cmp::Reverse(score), b));
@@ -337,6 +351,7 @@ fn place_empire_orders(ai: &Ai, g: &mut Game, p: PlayerId) {
         }
         let need = prod::sea_resources_unimproved_reachable(g, c);
         if need > 0 && prod::count_ai(g, p, UnitAIType::UNITAI_WORKER_SEA) < need.min(n_cities.max(2)) {
+            dlog::production_starts();
             if let Some(u) = prod::best_unit(g, c, Role::SeaWorker) {
                 place(g, c, Choice::Train(u, UnitAIType::UNITAI_WORKER_SEA), "work_boat", Writer::Governor);
             }
@@ -423,6 +438,7 @@ pub(crate) fn place(g: &mut Game, c: CityId, choice: Choice, why: &'static str, 
         Ok(()) => {
             crate::trace!(g, p, "governors: empire order in {}: {} ({why})", g.d.text.name(&g.cities[c].name), prod::choice_name(g, choice));
             g.tel_decision(p, "empire_order", prod::type_name(g, choice), why, 0, String::new);
+            dlog::production(g, p, c, choice, why);
             true
         }
         Err(e) => {

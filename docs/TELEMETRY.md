@@ -157,7 +157,7 @@ changes. **Decisions** (`decisions.<kind>.<choice> = [count, value sum]`) record
 and **whys** (`whys.<kind>.<rule> = count`) record which rule made it.
 
 **Events**, in the file. Every event carries `t`, `e` and `p`. The kinds are:
-- `cast` and `cast_result`;
+- `cast`, `cast_result`, and `cast_state` (`spell`: the cast has no `cast_result`, but the caster, the plots within reach, the owner or the global counter changed);
 - `combat`;
 - `engagement` (the attacker's: `vs`, the report `id`, `res` (`taken`, `cleared`, `repulsed`,
   `held`), `loser` (`att`, `def`, `none`), `by` (the rule that found it: `Wiped`, `Deaths`, `Damage`, `Even`), `att` / `def` committed, `att_lost` / `def_lost`, `rounds`, `city`, `taken` (the

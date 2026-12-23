@@ -977,4 +977,5 @@ pub fn cmd_stats(cfg: &RunConfig, at: &[i32]) {
         g.telemetry_json().map_or(String::new(), |t| format!(",\"telemetry\":{t}"))
     );
     g.telemetry.flush();
+    ffh_ai::decision_log::flush();
 }

@@ -13,6 +13,14 @@
 //!   ffh map-probe [opts]             the map's structure measures, one JSON line (docs/MAPGEN.md)
 //!   ffh battles FILE [--runs N]      staged engagements, one JSON line of totals per matchup
 //!                                    (battles.rs)
+//!   ffh effects [--table T] [--entity E]  what each entity changes, and which of its keys do
+//!                                    nothing (effects.rs; docs/AUDIT.md, check 3)
+//!   ffh usage [opts] [--out FILE]    play a game, print what each player could have and did take
+//!                                    (usage.rs; docs/AUDIT.md, checks 6, 9 and 12)
+//!   ffh force SAVE --player P --choice KIND:TYPE --turns N [--reseed K] [--pair] [--summary]
+//!                                    resume a save with one option forced for one player
+//!                                    (force.rs; docs/AUDIT.md, check 11); --list KIND: the AI's
+//!                                    values and its pick
 //!   ffh save FILE --to-turn T [opts]  play to the start of turn T and save the game (branch.rs)
 //!   ffh resume FILE --turns N [--watch city:X,Y|player:P|area:X,Y,R|unit:ID].. [--reseed K] [--summary]
 //!                                    resume a save with the AI and print the watched facts each
@@ -38,14 +46,17 @@
 mod battles;
 mod mapprobe;
 mod branch;
+mod effects;
+mod force;
 mod run;
 mod stats;
 mod threat_cost;
+mod usage;
 
 use std::time::Instant;
 
 fn usage() -> ! {
-    eprintln!("usage: ffh <data|lookup TYPE|autoplay|bench|stats|far-shores|map-probe|save FILE --to-turn T|resume FILE --turns N --watch SPEC> [--seed N] [--civs N] [--size WORLDSIZE_X] [--turns N] [--report N] [--option GAMEOPTION_X] [--until-supremacy] [--civ CIVILIZATION_X] [--detail] [--crusade-call T1,T2,..] [--free-rider P] [--at T1,T2,..] [--every N]");
+    eprintln!("usage: ffh <data|lookup TYPE|autoplay|bench|stats|effects|usage|force|far-shores|map-probe|save FILE --to-turn T|resume FILE --turns N --watch SPEC> [--seed N] [--civs N] [--size WORLDSIZE_X] [--turns N] [--report N] [--option GAMEOPTION_X] [--until-supremacy] [--civ CIVILIZATION_X] [--detail] [--crusade-call T1,T2,..] [--free-rider P] [--at T1,T2,..] [--every N]");
     eprintln!("       [--speed GAMESPEED_X] [--handicap HANDICAP_X] [--climate CLIMATE_X] [--sea-level SEALEVEL_X] [--max-turns N] [--no-victory VICTORY_X] [--leader LEADER_X] [--map NAME]");
     std::process::exit(2)
 }
@@ -149,6 +160,7 @@ fn cmd_autoplay(args: &[String], verbose: bool) {
         let n = paths.2.max(1) as f64;
         println!("route searches, turns {a}-{b} ({} turns): route_path {} ({:.1} a turn), all {} ({:.1} a turn)", paths.2, paths.0, paths.0 as f64 / n, paths.1, paths.1 as f64 / n);
     }
+    ffh_ai::decision_log::flush();
     let stats = played.stats;
     let play_time = t.elapsed();
     let ai_time = timed.total() - ai_at_setup;
@@ -231,6 +243,10 @@ fn main() {
             print!("{}", run::inspect(&g, ffh_core::ids::PlayerId(player)));
         }
         Some("battles") => battles::cmd_battles(&args[1..]),
+        // The audit's instruments (docs/AUDIT.md).
+        Some("effects") => effects::cmd_effects(&args[1..]),
+        Some("usage") => usage::cmd_usage(&args[1..], parse_run_config),
+        Some("force") => force::cmd_force(&args[1..]),
         Some("save") => branch::cmd_save(&args[1..], parse_run_config),
         Some("resume") => branch::cmd_resume(&args[1..]),
         Some("stats") => {

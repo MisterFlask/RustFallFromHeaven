@@ -610,6 +610,13 @@ pub fn own_unit(d: &GameData, t: UnitType) -> bool {
 // Value terms
 // ---------------------------------------------------------------------------------------------
 
+/// A contributor's value `after`, its change from `before` named for the decision log: entry `i`
+/// of `names`, which follow the contributors' list.
+fn logged(kind: &'static str, names: &[&'static str], i: usize, before: i32, after: i32) -> i32 {
+    crate::decision_log::term(kind, names.get(i).copied().unwrap_or("content"), i64::from(after) - i64::from(before));
+    after
+}
+
 /// What building `b` is worth in city `c`, from the generic estimate (`production::building_value`),
 /// each term in turn.
 const BUILDING_VALUE: &[fn(&Game, CityId, BuildingType, i32) -> i32] = &[
@@ -620,7 +627,8 @@ const BUILDING_VALUE: &[fn(&Game, CityId, BuildingType, i32) -> i32] = &[
 
 /// [`BUILDING_VALUE`] on `value`.
 pub fn building_value(g: &Game, c: CityId, b: BuildingType, value: i32) -> i32 {
-    BUILDING_VALUE.iter().fold(value, |v, f| f(g, c, b, v))
+    let names = ["civ", "cards_economy", "trait"];
+    BUILDING_VALUE.iter().enumerate().fold(value, |v, (i, f)| logged("building", &names, i, v, f(g, c, b, v)))
 }
 
 /// The cards' buildings, added inside the generic estimate (`production::generic_building_value`).
@@ -644,7 +652,8 @@ const CIVIC_VALUE: &[fn(&Game, PlayerId, CivicType, i32) -> i32] = &[
 
 /// [`CIVIC_VALUE`] on `value`.
 pub fn civic_value(g: &Game, p: PlayerId, civic: CivicType, value: i32) -> i32 {
-    CIVIC_VALUE.iter().fold(value, |v, f| f(g, p, civic, v))
+    let names = ["cards_economy", "civ"];
+    CIVIC_VALUE.iter().enumerate().fold(value, |v, (i, f)| logged("civic", &names, i, v, f(g, p, civic, v)))
 }
 
 /// What researching `t` is worth to a player, from the generic estimate (`research::tech_value`;
@@ -656,7 +665,8 @@ const TECH_VALUE: &[fn(&Game, PlayerId, TechType, i32) -> i32] = &[
 
 /// [`TECH_VALUE`] on `value`.
 pub fn tech_value(g: &Game, p: PlayerId, t: TechType, value: i32) -> i32 {
-    TECH_VALUE.iter().fold(value, |v, f| f(g, p, t, v))
+    let names = ["civ", "trait"];
+    TECH_VALUE.iter().enumerate().fold(value, |v, (i, f)| logged("tech", &names, i, v, f(g, p, t, v)))
 }
 
 /// What promotion `promo` is worth to unit `u`, from the generic estimate (`units::best_promotion`).
@@ -669,7 +679,8 @@ const PROMOTION_VALUE: &[fn(&Game, UnitId, PromotionType, i32) -> i32] = &[
 
 /// [`PROMOTION_VALUE`] on `value`.
 pub fn promotion_value(g: &Game, u: UnitId, promo: PromotionType, value: i32) -> i32 {
-    PROMOTION_VALUE.iter().fold(value, |v, f| f(g, u, promo, v))
+    let names = ["civ", "trait", "cards_battle_magic", "cards_battle_more"];
+    PROMOTION_VALUE.iter().enumerate().fold(value, |v, (i, f)| logged("promotion", &names, i, v, f(g, u, promo, v)))
 }
 
 /// What casting `spell` with unit `u` is worth to the generic spell choices, from FfH's estimate
@@ -678,7 +689,8 @@ const SPELL_VALUE: &[fn(&Game, UnitId, SpellType, i32) -> i32] = &[crate::civs::
 
 /// [`SPELL_VALUE`] on `value`.
 pub fn spell_value(g: &Game, u: UnitId, spell: SpellType, value: i32) -> i32 {
-    SPELL_VALUE.iter().fold(value, |v, f| f(g, u, spell, v))
+    let names = ["civ"];
+    SPELL_VALUE.iter().enumerate().fold(value, |v, (i, f)| logged("spell", &names, i, v, f(g, u, spell, v)))
 }
 
 /// What a city site at `q` is worth to a player, from `AI_foundValue` (`sites::compute`; 0 or
