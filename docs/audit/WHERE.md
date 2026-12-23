@@ -6,6 +6,5 @@ Baseline (before any fix): `a4e298d1`.
 
 - Step 1 (build the checks): in progress.
 - Step 1 done: every check finds its known cases on `a4e298d1` plus the instruments, and none flags the two correct civics.
-- Step 2: gate running on `fa7f90ec`; merge to master once it passes.
-- Step 3-6, round 1: the static leads (checks 1, 2, 4, 7, 10) are triaged and refuted (`findings.jsonl`), their fixes are in the tree and NOT YET COMPILED OR TESTED.
-- Running: `ffh effects` over everything, the stress batch with `FFH_AUDIT=collect`. Next: the reading sweep over the entity sheets.
+- Step 2 and round 1 (the static leads) are fixed, gated, and on master (2026-12-23 06:1x UTC).
+- Next: a fresh batch on the merged build (usage and decisions, stress with `FFH_AUDIT=collect`, `ffh effects`), the reading sweep over the entity sheets, then the leads of checks 3, 5, 6, 8, 9, 12, then check 11 on what they flag.
