@@ -333,7 +333,7 @@ When the test fails, read the function it names, ask whether it is right for the
 ```
 mkdir -p DIR
 FFH_DECISIONS_FILE=DIR/7.json ffh stats --seed 7 --civs 8 --turns 300 > /dev/null   # one file per game
-python3 tools/audit/decisions.py DIR [--min 20] [--share 60] [--kind civic] [--leader hyborem] [--json OUT]
+python3 tools/audit/decisions.py DIR [--min 20] [--share 50] [--kind civic] [--leader hyborem] [--json OUT]
 python3 tools/audit/decisions.py DIR --show --leader hyborem --kind civic            # terms and whole decisions
 ```
 
@@ -341,7 +341,7 @@ Add games with `--civ CIVILIZATION_INFERNAL --leader LEADER_HYBOREM`: Hyborem ot
 
 **How to read it.** The coverage block comes first: the files refused, the kinds with no decision, how many picks were *contested* (won a comparison of two or more values) or *uncontested* (a rule or ladder step chose, there was one option, or the pick was outscored), the share of the values no term names (`other`), and what fell under `--min`. Then:
 
-- **One term decides for one leader / for everyone.** A term is *decisive* in a pick when, taken out of every option, another option (or doing nothing) would have won. Over 60% of the contested picks, the rest of the value function hardly matters. The first list shows the other leaders' median beside it. Known case: `favourite_civic` for Hyborem in `civic/CIVICOPTION_LABOR`, about 400 of Apprenticeship's 409.
+- **One term decides for one leader / for everyone.** A term is *decisive* in a pick when, taken out of every option, another option (or doing nothing) would have won. Over 50% of the contested picks, the rest of the value function hardly matters. The first list shows the other leaders' median beside it. Known case: `favourite_civic` for Hyborem in `civic/CIVICOPTION_LABOR`, about 400 of Apprenticeship's 409.
 - **Always worth 0 or less though legal.** The AI cannot want the option, or some leaders cannot ("only for N of M leaders").
 - **The value never varies.** The same number at every decision: the value does not read the situation.
 - **Never picked.** The mean score by which it lost, and the terms that cost it most (negative: the pick had more of it). "Never compared with a pick" means a rule or a ladder step came before every comparison.

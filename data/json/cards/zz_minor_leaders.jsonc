@@ -17572,7 +17572,7 @@
       "permanent_alliance_refuse_attitude_threshold": "ATTITUDE_PLEASED",
       "vassal_refuse_attitude_threshold": "ATTITUDE_PLEASED",
       "vassal_power_modifier": 50,
-      "favorite_civic": "CIVIC_APPRENTICESHIP",
+      "favorite_civic": "CIVIC_GUILDS",
       "flavors": {
         "FLAVOR_GROWTH": 10,
         "FLAVOR_MILITARY": 45,
@@ -17758,7 +17758,7 @@
       "permanent_alliance_refuse_attitude_threshold": "ATTITUDE_PLEASED",
       "vassal_refuse_attitude_threshold": "ATTITUDE_PLEASED",
       "vassal_power_modifier": 50,
-      "favorite_civic": "CIVIC_APPRENTICESHIP",
+      "favorite_civic": "CIVIC_GUILDS",
       "flavors": {
         "FLAVOR_GROWTH": -10,
         "FLAVOR_MILITARY": 45,
@@ -17934,7 +17934,7 @@
       "permanent_alliance_refuse_attitude_threshold": "ATTITUDE_PLEASED",
       "vassal_refuse_attitude_threshold": "ATTITUDE_PLEASED",
       "vassal_power_modifier": 50,
-      "favorite_civic": "CIVIC_APPRENTICESHIP",
+      "favorite_civic": "CIVIC_GUILDS",
       "flavors": {
         "FLAVOR_GROWTH": -10,
         "FLAVOR_MILITARY": 45,
@@ -18120,7 +18120,7 @@
       "permanent_alliance_refuse_attitude_threshold": "ATTITUDE_PLEASED",
       "vassal_refuse_attitude_threshold": "ATTITUDE_PLEASED",
       "vassal_power_modifier": 50,
-      "favorite_civic": "CIVIC_APPRENTICESHIP",
+      "favorite_civic": "CIVIC_GUILDS",
       "flavors": {
         "FLAVOR_GROWTH": -10,
         "FLAVOR_MILITARY": 45,
@@ -18305,7 +18305,7 @@
       "permanent_alliance_refuse_attitude_threshold": "ATTITUDE_PLEASED",
       "vassal_refuse_attitude_threshold": "ATTITUDE_PLEASED",
       "vassal_power_modifier": 50,
-      "favorite_civic": "CIVIC_APPRENTICESHIP",
+      "favorite_civic": "CIVIC_GUILDS",
       "flavors": {
         "FLAVOR_GROWTH": -10,
         "FLAVOR_MILITARY": 45,

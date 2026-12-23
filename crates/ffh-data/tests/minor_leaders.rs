@@ -96,3 +96,21 @@ fn changed_alignments_keep_their_explicit_civilization_commitments() {
         }
     }
 }
+
+/// A minor leader starts from the personality of a major leader of its civilization
+/// (tools/sync-minor-leaders.py). When a major's favourite civic changes, run the tool again: the
+/// ten Infernal ones kept Hyborem's old favourite until this test.
+#[test]
+fn every_minor_leader_favours_the_civic_of_a_major_leader() {
+    let d = global();
+    for (lt, info) in d.leader_heads.iter_enumerated().filter(|(_, l)| l.preferred_breakaway) {
+        let civ = info.minor_leader_of.unwrap();
+        let majors: Vec<_> =
+            d.civilizations[civ].leaders.iter_enumerated().filter(|&(m, &has)| has && d.leader_heads[m].minor_leader_of.is_none()).collect();
+        assert!(
+            majors.iter().any(|&(m, _)| d.leader_heads[m].favorite_civic == info.favorite_civic),
+            "{}: run tools/sync-minor-leaders.py",
+            d.type_name(lt)
+        );
+    }
+}

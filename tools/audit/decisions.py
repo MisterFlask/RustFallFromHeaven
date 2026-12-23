@@ -258,7 +258,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("paths", nargs="+")
     p.add_argument("--min", type=int, default=20)
-    p.add_argument("--share", type=float, default=60)
+    p.add_argument("--share", type=float, default=50)
     p.add_argument("--kind", default="")
     p.add_argument("--leader", default="")
     p.add_argument("--rows", type=int, default=40)
