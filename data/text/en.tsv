@@ -14880,33 +14880,33 @@ TXT_KEY_BUILDING_PATRIAN_KILN	The Patrian Kiln
 TXT_KEY_BUILDING_FIRST_HEARTH	The First Hearth
 TXT_KEY_BUILDING_WAYFARERS_CAIRN	The Wayfarer's Cairn
 TXT_KEY_PROMOTION_ARCHETYPE_JUGGERNAUT	Juggernaut
-TXT_KEY_PROMOTION_ARCHETYPE_JUGGERNAUT_HELP	+20% maximum HP. A single hit can take at most 30% of maximum HP.
+TXT_KEY_PROMOTION_ARCHETYPE_JUGGERNAUT_HELP	+20% maximum HP. A single hit deals at most 30 damage to it.
 TXT_KEY_PROMOTION_ARCHETYPE_BULWARK	Bulwark
-TXT_KEY_PROMOTION_ARCHETYPE_BULWARK_HELP	Reduces each physical hit by 5 HP. Cannot be displaced.
+TXT_KEY_PROMOTION_ARCHETYPE_BULWARK_HELP	Reduces each physical hit by 5 HP, and by 3 HP on allies behind it in its lane. Cannot be displaced.
 TXT_KEY_PROMOTION_ARCHETYPE_DUELIST	Duelist
-TXT_KEY_PROMOTION_ARCHETYPE_DUELIST_HELP	+15 evasion. The first physical attack against this unit must pass two accuracy checks.
+TXT_KEY_PROMOTION_ARCHETYPE_DUELIST_HELP	+12 evasion against melee attacks. The first melee attack against this unit must pass two accuracy checks.
 TXT_KEY_PROMOTION_ARCHETYPE_MAULER	Mauler
 TXT_KEY_PROMOTION_ARCHETYPE_MAULER_HELP	Drives the first movable enemy hit directly to the back of its lane. Until then, its Bombards hit the front unit of a lane.
 TXT_KEY_PROMOTION_ARCHETYPE_HARPOONIST	Harpoonist
-TXT_KEY_PROMOTION_ARCHETYPE_HARPOONIST_HELP	The first direct hit on a rear enemy pulls it to the front of its lane. Until then, it targets movable rear enemies in its reach first.
+TXT_KEY_PROMOTION_ARCHETYPE_HARPOONIST_HELP	Until its first pull, targets movable enemies behind the front row in its reach first. The first direct hit on one pulls it to the front of its lane, and that enemy takes +10% damage until the end of battle.
 TXT_KEY_PROMOTION_ARCHETYPE_ABDUCTOR	Abductor
-TXT_KEY_PROMOTION_ARCHETYPE_ABDUCTOR_HELP	Seeks the rear until a hit pulls an enemy to the front of its lane. Anti-flank units can intercept a mounted Abductor.
+TXT_KEY_PROMOTION_ARCHETYPE_ABDUCTOR_HELP	Seeks enemies behind the front row until a hit pulls one to the front of its lane. That hit deals 40% less damage, and the enemy skips its next action. Anti-flank units can intercept a mounted Abductor.
 TXT_KEY_PROMOTION_ARCHETYPE_WITCH_HUNTER	Witch Hunter
-TXT_KEY_PROMOTION_ARCHETYPE_WITCH_HUNTER_HELP	Can reach arcane units in any row and prioritizes them. +25% damage against them.
+TXT_KEY_PROMOTION_ARCHETYPE_WITCH_HUNTER_HELP	Can reach arcane units in any row and prioritizes them. +50% damage against them.
 TXT_KEY_PROMOTION_ARCHETYPE_PIKEMAN	Pikeman
 TXT_KEY_PROMOTION_ARCHETYPE_PIKEMAN_HELP	Intercepts flankers. Prioritizes mounted enemies and deals 30% more damage to them.
 TXT_KEY_PROMOTION_ARCHETYPE_BERSERKER	Berserker
-TXT_KEY_PROMOTION_ARCHETYPE_BERSERKER_HELP	Each 2% of missing HP grants +1% damage.
+TXT_KEY_PROMOTION_ARCHETYPE_BERSERKER_HELP	Each 1% of missing HP grants +2% damage, up to +100%.
 TXT_KEY_PROMOTION_ARCHETYPE_MARKSMAN	Marksman
-TXT_KEY_PROMOTION_ARCHETYPE_MARKSMAN_HELP	Ignores the target’s evasion and can hit enemies in any row.
+TXT_KEY_PROMOTION_ARCHETYPE_MARKSMAN_HELP	+10 critical chance. Ignores the target’s evasion and can hit enemies in any row.
 TXT_KEY_PROMOTION_ARCHETYPE_SKIRMISHER	Skirmisher
-TXT_KEY_PROMOTION_ARCHETYPE_SKIRMISHER_HELP	Gains 25 evasion after landing a hit, until the end of battle.
+TXT_KEY_PROMOTION_ARCHETYPE_SKIRMISHER_HELP	Each enemy it hits loses 35 accuracy until the end of battle. Does not stack.
 TXT_KEY_PROMOTION_ARCHETYPE_BREACHER	Breacher
-TXT_KEY_PROMOTION_ARCHETYPE_BREACHER_HELP	Ignores physical armour. In a city assault its attacks [KW=KEYWORD_CLEAVE]Cleave[\KW], in place of their own pattern or collateral damage.
+TXT_KEY_PROMOTION_ARCHETYPE_BREACHER_HELP	Ignores physical armour. +40% damage against city guards. In a city assault its melee attacks [KW=KEYWORD_CLEAVE]Cleave[\KW], in place of their own pattern.
 TXT_KEY_PROMOTION_ARCHETYPE_REAPER	Reaper
-TXT_KEY_PROMOTION_ARCHETYPE_REAPER_HELP	Attacks deal +50% damage to enemies below half HP.
+TXT_KEY_PROMOTION_ARCHETYPE_REAPER_HELP	Attacks deal +20% damage to enemies below half HP. Its first kill in a battle gives it another attack, which cannot be a charge.
 TXT_KEY_PROMOTION_ARCHETYPE_FUSILLADE	Fusillade
-TXT_KEY_PROMOTION_ARCHETYPE_FUSILLADE_HELP	One extra attack in the best row. Each hit deals 20% less damage.
+TXT_KEY_PROMOTION_ARCHETYPE_FUSILLADE_HELP	One extra attack in the best row.
 TXT_KEY_PROMOTION_ARCHETYPE_PHYSICIAN	Physician
 TXT_KEY_PROMOTION_ARCHETYPE_PHYSICIAN_HELP	Heals are 50% stronger. Restores 10% of own maximum HP after each healing action.
 TXT_KEY_PROMOTION_SPECIALTY_SWORDSMAN	Infantry Hunter

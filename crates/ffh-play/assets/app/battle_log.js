@@ -1042,7 +1042,11 @@ export function logLines(log) {
         if (h.withdrew) fatesText.push([who(h.target), t(" escapes the blow and leaves the field")]);
         else if (h.killed) fatesText.push([who(h.target), t(" falls")]);
       }
-      if (e.note === "Frostbite") parts.push(t(" · Frostbite (−15 accuracy, −4 speed)", "dim"));
+      const lasting = {
+        Frostbite: "Frostbite (−15 accuracy, −4 speed)", Harassed: "Harassed (−35 accuracy)",
+        Exposed: "Exposed (+10% damage taken)", Seized: "Seized (skips its next action)",
+      }[e.note];
+      if (lasting) parts.push(t(` · ${lasting}`, "dim"));
       if (e.knocked) fatesText.push([who(e.knocked.unit), t(` is ${e.knocked.to < e.knocked.from ? "pulled forward" : "knocked back"} to the ${ROWS[e.knocked.to].toLowerCase()} row`)]);
       if (e.knocked?.swap != null) fatesText.push([who(e.knocked.swap), t(` swaps into the ${ROWS[e.knocked.from].toLowerCase()} row`)]);
       if (fatesText.length) {

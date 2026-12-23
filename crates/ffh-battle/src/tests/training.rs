@@ -129,6 +129,13 @@ fn melee_shoves_and_ranged_or_mounted_pulls_swap_full_lanes_once_and_respect_anc
         let unit = trained(strikes(frontline(Us, 0, 0), kind, 2), skill);
         let out = fight(vec![unit.clone(), idle(Them, 0, 0), idle(Them, 0, 2)]);
         assert_eq!(out.events[0].target, Some(target));
+        // Only the two hunters reach into the middle row for someone to pull.
+        let middle = fight(vec![unit.clone(), idle(Them, 0, 0), idle(Them, 0, 1)]);
+        if matches!(skill, Harpoonist | Abductor) {
+            assert_eq!(middle.fighters[2].row, 0);
+        } else if skill == Water {
+            assert_eq!(middle.fighters[2].row, 1);
+        }
         assert_eq!(out.fighters[1].row, 2);
         assert_eq!(out.fighters[2].row, 0);
         assert_eq!(out.events.iter().filter(|e| e.knocked.is_some()).count(), 1);
@@ -187,12 +194,12 @@ fn physical_guard_spell_guard_and_damage_cap_are_different() {
     let mut giant = strikes(frontline(Us, 0, 0), K::Spell, 1);
     giant.spell.power = 400;
     let out = fight(vec![giant, trained(idle(Them, 0, 0), Juggernaut)]);
-    assert_eq!(out.fighters[1].taken, 3600);
+    assert_eq!(out.fighters[1].taken, 3000);
 }
 
 #[test]
 fn offensive_passives_change_the_damage_of_only_their_owner() {
-    for (skill, dmg) in [(Fire, 2500), (Enchantment, 2400), (Fusillade, 1600), (Sun, 2600)] {
+    for (skill, dmg) in [(Fire, 2500), (Enchantment, 2400), (Fusillade, EVEN), (Sun, 2600)] {
         let unit = trained(strikes(frontline(Us, 0, 0), K::Strike, 1), skill);
         let mut victim = idle(Them, 0, 0);
         victim.evasion = 50;
@@ -303,9 +310,10 @@ fn resonance_counts_distinct_allied_spheres_only_and_conviction_sets_a_floor() {
 #[test]
 fn reaper_berserker_and_death_have_distinct_damage_conditions() {
     for (skill, hp, t_hp, expected) in [
-        (Reaper, 12000, 5900, 3000),
+        (Reaper, 12000, 5900, 2400),
         (Reaper, 12000, 6000, 2000),
-        (Berserker, 6000, 12000, 2500),
+        (Berserker, 9000, 12000, 3000),
+        (Berserker, 1200, 12000, 4000),
     ] {
         let unit = trained(strikes(hurt(frontline(Us, 0, 0), hp), K::Strike, 1), skill);
         let out = fight(vec![unit, hurt(idle(Them, 0, 0), t_hp)]);
@@ -318,4 +326,78 @@ fn reaper_berserker_and_death_have_distinct_damage_conditions() {
     ]);
     assert_eq!(out.dealt(0, 1), 500);
     assert_eq!(out.dealt(0, 2), 2200);
+}
+
+#[test]
+fn a_bulwark_covers_only_the_ally_behind_it_until_it_falls_or_is_pierced() {
+    let taken = |guard_lane, pierce| {
+        let mut bow = strikes(frontline(Us, 0, 1), K::Shoot, 1);
+        bow.pierce = pierce;
+        let out = fight(vec![bow, trained(idle(Them, guard_lane, 0), Bulwark), idle(Them, 0, 2)]);
+        out.fighters[2].taken
+    };
+    assert_eq!(taken(0, false), EVEN - 300);
+    assert_eq!(taken(1, false), EVEN, "another lane");
+    assert_eq!(taken(0, true), EVEN, "a Breacher's answer");
+}
+
+#[test]
+fn a_duelist_parries_melee_and_not_missiles() {
+    // A roll below the miss chance misses: 10 (20 for a shot), and 12 more against a parry.
+    for (kind, roll, missed) in [(K::Strike, 15, true), (K::Stab, 15, true), (K::Shoot, 25, false)] {
+        let b = one_round(battle(OPEN, vec![strikes(frontline(Us, 0, 0), kind, 1), trained(idle(Them, 0, 0), Duelist)]));
+        let out = play(&b, &mut rigged(|label, n| if label == "Engagement miss" { roll } else { sure(label, n) }));
+        assert_eq!(out.events[0].hits[0].miss, missed, "{kind:?}");
+    }
+}
+
+#[test]
+fn a_skirmisher_spoils_the_aim_of_each_enemy_it_hits_once() {
+    let fast = |lane| {
+        let mut x = trained(strikes(frontline(Us, lane, 0), K::Strike, 1), Skirmisher);
+        x.speed = 9;
+        x
+    };
+    // Two of them on one enemy: its miss chance is 10 + 35, not 80.
+    for (roll, missed) in [(50, false), (30, true)] {
+        let b = one_round(battle(OPEN, vec![fast(0), fast(1), strikes(frontline(Them, 0, 0), K::Strike, 1)]));
+        let mut n = 0;
+        let out = play(
+            &b,
+            &mut rigged(|label, k| {
+                if label != "Engagement miss" {
+                    return sure(label, k);
+                }
+                n += 1;
+                if n > 2 { roll } else { 99 }
+            }),
+        );
+        assert_eq!(out.events[2].actor, 2);
+        assert_eq!(out.events[2].hits[0].miss, missed);
+        assert_eq!(out.events.iter().filter(|e| e.note == Some(Note::Harassed)).count(), 1);
+    }
+}
+
+#[test]
+fn a_harpoonist_exposes_its_catch_and_an_abductor_silences_it() {
+    let mut hook = trained(strikes(frontline(Us, 0, 1), K::Shoot, 1), Harpoonist);
+    hook.speed = 9;
+    let out = fight(vec![hook, strikes(frontline(Us, 0, 0), K::Strike, 1), idle(Them, 0, 2)]);
+    assert_eq!(out.dealt(0, 2), EVEN, "the pull itself gains nothing");
+    assert_eq!(out.dealt(1, 2), EVEN * 110 / 100);
+    let mut thief = trained(strikes(frontline(Us, 0, 0), K::Strike, 2), Abductor);
+    thief.speed = 9;
+    let out = fight(vec![thief, idle(Them, 0, 0), strikes(frontline(Them, 0, 2), K::Shoot, 2)]);
+    assert_eq!(out.events[0].note, Some(Note::Seized));
+    assert_eq!(out.events[0].hits[0].dmg, EVEN * 60 / 100);
+    let theirs: Vec<_> = out.events.iter().filter(|e| e.actor == 2).collect();
+    assert_eq!(theirs.iter().map(|e| e.note == Some(Note::Skipped)).collect::<Vec<_>>(), [true, false]);
+}
+
+#[test]
+fn a_reaper_strikes_again_on_its_first_kill_only_and_never_with_a_second_charge() {
+    let weak = |lane| hurt(idle(Them, lane, 0), 100);
+    let out = fight(vec![trained(strikes(flanker(Us, 1, 0), K::Charge, 1), Reaper), weak(0), weak(1), weak(2)]);
+    assert_eq!(out.events.iter().map(|e| e.kind).collect::<Vec<_>>(), [K::Charge, K::Strike]);
+    assert_eq!(out.kills.len(), 2);
 }

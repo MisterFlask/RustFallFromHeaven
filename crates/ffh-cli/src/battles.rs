@@ -320,13 +320,14 @@ fn stage(s: &Spec) -> (Game, PlotIdx, PlotIdx, UnitId) {
                         g.unit_set_has_promotion(u, p, false);
                     }
                 }
+                // Through the rules, so that a primary grows for each level.
+                if let Some(l) = st.level {
+                    g.unit_set_level(u, l);
+                }
                 for &p in &st.promos {
                     g.unit_set_has_promotion(u, p, true);
                 }
                 g.units[u].damage = s.dmg;
-                if let Some(l) = st.level {
-                    g.units[u].level = l;
-                }
                 made.push(u);
                 // (The defenders' suffixes are ignored: theirs is the auto formation.)
                 if let (true, Some(r)) = (owner == p0, st.row) {

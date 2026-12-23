@@ -162,31 +162,49 @@ equipment, race and mount.
 
 ## Martial archetypes
 
-The three tank choices have different counters. Juggernaut limits a single heavy blow. Bulwark
-subtracts armor on every physical hit and can hold a formation against displacement. Duelist makes
-the first physical attack roll for accuracy twice. Follow-up attacks, armor piercing and spells each
-change which of these is most useful.
+Each archetype answers one question about the enemy, and no two in a class's pool answer the same
+one. Each has an enemy it is wasted on ("Balance and roles" has the measurements).
+
+| Primary | Its job | Strong against | Weak against |
+|---|---|---|---|
+| Juggernaut | Outlasts heavy blows, spells included | Critical hits, charges, spells | Many small hits |
+| Bulwark | Holds a lane and covers who stands behind | Infantry, archers, shoves | Breachers, spells |
+| Duelist | Wins the exchange with whoever must come close | Cavalry, single strikers | Archers, spells |
+| Mauler | Breaks the front line's order | Squads that protect a weak back line | Bulwarks |
+| Harpoonist | Marks a target for the whole squad | Healers, archers | Bulwarks, squads with no back line |
+| Abductor | Takes an enemy out of the battle for a turn of its actions | Archers, healers, garrisons | Pikemen, Bulwarks |
+| Witch Hunter | Kills wizards | Arcane units | Everyone else |
+| Pikeman | Draws and punishes charges | Cavalry | Archers, spells |
+| Berserker | Grows more dangerous the longer it stands | Infantry, long fights | Burst damage |
+| Marksman | Hits the one enemy that matters | Evasive units, wizards | Sturdy squads |
+| Skirmisher | Spoils the enemy’s aim | Everything that must roll to hit | Spells, healers |
+| Breacher | Opens fortified positions | Bulwarks, armor, city guards | Cavalry |
+| Reaper | Turns one kill into two | Weak or wounded squads | Cavalry, sturdy squads |
+| Fusillade | Volume of fire | Unarmored infantry | Armor, wizards |
+| Physician | Keeps the others standing | Spells, long fights | Cavalry |
 
 | Primary | Ability | Growth per level |
 |---|---|---|
-| Juggernaut | +20% maximum HP. A single hit can take at most 30% of maximum HP. | +14% HP, +9% ATK, +7% DEF, +6% MAG, +8% MDEF |
-| Bulwark | Reduces each physical hit by 5 HP. Cannot be displaced. | +6% HP, +8% ATK, +19% DEF, +6% MAG, +9% MDEF |
-| Duelist | +15 evasion. The first physical attack against this unit must pass two accuracy checks. | +6% HP, +12% ATK, +8% DEF, +8% MAG, +8% MDEF, +1 ACC, +2 EVA |
+| Juggernaut | +20% maximum HP. A single hit deals at most 30 damage to it. | +15% HP, +11% ATK, +7% DEF, +6% MAG, +8% MDEF |
+| Bulwark | Reduces each physical hit by 5 HP, and by 3 HP on allies behind it in its lane. Cannot be displaced. | +6% HP, +8% ATK, +17% DEF, +6% MAG, +9% MDEF |
+| Duelist | +12 evasion against melee attacks. The first melee attack against this unit must pass two accuracy checks. | +6% HP, +12% ATK, +11% DEF, +8% MAG, +8% MDEF, +1 ACC, +1 EVA |
 | Mauler | Drives the first movable enemy hit directly to the back of its lane. Until then, its Bombards hit the front unit of a lane. | +9% HP, +15% ATK, +9% DEF, +6% MAG, +7% MDEF, +1 CRIT |
-| Harpoonist | The first direct hit on a rear enemy pulls it to the front of its lane. Until then, it targets movable rear enemies in its reach first. | +7% HP, +14% ATK, +8% DEF, +6% MAG, +9% MDEF, +2 ACC |
-| Abductor | Seeks the rear until a hit pulls an enemy to the front of its lane. Anti-flank units can intercept a mounted Abductor. | +7% HP, +13% ATK, +9% DEF, +6% MAG, +8% MDEF, +1 ACC, +1 EVA |
-| Witch Hunter | Can reach arcane units in any row and prioritizes them. +25% damage against them. | +7% HP, +13% ATK, +8% DEF, +7% MAG, +17% MDEF, +3 ACC |
+| Harpoonist | Until its first pull, targets movable enemies behind the front row in its reach first. The first direct hit on one pulls it to the front of its lane, and that enemy takes +10% damage until the end of battle. | +7% HP, +9% ATK, +8% DEF, +6% MAG, +9% MDEF, +2 ACC |
+| Abductor | Seeks enemies behind the front row until a hit pulls one to the front of its lane. That hit deals 40% less damage, and the enemy skips its next action. Anti-flank units can intercept a mounted Abductor. | +6% HP, +10% ATK, +8% DEF, +6% MAG, +8% MDEF, +1 ACC, +1 EVA |
+| Witch Hunter | Can reach arcane units in any row and prioritizes them. +50% damage against them. | +7% HP, +13% ATK, +8% DEF, +7% MAG, +17% MDEF, +3 ACC |
 | Pikeman | Intercepts flankers. Prioritizes mounted enemies and deals 30% more damage to them. | +8% HP, +11% ATK, +13% DEF, +7% MAG, +8% MDEF, +1 ACC |
-| Berserker | Each 2% of missing HP grants +1% damage. | +10% HP, +16% ATK, +7% DEF, +6% MAG, +6% MDEF, +1 CRIT |
-| Marksman | Ignores the target’s evasion and can hit enemies in any row. | +6% HP, +16% ATK, +7% DEF, +6% MAG, +8% MDEF, +2 ACC, +1 CRIT |
-| Skirmisher | Gains 25 evasion after landing a hit, until the end of battle. | +6% HP, +11% ATK, +8% DEF, +6% MAG, +8% MDEF, +1 ACC, +1 EVA |
-| Breacher | Ignores physical armour. In a city assault its attacks Cleave, in place of their own pattern or collateral damage. | +8% HP, +15% ATK, +11% DEF, +6% MAG, +7% MDEF, +1 ACC |
-| Reaper | Attacks deal +50% damage to enemies below half HP. | +7% HP, +16% ATK, +9% DEF, +6% MAG, +7% MDEF, +2 CRIT |
-| Fusillade | One extra attack in the best row. Each hit deals 20% less damage. | +7% HP, +12% ATK, +8% DEF, +6% MAG, +8% MDEF, +1 ACC |
-| Physician | Heals are 50% stronger. Restores 10% of own maximum HP after each healing action. | +8% HP, +9% ATK, +10% DEF, +13% MAG, +13% MDEF |
+| Berserker | Each 1% of missing HP grants +2% damage, up to +100%. | +12% HP, +18% ATK, +7% DEF, +6% MAG, +6% MDEF, +1 CRIT |
+| Marksman | +10 critical chance. Ignores the target’s evasion and can hit enemies in any row. | +6% HP, +17% ATK, +7% DEF, +6% MAG, +8% MDEF, +2 ACC, +1 CRIT |
+| Skirmisher | Each enemy it hits loses 35 accuracy until the end of battle. Does not stack. | +8% HP, +14% ATK, +12% DEF, +6% MAG, +8% MDEF, +1 ACC, +2 EVA |
+| Breacher | Ignores physical armour. +40% damage against city guards. In a city assault its melee attacks Cleave, in place of their own pattern. | +8% HP, +16% ATK, +11% DEF, +6% MAG, +7% MDEF, +1 ACC |
+| Reaper | Attacks deal +20% damage to enemies below half HP. Its first kill in a battle gives it another attack, which cannot be a charge. | +7% HP, +13% ATK, +9% DEF, +6% MAG, +7% MDEF, +2 CRIT |
+| Fusillade | One extra attack in the best row. | +7% HP, +12% ATK, +8% DEF, +6% MAG, +8% MDEF, +1 ACC |
+| Physician | Heals are 50% stronger. Restores 10% of own maximum HP after each healing action. | +11% HP, +9% ATK, +13% DEF, +13% MAG, +13% MDEF |
 
-Which unit combats draw which primaries (`unit_combats` in the data; Physician also needs a Heal
-action in one of the unit’s rows):
+Which unit combats draw which primaries (`unit_combats` in the data; `Game::training_fits_type`). Among
+disciples, those with a Heal action in one of their rows can draw Physician, and cannot draw Witch
+Hunter or Pikeman: they seldom attack, and an interceptor in the back row would draw the charges
+onto the squad's weakest body.
 
 | Unit combat | Pool |
 |---|---|
@@ -194,7 +212,8 @@ action in one of the unit’s rows):
 | Mounted | Juggernaut, Duelist, Abductor, Witch Hunter, Berserker, Skirmisher, Reaper |
 | Recon | Duelist, Abductor, Witch Hunter, Marksman, Skirmisher, Reaper |
 | Archer | Harpoonist, Witch Hunter, Marksman, Skirmisher, Fusillade |
-| Disciple | Juggernaut, Bulwark, Duelist, Witch Hunter, Pikeman, Physician |
+| Disciple that heals | Juggernaut, Bulwark, Duelist, Physician |
+| Other disciple | Juggernaut, Bulwark, Duelist, Witch Hunter, Pikeman |
 | Siege | Bulwark, Mauler, Harpoonist, Marksman, Breacher, Fusillade |
 | Animal | Juggernaut, Duelist, Mauler, Berserker, Skirmisher, Reaper |
 | Beast | Juggernaut, Bulwark, Mauler, Berserker, Reaper |
@@ -227,6 +246,49 @@ A pull or shove stays in the victim’s lane and changes its row immediately. An
 occupant swaps places in the same action. A fixed defense, an anchored fighter or a
 mismatched footprint can block the move. The victim uses its new row for subsequent
 actions. A successful displacement uses that fighter's move for the battle.
+A Bulwark's cover needs it on the field, in front of the ally and in its lane; two Bulwarks cover
+no more than one. Cover is armor: a hit that ignores armor ignores it.
+
+### Balance and roles
+
+`crates/ffh-cli/scripts/battles_primaries.py FFH OUT.json` measures the archetypes (2026-12-23):
+two veterans of level 4 in a squad of five, attacking and defending, against twelve squads (infantry,
+armor, cavalry, archers, casters, healers, evasive units, a forest, a walled city and others) and an
+assault on a city's guards. A value is the squad's net share of HP less the class's average, so a
+primary that leads a column is the best pick against that enemy. The two targets are a small spread
+of the averages, and a field of its own for each primary.
+
+"Leads" counts the primaries that are the best pick in some field; "widest" is the most fields one
+primary leads.
+
+| Class | Spread before, now | Leads before, now | Widest before, now |
+|---|---|---|---|
+| Melee | 4.4, 4.2 | 6, 7 of 8 | 4, 3 |
+| Mounted | 14.5, 3.9 | 3, 5 of 7 | 11, 4 |
+| Recon | 3.7, 3.7 | 3, 6 of 6 | 9, 4 |
+| Archer | 6.9, 5.5 | 2, 4 of 5 | 8, 5 |
+| Healing disciple | 22.6, 7.3 | 2, 4 of 4 | 12, 4 |
+| Other disciple | 2.8, 5.8 | 5, 5 of 5 | 7, 7 |
+| Siege | 5.8, 6.8 | 4, 4 of 6 | 8, 6 |
+| Animal | 4.6, 1.3 | 3, 5 of 6 | 6, 7 |
+| Beast | 11.6, 10.4 | 3, 3 of 5 | 9, 8 |
+
+What it showed, and the answer:
+- *Duelist* was the best pick against nearly everything (15 evasion on cavalry's own 15), and
+  *Skirmisher* the same ability, weaker. Duelist now answers melee alone; Skirmisher lowers the
+  accuracy of the enemies it hits, which protects the whole squad.
+- *Berserker*, *Reaper* and *Fusillade* led almost no field. The first ramps faster, the second
+  strikes again after a kill, the third lost its damage penalty.
+- *Harpoonist* and *Abductor* shared one ability, and archers in the middle row were out of its
+  reach. Both reach the middle now; one exposes its catch, the other silences it.
+- *Juggernaut*'s limit was a share of maximum HP, so it protected a frail healer best of all. It is
+  a flat amount.
+- *Bulwark* protected only itself, on units the enemy could walk around. It covers its lane.
+
+A specialist (Witch Hunter, Pikeman, Breacher) is meant to have a low average and a high peak. Open:
+beasts are the least even class (Bulwark leads; the lab has one beast, the Hill Giant); siege
+Breachers and Marksmen lead no field, though the lab cannot stage an engine's assault on city guards,
+where the Breacher's bonus counts; a Duelist healer is a poor pick except against charges.
 
 ## Secondary specialties
 
@@ -328,6 +390,9 @@ bonuses, growth and the association between a sphere choice and its rank I promo
 validation. `ffh-core/src/engagement/training.rs` prepares fighters and contextual
 bonuses. `ffh-battle/src/training.rs` resolves the mechanics for both play and forecasts.
 The game retains its one-round battle structure with multiple passes.
+
+Save format **102** gives trained units of older saves the growth in the table above
+(`regrow_old_archetypes`). A later change to an archetype's `growth` or `stat_changes` needs the same.
 
 Save format **99** records each fighter’s name, sex, primary, race and weapon
 metal when the battle starts. A replay therefore shows the same people even

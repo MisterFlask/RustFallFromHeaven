@@ -196,6 +196,19 @@ one its change brought in; today's is in docs/ARCHITECTURE.md, "Saved games".
   removes the old research and Inspiration entries, returns unfinished team progress once as
   overflow and applies the alliance and tile effects according to the new prerequisites.
 
+- **Each archetype has a job of its own** (2026-12-23; the owner: encourage balance between the
+  archetypes, each with a role the others do not fill; [docs/PROMOTIONS.md](PROMOTIONS.md), "Balance and
+  roles"). Measured over every class against thirteen kinds of enemy. Juggernaut: a hit takes at most
+  30 HP (30% of maximum HP). Bulwark: also 3 HP off physical hits on allies behind it. Duelist: +12
+  evasion and the double accuracy roll against melee only (+15 and any physical attack). Skirmisher:
+  its hits take 35 accuracy from the enemy (it gained 25 evasion). Harpoonist and Abductor: pull from
+  the middle row too; the catch takes +10% damage, or skips its next action after a hit at 60%. Witch
+  Hunter: +50% against arcane units (+25%). Berserker: +2% damage per 1% missing HP (+1% per 2%).
+  Marksman: +10 crit. Breacher: +40% against city guards, and siege engines keep their splash in an
+  assault. Reaper: another attack on its first kill, +20% against the wounded (+50%). Fusillade: no
+  damage penalty (-20%). Healers no longer draw Witch Hunter or Pikeman. Growth changed for eleven of
+  the fifteen. Save format 102.
+
 - **Careers replace the promotion tree on land** (2026-12-20; [docs/PROMOTIONS.md](PROMOTIONS.md)).
   In FFH2 a unit picks one promotion a level from one long list. Now a land unit that fights picks
   two and grows by itself:

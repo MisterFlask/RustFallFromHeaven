@@ -36,6 +36,20 @@ choices!(Mutation {
 use super::{ActionKind, AttackPattern, BattleRng, Event, Extra, FighterIdx, Formation, Heal, Hit, Knock, Note, Run, Side, State};
 use Archetype as A;
 
+/// Juggernaut: the most one hit takes, centi-HP. A flat cap, so that it measures the blow and
+/// not the body: a share of maximum HP protected a frail healer better than a soldier.
+const JUGGERNAUT_CAP: i32 = 3000;
+/// Bulwark: what its cover takes off each physical hit on an ally behind it in its lane, centi-HP.
+const COVER: i32 = 300;
+/// Duelist: evasion against melee attacks (strikes, charges, stabs).
+const PARRY: i32 = 12;
+/// Skirmisher: accuracy each enemy it hits loses for the battle, once.
+const HARASSED: i32 = 35;
+/// Abductor: the damage of the blow that seizes an enemy, percent.
+const SEIZE: i32 = 60;
+/// Harpoonist: more damage taken by the enemy it pulled, percent, for the battle.
+const EXPOSED: i32 = 10;
+
 // Modifiers that do not require a battle in progress. The unit card and the resolver
 // use the same rules for the reference hits, including the wizard's fallback attacks.
 pub fn can_crit(primary: Option<A>, kind: ActionKind) -> bool {
@@ -50,12 +64,12 @@ pub fn effective_defense(primary: Option<A>, value: i32) -> i32 {
     }
 }
 
-pub fn attack_percent(primary: Option<A>) -> i32 {
-    if primary == Some(A::Fusillade) {
-        80
-    } else {
-        100
-    }
+fn hand_to_hand(kind: ActionKind) -> bool {
+    kind.melee() || kind == ActionKind::Stab
+}
+
+fn pulls(a: A) -> bool {
+    matches!(a, A::Water | A::Harpoonist | A::Abductor)
 }
 
 pub fn healing_percent(primary: Option<A>) -> i32 {
@@ -97,7 +111,8 @@ pub(super) struct Once {
     death_door: Option<u32>,
     moved: bool,
     frosted: bool,
-    skirmishing: bool,
+    harassed: bool,
+    chained: bool,
     mutated: bool,
     resonance: i32,
     controller: Option<usize>,
@@ -167,7 +182,31 @@ impl Run<'_> {
             }
     }
 
-    /// Mirror Image always stops one attack. A Duelist instead makes the first physical
+    /// What `t`'s career adds to its evasion against an attack of `kind`: the Duelist answers
+    /// melee and nothing else.
+    pub(super) fn guard(&self, t: usize, kind: ActionKind) -> i32 {
+        match self.f.fighters[t].skills.primary {
+            Some(A::Duelist) if hand_to_hand(kind) => PARRY,
+            _ => 0,
+        }
+    }
+
+    /// Centi-HP a Bulwark on the field takes off a physical hit on `t`, behind it in its lane.
+    /// One covers as much as two.
+    pub(super) fn cover(&self, t: usize) -> i32 {
+        let x = &self.f.fighters[t];
+        let covered = (0..self.f.len()).any(|i| {
+            let y = &self.f.fighters[i];
+            y.skills.primary == Some(A::Bulwark)
+                && y.side == x.side
+                && self.s.on_field(i)
+                && self.s.row[i] < self.s.row[t]
+                && y.lanes().any(|l| x.lanes().contains(&l))
+        });
+        if covered { COVER } else { 0 }
+    }
+
+    /// Mirror Image always stops one attack. A Duelist instead makes the first melee
     /// attack pass an extra accuracy check, so precise attackers can still get through.
     pub(super) fn first_dodge(&mut self, h: usize, t: usize, kind: ActionKind, rng: &mut impl BattleRng) -> bool {
         if self.effects.once[t].ward {
@@ -178,7 +217,7 @@ impl Run<'_> {
                 self.effects.once[t].ward = true;
                 true
             }
-            Some(A::Duelist) if kind.physical() => {
+            Some(A::Duelist) if hand_to_hand(kind) => {
                 self.effects.once[t].ward = true;
                 rng.rand(100, "Duelist dodge") < self.miss_chance(kind, h, t)
             }
@@ -220,15 +259,18 @@ impl Run<'_> {
     pub(super) fn personal_damage_pct(&self, h: usize, t: usize, kind: ActionKind) -> i64 {
         let hp = |i: usize| self.s.hp[i] / self.f.fighters[i].max_hp.max(1);
         let primary = self.offensive(h);
+        if primary == Some(A::Abductor) && !self.effects.once[self.owner(h)].moved && self.pullable(t, primary, false) && !self.f.anchored(t) {
+            return SEIZE as i64;
+        }
         let extra = match primary {
             Some(A::Death) => self.kills.len().min(3) as i32 * 10,
             Some(A::Metamagic) if kind == ActionKind::Spell => self.effects.once[self.owner(h)].resonance,
             Some(A::Sun) => (self.f.fighters[t].evasion + self.s.eva_mod[t]).clamp(0, 30),
-            Some(A::Berserker) => (100 - hp(h)).max(0) / 2,
-            Some(A::Reaper) if hp(t) < 50 => 50,
+            Some(A::Berserker) => (2 * (100 - hp(h))).clamp(0, 100),
+            Some(A::Reaper) if hp(t) < 50 => 20,
             _ => 0,
         };
-        (attack_percent(primary) + extra) as i64
+        (100 + extra) as i64
     }
 
     pub(super) fn forged(&self, h: usize, extra: Extra) -> i32 {
@@ -243,7 +285,7 @@ impl Run<'_> {
     /// Applied once to both ordinary and delayed damage, before checking withdrawal.
     pub(super) fn protected_damage(&mut self, t: usize, amount: i32) -> i32 {
         match self.f.fighters[t].skills.primary {
-            Some(A::Juggernaut) => amount.min(self.f.fighters[t].max_hp * 30),
+            Some(A::Juggernaut) => amount.min(JUGGERNAUT_CAP),
             Some(A::Life) if amount >= self.s.hp[t] => {
                 let first = self.effects.once[t].death_door.get_or_insert(self.begun);
                 if *first == self.begun {
@@ -344,9 +386,12 @@ impl Run<'_> {
                     ev.note = Some(Note::Frostbite);
                 }
             }
-            if a == Some(A::Skirmisher) && !self.effects.once[owner].skirmishing {
-                self.effects.once[owner].skirmishing = true;
-                self.s.eva_mod[owner] += 25;
+            if a == Some(A::Skirmisher) && !self.effects.once[t].harassed {
+                self.effects.once[t].harassed = true;
+                self.s.acc_mod[t] -= HARASSED;
+                if ev.note.is_none() {
+                    ev.note = Some(Note::Harassed);
+                }
             }
             if hit.splash {
                 continue;
@@ -358,8 +403,8 @@ impl Run<'_> {
                 drain = hit.dmg;
             }
             let tentacle = mutation == Some(Mutation::Tentacle);
-            let to = if tentacle || (!self.effects.once[owner].moved && matches!(a, Some(A::Water | A::Harpoonist | A::Abductor))) {
-                (self.s.row[t] == 2).then_some(0)
+            let to = if tentacle || (!self.effects.once[owner].moved && a.is_some_and(pulls)) {
+                self.pullable(t, a, tentacle).then_some(0)
             } else if a == Some(A::Mauler) && !self.effects.once[owner].moved {
                 Some(2)
             } else {
@@ -368,18 +413,39 @@ impl Run<'_> {
             if let Some(knock) = to.and_then(|row| self.displace(t, row)) {
                 if !tentacle {
                     self.effects.once[owner].moved = true;
+                    match a {
+                        Some(A::Harpoonist) => {
+                            self.s.taken_mod[t] += EXPOSED;
+                            ev.note = Some(Note::Exposed);
+                        }
+                        Some(A::Abductor) => {
+                            self.s.mx.skip[t] += 1;
+                            ev.note = Some(Note::Seized);
+                        }
+                        _ => {}
+                    }
                 }
                 ev.knocked = Some(knock);
             } else if hit.crit && ev.kind.melee() {
                 ev.knocked = self.knock_back(t);
             }
         }
+        let killed = ev.hits.iter().any(|hit| hit.killed);
         self.push(ev);
         if drain != 0 {
             self.recover(h, drain);
         }
         for t in thorns {
             self.thorns(t, h, rng);
+        }
+        // A Reaper's first kill in its passes gives it another attack at once.
+        if a == Some(A::Reaper) && killed && self.begun > 0 && !self.effects.once[h].chained && self.s.on_field(h) {
+            self.effects.once[h].chained = true;
+            if !self.f.side_down(&self.s, self.f.fighters[h].side.other()) {
+                // It has no room to charge again: a rider strikes instead.
+                let charges = self.f.actions_at(h, self.s.row[h]).kind == ActionKind::Charge;
+                self.act_kind(h, charges.then_some(ActionKind::Strike), rng);
+            }
         }
     }
 
@@ -422,12 +488,19 @@ impl Run<'_> {
 }
 
 impl Run<'_> {
+    /// Whether a pull can bring `t` forward: Harpoonists and Abductors reach any enemy behind
+    /// the front row, Undertow and a tentacle the rear row.
+    fn pullable(&self, t: usize, a: Option<A>, tentacle: bool) -> bool {
+        let from = if !tentacle && matches!(a, Some(A::Harpoonist | A::Abductor)) { 1 } else { 2 };
+        self.s.row[t] >= from
+    }
+
     /// A pull is useful only when it brings a rear fighter forward. Prefer such a
     /// target when reachable, respecting walls and anti-flank interception.
     pub(super) fn attack_targets(&self, h: usize, kind: ActionKind, tentacle: bool) -> Vec<usize> {
         let skill = self.offensive(h);
         let pending = !self.effects.once[self.owner(h)].moved;
-        let pull = tentacle || pending && matches!(skill, Some(A::Abductor | A::Harpoonist | A::Water));
+        let pull = tentacle || pending && skill.is_some_and(pulls);
         let reach = match skill {
             Some(A::Abductor) if pending => ActionKind::Shoot,
             Some(A::Mauler) if pending && kind == ActionKind::Bombard => ActionKind::Strike,
@@ -446,8 +519,9 @@ impl Run<'_> {
                     return guards;
                 }
             }
-            if targets.iter().any(|&t| self.s.row[t] == 2 && !self.f.anchored(t)) {
-                targets.retain(|&t| self.s.row[t] == 2 && !self.f.anchored(t));
+            let useful = |t: usize| self.pullable(t, skill, tentacle) && !self.f.anchored(t);
+            if targets.iter().any(|&t| useful(t)) {
+                targets.retain(|&t| useful(t));
             }
         }
         targets

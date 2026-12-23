@@ -275,10 +275,12 @@ pub const MAGIC: &[u8; 8] = b"FFH2SAVE";
 /// - 100: same layout as 99. The doom clock runs at half its rate: a game under the old turn
 ///   limit takes the new one, or it would end before Armageddon.
 /// - 101: an AI player's grand plan. Older saves start without one, and the AI makes it.
+/// - 102: same layout as 101. The archetypes grow at new rates, and the Duelist's evasion is no
+///   stat: trained units take the new ones.
 ///
 /// On every load, whatever the format: `UNITAI_FEASTING`, which nothing sets since 2026-12-23
 /// (some 101 saves are older), becomes `UNITAI_ATTACK` (`Game::retire_feasting`).
-pub const FORMAT_VERSION: u32 = 101;
+pub const FORMAT_VERSION: u32 = 102;
 
 /// Why [`Game::load`] rejected a save.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -428,6 +430,9 @@ impl Game {
         if version < 100 {
             g.extend_old_turn_limit();
         }
+        if version < 102 {
+            g.regrow_old_archetypes();
+        }
         g.retire_feasting();
         Ok(g)
     }
@@ -474,6 +479,47 @@ impl Game {
             self.players[p].ai_num_train_ai_units[new] += orders;
             self.map.areas[a].num_train_ai_units[p][old] -= orders;
             self.map.areas[a].num_train_ai_units[p][new] += orders;
+        }
+    }
+
+    /// A unit stores what its career added to its stats. Before format 102 some archetypes added
+    /// other amounts: give each unit the difference, so that losing the career still takes off
+    /// exactly what it holds.
+    fn regrow_old_archetypes(&mut self) {
+        use StatType::*;
+        let d = self.d;
+        // The stat, and what the archetype added then: at once, and for each level above 1.
+        type Old = (StatType, i32, i32);
+        const OLD: [(&str, &[Old]); 11] = [
+            ("JUGGERNAUT", &[(Hp, 20, 14), (Attack, 0, 9)]),
+            ("BULWARK", &[(Defense, 0, 19)]),
+            ("DUELIST", &[(Defense, 0, 8), (Evasion, 15, 2)]),
+            ("HARPOONIST", &[(Attack, 0, 14)]),
+            ("ABDUCTOR", &[(Hp, 0, 7), (Attack, 0, 13), (Defense, 0, 9)]),
+            ("BERSERKER", &[(Hp, 0, 10), (Attack, 0, 16)]),
+            ("MARKSMAN", &[(Attack, 0, 16), (Crit, 0, 1)]),
+            ("SKIRMISHER", &[(Hp, 0, 6), (Attack, 0, 11), (Defense, 0, 8), (Evasion, 0, 1)]),
+            ("BREACHER", &[(Attack, 0, 15)]),
+            ("REAPER", &[(Attack, 0, 16)]),
+            ("PHYSICIAN", &[(Hp, 0, 8), (Defense, 0, 10)]),
+        ];
+        let ids: Vec<_> = self.units.iter().map(|(u, _)| u).collect();
+        for u in ids {
+            let Some(p) = self.unit_career(u).primary else { continue };
+            let info = &d.promotions[p];
+            let Some((_, old)) = OLD.iter().find(|(name, _)| info.base.type_.strip_prefix("PROMOTION_ARCHETYPE_") == Some(name)) else { continue };
+            let unit = &mut self.units[u];
+            let levels = (unit.level - 1).max(0);
+            for &(s, at_once, each) in *old {
+                let i = s.idx();
+                let (now, grow) = (info.stat_changes[i], info.growth[i]);
+                let had = at_once + each * levels;
+                if matches!(s, Evasion | Crit) {
+                    unit.stat_flat[i] += now.flat + grow.flat * levels - had;
+                } else {
+                    unit.stat_pct[i] += now.percent + grow.percent * levels - had;
+                }
+            }
         }
     }
 

@@ -230,9 +230,8 @@ fn rows(d: &GameData, s: &Sheet) -> Vec<Row> {
     let wonder = s.spells.attack.is_some_and(|x| !d.spells[x].battle_wonder.is_empty());
     let refs = CARD_REF_DEFENSES.map(|r| training::effective_defense(s.primary, r * 10));
     let hits = |strength, power| {
-        let pct = training::attack_percent(s.primary) as i64;
         let bonus = training::direct_bonus(s.primary, s.magic / 10) as i64;
-        refs.map(|dv| round_hp(mean(&p, strength, dv, power) * pct / 100 + bonus))
+        refs.map(|dv| round_hp(mean(&p, strength, dv, power) + bonus))
     };
     (0..ROWS)
         .map(|i| {
@@ -493,10 +492,6 @@ mod tests {
         mage.primary = Some(Archetype::Entropy);
         assert!(rows(d, &mage)[2].dmg.unwrap()[1] > base[1]);
 
-        let mut archer = Sheet::of_type(d, d.t("UNIT_ARCHER")).unwrap();
-        let arrow = rows(d, &archer)[1].dmg.unwrap();
-        archer.primary = Some(Archetype::Fusillade);
-        assert!(rows(d, &archer)[1].dmg.unwrap()[1] < arrow[1]);
         let mut priest = Sheet::of_type(d, d.t("UNIT_DISCIPLE_THE_ASHEN_VEIL")).unwrap();
         let heal = rows(d, &priest)[2].heal.unwrap();
         priest.primary = Some(Archetype::Physician);
@@ -520,9 +515,8 @@ mod tests {
         let plain = Sheet::of_unit(&g, mage, at);
         let power = stats::engage_spell_of(d, plain.spells.attack, &params).power;
         let hit = |s: &Sheet, power: i32| {
-            let pct = training::attack_percent(s.primary) as i64;
             let bonus = training::direct_bonus(s.primary, s.magic / 10) as i64;
-            CARD_REF_DEFENSES.map(|r| round_hp(mean(&params, s.magic, training::effective_defense(s.primary, r * 10), power) * pct / 100 + bonus))
+            CARD_REF_DEFENSES.map(|r| round_hp(mean(&params, s.magic, training::effective_defense(s.primary, r * 10), power) + bonus))
         };
         let before = rows(d, &plain);
         assert_eq!(before[2].kind, ActionKind::Spell);

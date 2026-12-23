@@ -1066,6 +1066,12 @@ pub enum Note {
     Mutation,
     Recovery,
     Frostbite,
+    /// A Skirmisher's hit took accuracy.
+    Harassed,
+    /// A Harpoonist's pull: the enemy takes more damage.
+    Exposed,
+    /// An Abductor's pull: the enemy skips its next action.
+    Seized,
 }
 
 /// Card: a fighter that enters the field with an event (an illusion summoned, a fighter revived):
@@ -1815,7 +1821,7 @@ impl<'a> Run<'a> {
     /// with the charms and hexes on both (accuracy, evasion).
     fn miss_chance(&self, kind: ActionKind, h: usize, t: usize) -> i32 {
         let f = self.f;
-        let evasion = if self.offensive(h) == Some(A::Marksman) { 0 } else { f.fighters[t].evasion + self.s.eva_mod[t] };
+        let evasion = if self.offensive(h) == Some(A::Marksman) { 0 } else { f.fighters[t].evasion + self.s.eva_mod[t] + self.guard(t, kind) };
         100 - hit_chance(&f.params, kind, f.fighters[h].accuracy + self.s.acc_mod[h] - evasion)
     }
 
@@ -1904,7 +1910,7 @@ impl<'a> Run<'a> {
         let mods = mods * self.personal_damage_pct(h, t, kind) / 100;
         let mut raw = (expected as i64 * pct * r as i64 / 10_000 * mods / 10_000).clamp(1, i32::MAX as i64) as i32;
         if kind.physical() && !f.fighters[h].pierce {
-            raw = (raw - f.fighters[t].armor.max(0)).max(1);
+            raw = (raw - f.fighters[t].armor.max(0) - self.cover(t)).max(1);
         }
         // Card: a spell's hit takes an illusion's HP; a Spellbreaker's hit dispels.
         let raw = self.magic_landed(h, t, kind, raw.saturating_add(self.forged(h, extra)));

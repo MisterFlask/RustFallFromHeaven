@@ -293,7 +293,7 @@ archer 4, siege 1, arcane and divine 3; evasion 10 for flankers and 15 for assas
 
 Units of tier `ENGAGEMENT_EXTRA_ACTION_TIER` (4) and above and heroes get
 `ENGAGEMENT_EXTRA_ACTIONS` (1) more actions in their best row, the row with the most (the first
-such). The Fusillade career gives one more there too, its hits at 80%. Speed is the unit's (below)
+such). The Fusillade career gives one more there too. Speed is the unit's (below)
 plus `ENGAGEMENT_FIRST_STRIKE_SPEED` (2) per first strike and per
 chance first strike rolled at the battle's start (first strikes are speed now; immunity to first
 strikes has no effect in an engagement).
@@ -547,21 +547,27 @@ above for that unit; `engagement/training.rs` prepares it and `ffh-battle/src/tr
 it, in battles and forecasts alike:
 - *Reach.* A Witch Hunter reaches arcane units in any row and goes for them first, then for its
   type's own `target_preference` in its normal reach; a Marksman
-  reaches any row and ignores evasion; an Abductor goes for the rear until it has pulled someone, and
-  only a mounted one can be intercepted by anti-flank units. A Harpoonist or a Water caster prefers
-  the movable rear enemies in its reach until its pull. A Mauler's Bombards hit the front unit of a
-  lane until its shove has landed. A Breacher's attacks are CLEAVE when it attacks a city, in place
-  of any collateral splash.
-- *Displacement*, besides a crit's knock-back. The first direct hit of a Harpoonist, an Abductor or a
-  Water caster on a rear enemy pulls it to the front of its lane, and a Mauler's first shoves its
+  reaches any row and ignores evasion; an Abductor goes for enemies behind the front until it has pulled one, and
+  only a mounted one can be intercepted by anti-flank units. A Harpoonist prefers the movable enemies
+  behind the front in its reach, and a Water caster those in the rear, until its pull. A Mauler's Bombards hit the front unit of a
+  lane until its shove has landed. A Breacher's strikes and charges are CLEAVE when it attacks a
+  city; a siege engine keeps its collateral splash.
+- *Displacement*, besides a crit's knock-back. The first direct hit of a Harpoonist or an Abductor on
+  an enemy behind the front row, or of a Water caster on a rear enemy, pulls it to the front of its lane, and a Mauler's first shoves its
   target to the rear, once a battle each. A unit of the same size in the way swaps rows with it. A
-  Bulwark or an Earth caster is never displaced, by a crit either.
-- *Defence.* A Juggernaut loses at most 30% of its max HP to a hit; a Life caster survives its first
+  Bulwark or an Earth caster is never displaced, by a crit either. A Harpoonist's catch takes 10% more
+  damage for the battle; an Abductor's skips its next action, and that hit deals 40% less.
+- *Defence.* A Juggernaut loses at most 30 HP to a hit; a Bulwark takes 3 HP off each
+  physical hit on an ally behind it in its lane, as armor does; a Life caster survives its first
   lethal damage at 1 HP and cannot die for the rest of that pass; a Law caster takes no crits; a
-  Duelist makes the first physical attack on it pass two accuracy rolls; a Mind caster makes the
+  Duelist has 12 more evasion against strikes, charges and stabs and makes the first of them pass two
+  accuracy rolls; a Mind caster makes the
   first attack on it miss, a spell too, with no roll.
 - *Order.* An Air caster has +6 speed in the first pass; an Ice caster's hits take 4 speed and 15
   accuracy from each enemy struck, once each.
+- *Aim.* A Skirmisher's hits take 35 accuracy from each enemy struck, once each.
+- *A second attack.* A Reaper's first kill in the passes gives it one more action at once, a strike if
+  it charges.
 - *Damage after the hit.* A Fire caster's direct hits burn for another 25% at the end of the pass; a
   Nature caster returns poison damage to whoever hits it.
 - A Chaos caster's spells can crit.
@@ -893,7 +899,7 @@ fighter with chance first strikes in fighter order ("Engagement first strikes", 
 pass each mover's coin in fighter order ("Engagement order"); per action a Wonder's outcome
 ("Engagement wonder"), a physical one's miss ("Engagement miss"), if it lands the crit roll of strike, charge, stab and shoot ("Engagement
 crit"), r ("Engagement hit"), the target's withdrawal if the hit would kill it ("Engagement
-withdraw"), before the miss the extra accuracy roll of the first physical attack on a Duelist
+withdraw"), before the miss the extra accuracy roll of the first melee attack on a Duelist
 ("Duelist dodge"), a creator's roll on a kill ("Engagement create", "Summons" above), then each
 splashed neighbour's r and withdrawal in (lane, row) order (not one at its
 floor or fully protected from collateral damage); a heal's r
@@ -1043,8 +1049,13 @@ own squad, so only one fought on each side.
 *Results under one-round battles* (2026-11-29): in "One round, half the HP" above, "The rules as
 built". Every result below was fought under two rounds (three before 2026-11-21) and the old HP.
 
+`:LEVEL` sets the level through the rules since 2026-12-23. Before, it was written over the finished
+unit, so a line with a career fought without the career's growth.
+
 `crates/ffh-cli/scripts/battles_battery.py OUT` writes the first battery below as spec files and
 `battles_report.py` makes its tables (`rows`, `matrix`, `hpmatrix`, `types`);
+`battles_primaries.py` compares the martial archetypes of each class (docs/PROMOTIONS.md, "Balance and
+roles");
 `battles_squads.py` writes the squad round robins per tech level (and the casters' labs:
 `casters`, a core squad with two of each sphere's casters; `spells`, casters with and without each
 charm, hex and heal) and `battles_meta.py` analyses them (`meta`: payoffs, the equilibrium and

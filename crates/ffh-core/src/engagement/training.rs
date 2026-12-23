@@ -33,7 +33,12 @@ impl Game {
             }
             Some(Archetype::Pikeman) => f.prefer |= mask("UNITCOMBAT_MOUNTED"),
             Some(Archetype::Breacher) if f.side == Side::Attacker && !ctx.fields && self.plot_is_city(ctx.to, false, None) => {
-                f.patterns = [AttackPattern::Cleave; ROWS];
+                // A siege engine keeps its own splash.
+                for (pattern, row) in f.patterns.iter_mut().zip(&f.actions) {
+                    if row.kind.melee() {
+                        *pattern = AttackPattern::Cleave;
+                    }
+                }
             }
             _ => {}
         }

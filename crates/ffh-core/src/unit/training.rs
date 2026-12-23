@@ -145,9 +145,15 @@ impl Game {
     /// roll the same offer twice, and losing a mana source doesn't revoke a sphere.
     pub fn training_fits_type(&self, ty: UnitType, p: PromotionType) -> bool {
         let info = &self.d.promotions[p];
+        let heals = || self.d.engage_rows(ty).iter().any(|r| r.kind == ActionKind::Heal);
         self.d.units[ty].unit_combat_type.is_some_and(|class| info.unit_combat[class])
-            && (!matches!(info.training, Some(Training::Primary(Archetype::Physician)))
-                || self.d.engage_rows(ty).iter().any(|r| r.kind == ActionKind::Heal))
+            && match info.training {
+                Some(Training::Primary(Archetype::Physician)) => heals(),
+                // A healer stands behind the front and seldom attacks: it would hunt no one,
+                // and draw the charges onto the weakest body in the squad.
+                Some(Training::Primary(Archetype::WitchHunter | Archetype::Pikeman)) => !heals(),
+                _ => true,
+            }
     }
 
     fn training_options(&self, u: UnitId, career: Career) -> Vec<PromotionType> {
